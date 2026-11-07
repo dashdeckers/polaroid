@@ -3,6 +3,11 @@ name = "polaroid_core"
 version = "0.1.0"
 edition = "2024"
 
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "core"
+path = "../docs/core/main.rs"
+
 [dependencies]
 indexmap = { version = "2", features = ["serde"] }
 schemars = "1.2"

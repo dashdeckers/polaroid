@@ -1,0 +1,9 @@
+// The handbook. Compile this file: typst compile docs/handbook.typ
+#import "lib.typ": *
+
+#show: handbook.with(
+  title: "Polaroid",
+  subtitle: "The developer handbook",
+)
+
+#include "core.typ"
