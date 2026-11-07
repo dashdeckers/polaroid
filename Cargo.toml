@@ -1,0 +1,21 @@
+[workspace]
+resolver = "3"
+members = [
+    "polaroid_core",
+]
+
+# daily builds: own crates lightly optimised, dependencies fully
+[profile.dev]
+debug = "line-tables-only"
+opt-level = 1
+
+[profile.dev.package."*"]
+debug = false
+opt-level = 3
+
+# release builds: as fast at runtime as the compiler allows; panics must unwind for the core's faults
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = "fat"
+strip = true
