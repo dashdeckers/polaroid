@@ -6,4 +6,5 @@
   subtitle: "The developer handbook",
 )
 
+#include "overview.typ"
 #include "core.typ"

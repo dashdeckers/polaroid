@@ -1,0 +1,135 @@
+// The chapter of pictures: how polaroid is put together, and what of it stands today.
+#import "figures.typ": *
+
+= How polaroid is put together <overview>
+
+This chapter shows polaroid from above: its crates, the modules of its core, who knows what, its
+files, the surface of the core, and the ways it is meant to be used. Each picture carries one
+rule, said in the paragraph before it.
+
+#note(kind: "Read this first")[
+  The pictures show the shape polaroid is meant to have. Most of it is planned, not built. Today
+  the core's modules `id`, `fault` and `document` stand, and `schema` and `names` are being
+  built; everything else is drawn as planned. Three things are not decided at all: how `run` is
+  built, where the drawing of plots sits, and how the trails of a plot are kept. They are drawn
+  dotted. Every picture takes what is built from one list in `docs/figures.typ`, so a piece
+  changes its look in every picture at once when it lands.
+]
+
+#legend
+
+== The crates
+
+polaroid is a handful of crates. The core holds the pure function `check`, and every other crate
+uses it. The arrows show what each crate uses besides the core. *A crate uses only what it
+points at*: the editor knows edits, the runner, the methods and the cards, and nothing of the
+built-in blocks, which the binary hands it in a registry.
+
+#figured(crates)
+
+#pagebreak(weak: true)
+== The line of modules in the core
+
+The modules of the core stand in one line. *Each module uses only those above it*, so each can be
+read knowing only the ones before. Ids are at the bottom of everything, and `run` comes last.
+
+#figured(module-line)
+
+== Who knows what
+
+Each concern of polaroid has one home. The core knows the file, names, checking and plans, and
+how to collect a plan and write its rows. Everything that keeps state between two calls lives in
+the runner: frames from an earlier Run, caches and signatures, the child process and Stop. *The
+core can run, and it cannot remember.* A `?` marks a concern whose home is not decided.
+
+#block(breakable: false, {
+  who-knows-what
+  legend
+})
+
+== The files
+
+The trees below are read from the files themselves. The list of files comes from the `mod` lines
+of `lib.rs` and `main.rs` and from the `#include` and `#import` lines of the handbook, and the
+line beside each file is its own first line. *A file says what it is for in its first line*: a
+file without one stops the handbook from compiling, so the trees cannot drift from the code.
+
+#tree("../polaroid_core/src/", modules("../polaroid_core/src/", "lib.rs"))
+
+The tests and the handbook live together in `docs/`. The tests in `docs/core/` are one test
+binary of the core, and the handbook shows them as its examples.
+
+#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs"))
+
+== The surface of the core
+
+Everything a caller may use is re-exported in `lib.rs`, so the whole surface fits on one screen.
+*What `lib.rs` does not name is not public.* This is the surface as it stands today:
+
+#snip("../polaroid_core/src/lib.rs", part("pub use"))
+
+A caller gives `check` a `Document` and a `Registry` and gets a `Pipeline` back. Everything else
+is asked of the pipeline: its faults, the order of its nodes, a node as it was read, the plan and
+the columns of a frame, and the writes. `run` collects the plans and performs the writes.
+
+#figured(surface)
+
+The types that stand today, with their bodies left out. A refusal is what a block returns; the
+core makes a fault of it.
+
+#snip(
+  "../polaroid_core/src/fault.rs",
+  item("Fault", body: false),
+  item("Refusal", body: false),
+  item("refused", body: false),
+  item("at", body: false),
+)
+#snip("../polaroid_core/src/document/file.rs", item("load", body: false), item("save", body: false))
+
+== The steps of `check`
+
+`check` runs its steps in one order. Each step passes the next what the arrow says, and may make
+faults at the stages beside it. *A step never stops the ones after it*, except a fault of the
+whole file, which gives a `Pipeline` with no nodes. The registry is asked twice: for the ports of
+each block when the wires are checked, and for the block itself when the args are read. Targets
+come before columns, so that a fault between two writers reaches the nodes that read them.
+
+#figured(steps)
+
+== The way of a refusal
+
+A block knows its args and not its node, so it refuses with a `Refusal`: the arg it is about,
+the row if it has one, and why. The core adds the stage it was refused in, and `check`, which
+knows the node, adds the node. *A block never names its node.* The fault prints as
+`left/keep, at /n: refused`.
+
+#figured(refusal)
+
+== A frame, and a group unfolded
+
+A wire names a frame: one output of a node, written `node/output` and split at its last `/`. So
+the node of a frame may be a path, and *no output of a block holds a `/`*.
+
+#align(center, frame-split)
+
+A group is a list of nodes kept under a name, and a node whose block is that name uses it. `check`
+unfolds each use first: the nodes of the group take the use's id as the start of their path, and
+each wire is rewritten under it. *After unfolding there are no groups*, only flat nodes whose ids
+are paths.
+
+#figured(unfolding)
+
+== How polaroid is meant to be used
+
+Four ways, one picture each. *Every one of them goes through `check`*, so a fault reads the same
+on the command line, in the editor and in a program of its own.
+
+#usage([The command line: load, check, run], by-command-line)
+
+#usage([The editor: edit a document, check it, show faults and columns, run through the runner], by-editor)
+
+#usage([An author of a block: a type with its args, `impl Block`, registered by name], by-block-author)
+
+#usage([A program of its own with more blocks: its own registry, the same command line], by-own-program)
+
+#legend
