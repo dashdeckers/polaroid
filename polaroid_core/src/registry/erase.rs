@@ -1,0 +1,168 @@
+//! A block behind one erased type, with its calls kept as closures.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use polars::prelude::{DataFrame, LazyFrame, SinkTarget};
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+use serde_path_to_error::Segment;
+
+use crate::block::{Block, Input, Sink, Write};
+use crate::fault::{Fault, Pointer, Refusal, Stage, caught};
+
+/// A block's `plan`, given the inputs as a list.
+type PlanCall = dyn Fn(Vec<Input>) -> Result<Vec<LazyFrame>, Fault> + Send + Sync;
+
+/// A block's `sink`.
+type SinkCall = dyn Fn(Input, SinkTarget) -> Result<LazyFrame, Fault> + Send + Sync;
+
+/// A block's `write`.
+type WriteCall = dyn Fn(DataFrame) -> Result<(), Fault> + Send + Sync;
+
+/// A node's block, read from its args, with its type erased.
+#[derive(Clone)]
+pub struct Erased {
+    plan: Arc<PlanCall>,
+    reads: Vec<PathBuf>,
+    target: Option<(PathBuf, Writes)>,
+}
+
+/// The call that writes a block's target: its `sink` or its `write`.
+#[derive(Clone)]
+pub enum Writes {
+    Sink(Arc<SinkCall>),
+    Write(Arc<WriteCall>),
+}
+
+impl Erased {
+    /// Returns the files the block reads.
+    pub fn reads(&self) -> &[PathBuf] {
+        &self.reads
+    }
+
+    /// Returns the file the block writes, with the call that writes it.
+    pub fn target(&self) -> Option<(&Path, &Writes)> {
+        self.target
+            .as_ref()
+            .map(|(path, writes)| (path.as_path(), writes))
+    }
+
+    /// Returns a plan for each output; a refusal is a fault at stage `Plan`.
+    pub fn plan(
+        &self,
+        inputs: Vec<Input>,
+    ) -> Result<Vec<LazyFrame>, Fault> {
+        (self.plan)(inputs)
+    }
+}
+
+/// Reads `args` into a `B` that only plans.
+pub(super) fn plain<B: Block<N, M>, const N: usize, const M: usize>(
+    args: &Value
+) -> Result<Erased, Refusal> {
+    Ok(erased::<B, N, M>(Arc::new(valid(args)?), None))
+}
+
+/// Reads `args` into a `B` whose rows Polars writes.
+pub(super) fn sinking<B: Sink<N>, const N: usize>(args: &Value) -> Result<Erased, Refusal> {
+    let block: Arc<B> = Arc::new(valid(args)?);
+    let sink = block.clone();
+    let writes = Writes::Sink(Arc::new(move |input, to| {
+        called(Stage::Plan, || sink.sink(input, to))
+    }));
+    let target = block
+        .target()
+        .to_path_buf();
+    Ok(erased::<B, N, 1>(block, Some((target, writes))))
+}
+
+/// Reads `args` into a `B` whose own code writes.
+pub(super) fn writing<B: Write<N>, const N: usize>(args: &Value) -> Result<Erased, Refusal> {
+    let block: Arc<B> = Arc::new(valid(args)?);
+    let write = block.clone();
+    let writes = Writes::Write(Arc::new(move |rows| {
+        called(Stage::Run, || write.write(rows))
+    }));
+    let target = block
+        .target()
+        .to_path_buf();
+    Ok(erased::<B, N, 1>(block, Some((target, writes))))
+}
+
+/// Runs `call` and turns a refusal or a panic into a fault.
+pub(super) fn called<T>(
+    stage: Stage,
+    call: impl FnOnce() -> Result<T, Refusal>,
+) -> Result<T, Fault> {
+    caught(call)?.map_err(|refusal| Fault::refused(stage, refusal))
+}
+
+/// Erases `block`, keeping the files it reads and the file it writes.
+fn erased<B: Block<N, M>, const N: usize, const M: usize>(
+    block: Arc<B>,
+    target: Option<(PathBuf, Writes)>,
+) -> Erased {
+    let reads = block
+        .reads()
+        .into_iter()
+        .map(Path::to_path_buf)
+        .collect();
+    let plan = move |inputs: Vec<Input>| {
+        called(Stage::Plan, || {
+            let given = inputs.len();
+            let inputs = inputs
+                .try_into()
+                .map_err(|_| {
+                    Refusal::of(format!(
+                        "the block reads {N} inputs, and {given} were given"
+                    ))
+                })?;
+            Ok(block
+                .plan(inputs)?
+                .into())
+        })
+    };
+    Erased {
+        plan: Arc::new(plan),
+        reads,
+        target,
+    }
+}
+
+/// Reads `args` into a `B` and refuses it as its `valid` does.
+fn valid<B: Block<N, M>, const N: usize, const M: usize>(args: &Value) -> Result<B, Refusal> {
+    let block: B = typed(args)?;
+    block.valid()?;
+    Ok(block)
+}
+
+/// Reads `args` into a `T`, or refuses at the deepest key of serde's path that the args have.
+fn typed<T: DeserializeOwned>(args: &Value) -> Result<T, Refusal> {
+    serde_path_to_error::deserialize(args).map_err(|e| {
+        let at = e
+            .path()
+            .iter()
+            .map_while(|segment| match segment {
+                Segment::Seq { index } => Some(index.to_string()),
+                Segment::Map { key } | Segment::Enum { variant: key } => Some(key.clone()),
+                Segment::Unknown => None,
+            })
+            .scan(Pointer::from(""), |at, key| {
+                *at = at.join(&key);
+                Some(at.clone())
+            })
+            .take_while(|at| {
+                args.pointer(at.as_str())
+                    .is_some()
+            })
+            .last();
+        Refusal {
+            at,
+            ..Refusal::of(
+                e.into_inner()
+                    .to_string(),
+            )
+        }
+    })
+}

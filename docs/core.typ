@@ -24,9 +24,9 @@ fault             Fault, Stage, Refusal, Pointer; a panic as a fault
 document          Document, Node, Group: the file, field for field; load, save
 schema            walking a JSON schema; Polars' own schema of an expression
 names             what {"$expr": ..}, {"$value": ..} and {"$arg": ..} mean, and where they go
-block             Block, Input; Sink, Target; Write
-registry          Registry, Entry; one erased type for every block, and its schema
-check             check(): unfold, graph, read, plan, targets
+block             Block, Input; Sink; Write
+registry          Registry: blocks by name behind one erased type, and their schemas
+check             check(): file, unfold, graph, read, targets, columns
 pipeline          Pipeline: what a caller may ask of it
 run               collect the plans and perform the writes
 ```
@@ -469,3 +469,177 @@ in `docs/core/names/refused.rs` goes through every row.
     [what a `with` gives that does not resolve], [#raw("`$s`: no value is called 'gone'")],
   )
 }
+
+== Blocks
+
+A block is a type whose fields are a node's args. The core reads a node's args into that type,
+asks it for a plan, and asks a block that writes to write. Everything a block can do is in three
+traits. The first is the block itself:
+
+#snip("../polaroid_core/src/block.rs", item("Block"), item("Input"))
+
+The tests of this section and the next use small blocks of their own, in `docs/core/blocks.rs` and
+its folder: a source of literal columns, a source that reads a CSV file, a filter, a join, a
+split, a sink, a write, and a block that panics. Later pieces use them too.
+
+- *A block has `N` inputs and `M` outputs, and names each one.* `plan` takes one `Input` for each
+  name in `INPUTS` and returns one plan for each name in `OUTPUTS`, so a block that returns the
+  wrong number does not build. Most blocks have one input and one output, which is the default.
+  #example("core/block.rs", "a_block_names_each_frame_it_reads_and_each_it_gives")
+- *`plan` is given the plan and the columns of each input,* and returns a plan for each output. It
+  takes `&self`: it is called once to find the columns and again to build the plan that runs.
+  #example("core/block.rs", "plan_is_given_each_input_and_gives_a_plan_for_each_output")
+- *The columns of a block's outputs depend on its args and the columns of its inputs, never on
+  rows.* So `plan` over frames that have the right columns and no rows tells the columns of
+  every output, and reads no data.
+  #example("core/block.rs", "plan_finds_the_columns_of_each_output_from_frames_without_rows")
+- *A rule about columns is tested in `plan`,* which returns a `Refusal` at the arg it is about. It
+  becomes a fault of the node at stage `Plan`.
+  #example("core/block.rs", "a_rule_about_columns_is_a_refusal_of_plan_at_its_arg")
+- *`valid` judges the args alone,* once they are read. Its refusal is a fault of the node at stage
+  `Args`. Most blocks have no such rule and leave it out.
+  #example("core/block.rs", "valid_judges_the_args_alone")
+- *`reads` names the files a block reads, and the core does nothing else with them:* it compares
+  them with the files that nodes write. Polars opens a file only when a plan is collected, so the
+  plan of a file that is not there builds.
+  #example("core/block.rs", "reads_names_the_files_a_block_reads_and_its_plan_opens_none")
+- *A block is `Send` and `Sync`,* so that the registry and the blocks read from it can be shared
+  between threads by its callers, *and `'static`,* so that the registry can keep every block
+  behind one type.
+
+=== Blocks that write
+
+A block that writes a file implements one more trait, `Sink` or `Write`:
+
+#snip("../polaroid_core/src/block/sink.rs", item("Sink"))
+#snip("../polaroid_core/src/block/write.rs", item("Write"))
+
+- *There are two ways to write.* With `Sink`, Polars writes: `sink` is given what `plan` returned,
+  and returns the plan that writes it, row by row as the rows arrive. With `Write`, the block's
+  own code writes: `write` is given all the rows at once. A `Write` holds all its rows in memory,
+  so a `Sink` is the way to write more rows than the machine can hold.
+- *Both are for a block with one output,* as their type says: `Block<N, 1>`. The readers of a
+  node that writes read what `plan` returned.
+- *`target` is the file that is written.* The core compares it with every other target and with
+  the files that nodes read.
+- *The caller of `sink` chooses the file the rows really go to,* and passes it as Polars'
+  `SinkTarget`. This signature is provisional until running is designed.
+  #example("core/block.rs", "a_sink_writes_into_the_file_its_caller_chooses")
+- *A refusal of `write` may name the row it is about,* counted from 0. It becomes a fault of the
+  node at stage `Run`.
+  #example("core/block.rs", "write_is_given_all_the_rows_and_may_refuse_one_of_them")
+
+== The registry
+
+The registry has every block a program knows, by name. A program makes it once, at its start,
+from entries that three plain functions make: `block` for a block that only plans, `sink` and
+`write` for a block that writes. The module `registry` is public, and the root of the crate
+names only `Registry`.
+
+#snip(
+  "../polaroid_core/src/registry.rs",
+  item("block", body: false),
+  item("sink", body: false),
+  item("write", body: false),
+  item("new", body: false),
+)
+
+The tests of this section register the tests' blocks with `registry()` from
+`docs/core/blocks/registry.rs`.
+
+- *A block is registered by its type, under the name a node gives in `block`.* The numbers of its
+  inputs and outputs are read off its one `impl` of `Block`: the two `_` ask the compiler for
+  them. The registry keeps the order in which the blocks were registered.
+  #example("core/registry.rs", "a_block_is_registered_by_its_type_under_a_name")
+- *The function a block is registered with says whether it writes,* and how: `sink` for a
+  `Sink`, `write` for a `Write`. Nothing is read out of its plan. *A sink registered with `block`
+  only plans and never writes:* the traits cannot tell that it was meant to write.
+  #example("core/registry.rs", "a_sink_registered_with_block_only_plans_and_never_writes")
+- *`input` and `output` are in every registry,* first. They are the ports of a group, of one
+  type of the core's, `GroupPort`: each reads one frame called `frame` and hands it on, and
+  neither has fields. A program may not register a block of either name.
+  #example("core/registry.rs", "input_and_output_are_in_every_registry_and_hand_one_frame_on")
+- *A block registered wrongly makes `Registry::new` panic with the reason.* Every entry is
+  written in the program and registered once at its start, so a mistake can only be mended in
+  the code, and a `Result` would only make every program unwrap it. The mistakes are a name that
+  is taken, a name or an output with a `/`, a port without a name, two inputs or two outputs of
+  one name, and args whose schema flattens a map or an enum. A frame is split at its last `/`,
+  so an output has none, and a flattened map or enum hides which keys a block knows.
+  #example("core/registry/mistakes.rs", "a_block_registered_wrongly_panics_with_the_reason")
+- *A registry and a block read from it can be shared between threads.*
+
+#note(kind: "Left for check")[
+  A file never wires an `input`: its wire comes from the use of its group, when groups are
+  unfolded. And a use has no ports of its own. Both rules belong to `check`, which is not built
+  yet.
+]
+
+=== The schemas of the args
+
+- *Each block's args have a JSON schema, made from its type,* and found by the block's name. The
+  doc comment of the type is the help of the block, and the doc comment of a field is the help
+  of that field.
+  #example("core/registry/schema.rs", "the_schema_of_a_blocks_args_is_found_by_its_name_with_its_doc_comment_as_help")
+- *Every schema points into one `$defs`,* which `defs()` returns. Polars' own schema of an
+  expression is made first, so `Expr` and what it points into keep their names, and a block's
+  type whose name is taken by then gets a number, as `Expr2`. Its args are read through its own
+  schema.
+  #example("core/registry/schema.rs", "the_schemas_share_one_defs_in_which_polars_expression_keeps_its_own_names")
+- *An expression in a block's args points at Polars' `Expr`,* the name that the walk of a schema
+  looks for. So a place in a block's args takes an expression exactly where Polars' type is.
+  #example("core/registry/schema.rs", "an_expression_in_args_points_at_polars_own_schema_of_an_expression")
+- *The schema of a port is an object with no fields,* with its doc comment as help.
+
+=== Reading the args of a node
+
+`read` reads a node's args, with every name already resolved, into its block, and checks them.
+What comes back is an `Erased`: the block behind one type, with the files it reads and writes.
+
+#snip("../polaroid_core/src/registry.rs", item("read", body: false))
+#snip(
+  "../polaroid_core/src/registry/erase.rs",
+  item("Erased", body: false),
+  item("Writes"),
+  item("reads", body: false),
+  item("target", body: false),
+)
+
+- *A key that the block's schema does not list is refused at its place,* with "there is no field
+  `middle`". This holds at every depth where the schema lists the fields of an object: in each
+  entry of a map, in the payload of a variant, and inside Polars' expressions, whose own types
+  refuse no key. So no author of a block writes `deny_unknown_fields`.
+  #example("core/registry/unknown.rs", "a_key_that_the_schema_does_not_list_is_refused_at_its_place")
+- *A key written under a serde `alias` is refused too.* Only the schema shows it as unknown.
+- *A schema that takes any other key, such as a map, refuses none.* A port lists no fields, so
+  *no key of a port's args is refused.*
+- *Unknown keys are looked for before the args are read,* so an unknown key is refused before a
+  value of the wrong kind beside it.
+- *A value that does not read is refused at its field, with serde's reason,* such as
+  "invalid type: string \"three\", expected u32" at `/n`. A missing field is refused at the
+  object that lacks it, and with no pointer when that is the args themselves.
+  #example("core/registry/read.rs", "a_missing_field_is_refused_at_the_object_that_lacks_it")
+- *The pointer goes as far as serde names each key and the args have it.* A map key that serde
+  reads as a number ends it, and a variant written as text, as `["Column"]`, is refused at
+  `/predicates/0`, since the args have no `/predicates/0/Column`.
+  #example("core/registry/read.rs", "the_pointer_goes_as_far_as_serde_names_each_key_and_the_args_have_it")
+- *`valid` is called once the args are read,* and its refusal keeps its pointer.
+- *A block that is not registered is refused:* "no block is called `nothing`".
+- *Every fault of `read` is at stage `Args`, or `Panic`, and names no node.* `check` adds the
+  node.
+
+=== Calling a block that was read
+
+- *The files a block reads and writes are known once its args are read,* and so is the call that
+  writes: `Writes::Sink` or `Writes::Write`. Nothing is planned for it.
+  #example("core/registry/erase.rs", "the_files_a_block_reads_and_writes_are_known_once_its_args_are_read")
+- *The caller sinks or writes by matching on `target`,* so a block is only ever asked to write in
+  the way it was registered.
+  #example("core/registry/erase.rs", "the_caller_matches_on_the_target_to_sink_or_to_write")
+- *`plan` is given as many inputs as the block reads.* Any other number is refused with "the
+  block reads 1 inputs, and 2 were given".
+- *A refusal becomes a fault at the stage of its call,* and keeps its arg and its row: `Plan` for
+  `plan` and `sink`, `Run` for `write`.
+  #example("core/registry/erase.rs", "a_refusal_of_write_is_a_fault_at_stage_run_with_its_row")
+- *A panic in block code is a fault at stage `Panic`,* whether it comes while the args are
+  deserialized, or in `valid`, `reads`, `target`, `plan`, `sink` or `write`.
+  #example("core/registry/erase.rs", "a_panic_in_block_code_is_a_fault_at_stage_panic")

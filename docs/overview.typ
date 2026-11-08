@@ -9,8 +9,8 @@ rule, said in the paragraph before it.
 
 #note(kind: "Read this first")[
   The pictures show the shape polaroid is meant to have. Most of it is planned, not built. Today
-  the core's modules `id`, `fault`, `document`, `schema` and `names` are built; everything else is
-  drawn as planned. Three things are not decided at all: how `run` is
+  the core's modules `id`, `fault`, `document`, `schema`, `names`, `block` and `registry` are
+  built; everything else is drawn as planned. Three things are not decided at all: how `run` is
   built, where the drawing of plots sits, and how the trails of a plot are kept. They are drawn
   dotted. Every picture takes what is built from one list in `docs/figures.typ`, so a piece
   changes its look in every picture at once when it lands.
@@ -65,7 +65,7 @@ binary of the core, and the handbook shows them as its examples.
 
 Everything a caller may use is named in `lib.rs`, so the whole surface fits on one screen. The
 main types are re-exported at the root. The working parts that other crates need, such as
-`names` and `schema`, are public modules with a small surface of their own. *What `lib.rs` does
+`names`, `registry` and `schema`, are public modules with a small surface of their own. *What `lib.rs` does
 not name is not public.* This is the surface today:
 
 #snip("../polaroid_core/src/lib.rs", part("pub mod"))

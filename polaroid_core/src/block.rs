@@ -1,0 +1,46 @@
+//! Blocks: a type whose fields are a node's args, with its inputs, its outputs and its plan.
+
+mod sink;
+mod write;
+
+use std::path::Path;
+
+use polars::prelude::{LazyFrame, SchemaRef};
+use schemars::JsonSchema;
+use serde::de::DeserializeOwned;
+
+pub use self::sink::Sink;
+pub use self::write::Write;
+use crate::fault::Refusal;
+
+/// A type whose fields are a node's args; it has `N` inputs and `M` outputs.
+pub trait Block<const N: usize = 1, const M: usize = 1>:
+    DeserializeOwned + JsonSchema + Send + Sync + 'static
+{
+    /// The name of each input.
+    const INPUTS: [&'static str; N];
+    /// The name of each output.
+    const OUTPUTS: [&'static str; M];
+
+    /// Refuses args that break a rule of the block, judged on the args alone.
+    fn valid(&self) -> Result<(), Refusal> {
+        Ok(())
+    }
+
+    /// Returns the files the block reads.
+    fn reads(&self) -> Vec<&Path> {
+        Vec::new()
+    }
+
+    /// Returns a plan for each output, given the plan and the columns of each input.
+    fn plan(
+        &self,
+        inputs: [Input; N],
+    ) -> Result<[LazyFrame; M], Refusal>;
+}
+
+/// One input of `plan`: a plan and its columns.
+pub struct Input {
+    pub frame: LazyFrame,
+    pub columns: SchemaRef,
+}

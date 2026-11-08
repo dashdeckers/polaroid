@@ -1,9 +1,12 @@
 //! The core's tests: each one pins a rule of the handbook, and its name says the rule.
 
+mod block;
+mod blocks;
 mod document;
 mod fault;
 mod id;
 mod names;
+mod registry;
 mod schema;
 
 use std::path::PathBuf;

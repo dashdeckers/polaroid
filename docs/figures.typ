@@ -10,6 +10,8 @@
   document: "built",
   schema: "built",
   names: "built",
+  block: "built",
+  registry: "built",
   run: "open",
   drawing: "open",
   trails: "open",
@@ -105,7 +107,7 @@
   (key: "document", says: [`Document`, `Node`, `Group`: the file, field for field; load, save]),
   (key: "schema", says: [walking a JSON schema; Polars' schema of an expression]),
   (key: "names", says: [what `$expr`, `$value` and `$arg` mean, and where they go]),
-  (key: "block", says: [`Block`, `Input`; `Sink`, `Target`; `Write`]),
+  (key: "block", says: [`Block`, `Input`; `Sink`; `Write`]),
   (key: "registry", says: [`Registry`: blocks by name, one erased type, their schemas]),
   (key: "pipeline", says: [`Pipeline` as a type: what `check` gives]),
   (key: "check", says: [`check`: file, unfold, graph, read, targets, columns]),
@@ -473,7 +475,7 @@
     set align(left)
     code("#[derive(Deserialize, JsonSchema)]\nstruct Keep { predicates: Vec<Expr> }\n\nimpl Block for Keep {\n    const INPUTS = [\"frame\"];\n    const OUTPUTS = [\"frame\"];\n    fn plan(..) -> Result<[LazyFrame; 1], Refusal>\n}")
   }, name: <type>),
-  piece((1, 0), "registry", code("registry.block::<Keep>(\"keep\")"), name: <reg>),
+  piece((1, 0), "registry", code("Registry::new([block::<Keep, _, _>(\"keep\")])"), name: <reg>),
   piece((1, 1), "document", code("{ \"block\": \"keep\", \"args\": .. }"), name: <node>),
   edge(<type>, <reg>, "-|>"),
   edge(<reg>, <node>, "-|>", text(size: 7pt)[a file names it], label-side: left),
