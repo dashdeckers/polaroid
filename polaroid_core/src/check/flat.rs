@@ -11,6 +11,8 @@ pub(super) struct Flat<'a> {
     pub(super) id: NodeId,
     pub(super) stored: &'a Node,
     pub(super) kind: Kind<'a>,
+    /// The place of the use it is under; none at the top of the file.
+    pub(super) parent: Option<usize>,
     /// The wire of each input, or `None` where it is not wired; a use has none.
     pub(super) inputs: Vec<Option<Wire>>,
 }

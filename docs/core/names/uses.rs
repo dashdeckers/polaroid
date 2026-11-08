@@ -17,7 +17,7 @@ fn used(with: Value) -> Node {
 
 /// Returns what the use `u` gives, with `with` as its `with`.
 fn given_by(with: Value) -> Given {
-    given(&document(shop()), &used(with), None)
+    given(&document(shop()), &"u".into(), &used(with), None)
 }
 
 /// Returns a group that filters by `$keep` and keeps the first `$n` rows; `with` goes on the limit.
@@ -41,6 +41,7 @@ fn under(
     let shop: Document = document(shop());
     resolve(
         &shop,
+        &inner.id,
         inner,
         &args_of(&inner.block),
         expr_defs(),
@@ -107,6 +108,7 @@ fn a_hole_is_passed_on_to_a_use_inside_a_group() {
     let above = given_by(json!({ "x": 4 }));
     let inner = given(
         &document(shop()),
+        &"u".into(),
         &used(json!({ "n": hole("x", "") })),
         Some(&above),
     );

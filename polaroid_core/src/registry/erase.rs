@@ -1,5 +1,6 @@
 //! A block behind one erased type, with its calls kept as closures.
 
+use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -54,6 +55,23 @@ impl Erased {
         inputs: Vec<Input>,
     ) -> Result<Vec<LazyFrame>, Fault> {
         (self.plan)(inputs)
+    }
+}
+
+impl fmt::Debug for Erased {
+    /// Writes the files it reads and writes; its calls are closures, which print as `..`.
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
+        let target = self
+            .target
+            .as_ref()
+            .map(|(path, _)| path);
+        f.debug_struct("Erased")
+            .field("reads", &self.reads)
+            .field("target", &target)
+            .finish_non_exhaustive()
     }
 }
 

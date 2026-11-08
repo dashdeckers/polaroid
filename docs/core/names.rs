@@ -206,7 +206,14 @@ fn resolved(
     document: &Document,
     node: &Node,
 ) -> Result<Value, Fault> {
-    resolve(document, node, &args_of(&node.block), expr_defs(), None)
+    resolve(
+        document,
+        &node.id,
+        node,
+        &args_of(&node.block),
+        expr_defs(),
+        None,
+    )
 }
 
 /// Returns the reason of a fault, or nothing where there is none.

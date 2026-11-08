@@ -2,6 +2,8 @@
 
 mod file;
 mod graph;
+mod read;
+mod targets;
 mod unfold;
 
 use polaroid_core::{Document, NodeId, Pipeline, Stage, check};
@@ -31,13 +33,60 @@ fn checked(fields: Value) -> Result<Pipeline> {
     Ok(check(&document(fields)?, &registry()))
 }
 
-/// Returns a node `id` of `block` that reads `inputs`.
+/// Returns a node `id` of `block` that reads `inputs`, with args that its block reads.
 fn node(
     id: &str,
     block: &str,
     inputs: Value,
 ) -> Value {
-    json!({ "id": id, "block": block, "inputs": inputs })
+    let n = json!({ "Column": "n" });
+    let args = match block {
+        "scan" => json!({ "path": "in.csv" }),
+        "filter" => json!({ "predicates": [n] }),
+        "join" => json!({ "on": "n" }),
+        "split" => json!({ "predicate": n }),
+        "rows" => json!({ "columns": {} }),
+        _ => json!({}),
+    };
+    json!({ "id": id, "block": block, "inputs": inputs, "args": args })
+}
+
+/// Returns `node` with `field`, such as `args` or `with`, set to `value`.
+fn set(
+    mut node: Value,
+    field: &str,
+    value: Value,
+) -> Value {
+    node[field] = value;
+    node
+}
+
+/// Returns the args of the node `id`, with every name resolved.
+fn args(
+    pipeline: &Pipeline,
+    id: &str,
+) -> Option<Value> {
+    pipeline
+        .node(&id.into())?
+        .args
+        .clone()
+}
+
+/// Returns the stage, the arg and the reason of the fault of the node `id`, which names it.
+fn fault_at(
+    pipeline: &Pipeline,
+    id: &str,
+) -> Option<(Stage, Option<String>, String)> {
+    let fault = pipeline
+        .node(&id.into())?
+        .fault
+        .clone()?;
+    assert_eq!(fault.node, Some(id.into()));
+    let at = fault.at.map(|at| {
+        at.as_str()
+            .to_owned()
+    });
+    Some((fault.stage, at, fault.why))
 }
 
 /// Returns the stage and the reason of the fault of the node `id`; the fault names it and no arg.
@@ -51,6 +100,11 @@ fn fault(
         .clone()?;
     assert_eq!((fault.node, fault.at), (Some(id.into()), None));
     Some((fault.stage, fault.why))
+}
+
+/// Returns a fault at stage `Args` with the reason `why`.
+fn args_fault(why: &str) -> Option<(Stage, String)> {
+    Some((Stage::Args, why.to_owned()))
 }
 
 /// Returns a fault at stage `Graph` with the reason `why`.
@@ -124,12 +178,15 @@ fn the_faults_of_the_nodes_come_in_the_order_of_the_graph() -> Result<()> {
 
 #[test]
 fn a_node_has_the_first_of_its_faults_by_the_order_of_precedence() -> Result<()> {
+    let many = json!(["gone/frame", "gone/frame"]);
     let pipeline = checked(json!({ "nodes": [
         // unfolding comes before the node alone
         node("both", "nothing", json!(["x/y/frame"])),
-        // the node alone comes before the graph
+        // the node alone comes before the graph: its block, its args, then its target
         node("x", "nothing", json!(["y/frame"])),
         node("y", "filter", json!(["x/frame"])),
+        set(node("bad", "filter", many.clone()), "args", json!({ "predicates": [] })),
+        set(node("up", "save_csv", many), "args", json!({ "path": "out/../x" })),
         // in the graph, a loop comes first, then too many wires
         node("p", "filter", json!(["q/frame", "q/frame"])),
         node("q", "filter", json!(["p/frame"])),
@@ -139,6 +196,8 @@ fn a_node_has_the_first_of_its_faults_by_the_order_of_precedence() -> Result<()>
         faults(&pipeline),
         [
             "both: reads 'x/y/frame', and there is no node 'x/y'",
+            "bad, at /predicates: a filter needs a predicate",
+            "up: the target `out/../x` steps out with `..` after a name",
             "many: `filter` takes 1 input, and 2 are given",
             "x: no block or group is called `nothing`",
             "y: `y` is on a loop",

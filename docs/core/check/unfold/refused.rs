@@ -1,5 +1,6 @@
 //! What unfolding refuses: a circle of groups, too many wires, a wire into an `input` node.
 
+use polaroid_core::Stage;
 use serde_json::{Result, json};
 
 use crate::check::{checked, fault, graph, node, order, reads};
@@ -39,7 +40,9 @@ fn the_use_that_closes_a_circle_of_groups_is_faulty() -> Result<()> {
         fault(&pipeline, "me/again"),
         graph("`itself` uses `itself`")
     );
-    assert_eq!(fault(&pipeline, "top"), None);
+    // the use above it is faulty at its args, since the holes of its group cannot be told
+    let why = "`export`: `inner`: `export` uses `inner`, which uses `export`";
+    assert_eq!(fault(&pipeline, "top"), Some((Stage::Args, why.to_owned())));
     Ok(())
 }
 

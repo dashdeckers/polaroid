@@ -17,6 +17,8 @@
   "check/file": "built",
   "check/unfold": "built",
   "check/graph": "built",
+  "check/read": "built",
+  "check/targets": "built",
   run: "open",
   drawing: "open",
   trails: "open",
@@ -115,7 +117,7 @@
   (key: "block", says: [`Block`, `Input`; `Sink`; `Write`]),
   (key: "registry", says: [`Registry`: blocks by name, one erased type, their schemas]),
   (key: "pipeline", says: [`Pipeline` as a type: what `check` gives]),
-  (key: "check", says: [`check`: file, unfold, graph, read, targets, columns]),
+  (key: "check", says: [`check`: file, unfold, read, graph, targets, columns]),
   (key: "pipeline/plan", says: [the real plans, built when asked; upstream, downstream]),
   (key: "run", says: [collect the plans and perform the writes; not designed yet]),
 )
@@ -315,7 +317,7 @@
   piece((3.2, 0.65), "pipeline", named(`Pipeline`, [plans and faults]), name: <pipe>),
   piece((4.6, 0.2), "pipeline", {
     set par(leading: 0.5em)
-    code[faults()\ order()\ node(id)\ outputs()]
+    code[faults()\ order()\ node(id)\ outputs()\ holes(group)]
   }, name: <asks>),
   piece((4.6, 1.1), "pipeline/plan", {
     set par(leading: 0.5em)
@@ -335,10 +337,10 @@
 
 // The steps of `check`, what each passes on, and the stages of the faults each can make.
 #let steps = {
-  let names = ("file", "unfold", "graph", "read", "targets", "columns")
-  let says = ([version, ids, outputs, names], [groups become nodes with paths], [wires, loops; the order], [args become blocks], [two writers of one file], [one step at a time, no rows])
-  let passes = ([the same `Document`; or a `Pipeline` with no nodes], [flat nodes, ids as paths: `left/keep`], [the nodes in order], [per node: a block, or its fault], [the same, with faults between nodes], none)
-  let stages = (("File",), ("Graph",), ("Graph", "Args"), ("Args", "Panic"), ("Args",), ("Plan", "Columns", "Panic"))
+  let names = ("file", "unfold", "read", "graph", "targets", "columns")
+  let says = ([version, ids, outputs, names], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [one step at a time, no rows])
+  let passes = ([the same `Document`; or a `Pipeline` with no nodes], [flat nodes, ids as paths: `left/keep`], [per node: a block, or its fault], [the nodes in order; open inputs], [the same, with faults between nodes], none)
+  let stages = (("File",), ("Graph",), ("Args", "Panic"), ("Graph", "Args"), ("Args",), ("Plan", "Columns", "Panic"))
   drawing(
     spacing: (8mm, 7mm),
     piece((0, 0), "document", named(`Document`, none), name: <in>),

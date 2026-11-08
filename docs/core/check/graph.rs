@@ -5,7 +5,7 @@ mod order;
 use polaroid_core::Stage;
 use serde_json::{Result, json};
 
-use super::{checked, fault, graph, node, order, reads};
+use super::{args_fault, checked, fault, graph, node, order, reads, set};
 
 #[test]
 fn a_node_with_more_wires_than_its_block_has_inputs_is_faulty() -> Result<()> {
@@ -94,6 +94,8 @@ fn a_wire_to_an_output_that_a_use_does_not_give_is_faulty_unless_the_use_is() ->
             node("open", "export", json!([])),
             node("kept", "filter", json!(["open/kept"])),
             node("l", "twice", json!([])),
+            node("u", "half", json!([])),
+            node("x", "filter", json!(["u/x"])),
         ],
         "groups": {
             "export": { "nodes": [
@@ -103,6 +105,10 @@ fn a_wire_to_an_output_that_a_use_does_not_give_is_faulty_unless_the_use_is() ->
             "twice": { "nodes": [
                 node("again", "twice", json!([])),
                 node("written", "output", json!(["again/written"])),
+            ] },
+            "half": { "nodes": [
+                set(node("s", "scan", json!([])), "args", json!({ "path": { "$arg": "path" } })),
+                node("written", "output", json!(["s/frame"])),
             ] },
         },
     }))?;
@@ -115,5 +121,9 @@ fn a_wire_to_an_output_that_a_use_does_not_give_is_faulty_unless_the_use_is() ->
         )]
     );
     assert_eq!(fault(&pipeline, "l/written"), None);
+    // `u` is refused for the hole it does not give, so a wire to it is not judged here
+    let lacks = args_fault("`half` takes `path`, which is not given");
+    assert_eq!(fault(&pipeline, "u"), lacks);
+    assert_eq!(fault(&pipeline, "x"), None);
     Ok(())
 }

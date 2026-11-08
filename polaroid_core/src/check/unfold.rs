@@ -28,7 +28,7 @@ pub(super) fn unfold(document: &Document) -> Unfolded<'_> {
         document,
         way: Vec::new(),
     };
-    unfolded.walk(&document.nodes, None, &[]);
+    unfolded.walk(&document.nodes, None, None, &[]);
     unfolded.outputs = document
         .outputs
         .iter()
@@ -43,12 +43,13 @@ pub(super) fn unfold(document: &Document) -> Unfolded<'_> {
 }
 
 impl<'a> Unfolded<'a> {
-    /// Adds the nodes of `list` under `prefix`, and after each use the nodes of its group.
+    /// Adds the nodes of `list` under the use `prefix` at `parent`, each use followed by its group.
     #[recursive]
     fn walk(
         &mut self,
         list: &'a [Node],
         prefix: Option<&NodeId>,
+        parent: Option<usize>,
         given: &[Option<Wire>],
     ) {
         let mut given = given
@@ -64,15 +65,16 @@ impl<'a> Unfolded<'a> {
                         .map(|wire| self.lead(list, prefix, wire))
                 })
                 .collect();
-            let (flat, why) = self.flat(id.clone(), stored, &wires, &mut given);
-            let fault = why.map(|why| (self.nodes.len(), Fault::new(Stage::Graph, why)));
+            let (flat, why) = self.flat(id.clone(), parent, stored, &wires, &mut given);
+            let at = self.nodes.len();
+            let fault = why.map(|why| (at, Fault::new(Stage::Graph, why)));
             self.faults
                 .extend(fault);
             self.nodes
                 .push(flat);
             if let Some((name, group)) = self.unfolded(stored) {
                 self.way.push(name);
-                self.walk(&group.nodes, Some(&id), &wires);
+                self.walk(&group.nodes, Some(&id), Some(at), &wires);
                 self.way.pop();
             }
         }
@@ -82,6 +84,7 @@ impl<'a> Unfolded<'a> {
     fn flat(
         &self,
         id: NodeId,
+        parent: Option<usize>,
         stored: &'a Node,
         wires: &[Option<Wire>],
         given: &mut impl Iterator<Item = Option<Wire>>,
@@ -112,6 +115,7 @@ impl<'a> Unfolded<'a> {
             id,
             stored,
             kind,
+            parent,
             inputs,
         };
         (flat, why.or(nowhere))

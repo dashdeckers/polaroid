@@ -10,11 +10,12 @@ use super::swap::{Scope, Trail, swap};
 use super::{Kind, key, lifted, reference};
 use crate::document::{Document, Node};
 use crate::fault::{Fault, Pointer, Stage};
-use crate::id::Name;
+use crate::id::{Name, NodeId};
 
-/// Returns the args of `node` with names swapped in, holes filled, and casts to `schema` made.
+/// Returns the args of `node` at the path `id` with names swapped in, holes filled, and casts made.
 pub fn resolve(
     document: &Document,
+    id: &NodeId,
     node: &Node,
     schema: &Value,
     defs: &Value,
@@ -25,10 +26,10 @@ pub fn resolve(
         .keys()
         .find(|entry| !holes_in(&node.args).any(|hole| hole == entry.as_str()))
     {
-        let why = format!("`{}` takes no `{entry}`", node.id);
+        let why = format!("`{id}` takes no `{entry}`");
         return Err(Fault::new(Stage::Args, why));
     }
-    let given = given(document, node, above);
+    let given = given(document, id, node, above);
     let mut trail = Trail::default();
     let mut args = node.args.clone();
     outermost(&mut args, &"".into(), &mut |value, at| {
@@ -55,14 +56,15 @@ pub fn resolve(
     Ok(args)
 }
 
-/// Returns what the `with` of `node` gives, each entry resolved; `above` fills the holes in it.
+/// Returns what the `with` of `node` at the path `id` gives; `above` fills the holes in it.
 pub fn given(
     document: &Document,
+    id: &NodeId,
     node: &Node,
     above: Option<&Given>,
 ) -> Given {
     let none = Given {
-        by: node.id.clone(),
+        by: id.clone(),
         holes: IndexMap::new(),
     };
     let scope = match above {
@@ -103,6 +105,17 @@ pub fn holes(
         ..Fault::new(Stage::Args, why)
     })?;
     Ok(object(&holes))
+}
+
+/// Checks `value` at `at` with its holes left open: every name it uses is there, every call whole.
+pub(crate) fn alone(
+    document: &Document,
+    value: &Value,
+    at: &Pointer,
+) -> Result<(), Fault> {
+    outermost(&mut value.clone(), at, &mut |value, _| {
+        swap(value, document, Scope::Alone, &mut Trail::default())
+    })
 }
 
 /// Calls `visit` on each outermost reference in `value`, and turns its refusal into a fault there.

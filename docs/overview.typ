@@ -10,8 +10,8 @@ rule, said in the paragraph before it.
 #note(kind: "Read this first")[
   The pictures show the shape polaroid is meant to have. Most of it is planned, not built. Today
   the core's modules `id`, `fault`, `document`, `schema`, `names`, `block`, `registry` and
-  `pipeline` are built, and `check` is being built: its first three steps, the file, unfolding
-  and the graph, are there. Everything else is drawn as planned. Three things are not decided at
+  `pipeline` are built, and `check` is being built: all its steps but the columns, from the file
+  to the targets, are there. Everything else is drawn as planned. Three things are not decided at
   all: how `run` is built, where the drawing of plots sits, and how the trails of a plot are kept.
   They are drawn dotted. Every picture takes what is built from one list in `docs/figures.typ`, so a piece
   changes its look in every picture at once when it lands.
@@ -93,10 +93,11 @@ core makes a fault of it.
 
 `check` runs its steps in one order. Each step passes the next what the arrow says, and may make
 faults at the stages beside it. *A step never stops the ones after it*, except a fault of the
-whole file, which gives a `Pipeline` with no nodes. The registry is asked twice: for the ports of
-each block when the wires are checked, and for the block itself when the args are read. Targets
-come before columns, so that a fault between two writers reaches the nodes that read them. Today
-`check` runs the first three steps.
+whole file, which gives a `Pipeline` with no nodes. The registry is asked twice: for the block and
+its schema when the args are read, and for the ports of each block when the wires are checked.
+The args are read before the wires, so that the graph leaves alone a wire to a use with any fault.
+Targets come before columns, so that a fault between two writers reaches the nodes that read them.
+Today `check` runs every step but the columns.
 
 #figured(steps)
 

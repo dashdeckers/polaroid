@@ -1,10 +1,12 @@
 //! The graph of the unfolded nodes: the order, loops, and each wire against what it reads.
 
 mod order;
+mod ports;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
-use self::order::order;
+use self::order::{order, reads};
+use self::ports::{Ports, ports};
 use super::flat::{Flat, Found, Kind, Wire};
 use super::why::{no_node, too_many};
 use crate::document::Document;
@@ -20,24 +22,25 @@ pub(super) struct Graph {
     pub(super) unknown: Found,
     /// A loop, too many wires, or a wire to a frame that is not there.
     pub(super) wires: Found,
+    /// The places of the nodes that each node reads.
+    pub(super) reads: Vec<Vec<usize>>,
+    /// The places of the nodes with an input that is not wired.
+    pub(super) open: HashSet<usize>,
 }
-
-/// The names of a block's inputs and of its outputs.
-type Ports = (&'static [&'static str], &'static [&'static str]);
 
 /// The unfolded nodes with what the graph knows of each, to judge their wires.
 struct Wiring<'n, 'a> {
     nodes: &'n [Flat<'a>],
     places: HashMap<&'n NodeId, usize>,
     ports: Vec<Result<Ports, String>>,
-    /// The faults of unfolding; a wire to a faulty use is not judged.
-    unfolding: &'n Found,
+    /// The faults found before the graph; a wire to a faulty use is not judged.
+    faulty: &'n [&'n Found],
 }
 
-/// Returns the order of `nodes`, and the faults of their blocks and of their wires.
+/// Returns the order of `nodes`, the faults of their blocks and wires, and the inputs not wired.
 pub(super) fn graph(
     nodes: &[Flat],
-    unfolding: &Found,
+    faulty: &[&Found],
     document: &Document,
     registry: &Registry,
 ) -> Graph {
@@ -52,9 +55,10 @@ pub(super) fn graph(
             .iter()
             .map(|node| ports(node, document, registry))
             .collect(),
-        unfolding,
+        faulty,
     };
-    let (order, on_loop) = order(nodes, &wiring.places);
+    let reads = reads(nodes, &wiring.places);
+    let (order, on_loop) = order(&reads);
     let unknown = wiring
         .ports
         .iter()
@@ -86,50 +90,25 @@ pub(super) fn graph(
             Some((at, Fault::new(Stage::Graph, why)))
         })
         .collect();
+    let open = nodes
+        .iter()
+        .zip(&wiring.ports)
+        .enumerate()
+        .filter(|(_, (node, ports))| {
+            let wired = |i| matches!(node.inputs.get(i), Some(Some(_)));
+            ports
+                .as_ref()
+                .is_ok_and(|(inputs, _)| !(0..inputs.len()).all(wired))
+        })
+        .map(|(at, _)| at)
+        .collect();
     Graph {
         order,
         unknown,
         wires,
+        reads,
+        open,
     }
-}
-
-/// Returns the inputs and the outputs of the block of `node`; a use has none of its own.
-fn ports(
-    node: &Flat,
-    document: &Document,
-    registry: &Registry,
-) -> Result<Ports, String> {
-    let block = node
-        .stored
-        .block
-        .as_str();
-    match node.kind {
-        Kind::Use(..) => Ok((&[], &[])),
-        Kind::Block => registry
-            .ports(block)
-            .ok_or_else(|| unknown(document, block)),
-    }
-}
-
-/// Returns the reason for a block that the registry does not know.
-fn unknown(
-    document: &Document,
-    block: &str,
-) -> String {
-    let named = if document
-        .expressions
-        .contains_key(block)
-    {
-        ": it is an expression"
-    } else if document
-        .values
-        .contains_key(block)
-    {
-        ": it is a value"
-    } else {
-        ""
-    };
-    format!("no block or group is called `{block}`{named}")
 }
 
 impl Wiring<'_, '_> {
@@ -167,8 +146,9 @@ impl Wiring<'_, '_> {
         match (read.kind, self.ports.get(at)?) {
             (Kind::Use(..), _)
                 if self
-                    .unfolding
-                    .contains_key(&at) =>
+                    .faulty
+                    .iter()
+                    .any(|found| found.contains_key(&at)) =>
             {
                 None
             }

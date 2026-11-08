@@ -27,7 +27,7 @@ names             what {"$expr": ..}, {"$value": ..} and {"$arg": ..} mean, and 
 block             Block, Input; Sink; Write
 registry          Registry: blocks by name behind one erased type, and their schemas
 pipeline          Pipeline: what check returns, and what a caller may ask of it
-check             check(): file, unfold, graph, read, targets, columns
+check             check(): file, unfold, read, graph, targets, columns
 run               collect the plans and perform the writes
 ```
 
@@ -394,13 +394,8 @@ it, or else the `with` of the use of the group the node is in.
 - *An expression that a node or a use gives is worked out where a number is taken,* and the
   reason names the use that gave it: "`$n`, given by `u`, is no number, which `n` takes".
 
-#note(kind: "Left for check")[
-  Two things about the holes of a group need the registry, so `check/read` will do them: the
-  schema each hole of a group takes from the args of the block it is in, and the refusal of a
-  hole that is in places of different kinds across the group's nodes. The walk in
-  `names/holes.rs` does this for a function, against Polars' own defs. To walk a block's args it
-  will need the registry's defs as a parameter, which it does not take today.
-]
+- *The holes of a group take their schemas from the blocks they stand in,* which only the
+  registry knows, so `check` types them: see "The holes of a group".
 
 === A value where an expression is taken
 
@@ -644,8 +639,8 @@ What comes back is an `Erased`: the block behind one type, with the files it rea
 == Checking
 
 `check` takes a document and a registry and returns a `Pipeline`. It runs its steps in one order:
-the file as a whole, unfolding the groups, the graph, then reading the args, the targets and the
-columns. The first three are built; the pipeline has what they find.
+the file as a whole, unfolding the groups, reading the args, the graph, the targets and the
+columns. All but the columns are built; the pipeline has what they find.
 
 #snip("../polaroid_core/src/check.rs", item("check", body: false))
 #snip(
@@ -656,6 +651,8 @@ columns. The first three are built; the pipeline has what they find.
   item("order", body: false),
   item("node", body: false),
   item("outputs", body: false),
+  item("block", body: false),
+  item("holes", body: false),
 )
 
 The tests of this section build a file from JSON with the helpers in `docs/core/check.rs`, and
@@ -663,16 +660,20 @@ check it with the tests' registry.
 
 - *Every document gives a `Pipeline`,* and the same document always gives the same pipeline.
   `check` returns no `Result` and never panics.
-- *Each step finds its faults on its own,* and none changes what another finds. Each fault of a
-  node names the node by its path, and the faults of these three steps point at no arg.
+- *Each step finds its faults on its own,* and none changes what another finds, except two: the
+  graph does not judge a wire to a use that unfolding or reading found faulty, and the targets are
+  judged among the nodes that are sound so far. Each fault of a node names the node
+  by its path, and only a fault of its args points at an arg.
 - *A node has one fault: the first of its faults in this order of precedence,* whatever step
   finds it:
   + unfolding: a use's count or circle, or a wire the file gives an `input` node; then the first
     wire that names no node;
-  + the node alone, at stage `Args`: a block that is neither a block nor a group;
+  + a block that is neither a block nor a group, at stage `Args`;
+  + reading, at stage `Args`: its args, its holes or its use, or a target refused by itself; a
+    panic in block code is at stage `Panic`;
   + the graph: a loop, then too many wires, then the first wire to a frame that is not there;
-  + to come with the next steps: the args and holes after the block, then the targets, what
-    spreads from a faulty node, and an input that is not wired.
+  + the targets: a source where another node writes, then two nodes that write one file;
+  + to come with the columns: what spreads from a faulty node, and an input that is not wired.
   #example("core/check.rs", "a_node_has_the_first_of_its_faults_by_the_order_of_precedence")
 - *The faults come in the order of the graph:* the fault of the file first, then the fault of
   each node in `order`.
@@ -747,6 +748,77 @@ no args and no registry. A group used twice is unfolded twice, under two paths.
 - *A mistake in a group shows once for each use,* by path, and is no fault of the use.
   #example("core/check/unfold/refused.rs", "a_mistake_in_a_group_shows_once_for_each_use_by_path")
 
+=== Reading the args
+
+Reading takes the nodes in the unfolded order, so a use comes before the nodes under it. It
+resolves the names in each node's args, with the holes that its own `with` fills and else those
+its use gives, and reads them into the block through the registry. The pipeline keeps the args
+and the block of each node, with the files the block reads and writes.
+
+- *A node is read with every name resolved:* its `args` are the resolved JSON. `block` returns
+  what they read into, with the files it reads and writes, for a node with no fault.
+  #example("core/check/read.rs", "a_node_is_read_with_every_name_resolved_and_keeps_its_args_and_block")
+- *A fault of the args is at stage `Args`, at the arg it is about:* a name that does not resolve,
+  a hole that nothing gives, a key the schema does not list, a value of the wrong kind, deep in a
+  list or not. A refusal of `valid` is at the arg the block names, if it names one.
+  #example("core/check/read.rs", "each_way_a_node_is_faulty_alone_points_at_its_arg")
+- *Some faults of a node alone point at no arg:* an entry of the `with` that no hole reads, "`more`
+  takes no `tax`"; a panic in block code, at stage `Panic`; and a target refused by itself.
+  #example("core/check/read.rs", "a_node_is_faulty_at_no_arg_for_an_extra_entry_a_panic_or_a_target")
+- *A target is a path on this machine.* A sink's target that begins with a scheme, such as
+  `s3://`, is refused: "the target `s3://bucket/x.csv` is no path on this machine". A write opens
+  its own file, so its scheme is its own affair. *A `..` after a name is refused* in every target:
+  "the target `out/../x` steps out with `..` after a name", and `../x` is not.
+- *A fault inside what a name put in is shown at the name,* which is the arg a person can edit:
+  at `/columns`, where `@table` or `$c` stands, and not at `/columns/n/0`.
+  #example("core/check/read.rs", "a_fault_inside_what_a_name_puts_in_is_shown_at_the_name")
+- *A node keeps its args once they resolve, even if its block refuses them.* A node whose names do
+  not resolve has none. A block that the registry does not know is not read; the graph says so.
+- *Each path is read once, so each use gives the nodes under it its own `with`.* Each entry is
+  resolved where the use is. The args of a use are what it gives each hole, if every entry
+  resolves; a use whose `with` does not resolve has none.
+  #example("core/check/read/uses.rs", "a_use_gives_the_nodes_under_it_its_with_and_each_use_its_own")
+- *A hole passed on through a use inside a group is filled from the use above:* `o/e/s` reads the
+  `file` that `o` gives, which `e` passes on as `path`.
+- *A use has the first of its faults, in this order:* args of its own, at the empty pointer, "a use
+  has no args: what it gives stands in `with`"; a faulty group, "`named`: no value is called
+  'gone'"; then what `gives` finds: a hole that is not given, an entry no hole takes, an entry that
+  does not resolve. A `$arg` in the `with` of a use at the top of the file is no hole of anything:
+  "`$path`: `$p` is a hole, and stands in no function or group". These name no arg. The nodes under
+  a refused use are still read one by one, and a node that the fault is not about stays sound.
+  #example("core/check/read/uses.rs", "each_way_a_use_is_refused_and_a_use_has_the_first_of_its_faults")
+- *A node under a use is refused at its hole, with the use:* "`$path` is not given by `open`",
+  "`$path`: what `gone` gives is faulty". What a use gives is held to its place, so the use is
+  sound and the node fails there: "`$path`, given by `kind`, is no text, which `path` takes".
+- *A fault under a use names the node by its path:* "`left/x` takes no `tax`".
+  #example("core/check/read/uses.rs", "a_fault_under_a_use_names_the_node_by_its_path")
+
+=== The holes of a group
+
+The holes of every group are typed once, whether a node uses the group or not. `holes` returns
+them as the schema of an object, as `names::holes` does for a function: one property for each
+hole, in the order the holes first appear, all required. `holes` answers for groups only; the
+holes of a function are asked of `names::holes`.
+
+- *A hole takes the schema of its place in the args of the block it is in,* found by walking the
+  block's schema in the registry's `$defs`: text for the `path` of a scan, Polars' `Expr` for a
+  predicate. *A hole in an entry of a map takes the schema of its entries.* *A hole passed on to a
+  use, or to a hole of the node's own args, takes the schema of the hole it fills.* *A hole in
+  places of one kind with different schemas takes them all,* as an `allOf`.
+  #example("core/check/read/holes.rs", "a_hole_of_a_group_takes_the_schema_of_its_place_in_a_block")
+- *A hole in places of different kinds is refused, whichever comes first,* at the second place:
+  "`$x` stands where text is taken, and where an expression". This holds across the nodes of the
+  group, and for what a use in it gives.
+- *A group is checked alone, and its fault points into the group.* A name that does not resolve
+  is refused at its place, `/nodes/0/args/path`. A use in the group is refused at `/nodes/0` when
+  it gives too little, closes a circle, or uses a faulty group, whose reason then follows its
+  name: "`named`: no value is called 'gone'". The fault is at stage `Args` and names no node.
+  #example("core/check/read/holes.rs", "a_group_is_checked_alone_with_a_pointer_into_the_group")
+- *A faulty group asks for no hole,* and its use says why: "`named`: no value is called 'gone'",
+  even where its `with` gives what the group would not take. So the uses above a circle of groups
+  are faulty at their args.
+  #example("core/check/read/holes.rs", "a_faulty_group_asks_for_no_hole_and_its_use_says_why")
+
 === The graph
 
 The graph asks the registry for the ports of each block: the names of its inputs and outputs. A
@@ -768,16 +840,60 @@ use has none of its own.
   given". A `null` counts.
 - *A wire to a node or an output that is not there is a fault of its reader:* "reads 'gone/frame',
   and there is no node 'gone'", "reads 'a/kept', and `scan` gives no output 'kept'", and for a
-  use, "`open` gives no `kept`". A wire to a use with a fault of unfolding is not judged.
+  use, "`open` gives no `kept`". A wire to a use with a fault of unfolding or of reading is not
+  judged; the columns step will say that it reads a faulty node.
   #example("core/check/graph.rs", "a_wire_to_a_node_or_output_not_there_is_a_fault_of_its_reader")
 - *A short list of inputs is no fault here,* nor an `input` node that its use does not wire. The
-  pipeline keeps the inputs as the file gives them.
+  pipeline keeps the inputs as the file gives them, and the graph keeps which nodes have an input
+  that is not wired.
+
+=== Files written and read
+
+The targets step compares the files of the nodes that are sound so far: with no fault of an
+earlier step, every input wired, and every node they read sound. One helper, `sound`, says which
+nodes those are, and the columns step will ask it too.
+
+#snip("../polaroid_core/src/check/sound.rs", item("sound", body: false))
+
+*Paths are compared as text, without the file system.* A path is split into names at `/` and at
+`\`, on every platform, empty names and `.` are dropped, and names are compared without case. This
+is kept on purpose, and has four plain effects:
+
++ *Case never counts:* `out/Rows.csv` and `OUT/rows.csv` are one file, even where the file system
+  tells them apart.
++ *A leading `/` is dropped:* `/data/x.csv` and `data/x.csv` clash, though they may be different
+  files.
++ *A source of `""` or `.` has no names,* so it clashes with every target.
++ *An absolute source inside a folder that a node writes, and that a Run may clear, is not seen:*
+  `/home/me/work/out/x.csv` does not clash with the target `out`, though it may be the same file.
+  #example("core/check/targets/sources.rs", "paths_are_compared_as_text_so_some_clash_that_differ_and_some_do_not_that_meet")
+- *Two targets clash when the names of one begin the other.* Both nodes are faulty, at stage `Args`
+  with no arg, and each names the other: "its target `out/x` and the target `OUT\x` of `two`
+  clash". Inside a group the faulty node is the inner one, by path, so one group used twice with
+  one target makes both inner writers faulty.
+  #example("core/check/targets.rs", "two_writers_of_one_target_or_one_inside_another_are_both_faulty")
+- *A node that reads where another writes, and that writer, are both faulty:* "reads
+  `out/Rows.csv`, which `same` writes as `OUT/rows.csv`", and "its target `OUT/rows.csv` is read
+  by `file` as `out/Rows.csv`". So a node may not read a file another writes, a file in a folder
+  another writes, nor a folder another writes into; the writer of that folder is faulty as well. A
+  node that reads its own target, as a write that appends does, is refused the same way. A source
+  with `..` after a name is left out, and not refused.
+- *A name of a pattern stands for every name it matches,* as the `glob` crate matches one name:
+  `*`, `?` and a class such as `[!5-9]`. A name `**` stands for any names after it. Both paths are
+  taken from the same folder, so `*.csv` clashes with `Rows.CSV` and not with `out/rows.csv`. A
+  name that is no glob, such as `[ab`, is compared as written.
+  #example("core/check/targets/sources.rs", "a_name_that_is_no_glob_is_compared_as_written")
+- *A writer that is faulty, not wired, or that reads such a node is left out.*
+  #example("core/check/targets.rs", "a_writer_that_is_faulty_or_not_wired_or_reads_such_a_node_is_left_out")
+- *Both clashes are judged among the nodes that were sound before either.* So a node that one
+  clash makes faulty still makes the other node of a second clash faulty, and a node in two
+  clashes shows that of a source first.
+  #example("core/check/targets/sources.rs", "both_clashes_are_judged_among_the_nodes_that_were_sound_before_either")
+- *The comparison cannot see links,* nor any other way of writing one place twice.
 
 #note(kind: "Left for the next steps")[
   The columns step, which plans each node over what it reads, adds three faults. An input that is
   not wired: "input 'right' is not wired". What reads a faulty node or one that is not wired:
   "reads 'x/frame', which is faulty". And an output of the file that names a frame no node gives,
-  such as `left/kept` where the group gives no `kept`, is refused when it is asked for. Reading the args gives each node
-  under a use what the use's `with` gives, and types the holes of each group by the schemas of its
-  blocks.
+  such as `left/kept` where the group gives no `kept`, is refused when it is asked for.
 ]

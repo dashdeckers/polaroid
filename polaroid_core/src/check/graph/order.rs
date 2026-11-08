@@ -8,12 +8,12 @@ use indexmap::IndexSet;
 use crate::check::flat::{Flat, Wire};
 use crate::id::NodeId;
 
-/// Returns the places of the nodes in order, and the places of the nodes on a loop.
-pub(super) fn order(
+/// Returns the places of the nodes that each node reads; a wire that names no node is no read.
+pub(super) fn reads(
     nodes: &[Flat],
     places: &HashMap<&NodeId, usize>,
-) -> (Vec<usize>, HashSet<usize>) {
-    let reads: Vec<Vec<usize>> = nodes
+) -> Vec<Vec<usize>> {
+    nodes
         .iter()
         .map(|node| {
             node.inputs
@@ -27,7 +27,11 @@ pub(super) fn order(
                 })
                 .collect()
         })
-        .collect();
+        .collect()
+}
+
+/// Returns the places of the nodes in order, and the places of the nodes on a loop.
+pub(super) fn order(reads: &[Vec<usize>]) -> (Vec<usize>, HashSet<usize>) {
     let mut readers = vec![Vec::new(); reads.len()];
     for (at, read) in reads
         .iter()
@@ -40,16 +44,16 @@ pub(super) fn order(
         }
     }
     let mut placed = IndexSet::new();
-    place(&reads, &readers, &mut placed);
+    place(reads, &readers, &mut placed);
     let on_loop: Vec<usize> = (0..reads.len())
-        .filter(|at| !placed.contains(at) && is_on_loop(&reads, *at))
+        .filter(|at| !placed.contains(at) && is_on_loop(reads, *at))
         .collect();
     placed.extend(
         on_loop
             .iter()
             .copied(),
     );
-    place(&reads, &readers, &mut placed);
+    place(reads, &readers, &mut placed);
     (
         placed
             .into_iter()

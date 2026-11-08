@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 use super::cast::Taken;
 use super::has_reference;
 use super::holes::{hole_names, holes_of};
-use crate::document::{Document, Group};
+use crate::document::{Document, Group, Node};
 use crate::fault::{Fault, Stage};
 use crate::id::{Name, NodeId};
 use crate::schema::expr_defs;
@@ -17,6 +17,30 @@ pub struct Given {
     /// The node whose `with` it is.
     pub(super) by: NodeId,
     pub(super) holes: IndexMap<String, Result<Value, String>>,
+}
+
+impl Given {
+    /// Returns the `with` of `node` as written, with no entry resolved.
+    pub(crate) fn written(node: &Node) -> Given {
+        let holes = node
+            .with
+            .iter()
+            .map(|(hole, given)| (hole.clone(), Ok(given.clone())))
+            .collect();
+        Given {
+            by: node.id.clone(),
+            holes,
+        }
+    }
+
+    /// Returns each hole with what it is given as one object, or none if an entry did not resolve.
+    pub(crate) fn resolved(&self) -> Option<Value> {
+        self.holes
+            .iter()
+            .map(|(hole, given)| Some((hole.clone(), given.clone().ok()?)))
+            .collect::<Option<Map<String, Value>>>()
+            .map(Value::Object)
+    }
 }
 
 /// Checks that a use of the group `name` gives each of its holes, nothing else, and each resolved.

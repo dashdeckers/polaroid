@@ -3,8 +3,14 @@
 mod file;
 mod flat;
 mod graph;
+mod path;
+mod read;
+mod sound;
+mod targets;
 mod unfold;
 mod why;
+
+use serde_json::Value;
 
 use self::flat::{Flat, Found, Kind};
 use crate::document::Document;
@@ -24,12 +30,18 @@ pub fn check(
         };
     }
     let unfolded = unfold::unfold(document);
-    let graph = graph::graph(&unfolded.nodes, &unfolded.faults, document, registry);
-    let precedence = [
+    let read = read::read(&unfolded.nodes, document, registry);
+    let alone = [&unfolded.faults, &read.faults];
+    let graph = graph::graph(&unfolded.nodes, &alone, document, registry);
+    let mut precedence = vec![
         &unfolded.faults,
         &graph.unknown,
+        &read.faults,
         &graph.wires,
     ];
+    let sound = sound::sound(&graph, &precedence);
+    let clashes = targets::clashes(&unfolded.nodes, &read.nodes, &sound);
+    precedence.push(&clashes);
     let order = graph
         .order
         .iter()
@@ -40,24 +52,36 @@ pub fn check(
         })
         .map(|node| node.id.clone())
         .collect();
-    let nodes = unfolded
+    let mut pipeline = Pipeline {
+        order,
+        outputs: unfolded.outputs,
+        holes: read.holes,
+        ..Pipeline::default()
+    };
+    for ((at, node), typed) in unfolded
         .nodes
         .iter()
         .enumerate()
-        .map(|(at, node)| (node.id.clone(), checked(at, node, &precedence)))
-        .collect();
-    Pipeline {
-        refused: None,
-        nodes,
-        order,
-        outputs: unfolded.outputs,
+        .zip(read.nodes)
+    {
+        let checked = checked(at, node, typed.args, &precedence);
+        if let (None, Some(block)) = (&checked.fault, typed.block) {
+            pipeline
+                .blocks
+                .insert(node.id.clone(), block);
+        }
+        pipeline
+            .nodes
+            .insert(node.id.clone(), checked);
     }
+    pipeline
 }
 
-/// Makes the node at place `at` of the pipeline, with its first fault by `precedence`.
+/// Makes the node at place `at` of the pipeline, with its args and its first fault by `precedence`.
 fn checked(
     at: usize,
     node: &Flat,
+    args: Option<Value>,
     precedence: &[&Found],
 ) -> Checked {
     let fault = precedence
@@ -81,6 +105,7 @@ fn checked(
                     .map(|wire| wire.frame().clone())
             })
             .collect(),
+        args,
         fault,
     }
 }

@@ -132,6 +132,7 @@ fn write_is_given_all_the_rows_and_may_refuse_one_of_them() -> PolarsResult<()> 
         path: path
             .to_string_lossy()
             .into_owned(),
+        append: false,
     };
     assert_eq!(write.target(), path);
     assert_eq!(write.write(three()?), Ok(()));

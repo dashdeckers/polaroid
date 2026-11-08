@@ -1,6 +1,6 @@
 //! The tests' blocks that write: one through Polars, one with its own code.
 
-use std::fs::File;
+use std::fs::OpenOptions;
 use std::path::Path;
 
 use polaroid_core::{Block, Input, Refusal, Sink, Write};
@@ -18,6 +18,9 @@ pub struct SaveCsv {
 #[derive(Deserialize, JsonSchema)]
 pub struct WriteCsv {
     pub path: String,
+    /// Adds the rows to the end of the file, which it then reads as well.
+    #[serde(default)]
+    pub append: bool,
 }
 
 impl Block for SaveCsv {
@@ -54,6 +57,13 @@ impl Block for WriteCsv {
     const INPUTS: [&'static str; 1] = ["frame"];
     const OUTPUTS: [&'static str; 1] = ["frame"];
 
+    fn reads(&self) -> Vec<&Path> {
+        match self.append {
+            true => vec![Path::new(&self.path)],
+            false => Vec::new(),
+        }
+    }
+
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -83,7 +93,13 @@ impl Write for WriteCsv {
                 ..Refusal::of(why)
             });
         }
-        let file = File::create(&self.path).map_err(|e| Refusal::of(e.to_string()))?;
+        let file = OpenOptions::new()
+            .create(true)
+            .write(true)
+            .append(self.append)
+            .truncate(!self.append)
+            .open(&self.path)
+            .map_err(|e| Refusal::of(e.to_string()))?;
         Ok(CsvWriter::new(file).finish(&mut rows)?)
     }
 }
