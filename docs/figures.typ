@@ -12,6 +12,11 @@
   names: "built",
   block: "built",
   registry: "built",
+  pipeline: "built",
+  check: "building",
+  "check/file": "built",
+  "check/unfold": "built",
+  "check/graph": "built",
   run: "open",
   drawing: "open",
   trails: "open",
@@ -308,10 +313,14 @@
   piece((1, 1.3), "registry", named(`Registry`, [blocks by name]), name: <reg>),
   piece((2.1, 0.65), "check", named(`check`, [total and pure]), name: <check>),
   piece((3.2, 0.65), "pipeline", named(`Pipeline`, [plans and faults]), name: <pipe>),
-  piece((4.6, 0.65), "pipeline", {
+  piece((4.6, 0.2), "pipeline", {
     set par(leading: 0.5em)
-    code[faults()\ order()\ node(id)\ plan(frame)\ columns(frame)\ writes()]
+    code[faults()\ order()\ node(id)\ outputs()]
   }, name: <asks>),
+  piece((4.6, 1.1), "pipeline/plan", {
+    set par(leading: 0.5em)
+    code[plan(frame)\ columns(frame)\ writes()]
+  }, name: <later>),
   piece((3.2, 2), "run", named(`run`, [frames, files written]), name: <run>),
   edge(<file>, <doc>, "-|>", [load], label-side: left),
   edge(<doc>, <file>, "-|>", [save], bend: 40deg, label-side: left),
@@ -320,21 +329,22 @@
   edge(<reg>, <check>, "-|>"),
   edge(<check>, <pipe>, "-|>"),
   edge(<pipe>, <asks>, "-|>", [asks]),
+  edge(<pipe>, <later>, "-|>"),
   edge(<pipe>, <run>, "-|>"),
 )
 
 // The steps of `check`, what each passes on, and the stages of the faults each can make.
 #let steps = {
   let names = ("file", "unfold", "graph", "read", "targets", "columns")
-  let says = ([version, ids, names, outputs], [groups become nodes with paths], [wires, loops; the order], [args become blocks], [two writers of one file], [one step at a time, no rows])
+  let says = ([version, ids, outputs, names], [groups become nodes with paths], [wires, loops; the order], [args become blocks], [two writers of one file], [one step at a time, no rows])
   let passes = ([the same `Document`; or a `Pipeline` with no nodes], [flat nodes, ids as paths: `left/keep`], [the nodes in order], [per node: a block, or its fault], [the same, with faults between nodes], none)
-  let stages = (("File",), ("Graph",), ("Graph",), ("Args", "Panic"), ("Args",), ("Plan", "Columns", "Panic"))
+  let stages = (("File",), ("Graph",), ("Graph", "Args"), ("Args", "Panic"), ("Args",), ("Plan", "Columns", "Panic"))
   drawing(
     spacing: (8mm, 7mm),
     piece((0, 0), "document", named(`Document`, none), name: <in>),
     piece((1.3, 3.5), "registry", named(`Registry`, [ports, blocks]), name: <reg>),
     ..names.enumerate().map(((i, n)) => (
-      piece((0, i + 1), "check", named(raw(n), says.at(i)), width: 34mm, name: label(n)),
+      piece((0, i + 1), "check/" + n, named(raw(n), says.at(i)), width: 34mm, name: label(n)),
       node((2, i + 1), text(size: 7pt, fill: faint)[faults at #stages.at(i).map(s => raw(s)).join(", ")], stroke: none, name: label("f-" + n)),
       edge(label(n), label("f-" + n), "--", stroke: 0.5pt + faint.lighten(40%)),
     )).flatten(),

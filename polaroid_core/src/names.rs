@@ -164,7 +164,7 @@ fn meant(
 }
 
 /// Writes a circle of names as a reason: "`a` uses `b`, which uses `a`".
-fn circle(links: impl IntoIterator<Item = impl fmt::Display>) -> String {
+pub(crate) fn circle(links: impl IntoIterator<Item = impl fmt::Display>) -> String {
     let mut links = links
         .into_iter()
         .map(|link| format!("`{link}`"));

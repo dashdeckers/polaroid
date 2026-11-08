@@ -26,8 +26,8 @@ schema            walking a JSON schema; Polars' own schema of an expression
 names             what {"$expr": ..}, {"$value": ..} and {"$arg": ..} mean, and where they go
 block             Block, Input; Sink; Write
 registry          Registry: blocks by name behind one erased type, and their schemas
+pipeline          Pipeline: what check returns, and what a caller may ask of it
 check             check(): file, unfold, graph, read, targets, columns
-pipeline          Pipeline: what a caller may ask of it
 run               collect the plans and perform the writes
 ```
 
@@ -568,11 +568,8 @@ The tests of this section register the tests' blocks with `registry()` from
   #example("core/registry/mistakes.rs", "a_block_registered_wrongly_panics_with_the_reason")
 - *A registry and a block read from it can be shared between threads.*
 
-#note(kind: "Left for check")[
-  A file never wires an `input`: its wire comes from the use of its group, when groups are
-  unfolded. And a use has no ports of its own. Both rules belong to `check`, which is not built
-  yet.
-]
+- *A file never wires an `input` node, and a use has no ports of its own.* `check` gives an
+  `input` node the wire of its use when it unfolds the group: see "Groups unfolded".
 
 === The schemas of the args
 
@@ -643,3 +640,144 @@ What comes back is an `Erased`: the block behind one type, with the files it rea
 - *A panic in block code is a fault at stage `Panic`,* whether it comes while the args are
   deserialized, or in `valid`, `reads`, `target`, `plan`, `sink` or `write`.
   #example("core/registry/erase.rs", "a_panic_in_block_code_is_a_fault_at_stage_panic")
+
+== Checking
+
+`check` takes a document and a registry and returns a `Pipeline`. It runs its steps in one order:
+the file as a whole, unfolding the groups, the graph, then reading the args, the targets and the
+columns. The first three are built; the pipeline has what they find.
+
+#snip("../polaroid_core/src/check.rs", item("check", body: false))
+#snip(
+  "../polaroid_core/src/pipeline.rs",
+  item("Pipeline", body: false),
+  item("Checked"),
+  item("faults", body: false),
+  item("order", body: false),
+  item("node", body: false),
+  item("outputs", body: false),
+)
+
+The tests of this section build a file from JSON with the helpers in `docs/core/check.rs`, and
+check it with the tests' registry.
+
+- *Every document gives a `Pipeline`,* and the same document always gives the same pipeline.
+  `check` returns no `Result` and never panics.
+- *Each step finds its faults on its own,* and none changes what another finds. Each fault of a
+  node names the node by its path, and the faults of these three steps point at no arg.
+- *A node has one fault: the first of its faults in this order of precedence,* whatever step
+  finds it:
+  + unfolding: a use's count or circle, or a wire the file gives an `input` node; then the first
+    wire that names no node;
+  + the node alone, at stage `Args`: a block that is neither a block nor a group;
+  + the graph: a loop, then too many wires, then the first wire to a frame that is not there;
+  + to come with the next steps: the args and holes after the block, then the targets, what
+    spreads from a faulty node, and an input that is not wired.
+  #example("core/check.rs", "a_node_has_the_first_of_its_faults_by_the_order_of_precedence")
+- *The faults come in the order of the graph:* the fault of the file first, then the fault of
+  each node in `order`.
+  #example("core/check.rs", "the_faults_of_the_nodes_come_in_the_order_of_the_graph")
+
+=== The file as a whole
+
+`check` first looks at the file as a whole. Each of these is a fault at stage `File` that names no
+node. *The first one found is the only fault,* and the pipeline has no nodes: nothing else is
+looked at.
+
+#example("core/check/file.rs", "a_refused_file_gives_a_pipeline_with_its_first_fault_and_no_nodes")
+
++ *A file for another version of Polars is refused:* "the file is for Polars 0.20.0, and this is
+  Polars 0.55.2".
++ *An id is refused by the rules of an id,* in the file and in each group on its own. In a group
+  the reason starts with the group: "group `g`: the id `x/y` holds a `/`". One id may be used in
+  the file and in a group.
+  #example("core/check/file.rs", "an_id_is_refused_in_the_file_and_in_each_group")
++ *An output that names no node of the file is refused:* "output 'b/frame' names no node of the
+  file". A path such as `a/keep/frame` names a node of the pipeline, not of the file, and is
+  refused too.
++ *An output named twice is refused:* "output 'a/frame' is named twice".
++ *A name is refused when it is empty or shared,* by the rules of a name, over the expressions,
+  the values and the groups together.
++ *A group with the name of a block is refused,* `input` and `output` included: "the group
+  `filter` has the name of a block". So every node's block names a block or a group, never both.
+  #example("core/check/file.rs", "a_group_with_the_name_of_a_block_is_refused")
+
+=== Groups unfolded
+
+Unfolding makes a flat list of nodes. *A use is followed by the nodes of its group, each under the
+path of the use,* and each wire is led to the node it means. It reads only ids, blocks and wires:
+no args and no registry. A group used twice is unfolded twice, under two paths.
+
+#figured(unfolding)
+
+- *The nodes of a group come right after each use, under its path:* `left/rows`, `left/keep`. The
+  use stays in the list as a node that reads nothing, and its `is_use` is true.
+  #example("core/check/unfold.rs", "the_nodes_of_a_group_come_right_after_each_use_under_its_path")
+- *A wire in a group is put under the path:* `rows/frame` in the use `left` reads
+  `left/rows/frame`. *A wire to an output of a use is led to the `output` node of that name:*
+  `left/written` reads `left/written/frame`.
+  #example("core/check/unfold.rs", "a_wire_is_led_under_the_path_and_to_the_output_node_it_names")
+  A wire is led so wherever the use is in the list, before it or after it.
+- *A use has no ports of its own. Its `input` nodes take its wires by place,* the first `input`
+  node the first wire, and its `output` nodes are its outputs, by their ids. An `input` node whose
+  use has no wire at its place reads none.
+  #example("core/check/unfold.rs", "the_input_nodes_of_a_use_take_its_wires_by_place")
+- *The file never wires an `input` node.* A wire the file gives one is a fault of that node, "an
+  `input` is wired by its use, and 1 wire is given", and the node still reads the wire of its
+  use. A `null` is no wire.
+  #example("core/check/unfold/refused.rs", "a_wire_the_file_gives_an_input_node_is_a_fault_and_is_dropped")
+- *The outputs of the file are led as wires are.* An output that the group does not give stays
+  an output of the use.
+- *Groups nest, and the path grows:* `a/b/keep`. A use inside a group is wired as its own list
+  names it. Groups may nest thousands deep. A group that uses the next one twice doubles the
+  nodes at each level, so ten such levels give over a thousand nodes.
+  #example("core/check/unfold.rs", "a_chain_of_thousands_of_nested_groups_is_checked_without_a_crash")
+- *A group that uses itself makes the use that closes the circle faulty,* directly or through
+  other groups, with the circle as its reason: "`export` uses `inner`, which uses `export`".
+  Nothing is put under that use, and a wire to it stays as it is written.
+  #example("core/check/unfold/refused.rs", "the_use_that_closes_a_circle_of_groups_is_faulty")
+- *A use with more wires than its group has `input` nodes is faulty,* and still unfolded:
+  "`export` takes 1 input, and 2 are given". A `null` counts. The count is found before a circle.
+- *A wire whose node has a `/` names no node,* even where it reads as a path of the pipeline,
+  and its reader is faulty: "reads 'left/written/frame', and there is no node 'left/written'".
+  Inside a group it is not put under the path. On a use, the `input` node that would read it is
+  the reader.
+- *The faults of unfolding are at stage `Graph`.*
+- *The nodes under a faulty use are still checked,* each with its own faults.
+- *A mistake in a group shows once for each use,* by path, and is no fault of the use.
+  #example("core/check/unfold/refused.rs", "a_mistake_in_a_group_shows_once_for_each_use_by_path")
+
+=== The graph
+
+The graph asks the registry for the ports of each block: the names of its inputs and outputs. A
+use has none of its own.
+
+- *A node whose block is neither a block nor a group is faulty at stage `Args`,* and the rest is
+  still checked: "no block or group is called `nothing`". Where the name is an expression or a
+  value, the reason says so: "…: it is an expression". The node keeps its wires and its place.
+  Its own wires and the wires to it are not judged.
+  #example("core/check/graph.rs", "a_node_whose_group_is_gone_keeps_its_wire_and_its_place")
+- *A node comes after the nodes it reads.* Among the nodes free to come, the one earlier in the
+  unfolded list comes first, so the order is the file's wherever the wires allow it. A wire that
+  names no node is no read.
+  #example("core/check/graph/order.rs", "a_node_comes_after_what_it_reads_else_in_the_order_of_the_file")
+- *The nodes on a loop, and those below one, come last.* Each node on a loop is faulty: "`x` is on
+  a loop".
+  #example("core/check/graph/order.rs", "a_loop_of_three_nodes_is_found_whatever_their_order_in_the_file")
+- *A node with more wires than its block has inputs is faulty:* "`filter` takes 1 input, and 2 are
+  given". A `null` counts.
+- *A wire to a node or an output that is not there is a fault of its reader:* "reads 'gone/frame',
+  and there is no node 'gone'", "reads 'a/kept', and `scan` gives no output 'kept'", and for a
+  use, "`open` gives no `kept`". A wire to a use with a fault of unfolding is not judged.
+  #example("core/check/graph.rs", "a_wire_to_a_node_or_output_not_there_is_a_fault_of_its_reader")
+- *A short list of inputs is no fault here,* nor an `input` node that its use does not wire. The
+  pipeline keeps the inputs as the file gives them.
+
+#note(kind: "Left for the next steps")[
+  The columns step, which plans each node over what it reads, adds three faults. An input that is
+  not wired: "input 'right' is not wired". What reads a faulty node or one that is not wired:
+  "reads 'x/frame', which is faulty". And an output of the file that names a frame no node gives,
+  such as `left/kept` where the group gives no `kept`, is refused when it is asked for. Reading the args gives each node
+  under a use what the use's `with` gives, and types the holes of each group by the schemas of its
+  blocks.
+]

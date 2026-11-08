@@ -2,6 +2,7 @@
 
 mod block;
 mod blocks;
+mod check;
 mod document;
 mod fault;
 mod id;

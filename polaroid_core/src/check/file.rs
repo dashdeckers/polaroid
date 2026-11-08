@@ -1,0 +1,102 @@
+//! The faults of the whole file: its version, ids, outputs and names, found before any node.
+
+use std::collections::HashSet;
+use std::iter::once;
+
+use polars::VERSION;
+
+use crate::document::Document;
+use crate::fault::{Fault, Stage};
+use crate::id::{Name, NodeId};
+use crate::registry::Registry;
+
+/// Returns the first fault of the file as a whole, if it has one.
+pub(super) fn refused(
+    document: &Document,
+    registry: &Registry,
+) -> Option<Fault> {
+    let names = document
+        .expressions
+        .keys()
+        .chain(
+            document
+                .values
+                .keys(),
+        )
+        .chain(
+            document
+                .groups
+                .keys(),
+        );
+    version(document)
+        .or_else(|| ids(document))
+        .or_else(|| outputs(document))
+        .or_else(|| Name::refused(names))
+        .or_else(|| blocks(document, registry))
+        .map(|why| Fault::new(Stage::File, why))
+}
+
+/// Returns why the file is for another version of Polars.
+fn version(document: &Document) -> Option<String> {
+    (document.polars != VERSION).then(|| {
+        format!(
+            "the file is for Polars {}, and this is Polars {VERSION}",
+            document.polars
+        )
+    })
+}
+
+/// Returns why an id of the file or of a group is refused; a group's reason starts with its name.
+fn ids(document: &Document) -> Option<String> {
+    let groups = document
+        .groups
+        .iter()
+        .map(|(name, group)| (Some(name), &group.nodes));
+    once((None, &document.nodes))
+        .chain(groups)
+        .find_map(|(group, nodes)| {
+            let why = NodeId::refused(
+                nodes
+                    .iter()
+                    .map(|node| &node.id),
+            )?;
+            Some(match group {
+                Some(name) => format!("group `{name}`: {why}"),
+                None => why,
+            })
+        })
+}
+
+/// Returns why an output is refused: it names no node of the file, or it is named twice.
+fn outputs(document: &Document) -> Option<String> {
+    let mut seen = HashSet::new();
+    document
+        .outputs
+        .iter()
+        .find_map(|output| {
+            let is_named = document
+                .nodes
+                .iter()
+                .any(|node| node.id == output.node);
+            match is_named {
+                false => Some(format!("output '{output}' names no node of the file")),
+                true => (!seen.insert(output)).then(|| format!("output '{output}' is named twice")),
+            }
+        })
+}
+
+/// Returns why a group is refused for having the name of a block.
+fn blocks(
+    document: &Document,
+    registry: &Registry,
+) -> Option<String> {
+    document
+        .groups
+        .keys()
+        .find(|name| {
+            registry
+                .ports(name.as_str())
+                .is_some()
+        })
+        .map(|name| format!("the group `{name}` has the name of a block"))
+}

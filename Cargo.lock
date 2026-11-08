@@ -1529,6 +1529,7 @@ dependencies = [
  "indexmap",
  "polars",
  "polars-plan",
+ "recursive",
  "schemars",
  "serde",
  "serde_json",
