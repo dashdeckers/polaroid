@@ -1,21 +1,21 @@
-// The handbook's pictures, and the parts of files it shows, read from the files themselves.
+// The handbook's pictures, and helpers that show parts of files read from the files themselves.
 #import "lib.typ": *
 #import "@preview/fletcher:0.5.8": diagram, edge, node
 
-// What stands today; a piece not named here is planned. Change a piece here when it lands.
+// The state of each piece; a piece not listed is planned. Update it when a piece lands.
 #let state = (
   polaroid_core: "building",
   id: "built",
   fault: "built",
   document: "built",
-  schema: "building",
-  names: "building",
+  schema: "built",
+  names: "built",
   run: "open",
   drawing: "open",
   trails: "open",
 )
 
-// The stroke, fill and ink of a piece by its state.
+// Returns the stroke, fill and text colour for a piece's state.
 #let look(key) = {
   let now = state.at(key, default: "planned")
   if now == "built" { (0.8pt + accent, accent.lighten(86%), ink) }
@@ -24,29 +24,29 @@
   else { ((paint: faint, thickness: 0.6pt, dash: "dashed"), white, faint) }
 }
 
-// A box drawn as its piece's state, outside a diagram.
+// Draws a box in the look of a piece's state, outside a diagram.
 #let chip(key, body, width: auto, inset: (x: 5pt, y: 4pt)) = {
   let (stroke, fill, colour) = look(key)
   box(width: width, inset: inset, radius: 3pt, stroke: stroke, fill: fill, text(fill: colour, body))
 }
 
-// A node of a diagram drawn as its piece's state.
+// Draws a diagram node in the look of a piece's state.
 #let piece(pos, key, body, ..args) = {
   let (stroke, fill, colour) = look(key)
   node(pos, text(fill: colour, body), stroke: stroke, fill: fill, corner-radius: 3pt, inset: 5pt, ..args)
 }
 
-// A name above a short line of what it is, as a box in a picture holds them.
+// Sets a name above a short description, as the boxes in a picture show them.
 #let named(name, what) = {
   set par(justify: false, leading: 0.45em)
   text(size: 8pt, weight: "bold", name)
   if what != none { linebreak(); text(size: 7pt, what) }
 }
 
-// A small empty box drawn as a piece's state: the key's sample, and a mark in a table.
+// Draws a small empty box in a piece's look, for the key and for marks in a table.
 #let swatch(key) = box(chip(key, h(5mm), inset: (y: 3pt)))
 
-// The key to the states, set under a picture.
+// The key to the states, shown under a picture.
 #let legend = {
   set text(size: 7pt)
   let entry(key, words) = swatch(key) + h(3pt) + text(fill: faint, words)
@@ -58,14 +58,14 @@
   ))
 }
 
-// A picture with the key to its states under it.
+// Shows a picture with the key to the states under it.
 #let figured(body) = block(width: 100%, breakable: false, above: 1.2em, below: 1.4em, {
   align(center, body)
   v(6pt)
   legend
 })
 
-// A diagram in the handbook's lines: thin edges, small labels.
+// Draws a diagram in the handbook's style: thin edges, small labels.
 #let drawing(..args) = diagram(
   node-shape: rect,
   node-stroke: 0.6pt + faint,
@@ -75,7 +75,7 @@
   ..args,
 )
 
-// The crates and what each uses besides the core, which every one of them uses.
+// The crates, and what each uses besides the core, which all of them use.
 #let crates = drawing(
   spacing: (6mm, 9mm),
   piece((2.25, 0), "polaroid", named(`polaroid`, [the binary: the command line \ and the editor's window]), name: <bin>),
@@ -98,7 +98,7 @@
   edge(<plot>, <card>, "-|>"),
 )
 
-// The modules of the core in their line, each using only those above it.
+// The modules of the core in order; each uses only those above it.
 #let core-line = (
   (key: "id", says: [`NodeId`, `FrameId`, `Name`, and the rules of an id]),
   (key: "fault", says: [`Fault`, `Stage`, `Refusal`, `Pointer`; a panic caught as a fault]),
@@ -113,7 +113,7 @@
   (key: "run", says: [collect the plans and perform the writes; not designed yet]),
 )
 
-// The line of modules as a column of boxes, top first, each pointing up at what it may use.
+// The modules as a column of boxes, top first, each with an arrow up to what it may use.
 #let module-line = {
   set par(justify: false)
   let arrow = text(size: 8pt, fill: faint, sym.arrow.t)
@@ -129,17 +129,17 @@
   )
 }
 
-// One mark in the matrix of concerns: a sample of its piece's state, or a `?` where it is not decided.
+// Draws one mark in the table of concerns: the piece's look, or a `?` if it is not decided.
 #let mark(key) = if state.at(key, default: "planned") == "open" { text(size: 8pt, weight: "bold", fill: faint)[?] } else { swatch(key) }
 
-// The crates as the matrix of concerns names them, left to right.
+// The crates as the table of concerns lists them, left to right.
 #let crate-columns = (
   ("polaroid_core", "core"), ("polaroid_blocks", "blocks"), ("polaroid_edit", "edit"), ("polaroid_run", "run"),
   ("polaroid_card", "card"), ("polaroid_methods", "methods"), ("polaroid_plot", "plot"), ("polaroid_gui", "gui"),
   ("polaroid", "polaroid"),
 )
 
-// Who knows what: each concern, the crates that hold it, and the piece whose state it shows.
+// Draws the table of concerns: each concern, the crates that own it, and its piece's state.
 #let concerns(rows) = {
   set par(justify: false)
   set text(size: 8pt)
@@ -153,14 +153,14 @@
   )
 }
 
-// The first line a file says of itself: its first comment, or else its first heading.
+// Returns the first line a file says about itself: its first comment, or else its first heading.
 #let first-line(path) = {
   let found = read(path).split("\n").find(l => l.starts-with("//") or l.starts-with("= "))
   assert(found != none, message: path + " says nothing of itself: give it a first `//!` line")
   found.replace(regex("^(//!?|=)\s*"), "").replace(regex("\s*<[\w-]+>$"), "")
 }
 
-// The files of a Rust module tree, read from its `mod` lines, each followed by its children.
+// Lists the files of a Rust module tree from its `mod` lines, each followed by its children.
 #let modules(dir, file) = {
   let parts = file.split("/")
   let here = parts.slice(0, -1).map(p => p + "/").join(default: "")
@@ -172,7 +172,7 @@
   found
 }
 
-// The Typst files a chapter reaches through its `#include` and `#import` lines, each once.
+// Lists the Typst files a chapter reaches through its `#include` and `#import` lines, each once.
 #let chapters(dir, file, seen: ()) = {
   let found = seen + (file,)
   for m in read(dir + file).matches(regex("#(?:include|import)\s+\"([^\"@][^\"]*)\"")) {
@@ -182,13 +182,13 @@
   found
 }
 
-// A path relative to docs/ as it is written from the top of the repository.
+// Returns a path relative to docs/ as seen from the top of the repository.
 #let shown(path) = if path.starts-with("../") { path.slice(3) } else { "docs/" + path }
 
-// A line of plain text in which each `…` between backticks is set as code.
+// Sets a line of text, with each part between backticks as code.
 #let quoted(line) = line.split("`").enumerate().map(((i, t)) => if calc.odd(i) { raw(t) } else { t }).join()
 
-// A folder as a tree, each file beside the first line it says of itself.
+// Draws a folder as a tree, each file beside its first line.
 #let tree(dir, paths) = {
   let rows = ()
   let folders = ()
@@ -232,13 +232,13 @@
   ))
 }
 
-// How far a line is indented.
+// Returns how far a line is indented.
 #let indent(l) = l.len() - l.trim(at: start).len()
 
-// The language that colours a file, by the end of its name.
+// Returns the language for colouring a file, from its extension.
 #let language(path) = (rs: "rust", typ: "typst", json: "json", toml: "toml").at(path.split(".").last(), default: none)
 
-// Finds the item `name` of a Rust file, its `///` line too: a fn, a test, a struct, a trait; `body: false` leaves out what is in its braces.
+// Finds the item `name` in a Rust file with its `///` line; `body: false` leaves out its braces' content.
 #let item(name, body: true) = (lines, path) => {
   let head = regex("^\s*(pub(\([^)]*\))?\s+)?(const\s+|async\s+|unsafe\s+)*(fn|struct|enum|trait|type|const|static|mod)\s+" + name + "\b")
   let at = lines.enumerate().filter(((_, l)) => l.match(head) != none).map(((i, _)) => i)
@@ -259,7 +259,7 @@
   (from: from, to: to, lines: notes + rest)
 }
 
-// Finds the lines from the first that holds `begin` through the next that holds `end`, or through the last line.
+// Finds the lines from the first with `begin` to the next with `end`, or to the end of the file.
 #let part(begin, end: none) = (lines, path) => {
   let from = lines.position(l => l.contains(begin))
   assert(from != none, message: path + ": no line holds `" + begin + "`")
@@ -268,7 +268,7 @@
   (from: from, to: from + close, lines: lines.slice(from, from + close + 1))
 }
 
-// Parts of a file as the handbook shows them: what is left out is a faint `…`, and the file is named below.
+// Shows parts of a file, with a faint `…` for what is left out and the file's name below.
 #let snip(path, ..finds) = {
   let lines = read(path).split("\n")
   let spans = finds.pos().map(f => f(lines, path)).sorted(key: s => s.from)
@@ -291,13 +291,13 @@
   })
 }
 
-// Tests of a file by their names: each test as it is, nothing else of the file.
+// Shows the tests of a file by name, and nothing else of the file.
 #let example(path, ..names) = snip(path, ..names.pos().map(n => item(n)))
 
-// A code name in the small type of a picture.
+// Sets code in the small type of a picture.
 #let code(body) = text(font: "DejaVu Sans Mono", size: 7pt, body)
 
-// What a caller gives the core and what it may ask of what comes back.
+// What a caller gives the core, and what it can ask of what comes back.
 #let surface = drawing(
   spacing: (9mm, 6mm),
   node((0, 0), code[plant.json], stroke: none, name: <file>),
@@ -321,7 +321,7 @@
   edge(<pipe>, <run>, "-|>"),
 )
 
-// The steps of `check`, what passes between them, and the stages of the faults each can make.
+// The steps of `check`, what each passes on, and the stages of the faults each can make.
 #let steps = {
   let names = ("file", "unfold", "graph", "read", "targets", "columns")
   let says = ([version, ids, names, outputs], [groups become nodes with paths], [wires, loops; the order], [args become blocks], [two writers of one file], [one step at a time, no rows])
@@ -345,7 +345,7 @@
   )
 }
 
-// Who knows what, row by row: the concern, the crates that hold it, and the piece whose state it shows.
+// The table of concerns, row by row: the concern, the crates that own it, and its piece.
 #let who-knows-what = concerns((
   ([the file format, loading and saving], ("polaroid_core",), "document"),
   ([names, holes and groups], ("polaroid_core",), "names"),
@@ -364,7 +364,7 @@
   ([the command line], ("polaroid",), "polaroid"),
 ))
 
-// A record as a box shows it: its type, then each field and what it holds, a new field in the accent.
+// Draws a record as a box: its type, then each field and its value, new fields in the accent colour.
 #let record(name, fields) = {
   set par(justify: false)
   text(size: 8pt, weight: "bold", name)
@@ -378,7 +378,7 @@
   )
 }
 
-// How a block's refusal becomes a fault: the core adds the stage, and the caller the node.
+// How a block's refusal becomes a fault: the core adds the stage, and the caller adds the node.
 #let refusal = drawing(
   spacing: (16mm, 4mm),
   piece((0, 0), "fault", record(`Refusal`, (("at", "/n", true), ("row", "None", true), ("why", "\"refused\"", true))), name: <r>),
@@ -391,7 +391,7 @@
   edge(<f>, <n>, "-|>"),
 )
 
-// A frame split at its last `/`: the node, which may be a path, and the output.
+// A frame split at its last `/` into the node, which may be a path, and the output.
 #let frame-split = chip("id", inset: (x: 12pt, y: 8pt), grid(
   columns: 3,
   column-gutter: 2pt,
@@ -403,7 +403,7 @@
   text(size: 7pt)[the node: the use `left`, then `keep`], [], text(size: 7pt)[the output],
 ))
 
-// A use of a group in a file, and the flat nodes it becomes, ids as paths.
+// A use of a group in a file, and the flat nodes it becomes, with paths as ids.
 #let unfolding = drawing(
   spacing: (12mm, 7mm),
   piece((0, 0), "document", code[trips], name: <trips>),
@@ -428,7 +428,7 @@
   edge(<k2>, <w2>, "-|>", code[left/keep/frame], label-side: left),
 )
 
-// A small picture of one way of using polaroid.
+// Shows a small picture of one way to use polaroid.
 #let usage(title, body) = block(width: 100%, breakable: false, above: 1em, below: 1em, {
   text(size: 8pt, weight: "bold", title)
   v(-2pt)
@@ -449,7 +449,7 @@
   edge(<check>, <run>, "-|>"),
 )
 
-// The editor: an edit gives a new document, a check shows what is wrong, the runner runs.
+// The editor: an edit makes a new document, a check shows what is wrong, the runner runs it.
 #let by-editor = drawing(
   spacing: (9mm, 4mm),
   piece((0, 0.5), "document", named(`Document`, [what the editor holds]), name: <doc>),
@@ -466,7 +466,7 @@
   edge(<runner>, <frames>, "-|>"),
 )
 
-// An author of a block: a type with its args, `impl Block`, registered by a name a file uses.
+// A block author: a type with its args, `impl Block`, registered under a name a file uses.
 #let by-block-author = drawing(
   spacing: (10mm, 6mm),
   piece((0, 0.5), "block", {
@@ -479,7 +479,7 @@
   edge(<reg>, <node>, "-|>", text(size: 7pt)[a file names it], label-side: left),
 )
 
-// A program of its own: its own blocks beside the built-in ones, and the same command line.
+// A program of its own: its own blocks beside the built-in ones, with the same command line.
 #let by-own-program = drawing(
   spacing: (10mm, 3mm),
   piece((0, 0), "polaroid_blocks", named(`polaroid_blocks`, [the built-in blocks]), name: <builtin>),

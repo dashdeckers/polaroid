@@ -1,0 +1,98 @@
+//! The `with` of a node or a use, and the check of what a call gives a function.
+
+use indexmap::IndexMap;
+use serde_json::{Map, Value};
+
+use super::cast::Taken;
+use super::has_reference;
+use super::holes::{hole_names, holes_of};
+use crate::document::{Document, Group};
+use crate::fault::{Fault, Stage};
+use crate::id::{Name, NodeId};
+use crate::schema::expr_defs;
+
+/// The holes that the `with` of a node or a use fills: each resolved value, or why it failed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Given {
+    /// The node whose `with` it is.
+    pub(super) by: NodeId,
+    pub(super) holes: IndexMap<String, Result<Value, String>>,
+}
+
+/// Checks that a use of the group `name` gives each of its holes, nothing else, and each resolved.
+pub fn gives(
+    name: &Name,
+    group: &Group,
+    given: &Given,
+) -> Result<(), Fault> {
+    let refused = |why: String| Err(Fault::new(Stage::Args, why));
+    let holes = hole_names(group);
+    if let Some(hole) = holes
+        .iter()
+        .find(|hole| {
+            !given
+                .holes
+                .contains_key(**hole)
+        })
+    {
+        return refused(format!("`{name}` takes `{hole}`, which is not given"));
+    }
+    if let Some(entry) = given
+        .holes
+        .keys()
+        .find(|entry| !holes.contains(&entry.as_str()))
+    {
+        return refused(format!("`{name}` takes no `{entry}`"));
+    }
+    let faulty = given
+        .holes
+        .iter()
+        .find_map(|(hole, given)| {
+            given
+                .as_ref()
+                .err()
+                .map(|why| (hole, why))
+        });
+    match faulty {
+        Some((hole, why)) => refused(format!("`${hole}`: {why}")),
+        None => Ok(()),
+    }
+}
+
+/// Checks that a call of the function `name` gives each hole the kind it takes, and nothing else.
+pub(super) fn called(
+    document: &Document,
+    name: &str,
+    given: &Map<String, Value>,
+) -> Result<(), String> {
+    let holes = holes_of(document, name, &mut Vec::new()).map_err(|(_, why)| why)?;
+    for (hole, schema) in &holes {
+        let given = given
+            .get(hole)
+            .ok_or_else(|| format!("`{name}` takes `{hole}`, which is not given"))?;
+        let taken = Taken::of(expr_defs(), schema);
+        let is_open = has_reference(given);
+        if !is_open && !taken.takes(given) {
+            let said = match given {
+                Value::Number(number) => format!("the number {number}"),
+                Value::String(text) => format!("the text {text:?}"),
+                Value::Array(_) => "a list".to_owned(),
+                Value::Object(_) => "a table".to_owned(),
+                plain => plain.to_string(),
+            };
+            return Err(format!(
+                "`{name}`: `{hole}` is {said}, where {taken} is taken"
+            ));
+        }
+    }
+    match given
+        .keys()
+        .find(|key| {
+            !holes
+                .iter()
+                .any(|(hole, _)| hole == *key)
+        }) {
+        Some(unknown) => Err(format!("`{name}` takes no `{unknown}`")),
+        None => Ok(()),
+    }
+}

@@ -1,4 +1,4 @@
-// The look of the handbook and the pieces its chapters are built from.
+// The handbook's page style, and the pieces its chapters are built from.
 
 #let ink = rgb("#1f2933")
 #let faint = rgb("#6b7785")
@@ -52,7 +52,7 @@
   body
 }
 
-// A remark beside the text: what a section is for, or what is still undecided.
+// A remark beside the text, such as what is still undecided.
 #let note(kind: "Note", colour: accent, body) = block(
   width: 100%,
   inset: (left: 10pt, y: 6pt, right: 6pt),
@@ -64,6 +64,3 @@
     body
   },
 )
-
-// A file of tests, shown as it is: the tests are the handbook's examples.
-#let tests(path) = raw(read(path), lang: "rust", block: true)

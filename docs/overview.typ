@@ -1,4 +1,4 @@
-// The chapter of pictures: how polaroid is put together, and what of it stands today.
+// The chapter of pictures: how polaroid is put together, and what of it is built today.
 #import "figures.typ": *
 
 = How polaroid is put together <overview>
@@ -9,8 +9,8 @@ rule, said in the paragraph before it.
 
 #note(kind: "Read this first")[
   The pictures show the shape polaroid is meant to have. Most of it is planned, not built. Today
-  the core's modules `id`, `fault` and `document` stand, and `schema` and `names` are being
-  built; everything else is drawn as planned. Three things are not decided at all: how `run` is
+  the core's modules `id`, `fault`, `document`, `schema` and `names` are built; everything else is
+  drawn as planned. Three things are not decided at all: how `run` is
   built, where the drawing of plots sits, and how the trails of a plot are kept. They are drawn
   dotted. Every picture takes what is built from one list in `docs/figures.typ`, so a piece
   changes its look in every picture at once when it lands.
@@ -20,7 +20,7 @@ rule, said in the paragraph before it.
 
 == The crates
 
-polaroid is a handful of crates. The core holds the pure function `check`, and every other crate
+polaroid is a handful of crates. The core has the pure function `check`, and every other crate
 uses it. The arrows show what each crate uses besides the core. *A crate uses only what it
 points at*: the editor knows edits, the runner, the methods and the cards, and nothing of the
 built-in blocks, which the binary hands it in a registry.
@@ -30,7 +30,7 @@ built-in blocks, which the binary hands it in a registry.
 #pagebreak(weak: true)
 == The line of modules in the core
 
-The modules of the core stand in one line. *Each module uses only those above it*, so each can be
+The modules of the core form one line. *Each module uses only those above it*, so each can be
 read knowing only the ones before. Ids are at the bottom of everything, and `run` comes last.
 
 #figured(module-line)
@@ -63,10 +63,12 @@ binary of the core, and the handbook shows them as its examples.
 
 == The surface of the core
 
-Everything a caller may use is re-exported in `lib.rs`, so the whole surface fits on one screen.
-*What `lib.rs` does not name is not public.* This is the surface as it stands today:
+Everything a caller may use is named in `lib.rs`, so the whole surface fits on one screen. The
+main types are re-exported at the root. The working parts that other crates need, such as
+`names` and `schema`, are public modules with a small surface of their own. *What `lib.rs` does
+not name is not public.* This is the surface today:
 
-#snip("../polaroid_core/src/lib.rs", part("pub use"))
+#snip("../polaroid_core/src/lib.rs", part("pub mod"))
 
 A caller gives `check` a `Document` and a `Registry` and gets a `Pipeline` back. Everything else
 is asked of the pipeline: its faults, the order of its nodes, a node as it was read, the plan and
@@ -74,7 +76,7 @@ the columns of a frame, and the writes. `run` collects the plans and performs th
 
 #figured(surface)
 
-The types that stand today, with their bodies left out. A refusal is what a block returns; the
+The types that exist today, with their bodies left out. A refusal is what a block returns; the
 core makes a fault of it.
 
 #snip(
@@ -108,7 +110,7 @@ knows the node, adds the node. *A block never names its node.* The fault prints 
 == A frame, and a group unfolded
 
 A wire names a frame: one output of a node, written `node/output` and split at its last `/`. So
-the node of a frame may be a path, and *no output of a block holds a `/`*.
+the node of a frame may be a path, and *no output of a block has a `/`*.
 
 #align(center, frame-split)
 
