@@ -1,5 +1,6 @@
 //! The core's tests: each pins one rule of the handbook, and its name is that rule.
 
+mod document;
 mod fault;
 mod id;
 

@@ -21,7 +21,7 @@ the ones before.
 ```
 id                NodeId, FrameId, Name, and the rules of an id
 fault             Fault, Stage, Refusal, Pointer; a panic as a fault
-document          Document, Node, Group: the file, field for field
+document          Document, Node, Group: the file, field for field; load, save
 names             what {"$expr": ..} and {"$value": ..} mean, and where they go
 block             Block, Input; Sink, Target; Write
 registry          Registry, Entry; one erased type for every block, and its schema
@@ -102,3 +102,105 @@ each section ends with its file of tests, as it is.
   caller's own.
 
 #tests("core/fault.rs")
+
+== The document
+
+A pipeline is one JSON file, and `Document` is that file, field for field.
+
+```json
+{
+  "polars": "0.55.2",
+  "nodes": [
+    { "id": "trips", "block": "scan_parquet", "args": { "path": "trips.parquet" },
+      "ui": { "x": 240, "y": 80 } },
+    { "id": "left", "block": "export", "inputs": ["trips/frame", null], "args": {},
+      "with": { "keep": { "$expr": "is_long" } } }
+  ],
+  "outputs": ["left/written"],
+  "expressions": { "is_long": { "Column": "long" } },
+  "values": { "top": 10 },
+  "groups": { "export": { "nodes": [
+    { "id": "rows", "block": "input", "args": {} },
+    { "id": "keep", "block": "filter", "inputs": ["rows/frame"],
+      "args": { "predicates": [{ "$arg": "keep" }] } },
+    { "id": "written", "block": "output", "inputs": ["keep/frame"], "args": {} }
+  ] } },
+  "ui": { "tags": { "is_long": ["trips"] } }
+}
+```
+
+#{
+  set par(justify: false)
+  table(
+    columns: (auto, 2fr, 1fr),
+    stroke: none,
+    inset: (x: 6pt, y: 4pt),
+    table.header[*Field*][*Holds*][*Left out*],
+    [`polars`], [the version of Polars the file is for], [never],
+    [`nodes`], [a list of nodes], [never. It may be empty],
+    [`outputs`], [the frames a whole Run returns, each as `node/output`], [never. It may be
+      empty],
+    [`expressions`], [expressions by name, each as Polars writes an expression in JSON], [when
+      there is none],
+    [`values`], [plain JSON by name], [when there is none],
+    [`groups`], [groups by name: each is a `nodes` list and nothing else], [when there is none],
+    [`ui`], [anything. The core carries it and never reads it], [when it is null],
+    table.cell(colspan: 3)[*A node*],
+    [`id`], [its name in its list], [never],
+    [`block`], [the name of a block of the registry, or of a group], [never],
+    [`inputs`], [for each input, the frame it reads as `node/output`, or `null` where it is not
+      wired], [when it is empty],
+    [`args`], [what the block is given], [read as `{}`. Always written],
+    [`with`], [what each hole of the node is given, by the name of the hole], [when it is empty],
+    [`ui`], [anything, as above], [when it is null],
+  )
+}
+
+- *A document promises nothing until it is checked.* Its fields are public and anything may be
+  put in them. Reading a file fills the fields and does nothing more: every other rule of the file
+  is `check`'s.
+- *A field that is never left out must be there:* `polars`, `nodes` and `outputs` in the file,
+  `id` and `block` in a node. A file without one is refused with "missing field `outputs`".
+- *What is empty is left out when the file is written,* and `args` is always written. A node
+  without args is read as having `{}`, and is written with `"args": {}`.
+- *An input that is not wired is `null`,* and reads as `None`. A frame stands for every other
+  input, written in full: a bare id, as older files had it, or an empty text is refused with "a
+  frame is written `node/output`, not `a`".
+- *Every list and map keeps its order,* `expressions`, `values`, `groups` and `with` included. So
+  a file is written back as it was read.
+- *An expression is stored as Polars writes it.* The core defines no format of its own for
+  expressions. It adds the references of the names and nothing else.
+- *`ui` is the caller's.* The editor keeps the place of each card there, and the tags of names.
+  The core carries it, in the file and in each node, whatever it holds, and never reads it. A Run
+  does not depend on it.
+- *A group is a list of nodes kept under a name,* used as one node by a node whose `block` is that
+  name.
+- *Expressions, values and groups share one set of names.*
+
+=== Loading and saving
+
+- *`load` reads the file at a path.* What it cannot read is a fault at stage `File` that names no
+  node. Its reason gives the path, the line and the column, then what is wrong:
+  ```
+  plant.json, line 4, column 39: unknown field `inptus`, expected one of `id`, `block`, …
+  ```
+- *`load` refuses*
+  - JSON that does not read, a field that is missing, and a field of the wrong kind;
+  - *a field that is not known,* in the file, in a node and in a group, so that a typing mistake
+    is not read as nothing;
+  - *a frame without its output,* where a frame stands;
+  - *a key that one object holds twice,* at any depth and `ui` included, with "the key `far` is
+    there twice". JSON would let the last one win, and nothing is merged. Only `load` can see
+    this, as it alone reads the text: a `Value` holds each key once.
+- *A file of another version of Polars is read as it is.* `check` refuses it as a whole, with a
+  fault at stage `File`: "the file is for Polars 0.20.0, and this is Polars 0.55.2". No file is
+  converted.
+- *A file that cannot be read or written is a fault of the file:* its path, then the reason the
+  system gave.
+- *`save` writes the document as JSON,* indented by two spaces and ending in a newline.
+- *Saving does not check.* A document that `check` would refuse is saved as it is, so no work is
+  lost to a fault.
+- *The file is written in place.* Nothing is written beside it and renamed over it. A save that
+  stops part way leaves the file cut short, as any write that is cut off does.
+
+#tests("core/document.rs")
