@@ -1,4 +1,4 @@
-//! What went wrong, as data: who found it, about which node, arg and row, and why.
+//! Faults as data: the stage that found them, the node, arg and row, and why.
 
 mod caught;
 
@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 pub use self::caught::caught;
 use crate::id::NodeId;
 
-/// What went wrong, who found it, and where: a node, an arg of it, a row of its frame.
+/// A fault: the stage that found it, the node, arg and row it is about, and why.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Fault {
     pub node: Option<NodeId>,
@@ -20,7 +20,7 @@ pub struct Fault {
     pub why: String,
 }
 
-/// Who made a fault, and so what the caller can do about it.
+/// The step that found a fault, which tells the caller what it can do about it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Stage {
     File,
@@ -32,7 +32,7 @@ pub enum Stage {
     Panic,
 }
 
-/// What a block returns when it refuses: it knows its args, and not its node.
+/// A block's refusal: the block knows its args but not its node.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Refusal {
     pub at: Option<Pointer>,
@@ -46,7 +46,7 @@ pub struct Refusal {
 pub struct Pointer(String);
 
 impl Fault {
-    /// A fault of `stage` about no node, no arg and no row.
+    /// Makes a fault of `stage` about no node, arg or row.
     pub fn new(
         stage: Stage,
         why: impl Into<String>,
@@ -60,7 +60,7 @@ impl Fault {
         }
     }
 
-    /// The fault of a refusal at `stage`; the caller, who knows the node, names it.
+    /// Turns a refusal into a fault of `stage`; the caller adds the node.
     pub fn refused(
         stage: Stage,
         refusal: Refusal,
@@ -76,7 +76,7 @@ impl Fault {
 }
 
 impl Refusal {
-    /// A refusal about the arg at the JSON pointer `at`.
+    /// Makes a refusal about the arg at the pointer `at`.
     pub fn at(
         at: &str,
         why: impl Into<String>,
@@ -88,7 +88,7 @@ impl Refusal {
         }
     }
 
-    /// A refusal about no one arg.
+    /// Makes a refusal about no single arg.
     pub fn of(why: impl Into<String>) -> Refusal {
         Refusal {
             at: None,
@@ -99,12 +99,12 @@ impl Refusal {
 }
 
 impl Pointer {
-    /// The pointer as it is written.
+    /// Returns the pointer as text.
     pub fn as_str(&self) -> &str {
         &self.0
     }
 
-    /// Each key it steps through, unescaped.
+    /// Returns each key of the pointer, unescaped.
     pub fn keys(&self) -> impl Iterator<Item = String> {
         self.0
             .split('/')
@@ -115,7 +115,7 @@ impl Pointer {
             })
     }
 
-    /// The pointer one key further, escaped.
+    /// Returns the pointer with `key` added, escaped.
     pub fn join(
         &self,
         key: &str,
@@ -134,14 +134,14 @@ impl From<&str> for Pointer {
 }
 
 impl From<PolarsError> for Refusal {
-    /// A refusal about no one arg, with Polars' message as its reason.
+    /// Makes a refusal about no single arg, with Polars' message as the reason.
     fn from(error: PolarsError) -> Refusal {
         Refusal::of(error.to_string())
     }
 }
 
 impl fmt::Display for Fault {
-    /// `node, at /predicates/0, row 3: why`, or the reason alone where it is about nothing.
+    /// Writes `node, at /predicates/0, row 3: why`, or just the reason if it is about nothing.
     fn fmt(
         &self,
         f: &mut fmt::Formatter<'_>,

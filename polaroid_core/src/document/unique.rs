@@ -1,4 +1,4 @@
-//! A pass over any JSON that refuses a key one object holds twice: serde would keep the last.
+//! A pass over any JSON that refuses a key used twice in one object; serde would keep the last.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -6,7 +6,7 @@ use std::fmt;
 use serde::Deserialize;
 use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 
-/// Any JSON whose objects each hold a key once.
+/// Any JSON in which no object has a key twice.
 pub(super) struct Unique;
 
 impl<'de> Deserialize<'de> for Unique {

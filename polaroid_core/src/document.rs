@@ -1,4 +1,4 @@
-//! The pipeline file, field for field: what it holds and which fields are left out.
+//! The pipeline file, field for field, and which fields are left out when empty.
 
 mod file;
 mod unique;
@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 
 use crate::id::{FrameId, Name, NodeId};
 
-/// The pipeline file, field for field. It promises nothing until it is checked.
+/// The pipeline file, field for field; nothing in it is checked yet.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Document {
@@ -18,7 +18,7 @@ pub struct Document {
     pub nodes: Vec<Node>,
     /// The frames a whole Run returns.
     pub outputs: Vec<FrameId>,
-    /// Expressions by name, each as Polars writes an expression in JSON.
+    /// Expressions by name, each in Polars' JSON.
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub expressions: IndexMap<Name, Value>,
     /// Plain JSON by name.
@@ -26,7 +26,7 @@ pub struct Document {
     pub values: IndexMap<Name, Value>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub groups: IndexMap<Name, Group>,
-    /// The caller's: the core carries it and never reads it.
+    /// Anything the caller keeps; the core carries it and never reads it.
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub ui: Value,
 }
@@ -36,17 +36,17 @@ pub struct Document {
 #[serde(deny_unknown_fields)]
 pub struct Node {
     pub id: NodeId,
-    /// The name of a block of the registry, or of a group.
+    /// The name of a registered block, or of a group.
     pub block: String,
     /// The frame each input reads, or `None` where it is not wired.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inputs: Vec<Option<FrameId>>,
     #[serde(default = "no_args")]
     pub args: Value,
-    /// What each of its holes is given, by the name of the hole.
+    /// The value each hole is given, by the hole's name.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub with: Map<String, Value>,
-    /// The caller's: the core carries it and never reads it.
+    /// Anything the caller keeps; the core carries it and never reads it.
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub ui: Value,
 }
@@ -58,7 +58,7 @@ pub struct Group {
     pub nodes: Vec<Node>,
 }
 
-/// The args of a node that the file gives none.
+/// Returns empty args, for a node the file gives none.
 fn no_args() -> Value {
     Value::Object(Map::new())
 }

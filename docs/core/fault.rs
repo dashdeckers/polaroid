@@ -1,4 +1,4 @@
-//! Faults: what went wrong, as data, and a panic caught as one.
+//! Faults: errors as data, and a panic caught as one.
 
 use polaroid_core::{Fault, Pointer, Refusal, Stage, caught};
 use polars::prelude::PolarsError;
@@ -6,7 +6,7 @@ use serde_json::json;
 
 use crate::texts;
 
-/// A fault about every thing a fault can be about.
+/// Returns a fault with every field set.
 fn full() -> Fault {
     Fault {
         node: Some("left/keep".into()),
@@ -30,7 +30,7 @@ fn a_refusal_is_about_one_arg_or_about_none() {
 }
 
 #[test]
-fn a_polars_error_is_a_refusal_about_no_one_arg_with_polars_message() {
+fn a_polars_error_becomes_a_refusal_with_its_message() {
     let polars = Refusal::from(PolarsError::ComputeError("the plan fails".into()));
     assert_eq!((polars.at, polars.row), (None, None));
     assert!(
@@ -43,7 +43,7 @@ fn a_polars_error_is_a_refusal_about_no_one_arg_with_polars_message() {
 }
 
 #[test]
-fn a_refusal_becomes_a_fault_of_its_stage_that_keeps_its_arg_and_row() {
+fn a_refusal_becomes_a_fault_of_its_stage_and_keeps_its_arg_and_row() {
     let refusal = Refusal {
         at: Some("/n".into()),
         row: Some(3),
@@ -57,14 +57,14 @@ fn a_refusal_becomes_a_fault_of_its_stage_that_keeps_its_arg_and_row() {
 }
 
 #[test]
-fn a_fault_prints_its_node_arg_and_row_before_its_reason_and_not_its_stage() {
+fn a_fault_prints_its_node_arg_and_row_then_its_reason() {
     assert_eq!(full().to_string(), "left/keep, at /n, row 3: refused");
     let no_row = Fault {
         row: None,
         ..full()
     };
     assert_eq!(no_row.to_string(), "left/keep, at /n: refused");
-    // a fault about nothing prints its reason alone
+    // a fault about nothing prints just its reason
     assert_eq!(Fault::new(Stage::File, "refused").to_string(), "refused");
 }
 
@@ -77,7 +77,7 @@ fn a_fault_is_written_as_json_and_read_back_unchanged() {
 }
 
 #[test]
-fn a_pointer_gives_each_key_unescaped() {
+fn a_pointer_returns_its_keys_unescaped() {
     let pointer = Pointer::from("/predicates/0/per~1kg/a~0b");
     let keys: Vec<String> = pointer
         .keys()
@@ -91,7 +91,7 @@ fn a_pointer_gives_each_key_unescaped() {
             "a~b"
         ]
     );
-    // the args as a whole step through no key
+    // the empty pointer, for the whole args, has no keys
     assert_eq!(
         Pointer::from("")
             .keys()
@@ -101,7 +101,7 @@ fn a_pointer_gives_each_key_unescaped() {
 }
 
 #[test]
-fn a_key_joined_to_a_pointer_is_escaped_and_given_back_unchanged() {
+fn a_key_added_to_a_pointer_is_escaped_and_read_back_unchanged() {
     let pointer = Pointer::from("/predicates")
         .join("per/kg")
         .join("a~b");

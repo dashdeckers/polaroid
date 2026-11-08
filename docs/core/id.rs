@@ -1,27 +1,27 @@
-//! Ids: what names a node, a frame, and an expression, a value or a group.
+//! Ids: the names of nodes, frames, expressions, values and groups.
 
 use polaroid_core::{FrameId, Name, NodeId};
 use serde_json::json;
 
 use crate::texts;
 
-/// Every id a list may hold: not empty, and without a `/`.
+/// Returns every id a list may have: not empty, and without a `/`.
 fn ids() -> impl Iterator<Item = NodeId> {
     texts()
         .filter(|text| !text.is_empty() && !text.contains('/'))
         .map(|text| NodeId::from(text.as_str()))
 }
 
-/// The frame a file's text reads as, or why it is refused.
+/// Reads a frame from a file's text, or returns why it is refused.
 fn read(written: &str) -> Result<FrameId, String> {
     serde_json::from_value(json!(written)).map_err(|e| e.to_string())
 }
 
 #[test]
-fn the_node_under_a_use_is_named_by_the_path_of_both() {
+fn a_node_inside_a_use_is_named_by_the_path_of_both() {
     let path = NodeId::from("left").join(&"keep".into());
     assert_eq!(path.as_str(), "left/keep");
-    // a use inside a use is a path of three
+    // a use inside a use makes a path of three
     for id in ids() {
         let under = format!("left/keep/{id}");
         assert_eq!(
@@ -55,7 +55,7 @@ fn a_frame_without_a_slash_is_refused() {
 }
 
 #[test]
-fn an_id_is_refused_when_it_is_empty_holds_a_slash_or_is_taken_in_its_list() {
+fn an_id_is_refused_when_it_is_empty_has_a_slash_or_is_repeated() {
     let refused = |ids: &[&str]| {
         let ids: Vec<NodeId> = ids
             .iter()
@@ -75,7 +75,7 @@ fn an_id_is_refused_when_it_is_empty_holds_a_slash_or_is_taken_in_its_list() {
         refused(&["a", "b", "a"]),
         Some("two nodes have the id `a`".to_owned())
     );
-    // the first id that is refused is the one named
+    // the reason names the first id that is refused
     assert_eq!(
         refused(&["a", "a", ""]),
         Some("two nodes have the id `a`".to_owned())
@@ -87,14 +87,14 @@ fn an_id_is_refused_when_it_is_empty_holds_a_slash_or_is_taken_in_its_list() {
 }
 
 #[test]
-fn ids_that_differ_and_are_neither_empty_nor_hold_a_slash_stand_together() {
+fn distinct_ids_without_a_slash_are_accepted() {
     let ids: Vec<NodeId> = ids().collect();
     assert_eq!(NodeId::refused(&ids), None);
     assert_eq!(NodeId::refused(&[]), None);
 }
 
 #[test]
-fn a_name_is_refused_when_it_is_empty_or_taken_and_may_hold_a_slash() {
+fn a_name_is_refused_when_it_is_empty_or_repeated_and_may_have_a_slash() {
     let refused = |names: &[&str]| {
         let names: Vec<Name> = names
             .iter()

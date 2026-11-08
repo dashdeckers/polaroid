@@ -1,4 +1,4 @@
-//! Reading a document from its file and writing it back, as it is: nothing is checked.
+//! Loading a document from its file and saving it back, without checking it.
 
 use std::fmt;
 use std::path::Path;
@@ -8,7 +8,7 @@ use crate::document::unique::Unique;
 use crate::fault::{Fault, Stage};
 
 impl Document {
-    /// The document in the file at `path`, or a fault of the file that starts with the path.
+    /// Loads the document at `path`; the reason of a fault starts with the path.
     pub fn load(path: impl AsRef<Path>) -> Result<Document, Fault> {
         let path = path.as_ref();
         let text = std::fs::read_to_string(path).map_err(|e| failed(path, e))?;
@@ -42,7 +42,7 @@ impl Document {
     }
 }
 
-/// A fault of the file at `path`: the path, then the reason the system gave.
+/// Makes a fault of the file at `path`, with the reason the system gave.
 fn failed(
     path: &Path,
     why: impl fmt::Display,

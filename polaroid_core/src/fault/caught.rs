@@ -1,10 +1,10 @@
-//! A panic in block code, or in Polars under it, as a fault.
+//! Catching a panic in block code or in Polars, as a fault.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crate::fault::{Fault, Stage};
 
-/// What `call` gives, or a fault at stage `Panic` that names no node if it panics.
+/// Runs `call` and turns a panic into a fault at stage `Panic`.
 pub fn caught<T>(call: impl FnOnce() -> T) -> Result<T, Fault> {
     catch_unwind(AssertUnwindSafe(call)).map_err(|panic| {
         let why = panic
