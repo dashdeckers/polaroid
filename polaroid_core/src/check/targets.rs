@@ -1,5 +1,6 @@
 //! Clashes of files: a node that reads a file another node writes, and two that write one file.
 
+use std::collections::HashSet;
 use std::path::Path;
 
 use super::flat::{Flat, Found};
@@ -14,14 +15,14 @@ type File = (usize, String, Vec<String>);
 pub(super) fn clashes(
     nodes: &[Flat],
     read: &[Typed],
-    sound: &[bool],
+    sound: &HashSet<usize>,
 ) -> Found {
     let mut sources: Vec<File> = Vec::new();
     let mut targets: Vec<File> = Vec::new();
     for (at, block) in read
         .iter()
         .enumerate()
-        .filter(|(at, _)| sound.get(*at) == Some(&true))
+        .filter(|(at, _)| sound.contains(at))
         .filter_map(|(at, typed)| {
             Some((
                 at,

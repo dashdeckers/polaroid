@@ -1,4 +1,4 @@
-//! What unfolding refuses: a circle of groups, too many wires, a wire into an `input` node.
+//! Unfolding refuses a circle of groups, too many wires, and a wire into an `input` node.
 
 use polaroid_core::Stage;
 use serde_json::{Result, json};

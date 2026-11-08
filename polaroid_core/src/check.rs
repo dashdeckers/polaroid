@@ -1,21 +1,23 @@
 //! `check`: a document and a registry in, a `Pipeline` out, its steps run in order.
 
+mod columns;
 mod file;
 mod flat;
 mod graph;
 mod path;
 mod read;
-mod sound;
+mod spread;
 mod targets;
 mod unfold;
 mod why;
 
 use serde_json::Value;
 
-use self::flat::{Flat, Found, Kind};
+use self::flat::{Flat, Found, Kind, Wire};
 use crate::document::Document;
 use crate::fault::Fault;
-use crate::pipeline::{Checked, Pipeline};
+use crate::id::FrameId;
+use crate::pipeline::{Checked, Pipeline, State};
 use crate::registry::Registry;
 
 /// Returns the pipeline of `document`, with a fault for each thing that is wrong.
@@ -39,9 +41,19 @@ pub fn check(
         &read.faults,
         &graph.wires,
     ];
-    let sound = sound::sound(&graph, &precedence);
+    let sound = spread::spread(&graph, &precedence).sound;
     let clashes = targets::clashes(&unfolded.nodes, &read.nodes, &sound);
     precedence.push(&clashes);
+    let spread = spread::spread(&graph, &precedence);
+    precedence.push(&spread.faults);
+    let mut columns = columns::columns(
+        &unfolded.nodes,
+        &read.nodes,
+        &graph,
+        &spread.sound,
+        registry,
+    );
+    precedence.push(&columns.faults);
     let order = graph
         .order
         .iter()
@@ -64,11 +76,24 @@ pub fn check(
         .enumerate()
         .zip(read.nodes)
     {
-        let checked = checked(at, node, typed.args, &precedence);
-        if let (None, Some(block)) = (&checked.fault, typed.block) {
+        let reads = graph
+            .reads
+            .get(at)
+            .map_or(&[][..], Vec::as_slice);
+        let state = state(at, node, &precedence, &spread.incomplete);
+        let checked = checked(node, typed.args, reads, state);
+        if let (false, Some(block)) = (matches!(checked.state, State::Faulty(_)), typed.block) {
             pipeline
                 .blocks
                 .insert(node.id.clone(), block);
+        }
+        if let Some(outputs) = columns
+            .found
+            .remove(&at)
+        {
+            pipeline
+                .columns
+                .insert(node.id.clone(), outputs);
         }
         pipeline
             .nodes
@@ -77,20 +102,13 @@ pub fn check(
     pipeline
 }
 
-/// Makes the node at place `at` of the pipeline, with its args and its first fault by `precedence`.
+/// Makes the `Checked` of `node` with its args, the frames it `reads`, and its state.
 fn checked(
-    at: usize,
     node: &Flat,
     args: Option<Value>,
-    precedence: &[&Found],
+    reads: &[(usize, FrameId)],
+    state: State,
 ) -> Checked {
-    let fault = precedence
-        .iter()
-        .find_map(|found| found.get(&at))
-        .map(|fault| Fault {
-            node: Some(node.id.clone()),
-            ..fault.clone()
-        });
     Checked {
         block: node
             .stored
@@ -100,12 +118,39 @@ fn checked(
         inputs: node
             .inputs
             .iter()
-            .map(|wire| {
-                wire.as_ref()
-                    .map(|wire| wire.frame().clone())
+            .map(|wire| match wire {
+                Some(Wire::Path(frame))
+                    if reads
+                        .iter()
+                        .any(|(_, read)| read == frame) =>
+                {
+                    Some(frame.clone())
+                }
+                _ => None,
             })
             .collect(),
         args,
-        fault,
+        state,
+    }
+}
+
+/// Returns the state of the node at `at`: faulty by `precedence`, else incomplete, else sound.
+fn state(
+    at: usize,
+    node: &Flat,
+    precedence: &[&Found],
+    incomplete: &Found,
+) -> State {
+    let mine = |fault: &Fault| Fault {
+        node: Some(node.id.clone()),
+        ..fault.clone()
+    };
+    let fault = precedence
+        .iter()
+        .find_map(|found| found.get(&at));
+    match (fault, incomplete.get(&at)) {
+        (Some(fault), _) => State::Faulty(mine(fault)),
+        (None, Some(fault)) => State::Incomplete(mine(fault)),
+        (None, None) => State::Sound,
     }
 }

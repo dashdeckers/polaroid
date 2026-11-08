@@ -128,9 +128,15 @@ fn a_name_that_is_no_glob_is_compared_as_written() -> Result<()> {
         fault(&pipeline, "open"),
         reads("q/[ab.csv", "same", "q/[ab.csv")
     );
-    for id in ["a", "stars", "ab"] {
+    for id in ["a", "ab"] {
         assert_eq!(fault(&pipeline, id), None, "{id}");
     }
+    // Polars refuses `a**b` as a glob too, when it is asked for the columns
+    let refused = "Polars cannot tell its columns: invalid glob pattern given";
+    assert_eq!(
+        fault(&pipeline, "stars"),
+        Some((Stage::Columns, refused.to_owned()))
+    );
     Ok(())
 }
 

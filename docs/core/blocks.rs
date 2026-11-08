@@ -1,5 +1,6 @@
 //! Small blocks of the tests' own, and a registry of them, for the tests of every later piece.
 
+mod counts;
 mod panics;
 mod registry;
 mod writing;
@@ -12,6 +13,7 @@ use polars::prelude::*;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+pub use self::counts::{Counts, calls};
 pub use self::panics::Panics;
 pub use self::registry::registry;
 pub use self::writing::{SaveCsv, WriteCsv};
@@ -22,7 +24,7 @@ pub struct Rows {
     pub columns: BTreeMap<String, Vec<i64>>,
 }
 
-/// Reads a CSV file.
+/// Reads a CSV file with one column `n`, and tells Polars so, so that a check reads no file.
 #[derive(Deserialize, JsonSchema)]
 pub struct Scan {
     pub path: String,
@@ -75,7 +77,13 @@ impl Block<0, 1> for Scan {
         &self,
         _: [Input; 0],
     ) -> Result<[LazyFrame; 1], Refusal> {
-        Ok([LazyCsvReader::new(PlRefPath::new(&self.path)).finish()?])
+        let columns = Schema::from_iter([Field::new(
+            "n".into(),
+            DataType::Int64,
+        )]);
+        let reader =
+            LazyCsvReader::new(PlRefPath::new(&self.path)).with_schema(Some(columns.into()));
+        Ok([reader.finish()?])
     }
 }
 

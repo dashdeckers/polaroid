@@ -1,4 +1,4 @@
-//! How a name is written: a reference, what it may have, and how it reads as text.
+//! A name as it is written: a reference, what it may have, and how it reads as text.
 
 use polaroid_core::names::{Kind, reference};
 use serde_json::{Value, json};

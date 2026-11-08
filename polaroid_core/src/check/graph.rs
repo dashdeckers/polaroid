@@ -3,7 +3,7 @@
 mod order;
 mod ports;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use self::order::{order, reads};
 use self::ports::{Ports, ports};
@@ -22,10 +22,10 @@ pub(super) struct Graph {
     pub(super) unknown: Found,
     /// A loop, too many wires, or a wire to a frame that is not there.
     pub(super) wires: Found,
-    /// The places of the nodes that each node reads.
-    pub(super) reads: Vec<Vec<usize>>,
-    /// The places of the nodes with an input that is not wired.
-    pub(super) open: HashSet<usize>,
+    /// The place and the frame of each read of each node, in the order of its inputs.
+    pub(super) reads: Vec<Vec<(usize, FrameId)>>,
+    /// The first input that is not wired, by the place of its node.
+    pub(super) open: HashMap<usize, &'static str>,
 }
 
 /// The unfolded nodes with what the graph knows of each, to judge their wires.
@@ -94,13 +94,17 @@ pub(super) fn graph(
         .iter()
         .zip(&wiring.ports)
         .enumerate()
-        .filter(|(_, (node, ports))| {
-            let wired = |i| matches!(node.inputs.get(i), Some(Some(_)));
-            ports
+        .filter_map(|(at, (node, ports))| {
+            let (inputs, _) = ports
                 .as_ref()
-                .is_ok_and(|(inputs, _)| !(0..inputs.len()).all(wired))
+                .ok()?;
+            let wired = |i: &usize| matches!(node.inputs.get(*i), Some(Some(_)));
+            let (_, input) = inputs
+                .iter()
+                .enumerate()
+                .find(|(i, _)| !wired(i))?;
+            Some((at, *input))
         })
-        .map(|(at, _)| at)
         .collect();
     Graph {
         order,

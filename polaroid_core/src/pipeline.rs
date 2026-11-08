@@ -1,8 +1,12 @@
-//! The pipeline that `check` returns: each node by its path, in order, with its fault.
+//! The pipeline that `check` returns: each node by its path, in order, with its state.
+
+mod plan;
+mod walk;
 
 use std::collections::HashMap;
 
 use indexmap::IndexMap;
+use polars::prelude::SchemaRef;
 use serde_json::Value;
 
 use crate::fault::Fault;
@@ -20,23 +24,34 @@ pub struct Pipeline {
     pub(crate) outputs: Vec<FrameId>,
     /// The holes of each group as the schema of an object, or why they cannot be told.
     pub(crate) holes: IndexMap<Name, Result<Value, Fault>>,
-    /// The block of each node that has no fault, read from its args.
+    /// The block of each node that is not faulty, read from its args.
     pub(crate) blocks: HashMap<NodeId, Erased>,
+    /// The columns of each output of each sound node, in the order of its block's outputs.
+    pub(crate) columns: HashMap<NodeId, IndexMap<String, SchemaRef>>,
 }
 
-/// A node after unfolding: its block or group, the frames it reads, its args, and its fault.
+/// A node after unfolding: its block or group, the frames it reads, its args, and its state.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Checked {
     /// The name of its block, or of the group it uses.
     pub block: String,
     /// True for a use of a group, which reads nothing.
     pub is_use: bool,
-    /// The frame each input reads, or `None` where it is not wired; a use reads none.
+    /// The frame each input reads, or `None` where it is not wired or leads to no node.
     pub inputs: Vec<Option<FrameId>>,
     /// Its args with every name resolved, or what a use gives; none where they do not resolve.
     pub args: Option<Value>,
+    pub state: State,
+}
+
+/// A node's state: ready to plan, waiting for a wire here or above, or faulty.
+#[derive(Clone, Debug, PartialEq)]
+pub enum State {
+    Sound,
+    /// An input of it or of a node above it is not wired; it is no fault.
+    Incomplete(Fault),
     /// The first of its faults by the order of precedence.
-    pub fault: Option<Fault>,
+    Faulty(Fault),
 }
 
 impl Pipeline {
@@ -46,10 +61,14 @@ impl Pipeline {
             .order
             .iter()
             .filter_map(|id| {
-                self.nodes
+                match self
+                    .nodes
                     .get(id)?
-                    .fault
-                    .as_ref()
+                    .state
+                {
+                    State::Faulty(ref fault) => Some(fault),
+                    _ => None,
+                }
             });
         self.refused
             .iter()
@@ -74,7 +93,7 @@ impl Pipeline {
         &self.outputs
     }
 
-    /// Returns the block of the node `id`, with the files it reads and writes, if it has no fault.
+    /// Returns the block of the node `id`, with the files it reads and writes, if it is not faulty.
     pub fn block(
         &self,
         id: &NodeId,
@@ -104,5 +123,6 @@ impl PartialEq for Pipeline {
             && self.order == other.order
             && self.outputs == other.outputs
             && self.holes == other.holes
+            && self.columns == other.columns
     }
 }

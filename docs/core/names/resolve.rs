@@ -1,4 +1,4 @@
-//! How a name resolves: an expression or a value put in its place, as deep as it goes.
+//! Resolving a name: an expression or a value put in its place, as deep as it goes.
 
 use polaroid_core::{Document, Node, Stage};
 use serde_json::{Value, json};

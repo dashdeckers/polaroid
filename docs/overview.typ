@@ -9,12 +9,12 @@ rule, said in the paragraph before it.
 
 #note(kind: "Read this first")[
   The pictures show the shape polaroid is meant to have. Most of it is planned, not built. Today
-  the core's modules `id`, `fault`, `document`, `schema`, `names`, `block`, `registry` and
-  `pipeline` are built, and `check` is being built: all its steps but the columns, from the file
-  to the targets, are there. Everything else is drawn as planned. Three things are not decided at
-  all: how `run` is built, where the drawing of plots sits, and how the trails of a plot are kept.
-  They are drawn dotted. Every picture takes what is built from one list in `docs/figures.typ`, so a piece
-  changes its look in every picture at once when it lands.
+  the core's modules `id`, `fault`, `document`, `schema`, `names`, `block`, `registry`,
+  `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
+  pipeline builds the plans of the frames asked. Everything else is drawn as planned. Three
+  things are not decided at all: how `run` is built, where the drawing of plots sits, and how the
+  trails of a plot are kept. They are drawn dotted. Every picture takes what is built from one
+  list in `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.
 ]
 
 #legend
@@ -72,8 +72,9 @@ not name is not public.* This is the surface today:
 #snip("../polaroid_core/src/lib.rs", part("pub mod"))
 
 A caller gives `check` a `Document` and a `Registry` and gets a `Pipeline` back. Everything else
-is asked of the pipeline: its faults, the order of its nodes, a node as it was read, the plan and
-the columns of a frame, and the writes. `run` collects the plans and performs the writes.
+is asked of the pipeline: its faults, the order of its nodes, a node as it was read with its
+state, the columns of a frame, the plans of the frames asked, the writes, and what is up and down
+stream of a node. `run` collects the plans and performs the writes.
 
 #figured(surface)
 
@@ -89,6 +90,16 @@ core makes a fault of it.
 )
 #snip("../polaroid_core/src/document/file.rs", item("load", body: false), item("save", body: false))
 
+A node of a pipeline is in one of three states, and a caller asks for the plans of the frames it
+wants in one call, and for the writes that can run.
+
+#snip("../polaroid_core/src/pipeline.rs", item("State"))
+#snip(
+  "../polaroid_core/src/pipeline/plan.rs",
+  item("plans", body: false),
+  item("writes", body: false),
+)
+
 == The steps of `check`
 
 `check` runs its steps in one order. Each step passes the next what the arrow says, and may make
@@ -97,7 +108,6 @@ whole file, which gives a `Pipeline` with no nodes. The registry is asked twice:
 its schema when the args are read, and for the ports of each block when the wires are checked.
 The args are read before the wires, so that the graph leaves alone a wire to a use with any fault.
 Targets come before columns, so that a fault between two writers reaches the nodes that read them.
-Today `check` runs every step but the columns.
 
 #figured(steps)
 

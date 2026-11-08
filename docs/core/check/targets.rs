@@ -89,11 +89,13 @@ fn a_writer_that_is_faulty_or_not_wired_or_reads_such_a_node_is_left_out() -> Re
     ])))?;
     assert_eq!(fault(&pipeline, "sound"), None);
     // a node that reads a faulty or an unwired node is not sound, so it is left out too
-    for id in [
-        "open", "short", "after", "next",
-    ] {
+    for id in ["open", "short", "next"] {
         assert_eq!(fault(&pipeline, id), None, "{id}");
     }
+    assert_eq!(
+        fault(&pipeline, "after"),
+        super::graph("reads 'faulty/frame', which is faulty")
+    );
     assert_eq!(
         fault(&pipeline, "below"),
         super::graph("reads 'gone/frame', and there is no node 'gone'")

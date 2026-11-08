@@ -10,7 +10,8 @@ that is wrong.
   the pipeline. `check` never panics, and the same input always gives the same result.
 - *The core is only that function.* It has no process, thread, lock, cache, clock, logging or
   interface words. The only files it touches itself are the documents it loads and saves.
-  Polars reads the data lazily, when a plan is collected.
+  Polars reads the data lazily, when a plan is collected, and *a check reads no rows*: see
+  "Columns" for the headers a block may read.
 - *What a caller builds on top stays out.* The editor's forms and its edits of a document,
   sessions, a child process, memory and drawing are not in the core. The built-in blocks are a
   crate of their own, which uses only the core's public surface.
@@ -640,13 +641,14 @@ What comes back is an `Erased`: the block behind one type, with the files it rea
 
 `check` takes a document and a registry and returns a `Pipeline`. It runs its steps in one order:
 the file as a whole, unfolding the groups, reading the args, the graph, the targets and the
-columns. All but the columns are built; the pipeline has what they find.
+columns. The pipeline has what they find.
 
 #snip("../polaroid_core/src/check.rs", item("check", body: false))
 #snip(
   "../polaroid_core/src/pipeline.rs",
   item("Pipeline", body: false),
   item("Checked"),
+  item("State"),
   item("faults", body: false),
   item("order", body: false),
   item("node", body: false),
@@ -658,8 +660,13 @@ columns. All but the columns are built; the pipeline has what they find.
 The tests of this section build a file from JSON with the helpers in `docs/core/check.rs`, and
 check it with the tests' registry.
 
-- *Every document gives a `Pipeline`,* and the same document always gives the same pipeline.
-  `check` returns no `Result` and never panics.
+- *Every document gives a `Pipeline`,* and `check` returns no `Result` and never panics.
+- *A check depends on the document, the registry, and the headers of the files the blocks
+  name.* It reads no rows. A block may read the header of a file it names to learn its columns,
+  as Polars does for a scan when it is asked for the columns, so a file that is missing is a fault
+  at check. With the same headers, the same document gives the same pipeline.
+- *A node is in one of three states:* `Sound`, ready to plan; `Incomplete`, waiting for a wire;
+  or `Faulty`. `faults` gives the faults of the faulty nodes alone.
 - *Each step finds its faults on its own,* and none changes what another finds, except two: the
   graph does not judge a wire to a use that unfolding or reading found faulty, and the targets are
   judged among the nodes that are sound so far. Each fault of a node names the node
@@ -673,8 +680,12 @@ check it with the tests' registry.
     panic in block code is at stage `Panic`;
   + the graph: a loop, then too many wires, then the first wire to a frame that is not there;
   + the targets: a source where another node writes, then two nodes that write one file;
-  + to come with the columns: what spreads from a faulty node, and an input that is not wired.
-  #example("core/check.rs", "a_node_has_the_first_of_its_faults_by_the_order_of_precedence")
+  + spreading: a read of a faulty node, at stage `Graph`;
+  + the columns: a read of a node that the columns step refused, at stage `Graph`; a refusal of
+    `plan`, at stage `Plan`; then Polars that cannot tell the columns, at stage `Columns`.
+  An input that is not wired makes a node incomplete, which ranks below all of these: see
+  "Columns".
+  #example("core/check/precedence.rs", "a_node_has_the_first_of_its_faults_by_the_order_of_precedence")
 - *The faults come in the order of the graph:* the fault of the file first, then the fault of
   each node in `order`.
   #example("core/check.rs", "the_faults_of_the_nodes_come_in_the_order_of_the_graph")
@@ -756,7 +767,7 @@ its use gives, and reads them into the block through the registry. The pipeline 
 and the block of each node, with the files the block reads and writes.
 
 - *A node is read with every name resolved:* its `args` are the resolved JSON. `block` returns
-  what they read into, with the files it reads and writes, for a node with no fault.
+  what they read into, with the files it reads and writes, for a node that is not faulty.
   #example("core/check/read.rs", "a_node_is_read_with_every_name_resolved_and_keeps_its_args_and_block")
 - *A fault of the args is at stage `Args`, at the arg it is about:* a name that does not resolve,
   a hole that nothing gives, a key the schema does not list, a value of the wrong kind, deep in a
@@ -841,19 +852,20 @@ use has none of its own.
 - *A wire to a node or an output that is not there is a fault of its reader:* "reads 'gone/frame',
   and there is no node 'gone'", "reads 'a/kept', and `scan` gives no output 'kept'", and for a
   use, "`open` gives no `kept`". A wire to a use with a fault of unfolding or of reading is not
-  judged; the columns step will say that it reads a faulty node.
+  judged; spreading makes its reader faulty.
   #example("core/check/graph.rs", "a_wire_to_a_node_or_output_not_there_is_a_fault_of_its_reader")
 - *A short list of inputs is no fault here,* nor an `input` node that its use does not wire. The
-  pipeline keeps the inputs as the file gives them, and the graph keeps which nodes have an input
-  that is not wired.
+  pipeline keeps the inputs as the file gives them, and the graph keeps the first input of each
+  node that is not wired, for spreading to name.
 
 === Files written and read
 
 The targets step compares the files of the nodes that are sound so far: with no fault of an
-earlier step, every input wired, and every node they read sound. One helper, `sound`, says which
-nodes those are, and the columns step will ask it too.
+earlier step, every input wired, and every node they read sound. One function, `spread`, says
+which nodes those are, and it runs again before the columns, with the clashes, to make each node
+sound, incomplete or faulty.
 
-#snip("../polaroid_core/src/check/sound.rs", item("sound", body: false))
+#snip("../polaroid_core/src/check/spread.rs", item("spread", body: false))
 
 *Paths are compared as text, without the file system.* A path is split into names at `/` and at
 `\`, on every platform, empty names and `.` are dropped, and names are compared without case. This
@@ -891,9 +903,115 @@ is kept on purpose, and has four plain effects:
   #example("core/check/targets/sources.rs", "both_clashes_are_judged_among_the_nodes_that_were_sound_before_either")
 - *The comparison cannot see links,* nor any other way of writing one place twice.
 
-#note(kind: "Left for the next steps")[
-  The columns step, which plans each node over what it reads, adds three faults. An input that is
-  not wired: "input 'right' is not wired". What reads a faulty node or one that is not wired:
-  "reads 'x/frame', which is faulty". And an output of the file that names a frame no node gives,
-  such as `left/kept` where the group gives no `kept`, is refused when it is asked for.
+=== Columns
+
+The last step finds the columns of every frame. It takes the nodes in order and plans each sound
+node one step at a time: *`plan` is called on empty frames that have the columns found for its
+inputs, and Polars is asked for the columns of each output of that one step.* So a check reads no
+rows of any input, and its stack does not grow with the length of a chain.
+
+- *A check reads no rows of its inputs.* A block that collects its input in `plan` gets no rows.
+  The test counts the rows with a block of its own, so it needs no data file.
+  #example("core/check/columns.rs", "a_check_reads_no_rows_of_its_inputs")
+- *A refusal of `plan` is a fault at stage `Plan`,* at the arg the block names.
+  #example("core/check/columns.rs", "a_refusal_of_plan_is_a_fault_at_stage_plan_at_its_arg")
+- *A frame whose columns Polars cannot tell is a fault at stage `Columns`:* "Polars cannot tell
+  its columns: " and Polars' own message, which shows the plan up to the failure.
+- *A panic in `plan`, or in Polars while it finds the columns, is a fault at stage `Panic`.*
+- *A long chain is checked one step at a time,* five thousand nodes on a test's small stack.
+- *A block may read the header of a file it names,* as Polars does for a CSV file when it is
+  asked for the columns. A block that gives Polars its columns, as the tests' `scan` does, is
+  checked without its file.
+
+What a node reads decides what happens to it before it is planned. Spreading takes the nodes in
+order, and the first of these that holds is what the node gets:
+
++ *A node that reads a faulty node is faulty,* at stage `Graph`: "reads 'bad/frame', which is
+  faulty". Of several such reads, the first in the order of its inputs is named, which is kept on
+  purpose; the old core named the one an earlier step had found.
+  #example("core/check/columns.rs", "a_node_that_reads_a_faulty_node_is_faulty_and_names_the_first_such_read")
++ *A node with an input that is not wired is incomplete,* and so is a node that reads an
+  incomplete node: "input 'right' is not wired", "reads 'half/frame', which is not wired".
+  *Incomplete is no fault.* An input not wired is not wrong, only not done, so `faults` leaves the
+  node out. Its state holds the reason, as a fault at stage `Graph` that names the node. A short
+  list of inputs is not wired at its end, and an `input` node at the top of a file, or whose use
+  has no wire for it, is incomplete.
+  #example("core/check/columns/incomplete.rs", "an_input_not_wired_makes_its_node_and_its_readers_incomplete_and_not_faulty")
++ *A node that reads a node the columns step refused is faulty:* "reads 'gone/frame', which was
+  refused". The two texts, "which is faulty" and "which was refused", are kept on purpose: the
+  second says that the node above failed while it was planned, not before.
+  #example("core/check/columns.rs", "a_node_that_reads_a_node_refused_here_says_that_it_was_refused")
+
+A node with a fault of its own is faulty whatever it reads, and a faulty read comes before an
+input that is not wired. *An `output` node left open is incomplete, and its sibling that a node
+reads stays sound,* so one open output of a group stops only its own readers.
+
+#example("core/check/columns/incomplete.rs", "an_output_node_left_open_is_incomplete_and_a_sibling_that_is_read_stays_sound")
+
+== Asking a pipeline
+
+`check` keeps the columns of every frame of a sound node, and the block of every node that is not
+faulty. The rest is asked of the pipeline and built when asked. Nothing is kept from one question
+to the next.
+
+#snip(
+  "../polaroid_core/src/pipeline/plan.rs",
+  item("columns", body: false),
+  item("plans", body: false),
+  item("writes", body: false),
+)
+#snip(
+  "../polaroid_core/src/pipeline/walk.rs",
+  item("upstream", body: false),
+  item("downstream", body: false),
+)
+
+- *`columns` returns what `check` found,* and plans nothing again.
+- *A frame without columns returns the fault that says why:* the fault of a faulty node, the
+  reason of an incomplete one, "there is no node 'nope'", or "`split` gives no output 'third'".
+  The last two are at stage `Graph` and name the node of the frame. A faulty or incomplete node
+  returns its own fault for any output asked, even one it does not give, which is kept on
+  purpose. *An output of the file that names a frame no node gives is refused when it is asked
+  for,* such as `left/kept` where the group gives no `kept`.
+  #example("core/pipeline/plan.rs", "a_frame_without_columns_returns_the_fault_that_says_why")
+- *An output of a use is the frame of its `output` node:* asking for `left/written` is asking for
+  `left/written/frame`. A node of the group that is no `output` node is no output of the use.
+- *`plans` builds the real plans of the frames asked, one result for each, in the order asked.*
+  It calls `plan` of each node above them, upstream first, on the real plans of what it reads and
+  the columns that `check` found. A frame without columns has no plan either, and returns the same
+  fault.
+  #example("core/pipeline/plan.rs", "plans_are_built_when_asked_from_the_plans_of_what_they_read")
+- *Within one call each block's `plan` is called once,* so the frames asked that share a node
+  above them are built on the same plan of it, which lets Polars compute that part once when they
+  are collected together. A block with two outputs, and each node of a diamond, is planned once.
+  #example("core/pipeline/once.rs", "a_node_above_several_frames_asked_at_once_is_planned_once")
+- *A refusal or a panic of `plan` while the plans are built is the fault of its node,* at stage
+  `Plan` or `Panic`, and it is the result of every frame asked that reads that node, and of no
+  other. The block sees the columns it saw in `check`, so only a block whose plan depends on more
+  than its columns can refuse here.
+  #example("core/pipeline/once.rs", "a_refusal_or_a_panic_of_plan_is_the_fault_of_each_frame_that_reads_it")
+- *No file is read until a plan is collected.* `plans` only builds, and Polars reads when the
+  caller collects.
+  #example("core/pipeline/plan.rs", "a_plan_reads_no_file_until_it_is_collected")
+- *The nodes above the frames are planned in the order of the pipeline,* in a loop and not by
+  recursion. A chain of five thousand nodes is planned and collected on a test's small stack.
+- *`writes` returns every sound node that writes, in order,* with its target and how it writes,
+  `Writes::Sink` or `Writes::Write`. A faulty or incomplete writer is not there: a runner reads
+  `faults` for the faulty ones, and an incomplete one is waiting for a wire.
+  #example("core/pipeline/plan.rs", "the_writes_are_the_sound_nodes_that_write_in_order")
+- *A node reads only what the graph reads.* `inputs` has `None` for an input that is not wired,
+  and for a wire that leads to no node, whose fault says which. So the walks follow only real
+  reads.
+- *`upstream` returns the ids it is given and every node they read, however far up. `downstream`
+  returns them and every node that reads them, however far down.* Both follow the wires across a
+  use, through its `input` and `output` nodes, and ask nothing of a node's state. A use reads
+  nothing, and an id that is no node is left out.
+  #example("core/pipeline/walk.rs", "up_and_down_stream_hold_the_ids_given_and_cross_a_use")
+
+#note(kind: "Not in the core yet")[
+  Running is not designed: collecting the plans, performing the writes, and a switch on a node
+  that skips it. Such a switch would be a field of a node in the file, carried into the unfolded
+  nodes, and judged where spreading is: a skipped node and what reads it would be left out of
+  `plans` and `writes`, as an incomplete one is. How targets name their files stays as it is until
+  an output folder that polaroid owns is designed.
 ]

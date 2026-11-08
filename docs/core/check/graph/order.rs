@@ -2,7 +2,7 @@
 
 use serde_json::{Result, json};
 
-use crate::check::{checked, fault, graph, node, order};
+use crate::check::{checked, fault, graph, node, order, reads};
 
 #[test]
 fn a_node_comes_after_what_it_reads_else_in_the_order_of_the_file() -> Result<()> {
@@ -66,9 +66,18 @@ fn a_wire_that_names_no_node_is_no_read_and_makes_no_loop() -> Result<()> {
     let why = "reads 'u/rows/frame', and there is no node 'u/rows'";
     assert_eq!(fault(&pipeline, "t"), graph(why));
     // `u/rows` reads `t`, and `t` reads nothing in the pipeline
-    for id in ["u/rows", "u/out"] {
-        assert_eq!(fault(&pipeline, id), None);
-    }
+    assert_eq!(
+        fault(&pipeline, "u/rows"),
+        graph("reads 't/frame', which is faulty")
+    );
     assert_eq!(order(&pipeline), "t u u/rows u/out");
+    // so `t` reads nothing, and what is up stream of it is itself
+    assert_eq!(reads(&pipeline, "t"), [None]);
+    assert_eq!(
+        pipeline
+            .upstream(&["t".into()])
+            .len(),
+        1
+    );
     Ok(())
 }

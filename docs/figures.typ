@@ -13,12 +13,15 @@
   block: "built",
   registry: "built",
   pipeline: "built",
-  check: "building",
+  check: "built",
   "check/file": "built",
   "check/unfold": "built",
   "check/graph": "built",
   "check/read": "built",
   "check/targets": "built",
+  "check/columns": "built",
+  "pipeline/plan": "built",
+  "pipeline/walk": "built",
   run: "open",
   drawing: "open",
   trails: "open",
@@ -118,7 +121,8 @@
   (key: "registry", says: [`Registry`: blocks by name, one erased type, their schemas]),
   (key: "pipeline", says: [`Pipeline` as a type: what `check` gives]),
   (key: "check", says: [`check`: file, unfold, read, graph, targets, columns]),
-  (key: "pipeline/plan", says: [the real plans, built when asked; upstream, downstream]),
+  (key: "pipeline/plan", says: [the columns `check` found; the real plans, built when asked; the writes]),
+  (key: "pipeline/walk", says: [what is up stream and down stream of nodes]),
   (key: "run", says: [collect the plans and perform the writes; not designed yet]),
 )
 
@@ -317,12 +321,16 @@
   piece((3.2, 0.65), "pipeline", named(`Pipeline`, [plans and faults]), name: <pipe>),
   piece((4.6, 0.2), "pipeline", {
     set par(leading: 0.5em)
-    code[faults()\ order()\ node(id)\ outputs()\ holes(group)]
+    code[faults()\ order()\ node(id).state\ outputs()\ block(id)\ holes(group)]
   }, name: <asks>),
-  piece((4.6, 1.1), "pipeline/plan", {
+  piece((4.6, 1.3), "pipeline/plan", {
     set par(leading: 0.5em)
-    code[plan(frame)\ columns(frame)\ writes()]
+    code[columns(frame)\ plans(frames)\ writes()]
   }, name: <later>),
+  piece((4.6, 2), "pipeline/walk", {
+    set par(leading: 0.5em)
+    code[upstream(ids)\ downstream(ids)]
+  }, name: <walks>),
   piece((3.2, 2), "run", named(`run`, [frames, files written]), name: <run>),
   edge(<file>, <doc>, "-|>", [load], label-side: left),
   edge(<doc>, <file>, "-|>", [save], bend: 40deg, label-side: left),
@@ -332,15 +340,16 @@
   edge(<check>, <pipe>, "-|>"),
   edge(<pipe>, <asks>, "-|>", [asks]),
   edge(<pipe>, <later>, "-|>"),
+  edge(<pipe>, <walks>, "-|>"),
   edge(<pipe>, <run>, "-|>"),
 )
 
 // The steps of `check`, what each passes on, and the stages of the faults each can make.
 #let steps = {
   let names = ("file", "unfold", "read", "graph", "targets", "columns")
-  let says = ([version, ids, outputs, names], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [one step at a time, no rows])
-  let passes = ([the same `Document`; or a `Pipeline` with no nodes], [flat nodes, ids as paths: `left/keep`], [per node: a block, or its fault], [the nodes in order; open inputs], [the same, with faults between nodes], none)
-  let stages = (("File",), ("Graph",), ("Args", "Panic"), ("Graph", "Args"), ("Args",), ("Plan", "Columns", "Panic"))
+  let says = ([version, ids, outputs, names], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [faults spread; one step at a time, no rows])
+  let passes = ([the same `Document`; or a `Pipeline` with no nodes], [flat nodes, ids as paths: `left/keep`], [per node: a block, or its fault], [the nodes in order; open inputs], [the same, with faults between nodes], [the columns of each frame])
+  let stages = (("File",), ("Graph",), ("Args", "Panic"), ("Graph", "Args"), ("Args",), ("Graph", "Plan", "Columns", "Panic"))
   drawing(
     spacing: (8mm, 7mm),
     piece((0, 0), "document", named(`Document`, none), name: <in>),

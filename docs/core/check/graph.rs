@@ -61,8 +61,11 @@ fn a_node_of_an_unknown_block_is_faulty_and_the_rest_is_checked() -> Result<()> 
         args("`is_long`: it is an expression")
     );
     assert_eq!(fault(&pipeline, "value"), args("`top`: it is a value"));
-    // a frame of an unknown block is not judged
-    assert_eq!(fault(&pipeline, "after"), None);
+    // a frame of an unknown block is not judged, and its reader is faulty in turn
+    assert_eq!(
+        fault(&pipeline, "after"),
+        graph("reads 'unknown/frame', which is faulty")
+    );
     assert_eq!(
         fault(&pipeline, "many"),
         graph("`filter` takes 1 input, and 2 are given")
@@ -113,17 +116,20 @@ fn a_wire_to_an_output_that_a_use_does_not_give_is_faulty_unless_the_use_is() ->
         },
     }))?;
     assert_eq!(fault(&pipeline, "kept"), graph("`open` gives no `kept`"));
-    // `l/again` closes a circle, so it is faulty and its readers are left alone here
+    // `l/again` closes a circle, so it is faulty, and its readers are faulty in turn
     assert_eq!(
         reads(&pipeline, "l/written"),
         [Some(
             "l/again/written".to_owned()
         )]
     );
-    assert_eq!(fault(&pipeline, "l/written"), None);
-    // `u` is refused for the hole it does not give, so a wire to it is not judged here
+    assert_eq!(
+        fault(&pipeline, "l/written"),
+        graph("reads 'l/again/written', which is faulty")
+    );
+    // `u` is refused for the hole it does not give, so a wire to it is not judged
     let lacks = args_fault("`half` takes `path`, which is not given");
     assert_eq!(fault(&pipeline, "u"), lacks);
-    assert_eq!(fault(&pipeline, "x"), None);
+    assert_eq!(fault(&pipeline, "x"), graph("reads 'u/x', which is faulty"));
     Ok(())
 }

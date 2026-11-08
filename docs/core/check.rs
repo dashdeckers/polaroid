@@ -1,12 +1,14 @@
 //! Checking a document: the helpers that the tests of each step share, and the pipeline as a whole.
 
+mod columns;
 mod file;
 mod graph;
+mod precedence;
 mod read;
 mod targets;
 mod unfold;
 
-use polaroid_core::{Document, NodeId, Pipeline, Stage, check};
+use polaroid_core::{Document, Fault, NodeId, Pipeline, Stage, State, check};
 use polars::VERSION;
 use serde_json::{Result, Value, json};
 
@@ -29,17 +31,19 @@ fn document(mut fields: Value) -> Result<Document> {
 }
 
 /// Returns the pipeline that `check` makes of `fields` with the tests' blocks.
-fn checked(fields: Value) -> Result<Pipeline> {
+pub(crate) fn checked(fields: Value) -> Result<Pipeline> {
     Ok(check(&document(fields)?, &registry()))
 }
 
 /// Returns a node `id` of `block` that reads `inputs`, with args that its block reads.
-fn node(
+pub(crate) fn node(
     id: &str,
     block: &str,
     inputs: Value,
 ) -> Value {
-    let n = json!({ "Column": "n" });
+    let n = json!({ "BinaryExpr": {
+        "left": { "Column": "n" }, "op": "Gt", "right": { "Literal": { "Dyn": { "Int": 0 } } },
+    } });
     let args = match block {
         "scan" => json!({ "path": "in.csv" }),
         "filter" => json!({ "predicates": [n] }),
@@ -52,7 +56,7 @@ fn node(
 }
 
 /// Returns `node` with `field`, such as `args` or `with`, set to `value`.
-fn set(
+pub(crate) fn set(
     mut node: Value,
     field: &str,
     value: Value,
@@ -72,15 +76,26 @@ fn args(
         .clone()
 }
 
+/// Returns the fault of the node `id` if it is faulty.
+fn faulty(
+    pipeline: &Pipeline,
+    id: &str,
+) -> Option<Fault> {
+    match &pipeline
+        .node(&id.into())?
+        .state
+    {
+        State::Faulty(fault) => Some(fault.clone()),
+        _ => None,
+    }
+}
+
 /// Returns the stage, the arg and the reason of the fault of the node `id`, which names it.
 fn fault_at(
     pipeline: &Pipeline,
     id: &str,
 ) -> Option<(Stage, Option<String>, String)> {
-    let fault = pipeline
-        .node(&id.into())?
-        .fault
-        .clone()?;
+    let fault = faulty(pipeline, id)?;
     assert_eq!(fault.node, Some(id.into()));
     let at = fault.at.map(|at| {
         at.as_str()
@@ -94,10 +109,7 @@ fn fault(
     pipeline: &Pipeline,
     id: &str,
 ) -> Option<(Stage, String)> {
-    let fault = pipeline
-        .node(&id.into())?
-        .fault
-        .clone()?;
+    let fault = faulty(pipeline, id)?;
     assert_eq!((fault.node, fault.at), (Some(id.into()), None));
     Some((fault.stage, fault.why))
 }
@@ -171,38 +183,6 @@ fn the_faults_of_the_nodes_come_in_the_order_of_the_graph() -> Result<()> {
         [
             "early: no block or group is called `nothing`",
             "late: `filter` takes 1 input, and 2 are given",
-        ]
-    );
-    Ok(())
-}
-
-#[test]
-fn a_node_has_the_first_of_its_faults_by_the_order_of_precedence() -> Result<()> {
-    let many = json!(["gone/frame", "gone/frame"]);
-    let pipeline = checked(json!({ "nodes": [
-        // unfolding comes before the node alone
-        node("both", "nothing", json!(["x/y/frame"])),
-        // the node alone comes before the graph: its block, its args, then its target
-        node("x", "nothing", json!(["y/frame"])),
-        node("y", "filter", json!(["x/frame"])),
-        set(node("bad", "filter", many.clone()), "args", json!({ "predicates": [] })),
-        set(node("up", "save_csv", many), "args", json!({ "path": "out/../x" })),
-        // in the graph, a loop comes first, then too many wires
-        node("p", "filter", json!(["q/frame", "q/frame"])),
-        node("q", "filter", json!(["p/frame"])),
-        node("many", "filter", json!(["gone/frame", "gone/frame"])),
-    ] }))?;
-    assert_eq!(
-        faults(&pipeline),
-        [
-            "both: reads 'x/y/frame', and there is no node 'x/y'",
-            "bad, at /predicates: a filter needs a predicate",
-            "up: the target `out/../x` steps out with `..` after a name",
-            "many: `filter` takes 1 input, and 2 are given",
-            "x: no block or group is called `nothing`",
-            "y: `y` is on a loop",
-            "p: `p` is on a loop",
-            "q: `q` is on a loop",
         ]
     );
     Ok(())

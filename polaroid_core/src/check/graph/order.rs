@@ -6,13 +6,13 @@ use std::collections::{BinaryHeap, HashMap, HashSet};
 use indexmap::IndexSet;
 
 use crate::check::flat::{Flat, Wire};
-use crate::id::NodeId;
+use crate::id::{FrameId, NodeId};
 
-/// Returns the places of the nodes that each node reads; a wire that names no node is no read.
+/// Returns the place and the frame of each read of each node; a wire that names no node is none.
 pub(super) fn reads(
     nodes: &[Flat],
     places: &HashMap<&NodeId, usize>,
-) -> Vec<Vec<usize>> {
+) -> Vec<Vec<(usize, FrameId)>> {
     nodes
         .iter()
         .map(|node| {
@@ -22,7 +22,7 @@ pub(super) fn reads(
                 .filter_map(|wire| match wire {
                     Wire::Path(frame) => places
                         .get(&frame.node)
-                        .copied(),
+                        .map(|at| (*at, frame.clone())),
                     Wire::Nowhere(_) => None,
                 })
                 .collect()
@@ -31,13 +31,13 @@ pub(super) fn reads(
 }
 
 /// Returns the places of the nodes in order, and the places of the nodes on a loop.
-pub(super) fn order(reads: &[Vec<usize>]) -> (Vec<usize>, HashSet<usize>) {
+pub(super) fn order(reads: &[Vec<(usize, FrameId)>]) -> (Vec<usize>, HashSet<usize>) {
     let mut readers = vec![Vec::new(); reads.len()];
     for (at, read) in reads
         .iter()
         .enumerate()
     {
-        for &node in read {
+        for &(node, _) in read {
             if let Some(readers) = readers.get_mut(node) {
                 readers.push(at);
             }
@@ -66,7 +66,7 @@ pub(super) fn order(reads: &[Vec<usize>]) -> (Vec<usize>, HashSet<usize>) {
 
 /// Places the nodes that are free to come, the earliest in the list first, until none is free.
 fn place(
-    reads: &[Vec<usize>],
+    reads: &[Vec<(usize, FrameId)>],
     readers: &[Vec<usize>],
     placed: &mut IndexSet<usize>,
 ) {
@@ -74,7 +74,7 @@ fn place(
         .iter()
         .map(|read| {
             read.iter()
-                .filter(|node| !placed.contains(*node))
+                .filter(|(node, _)| !placed.contains(node))
                 .count()
         })
         .collect();
@@ -103,13 +103,13 @@ fn place(
 
 /// Checks whether the node at `at` reads itself, through any number of nodes.
 fn is_on_loop(
-    reads: &[Vec<usize>],
+    reads: &[Vec<(usize, FrameId)>],
     at: usize,
 ) -> bool {
     let mut seen = HashSet::new();
     let mut todo = vec![at];
     while let Some(next) = todo.pop() {
-        for &read in reads
+        for &(read, _) in reads
             .get(next)
             .into_iter()
             .flatten()
