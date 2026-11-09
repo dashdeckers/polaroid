@@ -1,15 +1,13 @@
 //! Plans built when asked: each block's `plan` called once on the real plans of what it reads.
 
 use std::collections::HashMap;
-use std::path::Path;
 
 use polars::prelude::{LazyFrame, SchemaRef};
 
-use super::{Checked, Pipeline, State, plan};
+use super::{Checked, Pipeline, State, Writing, plan};
 use crate::block::Input;
 use crate::fault::{Fault, Stage};
 use crate::id::{FrameId, NodeId};
-use crate::registry::Writes;
 
 /// The plans of each node's frames by the output's name, or the fault that stopped them.
 type Plans = HashMap<NodeId, Result<HashMap<String, LazyFrame>, Fault>>;
@@ -62,8 +60,8 @@ impl Pipeline {
             .collect()
     }
 
-    /// Returns each sound node that writes and is not skipped, in order, with its target and how.
-    pub fn writes(&self) -> impl Iterator<Item = (&NodeId, &Path, &Writes)> {
+    /// Returns each sound node that writes and is not skipped, in order.
+    pub fn writes(&self) -> impl Iterator<Item = Writing<'_>> {
         self.order
             .iter()
             .filter(|id| {
@@ -76,7 +74,16 @@ impl Pipeline {
                     .blocks
                     .get(id)?
                     .target()?;
-                Some((id, target, writes))
+                let output = self
+                    .columns
+                    .get(id)?
+                    .keys()
+                    .next()?;
+                Some(Writing {
+                    frame: FrameId::new(id.clone(), output),
+                    target,
+                    writes,
+                })
             })
     }
 
@@ -134,7 +141,7 @@ impl Pipeline {
     }
 
     /// Returns `frame` as the pipeline names it: a use's output is the frame of its `output` node.
-    fn led(
+    pub fn led(
         &self,
         frame: &FrameId,
     ) -> Result<FrameId, Fault> {

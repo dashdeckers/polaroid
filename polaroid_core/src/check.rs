@@ -14,7 +14,7 @@ mod why;
 use serde_json::Value;
 
 use self::flat::{Flat, Found, Kind, Wire};
-pub use self::path::OUTPUT_FOLDER;
+pub use self::path::{OUTPUT_FOLDER, POLAROID_FOLDER, overlaps, relative};
 use crate::document::Document;
 use crate::fault::Fault;
 use crate::id::FrameId;

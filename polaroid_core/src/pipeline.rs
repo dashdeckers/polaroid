@@ -4,6 +4,7 @@ mod plan;
 mod walk;
 
 use std::collections::HashMap;
+use std::path::Path;
 
 use indexmap::IndexMap;
 use polars::prelude::{LazyFrame, SchemaRef};
@@ -12,7 +13,7 @@ use serde_json::Value;
 use crate::block::Input;
 use crate::fault::Fault;
 use crate::id::{FrameId, Name, NodeId};
-use crate::registry::Erased;
+use crate::registry::{Erased, Writes};
 
 /// A checked document: its nodes by path, their order, and every fault found.
 #[derive(Clone, Debug, Default)]
@@ -45,6 +46,13 @@ pub struct Checked {
     /// True when its `skip` resolved to true: it hands its first input on and writes nothing.
     pub skip: bool,
     pub state: State,
+}
+
+/// A sound node that writes and is not skipped: the frame it writes, its target, and how.
+pub struct Writing<'a> {
+    pub frame: FrameId,
+    pub target: &'a Path,
+    pub writes: &'a Writes,
 }
 
 /// A node's state: ready to plan, waiting for a wire here or above, or faulty.

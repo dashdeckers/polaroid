@@ -85,6 +85,25 @@ fn a_target_must_be_a_relative_path_inside_the_output_folder() -> Result<()> {
 }
 
 #[test]
+fn a_target_inside_polaroids_own_folder_is_refused() -> Result<()> {
+    for target in [
+        ".polaroid",
+        ".Polaroid/lock",
+        "./.polaroid/staging/x.csv",
+    ] {
+        let why = format!("the target `{target}` is inside `.polaroid`, polaroid's own folder");
+        for writer in [save, write, each] {
+            let pipeline = checked(file(json!([writer("w", target)])))?;
+            assert_eq!(fault(&pipeline, "w"), args_fault(&why), "{target}");
+        }
+    }
+    // a name that only begins like it is fine
+    let pipeline = checked(file(json!([save("w", ".polaroids/x.csv")])))?;
+    assert_eq!(fault(&pipeline, "w"), None);
+    Ok(())
+}
+
+#[test]
 fn two_targets_that_differ_only_in_case_a_dot_or_a_doubled_separator_are_one() -> Result<()> {
     let pipeline = checked(file(json!([
         save("one", "rows/x"),

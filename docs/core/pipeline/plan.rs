@@ -133,21 +133,27 @@ fn the_writes_are_the_sound_nodes_that_write_in_order() -> Result {
     ] }))?;
     let writes: Vec<(String, &Path, &str)> = pipeline
         .writes()
-        .map(|(id, target, writes)| {
-            let how = match writes {
+        .map(|writing| {
+            let how = match writing.writes {
                 Writes::Sink(format) => format.extension(),
                 Writes::Write(_) => "write",
                 Writes::WriteFiles(_) => "write files",
             };
-            (id.to_string(), target, how)
+            (
+                writing
+                    .frame
+                    .to_string(),
+                writing.target,
+                how,
+            )
         })
         .collect();
     assert_eq!(
         writes,
         [
-            ("sunk".to_owned(), Path::new("a.csv"), "csv"),
-            ("written".to_owned(), Path::new("b.csv"), "write"),
-            ("each".to_owned(), Path::new("e"), "write files"),
+            ("sunk/frame".to_owned(), Path::new("a.csv"), "csv"),
+            ("written/frame".to_owned(), Path::new("b.csv"), "write"),
+            ("each/frame".to_owned(), Path::new("e"), "write files"),
         ]
     );
     Ok(())

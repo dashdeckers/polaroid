@@ -5,6 +5,7 @@
 // The state of each piece; a piece not listed is planned. Update it when a piece lands.
 #let state = (
   polaroid_core: "building",
+  polaroid_run: "built",
   id: "built",
   fault: "built",
   document: "built",
@@ -95,7 +96,7 @@
   piece((3, 1), "polaroid_plot", named(`polaroid_plot`, [plot blocks; where they \ draw is not decided]), name: <plot>),
   piece((4.5, 1), "polaroid_blocks", named(`polaroid_blocks`, [the built-in blocks]), name: <blocks>),
   piece((0, 2), "polaroid_edit", named(`polaroid_edit`, [edits of a document]), name: <edit>),
-  piece((1, 2), "polaroid_run", named(`polaroid_run`, [running; sessions, a \ child process, Stop]), name: <runner>),
+  piece((1, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ folder, one collect]), name: <runner>),
   piece((2, 2), "polaroid_methods", named(`polaroid_methods`, [expressions as \ method chains]), name: <methods>),
   piece((3, 2), "polaroid_card", named(`polaroid_card`, [`trait Card: Block`: \ forms and tiles]), name: <card>),
   piece((2.25, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry) -> Pipeline`; every crate above uses it]),
@@ -172,13 +173,13 @@
   found.replace(regex("^(//!?|=)\s*"), "").replace(regex("\s*<[\w-]+>$"), "")
 }
 
-// Lists the files of a Rust module tree from its `mod` lines, each followed by its children.
+// Lists the files of a Rust module tree from its `mod` lines at the top level, each followed by its children.
 #let modules(dir, file) = {
   let parts = file.split("/")
   let here = parts.slice(0, -1).map(p => p + "/").join(default: "")
   let under = if parts.last() in ("lib.rs", "main.rs") { here } else { file.slice(0, -3) + "/" }
   let found = (file,)
-  for m in read(dir + file).matches(regex("(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+);")) {
+  for m in read(dir + file).matches(regex("(?m)^(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+);")) {
     found += modules(dir, under + m.captures.at(0) + ".rs")
   }
   found
@@ -375,8 +376,8 @@
   ([the plans of Polars], ("polaroid_core",), "pipeline/plan"),
   ([running: output files, the plans in one call], ("polaroid_run",), "polaroid_run"),
   ([the blocks themselves], ("polaroid_blocks", "polaroid_plot"), "polaroid_blocks"),
-  ([remembering frames, caching, signatures], ("polaroid_run",), "polaroid_run"),
-  ([a child process and Stop], ("polaroid_run",), "polaroid_run"),
+  ([remembering frames, caching, signatures], ("polaroid_run",), "sessions"),
+  ([a child process and Stop], ("polaroid_run",), "child"),
   ([the trails of a plot], ("polaroid_run", "polaroid_gui"), "trails"),
   ([forms and tiles], ("polaroid_card",), "polaroid_card"),
   ([drawing a plot], ("polaroid_plot", "polaroid_gui"), "drawing"),
@@ -478,7 +479,7 @@
   piece((0, 1.7), "polaroid_edit", named([an edit], [rename, wire, group, paste]), name: <edit>),
   piece((1.3, 0.5), "check", named(`check`, [after every edit]), name: <check>),
   piece((2.6, 0), "polaroid_gui", named([faults, columns], [on the cards]), name: <shown>),
-  piece((2.6, 1), "polaroid_run", named([the runner], [a child process, Stop]), name: <runner>),
+  piece((2.6, 1), "child", named([the runner], [a child process, Stop]), name: <runner>),
   piece((3.9, 1), "polaroid_gui", named([frames], [on the cards]), name: <frames>),
   edge(<doc>, <edit>, "-|>", bend: 30deg),
   edge(<edit>, <doc>, "-|>", bend: 30deg, text(size: 7pt)[a new document], label-side: left),

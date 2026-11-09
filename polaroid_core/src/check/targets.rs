@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use super::flat::{Flat, Found};
-use super::path::{self, overlap};
+use super::path::{self, begins};
 use super::read::Typed;
 use crate::fault::{Fault, Stage};
 
@@ -75,7 +75,7 @@ fn first(
     };
     for (writer, target, theirs) in written {
         for (reader, source, names) in read {
-            if overlap(names, theirs) {
+            if begins(names, theirs) {
                 let (writer_id, reader_id) = (id(writer), id(reader));
                 clash(
                     *reader,

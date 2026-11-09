@@ -133,7 +133,12 @@ fn a_skipped_writer_writes_nothing_and_clashes_with_no_one() -> Result {
     ] }))?;
     let writes: Vec<String> = pipeline
         .writes()
-        .map(|(id, ..)| id.to_string())
+        .map(|writing| {
+            writing
+                .frame
+                .node
+                .to_string()
+        })
         .collect();
     assert_eq!(writes, ["kept"]);
     for id in ["kept", "skipped"] {

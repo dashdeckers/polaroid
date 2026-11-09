@@ -1,0 +1,60 @@
+//! One run at a time: the lock is taken before anything is made and held until the run ends.
+
+use std::fs::File;
+
+use polaroid_run::{Mode, Output};
+use serde_json::json;
+
+use crate::{Result, node, place, planted, writer, writing, wrote};
+
+#[test]
+fn a_second_run_is_refused_while_another_holds_the_lock() -> Result {
+    let (_scratch, output) = place()?;
+    let pipeline = writing(vec![writer(
+        "save", "save_csv", "rows.csv",
+    )])?;
+    assert_eq!(wrote(&pipeline, &["save"], &output, Mode::Swap), None);
+    let lock = File::open(
+        output
+            .folder()
+            .join(".polaroid/lock"),
+    )?;
+    lock.try_lock()?;
+    let refused = wrote(&pipeline, &["save"], &output, Mode::Swap).map(|fault| fault.why);
+    let why = format!(
+        "another run is writing into `{}`",
+        output
+            .folder()
+            .display()
+    );
+    assert_eq!(refused, Some(why));
+    drop(lock);
+    assert_eq!(wrote(&pipeline, &["save"], &output, Mode::Direct), None);
+    Ok(())
+}
+
+#[test]
+fn the_lock_is_held_for_the_whole_run() -> Result {
+    let (scratch, pipeline_file) = planted()?;
+    let out = scratch
+        .0
+        .join("out");
+    let args = json!({ "path": "again.csv", "output": out, "pipeline": pipeline_file });
+    let pipeline = writing(vec![
+        writer("save", "save_csv", "rows.csv"),
+        node("again", "reruns", json!(["rows/frame"]), args),
+    ])?;
+    let output = Output::open(&out, &pipeline_file)?;
+    let fault = wrote(&pipeline, &["save", "again"], &output, Mode::Swap);
+    let why = format!(
+        "another run is writing into `{}`",
+        output
+            .folder()
+            .display()
+    );
+    assert_eq!(
+        fault.map(|fault| (fault.node, fault.why)),
+        Some((Some("again".into()), why))
+    );
+    Ok(())
+}

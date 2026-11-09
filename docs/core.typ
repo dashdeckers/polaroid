@@ -517,9 +517,9 @@ a file by a file, a folder by a folder.
   one taken from the pipeline file's folder.
   #snip("../polaroid_core/src/check/path.rs", item("OUTPUT_FOLDER"))
 - *A block is given an open file and never a path,* so it cannot write anywhere else, nor learn
-  where its file really is. The runner creates every file in a fresh folder of its own, hands it
-  over open, and moves the files to their targets only when the whole run succeeded. A block
-  never opens, lists or deletes a path of its own.
+  where its file really is. The runner creates every file new and hands it over open; in swap
+  mode, the default, it creates them in a fresh folder of its own and moves them to their targets
+  only when the whole run succeeded. A block never opens, lists or deletes a path of its own.
 - *With `Sink`, Polars writes,* row by row as the rows arrive, so a sink can write more rows than
   the machine can hold. The block only names its file and the format: the runner calls Polars'
   `sink` with the file it opened. So a sink can neither ignore its target nor refuse late, and a
@@ -897,6 +897,10 @@ sound, incomplete or faulty.
   and says what is wrong: "the target `C:\x.csv` has a `:`, and must be a relative path in the
   output folder".
   #example("core/check/targets.rs", "a_target_must_be_a_relative_path_inside_the_output_folder")
+- *A target inside polaroid's own folder is refused:* one whose first name is `.polaroid`, without
+  case. The name is the core's `POLAROID_FOLDER`, beside `OUTPUT_FOLDER`, and the runner refuses
+  it too: "the target `.Polaroid/lock` is inside `.polaroid`, polaroid's own folder".
+  #example("core/check/targets.rs", "a_target_inside_polaroids_own_folder_is_refused")
 - *Two targets that differ only in case, a `.` or a doubled separator are one,* even where the
   file system tells them apart. Both writers are faulty, and each names the other: "its target
   `rows/x` and the target `ROWS\x` of `two` clash". Inside a group the faulty node is the inner
@@ -922,6 +926,9 @@ sound, incomplete or faulty.
   taken from the same folder, so `out/*.csv` clashes with the target `Rows.CSV` and not with
   `day/rows.csv`. A name that is no glob, such as `[ab`, is compared as written.
   #example("core/check/targets/sources.rs", "a_name_that_is_no_glob_is_compared_as_written")
+- *The rule of a target and the comparison are public,* as `relative`, which returns the names of
+  a path as written or says what is wrong, and `overlaps`. So the runner walks the same names and
+  compares real paths by the same rules.
 - *A writer that is faulty, not wired, or that reads such a node is left out.*
   #example("core/check/targets.rs", "a_writer_that_is_faulty_or_not_wired_or_reads_such_a_node_is_left_out")
 - *Both clashes are judged among the nodes that were sound before either.* So a node that one
@@ -1037,6 +1044,7 @@ to the next.
   #example("core/pipeline/plan.rs", "a_frame_without_columns_returns_the_fault_that_says_why")
 - *An output of a use is the frame of its `output` node:* asking for `left/written` is asking for
   `left/written/frame`. A node of the group that is no `output` node is no output of the use.
+  `led` returns a frame as the pipeline names it, so a caller can walk up from it.
 - *`plans` builds the real plans of the frames asked, one result for each, in the order asked.*
   It calls `plan` of each node above them, upstream first, on the real plans of what it reads and
   the columns that `check` found. A frame without columns has no plan either, and returns the same
@@ -1056,7 +1064,8 @@ to the next.
   #example("core/pipeline/plan.rs", "a_plan_reads_no_file_until_it_is_collected")
 - *The nodes above the frames are planned in the order of the pipeline,* in a loop and not by
   recursion. A chain of five thousand nodes is planned and collected on a test's small stack.
-- *`writes` returns every sound node that writes, in order,* with its target and how it writes:
+- *`writes` returns every sound node that writes, in order,* as a `Writing`: the frame it writes,
+  which is its one output, its target, and how it writes:
   `Writes::Sink` with its format, `Writes::Write` or `Writes::WriteFiles`. A faulty or incomplete
   writer is not there: a runner reads `faults` for the faulty ones, and an incomplete one is
   waiting for a wire. A skipped one writes nothing.
@@ -1071,7 +1080,7 @@ to the next.
   #example("core/pipeline/walk.rs", "up_and_down_stream_hold_the_ids_given_and_cross_a_use")
 
 #note(kind: "Not in the core")[
-  Running is its own crate, `polaroid_run`, planned and not built. It creates every output file
-  itself, runs the plans in one call, and moves the results into the output folder when the whole
-  run succeeded, as "Blocks that write" says.
+  Running is its own crate, `polaroid_run`. It creates every output file itself, runs the plans in
+  one call, and moves the results into the output folder when the whole run succeeded, as the
+  chapter "Running" says.
 ]

@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "polaroid_core",
+    "polaroid_run",
 ]
 
 # daily builds: own crates lightly optimised, dependencies fully

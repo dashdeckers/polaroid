@@ -11,7 +11,8 @@ rule, said in the paragraph before it.
   The pictures show the shape polaroid is meant to have. Most of it is planned, not built. Today
   the core's modules `id`, `fault`, `document`, `schema`, `names`, `block`, `registry`,
   `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
-  pipeline builds the plans of the frames asked. Everything else is drawn as planned. Two things
+  pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
+  checked pipeline into its output folder. Everything else is drawn as planned. Two things
   are not decided at all: where the drawing of plots sits, and how the trails of a plot are kept.
   They are drawn dotted. Every picture takes what is built from one
   list in `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.
@@ -40,10 +41,10 @@ running is a crate of its own, `polaroid_run`.
 == Who knows what
 
 Each concern of polaroid has one home. The core knows the file, names, checking and plans.
-`polaroid_run` runs: it creates every output file itself, runs the plans in one call, and moves
-the results into the output folder when the whole run succeeded. It also keeps everything that
-lasts between two calls: frames from an earlier Run, caches and signatures, the child process and
-Stop. *The core checks and gives plans, and it never runs.* A `?` marks a concern whose home is
+`polaroid_run` runs: it owns the output folder, creates every output file itself, runs the plans
+in one call, and moves the results into the output folder when the whole run succeeded. What
+lasts between two calls, such as frames from an earlier Run, caches and signatures, the child
+process and Stop, is planned and not built. *The core checks and gives plans, and it never runs.* A `?` marks a concern whose home is
 not decided.
 
 #block(breakable: false, {
@@ -59,11 +60,13 @@ line beside each file is its own first line. *A file says what it is for in its 
 file without one stops the handbook from compiling, so the trees cannot drift from the code.
 
 #tree("../polaroid_core/src/", modules("../polaroid_core/src/", "lib.rs"))
+#tree("../polaroid_run/src/", modules("../polaroid_run/src/", "lib.rs"))
 
 The tests and the handbook live together in `docs/`. The tests in `docs/core/` are one test
-binary of the core, and the handbook shows them as its examples.
+binary of the core, those in `docs/run/` one of the runner, which shares the core's test blocks,
+and the handbook shows them as its examples.
 
-#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs"))
+#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs"))
 
 == The surface of the core
 
@@ -77,8 +80,8 @@ not name is not public.* This is the surface today:
 A caller gives `check` a `Document` and a `Registry` and gets a `Pipeline` back. Everything else
 is asked of the pipeline: its faults, the order of its nodes, a node as it was read with its
 state, the columns of a frame, the plans of the frames asked, the writes, and what is up and down
-stream of a node. `polaroid_run` (planned) creates every output file itself, runs the plans in
-one call, and moves the results into the output folder when the whole run succeeded.
+stream of a node. `polaroid_run` creates every output file itself, runs the plans in one call, and
+moves the results into the output folder when the whole run succeeded, as "Running" says.
 
 #figured(surface)
 

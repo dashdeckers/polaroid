@@ -1,0 +1,24 @@
+[package]
+name = "polaroid_run"
+version = "0.1.0"
+edition = "2024"
+
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "run"
+path = "../docs/run/main.rs"
+
+[dependencies]
+glob = "0.3"
+polaroid_core = { path = "../polaroid_core" }
+
+[dependencies.polars]
+version = "=0.55.2"
+default-features = false
+features = ["lazy", "polars-io", "streaming"]
+
+# the core's test blocks are shared, and they need what the core's tests need
+[dev-dependencies]
+schemars = "1.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }

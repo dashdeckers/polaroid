@@ -1538,6 +1538,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "polaroid_run"
+version = "0.1.0"
+dependencies = [
+ "glob",
+ "polaroid_core",
+ "polars",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "polars"
 version = "0.55.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
