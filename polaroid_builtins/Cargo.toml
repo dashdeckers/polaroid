@@ -1,0 +1,22 @@
+[package]
+name = "polaroid_builtins"
+version = "0.1.0"
+edition = "2024"
+
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "builtins"
+path = "../docs/builtins/main.rs"
+
+[dependencies]
+polaroid_core = { path = "../polaroid_core" }
+schemars = "1.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_path_to_error = "0.1.20"
+
+# no feature the core does not list, so that Polars is never built again for this crate
+[dependencies.polars]
+version = "=0.55.2"
+default-features = false
+features = ["lazy"]

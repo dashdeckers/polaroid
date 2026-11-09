@@ -1523,6 +1523,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "polaroid_builtins"
+version = "0.1.0"
+dependencies = [
+ "polaroid_core",
+ "polars",
+ "schemars",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+]
+
+[[package]]
 name = "polaroid_core"
 version = "0.1.0"
 dependencies = [

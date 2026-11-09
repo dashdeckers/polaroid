@@ -6,6 +6,9 @@
 #let state = (
   polaroid_core: "building",
   polaroid_run: "built",
+  polaroid_builtins: "building",
+  "builtins/blocks": "built",
+  "builtins/filled": "built",
   id: "built",
   fault: "built",
   document: "built",
@@ -94,11 +97,10 @@
   piece((2.25, 0), "polaroid", named(`polaroid`, [the binary: the command line \ and the editor's window]), name: <bin>),
   piece((1.5, 1), "polaroid_gui", named(`polaroid_gui`, [the editor: canvas, cards]), name: <gui>),
   piece((3, 1), "polaroid_plot", named(`polaroid_plot`, [plot blocks; where they \ draw is not decided]), name: <plot>),
-  piece((4.5, 1), "polaroid_blocks", named(`polaroid_blocks`, [the built-in blocks]), name: <blocks>),
+  piece((4.5, 1), "polaroid_builtins", named(`polaroid_builtins`, [the built-in blocks \ and methods]), name: <blocks>),
   piece((0, 2), "polaroid_edit", named(`polaroid_edit`, [edits of a document]), name: <edit>),
   piece((1, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ directory, one collect]), name: <runner>),
-  piece((2, 2), "polaroid_methods", named(`polaroid_methods`, [expressions as \ method chains]), name: <methods>),
-  piece((3, 2), "polaroid_card", named(`polaroid_card`, [`trait Card: Block`: \ forms and tiles]), name: <card>),
+  piece((2, 2), "polaroid_card", named(`polaroid_card`, [`trait Card: Block`: \ forms and tiles]), name: <card>),
   piece((2.25, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry) -> Pipeline`; every crate above uses it]),
     enclose: ((0, 3), (4.5, 3)), name: <core>),
   edge(<bin>, <gui>, "-|>"),
@@ -106,7 +108,6 @@
   edge(<bin>, <blocks>, "-|>"),
   edge(<gui>, <edit>, "-|>"),
   edge(<gui>, <runner>, "-|>"),
-  edge(<gui>, <methods>, "-|>"),
   edge(<gui>, <card>, "-|>"),
   edge(<plot>, <card>, "-|>"),
 )
@@ -147,8 +148,8 @@
 
 // The crates as the table of concerns lists them, left to right.
 #let crate-columns = (
-  ("polaroid_core", "core"), ("polaroid_blocks", "blocks"), ("polaroid_edit", "edit"), ("polaroid_run", "run"),
-  ("polaroid_card", "card"), ("polaroid_methods", "methods"), ("polaroid_plot", "plot"), ("polaroid_gui", "gui"),
+  ("polaroid_core", "core"), ("polaroid_builtins", "builtins"), ("polaroid_edit", "edit"), ("polaroid_run", "run"),
+  ("polaroid_card", "card"), ("polaroid_plot", "plot"), ("polaroid_gui", "gui"),
   ("polaroid", "polaroid"),
 )
 
@@ -375,14 +376,14 @@
   ([checking: faults and columns], ("polaroid_core",), "check"),
   ([the plans of Polars], ("polaroid_core",), "pipeline/plan"),
   ([running: output files, the plans in one call], ("polaroid_run",), "polaroid_run"),
-  ([the blocks themselves], ("polaroid_blocks", "polaroid_plot"), "polaroid_blocks"),
+  ([the blocks themselves], ("polaroid_builtins", "polaroid_plot"), "polaroid_builtins"),
   ([remembering frames, caching, signatures], ("polaroid_run",), "sessions"),
   ([a child process and Stop], ("polaroid_run",), "child"),
   ([the trails of a plot], ("polaroid_run", "polaroid_gui"), "trails"),
   ([forms and tiles], ("polaroid_card",), "polaroid_card"),
   ([drawing a plot], ("polaroid_plot", "polaroid_gui"), "drawing"),
   ([edits of a document], ("polaroid_edit",), "polaroid_edit"),
-  ([expressions as method chains], ("polaroid_methods",), "polaroid_methods"),
+  ([expressions as method chains], ("polaroid_builtins",), "methods"),
   ([the canvas, the cards, the window], ("polaroid_gui",), "polaroid_gui"),
   ([the command line], ("polaroid",), "polaroid"),
 ))
@@ -505,7 +506,7 @@
 // A program of its own: its own blocks beside the built-in ones, with the same command line.
 #let by-own-program = drawing(
   spacing: (10mm, 3mm),
-  piece((0, 0), "polaroid_blocks", named(`polaroid_blocks`, [the built-in blocks]), name: <builtin>),
+  piece((0, 0), "polaroid_builtins", named(`polaroid_builtins`, [the built-in blocks]), name: <builtin>),
   piece((0, 1), "own-blocks", named([its own blocks], [beside the built-in ones]), name: <own>),
   piece((1.3, 0.5), "registry", named([its `Registry`], none), name: <reg>),
   piece((2.6, 0.5), "polaroid", named([the command line], [of polaroid, given that registry]), name: <cli>),

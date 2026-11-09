@@ -9,3 +9,4 @@
 #include "overview.typ"
 #include "core.typ"
 #include "run.typ"
+#include "builtins.typ"

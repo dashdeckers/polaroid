@@ -1,0 +1,84 @@
+//! The built-ins' tests: each one pins a rule of the handbook, and its name says the rule.
+
+mod blocks;
+mod filled;
+
+use std::error::Error;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use polaroid_builtins::blocks;
+use polaroid_core::registry::block;
+use polaroid_core::{Block, Document, Pipeline, Registry, check};
+use polars::prelude::{DataFrame, DataType};
+use serde_json::{Value, json};
+
+use crate::core_tests::blocks::{Rows, input};
+
+/// The core's test blocks, read from their own files; these tests use only its source of rows.
+#[path = "../core"]
+#[allow(dead_code, unused_imports)]
+mod core_tests {
+    pub mod blocks;
+}
+
+/// The result of a test: any error fails it.
+type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
+
+/// Returns a new path in the temporary directory, a different one on every call; `Scratch` uses it.
+fn temporary() -> PathBuf {
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    let call = CALLS.fetch_add(1, Ordering::Relaxed);
+    let file = format!("polaroid-builtins-{}-{call}.json", std::process::id());
+    std::env::temp_dir().join(file)
+}
+
+/// Returns a registry of the built-in blocks and the tests' `rows`, as a program makes its own.
+fn registry() -> Registry {
+    Registry::new(
+        blocks()
+            .into_iter()
+            .chain([block::<Rows, _, _>("rows")]),
+    )
+}
+
+/// Returns the pipeline of `nodes`, checked with the built-in blocks and `rows`.
+fn checked(nodes: Value) -> Result<Pipeline> {
+    let file = json!({ "polars": polars::VERSION, "nodes": nodes, "outputs": [] });
+    let document: Document = serde_json::from_value(file)?;
+    Ok(check(&document, &registry()))
+}
+
+/// Returns a node `id` of `block` that reads `inputs`, with `args`.
+fn node(
+    id: &str,
+    block: &str,
+    inputs: Value,
+    args: Value,
+) -> Value {
+    json!({ "id": id, "block": block, "inputs": inputs, "args": args })
+}
+
+/// Returns the rows that `block` makes of `rows`.
+fn planned<B: Block>(
+    block: &B,
+    rows: &DataFrame,
+) -> Result<DataFrame> {
+    let [frame] = block
+        .plan([input(rows)])
+        .map_err(|refusal| refusal.why)?;
+    Ok(frame.collect()?)
+}
+
+/// Returns the column `name` of `rows` as whole numbers.
+fn numbers(
+    rows: &DataFrame,
+    name: &str,
+) -> Result<Vec<i64>> {
+    Ok(rows
+        .column(name)?
+        .cast(&DataType::Int64)?
+        .i64()?
+        .into_no_null_iter()
+        .collect())
+}

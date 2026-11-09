@@ -1,0 +1,91 @@
+//! The built-in blocks in one list, registered beside a program's own and checked from a file.
+
+mod expressions;
+
+use polaroid_core::{FrameId, Stage};
+use serde_json::json;
+
+use super::{Result, checked, node, numbers, registry};
+
+#[test]
+fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
+    let names: Vec<&str> = registry()
+        .names()
+        .collect();
+    let all = [
+        "input",
+        "output",
+        "with_columns",
+        "select",
+        "filter",
+        "group_by",
+        "rows",
+    ];
+    assert_eq!(names, all);
+}
+
+#[test]
+fn a_file_of_the_four_expression_blocks_checks_and_plans() -> Result {
+    let rows = json!({ "columns": { "k": [1, 1, 2], "n": [1, 2, 3] } });
+    let n = json!({ "Column": "n" });
+    let two = json!({ "Literal": { "Dyn": { "Int": 2 } } });
+    let product = json!({ "BinaryExpr": { "left": n, "op": "Multiply", "right": two } });
+    let twice = json!({ "exprs": [{ "Alias": [product, "twice"] }] });
+    let doubled = json!({ "Column": "twice" });
+    let above = json!({ "BinaryExpr": { "left": doubled, "op": "Gt", "right": two } });
+    let keep = json!({ "predicates": [above] });
+    let sum = json!({
+        "by": [{ "Column": "k" }],
+        "aggs": [{ "Agg": { "Sum": n } }],
+        "maintain_order": true,
+    });
+    let n = json!({ "exprs": [n] });
+    let pipeline = checked(json!([
+        node("rows", "rows", json!([]), rows),
+        node("twice", "with_columns", json!(["rows/frame"]), twice),
+        node("keep", "filter", json!(["twice/frame"]), keep),
+        node("sum", "group_by", json!(["keep/frame"]), sum),
+        node("n", "select", json!(["sum/frame"]), n),
+    ]))?;
+    assert_eq!(
+        pipeline
+            .faults()
+            .next(),
+        None
+    );
+    let frame = FrameId::try_from("n/frame".to_owned())?;
+    let columns = pipeline.columns(&frame)?;
+    assert_eq!(
+        columns
+            .iter_names()
+            .collect::<Vec<_>>(),
+        ["n"]
+    );
+    let plan = pipeline
+        .plans(&[frame])
+        .into_iter()
+        .next()
+        .ok_or("no plan")??;
+    assert_eq!(numbers(&plan.collect()?, "n")?, [2, 3]);
+    Ok(())
+}
+
+#[test]
+fn a_column_that_is_not_there_is_a_fault_of_the_node_at_stage_columns() -> Result {
+    let keep = json!({ "predicates": [{ "Column": "nope" }] });
+    let pipeline = checked(json!([
+        node(
+            "rows",
+            "rows",
+            json!([]),
+            json!({ "columns": { "n": [1, 2] } })
+        ),
+        node("keep", "filter", json!(["rows/frame"]), keep),
+    ]))?;
+    let faults: Vec<_> = pipeline
+        .faults()
+        .map(|fault| (fault.node.clone(), fault.stage))
+        .collect();
+    assert_eq!(faults, [(Some("keep".into()), Stage::Columns)]);
+    Ok(())
+}
