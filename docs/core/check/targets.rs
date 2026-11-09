@@ -1,4 +1,4 @@
-//! Targets: two writers of one file, and a node that reads what another writes.
+//! Targets: each a path inside the output folder, apart from the others and from what is read.
 
 mod sources;
 
@@ -22,6 +22,15 @@ fn write(
 ) -> Value {
     let write = node(id, "write_csv", json!(["rows/frame"]));
     set(write, "args", json!({ "path": path }))
+}
+
+/// Returns a write `id` that writes what `rows` gives as files into the folder `path`.
+fn each(
+    id: &str,
+    path: &str,
+) -> Value {
+    let each = node(id, "write_each", json!(["rows/frame"]));
+    set(each, "args", json!({ "folder": path }))
 }
 
 /// Returns a source `id` that reads the file or the pattern `path`.
@@ -49,30 +58,66 @@ fn file(nodes: Value) -> Value {
 }
 
 #[test]
-fn two_writers_of_one_target_or_one_inside_another_are_both_faulty() -> Result<()> {
+fn a_target_must_be_a_relative_path_inside_the_output_folder() -> Result<()> {
+    let cases = [
+        ("/x.csv", "is absolute"),
+        ("\\x.csv", "is absolute"),
+        ("../x.csv", "has a `..`"),
+        ("out/../x.csv", "has a `..`"),
+        ("C:", "has a `:`"),
+        ("C:\\x.csv", "has a `:`"),
+        ("c:x.csv", "has a `:`"),
+        ("s3://bucket/x.csv", "has a `:`"),
+        ("x.csv:hidden", "has a `:`"),
+        ("", "names nothing"),
+        (".", "names nothing"),
+        ("./.", "names nothing"),
+    ];
+    let rule = "and must be a relative path in the output folder";
+    for (target, wrong) in cases {
+        let why = format!("the target `{target}` {wrong}, {rule}");
+        for writer in [save, write, each] {
+            let pipeline = checked(file(json!([writer("w", target)])))?;
+            assert_eq!(fault(&pipeline, "w"), args_fault(&why), "{target}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn two_targets_that_differ_only_in_case_a_dot_or_a_doubled_separator_are_one() -> Result<()> {
     let pipeline = checked(file(json!([
-        save("one", "out/x"),
-        write("two", "OUT\\x"),
-        save("outer", "./plots"),
-        write("inner", "plots/day/a.csv"),
-        save("apart", "../elsewhere"),
+        save("one", "rows/x"),
+        write("two", "ROWS\\x"),
+        save("dot", "./a//b.csv"),
+        write("doubled", "a/./b.csv"),
     ])))?;
     let clash = |target: &str, theirs: &str, other: &str| {
         args_fault(&format!(
             "its target `{target}` and the target `{theirs}` of `{other}` clash"
         ))
     };
-    assert_eq!(fault(&pipeline, "one"), clash("out/x", "OUT\\x", "two"));
-    assert_eq!(fault(&pipeline, "two"), clash("OUT\\x", "out/x", "one"));
+    assert_eq!(fault(&pipeline, "one"), clash("rows/x", "ROWS\\x", "two"));
+    assert_eq!(fault(&pipeline, "two"), clash("ROWS\\x", "rows/x", "one"));
+    assert_eq!(
+        fault(&pipeline, "dot"),
+        clash("./a//b.csv", "a/./b.csv", "doubled")
+    );
+    Ok(())
+}
+
+#[test]
+fn a_folder_target_and_a_target_inside_it_clash() -> Result<()> {
+    let pipeline = checked(file(json!([
+        save("outer", "plots"),
+        write("inner", "plots/a.csv"),
+        save("beside", "plots.csv"),
+    ])))?;
     assert_eq!(
         fault(&pipeline, "outer"),
-        clash("./plots", "plots/day/a.csv", "inner")
+        args_fault("its target `plots` and the target `plots/a.csv` of `inner` clash")
     );
-    assert_eq!(
-        fault(&pipeline, "inner"),
-        clash("plots/day/a.csv", "./plots", "outer")
-    );
-    assert_eq!(fault(&pipeline, "apart"), None);
+    assert_eq!(fault(&pipeline, "beside"), None);
     Ok(())
 }
 
@@ -107,7 +152,7 @@ fn a_writer_that_is_faulty_or_not_wired_or_reads_such_a_node_is_left_out() -> Re
 fn two_uses_that_write_one_target_make_both_inner_writers_faulty() -> Result<()> {
     let export = json!({ "export": { "nodes": [
         node("in", "input", json!([])),
-        set(node("write", "save_csv", json!(["in/frame"])), "args", json!({ "path": "out/x" })),
+        set(node("write", "save_csv", json!(["in/frame"])), "args", json!({ "path": "x.csv" })),
     ] } });
     let pipeline = checked(json!({
         "nodes": [
@@ -119,7 +164,7 @@ fn two_uses_that_write_one_target_make_both_inner_writers_faulty() -> Result<()>
     }))?;
     let clash = |other: &str| {
         args_fault(&format!(
-            "its target `out/x` and the target `out/x` of `{other}` clash"
+            "its target `x.csv` and the target `x.csv` of `{other}` clash"
         ))
     };
     assert_eq!(fault(&pipeline, "left/write"), clash("right/write"));

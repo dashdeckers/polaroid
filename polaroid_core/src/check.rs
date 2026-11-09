@@ -14,6 +14,7 @@ mod why;
 use serde_json::Value;
 
 use self::flat::{Flat, Found, Kind, Wire};
+pub use self::path::OUTPUT_FOLDER;
 use crate::document::Document;
 use crate::fault::Fault;
 use crate::id::FrameId;

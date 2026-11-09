@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use super::flat::{Flat, Found};
-use super::path::{is_sink, overlap, parts};
+use super::path::{self, overlap};
 use super::read::Typed;
 use crate::fault::{Fault, Stage};
 
@@ -32,25 +32,24 @@ pub(super) fn clashes(
             ))
         })
     {
-        let file = |path: &Path, is_sink| {
-            let names = parts(path, is_sink).ok()?;
+        let file = |path: &Path, names: Option<Vec<String>>| {
             Some((
                 at,
                 path.display()
                     .to_string(),
-                names,
+                names?,
             ))
         };
         sources.extend(
             block
                 .reads()
                 .iter()
-                .filter_map(|source| file(source, false)),
+                .filter_map(|source| file(source, path::source(source))),
         );
         targets.extend(
             block
                 .target()
-                .and_then(|(target, writes)| file(target, is_sink(writes))),
+                .and_then(|(target, _)| file(target, path::target(target).ok())),
         );
     }
     first(nodes, &sources, &targets)

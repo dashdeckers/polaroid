@@ -32,16 +32,19 @@ built-in blocks, which the binary hands it in a registry.
 == The line of modules in the core
 
 The modules of the core form one line. *Each module uses only those above it*, so each can be
-read knowing only the ones before. Ids are at the bottom of everything, and `run` comes last.
+read knowing only the ones before. Ids are at the bottom of everything. The core only checks:
+running is a crate of its own, `polaroid_run`.
 
 #figured(module-line)
 
 == Who knows what
 
-Each concern of polaroid has one home. The core knows the file, names, checking and plans, and
-how to collect a plan and write its rows. Everything that keeps state between two calls lives in
-the runner: frames from an earlier Run, caches and signatures, the child process and Stop. *The
-core can run, and it cannot remember.* A `?` marks a concern whose home is not decided.
+Each concern of polaroid has one home. The core knows the file, names, checking and plans.
+`polaroid_run` runs: it creates every output file itself, runs the plans in one call, and moves
+the results into the output folder when the whole run succeeded. It also keeps everything that
+lasts between two calls: frames from an earlier Run, caches and signatures, the child process and
+Stop. *The core checks and gives plans, and it never runs.* A `?` marks a concern whose home is
+not decided.
 
 #block(breakable: false, {
   who-knows-what
@@ -74,8 +77,8 @@ not name is not public.* This is the surface today:
 A caller gives `check` a `Document` and a `Registry` and gets a `Pipeline` back. Everything else
 is asked of the pipeline: its faults, the order of its nodes, a node as it was read with its
 state, the columns of a frame, the plans of the frames asked, the writes, and what is up and down
-stream of a node. `run` collects the plans and performs the writes: it creates every file itself
-and hands it open to Polars or to the block.
+stream of a node. `polaroid_run` (planned) creates every output file itself, runs the plans in
+one call, and moves the results into the output folder when the whole run succeeded.
 
 #figured(surface)
 

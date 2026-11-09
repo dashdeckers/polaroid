@@ -1,9 +1,9 @@
-//! Sources: a node that reads where another writes, and that writer, are both faulty.
+//! Sources: a node that reads in the output folder where another writes, and that writer.
 
 use polaroid_core::Stage;
 use serde_json::{Result, json};
 
-use super::{file, save, scan, write};
+use super::{each, file, save, scan, write};
 use crate::check::{args_fault, checked, fault, set};
 
 /// Returns the fault of a reader of `source` that `writer` writes as `target`.
@@ -29,47 +29,68 @@ fn written(
 }
 
 #[test]
-fn a_node_that_reads_where_another_writes_and_that_writer_are_both_faulty() -> Result<()> {
+fn a_source_in_the_output_folder_and_its_writer_are_both_faulty() -> Result<()> {
     let pipeline = checked(file(json!([
-        scan("file", "out/Rows.csv"),
-        save("same", "OUT/rows.csv"),
-        scan("folder", "plots"),
-        write("into", "plots/day/a.csv"),
-        scan("apart", "in/rows.csv"),
-        save("beside", "in/rows.csv.bak"),
-        scan("up", "in/../x.csv"),
-        save("x", "x.csv"),
+        scan("file", "out/rows.csv"),
+        save("save", "rows.csv"),
+        scan("case", "OUT/Rows.csv"),
+        scan("dot", "./out/rows.csv"),
+        scan("folder", "out/pics"),
+        write("into", "pics/day/a.csv"),
+        scan("inside", "out/plots/a.png"),
+        each("plots", "plots"),
         set(
             write("more", "log.csv"),
             "args",
-            json!({ "path": "log.csv", "reads": ["log.csv"] })
+            json!({ "path": "log.csv", "reads": ["out/log.csv"] })
         ),
     ])))?;
-    // the very file, compared without case
     assert_eq!(
         fault(&pipeline, "file"),
-        reads("out/Rows.csv", "same", "OUT/rows.csv")
+        reads("out/rows.csv", "save", "rows.csv")
     );
     assert_eq!(
-        fault(&pipeline, "same"),
-        written("OUT/rows.csv", "file", "out/Rows.csv")
+        fault(&pipeline, "save"),
+        written("rows.csv", "file", "out/rows.csv")
     );
-    // a folder that is read, and a file written in it
+    // without case, and after a leading `.`
+    assert_eq!(
+        fault(&pipeline, "case"),
+        reads("OUT/Rows.csv", "save", "rows.csv")
+    );
+    assert_eq!(
+        fault(&pipeline, "dot"),
+        reads("./out/rows.csv", "save", "rows.csv")
+    );
+    // a folder read, a folder written, and a node that reads its own target
     assert_eq!(
         fault(&pipeline, "folder"),
-        reads("plots", "into", "plots/day/a.csv")
+        reads("out/pics", "into", "pics/day/a.csv")
     );
     assert_eq!(
-        fault(&pipeline, "into"),
-        written("plots/day/a.csv", "folder", "plots")
+        fault(&pipeline, "plots"),
+        written("plots", "inside", "out/plots/a.png")
     );
-    // a node that reads its own target
     assert_eq!(
         fault(&pipeline, "more"),
-        reads("log.csv", "more", "log.csv")
+        reads("out/log.csv", "more", "log.csv")
     );
-    // a file beside the one that is read is another, and a source that steps out is left out
-    for id in ["apart", "beside", "up", "x"] {
+    Ok(())
+}
+
+#[test]
+fn a_source_outside_the_output_folder_by_its_text_is_not_compared() -> Result<()> {
+    let pipeline = checked(file(json!([
+        scan("data", "data/rows.csv"),
+        save("written", "data/rows.csv"),
+        scan("absolute", "/home/me/work/out/data/rows.csv"),
+        scan("rooted", "/out/data/rows.csv"),
+        scan("up", "../work/out/data/rows.csv"),
+        scan("longer", "output/data/rows.csv"),
+    ])))?;
+    for id in [
+        "data", "written", "absolute", "rooted", "up", "longer",
+    ] {
         assert_eq!(fault(&pipeline, id), None, "{id}");
     }
     Ok(())
@@ -78,35 +99,35 @@ fn a_node_that_reads_where_another_writes_and_that_writer_are_both_faulty() -> R
 #[test]
 fn a_name_of_a_pattern_stands_for_every_name_it_matches_from_the_same_folder() -> Result<()> {
     let pipeline = checked(file(json!([
-        scan("top", "*.csv"),
-        save("below", "out/rows.csv"),
+        scan("top", "out/*.csv"),
+        save("below", "day/rows.csv"),
         save("beside", "Rows.CSV"),
-        scan("one", "d/day_?.csv"),
+        scan("one", "out/d/day_?.csv"),
         save("ten", "d/day_10.csv"),
-        scan("class", "p/part_[!5-9].csv"),
+        scan("class", "out/p/part_[!5-9].csv"),
         save("five", "p/part_5.csv"),
         write("two", "p/part_2.csv"),
-        scan("deep", "logs/**/*.csv"),
+        scan("deep", "out/logs/**/*.csv"),
         save("far", "logs/a/b"),
-        scan("days", "days/*/part-*.csv"),
+        scan("days", "out/days/*/part-*.csv"),
         save("under", "days/one"),
     ])))?;
     assert_eq!(
         fault(&pipeline, "top"),
-        reads("*.csv", "beside", "Rows.CSV")
+        reads("out/*.csv", "beside", "Rows.CSV")
     );
     assert_eq!(
         fault(&pipeline, "class"),
-        reads("p/part_[!5-9].csv", "two", "p/part_2.csv")
+        reads("out/p/part_[!5-9].csv", "two", "p/part_2.csv")
     );
     // `**` matches any names, and a pattern's folder is compared with a target's
     assert_eq!(
         fault(&pipeline, "far"),
-        written("logs/a/b", "deep", "logs/**/*.csv")
+        written("logs/a/b", "deep", "out/logs/**/*.csv")
     );
     assert_eq!(
         fault(&pipeline, "under"),
-        written("days/one", "days", "days/*/part-*.csv")
+        written("days/one", "days", "out/days/*/part-*.csv")
     );
     // `*.csv` reads its own folder only, `?` is one character, and a class one of its own
     for id in ["below", "one", "ten", "five"] {
@@ -118,15 +139,15 @@ fn a_name_of_a_pattern_stands_for_every_name_it_matches_from_the_same_folder() -
 #[test]
 fn a_name_that_is_no_glob_is_compared_as_written() -> Result<()> {
     let pipeline = checked(file(json!([
-        scan("open", "q/[ab.csv"),
+        scan("open", "out/q/[ab.csv"),
         save("same", "q/[ab.csv"),
         save("a", "q/a.csv"),
-        scan("stars", "r/a**b.csv"),
+        scan("stars", "out/r/a**b.csv"),
         save("ab", "r/ab.csv"),
     ])))?;
     assert_eq!(
         fault(&pipeline, "open"),
-        reads("q/[ab.csv", "same", "q/[ab.csv")
+        reads("out/q/[ab.csv", "same", "q/[ab.csv")
     );
     for id in ["a", "ab"] {
         assert_eq!(fault(&pipeline, id), None, "{id}");
@@ -143,50 +164,22 @@ fn a_name_that_is_no_glob_is_compared_as_written() -> Result<()> {
 #[test]
 fn both_clashes_are_judged_among_the_nodes_that_were_sound_before_either() -> Result<()> {
     let pipeline = checked(file(json!([
-        scan("in", "out/rows.csv"),
-        save("all", "out"),
-        write("one", "out/one.csv"),
+        scan("in", "out/all/rows.csv"),
+        save("all", "all"),
+        write("one", "all/one.csv"),
     ])))?;
-    assert_eq!(fault(&pipeline, "in"), reads("out/rows.csv", "all", "out"));
+    assert_eq!(
+        fault(&pipeline, "in"),
+        reads("out/all/rows.csv", "all", "all")
+    );
     // `all` shows the clash of a source first, and still clashes with `one`
     assert_eq!(
         fault(&pipeline, "all"),
-        written("out", "in", "out/rows.csv")
+        written("all", "in", "out/all/rows.csv")
     );
     assert_eq!(
         fault(&pipeline, "one"),
-        args_fault("its target `out/one.csv` and the target `out` of `all` clash")
+        args_fault("its target `all/one.csv` and the target `all` of `all` clash")
     );
-    Ok(())
-}
-
-#[test]
-fn paths_are_compared_as_text_so_some_clash_that_differ_and_some_do_not_that_meet() -> Result<()> {
-    let pipeline = checked(file(json!([
-        scan("rooted", "/data/x.csv"),
-        save("data", "data/x.csv"),
-    ])))?;
-    assert_eq!(
-        fault(&pipeline, "rooted"),
-        reads("/data/x.csv", "data", "data/x.csv")
-    );
-    for source in ["", "."] {
-        let pipeline = checked(file(json!([
-            scan("here", source),
-            save("any", "far/away.csv"),
-        ])))?;
-        assert_eq!(
-            fault(&pipeline, "here"),
-            reads(source, "any", "far/away.csv"),
-            "{source:?}"
-        );
-    }
-    let pipeline = checked(file(json!([
-        scan("inside", "/home/me/work/out/x.csv"),
-        save("out", "out"),
-    ])))?;
-    for id in ["inside", "out"] {
-        assert_eq!(fault(&pipeline, id), None, "{id}");
-    }
     Ok(())
 }

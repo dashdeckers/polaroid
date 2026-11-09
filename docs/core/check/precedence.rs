@@ -14,7 +14,7 @@ fn a_node_has_the_first_of_its_faults_by_the_order_of_precedence() -> Result<()>
         node("x", "nothing", json!(["y/frame"])),
         node("y", "filter", json!(["x/frame"])),
         set(node("bad", "filter", many.clone()), "args", json!({ "predicates": [] })),
-        set(node("up", "save_csv", many), "args", json!({ "path": "out/../x" })),
+        set(node("up", "save_csv", many), "args", json!({ "path": "../x" })),
         // in the graph, a loop comes first, then too many wires
         node("p", "filter", json!(["q/frame", "q/frame"])),
         node("q", "filter", json!(["p/frame"])),
@@ -30,7 +30,7 @@ fn a_node_has_the_first_of_its_faults_by_the_order_of_precedence() -> Result<()>
         [
             "both: reads 'x/y/frame', and there is no node 'x/y'",
             "bad, at /predicates: a filter needs a predicate",
-            "up: the target `out/../x` steps out with `..` after a name",
+            "up: the target `../x` has a `..`, and must be a relative path in the output folder",
             "many: `filter` takes 1 input, and 2 are given",
             "after: reads 'bad/frame', which is faulty",
             "twice, at /on: the left frame has no column `x`",

@@ -95,7 +95,7 @@
   piece((3, 1), "polaroid_plot", named(`polaroid_plot`, [plot blocks; where they \ draw is not decided]), name: <plot>),
   piece((4.5, 1), "polaroid_blocks", named(`polaroid_blocks`, [the built-in blocks]), name: <blocks>),
   piece((0, 2), "polaroid_edit", named(`polaroid_edit`, [edits of a document]), name: <edit>),
-  piece((1, 2), "polaroid_run", named(`polaroid_run`, [sessions, a child \ process, Stop]), name: <runner>),
+  piece((1, 2), "polaroid_run", named(`polaroid_run`, [running; sessions, a \ child process, Stop]), name: <runner>),
   piece((2, 2), "polaroid_methods", named(`polaroid_methods`, [expressions as \ method chains]), name: <methods>),
   piece((3, 2), "polaroid_card", named(`polaroid_card`, [`trait Card: Block`: \ forms and tiles]), name: <card>),
   piece((2.25, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry) -> Pipeline`; every crate above uses it]),
@@ -123,7 +123,6 @@
   (key: "check", says: [`check`: file, unfold, read, graph, targets, columns]),
   (key: "pipeline/plan", says: [the columns `check` found; the real plans, built when asked; the writes]),
   (key: "pipeline/walk", says: [what is up stream and down stream of nodes]),
-  (key: "run", says: [collect the plans and perform the writes; designed, not built]),
 )
 
 // The modules as a column of boxes, top first, each with an arrow up to what it may use.
@@ -331,7 +330,7 @@
     set par(leading: 0.5em)
     code[upstream(ids)\ downstream(ids)]
   }, name: <walks>),
-  piece((3.2, 2), "run", named(`run`, [frames, files written]), name: <run>),
+  piece((3.2, 2), "polaroid_run", named(`polaroid_run`, [frames, files written]), name: <run>),
   edge(<file>, <doc>, "-|>", [load], label-side: left),
   edge(<doc>, <file>, "-|>", [save], bend: 40deg, label-side: left),
   edge(<block>, <reg>, "-|>", [by name], label-side: left),
@@ -374,7 +373,7 @@
   ([names, holes and groups], ("polaroid_core",), "names"),
   ([checking: faults and columns], ("polaroid_core",), "check"),
   ([the plans of Polars], ("polaroid_core",), "pipeline/plan"),
-  ([plain running, which keeps nothing], ("polaroid_core",), "run"),
+  ([running: output files, the plans in one call], ("polaroid_run",), "polaroid_run"),
   ([the blocks themselves], ("polaroid_blocks", "polaroid_plot"), "polaroid_blocks"),
   ([remembering frames, caching, signatures], ("polaroid_run",), "polaroid_run"),
   ([a child process and Stop], ("polaroid_run",), "polaroid_run"),
@@ -465,7 +464,7 @@
   piece((1.2, 0.5), "document", named(`load`, [a `Document`]), name: <load>),
   piece((2.3, 0.5), "check", named(`check`, [the built-in blocks]), name: <check>),
   piece((3.6, 0), "polaroid", named([faults], [printed, one a line]), name: <faults>),
-  piece((3.6, 1), "run", named(`run`, [frames, files written]), name: <run>),
+  piece((3.6, 1), "polaroid_run", named(`polaroid_run`, [frames, files written]), name: <run>),
   edge(<cmd>, <load>, "-|>"),
   edge(<load>, <check>, "-|>"),
   edge(<check>, <faults>, "-|>"),

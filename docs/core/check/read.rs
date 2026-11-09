@@ -91,22 +91,10 @@ fn each_way_a_node_is_faulty_alone_points_at_its_arg() -> Result<()> {
 }
 
 #[test]
-fn a_node_is_faulty_at_no_arg_for_an_extra_entry_a_panic_or_a_target() -> Result<()> {
-    let save = |id: &str, block: &str, path: &str| {
-        set(
-            node(id, block, json!(["rows/frame"])),
-            "args",
-            json!({ "path": path }),
-        )
-    };
+fn a_node_is_faulty_at_no_arg_for_an_extra_entry_or_a_panic() -> Result<()> {
     let pipeline = checked(json!({ "nodes": [
-        node("rows", "rows", json!([])),
         set(node("more", "scan", json!([])), "with", json!({ "tax": 1 })),
         alone("panics", "panics", json!({ "during": "deserialize" })),
-        save("up", "save_csv", "out/../x"),
-        save("cloud", "save_csv", "s3://bucket/x.csv"),
-        save("own", "write_csv", "s3://bucket/y.csv"),
-        save("apart", "save_csv", "../elsewhere"),
     ] }))?;
     let cases = [
         ("more", at(None, "`more` takes no `tax`")),
@@ -114,24 +102,6 @@ fn a_node_is_faulty_at_no_arg_for_an_extra_entry_a_panic_or_a_target() -> Result
             "panics",
             Some((Stage::Panic, None, "deserialize broke".to_owned())),
         ),
-        // a target that steps out after a name, or that Polars would open elsewhere
-        (
-            "up",
-            at(
-                None,
-                "the target `out/../x` steps out with `..` after a name",
-            ),
-        ),
-        (
-            "cloud",
-            at(
-                None,
-                "the target `s3://bucket/x.csv` is no path on this machine",
-            ),
-        ),
-        // a write opens its own file, so a scheme is its own affair
-        ("own", None),
-        ("apart", None),
     ];
     for (id, fault) in cases {
         assert_eq!(fault_at(&pipeline, id), fault, "{id}");

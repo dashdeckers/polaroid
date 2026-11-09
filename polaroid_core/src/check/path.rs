@@ -4,45 +4,35 @@ use std::path::Path;
 
 use glob::Pattern;
 
-use crate::registry::Writes;
+/// The name of the output folder beside the pipeline file, which holds every target.
+pub const OUTPUT_FOLDER: &str = "out";
 
-/// Returns the names of a path, without case, or why it is refused as a target.
-pub(super) fn parts(
-    path: &Path,
-    is_sink: bool,
-) -> Result<Vec<String>, String> {
+/// Returns the names of a target, without case, or why it is refused.
+pub(super) fn target(path: &Path) -> Result<Vec<String>, String> {
     let text = path.to_string_lossy();
-    let is_scheme = |scheme: &str| {
-        scheme.len() > 1
-            && scheme.starts_with(|first: char| first.is_ascii_alphabetic())
-            && scheme
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+    let names = names(&text);
+    let wrong = if text.contains(':') {
+        "has a `:`"
+    } else if text.starts_with(['/', '\\']) {
+        "is absolute"
+    } else if names.contains(&"..".to_owned()) {
+        "has a `..`"
+    } else if names.is_empty() {
+        "names nothing"
+    } else {
+        return Ok(names);
     };
-    if is_sink
-        && text
-            .split_once("://")
-            .is_some_and(|(scheme, _)| is_scheme(scheme))
-    {
-        return Err(format!("the target `{text}` is no path on this machine"));
-    }
-    let mut parts: Vec<String> = Vec::new();
-    for name in text
-        .split(['/', '\\'])
-        .filter(|name| !name.is_empty() && *name != ".")
-    {
-        if name == ".."
-            && parts
-                .iter()
-                .any(|part| part != "..")
-        {
-            return Err(format!(
-                "the target `{text}` steps out with `..` after a name"
-            ));
-        }
-        parts.push(name.to_lowercase());
-    }
-    Ok(parts)
+    Err(format!(
+        "the target `{text}` {wrong}, and must be a relative path in the output folder"
+    ))
+}
+
+/// Returns the names of a source after the output folder, if it is a relative path into it.
+pub(super) fn source(path: &Path) -> Option<Vec<String>> {
+    let text = path.to_string_lossy();
+    let names = names(&text);
+    let (first, rest) = names.split_first()?;
+    (first == OUTPUT_FOLDER && !text.starts_with(['/', '\\'])).then(|| rest.to_vec())
 }
 
 /// Checks whether a source and a target overlap: the names of one begin the other, as globs.
@@ -66,7 +56,10 @@ pub(super) fn overlap(
     true
 }
 
-/// Checks whether a block writes through a sink, whose file Polars opens.
-pub(super) fn is_sink(writes: &Writes) -> bool {
-    matches!(writes, Writes::Sink(_))
+/// Returns the names of a path without case, leaving out empty names and `.`.
+fn names(text: &str) -> Vec<String> {
+    text.split(['/', '\\'])
+        .filter(|name| !name.is_empty() && *name != ".")
+        .map(str::to_lowercase)
+        .collect()
 }

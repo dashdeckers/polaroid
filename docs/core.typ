@@ -29,7 +29,6 @@ block             Block, Input; Sink; Write; WriteFiles, Folder
 registry          Registry: blocks by name behind one erased type, and their schemas
 pipeline          Pipeline: what check returns, and what a caller may ask of it
 check             check(): file, unfold, read, graph, targets, columns
-run               collect the plans and perform the writes
 ```
 
 Each rule below is held by a test in `docs/core`, named after the rule. Beside some rules the
@@ -509,8 +508,14 @@ use them too.
 === Blocks that write
 
 A block that writes implements one more trait, one for each way to write: `Sink`, `Write` or
-`WriteFiles`. Each names its `target`, a file or a folder, and a run replaces each target whole.
+`WriteFiles`. Each names its `target`, a file or a folder, and a run replaces each target whole:
+a file by a file, a folder by a folder.
 
+- *polaroid writes only inside one output folder,* and never writes or deletes outside it. It is
+  `out` beside the pipeline file, unless the person points the runner elsewhere; the file itself
+  cannot name it. Every target is a relative path inside it. Reads are free: any path, a relative
+  one taken from the pipeline file's folder.
+  #snip("../polaroid_core/src/check/path.rs", item("OUTPUT_FOLDER"))
 - *A block is given an open file and never a path,* so it cannot write anywhere else, nor learn
   where its file really is. The runner creates every file in a fresh folder of its own, hands it
   over open, and moves the files to their targets only when the whole run succeeded. A block
@@ -535,7 +540,8 @@ A block that writes implements one more trait, one for each way to write: `Sink`
   #example("core/block.rs", "write_files_creates_each_file_by_its_name_through_the_folder")
 - *All three are for a block with one output,* as their type says: `Block<N, 1>`. The readers of a
   node that writes read what `plan` returned.
-- *The core compares each target* with every other target and with the files that nodes read.
+- *The core checks each target* alone, with every other target, and with the files that nodes
+  read, as "Files written and read" says.
 
 == The registry
 
@@ -790,13 +796,10 @@ and the block of each node, with the files the block reads and writes.
   list or not. A refusal of `valid` is at the arg the block names, if it names one.
   #example("core/check/read.rs", "each_way_a_node_is_faulty_alone_points_at_its_arg")
 - *Some faults of a node alone point at no arg:* an entry of the `with` that no hole reads, "`more`
-  takes no `tax`"; a panic in block code, at stage `Panic`; and a target refused by itself.
-  #example("core/check/read.rs", "a_node_is_faulty_at_no_arg_for_an_extra_entry_a_panic_or_a_target")
-- *A target is a path on this machine.* A sink's target that begins with a scheme, such as
-  `s3://`, is refused: "the target `s3://bucket/x.csv` is no path on this machine". The target of
-  a write is not, for now: the rules for targets are settled with running. *A `..` after a name is
-  refused* in every target:
-  "the target `out/../x` steps out with `..` after a name", and `../x` is not.
+  takes no `tax`"; a panic in block code, at stage `Panic`; and a target refused by itself, "the
+  target `../x` has a `..`, and must be a relative path in the output folder", whose rule is in
+  "Files written and read".
+  #example("core/check/read.rs", "a_node_is_faulty_at_no_arg_for_an_extra_entry_or_a_panic")
 - *A fault inside what a name put in is shown at the name,* which is the arg a person can edit:
   at `/columns`, where `@table` or `$c` stands, and not at `/columns/n/0`.
   #example("core/check/read.rs", "a_fault_inside_what_a_name_puts_in_is_shown_at_the_name")
@@ -885,32 +888,39 @@ sound, incomplete or faulty.
 #snip("../polaroid_core/src/check/spread.rs", item("spread", body: false))
 
 *Paths are compared as text, without the file system.* A path is split into names at `/` and at
-`\`, on every platform, empty names and `.` are dropped, and names are compared without case. This
-is kept on purpose, and has four plain effects:
+`\`, on every platform, empty names and `.` are dropped, and names are compared without case.
 
-+ *Case never counts:* `out/Rows.csv` and `OUT/rows.csv` are one file, even where the file system
-  tells them apart.
-+ *A leading `/` is dropped:* `/data/x.csv` and `data/x.csv` clash, though they may be different
-  files.
-+ *A source of `""` or `.` has no names,* so it clashes with every target.
-+ *An absolute source inside a folder that a node writes, and that a Run may clear, is not seen:*
-  `/home/me/work/out/x.csv` does not clash with the target `out`, though it may be the same file.
-  #example("core/check/targets/sources.rs", "paths_are_compared_as_text_so_some_clash_that_differ_and_some_do_not_that_meet")
-- *Two targets clash when the names of one begin the other.* Both nodes are faulty, at stage `Args`
-  with no arg, and each names the other: "its target `out/x` and the target `OUT\x` of `two`
-  clash". Inside a group the faulty node is the inner one, by path, so one group used twice with
-  one target makes both inner writers faulty.
-  #example("core/check/targets.rs", "two_writers_of_one_target_or_one_inside_another_are_both_faulty")
-- *A node that reads where another writes, and that writer, are both faulty:* "reads
-  `out/Rows.csv`, which `same` writes as `OUT/rows.csv`", and "its target `OUT/rows.csv` is read
-  by `file` as `out/Rows.csv`". So a node may not read a file another writes, a file in a folder
-  another writes, nor a folder another writes into; the writer of that folder is faulty as well. A
-  node that reads its own target is refused the same way, so no block adds to its own file. A source
-  with `..` after a name is left out, and not refused.
+- *A target must be a relative path inside the output folder.* An absolute path, a `..` anywhere,
+  a `:` anywhere, and a target that names nothing are refused, whichever way the block writes. A
+  `:` is how a drive (`C:\x.csv`), a scheme (`s3://`) and a hidden stream of a file on Windows
+  (`x.csv:hidden`) are written, and no target needs one. The fault is at stage `Args`, at no arg,
+  and says what is wrong: "the target `C:\x.csv` has a `:`, and must be a relative path in the
+  output folder".
+  #example("core/check/targets.rs", "a_target_must_be_a_relative_path_inside_the_output_folder")
+- *Two targets that differ only in case, a `.` or a doubled separator are one,* even where the
+  file system tells them apart. Both writers are faulty, and each names the other: "its target
+  `rows/x` and the target `ROWS\x` of `two` clash". Inside a group the faulty node is the inner
+  one, by path, so one group used twice with one target makes both inner writers faulty.
+  #example("core/check/targets.rs", "two_targets_that_differ_only_in_case_a_dot_or_a_doubled_separator_are_one")
+- *A folder target and a target inside it clash,* since the run replaces the folder whole.
+  #example("core/check/targets.rs", "a_folder_target_and_a_target_inside_it_clash")
+- *A source in the output folder and the writer of what it reads are both faulty.* A source is in
+  the output folder when it is relative and its first name is `out`, without case and after any
+  leading `.`; the rest of its names are compared with each target. So a node may not read a file
+  another writes, a file in a folder another writes, nor a folder another writes into, and no
+  block adds to its own file: "reads `out/rows.csv`, which `save` writes as `rows.csv`", and "its
+  target `rows.csv` is read by `file` as `out/rows.csv`".
+  #example("core/check/targets/sources.rs", "a_source_in_the_output_folder_and_its_writer_are_both_faulty")
+- *Any other source is not compared,* so reading `data/rows.csv` and writing `data/rows.csv` is
+  fine: the target is `out/data/rows.csv`. The check therefore cannot see an absolute source that
+  points into the output folder, a source that reaches it through `..` or a link, nor an output
+  folder the person pointed elsewhere. The runner compares the real paths before it writes
+  anything.
+  #example("core/check/targets/sources.rs", "a_source_outside_the_output_folder_by_its_text_is_not_compared")
 - *A name of a pattern stands for every name it matches,* as the `glob` crate matches one name:
   `*`, `?` and a class such as `[!5-9]`. A name `**` stands for any names after it. Both paths are
-  taken from the same folder, so `*.csv` clashes with `Rows.CSV` and not with `out/rows.csv`. A
-  name that is no glob, such as `[ab`, is compared as written.
+  taken from the same folder, so `out/*.csv` clashes with the target `Rows.CSV` and not with
+  `day/rows.csv`. A name that is no glob, such as `[ab`, is compared as written.
   #example("core/check/targets/sources.rs", "a_name_that_is_no_glob_is_compared_as_written")
 - *A writer that is faulty, not wired, or that reads such a node is left out.*
   #example("core/check/targets.rs", "a_writer_that_is_faulty_or_not_wired_or_reads_such_a_node_is_left_out")
@@ -918,7 +928,6 @@ is kept on purpose, and has four plain effects:
   clash makes faulty still makes the other node of a second clash faulty, and a node in two
   clashes shows that of a source first.
   #example("core/check/targets/sources.rs", "both_clashes_are_judged_among_the_nodes_that_were_sound_before_either")
-- *The comparison cannot see links,* nor any other way of writing one place twice.
 
 === Columns
 
@@ -1061,8 +1070,8 @@ to the next.
   nothing, and an id that is no node is left out.
   #example("core/pipeline/walk.rs", "up_and_down_stream_hold_the_ids_given_and_cross_a_use")
 
-#note(kind: "Not in the core yet")[
-  Running is designed and not built: collecting the plans and performing the writes, with every
-  file created by the runner, as "Blocks that write" says. How targets name their files stays as
-  it is until the rules for targets are settled with it.
+#note(kind: "Not in the core")[
+  Running is its own crate, `polaroid_run`, planned and not built. It creates every output file
+  itself, runs the plans in one call, and moves the results into the output folder when the whole
+  run succeeded, as "Blocks that write" says.
 ]

@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use self::skip::skipped;
 use super::flat::{Flat, Found, Kind};
-use super::path::{is_sink, parts};
+use super::path;
 use crate::document::{Document, Group, Node};
 use crate::fault::{Fault, Pointer, Stage};
 use crate::id::Name;
@@ -145,10 +145,9 @@ fn block(
     (typed, fault)
 }
 
-/// Returns why the target of `block` is refused: a scheme for Polars, or `..` after a name.
+/// Returns why the target of `block` is refused, if it is not a relative path in the output folder.
 fn refused(block: &Erased) -> Option<String> {
-    let (target, writes) = block.target()?;
-    parts(target, is_sink(writes)).err()
+    path::target(block.target()?.0).err()
 }
 
 /// Cuts `at` back to the reference it passes through, which is the arg a person can edit.
