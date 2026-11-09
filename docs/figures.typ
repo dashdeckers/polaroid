@@ -23,7 +23,6 @@
   "pipeline/plan": "built",
   "pipeline/walk": "built",
   skip: "built",
-  run: "open",
   drawing: "open",
   trails: "open",
 )
@@ -67,7 +66,7 @@
     entry("id", [built]),
     entry("polaroid_core", [being built]),
     entry("planned", [planned]),
-    entry("run", [planned, and not decided]),
+    entry("drawing", [planned, and not decided]),
   ))
 }
 
@@ -124,7 +123,7 @@
   (key: "check", says: [`check`: file, unfold, read, graph, targets, columns]),
   (key: "pipeline/plan", says: [the columns `check` found; the real plans, built when asked; the writes]),
   (key: "pipeline/walk", says: [what is up stream and down stream of nodes]),
-  (key: "run", says: [collect the plans and perform the writes; not designed yet]),
+  (key: "run", says: [collect the plans and perform the writes; designed, not built]),
 )
 
 // The modules as a column of boxes, top first, each with an arrow up to what it may use.

@@ -25,7 +25,7 @@ fault             Fault, Stage, Refusal, Pointer; a panic as a fault
 document          Document, Node, Group: the file, field for field; load, save
 schema            walking a JSON schema; Polars' own schema of an expression
 names             what {"$expr": ..}, {"$value": ..} and {"$arg": ..} mean, and where they go
-block             Block, Input; Sink; Write
+block             Block, Input; Sink; Write; WriteFiles, Folder
 registry          Registry: blocks by name behind one erased type, and their schemas
 pipeline          Pipeline: what check returns, and what a caller may ask of it
 check             check(): file, unfold, read, graph, targets, columns
@@ -78,7 +78,7 @@ handbook shows the test that explains it, cut down to the lines that matter.
     [`Graph`], [a wire of one node that names nothing, or a node on a loop],
     [`Args`], [the args of one node: an unknown block, args that do not read, a name or a hole,
       a refusal of `valid`, a target],
-    [`Plan`], [a refusal of `plan` or `sink`],
+    [`Plan`], [a refusal of `plan`],
     [`Columns`], [Polars cannot tell the columns of a plan],
     [`Run`], [a collect or a write that fails],
     [`Panic`], [a panic in a block or in Polars, caught],
@@ -92,8 +92,8 @@ handbook shows the test that explains it, cut down to the lines that matter.
 - *The core turns a refusal into a fault* by adding the stage it was refused in, and later the
   node. The block knows neither.
   #example("core/fault.rs", "a_refusal_becomes_a_fault_of_its_stage_and_keeps_its_arg_and_row")
-- *`row` is the row of the node's own frame that was refused,* counted from 0. A `write` sets it
-  in its refusal. No other refusal or fault has one.
+- *`row` is the row of the node's own frame that was refused,* counted from 0. A `write` may set
+  it in its refusal. No other refusal or fault has one.
 - *A `Pointer` is a JSON pointer,* as RFC 6901 writes it. `""` is the args as a whole, and a row
   of a list is named by its number: `/predicates/0`. A `/` in a key is written `~1`, and a `~` is
   written `~0`. A key added to a pointer is read back unchanged.
@@ -471,14 +471,15 @@ in `docs/core/names/refused.rs` goes through every row.
 == Blocks
 
 A block is a type whose fields are a node's args. The core reads a node's args into that type,
-asks it for a plan, and asks a block that writes to write. Everything a block can do is in three
+asks it for a plan, and asks a block that writes to write. Everything a block can do is in four
 traits. The first is the block itself:
 
 #snip("../polaroid_core/src/block.rs", item("Block"), item("Input"))
 
 The tests of this section and the next use small blocks of their own, in `docs/core/blocks.rs` and
 its folder: a source of literal columns, a source that reads a CSV file, a filter, a join, a
-split, a sink, a write, and a block that panics. Later pieces use them too.
+split, a sink, a write of one file, a write of many files, and a block that panics. Later pieces
+use them too.
 
 - *A block has `N` inputs and `M` outputs, and names each one.* `plan` takes one `Input` for each
   name in `INPUTS` and returns one plan for each name in `OUTPUTS`, so a block that returns the
@@ -507,38 +508,48 @@ split, a sink, a write, and a block that panics. Later pieces use them too.
 
 === Blocks that write
 
-A block that writes a file implements one more trait, `Sink` or `Write`:
+A block that writes implements one more trait, one for each way to write: `Sink`, `Write` or
+`WriteFiles`. Each names its `target`, a file or a folder, and a run replaces each target whole.
 
-#snip("../polaroid_core/src/block/sink.rs", item("Sink"))
-#snip("../polaroid_core/src/block/write.rs", item("Write"))
-
-- *There are two ways to write.* With `Sink`, Polars writes: `sink` is given what `plan` returned,
-  and returns the plan that writes it, row by row as the rows arrive. With `Write`, the block's
-  own code writes: `write` is given all the rows at once. A `Write` holds all its rows in memory,
-  so a `Sink` is the way to write more rows than the machine can hold.
-- *Both are for a block with one output,* as their type says: `Block<N, 1>`. The readers of a
+- *A block is given an open file and never a path,* so it cannot write anywhere else, nor learn
+  where its file really is. The runner creates every file in a fresh folder of its own, hands it
+  over open, and moves the files to their targets only when the whole run succeeded. A block
+  never opens, lists or deletes a path of its own.
+- *With `Sink`, Polars writes,* row by row as the rows arrive, so a sink can write more rows than
+  the machine can hold. The block only names its file and the format: the runner calls Polars'
+  `sink` with the file it opened. So a sink can neither ignore its target nor refuse late, and a
+  rule about its args is tested in `valid`.
+  #snip("../polaroid_core/src/block/sink.rs", item("Sink"))
+  #example("core/block.rs", "a_sink_names_its_file_and_the_format_polars_writes_it_in")
+- *With `Write`, the block's own code writes one file.* `write` is called once, with all the rows
+  that `plan` returned and the file opened for it, so a `Write` holds all its rows in memory. Its
+  refusal may name the row it is about, counted from 0, and becomes a fault of the node at stage
+  `Run`.
+  #snip("../polaroid_core/src/block/write.rs", item("Write"))
+  #example("core/block.rs", "write_is_given_all_the_rows_and_the_open_file_and_may_refuse_a_row")
+- *With `WriteFiles`, the block's own code writes many files into a folder of its own.* Its
+  `target` is that folder. It creates each file by a name inside the folder through `Folder`,
+  and gets the file back open. The core only declares `Folder`; the runner implements it, so the
+  core still opens nothing.
+  #snip("../polaroid_core/src/block/write.rs", item("WriteFiles"), item("Folder"))
+  #example("core/block.rs", "write_files_creates_each_file_by_its_name_through_the_folder")
+- *All three are for a block with one output,* as their type says: `Block<N, 1>`. The readers of a
   node that writes read what `plan` returned.
-- *`target` is the file that is written.* The core compares it with every other target and with
-  the files that nodes read.
-- *The caller of `sink` chooses the file the rows really go to,* and passes it as Polars'
-  `SinkTarget`. This signature is provisional until running is designed.
-  #example("core/block.rs", "a_sink_writes_into_the_file_its_caller_chooses")
-- *A refusal of `write` may name the row it is about,* counted from 0. It becomes a fault of the
-  node at stage `Run`.
-  #example("core/block.rs", "write_is_given_all_the_rows_and_may_refuse_one_of_them")
+- *The core compares each target* with every other target and with the files that nodes read.
 
 == The registry
 
 The registry has every block a program knows, by name. A program makes it once, at its start,
-from entries that three plain functions make: `block` for a block that only plans, `sink` and
-`write` for a block that writes. The module `registry` is public, and the root of the crate
-names only `Registry`.
+from entries that four plain functions make: `block` for a block that only plans, and `sink`,
+`write` and `write_files` for a block that writes. The module `registry` is public, and the root
+of the crate names only `Registry`.
 
 #snip(
   "../polaroid_core/src/registry.rs",
   item("block", body: false),
   item("sink", body: false),
   item("write", body: false),
+  item("write_files", body: false),
   item("new", body: false),
 )
 
@@ -550,8 +561,9 @@ The tests of this section register the tests' blocks with `registry()` from
   them. The registry keeps the order in which the blocks were registered.
   #example("core/registry.rs", "a_block_is_registered_by_its_type_under_a_name")
 - *The function a block is registered with says whether it writes,* and how: `sink` for a
-  `Sink`, `write` for a `Write`. Nothing is read out of its plan. *A sink registered with `block`
-  only plans and never writes:* the traits cannot tell that it was meant to write.
+  `Sink`, `write` for a `Write`, `write_files` for a `WriteFiles`. Nothing is read out of its plan.
+  *A sink registered with `block` only plans and never writes:* the traits cannot tell that it
+  was meant to write.
   #example("core/registry.rs", "a_sink_registered_with_block_only_plans_and_never_writes")
 - *`input` and `output` are in every registry,* first. They are the ports of a group, of one
   type of the core's, `GroupPort`: each reads one frame called `frame` and hands it on, and
@@ -624,19 +636,21 @@ What comes back is an `Erased`: the block behind one type, with the files it rea
 
 === Calling a block that was read
 
-- *The files a block reads and writes are known once its args are read,* and so is the call that
-  writes: `Writes::Sink` or `Writes::Write`. Nothing is planned for it.
+- *The files a block reads and writes are known once its args are read,* and so is how it writes:
+  `Writes::Sink` with the format, or `Writes::Write` or `Writes::WriteFiles` with the call. Nothing
+  is planned for it.
   #example("core/registry/erase.rs", "the_files_a_block_reads_and_writes_are_known_once_its_args_are_read")
-- *The caller sinks or writes by matching on `target`,* so a block is only ever asked to write in
-  the way it was registered.
+- *The caller matches on `target` to sink or to write,* so a block is only ever asked to write in
+  the way it was registered. It hands Polars a sink's format with the file it opened, a write the
+  file, and a write of many files the folder.
   #example("core/registry/erase.rs", "the_caller_matches_on_the_target_to_sink_or_to_write")
 - *`plan` is given as many inputs as the block reads.* Any other number is refused with "the
   block reads 1 inputs, and 2 were given".
 - *A refusal becomes a fault at the stage of its call,* and keeps its arg and its row: `Plan` for
-  `plan` and `sink`, `Run` for `write`.
+  `plan`, `Run` for `write`.
   #example("core/registry/erase.rs", "a_refusal_of_write_is_a_fault_at_stage_run_with_its_row")
 - *A panic in block code is a fault at stage `Panic`,* whether it comes while the args are
-  deserialized, or in `valid`, `reads`, `target`, `plan`, `sink` or `write`.
+  deserialized, or in `valid`, `reads`, `target`, `format`, `plan` or `write`.
   #example("core/registry/erase.rs", "a_panic_in_block_code_is_a_fault_at_stage_panic")
 
 == Checking
@@ -779,8 +793,9 @@ and the block of each node, with the files the block reads and writes.
   takes no `tax`"; a panic in block code, at stage `Panic`; and a target refused by itself.
   #example("core/check/read.rs", "a_node_is_faulty_at_no_arg_for_an_extra_entry_a_panic_or_a_target")
 - *A target is a path on this machine.* A sink's target that begins with a scheme, such as
-  `s3://`, is refused: "the target `s3://bucket/x.csv` is no path on this machine". A write opens
-  its own file, so its scheme is its own affair. *A `..` after a name is refused* in every target:
+  `s3://`, is refused: "the target `s3://bucket/x.csv` is no path on this machine". The target of
+  a write is not, for now: the rules for targets are settled with running. *A `..` after a name is
+  refused* in every target:
   "the target `out/../x` steps out with `..` after a name", and `../x` is not.
 - *A fault inside what a name put in is shown at the name,* which is the arg a person can edit:
   at `/columns`, where `@table` or `$c` stands, and not at `/columns/n/0`.
@@ -890,7 +905,7 @@ is kept on purpose, and has four plain effects:
   `out/Rows.csv`, which `same` writes as `OUT/rows.csv`", and "its target `OUT/rows.csv` is read
   by `file` as `out/Rows.csv`". So a node may not read a file another writes, a file in a folder
   another writes, nor a folder another writes into; the writer of that folder is faulty as well. A
-  node that reads its own target, as a write that appends does, is refused the same way. A source
+  node that reads its own target is refused the same way, so no block adds to its own file. A source
   with `..` after a name is left out, and not refused.
 - *A name of a pattern stands for every name it matches,* as the `glob` crate matches one name:
   `*`, `?` and a class such as `[!5-9]`. A name `**` stands for any names after it. Both paths are
@@ -1032,10 +1047,10 @@ to the next.
   #example("core/pipeline/plan.rs", "a_plan_reads_no_file_until_it_is_collected")
 - *The nodes above the frames are planned in the order of the pipeline,* in a loop and not by
   recursion. A chain of five thousand nodes is planned and collected on a test's small stack.
-- *`writes` returns every sound node that writes, in order,* with its target and how it writes,
-  `Writes::Sink` or `Writes::Write`. A faulty or incomplete writer is not there: a runner reads
-  `faults` for the faulty ones, and an incomplete one is waiting for a wire. A skipped one writes
-  nothing.
+- *`writes` returns every sound node that writes, in order,* with its target and how it writes:
+  `Writes::Sink` with its format, `Writes::Write` or `Writes::WriteFiles`. A faulty or incomplete
+  writer is not there: a runner reads `faults` for the faulty ones, and an incomplete one is
+  waiting for a wire. A skipped one writes nothing.
   #example("core/pipeline/plan.rs", "the_writes_are_the_sound_nodes_that_write_in_order")
 - *A node reads only what the graph reads.* `inputs` has `None` for an input that is not wired,
   and for a wire that leads to no node, whose fault says which. So the walks follow only real
@@ -1047,6 +1062,7 @@ to the next.
   #example("core/pipeline/walk.rs", "up_and_down_stream_hold_the_ids_given_and_cross_a_use")
 
 #note(kind: "Not in the core yet")[
-  Running is not designed: collecting the plans and performing the writes. How targets name their
-  files stays as it is until an output folder that polaroid owns is designed.
+  Running is designed and not built: collecting the plans and performing the writes, with every
+  file created by the runner, as "Blocks that write" says. How targets name their files stays as
+  it is until the rules for targets are settled with it.
 ]

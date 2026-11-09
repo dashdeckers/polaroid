@@ -11,10 +11,10 @@ use serde::Deserialize;
 use serde_json::Value;
 
 pub use self::erase::{Erased, Writes};
-use self::erase::{called, plain, sinking, writing};
+use self::erase::{called, plain, sinking, writing, writing_files};
 use self::schema::{flattens, schemas};
 use self::unknown::unknown;
-use crate::block::{Block, Input, Sink, Write};
+use crate::block::{Block, Input, Sink, Write, WriteFiles};
 use crate::fault::{Fault, Refusal, Stage};
 use crate::schema::open;
 
@@ -25,7 +25,7 @@ pub struct Registry {
     defs: Value,
 }
 
-/// A block type registered under a name, by `block`, `sink` or `write`.
+/// A block type registered under a name, by `block`, `sink`, `write` or `write_files`.
 pub struct Entry {
     name: &'static str,
     inputs: &'static [&'static str],
@@ -60,9 +60,14 @@ pub fn sink<B: Sink<N>, const N: usize>(name: &'static str) -> Entry {
     Entry::of::<B, N, 1>(name, sinking::<B, N>)
 }
 
-/// Registers `B` under `name`, as a block whose own code writes.
+/// Registers `B` under `name`, as a block whose own code writes one file.
 pub fn write<B: Write<N>, const N: usize>(name: &'static str) -> Entry {
     Entry::of::<B, N, 1>(name, writing::<B, N>)
+}
+
+/// Registers `B` under `name`, as a block whose own code writes many files into a folder.
+pub fn write_files<B: WriteFiles<N>, const N: usize>(name: &'static str) -> Entry {
+    Entry::of::<B, N, 1>(name, writing_files::<B, N>)
 }
 
 impl Entry {

@@ -11,9 +11,9 @@ rule, said in the paragraph before it.
   The pictures show the shape polaroid is meant to have. Most of it is planned, not built. Today
   the core's modules `id`, `fault`, `document`, `schema`, `names`, `block`, `registry`,
   `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
-  pipeline builds the plans of the frames asked. Everything else is drawn as planned. Three
-  things are not decided at all: how `run` is built, where the drawing of plots sits, and how the
-  trails of a plot are kept. They are drawn dotted. Every picture takes what is built from one
+  pipeline builds the plans of the frames asked. Everything else is drawn as planned. Two things
+  are not decided at all: where the drawing of plots sits, and how the trails of a plot are kept.
+  They are drawn dotted. Every picture takes what is built from one
   list in `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.
 ]
 
@@ -74,7 +74,8 @@ not name is not public.* This is the surface today:
 A caller gives `check` a `Document` and a `Registry` and gets a `Pipeline` back. Everything else
 is asked of the pipeline: its faults, the order of its nodes, a node as it was read with its
 state, the columns of a frame, the plans of the frames asked, the writes, and what is up and down
-stream of a node. `run` collects the plans and performs the writes.
+stream of a node. `run` collects the plans and performs the writes: it creates every file itself
+and hands it open to Polars or to the block.
 
 #figured(surface)
 

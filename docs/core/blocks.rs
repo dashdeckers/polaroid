@@ -16,7 +16,7 @@ use serde::Deserialize;
 pub use self::counts::{Counts, calls};
 pub use self::panics::Panics;
 pub use self::registry::registry;
-pub use self::writing::{SaveCsv, WriteCsv};
+pub use self::writing::{SaveCsv, Scratch, WriteCsv, WriteEach, sunk};
 
 /// Makes a frame of whole numbers, one column for each entry, in the order of their names.
 #[derive(Deserialize, JsonSchema)]

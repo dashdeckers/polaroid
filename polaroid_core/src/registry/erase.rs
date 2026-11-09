@@ -1,25 +1,26 @@
 //! A block behind one erased type, with its calls kept as closures.
 
 use std::fmt;
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use polars::prelude::{DataFrame, LazyFrame, SinkTarget};
+use polars::prelude::{DataFrame, FileWriteFormat, LazyFrame};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use serde_path_to_error::Segment;
 
-use crate::block::{Block, Input, Sink, Write};
+use crate::block::{Block, Folder, Input, Sink, Write, WriteFiles};
 use crate::fault::{Fault, Pointer, Refusal, Stage, caught};
 
 /// A block's `plan`, given the inputs as a list.
 type PlanCall = dyn Fn(Vec<Input>) -> Result<Vec<LazyFrame>, Fault> + Send + Sync;
 
-/// A block's `sink`.
-type SinkCall = dyn Fn(Input, SinkTarget) -> Result<LazyFrame, Fault> + Send + Sync;
+/// A block's `write` of one file.
+type WriteCall = dyn Fn(DataFrame, File) -> Result<(), Fault> + Send + Sync;
 
-/// A block's `write`.
-type WriteCall = dyn Fn(DataFrame) -> Result<(), Fault> + Send + Sync;
+/// A block's `write` of many files into a folder.
+type FilesCall = dyn Fn(DataFrame, &dyn Folder) -> Result<(), Fault> + Send + Sync;
 
 /// A node's block, read from its args, with its type erased.
 #[derive(Clone)]
@@ -29,11 +30,12 @@ pub struct Erased {
     target: Option<(PathBuf, Writes)>,
 }
 
-/// The call that writes a block's target: its `sink` or its `write`.
+/// The way a block's target is written: by Polars in a format, or by the block's own `write`.
 #[derive(Clone)]
 pub enum Writes {
-    Sink(Arc<SinkCall>),
+    Sink(FileWriteFormat),
     Write(Arc<WriteCall>),
+    WriteFiles(Arc<FilesCall>),
 }
 
 impl Erased {
@@ -42,7 +44,7 @@ impl Erased {
         &self.reads
     }
 
-    /// Returns the file the block writes, with the call that writes it.
+    /// Returns the file or folder the block writes, and how.
     pub fn target(&self) -> Option<(&Path, &Writes)> {
         self.target
             .as_ref()
@@ -84,28 +86,27 @@ pub(super) fn plain<B: Block<N, M>, const N: usize, const M: usize>(
 
 /// Reads `args` into a `B` whose rows Polars writes.
 pub(super) fn sinking<B: Sink<N>, const N: usize>(args: &Value) -> Result<Erased, Refusal> {
-    let block: Arc<B> = Arc::new(valid(args)?);
-    let sink = block.clone();
-    let writes = Writes::Sink(Arc::new(move |input, to| {
-        called(Stage::Plan, || sink.sink(input, to))
-    }));
-    let target = block
-        .target()
-        .to_path_buf();
-    Ok(erased::<B, N, 1>(block, Some((target, writes))))
+    writer(args, B::target, |block| Writes::Sink(block.format()))
 }
 
-/// Reads `args` into a `B` whose own code writes.
+/// Reads `args` into a `B` whose own code writes one file.
 pub(super) fn writing<B: Write<N>, const N: usize>(args: &Value) -> Result<Erased, Refusal> {
-    let block: Arc<B> = Arc::new(valid(args)?);
-    let write = block.clone();
-    let writes = Writes::Write(Arc::new(move |rows| {
-        called(Stage::Run, || write.write(rows))
-    }));
-    let target = block
-        .target()
-        .to_path_buf();
-    Ok(erased::<B, N, 1>(block, Some((target, writes))))
+    writer(args, B::target, |block| {
+        Writes::Write(Arc::new(move |rows, to| {
+            called(Stage::Run, || block.write(rows, to))
+        }))
+    })
+}
+
+/// Reads `args` into a `B` whose own code writes many files into a folder.
+pub(super) fn writing_files<B: WriteFiles<N>, const N: usize>(
+    args: &Value
+) -> Result<Erased, Refusal> {
+    writer(args, B::target, |block| {
+        Writes::WriteFiles(Arc::new(move |rows, to: &dyn Folder| {
+            called(Stage::Run, || block.write(rows, to))
+        }))
+    })
 }
 
 /// Runs `call` and turns a refusal or a panic into a fault.
@@ -146,6 +147,18 @@ fn erased<B: Block<N, M>, const N: usize, const M: usize>(
         reads,
         target,
     }
+}
+
+/// Reads `args` into a `B` that writes its `target` as `writes` says.
+fn writer<B: Block<N, 1>, const N: usize>(
+    args: &Value,
+    target: fn(&B) -> &Path,
+    writes: impl FnOnce(Arc<B>) -> Writes,
+) -> Result<Erased, Refusal> {
+    let block: Arc<B> = Arc::new(valid(args)?);
+    let target = target(&block).to_path_buf();
+    let writes = writes(block.clone());
+    Ok(erased::<B, N, 1>(block, Some((target, writes))))
 }
 
 /// Reads `args` into a `B` and refuses it as its `valid` does.

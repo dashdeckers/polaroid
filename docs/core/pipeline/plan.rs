@@ -127,6 +127,7 @@ fn the_writes_are_the_sound_nodes_that_write_in_order() -> Result {
         write("sunk", "save_csv", json!(["rows/frame"]), "a.csv"),
         write("written", "write_csv", json!(["rows/frame"]), "b.csv"),
         write("incomplete", "write_csv", json!([null]), "d.csv"),
+        set(node("each", "write_each", json!(["rows/frame"])), "args", json!({ "folder": "e" })),
         faulty,
         node("kept", "filter", json!(["rows/frame"])),
     ] }))?;
@@ -134,8 +135,9 @@ fn the_writes_are_the_sound_nodes_that_write_in_order() -> Result {
         .writes()
         .map(|(id, target, writes)| {
             let how = match writes {
-                Writes::Sink(_) => "sink",
+                Writes::Sink(format) => format.extension(),
                 Writes::Write(_) => "write",
+                Writes::WriteFiles(_) => "write files",
             };
             (id.to_string(), target, how)
         })
@@ -143,8 +145,9 @@ fn the_writes_are_the_sound_nodes_that_write_in_order() -> Result {
     assert_eq!(
         writes,
         [
-            ("sunk".to_owned(), Path::new("a.csv"), "sink"),
+            ("sunk".to_owned(), Path::new("a.csv"), "csv"),
             ("written".to_owned(), Path::new("b.csv"), "write"),
+            ("each".to_owned(), Path::new("e"), "write files"),
         ]
     );
     Ok(())

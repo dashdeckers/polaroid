@@ -1,13 +1,14 @@
-//! A block that panics in the call its arg names, as a sink or as a write.
+//! A block that panics in the call its arg names, as a sink, a write or a write of many files.
 
+use std::fs::File;
 use std::path::Path;
 
-use polaroid_core::{Block, Input, Refusal, Sink, Write};
+use polaroid_core::{Block, Folder, Input, Refusal, Sink, Write, WriteFiles};
 use polars::prelude::*;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
 
-/// Panics in the call its arg names, such as `deserialize`, `plan` or `write`.
+/// Panics in the call its arg names, such as `deserialize`, `plan`, `format` or `write`.
 #[derive(Deserialize, JsonSchema)]
 pub struct Panics {
     pub during: Call,
@@ -68,13 +69,9 @@ impl Sink for Panics {
         Path::new("panics.csv")
     }
 
-    fn sink(
-        &self,
-        input: Input,
-        _: SinkTarget,
-    ) -> Result<LazyFrame, Refusal> {
-        self.breaks("sink");
-        Ok(input.frame)
+    fn format(&self) -> FileWriteFormat {
+        self.breaks("format");
+        FileWriteFormat::Csv(CsvWriterOptions::default())
     }
 }
 
@@ -87,6 +84,23 @@ impl Write for Panics {
     fn write(
         &self,
         _: DataFrame,
+        _: File,
+    ) -> Result<(), Refusal> {
+        self.breaks("write");
+        Ok(())
+    }
+}
+
+impl WriteFiles for Panics {
+    fn target(&self) -> &Path {
+        self.breaks("target");
+        Path::new("panics")
+    }
+
+    fn write(
+        &self,
+        _: DataFrame,
+        _: &dyn Folder,
     ) -> Result<(), Refusal> {
         self.breaks("write");
         Ok(())

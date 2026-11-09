@@ -42,7 +42,7 @@ fn a_node_that_reads_where_another_writes_and_that_writer_are_both_faulty() -> R
         set(
             write("more", "log.csv"),
             "args",
-            json!({ "path": "log.csv", "append": true })
+            json!({ "path": "log.csv", "reads": ["log.csv"] })
         ),
     ])))?;
     // the very file, compared without case
@@ -63,7 +63,7 @@ fn a_node_that_reads_where_another_writes_and_that_writer_are_both_faulty() -> R
         fault(&pipeline, "into"),
         written("plots/day/a.csv", "folder", "plots")
     );
-    // a write that appends reads its own target
+    // a node that reads its own target
     assert_eq!(
         fault(&pipeline, "more"),
         reads("log.csv", "more", "log.csv")

@@ -1,8 +1,9 @@
 //! Blocks: the frames a block reads and gives, its args, the files it reads, and how it writes.
 
+use std::fs::File;
 use std::path::Path;
 
-use polaroid_core::{Block, Refusal, Sink, Write};
+use polaroid_core::{Block, Refusal, Sink, Write, WriteFiles};
 use polars::prelude::*;
 
 use crate::blocks::{
@@ -11,11 +12,13 @@ use crate::blocks::{
     Rows,
     SaveCsv,
     Scan,
+    Scratch,
     Split,
     WriteCsv,
+    WriteEach,
     csv,
     input,
-    polars_path,
+    sunk,
     three,
 };
 use crate::temporary;
@@ -109,39 +112,47 @@ fn reads_names_the_files_a_block_reads_and_its_plan_opens_none() {
 }
 
 #[test]
-fn a_sink_writes_into_the_file_its_caller_chooses() -> PolarsResult<()> {
+fn a_sink_names_its_file_and_the_format_polars_writes_it_in() -> PolarsResult<()> {
     let path = temporary();
     let save = SaveCsv {
         path: "rows.csv".to_owned(),
     };
     assert_eq!(save.target(), Path::new("rows.csv"));
-    let to = SinkTarget::Path(polars_path(&path));
-    let Ok(plan) = save.sink(input(&three()?), to) else {
-        panic!("the sink refused");
-    };
-    plan.collect()?;
+    let file = File::create(&path)?;
+    sunk(three()?.lazy(), save.format(), file)?;
     assert_eq!(csv(&path)?, three()?);
     std::fs::remove_file(&path).ok();
     Ok(())
 }
 
 #[test]
-fn write_is_given_all_the_rows_and_may_refuse_one_of_them() -> PolarsResult<()> {
+fn write_is_given_all_the_rows_and_the_open_file_and_may_refuse_a_row() -> PolarsResult<()> {
     let path = temporary();
     let write = WriteCsv {
-        path: path
-            .to_string_lossy()
-            .into_owned(),
-        append: false,
+        path: "rows.csv".to_owned(),
+        reads: Vec::new(),
     };
-    assert_eq!(write.target(), path);
-    assert_eq!(write.write(three()?), Ok(()));
+    assert_eq!(write.target(), Path::new("rows.csv"));
+    assert_eq!(write.write(three()?, File::create(&path)?), Ok(()));
     assert_eq!(csv(&path)?, three()?);
-    std::fs::remove_file(&path).ok();
     let refused = write
-        .write(df!("n" => [1i64, -2, -3])?)
+        .write(df!("n" => [1i64, -2, -3])?, File::create(&path)?)
         .err();
+    std::fs::remove_file(&path).ok();
     let row = refused.and_then(|refusal| refusal.row);
     assert_eq!(row, Some(1));
+    Ok(())
+}
+
+#[test]
+fn write_files_creates_each_file_by_its_name_through_the_folder() -> PolarsResult<()> {
+    let folder = Scratch::new();
+    let each = WriteEach {
+        folder: "numbers".to_owned(),
+    };
+    assert_eq!(each.target(), Path::new("numbers"));
+    assert_eq!(each.write(three()?, &folder), Ok(()));
+    let texts = ["0.txt", "1.txt", "2.txt"].map(|name| folder.text(name));
+    assert_eq!(texts, ["1", "2", "3"].map(|n| Some(n.to_owned())));
     Ok(())
 }

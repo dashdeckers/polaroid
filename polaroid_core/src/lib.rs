@@ -11,7 +11,7 @@ pub mod names;
 pub mod registry;
 pub mod schema;
 
-pub use block::{Block, Input, Sink, Write};
+pub use block::{Block, Folder, Input, Sink, Write, WriteFiles};
 pub use check::check;
 pub use document::{Document, Group, Node};
 pub use fault::{Fault, Pointer, Refusal, Stage, caught};

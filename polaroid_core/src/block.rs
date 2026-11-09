@@ -10,7 +10,7 @@ use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
 
 pub use self::sink::Sink;
-pub use self::write::Write;
+pub use self::write::{Folder, Write, WriteFiles};
 use crate::fault::Refusal;
 
 /// A type whose fields are a node's args; it has `N` inputs and `M` outputs.
