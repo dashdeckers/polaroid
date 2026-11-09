@@ -143,6 +143,8 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     inset: (x: 6pt, y: 4pt),
     table.header[*Field*][*Has*][*Left out*],
     [`polars`], [the version of Polars the file is for], [never],
+    [`output`], [the output folder, a relative path inside the file's own folder: see "Blocks that
+      write"], [read as `out`. Never written as `out`],
     [`nodes`], [a list of nodes], [never. It may be empty],
     [`outputs`], [the frames a whole Run returns, each as `node/output`], [never. It may be
       empty],
@@ -511,11 +513,14 @@ A block that writes implements one more trait, one for each way to write: `Sink`
 `WriteFiles`. Each names its `target`, a file or a folder, and a run replaces each target whole:
 a file by a file, a folder by a folder.
 
-- *polaroid writes only inside one output folder,* and never writes or deletes outside it. It is
-  `out` beside the pipeline file, unless the person points the runner elsewhere; the file itself
-  cannot name it. Every target is a relative path inside it. Reads are free: any path, a relative
-  one taken from the pipeline file's folder.
-  #snip("../polaroid_core/src/check/path.rs", item("OUTPUT_FOLDER"))
+- *polaroid writes only inside one output folder,* and never writes or deletes outside it. The
+  pipeline file names it as a relative path inside its own folder, `"output": "results"`, and it
+  is `out` when the file names none. The pipeline tells it as the file names it, and the program
+  joins it to the file's folder and opens it. A folder anywhere else is given from outside the
+  file: a program opens another folder, and a pipeline file can never ask for one. Every target is
+  a relative path inside the output folder. Reads are free: any path, a relative one taken from
+  the pipeline file's folder.
+  #snip("../polaroid_core/src/pipeline.rs", item("output", body: false))
 - *A block is given an open file and never a path,* so it cannot write anywhere else, nor learn
   where its file really is. The runner creates every file new and hands it over open; in swap
   mode, the default, it creates them in a fresh folder of its own and moves them to their targets
@@ -675,6 +680,7 @@ columns. The pipeline has what they find.
   item("order", body: false),
   item("node", body: false),
   item("outputs", body: false),
+  item("output", body: false),
   item("block", body: false),
   item("holes", body: false),
 )
@@ -708,7 +714,7 @@ check it with the tests' registry.
   An input that is not wired makes a node incomplete, which ranks below all of these: see
   "Columns".
   #example("core/check/precedence.rs", "a_node_has_the_first_of_its_faults_by_the_order_of_precedence")
-- *The faults come in the order of the graph:* the fault of the file first, then the fault of
+- *The faults come in the order of the graph:* the faults of the file first, then the fault of
   each node in `order`.
   #example("core/check.rs", "the_faults_of_the_nodes_come_in_the_order_of_the_graph")
 
@@ -735,6 +741,11 @@ looked at.
 + *A group with the name of a block is refused,* `input` and `output` included: "the group
   `filter` has the name of a block". So every node's block names a block or a group, never both.
   #example("core/check/file.rs", "a_group_with_the_name_of_a_block_is_refused")
+
+*A wrong output folder is a fault of the file too, at stage `File`, but it stops nothing.* It
+comes after the fault that refuses the file, which leaves the output folder unlooked at, and
+before the faults of the nodes, which are all checked. Its rule is in "Files written and read".
+#example("core/check/output.rs", "a_wrong_output_folder_stops_nothing_and_compares_no_source")
 
 === Groups unfolded
 
@@ -898,9 +909,15 @@ sound, incomplete or faulty.
   output folder".
   #example("core/check/targets.rs", "a_target_must_be_a_relative_path_inside_the_output_folder")
 - *A target inside polaroid's own folder is refused:* one whose first name is `.polaroid`, without
-  case. The name is the core's `POLAROID_FOLDER`, beside `OUTPUT_FOLDER`, and the runner refuses
-  it too: "the target `.Polaroid/lock` is inside `.polaroid`, polaroid's own folder".
+  case. The name is the core's `POLAROID_FOLDER`, and the runner refuses it too: "the target
+  `.Polaroid/lock` is inside `.polaroid`, polaroid's own folder".
   #example("core/check/targets.rs", "a_target_inside_polaroids_own_folder_is_refused")
+- *The output folder must be a relative path in the pipeline's folder,* by the rule of a target:
+  "the output folder `../out` has a `..`, and must be a relative path in the pipeline's folder".
+  One whose first name is `.polaroid` is refused too. It may be several names deep, `runs/may`.
+  The fault is of the file, so the pipeline tells no output folder, and its nodes are still
+  checked.
+  #example("core/check/output.rs", "an_output_folder_must_be_a_relative_path_in_the_pipelines_folder")
 - *Two targets that differ only in case, a `.` or a doubled separator are one,* even where the
   file system tells them apart. Both writers are faulty, and each names the other: "its target
   `rows/x` and the target `ROWS\x` of `two` clash". Inside a group the faulty node is the inner
@@ -909,16 +926,19 @@ sound, incomplete or faulty.
 - *A folder target and a target inside it clash,* since the run replaces the folder whole.
   #example("core/check/targets.rs", "a_folder_target_and_a_target_inside_it_clash")
 - *A source in the output folder and the writer of what it reads are both faulty.* A source is in
-  the output folder when it is relative and its first name is `out`, without case and after any
-  leading `.`; the rest of its names are compared with each target. So a node may not read a file
+  the output folder when it is relative and its names begin with those of the output folder,
+  without case and after any leading `.`; the rest of its names are compared with each target. So a node may not read a file
   another writes, a file in a folder another writes, nor a folder another writes into, and no
   block adds to its own file: "reads `out/rows.csv`, which `save` writes as `rows.csv`", and "its
   target `rows.csv` is read by `file` as `out/rows.csv`".
   #example("core/check/targets/sources.rs", "a_source_in_the_output_folder_and_its_writer_are_both_faulty")
+  With `"output": "results/day"`, `Results/Day/rows.csv` is compared and `out/rows.csv` is not. A
+  wrong output folder compares no source.
+  #example("core/check/output.rs", "a_source_in_the_named_output_folder_is_compared_and_one_in_out_no_longer_is")
 - *Any other source is not compared,* so reading `data/rows.csv` and writing `data/rows.csv` is
   fine: the target is `out/data/rows.csv`. The check therefore cannot see an absolute source that
   points into the output folder, a source that reaches it through `..` or a link, nor an output
-  folder the person pointed elsewhere. The runner compares the real paths before it writes
+  folder a program opened elsewhere. The runner compares the real paths before it writes
   anything.
   #example("core/check/targets/sources.rs", "a_source_outside_the_output_folder_by_its_text_is_not_compared")
 - *A name of a pattern stands for every name it matches,* as the `glob` crate matches one name:

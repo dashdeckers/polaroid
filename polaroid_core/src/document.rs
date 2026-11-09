@@ -3,6 +3,8 @@
 mod file;
 mod unique;
 
+use std::path::{Path, PathBuf};
+
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -15,6 +17,9 @@ use crate::id::{FrameId, Name, NodeId};
 pub struct Document {
     /// The version of Polars the file is for.
     pub polars: String,
+    /// The folder the pipeline writes in, a relative path inside the file's own folder.
+    #[serde(default = "out", skip_serializing_if = "is_out")]
+    pub output: PathBuf,
     pub nodes: Vec<Node>,
     /// The frames a whole Run returns.
     pub outputs: Vec<FrameId>,
@@ -64,6 +69,16 @@ pub struct Group {
 /// Returns empty args, for a node the file gives none.
 fn no_args() -> Value {
     Value::Object(Map::new())
+}
+
+/// Returns `out`, the output folder of a file that names none.
+fn out() -> PathBuf {
+    PathBuf::from("out")
+}
+
+/// Checks whether `output` is `out`, which is not written.
+fn is_out(output: &Path) -> bool {
+    output == out()
 }
 
 /// Returns `true`, the `enabled` of a node the file gives none.

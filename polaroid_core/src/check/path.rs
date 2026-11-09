@@ -1,13 +1,10 @@
-//! The names of a path as check compares them, why a target is refused, and when two overlap.
+//! Paths as check compares them: why a target or an output folder is refused, and when two overlap.
 
 use std::path::Path;
 
 use glob::Pattern;
 
-/// The name of the output folder beside the pipeline file, which holds every target.
-pub const OUTPUT_FOLDER: &str = "out";
-
-/// The name of polaroid's own folder inside the output folder, which no target may name.
+/// The name of polaroid's own folder, which no target or output folder may begin with.
 pub const POLAROID_FOLDER: &str = ".polaroid";
 
 /// Returns the names of a path as written, or why it is absolute, has a `..` or `:`, or is empty.
@@ -32,25 +29,42 @@ pub fn relative(path: &Path) -> Result<Vec<String>, &'static str> {
 
 /// Returns the names of a target, without case, or why it is refused.
 pub(super) fn target(path: &Path) -> Result<Vec<String>, String> {
+    inside(path, "the target", "the output folder")
+}
+
+/// Returns the names of the output folder, without case, or why it is refused.
+pub(super) fn output(path: &Path) -> Result<Vec<String>, String> {
+    inside(path, "the output folder", "the pipeline's folder")
+}
+
+/// Returns the names of `path` without case, or why it is not a relative path in `folder`.
+fn inside(
+    path: &Path,
+    what: &str,
+    folder: &str,
+) -> Result<Vec<String>, String> {
     let text = path.to_string_lossy();
     let names = relative(path).map_err(|wrong| {
-        format!("the target `{text}` {wrong}, and must be a relative path in the output folder")
+        format!("{what} `{text}` {wrong}, and must be a relative path in {folder}")
     })?;
     let names = lowercase(names);
     match names.first() {
         Some(first) if first == POLAROID_FOLDER => Err(format!(
-            "the target `{text}` is inside `{POLAROID_FOLDER}`, polaroid's own folder"
+            "{what} `{text}` is inside `{POLAROID_FOLDER}`, polaroid's own folder"
         )),
         _ => Ok(names),
     }
 }
 
-/// Returns the names of a source after the output folder, if it is a relative path into it.
-pub(super) fn source(path: &Path) -> Option<Vec<String>> {
+/// Returns the names of a relative source after the names of `output`, if it begins with them.
+pub(super) fn source(
+    path: &Path,
+    output: &[String],
+) -> Option<Vec<String>> {
     let text = path.to_string_lossy();
     let names = lowercase(split(&text));
-    let (first, rest) = names.split_first()?;
-    (first == OUTPUT_FOLDER && !text.starts_with(['/', '\\'])).then(|| rest.to_vec())
+    let rest = names.strip_prefix(output)?;
+    (!text.starts_with(['/', '\\'])).then(|| rest.to_vec())
 }
 
 /// Checks whether two paths overlap as `check` compares them, with the names of `source` as globs.

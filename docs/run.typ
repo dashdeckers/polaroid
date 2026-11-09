@@ -70,7 +70,8 @@ file, and the answer is the output or a fault at stage `Run` that says why in pl
 - *A folder that has anything else and no `.polaroid` is refused until a person hands it over:*
   "`/data/out` has files and no `.polaroid`, so it is not polaroid's: a person must hand it over
   first". Handing over is a function of its own, which refuses what opening refuses and then makes
-  `.polaroid`. No pipeline can call it: a pipeline file does not name its output folder.
+  `.polaroid`. No pipeline can call it: a pipeline file names its output folder only inside its
+  own folder, and handing a folder over stays an act of a person.
   #example("run/output.rs", "a_folder_with_other_files_is_refused_until_a_person_hands_it_over")
 - *A folder inside another output folder is refused,* one with a `.polaroid` in any folder above
   it by real path, since a run of the outer pipeline could delete it whole with a folder target.
@@ -201,9 +202,9 @@ cover these:
     columns: (auto, 1fr),
     stroke: none,
     inset: (x: 6pt, y: 4pt),
-    [`check`], [a relative source whose first name is `out`, compared name by name with every
-      target of the pipeline, without the file system. It sees no absolute source, no `..`, no
-      link, and no output folder that is not `out`],
+    [`check`], [a relative source whose names begin with those of the output folder the file
+      names, compared name by name with every target of the pipeline, without the file system. It
+      sees no absolute source, no `..`, no link, and no output folder a program opened elsewhere],
     [`run`], [every source of the nodes above the frames asked and the writers, relative or
       absolute, made real: what exists of it is resolved, links and `..` included, and the part
       from its first glob on is kept as a pattern. It is compared with the real path of every

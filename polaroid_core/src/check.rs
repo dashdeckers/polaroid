@@ -14,7 +14,7 @@ mod why;
 use serde_json::Value;
 
 use self::flat::{Flat, Found, Kind, Wire};
-pub use self::path::{OUTPUT_FOLDER, POLAROID_FOLDER, overlaps, relative};
+pub use self::path::{POLAROID_FOLDER, overlaps, relative};
 use crate::document::Document;
 use crate::fault::Fault;
 use crate::id::FrameId;
@@ -32,6 +32,7 @@ pub fn check(
             ..Pipeline::default()
         };
     }
+    let output = file::output(document);
     let unfolded = unfold::unfold(document);
     let read = read::read(&unfolded.nodes, document, registry);
     let alone = [&unfolded.faults, &read.faults];
@@ -43,7 +44,14 @@ pub fn check(
         &graph.wires,
     ];
     let sound = spread::spread(&graph, &precedence).sound;
-    let clashes = targets::clashes(&unfolded.nodes, &read.nodes, &sound);
+    let clashes = targets::clashes(
+        &unfolded.nodes,
+        &read.nodes,
+        &sound,
+        output
+            .as_deref()
+            .ok(),
+    );
     precedence.push(&clashes);
     let spread = spread::spread(&graph, &precedence);
     precedence.push(&spread.faults);
@@ -68,6 +76,11 @@ pub fn check(
     let mut pipeline = Pipeline {
         order,
         outputs: unfolded.outputs,
+        output: Some(output.map(|_| {
+            document
+                .output
+                .clone()
+        })),
         holes: read.holes,
         ..Pipeline::default()
     };

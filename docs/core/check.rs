@@ -3,6 +3,7 @@
 mod columns;
 mod file;
 mod graph;
+mod output;
 mod precedence;
 mod read;
 mod targets;

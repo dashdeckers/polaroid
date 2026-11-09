@@ -321,7 +321,7 @@
   piece((3.2, 0.65), "pipeline", named(`Pipeline`, [plans and faults]), name: <pipe>),
   piece((4.6, 0.2), "pipeline", {
     set par(leading: 0.5em)
-    code[faults()\ order()\ node(id).state\ node(id).enabled\ outputs()\ block(id)\ holes(group)]
+    code[faults()\ order()\ node(id).state\ node(id).enabled\ outputs()\ output()\ block(id)\ holes(group)]
   }, name: <asks>),
   piece((4.6, 1.3), "pipeline/plan", {
     set par(leading: 0.5em)
@@ -347,7 +347,7 @@
 // The steps of `check`, what each passes on, and the stages of the faults each can make.
 #let steps = {
   let names = ("file", "unfold", "read", "graph", "targets", "columns")
-  let says = ([version, ids, outputs, names], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [faults spread; one step at a time, no rows])
+  let says = ([version, ids, outputs, names, output folder], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [faults spread; one step at a time, no rows])
   let passes = ([the same `Document`; or a `Pipeline` with no nodes], [flat nodes, ids as paths: `left/keep`], [per node: a block, or its fault], [the nodes in order; open inputs], [the same, with faults between nodes], [the columns of each frame])
   let stages = (("File",), ("Graph",), ("Args", "Panic"), ("Graph", "Args"), ("Args",), ("Graph", "Plan", "Columns", "Panic"))
   drawing(

@@ -7,7 +7,7 @@ use serde_json::{Result, Value, json};
 use super::{args_fault, checked, fault, node, set};
 
 /// Returns a sink `id` that writes what `rows` gives to `path`.
-fn save(
+pub(super) fn save(
     id: &str,
     path: &str,
 ) -> Value {
@@ -34,7 +34,7 @@ fn each(
 }
 
 /// Returns a source `id` that reads the file or the pattern `path`.
-fn scan(
+pub(super) fn scan(
     id: &str,
     path: &str,
 ) -> Value {
@@ -42,7 +42,7 @@ fn scan(
 }
 
 /// Returns the nodes of a file: rows to write, then `nodes`.
-fn file(nodes: Value) -> Value {
+pub(super) fn file(nodes: Value) -> Value {
     let mut all = vec![node(
         "rows",
         "rows",

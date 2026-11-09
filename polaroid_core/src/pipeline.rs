@@ -4,7 +4,7 @@ mod plan;
 mod walk;
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
 use polars::prelude::{LazyFrame, SchemaRef};
@@ -18,12 +18,14 @@ use crate::registry::{Erased, Writes};
 /// A checked document: its nodes by path, their order, and every fault found.
 #[derive(Clone, Debug, Default)]
 pub struct Pipeline {
-    /// The fault of the whole file; a pipeline that has one has no nodes.
+    /// The fault that refuses the whole file; a pipeline that has one has no nodes.
     pub(crate) refused: Option<Fault>,
     /// Every node by its path, each use followed by the nodes of its group.
     pub(crate) nodes: IndexMap<NodeId, Checked>,
     pub(crate) order: Vec<NodeId>,
     pub(crate) outputs: Vec<FrameId>,
+    /// The output folder as the file names it, or why it is refused; none in a refused file.
+    pub(crate) output: Option<Result<PathBuf, Fault>>,
     /// The holes of each group as the schema of an object, or why they cannot be told.
     pub(crate) holes: IndexMap<Name, Result<Value, Fault>>,
     /// The block of each node that is not faulty, read from its args.
@@ -66,7 +68,7 @@ pub enum State {
 }
 
 impl Pipeline {
-    /// Returns the fault of the file, then the fault of each node in order.
+    /// Returns the faults of the file, then the fault of each node in order.
     pub fn faults(&self) -> impl Iterator<Item = &Fault> {
         let nodes = self
             .order
@@ -81,8 +83,17 @@ impl Pipeline {
                     _ => None,
                 }
             });
+        let output = self
+            .output
+            .as_ref()
+            .and_then(|output| {
+                output
+                    .as_ref()
+                    .err()
+            });
         self.refused
             .iter()
+            .chain(output)
             .chain(nodes)
     }
 
@@ -102,6 +113,14 @@ impl Pipeline {
     /// Returns the outputs of the file, each led to a frame of the pipeline.
     pub fn outputs(&self) -> &[FrameId] {
         &self.outputs
+    }
+
+    /// Returns the output folder as the file names it, relative to its folder; none if refused.
+    pub fn output(&self) -> Option<&Path> {
+        self.output
+            .as_ref()?
+            .as_deref()
+            .ok()
     }
 
     /// Returns the block of the node `id`, with the files it reads and writes, if it is not faulty.
@@ -149,6 +168,7 @@ impl PartialEq for Pipeline {
             && self.nodes == other.nodes
             && self.order == other.order
             && self.outputs == other.outputs
+            && self.output == other.output
             && self.holes == other.holes
             && self.columns == other.columns
     }

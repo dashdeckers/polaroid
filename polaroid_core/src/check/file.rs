@@ -1,10 +1,11 @@
-//! The faults of the whole file: its version, ids, outputs and names, found before any node.
+//! The faults of the whole file: its version, ids, outputs, names and output folder.
 
 use std::collections::HashSet;
 use std::iter::once;
 
 use polars::VERSION;
 
+use super::path;
 use crate::document::Document;
 use crate::fault::{Fault, Stage};
 use crate::id::{Name, NodeId};
@@ -34,6 +35,11 @@ pub(super) fn refused(
         .or_else(|| Name::refused(names))
         .or_else(|| blocks(document, registry))
         .map(|why| Fault::new(Stage::File, why))
+}
+
+/// Returns the names of the output folder, or its fault, which stops no other step.
+pub(super) fn output(document: &Document) -> Result<Vec<String>, Fault> {
+    path::output(&document.output).map_err(|why| Fault::new(Stage::File, why))
 }
 
 /// Returns why the file is for another version of Polars.

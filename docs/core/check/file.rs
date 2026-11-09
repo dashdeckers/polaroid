@@ -7,7 +7,7 @@ use serde_json::{Result, Value, json};
 use super::{checked, node};
 
 /// Returns the reason of each fault of `fields`; each is a fault of the whole file.
-fn refused(fields: Value) -> Result<Vec<String>> {
+pub(super) fn refused(fields: Value) -> Result<Vec<String>> {
     let pipeline = checked(fields)?;
     let whole = |stage, node: &Option<_>, at: &Option<_>| {
         stage == Stage::File && node.is_none() && at.is_none()
