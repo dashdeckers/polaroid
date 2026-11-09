@@ -29,7 +29,7 @@ pub(super) fn writings<'a>(
         .collect()
 }
 
-/// Returns why the node `id` writes nothing: missing, faulty, incomplete, skipped or no writer.
+/// Returns why the node `id` writes nothing: missing, faulty, incomplete, not enabled or no writer.
 fn nothing(
     pipeline: &Pipeline,
     id: &NodeId,
@@ -44,7 +44,7 @@ fn nothing(
             state: State::Incomplete(_),
             ..
         }) => "it is incomplete",
-        Some(node) if node.skip => "it is skipped",
+        Some(Checked { enabled: false, .. }) => "it is not enabled",
         Some(_) => "its block does not write",
     };
     format!("writes nothing: {why}")

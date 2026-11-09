@@ -6,7 +6,7 @@ use indexmap::IndexMap;
 use recursive::recursive;
 use serde_json::Value;
 
-use super::skip::flag;
+use super::enabled::flag;
 use crate::document::{Document, Group, Node};
 use crate::fault::{Fault, Pointer, Stage};
 use crate::id::Name;
@@ -106,7 +106,7 @@ impl<'a> Typing<'a> {
                 .join(key)
         };
         names::alone(document, &node.args, &at.join("args"))?;
-        names::alone(document, &node.skip, &at.join("skip"))?;
+        names::alone(document, &node.enabled, &at.join("enabled"))?;
         for (key, given) in &node.with {
             names::alone(document, given, &with_at(key))?;
         }
@@ -125,7 +125,7 @@ impl<'a> Typing<'a> {
                 let mut own = Places::new();
                 for (key, value, schema) in [
                     ("args", &node.args, registry.schema(&node.block)),
-                    ("skip", &node.skip, Some(&flag)),
+                    ("enabled", &node.enabled, Some(&flag)),
                 ] {
                     let at = at.join(key);
                     names::stand(document, defs, value, schema, &at, &mut own)?;

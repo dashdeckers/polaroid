@@ -23,7 +23,7 @@
   "check/columns": "built",
   "pipeline/plan": "built",
   "pipeline/walk": "built",
-  skip: "built",
+  enabled: "built",
   drawing: "open",
   trails: "open",
 )
@@ -321,7 +321,7 @@
   piece((3.2, 0.65), "pipeline", named(`Pipeline`, [plans and faults]), name: <pipe>),
   piece((4.6, 0.2), "pipeline", {
     set par(leading: 0.5em)
-    code[faults()\ order()\ node(id).state\ node(id).skip\ outputs()\ block(id)\ holes(group)]
+    code[faults()\ order()\ node(id).state\ node(id).enabled\ outputs()\ block(id)\ holes(group)]
   }, name: <asks>),
   piece((4.6, 1.3), "pipeline/plan", {
     set par(leading: 0.5em)

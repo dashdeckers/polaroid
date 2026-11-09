@@ -170,7 +170,7 @@ fn node(
             .as_object()
             .cloned()
             .unwrap_or_default(),
-        skip: Value::Bool(false),
+        enabled: Value::Bool(true),
         ui: Value::Null,
     }
 }

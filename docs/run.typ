@@ -239,7 +239,7 @@ that can be known is known:
 
 + `writings` finds each writer among the pipeline's `writes`. A node asked twice is a fault of
   that node, and so is one that is not there, with the reason: "writes nothing: it is faulty", or
-  incomplete, skipped, missing, or no writer.
+  incomplete, not enabled, missing, or no writer.
 + `led` names each frame wanted as the pipeline does.
 + `clashes` compares the files read with the targets, as the section before says.
 + `plans` asks the pipeline once for every plan: the frames wanted and the frame each writer

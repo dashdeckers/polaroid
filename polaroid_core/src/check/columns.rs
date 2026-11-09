@@ -45,7 +45,7 @@ pub(super) fn columns(
             .get(at)
             .map_or(&[][..], Vec::as_slice);
         let typed = read.get(at);
-        let skip = typed.is_some_and(|typed| typed.skip);
+        let enabled = typed.is_some_and(|typed| typed.enabled);
         let block = typed.and_then(|typed| typed.block.as_ref());
         let outputs = nodes
             .get(at)
@@ -54,7 +54,7 @@ pub(super) fn columns(
         let found = match block {
             None => Ok(Outputs::new()),
             Some(block) => inputs(reads, &columns.found)
-                .and_then(|inputs| planned(block, skip, inputs, outputs)),
+                .and_then(|inputs| planned(block, enabled, inputs, outputs)),
         };
         match found {
             Ok(found) => {
@@ -94,16 +94,16 @@ fn inputs(
         .collect()
 }
 
-/// Plans `block` on `inputs`, or passes the first on if `skip`, and asks Polars for the columns.
+/// Plans `block` on `inputs`, or passes the first on if not `enabled`, and asks for the columns.
 fn planned(
     block: &Erased,
-    skip: bool,
+    enabled: bool,
     inputs: Vec<Input>,
     outputs: &[&str],
 ) -> Result<Outputs, Fault> {
     outputs
         .iter()
-        .zip(plan(block, skip, inputs)?)
+        .zip(plan(block, enabled, inputs)?)
         .map(|(output, mut plan)| {
             let schema = caught(|| plan.collect_schema())?.map_err(|e| {
                 Fault::new(

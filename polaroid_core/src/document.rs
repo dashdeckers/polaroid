@@ -46,9 +46,9 @@ pub struct Node {
     /// The value each hole is given, by the hole's name.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub with: Map<String, Value>,
-    /// True, false, or a name that resolves to one; a skipped node hands its first input on.
-    #[serde(default = "runs", skip_serializing_if = "is_false")]
-    pub skip: Value,
+    /// True, false, or a name that resolves to one; a node not enabled hands its first input on.
+    #[serde(default = "on", skip_serializing_if = "is_on")]
+    pub enabled: Value,
     /// Anything the caller keeps; the core carries it and never reads it.
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub ui: Value,
@@ -66,12 +66,12 @@ fn no_args() -> Value {
     Value::Object(Map::new())
 }
 
-/// Returns `false`, the `skip` of a node the file gives none.
-fn runs() -> Value {
-    Value::Bool(false)
+/// Returns `true`, the `enabled` of a node the file gives none.
+fn on() -> Value {
+    Value::Bool(true)
 }
 
-/// Checks whether `skip` is `false`, which is not written.
-fn is_false(skip: &Value) -> bool {
-    matches!(skip, Value::Bool(false))
+/// Checks whether `enabled` is `true`, which is not written.
+fn is_on(enabled: &Value) -> bool {
+    matches!(enabled, Value::Bool(true))
 }

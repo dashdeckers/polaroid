@@ -60,14 +60,14 @@ impl Pipeline {
             .collect()
     }
 
-    /// Returns each sound node that writes and is not skipped, in order.
+    /// Returns each sound node that writes and is enabled, in order.
     pub fn writes(&self) -> impl Iterator<Item = Writing<'_>> {
         self.order
             .iter()
             .filter(|id| {
                 self.nodes
                     .get(*id)
-                    .is_some_and(|node| node.state == State::Sound && !node.skip)
+                    .is_some_and(|node| node.state == State::Sound && node.enabled)
             })
             .filter_map(|id| {
                 let (target, writes) = self
@@ -113,7 +113,7 @@ impl Pipeline {
         ) else {
             return Ok(HashMap::new());
         };
-        let planned = plan(block, node.skip, inputs).map_err(|fault| Fault {
+        let planned = plan(block, node.enabled, inputs).map_err(|fault| Fault {
             node: Some(id.clone()),
             ..fault
         })?;

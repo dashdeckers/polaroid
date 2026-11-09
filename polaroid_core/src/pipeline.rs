@@ -43,12 +43,12 @@ pub struct Checked {
     pub inputs: Vec<Option<FrameId>>,
     /// Its args with every name resolved, or what a use gives; none where they do not resolve.
     pub args: Option<Value>,
-    /// True when its `skip` resolved to true: it hands its first input on and writes nothing.
-    pub skip: bool,
+    /// False when its `enabled` resolved to false: it hands its first input on and writes nothing.
+    pub enabled: bool,
     pub state: State,
 }
 
-/// A sound node that writes and is not skipped: the frame it writes, its target, and how.
+/// A sound node that writes and is enabled: the frame it writes, its target, and how.
 pub struct Writing<'a> {
     pub frame: FrameId,
     pub target: &'a Path,
@@ -123,13 +123,13 @@ impl Pipeline {
     }
 }
 
-/// Returns the plans of a node's outputs: its block's, or its first input alone when it is skipped.
+/// Returns the plans of a node's outputs: its block's, or its first input alone if not enabled.
 pub(crate) fn plan(
     block: &Erased,
-    skip: bool,
+    enabled: bool,
     inputs: Vec<Input>,
 ) -> Result<Vec<LazyFrame>, Fault> {
-    if !skip {
+    if enabled {
         return block.plan(inputs);
     }
     Ok(inputs

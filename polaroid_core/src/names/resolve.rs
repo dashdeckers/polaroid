@@ -22,7 +22,7 @@ pub fn resolve(
     above: Option<&Given>,
 ) -> Result<Value, Fault> {
     let open: Vec<&str> = holes_in(&node.args)
-        .chain(holes_in(&node.skip))
+        .chain(holes_in(&node.enabled))
         .collect();
     if let Some(entry) = node
         .with

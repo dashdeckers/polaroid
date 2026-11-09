@@ -4,13 +4,13 @@ mod block;
 mod blocks;
 mod check;
 mod document;
+mod enabled;
 mod fault;
 mod id;
 mod names;
 mod pipeline;
 mod registry;
 mod schema;
-mod skip;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
