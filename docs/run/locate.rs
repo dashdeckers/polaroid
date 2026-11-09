@@ -110,11 +110,11 @@ fn locate_returns_the_first_of_several_failing_nodes_and_writes_nothing() -> Res
     );
     let found = locate(&pipeline, &asked[..1], &[]).ok_or("no node was found")?;
     assert_eq!(found.node, Some("file".into()));
-    assert_eq!(std::fs::read_dir(output.folder())?.count(), 1);
+    assert_eq!(std::fs::read_dir(output.directory())?.count(), 1);
     assert_eq!(
         std::fs::read_dir(
             output
-                .folder()
+                .directory()
                 .join(".polaroid")
         )?
         .count(),

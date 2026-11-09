@@ -16,7 +16,7 @@ pub(super) fn clashes(
     nodes: &[Flat],
     read: &[Typed],
     sound: &HashSet<usize>,
-    output: Option<&[String]>,
+    directory: Option<&[String]>,
 ) -> Found {
     let mut sources: Vec<File> = Vec::new();
     let mut targets: Vec<File> = Vec::new();
@@ -45,7 +45,7 @@ pub(super) fn clashes(
             block
                 .reads()
                 .iter()
-                .filter_map(|source| file(source, path::source(source, output?))),
+                .filter_map(|source| file(source, path::source(source, directory?))),
         );
         targets.extend(
             block

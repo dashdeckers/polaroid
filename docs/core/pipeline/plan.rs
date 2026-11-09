@@ -127,7 +127,7 @@ fn the_writes_are_the_sound_nodes_that_write_in_order() -> Result {
         write("sunk", "save_csv", json!(["rows/frame"]), "a.csv"),
         write("written", "write_csv", json!(["rows/frame"]), "b.csv"),
         write("incomplete", "write_csv", json!([null]), "d.csv"),
-        set(node("each", "write_each", json!(["rows/frame"])), "args", json!({ "folder": "e" })),
+        set(node("each", "write_each", json!(["rows/frame"])), "args", json!({ "directory": "e" })),
         faulty,
         node("kept", "filter", json!(["rows/frame"])),
     ] }))?;

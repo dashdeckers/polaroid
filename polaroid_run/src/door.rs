@@ -8,7 +8,7 @@ use std::fs::{self, File};
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
-use polaroid_core::{Fault, Folder, NodeId, POLAROID_FOLDER, Stage, Writing};
+use polaroid_core::{Directory, Fault, NodeId, POLAROID_DIRECTORY, Stage, Writing};
 
 use self::files::Files;
 use self::target::Target;
@@ -23,15 +23,15 @@ pub enum Mode {
     Direct,
 }
 
-/// The names of the folder where a swap run makes its new targets, made anew by each run.
-const NEW: [&str; 2] = [POLAROID_FOLDER, "new"];
+/// The names of the directory where a swap run makes its new targets, made anew by each run.
+const NEW: [&str; 2] = [POLAROID_DIRECTORY, "new"];
 
-/// The names of the folder where old targets are moved aside, and kept until a swap finishes.
-const OLD: [&str; 2] = [POLAROID_FOLDER, "old"];
+/// The names of the directory where old targets are moved aside, and kept until a swap finishes.
+const OLD: [&str; 2] = [POLAROID_DIRECTORY, "old"];
 
-/// The output folder opened for one run: its lock, its mode, and the target of each writer.
+/// The output directory opened for one run: its lock, its mode, and the target of each writer.
 pub(crate) struct Door {
-    folder: PathBuf,
+    directory: PathBuf,
     mode: Mode,
     targets: Vec<Target>,
     _lock: File,
@@ -44,24 +44,24 @@ impl Door {
         mode: Mode,
         writings: &[Writing],
     ) -> Result<Door, Fault> {
-        let folder = output
-            .folder()
+        let directory = output
+            .directory()
             .to_path_buf();
-        let lock = lock(&folder)?;
+        let lock = lock(&directory)?;
         let targets = writings
             .iter()
-            .map(|writing| Target::new(writing, &folder))
+            .map(|writing| Target::new(writing, &directory))
             .collect::<Result<Vec<Target>, Fault>>()?;
-        old_is_empty(&folder)?;
+        old_is_empty(&directory)?;
         let failed = |e| Fault::new(Stage::Run, format!("cannot make `.polaroid/new`: {e}"));
-        let new = way(&folder, &NEW, None).map_err(failed)?;
+        let new = way(&directory, &NEW, None).map_err(failed)?;
         match remove(&new) {
             Err(e) if e.kind() != ErrorKind::NotFound => return Err(failed(e)),
             _ if mode == Mode::Swap => fs::create_dir(&new).map_err(failed)?,
             _ => {}
         }
         Ok(Door {
-            folder,
+            directory,
             mode,
             targets,
             _lock: lock,
@@ -83,11 +83,11 @@ impl Door {
             .map_err(|e| target.cannot(e))
     }
 
-    /// Makes the folder of `writer`'s target new, where the mode puts it, for its block's files.
-    pub(crate) fn create_folder(
+    /// Makes the directory of `writer`'s target new, where the mode puts it, for its block's files.
+    pub(crate) fn create_directory(
         &self,
         writer: &NodeId,
-    ) -> Result<Box<dyn Folder>, Fault> {
+    ) -> Result<Box<dyn Directory>, Fault> {
         let target = self.target(writer)?;
         let place = self
             .place(target)
@@ -100,7 +100,7 @@ impl Door {
         Ok(Box::new(Files(place)))
     }
 
-    /// Returns where `target` is made new, with its folders made: in `new`, or at its place.
+    /// Returns where `target` is made new, with its directories made: in `new`, or at its place.
     fn place(
         &self,
         target: &Target,
@@ -109,7 +109,7 @@ impl Door {
             Mode::Swap => joined(&NEW, &target.names),
             Mode::Direct => target.names.clone(),
         };
-        way(&self.folder, &names, Some(&mut Vec::new()))
+        way(&self.directory, &names, Some(&mut Vec::new()))
     }
 
     /// Deletes the old target at `place` in direct mode, where the new one is about to be made.
@@ -144,19 +144,19 @@ impl Door {
 impl Drop for Door {
     /// Removes `new` with all in it, and `old` only if it is empty.
     fn drop(&mut self) {
-        if let Ok(new) = way(&self.folder, &NEW, None) {
+        if let Ok(new) = way(&self.directory, &NEW, None) {
             remove(&new).ok();
         }
-        if let Ok(old) = way(&self.folder, &OLD, None) {
+        if let Ok(old) = way(&self.directory, &OLD, None) {
             fs::remove_dir(old).ok();
         }
     }
 }
 
-/// Refuses a run unless `.polaroid/old` is missing or an empty folder.
-fn old_is_empty(folder: &Path) -> Result<(), Fault> {
+/// Refuses a run unless `.polaroid/old` is missing or an empty directory.
+fn old_is_empty(directory: &Path) -> Result<(), Fault> {
     let failed = |e| Fault::new(Stage::Run, format!("`.polaroid/old` cannot be used: {e}"));
-    let old = way(folder, &OLD, None).map_err(failed)?;
+    let old = way(directory, &OLD, None).map_err(failed)?;
     let empty = match fs::symlink_metadata(&old) {
         Err(e) if e.kind() == ErrorKind::NotFound => true,
         Ok(found) if found.is_dir() => fs::read_dir(&old)
@@ -164,7 +164,7 @@ fn old_is_empty(folder: &Path) -> Result<(), Fault> {
             .next()
             .is_none(),
         Ok(_) => {
-            let why = "it is a link or a file, where a folder must be";
+            let why = "it is a link or a file, where a directory must be";
             return Err(failed(io::Error::other(why)));
         }
         Err(e) => return Err(failed(e)),
@@ -173,7 +173,8 @@ fn old_is_empty(folder: &Path) -> Result<(), Fault> {
         return Ok(());
     }
     let why = format!(
-        "old targets of an earlier run are in `{}`: a person must check them and empty that folder",
+        "old targets of an earlier run are in `{}`: \
+         a person must check them and empty that directory",
         old.display()
     );
     Err(Fault::new(Stage::Run, why))

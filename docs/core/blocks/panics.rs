@@ -3,7 +3,7 @@
 use std::fs::File;
 use std::path::Path;
 
-use polaroid_core::{Block, Folder, Input, Refusal, Sink, Write, WriteFiles};
+use polaroid_core::{Block, Directory, Input, Refusal, Sink, Write, WriteFiles};
 use polars::prelude::*;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer};
@@ -100,7 +100,7 @@ impl WriteFiles for Panics {
     fn write(
         &self,
         _: DataFrame,
-        _: &dyn Folder,
+        _: &dyn Directory,
     ) -> Result<(), Refusal> {
         self.breaks("write");
         Ok(())

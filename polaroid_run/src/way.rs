@@ -1,4 +1,4 @@
-//! The one way to a path under the output folder: plain names, and no link or file on the way.
+//! The one way to a path under the output directory: plain names, and no link or file on the way.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind};
@@ -6,17 +6,17 @@ use std::path::{Path, PathBuf};
 
 use polaroid_core::relative;
 
-/// Joins `names` to `base`, refusing links and files on the way; makes and notes folders in `made`.
+/// Joins `names` to `base`, refusing links and files; makes and notes directories in `made`.
 pub(crate) fn way<N: AsRef<str>>(
     base: &Path,
     names: &[N],
     mut made: Option<&mut Vec<PathBuf>>,
 ) -> io::Result<PathBuf> {
-    let Some((last, folders)) = names.split_last() else {
+    let Some((last, directories)) = names.split_last() else {
         return Err(io::Error::other("it names nothing"));
     };
     let mut path = base.to_path_buf();
-    for (at, name) in folders
+    for (at, name) in directories
         .iter()
         .enumerate()
     {
@@ -30,7 +30,7 @@ pub(crate) fn way<N: AsRef<str>>(
                     .map(AsRef::as_ref)
                     .collect();
                 let why = format!(
-                    "`{}` is a link or a file, where a folder must be",
+                    "`{}` is a link or a file, where a directory must be",
                     shown.join("/")
                 );
                 return Err(io::Error::other(why));
@@ -46,11 +46,11 @@ pub(crate) fn way<N: AsRef<str>>(
     Ok(path.join(plain(last.as_ref())?))
 }
 
-/// Returns the names of `path` as written, refusing a path that would leave its folder.
+/// Returns the names of `path` as written, refusing a path that would leave its directory.
 pub(crate) fn names(path: &Path) -> io::Result<Vec<String>> {
     relative(path).map_err(|wrong| {
         io::Error::other(format!(
-            "it {wrong}, and must be a relative path inside its folder"
+            "it {wrong}, and must be a relative path inside its directory"
         ))
     })
 }
@@ -63,7 +63,7 @@ pub(crate) fn create(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
-/// Removes what is at `path`: a folder with all in it, or a file or a link alone.
+/// Removes what is at `path`: a directory with all in it, or a file or a link alone.
 pub(crate) fn remove(path: &Path) -> io::Result<()> {
     if fs::symlink_metadata(path)?.is_dir() {
         fs::remove_dir_all(path)

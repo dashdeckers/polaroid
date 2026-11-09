@@ -1,4 +1,4 @@
-//! Sources: a node that reads in the output folder where another writes, and that writer.
+//! Sources: a node that reads in the output directory where another writes, and that writer.
 
 use polaroid_core::Stage;
 use serde_json::{Result, json};
@@ -29,13 +29,13 @@ fn written(
 }
 
 #[test]
-fn a_source_in_the_output_folder_and_its_writer_are_both_faulty() -> Result<()> {
+fn a_source_in_the_output_directory_and_its_writer_are_both_faulty() -> Result<()> {
     let pipeline = checked(file(json!([
         scan("file", "out/rows.csv"),
         save("save", "rows.csv"),
         scan("case", "OUT/Rows.csv"),
         scan("dot", "./out/rows.csv"),
-        scan("folder", "out/pics"),
+        scan("directory", "out/pics"),
         write("into", "pics/day/a.csv"),
         scan("inside", "out/plots/a.png"),
         each("plots", "plots"),
@@ -62,9 +62,9 @@ fn a_source_in_the_output_folder_and_its_writer_are_both_faulty() -> Result<()> 
         fault(&pipeline, "dot"),
         reads("./out/rows.csv", "save", "rows.csv")
     );
-    // a folder read, a folder written, and a node that reads its own target
+    // a directory read, a directory written, and a node that reads its own target
     assert_eq!(
-        fault(&pipeline, "folder"),
+        fault(&pipeline, "directory"),
         reads("out/pics", "into", "pics/day/a.csv")
     );
     assert_eq!(
@@ -79,7 +79,7 @@ fn a_source_in_the_output_folder_and_its_writer_are_both_faulty() -> Result<()> 
 }
 
 #[test]
-fn a_source_outside_the_output_folder_by_its_text_is_not_compared() -> Result<()> {
+fn a_source_outside_the_output_directory_by_its_text_is_not_compared() -> Result<()> {
     let pipeline = checked(file(json!([
         scan("data", "data/rows.csv"),
         save("written", "data/rows.csv"),
@@ -97,7 +97,7 @@ fn a_source_outside_the_output_folder_by_its_text_is_not_compared() -> Result<()
 }
 
 #[test]
-fn a_name_of_a_pattern_stands_for_every_name_it_matches_from_the_same_folder() -> Result<()> {
+fn a_name_of_a_pattern_stands_for_every_name_it_matches_from_the_same_directory() -> Result<()> {
     let pipeline = checked(file(json!([
         scan("top", "out/*.csv"),
         save("below", "day/rows.csv"),
@@ -120,7 +120,7 @@ fn a_name_of_a_pattern_stands_for_every_name_it_matches_from_the_same_folder() -
         fault(&pipeline, "class"),
         reads("out/p/part_[!5-9].csv", "two", "p/part_2.csv")
     );
-    // `**` matches any names, and a pattern's folder is compared with a target's
+    // `**` matches any names, and a pattern's directory is compared with a target's
     assert_eq!(
         fault(&pipeline, "far"),
         written("logs/a/b", "deep", "out/logs/**/*.csv")
@@ -129,7 +129,7 @@ fn a_name_of_a_pattern_stands_for_every_name_it_matches_from_the_same_folder() -
         fault(&pipeline, "under"),
         written("days/one", "days", "out/days/*/part-*.csv")
     );
-    // `*.csv` reads its own folder only, `?` is one character, and a class one of its own
+    // `*.csv` reads its own directory only, `?` is one character, and a class one of its own
     for id in ["below", "one", "ten", "five"] {
         assert_eq!(fault(&pipeline, id), None, "{id}");
     }

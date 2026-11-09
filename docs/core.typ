@@ -25,7 +25,7 @@ fault             Fault, Stage, Refusal, Pointer; a panic as a fault
 document          Document, Node, Group: the file, field for field; load, save
 schema            walking a JSON schema; Polars' own schema of an expression
 names             what {"$expr": ..}, {"$value": ..} and {"$arg": ..} mean, and where they go
-block             Block, Input; Sink; Write; WriteFiles, Folder
+block             Block, Input; Sink; Write; WriteFiles, Directory
 registry          Registry: blocks by name behind one erased type, and their schemas
 pipeline          Pipeline: what check returns, and what a caller may ask of it
 check             check(): file, unfold, read, graph, targets, columns
@@ -143,8 +143,8 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     inset: (x: 6pt, y: 4pt),
     table.header[*Field*][*Has*][*Left out*],
     [`polars`], [the version of Polars the file is for], [never],
-    [`output`], [the output folder, a relative path inside the file's own folder: see "Blocks that
-      write"], [read as `out`. Never written as `out`],
+    [`directory`], [the output directory, a relative path inside the file's own directory: see
+      "Blocks that write"], [read as `out`. Never written as `out`],
     [`nodes`], [a list of nodes], [never. It may be empty],
     [`outputs`], [the frames a whole Run returns, each as `node/output`], [never. It may be
       empty],
@@ -379,7 +379,7 @@ it, or else the `with` of the use of the group the node is in.
   before anything else, with no pointer, as "`out` takes no `tax`". A hole of a node does not
   reach into a function, which has its own holes.
 - *What a `with` gives is resolved where it is, and each hole reads its part of it:* `top` reads
-  `$s` at `/most`, and `folder` of the same value is never read. So one value can serve every
+  `$s` at `/most`, and `directory` of the same value is never read. So one value can serve every
   node of a branch.
   #example("core/names/given.rs", "the_with_of_a_node_fills_its_holes_and_each_hole_reads_its_part")
 - *A node takes what it gives itself before what its use gives.* A hole that neither gives is
@@ -478,7 +478,7 @@ traits. The first is the block itself:
 #snip("../polaroid_core/src/block.rs", item("Block"), item("Input"))
 
 The tests of this section and the next use small blocks of their own, in `docs/core/blocks.rs` and
-its folder: a source of literal columns, a source that reads a CSV file, a filter, a join, a
+its directory: a source of literal columns, a source that reads a CSV file, a filter, a join, a
 split, a sink, a write of one file, a write of many files, and a block that panics. Later pieces
 use them too.
 
@@ -510,21 +510,21 @@ use them too.
 === Blocks that write
 
 A block that writes implements one more trait, one for each way to write: `Sink`, `Write` or
-`WriteFiles`. Each names its `target`, a file or a folder, and a run replaces each target whole:
-a file by a file, a folder by a folder.
+`WriteFiles`. Each names its `target`, a file or a directory, and a run replaces each target whole:
+a file by a file, a directory by a directory.
 
-- *polaroid writes only inside one output folder,* and never writes or deletes outside it. The
-  pipeline file names it as a relative path inside its own folder, `"output": "results"`, and it
-  is `out` when the file names none. The pipeline tells it as the file names it, and the program
-  joins it to the file's folder and opens it. A folder anywhere else is given from outside the
-  file: a program opens another folder, and a pipeline file can never ask for one. Every target is
-  a relative path inside the output folder. Reads are free: any path, a relative one taken from
-  the pipeline file's folder.
-  #snip("../polaroid_core/src/pipeline.rs", item("output", body: false))
+- *polaroid writes only inside one output directory,* and never writes or deletes outside it. The
+  pipeline file names it as a relative path inside its own directory, `"directory": "results"`, and
+  it is `out` when the file names none. The pipeline tells it as the file names it, and the program
+  joins it to the file's directory and opens it. A directory anywhere else is given from outside the
+  file: a program opens another directory, and a pipeline file can never ask for one. Every target
+  is a relative path inside the output directory. Reads are free: any path, a relative one taken
+  from the pipeline file's directory.
+  #snip("../polaroid_core/src/pipeline.rs", item("directory", body: false))
 - *A block is given an open file and never a path,* so it cannot write anywhere else, nor learn
-  where its file really is. The runner creates every file new and hands it over open; in swap
-  mode, the default, it creates them in a fresh folder of its own and moves them to their targets
-  only when the whole run succeeded. A block never opens, lists or deletes a path of its own.
+  where its file really is. The runner creates every file new and hands it over open; in swap mode,
+  the default, it creates them in a fresh directory of its own and moves them to their targets only
+  when the whole run succeeded. A block never opens, lists or deletes a path of its own.
 - *With `Sink`, Polars writes,* row by row as the rows arrive, so a sink can write more rows than
   the machine can hold. The block only names its file and the format: the runner calls Polars'
   `sink` with the file it opened. So a sink can neither ignore its target nor refuse late, and a
@@ -537,12 +537,12 @@ a file by a file, a folder by a folder.
   `Run`.
   #snip("../polaroid_core/src/block/write.rs", item("Write"))
   #example("core/block.rs", "write_is_given_all_the_rows_and_the_open_file_and_may_refuse_a_row")
-- *With `WriteFiles`, the block's own code writes many files into a folder of its own.* Its
-  `target` is that folder. It creates each file by a name inside the folder through `Folder`,
-  and gets the file back open. The core only declares `Folder`; the runner implements it, so the
-  core still opens nothing.
-  #snip("../polaroid_core/src/block/write.rs", item("WriteFiles"), item("Folder"))
-  #example("core/block.rs", "write_files_creates_each_file_by_its_name_through_the_folder")
+- *With `WriteFiles`, the block's own code writes many files into a directory of its own.* Its
+  `target` is that directory. It creates each file by a name inside the directory through
+  `Directory`, and gets the file back open. The core only declares `Directory`; the runner
+  implements it, so the core still opens nothing.
+  #snip("../polaroid_core/src/block/write.rs", item("WriteFiles"), item("Directory"))
+  #example("core/block.rs", "write_files_creates_each_file_by_its_name_through_the_directory")
 - *All three are for a block with one output,* as their type says: `Block<N, 1>`. The readers of a
   node that writes read what `plan` returned.
 - *The core checks each target* alone, with every other target, and with the files that nodes
@@ -653,7 +653,7 @@ What comes back is an `Erased`: the block behind one type, with the files it rea
   #example("core/registry/erase.rs", "the_files_a_block_reads_and_writes_are_known_once_its_args_are_read")
 - *The caller matches on `target` to sink or to write,* so a block is only ever asked to write in
   the way it was registered. It hands Polars a sink's format with the file it opened, a write the
-  file, and a write of many files the folder.
+  file, and a write of many files the directory.
   #example("core/registry/erase.rs", "the_caller_matches_on_the_target_to_sink_or_to_write")
 - *`plan` is given as many inputs as the block reads.* Any other number is refused with "the
   block reads 1 inputs, and 2 were given".
@@ -680,7 +680,7 @@ columns. The pipeline has what they find.
   item("order", body: false),
   item("node", body: false),
   item("outputs", body: false),
-  item("output", body: false),
+  item("directory", body: false),
   item("block", body: false),
   item("holes", body: false),
 )
@@ -742,10 +742,10 @@ looked at.
   `filter` has the name of a block". So every node's block names a block or a group, never both.
   #example("core/check/file.rs", "a_group_with_the_name_of_a_block_is_refused")
 
-*A wrong output folder is a fault of the file too, at stage `File`, but it stops nothing.* It
-comes after the fault that refuses the file, which leaves the output folder unlooked at, and
+*A wrong output directory is a fault of the file too, at stage `File`, but it stops nothing.* It
+comes after the fault that refuses the file, which leaves the output directory unlooked at, and
 before the faults of the nodes, which are all checked. Its rule is in "Files written and read".
-#example("core/check/output.rs", "a_wrong_output_folder_stops_nothing_and_compares_no_source")
+#example("core/check/directory.rs", "a_wrong_output_directory_stops_nothing_and_compares_no_source")
 
 === Groups unfolded
 
@@ -808,7 +808,7 @@ and the block of each node, with the files the block reads and writes.
   #example("core/check/read.rs", "each_way_a_node_is_faulty_alone_points_at_its_arg")
 - *Some faults of a node alone point at no arg:* an entry of the `with` that no hole reads, "`more`
   takes no `tax`"; a panic in block code, at stage `Panic`; and a target refused by itself, "the
-  target `../x` has a `..`, and must be a relative path in the output folder", whose rule is in
+  target `../x` has a `..`, and must be a relative path in the output directory", whose rule is in
   "Files written and read".
   #example("core/check/read.rs", "a_node_is_faulty_at_no_arg_for_an_extra_entry_or_a_panic")
 - *A fault inside what a name put in is shown at the name,* which is the arg a person can edit:
@@ -901,49 +901,49 @@ sound, incomplete or faulty.
 *Paths are compared as text, without the file system.* A path is split into names at `/` and at
 `\`, on every platform, empty names and `.` are dropped, and names are compared without case.
 
-- *A target must be a relative path inside the output folder.* An absolute path, a `..` anywhere,
+- *A target must be a relative path inside the output directory.* An absolute path, a `..` anywhere,
   a `:` anywhere, and a target that names nothing are refused, whichever way the block writes. A
   `:` is how a drive (`C:\x.csv`), a scheme (`s3://`) and a hidden stream of a file on Windows
   (`x.csv:hidden`) are written, and no target needs one. The fault is at stage `Args`, at no arg,
   and says what is wrong: "the target `C:\x.csv` has a `:`, and must be a relative path in the
-  output folder".
-  #example("core/check/targets.rs", "a_target_must_be_a_relative_path_inside_the_output_folder")
-- *A target inside polaroid's own folder is refused:* one whose first name is `.polaroid`, without
-  case. The name is the core's `POLAROID_FOLDER`, and the runner refuses it too: "the target
-  `.Polaroid/lock` is inside `.polaroid`, polaroid's own folder".
-  #example("core/check/targets.rs", "a_target_inside_polaroids_own_folder_is_refused")
-- *The output folder must be a relative path in the pipeline's folder,* by the rule of a target:
-  "the output folder `../out` has a `..`, and must be a relative path in the pipeline's folder".
-  One whose first name is `.polaroid` is refused too. It may be several names deep, `runs/may`.
-  The fault is of the file, so the pipeline tells no output folder, and its nodes are still
-  checked.
-  #example("core/check/output.rs", "an_output_folder_must_be_a_relative_path_in_the_pipelines_folder")
+  output directory".
+  #example("core/check/targets.rs", "a_target_must_be_a_relative_path_inside_the_output_directory")
+- *A target inside polaroid's own directory is refused:* one whose first name is `.polaroid`,
+  without case. The name is the core's `POLAROID_DIRECTORY`, and the runner refuses it too: "the
+  target `.Polaroid/lock` is inside `.polaroid`, polaroid's own directory".
+  #example("core/check/targets.rs", "a_target_inside_polaroids_own_directory_is_refused")
+- *The output directory must be a relative path in the pipeline's directory,* by the rule of a
+  target: "`directory`: `../out` has a `..`, and must be a relative path in the pipeline's
+  directory". One whose first name is `.polaroid` is refused too. It may be several names deep,
+  `runs/may`. The fault is of the file, so the pipeline tells no output directory, and its nodes are
+  still checked.
+  #example("core/check/directory.rs", "an_output_directory_must_be_a_relative_path_in_the_pipelines_directory")
 - *Two targets that differ only in case, a `.` or a doubled separator are one,* even where the
   file system tells them apart. Both writers are faulty, and each names the other: "its target
   `rows/x` and the target `ROWS\x` of `two` clash". Inside a group the faulty node is the inner
   one, by path, so one group used twice with one target makes both inner writers faulty.
   #example("core/check/targets.rs", "two_targets_that_differ_only_in_case_a_dot_or_a_doubled_separator_are_one")
-- *A folder target and a target inside it clash,* since the run replaces the folder whole.
-  #example("core/check/targets.rs", "a_folder_target_and_a_target_inside_it_clash")
-- *A source in the output folder and the writer of what it reads are both faulty.* A source is in
-  the output folder when it is relative and its names begin with those of the output folder,
+- *A directory target and a target inside it clash,* since the run replaces the directory whole.
+  #example("core/check/targets.rs", "a_directory_target_and_a_target_inside_it_clash")
+- *A source in the output directory and the writer of what it reads are both faulty.* A source is in
+  the output directory when it is relative and its names begin with those of the output directory,
   without case and after any leading `.`; the rest of its names are compared with each target. So a node may not read a file
-  another writes, a file in a folder another writes, nor a folder another writes into, and no
+  another writes, a file in a directory another writes, nor a directory another writes into, and no
   block adds to its own file: "reads `out/rows.csv`, which `save` writes as `rows.csv`", and "its
   target `rows.csv` is read by `file` as `out/rows.csv`".
-  #example("core/check/targets/sources.rs", "a_source_in_the_output_folder_and_its_writer_are_both_faulty")
-  With `"output": "results/day"`, `Results/Day/rows.csv` is compared and `out/rows.csv` is not. A
-  wrong output folder compares no source.
-  #example("core/check/output.rs", "a_source_in_the_named_output_folder_is_compared_and_one_in_out_no_longer_is")
+  #example("core/check/targets/sources.rs", "a_source_in_the_output_directory_and_its_writer_are_both_faulty")
+  With `"directory": "results/day"`, `Results/Day/rows.csv` is compared and `out/rows.csv` is not. A
+  wrong output directory compares no source.
+  #example("core/check/directory.rs", "a_source_in_the_named_output_directory_is_compared_and_one_in_out_no_longer_is")
 - *Any other source is not compared,* so reading `data/rows.csv` and writing `data/rows.csv` is
   fine: the target is `out/data/rows.csv`. The check therefore cannot see an absolute source that
-  points into the output folder, a source that reaches it through `..` or a link, nor an output
-  folder a program opened elsewhere. The runner compares the real paths before it writes
+  points into the output directory, a source that reaches it through `..` or a link, nor an output
+  directory a program opened elsewhere. The runner compares the real paths before it writes
   anything.
-  #example("core/check/targets/sources.rs", "a_source_outside_the_output_folder_by_its_text_is_not_compared")
+  #example("core/check/targets/sources.rs", "a_source_outside_the_output_directory_by_its_text_is_not_compared")
 - *A name of a pattern stands for every name it matches,* as the `glob` crate matches one name:
   `*`, `?` and a class such as `[!5-9]`. A name `**` stands for any names after it. Both paths are
-  taken from the same folder, so `out/*.csv` clashes with the target `Rows.CSV` and not with
+  taken from the same directory, so `out/*.csv` clashes with the target `Rows.CSV` and not with
   `day/rows.csv`. A name that is no glob, such as `[ab`, is compared as written.
   #example("core/check/targets/sources.rs", "a_name_that_is_no_glob_is_compared_as_written")
 - *The rule of a target and the comparison are public,* as `relative`, which returns the names of
@@ -1102,6 +1102,6 @@ to the next.
 
 #note(kind: "Not in the core")[
   Running is its own crate, `polaroid_run`. It creates every output file itself, runs the plans in
-  one call, and moves the results into the output folder when the whole run succeeded, as the
+  one call, and moves the results into the output directory when the whole run succeeded, as the
   chapter "Running" says.
 ]

@@ -42,7 +42,7 @@ pub(crate) fn clashes(
                     overlaps(
                         &pattern,
                         &output
-                            .folder()
+                            .directory()
                             .join(writing.target),
                     )
                 });

@@ -1,4 +1,4 @@
-//! Making the output folder: listed or refused, made only below a folder that exists, never a root.
+//! Making the output directory: listed or refused, made only where its parent exists, never a root.
 
 use std::fs;
 use std::path::Path;
@@ -9,21 +9,21 @@ use super::refused;
 use crate::{Result, planted, put};
 
 #[test]
-fn a_missing_or_empty_folder_is_taken_and_one_whose_parent_is_missing_is_refused() -> Result {
+fn a_missing_or_empty_directory_is_taken_and_one_whose_parent_is_missing_is_refused() -> Result {
     let (scratch, pipeline) = planted()?;
     let empty = scratch
         .0
         .join("empty");
     fs::create_dir(&empty)?;
-    for folder in [
+    for directory in [
         scratch
             .0
             .join("out"),
         empty,
     ] {
-        Output::open(&folder, &pipeline)?;
+        Output::open(&directory, &pipeline)?;
         assert!(
-            folder
+            directory
                 .join(".polaroid")
                 .is_dir()
         );
@@ -32,7 +32,7 @@ fn a_missing_or_empty_folder_is_taken_and_one_whose_parent_is_missing_is_refused
         .0
         .canonicalize()?
         .join("missing/out");
-    let why = "cannot be made, as the folder above it does not exist";
+    let why = "cannot be made, as the directory above it does not exist";
     assert_eq!(
         refused(&orphan, &pipeline),
         Some(format!("`{}` {why}", orphan.display()))
@@ -48,7 +48,7 @@ fn a_missing_or_empty_folder_is_taken_and_one_whose_parent_is_missing_is_refused
 
 #[cfg(unix)]
 #[test]
-fn a_folder_that_cannot_be_listed_is_refused_and_not_taken_as_empty() -> Result {
+fn a_directory_that_cannot_be_listed_is_refused_and_not_taken_as_empty() -> Result {
     use std::os::unix::fs::PermissionsExt;
     let (scratch, pipeline) = planted()?;
     let hidden = scratch
@@ -65,7 +65,7 @@ fn a_folder_that_cannot_be_listed_is_refused_and_not_taken_as_empty() -> Result 
         .exists();
     fs::set_permissions(&hidden, fs::Permissions::from_mode(0o755))?;
     if listed {
-        eprintln!("run as root, which a folder without its read right does not stop: skipped");
+        eprintln!("run as root, which a directory without its read right does not stop: skipped");
         return Ok(());
     }
     let shown = hidden.canonicalize()?;
@@ -85,14 +85,14 @@ fn the_root_of_a_mounted_file_system_is_refused() -> Result {
     // `/proc` is a file system of its own on every Linux, seen without root rights
     let proc = Path::new("/proc");
     if proc.is_dir() {
-        let why = "`/proc` is the root of a file system, and cannot be the output folder";
+        let why = "`/proc` is the root of a file system, and cannot be the output directory";
         assert_eq!(refused(proc, &pipeline), Some(why.to_owned()));
     }
     Ok(())
 }
 
 #[test]
-fn an_output_folder_inside_another_is_refused() -> Result {
+fn an_output_directory_inside_another_is_refused() -> Result {
     let (scratch, pipeline) = planted()?;
     let outer = Output::open(
         &scratch
@@ -102,17 +102,17 @@ fn an_output_folder_inside_another_is_refused() -> Result {
     )?;
     fs::create_dir(
         outer
-            .folder()
+            .directory()
             .join("day"),
     )?;
     let inner = outer
-        .folder()
+        .directory()
         .join("day/inner");
     let why = format!(
-        "`{}` is inside the output folder `{}`, and cannot be the output folder",
+        "`{}` is inside the output directory `{}`, and cannot be the output directory",
         inner.display(),
         outer
-            .folder()
+            .directory()
             .display()
     );
     assert_eq!(refused(&inner, &pipeline), Some(why.clone()));
@@ -126,7 +126,7 @@ fn an_output_folder_inside_another_is_refused() -> Result {
 
 #[cfg(unix)]
 #[test]
-fn a_link_to_nothing_given_as_the_output_folder_is_refused_and_nothing_is_made() -> Result {
+fn a_link_to_nothing_given_as_the_output_directory_is_refused_and_nothing_is_made() -> Result {
     let (scratch, pipeline) = planted()?;
     let missing = scratch
         .0
@@ -136,7 +136,7 @@ fn a_link_to_nothing_given_as_the_output_folder_is_refused_and_nothing_is_made()
         .join("out");
     std::os::unix::fs::symlink(&missing, &out)?;
     let why = format!(
-        "`{}` is a file or a link to nothing, and cannot be the output folder",
+        "`{}` is a file or a link to nothing, and cannot be the output directory",
         scratch
             .0
             .canonicalize()?

@@ -1,4 +1,4 @@
-//! The faults of the whole file: its version, ids, outputs, names and output folder.
+//! The faults of the whole file: its version, ids, outputs, names and output directory.
 
 use std::collections::HashSet;
 use std::iter::once;
@@ -37,9 +37,9 @@ pub(super) fn refused(
         .map(|why| Fault::new(Stage::File, why))
 }
 
-/// Returns the names of the output folder, or its fault, which stops no other step.
-pub(super) fn output(document: &Document) -> Result<Vec<String>, Fault> {
-    path::output(&document.output).map_err(|why| Fault::new(Stage::File, why))
+/// Returns the names of the output directory, or its fault, which stops no other step.
+pub(super) fn directory(document: &Document) -> Result<Vec<String>, Fault> {
+    path::directory(&document.directory).map_err(|why| Fault::new(Stage::File, why))
 }
 
 /// Returns why the file is for another version of Polars.

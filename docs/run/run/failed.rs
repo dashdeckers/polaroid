@@ -28,7 +28,7 @@ fn writing(source: serde_json::Value) -> Result<Pipeline> {
             "each",
             "write_each",
             json!(["rows/frame"]),
-            json!({ "folder": "each" })
+            json!({ "directory": "each" })
         ),
     ]))
 }
@@ -43,7 +43,7 @@ fn old(output: &Output) -> Result {
     ] {
         put(
             &output
-                .folder()
+                .directory()
                 .join(name),
             "old",
         )?;
@@ -71,7 +71,7 @@ fn a_swap_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target() 
         json!(["rows/frame"]),
         json!({ "predicates": [all] }),
     ))?;
-    let before = files(output.folder())?;
+    let before = files(output.directory())?;
     let writers = [
         "save".into(),
         "neg".into(),
@@ -86,7 +86,7 @@ fn a_swap_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target() 
             fault.map(|fault| (fault.stage, fault.node)),
             Some((Stage::Run, node))
         );
-        assert_eq!(files(output.folder())?, before);
+        assert_eq!(files(output.directory())?, before);
         assert_eq!(kept(&output)?, ["lock"]);
     }
     Ok(())
@@ -116,7 +116,7 @@ fn a_direct_run_that_fails_in_a_write_leaves_what_it_wrote() -> Result {
     let at = |name: &str| {
         text(
             &output
-                .folder()
+                .directory()
                 .join(name),
         )
     };

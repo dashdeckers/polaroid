@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::Write as _;
 use std::path::Path;
 
-use polaroid_core::{Block, Fault, Folder, Input, Pipeline, Refusal, Write, WriteFiles};
+use polaroid_core::{Block, Directory, Fault, Input, Pipeline, Refusal, Write, WriteFiles};
 use polaroid_run::{Mode, Output, run};
 use polars::prelude::*;
 use schemars::JsonSchema;
@@ -27,10 +27,10 @@ pub struct Reruns {
     pub pipeline: String,
 }
 
-/// Creates each of `names` in its folder, with the name as its text.
+/// Creates each of `names` in its directory, with the name as its text.
 #[derive(Deserialize, JsonSchema)]
 pub struct Makes {
-    pub folder: String,
+    pub directory: String,
     pub names: Vec<String>,
 }
 impl Block for Noted {
@@ -110,13 +110,13 @@ impl Block for Makes {
 
 impl WriteFiles for Makes {
     fn target(&self) -> &Path {
-        Path::new(&self.folder)
+        Path::new(&self.directory)
     }
 
     fn write(
         &self,
         _: DataFrame,
-        to: &dyn Folder,
+        to: &dyn Directory,
     ) -> Result<(), Refusal> {
         for name in &self.names {
             let mut file = to.create(Path::new(name))?;

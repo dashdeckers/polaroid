@@ -24,8 +24,8 @@ pub struct Pipeline {
     pub(crate) nodes: IndexMap<NodeId, Checked>,
     pub(crate) order: Vec<NodeId>,
     pub(crate) outputs: Vec<FrameId>,
-    /// The output folder as the file names it, or why it is refused; none in a refused file.
-    pub(crate) output: Option<Result<PathBuf, Fault>>,
+    /// The output directory as the file names it, or why it is refused; none in a refused file.
+    pub(crate) directory: Option<Result<PathBuf, Fault>>,
     /// The holes of each group as the schema of an object, or why they cannot be told.
     pub(crate) holes: IndexMap<Name, Result<Value, Fault>>,
     /// The block of each node that is not faulty, read from its args.
@@ -83,17 +83,17 @@ impl Pipeline {
                     _ => None,
                 }
             });
-        let output = self
-            .output
+        let directory = self
+            .directory
             .as_ref()
-            .and_then(|output| {
-                output
+            .and_then(|directory| {
+                directory
                     .as_ref()
                     .err()
             });
         self.refused
             .iter()
-            .chain(output)
+            .chain(directory)
             .chain(nodes)
     }
 
@@ -115,9 +115,9 @@ impl Pipeline {
         &self.outputs
     }
 
-    /// Returns the output folder as the file names it, relative to its folder; none if refused.
-    pub fn output(&self) -> Option<&Path> {
-        self.output
+    /// Returns the output directory as the file names it, relative to the file; none if refused.
+    pub fn directory(&self) -> Option<&Path> {
+        self.directory
             .as_ref()?
             .as_deref()
             .ok()
@@ -168,7 +168,7 @@ impl PartialEq for Pipeline {
             && self.nodes == other.nodes
             && self.order == other.order
             && self.outputs == other.outputs
-            && self.output == other.output
+            && self.directory == other.directory
             && self.holes == other.holes
             && self.columns == other.columns
     }

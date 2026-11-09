@@ -1,4 +1,4 @@
-//! The output folder: never the home folder, a root or above the pipeline; taken or handed over.
+//! The output directory: never home, a root or above the pipeline; taken or handed over.
 
 mod made;
 
@@ -10,32 +10,36 @@ use polaroid_run::Output;
 use super::{Result, planted, put};
 use crate::core_tests::blocks::Scratch;
 
-/// Returns why `folder` is refused as the output folder of the pipeline file `pipeline`.
+/// Returns why `directory` is refused as the output directory of the pipeline file `pipeline`.
 fn refused(
-    folder: &Path,
+    directory: &Path,
     pipeline: &Path,
 ) -> Option<String> {
-    Output::open(folder, pipeline)
+    Output::open(directory, pipeline)
         .err()
         .map(|fault| fault.why)
 }
 
 #[test]
-fn the_home_folder_a_root_and_the_pipelines_folder_or_above_are_never_an_output_folder() -> Result {
+fn the_home_directory_a_root_and_the_pipelines_directory_or_above_are_never_an_output_directory()
+-> Result {
     let scratch = Scratch::new();
     let pipeline = scratch
         .0
         .join("plant/plant.json");
     put(&pipeline, "{}")?;
-    let why = |folder: &Path, what: &str| {
+    let why = |directory: &Path, what: &str| {
         Some(format!(
-            "`{}` {what}, and cannot be the output folder",
-            folder.display()
+            "`{}` {what}, and cannot be the output directory",
+            directory.display()
         ))
     };
     if let Some(home) = std::env::home_dir() {
         let home = home.canonicalize()?;
-        assert_eq!(refused(&home, &pipeline), why(&home, "is the home folder"));
+        assert_eq!(
+            refused(&home, &pipeline),
+            why(&home, "is the home directory")
+        );
     }
     let root = Path::new("/").canonicalize()?;
     assert_eq!(
@@ -45,20 +49,20 @@ fn the_home_folder_a_root_and_the_pipelines_folder_or_above_are_never_an_output_
     let real = scratch
         .0
         .canonicalize()?;
-    for folder in [
+    for directory in [
         real.join("plant"),
         real.clone(),
     ] {
-        let said = why(&folder, "has the pipeline file in it");
-        assert_eq!(refused(&folder, &pipeline), said);
+        let said = why(&directory, "has the pipeline file in it");
+        assert_eq!(refused(&directory, &pipeline), said);
     }
-    // a folder beside the pipeline file is fine
+    // a directory beside the pipeline file is fine
     assert_eq!(refused(&real.join("plant/out"), &pipeline), None);
     Ok(())
 }
 
 #[test]
-fn folders_are_compared_by_their_real_paths() -> Result {
+fn directories_are_compared_by_their_real_paths() -> Result {
     let scratch = Scratch::new();
     let pipeline = scratch
         .0
@@ -74,7 +78,7 @@ fn folders_are_compared_by_their_real_paths() -> Result {
         .join("plant")
         .canonicalize()?;
     let why = format!(
-        "`{}` has the pipeline file in it, and cannot be the output folder",
+        "`{}` has the pipeline file in it, and cannot be the output directory",
         plant.display()
     );
     let sub = scratch
@@ -103,7 +107,7 @@ fn folders_are_compared_by_their_real_paths() -> Result {
 }
 
 #[test]
-fn a_folder_with_a_polaroid_folder_is_polaroids() -> Result {
+fn a_directory_with_a_polaroid_directory_is_polaroids() -> Result {
     let (scratch, pipeline) = planted()?;
     let out = scratch
         .0
@@ -111,7 +115,7 @@ fn a_folder_with_a_polaroid_folder_is_polaroids() -> Result {
     put(&out.join("rows.csv"), "n\n1\n")?;
     fs::create_dir(out.join(".polaroid"))?;
     let output = Output::open(&out, &pipeline)?;
-    assert_eq!(output.folder(), out.canonicalize()?);
+    assert_eq!(output.directory(), out.canonicalize()?);
     // a `.polaroid` that is a file is refused
     let other = scratch
         .0
@@ -121,7 +125,7 @@ fn a_folder_with_a_polaroid_folder_is_polaroids() -> Result {
         .canonicalize()?
         .join(".polaroid");
     let why = format!(
-        "`{}` is a link or a file, where a folder must be",
+        "`{}` is a link or a file, where a directory must be",
         mark.display()
     );
     assert_eq!(refused(&other, &pipeline), Some(why));
@@ -129,7 +133,7 @@ fn a_folder_with_a_polaroid_folder_is_polaroids() -> Result {
 }
 
 #[test]
-fn a_folder_with_other_files_is_refused_until_a_person_hands_it_over() -> Result {
+fn a_directory_with_other_files_is_refused_until_a_person_hands_it_over() -> Result {
     let (scratch, pipeline) = planted()?;
     let data = scratch
         .0

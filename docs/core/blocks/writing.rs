@@ -1,11 +1,11 @@
-//! The tests' blocks that write, a folder to write into, and Polars writing into an open file.
+//! The tests' blocks that write, a directory to write into, and Polars writing into an open file.
 
 use std::fs::File;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use polaroid_core::{Block, Folder, Input, Refusal, Sink, Write, WriteFiles};
+use polaroid_core::{Block, Directory, Input, Refusal, Sink, Write, WriteFiles};
 use polars::io::utils::file::Writable;
 use polars::prelude::*;
 use schemars::JsonSchema;
@@ -26,13 +26,13 @@ pub struct WriteCsv {
     pub reads: Vec<String>,
 }
 
-/// Writes each `n` into a text file of its own in its folder, named after its row.
+/// Writes each `n` into a text file of its own in its directory, named after its row.
 #[derive(Deserialize, JsonSchema)]
 pub struct WriteEach {
-    pub folder: String,
+    pub directory: String,
 }
 
-/// A folder in the temporary folder, made for one test and removed when it is dropped.
+/// A directory in the temporary directory, made for one test and removed when it is dropped.
 pub struct Scratch(pub PathBuf);
 
 impl Block for SaveCsv {
@@ -116,13 +116,13 @@ impl Block for WriteEach {
 
 impl WriteFiles for WriteEach {
     fn target(&self) -> &Path {
-        Path::new(&self.folder)
+        Path::new(&self.directory)
     }
 
     fn write(
         &self,
         rows: DataFrame,
-        to: &dyn Folder,
+        to: &dyn Directory,
     ) -> Result<(), Refusal> {
         for (row, n) in rows
             .column("n")?
@@ -138,14 +138,14 @@ impl WriteFiles for WriteEach {
 }
 
 impl Scratch {
-    /// Makes a new empty folder in the temporary folder.
+    /// Makes a new empty directory in the temporary directory.
     pub fn new() -> Scratch {
         let path = crate::temporary().with_extension("");
         std::fs::create_dir(&path).ok();
         Scratch(path)
     }
 
-    /// Returns the text of the file `name` in the folder, or nothing if it is not there.
+    /// Returns the text of the file `name` in the directory, or nothing if it is not there.
     pub fn text(
         &self,
         name: &str,
@@ -154,7 +154,7 @@ impl Scratch {
     }
 }
 
-impl Folder for Scratch {
+impl Directory for Scratch {
     fn create(
         &self,
         name: &Path,

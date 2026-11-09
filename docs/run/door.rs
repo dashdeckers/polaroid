@@ -1,6 +1,6 @@
 //! Writing targets: each new, through no link or file, and replaced whole.
 
-mod folder;
+mod directory;
 #[cfg(unix)]
 mod leftovers;
 #[cfg(unix)]
@@ -16,11 +16,11 @@ use polaroid_run::Mode;
 use super::{Result, kept, place, put, text, writer, writing, wrote};
 
 #[test]
-fn a_file_where_a_folder_must_be_is_refused_and_missing_folders_are_made() -> Result {
+fn a_file_where_a_directory_must_be_is_refused_and_missing_directories_are_made() -> Result {
     let (_scratch, output) = place()?;
     let at = |name: &str| {
         output
-            .folder()
+            .directory()
             .join(name)
     };
     put(&at("day"), "a file")?;
@@ -31,7 +31,8 @@ fn a_file_where_a_folder_must_be_is_refused_and_missing_folders_are_made() -> Re
     for mode in [Mode::Swap, Mode::Direct] {
         let refused =
             wrote(&pipeline, &["into"], &output, mode).map(|fault| (fault.node, fault.why));
-        let why = "cannot write `day/rows.csv`: `day` is a link or a file, where a folder must be";
+        let why =
+            "cannot write `day/rows.csv`: `day` is a link or a file, where a directory must be";
         assert_eq!(refused, Some((Some("into".into()), why.to_owned())));
         assert_eq!(wrote(&pipeline, &["deep"], &output, mode), None);
         assert_eq!(text(&at("a/b/rows.csv")), Some("n\n1\n2\n".to_owned()));
@@ -41,7 +42,7 @@ fn a_file_where_a_folder_must_be_is_refused_and_missing_folders_are_made() -> Re
 }
 
 #[test]
-fn a_backslash_in_a_target_makes_a_folder_on_every_platform() -> Result {
+fn a_backslash_in_a_target_makes_a_directory_on_every_platform() -> Result {
     let (_scratch, output) = place()?;
     let pipeline = writing(vec![writer(
         "save",
@@ -50,7 +51,7 @@ fn a_backslash_in_a_target_makes_a_folder_on_every_platform() -> Result {
     )])?;
     assert_eq!(wrote(&pipeline, &["save"], &output, Mode::Swap), None);
     let made = output
-        .folder()
+        .directory()
         .join("pics");
     assert!(made.is_dir());
     assert_eq!(text(&made.join("a.csv")), Some("n\n1\n2\n".to_owned()));
@@ -58,7 +59,7 @@ fn a_backslash_in_a_target_makes_a_folder_on_every_platform() -> Result {
 }
 
 #[test]
-fn a_target_inside_polaroids_own_folder_is_refused_by_the_check_and_never_runs() -> Result {
+fn a_target_inside_polaroids_own_directory_is_refused_by_the_check_and_never_runs() -> Result {
     let (_scratch, output) = place()?;
     let pipeline = writing(vec![writer(
         "save",
@@ -69,7 +70,7 @@ fn a_target_inside_polaroids_own_folder_is_refused_by_the_check_and_never_runs()
         .faults()
         .next()
         .map(|fault| fault.why.clone());
-    let why = "the target `.Polaroid/lock` is inside `.polaroid`, polaroid's own folder";
+    let why = "the target `.Polaroid/lock` is inside `.polaroid`, polaroid's own directory";
     assert_eq!(checked, Some(why.to_owned()));
     let ran = wrote(&pipeline, &["save"], &output, Mode::Swap).map(|fault| fault.why);
     assert_eq!(ran, Some("writes nothing: it is faulty".to_owned()));
@@ -83,7 +84,7 @@ fn a_hard_link_at_the_target_keeps_the_old_bytes_under_its_other_name() -> Resul
         .0
         .join("other.csv");
     let target = output
-        .folder()
+        .directory()
         .join("rows.csv");
     let pipeline = writing(vec![writer(
         "save", "save_csv", "rows.csv",
@@ -104,7 +105,7 @@ fn a_target_is_replaced_whole_and_nothing_beside_it_is_touched() -> Result {
     let (_scratch, output) = place()?;
     let at = |name: &str| {
         output
-            .folder()
+            .directory()
             .join(name)
     };
     put(&at("notes.txt"), "mine")?;
@@ -129,11 +130,11 @@ fn a_target_is_replaced_whole_and_nothing_beside_it_is_touched() -> Result {
 }
 
 #[test]
-fn a_target_that_was_a_file_and_is_now_a_folder_or_the_reverse_is_replaced_whole() -> Result {
+fn a_target_that_was_a_file_and_is_now_a_directory_or_the_reverse_is_replaced_whole() -> Result {
     let (_scratch, output) = place()?;
     let at = |name: &str| {
         output
-            .folder()
+            .directory()
             .join(name)
     };
     let pipeline = writing(vec![
@@ -143,7 +144,7 @@ fn a_target_that_was_a_file_and_is_now_a_folder_or_the_reverse_is_replaced_whole
     for mode in [Mode::Swap, Mode::Direct] {
         fs::remove_file(at("rows")).ok();
         fs::remove_dir_all(at("each")).ok();
-        put(&at("rows/old.txt"), "an old folder")?;
+        put(&at("rows/old.txt"), "an old directory")?;
         put(&at("each"), "an old file")?;
         assert_eq!(wrote(&pipeline, &["save", "each"], &output, mode), None);
         assert_eq!(text(&at("rows")), Some("n\n1\n2\n".to_owned()));

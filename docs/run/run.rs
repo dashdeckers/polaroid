@@ -41,7 +41,7 @@ fn the_frames_come_back_in_the_order_asked_and_the_targets_are_written() -> Resu
             "each",
             "write_each",
             json!(["rows/frame"]),
-            json!({ "folder": "each" })
+            json!({ "directory": "each" })
         ),
     ]))?;
     let asked = [
@@ -70,7 +70,7 @@ fn the_frames_come_back_in_the_order_asked_and_the_targets_are_written() -> Resu
     let at = |name: &str| {
         text(
             &output
-                .folder()
+                .directory()
                 .join(name),
         )
     };
@@ -186,12 +186,12 @@ fn an_error_or_panic_of_polars_names_no_node_and_a_fault_of_a_target_names_its_w
     );
     put(
         &output
-            .folder()
+            .directory()
             .join("day"),
         "a file",
     )?;
     let target = failed("rows/frame", &["save"])?.map(|fault| (fault.node, fault.why));
-    let why = "cannot write `day/rows.csv`: `day` is a link or a file, where a folder must be";
+    let why = "cannot write `day/rows.csv`: `day` is a link or a file, where a directory must be";
     assert_eq!(target, Some((Some("save".into()), why.to_owned())));
     assert_eq!(kept(&output)?, ["lock"]);
     Ok(())

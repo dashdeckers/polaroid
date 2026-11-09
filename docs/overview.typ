@@ -12,7 +12,7 @@ rule, said in the paragraph before it.
   the core's modules `id`, `fault`, `document`, `schema`, `names`, `block`, `registry`,
   `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
-  checked pipeline into its output folder. Everything else is drawn as planned. Two things
+  checked pipeline into its output directory. Everything else is drawn as planned. Two things
   are not decided at all: where the drawing of plots sits, and how the trails of a plot are kept.
   They are drawn dotted. Every picture takes what is built from one
   list in `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.
@@ -41,8 +41,8 @@ running is a crate of its own, `polaroid_run`.
 == Who knows what
 
 Each concern of polaroid has one home. The core knows the file, names, checking and plans.
-`polaroid_run` runs: it owns the output folder, creates every output file itself, runs the plans
-in one call, and moves the results into the output folder when the whole run succeeded. What
+`polaroid_run` runs: it owns the output directory, creates every output file itself, runs the plans
+in one call, and moves the results into the output directory when the whole run succeeded. What
 lasts between two calls, such as frames from an earlier Run, caches and signatures, the child
 process and Stop, is planned and not built. *The core checks and gives plans, and it never runs.* A `?` marks a concern whose home is
 not decided.
@@ -81,7 +81,7 @@ A caller gives `check` a `Document` and a `Registry` and gets a `Pipeline` back.
 is asked of the pipeline: its faults, the order of its nodes, a node as it was read with its
 state, the columns of a frame, the plans of the frames asked, the writes, and what is up and down
 stream of a node. `polaroid_run` creates every output file itself, runs the plans in one call, and
-moves the results into the output folder when the whole run succeeded, as "Running" says.
+moves the results into the output directory when the whole run succeeded, as "Running" says.
 
 #figured(surface)
 

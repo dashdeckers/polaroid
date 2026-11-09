@@ -145,14 +145,14 @@ fn write_is_given_all_the_rows_and_the_open_file_and_may_refuse_a_row() -> Polar
 }
 
 #[test]
-fn write_files_creates_each_file_by_its_name_through_the_folder() -> PolarsResult<()> {
-    let folder = Scratch::new();
+fn write_files_creates_each_file_by_its_name_through_the_directory() -> PolarsResult<()> {
+    let directory = Scratch::new();
     let each = WriteEach {
-        folder: "numbers".to_owned(),
+        directory: "numbers".to_owned(),
     };
     assert_eq!(each.target(), Path::new("numbers"));
-    assert_eq!(each.write(three()?, &folder), Ok(()));
-    let texts = ["0.txt", "1.txt", "2.txt"].map(|name| folder.text(name));
+    assert_eq!(each.write(three()?, &directory), Ok(()));
+    let texts = ["0.txt", "1.txt", "2.txt"].map(|name| directory.text(name));
     assert_eq!(texts, ["1", "2", "3"].map(|n| Some(n.to_owned())));
     Ok(())
 }

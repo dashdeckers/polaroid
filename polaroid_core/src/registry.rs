@@ -65,7 +65,7 @@ pub fn write<B: Write<N>, const N: usize>(name: &'static str) -> Entry {
     Entry::of::<B, N, 1>(name, writing::<B, N>)
 }
 
-/// Registers `B` under `name`, as a block whose own code writes many files into a folder.
+/// Registers `B` under `name`, as a block whose own code writes many files into a directory.
 pub fn write_files<B: WriteFiles<N>, const N: usize>(name: &'static str) -> Entry {
     Entry::of::<B, N, 1>(name, writing_files::<B, N>)
 }

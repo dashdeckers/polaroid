@@ -41,7 +41,7 @@ fn the_files_a_block_reads_and_writes_are_known_once_its_args_are_read() {
         panic!("`write_csv` does not write");
     };
     assert_eq!(path, Path::new("b.csv"));
-    let each = read("write_each", json!({ "folder": "c" }));
+    let each = read("write_each", json!({ "directory": "c" }));
     let Some((path, Writes::WriteFiles(_))) = each.target() else {
         panic!("`write_each` does not write files");
     };
@@ -85,43 +85,49 @@ fn a_refusal_of_plan_is_a_fault_at_stage_plan_at_its_arg() -> PolarsResult<()> {
 #[test]
 fn the_caller_matches_on_the_target_to_sink_or_to_write() -> PolarsResult<()> {
     let rows = three()?;
-    let folder = Scratch::new();
+    let directory = Scratch::new();
     for (name, args) in [
         ("save_csv", json!({ "path": "a.csv" })),
         ("write_csv", json!({ "path": "b.csv" })),
-        ("write_each", json!({ "folder": "c" })),
+        ("write_each", json!({ "directory": "c" })),
     ] {
         let block = read(name, args);
-        let file = || File::create(folder.0.join(name));
+        let file = || {
+            File::create(
+                directory
+                    .0
+                    .join(name),
+            )
+        };
         let done = match block.target() {
             Some((_, Writes::Sink(format))) => {
                 Ok(sunk(rows.clone().lazy(), format.clone(), file()?)?)
             }
             Some((_, Writes::Write(write))) => write(rows.clone(), file()?),
-            Some((_, Writes::WriteFiles(write))) => write(rows.clone(), &folder),
+            Some((_, Writes::WriteFiles(write))) => write(rows.clone(), &directory),
             None => panic!("`{name}` writes nothing"),
         };
         assert_eq!(done, Ok(()), "{name}");
     }
     assert_eq!(
-        csv(&folder
+        csv(&directory
             .0
             .join("save_csv"))?,
         rows
     );
     assert_eq!(
-        csv(&folder
+        csv(&directory
             .0
             .join("write_csv"))?,
         rows
     );
-    assert_eq!(folder.text("2.txt"), Some("3".to_owned()));
+    assert_eq!(directory.text("2.txt"), Some("3".to_owned()));
     Ok(())
 }
 
 #[test]
 fn a_refusal_of_write_is_a_fault_at_stage_run_with_its_row() -> PolarsResult<()> {
-    let folder = Scratch::new();
+    let directory = Scratch::new();
     let block = read("write_csv", json!({ "path": "b.csv" }));
     let Some((_, Writes::Write(write))) = block.target() else {
         panic!("the block does not write");
@@ -131,13 +137,13 @@ fn a_refusal_of_write_is_a_fault_at_stage_run_with_its_row() -> PolarsResult<()>
         ..Fault::new(Stage::Run, "a negative `n` is not written")
     };
     let file = File::create(
-        folder
+        directory
             .0
             .join("b.csv"),
     )?;
     assert_eq!(write(df!("n" => [1i64, -2])?, file), Err(expected));
     let gone = Scratch(temporary());
-    let block = read("write_each", json!({ "folder": "c" }));
+    let block = read("write_each", json!({ "directory": "c" }));
     let Some((_, Writes::WriteFiles(write))) = block.target() else {
         panic!("the block does not write files");
     };
@@ -162,13 +168,13 @@ fn a_panic_in_block_code_is_a_fault_at_stage_panic() -> PolarsResult<()> {
     }
     let plan = read("panics", json!({ "during": "plan" })).plan(vec![input(&rows)]);
     assert_eq!(plan.err(), broke("plan"));
-    let folder = Scratch::new();
+    let directory = Scratch::new();
     let block = read("panics", json!({ "during": "write" }));
     let Some((_, Writes::Write(write))) = block.target() else {
         panic!("the block does not write");
     };
     let file = File::create(
-        folder
+        directory
             .0
             .join("panics.csv"),
     )?;
@@ -177,6 +183,6 @@ fn a_panic_in_block_code_is_a_fault_at_stage_panic() -> PolarsResult<()> {
     let Some((_, Writes::WriteFiles(write))) = block.target() else {
         panic!("the block does not write files");
     };
-    assert_eq!(write(rows, &folder).err(), broke("write"));
+    assert_eq!(write(rows, &directory).err(), broke("write"));
     Ok(())
 }

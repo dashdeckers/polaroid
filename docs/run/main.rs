@@ -31,7 +31,7 @@ mod core_tests {
 /// The result of a test: any error fails it.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
-/// Returns a new path in the temporary folder, a different one on every call; `Scratch` uses it.
+/// Returns a new path in the temporary directory, a different one on every call; `Scratch` uses it.
 fn temporary() -> PathBuf {
     static CALLS: AtomicUsize = AtomicUsize::new(0);
     let call = CALLS.fetch_add(1, Ordering::Relaxed);
@@ -39,7 +39,7 @@ fn temporary() -> PathBuf {
     std::env::temp_dir().join(file)
 }
 
-/// Returns a new folder with the pipeline file `plant.json` in it, and the path of that file.
+/// Returns a new directory with the pipeline file `plant.json` in it, and the path of that file.
 fn planted() -> Result<(Scratch, PathBuf)> {
     let scratch = Scratch::new();
     let pipeline = scratch
@@ -49,7 +49,7 @@ fn planted() -> Result<(Scratch, PathBuf)> {
     Ok((scratch, pipeline))
 }
 
-/// Returns a new folder with a pipeline file in it, and its folder `out` opened as the output.
+/// Returns a new directory with a pipeline file in it, and its `out` opened as the output.
 fn place() -> Result<(Scratch, Output)> {
     let (scratch, pipeline) = planted()?;
     let output = Output::open(
@@ -61,13 +61,13 @@ fn place() -> Result<(Scratch, Output)> {
     Ok((scratch, output))
 }
 
-/// Writes `text` into the file at `path`, making its folders.
+/// Writes `text` into the file at `path`, making its directories.
 fn put(
     path: &Path,
     text: &str,
 ) -> io::Result<()> {
-    if let Some(folder) = path.parent() {
-        fs::create_dir_all(folder)?;
+    if let Some(directory) = path.parent() {
+        fs::create_dir_all(directory)?;
     }
     fs::write(path, text)
 }
@@ -77,10 +77,10 @@ fn text(path: &Path) -> Option<String> {
     fs::read_to_string(path).ok()
 }
 
-/// Returns everything under `folder` but `.polaroid`: a file's bytes, a link's target, a folder.
-fn files(folder: &Path) -> io::Result<BTreeMap<PathBuf, Vec<u8>>> {
+/// Returns all under `directory` but `.polaroid`: a file's bytes, a link's target, a directory.
+fn files(directory: &Path) -> io::Result<BTreeMap<PathBuf, Vec<u8>>> {
     let mut found = BTreeMap::new();
-    let mut todo = vec![folder.to_path_buf()];
+    let mut todo = vec![directory.to_path_buf()];
     while let Some(next) = todo.pop() {
         for entry in fs::read_dir(next)? {
             let path = entry?.path();
@@ -91,7 +91,7 @@ fn files(folder: &Path) -> io::Result<BTreeMap<PathBuf, Vec<u8>>> {
                 format!("a link to {}", fs::read_link(&path)?.display()).into_bytes()
             } else if kind.is_dir() {
                 todo.push(path.clone());
-                b"a folder".to_vec()
+                b"a directory".to_vec()
             } else {
                 fs::read(&path)?
             };
@@ -101,11 +101,11 @@ fn files(folder: &Path) -> io::Result<BTreeMap<PathBuf, Vec<u8>>> {
     Ok(found)
 }
 
-/// Returns the names in the `.polaroid` folder of `output`, in order.
+/// Returns the names in the `.polaroid` directory of `output`, in order.
 fn kept(output: &Output) -> io::Result<Vec<String>> {
     let mut names = fs::read_dir(
         output
-            .folder()
+            .directory()
             .join(".polaroid"),
     )?
     .map(|entry| {
@@ -154,14 +154,14 @@ fn rows(
     node(id, "rows", json!([]), json!({ "columns": { "n": n } }))
 }
 
-/// Returns a node `id` of `block` that writes the rows of `rows` to `path`, a file or a folder.
+/// Returns a node `id` of `block` that writes the rows of `rows` to `path`, a file or a directory.
 fn writer(
     id: &str,
     block: &str,
     path: &str,
 ) -> Value {
     let key = if block == "write_each" {
-        "folder"
+        "directory"
     } else {
         "path"
     };

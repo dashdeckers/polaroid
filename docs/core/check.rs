@@ -1,9 +1,9 @@
 //! Checking a document: the helpers that the tests of each step share, and the pipeline as a whole.
 
 mod columns;
+mod directory;
 mod file;
 mod graph;
-mod output;
 mod precedence;
 mod read;
 mod targets;

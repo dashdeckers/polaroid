@@ -1,4 +1,4 @@
-//! Blocks whose own code writes, once, with all the rows: one file, or many in a folder.
+//! Blocks whose own code writes, once, with all the rows: one file, or many in a directory.
 
 use std::fs::File;
 use std::path::Path;
@@ -21,22 +21,22 @@ pub trait Write<const N: usize = 1>: Block<N, 1> {
     ) -> Result<(), Refusal>;
 }
 
-/// A block whose own code writes many files into a folder of its own, once, with all the rows.
+/// A block whose own code writes many files into a directory of its own, once, with all the rows.
 pub trait WriteFiles<const N: usize = 1>: Block<N, 1> {
-    /// Returns the folder it writes, which a run replaces whole.
+    /// Returns the directory it writes, which a run replaces whole.
     fn target(&self) -> &Path;
 
     /// Writes the rows into files it creates in `to`; called once, with all of them.
     fn write(
         &self,
         rows: DataFrame,
-        to: &dyn Folder,
+        to: &dyn Directory,
     ) -> Result<(), Refusal>;
 }
 
-/// The folder a `WriteFiles` writes into, made by the runner; the block never learns its path.
-pub trait Folder {
-    /// Creates the file `name`, a relative path inside the folder, and returns it open.
+/// The directory a `WriteFiles` writes into, made by the runner; the block never learns its path.
+pub trait Directory {
+    /// Creates the file `name`, a relative path inside the directory, and returns it open.
     fn create(
         &self,
         name: &Path,

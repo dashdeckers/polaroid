@@ -16,7 +16,7 @@ fn a_second_run_is_refused_while_another_holds_the_lock() -> Result {
     assert_eq!(wrote(&pipeline, &["save"], &output, Mode::Swap), None);
     let lock = File::open(
         output
-            .folder()
+            .directory()
             .join(".polaroid/lock"),
     )?;
     lock.try_lock()?;
@@ -24,7 +24,7 @@ fn a_second_run_is_refused_while_another_holds_the_lock() -> Result {
     let why = format!(
         "another run is writing into `{}`",
         output
-            .folder()
+            .directory()
             .display()
     );
     assert_eq!(refused, Some(why));
@@ -49,7 +49,7 @@ fn the_lock_is_held_for_the_whole_run() -> Result {
     let why = format!(
         "another run is writing into `{}`",
         output
-            .folder()
+            .directory()
             .display()
     );
     assert_eq!(

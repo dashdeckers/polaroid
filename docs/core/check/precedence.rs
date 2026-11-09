@@ -30,7 +30,7 @@ fn a_node_has_the_first_of_its_faults_by_the_order_of_precedence() -> Result<()>
         [
             "both: reads 'x/y/frame', and there is no node 'x/y'",
             "bad, at /predicates: a filter needs a predicate",
-            "up: the target `../x` has a `..`, and must be a relative path in the output folder",
+            "up: the target `../x` has a `..`, and must be a relative path in the output directory",
             "many: `filter` takes 1 input, and 2 are given",
             "after: reads 'bad/frame', which is faulty",
             "twice, at /on: the left frame has no column `x`",

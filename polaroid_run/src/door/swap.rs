@@ -22,7 +22,7 @@ impl Door {
         if let Err(fault) = self.swap(&mut moves, &mut made) {
             return Err(self.undo(fault, &moves, &made));
         }
-        match way(&self.folder, &OLD, None).and_then(|old| remove(&old)) {
+        match way(&self.directory, &OLD, None).and_then(|old| remove(&old)) {
             Err(e) if e.kind() != ErrorKind::NotFound => {
                 let why = format!(
                     "every new target is in place, but `.polaroid/old` could not be deleted \
@@ -34,7 +34,7 @@ impl Door {
         }
     }
 
-    /// Moves every old target aside, then every new one to its place, noting each move and folder.
+    /// Moves old targets aside, then new ones to their places, noting each move and directory.
     fn swap(
         &self,
         moves: &mut Vec<Move>,
@@ -69,8 +69,8 @@ impl Door {
         names: &[String],
         made: &mut Vec<PathBuf>,
     ) -> io::Result<(PathBuf, PathBuf)> {
-        let new = way(&self.folder, &joined(&NEW, names), None)?;
-        let place = way(&self.folder, names, Some(made))?;
+        let new = way(&self.directory, &joined(&NEW, names), None)?;
+        let place = way(&self.directory, names, Some(made))?;
         fs::rename(&new, &place)?;
         Ok((new, place))
     }
@@ -81,19 +81,19 @@ impl Door {
         names: &[String],
         made: &mut Vec<PathBuf>,
     ) -> io::Result<Option<(PathBuf, PathBuf)>> {
-        let place = way(&self.folder, names, None)?;
+        let place = way(&self.directory, names, None)?;
         match fs::symlink_metadata(&place) {
             Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e),
             Ok(_) => {
-                let old = way(&self.folder, &joined(&OLD, names), Some(made))?;
+                let old = way(&self.directory, &joined(&OLD, names), Some(made))?;
                 fs::rename(&place, &old)?;
                 Ok(Some((place, old)))
             }
         }
     }
 
-    /// Undoes `moves` in reverse and removes the folders `made`; adds to `fault` what stays moved.
+    /// Undoes `moves` backwards and removes the directories made; adds to `fault` what stays moved.
     fn undo(
         &self,
         fault: Fault,
@@ -106,8 +106,8 @@ impl Door {
                 stuck.push(*at);
             }
         }
-        for folder in made.iter().rev() {
-            fs::remove_dir(folder).ok();
+        for directory in made.iter().rev() {
+            fs::remove_dir(directory).ok();
         }
         let kept: Vec<String> = stuck
             .iter()

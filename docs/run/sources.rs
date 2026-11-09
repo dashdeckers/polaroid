@@ -8,7 +8,7 @@ use serde_json::json;
 
 use super::{Result, checked, frame, node, numbers, place, put, rows, text};
 
-/// Returns `path` relative to the working folder, by going up to the root and down again.
+/// Returns `path` relative to the working directory, by going up to the root and down again.
 fn relative(path: &Path) -> Result<PathBuf> {
     let normal = |part: &Component| matches!(part, Component::Normal(_));
     let up = std::env::current_dir()?
@@ -40,7 +40,7 @@ fn reading(
             "each",
             "write_each",
             json!(["rows/frame"]),
-            json!({ "folder": "plots" })
+            json!({ "directory": "plots" })
         ),
         node("file", "scan", json!([]), json!({ "path": source })),
     ]))?;
@@ -61,11 +61,11 @@ fn reading(
 fn a_source_that_is_a_target_of_the_run_is_refused_by_its_real_path() -> Result {
     let (_scratch, output) = place()?;
     let target = output
-        .folder()
+        .directory()
         .join("rows.csv");
     put(&target, "n\n7\n")?;
     let inside = output
-        .folder()
+        .directory()
         .join("plots/0.txt");
     for (source, writer, written) in [
         (target.clone(), "save", "rows.csv"),
@@ -86,7 +86,7 @@ fn a_source_that_is_a_target_of_the_run_is_refused_by_its_real_path() -> Result 
 fn a_glob_that_matches_a_target_is_refused_and_one_that_does_not_is_fine() -> Result {
     let (scratch, output) = place()?;
     let glob = output
-        .folder()
+        .directory()
         .join("*.CSV");
     let said = reading(&glob, &output)?.map(|(_, why)| why);
     let why = format!(
@@ -127,7 +127,7 @@ fn reads_are_compared_before_anything_is_created_also_through_a_link_and_for_a_m
     let link = scratch
         .0
         .join("link");
-    std::os::unix::fs::symlink(output.folder(), &link)?;
+    std::os::unix::fs::symlink(output.directory(), &link)?;
     for source in [
         link.join("rows.csv"),
         link.join("plots/missing/0.txt"),
@@ -139,12 +139,12 @@ fn reads_are_compared_before_anything_is_created_also_through_a_link_and_for_a_m
     assert_eq!(
         std::fs::read_dir(
             output
-                .folder()
+                .directory()
                 .join(".polaroid")
         )?
         .count(),
         0
     );
-    assert_eq!(std::fs::read_dir(output.folder())?.count(), 1);
+    assert_eq!(std::fs::read_dir(output.directory())?.count(), 1);
     Ok(())
 }

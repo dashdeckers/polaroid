@@ -17,14 +17,14 @@ fn a_link_on_the_way_to_a_target_is_refused_and_nothing_is_written_through_it() 
     symlink(
         &elsewhere,
         output
-            .folder()
+            .directory()
             .join("day"),
     )?;
     let pipeline = writing(vec![
         writer("save", "save_csv", "day/rows.csv"),
         writer("each", "write_each", "day/plots"),
     ])?;
-    let why = "`day` is a link or a file, where a folder must be";
+    let why = "`day` is a link or a file, where a directory must be";
     for mode in [Mode::Swap, Mode::Direct] {
         for (id, target) in [
             ("save", "day/rows.csv"),
@@ -48,23 +48,23 @@ fn in_direct_mode_a_refusal_known_beforehand_removes_nothing() -> Result {
     symlink(
         &elsewhere,
         output
-            .folder()
+            .directory()
             .join("day"),
     )?;
     put(
         &output
-            .folder()
+            .directory()
             .join("a.csv"),
         "old",
     )?;
-    let before = files(output.folder())?;
+    let before = files(output.directory())?;
     let pipeline = writing(vec![
         writer("a", "save_csv", "a.csv"),
         writer("day", "save_csv", "day/x.csv"),
     ])?;
     let refused = wrote(&pipeline, &["a", "day"], &output, Mode::Direct);
     assert_eq!(refused.and_then(|fault| fault.node), Some("day".into()));
-    assert_eq!(files(output.folder())?, before);
+    assert_eq!(files(output.directory())?, before);
     Ok(())
 }
 
@@ -75,7 +75,7 @@ fn a_link_at_the_target_is_replaced_as_a_link_and_what_it_points_to_is_untouched
         .0
         .join("pointed.csv");
     let target = output
-        .folder()
+        .directory()
         .join("rows.csv");
     let pipeline = writing(vec![writer(
         "save", "save_csv", "rows.csv",
@@ -113,19 +113,19 @@ fn a_link_at_polaroid_or_at_lock_is_refused_and_nothing_is_made_through_it() -> 
         .map(|fault| fault.why);
     let mark = out.join(".polaroid");
     let why = format!(
-        "`{}` is a link or a file, where a folder must be",
+        "`{}` is a link or a file, where a directory must be",
         mark.display()
     );
     assert_eq!(refused, Some(why));
     let ran = wrote(&pipeline, &["save"], &output, Mode::Swap).map(|fault| fault.why);
-    let why = "`.polaroid` is a link or a file, where a folder must be";
+    let why = "`.polaroid` is a link or a file, where a directory must be";
     assert_eq!(ran, Some(format!("cannot lock `{}`: {why}", out.display())));
     fs::remove_file(out.join(".polaroid"))?;
     fs::create_dir(out.join(".polaroid"))?;
     put(&elsewhere.join("lock"), "theirs")?;
     symlink(elsewhere.join("lock"), out.join(".polaroid/lock"))?;
     let ran = wrote(&pipeline, &["save"], &output, Mode::Swap).map(|fault| fault.why);
-    let why = "`.polaroid/lock` is a link or a folder, where a file must be";
+    let why = "`.polaroid/lock` is a link or a directory, where a file must be";
     assert_eq!(ran, Some(format!("cannot lock `{}`: {why}", out.display())));
     assert_eq!(fs::read_dir(&elsewhere)?.count(), 1);
     assert!(

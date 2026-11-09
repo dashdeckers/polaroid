@@ -33,7 +33,7 @@ pub fn run(
     Ok(rows)
 }
 
-/// Collects `frames` of `pipeline` in the order asked, and touches no file, folder or lock.
+/// Collects `frames` of `pipeline` in the order asked, and touches no file, directory or lock.
 pub fn collect(
     pipeline: &Pipeline,
     frames: &[FrameId],
@@ -178,7 +178,7 @@ fn write(
             Writes::Write(write) => write(rows, door.create_file(node)?),
             Writes::WriteFiles(write) => write(
                 rows,
-                door.create_folder(node)?
+                door.create_directory(node)?
                     .as_ref(),
             ),
         }

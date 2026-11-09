@@ -155,7 +155,7 @@ fn block(
     (typed, fault)
 }
 
-/// Returns why the target of `block` is refused, if it is not a relative path in the output folder.
+/// Returns why `block`'s target is refused, if it is not a relative path in the output directory.
 fn refused(block: &Erased) -> Option<String> {
     path::target(block.target()?.0).err()
 }

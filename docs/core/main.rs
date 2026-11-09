@@ -31,7 +31,7 @@ fn texts() -> impl Iterator<Item = String> {
     })
 }
 
-/// Returns a new path in the temporary folder, a different one on every call.
+/// Returns a new path in the temporary directory, a different one on every call.
 fn temporary() -> PathBuf {
     static CALLS: AtomicUsize = AtomicUsize::new(0);
     let call = CALLS.fetch_add(1, Ordering::Relaxed);

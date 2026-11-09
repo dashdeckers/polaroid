@@ -155,7 +155,7 @@ fn a_field_that_is_not_known_is_refused_in_the_file_in_a_node_and_in_a_group() {
     let why = "unknown field `inptus`, expected one of `id`, `block`, `inputs`, `args`, `with`, `enabled`, `ui`";
     assert_eq!(load(&path, node), refused(&path, 4, 39, why));
     let file = r#"{ "polars": "0.55.2", "nodes": [], "outputs": [], "names": {} }"#;
-    let why = "unknown field `names`, expected one of `polars`, `output`, `nodes`, `outputs`, `expressions`, `values`, `groups`, `ui`";
+    let why = "unknown field `names`, expected one of `polars`, `directory`, `nodes`, `outputs`, `expressions`, `values`, `groups`, `ui`";
     assert_eq!(load(&path, file), refused(&path, 1, 57, why));
     let group = r#"{ "polars": "0.55.2", "nodes": [], "outputs": [],
   "groups": { "g": { "nodes": [], "inputs": [] } } }"#;

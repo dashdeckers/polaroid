@@ -37,7 +37,7 @@ fn write_is_called_once_with_all_its_rows_also_when_there_are_none() -> Result {
             "each",
             "write_each",
             json!(["none/frame"]),
-            json!({ "folder": "each" })
+            json!({ "directory": "each" })
         ),
     ]))?;
     let writers = [
@@ -49,7 +49,7 @@ fn write_is_called_once_with_all_its_rows_also_when_there_are_none() -> Result {
     assert_eq!((seen("none"), seen("all")), (vec![0], vec![2]));
     let at = |name: &str| {
         output
-            .folder()
+            .directory()
             .join(name)
     };
     assert_eq!(text(&at("none.csv")), Some("n\n".to_owned()));
@@ -61,7 +61,7 @@ fn write_is_called_once_with_all_its_rows_also_when_there_are_none() -> Result {
 fn write_is_never_called_when_the_data_above_it_failed() -> Result {
     let (scratch, output) = place()?;
     let target = output
-        .folder()
+        .directory()
         .join("rows.csv");
     put(&target, "old")?;
     let missing = scratch

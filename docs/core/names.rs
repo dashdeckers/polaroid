@@ -146,7 +146,7 @@ fn document(named: Value) -> Document {
     };
     Document {
         polars: VERSION.to_owned(),
-        output: "out".into(),
+        directory: "out".into(),
         nodes: Vec::new(),
         outputs: Vec::new(),
         expressions: names("expressions"),

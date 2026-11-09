@@ -57,7 +57,7 @@ fn a_writer_that_writes_nothing_here_or_is_asked_twice_is_a_fault_of_that_node()
     }
     assert!(
         !output
-            .folder()
+            .directory()
             .join("rows.csv")
             .exists()
     );
@@ -98,7 +98,7 @@ fn a_writer_inside_a_use_of_a_group_writes_its_file() -> Result {
     assert_eq!(
         text(
             &output
-                .folder()
+                .directory()
                 .join("group.csv")
         ),
         Some("n\n1\n2\n".to_owned())
@@ -111,7 +111,7 @@ fn collecting_frames_makes_nothing_on_disk_and_works_while_a_run_holds_the_lock(
     let (scratch, output) = place()?;
     let lock = File::create(
         output
-            .folder()
+            .directory()
             .join(".polaroid/lock"),
     )?;
     lock.try_lock()?;

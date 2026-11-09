@@ -8,7 +8,7 @@ use super::{alias, binary, call, col, document, expr, hole, lit, node, resolved,
 /// Returns the shop with a value for the left branch; its nodes each read a part.
 fn branches() -> Document {
     let mut shop = document(shop());
-    let left = json!({ "most": 10, "folder": "out/left" });
+    let left = json!({ "most": 10, "directory": "out/left" });
     shop.values
         .insert("left".into(), left);
     shop

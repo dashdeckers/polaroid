@@ -1,80 +1,80 @@
-//! The output folder: the one folder polaroid writes in, refused, taken or handed over.
+//! The output directory: the one directory polaroid writes in, refused, taken or handed over.
 
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::{fs, path};
 
-use polaroid_core::{Fault, POLAROID_FOLDER, Stage};
+use polaroid_core::{Fault, POLAROID_DIRECTORY, Stage};
 
 use crate::way::way;
 
-/// The output folder by its real path, which polaroid owns.
+/// The output directory by its real path, which polaroid owns.
 #[derive(Clone, Debug)]
 pub struct Output {
-    folder: PathBuf,
+    directory: PathBuf,
 }
 
 impl Output {
-    /// Opens `folder` for the pipeline file `pipeline` if it is polaroid's, empty or missing.
+    /// Opens `directory` for the pipeline file `pipeline` if it is polaroid's, empty or missing.
     pub fn open(
-        folder: &Path,
+        directory: &Path,
         pipeline: &Path,
     ) -> Result<Output, Fault> {
-        let output = allowed(folder, pipeline)?;
-        let empty = match fs::read_dir(&output.folder) {
+        let output = allowed(directory, pipeline)?;
+        let empty = match fs::read_dir(&output.directory) {
             Ok(mut found) => found
                 .next()
                 .is_none(),
             Err(e) if e.kind() == ErrorKind::NotFound => true,
-            Err(e) => return Err(failed(&output.folder, e)),
+            Err(e) => return Err(failed(&output.directory, e)),
         };
         if output.owned()? || empty {
             output.marked()
         } else {
             Err(refused(
-                &output.folder,
+                &output.directory,
                 "has files and no `.polaroid`, so it is not polaroid's: \
                  a person must hand it over first",
             ))
         }
     }
 
-    /// Hands `folder` over to polaroid as `open` would take it, whatever it has in it.
+    /// Hands `directory` over to polaroid as `open` would take it, whatever it has in it.
     pub fn hand_over(
-        folder: &Path,
+        directory: &Path,
         pipeline: &Path,
     ) -> Result<Output, Fault> {
-        allowed(folder, pipeline)?.marked()
+        allowed(directory, pipeline)?.marked()
     }
 
-    /// Returns the real path of the folder.
-    pub fn folder(&self) -> &Path {
-        &self.folder
+    /// Returns the real path of the directory.
+    pub fn directory(&self) -> &Path {
+        &self.directory
     }
 
-    /// Checks whether the folder has `.polaroid`, and refuses one that is a link or a file.
+    /// Checks whether the directory has `.polaroid`, and refuses one that is a link or a file.
     fn owned(&self) -> Result<bool, Fault> {
         let mark = self.mark()?;
         match fs::symlink_metadata(&mark) {
             Ok(found) if found.is_dir() => Ok(true),
             Ok(_) => Err(refused(
                 &mark,
-                "is a link or a file, where a folder must be",
+                "is a link or a file, where a directory must be",
             )),
             Err(e) if e.kind() == ErrorKind::NotFound => Ok(false),
             Err(e) => Err(failed(&mark, e)),
         }
     }
 
-    /// Makes the folder if it is missing, and its `.polaroid` unless it has one.
+    /// Makes the directory if it is missing, and its `.polaroid` unless it has one.
     fn marked(self) -> Result<Output, Fault> {
-        match fs::create_dir(&self.folder) {
+        match fs::create_dir(&self.directory) {
             Err(e) if e.kind() == ErrorKind::NotFound => {
-                let why = "cannot be made, as the folder above it does not exist";
-                return Err(refused(&self.folder, why));
+                let why = "cannot be made, as the directory above it does not exist";
+                return Err(refused(&self.directory, why));
             }
             Err(e) if e.kind() != ErrorKind::AlreadyExists => {
-                return Err(failed(&self.folder, e));
+                return Err(failed(&self.directory, e));
             }
             _ => {}
         }
@@ -85,48 +85,48 @@ impl Output {
         Ok(self)
     }
 
-    /// Returns the path of `.polaroid` in the folder.
+    /// Returns the path of `.polaroid` in the directory.
     fn mark(&self) -> Result<PathBuf, Fault> {
-        way(&self.folder, &[POLAROID_FOLDER], None).map_err(|e| failed(&self.folder, e))
+        way(&self.directory, &[POLAROID_DIRECTORY], None).map_err(|e| failed(&self.directory, e))
     }
 }
 
-/// Returns the real `folder`, unless it is one of the folders that can never be the output folder.
+/// Returns the real `directory`, or why it can never be the output directory.
 fn allowed(
-    folder: &Path,
+    directory: &Path,
     pipeline: &Path,
 ) -> Result<Output, Fault> {
-    let folder = real(folder).map_err(|e| failed(folder, e))?;
+    let directory = real(directory).map_err(|e| failed(directory, e))?;
     let pipeline = real(pipeline).map_err(|e| failed(pipeline, e))?;
     let home = std::env::home_dir().and_then(|home| real(&home).ok());
-    let outer = folder
+    let outer = directory
         .ancestors()
         .skip(1)
-        .find(|above| fs::symlink_metadata(above.join(POLAROID_FOLDER)).is_ok());
-    let why = if fs::symlink_metadata(&folder).is_ok_and(|found| !found.is_dir()) {
+        .find(|above| fs::symlink_metadata(above.join(POLAROID_DIRECTORY)).is_ok());
+    let why = if fs::symlink_metadata(&directory).is_ok_and(|found| !found.is_dir()) {
         "is a file or a link to nothing".to_owned()
-    } else if home.as_ref() == Some(&folder) {
-        "is the home folder".to_owned()
-    } else if root(&folder) {
+    } else if home.as_ref() == Some(&directory) {
+        "is the home directory".to_owned()
+    } else if root(&directory) {
         "is the root of a file system".to_owned()
-    } else if pipeline.starts_with(&folder) {
+    } else if pipeline.starts_with(&directory) {
         "has the pipeline file in it".to_owned()
     } else if let Some(outer) = outer {
-        format!("is inside the output folder `{}`", outer.display())
+        format!("is inside the output directory `{}`", outer.display())
     } else {
-        return Ok(Output { folder });
+        return Ok(Output { directory });
     };
     Err(refused(
-        &folder,
-        &format!("{why}, and cannot be the output folder"),
+        &directory,
+        &format!("{why}, and cannot be the output directory"),
     ))
 }
 
-/// Checks whether `folder` is the root of a file system: it has no parent, or is on another device.
-fn root(folder: &Path) -> bool {
-    folder
+/// Checks whether `directory` is a file system's root: it has no parent, or is on another device.
+fn root(directory: &Path) -> bool {
+    directory
         .parent()
-        .is_none_or(|parent| device(folder).is_some_and(|own| Some(own) != device(parent)))
+        .is_none_or(|parent| device(directory).is_some_and(|own| Some(own) != device(parent)))
 }
 
 /// Returns the device of the file system that has `path`.
@@ -138,7 +138,7 @@ fn device(path: &Path) -> Option<u64> {
         .map(|found| found.dev())
 }
 
-/// Returns nothing: outside Unix a folder on another drive below a folder is not told apart.
+/// Returns nothing: outside Unix a directory on another drive below a directory is not told apart.
 #[cfg(not(unix))]
 fn device(_: &Path) -> Option<u64> {
     None

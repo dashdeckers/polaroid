@@ -1,4 +1,4 @@
-// The chapter of the runner: the output folder, the door, and running a checked pipeline.
+// The chapter of the runner: the output directory, the door, and running a checked pipeline.
 #import "figures.typ": *
 
 = Running <run>
@@ -6,9 +6,9 @@
 The crate `polaroid_run` runs a checked pipeline. It is the only code that writes, replaces or
 deletes a pipeline's output, and it promises three things.
 
-- *polaroid creates, replaces and deletes files only inside one output folder that it owns,* and
+- *polaroid creates, replaces and deletes files only inside one output directory that it owns,* and
   never touches anything outside it, nor anything inside it that is no target of the run.
-- *A failed run in swap mode, the default, leaves the output folder as it was. In direct mode it
+- *A failed run in swap mode, the default, leaves the output directory as it was. In direct mode it
   leaves the targets it had begun missing or cut short,* and every other file as it was.
 - *This holds against accidents and mistakes:* a link or a file in the way, a hard link at a
   target, a second run, a source that is also a target, a target inside `.polaroid`.
@@ -19,25 +19,25 @@ It does not hold against these, each said once here:
   may call the file system itself; the promise is about polaroid's own code and the built-in
   blocks.
 - *Nothing is synced to the disk before a move,* so a loss of power can leave a target empty.
-- *A mount point inside a folder target is emptied with it,* since it is no link and so is not
+- *A mount point inside a directory target is emptied with it,* since it is no link and so is not
   seen.
 - *A run killed during the final moves of a swap leaves targets missing at their places,* with
   the old ones in `.polaroid/old`, and every later run is refused until a person puts them back
-  or deletes that folder.
+  or deletes that directory.
 - *A mount point on the way to a target makes its move fail,* so the run fails, and in swap mode
   nothing is lost.
 - *A bind mount on the same device is not seen as a root* of a file system.
 - *A link inside the part of a source from its first glob on* (`data/*/x.csv`, with `data/l`
-  a link to the output folder) is not followed when the files read are compared with the targets,
+  a link to the output directory) is not followed when the files read are compared with the targets,
   so in direct mode such a file is cut short before Polars reads it.
-- *Another program that changes the output folder at the same moment* is not guarded against.
+- *Another program that changes the output directory at the same moment* is not guarded against.
 
 Each rule below is held by a test in `docs/run`, named after the rule. The tests make their
-folders in the temporary folder and remove them after.
+directories in the temporary directory and remove them after.
 
-== The output folder
+== The output directory
 
-`Output` is the output folder, by its real path. It is opened with the folder and the pipeline
+`Output` is the output directory, by its real path. It is opened with the directory and the pipeline
 file, and the answer is the output or a fault at stage `Run` that says why in plain words.
 
 #snip(
@@ -47,65 +47,67 @@ file, and the answer is the output or a fault at stage `Run` that says why in pl
   item("hand_over", body: false),
 )
 
-- *Never an output folder: the home folder itself, the root of a file system, the folder of the
-  pipeline file or any folder above it.* So a mistake in the folder's name cannot make polaroid
-  own the person's files: "`/home/ann` is the home folder, and cannot be the output folder".
-  #example("run/output.rs", "the_home_folder_a_root_and_the_pipelines_folder_or_above_are_never_an_output_folder")
-- *On Unix a folder on another device than its parent is a root too,* such as a mounted disk or
-  `/proc`. On Windows a drive mounted in a folder is not told apart.
+- *Never an output directory: the home directory itself, the root of a file system, the directory of
+  the pipeline file or any directory above it.* So a mistake in the directory's name cannot make
+  polaroid own the person's files: "`/home/ann` is the home directory, and cannot be the output
+  directory".
+  #example("run/output.rs", "the_home_directory_a_root_and_the_pipelines_directory_or_above_are_never_an_output_directory")
+- *On Unix a directory on another device than its parent is a root too,* such as a mounted disk or
+  `/proc`. On Windows a drive mounted in a directory is not told apart.
   #example("run/output/made.rs", "the_root_of_a_mounted_file_system_is_refused")
-- *Folders are compared by their real paths,* the canonical form of what exists, with the names
-  that do not exist yet added as given. So `plant/sub/..` is the pipeline's folder, and so is a
+- *Directories are compared by their real paths,* the canonical form of what exists, with the names
+  that do not exist yet added as given. So `plant/sub/..` is the pipeline's directory, and so is a
   link to it.
-  #example("run/output.rs", "folders_are_compared_by_their_real_paths")
-- *A folder that has a folder `.polaroid` is polaroid's.* `.polaroid` has the file `lock` and,
-  during a run, the folders `new` and `old`, and no target may be inside it. A `.polaroid` that is
-  a link or a file is refused, by `open` and by a run.
-  #example("run/output.rs", "a_folder_with_a_polaroid_folder_is_polaroids")
-- *A folder that does not exist or is empty is taken:* it is made if need be, and gets
-  `.polaroid`. Only the folder itself is made: one whose parent does not exist is refused. A
-  folder that cannot be listed is refused, and is not taken as empty.
-  #example("run/output/made.rs", "a_missing_or_empty_folder_is_taken_and_one_whose_parent_is_missing_is_refused")
-  #example("run/output/made.rs", "a_folder_that_cannot_be_listed_is_refused_and_not_taken_as_empty")
-- *A folder that has anything else and no `.polaroid` is refused until a person hands it over:*
+  #example("run/output.rs", "directories_are_compared_by_their_real_paths")
+- *A directory that has a directory `.polaroid` is polaroid's.* `.polaroid` has the file `lock` and,
+  during a run, the directories `new` and `old`, and no target may be inside it. A `.polaroid` that
+  is a link or a file is refused, by `open` and by a run.
+  #example("run/output.rs", "a_directory_with_a_polaroid_directory_is_polaroids")
+- *A directory that does not exist or is empty is taken:* it is made if need be, and gets
+  `.polaroid`. Only the directory itself is made: one whose parent does not exist is refused. A
+  directory that cannot be listed is refused, and is not taken as empty.
+  #example("run/output/made.rs", "a_missing_or_empty_directory_is_taken_and_one_whose_parent_is_missing_is_refused")
+  #example("run/output/made.rs", "a_directory_that_cannot_be_listed_is_refused_and_not_taken_as_empty")
+- *A directory that has anything else and no `.polaroid` is refused until a person hands it over:*
   "`/data/out` has files and no `.polaroid`, so it is not polaroid's: a person must hand it over
   first". Handing over is a function of its own, which refuses what opening refuses and then makes
-  `.polaroid`. No pipeline can call it: a pipeline file names its output folder only inside its
-  own folder, and handing a folder over stays an act of a person.
-  #example("run/output.rs", "a_folder_with_other_files_is_refused_until_a_person_hands_it_over")
-- *A folder inside another output folder is refused,* one with a `.polaroid` in any folder above
-  it by real path, since a run of the outer pipeline could delete it whole with a folder target.
-  #example("run/output/made.rs", "an_output_folder_inside_another_is_refused")
-- *A file, or a link to nothing, given as the output folder is refused,* and nothing is made.
-  #example("run/output/made.rs", "a_link_to_nothing_given_as_the_output_folder_is_refused_and_nothing_is_made")
+  `.polaroid`. No pipeline can call it: a pipeline file names its output directory only inside its
+  own directory, and handing a directory over stays an act of a person.
+  #example("run/output.rs", "a_directory_with_other_files_is_refused_until_a_person_hands_it_over")
+- *A directory inside another output directory is refused,* one with a `.polaroid` in any directory
+  above it by real path, since a run of the outer pipeline could delete it whole with a directory
+  target.
+  #example("run/output/made.rs", "an_output_directory_inside_another_is_refused")
+- *A file, or a link to nothing, given as the output directory is refused,* and nothing is made.
+  #example("run/output/made.rs", "a_link_to_nothing_given_as_the_output_directory_is_refused_and_nothing_is_made")
 
 == One way to every path
 
-Every path under the output folder, of a target, of `.polaroid`, of its lock and of `new` and
+Every path under the output directory, of a target, of `.polaroid`, of its lock and of `new` and
 `old`, is made by one function, `way`, from a list of plain names: none is empty, `.` or `..`,
-and none has a `/` or `\`. It looks at each folder on the way before anything is created or moved
-there, and notes the folders it makes, so a swap that fails can remove them again.
+and none has a `/` or `\`. It looks at each directory on the way before anything is created or moved
+there, and notes the directories it makes, so a swap that fails can remove them again.
 
 #snip("../polaroid_run/src/way.rs", item("way", body: false))
 
-- *A link, or a file where a folder must be, is refused,* and a missing folder is made, one at a
-  time, only where the run is about to create something. So nothing is ever written through a
+- *A link, or a file where a directory must be, is refused,* and a missing directory is made, one at
+  a time, only where the run is about to create something. So nothing is ever written through a
   link.
-  #example("run/door.rs", "a_file_where_a_folder_must_be_is_refused_and_missing_folders_are_made")
+  #example("run/door.rs", "a_file_where_a_directory_must_be_is_refused_and_missing_directories_are_made")
   #example("run/door/links.rs", "a_link_on_the_way_to_a_target_is_refused_and_nothing_is_written_through_it")
 - *A target's names are those of the core's `relative`, as written,* split at `/` and at `\`. So
-  `pics\a.png` makes the folder `pics` on every platform.
-  #example("run/door.rs", "a_backslash_in_a_target_makes_a_folder_on_every_platform")
+  `pics\a.png` makes the directory `pics` on every platform.
+  #example("run/door.rs", "a_backslash_in_a_target_makes_a_directory_on_every_platform")
 - *The run takes three rules from the check and holds the rest itself.* A `Pipeline` comes only
   from `check`, which has already refused a target's wrong names, a target inside `.polaroid`, and
   two targets where one begins the other; the run holds the way to each target, the links on it,
   and the real paths of the files read.
-  #example("run/door.rs", "a_target_inside_polaroids_own_folder_is_refused_by_the_check_and_never_runs")
+  #example("run/door.rs", "a_target_inside_polaroids_own_directory_is_refused_by_the_check_and_never_runs")
 
 == One run at a time
 
 - *A run takes the lock on `.polaroid/lock` before it makes anything, and holds it until it ends,*
-  with `File::try_lock`. A second run into the same folder is refused at once: "another run is
+  with `File::try_lock`. A second run into the same directory is refused at once: "another run is
   writing into `/data/out`", also one that a block's `write` starts. The lock is let go when the
   run ends, also when the program ends.
   #example("run/door/lock.rs", "a_second_run_is_refused_while_another_holds_the_lock")
@@ -118,54 +120,54 @@ there, and notes the folders it makes, so a swap that fails can remove them agai
 
 == Writing aside, then swapping
 
-A target is a file, for `Sink` and `Write`, or a folder, for `WriteFiles`, and *a run replaces
-each target whole.* Nothing else in the output folder is touched.
+A target is a file, for `Sink` and `Write`, or a directory, for `WriteFiles`, and *a run replaces
+each target whole.* Nothing else in the output directory is touched.
 
 - *A swap run starts with a new `.polaroid/new`.* One left by an earlier run is removed first, in
-  both modes: a folder with all in it, a link or a file alone, never followed.
-  #example("run/door/leftovers.rs", "a_leftover_new_that_is_a_link_a_file_or_a_full_folder_is_removed_and_not_followed")
+  both modes: a directory with all in it, a link or a file alone, never followed.
+  #example("run/door/leftovers.rs", "a_leftover_new_that_is_a_link_a_file_or_a_full_directory_is_removed_and_not_followed")
 - *A run is refused while `.polaroid/old` is not empty:* "old targets of an earlier run are in
-  `/data/out/.polaroid/old`: a person must check them and empty that folder". polaroid never
+  `/data/out/.polaroid/old`: a person must check them and empty that directory". polaroid never
   deletes it for them: it may have the only copy, also of targets this run does not write, and
   it is not told whether that run was stopped while it moved or after every new target was in. An `old` that is a link or a file is refused too.
   #example("run/door/leftovers.rs", "old_targets_left_in_old_refuse_every_run_until_a_person_empties_it")
   #example("run/door/leftovers.rs", "an_old_that_is_a_link_or_a_file_is_refused")
 - *polaroid creates every target file itself, new, and hands it over open* to Polars or to the
   block. It never opens a target that is already there.
-- *An old target is never written into: it is moved aside,* file or folder, by a rename of its
+- *An old target is never written into: it is moved aside,* file or directory, by a rename of its
   name. So a link at the target is replaced as a link, and the file it points to stays as it was;
   a hard link at the target keeps the old bytes under its other name.
   #example("run/door/links.rs", "a_link_at_the_target_is_replaced_as_a_link_and_what_it_points_to_is_untouched")
   #example("run/door.rs", "a_hard_link_at_the_target_keeps_the_old_bytes_under_its_other_name")
-- *A target is replaced whole,* so an old file in a folder target that the new run does not write
-  is gone, and a file becomes a folder or a folder a file. *Files beside the targets are not
+- *A target is replaced whole,* so an old file in a directory target that the new run does not write
+  is gone, and a file becomes a directory or a directory a file. *Files beside the targets are not
   touched.*
   #example("run/door.rs", "a_target_is_replaced_whole_and_nothing_beside_it_is_touched")
-  #example("run/door.rs", "a_target_that_was_a_file_and_is_now_a_folder_or_the_reverse_is_replaced_whole")
+  #example("run/door.rs", "a_target_that_was_a_file_and_is_now_a_directory_or_the_reverse_is_replaced_whole")
 
 There are two modes, and a run is given one; no pipeline file or setting chooses it.
 
 #snip("../polaroid_run/src/door.rs", item("Mode"))
 
-- *In swap mode each new target is created in `.polaroid/new`,* and the output folder is not
+- *In swap mode each new target is created in `.polaroid/new`,* and the output directory is not
   changed while the run works. *A swap run that fails before its end moves nothing:* the output
-  folder is as it was, byte for byte, and `new` is removed if it can be; the next run removes
+  directory is as it was, byte for byte, and `new` is removed if it can be; the next run removes
   what is left.
   #example("run/door/modes.rs", "in_swap_mode_a_run_that_fails_before_its_end_leaves_every_old_target")
 - *At the end of a swap run every old target is moved aside into `.polaroid/old` first, then every
   new one to its place,* and only then is `old` deleted with all in it. *Old targets are deleted
   only by a swap that finished.* If that deleting fails, the fault says that every new target is
   in place and that `.polaroid/old` still has the old ones.
-- *If a move fails, the moves made are undone in reverse,* the folders made for them are removed,
-  and the fault names the writer whose move failed. Then `old` is removed only if it is empty. The
-  tests take the write right of a folder, which stops a move into or out of it for anyone but root,
-  and are skipped when run as root.
+- *If a move fails, the moves made are undone in reverse,* the directories made for them are
+  removed, and the fault names the writer whose move failed. Then `old` is removed only if it is
+  empty. The tests take the write right of a directory, which stops a move into or out of it for
+  anyone but root, and are skipped when run as root.
   #example("run/door/modes.rs", "a_swap_that_cannot_move_an_old_target_aside_leaves_everything_as_it_was")
   #example("run/door/modes.rs", "a_final_swap_that_fails_puts_back_every_move_it_made_and_removes_an_empty_old")
 - *If a move back fails as well, the fault says so after the first error:* each target that could
   not be put back is left where it is, with what `.polaroid/old` has, and that refuses the next
   run until a person acts. No test makes a move back fail: on Linux that needs a second
-  program changing the folder during the run.
+  program changing the directory during the run.
 - *In direct mode the old target is deleted at its place just before the new one is created
   there,* with nothing moved aside, so a direct run leaves nothing in `.polaroid/old`. A run that
   fails leaves what it wrote so far: a target it had begun is missing or cut short, and one it had
@@ -176,19 +178,19 @@ There are two modes, and a run is given one; no pipeline file or setting chooses
   call or a failure of the disk can still stop the run before the new target is created.
   #example("run/door/links.rs", "in_direct_mode_a_refusal_known_beforehand_removes_nothing")
 
-=== The folder of a block that writes many files
+=== The directory of a block that writes many files
 
-A `WriteFiles` block's folder is made new and handed to the block as the core's `Folder`, in
+A `WriteFiles` block's directory is made new and handed to the block as the core's `Directory`, in
 which the block creates its files by name.
 
-- *`create` refuses a name that would leave the folder,* by the core's `relative`: an absolute
+- *`create` refuses a name that would leave the directory,* by the core's `relative`: an absolute
   name, a `..`, a `:`, and a name that names nothing. "cannot create `../x.txt`: it has a `..`,
-  and must be a relative path inside its folder". Any other name is the block's own, even
+  and must be a relative path inside its directory". Any other name is the block's own, even
   `.polaroid`.
-  #example("run/door/folder.rs", "create_refuses_a_name_that_is_absolute_has_a_dotdot_or_a_colon_or_names_nothing")
-- *`create` makes the folders of a name inside the block's folder, through `way`, and creates the
-  file new,* so a name used twice is refused.
-  #example("run/door/folder.rs", "create_makes_the_folders_of_a_name_and_refuses_a_name_used_twice")
+  #example("run/door/directory.rs", "create_refuses_a_name_that_is_absolute_has_a_dotdot_or_a_colon_or_names_nothing")
+- *`create` makes the directories of a name inside the block's directory, through `way`, and creates
+  the file new,* so a name used twice is refused.
+  #example("run/door/directory.rs", "create_makes_the_directories_of_a_name_and_refuses_a_name_used_twice")
 
 == Files read and written
 
@@ -202,9 +204,10 @@ cover these:
     columns: (auto, 1fr),
     stroke: none,
     inset: (x: 6pt, y: 4pt),
-    [`check`], [a relative source whose names begin with those of the output folder the file
+    [`check`], [a relative source whose names begin with those of the output directory the file
       names, compared name by name with every target of the pipeline, without the file system. It
-      sees no absolute source, no `..`, no link, and no output folder a program opened elsewhere],
+      sees no absolute source, no `..`, no link, and no output directory a program opened
+      elsewhere],
     [`run`], [every source of the nodes above the frames asked and the writers, relative or
       absolute, made real: what exists of it is resolved, links and `..` included, and the part
       from its first glob on is kept as a pattern. It is compared with the real path of every
@@ -214,11 +217,11 @@ cover these:
   )
 }
 
-- *A run is refused when a file a node reads is a target of the run or lies inside a folder
+- *A run is refused when a file a node reads is a target of the run or lies inside a directory
   target of the run,* also when it does not exist yet or is reached through a link. The fault is
   the reader's, at stage `Run`, and nothing is created, not even the lock: "reads
   `/data/out/rows.csv`, which `save` writes as `rows.csv`". A relative source is taken from the
-  working folder, which the program sets to the pipeline file's folder.
+  working directory, which the program sets to the pipeline file's directory.
   #example("run/sources.rs", "a_source_that_is_a_target_of_the_run_is_refused_by_its_real_path")
   #example("run/sources.rs", "reads_are_compared_before_anything_is_created_also_through_a_link_and_for_a_missing_file")
 - *A source with a glob is refused when its pattern matches a target,* name by name and without
@@ -229,7 +232,7 @@ cover these:
 
 `run` is for writing. It is given the pipeline, the frames wanted, the nodes whose targets are
 written, the output and the mode, and it returns the frames in the order asked, or one fault.
-`collect` is for frames alone, as a preview asks: it takes no output, no lock and no folder, and
+`collect` is for frames alone, as a preview asks: it takes no output, no lock and no directory, and
 touches nothing on disk. Both go through the same steps for the plans, the one collect and the
 columns.
 
@@ -314,7 +317,7 @@ node. A caller who wants to know asks `locate` afterwards, with the same frames 
   #example("run/locate.rs", "locate_returns_the_first_of_several_failing_nodes_and_writes_nothing")
 - *`locate` writes nothing, and keeps no rows:* each frame runs to its end into `sink_batches`
   with a callback that drops every batch. A frame of a sink's node is collected, not sunk, and no
-  `write` is called. It does not open the output folder.
+  `write` is called. It does not open the output directory.
 - *When no node fails alone, `locate` returns nothing,* as after a run that failed in a `write` or
   in polaroid's own file work, whose fault already names its node.
   #example("run/locate.rs", "locate_returns_nothing_when_no_node_fails_alone")

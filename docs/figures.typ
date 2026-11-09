@@ -96,7 +96,7 @@
   piece((3, 1), "polaroid_plot", named(`polaroid_plot`, [plot blocks; where they \ draw is not decided]), name: <plot>),
   piece((4.5, 1), "polaroid_blocks", named(`polaroid_blocks`, [the built-in blocks]), name: <blocks>),
   piece((0, 2), "polaroid_edit", named(`polaroid_edit`, [edits of a document]), name: <edit>),
-  piece((1, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ folder, one collect]), name: <runner>),
+  piece((1, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ directory, one collect]), name: <runner>),
   piece((2, 2), "polaroid_methods", named(`polaroid_methods`, [expressions as \ method chains]), name: <methods>),
   piece((3, 2), "polaroid_card", named(`polaroid_card`, [`trait Card: Block`: \ forms and tiles]), name: <card>),
   piece((2.25, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry) -> Pipeline`; every crate above uses it]),
@@ -201,16 +201,16 @@
 // Sets a line of text, with each part between backticks as code.
 #let quoted(line) = line.split("`").enumerate().map(((i, t)) => if calc.odd(i) { raw(t) } else { t }).join()
 
-// Draws a folder as a tree, each file beside its first line.
+// Draws a directory as a tree, each file beside its first line.
 #let tree(dir, paths) = {
   let rows = ()
-  let folders = ()
+  let directories = ()
   for p in paths {
     let parts = p.split("/")
     for i in range(parts.len() - 1) {
-      let folder = parts.slice(0, i + 1).join("/")
-      if folder not in folders {
-        folders.push(folder)
+      let directory = parts.slice(0, i + 1).join("/")
+      if directory not in directories {
+        directories.push(directory)
         rows.push((depth: i, name: parts.at(i) + "/", says: none))
       }
     }
@@ -321,7 +321,7 @@
   piece((3.2, 0.65), "pipeline", named(`Pipeline`, [plans and faults]), name: <pipe>),
   piece((4.6, 0.2), "pipeline", {
     set par(leading: 0.5em)
-    code[faults()\ order()\ node(id).state\ node(id).enabled\ outputs()\ output()\ block(id)\ holes(group)]
+    code[faults()\ order()\ node(id).state\ node(id).enabled\ outputs()\ directory()\ block(id)\ holes(group)]
   }, name: <asks>),
   piece((4.6, 1.3), "pipeline/plan", {
     set par(leading: 0.5em)
@@ -347,7 +347,7 @@
 // The steps of `check`, what each passes on, and the stages of the faults each can make.
 #let steps = {
   let names = ("file", "unfold", "read", "graph", "targets", "columns")
-  let says = ([version, ids, outputs, names, output folder], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [faults spread; one step at a time, no rows])
+  let says = ([version, ids, outputs, names, output directory], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [faults spread; one step at a time, no rows])
   let passes = ([the same `Document`; or a `Pipeline` with no nodes], [flat nodes, ids as paths: `left/keep`], [per node: a block, or its fault], [the nodes in order; open inputs], [the same, with faults between nodes], [the columns of each frame])
   let stages = (("File",), ("Graph",), ("Args", "Panic"), ("Graph", "Args"), ("Args",), ("Graph", "Plan", "Columns", "Panic"))
   drawing(

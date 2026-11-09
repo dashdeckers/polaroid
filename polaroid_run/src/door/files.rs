@@ -1,17 +1,17 @@
-//! The folder a run hands a block that writes many files, which creates each file new by name.
+//! The directory a run hands a block that writes many files, which creates each file new by name.
 
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
-use polaroid_core::{Folder, Refusal};
+use polaroid_core::{Directory, Refusal};
 
 use crate::way::{create, names, way};
 
-/// A block's own folder, made new by the door through `way`.
+/// A block's own directory, made new by the door through `way`.
 pub(super) struct Files(pub(super) PathBuf);
 
-impl Folder for Files {
-    /// Creates the file `name` new inside the folder, making the folders on its way.
+impl Directory for Files {
+    /// Creates the file `name` new inside the directory, making the directories on its way.
     fn create(
         &self,
         name: &Path,

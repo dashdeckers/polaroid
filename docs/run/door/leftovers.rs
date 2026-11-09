@@ -8,19 +8,20 @@ use polaroid_run::Mode;
 use crate::{Result, kept, place, put, text, writer, writing, wrote};
 
 #[test]
-fn a_leftover_new_that_is_a_link_a_file_or_a_full_folder_is_removed_and_not_followed() -> Result {
+fn a_leftover_new_that_is_a_link_a_file_or_a_full_directory_is_removed_and_not_followed() -> Result
+{
     let (scratch, output) = place()?;
     let elsewhere = scratch
         .0
         .join("elsewhere");
     put(&elsewhere.join("theirs.csv"), "theirs")?;
     let new = output
-        .folder()
+        .directory()
         .join(".polaroid/new");
     let pipeline = writing(vec![writer(
         "save", "save_csv", "rows.csv",
     )])?;
-    for leftover in ["link", "file", "folder"] {
+    for leftover in ["link", "file", "directory"] {
         match leftover {
             "link" => symlink(&elsewhere, &new)?,
             "file" => put(&new, "a file")?,
@@ -31,7 +32,7 @@ fn a_leftover_new_that_is_a_link_a_file_or_a_full_folder_is_removed_and_not_foll
         assert_eq!(
             text(
                 &output
-                    .folder()
+                    .directory()
                     .join("rows.csv")
             ),
             Some("n\n1\n2\n".to_owned())
@@ -53,12 +54,12 @@ fn an_old_that_is_a_link_or_a_file_is_refused() -> Result {
         .join("elsewhere");
     fs::create_dir(&elsewhere)?;
     let old = output
-        .folder()
+        .directory()
         .join(".polaroid/old");
     let pipeline = writing(vec![writer(
         "save", "save_csv", "rows.csv",
     )])?;
-    let why = "`.polaroid/old` cannot be used: it is a link or a file, where a folder must be";
+    let why = "`.polaroid/old` cannot be used: it is a link or a file, where a directory must be";
     symlink(&elsewhere, &old)?;
     for mode in [Mode::Swap, Mode::Direct] {
         let refused = wrote(&pipeline, &["save"], &output, mode).map(|fault| fault.why);
@@ -71,7 +72,7 @@ fn an_old_that_is_a_link_or_a_file_is_refused() -> Result {
     assert_eq!(text(&old), Some("a file".to_owned()));
     assert!(
         !output
-            .folder()
+            .directory()
             .join("rows.csv")
             .exists()
     );
@@ -82,14 +83,15 @@ fn an_old_that_is_a_link_or_a_file_is_refused() -> Result {
 fn old_targets_left_in_old_refuse_every_run_until_a_person_empties_it() -> Result {
     let (_scratch, output) = place()?;
     let old = output
-        .folder()
+        .directory()
         .join(".polaroid/old");
     put(&old.join("other.csv"), "the only copy")?;
     let pipeline = writing(vec![writer(
         "save", "save_csv", "rows.csv",
     )])?;
     let why = format!(
-        "old targets of an earlier run are in `{}`: a person must check them and empty that folder",
+        "old targets of an earlier run are in `{}`: \
+         a person must check them and empty that directory",
         old.display()
     );
     for mode in [Mode::Swap, Mode::Direct] {
@@ -102,7 +104,7 @@ fn old_targets_left_in_old_refuse_every_run_until_a_person_empties_it() -> Resul
     );
     assert!(
         !output
-            .folder()
+            .directory()
             .join("rows.csv")
             .exists()
     );

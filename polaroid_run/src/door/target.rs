@@ -15,10 +15,10 @@ pub(super) struct Target {
 }
 
 impl Target {
-    /// Returns the target of `writing` if its names and its way in `folder` are sound.
+    /// Returns the target of `writing` if its names and its way in `directory` are sound.
     pub(super) fn new(
         writing: &Writing,
-        folder: &Path,
+        directory: &Path,
     ) -> Result<Target, Fault> {
         let mut target = Target {
             writer: writing
@@ -31,7 +31,7 @@ impl Target {
             names: Vec::new(),
         };
         target.names = names(writing.target)
-            .and_then(|names| way(folder, &names, None).map(|_| names))
+            .and_then(|names| way(directory, &names, None).map(|_| names))
             .map_err(|e| target.cannot(e))?;
         Ok(target)
     }

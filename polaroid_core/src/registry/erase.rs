@@ -10,7 +10,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use serde_path_to_error::Segment;
 
-use crate::block::{Block, Folder, Input, Sink, Write, WriteFiles};
+use crate::block::{Block, Directory, Input, Sink, Write, WriteFiles};
 use crate::fault::{Fault, Pointer, Refusal, Stage, caught};
 
 /// A block's `plan`, given the inputs as a list.
@@ -19,8 +19,8 @@ type PlanCall = dyn Fn(Vec<Input>) -> Result<Vec<LazyFrame>, Fault> + Send + Syn
 /// A block's `write` of one file.
 type WriteCall = dyn Fn(DataFrame, File) -> Result<(), Fault> + Send + Sync;
 
-/// A block's `write` of many files into a folder.
-type FilesCall = dyn Fn(DataFrame, &dyn Folder) -> Result<(), Fault> + Send + Sync;
+/// A block's `write` of many files into a directory.
+type FilesCall = dyn Fn(DataFrame, &dyn Directory) -> Result<(), Fault> + Send + Sync;
 
 /// A node's block, read from its args, with its type erased.
 #[derive(Clone)]
@@ -44,7 +44,7 @@ impl Erased {
         &self.reads
     }
 
-    /// Returns the file or folder the block writes, and how.
+    /// Returns the file or directory the block writes, and how.
     pub fn target(&self) -> Option<(&Path, &Writes)> {
         self.target
             .as_ref()
@@ -98,12 +98,12 @@ pub(super) fn writing<B: Write<N>, const N: usize>(args: &Value) -> Result<Erase
     })
 }
 
-/// Reads `args` into a `B` whose own code writes many files into a folder.
+/// Reads `args` into a `B` whose own code writes many files into a directory.
 pub(super) fn writing_files<B: WriteFiles<N>, const N: usize>(
     args: &Value
 ) -> Result<Erased, Refusal> {
     writer(args, B::target, |block| {
-        Writes::WriteFiles(Arc::new(move |rows, to: &dyn Folder| {
+        Writes::WriteFiles(Arc::new(move |rows, to: &dyn Directory| {
             called(Stage::Run, || block.write(rows, to))
         }))
     })

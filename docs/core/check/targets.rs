@@ -1,4 +1,4 @@
-//! Targets: each a path inside the output folder, apart from the others and from what is read.
+//! Targets: each a path inside the output directory, apart from the others and from what is read.
 
 mod sources;
 
@@ -24,13 +24,13 @@ fn write(
     set(write, "args", json!({ "path": path }))
 }
 
-/// Returns a write `id` that writes what `rows` gives as files into the folder `path`.
+/// Returns a write `id` that writes what `rows` gives as files into the directory `path`.
 fn each(
     id: &str,
     path: &str,
 ) -> Value {
     let each = node(id, "write_each", json!(["rows/frame"]));
-    set(each, "args", json!({ "folder": path }))
+    set(each, "args", json!({ "directory": path }))
 }
 
 /// Returns a source `id` that reads the file or the pattern `path`.
@@ -58,7 +58,7 @@ pub(super) fn file(nodes: Value) -> Value {
 }
 
 #[test]
-fn a_target_must_be_a_relative_path_inside_the_output_folder() -> Result<()> {
+fn a_target_must_be_a_relative_path_inside_the_output_directory() -> Result<()> {
     let cases = [
         ("/x.csv", "is absolute"),
         ("\\x.csv", "is absolute"),
@@ -73,7 +73,7 @@ fn a_target_must_be_a_relative_path_inside_the_output_folder() -> Result<()> {
         (".", "names nothing"),
         ("./.", "names nothing"),
     ];
-    let rule = "and must be a relative path in the output folder";
+    let rule = "and must be a relative path in the output directory";
     for (target, wrong) in cases {
         let why = format!("the target `{target}` {wrong}, {rule}");
         for writer in [save, write, each] {
@@ -85,13 +85,13 @@ fn a_target_must_be_a_relative_path_inside_the_output_folder() -> Result<()> {
 }
 
 #[test]
-fn a_target_inside_polaroids_own_folder_is_refused() -> Result<()> {
+fn a_target_inside_polaroids_own_directory_is_refused() -> Result<()> {
     for target in [
         ".polaroid",
         ".Polaroid/lock",
         "./.polaroid/staging/x.csv",
     ] {
-        let why = format!("the target `{target}` is inside `.polaroid`, polaroid's own folder");
+        let why = format!("the target `{target}` is inside `.polaroid`, polaroid's own directory");
         for writer in [save, write, each] {
             let pipeline = checked(file(json!([writer("w", target)])))?;
             assert_eq!(fault(&pipeline, "w"), args_fault(&why), "{target}");
@@ -126,7 +126,7 @@ fn two_targets_that_differ_only_in_case_a_dot_or_a_doubled_separator_are_one() -
 }
 
 #[test]
-fn a_folder_target_and_a_target_inside_it_clash() -> Result<()> {
+fn a_directory_target_and_a_target_inside_it_clash() -> Result<()> {
     let pipeline = checked(file(json!([
         save("outer", "plots"),
         write("inner", "plots/a.csv"),
