@@ -11,7 +11,7 @@ use crate::fault::{Fault, Stage};
 /// A file of a node: the node's place, the path as written, and the names it is compared by.
 type File = (usize, String, Vec<String>);
 
-/// Returns the clashes among the nodes that are `sound` so far; each node shows its first.
+/// Returns the clashes among the nodes `sound` so far and not skipped; each node shows its first.
 pub(super) fn clashes(
     nodes: &[Flat],
     read: &[Typed],
@@ -22,7 +22,7 @@ pub(super) fn clashes(
     for (at, block) in read
         .iter()
         .enumerate()
-        .filter(|(at, _)| sound.contains(at))
+        .filter(|(at, typed)| sound.contains(at) && !typed.skip)
         .filter_map(|(at, typed)| {
             Some((
                 at,

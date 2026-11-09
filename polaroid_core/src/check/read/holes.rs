@@ -6,6 +6,7 @@ use indexmap::IndexMap;
 use recursive::recursive;
 use serde_json::Value;
 
+use super::skip::flag;
 use crate::document::{Document, Group, Node};
 use crate::fault::{Fault, Pointer, Stage};
 use crate::id::Name;
@@ -105,6 +106,7 @@ impl<'a> Typing<'a> {
                 .join(key)
         };
         names::alone(document, &node.args, &at.join("args"))?;
+        names::alone(document, &node.skip, &at.join("skip"))?;
         for (key, given) in &node.with {
             names::alone(document, given, &with_at(key))?;
         }
@@ -119,12 +121,17 @@ impl<'a> Typing<'a> {
                     ..Fault::new(Stage::Args, why)
                 })?,
             None => {
-                let schema = registry.schema(&node.block);
-                let args = at.join("args");
+                let flag = flag();
                 let mut own = Places::new();
-                names::stand(document, defs, &node.args, schema, &args, &mut own)?;
-                let open = names::blanked(&node.args, &node.with);
-                names::stand(document, defs, &open, schema, &args, found)?;
+                for (key, value, schema) in [
+                    ("args", &node.args, registry.schema(&node.block)),
+                    ("skip", &node.skip, Some(&flag)),
+                ] {
+                    let at = at.join(key);
+                    names::stand(document, defs, value, schema, &at, &mut own)?;
+                    let open = names::blanked(value, &node.with);
+                    names::stand(document, defs, &open, schema, &at, found)?;
+                }
                 let given = own
                     .iter()
                     .map(|(hole, _)| hole.as_str());

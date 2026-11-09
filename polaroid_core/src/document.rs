@@ -46,6 +46,9 @@ pub struct Node {
     /// The value each hole is given, by the hole's name.
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub with: Map<String, Value>,
+    /// True, false, or a name that resolves to one; a skipped node hands its first input on.
+    #[serde(default = "runs", skip_serializing_if = "is_false")]
+    pub skip: Value,
     /// Anything the caller keeps; the core carries it and never reads it.
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub ui: Value,
@@ -61,4 +64,14 @@ pub struct Group {
 /// Returns empty args, for a node the file gives none.
 fn no_args() -> Value {
     Value::Object(Map::new())
+}
+
+/// Returns `false`, the `skip` of a node the file gives none.
+fn runs() -> Value {
+    Value::Bool(false)
+}
+
+/// Checks whether `skip` is `false`, which is not written.
+fn is_false(skip: &Value) -> bool {
+    matches!(skip, Value::Bool(false))
 }

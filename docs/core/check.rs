@@ -91,7 +91,7 @@ fn faulty(
 }
 
 /// Returns the stage, the arg and the reason of the fault of the node `id`, which names it.
-fn fault_at(
+pub(crate) fn fault_at(
     pipeline: &Pipeline,
     id: &str,
 ) -> Option<(Stage, Option<String>, String)> {

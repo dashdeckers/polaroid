@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 use crate::check::{checked, node, set};
 
 /// The result of a test that may fail in Polars, in `check` or in reading a file.
-type Result = std::result::Result<(), Box<dyn Error>>;
+pub(crate) type Result = std::result::Result<(), Box<dyn Error>>;
 
 /// Returns the frame written `text`, split at its last `/`.
-fn frame(text: &str) -> FrameId {
+pub(crate) fn frame(text: &str) -> FrameId {
     let (node, output) = text
         .rsplit_once('/')
         .unwrap_or((text, ""));
@@ -24,7 +24,7 @@ fn frame(text: &str) -> FrameId {
 }
 
 /// Returns the rows `n` of each of `frames`, planned in one call and collected, or why not.
-fn collected(
+pub(crate) fn collected(
     pipeline: &Pipeline,
     frames: &[&str],
 ) -> Vec<std::result::Result<Vec<i64>, String>> {
@@ -54,7 +54,7 @@ fn numbers(plan: LazyFrame) -> PolarsResult<Vec<i64>> {
 }
 
 /// Returns a node `id` that makes the rows 1 to 3 in `n`.
-fn rows(id: &str) -> Value {
+pub(crate) fn rows(id: &str) -> Value {
     let rows = node(id, "rows", json!([]));
     set(rows, "args", json!({ "columns": { "n": [1, 2, 3] } }))
 }

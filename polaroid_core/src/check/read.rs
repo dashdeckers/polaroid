@@ -1,10 +1,12 @@
-//! Reading: each node's args resolved and read into its block, and each use's `with` checked.
+//! Reading: each node's args resolved and read into its block, each use's `with` and each `skip`.
 
 mod holes;
+mod skip;
 
 use indexmap::IndexMap;
 use serde_json::Value;
 
+use self::skip::skipped;
 use super::flat::{Flat, Found, Kind};
 use super::path::{is_sink, parts};
 use crate::document::{Document, Group, Node};
@@ -13,11 +15,12 @@ use crate::id::Name;
 use crate::names::{Given, given, gives, reference, resolve};
 use crate::registry::{Erased, Registry};
 
-/// One node after reading: its resolved args, and the block they read into.
+/// One node after reading: its resolved args, the block they read into, and whether it is skipped.
 #[derive(Default)]
 pub(super) struct Typed {
     pub(super) args: Option<Value>,
     pub(super) block: Option<Erased>,
+    pub(super) skip: bool,
 }
 
 /// The result of reading: each node by its place, the faults found, and the holes of each group.
@@ -56,7 +59,7 @@ pub(super) fn read(
                 let fault = used(flat.stored, name, group, &given, &read.holes);
                 let typed = Typed {
                     args: given.resolved(),
-                    block: None,
+                    ..Typed::default()
                 };
                 (typed, fault, Some(given))
             }
@@ -65,10 +68,17 @@ pub(super) fn read(
                 (typed, fault, None)
             }
         };
+        let skip = skipped(flat, document, registry, above);
         read.nodes
-            .push(typed);
-        read.faults
-            .extend(fault.map(|fault| (at, fault)));
+            .push(Typed {
+                skip: matches!(skip, Ok(true)),
+                ..typed
+            });
+        read.faults.extend(
+            fault
+                .or(skip.err())
+                .map(|fault| (at, fault)),
+        );
         passed.push(given);
     }
     read
@@ -130,6 +140,7 @@ fn block(
     let typed = Typed {
         args: Some(args),
         block,
+        skip: false,
     };
     (typed, fault)
 }

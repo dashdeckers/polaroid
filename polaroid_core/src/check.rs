@@ -81,7 +81,7 @@ pub fn check(
             .get(at)
             .map_or(&[][..], Vec::as_slice);
         let state = state(at, node, &precedence, &spread.incomplete);
-        let checked = checked(node, typed.args, reads, state);
+        let checked = checked(node, typed.args, typed.skip, reads, state);
         if let (false, Some(block)) = (matches!(checked.state, State::Faulty(_)), typed.block) {
             pipeline
                 .blocks
@@ -102,10 +102,11 @@ pub fn check(
     pipeline
 }
 
-/// Makes the `Checked` of `node` with its args, the frames it `reads`, and its state.
+/// Makes the `Checked` of `node` with its args, its `skip`, the frames it `reads`, and its state.
 fn checked(
     node: &Flat,
     args: Option<Value>,
+    skip: bool,
     reads: &[(usize, FrameId)],
     state: State,
 ) -> Checked {
@@ -130,6 +131,7 @@ fn checked(
             })
             .collect(),
         args,
+        skip,
         state,
     }
 }

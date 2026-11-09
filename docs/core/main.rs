@@ -10,6 +10,7 @@ mod names;
 mod pipeline;
 mod registry;
 mod schema;
+mod skip;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};

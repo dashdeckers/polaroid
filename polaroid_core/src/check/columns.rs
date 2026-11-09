@@ -11,6 +11,7 @@ use super::read::Typed;
 use crate::block::Input;
 use crate::fault::{Fault, Stage, caught};
 use crate::id::FrameId;
+use crate::pipeline::plan;
 use crate::registry::{Erased, Registry};
 
 /// The columns of each output of a node, by the output's name.
@@ -43,18 +44,17 @@ pub(super) fn columns(
             .reads
             .get(at)
             .map_or(&[][..], Vec::as_slice);
-        let block = read
-            .get(at)
-            .and_then(|typed| typed.block.as_ref());
+        let typed = read.get(at);
+        let skip = typed.is_some_and(|typed| typed.skip);
+        let block = typed.and_then(|typed| typed.block.as_ref());
         let outputs = nodes
             .get(at)
             .and_then(|node| registry.ports(&node.stored.block))
             .map_or(&[][..], |(_, outputs)| outputs);
         let found = match block {
             None => Ok(Outputs::new()),
-            Some(block) => {
-                inputs(reads, &columns.found).and_then(|inputs| planned(block, inputs, outputs))
-            }
+            Some(block) => inputs(reads, &columns.found)
+                .and_then(|inputs| planned(block, skip, inputs, outputs)),
         };
         match found {
             Ok(found) => {
@@ -94,15 +94,16 @@ fn inputs(
         .collect()
 }
 
-/// Calls `plan` of `block` on `inputs` and asks Polars for the columns of each output.
+/// Plans `block` on `inputs`, or passes the first on if `skip`, and asks Polars for the columns.
 fn planned(
     block: &Erased,
+    skip: bool,
     inputs: Vec<Input>,
     outputs: &[&str],
 ) -> Result<Outputs, Fault> {
     outputs
         .iter()
-        .zip(block.plan(inputs)?)
+        .zip(plan(block, skip, inputs)?)
         .map(|(output, mut plan)| {
             let schema = caught(|| plan.collect_schema())?.map_err(|e| {
                 Fault::new(

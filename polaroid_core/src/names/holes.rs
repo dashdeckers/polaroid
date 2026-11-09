@@ -80,6 +80,7 @@ pub(crate) fn hole_names(group: &Group) -> Vec<&str> {
     let mut found = Vec::new();
     for node in &group.nodes {
         let read = holes_in(&node.args)
+            .chain(holes_in(&node.skip))
             .filter(|hole| {
                 !node
                     .with

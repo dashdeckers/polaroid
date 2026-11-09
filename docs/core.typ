@@ -159,6 +159,8 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
       wired], [when it is empty],
     [`args`], [what the block is given], [read as `{}`. Always written],
     [`with`], [what each hole of the node is given, by the name of the hole], [when it is empty],
+    [`skip`], [`true`, `false`, or a name that resolves to one: see "Skipping a node"], [read as
+      `false`. Never written as `false`],
     [`ui`], [anything, as above], [when it is null],
   )
 }
@@ -676,8 +678,8 @@ check it with the tests' registry.
   + unfolding: a use's count or circle, or a wire the file gives an `input` node; then the first
     wire that names no node;
   + a block that is neither a block nor a group, at stage `Args`;
-  + reading, at stage `Args`: its args, its holes or its use, or a target refused by itself; a
-    panic in block code is at stage `Panic`;
+  + reading, at stage `Args`: its args, its holes or its use, or a target refused by itself, then
+    its `skip`; a panic in block code is at stage `Panic`;
   + the graph: a loop, then too many wires, then the first wire to a frame that is not there;
   + the targets: a source where another node writes, then two nodes that write one file;
   + spreading: a read of a faulty node, at stage `Graph`;
@@ -948,6 +950,41 @@ reads stays sound,* so one open output of a group stops only its own readers.
 
 #example("core/check/columns/incomplete.rs", "an_output_node_left_open_is_incomplete_and_a_sibling_that_is_read_stays_sound")
 
+=== Skipping a node
+
+A node may be skipped. *A skipped node hands its first input on as its one output, unchanged,*
+and its block does nothing. A group has no other way to leave a step out, so a `skip` that a hole
+sets lets each use of the group decide whether the step runs. One sentence governs the rest:
+*`skip` changes what a node does, never what is checked about it.*
+
+- *`skip` is `true`, `false`, or a name that resolves to one,* such as `{"$value": "dry"}`. In a
+  group it may be a hole that each use gives through `with`, and *a hole in `skip` takes true or
+  false:* `holes` types it as `{"type": "boolean"}`.
+  #example("core/skip.rs", "a_use_gives_skip_through_a_hole_that_takes_true_or_false")
+- *`skip` is `false` when the file has none, and `false` is not written when the file is saved.*
+  #example("core/skip.rs", "skip_is_false_unless_the_file_says_otherwise_and_false_is_not_written")
+- *`skip` resolves as an arg does, and must be true or false.* Anything else is a fault of the
+  node at stage `Args` that points at no arg, and its reason begins with `skip`: "`skip` is the
+  number 1, where true or false is taken", "`skip`: no value is called 'gone'".
+  #example("core/skip/refused.rs", "a_skip_that_is_not_true_or_false_is_a_fault_of_the_node_at_no_arg")
+- *The block's `plan` of a skipped node is never called,* neither by `check` nor by `plans`, so a
+  `plan` that would refuse or panic does no harm. The columns of its output are those of its first
+  input, and its plan is the plan of that input.
+  #example("core/skip.rs", "a_skipped_node_hands_its_first_input_on_and_its_plan_is_never_called")
+- *A skipped node writes nothing.* It is not in `writes`, and it takes no part in the clashes of
+  files, neither with its target nor with the files it reads.
+  #example("core/skip.rs", "a_skipped_writer_writes_nothing_and_clashes_with_no_one")
+- *Only a node with an input and one output may be skipped.* On any other node a `skip` that is
+  not `false` is a fault, whatever it resolves to: "`skip`: `scan` has no input to pass on",
+  "`skip`: `split` has 2 outputs, and a skipped node has one". *A use of a group is not skipped:*
+  "`skip`: a use of a group cannot be skipped".
+  #example("core/skip/refused.rs", "only_a_node_with_an_input_and_one_output_may_be_skipped")
+- *Everything else is checked as if the node ran:* its args are read and judged, every input must
+  be wired, and the wires, loops, spreading and the order are as always. So turning `skip` on or
+  off never uncovers a fault in the args. `skip` in `Checked` is true only when the switch resolved
+  to true, and a skipped node with nothing else wrong is `Sound`.
+  #example("core/skip/refused.rs", "a_skipped_node_is_checked_as_if_it_ran")
+
 == Asking a pipeline
 
 `check` keeps the columns of every frame of a sound node, and the block of every node that is not
@@ -997,7 +1034,8 @@ to the next.
   recursion. A chain of five thousand nodes is planned and collected on a test's small stack.
 - *`writes` returns every sound node that writes, in order,* with its target and how it writes,
   `Writes::Sink` or `Writes::Write`. A faulty or incomplete writer is not there: a runner reads
-  `faults` for the faulty ones, and an incomplete one is waiting for a wire.
+  `faults` for the faulty ones, and an incomplete one is waiting for a wire. A skipped one writes
+  nothing.
   #example("core/pipeline/plan.rs", "the_writes_are_the_sound_nodes_that_write_in_order")
 - *A node reads only what the graph reads.* `inputs` has `None` for an input that is not wired,
   and for a wire that leads to no node, whose fault says which. So the walks follow only real
@@ -1009,9 +1047,6 @@ to the next.
   #example("core/pipeline/walk.rs", "up_and_down_stream_hold_the_ids_given_and_cross_a_use")
 
 #note(kind: "Not in the core yet")[
-  Running is not designed: collecting the plans, performing the writes, and a switch on a node
-  that skips it. Such a switch would be a field of a node in the file, carried into the unfolded
-  nodes, and judged where spreading is: a skipped node and what reads it would be left out of
-  `plans` and `writes`, as an incomplete one is. How targets name their files stays as it is until
-  an output folder that polaroid owns is designed.
+  Running is not designed: collecting the plans and performing the writes. How targets name their
+  files stays as it is until an output folder that polaroid owns is designed.
 ]

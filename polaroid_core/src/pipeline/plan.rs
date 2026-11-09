@@ -5,7 +5,7 @@ use std::path::Path;
 
 use polars::prelude::{LazyFrame, SchemaRef};
 
-use super::{Checked, Pipeline, State};
+use super::{Checked, Pipeline, State, plan};
 use crate::block::Input;
 use crate::fault::{Fault, Stage};
 use crate::id::{FrameId, NodeId};
@@ -62,14 +62,14 @@ impl Pipeline {
             .collect()
     }
 
-    /// Returns each sound node that writes, in order, with its target and how it writes.
+    /// Returns each sound node that writes and is not skipped, in order, with its target and how.
     pub fn writes(&self) -> impl Iterator<Item = (&NodeId, &Path, &Writes)> {
         self.order
             .iter()
             .filter(|id| {
                 self.nodes
                     .get(*id)
-                    .is_some_and(|node| node.state == State::Sound)
+                    .is_some_and(|node| node.state == State::Sound && !node.skip)
             })
             .filter_map(|id| {
                 let (target, writes) = self
@@ -99,15 +99,17 @@ impl Pipeline {
                 })
             })
             .collect::<Result<Vec<Input>, Fault>>()?;
-        let (Some(block), Some(outputs)) = (self.blocks.get(id), self.columns.get(id)) else {
+        let (Some(node), Some(block), Some(outputs)) = (
+            self.nodes.get(id),
+            self.blocks.get(id),
+            self.columns.get(id),
+        ) else {
             return Ok(HashMap::new());
         };
-        let planned = block
-            .plan(inputs)
-            .map_err(|fault| Fault {
-                node: Some(id.clone()),
-                ..fault
-            })?;
+        let planned = plan(block, node.skip, inputs).map_err(|fault| Fault {
+            node: Some(id.clone()),
+            ..fault
+        })?;
         Ok(outputs
             .keys()
             .cloned()

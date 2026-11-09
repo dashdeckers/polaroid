@@ -97,15 +97,9 @@ pub(super) fn called(
         let taken = Taken::of(expr_defs(), schema);
         let is_open = has_reference(given);
         if !is_open && !taken.takes(given) {
-            let said = match given {
-                Value::Number(number) => format!("the number {number}"),
-                Value::String(text) => format!("the text {text:?}"),
-                Value::Array(_) => "a list".to_owned(),
-                Value::Object(_) => "a table".to_owned(),
-                plain => plain.to_string(),
-            };
             return Err(format!(
-                "`{name}`: `{hole}` is {said}, where {taken} is taken"
+                "`{name}`: `{hole}` is {}, where {taken} is taken",
+                said(given)
             ));
         }
     }
@@ -118,5 +112,16 @@ pub(super) fn called(
         }) {
         Some(unknown) => Err(format!("`{name}` takes no `{unknown}`")),
         None => Ok(()),
+    }
+}
+
+/// Says `value` in words: the number 5, the text "x", a list, a table, or its JSON.
+pub(crate) fn said(value: &Value) -> String {
+    match value {
+        Value::Number(number) => format!("the number {number}"),
+        Value::String(text) => format!("the text {text:?}"),
+        Value::Array(_) => "a list".to_owned(),
+        Value::Object(_) => "a table".to_owned(),
+        plain => plain.to_string(),
     }
 }

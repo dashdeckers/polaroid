@@ -107,6 +107,7 @@ fn an_input_that_is_not_wired_is_null_and_a_node_without_args_has_empty_args() {
         ],
         args: json!({}),
         with: Default::default(),
+        skip: json!(false),
         ui: Value::Null,
     };
     assert_eq!(serde_json::from_value(node).ok(), Some(read));
@@ -151,8 +152,7 @@ fn a_field_that_is_not_known_is_refused_in_the_file_in_a_node_and_in_a_group() {
   ],
   "outputs": []
 }"#;
-    let why =
-        "unknown field `inptus`, expected one of `id`, `block`, `inputs`, `args`, `with`, `ui`";
+    let why = "unknown field `inptus`, expected one of `id`, `block`, `inputs`, `args`, `with`, `skip`, `ui`";
     assert_eq!(load(&path, node), refused(&path, 4, 39, why));
     let file = r#"{ "polars": "0.55.2", "nodes": [], "outputs": [], "names": {} }"#;
     let why = "unknown field `names`, expected one of `polars`, `nodes`, `outputs`, `expressions`, `values`, `groups`, `ui`";

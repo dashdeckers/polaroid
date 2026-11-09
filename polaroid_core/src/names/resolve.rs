@@ -21,18 +21,34 @@ pub fn resolve(
     defs: &Value,
     above: Option<&Given>,
 ) -> Result<Value, Fault> {
+    let open: Vec<&str> = holes_in(&node.args)
+        .chain(holes_in(&node.skip))
+        .collect();
     if let Some(entry) = node
         .with
         .keys()
-        .find(|entry| !holes_in(&node.args).any(|hole| hole == entry.as_str()))
+        .find(|entry| !open.contains(&entry.as_str()))
     {
         let why = format!("`{id}` takes no `{entry}`");
         return Err(Fault::new(Stage::Args, why));
     }
+    resolved(document, id, node, &node.args, schema, defs, above)
+}
+
+/// Returns `value` of `node` at the path `id` as `resolve` returns its args, cast by `schema`.
+pub(crate) fn resolved(
+    document: &Document,
+    id: &NodeId,
+    node: &Node,
+    value: &Value,
+    schema: &Value,
+    defs: &Value,
+    above: Option<&Given>,
+) -> Result<Value, Fault> {
     let given = given(document, id, node, above);
     let mut trail = Trail::default();
-    let mut args = node.args.clone();
-    outermost(&mut args, &"".into(), &mut |value, at| {
+    let mut value = value.clone();
+    outermost(&mut value, &"".into(), &mut |value, at| {
         let named = reference(value).map(|reference| {
             let by = above.filter(|_| {
                 !node
@@ -53,7 +69,7 @@ pub fn resolve(
             _ => Ok(()),
         }
     })?;
-    Ok(args)
+    Ok(value)
 }
 
 /// Returns what the `with` of `node` at the path `id` gives; `above` fills the holes in it.

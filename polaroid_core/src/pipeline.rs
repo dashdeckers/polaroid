@@ -6,9 +6,10 @@ mod walk;
 use std::collections::HashMap;
 
 use indexmap::IndexMap;
-use polars::prelude::SchemaRef;
+use polars::prelude::{LazyFrame, SchemaRef};
 use serde_json::Value;
 
+use crate::block::Input;
 use crate::fault::Fault;
 use crate::id::{FrameId, Name, NodeId};
 use crate::registry::Erased;
@@ -41,6 +42,8 @@ pub struct Checked {
     pub inputs: Vec<Option<FrameId>>,
     /// Its args with every name resolved, or what a use gives; none where they do not resolve.
     pub args: Option<Value>,
+    /// True when its `skip` resolved to true: it hands its first input on and writes nothing.
+    pub skip: bool,
     pub state: State,
 }
 
@@ -110,6 +113,22 @@ impl Pipeline {
             .get(name)
             .map(Result::as_ref)
     }
+}
+
+/// Returns the plans of a node's outputs: its block's, or its first input alone when it is skipped.
+pub(crate) fn plan(
+    block: &Erased,
+    skip: bool,
+    inputs: Vec<Input>,
+) -> Result<Vec<LazyFrame>, Fault> {
+    if !skip {
+        return block.plan(inputs);
+    }
+    Ok(inputs
+        .into_iter()
+        .take(1)
+        .map(|input| input.frame)
+        .collect())
 }
 
 impl PartialEq for Pipeline {

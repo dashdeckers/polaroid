@@ -11,9 +11,10 @@ use std::fmt;
 
 use serde_json::{Map, Value};
 
+pub(crate) use self::given::said;
 pub use self::given::{Given, gives};
 pub(crate) use self::holes::{Places, blanked, hole_names, object, stand, typed};
-pub(crate) use self::resolve::alone;
+pub(crate) use self::resolve::{alone, resolved};
 pub use self::resolve::{given, holes, resolve};
 use crate::fault::Pointer;
 
