@@ -11,7 +11,7 @@ deletes a pipeline's output, and it promises three things.
 - *A failed run in swap mode, the default, leaves the output directory as it was. In direct mode it
   leaves the targets it had begun missing or cut short,* and every other file as it was.
 - *This holds against accidents and mistakes:* a link or a file in the way, a hard link at a
-  target, a second run, a source that is also a target, a target inside `.polaroid`.
+  target, a second run, a source that is also a target, a target inside `.polaroid_run`.
 
 It does not hold against these, each said once here:
 
@@ -22,7 +22,7 @@ It does not hold against these, each said once here:
 - *A mount point inside a directory target is emptied with it,* since it is no link and so is not
   seen.
 - *A run killed during the final moves of a swap leaves targets missing at their places,* with
-  the old ones in `.polaroid/old`, and every later run is refused until a person puts them back
+  the old ones in `.polaroid_run/old`, and every later run is refused until a person puts them back
   or deletes that directory.
 - *A mount point on the way to a target makes its move fail,* so the run fails, and in swap mode
   nothing is lost.
@@ -59,22 +59,22 @@ file, and the answer is the output or a fault at stage `Run` that says why in pl
   that do not exist yet added as given. So `plant/sub/..` is the pipeline's directory, and so is a
   link to it.
   #example("run/output.rs", "directories_are_compared_by_their_real_paths")
-- *A directory that has a directory `.polaroid` is polaroid's.* `.polaroid` has the file `lock` and,
-  during a run, the directories `new` and `old`, and no target may be inside it. A `.polaroid` that
+- *A directory that has a directory `.polaroid_run` is polaroid's.* `.polaroid_run` has the file `lock` and,
+  during a run, the directories `new` and `old`, and no target may be inside it. A `.polaroid_run` that
   is a link or a file is refused, by `open` and by a run.
-  #example("run/output.rs", "a_directory_with_a_polaroid_directory_is_polaroids")
+  #example("run/output.rs", "a_directory_with_a_polaroid_run_directory_is_polaroids")
 - *A directory that does not exist or is empty is taken:* it is made if need be, and gets
-  `.polaroid`. Only the directory itself is made: one whose parent does not exist is refused. A
+  `.polaroid_run`. Only the directory itself is made: one whose parent does not exist is refused. A
   directory that cannot be listed is refused, and is not taken as empty.
   #example("run/output/made.rs", "a_missing_or_empty_directory_is_taken_and_one_whose_parent_is_missing_is_refused")
   #example("run/output/made.rs", "a_directory_that_cannot_be_listed_is_refused_and_not_taken_as_empty")
-- *A directory that has anything else and no `.polaroid` is refused until a person hands it over:*
-  "`/data/out` has files and no `.polaroid`, so it is not polaroid's: a person must hand it over
+- *A directory that has anything else and no `.polaroid_run` is refused until a person hands it over:*
+  "`/data/out` has files and no `.polaroid_run`, so it is not polaroid's: a person must hand it over
   first". Handing over is a function of its own, which refuses what opening refuses and then makes
-  `.polaroid`. No pipeline can call it: a pipeline file names its output directory only inside its
+  `.polaroid_run`. No pipeline can call it: a pipeline file names its output directory only inside its
   own directory, and handing a directory over stays an act of a person.
   #example("run/output.rs", "a_directory_with_other_files_is_refused_until_a_person_hands_it_over")
-- *A directory inside another output directory is refused,* one with a `.polaroid` in any directory
+- *A directory inside another output directory is refused,* one with a `.polaroid_run` in any directory
   above it by real path, since a run of the outer pipeline could delete it whole with a directory
   target.
   #example("run/output/made.rs", "an_output_directory_inside_another_is_refused")
@@ -83,7 +83,7 @@ file, and the answer is the output or a fault at stage `Run` that says why in pl
 
 == One way to every path
 
-Every path under the output directory, of a target, of `.polaroid`, of its lock and of `new` and
+Every path under the output directory, of a target, of `.polaroid_run`, of its lock and of `new` and
 `old`, is made by one function, `way`, from a list of plain names: none is empty, `.` or `..`,
 and none has a `/` or `\`. It looks at each directory on the way before anything is created or moved
 there, and notes the directories it makes, so a swap that fails can remove them again.
@@ -99,14 +99,14 @@ there, and notes the directories it makes, so a swap that fails can remove them 
   `pics\a.png` makes the directory `pics` on every platform.
   #example("run/door.rs", "a_backslash_in_a_target_makes_a_directory_on_every_platform")
 - *The run takes three rules from the check and holds the rest itself.* A `Pipeline` comes only
-  from `check`, which has already refused a target's wrong names, a target inside `.polaroid`, and
+  from `check`, which has already refused a target's wrong names, a target inside `.polaroid_run`, and
   two targets where one begins the other; the run holds the way to each target, the links on it,
   and the real paths of the files read.
   #example("run/door.rs", "a_target_inside_polaroids_own_directory_is_refused_by_the_check_and_never_runs")
 
 == One run at a time
 
-- *A run takes the lock on `.polaroid/lock` before it makes anything, and holds it until it ends,*
+- *A run takes the lock on `.polaroid_run/lock` before it makes anything, and holds it until it ends,*
   with `File::try_lock`. A second run into the same directory is refused at once: "another run is
   writing into `/data/out`", also one that a block's `write` starts. The lock is let go when the
   run ends, also when the program ends.
@@ -114,20 +114,20 @@ there, and notes the directories it makes, so a swap that fails can remove them 
   #example("run/door/lock.rs", "the_lock_is_held_for_the_whole_run")
 - *The lock is a plain file, opened, or created new if nothing is there.* It is the one file a run
   opens when it is already there, and it is never written. It is made before the ways to the
-  targets are checked, so it is the one thing a refused run may leave, inside `.polaroid`. A link
-  at `.polaroid` or at `lock` is refused, and nothing is made through it.
-  #example("run/door/links.rs", "a_link_at_polaroid_or_at_lock_is_refused_and_nothing_is_made_through_it")
+  targets are checked, so it is the one thing a refused run may leave, inside `.polaroid_run`. A link
+  at `.polaroid_run` or at `lock` is refused, and nothing is made through it.
+  #example("run/door/links.rs", "a_link_at_polaroid_run_or_at_lock_is_refused_and_nothing_is_made_through_it")
 
 == Writing aside, then swapping
 
 A target is a file, for `Sink` and `Write`, or a directory, for `WriteFiles`, and *a run replaces
 each target whole.* Nothing else in the output directory is touched.
 
-- *A swap run starts with a new `.polaroid/new`.* One left by an earlier run is removed first, in
+- *A swap run starts with a new `.polaroid_run/new`.* One left by an earlier run is removed first, in
   both modes: a directory with all in it, a link or a file alone, never followed.
   #example("run/door/leftovers.rs", "a_leftover_new_that_is_a_link_a_file_or_a_full_directory_is_removed_and_not_followed")
-- *A run is refused while `.polaroid/old` is not empty:* "old targets of an earlier run are in
-  `/data/out/.polaroid/old`: a person must check them and empty that directory". polaroid never
+- *A run is refused while `.polaroid_run/old` is not empty:* "old targets of an earlier run are in
+  `/data/out/.polaroid_run/old`: a person must check them and empty that directory". polaroid never
   deletes it for them: it may have the only copy, also of targets this run does not write, and
   it is not told whether that run was stopped while it moved or after every new target was in. An `old` that is a link or a file is refused too.
   #example("run/door/leftovers.rs", "old_targets_left_in_old_refuse_every_run_until_a_person_empties_it")
@@ -149,15 +149,15 @@ There are two modes, and a run is given one; no pipeline file or setting chooses
 
 #snip("../polaroid_run/src/door.rs", item("Mode"))
 
-- *In swap mode each new target is created in `.polaroid/new`,* and the output directory is not
+- *In swap mode each new target is created in `.polaroid_run/new`,* and the output directory is not
   changed while the run works. *A swap run that fails before its end moves nothing:* the output
   directory is as it was, byte for byte, and `new` is removed if it can be; the next run removes
   what is left.
   #example("run/door/modes.rs", "in_swap_mode_a_run_that_fails_before_its_end_leaves_every_old_target")
-- *At the end of a swap run every old target is moved aside into `.polaroid/old` first, then every
+- *At the end of a swap run every old target is moved aside into `.polaroid_run/old` first, then every
   new one to its place,* and only then is `old` deleted with all in it. *Old targets are deleted
   only by a swap that finished.* If that deleting fails, the fault says that every new target is
-  in place and that `.polaroid/old` still has the old ones.
+  in place and that `.polaroid_run/old` still has the old ones.
 - *If a move fails, the moves made are undone in reverse,* the directories made for them are
   removed, and the fault names the writer whose move failed. Then `old` is removed only if it is
   empty. The tests take the write right of a directory, which stops a move into or out of it for
@@ -165,11 +165,11 @@ There are two modes, and a run is given one; no pipeline file or setting chooses
   #example("run/door/modes.rs", "a_swap_that_cannot_move_an_old_target_aside_leaves_everything_as_it_was")
   #example("run/door/modes.rs", "a_final_swap_that_fails_puts_back_every_move_it_made_and_removes_an_empty_old")
 - *If a move back fails as well, the fault says so after the first error:* each target that could
-  not be put back is left where it is, with what `.polaroid/old` has, and that refuses the next
+  not be put back is left where it is, with what `.polaroid_run/old` has, and that refuses the next
   run until a person acts. No test makes a move back fail: on Linux that needs a second
   program changing the directory during the run.
 - *In direct mode the old target is deleted at its place just before the new one is created
-  there,* with nothing moved aside, so a direct run leaves nothing in `.polaroid/old`. A run that
+  there,* with nothing moved aside, so a direct run leaves nothing in `.polaroid_run/old`. A run that
   fails leaves what it wrote so far: a target it had begun is missing or cut short, and one it had
   not begun is as it was.
   #example("run/door/modes.rs", "in_direct_mode_a_run_that_fails_leaves_what_it_wrote_and_nothing_in_old")
@@ -186,7 +186,7 @@ which the block creates its files by name.
 - *`create` refuses a name that would leave the directory,* by the core's `relative`: an absolute
   name, a `..`, a `:`, and a name that names nothing. "cannot create `../x.txt`: it has a `..`,
   and must be a relative path inside its directory". Any other name is the block's own, even
-  `.polaroid`.
+  `.polaroid_run`.
   #example("run/door/directory.rs", "create_refuses_a_name_that_is_absolute_has_a_dotdot_or_a_colon_or_names_nothing")
 - *`create` makes the directories of a name inside the block's directory, through `way`, and creates
   the file new,* so a name used twice is refused.
@@ -285,7 +285,7 @@ that can be known is known:
   since Polars does not say which plan failed. A panic in the collect is caught, as a fault at
   stage `Panic`. A fault of polaroid's own file work names the node whose target it was.
   #example("run/run.rs", "an_error_or_panic_of_polars_names_no_node_and_a_fault_of_a_target_names_its_writer")
-- *A failed run in swap mode leaves every old target byte for byte, and nothing in `.polaroid` but
+- *A failed run in swap mode leaves every old target byte for byte, and nothing in `.polaroid_run` but
   the lock,*
   whether it failed in the collect or in a `write`, within the limits said at the top.
   #example("run/run/failed.rs", "a_swap_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target")

@@ -33,7 +33,7 @@ impl Output {
         } else {
             Err(refused(
                 &output.directory,
-                "has files and no `.polaroid`, so it is not polaroid's: \
+                "has files and no `.polaroid_run`, so it is not polaroid's: \
                  a person must hand it over first",
             ))
         }
@@ -52,7 +52,7 @@ impl Output {
         &self.directory
     }
 
-    /// Checks whether the directory has `.polaroid`, and refuses one that is a link or a file.
+    /// Checks whether the directory has `.polaroid_run`, and refuses one that is a link or a file.
     fn owned(&self) -> Result<bool, Fault> {
         let mark = self.mark()?;
         match fs::symlink_metadata(&mark) {
@@ -66,7 +66,7 @@ impl Output {
         }
     }
 
-    /// Makes the directory if it is missing, and its `.polaroid` unless it has one.
+    /// Makes the directory if it is missing, and its `.polaroid_run` unless it has one.
     fn marked(self) -> Result<Output, Fault> {
         match fs::create_dir(&self.directory) {
             Err(e) if e.kind() == ErrorKind::NotFound => {
@@ -85,7 +85,7 @@ impl Output {
         Ok(self)
     }
 
-    /// Returns the path of `.polaroid` in the directory.
+    /// Returns the path of `.polaroid_run` in the directory.
     fn mark(&self) -> Result<PathBuf, Fault> {
         way(&self.directory, &[POLAROID_DIRECTORY], None).map_err(|e| failed(&self.directory, e))
     }

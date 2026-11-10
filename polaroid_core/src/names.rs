@@ -16,6 +16,7 @@ pub use self::given::{Given, gives};
 pub(crate) use self::holes::{Places, blanked, hole_names, object, stand, typed};
 pub(crate) use self::resolve::{alone, resolved};
 pub use self::resolve::{given, holes, resolve};
+pub(crate) use self::swap::unread;
 use crate::fault::Pointer;
 
 /// The kind of thing a reference names: an expression, a value, or a hole.

@@ -53,7 +53,7 @@ impl Door {
             .map(|writing| Target::new(writing, &directory))
             .collect::<Result<Vec<Target>, Fault>>()?;
         old_is_empty(&directory)?;
-        let failed = |e| Fault::new(Stage::Run, format!("cannot make `.polaroid/new`: {e}"));
+        let failed = |e| Fault::new(Stage::Run, format!("cannot make `.polaroid_run/new`: {e}"));
         let new = way(&directory, &NEW, None).map_err(failed)?;
         match remove(&new) {
             Err(e) if e.kind() != ErrorKind::NotFound => return Err(failed(e)),
@@ -153,9 +153,14 @@ impl Drop for Door {
     }
 }
 
-/// Refuses a run unless `.polaroid/old` is missing or an empty directory.
+/// Refuses a run unless `.polaroid_run/old` is missing or an empty directory.
 fn old_is_empty(directory: &Path) -> Result<(), Fault> {
-    let failed = |e| Fault::new(Stage::Run, format!("`.polaroid/old` cannot be used: {e}"));
+    let failed = |e| {
+        Fault::new(
+            Stage::Run,
+            format!("`.polaroid_run/old` cannot be used: {e}"),
+        )
+    };
     let old = way(directory, &OLD, None).map_err(failed)?;
     let empty = match fs::symlink_metadata(&old) {
         Err(e) if e.kind() == ErrorKind::NotFound => true,

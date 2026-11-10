@@ -112,7 +112,7 @@ fn collecting_frames_makes_nothing_on_disk_and_works_while_a_run_holds_the_lock(
     let lock = File::create(
         output
             .directory()
-            .join(".polaroid/lock"),
+            .join(".polaroid_run/lock"),
     )?;
     lock.try_lock()?;
     let before = files(&scratch.0)?;

@@ -182,12 +182,8 @@ fn named(
             let swapped = swap(&mut resolved, document, inner, trail);
             trail.chain.pop();
             swapped?;
-            let is_open = has_reference(&resolved);
-            if !is_value
-                && !is_open
-                && let Err(e) = Expr::deserialize(&resolved)
-            {
-                return Err(format!("`{name}` is no expression: {e}"));
+            if !is_value && let Some(why) = unread(name, &resolved) {
+                return Err(why);
             }
             trail
                 .done
@@ -199,4 +195,16 @@ fn named(
         true => meant(&resolved, reference),
         false => Ok(resolved),
     }
+}
+
+/// Returns why `body` of the expression `name` is no Polars expression, once no reference is left.
+pub(crate) fn unread(
+    name: &str,
+    body: &Value,
+) -> Option<String> {
+    if has_reference(body) {
+        return None;
+    }
+    let e = Expr::deserialize(body).err()?;
+    Some(format!("`{name}` is no expression: {e}"))
 }

@@ -8,6 +8,7 @@ use polars::prelude::{DataFrame, IntoLazy, SchemaRef};
 use super::flat::{Flat, Found};
 use super::graph::Graph;
 use super::read::Typed;
+use super::why;
 use crate::block::Input;
 use crate::fault::{Fault, Stage, caught};
 use crate::id::FrameId;
@@ -72,7 +73,7 @@ pub(super) fn columns(
     columns
 }
 
-/// Returns an empty frame for each read, with the columns found for it, or the first read refused.
+/// Returns an empty frame for each read, with the columns found for it, or the first faulty read.
 fn inputs(
     reads: &[(usize, FrameId)],
     found: &HashMap<usize, Outputs>,
@@ -83,9 +84,7 @@ fn inputs(
             let columns = found
                 .get(at)
                 .and_then(|outputs| outputs.get(&frame.output))
-                .ok_or_else(|| {
-                    Fault::new(Stage::Graph, format!("reads '{frame}', which was refused"))
-                })?;
+                .ok_or_else(|| Fault::new(Stage::Graph, why::faulty(frame)))?;
             Ok(Input {
                 frame: caught(|| DataFrame::empty_with_schema(columns).lazy())?,
                 columns: columns.clone(),

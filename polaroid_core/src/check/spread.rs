@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use super::flat::Found;
 use super::graph::Graph;
+use super::why;
 use crate::fault::{Fault, Stage};
 
 /// The nodes after spreading, by place: the sound ones, and the reasons of the others.
@@ -53,10 +54,9 @@ pub(super) fn spread(
             });
         let fault = |why: String| Fault::new(Stage::Graph, why);
         if let Some((_, frame)) = faulty {
-            let why = format!("reads '{frame}', which is faulty");
             spread
                 .faults
-                .insert(at, fault(why));
+                .insert(at, fault(why::faulty(frame)));
         } else if let Some(input) = graph.open.get(&at) {
             let why = format!("input '{input}' is not wired");
             spread

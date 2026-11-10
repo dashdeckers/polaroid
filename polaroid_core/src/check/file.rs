@@ -1,4 +1,4 @@
-//! The faults of the whole file: its version, ids, outputs, names and output directory.
+//! The faults of the whole file: its version, ids, outputs, names, directory and expressions.
 
 use std::collections::HashSet;
 use std::iter::once;
@@ -9,6 +9,7 @@ use super::path;
 use crate::document::Document;
 use crate::fault::{Fault, Stage};
 use crate::id::{Name, NodeId};
+use crate::names::unread;
 use crate::registry::Registry;
 
 /// Returns the first fault of the file as a whole, if it has one.
@@ -40,6 +41,15 @@ pub(super) fn refused(
 /// Returns the names of the output directory, or its fault, which stops no other step.
 pub(super) fn directory(document: &Document) -> Result<Vec<String>, Fault> {
     path::directory(&document.directory).map_err(|why| Fault::new(Stage::File, why))
+}
+
+/// Returns a fault for each named expression with no reference that is no expression; none stops.
+pub(super) fn expressions(document: &Document) -> impl Iterator<Item = Fault> + '_ {
+    document
+        .expressions
+        .iter()
+        .filter_map(|(name, body)| unread(name.as_str(), body))
+        .map(|why| Fault::new(Stage::File, why))
 }
 
 /// Returns why the file is for another version of Polars.

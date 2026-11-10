@@ -5,7 +5,7 @@ mod incomplete;
 use polaroid_core::Stage;
 use serde_json::{Result, Value, json};
 
-use super::{checked, fault, fault_at, faults, graph, node, set};
+use super::{checked, fault, fault_at, graph, node, set};
 use crate::blocks::calls;
 
 /// Returns a node `id` that joins `inputs` on the column `on`.
@@ -107,6 +107,8 @@ fn a_node_that_reads_a_faulty_node_is_faulty_and_names_the_first_such_read() -> 
         ),
         join("both", json!(["bad/frame", "gone/frame"]), "n"),
         keep("after", "both/frame", "n"),
+        keep("lost", "rows/frame", "x"),
+        node("later", "filter", json!(["lost/frame"])),
     ])))?;
     assert_eq!(
         fault(&pipeline, "both"),
@@ -116,22 +118,9 @@ fn a_node_that_reads_a_faulty_node_is_faulty_and_names_the_first_such_read() -> 
         fault(&pipeline, "after"),
         graph("reads 'both/frame', which is faulty")
     );
-    Ok(())
-}
-
-#[test]
-fn a_node_that_reads_a_node_refused_here_says_that_it_was_refused() -> Result<()> {
-    let pipeline = checked(file(json!([
-        keep("gone", "rows/frame", "x"),
-        node("after", "filter", json!(["gone/frame"])),
-        node("last", "filter", json!(["after/frame"])),
-    ])))?;
     assert_eq!(
-        faults(&pipeline)[1..],
-        [
-            "after: reads 'gone/frame', which was refused",
-            "last: reads 'after/frame', which was refused",
-        ]
+        fault(&pipeline, "later"),
+        graph("reads 'lost/frame', which is faulty")
     );
     Ok(())
 }

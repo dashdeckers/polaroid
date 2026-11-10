@@ -18,14 +18,14 @@ use crate::registry::{Erased, Writes};
 /// A checked document: its nodes by path, their order, and every fault found.
 #[derive(Clone, Debug, Default)]
 pub struct Pipeline {
-    /// The fault that refuses the whole file; a pipeline that has one has no nodes.
-    pub(crate) refused: Option<Fault>,
+    /// The faults of the file as a whole: the one that refuses it, or those that stop nothing.
+    pub(crate) file: Vec<Fault>,
     /// Every node by its path, each use followed by the nodes of its group.
     pub(crate) nodes: IndexMap<NodeId, Checked>,
     pub(crate) order: Vec<NodeId>,
     pub(crate) outputs: Vec<FrameId>,
-    /// The output directory as the file names it, or why it is refused; none in a refused file.
-    pub(crate) directory: Option<Result<PathBuf, Fault>>,
+    /// The output directory as the file names it; none where it or the file is refused.
+    pub(crate) directory: Option<PathBuf>,
     /// The holes of each group as the schema of an object, or why they cannot be told.
     pub(crate) holes: IndexMap<Name, Result<Value, Fault>>,
     /// The block of each node that is not faulty, read from its args.
@@ -83,17 +83,8 @@ impl Pipeline {
                     _ => None,
                 }
             });
-        let directory = self
-            .directory
-            .as_ref()
-            .and_then(|directory| {
-                directory
-                    .as_ref()
-                    .err()
-            });
-        self.refused
+        self.file
             .iter()
-            .chain(directory)
             .chain(nodes)
     }
 
@@ -118,9 +109,7 @@ impl Pipeline {
     /// Returns the output directory as the file names it, relative to the file; none if refused.
     pub fn directory(&self) -> Option<&Path> {
         self.directory
-            .as_ref()?
             .as_deref()
-            .ok()
     }
 
     /// Returns the block of the node `id`, with the files it reads and writes, if it is not faulty.
@@ -164,7 +153,7 @@ impl PartialEq for Pipeline {
         &self,
         other: &Pipeline,
     ) -> bool {
-        self.refused == other.refused
+        self.file == other.file
             && self.nodes == other.nodes
             && self.order == other.order
             && self.outputs == other.outputs

@@ -1,4 +1,4 @@
-//! The reasons that unfolding and the graph both give.
+//! The reasons that more than one step of `check` gives.
 
 use crate::document::Node;
 use crate::id::FrameId;
@@ -35,4 +35,9 @@ pub(super) fn too_many(
         _ => "inputs",
     };
     format!("`{block}` takes {takes} {inputs}, and {given} are given")
+}
+
+/// Returns why a node is faulty for reading `frame`, whose node is faulty.
+pub(super) fn faulty(frame: &FrameId) -> String {
+    format!("reads '{frame}', which is faulty")
 }

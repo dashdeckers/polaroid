@@ -1,4 +1,4 @@
-//! Leftovers of an earlier run in `.polaroid`: `new` is removed, and a full `old` refuses runs.
+//! Leftovers of an earlier run in `.polaroid_run`: `new` is removed, and a full `old` refuses runs.
 
 use std::fs;
 use std::os::unix::fs::symlink;
@@ -17,7 +17,7 @@ fn a_leftover_new_that_is_a_link_a_file_or_a_full_directory_is_removed_and_not_f
     put(&elsewhere.join("theirs.csv"), "theirs")?;
     let new = output
         .directory()
-        .join(".polaroid/new");
+        .join(".polaroid_run/new");
     let pipeline = writing(vec![writer(
         "save", "save_csv", "rows.csv",
     )])?;
@@ -55,11 +55,12 @@ fn an_old_that_is_a_link_or_a_file_is_refused() -> Result {
     fs::create_dir(&elsewhere)?;
     let old = output
         .directory()
-        .join(".polaroid/old");
+        .join(".polaroid_run/old");
     let pipeline = writing(vec![writer(
         "save", "save_csv", "rows.csv",
     )])?;
-    let why = "`.polaroid/old` cannot be used: it is a link or a file, where a directory must be";
+    let why =
+        "`.polaroid_run/old` cannot be used: it is a link or a file, where a directory must be";
     symlink(&elsewhere, &old)?;
     for mode in [Mode::Swap, Mode::Direct] {
         let refused = wrote(&pipeline, &["save"], &output, mode).map(|fault| fault.why);
@@ -84,7 +85,7 @@ fn old_targets_left_in_old_refuse_every_run_until_a_person_empties_it() -> Resul
     let (_scratch, output) = place()?;
     let old = output
         .directory()
-        .join(".polaroid/old");
+        .join(".polaroid_run/old");
     put(&old.join("other.csv"), "the only copy")?;
     let pipeline = writing(vec![writer(
         "save", "save_csv", "rows.csv",

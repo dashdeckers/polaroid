@@ -17,7 +17,7 @@ fn a_second_run_is_refused_while_another_holds_the_lock() -> Result {
     let lock = File::open(
         output
             .directory()
-            .join(".polaroid/lock"),
+            .join(".polaroid_run/lock"),
     )?;
     lock.try_lock()?;
     let refused = wrote(&pipeline, &["save"], &output, Mode::Swap).map(|fault| fault.why);

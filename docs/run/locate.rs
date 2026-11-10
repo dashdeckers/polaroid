@@ -115,7 +115,7 @@ fn locate_returns_the_first_of_several_failing_nodes_and_writes_nothing() -> Res
         std::fs::read_dir(
             output
                 .directory()
-                .join(".polaroid")
+                .join(".polaroid_run")
         )?
         .count(),
         0

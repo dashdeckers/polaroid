@@ -77,7 +77,7 @@ fn text(path: &Path) -> Option<String> {
     fs::read_to_string(path).ok()
 }
 
-/// Returns all under `directory` but `.polaroid`: a file's bytes, a link's target, a directory.
+/// Returns all under `directory` but `.polaroid_run`: a file's bytes, a link's target, a directory.
 fn files(directory: &Path) -> io::Result<BTreeMap<PathBuf, Vec<u8>>> {
     let mut found = BTreeMap::new();
     let mut todo = vec![directory.to_path_buf()];
@@ -85,7 +85,7 @@ fn files(directory: &Path) -> io::Result<BTreeMap<PathBuf, Vec<u8>>> {
         for entry in fs::read_dir(next)? {
             let path = entry?.path();
             let kind = fs::symlink_metadata(&path)?;
-            let seen = if path.ends_with(".polaroid") {
+            let seen = if path.ends_with(".polaroid_run") {
                 continue;
             } else if kind.is_symlink() {
                 format!("a link to {}", fs::read_link(&path)?.display()).into_bytes()
@@ -101,12 +101,12 @@ fn files(directory: &Path) -> io::Result<BTreeMap<PathBuf, Vec<u8>>> {
     Ok(found)
 }
 
-/// Returns the names in the `.polaroid` directory of `output`, in order.
+/// Returns the names in the `.polaroid_run` directory of `output`, in order.
 fn kept(output: &Output) -> io::Result<Vec<String>> {
     let mut names = fs::read_dir(
         output
             .directory()
-            .join(".polaroid"),
+            .join(".polaroid_run"),
     )?
     .map(|entry| {
         entry.map(|entry| {

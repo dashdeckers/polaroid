@@ -1,4 +1,4 @@
-//! Links on the way to a target, at it, and in `.polaroid`: a run never writes through one.
+//! Links on the way to a target, at it, and in `.polaroid_run`: a run never writes through one.
 
 use std::fs;
 use std::os::unix::fs::symlink;
@@ -93,7 +93,7 @@ fn a_link_at_the_target_is_replaced_as_a_link_and_what_it_points_to_is_untouched
 }
 
 #[test]
-fn a_link_at_polaroid_or_at_lock_is_refused_and_nothing_is_made_through_it() -> Result {
+fn a_link_at_polaroid_run_or_at_lock_is_refused_and_nothing_is_made_through_it() -> Result {
     let (scratch, pipeline_file) = planted()?;
     let out = scratch
         .0
@@ -106,26 +106,26 @@ fn a_link_at_polaroid_or_at_lock_is_refused_and_nothing_is_made_through_it() -> 
     let pipeline = writing(vec![writer(
         "save", "save_csv", "rows.csv",
     )])?;
-    fs::remove_dir(out.join(".polaroid"))?;
-    symlink(&elsewhere, out.join(".polaroid"))?;
+    fs::remove_dir(out.join(".polaroid_run"))?;
+    symlink(&elsewhere, out.join(".polaroid_run"))?;
     let refused = Output::open(&out, &pipeline_file)
         .err()
         .map(|fault| fault.why);
-    let mark = out.join(".polaroid");
+    let mark = out.join(".polaroid_run");
     let why = format!(
         "`{}` is a link or a file, where a directory must be",
         mark.display()
     );
     assert_eq!(refused, Some(why));
     let ran = wrote(&pipeline, &["save"], &output, Mode::Swap).map(|fault| fault.why);
-    let why = "`.polaroid` is a link or a file, where a directory must be";
+    let why = "`.polaroid_run` is a link or a file, where a directory must be";
     assert_eq!(ran, Some(format!("cannot lock `{}`: {why}", out.display())));
-    fs::remove_file(out.join(".polaroid"))?;
-    fs::create_dir(out.join(".polaroid"))?;
+    fs::remove_file(out.join(".polaroid_run"))?;
+    fs::create_dir(out.join(".polaroid_run"))?;
     put(&elsewhere.join("lock"), "theirs")?;
-    symlink(elsewhere.join("lock"), out.join(".polaroid/lock"))?;
+    symlink(elsewhere.join("lock"), out.join(".polaroid_run/lock"))?;
     let ran = wrote(&pipeline, &["save"], &output, Mode::Swap).map(|fault| fault.why);
-    let why = "`.polaroid/lock` is a link or a directory, where a file must be";
+    let why = "`.polaroid_run/lock` is a link or a directory, where a file must be";
     assert_eq!(ran, Some(format!("cannot lock `{}`: {why}", out.display())));
     assert_eq!(fs::read_dir(&elsewhere)?.count(), 1);
     assert!(

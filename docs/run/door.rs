@@ -64,13 +64,13 @@ fn a_target_inside_polaroids_own_directory_is_refused_by_the_check_and_never_run
     let pipeline = writing(vec![writer(
         "save",
         "save_csv",
-        ".Polaroid/lock",
+        ".Polaroid_Run/lock",
     )])?;
     let checked = pipeline
         .faults()
         .next()
         .map(|fault| fault.why.clone());
-    let why = "the target `.Polaroid/lock` is inside `.polaroid`, polaroid's own directory";
+    let why = "the target `.Polaroid_Run/lock` is inside `.polaroid_run`, polaroid's own directory";
     assert_eq!(checked, Some(why.to_owned()));
     let ran = wrote(&pipeline, &["save"], &output, Mode::Swap).map(|fault| fault.why);
     assert_eq!(ran, Some("writes nothing: it is faulty".to_owned()));

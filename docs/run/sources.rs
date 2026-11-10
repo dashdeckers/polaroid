@@ -140,7 +140,7 @@ fn reads_are_compared_before_anything_is_created_also_through_a_link_and_for_a_m
         std::fs::read_dir(
             output
                 .directory()
-                .join(".polaroid")
+                .join(".polaroid_run")
         )?
         .count(),
         0

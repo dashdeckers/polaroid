@@ -144,3 +144,37 @@ fn a_node_under_a_use_is_refused_at_its_hole_with_the_use() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn a_hole_given_null_is_given_and_its_block_takes_or_refuses_it() -> Result<()> {
+    let under = |args: Value| json!({ "nodes": [alone("k", "filter", args)] });
+    let pipeline = checked(json!({
+        "nodes": [
+            use_of("lifted", "lifted", json!({ "x": null })),
+            use_of("bare", "bare", json!({ "x": null })),
+            use_of("plain", "holed", json!({ "path": null })),
+        ],
+        "groups": {
+            "lifted": under(json!({ "predicates": [{ "Literal": { "$arg": "x" } }] })),
+            "bare": under(json!({ "predicates": [{ "$arg": "x" }] })),
+            "holed": holed()["holed"],
+        },
+    }))?;
+    let literal = serde_json::to_value(polars::prelude::lit(polars::prelude::NULL))?;
+    assert_eq!(fault_at(&pipeline, "lifted/k"), None);
+    assert_eq!(
+        args(&pipeline, "lifted/k"),
+        Some(json!({ "predicates": [literal] }))
+    );
+    let expected = "invalid type: null, expected string or map";
+    assert_eq!(
+        fault_at(&pipeline, "bare/k"),
+        at(Some("/predicates/0"), expected)
+    );
+    let expected = "invalid type: null, expected a string";
+    assert_eq!(fault_at(&pipeline, "plain/s"), at(Some("/path"), expected));
+    for id in ["lifted", "bare", "plain"] {
+        assert_eq!(fault_at(&pipeline, id), None, "{id}");
+    }
+    Ok(())
+}

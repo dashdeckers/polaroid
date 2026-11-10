@@ -107,23 +107,23 @@ fn directories_are_compared_by_their_real_paths() -> Result {
 }
 
 #[test]
-fn a_directory_with_a_polaroid_directory_is_polaroids() -> Result {
+fn a_directory_with_a_polaroid_run_directory_is_polaroids() -> Result {
     let (scratch, pipeline) = planted()?;
     let out = scratch
         .0
         .join("out");
     put(&out.join("rows.csv"), "n\n1\n")?;
-    fs::create_dir(out.join(".polaroid"))?;
+    fs::create_dir(out.join(".polaroid_run"))?;
     let output = Output::open(&out, &pipeline)?;
     assert_eq!(output.directory(), out.canonicalize()?);
-    // a `.polaroid` that is a file is refused
+    // a `.polaroid_run` that is a file is refused
     let other = scratch
         .0
         .join("other");
-    put(&other.join(".polaroid"), "")?;
+    put(&other.join(".polaroid_run"), "")?;
     let mark = other
         .canonicalize()?
-        .join(".polaroid");
+        .join(".polaroid_run");
     let why = format!(
         "`{}` is a link or a file, where a directory must be",
         mark.display()
@@ -140,7 +140,7 @@ fn a_directory_with_other_files_is_refused_until_a_person_hands_it_over() -> Res
         .join("data");
     put(&data.join("rows.csv"), "n\n1\n")?;
     let why = format!(
-        "`{}` has files and no `.polaroid`, so it is not polaroid's: \
+        "`{}` has files and no `.polaroid_run`, so it is not polaroid's: \
          a person must hand it over first",
         data.canonicalize()?
             .display()
@@ -148,12 +148,12 @@ fn a_directory_with_other_files_is_refused_until_a_person_hands_it_over() -> Res
     assert_eq!(refused(&data, &pipeline), Some(why));
     assert!(
         !data
-            .join(".polaroid")
+            .join(".polaroid_run")
             .exists()
     );
     Output::hand_over(&data, &pipeline)?;
     assert!(
-        data.join(".polaroid")
+        data.join(".polaroid_run")
             .is_dir()
     );
     assert_eq!(refused(&data, &pipeline), None);
@@ -165,7 +165,7 @@ fn a_directory_with_other_files_is_refused_until_a_person_hands_it_over() -> Res
     assert!(
         !scratch
             .0
-            .join(".polaroid")
+            .join(".polaroid_run")
             .exists()
     );
     Ok(())

@@ -42,13 +42,16 @@ fn create_refuses_a_name_that_is_absolute_has_a_dotdot_or_a_colon_or_names_nothi
 fn create_makes_the_directories_of_a_name_and_refuses_a_name_used_twice() -> Result {
     let (twice, _scratch) = making(&["day/0.txt", "day/0.txt"])?;
     assert!(twice.is_some_and(|why| why.starts_with("cannot create `day/0.txt`: ")));
-    // a name of the block's own may be anything `relative` allows, even `.polaroid`
-    let (why, scratch) = making(&["day/0.txt", ".polaroid"])?;
+    // a name of the block's own may be anything `relative` allows, even `.polaroid_run`
+    let (why, scratch) = making(&["day/0.txt", ".polaroid_run"])?;
     assert_eq!(why, None);
     let plots = scratch
         .0
         .join("out/plots");
     assert_eq!(text(&plots.join("day/0.txt")), Some("day/0.txt".to_owned()));
-    assert_eq!(text(&plots.join(".polaroid")), Some(".polaroid".to_owned()));
+    assert_eq!(
+        text(&plots.join(".polaroid_run")),
+        Some(".polaroid_run".to_owned())
+    );
     Ok(())
 }

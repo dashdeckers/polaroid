@@ -3,6 +3,7 @@
 use polaroid_core::names::{Given, given, gives, resolve};
 use polaroid_core::schema::expr_defs;
 use polaroid_core::{Document, Fault, Group, Node, Stage};
+use polars::prelude::NULL;
 use serde_json::{Value, json};
 
 use super::{args_of, call, col, document, hole, lit, node, shop, why};
@@ -122,4 +123,27 @@ fn an_expression_that_a_use_gives_is_worked_out_and_its_fault_names_the_use() {
     let word = given_by(json!({ "n": { "$expr": "word" } }));
     let why_of = why(under(&first_n(), &word));
     assert_eq!(why_of, "`$n`, given by `u`, is no number, which `n` takes");
+}
+
+#[test]
+fn a_hole_given_null_is_given_and_is_null_where_it_stands() {
+    let above = given_by(json!({ "x": null }));
+    let at = |block: &str, args: Value| under(&node(block, args, json!({})), &above);
+    let lifted = json!({ "exprs": [{ "Literal": hole("x", "") }] });
+    assert_eq!(at("select", lifted), Ok(json!({ "exprs": [lit(NULL)] })));
+    let plain = json!({ "ratio": hole("x", ""), "title": hole("x", "") });
+    assert_eq!(
+        at("label", plain),
+        Ok(json!({ "ratio": null, "title": null }))
+    );
+    let bare = json!({ "predicates": [hole("x", "")] });
+    assert_eq!(at("filter", bare), Ok(json!({ "predicates": [null] })));
+    // a use that gives a hole null gives it
+    let open = Group {
+        nodes: vec![first_n()],
+    };
+    assert_eq!(
+        gives(&"g".into(), &open, &given_by(json!({ "n": null }))),
+        Ok(())
+    );
 }

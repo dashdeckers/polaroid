@@ -140,7 +140,7 @@ fn an_expression_with_no_reference_left_must_read_as_one() {
         .insert("three".into(), json!(3));
     let why = why(resolved(&shop, &priced(&["three"])));
     assert!(why.starts_with("`three` is no expression: "), "{why}");
-    // an expression that no node names is never read
+    // a node reads only the names it uses
     assert!(resolved(&shop, &priced(&["rate"])).is_ok());
 }
 

@@ -28,7 +28,7 @@ pub fn check(
 ) -> Pipeline {
     if let Some(fault) = file::refused(document, registry) {
         return Pipeline {
-            refused: Some(fault),
+            file: vec![fault],
             ..Pipeline::default()
         };
     }
@@ -76,11 +76,18 @@ pub fn check(
     let mut pipeline = Pipeline {
         order,
         outputs: unfolded.outputs,
-        directory: Some(directory.map(|_| {
-            document
-                .directory
-                .clone()
-        })),
+        directory: directory
+            .is_ok()
+            .then(|| {
+                document
+                    .directory
+                    .clone()
+            }),
+        file: directory
+            .err()
+            .into_iter()
+            .chain(file::expressions(document))
+            .collect(),
         holes: read.holes,
         ..Pipeline::default()
     };

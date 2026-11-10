@@ -24,7 +24,7 @@ fn a_missing_or_empty_directory_is_taken_and_one_whose_parent_is_missing_is_refu
         Output::open(&directory, &pipeline)?;
         assert!(
             directory
-                .join(".polaroid")
+                .join(".polaroid_run")
                 .is_dir()
         );
     }
@@ -61,7 +61,7 @@ fn a_directory_that_cannot_be_listed_is_refused_and_not_taken_as_empty() -> Resu
         .err()
         .map(|fault| fault.why);
     let marked = hidden
-        .join(".polaroid")
+        .join(".polaroid_run")
         .exists();
     fs::set_permissions(&hidden, fs::Permissions::from_mode(0o755))?;
     if listed {

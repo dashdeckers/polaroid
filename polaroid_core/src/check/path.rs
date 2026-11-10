@@ -5,7 +5,7 @@ use std::path::Path;
 use glob::Pattern;
 
 /// The name of polaroid's own directory, which no target or output directory may begin with.
-pub const POLAROID_DIRECTORY: &str = ".polaroid";
+pub const POLAROID_DIRECTORY: &str = ".polaroid_run";
 
 /// Returns the names of a path as written, or why it is absolute, has a `..` or `:`, or is empty.
 pub fn relative(path: &Path) -> Result<Vec<String>, &'static str> {

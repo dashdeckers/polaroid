@@ -25,7 +25,7 @@ impl Door {
         match way(&self.directory, &OLD, None).and_then(|old| remove(&old)) {
             Err(e) if e.kind() != ErrorKind::NotFound => {
                 let why = format!(
-                    "every new target is in place, but `.polaroid/old` could not be deleted \
+                    "every new target is in place, but `.polaroid_run/old` could not be deleted \
                      and still has the old ones: {e}"
                 );
                 Err(Fault::new(Stage::Run, why))
@@ -130,7 +130,7 @@ impl Door {
         }
         let why = format!(
             "{}; then {} could not be put back and is left where it is, \
-             with what `.polaroid/old` has",
+             with what `.polaroid_run/old` has",
             fault.why,
             kept.join(", ")
         );

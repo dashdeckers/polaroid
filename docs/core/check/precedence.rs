@@ -34,7 +34,7 @@ fn a_node_has_the_first_of_its_faults_by_the_order_of_precedence() -> Result<()>
             "many: `filter` takes 1 input, and 2 are given",
             "after: reads 'bad/frame', which is faulty",
             "twice, at /on: the left frame has no column `x`",
-            "late: reads 'twice/frame', which was refused",
+            "late: reads 'twice/frame', which is faulty",
             "x: no block or group is called `nothing`",
             "y: `y` is on a loop",
             "p: `p` is on a loop",

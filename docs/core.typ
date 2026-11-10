@@ -72,8 +72,8 @@ handbook shows the test that explains it, cut down to the lines that matter.
     columns: (auto, 1fr),
     stroke: none,
     inset: (x: 6pt, y: 4pt),
-    [`File`], [the document as a whole: JSON that does not read, an id or a name that is refused.
-      It names no node],
+    [`File`], [the document as a whole: JSON that does not read, an id or a name that is refused,
+      the output directory, a named expression that is no expression. It names no node],
     [`Graph`], [a wire of one node that names nothing, or a node on a loop],
     [`Args`], [the args of one node: an unknown block, args that do not read, a name or a hole,
       a refusal of `valid`, a target],
@@ -304,7 +304,9 @@ could be.
 - *A name that is not there is refused,* wherever it is named: in the args, or inside what
   another name stands for.
 - *An expression with no reference left must read as a Polars expression,* or it is refused with
-  "`three` is no expression: …". An expression that no node names is never read.
+  "`three` is no expression: …". A named expression with no reference in it is also checked where
+  it stands, as a fault of the file: see "The file as a whole". One with a hole or a name in it is
+  read only where a node uses it, since it cannot be read without what fills it.
 - *A fault of a name is at stage `Args`, names no node, and points at the arg that has the
   reference,* not into what the name stands for. The caller adds the node. Of several faults in
   one node's args, the first is returned.
@@ -390,6 +392,10 @@ it, or else the `with` of the use of the group the node is in.
 - *What a `with` gives that does not resolve is a fault at the hole that reads it,* and its reason
   starts with the hole: "`$s`: no value is called 'gone'". A hole that reads what a use gives,
   where that does not resolve, is refused with "`$n`: what `u` gives is faulty".
+- *A hole given `null` is given.* Under a literal it is the null literal; anywhere else it is
+  `null` where the hole stands, which the block takes where its args take null and refuses where
+  they do not. Only a hole left out of the `with` is not given.
+  #example("core/names/uses.rs", "a_hole_given_null_is_given_and_is_null_where_it_stands")
 - *A use gives every hole of its group, and nothing else.* The holes of a group are those its
   nodes leave open and those in the `with` of its nodes, in the order each first appears. `gives`
   checks, in this order: a hole that is not given, an entry no hole takes, an entry that does not
@@ -709,8 +715,8 @@ check it with the tests' registry.
   + the graph: a loop, then too many wires, then the first wire to a frame that is not there;
   + the targets: a source where another node writes, then two nodes that write one file;
   + spreading: a read of a faulty node, at stage `Graph`;
-  + the columns: a read of a node that the columns step refused, at stage `Graph`; a refusal of
-    `plan`, at stage `Plan`; then Polars that cannot tell the columns, at stage `Columns`.
+  + the columns: a read of a node that the columns step found faulty, at stage `Graph`; a refusal
+    of `plan`, at stage `Plan`; then Polars that cannot tell the columns, at stage `Columns`.
   An input that is not wired makes a node incomplete, which ranks below all of these: see
   "Columns".
   #example("core/check/precedence.rs", "a_node_has_the_first_of_its_faults_by_the_order_of_precedence")
@@ -746,6 +752,14 @@ looked at.
 comes after the fault that refuses the file, which leaves the output directory unlooked at, and
 before the faults of the nodes, which are all checked. Its rule is in "Files written and read".
 #example("core/check/directory.rs", "a_wrong_output_directory_stops_nothing_and_compares_no_source")
+
+*A named expression with no hole and no name in it that is no Polars expression is a fault of the
+file too, and it stops nothing,* whether a node uses it or not: "`three` is no expression: …", at
+stage `File`, since it belongs to the file and to no node. These faults come after the output
+directory's, in the order of `expressions`. A node that uses such an expression still has its own
+fault, at stage `Args`. A value with no reference in it is never wrong on its own: it is put bare
+where it is named, and only the place it is put can refuse it.
+#example("core/check/file.rs", "a_wrong_named_expression_is_a_fault_of_the_file_that_stops_nothing")
 
 === Groups unfolded
 
@@ -908,13 +922,13 @@ sound, incomplete or faulty.
   and says what is wrong: "the target `C:\x.csv` has a `:`, and must be a relative path in the
   output directory".
   #example("core/check/targets.rs", "a_target_must_be_a_relative_path_inside_the_output_directory")
-- *A target inside polaroid's own directory is refused:* one whose first name is `.polaroid`,
+- *A target inside polaroid's own directory is refused:* one whose first name is `.polaroid_run`,
   without case. The name is the core's `POLAROID_DIRECTORY`, and the runner refuses it too: "the
-  target `.Polaroid/lock` is inside `.polaroid`, polaroid's own directory".
+  target `.Polaroid_Run/lock` is inside `.polaroid_run`, polaroid's own directory".
   #example("core/check/targets.rs", "a_target_inside_polaroids_own_directory_is_refused")
 - *The output directory must be a relative path in the pipeline's directory,* by the rule of a
   target: "`directory`: `../out` has a `..`, and must be a relative path in the pipeline's
-  directory". One whose first name is `.polaroid` is refused too. It may be several names deep,
+  directory". One whose first name is `.polaroid_run` is refused too. It may be several names deep,
   `runs/may`. The fault is of the file, so the pipeline tells no output directory, and its nodes are
   still checked.
   #example("core/check/directory.rs", "an_output_directory_must_be_a_relative_path_in_the_pipelines_directory")
@@ -980,8 +994,9 @@ What a node reads decides what happens to it before it is planned. Spreading tak
 order, and the first of these that holds is what the node gets:
 
 + *A node that reads a faulty node is faulty,* at stage `Graph`: "reads 'bad/frame', which is
-  faulty". Of several such reads, the first in the order of its inputs is named, which is kept on
-  purpose; the old core named the one an earlier step had found.
+  faulty", whether the node above was found faulty before it was planned or while its columns
+  were found. Of several such reads, the first in the order of its inputs is named, which is kept
+  on purpose; the old core named the one an earlier step had found.
   #example("core/check/columns.rs", "a_node_that_reads_a_faulty_node_is_faulty_and_names_the_first_such_read")
 + *A node with an input that is not wired is incomplete,* and so is a node that reads an
   incomplete node: "input 'right' is not wired", "reads 'half/frame', which is not wired".
@@ -990,10 +1005,6 @@ order, and the first of these that holds is what the node gets:
   list of inputs is not wired at its end, and an `input` node at the top of a file, or whose use
   has no wire for it, is incomplete.
   #example("core/check/columns/incomplete.rs", "an_input_not_wired_makes_its_node_and_its_readers_incomplete_and_not_faulty")
-+ *A node that reads a node the columns step refused is faulty:* "reads 'gone/frame', which was
-  refused". The two texts, "which is faulty" and "which was refused", are kept on purpose: the
-  second says that the node above failed while it was planned, not before.
-  #example("core/check/columns.rs", "a_node_that_reads_a_node_refused_here_says_that_it_was_refused")
 
 A node with a fault of its own is faulty whatever it reads, and a faulty read comes before an
 input that is not wired. *An `output` node left open is incomplete, and its sibling that a node

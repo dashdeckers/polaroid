@@ -63,9 +63,13 @@ fn an_output_directory_must_be_a_relative_path_in_the_pipelines_directory() -> R
 
 #[test]
 fn an_output_directory_inside_polaroids_own_directory_is_refused() -> Result<()> {
-    for directory in [".polaroid", ".Polaroid/x"] {
-        let why =
-            format!("`directory`: `{directory}` is inside `.polaroid`, polaroid's own directory");
+    for directory in [
+        ".polaroid_run",
+        ".Polaroid_Run/x",
+    ] {
+        let why = format!(
+            "`directory`: `{directory}` is inside `.polaroid_run`, polaroid's own directory"
+        );
         assert_eq!(refused(named(directory))?, [why]);
     }
     Ok(())

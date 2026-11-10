@@ -4,7 +4,7 @@ use polaroid_core::Stage;
 use polars::VERSION;
 use serde_json::{Result, Value, json};
 
-use super::{checked, node};
+use super::{checked, faults, node, set};
 
 /// Returns the reason of each fault of `fields`; each is a fault of the whole file.
 pub(super) fn refused(fields: Value) -> Result<Vec<String>> {
@@ -88,6 +88,32 @@ fn a_group_with_the_name_of_a_block_is_refused() -> Result<()> {
         let why = format!("the group `{block}` has the name of a block");
         assert_eq!(refused(group)?, [why]);
     }
+    Ok(())
+}
+
+#[test]
+fn a_wrong_named_expression_is_a_fault_of_the_file_that_stops_nothing() -> Result<()> {
+    let uses = json!({ "predicates": [{ "$expr": "three" }] });
+    let pipeline = checked(json!({
+        "nodes": [
+            scan("a"),
+            set(node("uses", "filter", json!(["a/frame"])), "args", uses),
+        ],
+        "expressions": {
+            "three": 3,
+            // one with a hole or a name in it is read only where a node uses it
+            "open": { "Alias": [{ "$arg": "x" }] },
+            "named": { "Alias": [{ "$expr": "three" }] },
+        },
+    }))?;
+    let why = "`three` is no expression: ";
+    let found = faults(&pipeline);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found[0].starts_with(why), "{found:?}");
+    assert!(
+        found[1].starts_with(&format!("uses, at /predicates/0: {why}")),
+        "{found:?}"
+    );
     Ok(())
 }
 
