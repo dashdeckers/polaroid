@@ -13,7 +13,8 @@ rule, said in the paragraph before it.
   `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
   checked pipeline into its output directory. The crate `polaroid_builtins` is being built: its
-  four blocks of expressions stand. Everything else is drawn as planned. Two things
+  four blocks of expressions stand. The crate `polaroid_utils` is being built too: its statistics,
+  ranges and the kernel `agg_slices` stand. Everything else is drawn as planned. Two things
   are not decided at all: where the drawing of plots sits, and how the trails of a plot are kept.
   They are drawn dotted. Every picture takes what is built from one
   list in `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.
@@ -24,7 +25,7 @@ rule, said in the paragraph before it.
 == The crates
 
 polaroid is a handful of crates. The core has the pure function `check`, and every other crate
-uses it. The arrows show what each crate uses besides the core. *A crate uses only what it
+uses it, but `polaroid_utils`: its kernels over list columns know Polars and nothing of polaroid. The arrows show what each crate uses besides the core. *A crate uses only what it
 points at*: the editor knows edits, the runner and the cards, and nothing of the built-in blocks
 and methods, which the binary hands it.
 
@@ -63,12 +64,14 @@ file without one stops the handbook from compiling, so the trees cannot drift fr
 #tree("../polaroid_core/src/", modules("../polaroid_core/src/", "lib.rs"))
 #tree("../polaroid_run/src/", modules("../polaroid_run/src/", "lib.rs"))
 #tree("../polaroid_builtins/src/", modules("../polaroid_builtins/src/", "lib.rs"))
+#tree("../polaroid_utils/src/", modules("../polaroid_utils/src/", "lib.rs"))
 
 The tests and the handbook live together in `docs/`. The tests in `docs/core/` are one test
-binary of the core, those in `docs/run/` one of the runner and those in `docs/builtins/` one of the
-built-ins, which both share the core's test blocks, and the handbook shows them as its examples.
+binary of the core, those in `docs/run/` one of the runner, those in `docs/builtins/` one of the
+built-ins, which both share the core's test blocks, and those in `docs/utils/` one of the utils.
+The handbook shows them as its examples.
 
-#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs"))
+#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs"))
 
 == The surface of the core
 

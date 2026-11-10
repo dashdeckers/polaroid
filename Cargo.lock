@@ -1698,6 +1698,8 @@ dependencies = [
  "interp",
  "polars",
  "realfft",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -1,0 +1,99 @@
+//! The utils' tests: each one pins a rule of the handbook, and its name says the rule.
+
+mod agg_slices;
+mod range;
+mod statistic;
+
+use std::error::Error;
+use std::sync::Arc;
+
+use polaroid_utils::{Kernel, Kind};
+use polars::prelude::*;
+
+/// The result of a test: any error fails it.
+type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
+
+/// Returns an expression that runs `kernel` on `inputs` in a query, as Polars runs its plugin.
+fn expr<K: Kernel + Send + Sync + 'static>(
+    kernel: K,
+    inputs: &[Expr],
+) -> Expr {
+    let kernel = Arc::new(kernel);
+    let typed = Arc::clone(&kernel);
+    let field = move |_: &Schema, fields: &[Field]| typed.field(fields);
+    let call = move |columns: &mut [Column]| {
+        let series = columns
+            .iter()
+            .map(|column| {
+                column
+                    .as_materialized_series()
+                    .clone()
+            })
+            .collect::<Vec<_>>();
+        kernel
+            .call(&series)
+            .map(Column::from)
+    };
+    match K::KIND {
+        Kind::Elementwise => map_multiple(call, inputs, field),
+        Kind::ReturnsScalar => apply_multiple(call, inputs, field, true),
+    }
+}
+
+/// Returns the rows of `plan`, collected by `engine`.
+fn collected(
+    plan: LazyFrame,
+    engine: Engine,
+) -> Result<DataFrame> {
+    let plans = vec![plan.logical_plan];
+    let mut frames = LazyFrame::collect_all_with_engine(plans, engine, OptFlags::default())?;
+    frames
+        .pop()
+        .ok_or_else(|| "the plan gave no frame".into())
+}
+
+/// Returns a List column of floats named `name`, one row per list.
+fn lists(
+    name: &str,
+    rows: &[&[f64]],
+) -> Series {
+    let rows = rows
+        .iter()
+        .map(|row| Series::new(PlSmallStr::EMPTY, row))
+        .collect::<Vec<_>>();
+    Series::new(name.into(), rows)
+}
+
+/// Returns a List column of floats named `name`, where a row or a value may be null.
+fn nullable(
+    name: &str,
+    rows: &[Option<&[Option<f64>]>],
+) -> Series {
+    let rows = rows
+        .iter()
+        .map(|row| row.map(|row| Series::new(PlSmallStr::EMPTY, row)))
+        .collect::<Vec<_>>();
+    Series::new(name.into(), rows)
+}
+
+/// Returns a column as floats, a null as None, so that any dtype of a result compares.
+fn floats(column: &Series) -> Result<Vec<Option<f64>>> {
+    Ok(column
+        .cast(&DataType::Float64)?
+        .f64()?
+        .iter()
+        .collect())
+}
+
+/// Returns true if two results are the same, NaN matching NaN and the sign of a zero counting.
+fn same(
+    got: Option<f64>,
+    expected: Option<f64>,
+) -> bool {
+    match (got, expected) {
+        (Some(got), Some(expected)) => {
+            got.to_bits() == expected.to_bits() || (got.is_nan() && expected.is_nan())
+        }
+        (got, expected) => got == expected,
+    }
+}
