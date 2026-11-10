@@ -17,7 +17,7 @@ kernels. The crate does not use the core.
 - *What can be refused from the dtypes alone is refused at plan time,* before a row is read.
 
 The crate is built piece by piece. Today it has the statistics, the ranges, the `Kernel` trait and
-the kernel `agg_slices`. The other kernels (`agg_lists`, `apply_interp`, `apply_butterworth`,
+the kernels `agg_slices` and `agg_lists`. The other kernels (`apply_interp`, `apply_butterworth`,
 `apply_fft`, `zip_binary`, `cum_agg_runs`) and the plugin follow.
 
 Each rule below is held by a test in `docs/utils`, named after the rule. Many of them are the
@@ -128,3 +128,52 @@ excluded one. Its kwargs are those the Python function sends.
   summed per row.
 - *A query gives the same rows in memory and streaming,* where Polars hands the kernel the rows in
   parts.
+
+== `agg_lists`
+
+`agg_lists` aggregates over rows: Polars calls it once per group with all the rows of the group,
+and it returns one list, whose element $n$ is the statistic of element $n$ of every list in the
+group. Its kwargs are those the Python function sends, and its kind is `Kind::ReturnsScalar`. Its
+statistics are `Aggregation::apply` with the same `Empty` that `agg_slices` uses, so every rule of
+the statistics above holds for it too.
+
+#snip("../polaroid_utils/src/agg_lists.rs", item("AggLists"))
+
+- *Element $n$ of the result is the aggregation of element $n$ of every list in the group.*
+  #example("utils/agg_lists.rs", "element_n_of_the_result_is_the_aggregation_of_element_n_of_every_list_in_the_group")
+- *A row shorter than `list_length` contributes nulls at its missing positions,* and a null row
+  contributes nothing. A position with no values is a selection of none: null, but `count` is 0
+  and `sum` follows `empty`.
+  #example("utils/agg_lists.rs", "rows_shorter_than_list_length_contribute_nulls_at_the_missing_positions")
+- *An empty group gives `list_length` positions with no values, never a null list.* So does a
+  group that a filter inside the aggregation leaves empty; a frame of no rows gives no groups.
+- *Down a group, `agg_lists` gives what `agg_slices` gives along a row,* for every aggregation and
+  either `empty`, with NaN and nulls among the values.
+- *Under `strict`, a row with a value past `list_length` is refused,* with its length and no row
+  number: "agg_lists: a row has list length 3 with non-null values past
+  list_length=2 (strict=true)". NaN is a value. A tail of nulls passes, since cutting it loses
+  nothing, and without `strict` a long row is cut.
+  #example("utils/agg_lists/strict.rs", "under_strict_a_row_with_a_value_past_list_length_is_refused_with_its_length_and_no_row")
+- *An Array must be as wide as `list_length`,* with or without `strict`, and is refused at plan
+  time if it is not: "agg_lists: list_length=3 does not match the Array width 2".
+- *The result is in the container of the input:* a List gives a List of `list_length` values, and
+  an Array an Array of that width. The values keep the float dtype of the input, and `count` is
+  UInt32.
+- *In a query,* `group_by().agg` gives one list per group, `select` takes the whole column as one
+  group and gives one row, and `over` gives every row the list of its group, in both engines.
+  #example("utils/agg_lists/queries.rs", "over_a_key_every_row_gets_the_list_of_its_group_in_both_engines")
+
+Release 2.0.0 built `agg_lists` in Python, from one Polars aggregation per position. The kernel
+gives the same results, but where Polars' own aggregations and the crate's differ it follows the
+crate: an Array gives an Array, a Float32 sum is computed in f64 and rounded once, and of equal
+values `min` and `max` keep the first.
+
+#note(kind: "Polars 0.55.2")[
+  Before it calls the kernel, Polars copies the rows of each group into a new column, even rows
+  that lie together in the frame, so the aggregation holds one more copy of its input while it
+  runs. The streaming engine has no streaming form of such a function. With keys it does not know
+  to be sorted, it runs the whole `group_by` in the in-memory engine (an `in-memory-map` node), and
+  `over` too; with keys sorted earlier in the query it runs a `sorted-group-by` on each part of the
+  rows. A `select` runs as one `columnar-function` over the whole column. The results are the same
+  in both engines, and the result is named after its input.
+]

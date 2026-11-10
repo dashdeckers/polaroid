@@ -29,6 +29,17 @@ impl Container {
             ),
         }
     }
+
+    /// Returns the dtype of a column in this container with values of `inner`.
+    pub(crate) fn dtype(
+        self,
+        inner: DataType,
+    ) -> DataType {
+        match self {
+            Self::List => DataType::List(Box::new(inner)),
+            Self::Array(width) => DataType::Array(Box::new(inner), width),
+        }
+    }
 }
 
 /// Returns true if an Array of width zero is in `dtype` at any depth.

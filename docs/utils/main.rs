@@ -1,5 +1,6 @@
 //! The utils' tests: each one pins a rule of the handbook, and its name says the rule.
 
+mod agg_lists;
 mod agg_slices;
 mod range;
 mod statistic;
