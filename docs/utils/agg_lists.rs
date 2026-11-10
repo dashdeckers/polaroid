@@ -10,7 +10,7 @@ use polaroid_utils::{AggLists, Kernel};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::{Result, collected, expr, floats, kernel, list_dtype, lists, nullable, same};
+use crate::{Result, expr, kernel, list_at, lists, nullable, same};
 
 /// Returns the kwargs of `aggregation` over `list_length` positions, as Python sends them.
 fn kwargs(
@@ -32,19 +32,6 @@ fn aggregated(
 ) -> Result<Vec<Option<f64>>> {
     let column = kernel::<AggLists>(kwargs)?.call(std::slice::from_ref(group))?;
     list_at(&column, 0)
-}
-
-/// Returns row `row` of a column of List or Array results, as floats.
-fn list_at(
-    column: &Series,
-    row: usize,
-) -> Result<Vec<Option<f64>>> {
-    let lists = column.cast(&list_dtype(DataType::Float64))?;
-    let values = lists
-        .list()?
-        .get_as_series(row)
-        .ok_or("the result has no such row")?;
-    floats(&values)
 }
 
 /// Returns true if two lists of results are the same, value for value.
@@ -82,21 +69,6 @@ fn frame(
     Ok(rows
         .lazy()
         .with_row_index("w", None))
-}
-
-/// Returns the lists of the column `name` of `plan`, collected by `engine`, one per row.
-fn lists_of(
-    plan: &LazyFrame,
-    engine: Engine,
-    name: &str,
-) -> Result<Vec<Vec<Option<f64>>>> {
-    let rows = collected(plan.clone(), engine)?;
-    let column = rows
-        .column(name)?
-        .as_materialized_series();
-    (0..column.len())
-        .map(|row| list_at(column, row))
-        .collect()
 }
 
 #[test]

@@ -10,19 +10,22 @@ Python package is to become a thin wrapper over a plugin made from this crate, a
 call the same kernels. The crate does not use the core.
 
 - *The behaviour is that of release 2.0.0.* Its rules were settled there, so the port keeps
-  them, and every error text of 2.0.0 word for word. Two texts are new: "agg_slices expects
-  exactly 2 inputs, got 1", where 2.0.0 would have panicked, and the text for a `list_length` of
-  0 (see `agg_lists` below). At run time the index column of `agg_slices` is now called
-  "agg_slices: index_column" where 2.0.0 said "input", but plan time refuses such a column
-  first. Where `agg_lists` differs from 2.0.0 is listed at the end of its section.
+  them, and every error text of 2.0.0 word for word. Two texts are new: a kernel given the wrong
+  number of inputs says so, as "agg_slices expects exactly 2 inputs, got 1", where 2.0.0 would
+  have panicked, and the text for a `list_length` of 0 (see `agg_lists` below). At run time an
+  input that is not a list of floats is now named as at plan time, such as
+  "agg_slices: index_column", where 2.0.0 said "input", but plan time refuses such a column
+  first. Where `agg_lists` and the transforms differ from 2.0.0 is listed at the end of their
+  sections.
 - *A kernel is a struct of its kwargs,* the arguments of a call that are not columns, with the
   names the Python functions give them.
-- *Missing data is skipped by the aggregations,* and an empty list is a selection of none.
+- *Missing data is skipped by the aggregations,* and an empty list is a selection of none. *The
+  transforms null a row with missing data,* and refuse an empty list.
 - *What can be refused from the dtypes alone is refused at plan time,* before a row is read.
 
-The crate is built piece by piece. Today it has the statistics, the ranges, the `Kernel` trait and
-the kernels `agg_slices` and `agg_lists`. The other kernels (`apply_interp`, `apply_butterworth`,
-`apply_fft`, `zip_binary`, `cum_agg_runs`) and the plugin follow.
+The crate is built piece by piece. Today it has the statistics, the ranges, the `Kernel` trait, the
+aggregations `agg_slices` and `agg_lists`, and the transforms `apply_interp`, `apply_butterworth`
+and `apply_fft`. The other kernels (`zip_binary`, `cum_agg_runs`) and the plugin follow.
 
 Each rule below is held by a test in `docs/utils`, named after the rule. Many of them are the
 Python package's own tests, carried over.
@@ -44,6 +47,30 @@ a scalar is called once on all rows of a group.
 - *An input of one row is a literal and is broadcast* over the rows of the others; any other
   length that differs is refused.
   #example("utils/agg_slices/queries.rs", "an_input_of_one_row_is_broadcast_over_the_rows_of_the_other")
+
+The kernels built today, each a struct whose fields are its kwargs:
+
+#{
+  set par(justify: false)
+  set text(size: 9pt)
+  table(
+    columns: (auto, 1fr, 1.6fr, 1.2fr),
+    stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
+    inset: (x: 5pt, y: 4pt),
+    table.header([*kernel*], [*inputs*], [*output*], [*kwargs*]),
+    [`agg_slices`], [`value_column`, `index_column`], [per row one value of the values' float dtype,
+      UInt32 for `count`], [`aggregation`, `slices_include`, `slices_exclude`, `empty`],
+    [`agg_lists`], [`list_column`], [per group one list of `list_length` values, in the input's
+      container; its kind is `Kind::ReturnsScalar`], [`list_length`, `aggregation`, `empty`,
+      `strict`],
+    [`apply_interp`], [`x_column`, `y_column`, `xp_column`], [per row one value at each point of
+      `xp`, in the container of `xp` with the float dtype of `y`], [`strict`],
+    [`apply_butterworth`], [`signal_column`], [per row the filtered signal, in the signal's
+      container and float dtype], [`sample_rate`, `min_freq`, `max_freq`, `filter_order`],
+    [`apply_fft`], [`signal_column`], [per row the `N/2 + 1` bins from DC to Nyquist of `N` samples; an
+      Array of width `w` gives one of `w/2 + 1`], [`sample_rate`, `window`, `scaling`],
+  )
+}
 
 == Statistics
 
@@ -202,3 +229,123 @@ in this list:
   rows. A `select` runs as one `columnar-function` over the whole column. The results are the same
   in both engines, and the result is named after its input.
 ]
+
+== Transforms
+
+`apply_interp`, `apply_butterworth` and `apply_fft` are the transforms: each turns a list of a row
+into another list of that row. A signal is one thing, so they share one rule, which
+`transform.rs` writes once and each of them calls with what it does to a row:
+
+#snip("../polaroid_utils/src/transform.rs", item("transform", body: false))
+
+- *Missing data nulls the row:* a null row, or a null value anywhere in a row of any input, gives
+  a null row, since a signal with a sample missing cannot be transformed. Nothing is dropped, so
+  no value moves against the values beside it.
+  #example("utils/transform.rs", "a_null_row_or_a_null_value_makes_a_null_row_in_every_transform_and_every_input")
+- *Invalid values flow on:* NaN and infinity are floats, so they go through the arithmetic and
+  show in the output, never as a null. One NaN makes every bin of a spectrum NaN.
+  #example("utils/transform.rs", "nan_and_infinity_flow_through_a_transform_into_its_output_and_never_null_it")
+- *A wrong shape is refused,* since it is a mistake in the data's layout, not missing data. An
+  empty list is the shortest wrong shape, and is refused with the transform's name, but for
+  `xp`, where no points is a fair question with an empty answer. The texts end in "pre-filter
+  with list.len() to drop such rows": a filter on the length of the lists before the transform
+  keeps such rows from it.
+  #example("utils/transform.rs", "an_empty_list_is_refused_with_the_name_of_the_transform")
+- *A Float32 input gives Float32,* computed in f64 and rounded once at the end.
+  #example("utils/transform.rs", "a_float32_signal_gives_float32_computed_in_f64_and_rounded_once")
+- *An Array gives what the same List gives, in an Array,* of the width the output has: the same
+  width for `apply_butterworth`, the width of `xp` for `apply_interp`, and `w/2 + 1` for
+  `apply_fft`. Zero widths and inner dtypes that are not floats are refused at plan time, in every
+  input, as for the aggregations.
+  #example("utils/transform/containers.rs", "an_array_gives_what_the_same_list_gives_in_an_array_as_wide_as_the_output")
+
+== `apply_interp`
+
+`apply_interp` reads `y` over `x` off at the points `xp`, per row, as numpy's `interp` does: it
+draws straight lines between the points `(x, y)`, and past either end of `x` it gives the `y` of
+that end. Its one kwarg is `strict`, which the Python function sends as true unless told
+otherwise.
+
+#snip("../polaroid_utils/src/apply_interp.rs", item("ApplyInterp"))
+
+- *`y` is read off linearly at each point, and outside `x` it is the `y` of the nearer end.*
+  #example("utils/apply_interp.rs", "apply_interp_reads_y_linearly_at_each_point_and_holds_the_end_values_outside_x")
+- *An empty `xp` gives an empty list, but an empty `x` or `y` is refused,* since then there is
+  nothing to read from. An `x` and a `y` of two lengths are refused with both lengths.
+- *Under `strict`, an `x` that goes down is refused,* with the pair, as "apply_interp: x_column
+  must be non-decreasing with strict=true, found 2 followed by 0", and no row number. Equal
+  values pass. Without `strict`, an unsorted `x` gives what numpy gives, which is wrong without a
+  word.
+  #example("utils/apply_interp.rs", "under_strict_an_x_that_goes_down_is_refused_with_the_pair_and_no_row")
+- *NaN in `x` flows into the output, and `strict` passes over it,* but compares each value with the
+  last one before it that is not NaN, so a NaN cannot hide a step down.
+- *The output has the container of `xp` and the float dtype of `y`:* one value per point, and the
+  values are those of `y`. Two Arrays `x` and `y` of different widths are refused at plan time.
+  #example("utils/apply_interp/dtypes.rs", "the_output_has_the_container_of_xp_and_the_inner_dtype_of_y")
+
+== `apply_butterworth`
+
+`apply_butterworth` filters each row with a Butterworth filter, forward and then back, as scipy's
+`filtfilt` does: no phase lag, the magnitude response squared, and the cutoff at -6 dB. Its kwargs:
+
+- `sample_rate`: the rate the signal was sampled at, in Hz; it must be above 0.
+- `min_freq`: the cutoff of a highpass, in Hz.
+- `max_freq`: the cutoff of a lowpass, in Hz. With `min_freq` it makes a bandpass, whose order is
+  doubled, as in scipy's `butter`. With neither, the signal passes through as it came, and the
+  rule of the transforms still holds.
+- `filter_order`: the order, 4 if not given; it must be at least 1.
+
+#snip("../polaroid_utils/src/apply_butterworth.rs", item("ApplyButterworth"))
+
+- *A lowpass keeps a low tone and takes out a high one,* and a constant passes it as it is.
+  #example("utils/apply_butterworth.rs", "a_lowpass_keeps_a_low_tone_and_removes_a_high_one")
+- *A cutoff must lie between 0 and half the sample rate,* and the two of a band must be in order.
+  As in 2.0.0, these are checked when the query runs, not when it is planned:
+  "apply_butterworth: max_freq must be in (0, sample_rate/2 = 100), got 100".
+- *A row no longer than the padding is refused.* The filter pads each end of a row with 3 times
+  its order of samples, reflected, so a row needs one sample more; a band doubles it. An Array
+  narrower than that is refused at plan time, as are a `sample_rate` not above 0 and a
+  `filter_order` of 0.
+  #example("utils/apply_butterworth.rs", "a_row_no_longer_than_the_padding_is_refused_and_a_band_doubles_the_padding")
+- *The filter is designed at the first row long enough for it,* so an order too large for every
+  row is refused by the rows, and costs no memory.
+  #example("utils/apply_butterworth.rs", "an_order_too_large_for_every_row_is_refused_by_the_rows_and_never_designed")
+
+== `apply_fft`
+
+`apply_fft` takes the one-sided FFT of each row: of $N$ samples it gives $N/2 + 1$ bins, from DC to
+Nyquist, so bin $i$ is the frequency $i dot "sample_rate" / N$. $N$ must be a power of two of at
+least 2. Its kwargs:
+
+- `sample_rate`: the rate the signal was sampled at, in Hz; it must be above 0, which is checked
+  when the query runs, as in 2.0.0. Only `density` uses it.
+- `window`: applied to the signal first, in its periodic form, as scipy's `periodogram` does:
+  `hanning` (also read as `hann`) or `blackman`. No window if not given.
+- `scaling`: what a bin says, in scipy's names, for a tone of amplitude $A$ in its bin.
+  `amplitude` reads $A$; `amplitude_squared` reads $A^2$; `spectrum` reads its mean square,
+  $A^2 / 2$; `density` is the spectrum over the noise bandwidth of the window, in unit²/Hz, and
+  without a window its sum times the width of a bin is the mean square of the signal. Not given, a bin is the plain magnitude of the FFT. Every
+  bin but DC and Nyquist is doubled for the frequencies left out, in each scaling's own terms, so
+  `spectrum` is half of `amplitude_squared` everywhere but at those two bins. The names `power`
+  and `psd` of earlier releases are refused.
+
+#snip("../polaroid_utils/src/apply_fft.rs", item("ApplyFft"))
+
+- *`amplitude` reads a tone's peak amplitude in its bin,* under either window.
+  #example("utils/apply_fft.rs", "the_amplitude_scaling_reads_a_tones_peak_amplitude_in_its_bin_under_either_window")
+- *Without a window, `density` summed over the bins, times the width of a bin, is the mean square
+  of the signal,* as Parseval has it.
+- *A length that is not a power of two of at least 2 is refused,* in a row when it runs, and for
+  an Array at plan time.
+  #example("utils/apply_fft/shapes.rs", "a_signal_whose_length_is_not_a_power_of_two_of_at_least_2_is_refused")
+
+== Where the transforms differ from 2.0.0
+
+The results and texts are those of 2.0.0. What differs cannot be met through the Python package:
+
+- `strict` of `apply_interp` must be given. In 2.0.0 the Rust side took a missing one as false,
+  where the Python function's default is true; the Python function always sends it.
+- An order too large for the memory made 2.0.0 panic or end the process when it designed the
+  filter, before any row; the kernel designs it at the first row long enough for it.
+- A kernel given the wrong number of inputs says so, where 2.0.0 panicked.
+- The FFT plans are kept for one call of the kernel, where 2.0.0 kept them for a thread.

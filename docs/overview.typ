@@ -14,7 +14,8 @@ rule, said in the paragraph before it.
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
   checked pipeline into its output directory. The crate `polaroid_builtins` is being built: its
   four blocks of expressions stand. The crate `polaroid_utils` is being built too: its statistics,
-  ranges and the kernels `agg_slices` and `agg_lists` stand. Everything else is drawn as planned.
+  ranges, the aggregations `agg_slices` and `agg_lists`, and the transforms `apply_interp`,
+  `apply_butterworth` and `apply_fft` stand. Everything else is drawn as planned.
   Two things are not decided at all: where the drawing of plots sits, and how the trails of a plot
   are kept. They are drawn dotted. Every picture takes what is built from one list in
   `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.

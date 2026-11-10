@@ -2,8 +2,8 @@
 
 use polars::prelude::*;
 
-use super::{agg_lists, frame, kwargs, lists_of};
-use crate::{ENGINES, Result, array_dtype, collected, list_dtype};
+use super::{agg_lists, frame, kwargs};
+use crate::{ENGINES, Result, array_dtype, collected, list_dtype, lists_of};
 
 /// Returns the frame of the keys 1, 2, 1 and the lists [1, 2], [8], [3, 4] of `inner` floats.
 fn sample(inner: DataType) -> Result<LazyFrame> {

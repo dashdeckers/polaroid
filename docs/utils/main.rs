@@ -2,8 +2,12 @@
 
 mod agg_lists;
 mod agg_slices;
+mod apply_butterworth;
+mod apply_fft;
+mod apply_interp;
 mod range;
 mod statistic;
+mod transform;
 
 use std::error::Error;
 use std::sync::Arc;
@@ -127,4 +131,65 @@ fn same(
         }
         (got, expected) => got == expected,
     }
+}
+
+/// Returns row `row` of a column of List or Array results, as floats.
+fn list_at(
+    column: &Series,
+    row: usize,
+) -> Result<Vec<Option<f64>>> {
+    let lists = column.cast(&list_dtype(DataType::Float64))?;
+    let values = lists
+        .list()?
+        .get_as_series(row)
+        .ok_or("the result has no such row")?;
+    floats(&values)
+}
+
+/// Returns the lists of the column `name` of `plan`, collected by `engine`, one per row.
+fn lists_of(
+    plan: &LazyFrame,
+    engine: Engine,
+    name: &str,
+) -> Result<Vec<Vec<Option<f64>>>> {
+    let rows = collected(plan.clone(), engine)?;
+    let column = rows
+        .column(name)?
+        .as_materialized_series();
+    (0..column.len())
+        .map(|row| list_at(column, row))
+        .collect()
+}
+
+/// Returns row `row` of a column of List or Array results as plain floats; a null fails the test.
+fn values_at(
+    column: &Series,
+    row: usize,
+) -> Result<Vec<f64>> {
+    list_at(column, row)?
+        .into_iter()
+        .collect::<Option<Vec<f64>>>()
+        .ok_or_else(|| "the row has a null value".into())
+}
+
+/// Returns true if `got` is within `tolerance` of `expected`, relative to it when it is above 1.
+fn near(
+    got: Option<&f64>,
+    expected: f64,
+    tolerance: f64,
+) -> bool {
+    got.is_some_and(|got| {
+        (got - expected).abs()
+            <= tolerance
+                * expected
+                    .abs()
+                    .max(1.0)
+    })
+}
+
+/// Returns why `result` failed, or None if it did not.
+fn refusal<T>(result: PolarsResult<T>) -> Option<String> {
+    result
+        .err()
+        .map(|error| error.to_string())
 }
