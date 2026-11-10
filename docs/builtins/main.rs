@@ -11,6 +11,7 @@ use polaroid_builtins::blocks;
 use polaroid_core::registry::block;
 use polaroid_core::{Block, Document, Pipeline, Registry, check};
 use polars::prelude::{DataFrame, DataType};
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use crate::core_tests::blocks::{Rows, input};
@@ -25,7 +26,7 @@ mod core_tests {
 /// The result of a test: any error fails it.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
-/// Returns a new path in the temporary directory, a different one on every call; `Scratch` uses it.
+/// Returns a new path in the temporary directory; the core's `Scratch`, shared here, needs it.
 fn temporary() -> PathBuf {
     static CALLS: AtomicUsize = AtomicUsize::new(0);
     let call = CALLS.fetch_add(1, Ordering::Relaxed);
@@ -59,15 +60,25 @@ fn node(
     json!({ "id": id, "block": block, "inputs": inputs, "args": args })
 }
 
-/// Returns the rows that `block` makes of `rows`.
-fn planned<B: Block>(
+/// Returns the rows that `block` makes of the rows of its inputs.
+fn planned<B: Block<N>, const N: usize>(
     block: &B,
-    rows: &DataFrame,
+    rows: [&DataFrame; N],
 ) -> Result<DataFrame> {
     let [frame] = block
-        .plan([input(rows)])
+        .plan(rows.map(input))
         .map_err(|refusal| refusal.why)?;
     Ok(frame.collect()?)
+}
+
+/// Returns the rows that the block of `args` makes of `left` and `right`.
+fn read_and_planned<B: Block<2> + DeserializeOwned>(
+    args: Value,
+    left: &DataFrame,
+    right: &DataFrame,
+) -> Result<DataFrame> {
+    let block: B = serde_json::from_value(args)?;
+    planned(&block, [left, right])
 }
 
 /// Returns the column `name` of `rows` as whole numbers.
@@ -80,5 +91,18 @@ fn numbers(
         .cast(&DataType::Int64)?
         .i64()?
         .into_no_null_iter()
+        .collect())
+}
+
+/// Returns the column `name` of `rows` as whole numbers, `None` where one is null.
+fn numbers_or_nulls(
+    rows: &DataFrame,
+    name: &str,
+) -> Result<Vec<Option<i64>>> {
+    Ok(rows
+        .column(name)?
+        .cast(&DataType::Int64)?
+        .i64()?
+        .iter()
         .collect())
 }

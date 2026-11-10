@@ -1,10 +1,14 @@
 //! The built-in blocks, one module for each shape of block, and the list of them all.
 
 mod expressions;
+mod joins;
+mod stacks;
 
 use polaroid_core::registry::{Entry, block};
 
 pub use self::expressions::{Filter, GroupBy, Select, WithColumns};
+pub use self::joins::Join;
+pub use self::stacks::{Concat, ConcatHorizontal};
 
 /// Returns the entry of every built-in block, for `Registry::new` beside a program's own.
 pub fn blocks() -> Vec<Entry> {
@@ -13,5 +17,8 @@ pub fn blocks() -> Vec<Entry> {
         block::<Select, _, _>("select"),
         block::<Filter, _, _>("filter"),
         block::<GroupBy, _, _>("group_by"),
+        block::<Join, _, _>("join"),
+        block::<Concat, _, _>("concat"),
+        block::<ConcatHorizontal, _, _>("concat_horizontal"),
     ]
 }

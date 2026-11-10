@@ -2,12 +2,15 @@
 
 use std::borrow::Cow;
 
+use polaroid_core::Pointer;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::de::{DeserializeOwned, Error};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
+use serde_path_to_error::Segment;
 
-/// A Polars options type that args may give in part; Polars' `T::default()` fills the rest.
+/// Polars' options `T` in a block's args: a node may leave out any field of it, or all of it.
+#[derive(Default)]
 pub struct Filled<T>(pub T);
 
 impl<'de, T: Default + Serialize + DeserializeOwned> Deserialize<'de> for Filled<T> {
@@ -17,7 +20,7 @@ impl<'de, T: Default + Serialize + DeserializeOwned> Deserialize<'de> for Filled
         lay(&mut filled, Value::deserialize(deserializer)?);
         serde_path_to_error::deserialize(filled)
             .map(Filled)
-            .map_err(|e| D::Error::custom(format!("`{}`: {}", e.path(), e.inner())))
+            .map_err(|error| D::Error::custom(placed(&error)))
     }
 }
 
@@ -56,5 +59,24 @@ fn lay(
             }
         }
         (under, given) => *under = given,
+    }
+}
+
+/// Returns serde's reason, after the place inside the options as a pointer if it is not the top.
+fn placed(error: &serde_path_to_error::Error<serde_json::Error>) -> String {
+    let at = error
+        .path()
+        .iter()
+        .fold(Pointer::from(""), |at, segment| match segment {
+            Segment::Seq { index } => at.join(&index.to_string()),
+            Segment::Map { key } => at.join(key),
+            Segment::Enum { variant } => at.join(variant),
+            Segment::Unknown => at.join("?"),
+        });
+    match at.as_str() {
+        "" => error
+            .inner()
+            .to_string(),
+        at => format!("`{at}`: {}", error.inner()),
     }
 }

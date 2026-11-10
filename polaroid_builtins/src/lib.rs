@@ -3,5 +3,5 @@
 mod blocks;
 mod filled;
 
-pub use blocks::{Filter, GroupBy, Select, WithColumns, blocks};
+pub use blocks::{Concat, ConcatHorizontal, Filter, GroupBy, Join, Select, WithColumns, blocks};
 pub use filled::Filled;
