@@ -1,18 +1,19 @@
 //! The filter of `apply_butterworth`: its cutoffs checked, the samples a row needs, its design.
 
-use butterworth::Cutoff;
+use butterworth::{Cutoff, Filter};
 use polars::prelude::{PolarsResult, polars_ensure, polars_err};
 
-/// A Butterworth filter of checked cutoffs, designed when the first row long enough for it comes.
-pub(super) struct Filter {
+/// A Butterworth filter's design of checked cutoffs, made when the first row long enough comes.
+pub(super) struct Design {
     cutoff: Cutoff,
     order: usize,
     sample_rate: f64,
-    designed: Option<butterworth::Filter>,
+    needed: usize,
+    filter: Option<Filter>,
 }
 
-impl Filter {
-    /// Returns the filter, refusing a cutoff outside (0, sample_rate/2) or a band that is empty.
+impl Design {
+    /// Returns the design, refusing a cutoff outside (0, sample_rate/2) or a band that is empty.
     pub(super) fn new(
         cutoff: Cutoff,
         order: usize,
@@ -43,19 +44,20 @@ impl Filter {
             }
         }
         Ok(Self {
+            needed: min_samples(&cutoff, order),
             cutoff,
             order,
             sample_rate,
-            designed: None,
+            filter: None,
         })
     }
 
     /// Returns `signal` filtered forward and back, refusing a row no longer than the padding.
-    pub(super) fn apply(
+    pub(super) fn filter(
         &mut self,
-        signal: Vec<f64>,
+        signal: &[f64],
     ) -> PolarsResult<Vec<f64>> {
-        let (order, needed) = (self.order, min_samples(&self.cutoff, self.order));
+        let (order, needed) = (self.order, self.needed);
         polars_ensure!(
             signal.len() >= needed,
             ComputeError:
@@ -64,16 +66,16 @@ impl Filter {
             with list.len() to drop such rows)",
             signal.len()
         );
-        let designed = match &mut self.designed {
-            Some(designed) => designed,
+        let filter = match &mut self.filter {
+            Some(filter) => filter,
             none => none.insert(
-                butterworth::Filter::new(order, self.sample_rate, self.cutoff.clone()).map_err(|e| {
+                Filter::new(order, self.sample_rate, self.cutoff.clone()).map_err(|e| {
                     polars_err!(ComputeError: "apply_butterworth: failed to create filter: {e:?}")
                 })?,
             ),
         };
-        designed
-            .bidirectional(&signal)
+        filter
+            .bidirectional(&signal.to_vec())
             .map_err(|e| polars_err!(ComputeError: "apply_butterworth: filter failed: {e:?}"))
     }
 }

@@ -55,8 +55,8 @@ fn hann_is_another_name_for_hanning() -> Result {
 
 #[test]
 fn the_spectrum_scaling_reads_a_tones_mean_square() -> Result {
-    let got = spectrum(kwargs(json!(null), json!("spectrum")), &sine(25.0, 2.0, N))?;
-    assert!(near(got.get(bin(25.0)), 2.0, 1e-9));
+    let got = spectrum(kwargs(json!(null), json!("spectrum")), &sine(25.0, 3.0, N))?;
+    assert!(near(got.get(bin(25.0)), 4.5, 1e-9));
     Ok(())
 }
 
@@ -122,9 +122,8 @@ fn the_density_is_the_spectrum_over_the_noise_bandwidth_of_the_window() -> Resul
 
 #[test]
 fn a_window_or_scaling_the_kernel_does_not_know_is_refused() {
-    let refused = |kwargs: Value| serde_json::from_value::<ApplyFft>(kwargs).is_err();
-    assert!(refused(kwargs(json!("hamming"), json!(null))));
-    assert!(refused(kwargs(json!(null), json!("power"))));
-    assert!(refused(kwargs(json!(null), json!("psd"))));
-    assert!(!refused(json!({ "sample_rate": FS })));
+    assert!(kernel::<ApplyFft>(kwargs(json!("hamming"), json!(null))).is_err());
+    assert!(kernel::<ApplyFft>(kwargs(json!(null), json!("power"))).is_err());
+    assert!(kernel::<ApplyFft>(kwargs(json!(null), json!("psd"))).is_err());
+    assert!(kernel::<ApplyFft>(json!({ "sample_rate": FS })).is_ok());
 }

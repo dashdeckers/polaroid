@@ -1,33 +1,76 @@
-//! The transforms over Arrays and in queries: the container out, zero widths, dtypes refused.
+//! The dtypes of the transforms: Arrays, Float32 rounded once, zero widths and dtypes refused.
 
 use polaroid_utils::{ApplyButterworth, ApplyFft, ApplyInterp, Kernel};
 use polars::prelude::*;
-use serde_json::{Value, json};
+use serde_json::json;
 
 use super::FS;
-use crate::{
-    ENGINES,
-    Result,
-    array_dtype,
-    collected,
-    expr,
-    kernel,
-    list_dtype,
-    lists,
-    refusal,
-    values_at,
-};
+use crate::{Result, array_dtype, kernel, list_dtype, lists, refused, values_at};
 
-/// Returns why the kernel of `kwargs` refuses inputs of `dtypes` at plan time, or None.
-fn refused<K: Kernel>(
-    kwargs: Value,
-    dtypes: &[DataType],
-) -> Result<Option<String>> {
-    let fields = dtypes
+/// Checks that `kernel` returns for `inputs` as Float32 its result in Float64, rounded once.
+fn rounds_once<K: Kernel>(
+    kernel: K,
+    inputs: &[Series],
+) -> Result {
+    let float32 = list_dtype(DataType::Float32);
+    let narrow = inputs
         .iter()
-        .map(|dtype| Field::new("s".into(), dtype.clone()))
+        .map(|input| input.cast(&float32))
+        .collect::<PolarsResult<Vec<_>>>()?;
+    let widened = narrow
+        .iter()
+        .map(|input| input.cast(&list_dtype(DataType::Float64)))
+        .collect::<PolarsResult<Vec<_>>>()?;
+    let fields = narrow
+        .iter()
+        .map(|input| {
+            Field::new(
+                "s".into(),
+                input
+                    .dtype()
+                    .clone(),
+            )
+        })
         .collect::<Vec<_>>();
-    Ok(refusal(kernel::<K>(kwargs)?.field(&fields)))
+    assert_eq!(
+        kernel
+            .field(&fields)?
+            .dtype,
+        float32
+    );
+    let got = kernel.call(&narrow)?;
+    assert_eq!(got.dtype(), &float32);
+    let rounded = kernel
+        .call(&widened)?
+        .cast(&float32)?;
+    assert!(got.equals_missing(&rounded), "{got:?} against {rounded:?}");
+    Ok(())
+}
+
+#[test]
+fn a_float32_input_gives_float32_computed_in_f64_and_rounded_once() -> Result {
+    let signal = (0..32)
+        .map(|i| f64::from(i % 5) + 0.1)
+        .collect::<Vec<_>>();
+    let x = (0..32)
+        .map(|i| f64::from(i) * 0.3)
+        .collect::<Vec<_>>();
+    let signal = lists("s", &[&signal]);
+    rounds_once(
+        kernel::<ApplyFft>(json!({ "sample_rate": FS }))?,
+        std::slice::from_ref(&signal),
+    )?;
+    let lowpass = json!({ "sample_rate": FS, "max_freq": 50.0 });
+    rounds_once(
+        kernel::<ApplyButterworth>(lowpass)?,
+        std::slice::from_ref(&signal),
+    )?;
+    let inputs = [
+        lists("x", &[&x]),
+        signal,
+        lists("xp", &[&[0.1, 2.35, 7.7]]),
+    ];
+    rounds_once(kernel::<ApplyInterp>(json!({ "strict": true }))?, &inputs)
 }
 
 #[test]
@@ -135,46 +178,5 @@ fn an_inner_dtype_that_is_not_a_float_is_refused_at_plan_time_naming_the_input()
             why
         );
     }
-    Ok(())
-}
-
-#[test]
-fn transforms_chained_in_a_query_give_the_planned_dtypes_and_the_same_rows_in_both_engines()
--> Result {
-    let signal = (0..64)
-        .map(|i| f64::from(i % 7))
-        .collect::<Vec<_>>();
-    let signals = lists("signal", &[&signal, &signal]).cast(&list_dtype(DataType::Float32))?;
-    let bins = (0..33)
-        .map(|i| f64::from(i) * FS / 64.0)
-        .collect::<Vec<_>>();
-    let lowpass = json!({ "sample_rate": FS, "max_freq": 50.0 });
-    let amplitude = json!({ "sample_rate": FS, "window": "hann", "scaling": "amplitude" });
-    let inputs = [
-        lit(lists("x", &[&bins])).first(),
-        col("spectrum"),
-        lit(lists("xp", &[&[10.0, 20.0, 30.0]])).first(),
-    ];
-    let plan = DataFrame::new_infer_height(vec![signals.into_column()])?
-        .lazy()
-        .with_column(expr(kernel::<ApplyButterworth>(lowpass)?, &[col("signal")]).alias("filtered"))
-        .with_column(expr(kernel::<ApplyFft>(amplitude)?, &[col("filtered")]).alias("spectrum"))
-        .with_column(
-            expr(kernel::<ApplyInterp>(json!({ "strict": true }))?, &inputs).alias("read"),
-        );
-    let planned = plan
-        .clone()
-        .collect_schema()?;
-    assert_eq!(planned.get("read"), Some(&list_dtype(DataType::Float32)));
-    let in_memory = collected(plan.clone(), Engine::InMemory)?;
-    for engine in ENGINES {
-        let rows = collected(plan.clone(), engine)?;
-        assert_eq!(rows.schema(), &planned);
-        assert!(rows.equals_missing(&in_memory));
-    }
-    let read = in_memory
-        .column("read")?
-        .as_materialized_series();
-    assert_eq!(values_at(read, 0)?.len(), 3);
     Ok(())
 }

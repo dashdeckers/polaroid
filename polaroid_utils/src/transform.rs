@@ -3,22 +3,25 @@
 use polars::prelude::{DataType, PolarsResult, Series, polars_ensure};
 
 use crate::output::float_lists;
-use crate::rows::{Rows, broadcast_len};
+use crate::rows::{broadcast_len, read, row_at};
 
 /// Runs `row` on each row: a null value nulls the row, and an empty list is refused unless allowed.
 pub(crate) fn transform<const N: usize>(
     name: &str,
-    inputs: [Rows<f64>; N],
+    inputs: [&Series; N],
     allowed: [bool; N],
     dtype: &DataType,
-    mut row: impl FnMut([Vec<f64>; N]) -> PolarsResult<Vec<f64>>,
+    mut row: impl FnMut([&[f64]; N]) -> PolarsResult<Vec<f64>>,
 ) -> PolarsResult<Series> {
-    let len = broadcast_len(
-        &inputs
-            .each_ref()
-            .map(Rows::len),
-        name,
-    )?;
+    let inputs = inputs
+        .into_iter()
+        .map(read)
+        .collect::<PolarsResult<Vec<_>>>()?;
+    let lens = inputs
+        .iter()
+        .map(Vec::len)
+        .collect::<Vec<_>>();
+    let len = broadcast_len(&lens, name)?;
     let rows = (0..len).map(|i| {
         let Some(values) = complete(&inputs, i) else {
             return Ok(None);
@@ -39,20 +42,19 @@ pub(crate) fn transform<const N: usize>(
     float_lists(rows, dtype)
 }
 
-/// Returns row `i` of every input as plain values, or None if a row or a value in it is null.
+/// Returns row `i` of every input as its values in place; None if a row or a value is null.
 fn complete<const N: usize>(
-    inputs: &[Rows<f64>; N],
+    inputs: &[Vec<Option<Series>>],
     i: usize,
-) -> Option<[Vec<f64>; N]> {
+) -> Option<[&[f64]; N]> {
     inputs
         .iter()
         .map(|rows| {
-            rows.row(i)?
-                .iter()
-                .copied()
-                .collect()
+            row_at(rows, i)?
+                .cont_slice()
+                .ok()
         })
-        .collect::<Option<Vec<Vec<f64>>>>()?
+        .collect::<Option<Vec<_>>>()?
         .try_into()
         .ok()
 }

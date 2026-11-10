@@ -1,14 +1,14 @@
 //! The rule of the transforms: a null value nulls its row, an empty list is refused, NaN flows on.
 
 mod containers;
+mod queries;
 
 use std::f64::consts::PI;
 
 use polaroid_utils::{ApplyButterworth, ApplyFft, ApplyInterp, Kernel};
-use polars::prelude::*;
 use serde_json::json;
 
-use crate::{Result, kernel, list_dtype, lists, nullable, refusal, values_at};
+use crate::{Result, kernel, lists, nullable, refusal, values_at};
 
 /// The rate the test signals are sampled at, in Hz.
 pub(crate) const FS: f64 = 200.0;
@@ -37,34 +37,6 @@ fn spoiled(
         .enumerate()
         .map(|(i, sample)| if i == 100 { value } else { sample })
         .collect()
-}
-
-/// Checks that `kernel` returns for `signal` as Float32 its result in Float64, rounded once.
-fn rounds_once<K: Kernel>(
-    kernel: K,
-    signal: &Series,
-) -> Result {
-    let float32 = list_dtype(DataType::Float32);
-    let narrow = signal.cast(&float32)?;
-    let field = Field::new(
-        "s".into(),
-        narrow
-            .dtype()
-            .clone(),
-    );
-    assert_eq!(
-        kernel
-            .field(&[field])?
-            .dtype,
-        float32
-    );
-    let widened = narrow.cast(&list_dtype(DataType::Float64))?;
-    let got = kernel.call(&[narrow])?;
-    let rounded = kernel
-        .call(&[widened])?
-        .cast(&float32)?;
-    assert!(got.equals_missing(&rounded), "{got:?} against {rounded:?}");
-    Ok(())
 }
 
 #[test]
@@ -180,15 +152,4 @@ fn nan_and_infinity_flow_through_a_transform_into_its_output_and_never_null_it()
             .any(|sample| sample.is_nan())
     );
     Ok(())
-}
-
-#[test]
-fn a_float32_signal_gives_float32_computed_in_f64_and_rounded_once() -> Result {
-    let signal = (0..32)
-        .map(|i| f64::from(i % 5) + 0.1)
-        .collect::<Vec<_>>();
-    let signal = lists("s", &[&signal]);
-    rounds_once(kernel::<ApplyFft>(json!({ "sample_rate": FS }))?, &signal)?;
-    let lowpass = json!({ "sample_rate": FS, "max_freq": 50.0 });
-    rounds_once(kernel::<ApplyButterworth>(lowpass)?, &signal)
 }

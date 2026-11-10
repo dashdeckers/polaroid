@@ -6,10 +6,9 @@ use butterworth::Cutoff;
 use polars::prelude::{DataType, Field, PlSmallStr, PolarsResult, Series, polars_ensure};
 use serde::Deserialize;
 
-use self::filter::{Filter, min_samples};
+use self::filter::{Design, min_samples};
 use crate::container::{Container, require_float_inner};
 use crate::kernel::{Kernel, Kind, exactly};
-use crate::rows::Rows;
 use crate::transform::transform;
 
 /// The input in the kernel's messages.
@@ -46,13 +45,14 @@ impl Kernel for ApplyButterworth {
     ) -> PolarsResult<Series> {
         let [signal] = exactly(inputs, Self::NAME)?;
         let dtype = self.checked(signal.dtype())?;
-        let rows = [Rows::floats(signal, SIGNAL)?];
         let Some(cutoff) = self.cutoff() else {
-            return transform(Self::NAME, rows, [false], &dtype, |[signal]| Ok(signal));
+            return transform(Self::NAME, [signal], [false], &dtype, |[signal]| {
+                Ok(signal.to_vec())
+            });
         };
-        let mut filter = Filter::new(cutoff, self.order(), self.sample_rate)?;
-        transform(Self::NAME, rows, [false], &dtype, |[signal]| {
-            filter.apply(signal)
+        let mut design = Design::new(cutoff, self.order(), self.sample_rate)?;
+        transform(Self::NAME, [signal], [false], &dtype, |[signal]| {
+            design.filter(signal)
         })
     }
 }

@@ -8,7 +8,7 @@ use crate::{ENGINES, Result, collected, list_dtype, lists, nullable};
 
 #[test]
 fn under_strict_a_row_with_a_value_past_list_length_is_refused_with_its_length_and_no_row() {
-    let refused = |group: &Series| {
+    let refused_when_run = |group: &Series| {
         aggregated(kwargs(2, "mean"), group)
             .err()
             .map(|error| error.to_string())
@@ -16,9 +16,9 @@ fn under_strict_a_row_with_a_value_past_list_length_is_refused_with_its_length_a
     let why = "agg_lists: a row has list length 3 with non-null values past list_length=2 \
         (strict=true)";
     let long = lists("v", &[&[1.0, 2.0], &[1.0, 2.0, 3.0]]);
-    assert_eq!(refused(&long).as_deref(), Some(why));
+    assert_eq!(refused_when_run(&long).as_deref(), Some(why));
     let nan = lists("v", &[&[1.0, 2.0, f64::NAN]]);
-    assert_eq!(refused(&nan).as_deref(), Some(why));
+    assert_eq!(refused_when_run(&nan).as_deref(), Some(why));
 }
 
 #[test]

@@ -193,3 +193,15 @@ fn refusal<T>(result: PolarsResult<T>) -> Option<String> {
         .err()
         .map(|error| error.to_string())
 }
+
+/// Returns why the kernel of `kwargs` refuses inputs of `dtypes` at plan time, or None.
+fn refused<K: Kernel>(
+    kwargs: Value,
+    dtypes: &[DataType],
+) -> Result<Option<String>> {
+    let fields = dtypes
+        .iter()
+        .map(|dtype| Field::new("s".into(), dtype.clone()))
+        .collect::<Vec<_>>();
+    Ok(refusal(kernel::<K>(kwargs)?.field(&fields)))
+}

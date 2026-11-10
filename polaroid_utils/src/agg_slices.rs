@@ -14,7 +14,7 @@ use serde::Deserialize;
 use crate::container::{ensure_equal_widths, require_float_inner};
 use crate::kernel::{Kernel, Kind, exactly};
 use crate::range::Range;
-use crate::rows::{Rows, broadcast_len};
+use crate::rows::{broadcast_len, read, row_at};
 use crate::statistic::{Aggregation, Empty};
 
 /// Aggregates per row the values whose paired index is in an included range and no excluded one.
@@ -58,11 +58,12 @@ impl Kernel for AggSlices {
         inputs: &[Series],
     ) -> PolarsResult<Series> {
         let [values, indices] = exactly(inputs, Self::NAME)?;
-        let values = Rows::floats(values, "agg_slices: value_column")?;
-        let indices = Rows::floats(indices, "agg_slices: index_column")?;
+        let (_, inner) = require_float_inner(values.dtype(), "agg_slices: value_column")?;
+        require_float_inner(indices.dtype(), "agg_slices: index_column")?;
+        let (values, indices) = (read(values)?, read(indices)?);
         let len = broadcast_len(&[values.len(), indices.len()], Self::NAME)?;
         let out = (0..len)
-            .map(|i| match (values.row(i), indices.row(i)) {
+            .map(|i| match (row_at(&values, i), row_at(&indices, i)) {
                 (Some(values), Some(indices)) => self.aggregate(values, indices),
                 _ => Ok(None),
             })
@@ -71,7 +72,7 @@ impl Kernel for AggSlices {
             .cast(
                 &self
                     .aggregation
-                    .dtype(values.inner()),
+                    .dtype(&inner),
             )
     }
 }
@@ -80,8 +81,8 @@ impl AggSlices {
     /// Returns the statistic of one row's selected values; a null value or index drops its pair.
     fn aggregate(
         &self,
-        values: &[Option<f64>],
-        indices: &[Option<f64>],
+        values: &Float64Chunked,
+        indices: &Float64Chunked,
     ) -> PolarsResult<Option<f64>> {
         polars_ensure!(
             values.len() == indices.len(),
@@ -90,8 +91,8 @@ impl AggSlices {
         );
         let selected = values
             .iter()
-            .zip(indices)
-            .filter_map(|(&value, &index)| Some((value?, index?)))
+            .zip(indices.iter())
+            .filter_map(|(value, index)| Some((value?, index?)))
             .filter(|&(_, index)| self.selects(index))
             .map(|(value, _)| value)
             .collect::<Vec<f64>>();

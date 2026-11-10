@@ -17,7 +17,7 @@ pub enum Window {
     Blackman,
 }
 
-/// The scaling of a spectrum, in scipy's names, by what a tone of amplitude A reads in its bin.
+/// The scaling of a spectrum, in scipy's names; each says what a tone of amplitude A reads.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Scaling {
@@ -52,7 +52,7 @@ impl Window {
 /// Returns the one-sided spectrum of `signal`, each bin but DC and Nyquist doubled in its scaling.
 pub(super) fn spectrum(
     planner: &mut RealFftPlanner<f64>,
-    signal: Vec<f64>,
+    signal: &[f64],
     window: Window,
     scaling: Scaling,
     sample_rate: f64,

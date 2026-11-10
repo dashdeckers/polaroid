@@ -6,7 +6,6 @@ use serde::Deserialize;
 
 use crate::container::{ensure_equal_widths, require_float_inner};
 use crate::kernel::{Kernel, Kind, exactly};
-use crate::rows::Rows;
 use crate::transform::transform;
 
 /// The input `x` in the kernel's messages.
@@ -36,7 +35,7 @@ impl Kernel for ApplyInterp {
         let [x, y, xp] = exactly(fields, Self::NAME)?;
         Ok(Field::new(
             PlSmallStr::EMPTY,
-            output(x.dtype(), y.dtype(), xp.dtype())?,
+            self.checked(x.dtype(), y.dtype(), xp.dtype())?,
         ))
     }
 
@@ -45,15 +44,10 @@ impl Kernel for ApplyInterp {
         inputs: &[Series],
     ) -> PolarsResult<Series> {
         let [x, y, xp] = exactly(inputs, Self::NAME)?;
-        let dtype = output(x.dtype(), y.dtype(), xp.dtype())?;
-        let rows = [
-            Rows::floats(x, X)?,
-            Rows::floats(y, Y)?,
-            Rows::floats(xp, XP)?,
-        ];
+        let dtype = self.checked(x.dtype(), y.dtype(), xp.dtype())?;
         transform(
             Self::NAME,
-            rows,
+            [x, y, xp],
             [false, false, true],
             &dtype,
             |[x, y, xp]| {
@@ -63,25 +57,28 @@ impl Kernel for ApplyInterp {
                     x.len(), y.len()
                 );
                 if self.strict {
-                    ensure_non_decreasing(&x)?;
+                    ensure_non_decreasing(x)?;
                 }
-                Ok(interp_slice(&x, &y, &xp, &InterpMode::FirstLast))
+                Ok(interp_slice(x, y, xp, &InterpMode::FirstLast))
             },
         )
     }
 }
 
-/// Returns the dtype of the output: the container of `xp` with the inner dtype of `y`.
-fn output(
-    x: &DataType,
-    y: &DataType,
-    xp: &DataType,
-) -> PolarsResult<DataType> {
-    let (x, _) = require_float_inner(x, X)?;
-    let (y, inner) = require_float_inner(y, Y)?;
-    ensure_equal_widths(x, y, "apply_interp: x and y Arrays must have equal widths")?;
-    let (xp, _) = require_float_inner(xp, XP)?;
-    Ok(xp.dtype(inner))
+impl ApplyInterp {
+    /// Checks the dtypes and returns the output's: the container of `xp`, the floats of `y`.
+    fn checked(
+        &self,
+        x: &DataType,
+        y: &DataType,
+        xp: &DataType,
+    ) -> PolarsResult<DataType> {
+        let (x, _) = require_float_inner(x, X)?;
+        let (y, inner) = require_float_inner(y, Y)?;
+        ensure_equal_widths(x, y, "apply_interp: x and y Arrays must have equal widths")?;
+        let (xp, _) = require_float_inner(xp, XP)?;
+        Ok(xp.dtype(inner))
+    }
 }
 
 /// Refuses `x` if a value is below the last value before it that is not NaN.

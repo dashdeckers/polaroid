@@ -67,8 +67,8 @@ The kernels built today, each a struct whose fields are its kwargs:
       `xp`, in the container of `xp` with the float dtype of `y`], [`strict`],
     [`apply_butterworth`], [`signal_column`], [per row the filtered signal, in the signal's
       container and float dtype], [`sample_rate`, `min_freq`, `max_freq`, `filter_order`],
-    [`apply_fft`], [`signal_column`], [per row the `N/2 + 1` bins from DC to Nyquist of `N` samples; an
-      Array of width `w` gives one of `w/2 + 1`], [`sample_rate`, `window`, `scaling`],
+    [`apply_fft`], [`signal_column`], [per row the `N/2 + 1` bins from DC to Nyquist of `N`
+      samples; an Array of width `w` gives one of `w/2 + 1`], [`sample_rate`, `window`, `scaling`],
   )
 }
 
@@ -234,7 +234,9 @@ in this list:
 
 `apply_interp`, `apply_butterworth` and `apply_fft` are the transforms: each turns a list of a row
 into another list of that row. A signal is one thing, so they share one rule, which
-`transform.rs` writes once and each of them calls with what it does to a row:
+`transform.rs` writes once. It reads each row's values in place, as f64: the values of a Float64
+List are not copied, and a Float32 column is cast once per call. Each transform calls it with what
+it does to a row:
 
 #snip("../polaroid_utils/src/transform.rs", item("transform", body: false))
 
@@ -252,7 +254,7 @@ into another list of that row. A signal is one thing, so they share one rule, wh
   keeps such rows from it.
   #example("utils/transform.rs", "an_empty_list_is_refused_with_the_name_of_the_transform")
 - *A Float32 input gives Float32,* computed in f64 and rounded once at the end.
-  #example("utils/transform.rs", "a_float32_signal_gives_float32_computed_in_f64_and_rounded_once")
+  #example("utils/transform/containers.rs", "a_float32_input_gives_float32_computed_in_f64_and_rounded_once")
 - *An Array gives what the same List gives, in an Array,* of the width the output has: the same
   width for `apply_butterworth`, the width of `xp` for `apply_interp`, and `w/2 + 1` for
   `apply_fft`. Zero widths and inner dtypes that are not floats are refused at plan time, in every
@@ -261,10 +263,10 @@ into another list of that row. A signal is one thing, so they share one rule, wh
 
 == `apply_interp`
 
-`apply_interp` reads `y` over `x` off at the points `xp`, per row, as numpy's `interp` does: it
-draws straight lines between the points `(x, y)`, and past either end of `x` it gives the `y` of
-that end. Its one kwarg is `strict`, which the Python function sends as true unless told
-otherwise.
+`apply_interp` reads `y` over `x` off at the points `xp`, per row, as numpy's `interp` does for an
+`x` that rises: it draws straight lines between the points `(x, y)`, and past either end of `x` it
+gives the `y` of that end. Its one kwarg is `strict`, which the Python function sends as true
+unless told otherwise.
 
 #snip("../polaroid_utils/src/apply_interp.rs", item("ApplyInterp"))
 
@@ -274,9 +276,31 @@ otherwise.
   nothing to read from. An `x` and a `y` of two lengths are refused with both lengths.
 - *Under `strict`, an `x` that goes down is refused,* with the pair, as "apply_interp: x_column
   must be non-decreasing with strict=true, found 2 followed by 0", and no row number. Equal
-  values pass. Without `strict`, an unsorted `x` gives what numpy gives, which is wrong without a
-  word.
+  values pass.
   #example("utils/apply_interp.rs", "under_strict_an_x_that_goes_down_is_refused_with_the_pair_and_no_row")
+- *Without `strict`, an unsorted `x` gives a wrong value without a word.*
+  #example("utils/apply_interp.rs", "without_strict_an_unsorted_x_gives_a_wrong_value_without_a_word")
+- *Where `x` is unsorted, repeats a value or is infinite, the result is the interp crate's, not
+  numpy's,* as in 2.0.0, which used the same crate. A point on a repeated `x` reads the first `y`
+  of it, where numpy reads the last:
+
+  #{
+    set text(size: 9pt)
+    table(
+      columns: 5,
+      stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { none },
+      inset: (x: 5pt, y: 3pt),
+      table.header([`x`], [`y`], [`xp`], [`apply_interp`], [numpy]),
+      [`[2, 0, 1]`], [`[20, 0, 10]`], [`[0.5, 1.5]`], [`[20, 20]`], [`[20, 10]`],
+      [`[0, 1, 1, 2]`], [`[0, 10, 20, 30]`], [`[1]`], [`[10]`], [`[20]`],
+      [`[0, 0]`], [`[1, 2]`], [`[0]`], [`[1]`], [`[2]`],
+      [`[-inf, 0, inf]`], [`[1, 2, 3]`], [`[-1, 0]`], [`[NaN, NaN]`], [`[2, 2]`],
+    )
+  }
+
+  Elsewhere the two can differ in the last bit: the crate reads a point off as a slope times `xp`
+  plus an intercept, so at 0.3 of `x = [0, 0.1, 0.3, 0.7]` and `y = [1.1, 2.3, 0.7, 5.9]` it
+  gives 0.6999999999999997, where numpy gives `y` exactly, 0.7.
 - *NaN in `x` flows into the output, and `strict` passes over it,* but compares each value with the
   last one before it that is not NaN, so a NaN cannot hide a step down.
 - *The output has the container of `xp` and the float dtype of `y`:* one value per point, and the
@@ -285,8 +309,10 @@ otherwise.
 
 == `apply_butterworth`
 
-`apply_butterworth` filters each row with a Butterworth filter, forward and then back, as scipy's
-`filtfilt` does: no phase lag, the magnitude response squared, and the cutoff at -6 dB. Its kwargs:
+`apply_butterworth` filters each row with a Butterworth filter, forward and then back, as MATLAB's
+`filtfilt` does: no phase lag, the magnitude response squared, and the cutoff at -6 dB. Each row
+is filtered on its own, from a fresh state, so a row's result does not depend on the rows before
+it. Its kwargs:
 
 - `sample_rate`: the rate the signal was sampled at, in Hz; it must be above 0.
 - `min_freq`: the cutoff of a highpass, in Hz.
@@ -297,19 +323,23 @@ otherwise.
 
 #snip("../polaroid_utils/src/apply_butterworth.rs", item("ApplyButterworth"))
 
-- *A lowpass keeps a low tone and takes out a high one,* and a constant passes it as it is.
+- *A lowpass keeps a low tone and takes out a high one,* and a constant passes it as it is. *A
+  highpass takes out a constant and keeps a tone well above its cutoff.*
   #example("utils/apply_butterworth.rs", "a_lowpass_keeps_a_low_tone_and_removes_a_high_one")
 - *A cutoff must lie between 0 and half the sample rate,* and the two of a band must be in order.
   As in 2.0.0, these are checked when the query runs, not when it is planned:
   "apply_butterworth: max_freq must be in (0, sample_rate/2 = 100), got 100".
 - *A row no longer than the padding is refused.* The filter pads each end of a row with 3 times
-  its order of samples, reflected, so a row needs one sample more; a band doubles it. An Array
+  its order of samples, reflected about the end sample, so a row needs one sample more; a band
+  doubles it. scipy's `filtfilt` pads 3 samples more, so the values near the ends differ a little
+  from scipy's. An Array
   narrower than that is refused at plan time, as are a `sample_rate` not above 0 and a
   `filter_order` of 0.
-  #example("utils/apply_butterworth.rs", "a_row_no_longer_than_the_padding_is_refused_and_a_band_doubles_the_padding")
+  #example("utils/apply_butterworth/refusals.rs", "a_row_no_longer_than_the_padding_is_refused_and_a_band_doubles_the_padding")
 - *The filter is designed at the first row long enough for it,* so an order too large for every
-  row is refused by the rows, and costs no memory.
-  #example("utils/apply_butterworth.rs", "an_order_too_large_for_every_row_is_refused_by_the_rows_and_never_designed")
+  row is refused by the rows, and a frame of no rows passes. The design takes time that grows with
+  the square of the order, so a large order over rows long enough for it is slow, as in 2.0.0.
+  #example("utils/apply_butterworth/refusals.rs", "an_order_too_large_for_every_row_is_refused_by_the_rows_and_a_frame_of_no_rows_passes")
 
 == `apply_fft`
 
@@ -324,10 +354,10 @@ least 2. Its kwargs:
 - `scaling`: what a bin says, in scipy's names, for a tone of amplitude $A$ in its bin.
   `amplitude` reads $A$; `amplitude_squared` reads $A^2$; `spectrum` reads its mean square,
   $A^2 / 2$; `density` is the spectrum over the noise bandwidth of the window, in unit²/Hz, and
-  without a window its sum times the width of a bin is the mean square of the signal. Not given, a bin is the plain magnitude of the FFT. Every
-  bin but DC and Nyquist is doubled for the frequencies left out, in each scaling's own terms, so
-  `spectrum` is half of `amplitude_squared` everywhere but at those two bins. The names `power`
-  and `psd` of earlier releases are refused.
+  without a window its sum times the width of a bin is the mean square of the signal. Not given,
+  a bin is the plain magnitude of the FFT. Every bin but DC and Nyquist is doubled for the
+  frequencies left out, in each scaling's own terms, so `spectrum` is half of `amplitude_squared`
+  everywhere but at those two bins. The names `power` and `psd` of earlier releases are refused.
 
 #snip("../polaroid_utils/src/apply_fft.rs", item("ApplyFft"))
 
@@ -341,11 +371,16 @@ least 2. Its kwargs:
 
 == Where the transforms differ from 2.0.0
 
-The results and texts are those of 2.0.0. What differs cannot be met through the Python package:
+The results and texts are those of 2.0.0. One difference can be met through the Python package:
+a `filter_order` too large for the memory, such as `2**40`, ended the process in 2.0.0, which
+designed the filter before any row. The kernel designs it at the first row long enough for it, so
+each row is refused with the padding text, and a frame of no rows passes. The others cannot be
+met from Python:
 
 - `strict` of `apply_interp` must be given. In 2.0.0 the Rust side took a missing one as false,
   where the Python function's default is true; the Python function always sends it.
-- An order too large for the memory made 2.0.0 panic or end the process when it designed the
-  filter, before any row; the kernel designs it at the first row long enough for it.
 - A kernel given the wrong number of inputs says so, where 2.0.0 panicked.
+- `call` checks the dtypes again, with the texts of plan time, so an FFT Array of width 6 passed
+  straight to `call` gets "apply_fft: signal_column has Array width 6; …", where 2.0.0 gave the
+  text of a row. Through Polars, `field` refuses it first in both.
 - The FFT plans are kept for one call of the kernel, where 2.0.0 kept them for a thread.

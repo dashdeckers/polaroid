@@ -64,7 +64,6 @@ fn under_strict_an_x_that_goes_down_is_refused_with_the_pair_and_no_row() -> Res
         "apply_interp: x_column must be non-decreasing with strict=true, found 2 followed by 0";
     let (x, y) = ([2.0, 0.0, 1.0], [20.0, 0.0, 10.0]);
     assert_eq!(read(true, &x, &y, &[0.5, 1.5])?, Err(why.into()));
-    assert_eq!(read(false, &x, &y, &[0.5, 1.5])?, Ok(vec![20.0, 20.0]));
     let rows = [
         lists("x", &[&[0.0, 1.0], &[2.0, 1.0]]),
         lists("y", &[&[0.0, 1.0], &[0.0, 1.0]]),
@@ -76,6 +75,13 @@ fn under_strict_an_x_that_goes_down_is_refused_with_the_pair_and_no_row() -> Res
         why.contains("found 2 followed by 1") && !why.contains("row"),
         "{why}"
     );
+    Ok(())
+}
+
+#[test]
+fn without_strict_an_unsorted_x_gives_a_wrong_value_without_a_word() -> Result {
+    let got = read(false, &[2.0, 0.0, 1.0], &[20.0, 0.0, 10.0], &[0.5, 1.5])?;
+    assert_eq!(got, Ok(vec![20.0, 20.0]), "numpy gives [20, 10]");
     Ok(())
 }
 
@@ -104,13 +110,13 @@ fn nan_in_x_flows_into_the_output_and_strict_passes_over_it_but_not_a_descent_be
 }
 
 #[test]
-fn duplicate_x_values_pass_strict() -> Result {
+fn duplicate_x_values_pass_strict_and_a_point_on_them_reads_the_first_y() -> Result {
     let got = read(
         true,
         &[0.0, 1.0, 1.0, 2.0],
         &[0.0, 10.0, 20.0, 30.0],
-        &[0.5],
+        &[0.5, 1.0],
     )?;
-    assert_eq!(got, Ok(vec![5.0]));
+    assert_eq!(got, Ok(vec![5.0, 10.0]), "numpy gives 20 at 1.0");
     Ok(())
 }
