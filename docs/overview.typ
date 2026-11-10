@@ -14,10 +14,10 @@ rule, said in the paragraph before it.
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
   checked pipeline into its output directory. The crate `polaroid_builtins` is being built: its
   four blocks of expressions stand. The crate `polaroid_utils` is being built too: its statistics,
-  ranges and the kernel `agg_slices` stand. Everything else is drawn as planned. Two things
-  are not decided at all: where the drawing of plots sits, and how the trails of a plot are kept.
-  They are drawn dotted. Every picture takes what is built from one
-  list in `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.
+  ranges and the kernels `agg_slices` and `agg_lists` stand. Everything else is drawn as planned.
+  Two things are not decided at all: where the drawing of plots sits, and how the trails of a plot
+  are kept. They are drawn dotted. Every picture takes what is built from one list in
+  `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.
 ]
 
 #legend
@@ -25,7 +25,8 @@ rule, said in the paragraph before it.
 == The crates
 
 polaroid is a handful of crates. The core has the pure function `check`, and every other crate
-uses it, but `polaroid_utils`: its kernels over list columns know Polars and nothing of polaroid. The arrows show what each crate uses besides the core. *A crate uses only what it
+uses it, but `polaroid_utils`: its kernels over list columns know Polars and nothing of
+polaroid. The arrows show what each crate uses besides the core. *A crate uses only what it
 points at*: the editor knows edits, the runner and the cards, and nothing of the built-in blocks
 and methods, which the binary hands it.
 

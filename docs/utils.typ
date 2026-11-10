@@ -5,12 +5,16 @@
 
 The crate `polaroid_utils` has the kernels of polars-list-utils 2.0.0, ported from that package's
 Rust into plain, safe Rust: no Python, no foreign calls, no `unsafe`. A kernel computes over list
-columns, one row at a time, such as a statistic of the values of each row. The Python package is
-to become a thin wrapper over a plugin made from this crate, and polaroid will call the same
-kernels. The crate does not use the core.
+columns, such as a statistic of the values of each row or of each position over a group. The
+Python package is to become a thin wrapper over a plugin made from this crate, and polaroid will
+call the same kernels. The crate does not use the core.
 
 - *The behaviour is that of release 2.0.0.* Its rules were settled there, so the port keeps
-  them, and every error text a user can meet word for word.
+  them, and every error text of 2.0.0 word for word. Two texts are new: "agg_slices expects
+  exactly 2 inputs, got 1", where 2.0.0 would have panicked, and the text for a `list_length` of
+  0 (see `agg_lists` below). At run time the index column of `agg_slices` is now called
+  "agg_slices: index_column" where 2.0.0 said "input", but plan time refuses such a column
+  first. Where `agg_lists` differs from 2.0.0 is listed at the end of its section.
 - *A kernel is a struct of its kwargs,* the arguments of a call that are not columns, with the
   names the Python functions give them.
 - *Missing data is skipped by the aggregations,* and an empty list is a selection of none.
@@ -53,11 +57,13 @@ values, in f64.
   is a value. A null value never reaches a statistic: the kernel drops it first.
   #example("utils/statistic.rs", "values_that_are_all_nan_give_nan_for_every_statistic_but_count")
 - *`std` is the sample standard deviation,* with ddof 1, and null below two values.
-- *Of no values every statistic is null, but `count` is 0 and `sum` follows `empty`:* `Empty::Null`,
-  the default, makes it null, since summing nothing is not knowing, and `Empty::Zero` makes it 0,
-  as Polars does. `empty` changes nothing else.
-  #example("utils/statistic.rs", "of_no_values_every_statistic_is_null_but_count_is_zero_and_sum_follows_empty")
-- *A sum starts from +0.0,* so a sum or a mean of -0.0 alone is +0.0, as in Polars.
+- *Of a selection of none every statistic is null, but `count` is 0 and `sum` follows `empty`:*
+  `Empty::Null`, the Python package's default, makes it null, since summing nothing is not
+  knowing, and `Empty::Zero` makes it 0, as Polars does. `empty` changes nothing else.
+  #example("utils/statistic.rs", "of_a_selection_of_none_every_statistic_is_null_but_count_is_zero_and_sum_follows_empty")
+- *A sum adds the values in order, starting from +0.0,* in f64 and with no compensation for
+  rounding, so a sum or a mean of a lone -0.0 is +0.0. A mean is the sum divided by the count.
+- *`std` takes two passes:* the mean first, then the squares of the distances from it.
 - *Of equal values, `min`, `max` and `median` keep the first,* which shows only in the sign of a
   zero: the median sorts stably.
 - *An even median is the midpoint of the two middle values, as Polars computes it,* which is
@@ -65,8 +71,9 @@ values, in f64.
   #example("utils/statistic.rs", "an_even_median_is_the_midpoint_of_the_two_middle_values_as_polars_has_it")
 
 #note(kind: "Polars")[
-  Python's Polars 1.44 changed `min` and `max` to keep the last of equal values. The crate keeps
-  the first, as Polars did through 1.43 and as the stable median does.
+  Python's Polars 1.44 changed `min` and `max` to keep the last of equal values, and the Polars of
+  this workspace, Rust's 0.55.2, keeps the last too, in both engines. The crate keeps the first,
+  as Polars did through 1.43 and as the stable median does.
 ]
 
 == Ranges
@@ -142,16 +149,21 @@ the statistics above holds for it too.
 - *Element $n$ of the result is the aggregation of element $n$ of every list in the group.*
   #example("utils/agg_lists.rs", "element_n_of_the_result_is_the_aggregation_of_element_n_of_every_list_in_the_group")
 - *A row shorter than `list_length` contributes nulls at its missing positions,* and a null row
-  contributes nothing. A position with no values is a selection of none: null, but `count` is 0
-  and `sum` follows `empty`.
+  contributes nothing. A position that ends up with nothing is a selection of none: null, but
+  `count` is 0 and `sum` follows `empty`.
   #example("utils/agg_lists.rs", "rows_shorter_than_list_length_contribute_nulls_at_the_missing_positions")
-- *An empty group gives `list_length` positions with no values, never a null list.* So does a
-  group that a filter inside the aggregation leaves empty; a frame of no rows gives no groups.
+- *An empty group gives `list_length` positions, each a selection of none, never a null list.* So
+  does a group that a filter inside the aggregation leaves empty. A frame of no rows gives no
+  groups in `group_by`, and in `select` one list of `list_length` selections of none.
+- *The kernel keeps only the positions that a row reaches,* and every position past them is a
+  selection of none, so a `list_length` far past the rows costs no more than its result. That
+  result is `list_length` values long, and a `list_length` whose list the memory cannot take is
+  refused before the list is made.
 - *Down a group, `agg_lists` gives what `agg_slices` gives along a row,* for every aggregation and
   either `empty`, with NaN and nulls among the values.
 - *Under `strict`, a row with a value past `list_length` is refused,* with its length and no row
-  number: "agg_lists: a row has list length 3 with non-null values past
-  list_length=2 (strict=true)". NaN is a value. A tail of nulls passes, since cutting it loses
+  number: "agg_lists: a row has list length 3 with non-null values past list_length=2
+  (strict=true)". NaN is a value. A tail of nulls passes, since cutting it loses
   nothing, and without `strict` a long row is cut.
   #example("utils/agg_lists/strict.rs", "under_strict_a_row_with_a_value_past_list_length_is_refused_with_its_length_and_no_row")
 - *An Array must be as wide as `list_length`,* with or without `strict`, and is refused at plan
@@ -160,13 +172,26 @@ the statistics above holds for it too.
   an Array an Array of that width. The values keep the float dtype of the input, and `count` is
   UInt32.
 - *In a query,* `group_by().agg` gives one list per group, `select` takes the whole column as one
-  group and gives one row, and `over` gives every row the list of its group, in both engines.
+  group and gives one row, `with_columns` gives that one list to every row, and `over` gives
+  every row the list of its group, in both engines.
   #example("utils/agg_lists/queries.rs", "over_a_key_every_row_gets_the_list_of_its_group_in_both_engines")
 
 Release 2.0.0 built `agg_lists` in Python, from one Polars aggregation per position. The kernel
-gives the same results, but where Polars' own aggregations and the crate's differ it follows the
-crate: an Array gives an Array, a Float32 sum is computed in f64 and rounded once, and of equal
-values `min` and `max` keep the first.
+uses the crate's statistics instead, as 2.0.0's `agg_slices` did. Every difference from 2.0.0 is
+in this list:
+
+- an Array gives an Array;
+- a Float32 sum is computed in f64 and rounded once;
+- a sum or a mean adds in order with no compensation, where Polars compensates its rounding, so
+  the rows `[1e16]`, `[1]`, `[1]`, `[-1e16]` sum to 0, where Polars gives 2;
+- a sum or a mean of a lone -0.0 is +0.0, where Polars keeps -0.0;
+- `std` takes two passes, so ten rows of `[0.1]` have a `std` of about $1.5 dot 10^(-17)$, where
+  Polars gives 0;
+- of equal values `min` and `max` keep the first, where Polars keeps the last;
+- a `list_length` of 0, which Python refuses with "list_length must be at least 1, got 0", is
+  refused by the kernel too, as "agg_lists: list_length must be at least 1, got 0".
+
+#example("utils/agg_lists/arithmetic.rs", "a_sum_and_a_mean_add_the_values_in_order_so_1e16_1_1_and_minus_1e16_sum_to_zero")
 
 #note(kind: "Polars 0.55.2")[
   Before it calls the kernel, Polars copies the rows of each group into a new column, even rows

@@ -11,7 +11,7 @@ pub enum Kind {
 }
 
 /// A computation over list columns; its fields are the kwargs a caller passes.
-pub trait Kernel: DeserializeOwned {
+pub trait Kernel: DeserializeOwned + Send + Sync + 'static {
     /// The kernel's name, as Polars registers the plugin under it.
     const NAME: &'static str;
     /// The kernel's kind, which the caller passes on to Polars as the plugin's flags.

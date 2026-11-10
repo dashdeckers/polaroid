@@ -2,7 +2,6 @@
 
 mod agg_lists;
 mod agg_slices;
-mod column;
 mod container;
 mod kernel;
 mod range;

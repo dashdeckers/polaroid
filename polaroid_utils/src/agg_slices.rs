@@ -1,9 +1,16 @@
 //! The kernel `agg_slices`: per row, a statistic of the values whose paired index is in range.
 
-use polars::prelude::{Field, Float64Chunked, PlSmallStr, PolarsResult, Series, polars_ensure};
+use polars::prelude::{
+    Field,
+    Float64Chunked,
+    IntoSeries,
+    PlSmallStr,
+    PolarsResult,
+    Series,
+    polars_ensure,
+};
 use serde::Deserialize;
 
-use crate::column;
 use crate::container::{ensure_equal_widths, require_float_inner};
 use crate::kernel::{Kernel, Kind, exactly};
 use crate::range::Range;
@@ -60,12 +67,12 @@ impl Kernel for AggSlices {
                 _ => Ok(None),
             })
             .collect::<PolarsResult<Float64Chunked>>()?;
-        column::floats(
-            out,
-            &self
-                .aggregation
-                .dtype(values.inner()),
-        )
+        out.into_series()
+            .cast(
+                &self
+                    .aggregation
+                    .dtype(values.inner()),
+            )
     }
 }
 

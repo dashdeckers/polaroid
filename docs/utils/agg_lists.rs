@@ -1,5 +1,6 @@
 //! The kernel `agg_lists`: per group one list, each position a statistic of that position's values.
 
+mod arithmetic;
 mod dtypes;
 mod missing;
 mod queries;
@@ -9,13 +10,7 @@ use polaroid_utils::{AggLists, Kernel};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::{Result, collected, expr, floats, lists, nullable, same};
-
-/// The two engines of Polars, in which every query runs.
-const ENGINES: [Engine; 2] = [
-    Engine::InMemory,
-    Engine::Streaming,
-];
+use crate::{Result, collected, expr, floats, kernel, list_dtype, lists, nullable, same};
 
 /// Returns the kwargs of `aggregation` over `list_length` positions, as Python sends them.
 fn kwargs(
@@ -30,17 +25,12 @@ fn kwargs(
     })
 }
 
-/// Returns the kernel of `kwargs`.
-fn kernel(kwargs: Value) -> Result<AggLists> {
-    Ok(serde_json::from_value(kwargs)?)
-}
-
 /// Returns the one list the kernel of `kwargs` makes of the rows of `group`, as floats.
 fn aggregated(
     kwargs: Value,
     group: &Series,
 ) -> Result<Vec<Option<f64>>> {
-    let column = kernel(kwargs)?.call(std::slice::from_ref(group))?;
+    let column = kernel::<AggLists>(kwargs)?.call(std::slice::from_ref(group))?;
     list_at(&column, 0)
 }
 
@@ -49,7 +39,7 @@ fn list_at(
     column: &Series,
     row: usize,
 ) -> Result<Vec<Option<f64>>> {
-    let lists = column.cast(&DataType::List(Box::new(DataType::Float64)))?;
+    let lists = column.cast(&list_dtype(DataType::Float64))?;
     let values = lists
         .list()?
         .get_as_series(row)
@@ -74,7 +64,7 @@ fn agg_lists(
     kwargs: Value,
     input: Expr,
 ) -> Result<Expr> {
-    Ok(expr(kernel(kwargs)?, &[input]))
+    Ok(expr(kernel::<AggLists>(kwargs)?, &[input]))
 }
 
 /// Returns a frame of the key `g`, the row number `w`, and the lists `v` cast to `dtype`.

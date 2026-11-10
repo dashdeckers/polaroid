@@ -5,10 +5,11 @@ use polars::prelude::*;
 use serde_json::json;
 
 use super::{aggregated, agree, kwargs};
-use crate::{Result, floats, lists, nullable};
+use crate::{AGGREGATIONS, Result, floats, list_dtype, lists, nullable};
 
 #[test]
-fn a_null_row_adds_nothing_and_a_group_of_null_rows_has_no_values_at_any_position() -> Result {
+fn a_null_row_adds_nothing_and_a_group_of_null_rows_is_a_selection_of_none_at_every_position()
+-> Result {
     let group = nullable(
         "v",
         &[
@@ -27,8 +28,8 @@ fn a_null_row_adds_nothing_and_a_group_of_null_rows_has_no_values_at_any_positio
 }
 
 #[test]
-fn an_empty_group_gives_list_length_positions_with_no_values_never_a_null_list() -> Result {
-    let none = lists("v", &[]).cast(&DataType::List(Box::new(DataType::Float64)))?;
+fn an_empty_group_gives_list_length_selections_of_none_never_a_null_list() -> Result {
+    let none = lists("v", &[]).cast(&list_dtype(DataType::Float64))?;
     assert_eq!(none.len(), 0);
     assert_eq!(aggregated(kwargs(2, "mean"), &none)?, [None, None]);
     let count = aggregated(kwargs(2, "count"), &none)?;
@@ -40,7 +41,7 @@ fn an_empty_group_gives_list_length_positions_with_no_values_never_a_null_list()
 }
 
 #[test]
-fn the_sum_of_a_position_with_no_values_follows_empty() -> Result {
+fn the_sum_of_a_position_that_is_a_selection_of_none_follows_empty() -> Result {
     let group = nullable(
         "v",
         &[
@@ -54,17 +55,34 @@ fn the_sum_of_a_position_with_no_values_follows_empty() -> Result {
     let sums = aggregated(zero, &group)?;
     assert!(
         agree(&sums, &[Some(3.0), Some(0.0)]),
-        "the sum of none is +0.0"
+        "the sum of a selection of none is +0.0"
     );
+    Ok(())
+}
+
+#[test]
+fn a_list_length_far_past_the_rows_gives_that_many_positions_and_selections_of_none_past_them()
+-> Result {
+    let group = lists("v", &[&[1.0, 2.0]]);
+    let count = aggregated(kwargs(100_000, "count"), &group)?;
+    let (taken, past) = count.split_at(2);
+    assert_eq!(taken, [Some(1.0); 2]);
+    assert_eq!(past, [Some(0.0); 99_998]);
+    Ok(())
+}
+
+#[test]
+fn a_list_length_whose_list_the_memory_cannot_take_is_refused() -> Result {
+    let group = lists("v", &[&[1.0, 2.0]]);
+    let refused = aggregated(kwargs(usize::MAX, "count"), &group);
+    let why = "agg_lists: there is no memory for a list of list_length values, got";
+    assert!(matches!(refused, Err(error) if error.to_string().contains(why)));
     Ok(())
 }
 
 #[test]
 fn down_a_group_agg_lists_gives_what_agg_slices_gives_along_a_row_for_every_aggregation() -> Result
 {
-    let aggregations = [
-        "sum", "mean", "median", "std", "min", "max", "delta", "count",
-    ];
     let samples: [&[Option<f64>]; 3] = [
         &[
             Some(1.0),
@@ -91,7 +109,7 @@ fn down_a_group_agg_lists_gives_what_agg_slices_gives_along_a_row_for_every_aggr
             .map(|single| Some(&single[..]))
             .collect::<Vec<_>>();
         let group = nullable("v", &rows).cast(row.dtype())?;
-        for aggregation in aggregations {
+        for aggregation in AGGREGATIONS {
             for empty in ["null", "zero"] {
                 let slices = json!({ "aggregation": aggregation, "empty": empty });
                 let slices: AggSlices = serde_json::from_value(slices)?;

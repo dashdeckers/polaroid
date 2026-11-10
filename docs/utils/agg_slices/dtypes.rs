@@ -1,15 +1,11 @@
 //! The dtypes of `agg_slices`: the result's dtype, Lists and Arrays, and what plan time refuses.
 
-use polaroid_utils::Kernel;
+use polaroid_utils::{AggSlices, Kernel};
 use polars::prelude::*;
 use serde_json::json;
 
-use super::{aggregated, kernel};
-use crate::{Result, lists, nullable, same};
-
-const AGGREGATIONS: [&str; 8] = [
-    "sum", "mean", "median", "std", "min", "max", "delta", "count",
-];
+use super::aggregated;
+use crate::{AGGREGATIONS, Result, array_dtype, kernel, list_dtype, lists, nullable, same};
 
 /// Returns the dtype of `aggregation` at plan time for inputs of `values` and `indices`.
 fn planned(
@@ -17,7 +13,7 @@ fn planned(
     values: &DataType,
     indices: &DataType,
 ) -> Result<DataType> {
-    let kernel = kernel(json!({ "aggregation": aggregation, "empty": "null" }))?;
+    let kernel = kernel::<AggSlices>(json!({ "aggregation": aggregation, "empty": "null" }))?;
     let fields = [
         Field::new("v".into(), values.clone()),
         Field::new("i".into(), indices.clone()),
@@ -37,20 +33,16 @@ fn refused(
         .map(|error| error.to_string())
 }
 
-/// Returns the List dtype of `inner`.
-fn list(inner: DataType) -> DataType {
-    DataType::List(Box::new(inner))
-}
-
 #[test]
 fn the_result_has_the_float_dtype_of_the_values_and_count_has_uint32() -> Result {
     for inner in [
         DataType::Float32,
         DataType::Float64,
     ] {
-        let values = lists("v", &[&[1.0, 2.0, 4.0]]).cast(&list(inner.clone()))?;
+        let values = lists("v", &[&[1.0, 2.0, 4.0]]).cast(&list_dtype(inner.clone()))?;
         for aggregation in AGGREGATIONS {
-            let kernel = kernel(json!({ "aggregation": aggregation, "empty": "null" }))?;
+            let kernel =
+                kernel::<AggSlices>(json!({ "aggregation": aggregation, "empty": "null" }))?;
             let column = kernel.call(&[values.clone(), values.clone()])?;
             let dtype = planned(aggregation, values.dtype(), values.dtype())?;
             let expected = if aggregation == "count" {
@@ -73,7 +65,7 @@ fn float32_values_are_aggregated_in_f64_and_rounded_once() -> Result {
     // adding 1.0 to 2^24 in f32 loses it, so a sum in f32 would give 16777216 / 9
     let mut values = vec![16_777_216.0];
     values.extend([1.0; 8]);
-    let values = lists("v", &[&values]).cast(&list(DataType::Float32))?;
+    let values = lists("v", &[&values]).cast(&list_dtype(DataType::Float32))?;
     let kwargs = json!({ "aggregation": "mean", "empty": "null" });
     assert_eq!(aggregated(kwargs, &values, &values)?, [Some(1_864_136.0)]);
     Ok(())
@@ -81,7 +73,7 @@ fn float32_values_are_aggregated_in_f64_and_rounded_once() -> Result {
 
 #[test]
 fn an_inner_dtype_that_is_not_a_float_is_refused_at_plan_time_naming_the_input() {
-    let float = list(DataType::Float64);
+    let float = list_dtype(DataType::Float64);
     let others = [
         DataType::Int8,
         DataType::UInt16,
@@ -90,8 +82,18 @@ fn an_inner_dtype_that_is_not_a_float_is_refused_at_plan_time_naming_the_input()
         DataType::Boolean,
         DataType::String,
         DataType::Date,
+        DataType::Datetime(TimeUnit::Milliseconds, None),
+        DataType::Struct(vec![Field::new(
+            "x".into(),
+            DataType::Float64,
+        )]),
     ];
-    for other in others.map(list) {
+    let ints = array_dtype(DataType::Int64, 2);
+    for other in others
+        .map(list_dtype)
+        .into_iter()
+        .chain([ints])
+    {
         let why = format!("must have a Float32 or Float64 inner dtype, got {other}");
         let value = format!("agg_slices: value_column {why}");
         assert_eq!(refused(&other, &float), Some(value));
@@ -106,20 +108,20 @@ fn an_inner_dtype_that_is_not_a_float_is_refused_at_plan_time_naming_the_input()
 fn a_column_that_is_not_a_list_or_an_array_is_refused() {
     let why = "agg_slices: value_column must be a List or Array column, got f64";
     assert_eq!(
-        refused(&DataType::Float64, &list(DataType::Float64)),
+        refused(&DataType::Float64, &list_dtype(DataType::Float64)),
         Some(why.into())
     );
 }
 
 #[test]
 fn a_zero_width_array_is_refused_at_any_depth_in_either_input() {
-    let zero = DataType::Array(Box::new(DataType::Float64), 0);
-    let float = DataType::Array(Box::new(DataType::Float64), 2);
+    let zero = array_dtype(DataType::Float64, 0);
+    let float = array_dtype(DataType::Float64, 2);
     let cases = [
         (zero.clone(), float.clone()),
         (float.clone(), zero.clone()),
-        (DataType::Array(Box::new(zero.clone()), 2), float.clone()),
-        (list(zero), float),
+        (array_dtype(zero.clone(), 2), float.clone()),
+        (list_dtype(zero), float),
     ];
     for (values, indices) in cases {
         let why = refused(&values, &indices).unwrap_or_default();
@@ -129,11 +131,11 @@ fn a_zero_width_array_is_refused_at_any_depth_in_either_input() {
 
 #[test]
 fn two_arrays_of_different_widths_are_refused_and_a_list_beside_an_array_is_not() {
-    let three = DataType::Array(Box::new(DataType::Float64), 3);
-    let two = DataType::Array(Box::new(DataType::Float64), 2);
+    let three = array_dtype(DataType::Float64, 3);
+    let two = array_dtype(DataType::Float64, 2);
     let why = "agg_slices: value and index Arrays must have equal widths, got 3 and 2";
     assert_eq!(refused(&three, &two), Some(why.into()));
-    assert_eq!(refused(&three, &list(DataType::Float64)), None);
+    assert_eq!(refused(&three, &list_dtype(DataType::Float64)), None);
 }
 
 #[test]
@@ -157,7 +159,7 @@ fn arrays_give_what_lists_give_and_the_result_is_one_value_per_row() -> Result {
         ],
     );
     let indices = lists("i", &[&[0.0, 1.0, 2.0, 3.0]]);
-    let array = DataType::Array(Box::new(DataType::Float64), 4);
+    let array = array_dtype(DataType::Float64, 4);
     let (array_values, array_indices) = (values.cast(&array)?, indices.cast(&array)?);
     for aggregation in AGGREGATIONS {
         let kwargs = json!({ "aggregation": aggregation, "empty": "null" });

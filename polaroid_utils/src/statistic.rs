@@ -19,17 +19,16 @@ pub enum Aggregation {
     Count,
 }
 
-/// The sum of a selection of none: null by default, or zero as Polars has it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+/// The sum of a selection of none: null, or zero as Polars has it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Empty {
-    #[default]
     Null,
     Zero,
 }
 
 impl Aggregation {
-    /// Returns the statistic of `values`: null of none, but `count` is 0 and `sum` follows `empty`.
+    /// Returns the result, null for a selection of none, but `count` is 0, `sum` follows `empty`.
     pub fn apply(
         self,
         values: &[f64],
@@ -60,7 +59,7 @@ impl Aggregation {
     }
 }
 
-/// Adds the values up from +0.0, as Polars does, so that a sum of -0.0 alone is +0.0.
+/// Adds the values in order from +0.0, so a lone -0.0 sums to +0.0.
 fn sum(values: &[f64]) -> Option<f64> {
     (!values.is_empty()).then(|| {
         values
@@ -74,7 +73,7 @@ fn mean(values: &[f64]) -> Option<f64> {
     Some(sum(values)? / values.len() as f64)
 }
 
-/// Returns the sample standard deviation (ddof 1), null below two values, as Polars has it.
+/// Returns the sample standard deviation (ddof 1) in two passes, null below two values.
 fn std(values: &[f64]) -> Option<f64> {
     if values.len() < 2 {
         return None;

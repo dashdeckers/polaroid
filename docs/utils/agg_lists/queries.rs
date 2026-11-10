@@ -2,8 +2,8 @@
 
 use polars::prelude::*;
 
-use super::{ENGINES, agg_lists, frame, kwargs, lists_of};
-use crate::{Result, collected};
+use super::{agg_lists, frame, kwargs, lists_of};
+use crate::{ENGINES, Result, array_dtype, collected, list_dtype};
 
 /// Returns the frame of the keys 1, 2, 1 and the lists [1, 2], [8], [3, 4] of `inner` floats.
 fn sample(inner: DataType) -> Result<LazyFrame> {
@@ -12,7 +12,7 @@ fn sample(inner: DataType) -> Result<LazyFrame> {
         &[8.0],
         &[3.0, 4.0],
     ];
-    frame(&[1, 2, 1], &rows, &DataType::List(Box::new(inner)))
+    frame(&[1, 2, 1], &rows, &list_dtype(inner))
 }
 
 #[test]
@@ -46,9 +46,9 @@ fn in_group_by_agg_each_group_gets_one_list_of_the_planned_dtype_in_both_engines
             ]
         );
     }
-    let float32 = DataType::List(Box::new(DataType::Float32));
+    let float32 = list_dtype(DataType::Float32);
     assert_eq!(planned.get("mean"), Some(&float32));
-    let uint32 = DataType::List(Box::new(DataType::UInt32));
+    let uint32 = list_dtype(DataType::UInt32);
     assert_eq!(planned.get("count"), Some(&uint32));
     Ok(())
 }
@@ -79,20 +79,13 @@ fn over_a_key_every_row_gets_the_list_of_its_group_in_both_engines() -> Result {
 }
 
 #[test]
-fn a_group_left_empty_by_a_filter_gets_positions_with_no_values_in_both_engines() -> Result {
+fn a_group_left_empty_by_a_filter_gets_selections_of_none_in_both_engines() -> Result {
     let kept = col("v").filter(col("w").eq(lit(0)));
     let plan = sample(DataType::Float64)?
         .group_by_stable([col("g")])
         .agg([agg_lists(
             kwargs(2, "count"),
             kept,
-        )?]);
-    let none = sample(DataType::Float64)?
-        .filter(col("w").gt(lit(10)))
-        .group_by([col("g")])
-        .agg([agg_lists(
-            kwargs(2, "count"),
-            col("v"),
         )?]);
     for engine in ENGINES {
         let counts = lists_of(&plan, engine, "v")?;
@@ -103,7 +96,34 @@ fn a_group_left_empty_by_a_filter_gets_positions_with_no_values_in_both_engines(
                 vec![Some(0.0), Some(0.0)]
             ]
         );
-        assert_eq!(collected(none.clone(), engine)?.height(), 0);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_frame_of_no_rows_gives_no_groups_and_in_select_one_list_of_selections_of_none() -> Result {
+    let rows = sample(DataType::Float64)?.filter(col("w").gt(lit(10)));
+    let count = agg_lists(kwargs(2, "count"), col("v"))?;
+    let grouped = rows
+        .clone()
+        .group_by([col("g")])
+        .agg([count.clone()]);
+    let selected = rows.select([count]);
+    for engine in ENGINES {
+        assert_eq!(collected(grouped.clone(), engine)?.height(), 0);
+        let none = vec![Some(0.0), Some(0.0)];
+        assert_eq!(lists_of(&selected, engine, "v")?, [none]);
+    }
+    Ok(())
+}
+
+#[test]
+fn in_with_columns_the_one_list_of_the_whole_column_is_broadcast_over_every_row() -> Result {
+    let mean = agg_lists(kwargs(2, "mean"), col("v"))?.alias("mean");
+    let plan = sample(DataType::Float64)?.with_columns([mean]);
+    let expected = vec![vec![Some(4.0), Some(3.0)]; 3];
+    for engine in ENGINES {
+        assert_eq!(lists_of(&plan, engine, "mean")?, expected);
     }
     Ok(())
 }
@@ -111,8 +131,8 @@ fn a_group_left_empty_by_a_filter_gets_positions_with_no_values_in_both_engines(
 #[test]
 fn an_array_column_gives_an_array_per_group_and_one_of_another_width_is_refused_at_plan() -> Result
 {
-    let array = DataType::Array(Box::new(DataType::Float64), 2);
-    let rows = frame(&[1, 1], &[&[1.0, 2.0], &[3.0, 4.0]], &array)?;
+    let two = array_dtype(DataType::Float64, 2);
+    let rows = frame(&[1, 1], &[&[1.0, 2.0], &[3.0, 4.0]], &two)?;
     let plan = |list_length| -> Result<LazyFrame> {
         let mean = agg_lists(kwargs(list_length, "mean"), col("v"))?;
         Ok(rows
@@ -125,7 +145,7 @@ fn an_array_column_gives_an_array_per_group_and_one_of_another_width_is_refused_
         assert_eq!(
             got.column("v")?
                 .dtype(),
-            &array
+            &two
         );
         assert_eq!(
             lists_of(&plan(2)?, engine, "v")?,
@@ -159,7 +179,7 @@ fn many_groups_give_the_same_lists_in_both_engines_with_keys_sorted_or_not() -> 
         .iter()
         .map(|row| &row[..])
         .collect::<Vec<_>>();
-    let unsorted = frame(&keys, &rows, &DataType::List(Box::new(DataType::Float64)))?;
+    let unsorted = frame(&keys, &rows, &list_dtype(DataType::Float64))?;
     let sorted = unsorted
         .clone()
         .sort(["g"], SortMultipleOptions::default());

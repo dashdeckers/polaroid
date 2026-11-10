@@ -1,10 +1,10 @@
-//! The statistics: each aggregation over a selection of values, as Polars computes it.
+//! The statistics: each aggregation over a selection of values.
 
 use polaroid_utils::{Aggregation, Empty};
 use polars::prelude::*;
 use serde_json::{from_value, json};
 
-use crate::{Result, same};
+use crate::{AGGREGATIONS, Result, same};
 
 const ALL: [Aggregation; 8] = [
     Aggregation::Sum,
@@ -19,10 +19,7 @@ const ALL: [Aggregation; 8] = [
 
 #[test]
 fn an_aggregation_and_empty_are_read_by_lower_case_name_and_any_other_is_refused() -> Result {
-    let names = json!([
-        "sum", "mean", "median", "std", "min", "max", "delta", "count"
-    ]);
-    let read: Vec<Aggregation> = from_value(names)?;
+    let read: Vec<Aggregation> = from_value(json!(AGGREGATIONS))?;
     assert_eq!(read, ALL);
     assert!(from_value::<Aggregation>(json!("total")).is_err());
     assert!(from_value::<Aggregation>(json!("Sum")).is_err());
@@ -65,14 +62,16 @@ fn nan_poisons_sum_mean_and_std_is_skipped_by_min_and_max_and_sorts_last_as_in_p
             Some(3.0),
         ],
     );
+    let (min, max) = (column.min::<f64>()?, column.max::<f64>()?);
     let polars = [
         Some(column.sum::<f64>()?),
         column.mean(),
         column.median(),
         column.std(1),
-        column.min::<f64>()?,
-        column.max::<f64>()?,
-        Some(3.0 - 1.0),
+        min,
+        max,
+        max.zip(min)
+            .map(|(max, min)| max - min),
         Some((column.len() - column.null_count()) as f64),
     ];
     let nan = Some(f64::NAN);
@@ -121,7 +120,7 @@ fn std_has_ddof_one_and_is_null_below_two_values() {
 }
 
 #[test]
-fn of_no_values_every_statistic_is_null_but_count_is_zero_and_sum_follows_empty() {
+fn of_a_selection_of_none_every_statistic_is_null_but_count_is_zero_and_sum_follows_empty() {
     for empty in [Empty::Null, Empty::Zero] {
         for aggregation in &ALL[1..7] {
             assert_eq!(aggregation.apply(&[], empty), None, "{aggregation:?}");
@@ -132,12 +131,12 @@ fn of_no_values_every_statistic_is_null_but_count_is_zero_and_sum_follows_empty(
     let zero = Aggregation::Sum.apply(&[], Empty::Zero);
     assert!(
         same(zero, Some(0.0)),
-        "the sum of nothing is +0.0, not -0.0"
+        "the sum of a selection of none is +0.0, not -0.0"
     );
 }
 
 #[test]
-fn empty_changes_only_the_sum_and_only_of_no_values() {
+fn empty_changes_only_the_sum_and_only_of_a_selection_of_none() {
     for values in [&[][..], &[1.0, 2.0, 3.0]] {
         for aggregation in &ALL[1..] {
             let null = aggregation.apply(values, Empty::Null);

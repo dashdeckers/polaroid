@@ -3,8 +3,8 @@
 use polars::prelude::*;
 use serde_json::json;
 
-use super::{ENGINES, agg_lists, aggregated, frame, kwargs};
-use crate::{Result, collected, lists, nullable};
+use super::{agg_lists, aggregated, frame, kwargs};
+use crate::{ENGINES, Result, collected, list_dtype, lists, nullable};
 
 #[test]
 fn under_strict_a_row_with_a_value_past_list_length_is_refused_with_its_length_and_no_row() {
@@ -42,23 +42,16 @@ fn a_tail_of_nulls_passes_strict_and_without_strict_a_long_row_is_cut() -> Resul
     let mut lenient = kwargs(2, "mean");
     lenient["strict"] = json!(false);
     assert_eq!(aggregated(lenient, &long)?, [Some(2.0), Some(3.0)]);
-    let short = nullable(
-        "v",
-        &[
-            Some(&[Some(1.0), Some(2.0)]),
-            Some(&[Some(3.0)]),
-            None,
-        ],
-    );
-    let mean = aggregated(kwargs(2, "mean"), &short)?;
-    assert_eq!(mean, [Some(2.0), Some(2.0)]);
     Ok(())
 }
 
 #[test]
 fn under_strict_a_query_with_a_long_row_fails_with_the_kernels_text_in_both_engines() -> Result {
-    let list = DataType::List(Box::new(DataType::Float64));
-    let rows = frame(&[1, 1], &[&[1.0, 2.0], &[1.0, 2.0, 3.0]], &list)?;
+    let rows = frame(
+        &[1, 1],
+        &[&[1.0, 2.0], &[1.0, 2.0, 3.0]],
+        &list_dtype(DataType::Float64),
+    )?;
     let mean = agg_lists(kwargs(2, "mean"), col("v"))?;
     let plan = rows
         .group_by([col("g")])

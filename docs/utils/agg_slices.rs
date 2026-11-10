@@ -7,12 +7,7 @@ use polaroid_utils::{AggSlices, Aggregation, Bound, Empty, Kernel, Range};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::{Result, floats, lists, nullable, same};
-
-/// Returns the kernel of `kwargs`, written as Python sends them.
-fn kernel(kwargs: Value) -> Result<AggSlices> {
-    Ok(serde_json::from_value(kwargs)?)
-}
+use crate::{Result, floats, kernel, lists, nullable, same};
 
 /// Returns what the kernel of `kwargs` makes of each row of `values` and `indices`, as floats.
 fn aggregated(
@@ -20,7 +15,7 @@ fn aggregated(
     values: &Series,
     indices: &Series,
 ) -> Result<Vec<Option<f64>>> {
-    let column = kernel(kwargs)?.call(&[
+    let column = kernel::<AggSlices>(kwargs)?.call(&[
         values.clone(),
         indices.clone(),
     ])?;
@@ -108,7 +103,10 @@ fn a_selection_of_none_is_null_but_count_is_zero_and_sum_follows_empty() -> Resu
     let kwargs = json!({ "aggregation": "sum", "slices_include": nowhere, "empty": "zero" });
     let ramp = lists("v", &[&[0.0, 1.0, 2.0]]);
     let zero = aggregated(kwargs, &ramp, &ramp)?;
-    assert!(same(zero[0], Some(0.0)), "the sum of none is +0.0");
+    assert!(
+        same(zero[0], Some(0.0)),
+        "the sum of a selection of none is +0.0"
+    );
     Ok(())
 }
 
@@ -186,7 +184,7 @@ fn value_and_index_lists_of_two_lengths_are_refused_with_both_lengths() -> Resul
 
 #[test]
 fn agg_slices_takes_exactly_two_inputs() -> Result {
-    let kernel = kernel(json!({ "aggregation": "mean", "empty": "null" }))?;
+    let kernel = kernel::<AggSlices>(json!({ "aggregation": "mean", "empty": "null" }))?;
     let values = lists("v", &[&[1.0]]);
     let refused = kernel
         .call(&[values])

@@ -9,17 +9,19 @@ use polars::prelude::{
     PolarsResult,
     Series,
     polars_ensure,
+    polars_err,
 };
 use serde::Deserialize;
 
-use crate::column;
-use crate::container::{Container, require_float_inner};
+use crate::container::{Container, as_list, require_float_inner};
 use crate::kernel::{Kernel, Kind, exactly};
-use crate::rows::Rows;
 use crate::statistic::{Aggregation, Empty};
 
 /// The name of the input in the kernel's messages.
 const LABEL: &str = "agg_lists: list_column";
+
+/// The refusal of a `list_length` whose list the memory cannot take.
+const TOO_LONG: &str = "agg_lists: there is no memory for a list of list_length values";
 
 /// Aggregates a list column position by position over the rows of a group, into one list.
 #[derive(Debug, Clone, Deserialize)]
@@ -28,7 +30,7 @@ pub struct AggLists {
     pub list_length: usize,
     /// The statistic of each position's values.
     pub aggregation: Aggregation,
-    /// The sum of a position with no values.
+    /// The sum of a selection of none.
     pub empty: Empty,
     /// If true, a row with values past `list_length` is refused instead of cut.
     pub strict: bool,
@@ -43,14 +45,7 @@ impl Kernel for AggLists {
         fields: &[Field],
     ) -> PolarsResult<Field> {
         let [column] = exactly(fields, Self::NAME)?;
-        let (container, inner) = self.split(column.dtype())?;
-        Ok(Field::new(
-            PlSmallStr::EMPTY,
-            container.dtype(
-                self.aggregation
-                    .dtype(&inner),
-            ),
-        ))
+        Ok(Field::new(PlSmallStr::EMPTY, self.checked(column.dtype())?))
     }
 
     fn call(
@@ -58,41 +53,56 @@ impl Kernel for AggLists {
         inputs: &[Series],
     ) -> PolarsResult<Series> {
         let [column] = exactly(inputs, Self::NAME)?;
-        let (container, inner) = self.split(column.dtype())?;
-        let rows = Rows::floats(column, LABEL)?;
-        let mut positions = vec![Vec::new(); self.list_length];
-        for row in (0..rows.len()).filter_map(|i| rows.row(i)) {
+        let dtype = self.checked(column.dtype())?;
+        let lists = as_list(column)?.cast(&DataType::List(Box::new(DataType::Float64)))?;
+        let mut positions: Vec<Vec<f64>> = Vec::new();
+        for row in lists
+            .list()?
+            .amortized_iter()
+            .flatten()
+        {
+            let row = row.as_ref().f64()?;
             self.ensure_fits(row)?;
+            let reach = row
+                .len()
+                .min(self.list_length);
+            if positions.len() < reach {
+                positions.resize_with(reach, Vec::new);
+            }
             for (position, value) in positions
                 .iter_mut()
-                .zip(row)
+                .zip(row.iter())
             {
-                position.extend(*value);
+                position.extend(value);
             }
         }
-        let values = positions
-            .iter()
-            .map(|values| {
-                self.aggregation
-                    .apply(values, self.empty)
-            })
-            .collect::<Float64Chunked>();
-        let dtype = self
-            .aggregation
-            .dtype(&inner);
-        column::floats(values, &dtype)?
+        let mut values = Vec::new();
+        values
+            .try_reserve_exact(self.list_length)
+            .map_err(|_| polars_err!(ComputeError: "{TOO_LONG}, got {}", self.list_length))?;
+        values.extend((0..self.list_length).map(|at| {
+            let values = positions
+                .get(at)
+                .map_or(&[][..], Vec::as_slice);
+            self.aggregation
+                .apply(values, self.empty)
+        }));
+        values
+            .into_iter()
+            .collect::<Float64Chunked>()
+            .into_series()
             .implode()?
             .into_series()
-            .cast(&container.dtype(dtype))
+            .cast(&dtype)
     }
 }
 
 impl AggLists {
-    /// Splits the input's dtype, refusing a `list_length` of 0 and an Array of another width.
-    fn split(
+    /// Checks `list_length` against the input's dtype and returns the dtype of the result.
+    fn checked(
         &self,
         dtype: &DataType,
-    ) -> PolarsResult<(Container, DataType)> {
+    ) -> PolarsResult<DataType> {
         polars_ensure!(
             self.list_length >= 1,
             ComputeError: "agg_lists: list_length must be at least 1, got {}", self.list_length
@@ -106,18 +116,21 @@ impl AggLists {
                 self.list_length
             );
         }
-        Ok((container, inner))
+        Ok(container.dtype(
+            self.aggregation
+                .dtype(&inner),
+        ))
     }
 
     /// Refuses under `strict` a row with a value past `list_length`; a tail of nulls loses nothing.
     fn ensure_fits(
         &self,
-        row: &[Option<f64>],
+        row: &Float64Chunked,
     ) -> PolarsResult<()> {
         let past = row
             .iter()
             .skip(self.list_length)
-            .any(Option::is_some);
+            .any(|value| value.is_some());
         polars_ensure!(
             !(self.strict && past),
             ComputeError:

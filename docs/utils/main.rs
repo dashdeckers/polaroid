@@ -10,12 +10,29 @@ use std::sync::Arc;
 
 use polaroid_utils::{Kernel, Kind};
 use polars::prelude::*;
+use serde_json::Value;
 
 /// The result of a test: any error fails it.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
+/// The two engines of Polars, in which every query runs.
+const ENGINES: [Engine; 2] = [
+    Engine::InMemory,
+    Engine::Streaming,
+];
+
+/// The names of the aggregations, as kwargs write them.
+const AGGREGATIONS: [&str; 8] = [
+    "sum", "mean", "median", "std", "min", "max", "delta", "count",
+];
+
+/// Returns the kernel of `kwargs`, written as Python sends them.
+fn kernel<K: Kernel>(kwargs: Value) -> Result<K> {
+    Ok(serde_json::from_value(kwargs)?)
+}
+
 /// Returns an expression that runs `kernel` on `inputs` in a query, as Polars runs its plugin.
-fn expr<K: Kernel + Send + Sync + 'static>(
+fn expr<K: Kernel>(
     kernel: K,
     inputs: &[Expr],
 ) -> Expr {
@@ -75,6 +92,19 @@ fn nullable(
         .map(|row| row.map(|row| Series::new(PlSmallStr::EMPTY, row)))
         .collect::<Vec<_>>();
     Series::new(name.into(), rows)
+}
+
+/// Returns the List dtype of `inner`.
+fn list_dtype(inner: DataType) -> DataType {
+    DataType::List(Box::new(inner))
+}
+
+/// Returns the Array dtype of `inner` with `width` values.
+fn array_dtype(
+    inner: DataType,
+    width: usize,
+) -> DataType {
+    DataType::Array(Box::new(inner), width)
 }
 
 /// Returns a column as floats, a null as None, so that any dtype of a result compares.
