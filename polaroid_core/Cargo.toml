@@ -17,6 +17,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_path_to_error = "0.1.20"
 
+# the plugin feature, which the polars facade does not pass on: an expression may call a plugin
+[dependencies.polars-lazy]
+version = "=0.55.2"
+default-features = false
+features = ["ffi_plugin"]
+
 [dependencies.polars-plan]
 version = "=0.55.2"
 default-features = false

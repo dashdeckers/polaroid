@@ -4,6 +4,7 @@ members = [
     "polaroid_builtins",
     "polaroid_core",
     "polaroid_run",
+    "polaroid_utils",
 ]
 
 # daily builds: own crates lightly optimised, dependencies fully

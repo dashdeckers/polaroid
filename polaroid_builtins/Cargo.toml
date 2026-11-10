@@ -9,6 +9,8 @@ name = "builtins"
 path = "../docs/builtins/main.rs"
 
 [dependencies]
+# the reader of Excel sheets
+calamine = "0.38"
 polaroid_core = { path = "../polaroid_core" }
 schemars = "1.2"
 serde = { version = "1", features = ["derive"] }

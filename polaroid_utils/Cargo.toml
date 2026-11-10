@@ -1,0 +1,15 @@
+[package]
+name = "polaroid_utils"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+butterworth = "0.1.0"
+interp = "2.0.2"
+realfft = "3.4.0"
+
+# no feature the core does not list, so that Polars is built once for the whole workspace
+[dependencies.polars]
+version = "=0.55.2"
+default-features = false
+features = ["dtype-full"]
