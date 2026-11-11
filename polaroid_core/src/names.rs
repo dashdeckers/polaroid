@@ -196,7 +196,7 @@ fn key(value: &Value) -> Option<&'static str> {
 }
 
 /// Returns the items of a list or the fields of an object.
-fn children(value: &Value) -> Box<dyn Iterator<Item = &Value> + '_> {
+pub(crate) fn children(value: &Value) -> Box<dyn Iterator<Item = &Value> + '_> {
     match value {
         Value::Array(items) => Box::new(items.iter()),
         Value::Object(fields) => Box::new(fields.values()),

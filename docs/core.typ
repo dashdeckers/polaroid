@@ -747,6 +747,15 @@ looked at.
 + *A group with the name of a block is refused,* `input` and `output` included: "the group
   `filter` has the name of a block". So every node's block names a block or a group, never both.
   #example("core/check/file.rs", "a_group_with_the_name_of_a_block_is_refused")
++ *A file that calls a library by its path is refused:* "the file calls a library by its path
+  with `FfiPlugin`, and a file may load none". Polars' own plugin call, an object with the key
+  `FfiPlugin`, names a library file, and Polars loads that file, which runs its code, as soon as
+  it is asked for the columns or works out a value. So a file someone sent could run any code on
+  the reader's machine. The key is refused at any depth of every part Polars may read: the args,
+  the `with` and the `enabled` of every node, in the file and in each group, and every named
+  expression and value, used or not. Only `ui` may have it, since the core never reads it. A
+  plugin is loaded by the person, never by a file.
+  #example("core/check/file/library.rs", "the_call_is_refused_in_every_place_a_file_can_carry_an_expression")
 
 *A wrong output directory is a fault of the file too, at stage `File`, but it stops nothing.* It
 comes after the fault that refuses the file, which leaves the output directory unlooked at, and

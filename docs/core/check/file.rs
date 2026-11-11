@@ -1,5 +1,7 @@
 //! The faults of the whole file, which `check` finds before it looks at any node.
 
+mod library;
+
 use polaroid_core::Stage;
 use polars::VERSION;
 use serde_json::{Result, Value, json};

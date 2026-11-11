@@ -1,15 +1,17 @@
-//! The faults of the whole file: its version, ids, outputs, names, directory and expressions.
+//! The faults of the whole file: version, ids, outputs, names, libraries, directory, expressions.
 
 use std::collections::HashSet;
 use std::iter::once;
 
+use indexmap::IndexMap;
 use polars::VERSION;
+use serde_json::Value;
 
 use super::path;
 use crate::document::Document;
 use crate::fault::{Fault, Stage};
 use crate::id::{Name, NodeId};
-use crate::names::unread;
+use crate::names::{children, unread};
 use crate::registry::Registry;
 
 /// Returns the first fault of the file as a whole, if it has one.
@@ -35,6 +37,7 @@ pub(super) fn refused(
         .or_else(|| outputs(document))
         .or_else(|| Name::refused(names))
         .or_else(|| blocks(document, registry))
+        .or_else(|| libraries(document))
         .map(|why| Fault::new(Stage::File, why))
 }
 
@@ -115,4 +118,40 @@ fn blocks(
                 .is_some()
         })
         .map(|name| format!("the group `{name}` has the name of a block"))
+}
+
+/// Returns why the file is refused for calling a library by its path anywhere Polars may read.
+fn libraries(document: &Document) -> Option<String> {
+    let nodes = document
+        .groups
+        .values()
+        .flat_map(|group| &group.nodes)
+        .chain(&document.nodes);
+    let named = [
+        &document.expressions,
+        &document.values,
+    ]
+    .into_iter()
+    .flat_map(IndexMap::values);
+    let mut written = nodes
+        .flat_map(|node| {
+            [&node.args, &node.enabled]
+                .into_iter()
+                .chain(node.with.values())
+        })
+        .chain(named);
+    written
+        .any(calls_library)
+        .then(|| {
+            "the file calls a library by its path with `FfiPlugin`, and a file may load none"
+                .to_owned()
+        })
+}
+
+/// Checks whether `value` has the key `FfiPlugin`, Polars' own plugin call, at any depth.
+fn calls_library(value: &Value) -> bool {
+    value
+        .get("FfiPlugin")
+        .is_some()
+        || children(value).any(calls_library)
 }
