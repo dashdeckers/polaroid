@@ -1,6 +1,7 @@
 //! The kernel `agg_slices`: per row, a statistic of the values whose paired index is in range.
 
 use polars::prelude::{
+    DataType,
     Field,
     Float64Chunked,
     IntoSeries,
@@ -60,11 +61,14 @@ impl Kernel for AggSlices {
         let [values, indices] = exactly(inputs, Self::NAME)?;
         let (_, inner) = require_float_inner(values.dtype(), "agg_slices: value_column")?;
         require_float_inner(indices.dtype(), "agg_slices: index_column")?;
-        let (values, indices) = (read(values)?, read(indices)?);
+        let (values, indices) = (
+            read(values, &DataType::Float64)?,
+            read(indices, &DataType::Float64)?,
+        );
         let len = broadcast_len(&[values.len(), indices.len()], Self::NAME)?;
         let out = (0..len)
             .map(|i| match (row_at(&values, i), row_at(&indices, i)) {
-                (Some(values), Some(indices)) => self.aggregate(values, indices),
+                (Some(values), Some(indices)) => self.aggregate(values.f64()?, indices.f64()?),
                 _ => Ok(None),
             })
             .collect::<PolarsResult<Float64Chunked>>()?;

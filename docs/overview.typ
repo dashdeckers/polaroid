@@ -13,9 +13,9 @@ rule, said in the paragraph before it.
   `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
   checked pipeline into its output directory. The crate `polaroid_builtins` is being built: its
-  four blocks of expressions stand. The crate `polaroid_utils` is being built too: its statistics,
-  ranges, the aggregations `agg_slices` and `agg_lists`, and the transforms `apply_interp`,
-  `apply_butterworth` and `apply_fft` stand. Everything else is drawn as planned.
+  four blocks of expressions stand. The crate `polaroid_utils` is built: it has all seven kernels
+  of polars-list-utils 2.0.0, and the plugin that Polars loads is to come. Everything else is
+  drawn as planned.
   Two things are not decided at all: where the drawing of plots sits, and how the trails of a plot
   are kept. They are drawn dotted. Every picture takes what is built from one list in
   `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.

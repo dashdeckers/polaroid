@@ -64,6 +64,20 @@ pub(crate) fn require_float_inner(
     Ok((container, inner))
 }
 
+/// Splits a List or Array dtype whose inner dtype must be Boolean; `when` names the case.
+pub(crate) fn require_boolean_inner(
+    dtype: &DataType,
+    label: &str,
+    when: &str,
+) -> PolarsResult<(Container, DataType)> {
+    let (container, inner) = Container::split(dtype, label)?;
+    polars_ensure!(
+        inner == DataType::Boolean,
+        ComputeError: "{label} must have a Boolean inner dtype{when}, got {dtype}"
+    );
+    Ok((container, inner))
+}
+
 /// Refuses two Arrays of different widths at plan time; any other pair is checked row by row.
 pub(crate) fn ensure_equal_widths(
     left: Container,

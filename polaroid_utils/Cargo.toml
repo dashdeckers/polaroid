@@ -27,4 +27,4 @@ serde_json = { version = "1", features = ["preserve_order"] }
 [dev-dependencies.polars]
 version = "=0.55.2"
 default-features = false
-features = ["dtype-full", "lazy", "streaming"]
+features = ["cum_agg", "dtype-full", "lazy", "streaming"]

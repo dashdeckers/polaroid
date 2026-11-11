@@ -4,8 +4,8 @@ use polaroid_utils::{AggSlices, Kernel};
 use polars::prelude::*;
 use serde_json::json;
 
-use super::{aggregated, agree, kwargs};
-use crate::{AGGREGATIONS, Result, floats, list_dtype, lists, nullable};
+use super::{aggregated, kwargs};
+use crate::{AGGREGATIONS, Result, agree, floats, list_dtype, lists, nullable};
 
 #[test]
 fn a_null_row_adds_nothing_and_a_group_of_null_rows_is_a_selection_of_none_at_every_position()
@@ -20,7 +20,7 @@ fn a_null_row_adds_nothing_and_a_group_of_null_rows_is_a_selection_of_none_at_ev
     );
     let mean = aggregated(kwargs(2, "mean"), &group)?;
     assert_eq!(mean, [Some(2.0), Some(3.0)]);
-    let nulls = nullable("v", &[None, None]).cast(group.dtype())?;
+    let nulls = nullable::<f64>("v", &[None, None]).cast(group.dtype())?;
     assert_eq!(aggregated(kwargs(2, "mean"), &nulls)?, [None, None]);
     let count = aggregated(kwargs(2, "count"), &nulls)?;
     assert_eq!(count, [Some(0.0), Some(0.0)]);

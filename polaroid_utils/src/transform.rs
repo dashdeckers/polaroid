@@ -1,8 +1,16 @@
 //! The rule of the transforms: a null value nulls its row, an empty list is refused, NaN flows on.
 
-use polars::prelude::{DataType, PolarsResult, Series, polars_ensure};
+use polars::prelude::{
+    DataType,
+    Float64Chunked,
+    IntoSeries,
+    PlSmallStr,
+    PolarsResult,
+    Series,
+    polars_ensure,
+};
 
-use crate::output::float_lists;
+use crate::output::lists;
 use crate::rows::{broadcast_len, read, row_at};
 
 /// Runs `row` on each row: a null value nulls the row, and an empty list is refused unless allowed.
@@ -15,7 +23,7 @@ pub(crate) fn transform<const N: usize>(
 ) -> PolarsResult<Series> {
     let inputs = inputs
         .into_iter()
-        .map(read)
+        .map(|input| read(input, &DataType::Float64))
         .collect::<PolarsResult<Vec<_>>>()?;
     let lens = inputs
         .iter()
@@ -37,9 +45,12 @@ pub(crate) fn transform<const N: usize>(
                 sample (pre-filter with list.len() to drop such rows)"
             );
         }
-        row(values).map(Some)
+        let values = row(values)?;
+        Ok(Some(
+            Float64Chunked::from_vec(PlSmallStr::EMPTY, values).into_series(),
+        ))
     });
-    float_lists(rows, dtype)
+    lists(rows, dtype)
 }
 
 /// Returns row `i` of every input as its values in place; None if a row or a value is null.
@@ -51,6 +62,8 @@ fn complete<const N: usize>(
         .iter()
         .map(|rows| {
             row_at(rows, i)?
+                .f64()
+                .ok()?
                 .cont_slice()
                 .ok()
         })

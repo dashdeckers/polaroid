@@ -10,7 +10,7 @@ use polaroid_utils::{AggLists, Kernel};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::{Result, expr, kernel, list_at, lists, nullable, same};
+use crate::{Result, agree, expr, kernel, list_at, lists, nullable};
 
 /// Returns the kwargs of `aggregation` over `list_length` positions, as Python sends them.
 fn kwargs(
@@ -32,18 +32,6 @@ fn aggregated(
 ) -> Result<Vec<Option<f64>>> {
     let column = kernel::<AggLists>(kwargs)?.call(std::slice::from_ref(group))?;
     list_at(&column, 0)
-}
-
-/// Returns true if two lists of results are the same, value for value.
-fn agree(
-    got: &[Option<f64>],
-    expected: &[Option<f64>],
-) -> bool {
-    got.len() == expected.len()
-        && got
-            .iter()
-            .zip(expected)
-            .all(|(got, expected)| same(*got, *expected))
 }
 
 /// Returns the expression of `agg_lists` with `kwargs` over `input`.

@@ -5,9 +5,11 @@ mod agg_slices;
 mod apply_butterworth;
 mod apply_fft;
 mod apply_interp;
+mod cum_agg_runs;
 mod range;
 mod statistic;
 mod transform;
+mod zip_binary;
 
 use std::error::Error;
 use std::sync::Arc;
@@ -86,16 +88,19 @@ fn lists(
     Series::new(name.into(), rows)
 }
 
-/// Returns a List column of floats named `name`, where a row or a value may be null.
-fn nullable(
+/// Returns a List column of floats or Booleans named `name`, where a row or a value may be null.
+fn nullable<T>(
     name: &str,
-    rows: &[Option<&[Option<f64>]>],
-) -> Series {
+    rows: &[Option<&[Option<T>]>],
+) -> Series
+where
+    Series: for<'a> NamedFrom<&'a [Option<T>], [Option<T>]>,
+{
     let rows = rows
         .iter()
         .map(|row| row.map(|row| Series::new(PlSmallStr::EMPTY, row)))
         .collect::<Vec<_>>();
-    Series::new(name.into(), rows)
+    <Series as NamedFrom<_, [Option<Series>]>>::new(name.into(), rows)
 }
 
 /// Returns the List dtype of `inner`.
@@ -131,6 +136,29 @@ fn same(
         }
         (got, expected) => got == expected,
     }
+}
+
+/// Returns the values written in `text`, apart by spaces, such as `1 -0 nan -inf`; `null` is null.
+fn parsed(text: &str) -> Result<Vec<Option<f64>>> {
+    text.split_whitespace()
+        .map(|value| {
+            Ok((value != "null")
+                .then(|| value.parse())
+                .transpose()?)
+        })
+        .collect()
+}
+
+/// Returns true if two lists of results are the same, value for value.
+fn agree(
+    got: &[Option<f64>],
+    expected: &[Option<f64>],
+) -> bool {
+    got.len() == expected.len()
+        && got
+            .iter()
+            .zip(expected)
+            .all(|(got, expected)| same(*got, *expected))
 }
 
 /// Returns row `row` of a column of List or Array results, as floats.

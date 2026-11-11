@@ -74,7 +74,7 @@ fn mean(values: &[f64]) -> Option<f64> {
 }
 
 /// Returns the sample standard deviation (ddof 1) in two passes, null below two values.
-fn std(values: &[f64]) -> Option<f64> {
+pub(crate) fn std(values: &[f64]) -> Option<f64> {
     if values.len() < 2 {
         return None;
     }
@@ -94,7 +94,7 @@ fn median(values: &[f64]) -> Option<f64> {
 }
 
 /// Returns the middle of sorted values, or the midpoint of the two middle ones when even.
-fn middle(sorted: &[f64]) -> Option<f64> {
+pub(crate) fn middle(sorted: &[f64]) -> Option<f64> {
     let half = sorted.len() / 2;
     if sorted
         .len()
@@ -138,7 +138,7 @@ fn max(values: &[f64]) -> Option<f64> {
 }
 
 /// Returns the smaller of a running minimum and `x`; NaN is skipped, and a tie keeps the first.
-fn min_fold(
+pub(crate) fn min_fold(
     least: f64,
     x: f64,
 ) -> f64 {
@@ -150,7 +150,7 @@ fn min_fold(
 }
 
 /// Returns the larger of a running maximum and `x`; NaN is skipped, and a tie keeps the first.
-fn max_fold(
+pub(crate) fn max_fold(
     most: f64,
     x: f64,
 ) -> f64 {
@@ -162,7 +162,7 @@ fn max_fold(
 }
 
 /// Compares two floats as Polars sorts them: NaN equals NaN and is above all, and -0.0 equals 0.0.
-fn tot_cmp(
+pub(crate) fn tot_cmp(
     a: f64,
     b: f64,
 ) -> Ordering {

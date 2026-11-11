@@ -1,13 +1,16 @@
-//! The rows of an input read in place as f64, and the rule that broadcasts an input of one row.
+//! The rows of an input read in place, and the rule that broadcasts an input of one row.
 
-use polars::prelude::{DataType, Float64Chunked, PolarsResult, Series, polars_ensure};
+use polars::prelude::{DataType, PolarsResult, Series, polars_ensure};
 
 use crate::container::as_list;
 
-/// Returns the rows of a List or Array column of floats as f64, each in one chunk; None is null.
-pub(crate) fn read(column: &Series) -> PolarsResult<Vec<Option<Series>>> {
+/// Returns the rows of a List or Array column with its values cast to `inner`; None is null.
+pub(crate) fn read(
+    column: &Series,
+    inner: &DataType,
+) -> PolarsResult<Vec<Option<Series>>> {
     Ok(as_list(column)?
-        .cast(&DataType::List(Box::new(DataType::Float64)))?
+        .cast(&DataType::List(Box::new(inner.clone())))?
         .list()?
         .series_iter()
         .collect())
@@ -17,11 +20,9 @@ pub(crate) fn read(column: &Series) -> PolarsResult<Vec<Option<Series>>> {
 pub(crate) fn row_at(
     rows: &[Option<Series>],
     i: usize,
-) -> Option<&Float64Chunked> {
+) -> Option<&Series> {
     rows.get(if rows.len() == 1 { 0 } else { i })?
-        .as_ref()?
-        .f64()
-        .ok()
+        .as_ref()
 }
 
 /// Returns the number of rows of the output: inputs of one row are literals, the others agree.

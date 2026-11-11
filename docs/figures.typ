@@ -12,7 +12,7 @@
   "builtins/blocks/joins": "built",
   "builtins/blocks/stacks": "built",
   "builtins/filled": "built",
-  polaroid_utils: "building",
+  polaroid_utils: "built",
   id: "built",
   fault: "built",
   document: "built",

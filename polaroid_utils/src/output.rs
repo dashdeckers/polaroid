@@ -1,32 +1,20 @@
 //! The output of a kernel that computes lists row by row, cast once to the dtype it planned.
 
-use polars::prelude::{
-    DataType,
-    Float64Type,
-    IntoSeries,
-    ListBuilderTrait,
-    ListPrimitiveChunkedBuilder,
-    PlSmallStr,
-    PolarsResult,
-    Series,
-};
+use polars::chunked_array::builder::get_list_builder;
+use polars::prelude::{DataType, IntoSeries, ListBuilderTrait, PlSmallStr, PolarsResult, Series};
 
-/// Returns a column of the rows' lists, None as a null row, cast once to `dtype`, a List or Array.
-pub(crate) fn float_lists(
-    rows: impl Iterator<Item = PolarsResult<Option<Vec<f64>>>>,
+/// Returns a column of the rows' lists, f64 or Boolean, None as a null row, cast once to `dtype`.
+pub(crate) fn lists(
+    rows: impl Iterator<Item = PolarsResult<Option<Series>>>,
     dtype: &DataType,
 ) -> PolarsResult<Series> {
-    let mut lists = ListPrimitiveChunkedBuilder::<Float64Type>::new(
-        PlSmallStr::EMPTY,
-        rows.size_hint().0,
-        0,
-        DataType::Float64,
-    );
+    let computed = match dtype.inner_dtype() {
+        Some(DataType::Boolean) => DataType::Boolean,
+        _ => DataType::Float64,
+    };
+    let mut lists = get_list_builder(&computed, 0, rows.size_hint().0, PlSmallStr::EMPTY);
     for row in rows {
-        match row? {
-            Some(values) => lists.append_slice(&values),
-            None => lists.append_null(),
-        }
+        lists.append_opt_series(row?.as_ref())?;
     }
     lists
         .finish()
