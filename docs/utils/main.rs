@@ -15,20 +15,21 @@ mod transform;
 mod zip_binary;
 
 use std::error::Error;
-use std::sync::Arc;
 
-use polaroid_plugin::{Kernel, Kind};
+use polaroid_plugin::Kernel;
 use polars::prelude::*;
 use serde_json::Value;
 
+use crate::shared::queries::{ENGINES, collected, expr};
+
+/// The helpers that the tests of kernel libraries share, read from their own file.
+#[path = "../plugin"]
+mod shared {
+    pub mod queries;
+}
+
 /// The result of a test: any error fails it.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
-
-/// The two engines of Polars, in which every query runs.
-const ENGINES: [Engine; 2] = [
-    Engine::InMemory,
-    Engine::Streaming,
-];
 
 /// The names of the aggregations, as kwargs write them.
 const AGGREGATIONS: [&str; 8] = [
@@ -38,45 +39,6 @@ const AGGREGATIONS: [&str; 8] = [
 /// Returns the kernel that `kwargs` describe, read from JSON with the names Python sends.
 fn kernel<K: Kernel>(kwargs: Value) -> Result<K> {
     Ok(serde_json::from_value(kwargs)?)
-}
-
-/// Returns an expression that runs `kernel` on `inputs` in a query, as Polars runs its plugin.
-fn expr<K: Kernel>(
-    kernel: K,
-    inputs: &[Expr],
-) -> Expr {
-    let kernel = Arc::new(kernel);
-    let typed = Arc::clone(&kernel);
-    let field = move |_: &Schema, fields: &[Field]| typed.field(fields);
-    let call = move |columns: &mut [Column]| {
-        let series = columns
-            .iter()
-            .map(|column| {
-                column
-                    .as_materialized_series()
-                    .clone()
-            })
-            .collect::<Vec<_>>();
-        kernel
-            .call(&series)
-            .map(Column::from)
-    };
-    match K::KIND {
-        Kind::Elementwise => map_multiple(call, inputs, field),
-        Kind::ReturnsScalar => apply_multiple(call, inputs, field, true),
-    }
-}
-
-/// Returns the rows of `plan`, collected by `engine`.
-fn collected(
-    plan: LazyFrame,
-    engine: Engine,
-) -> Result<DataFrame> {
-    let plans = vec![plan.logical_plan];
-    let mut frames = LazyFrame::collect_all_with_engine(plans, engine, OptFlags::default())?;
-    frames
-        .pop()
-        .ok_or_else(|| "the plan gave no frame".into())
 }
 
 /// Returns why `result` failed, or None if it did not.

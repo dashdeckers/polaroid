@@ -1695,6 +1695,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "polaroid_library"
+version = "0.1.0"
+dependencies = [
+ "object",
+ "polaroid_plugin",
+ "polaroid_utils",
+ "polars",
+ "polars-plan",
+ "serde",
+ "serde-pickle",
+ "serde_json",
+]
+
+[[package]]
 name = "polaroid_plugin"
 version = "0.1.0"
 dependencies = [

@@ -7,8 +7,9 @@ The crate `polaroid_utils` has the kernels of polars-list-utils 2.0.0, ported fr
 Rust into plain, safe Rust with no Python. A kernel computes over list columns, such as a
 statistic of the values of each row or of each position over a group. The crate is also a kernel
 library that Polars loads as a plugin (@plugin): the Python package is to become a thin wrapper
-over it, and polaroid will call the same kernels. Its one module of forwarders, `exports.rs`, is
-the only `unsafe` code in it. The crate does not use the core.
+over it, and polaroid calls the same kernels through `polaroid_library` (@library). Its one
+module of forwarders, `exports.rs`, is the only `unsafe` code in it. The crate does not use the
+core.
 
 - *The behaviour is that of release 2.0.0.* Its rules were settled there, so the port keeps
   them, and every error text of 2.0.0 word for word. The few places where it differs are listed

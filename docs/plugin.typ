@@ -6,10 +6,10 @@
 A *kernel library* is a library that Polars loads while a query is planned and calls while it
 runs: an expression plugin, in Polars' words. Its file is a loadable library (`.so`, `.dll`,
 `.dylib`) that exports a few symbols with C signatures, and nothing of it is Python. py-polars
-loads the same file with `register_plugin_function`, and polaroid will load it too. The crate
-`polaroid_utils` is one: its kernels are a Rust library for polaroid and, from the same crate, a
-library for Polars. The Python wrapper of polars-list-utils 2.0.0 must change before it can load
-it (@kernel-library).
+loads the same file with `register_plugin_function`, and polaroid loads it through
+`polaroid_library` (@library). The crate `polaroid_utils` is one: its kernels are a Rust library
+for polaroid and, from the same crate, a library for Polars. The Python wrapper of
+polars-list-utils 2.0.0 must change before it can load it (@kernel-library).
 
 The crate `polaroid_plugin` is the helper of every kernel library. It has the trait of a kernel
 and the boundary to Polars, written once: reading the input columns, reading the kwargs, calling

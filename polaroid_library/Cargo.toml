@@ -1,0 +1,41 @@
+[package]
+name = "polaroid_library"
+version = "0.1.0"
+edition = "2024"
+
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "library"
+path = "../docs/library/main.rs"
+
+[dependencies]
+object = { version = "0.39", default-features = false, features = ["read", "std"] }
+polaroid_plugin = { path = "../polaroid_plugin" }
+serde = "1"
+serde-pickle = "1.2"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# the plugin call of an expression, a feature the core already turns on
+[dependencies.polars-plan]
+version = "=0.55.2"
+default-features = false
+features = ["ffi_plugin"]
+
+# no feature the core does not list, so that Polars is built once for the whole workspace
+[dependencies.polars]
+version = "=0.55.2"
+default-features = false
+features = ["lazy"]
+
+# the tests copy the libraries cargo built, and compare their kernels with the kernels in process
+[dev-dependencies]
+polaroid_utils = { path = "../polaroid_utils" }
+
+[dev-dependencies.polars]
+version = "=0.55.2"
+default-features = false
+features = ["dtype-full", "lazy", "streaming"]
+
+# a library is only ever loaded by Polars, so this crate needs no `unsafe` of its own
+[lints.rust]
+unsafe_code = "forbid"

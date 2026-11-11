@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "polaroid_builtins",
     "polaroid_core",
+    "polaroid_library",
     "polaroid_plugin",
     "polaroid_run",
     "polaroid_utils",

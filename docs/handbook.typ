@@ -12,3 +12,4 @@
 #include "builtins.typ"
 #include "plugin.typ"
 #include "utils.typ"
+#include "library.typ"
