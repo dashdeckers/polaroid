@@ -2,10 +2,11 @@
 
 use polaroid_plugin::{ArrowSchema, CallerContext, Kernel, Kind, SeriesExport, call, field};
 use polars::prelude::{DataType, Field, PlSmallStr, PolarsResult, Series};
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 /// A kernel that needs no kwargs and panics when it runs, or already at plan time if asked to.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 struct Panicking {
     /// If true, the kernel panics when Polars asks for its field.
     #[serde(default)]

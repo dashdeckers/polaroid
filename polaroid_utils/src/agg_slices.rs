@@ -11,6 +11,7 @@ use polars::prelude::{
     Series,
     polars_ensure,
 };
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::container::{ensure_equal_widths, require_float_inner};
@@ -26,7 +27,7 @@ const VALUE: &str = "agg_slices: value_column";
 const INDEX: &str = "agg_slices: index_column";
 
 /// Aggregates per row the values whose paired index is in an included range and no excluded one.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct AggSlices {
     /// The statistic of the selected values.
     pub aggregation: Aggregation,

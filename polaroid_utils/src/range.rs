@@ -1,9 +1,10 @@
 //! Ranges of an index, each bound closed or open, that select the values paired with it.
 
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 /// A bound of a range: closed takes in the value at the bound, open leaves it out.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Bound {
     Closed,
@@ -11,7 +12,7 @@ pub enum Bound {
 }
 
 /// A range from `lower` to `upper`, each a value and its bound; read from `[lo, hi]` it is closed.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, JsonSchema)]
 #[serde(from = "Written")]
 pub struct Range {
     pub lower: (f64, Bound),
@@ -19,7 +20,7 @@ pub struct Range {
 }
 
 /// A range as kwargs write it: both bounds given, or two values that are closed.
-#[derive(Deserialize)]
+#[derive(Deserialize, JsonSchema)]
 #[serde(untagged)]
 enum Written {
     Bounded(((f64, Bound), (f64, Bound))),

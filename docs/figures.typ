@@ -109,7 +109,7 @@
   piece((4.5, 2), "polaroid_utils", named(`polaroid_utils`, [kernels over list \ columns, for Polars]), name: <utils>),
   piece((1.75, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry) -> Pipeline`; every crate above but `polaroid_utils` uses it]),
     enclose: ((0, 3), (3.5, 3)), name: <core>),
-  piece((4.5, 3), "polaroid_plugin", named(`polaroid_plugin`, [`Kernel`, and the boundary \ Polars calls it through]), name: <plugin>),
+  piece((4.5, 3), "polaroid_plugin", named(`polaroid_plugin`, [`Kernel`, `Library`, and the \ boundary Polars calls them through]), name: <plugin>),
   edge(<utils>, <plugin>, "-|>"),
   edge(<bin>, <gui>, "-|>"),
   edge(<bin>, <plot>, "-|>"),

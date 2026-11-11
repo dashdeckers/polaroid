@@ -1701,8 +1701,10 @@ dependencies = [
  "polars",
  "polars-arrow",
  "polars-ffi",
+ "schemars",
  "serde",
  "serde-pickle",
+ "serde_json",
  "serde_path_to_error",
 ]
 
@@ -1731,6 +1733,7 @@ dependencies = [
  "polars-lazy",
  "polars-plan",
  "realfft",
+ "schemars",
  "serde",
  "serde-pickle",
  "serde_json",

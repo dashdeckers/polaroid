@@ -14,6 +14,7 @@ use polars::prelude::{
     Series,
     polars_ensure,
 };
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use self::run::Run;
@@ -30,7 +31,7 @@ const VALUE: &str = "cum_agg_runs: value_column";
 const GATE: &str = "cum_agg_runs: gate_column";
 
 /// The value of a position whose gate is not true: null, or 0.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Outside {
     Null,
@@ -38,7 +39,7 @@ pub enum Outside {
 }
 
 /// Aggregates each row's values so far within each run of true gates, starting over at each run.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct CumAggRuns {
     /// The statistic of a run's values so far.
     pub aggregation: Aggregation,

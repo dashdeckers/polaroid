@@ -11,6 +11,7 @@ use polars::prelude::{
     Series,
     polars_ensure,
 };
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::container::{
@@ -30,7 +31,7 @@ const LEFT: &str = "zip_binary: left_column";
 const RIGHT: &str = "zip_binary: right_column";
 
 /// A binary operator in lower case: arithmetic, `and` and `or` of Booleans, or a comparison.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Op {
     Add,
@@ -48,7 +49,7 @@ pub enum Op {
 }
 
 /// Applies an operator to each pair of elements of two list columns, as Polars does to two columns.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct ZipBinary {
     /// The operator applied to each pair of elements.
     pub op: Op,

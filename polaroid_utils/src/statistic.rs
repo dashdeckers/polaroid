@@ -3,10 +3,11 @@
 use std::cmp::Ordering;
 
 use polars::prelude::DataType;
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 /// A statistic a kernel computes over a selection of values, named in lower case.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Aggregation {
     Sum,
@@ -20,7 +21,7 @@ pub enum Aggregation {
 }
 
 /// The sum of a selection of none: null, or zero as Polars has it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Empty {
     Null,

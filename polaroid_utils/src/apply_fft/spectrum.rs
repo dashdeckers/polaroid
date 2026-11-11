@@ -4,11 +4,13 @@ use std::f64::consts::PI;
 
 use polars::prelude::{PolarsResult, polars_err};
 use realfft::RealFftPlanner;
+use schemars::{JsonSchema, Schema};
 use serde::Deserialize;
 
 /// A window applied to the signal before the FFT, in its periodic form; `hann` reads as `hanning`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
+#[schemars(transform = hann)]
 pub enum Window {
     #[default]
     None,
@@ -18,7 +20,7 @@ pub enum Window {
 }
 
 /// The scaling of a spectrum, in scipy's names; each says what a tone of amplitude A reads.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Scaling {
     #[default]
@@ -27,6 +29,16 @@ pub enum Scaling {
     AmplitudeSquared,
     Spectrum,
     Density,
+}
+
+/// Adds `hann` to the names of a window's schema, since the kernel reads it as `hanning`.
+fn hann(schema: &mut Schema) {
+    if let Some(names) = schema
+        .get_mut("enum")
+        .and_then(|names| names.as_array_mut())
+    {
+        names.push("hann".into());
+    }
 }
 
 impl Window {

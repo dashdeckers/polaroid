@@ -14,7 +14,8 @@ it (@kernel-library).
 The crate `polaroid_plugin` is the helper of every kernel library. It has the trait of a kernel
 and the boundary to Polars, written once: reading the input columns, reading the kwargs, calling
 the kernel, catching a panic, and handing back the result or its field. A kernel library writes
-its kernels and one short module that passes Polars' pointers on, two functions per kernel.
+its kernels, a list of them, and one short module that passes Polars' pointers on, two functions
+per kernel.
 
 - *The plugin sets no flags.* The caller sets them, from the kernel's `Kind`.
 - *An error and a panic reach Polars as text,* and the text names the kernel.
@@ -79,15 +80,85 @@ These are the two of `apply_fft`:
 - *A kernel library is also a Rust library:* `polaroid_utils` is built as an `rlib` and as a
   `cdylib`, and its forwarders sit in a private module, so no Rust caller can reach them.
 - *A missing symbol is a panic in Polars,* not an error, so the test reads the plugin symbols the
-  library exports from its file and compares them with the kernels' names. The library exports
-  other symbols too, such as three of the JSONPath crate that the workspace's Polars links; Polars
-  never looks them up.
-  #example("utils/plugin/symbols.rs", "the_plugin_symbols_of_the_library_are_the_version_the_last_error_and_two_per_kernel")
+  library exports from its file and compares them with the kernels the library describes
+  (@plugin-describe): a kernel exported but not listed fails it, and so does one listed but not
+  exported. The library exports other symbols too, such as three of the JSONPath crate that the
+  workspace's Polars links; Polars never looks them up.
+  #example("utils/plugin/symbols.rs", "the_plugin_symbols_are_those_of_every_library_and_two_per_kernel_it_describes")
 - *The library reports the ABI its boundary implements,* written in `polaroid_plugin`, not the
   version `polars-ffi` has. A Polars whose ABI moves on fails the test below, instead of calling
   the field's symbol with arguments the boundary does not take.
   #snip("../polaroid_plugin/src/abi.rs", item("VERSION"))
   #example("utils/plugin/symbols.rs", "the_library_reports_abi_0_1_which_is_the_version_of_this_polars")
+
+== The description <plugin-describe>
+
+A kernel library describes itself: its name, the version of Polars it was built with, and each of
+its kernels with its kind and the JSON schema of its kwargs. A host reads the description before
+it calls a kernel, so it can check the Polars version, set the flags from the kind, and check
+kwargs or build a form from the schema.
+
+The description is a kernel of its own, `describe`, which every library exports beside the others.
+It crosses the boundary through the same `call` and `field` as any kernel, so it adds no `unsafe`
+and no symbol that Polars does not already know how to call. A library lists its name and its
+kernels once, through the trait `Library`, and passes its two pointers of `describe` on to
+`Describe<L>`:
+
+#snip("../polaroid_plugin/src/describe.rs", item("Library"))
+#snip("../polaroid_utils/src/library.rs", item("Utils"), part("impl Library for Utils"))
+
+A host asks for the description as for any kernel: one call of `describe` on one literal, since
+Polars refuses a function with no input, flagged `RETURNS_SCALAR` and with no kwargs. It reads
+one text, the description as JSON. For `utils`, shortened:
+
+```json
+{
+  "name": "utils",
+  "polars": "0.55.2",
+  "kernels": [
+    {
+      "name": "agg_lists",
+      "kind": "returns_scalar",
+      "kwargs": {
+        "type": "object",
+        "properties": {
+          "list_length": { "type": "integer", "format": "uint", "minimum": 0, … },
+          "aggregation": { "$ref": "#/$defs/Aggregation", "description": "…" },
+          "empty": { "$ref": "#/$defs/Empty", "description": "…" },
+          "strict": { "type": "boolean", "description": "…" }
+        },
+        "required": ["list_length", "aggregation", "empty", "strict"],
+        "title": "AggLists",
+        "$defs": { "Aggregation": { "type": "string", "enum": ["sum", "mean", …] }, … },
+        …
+      }
+    },
+    { "name": "agg_slices", "kind": "elementwise", "kwargs": { … } },
+    …
+  ]
+}
+```
+
+- *The library describes itself through Polars,* as a host will ask: its name, the Polars of this
+  workspace, and its seven kernels, of which `agg_lists` alone returns a scalar.
+  #example("utils/plugin/describe.rs", "described", "the_library_describes_itself_as_utils_with_this_polars_and_seven_kernels")
+- *The description through Polars is the one the library makes in process,* schemas and all, so
+  what a host reads is what the kernels are.
+  #example("utils/plugin/describe.rs", "the_description_through_polars_is_the_one_the_library_makes_in_process")
+- *The Polars version is written by `polaroid_plugin`,* from Polars' own `polars::VERSION`, in the
+  library and never by its author. A library built with another Polars says so through the same
+  boundary; the example library `docs/plugin/another_polars.rs` describes itself as one built
+  with 0.54.0.
+  #example("utils/plugin/describe.rs", "a_library_built_with_another_polars_describes_that_version")
+- *Each schema is the kwargs a kernel reads,* whole on its own with its own `$defs`. It is derived
+  from the same struct that reads the kwargs, and the fields' one-line comments are its
+  descriptions. An optional field is not required and may be null; a range is `[lo, hi]` or two
+  values each with its bound, `[[lo, "open"], [hi, "closed"]]`, as `Range` reads it. The tests
+  pin the schemas of `agg_lists` and `agg_slices` whole, and the fields of the others.
+  #example("utils/plugin/schemas.rs", "the_kwargs_each_kernel_reads_give_what_its_schema_requires_and_no_field_it_lacks")
+- *An alias is in the schema too:* `apply_fft` reads the window `hann` as `hanning`, which the
+  derive does not see, so the schema of `Window` adds it by hand.
+  #example("utils/plugin/schemas.rs", "the_schema_of_apply_fft_makes_window_and_scaling_optional_and_takes_hann_as_a_window")
 
 == Kwargs
 
@@ -193,11 +264,11 @@ of a kernel library, such as `polaroid_utils/src/exports.rs`. Its rules:
   A test reads its own path at run time and finds the library beside it: cargo puts the test in
   the `deps` directory of its profile, and the loadable library of `polaroid_utils` in the same
   directory, as `libpolaroid_utils.so` on Linux. `cargo test --workspace` builds the library before
-  any test runs, since the tests depend on the crate, and it builds the example library
-  `panicking` into the profile's `examples` directory. A run of one test binary with `--test`
-  builds no example, so the panic tests may then load an older `panicking`: after a change to
-  `polaroid_plugin` or the example, run `cargo build --workspace --examples` first, which builds
-  Polars no second time.
+  any test runs, since the tests depend on the crate, and it builds the example libraries
+  `panicking` and `another_polars` into the profile's `examples` directory. A run of one test
+  binary with `--test` builds no example, so the tests may then load an older example: after a
+  change to `polaroid_plugin` or an example, run `cargo build --workspace --examples` first, which
+  builds Polars no second time.
 ]
 
 == Writing a kernel library <kernel-library>
@@ -208,8 +279,9 @@ kernels:
 
 #snip("../polaroid_utils/Cargo.toml", part("[lib]", end: "crate-type"))
 
-It depends on `polaroid_plugin`, on `polars` with the features its kernels need, and on `serde`
-with `derive`. `cargo build --release` writes the library into `target/release`, as
+It depends on `polaroid_plugin`, on `polars` with the features its kernels need, on `serde` with
+`derive`, and on `schemars`, whose `JsonSchema` every kernel derives beside `Deserialize`. It
+implements `Library` once and exports `describe` with two forwarders, as `utils` does. `cargo build --release` writes the library into `target/release`, as
 `lib<crate>.so` on Linux, `lib<crate>.dylib` on macOS and `<crate>.dll` on Windows. The debug
 library of `polaroid_utils` is about 70 MB, most of it Polars' code and debug information; a
 release build with fat LTO and `strip` is much smaller, but it builds Polars a second time, so it

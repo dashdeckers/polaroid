@@ -5,6 +5,7 @@ mod spectrum;
 use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::{DataType, Field, PlSmallStr, PolarsResult, Series, polars_ensure};
 use realfft::RealFftPlanner;
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use self::spectrum::spectrum;
@@ -17,7 +18,7 @@ use crate::transform::transform;
 const SIGNAL: &str = "apply_fft: signal_column";
 
 /// Takes per row the one-sided FFT of a signal whose length is a power of two of at least 2.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct ApplyFft {
     /// The rate the signal was sampled at, in Hz; only the scaling `density` uses it.
     pub sample_rate: f64,

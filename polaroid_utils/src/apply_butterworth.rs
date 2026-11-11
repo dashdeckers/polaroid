@@ -5,6 +5,7 @@ mod filter;
 use butterworth::Cutoff;
 use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::{DataType, Field, PlSmallStr, PolarsResult, Series, polars_ensure};
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use self::filter::{Design, min_samples};
@@ -16,7 +17,7 @@ use crate::transform::transform;
 const SIGNAL: &str = "apply_butterworth: signal_column";
 
 /// Filters each row forward and back: a highpass, a lowpass or a bandpass by the cutoffs given.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct ApplyButterworth {
     /// The rate the signal was sampled at, in Hz.
     pub sample_rate: f64,

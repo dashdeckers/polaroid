@@ -1,25 +1,17 @@
-//! The plugin symbols of the library, and the version of the plugin ABI it reports.
+//! The plugin symbols of the library: those of every library, and two per kernel it describes.
 
 use std::collections::BTreeSet;
 use std::fs;
 
 use object::{File, Object};
-use polaroid_plugin::{Kernel, VERSION};
-use polaroid_utils::{
-    AggLists,
-    AggSlices,
-    ApplyButterworth,
-    ApplyFft,
-    ApplyInterp,
-    CumAggRuns,
-    ZipBinary,
-};
+use polaroid_plugin::{Library, VERSION};
+use polaroid_utils::Utils;
 
 use super::library;
 use crate::Result;
 
 #[test]
-fn the_plugin_symbols_of_the_library_are_the_version_the_last_error_and_two_per_kernel() -> Result {
+fn the_plugin_symbols_are_those_of_every_library_and_two_per_kernel_it_describes() -> Result {
     let bytes = fs::read(library()?)?;
     let exported = File::parse(bytes.as_slice())?
         .exports()?
@@ -34,22 +26,15 @@ fn the_plugin_symbols_of_the_library_are_the_version_the_last_error_and_two_per_
         })
         .filter(|name| name.starts_with("_polars_plugin_"))
         .collect::<BTreeSet<_>>();
-    let kernels = [
-        AggLists::NAME,
-        AggSlices::NAME,
-        ApplyButterworth::NAME,
-        ApplyFft::NAME,
-        ApplyInterp::NAME,
-        CumAggRuns::NAME,
-        ZipBinary::NAME,
-    ];
     let mut expected = BTreeSet::from([
         "_polars_plugin_get_version".to_string(),
         "_polars_plugin_get_last_error_message".to_string(),
+        "_polars_plugin_describe".to_string(),
+        "_polars_plugin_field_describe".to_string(),
     ]);
-    for name in kernels {
-        expected.insert(format!("_polars_plugin_{name}"));
-        expected.insert(format!("_polars_plugin_field_{name}"));
+    for kernel in Utils::kernels() {
+        expected.insert(format!("_polars_plugin_{}", kernel.name));
+        expected.insert(format!("_polars_plugin_field_{}", kernel.name));
     }
     assert_eq!(exported, expected);
     Ok(())

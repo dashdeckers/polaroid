@@ -3,6 +3,7 @@
 use interp::{InterpMode, interp_slice};
 use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::{DataType, Field, PlSmallStr, PolarsResult, Series, polars_ensure};
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::container::{ensure_equal_widths, require_float_inner};
@@ -19,7 +20,7 @@ const Y: &str = "apply_interp: y_column";
 const XP: &str = "apply_interp: xp_column";
 
 /// Interpolates `y` over `x` linearly at the points `xp`; past the ends of `x` it is the end's `y`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct ApplyInterp {
     /// If true, a row whose `x` goes down is refused, NaN aside.
     pub strict: bool,

@@ -12,6 +12,7 @@ use polars::prelude::{
     polars_ensure,
     polars_err,
 };
+use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::container::{Container, as_list, require_float_inner};
@@ -25,7 +26,7 @@ const LABEL: &str = "agg_lists: list_column";
 const TOO_LONG: &str = "agg_lists: there is no memory for a list of list_length values";
 
 /// Aggregates a list column position by position over the rows of a group, into one list.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, JsonSchema)]
 pub struct AggLists {
     /// The length of the result: a longer row is cut, and a shorter one adds nothing past its end.
     pub list_length: usize,

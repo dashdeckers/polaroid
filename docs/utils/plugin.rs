@@ -1,10 +1,12 @@
 //! Calling the kernels through the library Polars loads, as py-polars and polaroid call them.
 
 mod agg_lists;
+mod describe;
 mod kernels;
 mod kwargs;
 mod panics;
 mod refusals;
+mod schemas;
 mod symbols;
 
 use std::env::consts::{DLL_PREFIX, DLL_SUFFIX};

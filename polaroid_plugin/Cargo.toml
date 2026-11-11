@@ -9,10 +9,18 @@ name = "panicking"
 path = "../docs/plugin/panicking.rs"
 crate-type = ["cdylib"]
 
+# a kernel library that describes itself as built with another Polars
+[[example]]
+name = "another_polars"
+path = "../docs/plugin/another_polars.rs"
+crate-type = ["cdylib"]
+
 [dependencies]
 polars-ffi = "=0.55.2"
-serde = "1"
+schemars = "1.2"
+serde = { version = "1", features = ["derive"] }
 serde-pickle = "1.2"
+serde_json = { version = "1", features = ["preserve_order"] }
 serde_path_to_error = "0.1.20"
 
 # the Arrow schema of a field, which Polars hands over through Arrow's C interface
@@ -24,10 +32,6 @@ default-features = false
 [dependencies.polars]
 version = "=0.55.2"
 default-features = false
-
-# the example library derives the reading of its kwargs
-[dev-dependencies]
-serde = { version = "1", features = ["derive"] }
 
 # `call` and `field` say what their caller must hold in one line; clippy wants a `# Safety` heading
 [lints.clippy]

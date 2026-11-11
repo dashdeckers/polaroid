@@ -1,8 +1,34 @@
-//! The symbols Polars calls in this library: two per kernel, each passing its pointers on.
+//! The symbols Polars calls in this library: two for each kernel and two for `describe`.
 
-use polaroid_plugin::{ArrowSchema, CallerContext, SeriesExport, call, field};
+use polaroid_plugin::{ArrowSchema, CallerContext, Describe, SeriesExport, call, field};
 
+use crate::library::Utils;
 use crate::{AggLists, AggSlices, ApplyButterworth, ApplyFft, ApplyInterp, CumAggRuns, ZipBinary};
+
+/// Returns the description of this library; Polars must pass the pointers of a plugin's call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn _polars_plugin_describe(
+    inputs: *mut SeriesExport,
+    len: usize,
+    kwargs: *const u8,
+    kwargs_len: usize,
+    out: *mut SeriesExport,
+    _context: *const CallerContext,
+) {
+    unsafe { call::<Describe<Utils>>(inputs, len, kwargs, kwargs_len, out) }
+}
+
+/// Returns the field of `describe`; Polars must pass the pointers of a plugin's field.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn _polars_plugin_field_describe(
+    fields: *const ArrowSchema,
+    len: usize,
+    out: *mut ArrowSchema,
+    kwargs: *const u8,
+    kwargs_len: usize,
+) {
+    unsafe { field::<Describe<Utils>>(fields, len, out, kwargs, kwargs_len) }
+}
 
 /// Runs `agg_lists`; Polars must pass the pointers of a plugin's call.
 #[unsafe(no_mangle)]
