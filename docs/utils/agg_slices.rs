@@ -3,7 +3,8 @@
 mod dtypes;
 mod queries;
 
-use polaroid_utils::{AggSlices, Aggregation, Bound, Empty, Kernel, Range};
+use polaroid_plugin::Kernel;
+use polaroid_utils::{AggSlices, Aggregation, Bound, Empty, Range};
 use polars::prelude::*;
 use serde_json::{Value, json};
 

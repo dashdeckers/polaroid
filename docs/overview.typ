@@ -14,7 +14,8 @@ rule, said in the paragraph before it.
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
   checked pipeline into its output directory. The crate `polaroid_builtins` is being built: its
   four blocks of expressions stand. The crate `polaroid_utils` is built: it has all seven kernels
-  of polars-list-utils 2.0.0, and the plugin that Polars loads is to come. Everything else is
+  of polars-list-utils 2.0.0, and it is also a library that Polars loads as a plugin, through the
+  crate `polaroid_plugin`, which is built too. Everything else is
   drawn as planned.
   Two things are not decided at all: where the drawing of plots sits, and how the trails of a plot
   are kept. They are drawn dotted. Every picture takes what is built from one list in
@@ -26,8 +27,8 @@ rule, said in the paragraph before it.
 == The crates
 
 polaroid is a handful of crates. The core has the pure function `check`, and every other crate
-uses it, but `polaroid_utils`: its kernels over list columns know Polars and nothing of
-polaroid. The arrows show what each crate uses besides the core. *A crate uses only what it
+uses it, but `polaroid_utils` and `polaroid_plugin`: the kernels over list columns, and the
+boundary Polars calls them through, know Polars and nothing of polaroid. The arrows show what each crate uses besides the core. *A crate uses only what it
 points at*: the editor knows edits, the runner and the cards, and nothing of the built-in blocks
 and methods, which the binary hands it.
 
@@ -67,11 +68,14 @@ file without one stops the handbook from compiling, so the trees cannot drift fr
 #tree("../polaroid_run/src/", modules("../polaroid_run/src/", "lib.rs"))
 #tree("../polaroid_builtins/src/", modules("../polaroid_builtins/src/", "lib.rs"))
 #tree("../polaroid_utils/src/", modules("../polaroid_utils/src/", "lib.rs"))
+#tree("../polaroid_plugin/src/", modules("../polaroid_plugin/src/", "lib.rs"))
 
 The tests and the handbook live together in `docs/`. The tests in `docs/core/` are one test
 binary of the core, those in `docs/run/` one of the runner, those in `docs/builtins/` one of the
-built-ins, which both share the core's test blocks, and those in `docs/utils/` one of the utils.
-The handbook shows them as its examples.
+built-ins, which both share the core's test blocks, and those in `docs/utils/` one of the utils,
+which also tests `polaroid_plugin` through the utils' library. `docs/plugin/panicking.rs` is no
+test but a small kernel library that those tests load. The handbook shows the tests as its
+examples.
 
 #tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs"))
 

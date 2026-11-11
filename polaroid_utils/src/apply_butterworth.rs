@@ -3,12 +3,13 @@
 mod filter;
 
 use butterworth::Cutoff;
+use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::{DataType, Field, PlSmallStr, PolarsResult, Series, polars_ensure};
 use serde::Deserialize;
 
 use self::filter::{Design, min_samples};
 use crate::container::{Container, require_float_inner};
-use crate::kernel::{Kernel, Kind, exactly};
+use crate::inputs::exactly;
 use crate::transform::transform;
 
 /// The input in the kernel's messages.

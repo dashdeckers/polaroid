@@ -1,6 +1,7 @@
 //! The shapes `apply_fft` takes: a power of two of at least 2, an Array narrowed, and queries.
 
-use polaroid_utils::{ApplyFft, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::ApplyFft;
 use polars::prelude::*;
 use serde_json::json;
 

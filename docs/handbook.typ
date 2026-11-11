@@ -10,4 +10,5 @@
 #include "core.typ"
 #include "run.typ"
 #include "builtins.typ"
+#include "plugin.typ"
 #include "utils.typ"

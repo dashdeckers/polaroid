@@ -1,11 +1,12 @@
 //! The kernel `apply_interp`: per row, `y` over `x` read off at the points `xp`, as numpy.interp.
 
 use interp::{InterpMode, interp_slice};
+use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::{DataType, Field, PlSmallStr, PolarsResult, Series, polars_ensure};
 use serde::Deserialize;
 
 use crate::container::{ensure_equal_widths, require_float_inner};
-use crate::kernel::{Kernel, Kind, exactly};
+use crate::inputs::exactly;
 use crate::transform::transform;
 
 /// The input `x` in the kernel's messages.

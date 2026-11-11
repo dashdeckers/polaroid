@@ -3,7 +3,8 @@
 mod dtypes;
 mod queries;
 
-use polaroid_utils::{Kernel, ZipBinary};
+use polaroid_plugin::Kernel;
+use polaroid_utils::ZipBinary;
 use polars::prelude::*;
 use serde_json::json;
 

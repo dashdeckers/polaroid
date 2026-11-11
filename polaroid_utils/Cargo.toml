@@ -3,6 +3,10 @@ name = "polaroid_utils"
 version = "0.1.0"
 edition = "2024"
 
+# a Rust library for polaroid, and a library that Polars loads as an expression plugin
+[lib]
+crate-type = ["rlib", "cdylib"]
+
 # the tests are the handbook's examples, so they live beside it
 [[test]]
 name = "utils"
@@ -11,6 +15,7 @@ path = "../docs/utils/main.rs"
 [dependencies]
 butterworth = "0.1.0"
 interp = "2.0.2"
+polaroid_plugin = { path = "../polaroid_plugin" }
 realfft = "3.4.0"
 serde = { version = "1", features = ["derive"] }
 
@@ -22,7 +27,19 @@ features = ["dtype-full"]
 
 # the tests run the kernels inside queries, with features the core already builds
 [dev-dependencies]
+object = { version = "0.39", default-features = false, features = ["read", "std"] }
+serde-pickle = "1.2"
 serde_json = { version = "1", features = ["preserve_order"] }
+
+# the tests build expressions that call the library, with the plugin feature the core already has
+[dev-dependencies.polars-lazy]
+version = "=0.55.2"
+default-features = false
+features = ["ffi_plugin"]
+
+[dev-dependencies.polars-plan]
+version = "=0.55.2"
+default-features = false
 
 [dev-dependencies.polars]
 version = "=0.55.2"

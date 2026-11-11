@@ -2,7 +2,8 @@
 
 mod shapes;
 
-use polaroid_utils::{ApplyFft, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::ApplyFft;
 use serde_json::{Value, json};
 
 use crate::columns::lists;

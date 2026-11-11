@@ -1,0 +1,32 @@
+[package]
+name = "polaroid_plugin"
+version = "0.1.0"
+edition = "2024"
+
+# a kernel library of one kernel that panics, which the utils' tests load to see a panic caught
+[[example]]
+name = "panicking"
+path = "../docs/plugin/panicking.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+polars-ffi = "=0.55.2"
+serde = "1"
+serde-pickle = "1.2"
+serde_path_to_error = "0.1.20"
+
+[dependencies.polars-arrow]
+version = "=0.55.2"
+default-features = false
+
+# no feature the core does not list, so that Polars is built once for the whole workspace
+[dependencies.polars]
+version = "=0.55.2"
+default-features = false
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+
+# an unsafe fn says what its caller must hold in its one line, in place of a `# Safety` section
+[lints.clippy]
+missing_safety_doc = "allow"

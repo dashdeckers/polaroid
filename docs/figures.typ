@@ -13,6 +13,7 @@
   "builtins/blocks/stacks": "built",
   "builtins/filled": "built",
   polaroid_utils: "built",
+  polaroid_plugin: "built",
   id: "built",
   fault: "built",
   document: "built",
@@ -106,8 +107,10 @@
   piece((1, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ directory, one collect]), name: <runner>),
   piece((2, 2), "polaroid_card", named(`polaroid_card`, [`trait Card: Block`: \ forms and tiles]), name: <card>),
   piece((4.5, 2), "polaroid_utils", named(`polaroid_utils`, [kernels over list \ columns, for Polars]), name: <utils>),
-  piece((2.25, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry) -> Pipeline`; every crate above but `polaroid_utils` uses it]),
-    enclose: ((0, 3), (4.5, 3)), name: <core>),
+  piece((1.75, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry) -> Pipeline`; every crate above but `polaroid_utils` uses it]),
+    enclose: ((0, 3), (3.5, 3)), name: <core>),
+  piece((4.5, 3), "polaroid_plugin", named(`polaroid_plugin`, [`Kernel`, and the boundary \ Polars calls it through]), name: <plugin>),
+  edge(<utils>, <plugin>, "-|>"),
   edge(<bin>, <gui>, "-|>"),
   edge(<bin>, <plot>, "-|>"),
   edge(<bin>, <blocks>, "-|>"),
@@ -257,9 +260,9 @@
 // Returns the language for colouring a file, from its extension.
 #let language(path) = (rs: "rust", typ: "typst", json: "json", toml: "toml").at(path.split(".").last(), default: none)
 
-// Finds the item `name` in a Rust file with its `///` line; `body: false` leaves out its braces' content.
-#let item(name, body: true) = (lines, path) => {
-  let head = regex("^\s*(pub(\([^)]*\))?\s+)?(const\s+|async\s+|unsafe\s+)*(fn|struct|enum|trait|type|const|static|mod)\s+" + name + "\b")
+// Finds the item `name` in a Rust file with its `///` line; `body: false` leaves out its body, `attributes: true` keeps `#[..]`.
+#let item(name, body: true, attributes: false) = (lines, path) => {
+  let head = regex("^\s*(pub(\([^)]*\))?\s+)?(const\s+|async\s+|unsafe\s+|extern\s+\"C\"\s+)*(fn|struct|enum|trait|type|const|static|mod)\s+" + name + "\b")
   let at = lines.enumerate().filter(((_, l)) => l.match(head) != none).map(((i, _)) => i)
   assert(at.len() == 1, message: path + ": " + str(at.len()) + " items are called `" + name + "`; one was looked for")
   let first = at.first()
@@ -269,7 +272,7 @@
   let to = first + close
   let docs = lines.slice(0, first).rev().position(l => not (l.trim().starts-with("///") or l.trim().starts-with("#[")))
   let from = first - if docs == none { first } else { docs }
-  let notes = lines.slice(from, first).filter(l => l.trim().starts-with("///"))
+  let notes = lines.slice(from, first).filter(l => l.trim().starts-with("///") or (attributes and l.trim().starts-with("#[")))
   let rest = lines.slice(first, to + 1)
   if not body {
     let open = rest.position(l => indent(l) == depth and l.ends-with("{"))

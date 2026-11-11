@@ -1,6 +1,7 @@
 //! The dtypes of `agg_slices`: the result's dtype, Lists and Arrays, and what plan time refuses.
 
-use polaroid_utils::{AggSlices, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::AggSlices;
 use polars::prelude::*;
 use serde_json::json;
 

@@ -1,6 +1,7 @@
 //! The dtypes of `agg_lists`: the result's dtype and container, Arrays, and what plan time refuses.
 
-use polaroid_utils::{AggLists, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::AggLists;
 use polars::prelude::*;
 use serde_json::json;
 

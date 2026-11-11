@@ -4,10 +4,11 @@
 = Utils <utils>
 
 The crate `polaroid_utils` has the kernels of polars-list-utils 2.0.0, ported from that package's
-Rust into plain, safe Rust: no Python, no foreign calls, no `unsafe`. A kernel computes over list
-columns, such as a statistic of the values of each row or of each position over a group. The
-Python package is to become a thin wrapper over a plugin made from this crate, and polaroid will
-call the same kernels. The crate does not use the core.
+Rust into plain, safe Rust with no Python. A kernel computes over list columns, such as a
+statistic of the values of each row or of each position over a group. The crate is also a kernel
+library that Polars loads as a plugin (@plugin): the Python package is to become a thin wrapper
+over it, and polaroid will call the same kernels. Its one module of forwarders, `exports.rs`, is
+the only `unsafe` code in it. The crate does not use the core.
 
 - *The behaviour is that of release 2.0.0.* Its rules were settled there, so the port keeps
   them, and every error text of 2.0.0 word for word. The few places where it differs are listed
@@ -19,23 +20,25 @@ call the same kernels. The crate does not use the core.
   `cum_agg_runs` keep each element in its place,* as Polars does along a column.
 - *What can be refused from the dtypes alone is refused at plan time,* before a row is read.
 
-The crate has all seven kernels of 2.0.0; the plugin that Polars loads follows. Each rule below is
-held by a test in `docs/utils`, named after the rule. Many of them are the Python package's own
+The crate has all seven kernels of 2.0.0, and each gives through the library what it gives
+directly, in both engines of Polars. Each rule below is held by a test in `docs/utils`, named
+after the rule. Many of them are the Python package's own
 tests, carried over.
 
 == Kernels
 
-`Kernel` is the trait every kernel implements. `field` returns the output's field from the inputs'
+`Kernel` is the trait every kernel implements; it lives in `polaroid_plugin`, with the boundary
+that a library's kernels are called through. `field` returns the output's field from the inputs'
 fields when a query is planned; `call` returns the output column from the input columns when it
 runs. `Kind` says how Polars may call a kernel, and a caller passes it on to Polars as the flags of
 the plugin: an elementwise kernel may be called on any part of the rows, and a kernel that returns
 a scalar is called once on all rows of a group.
 
-#snip("../polaroid_utils/src/kernel.rs", item("Kind"), item("Kernel"))
+#snip("../polaroid_plugin/src/kernel.rs", item("Kind"), item("Kernel"))
 
 - *`field` and `call` agree:* the dtype planned is the dtype of the rows, in either engine of
-  Polars. The tests run a kernel inside a query through a small adapter that calls `field` and
-  `call` as Polars calls a plugin.
+  Polars. Most tests run a kernel inside a query through a small adapter that calls `field` and
+  `call` as Polars calls a plugin; those in `docs/utils/plugin/` call the library itself.
 - *A kernel takes exactly its inputs,* and refuses another number with the kernel's name.
 - *An input of one row is a literal and is broadcast* over the rows of the others; any other
   length that differs is refused.

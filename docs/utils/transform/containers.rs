@@ -1,6 +1,7 @@
 //! The dtypes of the transforms: Arrays, Float32 rounded once, zero widths and dtypes refused.
 
-use polaroid_utils::{ApplyButterworth, ApplyFft, ApplyInterp, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::{ApplyButterworth, ApplyFft, ApplyInterp};
 use polars::prelude::*;
 use serde_json::json;
 

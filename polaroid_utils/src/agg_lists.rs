@@ -1,5 +1,6 @@
 //! The kernel `agg_lists`: one list per group, each position a statistic of that position's values.
 
+use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::{
     DataType,
     Field,
@@ -14,7 +15,7 @@ use polars::prelude::{
 use serde::Deserialize;
 
 use crate::container::{Container, as_list, require_float_inner};
-use crate::kernel::{Kernel, Kind, exactly};
+use crate::inputs::exactly;
 use crate::statistic::{Aggregation, Empty};
 
 /// The name of the input in the kernel's messages.

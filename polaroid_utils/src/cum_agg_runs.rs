@@ -2,6 +2,7 @@
 
 mod run;
 
+use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::{
     BooleanChunked,
     DataType,
@@ -17,7 +18,7 @@ use serde::Deserialize;
 
 use self::run::Run;
 use crate::container::{ensure_equal_widths, require_boolean_inner, require_float_inner};
-use crate::kernel::{Kernel, Kind, exactly};
+use crate::inputs::exactly;
 use crate::output::lists;
 use crate::rows::{broadcast_len, read, row_at};
 use crate::statistic::Aggregation;

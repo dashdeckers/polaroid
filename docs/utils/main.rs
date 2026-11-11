@@ -7,6 +7,7 @@ mod apply_fft;
 mod apply_interp;
 mod columns;
 mod cum_agg_runs;
+mod plugin;
 mod range;
 mod results;
 mod statistic;
@@ -16,7 +17,7 @@ mod zip_binary;
 use std::error::Error;
 use std::sync::Arc;
 
-use polaroid_utils::{Kernel, Kind};
+use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::*;
 use serde_json::Value;
 

@@ -1,6 +1,7 @@
 //! The transforms in queries: chained, both engines, and columns of several chunks or sliced.
 
-use polaroid_utils::{ApplyButterworth, ApplyFft, ApplyInterp, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::{ApplyButterworth, ApplyFft, ApplyInterp};
 use polars::prelude::*;
 use serde_json::json;
 

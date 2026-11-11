@@ -1,6 +1,7 @@
 //! The dtypes of `cum_agg_runs`: floats and a Boolean gate in, the container of the values out.
 
-use polaroid_utils::{CumAggRuns, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::CumAggRuns;
 use polars::prelude::*;
 use serde_json::{Value, json};
 

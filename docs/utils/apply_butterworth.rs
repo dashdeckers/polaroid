@@ -2,7 +2,8 @@
 
 mod refusals;
 
-use polaroid_utils::{ApplyButterworth, ApplyFft, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::{ApplyButterworth, ApplyFft};
 use polars::prelude::*;
 use serde_json::{Value, json};
 

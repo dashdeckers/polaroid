@@ -1,5 +1,6 @@
 //! The kernel `agg_slices`: per row, a statistic of the values whose paired index is in range.
 
+use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::{
     DataType,
     Field,
@@ -13,7 +14,7 @@ use polars::prelude::{
 use serde::Deserialize;
 
 use crate::container::{ensure_equal_widths, require_float_inner};
-use crate::kernel::{Kernel, Kind, exactly};
+use crate::inputs::exactly;
 use crate::range::Range;
 use crate::rows::{broadcast_len, read, row_at};
 use crate::statistic::{Aggregation, Empty};

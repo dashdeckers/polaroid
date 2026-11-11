@@ -1,0 +1,178 @@
+// The chapter of the plugin: a kernel library, the boundary Polars calls it through, and `unsafe`.
+#import "figures.typ": *
+
+= Plugin <plugin>
+
+A *kernel library* is a library that Polars loads while a query is planned and calls while it
+runs: an expression plugin, in Polars' words. Its file is a loadable library (`.so`, `.dll`,
+`.dylib`) that exports a few symbols with C signatures, and nothing of it is Python. py-polars
+loads the same file with `register_plugin_function`, and polaroid will load it too. The crate
+`polaroid_utils` is one: its kernels are a Rust library for polaroid and, from the same crate, a
+library for Polars.
+
+The crate `polaroid_plugin` is the helper of every kernel library. It has the trait of a kernel
+and the boundary to Polars, written once: reading the input columns, reading the kwargs, calling
+the kernel, catching a panic, and handing back the result or its field. A kernel library writes
+its kernels and one short module that passes Polars' pointers on, two functions per kernel.
+
+- *The plugin sets no flags.* The caller sets them, from the kernel's `Kind`.
+- *An error and a panic reach Polars as text,* and the text names the kernel.
+- *`unsafe` lives in two places only:* the boundary of `polaroid_plugin`, and the module of
+  forwarders in each kernel library.
+
+This chapter is about Polars 0.55.2, whose plugin ABI is version 0.1. Each rule below is held by
+a test in `docs/utils/plugin/`, which loads the library that cargo built and calls it through
+Polars, as py-polars does.
+
+== The kernel
+
+`Kernel` is the trait every kernel implements. Its fields are its kwargs, the arguments of a
+call that are not columns. `field` returns the output's field from the inputs' fields when a
+query is planned; `call` returns the output column from the input columns when it runs. `NAME` is
+the name py-polars calls the kernel by, and its two symbols carry it. `Kind` says how Polars may
+call the kernel.
+
+#snip("../polaroid_plugin/src/kernel.rs", item("Kind"), item("Kernel"))
+
+The crate's surface is this, and nothing else:
+
+#snip("../polaroid_plugin/src/lib.rs", part("pub use"))
+
+== The symbols
+
+Polars looks a library's symbols up by name. Two belong to every library, and `polaroid_plugin`
+defines them once, so every kernel library that links it exports them. Two more belong to each
+kernel.
+
+#{
+  set par(justify: false)
+  set text(size: 9pt)
+  table(
+    columns: (auto, 1fr),
+    stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
+    inset: (x: 5pt, y: 4pt),
+    table.header([*symbol*], [*what Polars does with it*]),
+    [`_polars_plugin_get_version`], [reads the version of the ABI once, when it loads the
+      library, and refuses one whose major is not 0],
+    [`_polars_plugin_get_last_error_message`], [reads the message of a call that handed back
+      nothing, on the same thread, right after it],
+    [`_polars_plugin_<NAME>`], [calls the kernel on the input columns, when the query runs],
+    [`_polars_plugin_field_<NAME>`], [asks for the output's field, when the query is planned,
+      also by `collect_schema`],
+  )
+}
+
+A forwarder passes its pointers to `call` or `field` of `polaroid_plugin` and does nothing else.
+These are the two of `apply_fft`:
+
+#snip(
+  "../polaroid_utils/src/exports.rs",
+  item("_polars_plugin_apply_fft", attributes: true),
+  item("_polars_plugin_field_apply_fft", attributes: true),
+)
+
+- *A forwarder is written by hand,* with no macro: two plain functions per kernel can be read and
+  searched for, and the compiler checks each signature against `call` and `field`.
+- *A kernel library is also a Rust library:* `polaroid_utils` is built as an `rlib` and as a
+  `cdylib`, and its forwarders sit in a private module, so no Rust caller can reach them.
+- *A missing symbol is a panic in Polars,* not an error, so the test reads the symbols the library
+  exports from its file and compares them with the kernels' names.
+  #example("utils/plugin/symbols.rs", "the_library_exports_the_version_the_last_error_and_two_symbols_per_kernel_only")
+
+== Kwargs
+
+Polars hands a plugin its kwargs as bytes it does not read. py-polars writes them as a pickle of a
+dict, protocol 5, and `b""` when there are none; so the kwargs of a kernel library are a pickle,
+and one library serves py-polars and polaroid. `serde-pickle` reads them into the kernel's struct.
+
+- *Empty kwargs are an empty dict,* so a kernel that needs none reads them, and one that needs
+  some names the first that is missing.
+  #example("utils/plugin/refusals.rs", "no_kwargs_at_all_are_an_empty_dict_so_a_kernel_that_needs_some_is_refused")
+- *Kwargs that do not decode are refused when the query is planned,* with the kernel's name and
+  the field, since `field` reads them before `call` does.
+  #example("utils/plugin/refusals.rs", "kwargs_that_do_not_decode_are_refused_at_plan_time_naming_the_kernel_and_the_field")
+- *The bytes Python writes are read as they are.*
+  #example("utils/plugin/refusals.rs", "kwargs_that_python_pickles_with_protocol_5_are_read_as_the_same_kernel")
+
+== Flags
+
+The flags of a plugin call are part of the expression, not of the library: Polars takes them as
+the caller wrote them and checks nothing. So the library sets none, and every caller sets them
+from the kernel's `Kind`:
+
+#snip("utils/plugin.rs", part("let flags = match kind", end: "};"))
+
+An elementwise kernel is `ROW_SEPARABLE | LENGTH_PRESERVING`: Polars may call it on any part of
+the rows, and the streaming engine calls it once for each morsel, on many threads. A kernel that
+returns a scalar is `RETURNS_SCALAR`: Polars calls it once on all rows of a group, in `select`, in
+`group_by().agg` and over a key.
+
+*A wrong flag is silently wrong.* A reducing kernel flagged elementwise is split per morsel in the
+streaming engine and gives one result per morsel, with no error; in the in-memory engine it
+errors or happens to work. Nothing in the library can see the flags it was called with, so the one
+source of them is `Kind`.
+
+- *Every kernel gives through the library what it gives directly,* the dtype planned and the rows,
+  in both engines.
+  #example("utils/plugin/kernels.rs", "every_kernel_plans_and_gives_through_the_library_what_it_does_directly")
+- *`agg_lists` is an aggregation through the library too,* as it is in process.
+  #example("utils/plugin/agg_lists.rs", "agg_lists_through_the_library_gives_what_it_gives_in_process_in_group_by_select_and_over")
+
+#note(kind: "Polars 0.55.2")[
+  The output of a plugin call is named after its first input; the name `field` returns is not
+  used, so a caller names the output with `alias`. A plugin reduction in `group_by` does not
+  stream: with keys that are not known to be sorted, the streaming engine runs the whole
+  `group_by` in memory, with the same result.
+]
+
+== Errors and panics
+
+When a kernel refuses, `polaroid_plugin` keeps the error's text for the thread, hands back
+nothing, and Polars reads the text and fails the query with "the plugin failed with message:"
+before it. The kernel's own text arrives unchanged, at plan time from `field` and at run time
+from `call`.
+
+#example("utils/plugin/refusals.rs", "a_kernels_refusal_arrives_through_the_library_with_its_own_text_at_plan_and_at_run_time")
+
+A panic must never leave the library: a Rust panic that unwinds out of a C function ends the
+whole process. So every call runs under `catch_unwind`, and a panic becomes the message
+"`<NAME>` panicked: `<its text>`". The library's own panic hook still prints the panic to the
+error output, which helps a developer find it. The tests load a small kernel library of their own,
+`docs/plugin/panicking.rs`, whose one kernel panics as a kernel with a bug would; none of the
+seven kernels was found to panic on any input.
+
+#example("utils/plugin/panics.rs", "a_panic_when_a_kernel_runs_is_an_error_that_names_the_kernel_in_both_engines")
+
+*A message names no row.* The streaming engine calls an elementwise kernel once for each morsel,
+so a row's place inside one call is not its place in the frame, and a kernel cannot know the
+latter. A message says what is wrong with the row instead, such as its length, so a user can
+find it with a filter.
+
+== The one place for `unsafe`
+
+The standards allow no `unsafe`. A library boundary cannot be written without it: Polars hands
+raw pointers in and expects results written through raw pointers. So `unsafe` is allowed in two
+places, kept as small as they can be: `polaroid_plugin/src/abi.rs`, and the module of forwarders
+of a kernel library, such as `polaroid_utils/src/exports.rs`. Its rules:
+
+- *Every `unsafe fn` says in its one line what its caller must hold,* and the `unsafe` blocks
+  inside it use only what that line promises. Clippy's `# Safety` section is turned off for
+  `polaroid_plugin` in favour of that line.
+- *What can be safe is safe:* reading the kwargs (`kwargs.rs`), running the kernel under
+  `catch_unwind` and turning an error or a panic into a message (`caught.rs`) are plain Rust.
+- *The inputs are read before anything else,* so they are always released, whatever fails after.
+- *Nothing that can panic runs outside `catch_unwind`:* reading the inputs, reading the kwargs,
+  the kernel, and making the result all run inside it.
+- *A result is written into Polars' empty slot,* never assigned over it, and an error leaves the
+  slot empty, which is how Polars knows to read the message.
+
+#snip("../polaroid_plugin/src/abi.rs", item("call"))
+
+#note(kind: "How the tests find the library")[
+  A test reads its own path at run time and finds the library beside it: cargo puts the test in
+  the `deps` directory of its profile, and the loadable library of `polaroid_utils` in the same
+  directory, as `libpolaroid_utils.so` on Linux. `cargo test --workspace` builds the library before
+  any test runs, since the tests depend on the crate, and it builds the example library
+  `panicking` into the profile's `examples` directory. A run of one test binary with `--test`
+  builds no example, so the panic tests may then find an older `panicking`.
+]

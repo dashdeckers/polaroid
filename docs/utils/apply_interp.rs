@@ -2,7 +2,8 @@
 
 mod dtypes;
 
-use polaroid_utils::{ApplyInterp, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::ApplyInterp;
 use serde_json::json;
 
 use crate::columns::lists;

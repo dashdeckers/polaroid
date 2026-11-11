@@ -1,6 +1,7 @@
 //! The refusals of `apply_butterworth`: cutoffs and short rows when it runs, the rest at plan time.
 
-use polaroid_utils::{ApplyButterworth, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::ApplyButterworth;
 use polars::prelude::*;
 use serde_json::{Value, json};
 

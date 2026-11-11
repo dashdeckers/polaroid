@@ -1,6 +1,7 @@
 //! `cum_agg_runs` inside a query: a literal on either side, both engines, and chunks.
 
-use polaroid_utils::{CumAggRuns, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::CumAggRuns;
 use polars::prelude::*;
 use serde_json::json;
 

@@ -1,6 +1,7 @@
 //! Missing data in `agg_lists`: null rows, empty groups, the `empty` switch, and NaN.
 
-use polaroid_utils::{AggSlices, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::AggSlices;
 use polars::prelude::*;
 use serde_json::json;
 

@@ -1,6 +1,7 @@
 //! The dtypes of `apply_interp`: the container of `xp`, the inner dtype of `y`, and queries.
 
-use polaroid_utils::{ApplyInterp, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::ApplyInterp;
 use polars::prelude::*;
 use serde_json::json;
 

@@ -1,6 +1,6 @@
 //! The trait of a kernel: its name, how Polars may call it, its output's field, and the call.
 
-use polars::prelude::{Field, PolarsResult, Series, polars_err};
+use polars::prelude::{Field, PolarsResult, Series};
 use serde::de::DeserializeOwned;
 
 /// A kernel's kind: Polars may call it on any part of the rows, or once on all rows of a group.
@@ -10,9 +10,9 @@ pub enum Kind {
     ReturnsScalar,
 }
 
-/// A computation over list columns; its fields are the kwargs a caller passes.
+/// A computation over columns; its fields are the kwargs a caller passes.
 pub trait Kernel: DeserializeOwned + Send + Sync + 'static {
-    /// The kernel's name, as Polars registers the plugin under it.
+    /// The kernel's name, which its two symbols carry: `_polars_plugin_<NAME>` and the field's.
     const NAME: &'static str;
     /// The kernel's kind, which the caller passes on to Polars as the plugin's flags.
     const KIND: Kind;
@@ -28,16 +28,4 @@ pub trait Kernel: DeserializeOwned + Send + Sync + 'static {
         &self,
         inputs: &[Series],
     ) -> PolarsResult<Series>;
-}
-
-/// Returns the `N` inputs of the kernel `name`, or an error that says how many it got.
-pub(crate) fn exactly<'a, T, const N: usize>(
-    inputs: &'a [T],
-    name: &str,
-) -> PolarsResult<&'a [T; N]> {
-    inputs
-        .try_into()
-        .map_err(|_| {
-            polars_err!(ComputeError: "{name} expects exactly {N} inputs, got {}", inputs.len())
-        })
 }

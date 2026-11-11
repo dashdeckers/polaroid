@@ -5,7 +5,8 @@ mod queries;
 
 use std::f64::consts::PI;
 
-use polaroid_utils::{ApplyButterworth, ApplyFft, ApplyInterp, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::{ApplyButterworth, ApplyFft, ApplyInterp};
 use serde_json::json;
 
 use crate::columns::{lists, nullable};

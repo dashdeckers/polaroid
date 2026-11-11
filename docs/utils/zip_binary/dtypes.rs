@@ -1,6 +1,7 @@
 //! The dtypes of `zip_binary`: Booleans or floats in, the container an Array only of two Arrays.
 
-use polaroid_utils::{Kernel, ZipBinary};
+use polaroid_plugin::Kernel;
+use polaroid_utils::ZipBinary;
 use polars::prelude::*;
 use serde_json::json;
 

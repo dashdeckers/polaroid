@@ -1,5 +1,6 @@
 //! The kernel `zip_binary`: per row, an operator of Polars applied to each pair of elements.
 
+use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::{
     ChunkCompareEq,
     ChunkCompareIneq,
@@ -18,7 +19,7 @@ use crate::container::{
     require_boolean_inner,
     require_float_inner,
 };
-use crate::kernel::{Kernel, Kind, exactly};
+use crate::inputs::exactly;
 use crate::output::lists;
 use crate::rows::{broadcast_len, read, row_at};
 

@@ -1,6 +1,7 @@
 //! `cum_agg_runs` against Polars' cumulative functions on the same values.
 
-use polaroid_utils::{CumAggRuns, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::CumAggRuns;
 use polars::prelude::*;
 use serde_json::json;
 

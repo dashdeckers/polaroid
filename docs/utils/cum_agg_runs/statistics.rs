@@ -1,6 +1,7 @@
 //! The median and `std` of `cum_agg_runs` so far, against Polars' and the crate's own statistics.
 
-use polaroid_utils::{AggSlices, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::AggSlices;
 use polars::prelude::*;
 use serde_json::json;
 

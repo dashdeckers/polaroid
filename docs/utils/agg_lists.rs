@@ -6,7 +6,8 @@ mod missing;
 mod queries;
 mod strict;
 
-use polaroid_utils::{AggLists, Kernel};
+use polaroid_plugin::Kernel;
+use polaroid_utils::AggLists;
 use polars::prelude::*;
 use serde_json::{Value, json};
 
