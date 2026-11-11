@@ -15,6 +15,7 @@ serde = "1"
 serde-pickle = "1.2"
 serde_path_to_error = "0.1.20"
 
+# the Arrow schema of a field, which Polars hands over through Arrow's C interface
 [dependencies.polars-arrow]
 version = "=0.55.2"
 default-features = false
@@ -24,9 +25,10 @@ default-features = false
 version = "=0.55.2"
 default-features = false
 
+# the example library derives the reading of its kwargs
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }
 
-# an unsafe fn says what its caller must hold in its one line, in place of a `# Safety` section
+# `call` and `field` say what their caller must hold in one line; clippy wants a `# Safety` heading
 [lints.clippy]
 missing_safety_doc = "allow"

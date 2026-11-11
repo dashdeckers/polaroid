@@ -1,23 +1,13 @@
 //! Refusals through the library: a kernel's own text at plan time and at run time, and kwargs.
 
 use polaroid_plugin::Kernel;
-use polaroid_utils::{AggLists, AggSlices, ApplyFft};
+use polaroid_utils::{AggLists, ApplyFft};
 use polars::prelude::*;
 use serde_json::json;
 
-use super::{called, frame, library, plugin};
+use super::{called, failed, frame, library, plugin};
 use crate::columns::{array_dtype, lists};
 use crate::{ENGINES, Result, collected, kernel, refusal};
-
-/// `pickle.dumps(kwargs, protocol=5)` in Python, of the kwargs of `agg_slices` in the test.
-const PROTOCOL_5: &[u8] = b"\x80\x05\x95c\x00\x00\x00\x00\x00\x00\x00}\x94(\x8c\x0baggregation\
-    \x94\x8c\x04mean\x94\x8c\x0eslices_include\x94]\x94G@\x00\x00\x00\x00\x00\x00\x00G@\x10\x00\
-    \x00\x00\x00\x00\x00\x86\x94a\x8c\x0eslices_exclude\x94N\x8c\x05empty\x94\x8c\x04null\x94u.";
-
-/// Returns how Polars words an error of the library whose message is `message`.
-fn failed(message: &str) -> String {
-    format!("the plugin failed with message: {message}")
-}
 
 #[test]
 fn a_kernels_refusal_arrives_through_the_library_with_its_own_text_at_plan_and_at_run_time()
@@ -96,39 +86,5 @@ fn no_kwargs_at_all_are_an_empty_dict_so_a_kernel_that_needs_some_is_refused() -
     let why = failed("agg_lists: kwargs refused: decoding error: missing field `list_length`");
     let text = refusal(schema).unwrap_or_default();
     assert!(text.contains(&why), "{text}");
-    Ok(())
-}
-
-#[test]
-fn kwargs_that_python_pickles_with_protocol_5_are_read_as_the_same_kernel() -> Result {
-    let kwargs = json!({
-        "aggregation": "mean",
-        "slices_include": [[2.0, 4.0]],
-        "slices_exclude": null,
-        "empty": "null"
-    });
-    let inputs = [col("signal"), col("index")];
-    let python = called(
-        library()?,
-        AggSlices::NAME,
-        AggSlices::KIND,
-        PROTOCOL_5.into(),
-        &inputs,
-    )?;
-    let rust = plugin::<AggSlices>(&kwargs, &inputs)?;
-    let rows = frame()?.lazy();
-    for engine in ENGINES {
-        let got = collected(
-            rows.clone()
-                .select([python.clone()]),
-            engine,
-        )?;
-        let expected = collected(
-            rows.clone()
-                .select([rust.clone()]),
-            engine,
-        )?;
-        assert!(got.equals_missing(&expected), "{engine:?}");
-    }
     Ok(())
 }

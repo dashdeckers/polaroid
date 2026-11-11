@@ -17,10 +17,13 @@ thread_local! {
     static LAST_ERROR: RefCell<CString> = RefCell::default();
 }
 
-/// Returns the version of the plugin ABI, 0.1, which Polars checks when it loads the library.
+/// The plugin ABI this boundary implements, 0.1: the field's symbol takes kwargs after `out`.
+pub const VERSION: (u16, u16) = (0, 1);
+
+/// Returns `VERSION` as Polars reads it: the major in the high 16 bits, the minor in the low.
 #[unsafe(no_mangle)]
 pub extern "C" fn _polars_plugin_get_version() -> u32 {
-    let (major, minor) = polars_ffi::get_version();
+    let (major, minor) = VERSION;
     (u32::from(major) << 16) | u32::from(minor)
 }
 
@@ -44,7 +47,9 @@ pub unsafe fn call<K: Kernel>(
         let column = decoded::<K>(kwargs)?.call(&inputs)?;
         Ok(export_series(&column))
     });
-    unsafe { answer(result, out) }
+    if let Some(column) = kept(result) {
+        unsafe { out.write(column) }
+    }
 }
 
 /// Returns `K`'s output field; the pointers must be those Polars passes to the field's symbol.
@@ -64,10 +69,12 @@ pub unsafe fn field<K: Kernel>(
         let field = decoded::<K>(kwargs)?.field(&fields)?;
         Ok(export_field_to_c(&field.to_arrow(CompatLevel::newest())))
     });
-    unsafe { answer(result, out) }
+    if let Some(field) = kept(result) {
+        unsafe { out.write(field) }
+    }
 }
 
-/// Returns the `len` values at `data`, none if it is null; they must stay valid for `'a`.
+/// Returns the `len` values at `data`, none if null; they must be initialised and aligned for `'a`.
 unsafe fn slice<'a, T>(
     data: *const T,
     len: usize,
@@ -75,15 +82,11 @@ unsafe fn slice<'a, T>(
     unsafe { slice_from_raw_parts(data, len).as_ref() }.unwrap_or_default()
 }
 
-/// Writes a result to `out`, or keeps its message for Polars and leaves `out` empty.
-unsafe fn answer<T>(
-    result: Result<T, String>,
-    out: *mut T,
-) {
-    match result {
-        Ok(value) => unsafe { out.write(value) },
-        Err(message) => {
+/// Returns a result's value, or keeps its message for Polars to read and returns none.
+fn kept<T>(result: Result<T, String>) -> Option<T> {
+    result
+        .inspect_err(|message| {
             LAST_ERROR.set(CString::new(message.replace('\0', " ")).unwrap_or_default())
-        }
-    }
+        })
+        .ok()
 }

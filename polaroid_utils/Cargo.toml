@@ -28,6 +28,7 @@ features = ["dtype-full"]
 # the tests run the kernels inside queries, with features the core already builds
 [dev-dependencies]
 object = { version = "0.39", default-features = false, features = ["read", "std"] }
+polars-ffi = "=0.55.2"
 serde-pickle = "1.2"
 serde_json = { version = "1", features = ["preserve_order"] }
 

@@ -35,7 +35,7 @@ const AGGREGATIONS: [&str; 8] = [
     "sum", "mean", "median", "std", "min", "max", "delta", "count",
 ];
 
-/// Returns the kernel of `kwargs`, written as Python sends them.
+/// Returns the kernel that `kwargs` describe, read from JSON with the names Python sends.
 fn kernel<K: Kernel>(kwargs: Value) -> Result<K> {
     Ok(serde_json::from_value(kwargs)?)
 }

@@ -1,10 +1,10 @@
-//! The symbols of the library: the version, the last error, and two for each kernel.
+//! The plugin symbols of the library, and the version of the plugin ABI it reports.
 
 use std::collections::BTreeSet;
 use std::fs;
 
 use object::{File, Object};
-use polaroid_plugin::Kernel;
+use polaroid_plugin::{Kernel, VERSION};
 use polaroid_utils::{
     AggLists,
     AggSlices,
@@ -19,7 +19,7 @@ use super::library;
 use crate::Result;
 
 #[test]
-fn the_library_exports_the_version_the_last_error_and_two_symbols_per_kernel_only() -> Result {
+fn the_plugin_symbols_of_the_library_are_the_version_the_last_error_and_two_per_kernel() -> Result {
     let bytes = fs::read(library()?)?;
     let exported = File::parse(bytes.as_slice())?
         .exports()?
@@ -53,4 +53,10 @@ fn the_library_exports_the_version_the_last_error_and_two_symbols_per_kernel_onl
     }
     assert_eq!(exported, expected);
     Ok(())
+}
+
+#[test]
+fn the_library_reports_abi_0_1_which_is_the_version_of_this_polars() {
+    assert_eq!(VERSION, (0, 1));
+    assert_eq!(VERSION, polars_ffi::get_version());
 }

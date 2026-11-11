@@ -2,6 +2,7 @@
 
 mod agg_lists;
 mod kernels;
+mod kwargs;
 mod panics;
 mod refusals;
 mod symbols;
@@ -85,6 +86,11 @@ fn plugin<K: Kernel>(
     inputs: &[Expr],
 ) -> Result<Expr> {
     called(library()?, K::NAME, K::KIND, pickled(kwargs)?, inputs)
+}
+
+/// Returns how Polars words an error of the library whose message is `message`.
+fn failed(message: &str) -> String {
+    format!("the plugin failed with message: {message}")
 }
 
 /// Returns `kwargs` as the pickle a caller sends.

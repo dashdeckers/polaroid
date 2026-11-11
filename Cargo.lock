@@ -1727,6 +1727,7 @@ dependencies = [
  "object",
  "polaroid_plugin",
  "polars",
+ "polars-ffi",
  "polars-lazy",
  "polars-plan",
  "realfft",

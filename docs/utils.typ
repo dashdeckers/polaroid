@@ -27,14 +27,10 @@ tests, carried over.
 
 == Kernels
 
-`Kernel` is the trait every kernel implements; it lives in `polaroid_plugin`, with the boundary
-that a library's kernels are called through. `field` returns the output's field from the inputs'
-fields when a query is planned; `call` returns the output column from the input columns when it
-runs. `Kind` says how Polars may call a kernel, and a caller passes it on to Polars as the flags of
-the plugin: an elementwise kernel may be called on any part of the rows, and a kernel that returns
-a scalar is called once on all rows of a group.
-
-#snip("../polaroid_plugin/src/kernel.rs", item("Kind"), item("Kernel"))
+`Kernel` is the trait every kernel implements, and `Kind` says how Polars may call a kernel; both
+live in `polaroid_plugin`, with the boundary that a library's kernels are called through, and
+@plugin shows them. `field` returns the output's field from the inputs' fields when a query is
+planned; `call` returns the output column from the input columns when it runs.
 
 - *`field` and `call` agree:* the dtype planned is the dtype of the rows, in either engine of
   Polars. Most tests run a kernel inside a query through a small adapter that calls `field` and

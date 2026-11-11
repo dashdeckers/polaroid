@@ -260,7 +260,7 @@
 // Returns the language for colouring a file, from its extension.
 #let language(path) = (rs: "rust", typ: "typst", json: "json", toml: "toml").at(path.split(".").last(), default: none)
 
-// Finds the item `name` in a Rust file with its `///` line; `body: false` leaves out its body, `attributes: true` keeps `#[..]`.
+// Finds the item `name` in a Rust file with its `///` line, and its body and `#[..]` if asked.
 #let item(name, body: true, attributes: false) = (lines, path) => {
   let head = regex("^\s*(pub(\([^)]*\))?\s+)?(const\s+|async\s+|unsafe\s+|extern\s+\"C\"\s+)*(fn|struct|enum|trait|type|const|static|mod)\s+" + name + "\b")
   let at = lines.enumerate().filter(((_, l)) => l.match(head) != none).map(((i, _)) => i)

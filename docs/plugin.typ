@@ -8,7 +8,8 @@ runs: an expression plugin, in Polars' words. Its file is a loadable library (`.
 `.dylib`) that exports a few symbols with C signatures, and nothing of it is Python. py-polars
 loads the same file with `register_plugin_function`, and polaroid will load it too. The crate
 `polaroid_utils` is one: its kernels are a Rust library for polaroid and, from the same crate, a
-library for Polars.
+library for Polars. The Python wrapper of polars-list-utils 2.0.0 must change before it can load
+it (@kernel-library).
 
 The crate `polaroid_plugin` is the helper of every kernel library. It has the trait of a kernel
 and the boundary to Polars, written once: reading the input columns, reading the kwargs, calling
@@ -20,9 +21,9 @@ its kernels and one short module that passes Polars' pointers on, two functions 
 - *`unsafe` lives in two places only:* the boundary of `polaroid_plugin`, and the module of
   forwarders in each kernel library.
 
-This chapter is about Polars 0.55.2, whose plugin ABI is version 0.1. Each rule below is held by
-a test in `docs/utils/plugin/`, which loads the library that cargo built and calls it through
-Polars, as py-polars does.
+This chapter is about Polars 0.55.2, whose plugin ABI is version 0.1. Each rule shown with an
+example is held by a test in `docs/utils/plugin/`, which loads the library that cargo built and
+calls it through Polars, as py-polars does.
 
 == The kernel
 
@@ -52,8 +53,9 @@ kernel.
     stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
     inset: (x: 5pt, y: 4pt),
     table.header([*symbol*], [*what Polars does with it*]),
-    [`_polars_plugin_get_version`], [reads the version of the ABI once, when it loads the
-      library, and refuses one whose major is not 0],
+    [`_polars_plugin_get_version`], [reads the version of the ABI once for each path it loads the
+      library from; a call of a library whose major is not 0 fails, and so does a field whose
+      minor is not 0 or 1],
     [`_polars_plugin_get_last_error_message`], [reads the message of a call that handed back
       nothing, on the same thread, right after it],
     [`_polars_plugin_<NAME>`], [calls the kernel on the input columns, when the query runs],
@@ -72,12 +74,20 @@ These are the two of `apply_fft`:
 )
 
 - *A forwarder is written by hand,* with no macro: two plain functions per kernel can be read and
-  searched for, and the compiler checks each signature against `call` and `field`.
+  searched for. The compiler checks the types it passes on, and the test through Polars checks
+  their order, which two `usize`s side by side do not show.
 - *A kernel library is also a Rust library:* `polaroid_utils` is built as an `rlib` and as a
   `cdylib`, and its forwarders sit in a private module, so no Rust caller can reach them.
-- *A missing symbol is a panic in Polars,* not an error, so the test reads the symbols the library
-  exports from its file and compares them with the kernels' names.
-  #example("utils/plugin/symbols.rs", "the_library_exports_the_version_the_last_error_and_two_symbols_per_kernel_only")
+- *A missing symbol is a panic in Polars,* not an error, so the test reads the plugin symbols the
+  library exports from its file and compares them with the kernels' names. The library exports
+  other symbols too, such as three of the JSONPath crate that the workspace's Polars links; Polars
+  never looks them up.
+  #example("utils/plugin/symbols.rs", "the_plugin_symbols_of_the_library_are_the_version_the_last_error_and_two_per_kernel")
+- *The library reports the ABI its boundary implements,* written in `polaroid_plugin`, not the
+  version `polars-ffi` has. A Polars whose ABI moves on fails the test below, instead of calling
+  the field's symbol with arguments the boundary does not take.
+  #snip("../polaroid_plugin/src/abi.rs", item("VERSION"))
+  #example("utils/plugin/symbols.rs", "the_library_reports_abi_0_1_which_is_the_version_of_this_polars")
 
 == Kwargs
 
@@ -91,10 +101,15 @@ and one library serves py-polars and polaroid. `serde-pickle` reads them into th
 - *Kwargs that do not decode are refused when the query is planned,* with the kernel's name and
   the field, since `field` reads them before `call` does.
   #example("utils/plugin/refusals.rs", "kwargs_that_do_not_decode_are_refused_at_plan_time_naming_the_kernel_and_the_field")
-- *The bytes Python writes are read as they are.*
-  #example("utils/plugin/refusals.rs", "kwargs_that_python_pickles_with_protocol_5_are_read_as_the_same_kernel")
+- *The bytes Python writes are read as they are,* and an int where a float is meant is read as a
+  float.
+  #example("utils/plugin/kwargs.rs", "kwargs_that_python_pickles_are_read_as_the_same_kernel_and_an_int_as_a_float")
+- *A caller sends each Python object once.* `serde-pickle` cannot read an object that the pickle
+  refers to twice when it has a string, a tuple or a list inside, and the kwargs are refused with
+  "recursive structure found"; the 2.0.0 wrapper builds each range afresh for this reason.
+  #example("utils/plugin/kwargs.rs", "an_object_that_python_pickles_twice_is_refused_since_serde_pickle_cannot_read_it")
 
-== Flags
+== Flags <plugin-flags>
 
 The flags of a plugin call are part of the expression, not of the library: Polars takes them as
 the caller wrote them and checks nothing. So the library sets none, and every caller sets them
@@ -137,7 +152,9 @@ from `call`.
 A panic must never leave the library: a Rust panic that unwinds out of a C function ends the
 whole process. So every call runs under `catch_unwind`, and a panic becomes the message
 "`<NAME>` panicked: `<its text>`". The library's own panic hook still prints the panic to the
-error output, which helps a developer find it. The tests load a small kernel library of their own,
+error output, which helps a developer find it. It prints once for each call that panics, so a
+query in the streaming engine may print it once per morsel; the library leaves the hook alone,
+since a library does not change its host's. The tests load a small kernel library of their own,
 `docs/plugin/panicking.rs`, whose one kernel panics as a kernel with a bug would; none of the
 seven kernels was found to panic on any input.
 
@@ -157,12 +174,16 @@ of a kernel library, such as `polaroid_utils/src/exports.rs`. Its rules:
 
 - *Every `unsafe fn` says in its one line what its caller must hold,* and the `unsafe` blocks
   inside it use only what that line promises. Clippy's `# Safety` section is turned off for
-  `polaroid_plugin` in favour of that line.
+  `polaroid_plugin` in favour of that line, since a heading and its text take more than one.
 - *What can be safe is safe:* reading the kwargs (`kwargs.rs`), running the kernel under
-  `catch_unwind` and turning an error or a panic into a message (`caught.rs`) are plain Rust.
-- *The inputs are read before anything else,* so they are always released, whatever fails after.
-- *Nothing that can panic runs outside `catch_unwind`:* reading the inputs, reading the kwargs,
-  the kernel, and making the result all run inside it.
+  `catch_unwind` and turning an error or a panic into a message (`caught.rs`), and keeping that
+  message for Polars (`kept`) are plain Rust. The only writes through `out` are the one in `call`
+  and the one in `field`.
+- *The inputs are read before anything else,* so they are always released, whatever the kwargs or
+  the kernel do.
+- *Reading the inputs, reading the kwargs, the kernel, and making the result run inside
+  `catch_unwind`.* What runs outside it, such as formatting the message, cannot unwind into Polars:
+  Rust aborts there instead.
 - *A result is written into Polars' empty slot,* never assigned over it, and an error leaves the
   slot empty, which is how Polars knows to read the message.
 
@@ -174,5 +195,44 @@ of a kernel library, such as `polaroid_utils/src/exports.rs`. Its rules:
   directory, as `libpolaroid_utils.so` on Linux. `cargo test --workspace` builds the library before
   any test runs, since the tests depend on the crate, and it builds the example library
   `panicking` into the profile's `examples` directory. A run of one test binary with `--test`
-  builds no example, so the panic tests may then find an older `panicking`.
+  builds no example, so the panic tests may then load an older `panicking`: after a change to
+  `polaroid_plugin` or the example, run `cargo build --workspace --examples` first, which builds
+  Polars no second time.
 ]
+
+== Writing a kernel library <kernel-library>
+
+A kernel library outside this workspace is a crate of its own. Its `Cargo.toml` makes it a
+loadable library, as that of `polaroid_utils` does, and an `rlib` too only if Rust uses its
+kernels:
+
+#snip("../polaroid_utils/Cargo.toml", part("[lib]", end: "crate-type"))
+
+It depends on `polaroid_plugin`, on `polars` with the features its kernels need, and on `serde`
+with `derive`. `cargo build --release` writes the library into `target/release`, as
+`lib<crate>.so` on Linux, `lib<crate>.dylib` on macOS and `<crate>.dll` on Windows. The debug
+library of `polaroid_utils` is about 70 MB, most of it Polars' code and debug information; a
+release build with fat LTO and `strip` is much smaller, but it builds Polars a second time, so it
+has not been measured here.
+
+- *A library is built with the Polars that loads it,* pinned with `=`: for py-polars, the Rust
+  Polars that the py-polars release was built from. The ABI's version says nothing about how
+  Arrow lays out the columns, and Polars checks only its major, so a library built with another
+  Polars passes the check and may misread the columns: wrong rows or a crash, with no error. The
+  Polars of `polaroid_plugin` must be the library's own too, or the types of `Kernel` do not
+  match, which is a compile error.
+- *A caller sets the flags from `Kind`* (@plugin-flags). In py-polars, `register_plugin_function`
+  takes `plugin_path`, `function_name=NAME`, `args` and `kwargs`, with `is_elementwise=True` for
+  `Kind::Elementwise` and `returns_scalar=True` alone for `Kind::ReturnsScalar`. In Rust,
+  `FunctionOptions::elementwise()` and `FunctionOptions::aggregation()`.
+- *A library must be built to unwind,* which is Cargo's default. With `panic = "abort"` in its
+  profile, `catch_unwind` catches nothing, and a kernel's panic ends the process that loaded it:
+  Python, or polaroid.
+- *A library cannot also use pyo3-polars' derive:* both define `_polars_plugin_get_version`, and
+  the link fails.
+
+The Python wrapper of polars-list-utils 2.0.0 cannot load `polaroid_utils` yet: it calls
+`prepare_agg_lists`, which this library does not have, and it flags every kernel elementwise. To
+load it, the wrapper calls `agg_lists` itself, with `returns_scalar=True` alone; `strict` of
+`agg_lists` is checked by the kernel now; every other kernel stays `is_elementwise=True`. Its
+other differences for a Python user are listed at the end of @utils.
