@@ -18,6 +18,12 @@ use crate::range::Range;
 use crate::rows::{broadcast_len, read, row_at};
 use crate::statistic::{Aggregation, Empty};
 
+/// The input `value` in the kernel's messages.
+const VALUE: &str = "agg_slices: value_column";
+
+/// The input `index` in the kernel's messages.
+const INDEX: &str = "agg_slices: index_column";
+
 /// Aggregates per row the values whose paired index is in an included range and no excluded one.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AggSlices {
@@ -40,17 +46,9 @@ impl Kernel for AggSlices {
         fields: &[Field],
     ) -> PolarsResult<Field> {
         let [values, indices] = exactly(fields, Self::NAME)?;
-        let (values, inner) = require_float_inner(values.dtype(), "agg_slices: value_column")?;
-        let (indices, _) = require_float_inner(indices.dtype(), "agg_slices: index_column")?;
-        ensure_equal_widths(
-            values,
-            indices,
-            "agg_slices: value and index Arrays must have equal widths",
-        )?;
         Ok(Field::new(
             PlSmallStr::EMPTY,
-            self.aggregation
-                .dtype(&inner),
+            self.checked(values.dtype(), indices.dtype())?,
         ))
     }
 
@@ -59,8 +57,7 @@ impl Kernel for AggSlices {
         inputs: &[Series],
     ) -> PolarsResult<Series> {
         let [values, indices] = exactly(inputs, Self::NAME)?;
-        let (_, inner) = require_float_inner(values.dtype(), "agg_slices: value_column")?;
-        require_float_inner(indices.dtype(), "agg_slices: index_column")?;
+        let dtype = self.checked(values.dtype(), indices.dtype())?;
         let (values, indices) = (
             read(values, &DataType::Float64)?,
             read(indices, &DataType::Float64)?,
@@ -73,15 +70,29 @@ impl Kernel for AggSlices {
             })
             .collect::<PolarsResult<Float64Chunked>>()?;
         out.into_series()
-            .cast(
-                &self
-                    .aggregation
-                    .dtype(&inner),
-            )
+            .cast(&dtype)
     }
 }
 
 impl AggSlices {
+    /// Checks the dtypes and returns the output's: the values' float dtype, UInt32 for `count`.
+    fn checked(
+        &self,
+        values: &DataType,
+        indices: &DataType,
+    ) -> PolarsResult<DataType> {
+        let (values, inner) = require_float_inner(values, VALUE)?;
+        let (indices, _) = require_float_inner(indices, INDEX)?;
+        ensure_equal_widths(
+            values,
+            indices,
+            "agg_slices: value and index Arrays must have equal widths",
+        )?;
+        Ok(self
+            .aggregation
+            .dtype(&inner))
+    }
+
     /// Returns the statistic of one row's selected values; a null value or index drops its pair.
     fn aggregate(
         &self,

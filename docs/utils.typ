@@ -10,28 +10,18 @@ Python package is to become a thin wrapper over a plugin made from this crate, a
 call the same kernels. The crate does not use the core.
 
 - *The behaviour is that of release 2.0.0.* Its rules were settled there, so the port keeps
-  them, and every error text of 2.0.0 word for word. Two texts are new: a kernel given the wrong
-  number of inputs says so, as "agg_slices expects exactly 2 inputs, got 1", where 2.0.0 would
-  have panicked, and the text for a `list_length` of 0 (see `agg_lists` below). At run time an
-  input that is not a list of floats is now named as at plan time, such as
-  "agg_slices: index_column", where 2.0.0 said "input", but plan time refuses such a column
-  first. Where `agg_lists` and the transforms differ from 2.0.0 is listed at the end of their
-  sections.
+  them, and every error text of 2.0.0 word for word. The few places where it differs are listed
+  at the end of the chapter.
 - *A kernel is a struct of its kwargs,* the arguments of a call that are not columns, with the
   names the Python functions give them.
 - *Missing data is skipped by the aggregations,* and an empty list is a selection of none. *The
   transforms null a row with missing data,* and refuse an empty list. *`zip_binary` and
-  `cum_agg_runs` do inside a row what Polars does along a column,* so a null element is null in
-  its place, and an empty list gives an empty list.
+  `cum_agg_runs` keep each element in its place,* as Polars does along a column.
 - *What can be refused from the dtypes alone is refused at plan time,* before a row is read.
 
-The crate has all seven kernels of 2.0.0: the aggregations `agg_slices` and `agg_lists`, the
-transforms `apply_interp`, `apply_butterworth` and `apply_fft`, and `zip_binary` and
-`cum_agg_runs`, with the statistics, the ranges and the `Kernel` trait they share. The plugin that
-Polars loads follows.
-
-Each rule below is held by a test in `docs/utils`, named after the rule. Many of them are the
-Python package's own tests, carried over.
+The crate has all seven kernels of 2.0.0; the plugin that Polars loads follows. Each rule below is
+held by a test in `docs/utils`, named after the rule. Many of them are the Python package's own
+tests, carried over.
 
 == Kernels
 
@@ -143,7 +133,8 @@ A list column is a List, or an Array of a fixed width; a kernel reads both and c
   #example("utils/agg_slices/dtypes.rs", "two_arrays_of_different_widths_are_refused_and_a_list_beside_an_array_is_not")
 - *An Array gives what the same List gives.*
 - *The result keeps the float dtype of the values, and `count` is UInt32,* Polars' dtype of a
-  count. *Float32 values are computed in f64 and rounded once,* at the end.
+  count; `zip_binary` has its own rule, below. *Float32 values are computed in f64 and rounded
+  once,* at the end.
   #example("utils/agg_slices/dtypes.rs", "float32_values_are_aggregated_in_f64_and_rounded_once")
 
 == `agg_slices`
@@ -178,15 +169,16 @@ excluded one. Its kwargs are those the Python function sends.
 and it returns one list, whose element $n$ is the statistic of element $n$ of every list in the
 group. Its kwargs are those the Python function sends, and its kind is `Kind::ReturnsScalar`. Its
 statistics are `Aggregation::apply` with the same `Empty` that `agg_slices` uses, so every rule of
-the statistics above holds for it too.
+the statistics above holds for it too. Release 2.0.0 built `agg_lists` in Python from Polars'
+aggregations, so some of its results differ from 2.0.0's; they are listed at the end of the
+chapter.
 
 #snip("../polaroid_utils/src/agg_lists.rs", item("AggLists"))
 
 - *Element $n$ of the result is the aggregation of element $n$ of every list in the group.*
   #example("utils/agg_lists.rs", "element_n_of_the_result_is_the_aggregation_of_element_n_of_every_list_in_the_group")
 - *A row shorter than `list_length` contributes nulls at its missing positions,* and a null row
-  contributes nothing. A position that ends up with nothing is a selection of none: null, but
-  `count` is 0 and `sum` follows `empty`.
+  contributes nothing. A position that ends up with nothing is a selection of none.
   #example("utils/agg_lists.rs", "rows_shorter_than_list_length_contribute_nulls_at_the_missing_positions")
 - *An empty group gives `list_length` positions, each a selection of none, never a null list.* So
   does a group that a filter inside the aggregation leaves empty. A frame of no rows gives no
@@ -205,29 +197,11 @@ the statistics above holds for it too.
 - *An Array must be as wide as `list_length`,* with or without `strict`, and is refused at plan
   time if it is not: "agg_lists: list_length=3 does not match the Array width 2".
 - *The result is in the container of the input:* a List gives a List of `list_length` values, and
-  an Array an Array of that width. The values keep the float dtype of the input, and `count` is
-  UInt32.
+  an Array an Array of that width.
 - *In a query,* `group_by().agg` gives one list per group, `select` takes the whole column as one
   group and gives one row, `with_columns` gives that one list to every row, and `over` gives
   every row the list of its group, in both engines.
   #example("utils/agg_lists/queries.rs", "over_a_key_every_row_gets_the_list_of_its_group_in_both_engines")
-
-Release 2.0.0 built `agg_lists` in Python, from one Polars aggregation per position. The kernel
-uses the crate's statistics instead, as 2.0.0's `agg_slices` did. Every difference from 2.0.0 is
-in this list:
-
-- an Array gives an Array;
-- a Float32 sum is computed in f64 and rounded once;
-- a sum or a mean adds in order with no compensation, where Polars compensates its rounding, so
-  the rows `[1e16]`, `[1]`, `[1]`, `[-1e16]` sum to 0, where Polars gives 2;
-- a sum or a mean of a lone -0.0 is +0.0, where Polars keeps -0.0;
-- `std` takes two passes, so ten rows of `[0.1]` have a `std` of about $1.5 dot 10^(-17)$, where
-  Polars gives 0;
-- of equal values `min` and `max` keep the first, where Polars keeps the last;
-- a `list_length` of 0, which Python refuses with "list_length must be at least 1, got 0", is
-  refused by the kernel too, as "agg_lists: list_length must be at least 1, got 0".
-
-#example("utils/agg_lists/arithmetic.rs", "a_sum_and_a_mean_add_the_values_in_order_so_1e16_1_1_and_minus_1e16_sum_to_zero")
 
 #note(kind: "Polars 0.55.2")[
   Before it calls the kernel, Polars copies the rows of each group into a new column, even rows
@@ -266,8 +240,7 @@ it does to a row:
   #example("utils/transform/containers.rs", "a_float32_input_gives_float32_computed_in_f64_and_rounded_once")
 - *An Array gives what the same List gives, in an Array,* of the width the output has: the same
   width for `apply_butterworth`, the width of `xp` for `apply_interp`, and `w/2 + 1` for
-  `apply_fft`. Zero widths and inner dtypes that are not floats are refused at plan time, in every
-  input, as for the aggregations.
+  `apply_fft`.
   #example("utils/transform/containers.rs", "an_array_gives_what_the_same_list_gives_in_an_array_as_wide_as_the_output")
 
 == `apply_interp`
@@ -313,7 +286,7 @@ unless told otherwise.
 - *NaN in `x` flows into the output, and `strict` passes over it,* but compares each value with the
   last one before it that is not NaN, so a NaN cannot hide a step down.
 - *The output has the container of `xp` and the float dtype of `y`:* one value per point, and the
-  values are those of `y`. Two Arrays `x` and `y` of different widths are refused at plan time.
+  values are those of `y`.
   #example("utils/apply_interp/dtypes.rs", "the_output_has_the_container_of_xp_and_the_inner_dtype_of_y")
 
 == `apply_butterworth`
@@ -341,9 +314,8 @@ it. Its kwargs:
 - *A row no longer than the padding is refused.* The filter pads each end of a row with 3 times
   its order of samples, reflected about the end sample, so a row needs one sample more; a band
   doubles it. scipy's `filtfilt` pads 3 samples more, so the values near the ends differ a little
-  from scipy's. An Array
-  narrower than that is refused at plan time, as are a `sample_rate` not above 0 and a
-  `filter_order` of 0.
+  from scipy's. An Array narrower than that is refused at plan time, as are a `sample_rate` not
+  above 0 and a `filter_order` of 0.
   #example("utils/apply_butterworth/refusals.rs", "a_row_no_longer_than_the_padding_is_refused_and_a_band_doubles_the_padding")
 - *The filter is designed at the first row long enough for it,* so an order too large for every
   row is refused by the rows, and a frame of no rows passes. The design takes time that grows with
@@ -378,55 +350,41 @@ least 2. Its kwargs:
   an Array at plan time.
   #example("utils/apply_fft/shapes.rs", "a_signal_whose_length_is_not_a_power_of_two_of_at_least_2_is_refused")
 
-== Where the transforms differ from 2.0.0
-
-The results and texts are those of 2.0.0. One difference can be met through the Python package:
-a `filter_order` too large for the memory, such as `2**40`, ended the process in 2.0.0, which
-designed the filter before any row. The kernel designs it at the first row long enough for it, so
-each row is refused with the padding text, and a frame of no rows passes. The others cannot be
-met from Python:
-
-- `strict` of `apply_interp` must be given. In 2.0.0 the Rust side took a missing one as false,
-  where the Python function's default is true; the Python function always sends it.
-- A kernel given the wrong number of inputs says so, where 2.0.0 panicked.
-- `call` checks the dtypes again, with the texts of plan time, so an FFT Array of width 6 passed
-  straight to `call` gets "apply_fft: signal_column has Array width 6; …", where 2.0.0 gave the
-  text of a row. Through Polars, `field` refuses it first in both.
-- The FFT plans are kept for one call of the kernel, where 2.0.0 kept them for a thread.
-
 == `zip_binary` and `cum_agg_runs`
 
-`zip_binary` and `cum_agg_runs` are neither aggregations nor transforms. Each does inside a row,
-element by element, what Polars does along a column: `zip_binary` applies one of Polars' binary
-operators to each pair of elements, and `cum_agg_runs` runs Polars' cumulative aggregations within
-stretches of a row. So their rule for missing and invalid data is Polars' own, not that of the
-transforms:
+`zip_binary` and `cum_agg_runs` are neither aggregations nor transforms. Each works inside a row,
+element by element, as Polars works along a column: `zip_binary` applies one of Polars' binary
+operators to each pair of elements, and `cum_agg_runs` gives at each position the crate's
+statistic of its run so far, which for `sum`, `min`, `max` and `count` is what Polars' cumulative
+functions give, but for the sign of a tied zero. So their rule for missing and invalid data is
+Polars' own, not that of the transforms:
 
 - *A null element is null in its place,* and nothing moves: a list keeps its length. `and`, `or`
-  and `count` are the exceptions, as they are in Polars.
+  and `count` are the exceptions, as in Polars, and in `cum_agg_runs` every position whose gate is
+  not true, a null gate's included, gets `outside`.
 - *A null row on either side gives a null row, and empty lists give an empty list.*
 - *Two lists of one row must be as long as each other,* and are refused with both lengths and no
   row number, as "zip_binary: a row's left and right lists differ in length (1 vs 2)".
 - *NaN is a float:* it flows through the arithmetic, and is compared and aggregated as Polars and
   the statistics above have it.
-- *Float32 is computed in f64 and rounded once,* as everywhere in the crate. For these operators
-  and for a running sum, that gives the same Float32 values as Polars.
+- *Float32 is computed in f64 and rounded once,* which for these operators and for a running sum
+  gives the same Float32 values as Polars.
 
 == `zip_binary`
 
 `zip_binary` pairs the elements of two list columns and applies an operator to each pair. Its one
 kwarg, `op`, names the operator: `add`, `sub`, `mul` and `div` of floats; `and` and `or` of
-Booleans; and the comparisons `gt`, `ge`, `lt`, `le`, `eq` and `ne` of floats. Each is Polars'
-own operator, applied to the two lists of a row.
+Booleans; and the comparisons `gt`, `ge`, `lt`, `le`, `eq` and `ne` of floats. The kernel applies
+Polars' own operator to the two lists of a row, where 2.0.0 wrote each operator out.
 
 #snip("../polaroid_utils/src/zip_binary.rs", item("Op"), item("ZipBinary"))
 
-- *Each operator gives per element what Polars gives for two columns,* null for a null element:
-  `1 / 0` is infinity and `0 / 0` NaN. The tests pair NaN, signed zeros, nulls and infinities so
-  that no two operators agree.
-  #example("utils/zip_binary.rs", "every_float_operator_gives_per_element_what_polars_gives_and_the_pairs_tell_each_apart")
-- *A comparison follows Polars' order of floats:* NaN equals NaN and is above every other value,
-  and -0.0 equals 0.0.
+- *Each operator gives per element what 2.0.0's rule gives,* null for a null element. `1 / 0` is
+  infinity and `0 / 0` NaN, and a comparison follows Polars' order of floats: NaN equals NaN and
+  is above every other value, and -0.0 equals 0.0. The test holds the kernel to these rows,
+  written out by hand, and to Polars' operators on the same pairs, in Float32 and Float64, so a
+  Polars that changed one of these rules would fail it.
+  #snip("utils/zip_binary.rs", item("LEFT"), item("RIGHT"), item("ROWS"))
 - *`and` and `or` follow Kleene's logic, as Polars does:* false and null is false, true or null is
   true, and otherwise a null makes a null.
   #example("utils/zip_binary.rs", "and_and_or_follow_kleene_logic_as_polars_does")
@@ -436,8 +394,6 @@ own operator, applied to the two lists of a row.
   left_column must have a Boolean inner dtype for 'and'/'or', got list[f64]".
   #example("utils/zip_binary/dtypes.rs", "a_comparison_gives_booleans_and_arithmetic_is_float32_only_if_both_operands_are")
 - *Two Arrays give an Array, and an Array beside a List gives a List,* since both are operands.
-  Two Arrays of different widths are refused at plan time, and a List beside an Array is checked
-  row by row.
   #example("utils/zip_binary/dtypes.rs", "two_arrays_give_an_array_and_an_array_beside_a_list_gives_a_list")
 - *A literal on either side is broadcast over the rows,* and the operands keep their order.
 
@@ -456,42 +412,73 @@ run's values so far, and every other position gets the value `outside`. Its kwar
 
 - *Each position of a run is the aggregation of the run's values so far,* as
   `Aggregation::apply` computes it over them, so every rule of the statistics holds: NaN poisons
-  `sum`, `mean` and `std` for the rest of its run, is skipped by `min`, `max` and `delta`, sorts
-  last for `median`, and is counted by `count`; `std` is null until a run has two values. The
-  test runs every aggregation over 23 value lists, each under up to eight gates, against that rule.
+  `sum`, `mean` and `std` for the rest of its run, and `std` is null until a run has two values.
+  The test runs every aggregation over 23 value lists, each under up to eight gates, against that
+  rule.
   #example("utils/cum_agg_runs/oracle.rs", "every_position_is_the_aggregation_of_its_run_so_far_for_every_pattern_and_aggregation")
 - *A run starts over after any gate that is not true,* so a NaN poisons no later run.
-  #example("utils/cum_agg_runs.rs", "a_null_gate_ends_a_run_as_a_false_one_does")
+  #example("utils/cum_agg_runs.rs", "a_nan_poisons_the_sum_and_mean_of_its_run_and_the_next_run_starts_clean")
 - *A null value adds nothing to its run and is null, but `count` gives the count so far,* as
   Polars' `cum_count` does.
   #example("utils/cum_agg_runs.rs", "a_null_value_adds_nothing_and_is_null_but_count_gives_the_count_so_far")
 - *With every gate true, `sum`, `min`, `max` and `count` give what Polars' `cum_sum`, `cum_min`,
-  `cum_max` and `cum_count` give,* a leading NaN or infinity too. The sum adds each value in turn
-  from +0.0, as `cum_sum` does, so a Float32 sum that passes the largest Float32 on the way and
-  comes back is finite again, in both.
+  `cum_max` and `cum_count` give,* a leading NaN or infinity too, but for the sign of a tied zero,
+  below. The sum adds each value in turn from +0.0, as `cum_sum` does, so a Float32 sum that
+  passes the largest Float32 on the way and comes back is finite again, in both.
   #example("utils/cum_agg_runs/cumulative.rs", "with_every_gate_true_sum_min_max_and_count_give_what_polars_cumulative_functions_give")
 - *Of equal values, `min`, `max` and `median` keep the first,* as the statistics do, where Polars'
   `cum_min` and `cum_max` keep the last. Only the sign of a zero shows it.
   #example("utils/cum_agg_runs/cumulative.rs", "of_equal_values_min_max_and_median_keep_the_first_where_polars_keeps_the_last")
 - *The output has the container of the values, whatever the gate,* since the gate is a mask and
-  not an operand. It keeps the float dtype of the values, and `count` is UInt32. Two Arrays of
-  different widths are refused at plan time.
+  not an operand.
   #example("utils/cum_agg_runs/dtypes.rs", "the_output_has_the_container_of_the_values_whatever_the_gate_and_gives_what_a_list_gives")
 
-A run keeps only what its aggregation needs: a count, a sum, the smallest and the largest value,
-and the run's values for `std` or, kept sorted, for `median`. The median is the statistics'
-`middle` of those sorted values, so `cum_agg_runs` and the other kernels share one median.
+A run keeps its count, sum, least and greatest value so far, and its values when `std` or
+`median` needs them, sorted for `median`. The median is the statistics' `middle` of those sorted
+values, so `cum_agg_runs` and the other kernels share one median. *`median` and `std` take time
+that grows with the square of a run's length,* as in 2.0.0: each value is inserted into the
+sorted values, and `std` takes its two passes over the whole run at each position. Over one run
+of 100,000 values, in the dev profile, `median` takes about a quarter of a second and `std` about
+six seconds, as 2.0.0's own steps do; every other aggregation takes about a millisecond.
 
-== Where `zip_binary` and `cum_agg_runs` differ from 2.0.0
+== Where the crate differs from 2.0.0
 
-Nothing that the Python package can meet. `zip_binary` applies Polars' own operators to each row,
-where 2.0.0 wrote them out; the results are the same, pinned against Polars on the same pairs, as
-2.0.0's tests pinned its own. What a caller from Rust can meet:
+Everything not listed here is 2.0.0's behaviour, its texts word for word. A Python user can meet
+these differences:
 
-- `call` checks the dtypes again with the texts of plan time, so an operand of `and` that is not
-  Boolean, passed straight to `call`, gets "zip_binary: left_column must have a Boolean inner
-  dtype for 'and'/'or', got list[f64]", where 2.0.0's `call` left out "for 'and'/'or'". Through
-  Polars, `field` refuses it first in both.
-- `count` is computed as a float and cast to UInt32, as in the aggregations, so a count past
-  4 294 967 295, which takes a row of more values than that, is null, where 2.0.0 gave
-  4 294 967 295.
+- *`agg_lists` is one kernel over the crate's statistics,* where 2.0.0 built it in Python from one
+  Polars aggregation per position. So an Array gives an Array, a Float32 sum is computed in f64
+  and rounded once, and:
+  - a sum or a mean adds in order with no compensation, where Polars compensates its rounding, so
+    the rows `[1e16]`, `[1]`, `[1]`, `[-1e16]` sum to 0, where Polars gives 2;
+  - a sum or a mean of a lone -0.0 is +0.0, where Polars keeps -0.0;
+  - `std` takes two passes, so ten rows of `[0.1]` have a `std` of about $1.5 dot 10^(-17)$,
+    where Polars gives 0;
+  - of equal values `min` and `max` keep the first, where Polars keeps the last.
+  #example("utils/agg_lists/arithmetic.rs", "a_sum_and_a_mean_add_the_values_in_order_so_1e16_1_1_and_minus_1e16_sum_to_zero")
+- *A `filter_order` too large for the memory,* such as `2**40`, ended the process in 2.0.0, which
+  designed the filter before any row. The kernel designs it at the first row long enough for it,
+  so each row is refused with the padding text, and a frame of no rows passes.
+- *A `count` of `cum_agg_runs` past 4 294 967 295,* which takes a row of more values than that, is
+  null, where 2.0.0 gave 4 294 967 295: the count is a float cast to UInt32, as in the
+  aggregations.
+- *The sign of the NaN that NaN + (-NaN) and NaN × (-NaN) give in `zip_binary`* is the one
+  Polars' operator gives, the right operand's in this build. IEEE leaves the sign open, and
+  2.0.0's depended on how its loop was compiled.
+
+Only a caller from Rust meets the rest:
+
+- *A kernel given the wrong number of inputs says so,* as "agg_slices expects exactly 2 inputs,
+  got 1", where 2.0.0 panicked; `zip_binary` and `cum_agg_runs` had this text already.
+- *A `list_length` of 0 is refused by the kernel,* as "agg_lists: list_length must be at least 1,
+  got 0". The Python function refuses it first, as "list_length must be at least 1, got 0".
+- *`call` checks the dtypes again, with the texts of plan time,* where 2.0.0's `call` gave other
+  texts. Passed straight to `call`, an index column of integers is named
+  "agg_slices: index_column", where 2.0.0 said "input"; two Arrays of `agg_slices` of different
+  widths, and an FFT Array of width 6, get the text of plan time, where 2.0.0 gave the text of a
+  row; and an operand of `and` that is not Boolean gets "zip_binary: left_column must have a
+  Boolean inner dtype for 'and'/'or', got list[f64]", where 2.0.0 left out "for 'and'/'or'".
+  Through Polars, `field` refuses all of these first, in both.
+- *`strict` of `apply_interp` must be given.* 2.0.0's Rust side took a missing one as false, where
+  the Python function's default is true; the Python function always sends it.
+- *The FFT plans are kept for one call of the kernel,* where 2.0.0 kept them for a thread.

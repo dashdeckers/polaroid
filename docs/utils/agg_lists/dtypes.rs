@@ -5,7 +5,9 @@ use polars::prelude::*;
 use serde_json::json;
 
 use super::{aggregated, kwargs};
-use crate::{AGGREGATIONS, Result, array_dtype, kernel, list_at, list_dtype, lists};
+use crate::columns::{array_dtype, list_dtype, lists};
+use crate::results::list_at;
+use crate::{AGGREGATIONS, Result, kernel};
 
 /// Returns the dtype of `aggregation` over `list_length` positions at plan time for `dtype`.
 fn planned(

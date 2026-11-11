@@ -10,7 +10,9 @@ use polaroid_utils::{CumAggRuns, Kernel};
 use polars::prelude::*;
 use serde_json::json;
 
-use crate::{Result, kernel, list_at, list_dtype, nullable, parsed, refusal};
+use crate::columns::{list_dtype, nullable, parsed};
+use crate::results::list_at;
+use crate::{Result, kernel, refusal};
 
 /// Returns a gate of `n` true values.
 fn open(n: usize) -> Vec<Option<bool>> {
@@ -78,7 +80,7 @@ fn a_null_value_adds_nothing_and_is_null_but_count_gives_the_count_so_far() -> R
 }
 
 #[test]
-fn outside_zero_gives_0_where_the_gate_is_not_true_and_outside_null_gives_null() -> Result {
+fn outside_zero_gives_0_where_the_gate_is_false_or_null_and_outside_null_gives_null() -> Result {
     assert_eq!(
         written("sum", "zero", "1 2 3", "1 0 null")?,
         parsed("1 0 0")?

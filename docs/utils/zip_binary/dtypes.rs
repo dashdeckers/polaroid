@@ -5,7 +5,9 @@ use polars::prelude::*;
 use serde_json::json;
 
 use super::zip;
-use crate::{Result, array_dtype, kernel, list_at, list_dtype, lists, nullable, refused};
+use crate::columns::{array_dtype, list_dtype, lists, nullable};
+use crate::results::list_at;
+use crate::{Result, kernel, refused};
 
 /// Returns the output dtype `zip_binary` with `op` plans for operands of `left` and `right`.
 fn planned(
@@ -38,8 +40,7 @@ fn a_comparison_gives_booleans_and_arithmetic_is_float32_only_if_both_operands_a
 }
 
 #[test]
-fn integers_are_refused_at_plan_time_and_booleans_and_floats_where_the_operator_wants_the_other()
--> Result {
+fn an_operand_of_the_wrong_inner_dtype_for_its_operator_is_refused_at_plan_time() -> Result {
     let ints = list_dtype(DataType::Int64);
     let floats = list_dtype(DataType::Float64);
     let flags = list_dtype(DataType::Boolean);
@@ -73,7 +74,8 @@ fn integers_are_refused_at_plan_time_and_booleans_and_floats_where_the_operator_
         (
             "or",
             [&flags, &floats],
-            "zip_binary: right_column must have a Boolean inner dtype for 'and'/'or', got list[f64]",
+            "zip_binary: right_column must have a Boolean inner dtype for 'and'/'or', \
+             got list[f64]",
         ),
     ];
     for (op, [left, right], why) in cases {

@@ -4,7 +4,9 @@ use polaroid_utils::{CumAggRuns, Kernel};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::{AGGREGATIONS, Result, array_dtype, kernel, list_at, list_dtype, nullable, refused};
+use crate::columns::{array_dtype, list_dtype, nullable};
+use crate::results::list_at;
+use crate::{AGGREGATIONS, Result, kernel, refused};
 
 /// Returns the kwargs of `aggregation` with nulls outside the runs.
 fn kwargs(aggregation: &str) -> Value {

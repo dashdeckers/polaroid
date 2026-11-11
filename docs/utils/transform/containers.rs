@@ -5,7 +5,9 @@ use polars::prelude::*;
 use serde_json::json;
 
 use super::FS;
-use crate::{Result, array_dtype, kernel, list_dtype, lists, refused, values_at};
+use crate::columns::{array_dtype, list_dtype, lists};
+use crate::results::values_at;
+use crate::{Result, kernel, refused};
 
 /// Checks that `kernel` returns for `inputs` as Float32 its result in Float64, rounded once.
 fn rounds_once<K: Kernel>(

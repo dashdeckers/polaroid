@@ -6,8 +6,10 @@ use polaroid_utils::{ApplyButterworth, ApplyFft, Kernel};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
+use crate::columns::{list_dtype, lists};
+use crate::results::{near, values_at};
 use crate::transform::{FS, N, sine};
-use crate::{ENGINES, Result, collected, expr, kernel, list_dtype, lists, near, values_at};
+use crate::{ENGINES, Result, collected, expr, kernel};
 
 /// Returns the first row of `apply_butterworth` with `kwargs` over the rows `signals`.
 fn filtered(

@@ -5,7 +5,9 @@ use polars::prelude::*;
 use serde_json::json;
 
 use super::FS;
-use crate::{ENGINES, Result, collected, expr, kernel, list_dtype, lists, nullable, values_at};
+use crate::columns::{list_dtype, lists, nullable};
+use crate::results::values_at;
+use crate::{ENGINES, Result, collected, expr, kernel};
 
 #[test]
 fn transforms_chained_in_a_query_give_the_planned_dtypes_and_the_same_rows_in_both_engines()

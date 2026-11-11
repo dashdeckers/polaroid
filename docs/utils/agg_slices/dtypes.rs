@@ -5,7 +5,9 @@ use polars::prelude::*;
 use serde_json::json;
 
 use super::aggregated;
-use crate::{AGGREGATIONS, Result, array_dtype, kernel, list_dtype, lists, nullable, same};
+use crate::columns::{array_dtype, list_dtype, lists, nullable};
+use crate::results::same;
+use crate::{AGGREGATIONS, Result, kernel};
 
 /// Returns the dtype of `aggregation` at plan time for inputs of `values` and `indices`.
 fn planned(
@@ -130,12 +132,23 @@ fn a_zero_width_array_is_refused_at_any_depth_in_either_input() {
 }
 
 #[test]
-fn two_arrays_of_different_widths_are_refused_and_a_list_beside_an_array_is_not() {
+fn two_arrays_of_different_widths_are_refused_and_a_list_beside_an_array_is_not() -> Result {
     let three = array_dtype(DataType::Float64, 3);
     let two = array_dtype(DataType::Float64, 2);
     let why = "agg_slices: value and index Arrays must have equal widths, got 3 and 2";
     assert_eq!(refused(&three, &two), Some(why.into()));
     assert_eq!(refused(&three, &list_dtype(DataType::Float64)), None);
+    let values = lists("v", &[&[1.0, 2.0, 3.0]]).cast(&three)?;
+    let indices = lists("i", &[&[0.0, 1.0]]).cast(&two)?;
+    let sum = json!({ "aggregation": "sum", "empty": "null" });
+    let called = aggregated(sum, &values, &indices).map_err(|error| error.to_string());
+    assert_eq!(
+        called
+            .err()
+            .as_deref(),
+        Some(why)
+    );
+    Ok(())
 }
 
 #[test]

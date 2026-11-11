@@ -5,7 +5,9 @@ mod dtypes;
 use polaroid_utils::{ApplyInterp, Kernel};
 use serde_json::json;
 
-use crate::{Result, kernel, lists, refusal, values_at};
+use crate::columns::lists;
+use crate::results::values_at;
+use crate::{Result, kernel, refusal};
 
 /// Returns what `apply_interp` reads off at `xp` from one row of `x` and `y`, or why it refuses.
 fn read(

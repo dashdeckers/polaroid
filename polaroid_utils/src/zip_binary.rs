@@ -5,7 +5,6 @@ use polars::prelude::{
     ChunkCompareIneq,
     DataType,
     Field,
-    IntoSeries,
     PlSmallStr,
     PolarsResult,
     Series,
@@ -75,7 +74,10 @@ impl Kernel for ZipBinary {
     ) -> PolarsResult<Series> {
         let [left, right] = exactly(inputs, Self::NAME)?;
         let dtype = self.checked(left.dtype(), right.dtype())?;
-        let operands = self.operands();
+        let operands = match self.op {
+            Op::And | Op::Or => DataType::Boolean,
+            _ => DataType::Float64,
+        };
         let (left, right) = (read(left, &operands)?, read(right, &operands)?);
         let len = broadcast_len(&[left.len(), right.len()], Self::NAME)?;
         let rows = (0..len).map(|i| match (row_at(&left, i), row_at(&right, i)) {
@@ -89,14 +91,6 @@ impl Kernel for ZipBinary {
 }
 
 impl ZipBinary {
-    /// Returns the dtype the operands are read as: Booleans for `and` and `or`, else f64.
-    fn operands(&self) -> DataType {
-        match self.op {
-            Op::And | Op::Or => DataType::Boolean,
-            _ => DataType::Float64,
-        }
-    }
-
     /// Checks the operands' dtypes and returns the output's: an Array only if both are Arrays.
     fn checked(
         &self,
@@ -114,23 +108,22 @@ impl ZipBinary {
             (Container::Array(width), Container::Array(_)) => Container::Array(width),
             _ => Container::List,
         };
-        let float32 = left_inner == DataType::Float32 && right_inner == DataType::Float32;
         let inner = match self.op {
-            Op::Add | Op::Sub | Op::Mul | Op::Div if float32 => DataType::Float32,
+            Op::Add | Op::Sub | Op::Mul | Op::Div if left_inner == right_inner => left_inner,
             Op::Add | Op::Sub | Op::Mul | Op::Div => DataType::Float64,
             _ => DataType::Boolean,
         };
         Ok(container.dtype(inner))
     }
 
-    /// Splits the dtype of one operand, whose values must be those the operator reads.
+    /// Splits the dtype of one operand: Booleans for `and` and `or`, floats for the others.
     fn operand(
         &self,
         dtype: &DataType,
         label: &str,
     ) -> PolarsResult<(Container, DataType)> {
-        match self.operands() {
-            DataType::Boolean => require_boolean_inner(dtype, label, " for 'and'/'or'"),
+        match self.op {
+            Op::And | Op::Or => require_boolean_inner(dtype, label, " for 'and'/'or'"),
             _ => require_float_inner(dtype, label),
         }
     }
@@ -146,20 +139,19 @@ impl ZipBinary {
             ComputeError: "zip_binary: a row's left and right lists differ in length ({} vs {})",
             left.len(), right.len()
         );
-        let booleans = match self.op {
-            Op::Add => return left + right,
-            Op::Sub => return left - right,
-            Op::Mul => return left * right,
-            Op::Div => return left / right,
-            Op::And => left.bool()? & right.bool()?,
-            Op::Or => left.bool()? | right.bool()?,
-            Op::Gt => left.gt(right)?,
-            Op::Ge => left.gt_eq(right)?,
-            Op::Lt => left.lt(right)?,
-            Op::Le => left.lt_eq(right)?,
-            Op::Eq => left.equal(right)?,
-            Op::Ne => left.not_equal(right)?,
-        };
-        Ok(booleans.into_series())
+        Ok(match self.op {
+            Op::Add => (left + right)?,
+            Op::Sub => (left - right)?,
+            Op::Mul => (left * right)?,
+            Op::Div => (left / right)?,
+            Op::And => Series::from(left.bool()? & right.bool()?),
+            Op::Or => Series::from(left.bool()? | right.bool()?),
+            Op::Gt => Series::from(left.gt(right)?),
+            Op::Ge => Series::from(left.gt_eq(right)?),
+            Op::Lt => Series::from(left.lt(right)?),
+            Op::Le => Series::from(left.lt_eq(right)?),
+            Op::Eq => Series::from(left.equal(right)?),
+            Op::Ne => Series::from(left.not_equal(right)?),
+        })
     }
 }

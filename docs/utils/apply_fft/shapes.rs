@@ -4,8 +4,9 @@ use polaroid_utils::{ApplyFft, Kernel};
 use polars::prelude::*;
 use serde_json::json;
 
+use crate::columns::{array_dtype, list_dtype, lists};
 use crate::transform::FS;
-use crate::{ENGINES, Result, array_dtype, collected, expr, kernel, list_dtype, lists, refusal};
+use crate::{ENGINES, Result, collected, expr, kernel, refusal};
 
 #[test]
 fn a_signal_whose_length_is_not_a_power_of_two_of_at_least_2_is_refused() -> Result {

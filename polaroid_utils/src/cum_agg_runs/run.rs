@@ -1,10 +1,10 @@
-//! A run of `cum_agg_runs`: the values of true gates in a row, kept as the aggregation needs them.
+//! A run of `cum_agg_runs`: the statistic so far of the values under consecutive true gates.
 
 use std::cmp::Ordering;
 
 use crate::statistic::{Aggregation, max_fold, middle, min_fold, std, tot_cmp};
 
-/// The values of a run so far, kept as its aggregation needs them.
+/// A run's count, sum, least and greatest value so far, and its values for `std` or `median`.
 pub(super) struct Run {
     /// The statistic the run returns.
     aggregation: Aggregation,
@@ -36,7 +36,7 @@ impl Run {
         }
     }
 
-    /// Adds `value` and returns the statistic so far; a null adds nothing and is null, but counted.
+    /// Adds `value` and returns the statistic; a null adds nothing and is null but for `count`.
     pub(super) fn next(
         &mut self,
         value: Option<f64>,
@@ -48,7 +48,7 @@ impl Run {
         self.statistic()
     }
 
-    /// Adds `value` to what the statistic needs.
+    /// Adds `value` to the run.
     fn push(
         &mut self,
         value: f64,

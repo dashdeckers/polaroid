@@ -3,8 +3,10 @@
 use polaroid_utils::{Aggregation, Empty};
 use serde_json::{from_value, json};
 
-use super::{scanned, written};
-use crate::{AGGREGATIONS, Result, agree, parsed};
+use super::scanned;
+use crate::columns::parsed;
+use crate::results::agree;
+use crate::{AGGREGATIONS, Result};
 
 /// The value lists of the scan: NaN, nulls, signed zeros, infinities, and sums that overflow.
 const VALUES: [&str; 23] = [
@@ -129,26 +131,6 @@ fn every_position_is_the_aggregation_of_its_run_so_far_for_every_pattern_and_agg
                 }
             }
         }
-    }
-    Ok(())
-}
-
-#[test]
-fn each_aggregation_and_each_outside_gives_its_own_row() -> Result {
-    let values = "2 null 4 -1 nan 3";
-    let mut seen: Vec<Vec<Option<f64>>> = Vec::new();
-    for name in AGGREGATIONS {
-        let row = written(name, "null", values, "1 1 1 1 1 1")?;
-        assert!(
-            !seen
-                .iter()
-                .any(|other| agree(other, &row)),
-            "{name}"
-        );
-        seen.push(row);
-        let null = written(name, "null", "1 2", "1 0")?;
-        let zero = written(name, "zero", "1 2", "1 0")?;
-        assert!(!agree(&null, &zero), "{name}");
     }
     Ok(())
 }

@@ -7,7 +7,9 @@ use polaroid_utils::{Kernel, ZipBinary};
 use polars::prelude::*;
 use serde_json::json;
 
-use crate::{Result, agree, floats, kernel, list_at, nullable, parsed, refusal};
+use crate::columns::{lists, nullable, parsed};
+use crate::results::{agree, floats, list_at};
+use crate::{Result, kernel, refusal};
 
 /// The left elements of pairs that tell the operators apart: NaN, signed zeros, nulls, infinities.
 const LEFT: &str = "1 2 nan nan -0  0 null    1 null inf -inf   5 1 0";
@@ -15,39 +17,35 @@ const LEFT: &str = "1 2 nan nan -0  0 null    1 null inf -inf   5 1 0";
 /// The right elements of the same pairs, with zeros to divide by.
 const RIGHT: &str = "2 0   5 nan  0 -0    1 null null inf  inf nan 0 0";
 
+/// The rows of each float operator for `LEFT` and `RIGHT` by 2.0.0's rule, written out by hand.
+const ROWS: [&str; 10] = [
+    "add   3   2 nan nan   0   0 null null null inf  nan nan   1   0",
+    "sub  -1   2 nan nan  -0   0 null null null nan -inf nan   1   0",
+    "mul   2   0 nan nan  -0  -0 null null null inf -inf nan   0   0",
+    "div 0.5 inf nan nan nan nan null null null nan  nan nan inf nan",
+    "gt    0   1   1   0   0   0 null null null   0    0   0   1   0",
+    "ge    0   1   1   1   1   1 null null null   1    0   0   1   1",
+    "lt    1   0   0   0   0   0 null null null   0    1   1   0   0",
+    "le    1   0   0   1   1   1 null null null   1    1   1   0   1",
+    "eq    0   0   0   1   1   1 null null null   1    0   0   0   1",
+    "ne    1   1   1   0   0   0 null null null   0    1   1   1   0",
+];
+
 /// Polars' own operator on two columns.
 type Operator = fn(&Series, &Series) -> PolarsResult<Series>;
 
-/// The operators on floats, each with Polars' own operator on two columns.
-const FLOAT_OPS: [(&str, Operator); 10] = [
-    ("add", |a, b| a + b),
-    ("sub", |a, b| a - b),
-    ("mul", |a, b| a * b),
-    ("div", |a, b| a / b),
-    ("gt", |a, b| {
-        Ok(a.gt(b)?
-            .into_series())
-    }),
-    ("ge", |a, b| {
-        Ok(a.gt_eq(b)?
-            .into_series())
-    }),
-    ("lt", |a, b| {
-        Ok(a.lt(b)?
-            .into_series())
-    }),
-    ("le", |a, b| {
-        Ok(a.lt_eq(b)?
-            .into_series())
-    }),
-    ("eq", |a, b| {
-        Ok(a.equal(b)?
-            .into_series())
-    }),
-    ("ne", |a, b| {
-        Ok(a.not_equal(b)?
-            .into_series())
-    }),
+/// Polars' own float operators, in the order of `ROWS`.
+const POLARS: [Operator; 10] = [
+    |a, b| a + b,
+    |a, b| a - b,
+    |a, b| a * b,
+    |a, b| a / b,
+    |a, b| Ok(Series::from(a.gt(b)?)),
+    |a, b| Ok(Series::from(a.gt_eq(b)?)),
+    |a, b| Ok(Series::from(a.lt(b)?)),
+    |a, b| Ok(Series::from(a.lt_eq(b)?)),
+    |a, b| Ok(Series::from(a.equal(b)?)),
+    |a, b| Ok(Series::from(a.not_equal(b)?)),
 ];
 
 /// Returns the column `zip_binary` with `op` makes of the columns `left` and `right`.
@@ -72,37 +70,30 @@ fn pairs(inner: &DataType) -> Result<[Series; 4]> {
 }
 
 #[test]
-fn every_float_operator_gives_per_element_what_polars_gives_and_the_pairs_tell_each_apart() -> Result
-{
-    let [a, b, left, right] = pairs(&DataType::Float64)?;
-    let mut seen: Vec<Vec<Option<f64>>> = Vec::new();
-    for (op, polars) in FLOAT_OPS {
-        let expected = floats(&polars(&a, &b)?)?;
-        let got = list_at(&zip(op, &left, &right)?, 0)?;
-        assert!(agree(&got, &expected), "{op}: {got:?} against {expected:?}");
-        assert!(
-            !seen
-                .iter()
-                .any(|other| agree(other, &expected)),
-            "{op}"
-        );
-        seen.push(expected);
-    }
-    Ok(())
-}
-
-#[test]
-fn on_float32_values_every_operator_gives_what_polars_gives_in_float32() -> Result {
-    let [a, b, left, right] = pairs(&DataType::Float32)?;
-    for (op, polars) in FLOAT_OPS {
-        let expected = polars(&a, &b)?;
-        let got = zip(op, &left, &right)?;
-        let inner = got
-            .dtype()
-            .inner_dtype()
-            .cloned();
-        assert_eq!(inner.as_ref(), Some(expected.dtype()), "{op}");
-        assert!(agree(&list_at(&got, 0)?, &floats(&expected)?), "{op}");
+fn each_float_operator_gives_the_rows_of_2_0_0_and_of_polars_in_either_float_dtype() -> Result {
+    for inner in [
+        DataType::Float64,
+        DataType::Float32,
+    ] {
+        let [a, b, left, right] = pairs(&inner)?;
+        for (row, polars) in ROWS
+            .into_iter()
+            .zip(POLARS)
+        {
+            let (op, rows) = row
+                .split_once(' ')
+                .ok_or("a row has no operator")?;
+            let (got, expected) = (zip(op, &left, &right)?, polars(&a, &b)?);
+            assert_eq!(
+                got.dtype()
+                    .inner_dtype(),
+                Some(expected.dtype()),
+                "{op}"
+            );
+            let got = list_at(&got, 0)?;
+            assert!(agree(&got, &parsed(rows)?), "{op} {inner}: {got:?}");
+            assert!(agree(&got, &floats(&expected)?), "{op} {inner}");
+        }
     }
     Ok(())
 }
@@ -189,5 +180,15 @@ fn lists_of_two_lengths_are_refused_with_both_lengths_and_no_row() -> Result {
     let why = "zip_binary: a row's left and right lists differ in length (1 vs 2)";
     let add = kernel::<ZipBinary>(json!({ "op": "add" }))?;
     assert_eq!(refusal(add.call(&[left, right])), Some(why.to_string()));
+    Ok(())
+}
+
+#[test]
+fn columns_of_two_lengths_are_refused_with_both_lengths() -> Result {
+    let two = lists("a", &[&[1.0], &[2.0]]);
+    let three = lists("b", &[&[1.0], &[2.0], &[3.0]]);
+    let add = kernel::<ZipBinary>(json!({ "op": "add" }))?;
+    let why = "zip_binary: all inputs must have length 3 or 1 (got 2)";
+    assert_eq!(refusal(add.call(&[two, three])).as_deref(), Some(why));
     Ok(())
 }

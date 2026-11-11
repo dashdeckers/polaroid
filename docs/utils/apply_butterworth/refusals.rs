@@ -4,8 +4,9 @@ use polaroid_utils::{ApplyButterworth, Kernel};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
+use crate::columns::{array_dtype, list_dtype, lists};
 use crate::transform::{FS, N, sine};
-use crate::{Result, array_dtype, kernel, list_dtype, lists, refusal, refused};
+use crate::{Result, kernel, refusal, refused};
 
 /// Returns why `apply_butterworth` with `kwargs` refuses the rows `signals` when it runs, or None.
 fn refused_when_run(

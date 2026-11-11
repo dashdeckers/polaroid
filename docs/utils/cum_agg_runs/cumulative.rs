@@ -5,7 +5,9 @@ use polars::prelude::*;
 use serde_json::json;
 
 use super::{open, scanned, written};
-use crate::{Result, agree, floats, kernel, list_at, nullable, parsed, same};
+use crate::columns::{nullable, parsed};
+use crate::results::{agree, floats, list_at, same};
+use crate::{Result, kernel};
 
 /// A cumulative function of Polars, which takes a column and whether to run it in reverse.
 type Cumulative = fn(&Series, bool) -> PolarsResult<Series>;

@@ -1,10 +1,12 @@
 //! `cum_agg_runs` inside a query: a literal on either side, both engines, and chunks.
 
-use polaroid_utils::CumAggRuns;
+use polaroid_utils::{CumAggRuns, Kernel};
 use polars::prelude::*;
 use serde_json::json;
 
-use crate::{ENGINES, Result, collected, expr, kernel, lists, lists_of, nullable};
+use crate::columns::{lists, nullable};
+use crate::results::lists_of;
+use crate::{ENGINES, Result, collected, expr, kernel};
 
 /// Returns the expression of `cum_agg_runs` summing `values` under `gates`, with `outside`.
 fn summed(
@@ -107,8 +109,7 @@ fn a_query_of_many_rows_gives_the_same_rows_in_memory_and_streaming() -> Result 
 }
 
 #[test]
-fn a_row_of_two_lengths_is_refused_with_the_same_text_however_the_rows_are_chunked_or_run() -> Result
-{
+fn a_row_of_two_lengths_is_refused_with_one_text_however_it_is_chunked_or_run() -> Result {
     let row = [1.0, 2.0];
     let open = [Some(true), Some(true)];
     let mut values = lists("v", &[&row[..]; 1000]);
@@ -155,5 +156,48 @@ fn a_row_of_two_lengths_is_refused_with_the_same_text_however_the_rows_are_chunk
             "{refusal}"
         );
     }
+    Ok(())
+}
+
+#[test]
+fn a_column_of_two_chunks_sliced_gives_what_the_same_rows_in_one_chunk_give() -> Result {
+    let mut chunked = lists("v", &[&[1.0, 2.0], &[3.0, 4.0]]);
+    chunked.append(&lists("v", &[&[5.0, 6.0], &[7.0, 8.0]]))?;
+    let sliced = chunked.slice(1, 3);
+    assert_eq!(sliced.n_chunks(), 2);
+    let whole = lists(
+        "v",
+        &[
+            &[3.0, 4.0],
+            &[5.0, 6.0],
+            &[7.0, 8.0],
+        ],
+    );
+    let gates = nullable(
+        "g",
+        &[Some(
+            &[Some(true), Some(false)][..],
+        )],
+    );
+    let sum = kernel::<CumAggRuns>(json!({ "aggregation": "sum", "outside": "zero" }))?;
+    let got = sum.call(&[sliced.clone(), gates.clone()])?;
+    assert!(
+        got.equals_missing(&sum.call(&[whole, gates.clone()])?),
+        "{got:?}"
+    );
+    let none = sliced.slice(0, 0);
+    assert_eq!(
+        sum.call(&[
+            none.clone(),
+            gates.slice(0, 0)
+        ])?
+        .len(),
+        0
+    );
+    assert_eq!(
+        sum.call(&[none, gates])?
+            .len(),
+        0
+    );
     Ok(())
 }

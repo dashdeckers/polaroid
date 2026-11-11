@@ -1,7 +1,9 @@
 //! The arithmetic of `agg_lists`: sums added in order from +0.0, and `std` in two passes.
 
 use super::{aggregated, kwargs};
-use crate::{Result, lists, same};
+use crate::Result;
+use crate::columns::lists;
+use crate::results::same;
 
 #[test]
 fn a_sum_and_a_mean_add_the_values_in_order_so_1e16_1_1_and_minus_1e16_sum_to_zero() -> Result {

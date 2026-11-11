@@ -8,7 +8,9 @@ use std::f64::consts::PI;
 use polaroid_utils::{ApplyButterworth, ApplyFft, ApplyInterp, Kernel};
 use serde_json::json;
 
-use crate::{Result, kernel, lists, nullable, refusal, values_at};
+use crate::columns::{lists, nullable};
+use crate::results::values_at;
+use crate::{Result, kernel, refusal};
 
 /// The rate the test signals are sampled at, in Hz.
 pub(crate) const FS: f64 = 200.0;

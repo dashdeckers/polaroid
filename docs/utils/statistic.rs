@@ -4,7 +4,8 @@ use polaroid_utils::{Aggregation, Empty};
 use polars::prelude::*;
 use serde_json::{from_value, json};
 
-use crate::{AGGREGATIONS, Result, same};
+use crate::results::same;
+use crate::{AGGREGATIONS, Result};
 
 const ALL: [Aggregation; 8] = [
     Aggregation::Sum,

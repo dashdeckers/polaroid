@@ -10,7 +10,9 @@ use polaroid_utils::{AggLists, Kernel};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::{Result, agree, expr, kernel, list_at, lists, nullable};
+use crate::columns::{lists, nullable};
+use crate::results::{agree, list_at};
+use crate::{Result, expr, kernel};
 
 /// Returns the kwargs of `aggregation` over `list_length` positions, as Python sends them.
 fn kwargs(

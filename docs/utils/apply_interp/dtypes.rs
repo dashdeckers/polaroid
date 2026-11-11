@@ -4,19 +4,9 @@ use polaroid_utils::{ApplyInterp, Kernel};
 use polars::prelude::*;
 use serde_json::json;
 
-use crate::{
-    ENGINES,
-    Result,
-    array_dtype,
-    collected,
-    expr,
-    kernel,
-    list_dtype,
-    lists,
-    lists_of,
-    refusal,
-    values_at,
-};
+use crate::columns::{array_dtype, list_dtype, lists};
+use crate::results::{lists_of, values_at};
+use crate::{ENGINES, Result, collected, expr, kernel, refusal};
 
 #[test]
 fn the_output_has_the_container_of_xp_and_the_inner_dtype_of_y() -> Result {

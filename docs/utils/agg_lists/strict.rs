@@ -4,7 +4,8 @@ use polars::prelude::*;
 use serde_json::json;
 
 use super::{agg_lists, aggregated, frame, kwargs};
-use crate::{ENGINES, Result, collected, list_dtype, lists, nullable};
+use crate::columns::{list_dtype, lists, nullable};
+use crate::{ENGINES, Result, collected};
 
 #[test]
 fn under_strict_a_row_with_a_value_past_list_length_is_refused_with_its_length_and_no_row() {

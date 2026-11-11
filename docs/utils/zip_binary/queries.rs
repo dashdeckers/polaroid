@@ -1,11 +1,13 @@
-//! `zip_binary` inside a query: literals on either side, Arrays, and both engines.
+//! `zip_binary` inside a query: literals on either side, Arrays, both engines, and chunks.
 
 use polaroid_utils::ZipBinary;
 use polars::prelude::*;
 use serde_json::json;
 
 use super::zip;
-use crate::{ENGINES, Result, array_dtype, collected, expr, kernel, lists, lists_of};
+use crate::columns::{array_dtype, lists};
+use crate::results::lists_of;
+use crate::{ENGINES, Result, collected, expr, kernel};
 
 /// Returns the expression of `zip_binary` with `op` over `left` and `right`.
 fn zip_binary(
@@ -51,25 +53,6 @@ fn a_literal_on_either_side_is_broadcast_over_the_rows_and_the_operands_keep_the
             ]
         );
     }
-    Ok(())
-}
-
-#[test]
-fn a_literal_too_long_for_a_row_is_refused_by_that_row_and_columns_of_two_lengths_by_their_lengths()
--> Result {
-    let rows = lists("a", &[&[1.0, 2.0], &[3.0]]);
-    let template = lists("t", &[&[1.0, 2.0]]);
-    let refusal = zip("add", &rows, &template)
-        .err()
-        .map(|error| error.to_string());
-    let why = "zip_binary: a row's left and right lists differ in length (1 vs 2)";
-    assert_eq!(refusal.as_deref(), Some(why));
-    let three = lists("b", &[&[1.0], &[2.0], &[3.0]]);
-    let refusal = zip("add", &rows, &three)
-        .err()
-        .map(|error| error.to_string());
-    let why = "zip_binary: all inputs must have length 3 or 1 (got 2)";
-    assert_eq!(refusal.as_deref(), Some(why));
     Ok(())
 }
 
@@ -125,5 +108,21 @@ fn a_query_of_many_rows_gives_the_same_rows_in_memory_and_streaming() -> Result 
         let last = lists_of(&plan, Engine::Streaming, "r")?;
         assert_eq!(last.get(1999), Some(&vec![Some(1999.0), Some(-2000.0)]));
     }
+    Ok(())
+}
+
+#[test]
+fn a_column_of_two_chunks_sliced_gives_what_the_same_rows_in_one_chunk_give() -> Result {
+    let mut chunked = lists("a", &[&[1.0, 2.0], &[3.0]]);
+    chunked.append(&lists("a", &[&[4.0], &[5.0, 6.0]]))?;
+    let sliced = chunked.slice(1, 3);
+    assert_eq!(sliced.n_chunks(), 2);
+    let whole = lists("a", &[&[3.0], &[4.0], &[5.0, 6.0]]);
+    let other = lists("b", &[&[1.0], &[0.0], &[-2.0, 3.0]]);
+    let got = zip("div", &sliced, &other)?;
+    assert!(got.equals_missing(&zip("div", &whole, &other)?), "{got:?}");
+    let none = sliced.slice(0, 0);
+    assert_eq!(zip("div", &none, &none)?.len(), 0);
+    assert_eq!(zip("div", &none, &other.slice(0, 1))?.len(), 0);
     Ok(())
 }

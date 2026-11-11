@@ -5,7 +5,9 @@ use polars::prelude::*;
 use serde_json::{Value, json};
 
 use super::aggregated;
-use crate::{ENGINES, Result, array_dtype, collected, expr, floats, kernel, list_dtype, lists};
+use crate::columns::{array_dtype, list_dtype, lists};
+use crate::results::floats;
+use crate::{ENGINES, Result, collected, expr, kernel};
 
 /// Returns the expression of `agg_slices` with `kwargs` over the column `v` and `indices`.
 fn agg_slices(

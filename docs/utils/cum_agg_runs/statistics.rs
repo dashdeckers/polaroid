@@ -5,7 +5,9 @@ use polars::prelude::*;
 use serde_json::json;
 
 use super::{open, scanned, written};
-use crate::{Result, floats, kernel, lists, near, nullable, parsed, same};
+use crate::columns::{lists, nullable, parsed};
+use crate::results::{floats, near, same};
+use crate::{Result, kernel};
 
 #[test]
 fn the_median_so_far_is_what_polars_gives_for_the_values_so_far_even_at_the_extremes() -> Result {
