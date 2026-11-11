@@ -5,7 +5,6 @@ mod find;
 mod load;
 mod refused;
 
-use std::env::consts::{DLL_PREFIX, DLL_SUFFIX};
 use std::error::Error;
 use std::fs;
 use std::path::PathBuf;
@@ -13,7 +12,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use polaroid_library::{Found, Loaded, Refused, find};
 
-use crate::shared::queries::built;
+use crate::shared::queries::{built, library_file};
 
 /// The helpers that the tests of kernel libraries share, read from their own file.
 #[path = "../plugin"]
@@ -32,6 +31,9 @@ const PANICKING: (&str, &str) = ("examples", "panicking");
 
 /// The example library that describes itself as built with Polars 0.54.0.
 const ANOTHER_POLARS: (&str, &str) = ("examples", "another_polars");
+
+/// The example library whose `describe` returns no rows.
+const NO_ROWS: (&str, &str) = ("examples", "no_rows");
 
 /// The contents of a file that is named like a library and is not one.
 const TEXT: &str = "a text file, which is not a library";
@@ -73,22 +75,28 @@ impl Scratch {
         Ok(fs::write(path, contents)?)
     }
 
-    /// Copies the library that cargo built into the directory `relative`, under its own file name.
-    fn install(
+    /// Copies the library that cargo built to the file `relative`, making its directories.
+    fn copy(
         &self,
         relative: &str,
         (directory, name): (&str, &str),
     ) -> Result<PathBuf> {
-        let from = built(directory, name)?;
-        let to = self
-            .path(relative)
-            .join(
-                from.file_name()
-                    .ok_or("a library has a file name")?,
-            );
-        fs::create_dir_all(self.path(relative))?;
-        fs::copy(from, &to)?;
+        let to = self.path(relative);
+        fs::create_dir_all(
+            to.parent()
+                .ok_or("a file has a directory")?,
+        )?;
+        fs::copy(built(directory, name)?, &to)?;
         Ok(to)
+    }
+
+    /// Copies the library that cargo built into the directory `relative`, under its own file name.
+    fn install(
+        &self,
+        relative: &str,
+        library: (&str, &str),
+    ) -> Result<PathBuf> {
+        self.copy(&format!("{relative}/{}", library_file(library.1)), library)
     }
 
     /// Finds the plugins in the plugins directories `first/plugins` and then `second/plugins`.
@@ -124,11 +132,6 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         fs::remove_dir_all(&self.0).ok();
     }
-}
-
-/// Returns the file name of the library `name` on this platform: `libname.so` on Linux.
-fn library(name: &str) -> String {
-    format!("{DLL_PREFIX}{name}{DLL_SUFFIX}")
 }
 
 /// Returns the refusal of `path` for `reason`.

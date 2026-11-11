@@ -27,6 +27,7 @@ const TOO_LONG: &str = "agg_lists: there is no memory for a list of list_length 
 
 /// Aggregates a list column position by position over the rows of a group, into one list.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct AggLists {
     /// The length of the result: a longer row is cut, and a shorter one adds nothing past its end.
     pub list_length: usize,

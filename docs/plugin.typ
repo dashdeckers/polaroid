@@ -150,11 +150,17 @@ one text, the description as JSON. For `utils`, shortened:
   boundary; the example library `docs/plugin/another_polars.rs` describes itself as one built
   with 0.54.0.
   #example("utils/plugin/describe.rs", "a_library_built_with_another_polars_describes_that_version")
-- *Each schema is the kwargs a kernel reads,* whole on its own with its own `$defs`. It is derived
-  from the same struct that reads the kwargs, and the fields' one-line comments are its
-  descriptions. An optional field is not required and may be null; a range is `[lo, hi]` or two
-  values each with its bound, `[[lo, "open"], [hi, "closed"]]`, as `Range` reads it. The tests
-  pin the schemas of `agg_lists` and `agg_slices` whole, and the fields of the others.
+- *Each schema is derived from the struct that reads a kernel's kwargs,* whole on its own with
+  its own `$defs`, and the fields' one-line comments are its descriptions. An optional field is
+  not required and may be null; a range is `[lo, hi]` or two values each with its bound,
+  `[[lo, "open"], [hi, "closed"]]`, as `Range` reads it; no other field is allowed
+  (`additionalProperties: false`), as the reading refuses one. The tests pin the schemas of
+  `agg_lists` and `agg_slices` whole, and the fields of the others.
+- *The schema and the reading differ in two places.* The schema is wider in one: an integer of
+  JSON Schema is any number whose fraction is zero, so `16.0` passes for `list_length`, and the
+  reading refuses it. It is narrower in the other: serde also reads a struct from a list by
+  position, so `["sub"]` reads as the kwargs of `zip_binary`, which the schema of an object
+  refuses. Refusing unknown fields does not change that, since a list has none.
   #example("utils/plugin/schemas.rs", "the_kwargs_each_kernel_reads_give_what_its_schema_requires_and_no_field_it_lacks")
 - *An alias is in the schema too:* `apply_fft` reads the window `hann` as `hanning`, which the
   derive does not see, so the schema of `Window` adds it by hand.
@@ -265,10 +271,10 @@ of a kernel library, such as `polaroid_utils/src/exports.rs`. Its rules:
   the `deps` directory of its profile, and the loadable library of `polaroid_utils` in the same
   directory, as `libpolaroid_utils.so` on Linux. `cargo test --workspace` builds the library before
   any test runs, since the tests depend on the crate, and it builds the example libraries
-  `panicking` and `another_polars` into the profile's `examples` directory. A run of one test
-  binary with `--test` builds no example, so the tests may then load an older example: after a
-  change to `polaroid_plugin` or an example, run `cargo build --workspace --examples` first, which
-  builds Polars no second time.
+  `panicking`, `another_polars` and `no_rows` into the profile's `examples` directory. A run of
+  one test binary with `--test` builds no example, so the tests may then load an older example:
+  after a change to `polaroid_plugin` or an example, run `cargo build --workspace --examples`
+  first, which builds Polars no second time.
 ]
 
 == Writing a kernel library <kernel-library>

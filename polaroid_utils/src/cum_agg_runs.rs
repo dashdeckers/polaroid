@@ -40,6 +40,7 @@ pub enum Outside {
 
 /// Aggregates each row's values so far within each run of true gates, starting over at each run.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct CumAggRuns {
     /// The statistic of a run's values so far.
     pub aggregation: Aggregation,

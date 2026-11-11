@@ -2,58 +2,12 @@
 
 use std::collections::BTreeMap;
 use std::env::consts::DLL_EXTENSION;
+use std::fs::{self, Metadata};
+use std::io;
 use std::path::{Path, PathBuf, absolute};
-use std::{fs, io};
 
 use crate::exports::exports;
-
-/// The rule of a plugin's and a kernel's name, as a refusal says it.
-pub(crate) const RULE: &str = "it has lower-case letters, digits and `_`, and starts with a letter";
-
-/// The reason a library directly in a plugins directory is not used.
-const LOOSE: &str =
-    "is not in a plugin directory: a library goes in a directory named after its plugin";
-
-/// The plugins found in plugins directories, and the entries there that are not used.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Found {
-    /// The plugins found, in name order; none of them is loaded.
-    pub plugins: Vec<Plugin>,
-    /// The entries not used, in the order of the directories given and then of their names.
-    pub refused: Vec<Refused>,
-}
-
-/// A plugin that is found and not loaded: its name, its directory and its library.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Plugin {
-    /// The plugin's name, which is the name of its directory.
-    pub(crate) name: String,
-    /// The plugin directory, as an absolute path.
-    pub(crate) directory: PathBuf,
-    /// The absolute path of the library, as the text Polars loads it by.
-    pub(crate) library: String,
-}
-
-/// An entry that is not used as a plugin, and the reason in a sentence whose subject is the entry.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Refused {
-    /// A plugins directory, a plugin directory, or a library outside a plugin directory.
-    pub path: PathBuf,
-    /// The reason the entry is not used.
-    pub reason: String,
-}
-
-impl Plugin {
-    /// Returns the plugin's name, which is the name of its directory.
-    pub fn name(&self) -> &str {
-        &self.name
-    }
-
-    /// Returns the plugin directory, as an absolute path.
-    pub fn directory(&self) -> &Path {
-        &self.directory
-    }
-}
+use crate::plugin::{Found, Plugin, RULE, Refused, is_name};
 
 /// Finds the plugins in `directories`, the first to have a name winning it, and runs none of them.
 pub fn find(directories: &[PathBuf]) -> Found {
@@ -62,7 +16,7 @@ pub fn find(directories: &[PathBuf]) -> Found {
         refused: Vec::new(),
     };
     let mut taken = BTreeMap::new();
-    for entry in directories
+    for entry in once(directories)
         .iter()
         .flat_map(|plugins| entries(plugins))
     {
@@ -82,17 +36,21 @@ pub fn find(directories: &[PathBuf]) -> Found {
     found
 }
 
-/// Returns true if `text` follows `RULE`.
-pub(crate) fn is_name(text: &str) -> bool {
-    text.starts_with(|c: char| c.is_ascii_lowercase())
-        && text
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+/// Returns `directories` as absolute paths, each once, in the order given.
+fn once(directories: &[PathBuf]) -> Vec<PathBuf> {
+    let mut once = Vec::new();
+    for directory in directories {
+        let directory = absolute(directory).unwrap_or_else(|_| directory.clone());
+        if !once.contains(&directory) {
+            once.push(directory);
+        }
+    }
+    once
 }
 
 /// Returns the entries of the plugins directory `plugins`, none if it is missing, or why not.
 fn entries(plugins: &Path) -> Vec<Result<PathBuf, Refused>> {
-    match absolute(plugins).and_then(|plugins| listed(&plugins)) {
+    match listed(plugins) {
         Ok(paths) => paths
             .into_iter()
             .map(Ok)
@@ -110,10 +68,14 @@ fn plugin(
     path: PathBuf,
     taken: &mut BTreeMap<String, PathBuf>,
 ) -> Result<Option<Plugin>, Refused> {
-    let result = match path.is_dir() {
-        true => found_in(&path, taken).map(Some),
-        false if library(&path) => Err(LOOSE.to_string()),
-        false => Ok(None),
+    let result = match fs::metadata(&path) {
+        Err(error) => Err(format!("cannot be read: {error}")),
+        Ok(metadata) if metadata.is_dir() => found_in(&path, taken).map(Some),
+        Ok(metadata) if library(&path, &metadata) => Err(
+            "is not in a plugin directory: a library goes in a directory named after its plugin"
+                .to_string(),
+        ),
+        Ok(_) => Ok(None),
     };
     result.map_err(|reason| Refused { path, reason })
 }
@@ -155,7 +117,7 @@ fn only_library(directory: &Path) -> Result<PathBuf, String> {
     let paths = listed(directory).map_err(|error| format!("cannot be read: {error}"))?;
     let libraries = paths
         .into_iter()
-        .filter(|path| library(path))
+        .filter(|path| fs::metadata(path).is_ok_and(|metadata| library(path, &metadata)))
         .collect::<Vec<_>>();
     match libraries.as_slice() {
         [library] => Ok(library.clone()),
@@ -184,8 +146,11 @@ fn listed(directory: &Path) -> io::Result<Vec<PathBuf>> {
 }
 
 /// Returns true if `path` is a file, links followed, with the platform's library extension.
-fn library(path: &Path) -> bool {
-    path.is_file()
+fn library(
+    path: &Path,
+    metadata: &Metadata,
+) -> bool {
+    metadata.is_file()
         && path
             .extension()
             .is_some_and(|extension| extension.eq_ignore_ascii_case(DLL_EXTENSION))

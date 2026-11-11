@@ -462,6 +462,10 @@ these differences:
 - *A `count` of `cum_agg_runs` past 4 294 967 295,* which takes a row of more values than that, is
   null, where 2.0.0 gave 4 294 967 295: the count is a float cast to UInt32, as in the
   aggregations.
+- *A kwarg the kernel does not know is refused,* naming it, where 2.0.0 passed it over: a typo
+  such as `filter_ordr` ran with the default order in 2.0.0. The wrapper of polars-list-utils sends
+  only keys the kernels know.
+  #example("utils/plugin/refusals.rs", "a_misspelt_kwarg_is_refused_at_plan_time_naming_it_instead_of_being_passed_over")
 - *The sign of the NaN that NaN + (-NaN) and NaN × (-NaN) give in `zip_binary`* is the one
   Polars' operator gives, the right operand's in this build. IEEE leaves the sign open, and
   2.0.0's depended on how its loop was compiled.

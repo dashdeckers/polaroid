@@ -4,7 +4,9 @@ mod exports;
 mod find;
 mod kernel;
 mod load;
+mod plugin;
 
-pub use find::{Found, Plugin, Refused, find};
+pub use find::find;
 pub use kernel::Kernel;
 pub use load::Loaded;
+pub use plugin::{Found, Plugin, Refused};

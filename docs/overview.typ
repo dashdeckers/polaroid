@@ -77,10 +77,10 @@ The tests and the handbook live together in `docs/`. The tests in `docs/core/` a
 binary of the core, those in `docs/run/` one of the runner, those in `docs/builtins/` one of the
 built-ins, which both share the core's test blocks, those in `docs/utils/` one of the utils,
 which also tests `polaroid_plugin` through the utils' library, and those in `docs/library/` one of
-the library. `docs/plugin/panicking.rs` and `docs/plugin/another_polars.rs` are no tests but small
-kernel libraries that those tests load, and `docs/plugin/queries.rs` has what the tests of utils
-and of the library share: the built libraries, a frame, and both engines. The handbook shows the
-tests as its examples.
+the library. `docs/plugin/panicking.rs`, `docs/plugin/another_polars.rs` and
+`docs/plugin/no_rows.rs` are no tests but small kernel libraries that those tests load, and
+`docs/plugin/queries.rs` has what the tests of utils and of the library share: the built
+libraries, a frame, and both engines. The handbook shows the tests as its examples.
 
 #tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs"))
 

@@ -16,12 +16,15 @@ fn described(path: PathBuf) -> Result<Description> {
         .lazy()
         .select([call.alias("description")])
         .collect()?;
-    let text = rows
+    let texts = rows
         .column("description")?
         .str()?
-        .get(0)
-        .ok_or("the library returned no description")?;
-    Ok(serde_json::from_str(text)?)
+        .iter()
+        .collect::<Vec<_>>();
+    match texts.as_slice() {
+        [Some(text)] => Ok(serde_json::from_str(text)?),
+        _ => Err("the library returned no description of one text".into()),
+    }
 }
 
 #[test]

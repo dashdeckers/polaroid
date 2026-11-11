@@ -1,19 +1,11 @@
 //! Finding plugins: in which directories, which name wins, and that no code of a plugin runs.
 
-use polaroid_library::Found;
+use std::env::consts::DLL_EXTENSION;
 
-use crate::{
-    ANOTHER_POLARS,
-    PANICKING,
-    Result,
-    Scratch,
-    TEXT,
-    UTILS,
-    library,
-    names,
-    refused,
-    seen,
-};
+use polaroid_library::{Found, find};
+
+use crate::shared::queries::library_file;
+use crate::{ANOTHER_POLARS, PANICKING, Result, Scratch, TEXT, UTILS, names, refused, seen};
 
 #[test]
 fn a_plugin_in_the_first_plugins_directory_is_found() -> Result {
@@ -45,7 +37,7 @@ fn with_one_name_in_both_the_first_wins_and_the_second_is_not_used_nor_read() ->
     let scratch = Scratch::new()?;
     scratch.install("first/plugins/utils", UTILS)?;
     scratch.write(
-        &format!("second/plugins/utils/{}", library("polaroid_utils")),
+        &format!("second/plugins/utils/{}", library_file("polaroid_utils")),
         TEXT,
     )?;
     let found = scratch.find();
@@ -81,14 +73,20 @@ fn finding_reads_export_tables_only_so_a_library_that_would_not_load_is_found() 
     scratch.install("first/plugins/another_polars", ANOTHER_POLARS)?;
     scratch.install("first/plugins/copy", UTILS)?;
     scratch.install("first/plugins/panicking", PANICKING)?;
-    scratch.write(&format!("first/plugins/text/{}", library("text")), TEXT)?;
+    scratch.write(
+        &format!("first/plugins/text/{}", library_file("text")),
+        TEXT,
+    )?;
     let found = scratch.find();
     assert_eq!(names(&found), ["another_polars", "copy"]);
     let panicking = format!(
         "`{}` does not describe itself: it does not export `_polars_plugin_describe`",
-        library("panicking")
+        library_file("panicking")
     );
-    let text = format!("`{}` is not a library: Unknown file magic", library("text"));
+    let text = format!(
+        "`{}` is not a library: Unknown file magic",
+        library_file("text")
+    );
     let expected = [
         refused(scratch.path("first/plugins/panicking"), &panicking),
         refused(scratch.path("first/plugins/text"), &text),
@@ -113,7 +111,7 @@ fn hidden_entries_are_passed_over() -> Result {
     let scratch = Scratch::new()?;
     scratch.install("first/plugins/utils", UTILS)?;
     scratch.write(
-        &format!("first/plugins/utils/._{}", library("polaroid_utils")),
+        &format!("first/plugins/utils/._{}", library_file("polaroid_utils")),
         "macOS",
     )?;
     scratch.write("first/plugins/.DS_Store", "macOS")?;
@@ -139,5 +137,58 @@ fn the_result_is_the_same_on_every_run_in_name_order() -> Result {
         ["alpha", "mid", "zeta"].map(|name| scratch.path(&format!("first/plugins/empty_{name}")));
     assert_eq!(seen(&found).1, refused);
     assert_eq!(scratch.find(), found);
+    Ok(())
+}
+
+#[test]
+fn the_extension_of_a_library_is_compared_without_case() -> Result {
+    let scratch = Scratch::new()?;
+    let upper = format!("first/plugins/upper/LIBU.{}", DLL_EXTENSION.to_uppercase());
+    let library = scratch.copy(&upper, UTILS)?;
+    let found = scratch.find();
+    assert_eq!(
+        found
+            .plugins
+            .first()
+            .map(|plugin| plugin.library()),
+        Some(library.as_path())
+    );
+    assert_eq!(
+        seen(&found),
+        (vec![scratch.path("first/plugins/upper")], vec![])
+    );
+    Ok(())
+}
+
+#[test]
+fn a_versioned_library_and_the_companions_cargo_writes_are_passed_over() -> Result {
+    let scratch = Scratch::new()?;
+    scratch.install("first/plugins/utils", UTILS)?;
+    let versioned = format!("{}.1", library_file("utils"));
+    for file in [
+        versioned.as_str(),
+        "utils.pdb",
+        "libutils.d",
+        "libutils.rlib",
+    ] {
+        scratch.write(&format!("first/plugins/utils/{file}"), TEXT)?;
+    }
+    assert_eq!(
+        seen(&scratch.find()),
+        (vec![scratch.path("first/plugins/utils")], vec![])
+    );
+    Ok(())
+}
+
+#[test]
+fn a_plugins_directory_named_twice_is_read_once() -> Result {
+    let scratch = Scratch::new()?;
+    scratch.install("first/plugins/utils", UTILS)?;
+    let plugins = scratch.path("first/plugins");
+    let found = find(&[plugins.clone(), plugins]);
+    assert_eq!(
+        seen(&found),
+        (vec![scratch.path("first/plugins/utils")], vec![])
+    );
     Ok(())
 }

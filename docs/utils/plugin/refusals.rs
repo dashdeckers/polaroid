@@ -1,7 +1,7 @@
 //! Refusals through the library: a kernel's own text at plan time and at run time, and kwargs.
 
 use polaroid_plugin::Kernel;
-use polaroid_utils::{AggLists, ApplyFft};
+use polaroid_utils::{AggLists, ApplyButterworth, ApplyFft};
 use polars::prelude::*;
 use serde_json::json;
 
@@ -86,5 +86,20 @@ fn no_kwargs_at_all_are_an_empty_dict_so_a_kernel_that_needs_some_is_refused() -
     let why = failed("agg_lists: kwargs refused: decoding error: missing field `list_length`");
     let text = refusal(schema).unwrap_or_default();
     assert!(text.contains(&why), "{text}");
+    Ok(())
+}
+
+#[test]
+fn a_misspelt_kwarg_is_refused_at_plan_time_naming_it_instead_of_being_passed_over() -> Result {
+    let kwargs = json!({ "sample_rate": 100.0, "max_freq": 20.0, "filter_ordr": 8 });
+    let call = plugin::<ApplyButterworth>(&kwargs, &[col("signal")])?;
+    let schema = frame()?
+        .lazy()
+        .select([call])
+        .collect_schema();
+    let why = "apply_butterworth: kwargs refused: filter_ordr: decoding error: unknown field \
+        `filter_ordr`, expected one of `sample_rate`, `min_freq`, `max_freq`, `filter_order`";
+    let text = refusal(schema).unwrap_or_default();
+    assert!(text.contains(&failed(why)), "{text}");
     Ok(())
 }

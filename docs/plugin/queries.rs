@@ -1,4 +1,4 @@
-//! What the tests that call kernels in queries share: the built libraries, a frame, both engines.
+//! Helpers of the tests of kernel libraries: the built libraries, a frame, and both engines.
 
 use std::env::consts::{DLL_PREFIX, DLL_SUFFIX};
 use std::env::current_exe;
@@ -34,7 +34,7 @@ pub fn built(
         .ok_or("the test runs outside cargo's target directory")?;
     let path = profile
         .join(directory)
-        .join(format!("{DLL_PREFIX}{name}{DLL_SUFFIX}"));
+        .join(library_file(name));
     match path.is_file() {
         true => Ok(path),
         false => Err(format!(
@@ -43,6 +43,11 @@ pub fn built(
         )
         .into()),
     }
+}
+
+/// Returns the file name of the library `name` on this platform: `libname.so` on Linux.
+pub fn library_file(name: &str) -> String {
+    format!("{DLL_PREFIX}{name}{DLL_SUFFIX}")
 }
 
 /// Returns an expression that runs `kernel` on `inputs` in a query, as Polars runs its plugin.

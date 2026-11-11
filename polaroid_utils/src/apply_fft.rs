@@ -19,6 +19,7 @@ const SIGNAL: &str = "apply_fft: signal_column";
 
 /// Takes per row the one-sided FFT of a signal whose length is a power of two of at least 2.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct ApplyFft {
     /// The rate the signal was sampled at, in Hz; only the scaling `density` uses it.
     pub sample_rate: f64,

@@ -28,15 +28,17 @@ returns each `Plugin` it found, and only `Plugin::load` gives a `Loaded` plugin,
 be called. Nothing loads by itself.
 
 - *Finding runs no code of a plugin.* It lists the plugins directories, applies the rules below,
-  and reads each library's export table from its file with the crate `object`, which is safe code
-  and loads nothing. So the editor can list the plugins it found and not loaded, and a plugin
+  and reads each library's export table from its file with the crate `object`, which only reads
+  the file. So the editor can list the plugins it found and not loaded, and a plugin
   beside a pipeline that someone sent runs nothing until a person loads it.
 - *Loading runs the library.* It reads the export table again, since the file may have changed
   since it was found, asks Polars to call the library's `describe`, and checks the description:
   its name is the directory's, its Polars version is this build's exactly, and each kernel has a
-  kernel name, is described once, and is exported with both its symbols.
+  kernel name and is exported with both its symbols. Loading reads the description, which must be
+  exactly one text, and refuses anything else.
 
-#snip("../polaroid_library/src/find.rs", item("Found"), item("find", body: false))
+#snip("../polaroid_library/src/plugin.rs", item("Found"))
+#snip("../polaroid_library/src/find.rs", item("find", body: false))
 #snip("../polaroid_library/src/load.rs", item("load", body: false))
 
 - *A plugin in either plugins directory is found,* with its directory.
@@ -47,6 +49,16 @@ be called. Nothing loads by itself.
   #example("library/find.rs", "finding_reads_export_tables_only_so_a_library_that_would_not_load_is_found")
 - *A found plugin, loaded, has the kernels its library describes,* with their kinds and schemas.
   #example("library/load.rs", "a_found_plugin_loaded_has_the_seven_kernels_of_utils_with_their_kinds")
+- *Loading reads the export table again,* so a library replaced after it was found, by one that
+  would make Polars panic, is refused before Polars sees it.
+  #example("library/load.rs", "loading_reads_the_exports_again_so_a_library_replaced_after_finding_is_refused")
+
+Finding is cheap for real files, but a file crafted to be read can make it take much memory:
+`object` caches each symbol name it reads, and finding sets no cap.
+
+Loading runs the library's code on the calling thread, as a query would: a library can hang there,
+abort the process, or take memory as it likes. So a caller loads where the session runs, not in
+the editor's own thread.
 
 == Plugin directories
 
@@ -60,6 +72,11 @@ be called. Nothing loads by itself.
   carry the builds of every system side by side. Cargo's companions, such as `utils.pdb` or
   `libutils.d`, and a versioned `libutils.so.1` are not libraries; other files, such as a README,
   are passed over.
+  #example("library/find.rs", "the_extension_of_a_library_is_compared_without_case")
+  #example("library/find.rs", "a_versioned_library_and_the_companions_cargo_writes_are_passed_over")
+- *An entry that cannot be read is refused,* such as a link to a build directory that `cargo clean`
+  removed, so a plugin does not vanish in silence.
+  #example("library/refused.rs", "a_link_to_a_missing_plugin_directory_is_refused_as_one_that_cannot_be_read")
 - *A name has lower-case letters, digits and `_`, and starts with a letter,* for a plugin and for a
   kernel. A name is a directory on systems that ignore case and on those that do not, and it is
   written in pipeline files that travel between them.
@@ -67,6 +84,11 @@ be called. Nothing loads by itself.
   `._libutils.so` files on shared drives, which would otherwise be a second library.
   #example("library/find.rs", "hidden_entries_are_passed_over")
 - *A missing plugins directory is nothing,* neither a plugin nor a refusal.
+- *A plugins directory named twice is read once,* as when a pipeline kept in `~/.polaroid` names
+  `~/.polaroid/plugins` both as its own and as the home one. Two paths are the same when their
+  absolute texts are: `find` makes each path absolute, so that a later change of the working
+  directory does not change its text, and keeps `..` and links as they are written.
+  #example("library/find.rs", "a_plugins_directory_named_twice_is_read_once")
 - *The result is the same on every run:* the entries are taken in name order, since a directory
   lists them in any order, and the plugins are given in name order.
   #example("library/find.rs", "the_result_is_the_same_on_every_run_in_name_order")
@@ -85,13 +107,13 @@ still found and loads.
     stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
     inset: (x: 4pt, y: 4pt),
     table.header([*what*], [*stage*], [*the reason*]),
-    [a plugins directory that is no directory, or cannot be read], [finding],
+    [a plugins directory or an entry in one that cannot be read: no directory, a link to nothing, a link loop, no permission], [finding],
       [`cannot be read: Not a directory (os error 20)`, the system's text],
     [a library directly in a plugins directory], [finding],
       [`is not in a plugin directory: a library goes in a directory named after its plugin`],
     [a directory whose name is no plugin name], [finding],
       [#raw("`My-Utils` is not a plugin name: it has lower-case letters, digits and `_`, and starts with a letter")],
-    [a name a plugins directory before has], [finding],
+    [a name an earlier plugins directory has], [finding],
       [#raw("is not used: the name `utils` is taken by `/…/plugins/utils`")],
     [no library], [finding], [#raw("has no library: a plugin directory has one `.so` file")],
     [two libraries or more], [finding], [#raw("has more than one library: `libone.so`, `libtwo.so`")],
@@ -103,15 +125,13 @@ still found and loads.
     [a library whose path is not UTF-8], [finding], [`has a library whose path is not UTF-8`],
     [Polars fails to load it, or `describe` fails], [loading], [`does not load:` and the first line of Polars' text],
     [Polars panics while it loads it], [loading], [`does not load: Polars panicked while it loaded the library`],
-    [a description that is no JSON text of the right shape], [loading],
+    [a description that is not exactly one text, or no JSON of the right shape], [loading],
       [`does not describe itself in one text`, or `has a description that does not read:` and the text of `serde_json`],
     [a directory named unlike its description], [loading],
       [#raw("is named `copy`, but its library describes the plugin `utils`")],
     [a library of another Polars], [loading], [`was built with Polars 0.54.0, and polaroid uses Polars 0.55.2`],
-    [a kernel named `describe`], [loading], [#raw("describes a kernel `describe`, a name kept for the description")],
     [a kernel whose name is no kernel name], [loading],
       [#raw("describes the kernel `Fft`, which is not a kernel name:") and the rule],
-    [a kernel described twice], [loading], [#raw("describes the kernel `fft` twice")],
     [a kernel described and not exported], [loading],
       [#raw("describes the kernel `zip_binary` and does not export `_polars_plugin_zip_binary`")],
   )
@@ -122,23 +142,36 @@ still found and loads.
 - *A library of another Polars is refused when it is loaded,* naming both versions. Only its
   description says which Polars it was built with; the example library `another_polars` says
   0.54.0 through the same boundary a real one would.
-  #example("library/refused.rs", "a_library_built_with_another_polars_is_refused_when_loaded_naming_both_versions")
+  #example("library/load.rs", "a_library_built_with_another_polars_is_refused_when_loaded_naming_both_versions")
 - *A library that describes a kernel it does not export is refused when it is loaded,* before
   Polars could look the symbol up. The test copies the library of `utils` with one symbol renamed
   in its bytes, so the copy describes `zip_binary` and does not export its call.
-  #example("library/refused.rs", "a_library_that_describes_a_kernel_it_does_not_export_is_refused_when_loaded")
+  #example("library/load.rs", "a_library_that_describes_a_kernel_it_does_not_export_is_refused_when_loaded")
+- *A library whose description has no rows is refused when it is loaded,* as is any description
+  that is not exactly one text. The example library `no_rows` returns a text column of no rows.
+  #example("library/load.rs", "a_library_whose_description_has_no_rows_is_refused_when_loaded")
+- *A plugin directory that cannot be read, and a library whose path is not UTF-8, are refused when
+  found,* the second since Polars loads a library by the text of its path.
+  #example("library/refused.rs", "a_plugin_directory_that_cannot_be_read_is_refused")
+  #example("library/refused.rs", "a_library_whose_path_is_not_utf8_is_refused")
 
 == Calling a kernel
 
 A kernel of a loaded plugin is addressed by its plugin and its name, `utils.kernel("agg_lists")`,
 and `call` returns the Polars expression that calls it on the input expressions with the kwargs
-pickled, as py-polars pickles them. The flags come from the kernel's kind alone (@plugin-flags):
-a wrong flag is silently wrong.
+pickled, as py-polars pickles them. `call` checks no kwargs: a kwargs error arrives when the
+query is planned or run, in Polars' words, such as `the plugin failed with message: agg_lists:
+kwargs refused: list_length: …`. The flags come from the kernel's kind alone (@plugin-flags): a
+wrong flag is silently wrong. They are right for Polars 0.55.2, which calls `RETURNS_SCALAR` and
+`LENGTH_PRESERVING` mutually exclusive (`polars-plan` `src/plans/options.rs`); py-polars 2.1.0
+writes both for `returns_scalar`, and polaroid writes `RETURNS_SCALAR` alone.
 
 #snip("../polaroid_library/src/kernel.rs", item("call", body: false), part("let flags = match kind", end: "};"))
 
-- *A kernel of a loaded plugin gives what the kernel gives directly,* in both engines.
-  #example("library/call.rs", "a_kernel_of_a_loaded_plugin_gives_what_the_kernel_gives_directly_in_both_engines")
+- *Every kernel of a loaded plugin returns what the kernel returns directly,* in both engines, with
+  kwargs of every shape the seven take: ranges as pairs and with bounds, both ranges missing,
+  integers where floats are meant, and an explicit null.
+  #example("library/call.rs", "every_kernel_of_a_loaded_plugin_returns_what_the_kernel_returns_directly_in_both_engines")
 - *`agg_lists` of a loaded plugin is an aggregation,* in `group_by().agg` in both engines, as it is
   in process.
   #example("library/call.rs", "agg_lists_of_a_loaded_plugin_is_an_aggregation_in_group_by_in_both_engines")
@@ -149,12 +182,15 @@ a wrong flag is silently wrong.
   loading a plugin a second time describes the copy already loaded. A loaded library must never be
   overwritten in place, which can end every process that has it loaded: copy the new one beside
   it and rename it over, or install it while polaroid is not running. On Windows a loaded library
-  cannot be replaced at all. So that a path names one file, `find` makes the paths absolute.
+  cannot be replaced at all. A plugin refused when it is loaded was loaded by Polars all the same,
+  and stays in the process like any other: a new copy at the same path is seen only after a
+  restart, whatever the refusal said.
 
   A symbol that Polars looks up and does not find is a panic in Polars, not an error:
   `_polars_plugin_get_version` when it loads a library, a kernel's two symbols when a call is
   planned or run. So finding and loading read the export table first, and a panic while loading is
-  caught, in case the file changed in between; the panic is still printed on the error output.
+  caught, in case the file changed in between. A panic is still printed on the error output, by
+  Polars or by the library's own code in `describe`, beside the clean refusal that follows it.
 
   The tests make their own plugins directories in a new temporary directory each, and copy the
   libraries that cargo built into them at run time. Each copy has a path no other test uses, so

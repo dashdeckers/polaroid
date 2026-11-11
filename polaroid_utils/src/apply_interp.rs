@@ -21,6 +21,7 @@ const XP: &str = "apply_interp: xp_column";
 
 /// Interpolates `y` over `x` linearly at the points `xp`; past the ends of `x` it is the end's `y`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct ApplyInterp {
     /// If true, a row whose `x` goes down is refused, NaN aside.
     pub strict: bool,

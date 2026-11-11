@@ -18,6 +18,7 @@ const SIGNAL: &str = "apply_butterworth: signal_column";
 
 /// Filters each row forward and back: a highpass, a lowpass or a bandpass by the cutoffs given.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct ApplyButterworth {
     /// The rate the signal was sampled at, in Hz.
     pub sample_rate: f64,

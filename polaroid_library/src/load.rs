@@ -9,15 +9,13 @@ use polaroid_plugin::{Description, KernelDescription, Kind};
 use polars::prelude::{DataFrame, IntoLazy, lit};
 
 use crate::exports::{PREFIX, exports};
-use crate::find::{Plugin, RULE, Refused, is_name};
 use crate::kernel::{Kernel, called};
+use crate::plugin::{Plugin, RULE, Refused, is_name};
 
 /// A plugin that Polars has loaded: its name and its kernels.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Loaded {
-    /// The plugin's name, which its directory and its description share.
     name: String,
-    /// The plugin's kernels, in the order its library describes them.
     kernels: Vec<Kernel>,
 }
 
@@ -50,9 +48,8 @@ impl Plugin {
                 "was built with Polars {built}, and polaroid uses Polars {used}"
             ));
         }
-        let mut seen = BTreeSet::new();
         for kernel in &description.kernels {
-            checked(kernel, &mut seen, &exported)?;
+            checked(kernel, &exported)?;
         }
         Ok(Loaded {
             name: description.name,
@@ -115,33 +112,32 @@ fn described(library: &str) -> Result<Description, String> {
                     .unwrap_or_default()
             )
         })?;
-    let text = rows
+    let texts = rows
         .column("description")
         .and_then(|column| column.str())
-        .ok()
-        .and_then(|texts| texts.get(0))
-        .ok_or("does not describe itself in one text")?;
+        .map(|texts| {
+            texts
+                .iter()
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    let [Some(text)] = texts.as_slice() else {
+        return Err("does not describe itself in one text".to_string());
+    };
     serde_json::from_str(text)
         .map_err(|error| format!("has a description that does not read: {error}"))
 }
 
-/// Checks that `kernel` has a kernel name, not seen before, and both its symbols in `exported`.
-fn checked<'a>(
-    kernel: &'a KernelDescription,
-    seen: &mut BTreeSet<&'a str>,
+/// Checks that `kernel` has a kernel name, and both its symbols among `exported`.
+fn checked(
+    kernel: &KernelDescription,
     exported: &BTreeSet<String>,
 ) -> Result<(), String> {
     let name = kernel.name.as_str();
-    if name == "describe" {
-        return Err("describes a kernel `describe`, a name kept for the description".to_string());
-    }
     if !is_name(name) {
         return Err(format!(
             "describes the kernel `{name}`, which is not a kernel name: {RULE}"
         ));
-    }
-    if !seen.insert(name) {
-        return Err(format!("describes the kernel `{name}` twice"));
     }
     let symbols = [
         name.to_string(),

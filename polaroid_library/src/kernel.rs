@@ -11,14 +11,13 @@ use serde_pickle::SerOptions;
 /// A kernel of a loaded plugin: its description, and the library Polars calls it in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Kernel {
-    /// The kernel as its library describes it: its name, its kind and the schema of its kwargs.
     description: KernelDescription,
     /// The absolute path of the library, as the text Polars loaded it by.
     library: PlSmallStr,
 }
 
 impl Kernel {
-    /// Returns the kernel `description` describes, of the library at `library`.
+    /// Makes the kernel of `description` in the library at `library`.
     pub(crate) fn new(
         description: KernelDescription,
         library: &str,

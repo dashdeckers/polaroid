@@ -2,7 +2,15 @@
 
 use polaroid_library::Loaded;
 use polaroid_plugin::Kernel;
-use polaroid_utils::{AggLists, ApplyFft, ZipBinary};
+use polaroid_utils::{
+    AggLists,
+    AggSlices,
+    ApplyButterworth,
+    ApplyFft,
+    ApplyInterp,
+    CumAggRuns,
+    ZipBinary,
+};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
@@ -49,13 +57,32 @@ fn agrees<K: Kernel>(
 }
 
 #[test]
-fn a_kernel_of_a_loaded_plugin_gives_what_the_kernel_gives_directly_in_both_engines() -> Result {
+fn every_kernel_of_a_loaded_plugin_returns_what_the_kernel_returns_directly_in_both_engines()
+-> Result {
     let scratch = Scratch::new()?;
     scratch.install("first/plugins/utils", UTILS)?;
     let utils = scratch.load("utils")?;
+    let lists =
+        json!({ "list_length": 16, "aggregation": "max", "empty": "null", "strict": false });
+    let bounded = json!({
+        "aggregation": "mean",
+        "slices_include": [[2, 9], [[10.0, "open"], [12, "closed"]]],
+        "slices_exclude": [[4.0, 5.0]],
+        "empty": "zero"
+    });
+    let whole = json!({ "aggregation": "sum", "empty": "null" });
+    let integers =
+        json!({ "sample_rate": 100, "min_freq": null, "max_freq": 20, "filter_order": 2 });
     let fft = json!({ "sample_rate": 100.0, "window": "hann", "scaling": "amplitude" });
+    let runs = json!({ "aggregation": "sum", "outside": "zero" });
+    agrees::<AggLists>(&utils, lists, &["signal"])?;
+    agrees::<AggSlices>(&utils, bounded, &["signal", "index"])?;
+    agrees::<AggSlices>(&utils, whole, &["signal", "index"])?;
+    agrees::<ApplyButterworth>(&utils, integers, &["signal"])?;
     agrees::<ApplyFft>(&utils, fft, &["signal"])?;
-    agrees::<ZipBinary>(&utils, json!({ "op": "sub" }), &["signal", "index"])
+    agrees::<ApplyInterp>(&utils, json!({ "strict": true }), &["x", "signal", "xp"])?;
+    agrees::<CumAggRuns>(&utils, runs, &["signal", "gate"])?;
+    agrees::<ZipBinary>(&utils, json!({ "op": "lt" }), &["signal", "index"])
 }
 
 #[test]

@@ -28,6 +28,7 @@ const INDEX: &str = "agg_slices: index_column";
 
 /// Aggregates per row the values whose paired index is in an included range and no excluded one.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct AggSlices {
     /// The statistic of the selected values.
     pub aggregation: Aggregation,

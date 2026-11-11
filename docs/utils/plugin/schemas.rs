@@ -94,6 +94,7 @@ fn the_schema_of_agg_lists_names_its_four_fields_and_the_values_of_each() {
             into one list.",
         "title": "AggLists",
         "$schema": DRAFT,
+        "additionalProperties": false,
         "$defs": { "Aggregation": aggregation, "Empty": empty }
     });
     assert_eq!(schema::<AggLists>(), expected);
@@ -122,6 +123,7 @@ fn the_schema_of_agg_slices_takes_a_range_as_lo_hi_or_as_two_values_with_their_b
             and no excluded one.",
         "title": "AggSlices",
         "$schema": DRAFT,
+        "additionalProperties": false,
         "$defs": {
             "Aggregation": aggregation,
             "Range": {
@@ -163,6 +165,21 @@ fn the_schema_of_apply_fft_makes_window_and_scaling_optional_and_takes_hann_as_a
     assert_eq!(schema.pointer("/$defs/Window"), Some(&window));
     let optional = json!([{ "$ref": "#/$defs/Window" }, { "type": "null" }]);
     assert_eq!(schema.pointer("/properties/window/anyOf"), Some(&optional));
+}
+
+#[test]
+fn the_schema_of_every_kernel_allows_no_other_field() {
+    let closed = [
+        schema::<AggLists>(),
+        schema::<AggSlices>(),
+        schema::<ApplyButterworth>(),
+        schema::<ApplyFft>(),
+        schema::<ApplyInterp>(),
+        schema::<CumAggRuns>(),
+        schema::<ZipBinary>(),
+    ]
+    .map(|schema| schema.get("additionalProperties") == Some(&Value::Bool(false)));
+    assert_eq!(closed, [true; 7]);
 }
 
 #[test]

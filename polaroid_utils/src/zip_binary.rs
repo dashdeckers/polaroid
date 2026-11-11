@@ -50,6 +50,7 @@ pub enum Op {
 
 /// Applies an operator to each pair of elements of two list columns, as Polars does to two columns.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct ZipBinary {
     /// The operator applied to each pair of elements.
     pub op: Op,
