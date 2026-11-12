@@ -3,6 +3,7 @@
 use polars::prelude::{
     AsOfOptions,
     CsvWriterOptions,
+    DistinctOptionsDSL,
     HConcatOptions,
     JoinArgs,
     JoinType,
@@ -31,6 +32,8 @@ impl Python for UnionArgs {}
 impl Python for HConcatOptions {}
 
 impl Python for SortMultipleOptions {}
+
+impl Python for DistinctOptionsDSL {}
 
 impl Python for CsvWriterOptions {}
 

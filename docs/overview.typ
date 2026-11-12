@@ -13,7 +13,7 @@ rule, said in the paragraph before it.
   `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
   checked pipeline into its output directory. The crate `polaroid_builtins` is being built: its
-  four blocks of expressions stand. The crate `polaroid_utils` is built: it has all seven kernels
+  blocks of expressions, of two frames, and of order and rows stand. The crate `polaroid_utils` is built: it has all seven kernels
   of polars-list-utils 2.0.0, and it is also a library that Polars loads as a plugin and that
   describes itself, through the crate `polaroid_plugin`, which is built too. So is the crate
   `polaroid_library`, which finds such plugins, loads one, calls its kernels and gives the core

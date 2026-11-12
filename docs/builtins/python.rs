@@ -25,6 +25,7 @@ fn nothing_given_is_pythons_default_for_every_options_type_used() -> Result {
     assert!(empty_is_python::<UnionArgs>()?);
     assert!(empty_is_python::<HConcatOptions>()?);
     assert!(empty_is_python::<SortMultipleOptions>()?);
+    assert!(empty_is_python::<DistinctOptionsDSL>()?);
     assert!(empty_is_python::<ParquetWriteOptions>()?);
     assert!(empty_is_python::<CsvWriterOptions>()?);
     Ok(())
@@ -68,12 +69,16 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "asof": asof.pointer("/how/AsOf"),
         "concat": written::<UnionArgs>(json!({}))?,
         "concat_horizontal": written::<HConcatOptions>(json!({}))?,
+        "sort": written::<SortMultipleOptions>(json!({}))?,
+        "unique": written::<DistinctOptionsDSL>(json!({}))?,
     });
     let rust = json!({
         "join": JoinArgs::default(),
         "asof": AsOfOptions::default(),
         "concat": UnionArgs::default(),
         "concat_horizontal": HConcatOptions::default(),
+        "sort": SortMultipleOptions::default(),
+        "unique": DistinctOptionsDSL::default(),
     });
     // each field: Python's default, which polaroid's must be, then Rust's own
     let promised = json!({
@@ -98,6 +103,14 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "/concat/maintain_order":       [true, true],
         "/concat_horizontal/strict":    [false, false],
         "/concat_horizontal/parallel":  [true, true],
+        "/sort/descending":             [[false], [false]],
+        "/sort/nulls_last":             [[false], [false]],
+        "/sort/maintain_order":         [false, false],
+        "/sort/multithreaded":          [true, true],
+        "/sort/limit":                  [null, null],
+        "/unique/subset":               [null, null],
+        "/unique/keep_strategy":        ["Any", "Any"],
+        "/unique/maintain_order":       [false, false],
     });
     let moved: Vec<String> = promised
         .as_object()

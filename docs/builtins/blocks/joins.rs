@@ -19,12 +19,12 @@ fn join_matches_the_rows_whose_keys_are_equal_and_is_inner_when_how_is_left_out(
     let right = df!("a" => [2i64, 3], "y" => ["deux", "trois"])?;
     let on = json!([{ "Column": "a" }]);
     let how = |how: &str| json!({ "left_on": on, "right_on": on, "options": { "how": how } });
-    let inner = read_and_planned::<Join>(how("Inner"), &left, &right)?;
+    let inner = read_and_planned::<Join, 2>(how("Inner"), [&left, &right])?;
     assert_eq!(numbers(&inner, "a")?, [2]);
-    let semi = read_and_planned::<Join>(how("Semi"), &left, &right)?;
+    let semi = read_and_planned::<Join, 2>(how("Semi"), [&left, &right])?;
     assert_eq!(semi.get_column_names(), ["a", "x"]);
     let unsaid = json!({ "left_on": on, "right_on": on });
-    let unsaid = read_and_planned::<Join>(unsaid, &left, &right)?;
+    let unsaid = read_and_planned::<Join, 2>(unsaid, [&left, &right])?;
     assert!(unsaid.equals(&inner));
     Ok(())
 }
@@ -87,7 +87,7 @@ fn an_asof_join_is_a_join_whose_how_is_asof_and_needs_only_the_fields_it_changes
     let right = df!("t" => [1i64, 4, 6], "b" => [1i64, 4, 6])?;
     let on = json!([{ "Column": "t" }]);
     let args = json!({ "left_on": on, "right_on": on, "options": { "how": { "AsOf": {} } } });
-    let joined = read_and_planned::<Join>(args, &left, &right)?;
+    let joined = read_and_planned::<Join, 2>(args, [&left, &right])?;
     assert_eq!(numbers_or_nulls(&joined, "b")?, [Some(1), Some(4), Some(6)]);
     Ok(())
 }
@@ -97,7 +97,7 @@ fn an_asof_join_matches_each_row_to_the_one_before_it_within_a_tolerance() -> Re
     let left = df!("t" => [1i64, 5, 10], "a" => ["x", "y", "z"])?;
     let right = df!("t" => [1i64, 4, 6], "b" => [1i64, 4, 6])?;
     let matched = |given: Value| -> Result<Vec<Option<i64>>> {
-        let joined = read_and_planned::<Join>(asof(given), &left, &right)?;
+        let joined = read_and_planned::<Join, 2>(asof(given), [&left, &right])?;
         numbers_or_nulls(&joined, "b")
     };
     assert_eq!(matched(json!({}))?, [Some(1), Some(4), Some(6)]);
@@ -136,7 +136,7 @@ fn an_asof_join_matches_within_the_groups_of_left_by_and_right_by() -> Result {
     let left = df!("t" => [1i64, 1], "g" => ["a", "b"])?;
     let right = df!("t" => [0i64, 0], "h" => ["a", "b"], "b" => [10i64, 20])?;
     let by = asof(json!({ "left_by": ["g"], "right_by": ["h"] }));
-    let joined = read_and_planned::<Join>(by, &left, &right)?;
+    let joined = read_and_planned::<Join, 2>(by, [&left, &right])?;
     assert_eq!(numbers(&joined, "b")?, [10, 20]);
     Ok(())
 }
@@ -153,7 +153,7 @@ fn a_tolerance_of_an_asof_join_is_a_length_of_time_for_a_key_of_times() -> Resul
         .with_column(col("t").cast(time))
         .collect()?;
     let args = asof(json!({ "tolerance_str": "1ms" }));
-    let joined = read_and_planned::<Join>(args, &left, &right)?;
+    let joined = read_and_planned::<Join, 2>(args, [&left, &right])?;
     assert_eq!(numbers_or_nulls(&joined, "b")?, [Some(1), Some(4), None]);
     Ok(())
 }
@@ -162,12 +162,12 @@ fn a_tolerance_of_an_asof_join_is_a_length_of_time_for_a_key_of_times() -> Resul
 fn an_asof_join_refuses_keys_that_are_not_sorted_unless_check_sortedness_is_off() -> Result {
     let left = df!("t" => [5i64, 1, 10])?;
     let right = df!("t" => [1i64, 4, 6], "b" => [1i64, 4, 6])?;
-    let checked = read_and_planned::<Join>(asof(json!({})), &left, &right);
+    let checked = read_and_planned::<Join, 2>(asof(json!({})), [&left, &right]);
     let why = checked
         .err()
         .map(|error| error.to_string());
     assert!(why.is_some_and(|why| why.contains("not sorted")));
     let unchecked = asof(json!({ "check_sortedness": false }));
-    assert!(read_and_planned::<Join>(unchecked, &left, &right).is_ok());
+    assert!(read_and_planned::<Join, 2>(unchecked, [&left, &right]).is_ok());
     Ok(())
 }

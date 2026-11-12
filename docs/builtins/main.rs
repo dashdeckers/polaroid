@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use polaroid_builtins::blocks;
 use polaroid_core::registry::block;
-use polaroid_core::{Block, Document, Kernels, Pipeline, Registry, check};
+use polaroid_core::{Block, Document, Kernels, Pipeline, Refusal, Registry, check};
 use polars::prelude::{DataFrame, DataType};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -72,14 +72,19 @@ fn planned<B: Block<N>, const N: usize>(
     Ok(frame.collect()?)
 }
 
-/// Returns the rows that the block of `args` makes of `left` and `right`.
-fn read_and_planned<B: Block<2> + DeserializeOwned>(
+/// Returns the rows that the block of `args`, read as a file writes it, makes of `rows`.
+fn read_and_planned<B: Block<N> + DeserializeOwned, const N: usize>(
     args: Value,
-    left: &DataFrame,
-    right: &DataFrame,
+    rows: [&DataFrame; N],
 ) -> Result<DataFrame> {
     let block: B = serde_json::from_value(args)?;
-    planned(&block, [left, right])
+    planned(&block, rows)
+}
+
+/// Returns the refusal of the one-input block of `args`, if `valid` refuses them.
+fn refused<B: Block + DeserializeOwned>(args: Value) -> Result<Option<Refusal>> {
+    let block: B = serde_json::from_value(args)?;
+    Ok(block.valid().err())
 }
 
 /// Returns the column `name` of `rows` as whole numbers.

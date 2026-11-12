@@ -45,6 +45,13 @@ the name it is registered under.
       `JoinArgs`],
     [`concat`], [`top`, `bottom`], [`frame`], [`options`: Polars' `UnionArgs`],
     [`concat_horizontal`], [`left`, `right`], [`frame`], [`options`: Polars' `HConcatOptions`],
+    [`sort`], [`frame`], [`frame`], [`by`: expressions; `options`: Polars' `SortMultipleOptions`],
+    [`top_k`, `bottom_k`], [`frame`], [`frame`], [`k`: a count; `by`: expressions; `options`:
+      Polars' `SortMultipleOptions`],
+    [`unique`], [`frame`], [`frame`], [`options`: Polars' `DistinctOptionsDSL`],
+    [`limit`, `tail`], [`frame`], [`frame`], [`n`: a count, 5 if left out],
+    [`slice`], [`frame`], [`frame`], [`offset`: a whole number; `length`: a count, every row left
+      if left out],
   )
 }
 
@@ -161,6 +168,90 @@ table gives Python's name for each.
   )
 }
 
+== Blocks of order and rows
+
+`sort`, `top_k`, `bottom_k` and `unique` take Polars' own options type whole, in `Filled`, as the
+blocks of two frames do; `limit`, `tail` and `slice` take a count and an offset of their own.
+Each is one call to Polars.
+
+- *`sort` orders the rows by the first key of `by`, then by the next among rows equal in it.*
+  With Python's defaults, every key goes up and *nulls come first, whichever way a key goes.*
+  `{"by": [{"Column": "t"}]}` is a whole sort.
+  #example("builtins/blocks/order.rs", "sort_orders_by_the_first_key_then_the_next_and_puts_nulls_first_either_way")
+- *`descending` and `nulls_last` are lists: one entry for each key, or one for all.* Python
+  takes a single flag too; here it is always a list, `{"descending": [true]}`, since Polars' JSON
+  has a list. A list of another length than `by` is a fault of Polars at stage `Columns`.
+  #example("builtins/blocks/order.rs", "sort_takes_an_order_and_a_place_for_nulls_for_each_key", "an_order_of_another_length_than_by_is_a_fault_at_stage_columns")
+- *`maintain_order` keeps rows that are equal in every key in the order they came,* which is
+  slower; a test of it reads the plan, since a stable order can also come by chance.
+  #example("builtins/blocks/order.rs", "maintain_order_of_a_sort_reaches_the_plan")
+- *A sort with no keys hands the frame on unchanged,* as Polars and Python do.
+  #example("builtins/blocks/order.rs", "a_sort_with_no_keys_hands_the_frame_on_unchanged")
+- *`sort`, `top_k` and `bottom_k` refuse two things that Polars would get wrong without a word.*
+  Polars' `limit` is a hint that it "might ignore": the rows a node gives would depend on the
+  engine. And one selector in `by`, such as `{"Selector": {"ByName": ..}}`, takes one order for
+  all its columns: Polars checks a list of orders against the columns the selector finds, and
+  then uses only its first entry. A key written one by one takes an order each.
+  #snip("../polaroid_builtins/src/blocks/order.rs", item("sortable"))
+  #example("builtins/blocks/order.rs", "sort_top_k_and_bottom_k_refuse_a_limit", "one_selector_in_by_refuses_an_order_for_each_of_its_columns")
+- *`top_k` keeps the `k` rows that are largest by `by`, largest first, and `bottom_k` the
+  smallest, smallest first.* A frame of fewer rows is kept whole, sorted.
+  #example("builtins/blocks/order.rs", "top_k_and_bottom_k_keep_the_rows_at_either_end_in_order")
+- *`top_k` and `bottom_k` put nulls last, whatever `nulls_last` says:* Polars sets it itself.
+  The options are still Polars' sort options whole, for `descending` and `maintain_order`.
+  #example("builtins/blocks/order.rs", "top_k_and_bottom_k_put_nulls_last_whatever_nulls_last_says")
+- *`descending` turns a key of `top_k` around, so that its smallest come first;* it is Python's
+  `reverse`. The ten largest cars, the earliest `t` first among equal cars, are
+  `{"k": 10, "by": [{"Column": "car"}, {"Column": "t"}], "options": {"descending": [false, true]}}`.
+  #example("builtins/blocks/order.rs", "descending_turns_a_key_of_top_k_around_so_that_its_smallest_come_first")
+- *`top_k` and `bottom_k` refuse a `by` with no key,* with which Polars would keep the first `k`
+  rows unsorted, as `limit` does.
+  #example("builtins/blocks/order.rs", "top_k_and_bottom_k_refuse_no_keys")
+- *`unique` drops duplicate rows: of the rows equal in `subset`, it keeps one, as
+  `keep_strategy` says.* With no subset every column is compared, and *an empty subset is
+  refused:* Polars stops on it, with an error in memory and, as its source reads, with a panic in
+  the streaming engine.
+  #example("builtins/blocks/unique.rs", "unique_with_no_subset_compares_every_column_and_refuses_an_empty_one")
+- *`keep_strategy` keeps the first, the last, or none of each set of duplicates, and `Any` when
+  left out,* any row of each, as Python's `keep="any"`. The rows kept come in their order only
+  when `maintain_order` is on.
+  #example("builtins/blocks/unique.rs", "unique_keeps_the_first_or_the_last_of_each_duplicate_in_their_order_when_asked")
+- *A subset may be an expression,* which Polars adds as a column for the comparison and drops
+  after it.
+  #example("builtins/blocks/unique.rs", "a_subset_of_unique_may_be_an_expression")
+- *A subset of selectors that find no column is not refused,* since `valid` sees no columns:
+  reading Polars, the streaming engine panics on it at the run.
+- *`limit` keeps the first `n` rows and `tail` the last, and both keep five when `n` is left
+  out,* as Python's `head` and `tail` do; Polars' Rust has no default.
+  #example("builtins/blocks/slices.rs", "limit_and_tail_keep_the_first_and_the_last_rows_and_five_when_n_is_left_out")
+- *`slice` keeps `length` rows from the row at `offset` on, and a negative offset counts from
+  the end:* -1 is the last row. *With no `length` it keeps every row from there,* as Python's
+  `length=None`.
+  #example("builtins/blocks/slices.rs", "slice_keeps_rows_from_an_offset_and_a_negative_offset_counts_from_the_end", "slice_with_no_length_keeps_every_row_from_the_offset_on")
+
+The old blocks wrote these args otherwise: `sort`'s `descending` was one flag beside `by`, and
+`unique`'s `subset` a list of names of its own. Both are now inside `options`, and an old
+file is refused at the field that moved.
+
+#{
+  set par(justify: false)
+  set text(size: 9pt)
+  table(
+    columns: (auto, 1fr),
+    stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
+    inset: (x: 5pt, y: 4pt),
+    table.header([*Python*], [*polaroid*]),
+    [`sort("a", "b")`], [`"by": [{"Column": "a"}, {"Column": "b"}]`],
+    [`descending=True`, `nulls_last=True`], [`"options": {"descending": [true], "nulls_last": [true]}`],
+    [`maintain_order`, `multithreaded` of `sort`], [the same names, inside `options`],
+    [`top_k(k, by=.., reverse=True)`], [`"k"`, `"by"`, `"options": {"descending": [true]}`],
+    [`unique(subset=.., keep="first")`], [`"options": {"subset": [..], "keep_strategy": "First"}`;
+      `"Any"`, `"Last"`, `"None"`],
+    [`maintain_order` of `unique`], [the same name, inside `options`],
+    [`head(n)`, `limit(n)`], [`limit` with `"n"`],
+  )
+}
+
 == Polars' options, filled from Python's defaults
 
 Polars' options types have no defaults of their own in their JSON: read plainly, a file would
@@ -243,10 +334,10 @@ Python against Rust: there the two values differ.
 + *A column is `{"Column": "a"}`, not `"a"`:* an expression is Polars' JSON. Whether a bare
   text where an expression is taken means that column, as in Python, is open.
 + *Polars' options are under `options`, with Polars' field names:* the args are one Polars type
-  whole, and the core takes no flattened schema. The table of a `join` above gives Python's
-  names.
+  whole, and the core takes no flattened schema. The tables of `join` and of the blocks of order
+  above give Python's names.
 + *The values of a choice are Polars' names:* `"Left"`, `"ManyToOne"` for `"m:1"`,
-  `"LeftRight"` for `"left_right"`; `coalesce` is `"JoinSpecific"`, `"CoalesceColumns"` or
+  `"LeftRight"` for `"left_right"`, `"First"` for `"first"`; `coalesce` is `"JoinSpecific"`, `"CoalesceColumns"` or
   `"KeepColumns"` for `None`, `True` and `False`; `build_side` `"auto"` is `null`.
 + *Python's shortcuts are not taken:* a join's `on`, an as-of join's `by`, one `tolerance` for
   numbers and texts (Polars has `tolerance` and `tolerance_str`), timedeltas, and `concat`'s
@@ -254,7 +345,11 @@ Python against Rust: there the two values differ.
 + *A block has a fixed number of inputs:* three frames are two `concat` nodes.
 + *Not offered:* a join's `allow_parallel` and `force_parallel`; Polars' own (on, off) are
   Python's defaults.
-+ *A refusal Python does not have:* a join's `slice`, which Polars sets itself and stops on.
++ *Refusals Python does not have:* a join's `slice`, which Polars sets itself and stops on;
+  a sort's `limit`, which Polars may or may not apply; one selector in a sort's `by` with an order
+  for each of its columns; `top_k` and `bottom_k` with no key; `unique` with an empty subset.
++ *Lists stay lists:* `descending` and `nulls_last` are lists in Polars' JSON, so a file writes
+  `[true]` where Python takes `True`.
 + *Python 2 changed a default that polaroid keeps as Python 1.43 and 1.44 have it,* until Polars
   is upgraded to the engine of Python 2: `concat_horizontal` pads the shorter frame with nulls,
   where Python 2 asks for frames of one height.

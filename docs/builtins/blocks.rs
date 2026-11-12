@@ -2,7 +2,10 @@
 
 mod expressions;
 mod joins;
+mod order;
+mod slices;
 mod stacks;
+mod unique;
 
 use polaroid_core::{FrameId, Stage};
 use polars::prelude::{DataType, col};
@@ -25,6 +28,13 @@ fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
         "join",
         "concat",
         "concat_horizontal",
+        "sort",
+        "top_k",
+        "bottom_k",
+        "unique",
+        "limit",
+        "tail",
+        "slice",
         "rows",
     ];
     assert_eq!(names, all);
