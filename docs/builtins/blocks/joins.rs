@@ -5,7 +5,7 @@ use polaroid_core::{Block, FrameId, Refusal, Stage};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::{Result, checked, node, numbers, numbers_or_nulls, read_and_planned};
+use crate::{Result, checked, node, numbers, numbers_or_nulls, read_and_planned, sorted};
 
 /// Returns the args of an as-of join on `t` whose `AsOf` is `given`.
 fn asof(given: Value) -> Value {
@@ -87,7 +87,7 @@ fn an_asof_join_is_a_join_whose_how_is_asof_and_needs_only_the_fields_it_changes
     let right = df!("t" => [1i64, 4, 6], "b" => [1i64, 4, 6])?;
     let on = json!([{ "Column": "t" }]);
     let args = json!({ "left_on": on, "right_on": on, "options": { "how": { "AsOf": {} } } });
-    let joined = read_and_planned::<Join, 2>(args, [&left, &right])?;
+    let joined = sorted(read_and_planned::<Join, 2>(args, [&left, &right])?, "t")?;
     assert_eq!(numbers_or_nulls(&joined, "b")?, [Some(1), Some(4), Some(6)]);
     Ok(())
 }
@@ -98,7 +98,7 @@ fn an_asof_join_matches_each_row_to_the_one_before_it_within_a_tolerance() -> Re
     let right = df!("t" => [1i64, 4, 6], "b" => [1i64, 4, 6])?;
     let matched = |given: Value| -> Result<Vec<Option<i64>>> {
         let joined = read_and_planned::<Join, 2>(asof(given), [&left, &right])?;
-        numbers_or_nulls(&joined, "b")
+        numbers_or_nulls(&sorted(joined, "t")?, "b")
     };
     assert_eq!(matched(json!({}))?, [Some(1), Some(4), Some(6)]);
     let unequal = json!({ "allow_eq": false });
@@ -137,7 +137,7 @@ fn an_asof_join_matches_within_the_groups_of_left_by_and_right_by() -> Result {
     let right = df!("t" => [0i64, 0], "h" => ["a", "b"], "b" => [10i64, 20])?;
     let by = asof(json!({ "left_by": ["g"], "right_by": ["h"] }));
     let joined = read_and_planned::<Join, 2>(by, [&left, &right])?;
-    assert_eq!(numbers(&joined, "b")?, [10, 20]);
+    assert_eq!(numbers(&sorted(joined, "g")?, "b")?, [10, 20]);
     Ok(())
 }
 
@@ -153,7 +153,7 @@ fn a_tolerance_of_an_asof_join_is_a_length_of_time_for_a_key_of_times() -> Resul
         .with_column(col("t").cast(time))
         .collect()?;
     let args = asof(json!({ "tolerance_str": "1ms" }));
-    let joined = read_and_planned::<Join, 2>(args, [&left, &right])?;
+    let joined = sorted(read_and_planned::<Join, 2>(args, [&left, &right])?, "t")?;
     assert_eq!(numbers_or_nulls(&joined, "b")?, [Some(1), Some(4), None]);
     Ok(())
 }

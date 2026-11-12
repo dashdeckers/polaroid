@@ -12,8 +12,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use polaroid_builtins::blocks;
 use polaroid_core::registry::block;
-use polaroid_core::{Block, Document, Kernels, Pipeline, Refusal, Registry, check};
-use polars::prelude::{DataFrame, DataType};
+use polaroid_core::{Block, Document, Kernels, Pipeline, Refusal, Registry, caught, check};
+use polars::prelude::{DataFrame, DataType, Engine, LazyFrame, OptFlags, SortMultipleOptions};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
@@ -63,7 +63,19 @@ fn node(
     json!({ "id": id, "block": block, "inputs": inputs, "args": args })
 }
 
-/// Returns the rows that `block` makes of the rows of its inputs.
+/// Collects `plan` with the streaming engine, as a run does, and turns a panic into an error.
+fn streamed(plan: LazyFrame) -> Result<DataFrame> {
+    let plans = vec![plan.logical_plan];
+    let all = caught(|| {
+        LazyFrame::collect_all_with_engine(plans, Engine::Streaming, OptFlags::default())
+    })??;
+    Ok(all
+        .into_iter()
+        .next()
+        .ok_or("no rows")?)
+}
+
+/// Returns the rows that `block` makes of the rows of its inputs, streamed as a run does.
 fn planned<B: Block<N>, const N: usize>(
     block: &B,
     rows: [&DataFrame; N],
@@ -71,16 +83,24 @@ fn planned<B: Block<N>, const N: usize>(
     let [frame] = block
         .plan(rows.map(input))
         .map_err(|refusal| refusal.why)?;
-    Ok(frame.collect()?)
+    streamed(frame)
 }
 
-/// Returns the rows that the block of `args`, read as a file writes it, makes of `rows`.
+/// Returns the rows that the block of `args`, read by serde without `valid`, makes of `rows`.
 fn read_and_planned<B: Block<N> + DeserializeOwned, const N: usize>(
     args: Value,
     rows: [&DataFrame; N],
 ) -> Result<DataFrame> {
     let block: B = serde_json::from_value(args)?;
     planned(&block, rows)
+}
+
+/// Returns `rows` sorted by the column `by`, for a result whose rows have no promised order.
+fn sorted(
+    rows: DataFrame,
+    by: &str,
+) -> Result<DataFrame> {
+    Ok(rows.sort([by], SortMultipleOptions::default())?)
 }
 
 /// Returns the refusal of the one-input block of `args`, if `valid` refuses them.

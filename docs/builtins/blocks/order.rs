@@ -84,14 +84,55 @@ fn an_order_of_another_length_than_by_is_a_fault_at_stage_columns() -> Result {
 }
 
 #[test]
-fn one_selector_in_by_refuses_an_order_for_each_of_its_columns() -> Result {
+fn one_selector_in_by_refuses_an_order_for_each_of_its_columns_at_the_list_too_long() -> Result {
     let both = json!({ "Selector": { "ByName": { "names": ["a", "b"], "strict": true } } });
+    let why = "one selector takes one order for its columns: write them one by one to order each";
     let args = json!({ "by": [both], "options": { "descending": [false, true] } });
-    let why = "one selector in `by` takes one `descending` and one `nulls_last` for its columns";
-    assert_eq!(refused::<Sort>(args)?, Some(Refusal::at("/options", why)));
+    let descending = Some(Refusal::at("/options/descending", why));
+    assert_eq!(refused::<Sort>(args)?, descending);
+    let args = json!({ "by": [both], "options": { "nulls_last": [false, true] } });
+    let nulls_last = Some(Refusal::at("/options/nulls_last", why));
+    assert_eq!(refused::<Sort>(args)?, nulls_last);
     // one order for all its columns is not refused
     let args = json!({ "by": [both], "options": { "descending": [true] } });
     assert_eq!(refused::<Sort>(args)?, None);
+    Ok(())
+}
+
+#[test]
+fn a_sort_whose_selectors_find_no_column_hands_the_frame_on_unchanged() -> Result {
+    let rows = df!("a" => [3i64, 1, 2])?;
+    let none = json!({ "Selector": { "Matches": "^zzz$" } });
+    let sorted = read_and_planned::<Sort, 1>(json!({ "by": [none] }), [&rows])?;
+    assert!(sorted.equals(&rows));
+    Ok(())
+}
+
+#[test]
+fn top_k_and_bottom_k_refuse_selectors_that_find_no_column_at_the_check() -> Result {
+    let none = json!({ "Selector": { "Matches": "^zzz$" } });
+    for block in ["top_k", "bottom_k"] {
+        let pipeline = checked(json!([
+            node(
+                "rows",
+                "rows",
+                json!([]),
+                json!({ "columns": { "a": [3, 1, 2, 5, 4] } })
+            ),
+            node(
+                "kept",
+                block,
+                json!(["rows/frame"]),
+                json!({ "k": 2, "by": [none] })
+            ),
+        ]))?;
+        let faults: Vec<_> = pipeline
+            .faults()
+            .map(|fault| (fault.stage, fault.at.clone(), fault.why.clone()))
+            .collect();
+        let why = r#"no column is found by cs.matches("^zzz$")"#.to_owned();
+        assert_eq!(faults, [(Stage::Plan, Some("/by".into()), why)]);
+    }
     Ok(())
 }
 

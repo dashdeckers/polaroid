@@ -1,31 +1,59 @@
 //! The unique block: Polars' `DistinctOptionsDSL`, with a subset of columns or expressions.
 
 use polaroid_builtins::Unique;
-use polaroid_core::Refusal;
+use polaroid_core::{Refusal, Stage};
 use polars::prelude::*;
 use serde_json::json;
 
-use crate::{Result, numbers, read_and_planned, refused};
+use crate::{Result, checked, node, numbers, read_and_planned, refused};
 
 #[test]
 fn unique_with_no_subset_compares_every_column_and_refuses_an_empty_one() -> Result {
-    let rows = df!("a" => [1i64, 1, 2], "b" => [1i64, 2, 2])?;
+    // the last row repeats the first, and only it
+    let rows = df!("a" => [1i64, 1, 2, 1], "b" => [1i64, 2, 2, 1])?;
     let every = read_and_planned::<Unique, 1>(json!({}), [&rows])?;
     assert_eq!(every.height(), 3);
     let a = json!({ "options": { "subset": [{ "Column": "a" }] } });
     assert_eq!(read_and_planned::<Unique, 1>(a, [&rows])?.height(), 2);
     let empty = json!({ "options": { "subset": [] } });
-    let why = "a subset names at least one column: leave it out to compare every column";
+    let why = "a subset needs at least one entry: leave it out to compare every column";
     let refusal = Some(Refusal::at("/options/subset", why));
     assert_eq!(refused::<Unique>(empty.clone())?, refusal);
-    // planned without the refusal, Polars stops on it
-    assert!(read_and_planned::<Unique, 1>(empty, [&rows]).is_err());
+    // planned without the refusal, the streaming engine of a run panics on it
+    let panic = read_and_planned::<Unique, 1>(empty, [&rows]).map_err(|error| error.to_string());
+    assert_eq!(panic, Err("assertion failed: !keys.is_empty()".to_owned()));
+    Ok(())
+}
+
+#[test]
+fn unique_refuses_selectors_that_find_no_column_at_the_check() -> Result {
+    let none = json!({ "Selector": { "Matches": "^zzz$" } });
+    let pipeline = checked(json!([
+        node(
+            "rows",
+            "rows",
+            json!([]),
+            json!({ "columns": { "a": [1, 1] } })
+        ),
+        node(
+            "unique",
+            "unique",
+            json!(["rows/frame"]),
+            json!({ "options": { "subset": [none] } })
+        ),
+    ]))?;
+    let faults: Vec<_> = pipeline
+        .faults()
+        .map(|fault| (fault.stage, fault.at.clone(), fault.why.clone()))
+        .collect();
+    let why = r#"no column is found by cs.matches("^zzz$")"#.to_owned();
+    assert_eq!(faults, [(Stage::Plan, Some("/options/subset".into()), why)]);
     Ok(())
 }
 
 #[test]
 fn unique_keeps_the_first_or_the_last_of_each_duplicate_in_their_order_when_asked() -> Result {
-    // eight values, so that an order by chance is one in 40320
+    // eight keys, so that an order by chance is one in 40320
     let keys = [
         8i64, 3, 5, 1, 8, 7, 2, 6, 4, 3,
     ];

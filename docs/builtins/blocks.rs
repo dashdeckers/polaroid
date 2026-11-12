@@ -10,9 +10,9 @@ mod unique;
 
 use polaroid_core::{FrameId, Stage};
 use polars::prelude::{DataType, col};
-use serde_json::json;
+use serde_json::{Value, json};
 
-use super::{Result, checked, node, numbers, registry};
+use super::{Result, checked, node, numbers, registry, streamed};
 
 #[test]
 fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
@@ -85,7 +85,7 @@ fn a_file_of_the_four_expression_blocks_checks_and_plans() -> Result {
         .into_iter()
         .next()
         .ok_or("no plan")??;
-    assert_eq!(numbers(&plan.collect()?, "n")?, [2, 3]);
+    assert_eq!(numbers(&streamed(plan)?, "n")?, [2, 3]);
     Ok(())
 }
 
@@ -138,9 +138,23 @@ fn a_check_reads_no_rows_so_a_value_that_fails_only_at_the_run_checks() -> Resul
         .into_iter()
         .next()
         .ok_or("no plan")??;
-    assert!(
-        plan.collect()
-            .is_err()
-    );
+    assert!(streamed(plan).is_err());
     Ok(())
+}
+
+#[test]
+fn an_old_file_of_sort_unique_or_top_k_is_refused_at_the_field_that_moved() {
+    let by = json!([{ "Column": "n" }]);
+    let at = |block: &str, args: Value| {
+        registry()
+            .read(block, &args)
+            .err()
+            .and_then(|fault| fault.at)
+    };
+    let sort = json!({ "by": by, "descending": true });
+    assert_eq!(at("sort", sort), Some("/descending".into()));
+    let unique = json!({ "subset": ["n"] });
+    assert_eq!(at("unique", unique), Some("/subset".into()));
+    let top_k = json!({ "k": 1, "by": by, "reverse": true });
+    assert_eq!(at("top_k", top_k), Some("/reverse".into()));
 }

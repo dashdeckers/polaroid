@@ -19,7 +19,9 @@ other library of blocks does, and it holds the built-in blocks to four rules.
   chapter lists where a block differs from Python, and why.
 
 Each rule below is held by a test in `docs/builtins`, named after the rule. The tests that go
-through `check` use the core's test block `rows`, a source of literal columns.
+through `check` use the core's test block `rows`, a source of literal columns. *The tests collect
+their rows with the streaming engine, as a run does* (@run), and a test whose rows come in no
+promised order sorts them before it compares.
 
 == The list of blocks
 
@@ -167,9 +169,12 @@ values for now (open), and the table gives Python's name for each.
     [`on="a"`], [`left_on` and `right_on`, each `[{"Column": "a"}]`],
     [`how="left"`], [`"how": "Left"`; `"Inner"`, `"Right"`, `"Full"`, `"Semi"`, `"Anti"`, `"Cross"`],
     [`validate="m:1"`], [`"validation": "ManyToOne"`; `"ManyToMany"`, `"OneToMany"`, `"OneToOne"`],
-    [`coalesce=None`, `True`, `False`], [`"coalesce": "JoinSpecific"`, `"CoalesceColumns"`, `"KeepColumns"`],
-    [`maintain_order="left_right"`], [`"maintain_order": "LeftRight"`; `"None"`, `"Left"`, `"Right"`, `"RightLeft"`],
-    [`build_side="auto"`], [`"build_side": null`; `"PreferLeft"`, `"ForceLeft"`, `"PreferRight"`, `"ForceRight"`],
+    [`coalesce=None`, `True`, `False`], [`"coalesce": "JoinSpecific"`, `"CoalesceColumns"`,
+      `"KeepColumns"`],
+    [`maintain_order="left_right"`], [`"maintain_order": "LeftRight"`; `"None"`, `"Left"`,
+      `"Right"`, `"RightLeft"`],
+    [`build_side="auto"`], [`"build_side": null`; `"PreferLeft"`, `"ForceLeft"`,
+      `"PreferRight"`, `"ForceRight"`],
     [`suffix`, `nulls_equal`], [the same names],
     [`lf.join_asof(other, ..)`], [`"how": {"AsOf": {..}}`, with the fields below inside],
     [`strategy="forward"`], [`"strategy": "Forward"`; `"Backward"`, `"Nearest"`],
@@ -202,30 +207,43 @@ Each is one call to Polars.
 - *A sort with no keys hands the frame on unchanged,* as Polars and Python do.
   #example("builtins/blocks/order.rs", "a_sort_with_no_keys_hands_the_frame_on_unchanged")
 - *`sort`, `top_k` and `bottom_k` refuse two things that Polars would get wrong without a word.*
-  Polars' `limit` is a hint that it "might ignore": the rows a node gives would depend on the
+  Polars' `limit` is a hint that it "might ignore": the rows a node makes would depend on the
   engine. And one selector in `by`, such as `{"Selector": {"ByName": ..}}`, takes one order for
   all its columns: Polars checks a list of orders against the columns the selector finds, and
-  then uses only its first entry. A key written one by one takes an order each.
+  then uses only its first entry. The refusal points at the list that is too long; a key written
+  one by one takes an order each.
   #snip("../polaroid_builtins/src/blocks/order.rs", item("sortable"))
-  #example("builtins/blocks/order.rs", "sort_top_k_and_bottom_k_refuse_a_limit", "one_selector_in_by_refuses_an_order_for_each_of_its_columns")
+  #example("builtins/blocks/order.rs", "sort_top_k_and_bottom_k_refuse_a_limit", "one_selector_in_by_refuses_an_order_for_each_of_its_columns_at_the_list_too_long")
+- *A sort whose selectors find no column hands the frame on unchanged,* as a sort with no keys
+  does: Polars drops the keys it finds none for, in both engines.
+  #example("builtins/blocks/order.rs", "a_sort_whose_selectors_find_no_column_hands_the_frame_on_unchanged")
 - *`top_k` keeps the `k` rows that are largest by `by`, largest first, and `bottom_k` the
   smallest, smallest first.* A frame of fewer rows is kept whole, sorted.
   #example("builtins/blocks/order.rs", "top_k_and_bottom_k_keep_the_rows_at_either_end_in_order")
 - *`top_k` and `bottom_k` put nulls last, whatever `nulls_last` says:* Polars sets it itself.
   The options are still Polars' sort options whole, for `descending` and `maintain_order`.
+  *Among rows equal in every key, which are kept and in what order is up to the engine, unless
+  `maintain_order` is on:* then the first of them are kept, in the order they came.
   #example("builtins/blocks/order.rs", "top_k_and_bottom_k_put_nulls_last_whatever_nulls_last_says")
 - *`descending` turns a key of `top_k` around, so that its smallest come first;* it is Python's
   `reverse`. The ten largest cars, the earliest `t` first among equal cars, are
   `{"k": 10, "by": [{"Column": "car"}, {"Column": "t"}], "options": {"descending": [false, true]}}`.
   #example("builtins/blocks/order.rs", "descending_turns_a_key_of_top_k_around_so_that_its_smallest_come_first")
-- *`top_k` and `bottom_k` refuse a `by` with no key,* with which Polars would keep the first `k`
-  rows unsorted, as `limit` does.
-  #example("builtins/blocks/order.rs", "top_k_and_bottom_k_refuse_no_keys")
-- *`unique` drops duplicate rows: of the rows equal in `subset`, it keeps one, as
-  `keep_strategy` says.* With no subset every column is compared, and *an empty subset is
-  refused:* Polars stops on it, with an error in memory and, as its source reads, with a panic in
-  the streaming engine.
+- *`top_k` and `bottom_k` refuse a `by` with no key, and a `by` whose selectors find no
+  column,* with which Polars would keep the first `k` rows unsorted, as `limit` does. The first is
+  refused when the node is read; the second needs the columns, so the block refuses it when it
+  plans, at the check, and names the selectors in the text, such as `no column is found by
+  cs.matches("^zzz$")`.
+  #snip("../polaroid_builtins/src/blocks/order.rs", item("found"))
+  #example("builtins/blocks/order.rs", "top_k_and_bottom_k_refuse_no_keys", "top_k_and_bottom_k_refuse_selectors_that_find_no_column_at_the_check")
+- *`unique` drops duplicate rows: of each set of rows equal in `subset`, it keeps one, or none,
+  as `keep_strategy` says.* With no subset every column is compared, and *an empty subset is
+  refused:* the streaming engine of a run panics on it, and the engine in memory stops with an
+  error.
   #example("builtins/blocks/unique.rs", "unique_with_no_subset_compares_every_column_and_refuses_an_empty_one")
+- *A subset of selectors that find no column is refused at the check* for the same reason, by
+  the same helper as `top_k`'s.
+  #example("builtins/blocks/unique.rs", "unique_refuses_selectors_that_find_no_column_at_the_check")
 - *`keep_strategy` keeps the first, the last, or none of each set of duplicates, and `Any` when
   left out,* any row of each, as Python's `keep="any"`. The rows kept come in their order only
   when `maintain_order` is on.
@@ -233,8 +251,6 @@ Each is one call to Polars.
 - *A subset may be an expression,* which Polars adds as a column for the comparison and drops
   after it.
   #example("builtins/blocks/unique.rs", "a_subset_of_unique_may_be_an_expression")
-- *A subset of selectors that find no column is not refused,* since `valid` sees no columns:
-  reading Polars, the streaming engine panics on it at the run.
 - *`limit` keeps the first `n` rows and `tail` the last, and both keep five when `n` is left
   out,* as Python's `head` and `tail` do; Polars' Rust has no default.
   #example("builtins/blocks/slices.rs", "limit_and_tail_keep_the_first_and_the_last_rows_and_five_when_n_is_left_out")
@@ -245,7 +261,9 @@ Each is one call to Polars.
 
 The old blocks wrote these args otherwise: `sort`'s `descending` was one flag beside `by`, and
 `unique`'s `subset` a list of names of its own. Both are now inside `options`, and an old
-file is refused at the field that moved.
+file is refused at the field that moved, as is Python's `reverse` of `top_k`.
+
+#example("builtins/blocks.rs", "an_old_file_of_sort_unique_or_top_k_is_refused_at_the_field_that_moved")
 
 #{
   set par(justify: false)
@@ -256,7 +274,8 @@ file is refused at the field that moved.
     inset: (x: 5pt, y: 4pt),
     table.header([*Python*], [*polaroid*]),
     [`sort("a", "b")`], [`"by": [{"Column": "a"}, {"Column": "b"}]`],
-    [`descending=True`, `nulls_last=True`], [`"options": {"descending": [true], "nulls_last": [true]}`],
+    [`descending=True`, `nulls_last=True`], [`"options": {"descending": [true], "nulls_last": [true]}`;
+      a list of one is for every key, where Python asks for one entry per key],
     [`maintain_order`, `multithreaded` of `sort`], [the same names, inside `options`],
     [`top_k(k, by=.., reverse=True)`], [`"k"`, `"by"`, `"options": {"descending": [true]}`],
     [`unique(subset=.., keep="first")`], [`"options": {"subset": [..], "keep_strategy": "First"}`;
@@ -468,9 +487,13 @@ see a field that Polars adds later, which the changes of an upgrade have to show
 + *Not offered:* a join's `allow_parallel` and `force_parallel`; Polars' own (on, off) are
   Python's defaults.
 + *Refusals Python does not have:* a join's `slice`, which Polars sets itself and stops on;
-  a sort's `limit`, which Polars may or may not apply; one selector in a sort's `by` with an order
-  for each of its columns; `top_k` and `bottom_k` with no key; `unique` with an empty subset. A CSV
-  column that Polars cannot write is refused at the check, where Python fails when it writes.
+  a `limit` in a sort's options, which Polars may or may not apply; `top_k` and `bottom_k` with no
+  key, or with selectors that find no column. A CSV column that Polars cannot write is refused at
+  the check, where Python fails when it writes.
++ *Refused earlier than Python refuses them:* one selector in a sort's `by` with an order for each
+  of its columns, which Python refuses with an error; `unique` with an empty subset, or with
+  selectors that find no column, on which Python stops with an error in memory and a panic when
+  streamed.
 + *Lists stay lists:* `descending` and `nulls_last` are lists in Polars' JSON, so a file writes
   `[true]` where Python takes `True`.
 + *A compression is Polars' variant with its level inside:* `{"Gzip": {"level": 6}}` for

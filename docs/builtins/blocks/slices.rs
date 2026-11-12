@@ -1,4 +1,4 @@
-//! The blocks of rows: limit and tail, five rows unless told, and slice from an offset.
+//! The blocks of rows: limit and tail, of five rows when `n` is left out, and slice.
 
 use polaroid_builtins::{Limit, Slice, Tail};
 use polars::prelude::*;
@@ -14,7 +14,8 @@ fn limit_and_tail_keep_the_first_and_the_last_rows_and_five_when_n_is_left_out()
     assert_eq!(limit(json!({ "n": 2 }))?, [0, 1]);
     assert_eq!(tail(json!({ "n": 3 }))?, [5, 6, 7]);
     // a frame of fewer rows is kept whole
-    assert_eq!(tail(json!({ "n": 9 }))?.len(), 8);
+    assert_eq!(limit(json!({ "n": 9 }))?, numbers(&rows, "a")?);
+    assert_eq!(tail(json!({ "n": 9 }))?, numbers(&rows, "a")?);
     assert_eq!(limit(json!({}))?, [0, 1, 2, 3, 4]);
     assert_eq!(tail(json!({}))?, [3, 4, 5, 6, 7]);
     Ok(())
@@ -25,7 +26,7 @@ fn slice_keeps_rows_from_an_offset_and_a_negative_offset_counts_from_the_end() -
     let rows = df!("a" => [1i64, 2, 3, 4])?;
     let slice = |args: Value| numbers(&read_and_planned::<Slice, 1>(args, [&rows])?, "a");
     assert_eq!(slice(json!({ "offset": 1, "length": 2 }))?, [2, 3]);
-    // fewer rows than asked for are all there are
+    // an offset near the end keeps only the rows left
     assert_eq!(slice(json!({ "offset": -1, "length": 2 }))?, [4]);
     Ok(())
 }

@@ -5,9 +5,10 @@ use polars::prelude::{DistinctOptionsDSL, LazyFrame};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use super::order::found;
 use crate::Filled;
 
-/// Drops duplicate rows: of the rows equal in `subset`, one is kept, as `keep_strategy` says.
+/// Drops duplicate rows: keeps one of each set of rows equal in `subset`, or none, as asked.
 #[derive(Deserialize, JsonSchema)]
 pub struct Unique {
     /// Polars' options: `subset`, every column if left out; `keep_strategy`; `maintain_order`.
@@ -28,7 +29,7 @@ impl Block for Unique {
         else {
             return Ok(());
         };
-        let why = "a subset names at least one column: leave it out to compare every column";
+        let why = "a subset needs at least one entry: leave it out to compare every column";
         Err(Refusal::at("/options/subset", why))
     }
 
@@ -44,6 +45,13 @@ impl Block for Unique {
             .options
             .0
             .clone();
+        found(
+            subset
+                .as_deref()
+                .unwrap_or_default(),
+            &input.columns,
+            "/options/subset",
+        )?;
         let unique = if maintain_order {
             input
                 .frame

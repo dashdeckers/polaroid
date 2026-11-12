@@ -1,7 +1,7 @@
 //! Blocks that order the rows, or keep the rows at either end of an order.
 
 use polaroid_core::{Block, Input, Refusal};
-use polars::prelude::{Expr, IdxSize, LazyFrame, SortMultipleOptions};
+use polars::prelude::{Expr, IdxSize, LazyFrame, Schema, SortMultipleOptions};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -53,17 +53,52 @@ fn sortable(
         let why = "the options take no `limit`: Polars may or may not cut the rows to it";
         return Err(Refusal::at("/options/limit", why));
     }
-    let several = [
-        &options.descending,
-        &options.nulls_last,
-    ]
-    .iter()
-    .any(|orders| orders.len() > 1);
-    if !(several && matches!(by, [Expr::Selector(_)])) {
+    if !matches!(by, [Expr::Selector(_)]) {
         return Ok(());
     }
-    let why = "one selector in `by` takes one `descending` and one `nulls_last` for its columns";
-    Err(Refusal::at("/options", why))
+    let why = "one selector takes one order for its columns: write them one by one to order each";
+    if options
+        .descending
+        .len()
+        > 1
+    {
+        return Err(Refusal::at("/options/descending", why));
+    }
+    if options
+        .nulls_last
+        .len()
+        > 1
+    {
+        return Err(Refusal::at("/options/nulls_last", why));
+    }
+    Ok(())
+}
+
+/// Refuses `exprs` at `at` when they are all selectors and none finds a column of `columns`.
+pub(super) fn found(
+    exprs: &[Expr],
+    columns: &Schema,
+    at: &str,
+) -> Result<(), Refusal> {
+    let none = |expr: &Expr| match expr {
+        Expr::Selector(selector) => selector
+            .into_columns(columns, &Default::default())
+            .is_ok_and(|found| found.is_empty()),
+        _ => false,
+    };
+    if exprs.is_empty()
+        || !exprs
+            .iter()
+            .all(none)
+    {
+        return Ok(());
+    }
+    let selectors: Vec<String> = exprs
+        .iter()
+        .map(Expr::to_string)
+        .collect();
+    let why = format!("no column is found by {}", selectors.join(", "));
+    Err(Refusal::at(at, why))
 }
 
 /// Refuses as `sortable` does, and no key: Polars would keep the first `k` rows unsorted.
@@ -113,6 +148,7 @@ impl Block for TopK {
         &self,
         [input]: [Input; 1],
     ) -> Result<[LazyFrame; 1], Refusal> {
+        found(&self.by, &input.columns, "/by")?;
         let options = self
             .options
             .0
@@ -135,6 +171,7 @@ impl Block for BottomK {
         &self,
         [input]: [Input; 1],
     ) -> Result<[LazyFrame; 1], Refusal> {
+        found(&self.by, &input.columns, "/by")?;
         let options = self
             .options
             .0
