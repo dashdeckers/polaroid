@@ -95,8 +95,8 @@ fn a_list_given_replaces_the_default_list_whole() -> Result {
 
 #[test]
 fn null_is_a_value_that_replaces_the_default_and_not_a_way_to_ask_for_it() {
-    let options = json!({ "serialize_options": { "quote_char": null } });
-    let why = "`/serialize_options/quote_char`: invalid type: null, expected u8";
+    let options = json!({ "serialize_options": { "null": null } });
+    let why = "`/serialize_options/null`: invalid type: null, expected a string";
     let read = filled::<CsvWriterOptions>(options).map_err(|error| error.to_string());
     assert_eq!(read, Err(why.to_owned()));
 }
@@ -171,7 +171,7 @@ fn a_value_of_the_wrong_kind_is_refused_at_the_options_with_serdes_reason() {
 }
 
 #[test]
-fn the_schema_is_polars_own_with_no_field_required() -> Result {
+fn the_schema_is_polars_own_with_pythons_defaults_and_no_field_required() -> Result {
     let registry = registry();
     let filled = registry
         .schema("join")
@@ -181,7 +181,17 @@ fn the_schema_is_polars_own_with_no_field_required() -> Result {
     let own = generator
         .into_root_schema_for::<JoinArgs>()
         .to_value();
-    assert_eq!(filled["properties"], own["properties"]);
+    let mut properties = filled["properties"].clone();
+    for field in properties
+        .as_object_mut()
+        .into_iter()
+        .flat_map(|fields| fields.values_mut())
+        .filter_map(Value::as_object_mut)
+    {
+        field.remove("default");
+    }
+    assert_eq!(properties, own["properties"]);
+    assert_eq!(filled["properties"]["how"]["default"], "Inner");
     assert!(own["required"].is_array());
     assert!(
         filled

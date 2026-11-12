@@ -33,16 +33,17 @@ fn a_character_written_as_a_number_or_as_any_other_text_is_refused() {
             .err()
     };
     let why = |given: &str| {
-        let such = "write one ASCII character as text, such as \";\"";
+        let example = "write one ASCII character as text, such as \";\"";
         fault_at(
             "/options",
-            &format!("`/serialize_options/separator`: {such}, not {given}"),
+            &format!("`/serialize_options/separator`: {example}, not {given}"),
         )
     };
     assert_eq!(refused(json!(59)), why("59"));
     assert_eq!(refused(json!("é")), why("\"é\""));
     assert_eq!(refused(json!(";;")), why("\";;\""));
     assert_eq!(refused(json!("")), why("\"\""));
+    assert_eq!(refused(json!(null)), why("null"));
 }
 
 #[test]
@@ -53,39 +54,73 @@ fn the_schema_shows_a_text_of_one_ascii_character_where_a_character_is_written()
             .schema("write_csv")
             .and_then(|schema| field(registry.defs(), schema, &Pointer::from(pointer)))
     };
-    let text = json!({ "type": "string", "pattern": "^[\\x00-\\x7F]$" });
-    assert_eq!(at("/options/serialize_options/separator"), Some(&text));
-    assert_eq!(at("/options/serialize_options/quote_char"), Some(&text));
-    // everywhere else the schema is Polars' own
-    let own = registry
-        .defs()
-        .pointer("/SerializeOptions/properties/null");
-    assert_eq!(at("/options/serialize_options/null"), own);
+    let polars = |field: &str| {
+        registry
+            .defs()
+            .pointer(&format!("/SerializeOptions/properties/{field}"))
+    };
+    // a text with Polars' description of the field, and Polars' own schema everywhere else
+    let text = |field: &str| {
+        let description = polars(field).and_then(|own| own.get("description"));
+        json!({ "type": "string", "pattern": "^[\\x00-\\x7F]$", "description": description })
+    };
+    assert_eq!(
+        at("/options/serialize_options/separator"),
+        Some(&text("separator"))
+    );
+    assert_eq!(
+        at("/options/serialize_options/quote_char"),
+        Some(&text("quote_char"))
+    );
+    assert_eq!(at("/options/serialize_options/null"), polars("null"));
 }
 
-/// Options with a character that may be null, as the quote of a CSV file that Polars reads.
+/// Options whose character is named at a place they do not have.
 #[derive(Default, Serialize, Deserialize, JsonSchema)]
-struct Quoted {
-    quote: Option<u8>,
+struct Misspelt {
+    separator: u8,
 }
 
-impl Python for Quoted {
+impl Python for Misspelt {
     fn characters() -> &'static [&'static str] {
-        &["/quote"]
+        &["/seperator"]
     }
 }
 
-#[test]
-fn a_character_that_may_be_null_takes_null_and_its_schema_says_so() -> Result {
-    assert_eq!(filled::<Quoted>(json!({ "quote": null }))?.quote, None);
-    assert_eq!(
-        filled::<Quoted>(json!({ "quote": "'" }))?.quote,
-        Some(b'\'')
-    );
+/// Returns each place `T` names as a character where its schema shows no one-character text.
+fn unshown<T: Python + JsonSchema>() -> Vec<&'static str> {
     let schema = SchemaSettings::draft2020_12()
         .into_generator()
-        .into_root_schema_for::<Filled<Quoted>>();
-    let text = json!({ "type": ["string", "null"], "pattern": "^[\\x00-\\x7F]$" });
-    assert_eq!(schema.pointer("/properties/quote"), Some(&text));
-    Ok(())
+        .into_root_schema_for::<Filled<T>>();
+    let text = json!("^[\\x00-\\x7F]$");
+    T::characters()
+        .iter()
+        .filter(|place| {
+            let at: String = place
+                .split('/')
+                .skip(1)
+                .map(|key| format!("/properties/{key}"))
+                .collect();
+            schema
+                .pointer(&at)
+                .and_then(|found| found.get("pattern"))
+                != Some(&text)
+        })
+        .copied()
+        .collect()
+}
+
+#[test]
+fn every_place_an_options_type_names_as_a_character_is_a_text_in_its_schema() {
+    let none = Vec::<&str>::new();
+    assert_eq!(unshown::<CsvWriterOptions>(), none);
+    assert_eq!(unshown::<ParquetWriteOptions>(), none);
+    assert_eq!(unshown::<JoinArgs>(), none);
+    assert_eq!(unshown::<AsOfOptions>(), none);
+    assert_eq!(unshown::<UnionArgs>(), none);
+    assert_eq!(unshown::<HConcatOptions>(), none);
+    assert_eq!(unshown::<SortMultipleOptions>(), none);
+    assert_eq!(unshown::<DistinctOptionsDSL>(), none);
+    // a place misspelt in `characters` is found here, since the schema cannot say so itself
+    assert_eq!(unshown::<Misspelt>(), ["/seperator"]);
 }

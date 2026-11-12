@@ -2,8 +2,10 @@
 
 use polaroid_builtins::{Filled, Join, Python};
 use polars::prelude::*;
+use schemars::JsonSchema;
+use schemars::generate::SchemaSettings;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::filled::filled;
 use super::{Result, registry};
@@ -56,9 +58,53 @@ fn a_node_may_leave_out_the_whole_options_and_gets_pythons_defaults() -> Result 
 }
 
 #[test]
-fn check_extension_of_csv_is_on_as_python_says() -> Result {
+fn check_extension_of_csv_is_on_as_python_says_and_the_schema_shows_it() -> Result {
     let options: CsvWriterOptions = filled(json!({}))?;
     assert!(options.check_extension);
+    let shown = shown::<CsvWriterOptions>()?;
+    assert_eq!(shown.get("check_extension"), Some(&json!(true)));
+    Ok(())
+}
+
+/// Returns the default the schema of `Filled<T>` shows for each field, refusing a field with none.
+fn shown<T: Python + JsonSchema>() -> Result<Map<String, Value>> {
+    let schema = SchemaSettings::draft2020_12()
+        .into_generator()
+        .into_root_schema_for::<Filled<T>>();
+    let properties = schema
+        .get("properties")
+        .and_then(Value::as_object)
+        .ok_or("no fields")?;
+    let shown = properties
+        .iter()
+        .map(|(key, field)| {
+            Some((
+                key.clone(),
+                field
+                    .get("default")?
+                    .clone(),
+            ))
+        })
+        .collect::<Option<Map<String, Value>>>();
+    Ok(shown.ok_or("a field shows no default")?)
+}
+
+/// Returns true when the defaults the schema of `Filled<T>` shows, read as a node's, are Python's.
+fn shown_is_python<T: Python + JsonSchema>() -> Result<bool> {
+    let read = written::<T>(Value::Object(shown::<T>()?))?;
+    Ok(read == serde_json::to_value(T::python())?)
+}
+
+#[test]
+fn the_schema_shows_the_default_a_node_gets_for_every_options_type_used() -> Result {
+    assert!(shown_is_python::<JoinArgs>()?);
+    assert!(shown_is_python::<AsOfOptions>()?);
+    assert!(shown_is_python::<UnionArgs>()?);
+    assert!(shown_is_python::<HConcatOptions>()?);
+    assert!(shown_is_python::<SortMultipleOptions>()?);
+    assert!(shown_is_python::<DistinctOptionsDSL>()?);
+    assert!(shown_is_python::<ParquetWriteOptions>()?);
+    assert!(shown_is_python::<CsvWriterOptions>()?);
     Ok(())
 }
 

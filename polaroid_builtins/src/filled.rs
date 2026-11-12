@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use serde_path_to_error::Segment;
 
 use crate::Python;
-use crate::characters::{bytes, texted};
+use crate::characters::{bytes, texted, texts};
 
 /// Polars' options `T` in a block's args: a node may leave out any field of it, or all of it.
 pub struct Filled<T>(pub T);
@@ -52,12 +52,24 @@ impl<T: Python + JsonSchema> JsonSchema for Filled<T> {
         format!("Filled_{}", T::schema_name()).into()
     }
 
-    /// Returns the schema of `T` with no field required, and a text where a character is written.
+    /// Returns the schema of `T` with Python's defaults, no field required, and characters as text.
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
         let mut schema = T::json_schema(generator);
         schema.remove("required");
         for place in T::characters() {
             texted(&mut schema, place, generator.definitions());
+        }
+        let mut python = serde_json::to_value(T::python()).unwrap_or_default();
+        texts(&mut python, T::characters());
+        if let (Some(properties), Value::Object(python)) = (schema.get_mut("properties"), python) {
+            for (key, default) in python {
+                if let Some(property) = properties
+                    .get_mut(&key)
+                    .and_then(Value::as_object_mut)
+                {
+                    property.insert("default".to_owned(), default);
+                }
+            }
         }
         schema
     }

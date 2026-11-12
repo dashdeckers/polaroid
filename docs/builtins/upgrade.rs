@@ -119,10 +119,12 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "/parquet/data_page_size":      [null, null],
         "/parquet/key_value_metadata":  [null, null],
         "/parquet/arrow_schema":        [null, null],
+        "/parquet/compat_level":        [null, null],
         "/statistics/min_value":        [true, true],
         "/statistics/max_value":        [true, true],
         "/statistics/distinct_count":   [false, false],
-        "/statistics/null_count":       [true, true]
+        "/statistics/null_count":       [true, true],
+        "/statistics/binary_statistics_truncate_length": [null, null]
     }"#,
     )?;
     assert_eq!(moved(&promised, &polaroid, &rust), Vec::<String>::new());

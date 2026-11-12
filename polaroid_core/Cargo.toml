@@ -51,7 +51,6 @@ features = [
     "cum_agg",
     "cumulative_eval",
     "cutqcut",
-    "decompress",
     "diagonal_concat",
     "diff",
     "dot_product",

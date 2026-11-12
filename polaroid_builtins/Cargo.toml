@@ -17,11 +17,11 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_path_to_error = "0.1.20"
 
-# no feature the core does not list, so that Polars is never built again for this crate
+# the features it uses: `decompress` writes a compressed CSV file, and only this crate needs it
 [dependencies.polars]
 version = "=0.55.2"
 default-features = false
-features = ["csv", "lazy", "parquet"]
+features = ["csv", "decompress", "lazy", "parquet"]
 
 # the whole loop in the tests: a file of blocks checked and run into an output directory
 [dev-dependencies]

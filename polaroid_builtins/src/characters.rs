@@ -9,10 +9,7 @@ pub(crate) fn bytes(
     places: &[&str],
 ) -> Result<(), String> {
     for place in places {
-        let Some(found) = given
-            .pointer_mut(place)
-            .filter(|found| !found.is_null())
-        else {
+        let Some(found) = given.pointer_mut(place) else {
             continue;
         };
         let byte = match found
@@ -21,13 +18,31 @@ pub(crate) fn bytes(
         {
             Some(&[byte]) => byte,
             _ => {
-                let such = "write one ASCII character as text, such as \";\"";
-                return Err(format!("`{place}`: {such}, not {found}"));
+                let example = "write one ASCII character as text, such as \";\"";
+                return Err(format!("`{place}`: {example}, not {found}"));
             }
         };
         *found = Value::from(byte);
     }
     Ok(())
+}
+
+/// Turns the byte at each of `places` into its text of one character, as a file writes it.
+pub(crate) fn texts(
+    options: &mut Value,
+    places: &[&str],
+) {
+    for place in places {
+        let Some(found) = options.pointer_mut(place) else {
+            continue;
+        };
+        if let Some(byte) = found
+            .as_u64()
+            .and_then(|byte| u8::try_from(byte).ok())
+        {
+            *found = Value::from(char::from(byte).to_string());
+        }
+    }
 }
 
 /// Puts the schema of a one-character text at `place`, copying each `$ref` on the way there.
@@ -52,15 +67,12 @@ pub(crate) fn texted(
             *found = def.clone();
         }
     }
-    if let Some(found) = schema.pointer_mut(&at) {
-        let null = found
-            .get("type")
-            .and_then(Value::as_array)
-            .is_some_and(|kinds| kinds.contains(&json!("null")));
-        let kind = match null {
-            true => json!(["string", "null"]),
-            false => json!("string"),
-        };
-        *found = json!({ "type": kind, "pattern": "^[\\x00-\\x7F]$" });
+    if let Some(found) = schema
+        .pointer_mut(&at)
+        .and_then(Value::as_object_mut)
+    {
+        found.retain(|key, _| key == "description");
+        found.insert("type".to_owned(), json!("string"));
+        found.insert("pattern".to_owned(), json!("^[\\x00-\\x7F]$"));
     }
 }

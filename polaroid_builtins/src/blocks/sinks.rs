@@ -9,8 +9,10 @@ use polars::prelude::{
     CsvSerializer,
     CsvWriterOptions,
     DataFrame,
+    ExternalCompression,
     FileWriteFormat,
     LazyFrame,
+    ParquetCompression,
     ParquetWriteOptions,
     Schema,
     SchemaExt,
@@ -19,6 +21,9 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use crate::Filled;
+
+/// The refusal of a gzip level above 9, which gzip crashes on in the middle of a run.
+const GZIP: &str = "a level of gzip is a whole number from 0 to 9";
 
 /// Writes its frame into a CSV file, as Polars' `CsvWriterOptions` say.
 #[derive(Deserialize, JsonSchema)]
@@ -44,23 +49,29 @@ impl Block for WriteCsv {
     const INPUTS: [&'static str; 1] = ["frame"];
     const OUTPUTS: [&'static str; 1] = ["frame"];
 
-    /// Refuses a path whose extension does not fit the compression, as Polars' `check_extension`.
+    /// Refuses a gzip level above 9, and a path that does not fit the compression, as Polars does.
     fn valid(&self) -> Result<(), Refusal> {
         let options = &self.options.0;
+        if let ExternalCompression::Gzip { level: Some(level) } = options.compression
+            && level > 9
+        {
+            return Err(Refusal::at("/options/compression/Gzip/level", GZIP));
+        }
+        if !options.check_extension {
+            return Ok(());
+        }
         let found = Path::new(&self.path)
             .extension()
             .and_then(OsStr::to_str);
-        let why = match options
-            .compression
-            .file_suffix()
-        {
-            _ if !options.check_extension => return Ok(()),
-            Some(suffix) if found.is_some_and(|found| Some(found) != suffix.strip_prefix('.')) => {
-                format!("the file is compressed, so its path ends in `{suffix}`")
+        let why = match (options.compression, found) {
+            (ExternalCompression::Gzip { .. }, Some(found)) if found != "gz" => {
+                "a file compressed with gzip has a path that ends in `.gz`"
             }
-            None if matches!(found, Some("gz" | "zst" | "zstd")) => {
-                "the file is not compressed, so its path ends in no `.gz`, `.zst`, `.zstd`"
-                    .to_owned()
+            (ExternalCompression::Zstd { .. }, Some(found)) if found != "zst" => {
+                "a file compressed with zstd has a path that ends in `.zst`"
+            }
+            (ExternalCompression::Uncompressed, Some("gz" | "zst" | "zstd")) => {
+                "a file not compressed has a path that does not end in `.gz`, `.zst` or `.zstd`"
             }
             _ => return Ok(()),
         };
@@ -70,7 +81,7 @@ impl Block for WriteCsv {
         ))
     }
 
-    /// Refuses a column Polars cannot write into CSV, tried on a null row, and hands the frame on.
+    /// Refuses a column Polars cannot write into CSV with the options, tried on a null row.
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -88,7 +99,17 @@ impl Block for WriteCsv {
                 .and_then(|mut csv| {
                     csv.serialize_to_csv(&DataFrame::full_null(&column, 1), &mut Vec::new())
                 })
-                .map_err(|error| Refusal::of(format!("the column `{}`: {error}", field.name())))?;
+                .map_err(|error| {
+                    let error = error.to_string();
+                    let reason = error
+                        .lines()
+                        .next()
+                        .unwrap_or_default();
+                    let name = field.name();
+                    Refusal::of(format!(
+                        "Polars cannot write the column `{name}` into CSV: {reason}"
+                    ))
+                })?;
         }
         Ok([input.frame])
     }
@@ -111,6 +132,20 @@ impl Sink for WriteCsv {
 impl Block for WriteParquet {
     const INPUTS: [&'static str; 1] = ["frame"];
     const OUTPUTS: [&'static str; 1] = ["frame"];
+
+    /// Refuses a gzip level above 9, which Polars hands to gzip, and gzip crashes on.
+    fn valid(&self) -> Result<(), Refusal> {
+        match self
+            .options
+            .0
+            .compression
+        {
+            ParquetCompression::Gzip(Some(level)) if level.compression_level() > 9 => {
+                Err(Refusal::at("/options/compression/Gzip", GZIP))
+            }
+            _ => Ok(()),
+        }
+    }
 
     fn plan(
         &self,
