@@ -1,16 +1,15 @@
 //! The `with` of a node or a use, and the check of what a call gives a function.
 
 use indexmap::IndexMap;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use super::cast::Taken;
-use super::has_reference;
 use super::holes::{hole_names, holes_of, object};
-use crate::document::{Document, Group, Node};
+use super::{Names, has_reference};
+use crate::document::{Group, Node};
 use crate::fault::{Fault, Stage};
 use crate::id::{Name, NodeId};
-use crate::kernels::Kernels;
-use crate::schema::expr_defs;
+use crate::schema::{self, expr_defs};
 
 /// The holes that the `with` of a node or a use fills: each resolved value, or why it failed.
 #[derive(Clone, Debug, PartialEq)]
@@ -86,38 +85,55 @@ pub fn gives(
 
 /// Checks that a call of the function `name` gives each hole the kind it takes, and nothing else.
 pub(super) fn called(
-    document: &Document,
-    kernels: &Kernels,
+    names: Names,
     name: &str,
     given: &Map<String, Value>,
 ) -> Result<(), String> {
-    let holes = holes_of(document, kernels, name, &mut Vec::new()).map_err(|(_, why)| why)?;
-    fits(name, &object(&holes), given)
+    let holes = holes_of(names, name, &mut Vec::new()).map_err(|(_, why)| why)?;
+    fits(name, &object(&holes), expr_defs(), given)
 }
 
 /// Checks that `given` has what the object `schema` requires, each of its kind, and nothing else.
 pub(super) fn fits(
     name: &str,
     schema: &Value,
+    defs: &Value,
     given: &Map<String, Value>,
 ) -> Result<(), String> {
+    let schema = schema::open(defs, schema);
     let none = Map::new();
     let places = schema["properties"]
         .as_object()
         .unwrap_or(&none);
-    let required = schema["required"]
+    let required: Vec<&str> = schema["required"]
         .as_array()
-        .map_or(&[][..], Vec::as_slice);
-    for (place, kind) in places {
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    let unlisted = required
+        .iter()
+        .copied()
+        .filter(|place| !places.contains_key(*place));
+    let anything = json!({});
+    for place in places
+        .keys()
+        .map(String::as_str)
+        .chain(unlisted)
+    {
         let Some(given) = given.get(place) else {
-            if required.contains(&Value::from(place.as_str())) {
+            if required.contains(&place) {
                 return Err(format!("`{name}` takes `{place}`, which is not given"));
             }
             continue;
         };
-        let taken = Taken::of(expr_defs(), kind);
+        let kind = places
+            .get(place)
+            .unwrap_or(&anything);
+        let taken = Taken::of(defs, kind);
         let is_open = has_reference(given);
-        if !is_open && !taken.takes(given) {
+        let is_null = given.is_null() && schema::takes_null(defs, kind);
+        if !is_open && !is_null && !taken.takes(given) {
             return Err(format!(
                 "`{name}`: `{place}` is {}, where {taken} is taken",
                 said(given)
@@ -125,7 +141,7 @@ pub(super) fn fits(
         }
     }
     let extra = &schema["additionalProperties"];
-    let takes_more = *extra == true || extra.is_object();
+    let takes_more = *extra == true || extra.is_object() || !schema["properties"].is_object();
     match given
         .keys()
         .find(|key| !takes_more && !places.contains_key(*key))

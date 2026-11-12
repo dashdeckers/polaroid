@@ -11,7 +11,9 @@ mod resolve;
 mod uses;
 mod values;
 
-use polaroid_core::names::resolve;
+use std::sync::LazyLock;
+
+use polaroid_core::names::{Names, resolve};
 use polaroid_core::schema::expr_defs;
 use polaroid_core::{Document, Fault, Kernels, Node};
 use polars::VERSION;
@@ -203,14 +205,22 @@ fn args_of(block: &str) -> Value {
     json!({ "type": "object", "properties": properties })
 }
 
+/// Returns what names resolve against in `document`, with no kernels.
+fn plain(document: &Document) -> Names<'_> {
+    static NONE: LazyLock<Kernels> = LazyLock::new(Kernels::default);
+    Names {
+        document,
+        kernels: &NONE,
+    }
+}
+
 /// Returns the args of `node` with every name of `document` resolved, as its block takes them.
 fn resolved(
     document: &Document,
     node: &Node,
 ) -> Result<Value, Fault> {
     resolve(
-        document,
-        &Kernels::default(),
+        plain(document),
         &node.id,
         node,
         &args_of(&node.block),

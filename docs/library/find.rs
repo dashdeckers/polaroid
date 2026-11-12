@@ -50,7 +50,14 @@ fn with_one_name_in_both_the_first_wins_and_the_second_is_not_used_nor_read() ->
         "is not used: the name `utils` is taken by `{}`",
         first.display()
     );
-    assert_eq!(found.refused, [refused(second, &reason)]);
+    assert_eq!(
+        found.refused,
+        [refused(
+            second,
+            &reason,
+            Some("utils")
+        )]
+    );
     Ok(())
 }
 
@@ -88,8 +95,12 @@ fn finding_reads_export_tables_only_so_a_library_that_would_not_load_is_found() 
         library_file("text")
     );
     let expected = [
-        refused(scratch.path("first/plugins/panicking"), &panicking),
-        refused(scratch.path("first/plugins/text"), &text),
+        refused(
+            scratch.path("first/plugins/panicking"),
+            &panicking,
+            Some("panicking"),
+        ),
+        refused(scratch.path("first/plugins/text"), &text, Some("text")),
     ];
     assert_eq!(found.refused, expected);
     Ok(())

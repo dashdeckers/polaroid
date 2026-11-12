@@ -1,5 +1,6 @@
 //! Targets: each a path inside the output directory, apart from the others and from what is read.
 
+mod local;
 mod sources;
 
 use serde_json::{Result, Value, json};

@@ -11,56 +11,57 @@ fn each_way_a_kernel_call_is_refused_with_its_reason_at_its_place() -> Result<()
     let n = || json!({ "Column": "n" });
     let call = |kernel: &str| json!({ "$kernel": kernel, "inputs": [n()] });
     let at = json!({ "$kernel": "t.sum", "at": "/x" });
+    let half = format!("{at} holds `$kernel`, and is no reference");
+    let lenght =
+        json!({ "$kernel": "t.scale", "inputs": [n()], "kwargs": { "factor": 2, "lenght": 4 } });
     let calls = [
         (
             json!({ "$kernel": "t.nope" }),
-            "no kernel is called 't.nope'".to_owned(),
+            "no kernel is called 't.nope'",
         ),
         (
             call("off.sum"),
-            "`off.sum`: the plugin `off` is found and not loaded".to_owned(),
+            "`off.sum`: the plugin `off` is found and not loaded",
         ),
         (
             scale(json!(5), json!(2)),
-            "`t.scale`: input 1 is the number 5, where an expression is taken".to_owned(),
+            "`t.scale`: input 1 is the number 5, where an expression is taken",
         ),
         (
             call("t.scale"),
-            "`t.scale` takes `factor`, which is not given".to_owned(),
+            "`t.scale` takes `factor`, which is not given",
         ),
+        (lenght, "`t.scale` takes no `lenght`"),
         (
-            json!({ "$kernel": "t.scale", "inputs": [n()], "kwargs": { "factor": 2, "lenght": 4 } }),
-            "`t.scale` takes no `lenght`".to_owned(),
+            json!({ "$kernel": "t.scale", "inputs": [n()], "kwargs": 5 }),
+            "`t.scale`: `kwargs` is the number 5, where a table is taken",
         ),
         (
             scale(n(), json!("two")),
-            "`t.scale`: `factor` is the text \"two\", where a number is taken".to_owned(),
+            "`t.scale`: `factor` is the text \"two\", where a number is taken",
         ),
         (
             scale(n(), json!({ "$expr": "n" })),
-            "`t.scale`: `n` is no number, which `factor` takes".to_owned(),
+            "`t.scale`: `n` is no number, which `factor` takes",
         ),
         (
             scale(n(), json!({ "$value": "gone" })),
-            "`t.scale`: no value is called 'gone'".to_owned(),
+            "`t.scale`: no value is called 'gone'",
         ),
         (
             scale(n(), json!({ "$arg": "x" })),
-            "`t.scale`: `$x` is not given".to_owned(),
+            "`t.scale`: `$x` is not given",
         ),
         (
             json!({ "$kernel": "t.picky", "kwargs": { "factor": 2 } }),
-            "`t.picky`: `/factor`: is too big".to_owned(),
+            "`t.picky`: `/factor`: is too big",
         ),
-        (call("t.boom"), "`t.boom` panicked: boom".to_owned()),
+        (call("t.boom"), "`t.boom` panicked: boom"),
         (
             json!({ "Literal": call("t.sum") }),
-            "`t.sum` is an expression, and a literal takes a value".to_owned(),
+            "`t.sum` is an expression, and a literal takes a value",
         ),
-        (
-            at.clone(),
-            format!("{at} holds `$kernel`, and is no reference"),
-        ),
+        (at, half.as_str()),
     ];
     for (call, why) in calls {
         let pipeline = checked(json!({
@@ -68,7 +69,10 @@ fn each_way_a_kernel_call_is_refused_with_its_reason_at_its_place() -> Result<()
             "expressions": { "n": { "Column": "n" } },
         }))?;
         let at = Some("/predicates/0/BinaryExpr/left".to_owned());
-        assert_eq!(fault_at(&pipeline, "k"), Some((Stage::Args, at, why)));
+        assert_eq!(
+            fault_at(&pipeline, "k"),
+            Some((Stage::Args, at, why.to_owned()))
+        );
     }
     Ok(())
 }

@@ -1,4 +1,4 @@
-//! Paths as check sees them: why a target or an output directory is refused, and when two overlap.
+//! Paths as check sees them: why a target, a source or an output directory is refused; overlaps.
 
 use std::path::Path;
 
@@ -54,6 +54,15 @@ fn inside(
         )),
         _ => Ok(names),
     }
+}
+
+/// Returns why the source `path` is refused, if it names a scheme such as `https://` or `s3://`.
+pub(super) fn local(path: &Path) -> Option<String> {
+    let text = path.to_string_lossy();
+    text.contains("://")
+        .then(|| {
+            format!("the source `{text}` has a `://`, and a block reads files on this machine only")
+        })
 }
 
 /// Returns the names of a relative source after the names of `directory`, if it begins with them.

@@ -87,7 +87,7 @@ fn a_directory_whose_name_differs_from_the_described_name_is_refused_when_loaded
     let scratch = Scratch::new()?;
     scratch.install("first/plugins/copy", UTILS)?;
     let reason = "is named `copy`, but its library describes the plugin `utils`";
-    refused_when_loaded(&scratch, "first/plugins/copy", reason)
+    refused_when_loaded(&scratch, "first/plugins/copy", Some("copy"), reason)
 }
 
 #[test]
@@ -96,7 +96,12 @@ fn a_library_built_with_another_polars_is_refused_when_loaded_naming_both_versio
     scratch.install("first/plugins/another_polars", ANOTHER_POLARS)?;
     let used = polars::VERSION;
     let reason = format!("was built with Polars 0.54.0, and polaroid uses Polars {used}");
-    refused_when_loaded(&scratch, "first/plugins/another_polars", &reason)
+    refused_when_loaded(
+        &scratch,
+        "first/plugins/another_polars",
+        Some("another_polars"),
+        &reason,
+    )
 }
 
 #[test]
@@ -106,6 +111,7 @@ fn a_library_whose_description_has_no_rows_is_refused_when_loaded() -> Result {
     refused_when_loaded(
         &scratch,
         "first/plugins/no_rows",
+        Some("no_rows"),
         "does not describe itself in one text",
     )
 }
@@ -127,7 +133,11 @@ fn a_library_that_describes_a_kernel_it_does_not_export_is_refused_when_loaded()
         "describes the kernel `zip_binary` and does not export `_polars_plugin_zip_binary`";
     assert_eq!(
         plugin.load().err(),
-        Some(refused(scratch.path("first/plugins/utils"), reason))
+        Some(refused(
+            scratch.path("first/plugins/utils"),
+            reason,
+            Some("utils")
+        ))
     );
     Ok(())
 }
@@ -147,7 +157,11 @@ fn loading_reads_the_exports_again_so_a_library_replaced_after_finding_is_refuse
         format!("`{file}` does not describe itself: it does not export `_polars_plugin_describe`");
     assert_eq!(
         plugin.load().err(),
-        Some(refused(scratch.path("first/plugins/utils"), &reason))
+        Some(refused(
+            scratch.path("first/plugins/utils"),
+            &reason,
+            Some("utils")
+        ))
     );
     Ok(())
 }

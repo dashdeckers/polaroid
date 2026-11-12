@@ -1,10 +1,24 @@
 //! The holes of a function: each takes the schema of its place, and a function is checked alone.
 
 use polaroid_core::names::holes;
-use polaroid_core::{Document, Fault, Kernels, Stage};
+use polaroid_core::{Document, Fault, Stage};
 use serde_json::{Value, json};
 
-use super::{binary, call, col, document, expr, hole, lit, node, resolved, rounded, shop, why};
+use super::{
+    binary,
+    call,
+    col,
+    document,
+    expr,
+    hole,
+    lit,
+    node,
+    plain,
+    resolved,
+    rounded,
+    shop,
+    why,
+};
 
 /// Returns the schema of the hole `hole` of the function `name`.
 fn schema(
@@ -12,7 +26,7 @@ fn schema(
     name: &str,
     hole: &str,
 ) -> Value {
-    holes(shop, &Kernels::default(), &name.into())
+    holes(plain(shop), &name.into())
         .map(|holes| holes["properties"][hole].clone())
         .unwrap_or_default()
 }
@@ -22,7 +36,7 @@ fn names_of(
     shop: &Document,
     name: &str,
 ) -> Vec<String> {
-    let holes = holes(shop, &Kernels::default(), &name.into()).unwrap_or_default();
+    let holes = holes(plain(shop), &name.into()).unwrap_or_default();
     holes["properties"]
         .as_object()
         .into_iter()
@@ -43,13 +57,10 @@ fn the_holes_of_a_function_are_an_object_with_one_required_property_each() {
         "properties": { "x": expression, "rate": expression },
         "required": ["x", "rate"],
     });
-    assert_eq!(
-        holes(&shop, &Kernels::default(), &"gross_of".into()),
-        Ok(gross_of)
-    );
+    assert_eq!(holes(plain(&shop), &"gross_of".into()), Ok(gross_of));
     // an expression without holes is an object with no properties
     let none = json!({ "type": "object", "properties": {}, "required": [] });
-    assert_eq!(holes(&shop, &Kernels::default(), &"rate".into()), Ok(none));
+    assert_eq!(holes(plain(&shop), &"rate".into()), Ok(none));
 }
 
 #[test]
@@ -116,10 +127,7 @@ fn a_hole_in_two_places_of_different_kinds_is_refused() {
         at: Some("/Alias/1".into()),
         ..Fault::new(Stage::Args, why_of)
     };
-    assert_eq!(
-        holes(&shop, &Kernels::default(), &"both".into()),
-        Err(fault)
-    );
+    assert_eq!(holes(plain(&shop), &"both".into()), Err(fault));
     // and so is every call of it
     let out = node(
         "select",
@@ -135,11 +143,7 @@ fn a_function_is_checked_alone_with_its_holes_left_open() {
     for name in [
         "gross_of", "taxed", "in_band", "total_of", "twice", "rate",
     ] {
-        assert_eq!(
-            why(holes(&shop, &Kernels::default(), &name.into())),
-            "",
-            "{name}"
-        );
+        assert_eq!(why(holes(plain(&shop), &name.into())), "", "{name}");
     }
     // also when what it gives a call is built on a hole
     let doubled = binary(hole("x", ""), "Multiply", lit(2));
@@ -148,7 +152,7 @@ fn a_function_is_checked_alone_with_its_holes_left_open() {
         .insert("twice_taxed".into(), twice_taxed);
     assert_eq!(names_of(&shop, "twice_taxed"), ["x"]);
     assert_eq!(
-        why(holes(&shop, &Kernels::default(), &"none".into())),
+        why(holes(plain(&shop), &"none".into())),
         "no expression is called 'none'"
     );
 }
@@ -158,22 +162,21 @@ fn a_function_alone_is_refused_for_a_missing_name_a_short_call_or_calling_itself
     let mut shop = document(shop());
     shop.expressions
         .shift_remove("rate");
-    let at =
-        holes(&shop, &Kernels::default(), &"taxed".into()).map_err(|fault| (fault.why, fault.at));
+    let at = holes(plain(&shop), &"taxed".into()).map_err(|fault| (fault.why, fault.at));
     let missing = "no expression is called 'rate'".to_owned();
     assert_eq!(at, Err((missing, Some("".into()))));
     let little = call("gross_of", json!({ "x": hole("x", "") }));
     shop.expressions
         .insert("taxed".into(), little);
     assert_eq!(
-        why(holes(&shop, &Kernels::default(), &"taxed".into())),
+        why(holes(plain(&shop), &"taxed".into())),
         "`gross_of` takes `rate`, which is not given"
     );
     let itself = call("taxed", json!({ "x": hole("x", "") }));
     shop.expressions
         .insert("taxed".into(), itself);
     assert_eq!(
-        why(holes(&shop, &Kernels::default(), &"taxed".into())),
+        why(holes(plain(&shop), &"taxed".into())),
         "`taxed` uses `taxed`"
     );
 }

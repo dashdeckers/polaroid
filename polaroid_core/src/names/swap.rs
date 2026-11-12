@@ -2,17 +2,14 @@
 
 use std::collections::HashMap;
 
-use polars::prelude::Expr;
-use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use super::given::{Given, called};
+use super::given::Given;
 use super::kernel::made;
 use super::literal::literal;
+use super::named::named;
 use super::part::meant;
-use super::{Kind, Reference, circle, has_reference, key, lifted, reference};
-use crate::document::Document;
-use crate::kernels::Kernels;
+use super::{Kind, Names, Reference, key, lifted, reference};
 
 /// The scope that fills the holes a swap meets.
 #[derive(Clone, Copy)]
@@ -31,14 +28,13 @@ pub(super) enum Scope<'a> {
 #[derive(Default)]
 pub(super) struct Trail {
     pub(super) chain: Vec<String>,
-    done: HashMap<(Kind, String, String), Value>,
+    pub(super) done: HashMap<(Kind, String, String), Value>,
 }
 
 /// Swaps each reference in `value` for what it names.
 pub(super) fn swap(
     value: &mut Value,
-    document: &Document,
-    kernels: &Kernels,
+    names: Names,
     scope: Scope,
     trail: &mut Trail,
 ) -> Result<(), String> {
@@ -51,7 +47,7 @@ pub(super) fn swap(
         let Some(plain) = value.get_mut("Literal") else {
             return Ok(());
         };
-        swap(plain, document, kernels, scope, trail)?;
+        swap(plain, names, scope, trail)?;
         let is_open = reference(plain).is_some();
         if !is_open {
             *value = literal(plain, &named)?;
@@ -65,17 +61,17 @@ pub(super) fn swap(
         return match value {
             Value::Array(items) => items
                 .iter_mut()
-                .try_for_each(|item| swap(item, document, kernels, scope, trail)),
+                .try_for_each(|item| swap(item, names, scope, trail)),
             Value::Object(fields) => fields
                 .values_mut()
-                .try_for_each(|field| swap(field, document, kernels, scope, trail)),
+                .try_for_each(|field| swap(field, names, scope, trail)),
             _ => Ok(()),
         };
     };
     let swapped = match reference.kind {
         Kind::Hole => filled(&reference, scope)?,
-        Kind::Expression | Kind::Value => Some(named(&reference, document, kernels, scope, trail)?),
-        Kind::Kernel => made(&reference, document, kernels, scope, trail)?,
+        Kind::Expression | Kind::Value => Some(named(&reference, names, scope, trail)?),
+        Kind::Kernel => made(&reference, names, scope, trail)?,
     };
     if let Some(swapped) = swapped {
         *value = swapped;
@@ -120,97 +116,4 @@ fn filled(
         true => Ok(Some(given.clone())),
         false => meant(given, hole).map(Some),
     }
-}
-
-/// Resolves a named expression or value, once for each set of things it is given.
-fn named(
-    reference: &Reference,
-    document: &Document,
-    kernels: &Kernels,
-    scope: Scope,
-    trail: &mut Trail,
-) -> Result<Value, String> {
-    let name = reference.name;
-    if let Some(at) = trail
-        .chain
-        .iter()
-        .position(|named| named == name)
-    {
-        return Err(circle(
-            trail
-                .chain
-                .iter()
-                .skip(at)
-                .map(String::as_str)
-                .chain([name]),
-        ));
-    }
-    let is_value = reference.kind == Kind::Value;
-    let body = match is_value {
-        true => document
-            .values
-            .get(name)
-            .ok_or_else(|| format!("no value is called '{name}'"))?,
-        false => document
-            .expressions
-            .get(name)
-            .ok_or_else(|| format!("no expression is called '{name}'"))?,
-    };
-    let mut given = reference
-        .with
-        .cloned()
-        .unwrap_or_default();
-    for argument in given.values_mut() {
-        swap(argument, document, kernels, scope, trail)?;
-    }
-    let done = (
-        reference.kind,
-        name.to_owned(),
-        Value::Object(given.clone()).to_string(),
-    );
-    let resolved = match trail
-        .done
-        .get(&done)
-    {
-        Some(resolved) => resolved.clone(),
-        None => {
-            let inner = match is_value {
-                true => Scope::Outside,
-                false => {
-                    called(document, kernels, name, &given)?;
-                    Scope::Call(&given)
-                }
-            };
-            let mut resolved = body.clone();
-            trail
-                .chain
-                .push(name.to_owned());
-            let swapped = swap(&mut resolved, document, kernels, inner, trail);
-            trail.chain.pop();
-            swapped?;
-            if !is_value && let Some(why) = unread(name, &resolved) {
-                return Err(why);
-            }
-            trail
-                .done
-                .insert(done, resolved.clone());
-            resolved
-        }
-    };
-    match is_value {
-        true => meant(&resolved, reference),
-        false => Ok(resolved),
-    }
-}
-
-/// Returns why `body` of the expression `name` is no Polars expression, once no reference is left.
-pub(crate) fn unread(
-    name: &str,
-    body: &Value,
-) -> Option<String> {
-    if has_reference(body) {
-        return None;
-    }
-    let e = Expr::deserialize(body).err()?;
-    Some(format!("`{name}` is no expression: {e}"))
 }

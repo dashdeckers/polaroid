@@ -9,11 +9,10 @@ use serde_json::Value;
 use self::enabled::enabled;
 use super::flat::{Flat, Found, Kind};
 use super::path;
-use crate::document::{Document, Group, Node};
+use crate::document::{Group, Node};
 use crate::fault::{Fault, Pointer, Stage};
 use crate::id::Name;
-use crate::kernels::Kernels;
-use crate::names::{Given, given, gives, reference, resolve};
+use crate::names::{Given, Names, given, gives, reference, resolve};
 use crate::registry::{Erased, Registry};
 
 /// One node after reading: its resolved args, the block they read into, and whether it is enabled.
@@ -44,14 +43,13 @@ pub(super) struct Read {
 /// Reads every node in the unfolded order, so that each use comes before the nodes under it.
 pub(super) fn read(
     nodes: &[Flat],
-    document: &Document,
+    names: Names,
     registry: &Registry,
-    kernels: &Kernels,
 ) -> Read {
     let mut read = Read {
         nodes: Vec::new(),
         faults: Found::new(),
-        holes: holes::holes(document, registry, kernels),
+        holes: holes::holes(names, registry),
     };
     let mut passed: Vec<Option<Given>> = Vec::new();
     for (at, flat) in nodes
@@ -67,7 +65,7 @@ pub(super) fn read(
             });
         let (typed, fault, given) = match flat.kind {
             Kind::Use(name, group) => {
-                let given = given(document, kernels, &flat.id, flat.stored, above);
+                let given = given(names, &flat.id, flat.stored, above);
                 let fault = used(flat.stored, name, group, &given, &read.holes);
                 let typed = Typed {
                     args: given.resolved(),
@@ -76,11 +74,11 @@ pub(super) fn read(
                 (typed, fault, Some(given))
             }
             Kind::Block => {
-                let (typed, fault) = block(flat, document, registry, kernels, above);
+                let (typed, fault) = block(flat, names, registry, above);
                 (typed, fault, None)
             }
         };
-        let on = enabled(flat, document, registry, kernels, above);
+        let on = enabled(flat, names, registry, above);
         read.nodes
             .push(Typed {
                 enabled: !matches!(on, Ok(false)),
@@ -124,24 +122,15 @@ fn used(
 /// Resolves the args of a node and reads them into its block; an unknown block is not read.
 fn block(
     flat: &Flat,
-    document: &Document,
+    names: Names,
     registry: &Registry,
-    kernels: &Kernels,
     above: Option<&Given>,
 ) -> (Typed, Option<Fault>) {
     let node = flat.stored;
     let Some(schema) = registry.schema(&node.block) else {
         return (Typed::default(), None);
     };
-    let args = match resolve(
-        document,
-        kernels,
-        &flat.id,
-        node,
-        schema,
-        registry.defs(),
-        above,
-    ) {
+    let args = match resolve(names, &flat.id, node, schema, registry.defs(), above) {
         Ok(args) => args,
         Err(fault) => return (Typed::default(), Some(fault)),
     };
@@ -166,9 +155,17 @@ fn block(
     (typed, fault)
 }
 
-/// Returns why `block`'s target is refused, if it is not a relative path in the output directory.
+/// Returns why a path of `block` is refused: a target outside the output directory, or a URL.
 fn refused(block: &Erased) -> Option<String> {
-    path::target(block.target()?.0).err()
+    let target = block
+        .target()
+        .and_then(|(target, _)| path::target(target).err());
+    target.or_else(|| {
+        block
+            .reads()
+            .iter()
+            .find_map(|source| path::local(source))
+    })
 }
 
 /// Cuts `at` back to the reference it passes through, which is the arg a person can edit.

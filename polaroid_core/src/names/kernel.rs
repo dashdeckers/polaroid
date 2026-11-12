@@ -1,27 +1,27 @@
-//! A kernel's call: its inputs and kwargs resolved where it stands, then the call made.
+//! A kernel's call: its inputs and kwargs resolved where it stands, and then the call itself.
 
 use polars::prelude::Expr;
 use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde_json::{Value, json};
 
 use super::given::{fits, said};
 use super::resolve::settled;
 use super::swap::{Scope, Trail, swap};
-use super::{Reference, has_reference};
-use crate::document::Document;
+use super::{Names, Reference, has_reference, reference};
 use crate::fault::caught;
-use crate::kernels::Kernels;
 
 /// Returns the expression a kernel's call makes, as JSON, or none while a hole in it is open.
 pub(super) fn made(
     call: &Reference,
-    document: &Document,
-    kernels: &Kernels,
+    names: Names,
     scope: Scope,
     trail: &mut Trail,
 ) -> Result<Option<Value>, String> {
     let name = call.name;
-    let (schema, make) = match kernels.get(name) {
+    let (schema, make) = match names
+        .kernels
+        .get(name)
+    {
         Some(Ok((schema, make))) => (schema, make),
         Some(Err(why)) => return Err(format!("`{name}`: {why}")),
         None => return Err(format!("no kernel is called '{name}'")),
@@ -31,28 +31,32 @@ pub(super) fn made(
         .unwrap_or_default()
         .to_vec();
     for input in &mut inputs {
-        swap(input, document, kernels, scope, trail)?;
+        swap(input, names, scope, trail)?;
     }
-    let mut kwargs = Value::Object(
-        call.kwargs
-            .cloned()
-            .unwrap_or_default(),
-    );
-    settled(
-        &mut kwargs,
-        document,
-        kernels,
-        scope,
-        trail,
-        schema,
-        &Value::Null,
-    )
-    .map_err(|fault| format!("`{name}`: {}", fault.why))?;
-    let none = Map::new();
-    let given = kwargs
-        .as_object()
-        .unwrap_or(&none);
-    fits(name, schema, given)?;
+    let mut kwargs = call
+        .kwargs
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+    let defs = &schema["$defs"];
+    settled(&mut kwargs, names, scope, trail, schema, defs)
+        .map_err(|fault| format!("`{name}`: {}", fault.why))?;
+    if reference(&kwargs).is_none() {
+        let is_expression = kwargs.is_object() && Expr::deserialize(&kwargs).is_ok();
+        let Some(given) = kwargs
+            .as_object()
+            .filter(|_| !is_expression)
+        else {
+            let said = if is_expression {
+                "an expression".to_owned()
+            } else {
+                said(&kwargs)
+            };
+            return Err(format!(
+                "`{name}`: `kwargs` is {said}, where a table is taken"
+            ));
+        };
+        fits(name, schema, defs, given)?;
+    }
     if inputs
         .iter()
         .chain([&kwargs])
@@ -71,13 +75,13 @@ pub(super) fn made(
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let expression = caught(|| make(&exprs, &kwargs))
+    let written = caught(|| make(&exprs, &kwargs).map(serde_json::to_value))
         .map_err(|panic| format!("`{name}` panicked: {}", panic.why))?
         .map_err(|refusal| match refusal.at {
             Some(at) => format!("`{name}`: `{}`: {}", at.as_str(), refusal.why),
             None => format!("`{name}`: {}", refusal.why),
         })?;
-    serde_json::to_value(expression)
+    written
         .map(Some)
         .map_err(|e| format!("`{name}`: its expression cannot be written as JSON: {e}"))
 }

@@ -5,6 +5,7 @@ mod given;
 mod holes;
 mod kernel;
 mod literal;
+mod named;
 mod part;
 mod resolve;
 mod swap;
@@ -16,11 +17,20 @@ use serde_json::{Map, Value};
 pub(crate) use self::given::said;
 pub use self::given::{Given, gives};
 pub(crate) use self::holes::{Places, blanked, hole_names, object, stand, typed};
+pub(crate) use self::named::unread;
 use self::part::is_pointer;
 pub(crate) use self::resolve::{alone, resolved};
 pub use self::resolve::{given, holes, resolve};
-pub(crate) use self::swap::unread;
+use crate::document::Document;
 use crate::fault::Pointer;
+use crate::kernels::Kernels;
+
+/// The names a reference may resolve to: the file's expressions, values and groups, and kernels.
+#[derive(Clone, Copy)]
+pub struct Names<'a> {
+    pub document: &'a Document,
+    pub kernels: &'a Kernels,
+}
 
 /// The kind of thing a reference names: an expression, a value, a hole, or a kernel to call.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -44,8 +54,8 @@ pub struct Reference<'a> {
     pub part: Option<&'a str>,
     /// The expressions a kernel is called on.
     pub inputs: Option<&'a [Value]>,
-    /// The kwargs a kernel is called with.
-    pub kwargs: Option<&'a Map<String, Value>>,
+    /// The kwargs a kernel is called with, which must resolve to an object.
+    pub kwargs: Option<&'a Value>,
 }
 
 impl Kind {
@@ -113,8 +123,9 @@ pub fn reference(value: &Value) -> Option<Reference<'_>> {
     let is_reference = fields
         .iter()
         .all(|(key, field)| match key.as_str() {
-            "with" | "kwargs" => taken.contains(&key.as_str()) && field.is_object(),
+            "with" => taken.contains(&"with") && field.is_object(),
             "inputs" => taken.contains(&"inputs") && field.is_array(),
+            "kwargs" => taken.contains(&"kwargs"),
             "at" => {
                 taken.contains(&"at")
                     && field
@@ -135,9 +146,7 @@ pub fn reference(value: &Value) -> Option<Reference<'_>> {
             .get("inputs")
             .and_then(Value::as_array)
             .map(Vec::as_slice),
-        kwargs: fields
-            .get("kwargs")
-            .and_then(Value::as_object),
+        kwargs: fields.get("kwargs"),
     })
 }
 

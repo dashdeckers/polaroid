@@ -31,9 +31,10 @@ rule, said in the paragraph before it.
 polaroid is a handful of crates. The core has the pure function `check`, and every other crate
 uses it, but `polaroid_utils` and `polaroid_plugin`: the kernels over list columns and the
 boundary Polars calls them through know Polars and nothing of the core. `polaroid_library`, which
-finds and loads them, uses the core only to hand it the table of kernels. The arrows show what each crate uses besides the core. *A crate uses only what it
-points at*: the editor knows edits, the runner and the cards, and nothing of the built-in blocks
-and methods, which the binary hands it.
+finds and loads them, uses the core only to hand it the table of kernels. The arrows show what
+each crate uses besides the core. *A crate uses only what it points at*: the editor knows edits,
+the runner and the cards, and nothing of the built-in blocks and methods, which the binary hands
+it.
 
 #figured(crates)
 

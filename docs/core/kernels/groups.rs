@@ -1,6 +1,6 @@
 //! A hole in a kernel's call: given by a use or a call, and typed by the kernel's schema.
 
-use polaroid_core::names::holes;
+use polaroid_core::names::{Names, holes};
 use polaroid_core::{Fault, Stage};
 use polars::prelude::{col, lit};
 use serde_json::{Result, Value, json};
@@ -73,19 +73,46 @@ fn a_group_that_calls_a_refused_kernel_is_faulty_and_its_use_says_why() -> Resul
 
 #[test]
 fn a_function_with_an_open_hole_in_a_kernel_call_is_checked_alone_without_the_call() -> Result<()> {
+    let boom = |input: Value| json!({ "$kernel": "t.boom", "inputs": [input] });
     let file = document(json!({
         "nodes": [],
         "expressions": {
             "scaled": scale(json!({ "$arg": "x" }), json!({ "$arg": "by" })),
-            "wrong": scale(json!({ "$arg": "x" }), json!(2)),
+            "open": boom(json!({ "$arg": "x" })),
+            "closed": boom(json!({ "Column": "n" })),
+            "unknown": { "$kernel": "t.nope", "inputs": [{ "$arg": "x" }] },
         },
     }))?;
+    let table = kernels();
+    let names = Names {
+        document: &file,
+        kernels: &table,
+    };
+    let asked = |name: &str| holes(names, &name.into()).map_err(|fault: Fault| fault.why);
     let properties = json!({ "x": { "$ref": "#/$defs/Expr" }, "by": { "type": "number" } });
-    let found = holes(&file, &kernels(), &"scaled".into()).map(|holes| holes["properties"].clone());
-    assert_eq!(found, Ok(properties));
-    let unknown = json!({ "$kernel": "t.nope", "inputs": [{ "$arg": "x" }] });
-    let file = document(json!({ "nodes": [], "expressions": { "f": unknown } }))?;
-    let refused = holes(&file, &kernels(), &"f".into()).map_err(|fault: Fault| fault.why);
-    assert_eq!(refused, Err("no kernel is called 't.nope'".to_owned()));
+    assert_eq!(
+        asked("scaled").map(|holes| holes["properties"].clone()),
+        Ok(properties)
+    );
+    let expression = json!({ "x": { "$ref": "#/$defs/Expr" } });
+    assert_eq!(
+        asked("open").map(|holes| holes["properties"].clone()),
+        Ok(expression)
+    );
+    assert_eq!(asked("closed"), Err("`t.boom` panicked: boom".to_owned()));
+    assert_eq!(
+        asked("unknown"),
+        Err("no kernel is called 't.nope'".to_owned())
+    );
+    Ok(())
+}
+
+#[test]
+fn a_use_may_give_a_kernel_call_to_a_hole_of_its_group() -> Result<()> {
+    let sum = json!({ "$kernel": "t.sum", "inputs": [{ "Column": "n" }] });
+    let pipeline = checked(scaled(json!({ "x": sum, "by": 2 })))?;
+    let left =
+        args(&pipeline, "u/f").map(|args| args["predicates"][0]["BinaryExpr"]["left"].clone());
+    assert_eq!(left, Some(written(col("n").sum() * lit(2.0))));
     Ok(())
 }

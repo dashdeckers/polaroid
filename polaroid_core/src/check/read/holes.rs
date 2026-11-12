@@ -7,18 +7,16 @@ use recursive::recursive;
 use serde_json::Value;
 
 use super::enabled::flag;
-use crate::document::{Document, Group, Node};
+use crate::document::{Group, Node};
 use crate::fault::{Fault, Pointer, Stage};
 use crate::id::Name;
-use crate::kernels::Kernels;
-use crate::names::{self, Given, Places};
+use crate::names::{self, Given, Names, Places};
 use crate::registry::Registry;
 
 /// A walk over the groups that types the holes of each group once.
 struct Typing<'a> {
-    document: &'a Document,
+    names: Names<'a>,
     registry: &'a Registry,
-    kernels: &'a Kernels,
     /// The groups on the way down; a use of one of them closes a circle.
     chain: Vec<&'a Name>,
     /// The holes of each group typed so far, as the schema of an object.
@@ -27,24 +25,24 @@ struct Typing<'a> {
 
 /// Returns the holes of every group as the schema of an object, each group checked alone.
 pub(super) fn holes(
-    document: &Document,
+    names: Names,
     registry: &Registry,
-    kernels: &Kernels,
 ) -> IndexMap<Name, Result<Value, Fault>> {
     let mut typing = Typing {
-        document,
+        names,
         registry,
-        kernels,
         chain: Vec::new(),
         done: HashMap::new(),
     };
-    for name in document
+    for name in names
+        .document
         .groups
         .keys()
     {
         typing.group(name);
     }
-    document
+    names
+        .document
         .groups
         .keys()
         .filter_map(|name| {
@@ -65,8 +63,9 @@ impl<'a> Typing<'a> {
         &mut self,
         name: &'a Name,
     ) {
-        let document = self.document;
-        let Some(group) = document
+        let Some(group) = self
+            .names
+            .document
             .groups
             .get(name)
             .filter(|_| {
@@ -103,18 +102,19 @@ impl<'a> Typing<'a> {
         at: &Pointer,
         found: &mut Places,
     ) -> Result<(), Fault> {
-        let (document, registry, kernels) = (self.document, self.registry, self.kernels);
+        let (names, registry) = (self.names, self.registry);
         let defs = registry.defs();
         let with_at = |key: &str| {
             at.join("with")
                 .join(key)
         };
-        names::alone(document, kernels, &node.args, &at.join("args"))?;
-        names::alone(document, kernels, &node.enabled, &at.join("enabled"))?;
+        names::alone(names, &node.args, &at.join("args"))?;
+        names::alone(names, &node.enabled, &at.join("enabled"))?;
         for (key, given) in &node.with {
-            names::alone(document, kernels, given, &with_at(key))?;
+            names::alone(names, given, &with_at(key))?;
         }
-        let roots = match document
+        let roots = match names
+            .document
             .groups
             .get_key_value(node.block.as_str())
         {
@@ -132,9 +132,9 @@ impl<'a> Typing<'a> {
                     ("enabled", &node.enabled, Some(&flag)),
                 ] {
                     let at = at.join(key);
-                    names::stand(document, kernels, defs, value, schema, &at, &mut own)?;
+                    names::stand(names, defs, value, schema, &at, &mut own)?;
                     let open = names::blanked(value, &node.with);
-                    names::stand(document, kernels, defs, &open, schema, &at, found)?;
+                    names::stand(names, defs, &open, schema, &at, found)?;
                 }
                 let given = own
                     .iter()
@@ -146,7 +146,7 @@ impl<'a> Typing<'a> {
             .iter()
             .try_for_each(|(key, given)| {
                 let root = roots["properties"].get(key);
-                names::stand(document, kernels, defs, given, root, &with_at(key), found)
+                names::stand(names, defs, given, root, &with_at(key), found)
             })
     }
 

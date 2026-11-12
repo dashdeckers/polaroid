@@ -1,11 +1,14 @@
 //! A JSON schema walked one key at a time, and Polars' own schema of an expression.
 
+mod own;
+
 use std::sync::LazyLock;
 
 use polars::prelude::Expr;
 use schemars::generate::SchemaSettings;
-use serde_json::{Map, Value};
+use serde_json::Value;
 
+pub(crate) use self::own::{acyclic, alone};
 use crate::fault::Pointer;
 
 /// The `$ref` that points at Polars' expression.
@@ -94,48 +97,27 @@ pub(crate) fn json_type(schema: &Value) -> &str {
     }
 }
 
-/// Returns `schema` whole on its own: each `$ref` into its own `$defs` replaced by that def.
-pub(crate) fn inlined(schema: &Value) -> Value {
-    whole(&schema["$defs"], schema, &mut Vec::new())
-}
-
-/// Replaces each `$ref` by its def; one met again on its own way, or naming none, takes anything.
-fn whole<'a>(
-    defs: &'a Value,
-    schema: &'a Value,
-    way: &mut Vec<&'a str>,
-) -> Value {
-    let fields = match schema {
-        Value::Object(fields) => fields,
-        Value::Array(items) => {
-            return items
-                .iter()
-                .map(|item| whole(defs, item, way))
-                .collect();
-        }
-        plain => return plain.clone(),
+/// Checks whether `schema` takes null: `null` among its types, or an option of type null.
+pub(crate) fn takes_null(
+    defs: &Value,
+    schema: &Value,
+) -> bool {
+    let schema = follow(defs, schema);
+    let options = schema["anyOf"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|option| &option["type"]);
+    let kinds = match &schema["type"] {
+        Value::Array(kinds) => kinds
+            .iter()
+            .collect(),
+        kind => vec![kind],
     };
-    let named = schema["$ref"]
-        .as_str()
-        .and_then(|path| path.strip_prefix("#/$defs/"))
-        .filter(|name| !way.contains(name));
-    let mut made = match named.and_then(|name| Some((name, defs.get(name)?))) {
-        Some((name, def)) => {
-            way.push(name);
-            let def = whole(defs, def, way);
-            way.pop();
-            def.as_object()
-                .cloned()
-                .unwrap_or_default()
-        }
-        None => Map::new(),
-    };
-    for (key, field) in fields {
-        if key != "$ref" && key != "$defs" {
-            made.insert(key.clone(), whole(defs, field, way));
-        }
-    }
-    Value::Object(made)
+    kinds
+        .into_iter()
+        .chain(options)
+        .any(|kind| kind == "null")
 }
 
 /// Follows a `$ref` into `defs`.

@@ -123,7 +123,7 @@ fn a_kernel_call_is_a_reference_with_inputs_and_kwargs_and_reads_as_its_name() {
     assert_eq!(
         read.as_ref()
             .and_then(|read| read.kwargs),
-        call["kwargs"].as_object()
+        call.get("kwargs")
     );
     assert_eq!(
         read.map(|read| read.to_string()),
@@ -131,7 +131,6 @@ fn a_kernel_call_is_a_reference_with_inputs_and_kwargs_and_reads_as_its_name() {
     );
     for plain in [
         json!({ "$kernel": "utils.agg_lists", "inputs": {} }),
-        json!({ "$kernel": "utils.agg_lists", "kwargs": [] }),
         json!({ "$kernel": "utils.agg_lists", "with": {} }),
         json!({ "$kernel": "utils.agg_lists", "at": "/x" }),
     ] {

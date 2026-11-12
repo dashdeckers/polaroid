@@ -14,13 +14,29 @@ use crate::kernels::{self, scale};
 /// The reason a file that carries Polars' own plugin call is refused.
 const WHY: &str = "the file calls a library by its path with `FfiPlugin`, and a file may load none";
 
+/// The library that the plugin calls of these tests name, which is not there.
+const LIBRARY: &str = "/nowhere/libnothing.so";
+
+/// Returns a table whose one kernel, `t.library`, makes Polars' own plugin call on the column `n`.
+fn library() -> Kernels {
+    let makes = |_: &[Expr], _: &Value| {
+        Expr::deserialize(plugin(json!({ "Column": "n" }))).map_err(|e| Refusal::of(e.to_string()))
+    };
+    let none = json!({ "type": "object", "properties": {}, "additionalProperties": false });
+    Kernels::new([kernel(
+        "t.library",
+        &none,
+        makes,
+    )])
+}
+
 /// Returns Polars' own plugin call on `input`, of a library that is not there.
 fn plugin(input: Value) -> Value {
     json!({ "Function": {
         "input": [input],
         "function": { "FfiPlugin": {
             "flags": { "check_lengths": true, "flags": "ROW_SEPARABLE | LENGTH_PRESERVING" },
-            "lib": "/nowhere/libnothing.so",
+            "lib": LIBRARY,
             "symbol": "nothing",
             "kwargs": [],
         } },
@@ -92,19 +108,35 @@ fn a_kernel_call_cannot_carry_the_call_in_and_what_it_makes_is_not_refused() -> 
     let carried = scale(plugin(json!({ "Column": "n" })), json!(2));
     let pipeline = kernels::checked(json!({ "nodes": [kernels::keep("k", carried)] }))?;
     assert_eq!(faults(&pipeline), [WHY]);
-    let makes = |_: &[Expr], _: &Value| {
-        Expr::deserialize(plugin(json!({ "Column": "n" }))).map_err(|e| Refusal::of(e.to_string()))
-    };
-    let none = json!({ "type": "object", "properties": {}, "additionalProperties": false });
-    let table = Kernels::new([kernel(
-        "t.library",
-        &none,
-        makes,
-    )]);
     let call = json!({ "$kernel": "t.library" });
     let file = document(json!({ "nodes": [node("a", "scan", json!([])), keep(call)] }))?;
-    let pipeline = check(&file, &registry(), &table);
-    let found = fault_at(&pipeline, "keep").map(|(stage, _, why)| (stage, why.contains("dlopen")));
+    let pipeline = check(&file, &registry(), &library());
+    let found = fault_at(&pipeline, "keep").map(|(stage, _, why)| (stage, why.contains(LIBRARY)));
     assert_eq!(found, Some((Stage::Columns, true)));
+    Ok(())
+}
+
+#[test]
+fn a_value_that_holds_a_kernel_call_gives_only_the_call_of_the_table_whole_or_in_parts()
+-> Result<()> {
+    let function = |function: Value| json!({ "Function": { "input": [{ "Column": "n" }], "function": function } });
+    let checked = |predicate: Value| -> Result<_> {
+        let file = json!({
+            "nodes": [node("a", "scan", json!([])), keep(predicate)],
+            "values": { "v": { "$kernel": "t.library" } },
+        });
+        Ok(check(&document(file)?, &registry(), &library()))
+    };
+    let at = |at: &str| json!({ "$value": "v", "at": at });
+    let whole = checked(function(at("/Function/function")))?;
+    let found = fault_at(&whole, "keep").map(|(stage, _, why)| (stage, why.contains(LIBRARY)));
+    assert_eq!(found, Some((Stage::Columns, true)));
+    let mut parts = at("/Function/function/FfiPlugin");
+    parts["part"] = json!("values");
+    let parts = checked(function(parts))?;
+    let found = fault_at(&parts, "keep").map(|(stage, _, why)| (stage, why.contains(LIBRARY)));
+    assert_eq!(found, Some((Stage::Args, false)));
+    let rebuilt = function(json!({ "FfiPlugin": at("/Function/function/FfiPlugin") }));
+    assert_eq!(faults(&checked(rebuilt)?), [WHY]);
     Ok(())
 }

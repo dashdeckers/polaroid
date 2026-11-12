@@ -19,6 +19,7 @@ use crate::document::Document;
 use crate::fault::Fault;
 use crate::id::FrameId;
 use crate::kernels::Kernels;
+use crate::names::Names;
 use crate::pipeline::{Checked, Pipeline, State};
 use crate::registry::Registry;
 
@@ -36,7 +37,8 @@ pub fn check(
     }
     let directory = file::directory(document);
     let unfolded = unfold::unfold(document);
-    let read = read::read(&unfolded.nodes, document, registry, kernels);
+    let names = Names { document, kernels };
+    let read = read::read(&unfolded.nodes, names, registry);
     let alone = [&unfolded.faults, &read.faults];
     let graph = graph::graph(&unfolded.nodes, &alone, document, registry);
     let mut precedence = vec![

@@ -130,7 +130,7 @@ impl Registry {
             .map(|(entry, _)| (entry.inputs, entry.outputs))
     }
 
-    /// Reads `args` into the block `name`; a fault points at the arg it is about.
+    /// Reads `args` of a document `check` accepted into the block `name`; a fault is at an arg.
     pub fn read(
         &self,
         name: &str,

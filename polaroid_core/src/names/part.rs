@@ -1,4 +1,4 @@
-//! The part of a named thing that a reference reads: all of it, the part at `at`, or a `part`.
+//! Parts: a JSON pointer as `at` writes it, and the part of a named thing a reference reads.
 
 use serde_json::Value;
 

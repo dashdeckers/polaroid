@@ -30,7 +30,7 @@ pub struct Refused {
     pub path: PathBuf,
     /// The reason the entry is not used.
     pub reason: String,
-    /// The name of the plugin it would be: the entry's name, if it is a plugin name.
+    /// The plugin it would be, if its name is a plugin name; none for a plugins directory.
     pub plugin: Option<String>,
 }
 

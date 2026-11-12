@@ -1,10 +1,11 @@
 //! A kernel's call where it stands: its inputs and kwargs resolved first, then the call made.
 
+use polaroid_core::Stage;
 use polars::prelude::{col, lit};
 use serde_json::{Result, Value, json};
 
 use super::{checked, keep, scale, written};
-use crate::check::args;
+use crate::check::{args, fault_at};
 
 /// Returns what stands left of `> 0` in the first predicate of the node `id`.
 fn left(
@@ -71,6 +72,20 @@ fn a_kernel_call_where_a_number_is_taken_is_worked_out_as_an_expression_is() -> 
     assert_eq!(
         args(&pipeline, "r"),
         Some(json!({ "columns": { "a": [4] } }))
+    );
+    Ok(())
+}
+
+#[test]
+fn a_kernel_call_that_reads_a_column_where_a_number_is_taken_is_refused() -> Result<()> {
+    let sum = json!({ "$kernel": "t.sum", "inputs": [{ "Column": "n" }] });
+    let rows = json!({ "id": "r", "block": "rows", "args": { "columns": { "a": [sum] } } });
+    let pipeline = checked(json!({ "nodes": [rows] }))?;
+    let fault =
+        fault_at(&pipeline, "r").map(|(stage, at, why)| (stage, at, why.starts_with("`t.sum`")));
+    assert_eq!(
+        fault,
+        Some((Stage::Args, Some("/columns/a/0".to_owned()), true))
     );
     Ok(())
 }

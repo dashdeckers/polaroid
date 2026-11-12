@@ -3,10 +3,8 @@
 use serde_json::{Value, json};
 
 use crate::check::flat::{Flat, Kind};
-use crate::document::Document;
 use crate::fault::{Fault, Stage};
-use crate::kernels::Kernels;
-use crate::names::{Given, given, resolved, said};
+use crate::names::{Given, Names, given, resolved, said};
 use crate::registry::Registry;
 
 /// Returns the schema of a place that takes true or false.
@@ -17,9 +15,8 @@ pub(super) fn flag() -> Value {
 /// Returns whether `flat` is enabled, or why its `enabled` is refused.
 pub(super) fn enabled(
     flat: &Flat,
-    document: &Document,
+    names: Names,
     registry: &Registry,
-    kernels: &Kernels,
     above: Option<&Given>,
 ) -> Result<bool, Fault> {
     let node = flat.stored;
@@ -44,16 +41,8 @@ pub(super) fn enabled(
         }
     }
     let defs = registry.defs();
-    let given = given(document, kernels, &flat.id, node, above);
-    let value = resolved(
-        document,
-        kernels,
-        &given,
-        above,
-        &node.enabled,
-        &flag(),
-        defs,
-    );
+    let given = given(names, &flat.id, node, above);
+    let value = resolved(names, &given, above, &node.enabled, &flag(), defs);
     match value {
         Ok(Value::Bool(enabled)) => Ok(enabled),
         Ok(other) => Err(Fault::new(

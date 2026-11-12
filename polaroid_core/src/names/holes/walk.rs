@@ -3,17 +3,14 @@
 use serde_json::{Value, json};
 
 use super::{Places, holes_of};
-use crate::document::Document;
 use crate::fault::Pointer;
-use crate::kernels::Kernels;
 use crate::names::cast::Taken;
-use crate::names::{Kind, Reference, lifted, reference};
+use crate::names::{Kind, Names, Reference, lifted, reference};
 use crate::schema::{self, EXPR};
 
 /// Walks a function or a block's args, and collects each hole with the schemas of its places.
 pub(super) struct Walk<'a> {
-    pub(super) document: &'a Document,
-    pub(super) kernels: &'a Kernels,
+    pub(super) names: Names<'a>,
     /// The `$defs` that the schemas of the places point into.
     pub(super) defs: &'a Value,
     /// The functions being walked; one that is met again counts as having no holes.
@@ -42,7 +39,7 @@ impl Walk<'_> {
                 self.place(hole.name, schema, at)
             }
             (Some(call), _) if call.kind == Kind::Expression => {
-                let callee = holes_of(self.document, self.kernels, call.name, self.seen)?;
+                let callee = holes_of(self.names, call.name, self.seen)?;
                 call.with
                     .into_iter()
                     .flatten()
@@ -83,12 +80,16 @@ impl Walk<'_> {
     ) -> Result<(), (Pointer, String)> {
         let inputs = json!({ "type": "array", "items": { "$ref": EXPR } });
         let kwargs = self
+            .names
             .kernels
             .get(call.name)
             .and_then(|made| made.as_ref().ok())
-            .map(|(schema, _)| schema);
+            .map(|(schema, _)| schema::alone(&schema["$defs"], schema));
+        let given = call
+            .kwargs
+            .unwrap_or(&Value::Null);
         self.stand(&json!(call.inputs), Some(&inputs), &at.join("inputs"))?;
-        self.stand(&json!(call.kwargs), kwargs, &at.join("kwargs"))
+        self.stand(given, kwargs.as_ref(), &at.join("kwargs"))
     }
 
     /// Adds a place of the hole `name`, and refuses it if an earlier place takes another kind.

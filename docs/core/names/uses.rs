@@ -2,11 +2,11 @@
 
 use polaroid_core::names::{Given, given, gives, resolve};
 use polaroid_core::schema::expr_defs;
-use polaroid_core::{Document, Fault, Group, Kernels, Node, Stage};
+use polaroid_core::{Document, Fault, Group, Node, Stage};
 use polars::prelude::NULL;
 use serde_json::{Value, json};
 
-use super::{args_of, call, col, document, hole, lit, node, shop, why};
+use super::{args_of, call, col, document, hole, lit, node, plain, shop, why};
 
 /// Returns the use `u` of a group, with `with` as its `with`.
 fn used(with: Value) -> Node {
@@ -18,13 +18,7 @@ fn used(with: Value) -> Node {
 
 /// Returns what the use `u` gives, with `with` as its `with`.
 fn given_by(with: Value) -> Given {
-    given(
-        &document(shop()),
-        &Kernels::default(),
-        &"u".into(),
-        &used(with),
-        None,
-    )
+    given(plain(&document(shop())), &"u".into(), &used(with), None)
 }
 
 /// Returns a group that filters by `$keep` and keeps the first `$n` rows; `with` goes on the limit.
@@ -47,8 +41,7 @@ fn under(
 ) -> Result<Value, Fault> {
     let shop: Document = document(shop());
     resolve(
-        &shop,
-        &Kernels::default(),
+        plain(&shop),
         &inner.id,
         inner,
         &args_of(&inner.block),
@@ -115,8 +108,7 @@ fn a_hole_that_the_use_does_not_give_is_refused_with_the_use() {
 fn a_hole_is_passed_on_to_a_use_inside_a_group() {
     let above = given_by(json!({ "x": 4 }));
     let inner = given(
-        &document(shop()),
-        &Kernels::default(),
+        plain(&document(shop())),
         &"u".into(),
         &used(json!({ "n": hole("x", "") })),
         Some(&above),

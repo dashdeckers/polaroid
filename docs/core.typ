@@ -233,9 +233,14 @@ place it is in.
   not null. The schema at the end of the walk is returned as it is written, so it keeps what is
   beside its `$ref`, such as a `minimum`.
 - *Polars' own schema of an expression is in its defs as `Expr`,* and `expr_defs()` returns them.
-- *A schema can be made whole on its own:* each `$ref` into its own `$defs` is replaced by that
-  def, all the way down. A `$ref` that leads back to itself, or names no def, takes anything. The
-  schema of a kernel's kwargs is kept made whole, so it is walked without defs.
+- *A schema may bring its own `$defs`,* as the schema of a kernel's kwargs does. It is kept so,
+  and each `$ref` in it is followed into its own defs when a place is asked, so a schema whose
+  defs are shared stays the size it is written. When the entry is made, each def is visited once,
+  and a `$ref` back into a def it is inside is cut, so that no walk goes round. A `$ref` that names
+  no def takes anything.
+- *A place of such a schema can be cut out on its own:* each `$ref` in it is replaced by its def,
+  and a `$ref` inside that def takes anything. A hole takes such a schema, since the defs of the
+  place it is read in are others.
 - *A place takes one of five kinds:* an expression where its schema is a `$ref` to `Expr`, text,
   a number, true or false, or anything. A list, an object and a schema that says nothing take
   anything.
@@ -244,8 +249,12 @@ place it is in.
 
 A file can give an expression or a value a name, and use the name in the args of any node.
 `resolve` returns a node's args with every name resolved, ready to be read into the block's type,
-so a block never sees a name. The module `names` is public, so that other crates can use it:
+so a block never sees a name. The module `names` is public, so that other crates can use it. What
+names resolve against is one argument, `Names`: the document, for its expressions, values and
+groups, and the kernels. These functions are for a document that `check` accepted: they do not
+look at the file as a whole, as "The file as a whole" says `check` does first.
 
+#snip("../polaroid_core/src/names.rs", item("Names"))
 #snip(
   "../polaroid_core/src/names/resolve.rs",
   item("resolve", body: false),
@@ -272,7 +281,7 @@ could be.
     [a value], [`{"$value": "far"}`], [`at`: a part of it. `part`: its keys or its values],
     [a hole], [`{"$arg": "x"}`], [`at`: a part of what is given],
     [a kernel's call], [`{"$kernel": "utils.agg_lists"}`], [`inputs`: a list of expressions.
-      `kwargs`: an object],
+      `kwargs`: what resolves to a table],
   )
 }
 
@@ -399,33 +408,48 @@ expression from the inputs and the kwargs.
 - *The table has two kinds of entry:* a kernel, made with `kernel`, and a refusal, made with
   `refused`, which says why a name cannot be called. A refusal of a name such as `utils` also
   covers each `utils.<x>` that has no entry of its own, since the kernels of a plugin that is not
-  loaded are not known. A name given twice keeps its first place and its last entry.
-- *The schema of the kwargs is made whole when the entry is made,* as "Schemas" says. `list`
-  returns each name in the order given, with its schema or why it is refused.
-  #example("core/kernels.rs", "the_table_lists_each_kernel_with_its_kwargs_made_whole_in_the_order_given")
+  loaded are not known; a name with an entry of its own is that entry.
+  #example("core/kernels/table.rs", "a_refusal_covers_each_name_of_its_family_that_has_no_entry_of_its_own")
+- *A name given twice keeps its first entry,* so a caller lists its entries in the order of
+  precedence, as `find` lets the first plugins directory win a name.
+- *The schema of the kwargs is kept with its own `$defs`,* as "Schemas" says. `list` returns each
+  name in the order given, with that schema or why it is refused.
+  #example("core/kernels/table.rs", "the_table_lists_each_kernel_with_the_schema_of_its_kwargs_in_the_order_given")
+  #example("core/kernels/table.rs", "a_deep_schema_whose_defs_are_shared_is_kept_as_it_is_and_finishes_at_once")
 - *A kernel's call is resolved where it stands, from the inside out:* first its inputs and kwargs,
   in the scope it is in, so that they may be names, holes, calls of functions and other kernels'
   calls; then the call; then the expression it makes is cast by its place, as a named expression
-  is. So a kernel's call may stand in the args, in a named expression, in a function, in a `with`,
-  and as the input of another.
+  is. So a kernel's call may stand in the args, in a named expression, in a function, in a value,
+  in a `with`, and as the input of another.
   #example("core/kernels/calls.rs", "a_kernel_call_may_take_another_as_an_input_and_the_inner_is_made_first")
-- *An input is an expression, and the kwargs are plain JSON.* Both may be left out. An input that
-  is no expression is refused: "`t.scale`: input 1 is the number 5, where an expression is
-  taken".
-- *The kwargs are checked as what a call gives a function,* in the same words, against the schema
-  made whole, at its top level only: a kwarg it requires that is not given, "`utils.agg_lists`
-  takes `empty`, which is not given"; one of the wrong kind; and one it does not list, unless it
-  takes more. An expression where a number, a text or a flag is taken is worked out first.
+- *An input is an expression, and the kwargs are a table of plain JSON.* Both may be left out.
+  An input that is no expression is refused: "`t.scale`: input 1 is the number 5, where an
+  expression is taken". The kwargs may be written whole as a name or a hole, and what they resolve
+  to must be a table, however they are written: "`t.scale`: `kwargs` is the number 5, where a
+  table is taken", or "… is an expression, …" for a table that Polars reads as one.
+  #example("core/kernels/kwargs.rs", "kwargs_that_are_no_table_are_refused_alike_however_they_are_written")
+- *The kwargs are checked as what a call gives a function,* in the same words, against the
+  kernel's schema, at its top level only: a kwarg it requires that is not given,
+  "`utils.agg_lists` takes `empty`, which is not given"; one of the wrong kind; and one it does
+  not list, unless it takes more. A schema that lists no `properties`, such as `true`, `{}` or an
+  `anyOf`, takes any kwargs, though those it requires are still needed. `null` is taken where the
+  kwarg's schema takes null, whatever its kind. An expression where a number, a text or a flag is
+  taken is worked out first.
   #example("core/kernels/calls.rs", "a_kwarg_may_name_a_value_or_be_an_expression_worked_out_to_the_number_it_takes")
-- *A finer rule is the kernel's own,* such as the value of an enum, a minimum or a nested shape. A
-  kernel of a plugin reads its kwargs when Polars asks for the columns, so its refusal is a fault
-  at stage `Columns` that names the node and has no pointer (@library).
+  #example("core/kernels/kwargs.rs", "null_is_taken_where_the_schema_of_a_kwarg_allows_it_and_refused_where_it_does_not")
+  #example("core/kernels/kwargs.rs", "a_schema_that_lists_no_properties_takes_any_kwargs_and_its_required_ones_are_still_needed")
+- *A finer rule is the kernel's own,* such as the value of an enum, a minimum, a nested shape, or a
+  whole number where an integer is meant: the core takes `4.0` as a number there. A kernel of a
+  plugin reads its kwargs when Polars asks for the columns, so its refusal is a fault at stage
+  `Columns` that names the node and has no pointer (@library).
 - *A kernel's call is pure:* the same inputs and kwargs give the same expression, and it reads and
   writes nothing. The core may call it more than once in one check. Its refusal is "`t.picky`:
   `/factor`: is too big" when it names a place, and a panic in it is a fault at stage `Args`:
   "`t.boom` panicked: boom".
 - *A hole in a kernel's call takes its schema from the kernel:* an input takes an expression, and
-  a kwarg the schema of that kwarg. This types the holes of a function and of a group.
+  a kwarg the schema of that kwarg, cut out on its own. This types the holes of a function and of
+  a group, and a use may give such a hole a kernel's call of its own.
+  #example("core/kernels/groups.rs", "a_use_may_give_a_kernel_call_to_a_hole_of_its_group")
 - *A call with a hole still open is not made.* A function or a group checked alone looks the
   kernel up and checks what it can; the call is made where the hole is filled.
   #example("core/kernels/groups.rs", "a_function_with_an_open_hole_in_a_kernel_call_is_checked_alone_without_the_call")
@@ -518,7 +542,8 @@ A fault of a name is a fault of the node that uses it, at stage `Args`, and its 
 arg that has the reference. The test `each_row_of_the_table_is_refused_with_its_reason_at_its_arg`
 in `docs/core/names/refused.rs` goes through every row of names, and
 `each_way_a_kernel_call_is_refused_with_its_reason_at_its_place` in `docs/core/kernels/refused.rs`
-every row of kernels' calls. A fault inside a kernel's kwargs starts with the kernel's name.
+every row of kernels' calls but the last, which has a test of its own beside it. A fault inside a
+kernel's kwargs starts with the kernel's name.
 
 #{
   set par(justify: false)
@@ -547,12 +572,16 @@ every row of kernels' calls. A fault inside a kernel's kwargs starts with the ke
     [an input that is no expression], [#raw("`t.scale`: input 1 is the number 5, where an expression is taken")],
     [a kwarg required and not given], [#raw("`t.scale` takes `factor`, which is not given")],
     [a kwarg the schema does not list], [#raw("`t.scale` takes no `lenght`")],
+    [kwargs that are no table], [#raw("`t.scale`: `kwargs` is the number 5, where a table is taken")],
     [a kwarg of the wrong kind], [#raw("`t.scale`: `factor` is the text \"two\", where a number is taken")],
+    [an expression in a kwarg that is no number], [#raw("`t.scale`: `n` is no number, which `factor` takes")],
     [a fault of a name in a kwarg], [#raw("`t.scale`: no value is called 'gone'")],
+    [a hole in a kwarg that nothing gives], [#raw("`t.scale`: `$x` is not given")],
     [a refusal of the kernel's call], [#raw("`t.picky`: `/factor`: is too big")],
     [a panic in the kernel's call], [#raw("`t.boom` panicked: boom")],
-    [an expression that cannot be written as JSON], [#raw("`t.opaque`: its expression cannot be written as JSON: …")],
     [a kernel's call under `Literal`], [#raw("`t.sum` is an expression, and a literal takes a value")],
+    [a kernel's call with a field it does not take], [#raw("{\"$kernel\":\"t.sum\",\"at\":\"/x\"} holds `$kernel`, and is no reference")],
+    [an expression that cannot be written as JSON], [#raw("`t.opaque`: its expression cannot be written as JSON: …")],
   )
 }
 
@@ -753,9 +782,9 @@ What comes back is an `Erased`: the block behind one type, with the files it rea
 
 == Checking
 
-`check` takes a document, a registry and a table of kernels, and returns a `Pipeline`. It runs its steps in one order:
-the file as a whole, unfolding the groups, reading the args, the graph, the targets and the
-columns. The pipeline has what they find.
+`check` takes a document, a registry and a table of kernels, and returns a `Pipeline`. It runs
+its steps in one order: the file as a whole, unfolding the groups, reading the args, the graph,
+the targets and the columns. The pipeline has what they find.
 
 #snip("../polaroid_core/src/check.rs", item("check", body: false))
 #snip(
@@ -792,7 +821,8 @@ check it with the tests' registry and an empty table of kernels.
     wire that names no node;
   + a block that is neither a block nor a group, at stage `Args`;
   + reading, at stage `Args`: its args, a kernel's call in them included, its holes or its use, or
-    a target refused by itself, then its `enabled`; a panic in block code is at stage `Panic`;
+    a target or a source refused by itself, then its `enabled`; a panic in block code is at stage
+    `Panic`;
   + the graph: a loop, then too many wires, then the first wire to a frame that is not there;
   + the targets: a source where another node writes, then two nodes that write one file;
   + spreading: a read of a faulty node, at stage `Graph`;
@@ -832,14 +862,18 @@ looked at.
   with `FfiPlugin`, and a file may load none". Polars' own plugin call, an object with the key
   `FfiPlugin`, names a library file, and Polars loads that file, which runs its code, as soon as
   it is asked for the columns or works out a value. So a file someone sent could run any code on
-  the reader's machine. The key is refused at any depth of every part Polars may read: the args,
-  the `with` and the `enabled` of every node, in the file and in each group, and every named
-  expression and value, used or not. Only `ui` may have it, since the core never reads it. A
-  plugin is loaded by the person, never by a file. A file calls a kernel with `$kernel`,
-  whose expression is made after this step and so is not refused; an input or a kwarg of
-  `$kernel` that is Polars' own call is in the file, and is refused.
+  the reader's machine. The key is refused at any depth of every part Polars may read: the args
+  and the `enabled` of every node and each value of its `with`, in the file and in each group,
+  and every named expression and value, used or not. The names of the holes a `with` gives are
+  not looked at, since Polars never reads them. Only `ui` may have the key, since the core never
+  reads it. A plugin is loaded by the person, never by a file. A file calls a kernel with
+  `$kernel`, whose expression is made after this step and so is not refused; an input or a kwarg
+  of `$kernel` that is Polars' own call is in the file, and is refused. A value that holds a
+  kernel's call gives the call the table makes, whole or in parts, and no step of resolving makes
+  the key `FfiPlugin` from data, so the parts cannot be put back together under it.
   #example("core/check/file/library.rs", "the_call_is_refused_in_every_place_a_file_can_carry_an_expression")
   #example("core/check/file/library.rs", "a_kernel_call_cannot_carry_the_call_in_and_what_it_makes_is_not_refused")
+  #example("core/check/file/library.rs", "a_value_that_holds_a_kernel_call_gives_only_the_call_of_the_table_whole_or_in_parts")
 
 *A wrong output directory is a fault of the file too, at stage `File`, but it stops nothing.* It
 comes after the fault that refuses the file, which leaves the output directory unlooked at, and
@@ -914,9 +948,9 @@ and the block of each node, with the files the block reads and writes.
   list or not. A refusal of `valid` is at the arg the block names, if it names one.
   #example("core/check/read.rs", "each_way_a_node_is_faulty_alone_points_at_its_arg")
 - *Some faults of a node alone point at no arg:* an entry of the `with` that no hole reads, "`more`
-  takes no `tax`"; a panic in block code, at stage `Panic`; and a target refused by itself, "the
-  target `../x` has a `..`, and must be a relative path in the output directory", whose rule is in
-  "Files written and read".
+  takes no `tax`"; a panic in block code, at stage `Panic`; and a target or a source refused by
+  itself, "the target `../x` has a `..`, and must be a relative path in the output directory",
+  whose rules are in "Files written and read".
   #example("core/check/read.rs", "a_node_is_faulty_at_no_arg_for_an_extra_entry_or_a_panic")
 - *A fault inside what a name put in is shown at the name,* which is the arg a person can edit:
   at `/columns`, where `@table` or `$c` stands, and not at `/columns/n/0`.
@@ -954,7 +988,7 @@ holes of a function are asked of `names::holes`.
   predicate. *A hole in an entry of a map takes the schema of its entries.* *A hole passed on to a
   use, or to a hole of the node's own args, takes the schema of the hole it fills.* *A hole in
   places of one kind with different schemas takes them all,* as an `allOf`. *A hole in a kernel's
-  call takes an expression as an input, and the kwarg's schema in the kernel's kwargs.*
+  call takes an expression as an input, and the kwarg's schema, cut out on its own.*
   #example("core/check/read/holes.rs", "a_hole_of_a_group_takes_the_schema_of_its_place_in_a_block")
   #example("core/kernels/groups.rs", "an_input_and_a_kwarg_may_be_holes_of_a_group_typed_by_the_kernels_schema")
 - *A hole in places of different kinds is refused, whichever comes first,* at the second place:
@@ -1017,6 +1051,17 @@ sound, incomplete or faulty.
   and says what is wrong: "the target `C:\x.csv` has a `:`, and must be a relative path in the
   output directory".
   #example("core/check/targets.rs", "a_target_must_be_a_relative_path_inside_the_output_directory")
+- *A source with a scheme is refused: a block reads files on this machine only.* Polars is built
+  here with its readers over HTTP and of cloud storage, and a source block asks Polars for the
+  columns of its file at the check, so a file someone sent could make the reader's machine send a
+  request to any host it names, and for `s3://` one signed with the reader's credentials. Reading
+  from cloud storage is not in scope yet. So a path a block reads that has a `://` anywhere is
+  refused when the node is read, at stage `Args` and no arg, before Polars is asked for anything:
+  "the source `s3://bucket/x.csv` has a `://`, and a block reads files on this machine only". The
+  node is faulty, so its columns are never asked, and each node that reads it is faulty at stage
+  `Graph`. A drive or another `:` alone, as in `C:\data\x.csv`, is no scheme. The rule is to be
+  lifted, with a rule of trust, when cloud storage comes into scope.
+  #example("core/check/targets/local.rs", "a_source_with_a_scheme_is_refused_at_reading_and_a_node_that_reads_it_is_faulty")
 - *A target inside polaroid's own directory is refused:* one whose first name is `.polaroid_run`,
   without case. The name is the core's `POLAROID_DIRECTORY`, and the runner refuses it too: "the
   target `.Polaroid_Run/lock` is inside `.polaroid_run`, polaroid's own directory".
@@ -1036,8 +1081,8 @@ sound, incomplete or faulty.
   #example("core/check/targets.rs", "a_directory_target_and_a_target_inside_it_clash")
 - *A source in the output directory and the writer of what it reads are both faulty.* A source is in
   the output directory when it is relative and its names begin with those of the output directory,
-  without case and after any leading `.`; the rest of its names are compared with each target. So a node may not read a file
-  another writes, a file in a directory another writes, nor a directory another writes into, and no
+  without case and after any leading `.`; the rest of its names are compared with each target. So
+  a node may not read a file another writes, a file in a directory another writes, nor a directory another writes into, and no
   block adds to its own file: "reads `out/rows.csv`, which `save` writes as `rows.csv`", and "its
   target `rows.csv` is read by `file` as `out/rows.csv`".
   #example("core/check/targets/sources.rs", "a_source_in_the_output_directory_and_its_writer_are_both_faulty")

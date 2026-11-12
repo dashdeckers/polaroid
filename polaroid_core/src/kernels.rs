@@ -7,15 +7,15 @@ use polars::prelude::Expr;
 use serde_json::Value;
 
 use crate::fault::Refusal;
-use crate::schema::inlined;
+use crate::schema::acyclic;
 
-/// A kernel's call: the input expressions and the kwargs in, the expression that calls it out.
+/// A kernel's call: from the input expressions and the kwargs to the expression that calls it.
 pub(crate) type Call = dyn Fn(&[Expr], &Value) -> Result<Expr, Refusal> + Send + Sync;
 
 /// A kernel as the table keeps it: the schema of its kwargs and its call, or why it is refused.
 pub(crate) type Made = Result<(Value, Arc<Call>), String>;
 
-/// A kernel and its name, for `Kernels::new`.
+/// A kernel or a refusal, by name, for `Kernels::new`.
 pub struct Entry {
     name: String,
     made: Made,
@@ -35,7 +35,7 @@ pub fn kernel(
 ) -> Entry {
     Entry {
         name: name.into(),
-        made: Ok((inlined(kwargs), Arc::new(call))),
+        made: Ok((acyclic(kwargs), Arc::new(call))),
     }
 }
 
@@ -51,17 +51,19 @@ pub fn refused(
 }
 
 impl Kernels {
-    /// Makes the table of `entries`; a name given twice keeps its first place and its last entry.
+    /// Makes the table of `entries` in their order; a name given twice keeps its first entry.
     pub fn new(entries: impl IntoIterator<Item = Entry>) -> Kernels {
-        Kernels {
-            entries: entries
-                .into_iter()
-                .map(|entry| (entry.name, entry.made))
-                .collect(),
+        let mut table = Kernels::default();
+        for entry in entries {
+            table
+                .entries
+                .entry(entry.name)
+                .or_insert(entry.made);
         }
+        table
     }
 
-    /// Returns each name with the schema of its kwargs, made whole, or why it is refused.
+    /// Returns each name with the schema of its kwargs and their `$defs`, or why it is refused.
     pub fn list(&self) -> impl Iterator<Item = (&str, Result<&Value, &str>)> {
         self.entries
             .iter()

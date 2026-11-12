@@ -13,7 +13,7 @@ fn a_plugin_directory_without_a_library_is_refused() -> Result {
     let scratch = Scratch::new()?;
     scratch.write("first/plugins/empty/README", "no library")?;
     let reason = format!("has no library: a plugin directory has one `.{DLL_EXTENSION}` file");
-    refused_when_found(&scratch, "first/plugins/empty", &reason)
+    refused_when_found(&scratch, "first/plugins/empty", Some("empty"), &reason)
 }
 
 #[test]
@@ -23,7 +23,7 @@ fn a_plugin_directory_with_two_libraries_is_refused_naming_both() -> Result {
     scratch.write(&format!("first/plugins/two/{one}"), "one")?;
     scratch.write(&format!("first/plugins/two/{two}"), "two")?;
     let reason = format!("has more than one library: `{one}`, `{two}`");
-    refused_when_found(&scratch, "first/plugins/two", &reason)
+    refused_when_found(&scratch, "first/plugins/two", Some("two"), &reason)
 }
 
 #[test]
@@ -37,7 +37,7 @@ fn a_text_file_named_like_a_library_is_refused_by_its_export_table() -> Result {
         "`{}` is not a library: Unknown file magic",
         library_file("text")
     );
-    refused_when_found(&scratch, "first/plugins/text", &reason)
+    refused_when_found(&scratch, "first/plugins/text", Some("text"), &reason)
 }
 
 #[test]
@@ -47,7 +47,12 @@ fn a_polars_plugin_that_does_not_describe_itself_is_refused_by_its_export_table(
     let file = library_file("panicking");
     let reason =
         format!("`{file}` does not describe itself: it does not export `_polars_plugin_describe`");
-    refused_when_found(&scratch, "first/plugins/panicking", &reason)
+    refused_when_found(
+        &scratch,
+        "first/plugins/panicking",
+        Some("panicking"),
+        &reason,
+    )
 }
 
 #[test]
@@ -58,7 +63,7 @@ fn a_library_directly_in_a_plugins_directory_is_refused_and_another_file_passed_
     let loose = format!("first/plugins/{}", library_file("polaroid_utils"));
     let reason =
         "is not in a plugin directory: a library goes in a directory named after its plugin";
-    refused_when_found(&scratch, &loose, reason)
+    refused_when_found(&scratch, &loose, None, reason)
 }
 
 #[test]
@@ -70,7 +75,7 @@ fn a_directory_whose_name_is_not_a_plugin_name_is_refused_before_its_library_is_
     )?;
     let reason = "`My-Utils` is not a plugin name: it has lower-case letters, digits and `_`, and \
         starts with a letter";
-    refused_when_found(&scratch, "first/plugins/My-Utils", reason)
+    refused_when_found(&scratch, "first/plugins/My-Utils", None, reason)
 }
 
 #[test]
@@ -78,11 +83,7 @@ fn a_plugins_directory_that_is_a_file_is_refused() -> Result {
     let scratch = Scratch::new()?;
     scratch.write("second/plugins", "a file")?;
     let reason = "cannot be read: Not a directory (os error 20)";
-    // a plugins directory is no plugin, whatever its name
-    let expected = Refused {
-        plugin: None,
-        ..refused(scratch.path("second/plugins"), reason)
-    };
+    let expected = refused(scratch.path("second/plugins"), reason, None);
     assert_eq!(refusals(&scratch)?, (vec![expected], Vec::new()));
     Ok(())
 }
@@ -96,7 +97,7 @@ fn a_plugin_directory_that_cannot_be_read_is_refused() -> Result {
     fs::create_dir_all(&locked)?;
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o000))?;
     let reason = "cannot be read: Permission denied (os error 13)";
-    let result = refused_when_found(&scratch, "first/plugins/locked", reason);
+    let result = refused_when_found(&scratch, "first/plugins/locked", Some("locked"), reason);
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o755))?;
     result
 }
@@ -111,7 +112,7 @@ fn a_link_to_a_missing_plugin_directory_is_refused_as_one_that_cannot_be_read() 
         scratch.path("first/plugins/gone"),
     )?;
     let reason = "cannot be read: No such file or directory (os error 2)";
-    refused_when_found(&scratch, "first/plugins/gone", reason)
+    refused_when_found(&scratch, "first/plugins/gone", Some("gone"), reason)
 }
 
 #[cfg(unix)]
@@ -129,33 +130,38 @@ fn a_library_whose_path_is_not_utf8_is_refused() -> Result {
     refused_when_found(
         &scratch,
         "first/plugins/odd",
+        Some("odd"),
         "has a library whose path is not UTF-8",
     )
 }
 
-/// Checks that finding refuses `relative` alone, for `reason`, and that `utils` still loads.
+/// Checks that finding refuses `relative`, as `plugin`, alone for `reason`; `utils` still loads.
 fn refused_when_found(
     scratch: &Scratch,
     relative: &str,
+    plugin: Option<&str>,
     reason: &str,
 ) -> Result {
     let expected = vec![refused(
         scratch.path(relative),
         reason,
+        plugin,
     )];
     assert_eq!(refusals(scratch)?, (expected, Vec::new()));
     Ok(())
 }
 
-/// Checks that loading refuses `relative` alone, for `reason`, and that `utils` still loads.
+/// Checks that loading refuses `relative`, as `plugin`, alone for `reason`; `utils` still loads.
 pub(crate) fn refused_when_loaded(
     scratch: &Scratch,
     relative: &str,
+    plugin: Option<&str>,
     reason: &str,
 ) -> Result {
     let expected = vec![refused(
         scratch.path(relative),
         reason,
+        plugin,
     )];
     assert_eq!(refusals(scratch)?, (Vec::new(), expected));
     Ok(())

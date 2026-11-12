@@ -1,6 +1,6 @@
-//! A kernel call refused, a table that says why a plugin is not loaded, and a file saved as is.
+//! A kernel's call refused: kwargs that do not fit, or a plugin that cannot be called, and why.
 
-use polaroid_core::{Document, Kernels, Stage, State};
+use polaroid_core::{Kernels, Stage, State};
 use polaroid_library::{Plugin, kernels};
 use serde_json::{Value, json};
 
@@ -98,12 +98,17 @@ fn a_value_the_schema_alone_does_not_refuse_is_refused_by_the_kernel_at_the_colu
     Ok(())
 }
 
+/// The reason finding gives a plugin directory without a library.
+const NO_LIBRARY: &str = "has no library: a plugin directory has one `.so` file";
+
 #[test]
 fn a_plugin_not_loaded_refused_when_loaded_or_refused_when_found_says_why_at_the_call() -> Result {
     let scratch = Scratch::new()?;
     scratch.install("first/plugins/utils", UTILS)?;
     scratch.install("first/plugins/another_polars", ANOTHER_POLARS)?;
     scratch.write("first/plugins/empty/README", "no library")?;
+    scratch.write("first/plugins/twice/README", "no library")?;
+    scratch.install("second/plugins/twice", UTILS)?;
     let found = scratch.find();
     let loads: Vec<_> = found
         .plugins
@@ -119,83 +124,14 @@ fn a_plugin_not_loaded_refused_when_loaded_or_refused_when_found_says_why_at_the
     let cases = [
         ("utils", "is found and not loaded".to_owned()),
         ("another_polars", built),
-        (
-            "empty",
-            "has no library: a plugin directory has one `.so` file".to_owned(),
-        ),
+        ("empty", NO_LIBRARY.to_owned()),
+        ("twice", NO_LIBRARY.to_owned()),
     ];
     for (plugin, why) in cases {
         let agg = json!({ "$kernel": format!("{plugin}.any"), "inputs": [] });
         let why = format!("`{plugin}.any`: the plugin `{plugin}` {why}");
         let at = Some("/aggs/0".to_owned());
         assert_eq!(refused(&table, agg)?, Some((Stage::Args, at, why)));
-    }
-    Ok(())
-}
-
-#[test]
-fn the_table_lists_each_kernel_of_a_loaded_plugin_as_plugin_dot_kernel_made_whole() -> Result {
-    let (_scratch, table) = utils()?;
-    let names: Vec<&str> = table
-        .list()
-        .map(|(name, _)| name)
-        .collect();
-    let expected = [
-        "utils.agg_lists",
-        "utils.agg_slices",
-        "utils.apply_butterworth",
-        "utils.apply_fft",
-        "utils.apply_interp",
-        "utils.cum_agg_runs",
-        "utils.zip_binary",
-    ];
-    assert_eq!(names, expected);
-    let lists = table
-        .list()
-        .find_map(|(name, schema)| (name == "utils.agg_lists").then_some(schema))
-        .ok_or("utils lists agg_lists")??;
-    assert_eq!(lists.get("$defs"), None);
-    assert_eq!(lists["properties"]["aggregation"]["type"], "string");
-    Ok(())
-}
-
-#[test]
-fn a_pipeline_file_with_a_kernel_call_is_saved_as_written_with_no_path_bytes_or_flags() -> Result {
-    let (scratch, table) = utils()?;
-    let kwargs =
-        json!({ "list_length": 16, "aggregation": "mean", "empty": "null", "strict": true });
-    let file = json!({
-        "polars": polars::VERSION,
-        "nodes": [
-            { "id": "rows", "block": "frame", "args": {} },
-            node("g", "group_by", "rows", json!({ "by": [{ "Column": "key" }],
-                "aggs": [call("agg_lists", &["signal"], kwargs)] })),
-        ],
-        "outputs": [],
-    });
-    let (written, saved) = (scratch.path("written.json"), scratch.path("saved.json"));
-    std::fs::write(&written, serde_json::to_string_pretty(&file)?)?;
-    let document = Document::load(&written)?;
-    let resolved = super::checked(&table, file.clone())?;
-    let args = resolved
-        .node(&"g".into())
-        .and_then(|node| node.args.clone())
-        .unwrap_or_default();
-    assert!(
-        args.to_string()
-            .contains("FfiPlugin"),
-        "the check reads Polars' own call"
-    );
-    document.save(&saved)?;
-    let text = std::fs::read_to_string(&saved)?;
-    assert_eq!(serde_json::from_str::<Value>(&text)?, file);
-    for machine in [
-        "FfiPlugin",
-        "flags",
-        "polaroid_utils",
-        "check_lengths",
-    ] {
-        assert!(!text.contains(machine), "{machine}");
     }
     Ok(())
 }
