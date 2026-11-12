@@ -18,6 +18,7 @@
   "builtins/characters": "built",
   "builtins/filled": "built",
   "builtins/python": "built",
+  "builtins/upgrade": "built",
   polaroid_utils: "built",
   polaroid_plugin: "built",
   polaroid_library: "built",

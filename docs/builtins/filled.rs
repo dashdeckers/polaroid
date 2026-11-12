@@ -1,6 +1,6 @@
 //! `Filled`: a Polars options type given in part, the rest Python's defaults.
 
-use polaroid_builtins::{Filled, Join, Python};
+use polaroid_builtins::{Filled, Python};
 use polaroid_core::schema::field;
 use polaroid_core::{Fault, Pointer, Stage};
 use polars::prelude::*;
@@ -32,20 +32,6 @@ pub(super) fn fault_at(
         at: Some(at.into()),
         ..Fault::new(Stage::Args, why)
     })
-}
-
-#[test]
-fn a_node_may_leave_out_the_whole_options_and_gets_pythons_defaults() -> Result {
-    let args = json!({ "left_on": [], "right_on": [] });
-    assert_eq!(
-        registry()
-            .read("join", &args)
-            .err(),
-        None
-    );
-    let join: Join = serde_json::from_value(args)?;
-    assert_eq!(join.options.0, JoinArgs::python());
-    Ok(())
 }
 
 #[test]
@@ -88,6 +74,16 @@ fn a_variant_given_in_place_of_another_replaces_it_whole() -> Result {
     let empty: ParquetWriteOptions = filled(json!({ "compression": {} }))?;
     assert_eq!(empty.compression, ParquetCompression::Zstd(None));
     Ok(())
+}
+
+#[test]
+fn an_empty_object_chooses_no_variant() {
+    let read = filled::<JoinArgs>(json!({ "how": {} }));
+    let why = read
+        .err()
+        .map(|error| error.to_string());
+    let refused = "`/how`: invalid value: map, expected map with a single key";
+    assert_eq!(why.as_deref(), Some(refused));
 }
 
 #[test]

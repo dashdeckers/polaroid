@@ -66,8 +66,9 @@ impl Python for AsOfOptions {
 impl Python for JoinArgs {
     /// Returns an as-of join with Python's as-of defaults, for a file that writes `AsOf` in part.
     fn variants() -> Vec<JoinArgs> {
-        vec![JoinArgs::new(JoinType::AsOf(
-            Box::new(AsOfOptions::python()),
-        ))]
+        vec![JoinArgs {
+            how: JoinType::AsOf(Box::new(AsOfOptions::python())),
+            ..JoinArgs::python()
+        }]
     }
 }

@@ -63,13 +63,14 @@ impl<T: Python + JsonSchema> JsonSchema for Filled<T> {
     }
 }
 
-/// Lays `given` over `under` key by key, or over a variant where only the variant has every key.
+/// Lays `given` over `under` key by key, or over a variant's defaults when only those fit it.
 fn lay(
     under: &mut Value,
     given: Value,
     variants: &[&Value],
 ) {
     if let Value::Object(object) = &given
+        && !object.is_empty()
         && !fits(under, object)
         && let Some(variant) = variants
             .iter()

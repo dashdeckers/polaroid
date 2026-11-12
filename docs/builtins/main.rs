@@ -4,6 +4,7 @@ mod blocks;
 mod characters;
 mod filled;
 mod python;
+mod upgrade;
 
 use std::error::Error;
 use std::path::PathBuf;

@@ -1,0 +1,141 @@
+//! Python's defaults beside Rust's own in one table, which fails when an upgrade moves one.
+
+use polars::prelude::*;
+use serde_json::{Value, json};
+
+use super::Result;
+use super::python::written;
+
+/// Returns a line for each row of `promised` that `polaroid` or `rust` breaks, or that is bad.
+fn moved(
+    promised: &Value,
+    polaroid: &Value,
+    rust: &Value,
+) -> Vec<String> {
+    let rows = promised
+        .as_object()
+        .into_iter()
+        .flatten();
+    rows.flat_map(|(at, defaults)| {
+        match defaults
+            .as_array()
+            .map(Vec::as_slice)
+        {
+            Some([python, own]) => [
+                (polaroid.pointer(at) != Some(python))
+                    .then(|| format!("polaroid's `{at}` is no longer Python's {python}")),
+                (rust.pointer(at) != Some(own))
+                    .then(|| format!("Rust's `{at}` is no longer {own}: decide it again")),
+            ],
+            _ => [
+                Some(format!("the row `{at}` needs Python's value and Rust's")),
+                None,
+            ],
+        }
+    })
+    .flatten()
+    .collect()
+}
+
+#[test]
+fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
+    let asof = written::<JoinArgs>(json!({ "how": { "AsOf": {} } }))?;
+    let csv = written::<CsvWriterOptions>(json!({}))?;
+    let parquet = written::<ParquetWriteOptions>(json!({}))?;
+    let polaroid = json!({
+        "join": written::<JoinArgs>(json!({}))?,
+        "asof": asof.pointer("/how/AsOf"),
+        "concat": written::<UnionArgs>(json!({}))?,
+        "concat_horizontal": written::<HConcatOptions>(json!({}))?,
+        "sort": written::<SortMultipleOptions>(json!({}))?,
+        "unique": written::<DistinctOptionsDSL>(json!({}))?,
+        "csv": csv,
+        "serialize": csv.pointer("/serialize_options"),
+        "parquet": parquet,
+        "statistics": parquet.pointer("/statistics"),
+    });
+    let rust = json!({
+        "join": JoinArgs::default(),
+        "asof": AsOfOptions::default(),
+        "concat": UnionArgs::default(),
+        "concat_horizontal": HConcatOptions::default(),
+        "sort": SortMultipleOptions::default(),
+        "unique": DistinctOptionsDSL::default(),
+        "csv": CsvWriterOptions::default(),
+        "serialize": SerializeOptions::default(),
+        "parquet": ParquetWriteOptions::default(),
+        "statistics": StatisticsOptions::default(),
+    });
+    // each field: Python's default, which polaroid's must be, then Rust's own
+    let promised: Value = serde_json::from_str(
+        r#"{
+        "/join/how":                    ["Inner", "Inner"],
+        "/join/validation":             ["ManyToMany", "ManyToMany"],
+        "/join/nulls_equal":            [false, false],
+        "/join/coalesce":               ["JoinSpecific", "JoinSpecific"],
+        "/join/maintain_order":         ["None", "None"],
+        "/join/build_side":             [null, null],
+        "/asof/strategy":               ["Backward", "Backward"],
+        "/asof/tolerance":              [null, null],
+        "/asof/tolerance_str":          [null, null],
+        "/asof/left_by":                [null, null],
+        "/asof/right_by":               [null, null],
+        "/asof/allow_eq":               [true, false],
+        "/asof/check_sortedness":       [true, false],
+        "/concat/diagonal":             [false, false],
+        "/concat/to_supertypes":        [false, false],
+        "/concat/parallel":             [true, true],
+        "/concat/rechunk":              [false, false],
+        "/concat/strict":               [false, false],
+        "/concat/maintain_order":       [true, true],
+        "/concat_horizontal/strict":    [false, false],
+        "/concat_horizontal/parallel":  [true, true],
+        "/sort/descending":             [[false], [false]],
+        "/sort/nulls_last":             [[false], [false]],
+        "/sort/maintain_order":         [false, false],
+        "/sort/multithreaded":          [true, true],
+        "/sort/limit":                  [null, null],
+        "/unique/subset":               [null, null],
+        "/unique/keep_strategy":        ["Any", "Any"],
+        "/unique/maintain_order":       [false, false],
+        "/csv/include_bom":             [false, false],
+        "/csv/compression":             ["Uncompressed", "Uncompressed"],
+        "/csv/check_extension":         [true, true],
+        "/csv/include_header":          [true, true],
+        "/csv/batch_size":              [1024, 1024],
+        "/serialize/separator":         [44, 44],
+        "/serialize/quote_char":        [34, 34],
+        "/serialize/null":              ["", ""],
+        "/serialize/line_terminator":   ["\n", "\n"],
+        "/serialize/quote_style":       ["Necessary", "Necessary"],
+        "/serialize/date_format":       [null, null],
+        "/serialize/time_format":       [null, null],
+        "/serialize/datetime_format":   [null, null],
+        "/serialize/float_scientific":  [null, null],
+        "/serialize/float_precision":   [null, null],
+        "/serialize/decimal_comma":     [false, false],
+        "/parquet/compression":         [{ "Zstd": null }, { "Zstd": null }],
+        "/parquet/row_group_size":      [null, null],
+        "/parquet/data_page_size":      [null, null],
+        "/parquet/key_value_metadata":  [null, null],
+        "/parquet/arrow_schema":        [null, null],
+        "/statistics/min_value":        [true, true],
+        "/statistics/max_value":        [true, true],
+        "/statistics/distinct_count":   [false, false],
+        "/statistics/null_count":       [true, true]
+    }"#,
+    )?;
+    assert_eq!(moved(&promised, &polaroid, &rust), Vec::<String>::new());
+    Ok(())
+}
+
+#[test]
+fn a_row_of_the_table_without_two_values_is_refused() {
+    let promised = json!({ "/how": ["Inner"], "/validation": ["ManyToMany", "ManyToMany", "x"] });
+    let options = json!({ "how": "Inner", "validation": "ManyToMany" });
+    let refused = [
+        "the row `/how` needs Python's value and Rust's",
+        "the row `/validation` needs Python's value and Rust's",
+    ];
+    assert_eq!(moved(&promised, &options, &options), refused);
+}

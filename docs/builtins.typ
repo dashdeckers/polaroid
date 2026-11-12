@@ -1,4 +1,4 @@
-// The chapter of the built-ins: the blocks polaroid ships with, and Polars' options filled as Python's.
+// The chapter of the built-ins: the blocks polaroid ships with, and Python's defaults.
 #import "figures.typ": *
 
 = Built-ins <builtins>
@@ -13,8 +13,10 @@ other library of blocks does, and it holds the built-in blocks to four rules.
 - *A check reads no rows,* as for every block: the columns come from Polars' plan alone.
 - *A built-in block follows Python's Polars where it can:* an option a node leaves out gets the
   default of Python's Polars on the same engine (py-polars 1.43 and 1.44 for Polars 0.55.2), so
-  that a person who knows Python's Polars meets no surprise. Names and spellings inside Polars'
-  types stay Polars' own; the last part of this chapter lists where a block differs, and why.
+  that a person who knows Python's Polars meets no surprise. A block's own fields and the
+  characters of CSV are written as in Python. The names and the values inside Polars' types are
+  Polars' own for now: whether they become Python's is open. The last part of this
+  chapter lists where a block differs from Python, and why.
 
 Each rule below is held by a test in `docs/builtins`, named after the rule. The tests that go
 through `check` use the core's test block `rows`, a source of literal columns.
@@ -113,6 +115,10 @@ incomplete, not faulty, as every node is.
   `Full`, `Semi`, `Anti`, `Cross`, `AsOf`), `suffix`, `validation`, `coalesce`, `nulls_equal`,
   `maintain_order` and `build_side`. *With no `how`, a join is inner,* as in Python.
   #example("builtins/blocks/joins.rs", "join_matches_the_rows_whose_keys_are_equal_and_is_inner_when_how_is_left_out")
+- *A column in both frames gets the suffix `_right`, and an as-of join keeps one key column,* as
+  in Python. Polars' JSON writes the suffix as `null` and the as-of `coalesce` as
+  `"JoinSpecific"`, where Python sends `"_right"` and `True`, so this test pins what they do.
+  #example("builtins/blocks/joins.rs", "a_column_in_both_frames_gets_the_suffix_right_and_an_asof_join_keeps_one_key")
 - *`build_side` reaches the plan.* It names the frame Polars builds the join's table from, which
   only the streaming engine respects; a left join with it is written
   `{"how": "Left", "build_side": "ForceRight"}`.
@@ -126,9 +132,12 @@ incomplete, not faulty, as every node is.
   #example("builtins/blocks/joins.rs", "an_asof_join_is_a_join_whose_how_is_asof_and_needs_only_the_fields_it_changes")
   #example("builtins/blocks/joins.rs", "an_asof_join_matches_each_row_to_the_one_before_it_within_a_tolerance", "an_asof_join_matches_within_the_groups_of_left_by_and_right_by")
   #example("builtins/blocks/joins.rs", "a_tolerance_of_an_asof_join_is_a_length_of_time_for_a_key_of_times")
-- *An as-of join matches equal keys and checks that the keys are sorted, unless the file says
+- *An as-of join matches equal keys and checks that its keys are sorted, unless the file says
   otherwise,* as Python's does; Polars' Rust default has both off. Without the check, keys that
-  are not sorted give wrong rows without a word.
+  are not sorted give wrong rows without a word. *With `left_by` and `right_by` the keys are not
+  checked:* Polars skips the check, prints a warning on the error output, and gives wrong rows
+  for keys that are not sorted, as Python does. polaroid does not refuse them, since a check of
+  sortedness needs the rows.
   #example("builtins/blocks/joins.rs", "an_asof_join_refuses_keys_that_are_not_sorted_unless_check_sortedness_is_off")
 - *A tolerance of time for a key of numbers is a fault at stage `Panic`:* Polars panics when it
   finds the columns, and the check catches the panic as it catches every other.
@@ -140,11 +149,12 @@ incomplete, not faulty, as every node is.
   each, and `diagonal_relaxed` both. A diagonal concat is written `{"options": {"diagonal": true}}`.
   #example("builtins/blocks/stacks.rs", "concat_matches_the_columns_by_name_when_diagonal_and_casts_them_when_to_supertypes")
 - *`concat_horizontal` puts the columns of `right` beside those of `left`,* and fills the shorter
-  frame with nulls unless `strict` is on; two columns of one name are refused by Polars.
+  frame with nulls unless `strict` is on, as Python 1.43 and 1.44 do while they warn that this
+  padding is deprecated; two columns of one name are refused by Polars.
   #example("builtins/blocks/stacks.rs", "concat_horizontal_puts_the_columns_side_by_side_and_fills_the_shorter_frame")
 
-Python's `join` and `join_asof` are both a `join` node. Its args are Polars' names, and the
-table gives Python's name for each.
+Python's `join` and `join_asof` are both a `join` node. Its options have Polars' names and
+values for now (open), and the table gives Python's name for each.
 
 #{
   set par(justify: false)
@@ -352,13 +362,13 @@ them that has defaults of its own: for `JoinArgs`, an as-of join with Python's a
 The compiler checks every field an impl names, so a field that Polars renames fails the build.
 
 #snip("../polaroid_builtins/src/python.rs", item("Python"), part("impl Python for AsOfOptions"))
-#snip("../polaroid_builtins/src/filled.rs", item("Filled"), item("lay"))
+#snip("../polaroid_builtins/src/filled.rs", item("Filled"), item("lay"), item("fits"))
 
 - *Nothing given is Python's default, for every options type the built-ins use.*
   #example("builtins/python.rs", "nothing_given_is_pythons_default_for_every_options_type_used")
 - *A node may leave out the whole options, and gets Python's defaults:* `Filled`'s `Default` is
   `T::python()`, and every built-in block marks its options `#[serde(default)]`.
-  #example("builtins/filled.rs", "a_node_may_leave_out_the_whole_options_and_gets_pythons_defaults")
+  #example("builtins/python.rs", "a_node_may_leave_out_the_whole_options_and_gets_pythons_defaults")
 - *A field the file leaves out is Python's default, and a field it gives reaches the value.*
   `{"how": "Left"}` is `JoinArgs::new(JoinType::Left)`.
   #example("builtins/filled.rs", "a_field_the_file_leaves_out_is_pythons_default", "a_field_the_file_gives_reaches_the_value")
@@ -377,8 +387,10 @@ The compiler checks every field an impl names, so a field that Polars renames fa
 - *Where the options list Python's default of a variant, a file gives that variant in part:* the
   default join is `Inner`, and `JoinArgs` lists Python's as-of join, so
   `{"how": {"AsOf": {"strategy": "Forward"}}}` has every other field of Python's `join_asof`,
-  and *a variant given over its default replaces only the fields it gives.*
+  and *a variant given over its default replaces only the fields it gives.* *An empty object
+  chooses no variant:* `{"how": {}}` is refused, as Polars' JSON refuses it.
   #example("builtins/python.rs", "an_asof_join_given_in_part_is_filled_with_pythons_asof_defaults", "a_variant_given_over_its_default_replaces_only_the_fields_it_gives")
+  #example("builtins/filled.rs", "an_empty_object_chooses_no_variant")
 - *A key the options do not list is refused at its place, at any depth,* as the core refuses
   every key that the schema of a block's args does not list.
   #example("builtins/filled.rs", "a_key_the_options_do_not_list_is_refused_at_its_place_at_any_depth")
@@ -433,19 +445,22 @@ written as JSON `null` and refuse every read; none of the types used has one, an
 *Every default this chapter promises is in one table, beside Rust's own default of that field,*
 so a Polars upgrade that moves either one fails the test, and its message says which:
 "polaroid's \`/asof/allow_eq\` is no longer Python's true", or "Rust's \`/asof/allow_eq\` is no
-longer false: decide it again". The table is also the one place to see where polaroid follows
-Python against Rust: there the two values differ.
+longer false: decide it again". A row without two values is refused. The table is also the one
+place to see where polaroid follows Python against Rust: there the two values differ. It cannot
+see a field that Polars adds later, which the changes of an upgrade have to show.
 
-#snip("builtins/python.rs", part("// each field", end: "}\"#"))
+#snip("builtins/upgrade.rs", part("// each field", end: "}\"#"))
+#example("builtins/upgrade.rs", "a_row_of_the_table_without_two_values_is_refused")
 
 + *A column is `{"Column": "a"}`, not `"a"`:* an expression is Polars' JSON. Whether a bare
   text where an expression is taken means that column, as in Python, is open.
-+ *Polars' options are under `options`, with Polars' field names:* the args are one Polars type
-  whole, and the core takes no flattened schema. The tables of `join` and of the blocks of order
-  above give Python's names.
-+ *The values of a choice are Polars' names:* `"Left"`, `"ManyToOne"` for `"m:1"`,
-  `"LeftRight"` for `"left_right"`, `"First"` for `"first"`; `coalesce` is `"JoinSpecific"`, `"CoalesceColumns"` or
-  `"KeepColumns"` for `None`, `True` and `False`; `build_side` `"auto"` is `null`.
++ *Polars' options are under `options`:* the args are one Polars type whole, and the core takes
+  no flattened schema.
++ *For now, the fields of Polars' options have Polars' names,* and the tables of `join` and of
+  the blocks of order above give Python's names; whether a file may write Python's is open. *The values of a choice are Polars' too:* `"Left"`, `"ManyToOne"` for `"m:1"`,
+  `"LeftRight"` for `"left_right"`, `"First"` for `"first"`; `coalesce` is `"JoinSpecific"`,
+  `"CoalesceColumns"` or `"KeepColumns"` for `None`, `True` and `False`; `build_side` `"auto"`
+  is `null`.
 + *Python's shortcuts are not taken:* a join's `on`, an as-of join's `by`, one `tolerance` for
   numbers and texts (Polars has `tolerance` and `tolerance_str`), timedeltas, and `concat`'s
   `how`, which is the two flags `diagonal` and `to_supertypes`.
@@ -466,4 +481,4 @@ Python against Rust: there the two values differ.
   of the rows.
 + *Python 2 changed a default that polaroid keeps as Python 1.43 and 1.44 have it,* until Polars
   is upgraded to the engine of Python 2: `concat_horizontal` pads the shorter frame with nulls,
-  where Python 2 asks for frames of one height.
+  which Python 1.43 and 1.44 warn is deprecated, where Python 2 asks for frames of one height.

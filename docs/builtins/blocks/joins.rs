@@ -171,3 +171,16 @@ fn an_asof_join_refuses_keys_that_are_not_sorted_unless_check_sortedness_is_off(
     assert!(read_and_planned::<Join, 2>(unchecked, [&left, &right]).is_ok());
     Ok(())
 }
+
+#[test]
+fn a_column_in_both_frames_gets_the_suffix_right_and_an_asof_join_keeps_one_key() -> Result {
+    let left = df!("t" => [1i64, 5], "x" => [1i64, 2])?;
+    let right = df!("t" => [1i64, 4], "x" => [3i64, 4])?;
+    let on = json!([{ "Column": "t" }]);
+    let inner = json!({ "left_on": on, "right_on": on });
+    let inner = read_and_planned::<Join, 2>(inner, [&left, &right])?;
+    assert_eq!(inner.get_column_names(), ["t", "x", "x_right"]);
+    let asof = read_and_planned::<Join, 2>(asof(json!({})), [&left, &right])?;
+    assert_eq!(asof.get_column_names(), ["t", "x", "x_right"]);
+    Ok(())
+}
