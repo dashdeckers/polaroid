@@ -10,6 +10,7 @@ use serde_json::{Map, Value};
 use serde_path_to_error::Segment;
 
 use crate::Python;
+use crate::characters::{bytes, texted};
 
 /// Polars' options `T` in a block's args: a node may leave out any field of it, or all of it.
 pub struct Filled<T>(pub T);
@@ -22,7 +23,7 @@ impl<T: Python> Default for Filled<T> {
 }
 
 impl<'de, T: Python> Deserialize<'de> for Filled<T> {
-    /// Lays the fields given over Python's defaults written as JSON, and reads a `T` from that.
+    /// Turns each character into its byte, lays the fields over Python's defaults, and reads a `T`.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Filled<T>, D::Error> {
         let json = |options: T| serde_json::to_value(options).map_err(D::Error::custom);
         let mut filled = json(T::python())?;
@@ -33,14 +34,16 @@ impl<'de, T: Python> Deserialize<'de> for Filled<T> {
         let variants: Vec<&Value> = variants
             .iter()
             .collect();
-        lay(&mut filled, Value::deserialize(deserializer)?, &variants);
+        let mut given = Value::deserialize(deserializer)?;
+        bytes(&mut given, T::characters()).map_err(D::Error::custom)?;
+        lay(&mut filled, given, &variants);
         serde_path_to_error::deserialize(filled)
             .map(Filled)
             .map_err(|error| D::Error::custom(placed(&error)))
     }
 }
 
-impl<T: JsonSchema> JsonSchema for Filled<T> {
+impl<T: Python + JsonSchema> JsonSchema for Filled<T> {
     fn inline_schema() -> bool {
         true
     }
@@ -49,10 +52,13 @@ impl<T: JsonSchema> JsonSchema for Filled<T> {
         format!("Filled_{}", T::schema_name()).into()
     }
 
-    /// Returns the schema of `T` with no field required.
+    /// Returns the schema of `T` with no field required, and a text where a character is written.
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
         let mut schema = T::json_schema(generator);
         schema.remove("required");
+        for place in T::characters() {
+            texted(&mut schema, place, generator.definitions());
+        }
         schema
     }
 }

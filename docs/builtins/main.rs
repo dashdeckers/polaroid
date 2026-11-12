@@ -1,6 +1,7 @@
 //! The built-ins' tests: each one pins a rule of the handbook, and its name says the rule.
 
 mod blocks;
+mod characters;
 mod filled;
 mod python;
 

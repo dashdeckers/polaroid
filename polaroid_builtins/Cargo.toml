@@ -21,4 +21,8 @@ serde_path_to_error = "0.1.20"
 [dependencies.polars]
 version = "=0.55.2"
 default-features = false
-features = ["lazy"]
+features = ["csv", "lazy", "parquet"]
+
+# the whole loop in the tests: a file of blocks checked and run into an output directory
+[dev-dependencies]
+polaroid_run = { path = "../polaroid_run" }

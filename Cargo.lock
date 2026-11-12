@@ -1671,6 +1671,7 @@ version = "0.1.0"
 dependencies = [
  "calamine",
  "polaroid_core",
+ "polaroid_run",
  "polars",
  "schemars",
  "serde",
@@ -2025,6 +2026,7 @@ dependencies = [
  "crossbeam-queue",
  "fast-float2",
  "fastrand",
+ "flate2",
  "fs4",
  "futures",
  "glob",
@@ -2059,6 +2061,7 @@ dependencies = [
  "simdutf8",
  "tokio",
  "zmij",
+ "zstd",
 ]
 
 [[package]]

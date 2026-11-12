@@ -3,15 +3,17 @@
 mod expressions;
 mod joins;
 mod order;
+mod sinks;
 mod slices;
 mod stacks;
 mod unique;
 
-use polaroid_core::registry::{Entry, block};
+use polaroid_core::registry::{Entry, block, sink};
 
 pub use self::expressions::{Filter, GroupBy, Select, WithColumns};
 pub use self::joins::Join;
 pub use self::order::{BottomK, Sort, TopK};
+pub use self::sinks::{WriteCsv, WriteParquet};
 pub use self::slices::{Limit, Slice, Tail};
 pub use self::stacks::{Concat, ConcatHorizontal};
 pub use self::unique::Unique;
@@ -33,5 +35,7 @@ pub fn blocks() -> Vec<Entry> {
         block::<Limit, _, _>("limit"),
         block::<Tail, _, _>("tail"),
         block::<Slice, _, _>("slice"),
+        sink::<WriteCsv, _>("write_csv"),
+        sink::<WriteParquet, _>("write_parquet"),
     ]
 }

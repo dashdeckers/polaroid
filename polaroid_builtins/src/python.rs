@@ -1,4 +1,4 @@
-//! Python's defaults of the Polars options types the built-ins take, where they are not Rust's.
+//! Python's defaults and characters of the Polars options types the built-ins take.
 
 use polars::prelude::{
     AsOfOptions,
@@ -14,7 +14,7 @@ use polars::prelude::{
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-/// A Polars options type with Python's defaults: Rust's own unless an impl sets others.
+/// A Polars options type as Python's Polars takes it: Rust's own unless an impl says otherwise.
 pub trait Python: Default + Serialize + DeserializeOwned {
     /// Returns the options Python's Polars uses when a call leaves them out.
     fn python() -> Self {
@@ -24,6 +24,11 @@ pub trait Python: Default + Serialize + DeserializeOwned {
     /// Returns the options once for each enum variant inside them that has defaults of its own.
     fn variants() -> Vec<Self> {
         Vec::new()
+    }
+
+    /// Returns the places of the fields that Polars keeps as a byte and Python as a character.
+    fn characters() -> &'static [&'static str] {
+        &[]
     }
 }
 
@@ -35,7 +40,15 @@ impl Python for SortMultipleOptions {}
 
 impl Python for DistinctOptionsDSL {}
 
-impl Python for CsvWriterOptions {}
+impl Python for CsvWriterOptions {
+    /// Returns the separator and the quote, which Python writes as `";"` where Polars keeps 59.
+    fn characters() -> &'static [&'static str] {
+        &[
+            "/serialize_options/separator",
+            "/serialize_options/quote_char",
+        ]
+    }
+}
 
 impl Python for ParquetWriteOptions {}
 

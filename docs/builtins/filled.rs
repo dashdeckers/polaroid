@@ -24,7 +24,7 @@ pub(super) fn filled<T: Python>(given: Value) -> serde_json::Result<T> {
 }
 
 /// Returns a fault at stage `Args` about the arg at `at`.
-fn fault_at(
+pub(super) fn fault_at(
     at: &str,
     why: &str,
 ) -> Option<Fault> {

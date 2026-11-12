@@ -52,6 +52,10 @@ the name it is registered under.
     [`limit`, `tail`], [`frame`], [`frame`], [`n`: a count, 5 if left out],
     [`slice`], [`frame`], [`frame`], [`offset`: a whole number; `length`: a count, every row left
       if left out],
+    [`write_csv`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
+      `CsvWriterOptions`],
+    [`write_parquet`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
+      `ParquetWriteOptions`],
   )
 }
 
@@ -252,6 +256,85 @@ file is refused at the field that moved.
   )
 }
 
+== Blocks that write a file
+
+`write_csv` and `write_parquet` are sinks. *A sink names its file and Polars' format; the runner
+opens the file in the output directory, and Polars writes the rows into it as they arrive,* so a
+frame larger than memory is written too (@run). Each takes `path`, the file inside the output
+directory, as Python's `sink_csv` and `sink_parquet` do, and Polars' own options type whole, in
+`Filled`. *A sink hands its frame on,* so a node may read the rows a sink writes. A check writes
+nothing.
+
+#snip("../polaroid_builtins/src/blocks/sinks.rs", item("WriteCsv"))
+
+- *`write_csv` writes its frame with Python's defaults and hands the frame on:* a header, `,`
+  between the fields, `"` around a field only where one is needed. `{"path": "cars.csv"}` is a
+  whole node.
+  #example("builtins/blocks/sinks.rs", "write_csv_writes_its_frame_with_pythons_defaults_and_hands_the_frame_on")
+- *A separator and a quote are characters, as in Python* (below): a file with `;` between its
+  fields is `{"path": "eu/cars.csv", "options": {"serialize_options": {"separator": ";"}}}`.
+  #example("builtins/blocks/sinks.rs", "a_separator_and_a_quote_are_written_as_characters_as_in_python")
+- *`check_extension` is on, and refuses a path that does not fit the compression, as Polars
+  does:* a file compressed with gzip ends in `.gz`, one compressed with zstd in `.zst`, and a file
+  that is not compressed in none of `.gz`, `.zst`, `.zstd`. A path with no extension passes, as
+  in Polars. Polars checks this only for a path it opens itself, and the runner hands it an open
+  file, so the block checks it in `valid`.
+  #example("builtins/blocks/sinks.rs", "check_extension_refuses_a_path_that_does_not_fit_the_compression_unless_it_is_off")
+- *A CSV file is compressed as Polars' `ExternalCompression` says:*
+  `{"compression": {"Gzip": {"level": null}}}`, with `"Zstd"` the other. Polars is built with its
+  feature `decompress` for this, which also reads such files.
+  #example("builtins/blocks/sinks.rs", "a_csv_file_compressed_with_gzip_starts_with_the_bytes_of_gzip")
+- *A column that Polars cannot write into CSV is refused at the check, with its name and Polars'
+  reason:* a list, a struct, or bytes. Polars finds it only when it writes, in an error that names
+  no node; `plan` asks Polars' own writer of CSV to write a row of nulls of each column, which
+  reads no row of the frame.
+  #example("builtins/blocks/sinks.rs", "a_column_that_polars_cannot_write_into_csv_is_refused_at_the_check_with_its_name")
+- *`write_parquet` writes a file that reads back the same,* with Python's defaults: compressed
+  with zstd, with the statistics min, max and nulls of each column.
+  #example("builtins/blocks/sinks.rs", "write_parquet_writes_a_file_that_reads_back_the_same")
+- *The options of Parquet reach the file:* `{"row_group_size": 1}` writes a row group for each
+  row, and `{"compression": {"Zstd": 10}}` a level of zstd.
+  #example("builtins/blocks/sinks.rs", "the_options_of_parquet_reach_the_file")
+- *A compression level is not checked,* where Python refuses one out of range. Reading Polars and
+  trying it, zstd and brotli take a level above their highest, and a gzip level above 9 is a panic
+  of Polars at the run, a fault that names no node.
+- *Two values far out of range are not refused:* a `float_precision` above 65535 digits and a
+  `row_group_size` above 4294967295 rows. Reading Polars, each is a panic at the run, and so a
+  fault.
+
+Python's `sink_csv` and `sink_parquet` are these two nodes; the options keep Polars' names.
+
+#{
+  set par(justify: false)
+  set text(size: 9pt)
+  table(
+    columns: (auto, 1fr),
+    stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
+    inset: (x: 5pt, y: 4pt),
+    table.header([*Python*], [*polaroid*]),
+    [`lf.sink_csv(path, ..)`], [a `write_csv` node with `"path"` and `"options"`],
+    [`separator=";"`, `quote_char="'"`], [`"serialize_options": {"separator": ";", "quote_char": "'"}`],
+    [`null_value="NA"`], [`"serialize_options": {"null": "NA"}`],
+    [`quote_style="always"`], [`"serialize_options": {"quote_style": "Always"}`; `"Necessary"`,
+      `"NonNumeric"`, `"Never"`],
+    [`line_terminator`, `date_format`, `time_format`, `datetime_format`, `float_scientific`,
+      `float_precision`, `decimal_comma`], [the same names, inside `serialize_options`],
+    [`include_bom`, `include_header`, `batch_size`, `check_extension`], [the same names, inside
+      `options`],
+    [`compression="gzip", compression_level=6`], [`"compression": {"Gzip": {"level": 6}}`;
+      `"Uncompressed"`, `{"Zstd": {"level": null}}`],
+    [`lf.sink_parquet(path, ..)`], [a `write_parquet` node with `"path"` and `"options"`],
+    [`compression="zstd", compression_level=10`], [`"compression": {"Zstd": 10}`; `"Uncompressed"`,
+      `"Snappy"`, `{"Gzip": 6}`, `{"Brotli": 5}`, `"Lz4Raw"` for `"lz4"`],
+    [`statistics=True`; `"full"`], [`"statistics"` with `min_value`, `max_value`, `null_count` on;
+      `{"distinct_count": true}` for `"full"`],
+    [`row_group_size`, `data_page_size`], [the same names, inside `options`],
+    [`metadata={"k": "v"}`], [`"key_value_metadata": {"Static": [["k", "v"]]}`],
+    [`maintain_order`, `mkdir`], [not offered: the order is kept, and the runner makes the
+      directories of a path],
+  )
+}
+
 == Polars' options, filled from Python's defaults
 
 Polars' options types have no defaults of their own in their JSON: read plainly, a file would
@@ -309,11 +392,35 @@ The compiler checks every field an impl names, so a field that Polars renames fa
   since its schema is one of the shared `$defs`, such as `StatisticsOptions` or `AsOfOptions`,
   though a file may give it in part too. The core never reads `required`, only the keys a schema
   lists, so only a reader outside the core, such as an editor, could be misled by it. The schema
-  says nothing of Python's defaults: an editor that shows them takes them from `python()`.
+  says nothing of Python's defaults, and where Polars gives a field a default of its JSON it
+  shows that one: `check_extension` says `false`, where a node gets `true`. An editor that shows
+  defaults takes them from `python()`.
   #example("builtins/filled.rs", "the_schema_is_polars_own_with_no_field_required")
 - *`check_extension` of CSV's options is on,* as in Python and in `CsvWriterOptions::default()`,
   where Polars' own JSON takes it as off when it is left out: `Filled` takes the first.
   #example("builtins/python.rs", "check_extension_of_csv_is_on_as_python_says")
+
+*A character is a text of one ASCII character, as in Python, where Polars keeps a byte:* a CSV's
+separator and quote are written `";"` and `"'"`, never `59` and `39`. An options type names the
+places of its characters in `Python::characters`, and `Filled` turns the text at each place into
+Polars' byte before it reads Polars' type. One form only: a number there is refused, with a text
+that says to write the character.
+
+#snip("../polaroid_builtins/src/python.rs", part("impl Python for CsvWriterOptions", end: "quote_char"))
+#snip("../polaroid_builtins/src/characters.rs", item("bytes"))
+
+- *A character is read as Polars' byte.*
+  #example("builtins/characters.rs", "a_character_is_written_as_a_text_of_one_ascii_character_and_read_as_polars_byte")
+- *A number, or a text that is not exactly one ASCII character, is refused at the options:* a
+  byte above 127 would make a CSV file that is not UTF-8 text, as Python and the old block knew.
+  #example("builtins/characters.rs", "a_character_written_as_a_number_or_as_any_other_text_is_refused")
+- *The schema shows a text of one ASCII character at each place, and Polars' own schema
+  everywhere else.* The object on the way, `SerializeOptions`, is copied into the block's schema
+  rather than changed among the shared `$defs`.
+  #example("builtins/characters.rs", "the_schema_shows_a_text_of_one_ascii_character_where_a_character_is_written")
+- *`null` at a character is left to Polars' type,* so a character that may be null, such as the
+  quote of a CSV file that Polars reads, takes it, and its schema says so.
+  #example("builtins/characters.rs", "a_character_that_may_be_null_takes_null_and_its_schema_says_so")
 
 *A Polars type with no `Default` cannot be `Filled`:* `UnpivotArgsDSL`, `RowIndex` and
 `ExplodeOptions` have none, so a block that takes one of them must write its own defaults or ask
@@ -329,7 +436,7 @@ so a Polars upgrade that moves either one fails the test, and its message says w
 longer false: decide it again". The table is also the one place to see where polaroid follows
 Python against Rust: there the two values differ.
 
-#snip("builtins/python.rs", part("// each field", end: "});"))
+#snip("builtins/python.rs", part("// each field", end: "}\"#"))
 
 + *A column is `{"Column": "a"}`, not `"a"`:* an expression is Polars' JSON. Whether a bare
   text where an expression is taken means that column, as in Python, is open.
@@ -347,9 +454,16 @@ Python against Rust: there the two values differ.
   Python's defaults.
 + *Refusals Python does not have:* a join's `slice`, which Polars sets itself and stops on;
   a sort's `limit`, which Polars may or may not apply; one selector in a sort's `by` with an order
-  for each of its columns; `top_k` and `bottom_k` with no key; `unique` with an empty subset.
+  for each of its columns; `top_k` and `bottom_k` with no key; `unique` with an empty subset. A CSV
+  column that Polars cannot write is refused at the check, where Python fails when it writes.
 + *Lists stay lists:* `descending` and `nulls_last` are lists in Polars' JSON, so a file writes
   `[true]` where Python takes `True`.
++ *A compression is Polars' variant with its level inside:* `{"Gzip": {"level": 6}}` for
+  `compression="gzip", compression_level=6`; Parquet's `statistics` is Polars' object of flags,
+  not `True` or `"full"`; Python's `metadata` is `key_value_metadata`.
++ *The runner owns the output directory:* it makes the directories of a sink's path, where
+  Python's `mkdir=False` refuses a directory that is not there, and a sink always keeps the order
+  of the rows.
 + *Python 2 changed a default that polaroid keeps as Python 1.43 and 1.44 have it,* until Polars
   is upgraded to the engine of Python 2: `concat_horizontal` pads the shorter frame with nulls,
   where Python 2 asks for frames of one height.

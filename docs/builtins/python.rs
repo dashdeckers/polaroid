@@ -64,6 +64,8 @@ fn a_variant_given_over_its_default_replaces_only_the_fields_it_gives() -> Resul
 #[test]
 fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
     let asof = written::<JoinArgs>(json!({ "how": { "AsOf": {} } }))?;
+    let csv = written::<CsvWriterOptions>(json!({}))?;
+    let parquet = written::<ParquetWriteOptions>(json!({}))?;
     let polaroid = json!({
         "join": written::<JoinArgs>(json!({}))?,
         "asof": asof.pointer("/how/AsOf"),
@@ -71,6 +73,10 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "concat_horizontal": written::<HConcatOptions>(json!({}))?,
         "sort": written::<SortMultipleOptions>(json!({}))?,
         "unique": written::<DistinctOptionsDSL>(json!({}))?,
+        "csv": csv,
+        "serialize": csv.pointer("/serialize_options"),
+        "parquet": parquet,
+        "statistics": parquet.pointer("/statistics"),
     });
     let rust = json!({
         "join": JoinArgs::default(),
@@ -79,9 +85,14 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "concat_horizontal": HConcatOptions::default(),
         "sort": SortMultipleOptions::default(),
         "unique": DistinctOptionsDSL::default(),
+        "csv": CsvWriterOptions::default(),
+        "serialize": SerializeOptions::default(),
+        "parquet": ParquetWriteOptions::default(),
+        "statistics": StatisticsOptions::default(),
     });
     // each field: Python's default, which polaroid's must be, then Rust's own
-    let promised = json!({
+    let promised: Value = serde_json::from_str(
+        r#"{
         "/join/how":                    ["Inner", "Inner"],
         "/join/validation":             ["ManyToMany", "ManyToMany"],
         "/join/nulls_equal":            [false, false],
@@ -111,7 +122,33 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "/unique/subset":               [null, null],
         "/unique/keep_strategy":        ["Any", "Any"],
         "/unique/maintain_order":       [false, false],
-    });
+        "/csv/include_bom":             [false, false],
+        "/csv/compression":             ["Uncompressed", "Uncompressed"],
+        "/csv/check_extension":         [true, true],
+        "/csv/include_header":          [true, true],
+        "/csv/batch_size":              [1024, 1024],
+        "/serialize/separator":         [44, 44],
+        "/serialize/quote_char":        [34, 34],
+        "/serialize/null":              ["", ""],
+        "/serialize/line_terminator":   ["\n", "\n"],
+        "/serialize/quote_style":       ["Necessary", "Necessary"],
+        "/serialize/date_format":       [null, null],
+        "/serialize/time_format":       [null, null],
+        "/serialize/datetime_format":   [null, null],
+        "/serialize/float_scientific":  [null, null],
+        "/serialize/float_precision":   [null, null],
+        "/serialize/decimal_comma":     [false, false],
+        "/parquet/compression":         [{ "Zstd": null }, { "Zstd": null }],
+        "/parquet/row_group_size":      [null, null],
+        "/parquet/data_page_size":      [null, null],
+        "/parquet/key_value_metadata":  [null, null],
+        "/parquet/arrow_schema":        [null, null],
+        "/statistics/min_value":        [true, true],
+        "/statistics/max_value":        [true, true],
+        "/statistics/distinct_count":   [false, false],
+        "/statistics/null_count":       [true, true]
+    }"#,
+    )?;
     let moved: Vec<String> = promised
         .as_object()
         .into_iter()

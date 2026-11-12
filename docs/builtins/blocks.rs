@@ -3,6 +3,7 @@
 mod expressions;
 mod joins;
 mod order;
+mod sinks;
 mod slices;
 mod stacks;
 mod unique;
@@ -35,6 +36,8 @@ fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
         "limit",
         "tail",
         "slice",
+        "write_csv",
+        "write_parquet",
         "rows",
     ];
     assert_eq!(names, all);
