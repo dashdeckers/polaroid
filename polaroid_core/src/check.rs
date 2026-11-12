@@ -1,4 +1,4 @@
-//! `check`: a document and a registry in, a `Pipeline` out, its steps run in order.
+//! `check`: a document, a registry and kernels in, a `Pipeline` out, its steps run in order.
 
 mod columns;
 mod file;
@@ -18,6 +18,7 @@ pub use self::path::{POLAROID_DIRECTORY, overlaps, relative};
 use crate::document::Document;
 use crate::fault::Fault;
 use crate::id::FrameId;
+use crate::kernels::Kernels;
 use crate::pipeline::{Checked, Pipeline, State};
 use crate::registry::Registry;
 
@@ -25,6 +26,7 @@ use crate::registry::Registry;
 pub fn check(
     document: &Document,
     registry: &Registry,
+    kernels: &Kernels,
 ) -> Pipeline {
     if let Some(fault) = file::refused(document, registry) {
         return Pipeline {
@@ -34,7 +36,7 @@ pub fn check(
     }
     let directory = file::directory(document);
     let unfolded = unfold::unfold(document);
-    let read = read::read(&unfolded.nodes, document, registry);
+    let read = read::read(&unfolded.nodes, document, registry, kernels);
     let alone = [&unfolded.faults, &read.faults];
     let graph = graph::graph(&unfolded.nodes, &alone, document, registry);
     let mut precedence = vec![

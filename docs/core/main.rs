@@ -7,6 +7,7 @@ mod document;
 mod enabled;
 mod fault;
 mod id;
+mod kernels;
 mod names;
 mod pipeline;
 mod registry;

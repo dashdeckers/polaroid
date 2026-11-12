@@ -2,9 +2,9 @@
 
 = The core <core>
 
-The core is one pure function. `check(document, registry)` takes a pipeline file and the blocks
-it may use, and returns a `Pipeline`: a Polars plan for each frame, and a fault for each thing
-that is wrong.
+The core is one pure function. `check(document, registry, kernels)` takes a pipeline file, the
+blocks it may use and the kernels it may call, and returns a `Pipeline`: a Polars plan for each
+frame, and a fault for each thing that is wrong.
 
 - *`check` is total.* Every document gives a `Pipeline`, and anything wrong in it is a fault in
   the pipeline. `check` never panics, and the same input always gives the same result.
@@ -24,7 +24,8 @@ id                NodeId, FrameId, Name, and the rules of an id
 fault             Fault, Stage, Refusal, Pointer; a panic as a fault
 document          Document, Node, Group: the file, field for field; load, save
 schema            walking a JSON schema; Polars' own schema of an expression
-names             what {"$expr": ..}, {"$value": ..} and {"$arg": ..} mean, and where they go
+kernels           Kernels: kernels by name, each the schema of its kwargs and a call
+names             what {"$expr"}, {"$value"}, {"$arg"} and {"$kernel"} mean, and where they go
 block             Block, Input; Sink; Write; WriteFiles, Directory
 registry          Registry: blocks by name behind one erased type, and their schemas
 pipeline          Pipeline: what check returns, and what a caller may ask of it
@@ -232,6 +233,9 @@ place it is in.
   not null. The schema at the end of the walk is returned as it is written, so it keeps what is
   beside its `$ref`, such as a `minimum`.
 - *Polars' own schema of an expression is in its defs as `Expr`,* and `expr_defs()` returns them.
+- *A schema can be made whole on its own:* each `$ref` into its own `$defs` is replaced by that
+  def, all the way down. A `$ref` that leads back to itself, or names no def, takes anything. The
+  schema of a kernel's kwargs is kept made whole, so it is walked without defs.
 - *A place takes one of five kinds:* an expression where its schema is a `$ref` to `Expr`, text,
   a number, true or false, or anything. A list, an object and a schema that says nothing take
   anything.
@@ -254,7 +258,7 @@ Polars writes them, give a few blocks a schema as a registry would, and give the
 
 === How a name is written
 
-A reference is a JSON object with one of three keys. It can be put wherever the thing it names
+A reference is a JSON object with one of four keys. It can be put wherever the thing it names
 could be.
 
 #{
@@ -267,6 +271,8 @@ could be.
     [an expression], [`{"$expr": "is_long"}`], [`with`: what a function's holes are given],
     [a value], [`{"$value": "far"}`], [`at`: a part of it. `part`: its keys or its values],
     [a hole], [`{"$arg": "x"}`], [`at`: a part of what is given],
+    [a kernel's call], [`{"$kernel": "utils.agg_lists"}`], [`inputs`: a list of expressions.
+      `kwargs`: an object],
   )
 }
 
@@ -274,15 +280,18 @@ could be.
   row of a list is named by its number, `"/0"`, and a `/` in a key is written `~1`. A pointer is
   empty or starts with `/`. With any other text, such as `"1"`, the object is no reference.
 - *`part` is `"keys"` or `"values"` of an object,* each as a list.
-- *An object with one of the three keys and a field its kind does not take is no reference,* and
-  neither is one whose name is not text or whose `with` is not an object. Such an object is not
+- *An object with one of the four keys and a field its kind does not take is no reference,* and
+  neither is one whose name is not text, whose `with` or `kwargs` is not an object, or whose
+  `inputs` is not a list. Such an object is not
   read as plain JSON: it is refused, wherever it is.
 - *Where an expression is taken, a value is written under a literal:*
   `{"Literal": {"$value": "far"}}`. Where plain JSON is taken, such as the `n` of `limit`, it is
   written bare.
 - *A reference reads as text:* `@bands.cheap.hi`, `@ladder[0]`, `@bands.keys`, and `$x` for a
-  hole. A call reads as the name it calls. Reasons use this text, and the file has the object.
+  hole. A call reads as the name it calls, and a kernel's call as the kernel's name,
+  `utils.agg_lists`. Reasons use this text, and the file has the object.
   #example("core/names/reference.rs", "a_reference_reads_as_text_by_its_name_and_the_part_it_reads")
+  #example("core/names/reference.rs", "a_kernel_call_is_a_reference_with_inputs_and_kwargs_and_reads_as_its_name")
 
 === How a name resolves
 
@@ -367,6 +376,62 @@ hole.
   there, every call in it whole, and none may lead back to it. What is wrong is a fault at stage
   `Args` with no node.
 
+=== Kernels
+
+A kernel is a computation over columns that a library gives Polars (@plugin). A file calls one by
+its name with `$kernel`, and the core makes the call through the table of kernels that the caller
+hands `check`: each name with the JSON schema of its kwargs, and a call that makes Polars'
+expression from the inputs and the kwargs.
+
+```json
+{ "$kernel": "utils.agg_lists", "inputs": [{ "Column": "values" }],
+  "kwargs": { "list_length": 4, "aggregation": "mean", "empty": "null", "strict": true } }
+```
+
+#snip(
+  "../polaroid_core/src/kernels.rs",
+  item("kernel", body: false),
+  item("refused", body: false),
+  item("new", body: false),
+  item("list", body: false),
+)
+
+- *The table has two kinds of entry:* a kernel, made with `kernel`, and a refusal, made with
+  `refused`, which says why a name cannot be called. A refusal of a name such as `utils` also
+  covers each `utils.<x>` that has no entry of its own, since the kernels of a plugin that is not
+  loaded are not known. A name given twice keeps its first place and its last entry.
+- *The schema of the kwargs is made whole when the entry is made,* as "Schemas" says. `list`
+  returns each name in the order given, with its schema or why it is refused.
+  #example("core/kernels.rs", "the_table_lists_each_kernel_with_its_kwargs_made_whole_in_the_order_given")
+- *A kernel's call is resolved where it stands, from the inside out:* first its inputs and kwargs,
+  in the scope it is in, so that they may be names, holes, calls of functions and other kernels'
+  calls; then the call; then the expression it makes is cast by its place, as a named expression
+  is. So a kernel's call may stand in the args, in a named expression, in a function, in a `with`,
+  and as the input of another.
+  #example("core/kernels/calls.rs", "a_kernel_call_may_take_another_as_an_input_and_the_inner_is_made_first")
+- *An input is an expression, and the kwargs are plain JSON.* Both may be left out. An input that
+  is no expression is refused: "`t.scale`: input 1 is the number 5, where an expression is
+  taken".
+- *The kwargs are checked as what a call gives a function,* in the same words, against the schema
+  made whole, at its top level only: a kwarg it requires that is not given, "`utils.agg_lists`
+  takes `empty`, which is not given"; one of the wrong kind; and one it does not list, unless it
+  takes more. An expression where a number, a text or a flag is taken is worked out first.
+  #example("core/kernels/calls.rs", "a_kwarg_may_name_a_value_or_be_an_expression_worked_out_to_the_number_it_takes")
+- *A finer rule is the kernel's own,* such as the value of an enum, a minimum or a nested shape. A
+  kernel of a plugin reads its kwargs when Polars asks for the columns, so its refusal is a fault
+  at stage `Columns` that names the node and has no pointer (@library).
+- *A kernel's call is pure:* the same inputs and kwargs give the same expression, and it reads and
+  writes nothing. The core may call it more than once in one check. Its refusal is "`t.picky`:
+  `/factor`: is too big" when it names a place, and a panic in it is a fault at stage `Args`:
+  "`t.boom` panicked: boom".
+- *A hole in a kernel's call takes its schema from the kernel:* an input takes an expression, and
+  a kwarg the schema of that kwarg. This types the holes of a function and of a group.
+- *A call with a hole still open is not made.* A function or a group checked alone looks the
+  kernel up and checks what it can; the call is made where the hole is filled.
+  #example("core/kernels/groups.rs", "a_function_with_an_open_hole_in_a_kernel_call_is_checked_alone_without_the_call")
+- *The core knows nothing of where the table comes from:* `polaroid_library` builds it from the
+  plugins it found and loaded (@library), and the tests build one from closures of their own.
+
 === What a node and a use give
 
 A node may have a hole in its args, and so may the nodes of a group. The `with` of the node gives
@@ -441,6 +506,9 @@ it, or else the `with` of the use of the group the node is in.
 - *Only an expression at a number, a text or a flag is worked out.* One at a place the schema does
   not describe, or in a list of expressions, stays an expression. An entry of a map takes an
   expression as its entries take it.
+- *A kernel's call is an expression,* and is worked out where a value is taken as a named
+  expression is. A call on literals gives its one value, and one that reads a column is refused.
+  #example("core/kernels/calls.rs", "a_kernel_call_where_a_number_is_taken_is_worked_out_as_an_expression_is")
 - *An object that a hole is given is worked out as if it were named there.* Anything else a hole
   is given is left as it is, as a value is, for the block to refuse.
 
@@ -448,7 +516,9 @@ it, or else the `with` of the use of the group the node is in.
 
 A fault of a name is a fault of the node that uses it, at stage `Args`, and its pointer is the
 arg that has the reference. The test `each_row_of_the_table_is_refused_with_its_reason_at_its_arg`
-in `docs/core/names/refused.rs` goes through every row.
+in `docs/core/names/refused.rs` goes through every row of names, and
+`each_way_a_kernel_call_is_refused_with_its_reason_at_its_place` in `docs/core/kernels/refused.rs`
+every row of kernels' calls. A fault inside a kernel's kwargs starts with the kernel's name.
 
 #{
   set par(justify: false)
@@ -472,6 +542,17 @@ in `docs/core/names/refused.rs` goes through every row.
     [an entry of a node's `with` that no hole reads], [#raw("`out` takes no `tax`")],
     [a hole in a `with` of a node of the file], [#raw("`$s`: `$x` is a hole, and stands in no function or group")],
     [what a `with` gives that does not resolve], [#raw("`$s`: no value is called 'gone'")],
+    [a kernel the table does not have], [#raw("no kernel is called 't.nope'")],
+    [a kernel the table refuses], [#raw("`off.sum`: the plugin `off` is found and not loaded")],
+    [an input that is no expression], [#raw("`t.scale`: input 1 is the number 5, where an expression is taken")],
+    [a kwarg required and not given], [#raw("`t.scale` takes `factor`, which is not given")],
+    [a kwarg the schema does not list], [#raw("`t.scale` takes no `lenght`")],
+    [a kwarg of the wrong kind], [#raw("`t.scale`: `factor` is the text \"two\", where a number is taken")],
+    [a fault of a name in a kwarg], [#raw("`t.scale`: no value is called 'gone'")],
+    [a refusal of the kernel's call], [#raw("`t.picky`: `/factor`: is too big")],
+    [a panic in the kernel's call], [#raw("`t.boom` panicked: boom")],
+    [an expression that cannot be written as JSON], [#raw("`t.opaque`: its expression cannot be written as JSON: …")],
+    [a kernel's call under `Literal`], [#raw("`t.sum` is an expression, and a literal takes a value")],
   )
 }
 
@@ -672,7 +753,7 @@ What comes back is an `Erased`: the block behind one type, with the files it rea
 
 == Checking
 
-`check` takes a document and a registry and returns a `Pipeline`. It runs its steps in one order:
+`check` takes a document, a registry and a table of kernels, and returns a `Pipeline`. It runs its steps in one order:
 the file as a whole, unfolding the groups, reading the args, the graph, the targets and the
 columns. The pipeline has what they find.
 
@@ -692,11 +773,11 @@ columns. The pipeline has what they find.
 )
 
 The tests of this section build a file from JSON with the helpers in `docs/core/check.rs`, and
-check it with the tests' registry.
+check it with the tests' registry and an empty table of kernels.
 
 - *Every document gives a `Pipeline`,* and `check` returns no `Result` and never panics.
-- *A check depends on the document, the registry, and the headers of the files the blocks
-  name.* It reads no rows. A block may read the header of a file it names to learn its columns,
+- *A check depends on the document, the registry, the kernels, and the headers of the files the
+  blocks name.* It reads no rows. A block may read the header of a file it names to learn its columns,
   as Polars does for a scan when it is asked for the columns, so a file that is missing is a fault
   at check. With the same headers, the same document gives the same pipeline.
 - *A node is in one of three states:* `Sound`, ready to plan; `Incomplete`, waiting for a wire;
@@ -710,8 +791,8 @@ check it with the tests' registry.
   + unfolding: a use's count or circle, or a wire the file gives an `input` node; then the first
     wire that names no node;
   + a block that is neither a block nor a group, at stage `Args`;
-  + reading, at stage `Args`: its args, its holes or its use, or a target refused by itself, then
-    its `enabled`; a panic in block code is at stage `Panic`;
+  + reading, at stage `Args`: its args, a kernel's call in them included, its holes or its use, or
+    a target refused by itself, then its `enabled`; a panic in block code is at stage `Panic`;
   + the graph: a loop, then too many wires, then the first wire to a frame that is not there;
   + the targets: a source where another node writes, then two nodes that write one file;
   + spreading: a read of a faulty node, at stage `Graph`;
@@ -754,8 +835,11 @@ looked at.
   the reader's machine. The key is refused at any depth of every part Polars may read: the args,
   the `with` and the `enabled` of every node, in the file and in each group, and every named
   expression and value, used or not. Only `ui` may have it, since the core never reads it. A
-  plugin is loaded by the person, never by a file.
+  plugin is loaded by the person, never by a file. A file calls a kernel with `$kernel`,
+  whose expression is made after this step and so is not refused; an input or a kwarg of
+  `$kernel` that is Polars' own call is in the file, and is refused.
   #example("core/check/file/library.rs", "the_call_is_refused_in_every_place_a_file_can_carry_an_expression")
+  #example("core/check/file/library.rs", "a_kernel_call_cannot_carry_the_call_in_and_what_it_makes_is_not_refused")
 
 *A wrong output directory is a fault of the file too, at stage `File`, but it stops nothing.* It
 comes after the fault that refuses the file, which leaves the output directory unlooked at, and
@@ -869,8 +953,10 @@ holes of a function are asked of `names::holes`.
   block's schema in the registry's `$defs`: text for the `path` of a scan, Polars' `Expr` for a
   predicate. *A hole in an entry of a map takes the schema of its entries.* *A hole passed on to a
   use, or to a hole of the node's own args, takes the schema of the hole it fills.* *A hole in
-  places of one kind with different schemas takes them all,* as an `allOf`.
+  places of one kind with different schemas takes them all,* as an `allOf`. *A hole in a kernel's
+  call takes an expression as an input, and the kwarg's schema in the kernel's kwargs.*
   #example("core/check/read/holes.rs", "a_hole_of_a_group_takes_the_schema_of_its_place_in_a_block")
+  #example("core/kernels/groups.rs", "an_input_and_a_kwarg_may_be_holes_of_a_group_typed_by_the_kernels_schema")
 - *A hole in places of different kinds is refused, whichever comes first,* at the second place:
   "`$x` stands where text is taken, and where an expression". This holds across the nodes of the
   group, and for what a use in it gives.

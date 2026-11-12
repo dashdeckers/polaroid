@@ -10,6 +10,7 @@ path = "../docs/library/main.rs"
 
 [dependencies]
 object = { version = "0.39", default-features = false, features = ["read", "std"] }
+polaroid_core = { path = "../polaroid_core" }
 polaroid_plugin = { path = "../polaroid_plugin" }
 serde = "1"
 serde-pickle = "1.2"
@@ -29,7 +30,10 @@ features = ["lazy"]
 
 # the tests copy the libraries cargo built, and compare their kernels with the kernels in process
 [dev-dependencies]
+polaroid_builtins = { path = "../polaroid_builtins" }
 polaroid_utils = { path = "../polaroid_utils" }
+schemars = "1.2"
+serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies.polars]
 version = "=0.55.2"

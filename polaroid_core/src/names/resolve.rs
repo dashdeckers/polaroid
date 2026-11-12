@@ -7,14 +7,16 @@ use super::cast::cast;
 use super::given::Given;
 use super::holes::{holes_in, holes_of, object};
 use super::swap::{Scope, Trail, swap};
-use super::{Kind, key, lifted, reference};
+use super::{Kind, Reference, has_reference, key, lifted, reference};
 use crate::document::{Document, Node};
 use crate::fault::{Fault, Pointer, Stage};
 use crate::id::{Name, NodeId};
+use crate::kernels::Kernels;
 
 /// Returns the args of `node` at the path `id` with names swapped in, holes filled, and casts made.
 pub fn resolve(
     document: &Document,
+    kernels: &Kernels,
     id: &NodeId,
     node: &Node,
     schema: &Value,
@@ -32,49 +34,79 @@ pub fn resolve(
         let why = format!("`{id}` takes no `{entry}`");
         return Err(Fault::new(Stage::Args, why));
     }
-    resolved(document, id, node, &node.args, schema, defs, above)
+    let given = given(document, kernels, id, node, above);
+    resolved(document, kernels, &given, above, &node.args, schema, defs)
 }
 
-/// Returns `value` of `node` at the path `id` as `resolve` returns its args, cast by `schema`.
+/// Returns `value` of a node as `resolve` returns its args, its holes filled by `given` or `above`.
 pub(crate) fn resolved(
     document: &Document,
-    id: &NodeId,
-    node: &Node,
+    kernels: &Kernels,
+    given: &Given,
+    above: Option<&Given>,
     value: &Value,
     schema: &Value,
     defs: &Value,
-    above: Option<&Given>,
 ) -> Result<Value, Fault> {
-    let given = given(document, id, node, above);
-    let mut trail = Trail::default();
     let mut value = value.clone();
-    outermost(&mut value, &"".into(), &mut |value, at| {
-        let named = reference(value).map(|reference| {
-            let by = above.filter(|_| {
-                !node
-                    .with
-                    .contains_key(reference.name)
-            });
-            let named = match (reference.kind, by) {
-                (Kind::Expression, _) => format!("`{}`", reference.name),
-                (_, Some(above)) => format!("`{reference}`, given by `{}`,", above.by),
-                _ => format!("`{reference}`"),
-            };
-            (reference.kind, named)
-        });
-        swap(value, document, Scope::Node(&given, above), &mut trail)?;
+    let scope = Scope::Node(given, above);
+    settled(
+        &mut value,
+        document,
+        kernels,
+        scope,
+        &mut Trail::default(),
+        schema,
+        defs,
+    )?;
+    Ok(value)
+}
+
+/// Swaps each outermost reference in `value`, and casts what it names by its place in `schema`.
+pub(super) fn settled(
+    value: &mut Value,
+    document: &Document,
+    kernels: &Kernels,
+    scope: Scope,
+    trail: &mut Trail,
+    schema: &Value,
+    defs: &Value,
+) -> Result<(), Fault> {
+    outermost(value, &"".into(), &mut |value, at| {
+        let named =
+            reference(value).map(|reference| (reference.kind, described(&reference, scope)));
+        swap(value, document, kernels, scope, trail)?;
         match named {
-            Some((Kind::Expression, named)) => cast(value, &named, at, schema, defs),
+            _ if has_reference(value) => Ok(()),
+            Some((Kind::Expression | Kind::Kernel, named)) => cast(value, &named, at, schema, defs),
             Some((Kind::Hole, named)) if value.is_object() => cast(value, &named, at, schema, defs),
             _ => Ok(()),
         }
-    })?;
-    Ok(value)
+    })
+}
+
+/// Names `reference` in a reason, with the use that gives it where the node does not.
+fn described(
+    reference: &Reference,
+    scope: Scope,
+) -> String {
+    match (reference.kind, scope) {
+        (Kind::Expression | Kind::Kernel, _) => format!("`{}`", reference.name),
+        (_, Scope::Node(own, Some(above)))
+            if !own
+                .holes
+                .contains_key(reference.name) =>
+        {
+            format!("`{reference}`, given by `{}`,", above.by)
+        }
+        _ => format!("`{reference}`"),
+    }
 }
 
 /// Returns what the `with` of `node` at the path `id` gives; `above` fills the holes in it.
 pub fn given(
     document: &Document,
+    kernels: &Kernels,
     id: &NodeId,
     node: &Node,
     above: Option<&Given>,
@@ -93,7 +125,7 @@ pub fn given(
         .iter()
         .map(|(hole, given)| {
             let mut given = given.clone();
-            let resolved = swap(&mut given, document, scope, &mut trail);
+            let resolved = swap(&mut given, document, kernels, scope, &mut trail);
             (hole.clone(), resolved.map(|()| given))
         })
         .collect();
@@ -103,6 +135,7 @@ pub fn given(
 /// Returns the holes of the function `name` as the JSON schema of an object, checking it alone.
 pub fn holes(
     document: &Document,
+    kernels: &Kernels,
     name: &Name,
 ) -> Result<Value, Fault> {
     let body = document
@@ -114,23 +147,31 @@ pub fn holes(
         .chain
         .push(name.to_string());
     outermost(&mut body.clone(), &"".into(), &mut |value, _| {
-        swap(value, document, Scope::Alone, &mut trail)
+        swap(value, document, kernels, Scope::Alone, &mut trail)
     })?;
-    let holes = holes_of(document, name.as_str(), &mut Vec::new()).map_err(|(at, why)| Fault {
-        at: Some(at),
-        ..Fault::new(Stage::Args, why)
-    })?;
+    let holes =
+        holes_of(document, kernels, name.as_str(), &mut Vec::new()).map_err(|(at, why)| Fault {
+            at: Some(at),
+            ..Fault::new(Stage::Args, why)
+        })?;
     Ok(object(&holes))
 }
 
 /// Checks `value` at `at` with its holes left open: every name it uses is there, every call whole.
 pub(crate) fn alone(
     document: &Document,
+    kernels: &Kernels,
     value: &Value,
     at: &Pointer,
 ) -> Result<(), Fault> {
     outermost(&mut value.clone(), at, &mut |value, _| {
-        swap(value, document, Scope::Alone, &mut Trail::default())
+        swap(
+            value,
+            document,
+            kernels,
+            Scope::Alone,
+            &mut Trail::default(),
+        )
     })
 }
 

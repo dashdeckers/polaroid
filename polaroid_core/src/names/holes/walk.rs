@@ -5,13 +5,15 @@ use serde_json::{Value, json};
 use super::{Places, holes_of};
 use crate::document::Document;
 use crate::fault::Pointer;
+use crate::kernels::Kernels;
 use crate::names::cast::Taken;
-use crate::names::{Kind, lifted, reference};
-use crate::schema;
+use crate::names::{Kind, Reference, lifted, reference};
+use crate::schema::{self, EXPR};
 
 /// Walks a function or a block's args, and collects each hole with the schemas of its places.
 pub(super) struct Walk<'a> {
     pub(super) document: &'a Document,
+    pub(super) kernels: &'a Kernels,
     /// The `$defs` that the schemas of the places point into.
     pub(super) defs: &'a Value,
     /// The functions being walked; one that is met again counts as having no holes.
@@ -40,7 +42,7 @@ impl Walk<'_> {
                 self.place(hole.name, schema, at)
             }
             (Some(call), _) if call.kind == Kind::Expression => {
-                let callee = holes_of(self.document, call.name, self.seen)?;
+                let callee = holes_of(self.document, self.kernels, call.name, self.seen)?;
                 call.with
                     .into_iter()
                     .flatten()
@@ -57,6 +59,7 @@ impl Walk<'_> {
                         )
                     })
             }
+            (Some(call), _) if call.kind == Kind::Kernel => self.kernel(&call, at),
             (Some(_), _) => Ok(()),
             (None, Value::Array(items)) => items
                 .iter()
@@ -70,6 +73,22 @@ impl Walk<'_> {
                 .try_for_each(|(key, field)| self.stand(field, inner(key), &at.join(key))),
             (None, _) => Ok(()),
         }
+    }
+
+    /// Adds each hole in a kernel's call: an input takes an expression, a kwarg its schema.
+    fn kernel(
+        &mut self,
+        call: &Reference,
+        at: &Pointer,
+    ) -> Result<(), (Pointer, String)> {
+        let inputs = json!({ "type": "array", "items": { "$ref": EXPR } });
+        let kwargs = self
+            .kernels
+            .get(call.name)
+            .and_then(|made| made.as_ref().ok())
+            .map(|(schema, _)| schema);
+        self.stand(&json!(call.inputs), Some(&inputs), &at.join("inputs"))?;
+        self.stand(&json!(call.kwargs), kwargs, &at.join("kwargs"))
     }
 
     /// Adds a place of the hole `name`, and refuses it if an earlier place takes another kind.

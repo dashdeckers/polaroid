@@ -78,7 +78,13 @@ fn a_plugins_directory_that_is_a_file_is_refused() -> Result {
     let scratch = Scratch::new()?;
     scratch.write("second/plugins", "a file")?;
     let reason = "cannot be read: Not a directory (os error 20)";
-    refused_when_found(&scratch, "second/plugins", reason)
+    // a plugins directory is no plugin, whatever its name
+    let expected = Refused {
+        plugin: None,
+        ..refused(scratch.path("second/plugins"), reason)
+    };
+    assert_eq!(refusals(&scratch)?, (vec![expected], Vec::new()));
+    Ok(())
 }
 
 #[cfg(unix)]

@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{fs, io};
 
-use polaroid_core::{Document, Fault, FrameId, NodeId, Pipeline, check};
+use polaroid_core::{Document, Fault, FrameId, Kernels, NodeId, Pipeline, check};
 use polaroid_run::{Mode, Output, run};
 use polars::prelude::DataFrame;
 use serde_json::{Value, json};
@@ -128,7 +128,7 @@ fn checked_file(fields: Value) -> Result<Pipeline> {
         file.extend(fields.clone());
     }
     let document: Document = serde_json::from_value(file)?;
-    Ok(check(&document, &registry()))
+    Ok(check(&document, &registry(), &Kernels::default()))
 }
 
 /// Returns the pipeline of `nodes`, checked with the runner's test blocks.

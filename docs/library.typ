@@ -4,8 +4,8 @@
 = Library <library>
 
 The crate `polaroid_library` is how polaroid meets kernel libraries (@plugin) at run time: it
-finds them in the directories a caller names, loads one when asked, and builds calls of its
-kernels. Polars is the only loader in the process, so the crate asks Polars to load a library, as
+finds them in the directories a caller names, loads one when asked, builds calls of its kernels,
+and hands them to the core as its table of kernels. Polars is the only loader in the process, so the crate asks Polars to load a library, as
 any query that calls a plugin would, and has no `unsafe` at all. It knows nothing of pipelines, of
 a home directory or of trust: the caller decides which directories to name, and in which order.
 
@@ -95,7 +95,8 @@ the editor's own thread.
 
 == Refusals
 
-An entry that is not used is a `Refused`: its path, and a reason whose subject is that path. One
+An entry that is not used is a `Refused`: its path, a reason whose subject is that path, and the
+plugin it would be, if its name is a plugin name. One
 refusal never stops the others, and each refusal test also checks that a `utils` beside it is
 still found and loads.
 
@@ -175,6 +176,42 @@ writes both for `returns_scalar`, and polaroid writes `RETURNS_SCALAR` alone.
 - *`agg_lists` of a loaded plugin is an aggregation,* in `group_by().agg` in both engines, as it is
   in process.
   #example("library/call.rs", "agg_lists_of_a_loaded_plugin_is_an_aggregation_in_group_by_in_both_engines")
+
+== Kernels in a pipeline file
+
+A pipeline file calls a kernel with `$kernel` (@core, "Kernels"). `kernels` builds the core's
+table from what `find` found and what each load gave, so an editor's sidebar and a command line
+both feed it what they already have:
+
+#snip("../polaroid_library/src/kernels.rs", item("kernels", body: false))
+
+```json
+{ "$kernel": "utils.agg_lists", "inputs": [{ "Column": "values" }],
+  "kwargs": { "list_length": 4, "aggregation": "mean", "empty": "null", "strict": true } }
+```
+
+- *Each kernel of a loaded plugin is named `<plugin>.<kernel>`,* with the kwargs schema its library
+  describes, and its call is `call` above. The file has the call as written: the library's path,
+  the pickled kwargs and the flags are made at each check, and never saved.
+  #example("library/pipeline/refused.rs", "a_pipeline_file_with_a_kernel_call_is_saved_as_written_with_no_path_bytes_or_flags")
+- *A call in a pipeline file gives what the kernel gives when called directly,* as an aggregation
+  of `group_by`, elementwise in `with_columns`, and as the input of another call.
+  #example("library/pipeline.rs", "agg_lists_in_a_group_by_of_a_pipeline_file_gives_what_its_direct_call_gives")
+- *Its kwargs and inputs may come from a value, a named expression, a function and a group,* as
+  anything in the args may.
+  #example("library/pipeline.rs", "kwargs_and_inputs_may_come_from_a_value_a_named_expression_a_function_and_a_group")
+- *A plugin that cannot be called says why at each of its calls:* a plugin found and not loaded,
+  "`utils.any`: the plugin `utils` is found and not loaded"; a plugin refused when loaded, with the
+  reason of the load; and a plugin directory refused when found, with the reason of finding, when
+  its name is a plugin name. A kernel that a loaded plugin does not have is "no kernel is called
+  'utils.nope'".
+  #example("library/pipeline/refused.rs", "a_plugin_not_loaded_refused_when_loaded_or_refused_when_found_says_why_at_the_call")
+- *The core checks the kwargs at their top level, and the kernel reads them at the columns step.*
+  A required kwarg left out, a kwarg not described and one of the wrong kind are faults at stage
+  `Args`, at the call. A value the schema alone does not refuse, such as `"aggregation": "avg"`,
+  is refused by the kernel when Polars asks for the columns, at stage `Columns`: "Polars cannot
+  tell its columns: the plugin failed with message: agg_lists: kwargs refused: aggregation: …".
+  #example("library/pipeline/refused.rs", "a_value_the_schema_alone_does_not_refuse_is_refused_by_the_kernel_at_the_columns_step")
 
 #note(kind: "Polars 0.55.2")[
   Polars keeps each library it loaded for the life of the process, under the text of its path,

@@ -13,7 +13,7 @@ mod values;
 
 use polaroid_core::names::resolve;
 use polaroid_core::schema::expr_defs;
-use polaroid_core::{Document, Fault, Node};
+use polaroid_core::{Document, Fault, Kernels, Node};
 use polars::VERSION;
 use polars::prelude::{Expr, Literal};
 use serde_json::{Value, json};
@@ -210,6 +210,7 @@ fn resolved(
 ) -> Result<Value, Fault> {
     resolve(
         document,
+        &Kernels::default(),
         &node.id,
         node,
         &args_of(&node.block),

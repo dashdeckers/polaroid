@@ -1699,10 +1699,13 @@ name = "polaroid_library"
 version = "0.1.0"
 dependencies = [
  "object",
+ "polaroid_builtins",
+ "polaroid_core",
  "polaroid_plugin",
  "polaroid_utils",
  "polars",
  "polars-plan",
+ "schemars",
  "serde",
  "serde-pickle",
  "serde_json",

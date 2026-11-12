@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use polars::prelude::Expr;
 use schemars::generate::SchemaSettings;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::fault::Pointer;
 
@@ -92,6 +92,50 @@ pub(crate) fn json_type(schema: &Value) -> &str {
             .unwrap_or_default(),
         _ => "",
     }
+}
+
+/// Returns `schema` whole on its own: each `$ref` into its own `$defs` replaced by that def.
+pub(crate) fn inlined(schema: &Value) -> Value {
+    whole(&schema["$defs"], schema, &mut Vec::new())
+}
+
+/// Replaces each `$ref` by its def; one met again on its own way, or naming none, takes anything.
+fn whole<'a>(
+    defs: &'a Value,
+    schema: &'a Value,
+    way: &mut Vec<&'a str>,
+) -> Value {
+    let fields = match schema {
+        Value::Object(fields) => fields,
+        Value::Array(items) => {
+            return items
+                .iter()
+                .map(|item| whole(defs, item, way))
+                .collect();
+        }
+        plain => return plain.clone(),
+    };
+    let named = schema["$ref"]
+        .as_str()
+        .and_then(|path| path.strip_prefix("#/$defs/"))
+        .filter(|name| !way.contains(name));
+    let mut made = match named.and_then(|name| Some((name, defs.get(name)?))) {
+        Some((name, def)) => {
+            way.push(name);
+            let def = whole(defs, def, way);
+            way.pop();
+            def.as_object()
+                .cloned()
+                .unwrap_or_default()
+        }
+        None => Map::new(),
+    };
+    for (key, field) in fields {
+        if key != "$ref" && key != "$defs" {
+            made.insert(key.clone(), whole(defs, field, way));
+        }
+    }
+    Value::Object(made)
 }
 
 /// Follows a `$ref` into `defs`.

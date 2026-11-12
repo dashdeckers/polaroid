@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use polaroid_builtins::blocks;
 use polaroid_core::registry::block;
-use polaroid_core::{Block, Document, Pipeline, Registry, check};
+use polaroid_core::{Block, Document, Kernels, Pipeline, Registry, check};
 use polars::prelude::{DataFrame, DataType};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -47,7 +47,7 @@ fn registry() -> Registry {
 fn checked(nodes: Value) -> Result<Pipeline> {
     let file = json!({ "polars": polars::VERSION, "nodes": nodes, "outputs": [] });
     let document: Document = serde_json::from_value(file)?;
-    Ok(check(&document, &registry()))
+    Ok(check(&document, &registry(), &Kernels::default()))
 }
 
 /// Returns a node `id` of `block` that reads `inputs`, with `args`.

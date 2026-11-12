@@ -7,9 +7,12 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use super::given::{Given, called};
+use super::kernel::made;
 use super::literal::literal;
-use super::{Kind, Reference, circle, has_reference, key, lifted, meant, reference};
+use super::part::meant;
+use super::{Kind, Reference, circle, has_reference, key, lifted, reference};
 use crate::document::Document;
+use crate::kernels::Kernels;
 
 /// The scope that fills the holes a swap meets.
 #[derive(Clone, Copy)]
@@ -35,11 +38,12 @@ pub(super) struct Trail {
 pub(super) fn swap(
     value: &mut Value,
     document: &Document,
+    kernels: &Kernels,
     scope: Scope,
     trail: &mut Trail,
 ) -> Result<(), String> {
     if let Some((kind, named)) = lifted(value).map(|named| (named.kind, named.to_string())) {
-        if kind == Kind::Expression {
+        if matches!(kind, Kind::Expression | Kind::Kernel) {
             return Err(format!(
                 "`{named}` is an expression, and a literal takes a value"
             ));
@@ -47,7 +51,7 @@ pub(super) fn swap(
         let Some(plain) = value.get_mut("Literal") else {
             return Ok(());
         };
-        swap(plain, document, scope, trail)?;
+        swap(plain, document, kernels, scope, trail)?;
         let is_open = reference(plain).is_some();
         if !is_open {
             *value = literal(plain, &named)?;
@@ -61,16 +65,17 @@ pub(super) fn swap(
         return match value {
             Value::Array(items) => items
                 .iter_mut()
-                .try_for_each(|item| swap(item, document, scope, trail)),
+                .try_for_each(|item| swap(item, document, kernels, scope, trail)),
             Value::Object(fields) => fields
                 .values_mut()
-                .try_for_each(|field| swap(field, document, scope, trail)),
+                .try_for_each(|field| swap(field, document, kernels, scope, trail)),
             _ => Ok(()),
         };
     };
     let swapped = match reference.kind {
         Kind::Hole => filled(&reference, scope)?,
-        Kind::Expression | Kind::Value => Some(named(&reference, document, scope, trail)?),
+        Kind::Expression | Kind::Value => Some(named(&reference, document, kernels, scope, trail)?),
+        Kind::Kernel => made(&reference, document, kernels, scope, trail)?,
     };
     if let Some(swapped) = swapped {
         *value = swapped;
@@ -121,6 +126,7 @@ fn filled(
 fn named(
     reference: &Reference,
     document: &Document,
+    kernels: &Kernels,
     scope: Scope,
     trail: &mut Trail,
 ) -> Result<Value, String> {
@@ -155,7 +161,7 @@ fn named(
         .cloned()
         .unwrap_or_default();
     for argument in given.values_mut() {
-        swap(argument, document, scope, trail)?;
+        swap(argument, document, kernels, scope, trail)?;
     }
     let done = (
         reference.kind,
@@ -171,7 +177,7 @@ fn named(
             let inner = match is_value {
                 true => Scope::Outside,
                 false => {
-                    called(document, name, &given)?;
+                    called(document, kernels, name, &given)?;
                     Scope::Call(&given)
                 }
             };
@@ -179,7 +185,7 @@ fn named(
             trail
                 .chain
                 .push(name.to_owned());
-            let swapped = swap(&mut resolved, document, inner, trail);
+            let swapped = swap(&mut resolved, document, kernels, inner, trail);
             trail.chain.pop();
             swapped?;
             if !is_value && let Some(why) = unread(name, &resolved) {

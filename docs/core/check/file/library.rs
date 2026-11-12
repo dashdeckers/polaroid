@@ -1,9 +1,15 @@
 //! A file may not carry Polars' own plugin call, which names a library by its path.
 
+use polaroid_core::kernels::kernel;
+use polaroid_core::{Kernels, Refusal, Stage, check};
+use polars::prelude::Expr;
+use serde::Deserialize;
 use serde_json::{Result, Value, json};
 
 use super::refused;
-use crate::check::{checked, faults, node, set};
+use crate::blocks::registry;
+use crate::check::{checked, document, fault_at, faults, node, set};
+use crate::kernels::{self, scale};
 
 /// The reason a file that carries Polars' own plugin call is refused.
 const WHY: &str = "the file calls a library by its path with `FfiPlugin`, and a file may load none";
@@ -78,5 +84,27 @@ fn the_ui_may_carry_the_call_since_the_core_never_reads_it() -> Result<()> {
         refused(json!({ "nodes": [ui], "ui": call }))?,
         Vec::<String>::new()
     );
+    Ok(())
+}
+
+#[test]
+fn a_kernel_call_cannot_carry_the_call_in_and_what_it_makes_is_not_refused() -> Result<()> {
+    let carried = scale(plugin(json!({ "Column": "n" })), json!(2));
+    let pipeline = kernels::checked(json!({ "nodes": [kernels::keep("k", carried)] }))?;
+    assert_eq!(faults(&pipeline), [WHY]);
+    let makes = |_: &[Expr], _: &Value| {
+        Expr::deserialize(plugin(json!({ "Column": "n" }))).map_err(|e| Refusal::of(e.to_string()))
+    };
+    let none = json!({ "type": "object", "properties": {}, "additionalProperties": false });
+    let table = Kernels::new([kernel(
+        "t.library",
+        &none,
+        makes,
+    )]);
+    let call = json!({ "$kernel": "t.library" });
+    let file = document(json!({ "nodes": [node("a", "scan", json!([])), keep(call)] }))?;
+    let pipeline = check(&file, &registry(), &table);
+    let found = fault_at(&pipeline, "keep").map(|(stage, _, why)| (stage, why.contains("dlopen")));
+    assert_eq!(found, Some((Stage::Columns, true)));
     Ok(())
 }

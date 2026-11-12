@@ -59,6 +59,7 @@ fn entries(plugins: &Path) -> Vec<Result<PathBuf, Refused>> {
         Err(error) => vec![Err(Refused {
             path: plugins.to_path_buf(),
             reason: format!("cannot be read: {error}"),
+            plugin: None,
         })],
     }
 }
@@ -77,7 +78,16 @@ fn plugin(
         ),
         Ok(_) => Ok(None),
     };
-    result.map_err(|reason| Refused { path, reason })
+    let plugin = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .filter(|name| is_name(name))
+        .map(str::to_string);
+    result.map_err(|reason| Refused {
+        path,
+        reason,
+        plugin,
+    })
 }
 
 /// Returns the plugin in the plugin directory `path` and takes its name, or why it is none.

@@ -115,3 +115,19 @@ fn agg_lists_of_a_loaded_plugin_is_an_aggregation_in_group_by_in_both_engines() 
     }
     Ok(())
 }
+
+#[test]
+fn the_expression_of_a_kernel_call_is_unchanged_when_written_as_json_and_read_back() -> Result {
+    let scratch = Scratch::new()?;
+    scratch.install("first/plugins/utils", UTILS)?;
+    let utils = scratch.load("utils")?;
+    let kwargs =
+        json!({ "list_length": 4, "aggregation": "mean", "empty": "null", "strict": true });
+    let made = utils
+        .kernel(AggLists::NAME)
+        .ok_or("utils has agg_lists")?
+        .call(&[col("signal")], &kwargs)?;
+    let read: Expr = serde_json::from_value(serde_json::to_value(&made)?)?;
+    assert_eq!(read, made);
+    Ok(())
+}

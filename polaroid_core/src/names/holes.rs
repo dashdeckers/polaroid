@@ -8,6 +8,7 @@ use self::walk::{Walk, anything};
 use super::{Kind, reference, references};
 use crate::document::{Document, Group};
 use crate::fault::{Fault, Pointer, Stage};
+use crate::kernels::Kernels;
 use crate::schema::{EXPR, expr_defs};
 
 /// Each hole in the order it first appears, with the schemas of its places.
@@ -23,6 +24,7 @@ pub(super) fn holes_in(value: &Value) -> impl Iterator<Item = &str> {
 /// Adds each hole in `value` at `at` to `found`, with the schema of its place in `schema`.
 pub(crate) fn stand(
     document: &Document,
+    kernels: &Kernels,
     defs: &Value,
     value: &Value,
     schema: Option<&Value>,
@@ -31,6 +33,7 @@ pub(crate) fn stand(
 ) -> Result<(), Fault> {
     let mut walk = Walk {
         document,
+        kernels,
         defs,
         seen: &mut Vec::new(),
         found,
@@ -45,6 +48,7 @@ pub(crate) fn stand(
 /// Returns each hole of the function `name` with its schema; none if `name` is already in `seen`.
 pub(super) fn holes_of(
     document: &Document,
+    kernels: &Kernels,
     name: &str,
     seen: &mut Vec<String>,
 ) -> Result<Vec<(String, Value)>, (Pointer, String)> {
@@ -63,6 +67,7 @@ pub(super) fn holes_of(
     let mut found = Places::new();
     let mut walk = Walk {
         document,
+        kernels,
         defs: expr_defs(),
         seen,
         found: &mut found,

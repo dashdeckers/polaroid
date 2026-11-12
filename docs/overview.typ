@@ -9,14 +9,15 @@ rule, said in the paragraph before it.
 
 #note(kind: "Read this first")[
   The pictures show the shape polaroid is meant to have. Most of it is planned, not built. Today
-  the core's modules `id`, `fault`, `document`, `schema`, `names`, `block`, `registry`,
+  the core's modules `id`, `fault`, `document`, `schema`, `kernels`, `names`, `block`, `registry`,
   `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
   checked pipeline into its output directory. The crate `polaroid_builtins` is being built: its
   four blocks of expressions stand. The crate `polaroid_utils` is built: it has all seven kernels
   of polars-list-utils 2.0.0, and it is also a library that Polars loads as a plugin and that
   describes itself, through the crate `polaroid_plugin`, which is built too. So is the crate
-  `polaroid_library`, which finds such plugins, loads one and calls its kernels. Everything else
+  `polaroid_library`, which finds such plugins, loads one, calls its kernels and gives the core
+  the table of them that a pipeline file calls. Everything else
   is drawn as planned.
   Two things are not decided at all: where the drawing of plots sits, and how the trails of a plot
   are kept. They are drawn dotted. Every picture takes what is built from one list in
@@ -28,9 +29,9 @@ rule, said in the paragraph before it.
 == The crates
 
 polaroid is a handful of crates. The core has the pure function `check`, and every other crate
-uses it, but `polaroid_utils`, `polaroid_plugin` and `polaroid_library`: the kernels over list
-columns, the boundary Polars calls them through, and the finding and loading of them know Polars
-and nothing of the core. The arrows show what each crate uses besides the core. *A crate uses only what it
+uses it, but `polaroid_utils` and `polaroid_plugin`: the kernels over list columns and the
+boundary Polars calls them through know Polars and nothing of the core. `polaroid_library`, which
+finds and loads them, uses the core only to hand it the table of kernels. The arrows show what each crate uses besides the core. *A crate uses only what it
 points at*: the editor knows edits, the runner and the cards, and nothing of the built-in blocks
 and methods, which the binary hands it.
 
@@ -93,7 +94,8 @@ not name is not public.* This is the surface today:
 
 #snip("../polaroid_core/src/lib.rs", part("pub mod"))
 
-A caller gives `check` a `Document` and a `Registry` and gets a `Pipeline` back. Everything else
+A caller gives `check` a `Document`, a `Registry` and the `Kernels` it may call, and gets a
+`Pipeline` back. Everything else
 is asked of the pipeline: its faults, the order of its nodes, a node as it was read with its
 state, the columns of a frame, the plans of the frames asked, the writes, and what is up and down
 stream of a node. `polaroid_run` creates every output file itself, runs the plans in one call, and

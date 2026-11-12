@@ -28,6 +28,7 @@ impl Plugin {
                     .directory
                     .clone(),
                 reason,
+                plugin: Some(self.name.clone()),
             })
     }
 

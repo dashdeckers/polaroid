@@ -12,6 +12,7 @@ use super::path;
 use crate::document::{Document, Group, Node};
 use crate::fault::{Fault, Pointer, Stage};
 use crate::id::Name;
+use crate::kernels::Kernels;
 use crate::names::{Given, given, gives, reference, resolve};
 use crate::registry::{Erased, Registry};
 
@@ -45,11 +46,12 @@ pub(super) fn read(
     nodes: &[Flat],
     document: &Document,
     registry: &Registry,
+    kernels: &Kernels,
 ) -> Read {
     let mut read = Read {
         nodes: Vec::new(),
         faults: Found::new(),
-        holes: holes::holes(document, registry),
+        holes: holes::holes(document, registry, kernels),
     };
     let mut passed: Vec<Option<Given>> = Vec::new();
     for (at, flat) in nodes
@@ -65,7 +67,7 @@ pub(super) fn read(
             });
         let (typed, fault, given) = match flat.kind {
             Kind::Use(name, group) => {
-                let given = given(document, &flat.id, flat.stored, above);
+                let given = given(document, kernels, &flat.id, flat.stored, above);
                 let fault = used(flat.stored, name, group, &given, &read.holes);
                 let typed = Typed {
                     args: given.resolved(),
@@ -74,11 +76,11 @@ pub(super) fn read(
                 (typed, fault, Some(given))
             }
             Kind::Block => {
-                let (typed, fault) = block(flat, document, registry, above);
+                let (typed, fault) = block(flat, document, registry, kernels, above);
                 (typed, fault, None)
             }
         };
-        let on = enabled(flat, document, registry, above);
+        let on = enabled(flat, document, registry, kernels, above);
         read.nodes
             .push(Typed {
                 enabled: !matches!(on, Ok(false)),
@@ -124,13 +126,22 @@ fn block(
     flat: &Flat,
     document: &Document,
     registry: &Registry,
+    kernels: &Kernels,
     above: Option<&Given>,
 ) -> (Typed, Option<Fault>) {
     let node = flat.stored;
     let Some(schema) = registry.schema(&node.block) else {
         return (Typed::default(), None);
     };
-    let args = match resolve(document, &flat.id, node, schema, registry.defs(), above) {
+    let args = match resolve(
+        document,
+        kernels,
+        &flat.id,
+        node,
+        schema,
+        registry.defs(),
+        above,
+    ) {
         Ok(args) => args,
         Err(fault) => return (Typed::default(), Some(fault)),
     };

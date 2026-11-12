@@ -110,3 +110,31 @@ fn an_object_with_a_reference_key_that_is_no_reference_is_refused() {
     let refused = r#"{"$arg":"x","part":"keys"} holds `$arg`, and is no reference"#;
     assert_eq!(why(resolved(&document(json!({})), &out)), refused);
 }
+
+#[test]
+fn a_kernel_call_is_a_reference_with_inputs_and_kwargs_and_reads_as_its_name() {
+    let call = json!({ "$kernel": "utils.agg_lists", "inputs": [], "kwargs": { "strict": true } });
+    let read = reference(&call);
+    assert_eq!(
+        read.as_ref()
+            .map(|read| read.kind),
+        Some(Kind::Kernel)
+    );
+    assert_eq!(
+        read.as_ref()
+            .and_then(|read| read.kwargs),
+        call["kwargs"].as_object()
+    );
+    assert_eq!(
+        read.map(|read| read.to_string()),
+        Some("utils.agg_lists".to_owned())
+    );
+    for plain in [
+        json!({ "$kernel": "utils.agg_lists", "inputs": {} }),
+        json!({ "$kernel": "utils.agg_lists", "kwargs": [] }),
+        json!({ "$kernel": "utils.agg_lists", "with": {} }),
+        json!({ "$kernel": "utils.agg_lists", "at": "/x" }),
+    ] {
+        assert_eq!(reference(&plain), None, "{plain}");
+    }
+}

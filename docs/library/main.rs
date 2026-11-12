@@ -3,6 +3,7 @@
 mod call;
 mod find;
 mod load;
+mod pipeline;
 mod refused;
 
 use std::error::Error;
@@ -134,14 +135,25 @@ impl Drop for Scratch {
     }
 }
 
-/// Returns the refusal of `path` for `reason`.
+/// Returns the refusal of the entry `path` for `reason`, a plugin if its name is a plugin name.
 fn refused(
     path: PathBuf,
     reason: &str,
 ) -> Refused {
+    let plugin = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .filter(|name| {
+            name.starts_with(|c: char| c.is_ascii_lowercase())
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        })
+        .map(str::to_string);
     Refused {
         path,
         reason: reason.to_string(),
+        plugin,
     }
 }
 

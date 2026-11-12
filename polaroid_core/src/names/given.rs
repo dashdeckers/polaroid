@@ -5,10 +5,11 @@ use serde_json::{Map, Value};
 
 use super::cast::Taken;
 use super::has_reference;
-use super::holes::{hole_names, holes_of};
+use super::holes::{hole_names, holes_of, object};
 use crate::document::{Document, Group, Node};
 use crate::fault::{Fault, Stage};
 use crate::id::{Name, NodeId};
+use crate::kernels::Kernels;
 use crate::schema::expr_defs;
 
 /// The holes that the `with` of a node or a use fills: each resolved value, or why it failed.
@@ -86,30 +87,49 @@ pub fn gives(
 /// Checks that a call of the function `name` gives each hole the kind it takes, and nothing else.
 pub(super) fn called(
     document: &Document,
+    kernels: &Kernels,
     name: &str,
     given: &Map<String, Value>,
 ) -> Result<(), String> {
-    let holes = holes_of(document, name, &mut Vec::new()).map_err(|(_, why)| why)?;
-    for (hole, schema) in &holes {
-        let given = given
-            .get(hole)
-            .ok_or_else(|| format!("`{name}` takes `{hole}`, which is not given"))?;
-        let taken = Taken::of(expr_defs(), schema);
+    let holes = holes_of(document, kernels, name, &mut Vec::new()).map_err(|(_, why)| why)?;
+    fits(name, &object(&holes), given)
+}
+
+/// Checks that `given` has what the object `schema` requires, each of its kind, and nothing else.
+pub(super) fn fits(
+    name: &str,
+    schema: &Value,
+    given: &Map<String, Value>,
+) -> Result<(), String> {
+    let none = Map::new();
+    let places = schema["properties"]
+        .as_object()
+        .unwrap_or(&none);
+    let required = schema["required"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice);
+    for (place, kind) in places {
+        let Some(given) = given.get(place) else {
+            if required.contains(&Value::from(place.as_str())) {
+                return Err(format!("`{name}` takes `{place}`, which is not given"));
+            }
+            continue;
+        };
+        let taken = Taken::of(expr_defs(), kind);
         let is_open = has_reference(given);
         if !is_open && !taken.takes(given) {
             return Err(format!(
-                "`{name}`: `{hole}` is {}, where {taken} is taken",
+                "`{name}`: `{place}` is {}, where {taken} is taken",
                 said(given)
             ));
         }
     }
+    let extra = &schema["additionalProperties"];
+    let takes_more = *extra == true || extra.is_object();
     match given
         .keys()
-        .find(|key| {
-            !holes
-                .iter()
-                .any(|(hole, _)| hole == *key)
-        }) {
+        .find(|key| !takes_more && !places.contains_key(*key))
+    {
         Some(unknown) => Err(format!("`{name}` takes no `{unknown}`")),
         None => Ok(()),
     }

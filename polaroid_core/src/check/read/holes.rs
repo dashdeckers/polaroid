@@ -10,6 +10,7 @@ use super::enabled::flag;
 use crate::document::{Document, Group, Node};
 use crate::fault::{Fault, Pointer, Stage};
 use crate::id::Name;
+use crate::kernels::Kernels;
 use crate::names::{self, Given, Places};
 use crate::registry::Registry;
 
@@ -17,6 +18,7 @@ use crate::registry::Registry;
 struct Typing<'a> {
     document: &'a Document,
     registry: &'a Registry,
+    kernels: &'a Kernels,
     /// The groups on the way down; a use of one of them closes a circle.
     chain: Vec<&'a Name>,
     /// The holes of each group typed so far, as the schema of an object.
@@ -27,10 +29,12 @@ struct Typing<'a> {
 pub(super) fn holes(
     document: &Document,
     registry: &Registry,
+    kernels: &Kernels,
 ) -> IndexMap<Name, Result<Value, Fault>> {
     let mut typing = Typing {
         document,
         registry,
+        kernels,
         chain: Vec::new(),
         done: HashMap::new(),
     };
@@ -99,16 +103,16 @@ impl<'a> Typing<'a> {
         at: &Pointer,
         found: &mut Places,
     ) -> Result<(), Fault> {
-        let (document, registry) = (self.document, self.registry);
+        let (document, registry, kernels) = (self.document, self.registry, self.kernels);
         let defs = registry.defs();
         let with_at = |key: &str| {
             at.join("with")
                 .join(key)
         };
-        names::alone(document, &node.args, &at.join("args"))?;
-        names::alone(document, &node.enabled, &at.join("enabled"))?;
+        names::alone(document, kernels, &node.args, &at.join("args"))?;
+        names::alone(document, kernels, &node.enabled, &at.join("enabled"))?;
         for (key, given) in &node.with {
-            names::alone(document, given, &with_at(key))?;
+            names::alone(document, kernels, given, &with_at(key))?;
         }
         let roots = match document
             .groups
@@ -128,9 +132,9 @@ impl<'a> Typing<'a> {
                     ("enabled", &node.enabled, Some(&flag)),
                 ] {
                     let at = at.join(key);
-                    names::stand(document, defs, value, schema, &at, &mut own)?;
+                    names::stand(document, kernels, defs, value, schema, &at, &mut own)?;
                     let open = names::blanked(value, &node.with);
-                    names::stand(document, defs, &open, schema, &at, found)?;
+                    names::stand(document, kernels, defs, &open, schema, &at, found)?;
                 }
                 let given = own
                     .iter()
@@ -142,7 +146,7 @@ impl<'a> Typing<'a> {
             .iter()
             .try_for_each(|(key, given)| {
                 let root = roots["properties"].get(key);
-                names::stand(document, defs, given, root, &with_at(key), found)
+                names::stand(document, kernels, defs, given, root, &with_at(key), found)
             })
     }
 

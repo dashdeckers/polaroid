@@ -9,14 +9,14 @@ mod read;
 mod targets;
 mod unfold;
 
-use polaroid_core::{Document, Fault, NodeId, Pipeline, Stage, State, check};
+use polaroid_core::{Document, Fault, Kernels, NodeId, Pipeline, Stage, State, check};
 use polars::VERSION;
 use serde_json::{Result, Value, json};
 
 use crate::blocks::registry;
 
 /// Reads `fields` as a file, for this version of Polars and with no outputs unless they are given.
-fn document(mut fields: Value) -> Result<Document> {
+pub(crate) fn document(mut fields: Value) -> Result<Document> {
     for (key, default) in [
         ("polars", json!(VERSION)),
         ("outputs", json!([])),
@@ -33,7 +33,7 @@ fn document(mut fields: Value) -> Result<Document> {
 
 /// Returns the pipeline that `check` makes of `fields` with the tests' blocks.
 pub(crate) fn checked(fields: Value) -> Result<Pipeline> {
-    Ok(check(&document(fields)?, &registry()))
+    Ok(check(&document(fields)?, &registry(), &Kernels::default()))
 }
 
 /// Returns a node `id` of `block` that reads `inputs`, with args that its block reads.
@@ -67,7 +67,7 @@ pub(crate) fn set(
 }
 
 /// Returns the args of the node `id`, with every name resolved.
-fn args(
+pub(crate) fn args(
     pipeline: &Pipeline,
     id: &str,
 ) -> Option<Value> {
