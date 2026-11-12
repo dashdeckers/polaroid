@@ -1,23 +1,39 @@
-//! A Polars options type that args may give in part, filled from Polars' own default.
+//! A Polars options type that args may give in part, filled from Python's defaults.
 
 use std::borrow::Cow;
 
 use polaroid_core::Pointer;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
-use serde::de::{DeserializeOwned, Error};
-use serde::{Deserialize, Deserializer, Serialize};
-use serde_json::Value;
+use serde::de::Error;
+use serde::{Deserialize, Deserializer};
+use serde_json::{Map, Value};
 use serde_path_to_error::Segment;
 
+use crate::Python;
+
 /// Polars' options `T` in a block's args: a node may leave out any field of it, or all of it.
-#[derive(Default)]
 pub struct Filled<T>(pub T);
 
-impl<'de, T: Default + Serialize + DeserializeOwned> Deserialize<'de> for Filled<T> {
-    /// Lays the fields given over `T::default()` written as JSON, and reads a `T` from that.
+impl<T: Python> Default for Filled<T> {
+    /// Returns Python's defaults of the options.
+    fn default() -> Filled<T> {
+        Filled(T::python())
+    }
+}
+
+impl<'de, T: Python> Deserialize<'de> for Filled<T> {
+    /// Lays the fields given over Python's defaults written as JSON, and reads a `T` from that.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Filled<T>, D::Error> {
-        let mut filled = serde_json::to_value(T::default()).map_err(D::Error::custom)?;
-        lay(&mut filled, Value::deserialize(deserializer)?);
+        let json = |options: T| serde_json::to_value(options).map_err(D::Error::custom);
+        let mut filled = json(T::python())?;
+        let variants = T::variants()
+            .into_iter()
+            .map(json)
+            .collect::<Result<Vec<Value>, D::Error>>()?;
+        let variants: Vec<&Value> = variants
+            .iter()
+            .collect();
+        lay(&mut filled, Value::deserialize(deserializer)?, &variants);
         serde_path_to_error::deserialize(filled)
             .map(Filled)
             .map_err(|error| D::Error::custom(placed(&error)))
@@ -41,25 +57,48 @@ impl<T: JsonSchema> JsonSchema for Filled<T> {
     }
 }
 
-/// Lays `given` over `under`, key by key where both are objects and `under` has every key given.
+/// Lays `given` over `under` key by key, or over a variant where only the variant has every key.
 fn lay(
     under: &mut Value,
     given: Value,
+    variants: &[&Value],
 ) {
+    if let Value::Object(object) = &given
+        && !fits(under, object)
+        && let Some(variant) = variants
+            .iter()
+            .find(|variant| fits(variant, object))
+    {
+        *under = (*variant).clone();
+    }
     match (under, given) {
-        (Value::Object(under), Value::Object(given))
-            if given
-                .keys()
-                .all(|key| under.contains_key(key)) =>
-        {
+        (under, Value::Object(given)) if fits(under, &given) => {
             for (key, field) in given {
+                let deeper: Vec<&Value> = variants
+                    .iter()
+                    .filter_map(|variant| variant.get(&key))
+                    .collect();
                 if let Some(place) = under.get_mut(&key) {
-                    lay(place, field);
+                    lay(place, field, &deeper);
                 }
             }
         }
         (under, given) => *under = given,
     }
+}
+
+/// Returns true when `under` is an object that has every key of `given`.
+fn fits(
+    under: &Value,
+    given: &Map<String, Value>,
+) -> bool {
+    under
+        .as_object()
+        .is_some_and(|under| {
+            given
+                .keys()
+                .all(|key| under.contains_key(key))
+        })
 }
 
 /// Returns serde's reason, after the place inside the options as a pointer if it is not the top.

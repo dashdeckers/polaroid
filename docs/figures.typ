@@ -12,6 +12,7 @@
   "builtins/blocks/joins": "built",
   "builtins/blocks/stacks": "built",
   "builtins/filled": "built",
+  "builtins/python": "built",
   polaroid_utils: "built",
   polaroid_plugin: "built",
   polaroid_library: "built",

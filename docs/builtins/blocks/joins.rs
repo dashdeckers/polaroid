@@ -7,14 +7,10 @@ use serde_json::{Value, json};
 
 use crate::{Result, checked, node, numbers, numbers_or_nulls, read_and_planned};
 
-/// Returns the args of an as-of join on `t`: `given` over every field of `AsOfOptions`.
-fn asof(given: Value) -> Result<Value> {
-    let mut options = serde_json::to_value(AsOfOptions::default())?;
-    if let (Some(options), Value::Object(given)) = (options.as_object_mut(), given) {
-        options.extend(given);
-    }
+/// Returns the args of an as-of join on `t` whose `AsOf` is `given`.
+fn asof(given: Value) -> Value {
     let on = json!([{ "Column": "t" }]);
-    Ok(json!({ "left_on": on, "right_on": on, "options": { "how": { "AsOf": options } } }))
+    json!({ "left_on": on, "right_on": on, "options": { "how": { "AsOf": given } } })
 }
 
 #[test]
@@ -86,20 +82,11 @@ fn a_join_refuses_a_slice_since_polars_sets_it_itself() -> Result {
 }
 
 #[test]
-fn an_asof_join_is_a_join_whose_how_is_asof_with_every_field_written() -> Result {
+fn an_asof_join_is_a_join_whose_how_is_asof_and_needs_only_the_fields_it_changes() -> Result {
     let left = df!("t" => [1i64, 5, 10], "a" => ["x", "y", "z"])?;
     let right = df!("t" => [1i64, 4, 6], "b" => [1i64, 4, 6])?;
-    let options = json!({
-        "strategy": "Backward",
-        "tolerance": null,
-        "tolerance_str": null,
-        "left_by": null,
-        "right_by": null,
-        "allow_eq": true,
-        "check_sortedness": true,
-    });
     let on = json!([{ "Column": "t" }]);
-    let args = json!({ "left_on": on, "right_on": on, "options": { "how": { "AsOf": options } } });
+    let args = json!({ "left_on": on, "right_on": on, "options": { "how": { "AsOf": {} } } });
     let joined = read_and_planned::<Join>(args, &left, &right)?;
     assert_eq!(numbers_or_nulls(&joined, "b")?, [Some(1), Some(4), Some(6)]);
     Ok(())
@@ -110,16 +97,15 @@ fn an_asof_join_matches_each_row_to_the_one_before_it_within_a_tolerance() -> Re
     let left = df!("t" => [1i64, 5, 10], "a" => ["x", "y", "z"])?;
     let right = df!("t" => [1i64, 4, 6], "b" => [1i64, 4, 6])?;
     let matched = |given: Value| -> Result<Vec<Option<i64>>> {
-        let joined = read_and_planned::<Join>(asof(given)?, &left, &right)?;
+        let joined = read_and_planned::<Join>(asof(given), &left, &right)?;
         numbers_or_nulls(&joined, "b")
     };
-    // Polars' Rust default does not match equal keys, where Python's does
-    assert_eq!(matched(json!({}))?, [None, Some(4), Some(6)]);
-    let equal = json!({ "allow_eq": true });
-    assert_eq!(matched(equal)?, [Some(1), Some(4), Some(6)]);
-    let forward = json!({ "allow_eq": true, "strategy": "Forward" });
+    assert_eq!(matched(json!({}))?, [Some(1), Some(4), Some(6)]);
+    let unequal = json!({ "allow_eq": false });
+    assert_eq!(matched(unequal)?, [None, Some(4), Some(6)]);
+    let forward = json!({ "strategy": "Forward" });
     assert_eq!(matched(forward)?, [Some(1), Some(6), None]);
-    let near = json!({ "allow_eq": true, "tolerance": { "Float64": 1.0 } });
+    let near = json!({ "tolerance": { "Float64": 1.0 } });
     assert_eq!(matched(near)?, [Some(1), Some(4), None]);
     Ok(())
 }
@@ -134,7 +120,7 @@ fn a_tolerance_of_time_for_a_key_of_numbers_is_a_panic_of_polars_caught_at_the_c
             "joined",
             "join",
             json!(["left/frame", "right/frame"]),
-            asof(json!({ "tolerance_str": "5m" }))?
+            asof(json!({ "tolerance_str": "5m" }))
         ),
     ]))?;
     let faults: Vec<_> = pipeline
@@ -149,7 +135,7 @@ fn a_tolerance_of_time_for_a_key_of_numbers_is_a_panic_of_polars_caught_at_the_c
 fn an_asof_join_matches_within_the_groups_of_left_by_and_right_by() -> Result {
     let left = df!("t" => [1i64, 1], "g" => ["a", "b"])?;
     let right = df!("t" => [0i64, 0], "h" => ["a", "b"], "b" => [10i64, 20])?;
-    let by = asof(json!({ "left_by": ["g"], "right_by": ["h"] }))?;
+    let by = asof(json!({ "left_by": ["g"], "right_by": ["h"] }));
     let joined = read_and_planned::<Join>(by, &left, &right)?;
     assert_eq!(numbers(&joined, "b")?, [10, 20]);
     Ok(())
@@ -166,8 +152,22 @@ fn a_tolerance_of_an_asof_join_is_a_length_of_time_for_a_key_of_times() -> Resul
     let right = right
         .with_column(col("t").cast(time))
         .collect()?;
-    let args = asof(json!({ "allow_eq": true, "tolerance_str": "1ms" }))?;
+    let args = asof(json!({ "tolerance_str": "1ms" }));
     let joined = read_and_planned::<Join>(args, &left, &right)?;
     assert_eq!(numbers_or_nulls(&joined, "b")?, [Some(1), Some(4), None]);
+    Ok(())
+}
+
+#[test]
+fn an_asof_join_refuses_keys_that_are_not_sorted_unless_check_sortedness_is_off() -> Result {
+    let left = df!("t" => [5i64, 1, 10])?;
+    let right = df!("t" => [1i64, 4, 6], "b" => [1i64, 4, 6])?;
+    let checked = read_and_planned::<Join>(asof(json!({})), &left, &right);
+    let why = checked
+        .err()
+        .map(|error| error.to_string());
+    assert!(why.is_some_and(|why| why.contains("not sorted")));
+    let unchecked = asof(json!({ "check_sortedness": false }));
+    assert!(read_and_planned::<Join>(unchecked, &left, &right).is_ok());
     Ok(())
 }

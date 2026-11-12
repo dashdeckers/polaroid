@@ -1,11 +1,10 @@
-//! `Filled`: a Polars options type given in part, the rest Polars' own defaults.
+//! `Filled`: a Polars options type given in part, the rest Python's defaults.
 
-use polaroid_builtins::Filled;
+use polaroid_builtins::{Filled, Join, Python};
 use polaroid_core::schema::field;
 use polaroid_core::{Fault, Pointer, Stage};
 use polars::prelude::*;
 use schemars::generate::SchemaSettings;
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -20,7 +19,7 @@ fn refused(options: Value) -> Option<Fault> {
 }
 
 /// Returns `given` read as `Filled<T>`, and the options in it.
-fn filled<T: Default + Serialize + DeserializeOwned>(given: Value) -> serde_json::Result<T> {
+pub(super) fn filled<T: Python>(given: Value) -> serde_json::Result<T> {
     serde_json::from_value::<Filled<T>>(given).map(|filled| filled.0)
 }
 
@@ -35,25 +34,8 @@ fn fault_at(
     })
 }
 
-/// Returns whether `{}` reads as `T::default()`, compared as JSON.
-fn empty_is_default<T: Default + Serialize + DeserializeOwned>() -> Result<bool> {
-    Ok(serde_json::to_value(filled::<T>(json!({}))?)? == serde_json::to_value(T::default())?)
-}
-
 #[test]
-fn nothing_given_is_polars_own_default_for_every_options_type_used() -> Result {
-    assert!(empty_is_default::<JoinArgs>()?);
-    assert!(empty_is_default::<AsOfOptions>()?);
-    assert!(empty_is_default::<UnionArgs>()?);
-    assert!(empty_is_default::<HConcatOptions>()?);
-    assert!(empty_is_default::<SortMultipleOptions>()?);
-    assert!(empty_is_default::<ParquetWriteOptions>()?);
-    assert!(empty_is_default::<CsvWriterOptions>()?);
-    Ok(())
-}
-
-#[test]
-fn a_node_may_leave_out_the_whole_options() {
+fn a_node_may_leave_out_the_whole_options_and_gets_pythons_defaults() -> Result {
     let args = json!({ "left_on": [], "right_on": [] });
     assert_eq!(
         registry()
@@ -61,10 +43,13 @@ fn a_node_may_leave_out_the_whole_options() {
             .err(),
         None
     );
+    let join: Join = serde_json::from_value(args)?;
+    assert_eq!(join.options.0, JoinArgs::python());
+    Ok(())
 }
 
 #[test]
-fn a_field_the_file_leaves_out_is_polars_own_default() -> Result {
+fn a_field_the_file_leaves_out_is_pythons_default() -> Result {
     let args: JoinArgs = filled(json!({ "how": "Left" }))?;
     assert_eq!(args, JoinArgs::new(JoinType::Left));
     Ok(())
@@ -120,17 +105,31 @@ fn null_is_a_value_that_replaces_the_default_and_not_a_way_to_ask_for_it() {
     assert_eq!(read, Err(why.to_owned()));
 }
 
-/// Options with a part that is off by default, for the test below.
+/// Options with a part that is off by default and a choice of shapes, for the tests below.
 #[derive(Default, Serialize, Deserialize)]
 struct Outer {
     inner: Option<Inner>,
+    shape: Shape,
 }
+
+impl Python for Outer {}
 
 /// The part of `Outer` that is off by default.
 #[derive(Serialize, Deserialize)]
 struct Inner {
     on: bool,
     size: u8,
+}
+
+/// A choice whose default has no fields, and whose other variant has two.
+#[derive(Default, Serialize, Deserialize)]
+enum Shape {
+    #[default]
+    Dot,
+    Square {
+        side: u8,
+        filled: bool,
+    },
 }
 
 #[test]
@@ -143,19 +142,14 @@ fn a_part_that_is_null_by_default_is_given_whole() {
 }
 
 #[test]
-fn check_extension_of_csv_is_on_as_polars_default_says() -> Result {
-    let options: CsvWriterOptions = filled(json!({}))?;
-    assert!(options.check_extension);
-    Ok(())
-}
-
-#[test]
-fn a_variant_the_default_is_not_is_given_whole_with_all_its_fields() {
-    let options = json!({ "how": { "AsOf": { "strategy": "Backward" } } });
-    let fault = refused(options).map(|fault| fault.why);
+fn a_variant_with_no_default_of_pythons_is_given_whole_with_all_its_fields() {
+    let read = filled::<Outer>(json!({ "shape": { "Square": { "side": 2 } } }));
+    let why = read
+        .err()
+        .map(|error| error.to_string());
     assert_eq!(
-        fault.as_deref(),
-        Some("`/how/AsOf`: missing field `allow_eq`")
+        why.as_deref(),
+        Some("`/shape/Square`: missing field `filled`")
     );
 }
 

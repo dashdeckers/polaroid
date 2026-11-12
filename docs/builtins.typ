@@ -1,16 +1,20 @@
-// The chapter of the built-ins: the blocks polaroid ships with, and Polars' options filled.
+// The chapter of the built-ins: the blocks polaroid ships with, and Polars' options filled as Python's.
 #import "figures.typ": *
 
 = Built-ins <builtins>
 
 The crate `polaroid_builtins` is what polaroid ships with. Today it has blocks; later it will
 also have the built-in methods of an expression. It uses only the core's public surface, as any
-other library of blocks does, and it holds the built-in blocks to three rules.
+other library of blocks does, and it holds the built-in blocks to four rules.
 
 - *A built-in block's args are Polars' own types, taken whole wherever Polars has one:* an
   expression is Polars' `Expr`, and options are Polars' own options type.
 - *A built-in block is one call to Polars,* and refuses only what Polars cannot be asked.
 - *A check reads no rows,* as for every block: the columns come from Polars' plan alone.
+- *A built-in block follows Python's Polars where it can:* an option a node leaves out gets the
+  default of Python's Polars on the same engine (py-polars 1.43 and 1.44 for Polars 0.55.2), so
+  that a person who knows Python's Polars meets no surprise. Names and spellings inside Polars'
+  types stay Polars' own; the last part of this chapter lists where a block differs, and why.
 
 Each rule below is held by a test in `docs/builtins`, named after the rule. The tests that go
 through `check` use the core's test block `rows`, a source of literal columns.
@@ -96,7 +100,7 @@ incomplete, not faulty, as every node is.
   the same keys on both sides, is not an arg, so a file writes the keys on both sides. `options` is
   Polars' `JoinArgs`: `how`, with every join this build of Polars has (`Inner`, `Left`, `Right`,
   `Full`, `Semi`, `Anti`, `Cross`, `AsOf`), `suffix`, `validation`, `coalesce`, `nulls_equal`,
-  `maintain_order` and `build_side`. *With no `how`, a join is inner,* as Polars' default is.
+  `maintain_order` and `build_side`. *With no `how`, a join is inner,* as in Python.
   #example("builtins/blocks/joins.rs", "join_matches_the_rows_whose_keys_are_equal_and_is_inner_when_how_is_left_out")
 - *`build_side` reaches the plan.* It names the frame Polars builds the join's table from, which
   only the streaming engine respects; a left join with it is written
@@ -104,14 +108,17 @@ incomplete, not faulty, as every node is.
   #example("builtins/blocks/joins.rs", "build_side_of_a_join_reaches_the_plan")
 - *A join refuses `slice`:* Polars sets it itself and stops on one given.
   #example("builtins/blocks/joins.rs", "a_join_refuses_a_slice_since_polars_sets_it_itself")
-- *An as-of join is a `join` whose `how` is Polars' own `AsOf`,* so one block makes every join.
-  The default `how` is `Inner`, so `AsOf` is a variant the default is not, and a file writes every
-  field of `AsOfOptions` (see `Filled` below). Python's `by_left`, `by_right` and
-  `allow_exact_matches` are Polars' `left_by`, `right_by` and `allow_eq`; a tolerance is Polars'
-  scalar, such as `{"Float64": 1.0}`, or a length of time as text in `tolerance_str`.
-  #example("builtins/blocks/joins.rs", "an_asof_join_is_a_join_whose_how_is_asof_with_every_field_written")
+- *An as-of join is a `join` whose `how` is Polars' own `AsOf`,* so one block makes every join,
+  and *a file writes only the fields of `AsOf` it changes:* `{"how": {"AsOf": {}}}` is Python's
+  `join_asof` with its defaults. A tolerance is Polars' scalar, such as `{"Float64": 1.0}`, or a
+  length of time as text in `tolerance_str`.
+  #example("builtins/blocks/joins.rs", "an_asof_join_is_a_join_whose_how_is_asof_and_needs_only_the_fields_it_changes")
   #example("builtins/blocks/joins.rs", "an_asof_join_matches_each_row_to_the_one_before_it_within_a_tolerance", "an_asof_join_matches_within_the_groups_of_left_by_and_right_by")
   #example("builtins/blocks/joins.rs", "a_tolerance_of_an_asof_join_is_a_length_of_time_for_a_key_of_times")
+- *An as-of join matches equal keys and checks that the keys are sorted, unless the file says
+  otherwise,* as Python's does; Polars' Rust default has both off. Without the check, keys that
+  are not sorted give wrong rows without a word.
+  #example("builtins/blocks/joins.rs", "an_asof_join_refuses_keys_that_are_not_sorted_unless_check_sortedness_is_off")
 - *A tolerance of time for a key of numbers is a fault at stage `Panic`:* Polars panics when it
   finds the columns, and the check catches the panic as it catches every other.
   #example("builtins/blocks/joins.rs", "a_tolerance_of_time_for_a_key_of_numbers_is_a_panic_of_polars_caught_at_the_check")
@@ -125,26 +132,62 @@ incomplete, not faulty, as every node is.
   frame with nulls unless `strict` is on; two columns of one name are refused by Polars.
   #example("builtins/blocks/stacks.rs", "concat_horizontal_puts_the_columns_side_by_side_and_fills_the_shorter_frame")
 
-== Polars' options, filled from Polars' defaults
+Python's `join` and `join_asof` are both a `join` node. Its args are Polars' names, and the
+table gives Python's name for each.
+
+#{
+  set par(justify: false)
+  set text(size: 9pt)
+  table(
+    columns: (auto, 1fr),
+    stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
+    inset: (x: 5pt, y: 4pt),
+    table.header([*Python*], [*a `join` node*]),
+    [`on="a"`], [`left_on` and `right_on`, each `[{"Column": "a"}]`],
+    [`how="left"`], [`"how": "Left"`; `"Inner"`, `"Right"`, `"Full"`, `"Semi"`, `"Anti"`, `"Cross"`],
+    [`validate="m:1"`], [`"validation": "ManyToOne"`; `"ManyToMany"`, `"OneToMany"`, `"OneToOne"`],
+    [`coalesce=None`, `True`, `False`], [`"coalesce": "JoinSpecific"`, `"CoalesceColumns"`, `"KeepColumns"`],
+    [`maintain_order="left_right"`], [`"maintain_order": "LeftRight"`; `"None"`, `"Left"`, `"Right"`, `"RightLeft"`],
+    [`build_side="auto"`], [`"build_side": null`; `"PreferLeft"`, `"ForceLeft"`, `"PreferRight"`, `"ForceRight"`],
+    [`suffix`, `nulls_equal`], [the same names],
+    [`lf.join_asof(other, ..)`], [`"how": {"AsOf": {..}}`, with the fields below inside],
+    [`strategy="forward"`], [`"strategy": "Forward"`; `"Backward"`, `"Nearest"`],
+    [`by_left`, `by_right`; `by`], [`left_by`, `right_by`; both, for `by`],
+    [`allow_exact_matches`], [`allow_eq`],
+    [`check_sortedness`], [the same name],
+    [`tolerance=1.0`; `tolerance="5m"`], [`"tolerance": {"Float64": 1.0}`; `"tolerance_str": "5m"`],
+    [`coalesce=True` of `join_asof`], [`"coalesce": "JoinSpecific"`, which coalesces an as-of join],
+    [`allow_parallel`, `force_parallel`], [not offered; Polars' defaults are Python's],
+  )
+}
+
+== Polars' options, filled from Python's defaults
 
 Polars' options types have no defaults of their own in their JSON: read plainly, a file would
 have to write the five fields of `JoinArgs` that are not optional to say that a join is a left
-join. So a
-built-in block puts `Filled<T>` in its args where Polars' options type `T` stands. *`Filled` lays
-the fields the file gives over `T::default()` written as JSON, and reads `T` from that,* so
-every field left out is Polars' own default. It only reads: the core keeps a node's args as the
-file wrote them, so a document saved again still leaves the same fields out.
+join. So a built-in block puts `Filled<T>` in its args where Polars' options type `T` stands.
+*`Filled` lays the fields the file gives over Python's defaults of `T` written as JSON, and
+reads `T` from that,* so every field left out is what Python's Polars gives it. It only reads:
+the core keeps a node's args as the file wrote them, so a document saved again still leaves the
+same fields out.
 
+*Python's defaults are a trait on Polars' own types.* `python()` returns the options Python's
+Polars uses when a call leaves them out: Rust's `Default`, unless the impl says otherwise, as
+the one of `AsOfOptions` does. `variants()` returns the options once for each enum variant inside
+them that has defaults of its own: for `JoinArgs`, an as-of join with Python's as-of defaults.
+The compiler checks every field an impl names, so a field that Polars renames fails the build.
+
+#snip("../polaroid_builtins/src/python.rs", item("Python"), part("impl Python for AsOfOptions"))
 #snip("../polaroid_builtins/src/filled.rs", item("Filled"), item("lay"))
 
-- *Nothing given is Polars' own default, for every options type the built-ins use.*
-  #example("builtins/filled.rs", "nothing_given_is_polars_own_default_for_every_options_type_used")
-- *A node may leave out the whole options:* `Filled` has a `Default`, and every built-in block
-  marks its options `#[serde(default)]`.
-  #example("builtins/filled.rs", "a_node_may_leave_out_the_whole_options")
-- *A field the file leaves out is Polars' own default, and a field it gives reaches the value.*
+- *Nothing given is Python's default, for every options type the built-ins use.*
+  #example("builtins/python.rs", "nothing_given_is_pythons_default_for_every_options_type_used")
+- *A node may leave out the whole options, and gets Python's defaults:* `Filled`'s `Default` is
+  `T::python()`, and every built-in block marks its options `#[serde(default)]`.
+  #example("builtins/filled.rs", "a_node_may_leave_out_the_whole_options_and_gets_pythons_defaults")
+- *A field the file leaves out is Python's default, and a field it gives reaches the value.*
   `{"how": "Left"}` is `JoinArgs::new(JoinType::Left)`.
-  #example("builtins/filled.rs", "a_field_the_file_leaves_out_is_polars_own_default", "a_field_the_file_gives_reaches_the_value")
+  #example("builtins/filled.rs", "a_field_the_file_leaves_out_is_pythons_default", "a_field_the_file_gives_reaches_the_value")
 - *An object given in part is filled at its own depth,* as the statistics of Parquet's options
   are. *A list given replaces the default list whole,* and *`null` is a value:* it replaces the
   default, and is refused where the field cannot be null. So *a part that is `null` by default is
@@ -153,11 +196,15 @@ file wrote them, so a document saved again still leaves the same fields out.
   #example("builtins/filled.rs", "null_is_a_value_that_replaces_the_default_and_not_a_way_to_ask_for_it", "a_part_that_is_null_by_default_is_given_whole")
 - *An object is laid key by key only where the default has every key it gives,* and anything
   else replaces the default whole. So *a variant of an enum given in place of another replaces
-  it,* and *a variant the default is not is given whole, with all its fields:* the default join
-  is `Inner`, so an as-of join writes every field of Polars' `AsOfOptions`. An empty object over a
-  default variant with fields lays no key and keeps it: `{"compression": {}}` is Parquet's default
-  `Zstd`, not a choice of none.
-  #example("builtins/filled.rs", "a_variant_given_in_place_of_another_replaces_it_whole", "a_variant_the_default_is_not_is_given_whole_with_all_its_fields")
+  it,* and *a variant with no default of Python's is given whole, with all its fields.* An empty
+  object over a default variant with fields lays no key and keeps it: `{"compression": {}}` is
+  Parquet's default `Zstd`, not a choice of none.
+  #example("builtins/filled.rs", "a_variant_given_in_place_of_another_replaces_it_whole", "a_variant_with_no_default_of_pythons_is_given_whole_with_all_its_fields")
+- *Where the options list Python's default of a variant, a file gives that variant in part:* the
+  default join is `Inner`, and `JoinArgs` lists Python's as-of join, so
+  `{"how": {"AsOf": {"strategy": "Forward"}}}` has every other field of Python's `join_asof`,
+  and *a variant given over its default replaces only the fields it gives.*
+  #example("builtins/python.rs", "an_asof_join_given_in_part_is_filled_with_pythons_asof_defaults", "a_variant_given_over_its_default_replaces_only_the_fields_it_gives")
 - *A key the options do not list is refused at its place, at any depth,* as the core refuses
   every key that the schema of a block's args does not list.
   #example("builtins/filled.rs", "a_key_the_options_do_not_list_is_refused_at_its_place_at_any_depth")
@@ -170,8 +217,12 @@ file wrote them, so a document saved again still leaves the same fields out.
 - *The schema is Polars' own with no field required.* An object inside it keeps its `required`,
   since its schema is one of the shared `$defs`, such as `StatisticsOptions` or `AsOfOptions`,
   though a file may give it in part too. The core never reads `required`, only the keys a schema
-  lists, so only a reader outside the core, such as an editor, could be misled by it.
+  lists, so only a reader outside the core, such as an editor, could be misled by it. The schema
+  says nothing of Python's defaults: an editor that shows them takes them from `python()`.
   #example("builtins/filled.rs", "the_schema_is_polars_own_with_no_field_required")
+- *`check_extension` of CSV's options is on,* as in Python and in `CsvWriterOptions::default()`,
+  where Polars' own JSON takes it as off when it is left out: `Filled` takes the first.
+  #example("builtins/python.rs", "check_extension_of_csv_is_on_as_python_says")
 
 *A Polars type with no `Default` cannot be `Filled`:* `UnpivotArgsDSL`, `RowIndex` and
 `ExplodeOptions` have none, so a block that takes one of them must write its own defaults or ask
@@ -179,13 +230,31 @@ for every field. A default with a float that is not a number, or is infinite, wo
 written as JSON `null` and refuse every read; none of the types used has one, and the test of
 `{}` above would find it.
 
-#note(kind: "Polars 0.55.2")[
-  The defaults are Polars' Rust defaults, and a few are not Python's. polaroid takes them as they
-  are and does not override them. `AsOfOptions` has `allow_eq` and `check_sortedness` off, where
-  Python has both on. `ScanArgsParquet` and `UnifiedScanArgs` always read hive directories, where
-  Python's default, `None`, leaves it to the paths given. `CsvWriterOptions::default()` has
-  `check_extension` on, where Polars' own JSON takes it as off when it is left out: `Filled` takes
-  the first. The defaults of `JoinArgs`, `UnionArgs`, `HConcatOptions`, `SortMultipleOptions` and
-  `ParquetWriteOptions` are Python's.
-  #example("builtins/filled.rs", "check_extension_of_csv_is_on_as_polars_default_says")
-]
+== Where a block does not follow Python, and why
+
+*Every default this chapter promises is in one table, beside Rust's own default of that field,*
+so a Polars upgrade that moves either one fails the test, and its message says which:
+"polaroid's \`/asof/allow_eq\` is no longer Python's true", or "Rust's \`/asof/allow_eq\` is no
+longer false: decide it again". The table is also the one place to see where polaroid follows
+Python against Rust: there the two values differ.
+
+#snip("builtins/python.rs", part("// each field", end: "});"))
+
++ *A column is `{"Column": "a"}`, not `"a"`:* an expression is Polars' JSON. Whether a bare
+  text where an expression is taken means that column, as in Python, is open.
++ *Polars' options are under `options`, with Polars' field names:* the args are one Polars type
+  whole, and the core takes no flattened schema. The table of a `join` above gives Python's
+  names.
++ *The values of a choice are Polars' names:* `"Left"`, `"ManyToOne"` for `"m:1"`,
+  `"LeftRight"` for `"left_right"`; `coalesce` is `"JoinSpecific"`, `"CoalesceColumns"` or
+  `"KeepColumns"` for `None`, `True` and `False`; `build_side` `"auto"` is `null`.
++ *Python's shortcuts are not taken:* a join's `on`, an as-of join's `by`, one `tolerance` for
+  numbers and texts (Polars has `tolerance` and `tolerance_str`), timedeltas, and `concat`'s
+  `how`, which is the two flags `diagonal` and `to_supertypes`.
++ *A block has a fixed number of inputs:* three frames are two `concat` nodes.
++ *Not offered:* a join's `allow_parallel` and `force_parallel`; Polars' own (on, off) are
+  Python's defaults.
++ *A refusal Python does not have:* a join's `slice`, which Polars sets itself and stops on.
++ *Python 2 changed a default that polaroid keeps as Python 1.43 and 1.44 have it,* until Polars
+  is upgraded to the engine of Python 2: `concat_horizontal` pads the shorter frame with nulls,
+  where Python 2 asks for frames of one height.

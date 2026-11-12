@@ -2,6 +2,7 @@
 
 mod blocks;
 mod filled;
+mod python;
 
 use std::error::Error;
 use std::path::PathBuf;
