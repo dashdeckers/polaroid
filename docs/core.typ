@@ -638,7 +638,7 @@ a file by a file, a directory by a directory.
   joins it to the file's directory and opens it. A directory anywhere else is given from outside the
   file: a program opens another directory, and a pipeline file can never ask for one. Every target
   is a relative path inside the output directory. Reads are free: any path, a relative one taken
-  from the pipeline file's directory.
+  from the working directory, which the program sets to the pipeline file's directory (@run).
   #snip("../polaroid_core/src/pipeline.rs", item("directory", body: false))
 - *A block is given an open file and never a path,* so it cannot write anywhere else, nor learn
   where its file really is. The runner creates every file new and hands it over open; in swap mode,
@@ -1058,11 +1058,14 @@ sound, incomplete or faulty.
   here with its readers over HTTP and of cloud storage, and a source block asks Polars for the
   columns of its file at the check, so a file someone sent could make the reader's machine send a
   request to any host it names, and for `s3://` one signed with the reader's credentials. Reading
-  from cloud storage is not in scope yet. So a path a block reads that has a `://` anywhere is
-  refused when the node is read, at stage `Args` and no arg, before Polars is asked for anything:
-  "the source `s3://bucket/x.csv` has a `://`, and a block reads files on this machine only". The
+  from cloud storage is not in scope yet. So a path a block reads that Polars would read as a URL
+  is refused when the node is read, at stage `Args` and no arg, before Polars is asked for
+  anything: one with a `://` anywhere, or one that begins with `file:`, which Polars reads as a
+  file URL with no `//`. "the source `s3://bucket/x.csv` names a scheme, and a block reads files
+  on this machine only". The
   node is faulty, so its columns are never asked, and each node that reads it is faulty at stage
-  `Graph`. A drive or another `:` alone, as in `C:\data\x.csv`, is no scheme. The rule is to be
+  `Graph`. A drive or another `:` alone, as in `C:\data\x.csv` or `F:\files\x.csv`, is no
+  scheme: a drive is one letter before its `:`, and `file:` is five. The rule is to be
   lifted, with a rule of trust, when cloud storage comes into scope.
   #example("core/check/targets/local.rs", "a_source_with_a_scheme_is_refused_at_reading_and_a_node_that_reads_it_is_faulty")
 - *A target inside polaroid's own directory is refused:* one whose first name is `.polaroid_run`,

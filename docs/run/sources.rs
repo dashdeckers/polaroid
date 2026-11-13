@@ -83,6 +83,25 @@ fn a_source_that_is_a_target_of_the_run_is_refused_by_its_real_path() -> Result 
 }
 
 #[test]
+fn a_target_written_as_a_file_url_is_refused_at_the_check_before_the_run() -> Result {
+    let (_scratch, output) = place()?;
+    let url = format!(
+        "file:{}",
+        output
+            .directory()
+            .join("rows.csv")
+            .display()
+    );
+    let why =
+        format!("the source `{url}` names a scheme, and a block reads files on this machine only");
+    assert_eq!(
+        reading(Path::new(&url), &output)?,
+        Some((Some("file".into()), why))
+    );
+    Ok(())
+}
+
+#[test]
 fn a_glob_that_matches_a_target_is_refused_and_one_that_does_not_is_fine() -> Result {
     let (scratch, output) = place()?;
     let glob = output

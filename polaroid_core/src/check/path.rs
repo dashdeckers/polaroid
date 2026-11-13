@@ -56,13 +56,12 @@ fn inside(
     }
 }
 
-/// Returns why the source `path` is refused, if it names a scheme such as `https://` or `s3://`.
+/// Returns why the source `path` is refused, if Polars reads it as a URL: a `://` or a `file:`.
 pub(super) fn local(path: &Path) -> Option<String> {
     let text = path.to_string_lossy();
-    text.contains("://")
-        .then(|| {
-            format!("the source `{text}` has a `://`, and a block reads files on this machine only")
-        })
+    (text.contains("://") || text.starts_with("file:")).then(|| {
+        format!("the source `{text}` names a scheme, and a block reads files on this machine only")
+    })
 }
 
 /// Returns the names of a relative source after the names of `directory`, if it begins with them.
