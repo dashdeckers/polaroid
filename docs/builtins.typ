@@ -97,6 +97,11 @@ one fails a test that names it. A fixture's block is that of its last node.
       `ExplodeOptions`, each flag on if left out],
     [`unpivot`], [`frame`], [`frame`], [`on`: columns and selectors, every other column if left
       out; `index`: columns and selectors, none if left out; `variable_name`, `value_name`: texts],
+    [`rolling`], [`frame`], [`frame`], [`index_column`: an expression; `period`, `offset`:
+      lengths; `group_by`, `aggs`: expressions; `closed`: the ends, `Right` if left out],
+    [`group_by_dynamic`], [`frame`], [`frame`], [`index_column`: an expression; `every`,
+      `period`, `offset`: lengths; `group_by`, `aggs`: expressions; `closed`, `label`,
+      `start_by`: Polars' own, `Left`, `Left`, `WindowBound` if left out; `include_boundaries`],
     [`write_csv`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
       `CsvWriterOptions`],
     [`write_parquet`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
@@ -658,6 +663,105 @@ text; `rename`'s `mapping` names columns by text, as before, and reads as it did
   )
 }
 
+== Blocks of windows
+
+`rolling` and `group_by_dynamic` compute their `aggs` over windows, as `group_by` computes them
+over groups. *A window is a stretch of the column `index_column`,* of times, dates or whole
+numbers: `rolling` lays one window at each row, ending at its value, and keeps as many rows as
+came in; `group_by_dynamic` lays windows that start `every` apart and last `period`, and makes a
+row of each. The keys of `group_by` give each group windows of its own, and come first.
+`aggs` and `group_by` are lists of expressions, selectors among them, as in `group_by`, and
+`aggs` may be empty: the keys and the index are then left alone.
+
+#snip("../polaroid_builtins/src/blocks/windows.rs", item("Rolling"))
+#example("builtins/blocks/windows.rs", "rolling_sums_the_window_that_ends_at_each_row_with_its_own_value_unless_closed_says_not")
+#example("builtins/blocks/windows.rs", "group_by_dynamic_sums_windows_that_start_every_and_last_a_period")
+#example("builtins/blocks/windows.rs", "the_keys_of_group_by_give_each_group_windows_of_its_own")
+#example("builtins/blocks/windows.rs", "with_no_aggs_a_window_block_gives_the_keys_and_the_index_alone")
+
+*A length is Polars' text:* `1h30m`, `2d`, `1mo`, `1y`, with the units `ns`, `us`, `ms`, `s`, `m`,
+`h`, `d`, `w`, `mo`, `q` and `y`, a leading `-` for a negative length, and `10i` for ten rows. The
+block reads each with Polars' own reader when it is checked and again when it plans. *Left out,
+the lengths are Python's:* `group_by_dynamic`'s `period` is `every` and its `offset` is none;
+`rolling`'s `offset` is minus `period`, so that a row's window ends at the row. Polars' Rust
+default is one row for each, which Polars refuses on a column of times.
+
+- *A text Polars cannot read is refused at its field, with what a length looks like.* An empty
+  text is no length at all, as in Polars and Python, and an empty `offset` is taken.
+- *A window of nothing or less, an `every` or a `period` of zero or below, is refused at its
+  field,* in both blocks by one reader of a window's length. Without it, `group_by_dynamic`'s
+  run stops with "duration cannot be zero" for an `every` of zero (Python's engine in memory
+  panics on it, dividing by zero), with "'every' argument must be positive" for a negative one,
+  makes no rows without a word for a `period` of zero, and panics with "boundary start must be
+  smaller than stop" for a negative one; `rolling`'s run stops with "rolling window period should
+  be strictly positive". A negative `offset` moves the windows back, and is taken.
+  #example("builtins/blocks/lengths.rs", "a_length_polars_cannot_read_is_refused_at_its_field_and_an_empty_one_is_no_length")
+  #example("builtins/blocks/lengths.rs", "a_window_of_nothing_or_less_is_refused_at_its_field_and_a_negative_offset_is_taken")
+- *A length that does not fit the index is refused when the block plans,* with Polars' own text
+  at its field: a length of time over whole numbers, or of rows over times. So is an index of a
+  type Polars takes no window of, such as text, at `index_column`. Polars itself finds both only
+  at the run; the block calls Polars' own check on the type the check knows.
+  #example("builtins/blocks/lengths.rs", "a_length_or_an_index_that_polars_refuses_only_at_the_run_is_refused_when_the_block_plans")
+- *`index_column` is an expression,* as Polars and Python take it: one that is not a plain column
+  is added as a column of its name first, as Polars does. *An expression Polars cannot type is
+  refused at `index_column` when the block plans;* Polars would unwrap it and panic.
+  #example("builtins/blocks/lengths.rs", "an_index_column_may_be_an_expression_and_one_polars_cannot_find_is_refused_at_it")
+- *The times and dates take lengths of time:* windows of a day group a column of times and one of
+  dates alike.
+  #example("builtins/blocks/windows.rs", "group_by_dynamic_with_no_offset_groups_a_column_of_times_and_of_dates")
+
+*The ends of a window are `closed`:* `"Left"`, `"Right"`, `"Both"` or `"None"`, Python's name and
+Polars' values. *Left out, `rolling` takes `Right`, so a row's own value is in its window,* as in
+Python and the old block; Polars' Rust default is `Left`, which leaves it out and would change
+every sum without a word. `group_by_dynamic` takes `Left`, a window's start in it and its end
+not, as Python and Rust both do. Each default is written out in the block, not read from Polars,
+so an upgrade cannot move it, and has its row in the table of defaults (@builtins-python).
+
+`label`, `start_by` and `include_boundaries` of `group_by_dynamic` are Polars' own:
+
+- *`label` gives each window the value of its start (`Left`), its end (`Right`), or its first
+  row (`DataPoint`).*
+  #example("builtins/blocks/windows.rs", "label_gives_each_window_its_start_its_end_or_its_first_rows_value")
+- *`start_by` starts the first window at a multiple of `every` (`WindowBound`), or at the first
+  row (`DataPoint`);* a weekday starts windows of weeks on that day.
+  #example("builtins/blocks/windows.rs", "start_by_starts_the_first_window_at_a_multiple_of_every_or_at_the_first_row")
+- *`include_boundaries` adds the bounds of each window as the first two columns,*
+  `_lower_boundary` and `_upper_boundary`, and the check finds them.
+  #example("builtins/blocks/windows.rs", "include_boundaries_adds_the_bounds_of_each_window_first_and_the_check_finds_them")
+
+*The frame must be sorted by `index_column`, within each group of keys, and the index may hold no
+null:* the check reads no rows, so it cannot see either. `rolling`, and `group_by_dynamic` with
+keys, stop at the run. *`group_by_dynamic` without keys over an unsorted index gives wrong rows
+without a word in the streaming engine,* in which a run collects, where Polars' engine in memory
+stops with "argument in operation 'group_by_dynamic' is not sorted". Python 1.43 and 1.44 do the
+same when they stream. Nothing is refused, since it needs the rows; a `sort` before the block
+keeps it right.
+
+#example("builtins/blocks/lengths.rs", "group_by_dynamic_without_keys_over_an_unsorted_index_gives_wrong_rows_without_a_word")
+
+An old file wrote `index_column` as a name, `"t"`; it is now an expression, and the old text is
+refused there.
+
+#example("builtins/blocks.rs", "an_old_file_of_a_window_block_is_refused_at_its_index_column_written_as_text")
+
+#{
+  set par(justify: false)
+  set text(size: 9pt)
+  table(
+    columns: (auto, 1fr),
+    stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
+    inset: (x: 5pt, y: 4pt),
+    table.header([*Python*], [*polaroid*]),
+    [`rolling(index_column, period=.., offset=.., closed=.., group_by=..)`], [the same names;
+      `"aggs"` for the expressions of `.agg(..)`],
+    [`group_by_dynamic(index_column, every=.., period=.., offset=.., ..)`], [the same names],
+    [`"1h"`, a `timedelta`], [`"1h"` alone],
+    [`closed="right"`], [`"closed": "Right"`],
+    [`label="datapoint"`], [`"label": "DataPoint"`],
+    [`start_by="window"`, `"datapoint"`, `"monday"`], [`"WindowBound"`, `"DataPoint"`, `"Monday"`],
+  )
+}
+
 == Blocks that write a file
 
 `write_csv` and `write_parquet` are sinks. *A sink names its file and Polars' format; the runner
@@ -854,7 +958,7 @@ for every field. A default with a float that is not a number, or is infinite, wo
 written as JSON `null` and refuse every read; none of the types used has one, and the test of
 `{}` above would find it.
 
-== Where a block does not follow Python, and why
+== Where a block does not follow Python, and why <builtins-python>
 
 *Every default this chapter promises is in one table, beside Rust's own default of that field,*
 so a Polars upgrade that moves either one fails the test, and its message says which:
@@ -884,13 +988,18 @@ see a field that Polars adds later, which the changes of an upgrade have to show
   policies of missing, extra and cast columns, and the cloud options (@builtins-sources).
 + *A check reads no rows:* `scan_csv` reads every column as text unless `schema_overrides` types
   it, as Python's `infer_schema=False`, where Python infers types from 100 rows.
-+ *Refusals Python does not have:* a join's `slice`, which Polars sets itself and stops on;
++ *Refusals Python does not have:* a `group_by_dynamic` `period` of zero, which Python takes and
+  makes no rows of; a join's `slice`, which Polars sets itself and stops on;
   a `limit` in a sort's options, which Polars may or may not apply; `top_k` and `bottom_k` with no
   key, or with selectors that find no column. A CSV column that Polars cannot write is refused at
   the check, where Python fails when it writes, and a gzip level above 9 of a CSV file, on which
   Python crashes. `scan_csv` refuses a type for a column its header lacks, which Polars leaves
   as text, and `try_parse_dates`, which finds no date in columns read as text.
-+ *Refused earlier than Python refuses them:* one selector in a sort's `by` with an order for each
++ *Refused earlier than Python refuses them:* an `every` or a `period` below nothing, and an
+  `every` of zero or a `rolling` `period` of zero, on which Python stops or panics at the run; a
+  length that does not fit the index, or an index of a type Polars takes no window of, which
+  Python finds at the run; an `index_column` that Polars cannot type, on which Python panics. One
+  selector in a sort's `by` with an order for each
   of its columns, which Python refuses with an error; `unique` with an empty subset, or with
   selectors that find no column, on which Python stops with an error in memory and a panic when
   streamed; `unpivot` with one name for the column of names and the column of values, which

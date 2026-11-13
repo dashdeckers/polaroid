@@ -40,6 +40,9 @@ pub(super) fn fixtures(
             .implode(true)
             .alias("list"),
     )?;
+    // an index of whole numbers in order, 0 to the last row
+    let index = expr(int_range(lit(0), len(), 1, DataType::Int64).alias("i"))?;
+    let i = expr(col("i"))?;
     let m_column = expr(col("m"))?;
     let list_column = expr(col("list"))?;
     let one = |block: &str, args: Value| {
@@ -136,6 +139,16 @@ pub(super) fn fixtures(
             "unpivot",
             json!([m]),
             json!({ "on": [m_column], "index": [n] }),
+        ),
+        over(
+            "rolling",
+            json!([index]),
+            json!({ "index_column": i, "period": "2i", "aggs": [sum] }),
+        ),
+        over(
+            "group_by_dynamic",
+            json!([index]),
+            json!({ "index_column": i, "every": "2i", "aggs": [sum], "include_boundaries": true }),
         ),
         one("write_csv", json!({ "path": "rows.csv" })),
         one("write_parquet", json!({ "path": "rows.parquet" })),

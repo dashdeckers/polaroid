@@ -3,6 +3,7 @@
 mod columns;
 mod expressions;
 mod joins;
+mod lengths;
 mod order;
 mod selectors;
 mod shapes;
@@ -12,6 +13,7 @@ mod sources;
 mod stacks;
 mod table;
 mod unique;
+mod windows;
 
 use polaroid_core::registry::{Entry, block, sink};
 
@@ -26,6 +28,7 @@ pub use self::sources::{ScanCsv, ScanParquet};
 pub use self::stacks::{Concat, ConcatHorizontal};
 pub use self::table::Table;
 pub use self::unique::Unique;
+pub use self::windows::{GroupByDynamic, Rolling};
 
 /// Returns the entry of every built-in block, for `Registry::new` beside a program's own.
 pub fn blocks() -> Vec<Entry> {
@@ -54,6 +57,8 @@ pub fn blocks() -> Vec<Entry> {
         block::<Unnest, _, _>("unnest"),
         block::<Explode, _, _>("explode"),
         block::<Unpivot, _, _>("unpivot"),
+        block::<Rolling, _, _>("rolling"),
+        block::<GroupByDynamic, _, _>("group_by_dynamic"),
         sink::<WriteCsv, _>("write_csv"),
         sink::<WriteParquet, _>("write_parquet"),
     ]

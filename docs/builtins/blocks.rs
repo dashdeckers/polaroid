@@ -3,6 +3,7 @@
 mod columns;
 mod expressions;
 mod joins;
+mod lengths;
 mod order;
 mod shapes;
 mod sinks;
@@ -10,6 +11,7 @@ mod slices;
 mod sources;
 mod stacks;
 mod unique;
+mod windows;
 
 use polaroid_core::{FrameId, Stage};
 use serde_json::{Value, json};
@@ -48,6 +50,8 @@ fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
         "unnest",
         "explode",
         "unpivot",
+        "rolling",
+        "group_by_dynamic",
         "write_csv",
         "write_parquet",
         "rows",
@@ -154,4 +158,15 @@ fn an_old_file_of_the_column_blocks_is_refused_at_each_column_written_as_text() 
     // a rename names columns by text, as before, and reads as it did
     let rename = json!({ "mapping": { "a": "b" } });
     assert_eq!(at("rename", rename), None);
+}
+
+#[test]
+fn an_old_file_of_a_window_block_is_refused_at_its_index_column_written_as_text() {
+    let sum = json!({ "Agg": { "Sum": { "Column": "n" } } });
+    let old = json!({ "index_column": "t", "period": "2i", "aggs": [sum] });
+    let at = registry()
+        .read("rolling", &old)
+        .err()
+        .and_then(|fault| fault.at);
+    assert_eq!(at, Some("/index_column".into()));
 }

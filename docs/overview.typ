@@ -13,12 +13,11 @@ rule, said in the paragraph before it.
   `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
   checked pipeline into its output directory. The crate `polaroid_builtins` is being built: its
-  sources, `table`, its blocks of expressions, of two frames, of order and rows and of columns
-  stand, and those that write a CSV or a Parquet file. The crate `polaroid_utils` is built: it
-  has all seven kernels of
-  polars-list-utils 2.0.0, and it is also a library that Polars loads as a plugin and that
-  describes itself, through the crate `polaroid_plugin`, which is built too. So is the crate
-  `polaroid_library`, which finds such plugins, loads one, calls its kernels and gives the core
+  sources, `table`, its blocks of expressions, of two frames, of order and rows, of columns
+  and of windows stand, and those that write a CSV or a Parquet file. The crate `polaroid_utils`
+  is built: it has all seven kernels of polars-list-utils 2.0.0, and it is also a library that
+  Polars loads as a plugin and that describes itself, through the crate `polaroid_plugin`, which
+  is built too. So is the crate `polaroid_library`, which finds such plugins, loads one, calls its kernels and gives the core
   the table of them that a pipeline file calls. Everything else
   is drawn as planned.
   Two things are not decided at all: where the drawing of plots sits, and how the trails of a plot

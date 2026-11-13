@@ -1,6 +1,6 @@
 //! Python's defaults beside Rust's own in one table, which fails when an upgrade moves one.
 
-use polaroid_builtins::Explode;
+use polaroid_builtins::{Explode, GroupByDynamic, Rolling};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
@@ -43,6 +43,12 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
     let asof = written::<JoinArgs>(json!({ "how": { "AsOf": {} } }))?;
     let csv = written::<CsvWriterOptions>(json!({}))?;
     let parquet = written::<ParquetWriteOptions>(json!({}))?;
+    let index = json!({ "Column": "t" });
+    let rolling: Rolling =
+        serde_json::from_value(json!({ "index_column": index, "period": "1i", "aggs": [] }))?;
+    let dynamic: GroupByDynamic =
+        serde_json::from_value(json!({ "index_column": index, "every": "1i", "aggs": [] }))?;
+    let windows = DynamicGroupOptions::default();
     let polaroid = json!({
         "join": written::<JoinArgs>(json!({}))?,
         "asof": asof.pointer("/how/AsOf"),
@@ -58,6 +64,13 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "hive": written::<HiveOptions>(json!({}))?,
         "scan_csv": written::<CsvParseOptions>(json!({}))?,
         "explode": serde_json::from_value::<Explode>(json!({ "columns": [] }))?.options,
+        "rolling": { "closed": rolling.closed },
+        "group_by_dynamic": {
+            "closed": dynamic.closed,
+            "label": dynamic.label,
+            "start_by": dynamic.start_by,
+            "include_boundaries": dynamic.include_boundaries,
+        },
     });
     let rust = json!({
         "join": JoinArgs::default(),
@@ -75,6 +88,13 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "scan_csv": CsvParseOptions::default(),
         // `ExplodeOptions` has no default in Rust
         "explode": { "empty_as_null": null, "keep_nulls": null },
+        "rolling": { "closed": RollingGroupOptions::default().closed_window },
+        "group_by_dynamic": {
+            "closed": windows.closed_window,
+            "label": windows.label,
+            "start_by": windows.start_by,
+            "include_boundaries": windows.include_boundaries,
+        },
     });
     // each field: Python's default, which polaroid's must be, then Rust's own
     let promised: Value = serde_json::from_str(
@@ -154,7 +174,12 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "/scan_csv/try_parse_dates":    [false, false],
         "/scan_csv/decimal_comma":      [false, false],
         "/explode/empty_as_null":       [true, null],
-        "/explode/keep_nulls":          [true, null]
+        "/explode/keep_nulls":          [true, null],
+        "/rolling/closed":              ["Right", "Left"],
+        "/group_by_dynamic/closed":     ["Left", "Left"],
+        "/group_by_dynamic/label":      ["Left", "Left"],
+        "/group_by_dynamic/start_by":   ["WindowBound", "WindowBound"],
+        "/group_by_dynamic/include_boundaries": [false, false]
     }"#,
     )?;
     assert_eq!(moved(&promised, &polaroid, &rust), Vec::<String>::new());
