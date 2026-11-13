@@ -2,15 +2,18 @@
 
 mod csv;
 mod each_file;
+mod hive;
 mod parquet;
 mod table;
+
+use std::path::{Component, Path, PathBuf};
 
 use polaroid_core::{FrameId, Pipeline};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
 use crate::core_tests::blocks::Scratch;
-use crate::{Result, checked, node, streamed};
+use crate::{Result, checked, node, parquet, streamed};
 
 /// Returns the pipeline of one node `scan` of the source `block` with `args`.
 fn scan(
@@ -64,10 +67,40 @@ fn inside(
         .to_string()
 }
 
-/// Returns the names of the columns of `rows`.
-fn names(rows: &DataFrame) -> Vec<&str> {
-    rows.get_column_names()
-        .into_iter()
-        .map(PlSmallStr::as_str)
-        .collect()
+/// Returns `path` relative to the working directory, by going up to the root and down again.
+fn relative(path: &Path) -> Result<PathBuf> {
+    let normal = |part: &Component| matches!(part, Component::Normal(_));
+    let up = std::env::current_dir()?
+        .components()
+        .filter(normal)
+        .map(|_| "..")
+        .collect::<PathBuf>();
+    Ok(up.join(
+        path.components()
+            .filter(normal)
+            .collect::<PathBuf>(),
+    ))
+}
+
+#[test]
+fn a_relative_path_is_taken_from_the_working_directory() -> Result {
+    let scratch = Scratch::new();
+    let file = parquet(&scratch, "rows.parquet", df!("a" => [1i64])?)?;
+    let csv = scratch
+        .0
+        .join("rows.csv");
+    std::fs::write(&csv, "a\n1\n")?;
+    for (block, path) in [
+        ("scan_parquet", relative(&file)?),
+        ("scan_csv", relative(&csv)?),
+    ] {
+        let read = scanned(block, json!({ "path": path }))?;
+        assert_eq!(
+            read.column("a")?
+                .len(),
+            1,
+            "{block}"
+        );
+    }
+    Ok(())
 }

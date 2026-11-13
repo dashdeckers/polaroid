@@ -1,4 +1,4 @@
-//! `scan_parquet` of a file, a directory or a glob: rows, hive columns, a schema, Polars' faults.
+//! `scan_parquet` of a file, a directory or a glob: rows, a schema, Polars' faults.
 
 use std::fs;
 use std::path::Path;
@@ -8,9 +8,9 @@ use polaroid_core::{Block, FrameId};
 use polars::prelude::*;
 use serde_json::json;
 
-use super::{faults, inside, names, scan, scanned};
+use super::{faults, inside, scan, scanned};
 use crate::core_tests::blocks::Scratch;
-use crate::{Result, parquet, sorted};
+use crate::{Result, parquet};
 
 #[test]
 fn scan_parquet_reads_a_file_with_its_columns_and_rows() -> Result {
@@ -25,51 +25,6 @@ fn scan_parquet_reads_a_file_with_its_columns_and_rows() -> Result {
 fn reads_names_the_path_as_written_a_glob_included() -> Result {
     let block: ScanParquet = serde_json::from_value(json!({ "path": "trips/*.parquet" }))?;
     assert_eq!(block.reads(), [Path::new("trips/*.parquet")]);
-    Ok(())
-}
-
-#[test]
-fn hive_columns_come_for_a_single_directory_alone_as_in_python() -> Result {
-    let scratch = Scratch::new();
-    for vehicle in ["A", "B"] {
-        let name = format!("data/vehicle={vehicle}/p.parquet");
-        parquet(&scratch, &name, df!("a" => [1i64])?)?;
-    }
-    let read = sorted(
-        scanned("scan_parquet", json!({ "path": inside(&scratch, "data") }))?,
-        "vehicle",
-    )?;
-    let vehicles: Vec<Option<&str>> = read
-        .column("vehicle")?
-        .str()?
-        .iter()
-        .collect();
-    assert_eq!(vehicles, [Some("A"), Some("B")]);
-    // a file or a glob reads the columns of its files alone
-    for path in [
-        "data/vehicle=A/p.parquet",
-        "data/*/*.parquet",
-        "data/**/*.parquet",
-    ] {
-        let read = scanned("scan_parquet", json!({ "path": inside(&scratch, path) }))?;
-        assert_eq!(names(&read), ["a"], "{path}");
-    }
-    Ok(())
-}
-
-#[test]
-fn hive_enabled_turns_hive_columns_off_for_a_directory_and_on_for_a_file_or_a_glob() -> Result {
-    let scratch = Scratch::new();
-    parquet(&scratch, "data/day=2/p.parquet", df!("a" => [1i64])?)?;
-    let off = json!({ "path": inside(&scratch, "data"), "hive": { "enabled": false } });
-    assert_eq!(names(&scanned("scan_parquet", off)?), ["a"]);
-    for path in [
-        "data/day=2/p.parquet",
-        "data/*/*.parquet",
-    ] {
-        let on = json!({ "path": inside(&scratch, path), "hive": { "enabled": true } });
-        assert_eq!(names(&scanned("scan_parquet", on)?), ["a", "day"], "{path}");
-    }
     Ok(())
 }
 
@@ -116,10 +71,10 @@ fn files_of_other_columns_pass_the_check_and_fail_at_the_run_without_each_file()
 }
 
 #[test]
-fn a_schema_given_writes_its_metadata_and_then_the_check_reads_no_file() -> Result {
+fn a_schema_needs_its_metadata_and_then_its_columns_are_the_checks() -> Result {
     let scratch = Scratch::new();
     let gone = inside(&scratch, "gone.parquet");
-    let schema = json!({ "fields": { "a": "Int64" }, "metadata": null });
+    let schema = json!({ "fields": { "a": "Int32" }, "metadata": null });
     let pipeline = scan(
         "scan_parquet",
         json!({ "path": gone, "options": { "schema": schema } }),
@@ -131,15 +86,88 @@ fn a_schema_given_writes_its_metadata_and_then_the_check_reads_no_file() -> Resu
         None
     );
     let columns = pipeline.columns(&FrameId::new("scan".into(), "frame"))?;
-    assert_eq!(columns.get("a"), Some(&DataType::Int64));
-    let unwritten = json!({ "fields": { "a": "Int64" } });
-    let refused = faults(
-        "scan_parquet",
-        json!({ "path": gone, "options": { "schema": unwritten } }),
-    )?;
-    assert_eq!(
-        refused,
-        ["Args scan, at /options: `/schema`: missing field `metadata`"]
+    assert_eq!(columns.get("a"), Some(&DataType::Int32));
+    // a file that does not match the schema fails at the run
+    let path = parquet(&scratch, "rows.parquet", df!("a" => [1i64])?)?;
+    let typed = json!({ "path": path, "options": { "schema": schema } });
+    let failed = scanned("scan_parquet", typed)
+        .err()
+        .ok_or("no failure")?
+        .to_string();
+    assert!(
+        failed.contains("data type mismatch for column a"),
+        "{failed}"
     );
+    let unwritten = json!({ "fields": { "a": "Int64" } });
+    for (args, at) in [
+        (
+            json!({ "path": gone, "options": { "schema": unwritten } }),
+            "/options",
+        ),
+        (
+            json!({ "path": gone, "hive": { "schema": unwritten } }),
+            "/hive",
+        ),
+    ] {
+        let refused = format!("Args scan, at {at}: `/schema`: missing field `metadata`");
+        assert_eq!(faults("scan_parquet", args)?, [refused]);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_schema_and_a_glob_that_finds_no_file_are_an_empty_frame_without_a_fault_as_in_python() -> Result
+{
+    let scratch = Scratch::new();
+    let schema = json!({ "fields": { "a": "Int64" }, "metadata": null });
+    let args =
+        json!({ "path": inside(&scratch, "nothere/*.parquet"), "options": { "schema": schema } });
+    assert_eq!(faults("scan_parquet", args.clone())?, Vec::<String>::new());
+    assert_eq!(
+        scanned("scan_parquet", args)?,
+        df!("a" => Vec::<i64>::new())?
+    );
+    Ok(())
+}
+
+#[test]
+fn a_directory_of_two_extensions_is_a_fault_at_columns_or_at_plan_under_each_file() -> Result {
+    let scratch = Scratch::new();
+    parquet(&scratch, "mixed/a.parquet", df!("a" => [1i64])?)?;
+    fs::write(
+        scratch
+            .0
+            .join("mixed/b.csv"),
+        "a\n1\n",
+    )?;
+    for (each_file, stage) in [
+        (false, "Columns"),
+        (true, "Plan"),
+    ] {
+        let args = json!({ "path": inside(&scratch, "mixed"), "each_file": each_file });
+        let found = faults("scan_parquet", args)?.join("\n");
+        assert!(
+            found.starts_with(stage)
+                && found.contains("directory contained paths with different file extensions"),
+            "{found}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn an_empty_file_is_skipped_when_polars_lists_a_directory() -> Result {
+    let scratch = Scratch::new();
+    parquet(&scratch, "rows/a.parquet", df!("a" => [1i64])?)?;
+    fs::write(
+        scratch
+            .0
+            .join("rows/b.parquet"),
+        "",
+    )?;
+    for each_file in [false, true] {
+        let args = json!({ "path": inside(&scratch, "rows"), "each_file": each_file });
+        assert_eq!(scanned("scan_parquet", args)?, df!("a" => [1i64])?);
+    }
     Ok(())
 }

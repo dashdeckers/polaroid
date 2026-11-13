@@ -5,7 +5,7 @@ use std::fs;
 use polars::prelude::*;
 use serde_json::json;
 
-use super::{faults, inside, names, scanned};
+use super::{faults, inside, scanned};
 use crate::core_tests::blocks::Scratch;
 use crate::{Result, numbers, numbers_or_nulls, parquet, sorted};
 
@@ -33,16 +33,44 @@ fn each_file_stacks_files_by_name_with_nulls_where_a_file_lacks_a_column() -> Re
 }
 
 #[test]
-fn each_file_casts_a_column_of_two_types_to_a_type_of_both() -> Result {
+fn each_file_casts_a_column_of_two_types_to_a_type_of_both_which_may_change_its_meaning() -> Result
+{
     let scratch = Scratch::new();
-    parquet(&scratch, "numbers/one.parquet", df!("a" => [1i32])?)?;
-    parquet(&scratch, "numbers/two.parquet", df!("a" => [2.5f64])?)?;
-    parquet(&scratch, "mixed/one.parquet", df!("a" => [1i64])?)?;
-    parquet(&scratch, "mixed/two.parquet", df!("a" => ["x"])?)?;
-    for (path, cast) in [
-        ("numbers", DataType::Float64),
-        ("mixed", DataType::String),
-    ] {
+    let day = df!("a" => [19724i32])?
+        .lazy()
+        .select([col("a").cast(DataType::Date)])
+        .collect()?;
+    let pairs = [
+        (
+            "numbers",
+            df!("a" => [1i32])?,
+            df!("a" => [2.5f64])?,
+            DataType::Float64,
+        ),
+        (
+            "mixed",
+            df!("a" => [1i64])?,
+            df!("a" => ["x"])?,
+            DataType::String,
+        ),
+        ("dates", day.clone(), df!("a" => [5i64])?, DataType::Int64),
+        (
+            "flags",
+            df!("a" => [true])?,
+            df!("a" => [5i64])?,
+            DataType::Int64,
+        ),
+        (
+            "wide",
+            df!("a" => [u64::MAX])?,
+            df!("a" => [5i64])?,
+            DataType::Float64,
+        ),
+        ("texts", day, df!("a" => ["x"])?, DataType::String),
+    ];
+    for (path, one, two, cast) in pairs {
+        parquet(&scratch, &format!("{path}/one.parquet"), one)?;
+        parquet(&scratch, &format!("{path}/two.parquet"), two)?;
         let read = scanned(
             "scan_parquet",
             json!({ "path": inside(&scratch, path), "each_file": true }),
@@ -54,6 +82,21 @@ fn each_file_casts_a_column_of_two_types_to_a_type_of_both() -> Result {
             "{path}"
         );
     }
+    // a list and a number have no type of both
+    let list = Column::new("a".into(), [Series::new("".into(), [1i64])]);
+    parquet(
+        &scratch,
+        "lists/one.parquet",
+        DataFrame::new_infer_height(vec![list])?,
+    )?;
+    parquet(&scratch, "lists/two.parquet", df!("a" => [5i64])?)?;
+    let args = json!({ "path": inside(&scratch, "lists"), "each_file": true });
+    let found = faults("scan_parquet", args)?.join("\n");
+    assert!(
+        found.starts_with("Columns scan")
+            && found.contains("failed to determine supertype of list[i64] and i64"),
+        "{found}"
+    );
     Ok(())
 }
 
@@ -74,7 +117,7 @@ fn each_file_reads_nested_directories_and_a_column_for_each_key_value_one() -> R
     // hive is on under each_file unless the node turns it off
     let hive = json!({ "enabled": false });
     let off = json!({ "path": inside(&scratch, "rows"), "each_file": true, "hive": hive });
-    assert_eq!(names(&scanned("scan_parquet", off)?), ["a"]);
+    assert_eq!(scanned("scan_parquet", off)?.get_column_names(), ["a"]);
     Ok(())
 }
 
@@ -88,11 +131,9 @@ fn under_each_file_a_key_value_directory_above_path_gives_a_column_too() -> Resu
     )?;
     let path = inside(&scratch, "year=2024/trips");
     let each = scanned("scan_parquet", json!({ "path": path, "each_file": true }))?;
-    assert_eq!(names(&each), ["a", "year", "day"]);
-    assert_eq!(
-        names(&scanned("scan_parquet", json!({ "path": path }))?),
-        ["a", "day"]
-    );
+    assert_eq!(each.get_column_names(), ["a", "year", "day"]);
+    let plain = scanned("scan_parquet", json!({ "path": path }))?;
+    assert_eq!(plain.get_column_names(), ["a", "day"]);
     Ok(())
 }
 

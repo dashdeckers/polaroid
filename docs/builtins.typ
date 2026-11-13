@@ -33,17 +33,23 @@ the name it is registered under.
 #snip("../polaroid_builtins/src/blocks.rs", item("blocks"))
 #example("builtins/blocks.rs", "blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own")
 
-*Every built-in block keeps two promises, and one test checks each for all blocks at once:* the
-columns a check finds for a block's frame are the names and types of the rows a run streams, and
-a check reads no rows, so every block checks over a file whose rows cannot be read. A block that
-reads a frame reads it from a CSV file that is not there; `scan_parquet` reads a Parquet file
-whose footer is sound and whose rows are bytes of 255, since a check of a Parquet scan reads the
-footer, and `scan_csv` a CSV file whose header is sound and whose one value does not fit its type.
-The test then streams each source to see it fail. *A `table` reads no file at all, so the
-second promise has nothing to prove for it,* and the test passes it over and says so. *Each block
-comes with a
-fixture,* a small pipeline in which it does real work, and a block added without one fails a test
-that names it.
+*Every built-in block keeps two promises, and one test checks each for all blocks at once.*
+
+- *The columns a check finds for a block's frame are those Polars' plan tells,* and they are the
+  names and types of the rows a run streams wherever Polars' own rules of types agree with what it
+  computes. The test reads a `table` of whole numbers, texts and flags with nulls, and two cases
+  where Polars disagrees with itself, both of list columns, are not in it.
+- *A check reads no rows, so every block checks over a file whose rows cannot be read.* A block
+  that reads a frame reads it from a CSV file that is not there; `scan_parquet` reads a Parquet
+  file whose footer is sound and whose rows are bytes of 255, since a check of a Parquet scan
+  reads the footer, alone and under `each_file` over two such files of other columns, and
+  `scan_csv` a CSV file whose header is sound and whose one value does not fit its type. The test
+  then streams each source to see it fail. So *a value that fails only on the rows passes the
+  check and fails at the run.* *A `table` reads no file at all, so this promise has nothing to
+  prove for it,* and the test passes it over and says so.
+
+*Each block comes with a fixture,* a small pipeline in which it works, and a block added without
+one fails a test that names it. A fixture's block is that of its last node.
 
 #example("builtins/promises.rs", "the_columns_of_a_check_are_the_columns_of_a_run")
 
@@ -95,35 +101,53 @@ does with every target of a run (@run).
 #snip("../polaroid_builtins/src/blocks/sources.rs", item("ScanParquet"))
 
 - *`scan_parquet` reads Parquet files with their columns and rows,* as Python's `scan_parquet`
-  does: `{"path": "trips/*.parquet"}` is a whole node. `path` is a file, a directory, of which
-  every file below it is read at any depth, or a glob with `*`, `?`, `[..]` and `**`. *A relative
-  path is taken from the working directory, which the program sets to the pipeline file's
-  directory* (@run), so `trips` is the directory beside the pipeline file.
+  does: `{"path": "trips/*.parquet"}` is a whole node. `path` is a file, a directory whose files
+  are read at any depth below it, or a glob with `*`, `?`, `[..]` and `**`.
   #example("builtins/blocks/sources/parquet.rs", "scan_parquet_reads_a_file_with_its_columns_and_rows", "reads_names_the_path_as_written_a_glob_included")
+- *A relative path is taken from the working directory,* of `scan_parquet` and of `scan_csv`
+  alike, and the program sets the working directory to the pipeline file's directory (@run).
+  #example("builtins/blocks/sources.rs", "a_relative_path_is_taken_from_the_working_directory")
 - *The check reads the footer of the first file, never a row,* and the columns are those it
   names. So *files of other columns pass the check and fail at the run* without `each_file`
   (below), in Polars' words: "extra column in file outside of expected schema: b".
   #example("builtins/blocks/sources/parquet.rs", "files_of_other_columns_pass_the_check_and_fail_at_the_run_without_each_file")
 - *An empty directory, or a glob that matches no file, is a fault at stage `Columns`,* in Polars'
-  words: "expanded paths were empty". So is a directory that has files of two extensions, with
-  Polars' advice to name the files by a glob such as `trips/**/*.parquet`; Polars skips an empty
-  file when it lists a directory or a glob.
+  words: "expanded paths were empty".
   #example("builtins/blocks/sources/parquet.rs", "an_empty_directory_or_a_glob_of_no_files_is_a_fault_at_stage_columns")
+- *A directory that has files of two extensions is a fault at stage `Columns`,* at stage `Plan`
+  under `each_file`, with Polars' advice to name the files by a glob such as
+  `trips/**/*.parquet`.
+  #example("builtins/blocks/sources/parquet.rs", "a_directory_of_two_extensions_is_a_fault_at_columns_or_at_plan_under_each_file")
+- *Polars skips an empty file when it lists a directory,* with `each_file` or without.
+  #example("builtins/blocks/sources/parquet.rs", "an_empty_file_is_skipped_when_polars_lists_a_directory")
 - *Hive columns come for a single directory alone, as in Python:* each directory named
-  `key=value` below it gives a column `key`, with the value as a number, a date or a text, as
-  Polars reads it, and a file or a glob gives the columns of its files alone. Polars' Rust default
+  `key=value` below it gives a column `key`, and a file or a glob gives the columns of its files
+  alone. Polars' Rust default
   reads hive columns for every path; polaroid takes Python's `hive_partitioning=None`, which is
   `"enabled": null`, and the table at the end of this chapter has both. *`"enabled": false` turns
   them off for a directory, and `true` on for a file or a glob,* where every `key=value` directory
   of the path as written gives a column.
   #snip("../polaroid_builtins/src/python.rs", part("impl Python for HiveOptions", end: "HiveOptions::default()"))
-  #example("builtins/blocks/sources/parquet.rs", "hive_columns_come_for_a_single_directory_alone_as_in_python", "hive_enabled_turns_hive_columns_off_for_a_directory_and_on_for_a_file_or_a_glob")
+  #example("builtins/blocks/sources/hive.rs", "hive_columns_come_for_a_single_directory_alone_as_in_python", "hive_enabled_turns_hive_columns_off_for_a_directory_and_on_for_a_file_or_a_glob")
+- *A hive value is a number, a date or a text, as Polars reads it,* a date only while
+  `try_parse_dates` is on, as it is if left out; `hive.schema` gives the hive columns their types.
+  #example("builtins/blocks/sources/hive.rs", "a_hive_value_is_a_number_a_date_or_a_text_and_hive_schema_types_it")
+- *A directory whose files sit at other depths of `key=value` directories is a fault at stage
+  `Columns`,* as in Python, in words a person can hardly act on: "height of column 'day' (1) does
+  not match DataFrame height (2)". `"enabled": false` reads it, and so does `each_file`.
+  #example("builtins/blocks/sources/hive.rs", "files_at_other_depths_of_key_value_directories_are_a_fault_unless_hive_is_off")
+- *A hive value replaces a file's own column of the same name,* silently and as in Python: a file
+  with `day = 7` inside `day=2` reads as `day = 2`, with `each_file` or without.
+  #example("builtins/blocks/sources/hive.rs", "a_hive_value_replaces_a_files_own_column_of_that_name")
 - *A schema is Polars' JSON of a `Schema`, and its `metadata` must be written:*
   `{"fields": {"a": "Int64"}, "metadata": null}`. One without it is refused at `/options`, with
-  "missing field \`metadata\`". The same holds for `hive.schema`, which types the hive columns.
-  *With a schema in `options` the check reads no file:* the columns are the schema's, and a file
-  that does not match it fails at the run, "data type mismatch for column a".
-  #example("builtins/blocks/sources/parquet.rs", "a_schema_given_writes_its_metadata_and_then_the_check_reads_no_file")
+  "missing field \`metadata\`". The same holds for `hive.schema`, refused at `/hive`. *With a
+  schema in `options` the check reads no file:* the columns are the schema's, and a file that does
+  not match it fails at the run, "data type mismatch for column a".
+  #example("builtins/blocks/sources/parquet.rs", "a_schema_needs_its_metadata_and_then_its_columns_are_the_checks")
+- *A schema and a glob that matches no file are an empty frame without a fault,* as in Python, so
+  a mistyped path then reads nothing without a word.
+  #example("builtins/blocks/sources/parquet.rs", "a_schema_and_a_glob_that_finds_no_file_are_an_empty_frame_without_a_fault_as_in_python")
 
 *`each_file` scans each file on its own and stacks the scans by name,* for files whose columns
 differ. The block lists the files of `path` as Polars lists them for a scan, scans each with
@@ -131,12 +155,15 @@ differ. The block lists the files of `path` as Polars lists them for a scan, sca
 `concat` with `diagonal` and `to_supertypes` does. The listing runs on Polars' own runtime, from
 the crate `polars-async`.
 
-#snip("../polaroid_builtins/src/blocks/sources.rs", item("each_file"))
+#snip("../polaroid_builtins/src/blocks/sources.rs", item("stacked"))
 
 - *Files of other columns are stacked by name, with nulls where a file lacks a column, and a
   column of two types is cast to a type of both:* an `Int32` and a `Float64` to `Float64`, a
-  number and a text to `String`. Two types with none in common are a fault at stage `Columns`.
-  #example("builtins/blocks/sources/each_file.rs", "each_file_stacks_files_by_name_with_nulls_where_a_file_lacks_a_column", "each_file_casts_a_column_of_two_types_to_a_type_of_both")
+  number and a text to `String`. *Some casts change what a value means:* a date and a number go
+  to the number, the date as its count of days; a flag and a number to the number; a `UInt64`
+  and an `Int64` to `Float64`, exact only below $2^53$; a date and a text to the text. Two
+  types with none in common, a list and a number, are a fault at stage `Columns`.
+  #example("builtins/blocks/sources/each_file.rs", "each_file_stacks_files_by_name_with_nulls_where_a_file_lacks_a_column", "each_file_casts_a_column_of_two_types_to_a_type_of_both_which_may_change_its_meaning")
 - *Under `each_file` hive is on, unless the node says `"enabled": false`,* as the old block read
   it: every `key=value` directory in the path of a file gives a column, which is null for a file
   whose path has none. *A `key=value` directory above `path` gives a column too,* since each file
@@ -150,7 +177,14 @@ the crate `polars-async`.
   it is part of the name.*
   #example("builtins/blocks/sources/each_file.rs", "a_bracket_in_a_name_is_a_glob_in_path_but_not_in_a_file_that_each_file_lists")
 - *`each_file` costs a listing of the files at every plan,* at each check and each run, *a footer
-  read for each file at the check,* one after the other, and a scan for each file in the plan.
+  read for each file at the check, and a scan for each file in the plan,* which is what a run
+  feels. Measured once in a test build over 500 files of one row in 7 `day=` directories: the
+  check takes 23 ms with `each_file` and 4 ms without, the plan 1.7 ms and 0.2 ms, and the run
+  0.95 s and 15 ms.
+- *Polars' faults at the run may advise options of Python that a node does not offer:* "pass
+  extra_columns='ignore' in scan options" for files of other columns, and "pass
+  cast_options=pl.ScanCastOptions(integer_cast='upcast')" for a column of another type. In
+  polaroid the way to both is `each_file`.
 
 *A pipeline cannot set the rest of Polars' scan args.* `n_rows` and `row_index_name` are the
 blocks `slice` and `with_row_index`; the policies of missing, extra and cast columns are
@@ -172,8 +206,9 @@ files keep Polars' defaults. `include_file_paths`, a column of each row's file, 
     [`schema`, `low_memory`, `use_statistics`], [the same names, inside `options`],
     [`parallel="auto"`], [`"parallel": "Auto"`; `"None"`, `"Columns"`, `"RowGroups"`,
       `"Prefiltered"`],
-    [`pl.concat([pl.scan_parquet(f, hive_partitioning=True) for f in files],
-      how="diagonal_relaxed")`], [`"each_file": true`],
+    [`pl.concat([pl.scan_parquet(f, hive_partitioning=True, glob=False) for f in files],
+      how="diagonal_relaxed")`, with `files` Polars' listing, sorted by path],
+      [`"each_file": true`],
     [`n_rows`, `row_index_name`, `include_file_paths`, `glob`, `missing_columns`,
       `extra_columns`, `cast_options`, `rechunk`, `cache`, `storage_options`], [not offered],
   )

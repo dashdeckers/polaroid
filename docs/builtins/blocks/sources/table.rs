@@ -5,7 +5,7 @@ use polaroid_core::{Block, Document, FrameId, Kernels, Pipeline, check};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use super::{faults, names, scanned};
+use super::{faults, scanned};
 use crate::{Result, checked, node, registry, streamed};
 
 /// Returns the rows of a `table` of `rows`, streamed as a run does.
@@ -44,7 +44,7 @@ fn a_table_of_rows_has_a_column_per_key_in_the_order_keys_first_appear() -> Resu
 #[test]
 fn a_table_of_columns_is_the_same_frame_with_its_columns_in_the_order_written() -> Result {
     let read = table(json!({ "zone": ["eu", "us"], "name": ["a", "b"] }))?;
-    assert_eq!(names(&read), ["zone", "name"]);
+    assert_eq!(read.get_column_names(), ["zone", "name"]);
     let rows = table(json!([{ "zone": "eu", "name": "a" }, { "zone": "us", "name": "b" }]))?;
     assert_eq!(read, rows);
     Ok(())

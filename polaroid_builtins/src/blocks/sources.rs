@@ -31,12 +31,12 @@ use crate::Filled;
 /// Scans Parquet files as one frame: a file, a directory of files, or a glob.
 #[derive(Deserialize, JsonSchema)]
 pub struct ScanParquet {
-    /// The file, directory or glob it reads; a relative path starts at the pipeline's directory.
+    /// The file, directory or glob it reads; a relative path is taken from the working directory.
     pub path: String,
     /// Polars' options: a schema in place of the files' own, the parallel strategy, statistics.
     #[serde(default)]
     pub options: Filled<ParquetOptions>,
-    /// Polars' hive options, for the columns that `key=value` directories give.
+    /// Polars' hive options, for a column for each `key=value` directory.
     #[serde(default)]
     pub hive: Filled<HiveOptions>,
     /// Scans each file on its own and stacks the scans by name, casting to a type of both.
@@ -47,7 +47,7 @@ pub struct ScanParquet {
 /// Scans CSV files as one frame, every column text unless `schema_overrides` types it.
 #[derive(Deserialize, JsonSchema)]
 pub struct ScanCsv {
-    /// The file or glob it reads; a relative path starts at the pipeline's directory.
+    /// The file or glob it reads; a relative path is taken from the working directory.
     pub path: String,
     /// Polars' options: the separator, quote, end of line and comment, nulls, the encoding.
     #[serde(default)]
@@ -96,8 +96,8 @@ impl ScanParquet {
         }
     }
 
-    /// Lists the files of `path` and scans each, with hive on unless the node turns it off.
-    fn each_file(&self) -> Result<LazyFrame, Refusal> {
+    /// Stacks a scan of each file that `path` lists, with hive on unless the node turns it off.
+    fn stacked(&self) -> Result<LazyFrame, Refusal> {
         let hive = HiveOptions {
             enabled: Some(self.hive.0.enabled != Some(false)),
             ..self.hive.0.clone()
@@ -108,9 +108,10 @@ impl ScanParquet {
             let why = format!("no file is found at `{}`", self.path);
             return Err(Refusal::at("/path", why));
         }
+        let args = self.args(hive, false);
         let scans = files
             .iter()
-            .map(|file| LazyFrame::scan_parquet(file.clone(), self.args(hive.clone(), false)))
+            .map(|file| LazyFrame::scan_parquet(file.clone(), args.clone()))
             .collect::<PolarsResult<Vec<LazyFrame>>>()?;
         let union = UnionArgs {
             diagonal: true,
@@ -134,7 +135,7 @@ impl Block<0, 1> for ScanParquet {
         _: [Input; 0],
     ) -> Result<[LazyFrame; 1], Refusal> {
         if self.each_file {
-            return Ok([self.each_file()?]);
+            return Ok([self.stacked()?]);
         }
         let args = self.args(self.hive.0.clone(), true);
         let scan = LazyFrame::scan_parquet(PlRefPath::new(&self.path), args)?;
