@@ -1,5 +1,6 @@
-//! The blocks that read files: `scan_parquet` over files the tests write into a scratch directory.
+//! The blocks that read files, over files the tests write into a scratch directory.
 
+mod csv;
 mod each_file;
 mod parquet;
 
@@ -10,19 +11,25 @@ use serde_json::{Value, json};
 use crate::core_tests::blocks::Scratch;
 use crate::{Result, checked, node, streamed};
 
-/// Returns the pipeline of one node `scan` of `scan_parquet` with `args`.
-fn scan(args: Value) -> Result<Pipeline> {
+/// Returns the pipeline of one node `scan` of the source `block` with `args`.
+fn scan(
+    block: &str,
+    args: Value,
+) -> Result<Pipeline> {
     checked(json!([node(
         "scan",
-        "scan_parquet",
+        block,
         json!([]),
         args
     )]))
 }
 
-/// Returns the rows of a node of `scan_parquet` with `args`, streamed as a run does.
-fn scanned(args: Value) -> Result<DataFrame> {
-    let plan = scan(args)?
+/// Returns the rows of a node of the source `block` with `args`, streamed as a run does.
+fn scanned(
+    block: &str,
+    args: Value,
+) -> Result<DataFrame> {
+    let plan = scan(block, args)?
         .plans(&[FrameId::new(
             "scan".into(),
             "frame",
@@ -33,9 +40,12 @@ fn scanned(args: Value) -> Result<DataFrame> {
     streamed(plan)
 }
 
-/// Returns the faults of a node of `scan_parquet` with `args`, each after its stage.
-fn faults(args: Value) -> Result<Vec<String>> {
-    Ok(scan(args)?
+/// Returns the faults of a node of the source `block` with `args`, each after its stage.
+fn faults(
+    block: &str,
+    args: Value,
+) -> Result<Vec<String>> {
+    Ok(scan(block, args)?
         .faults()
         .map(|fault| format!("{:?} {fault}", fault.stage))
         .collect())

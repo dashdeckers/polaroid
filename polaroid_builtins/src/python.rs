@@ -2,6 +2,7 @@
 
 use polars::prelude::{
     AsOfOptions,
+    CsvParseOptions,
     CsvWriterOptions,
     DistinctOptionsDSL,
     HConcatOptions,
@@ -53,6 +54,18 @@ impl Python for CsvWriterOptions {
 }
 
 impl Python for ParquetWriteOptions {}
+
+impl Python for CsvParseOptions {
+    /// Returns the separator, the quote, the end of a line, and a comment's single character.
+    fn characters() -> &'static [&'static str] {
+        &[
+            "/separator",
+            "/quote_char",
+            "/eol_char",
+            "/comment_prefix/Single",
+        ]
+    }
+}
 
 impl Python for ParquetOptions {}
 

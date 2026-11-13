@@ -18,7 +18,10 @@ fn each_file_stacks_files_by_name_with_nulls_where_a_file_lacks_a_column() -> Re
         "rows/two.parquet",
         df!("a" => [3i64], "b" => ["x"])?,
     )?;
-    let read = scanned(json!({ "path": inside(&scratch, "rows"), "each_file": true }))?;
+    let read = scanned(
+        "scan_parquet",
+        json!({ "path": inside(&scratch, "rows"), "each_file": true }),
+    )?;
     assert_eq!(numbers(&read, "a")?, [1, 2, 3]);
     let b: Vec<Option<&str>> = read
         .column("b")?
@@ -40,7 +43,10 @@ fn each_file_casts_a_column_of_two_types_to_a_type_of_both() -> Result {
         ("numbers", DataType::Float64),
         ("mixed", DataType::String),
     ] {
-        let read = scanned(json!({ "path": inside(&scratch, path), "each_file": true }))?;
+        let read = scanned(
+            "scan_parquet",
+            json!({ "path": inside(&scratch, path), "each_file": true }),
+        )?;
         assert_eq!(
             read.column("a")?
                 .dtype(),
@@ -62,13 +68,13 @@ fn each_file_reads_nested_directories_and_a_column_for_each_key_value_one() -> R
         df!("a" => [3i64])?,
     )?;
     let args = json!({ "path": inside(&scratch, "rows"), "each_file": true });
-    let read = sorted(scanned(args)?, "a")?;
+    let read = sorted(scanned("scan_parquet", args)?, "a")?;
     assert_eq!(numbers(&read, "a")?, [1, 2, 3]);
     assert_eq!(numbers_or_nulls(&read, "day")?, [None, Some(2), Some(2)]);
     // hive is on under each_file unless the node turns it off
     let hive = json!({ "enabled": false });
     let off = json!({ "path": inside(&scratch, "rows"), "each_file": true, "hive": hive });
-    assert_eq!(names(&scanned(off)?), ["a"]);
+    assert_eq!(names(&scanned("scan_parquet", off)?), ["a"]);
     Ok(())
 }
 
@@ -81,9 +87,12 @@ fn under_each_file_a_key_value_directory_above_path_gives_a_column_too() -> Resu
         df!("a" => [1i64])?,
     )?;
     let path = inside(&scratch, "year=2024/trips");
-    let each = scanned(json!({ "path": path, "each_file": true }))?;
+    let each = scanned("scan_parquet", json!({ "path": path, "each_file": true }))?;
     assert_eq!(names(&each), ["a", "year", "day"]);
-    assert_eq!(names(&scanned(json!({ "path": path }))?), ["a", "day"]);
+    assert_eq!(
+        names(&scanned("scan_parquet", json!({ "path": path }))?),
+        ["a", "day"]
+    );
     Ok(())
 }
 
@@ -101,7 +110,7 @@ fn each_file_over_a_directory_or_a_glob_of_no_files_is_refused_at_path() -> Resu
     ] {
         let refused = format!("Plan scan, at /path: no file is found at `{path}`");
         assert_eq!(
-            faults(json!({ "path": path, "each_file": true }))?,
+            faults("scan_parquet", json!({ "path": path, "each_file": true }))?,
             [refused]
         );
     }
@@ -113,9 +122,9 @@ fn a_bracket_in_a_name_is_a_glob_in_path_but_not_in_a_file_that_each_file_lists(
     let scratch = Scratch::new();
     parquet(&scratch, "odd/a[1].parquet", df!("a" => [1i64])?)?;
     let each = json!({ "path": inside(&scratch, "odd"), "each_file": true });
-    assert_eq!(numbers(&scanned(each)?, "a")?, [1]);
+    assert_eq!(numbers(&scanned("scan_parquet", each)?, "a")?, [1]);
     // `[[]` is the glob of a `[` itself
     let escaped = json!({ "path": inside(&scratch, "odd/a[[]1].parquet") });
-    assert_eq!(numbers(&scanned(escaped)?, "a")?, [1]);
+    assert_eq!(numbers(&scanned("scan_parquet", escaped)?, "a")?, [1]);
     Ok(())
 }

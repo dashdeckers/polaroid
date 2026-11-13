@@ -55,6 +55,7 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "statistics": parquet.pointer("/statistics"),
         "scan_parquet": written::<ParquetOptions>(json!({}))?,
         "hive": written::<HiveOptions>(json!({}))?,
+        "scan_csv": written::<CsvParseOptions>(json!({}))?,
     });
     let rust = json!({
         "join": JoinArgs::default(),
@@ -69,6 +70,7 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "statistics": StatisticsOptions::default(),
         "scan_parquet": ParquetOptions::default(),
         "hive": HiveOptions::default(),
+        "scan_csv": CsvParseOptions::default(),
     });
     // each field: Python's default, which polaroid's must be, then Rust's own
     let promised: Value = serde_json::from_str(
@@ -136,7 +138,17 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "/hive/enabled":                [null, true],
         "/hive/hive_start_idx":         [0, 0],
         "/hive/schema":                 [null, null],
-        "/hive/try_parse_dates":        [true, true]
+        "/hive/try_parse_dates":        [true, true],
+        "/scan_csv/separator":          [44, 44],
+        "/scan_csv/quote_char":         [34, 34],
+        "/scan_csv/eol_char":           [10, 10],
+        "/scan_csv/encoding":           ["Utf8", "Utf8"],
+        "/scan_csv/null_values":        [null, null],
+        "/scan_csv/missing_is_null":    [true, true],
+        "/scan_csv/truncate_ragged_lines": [false, false],
+        "/scan_csv/comment_prefix":     [null, null],
+        "/scan_csv/try_parse_dates":    [false, false],
+        "/scan_csv/decimal_comma":      [false, false]
     }"#,
     )?;
     assert_eq!(moved(&promised, &polaroid, &rust), Vec::<String>::new());

@@ -47,6 +47,22 @@ fn a_character_written_as_a_number_or_as_any_other_text_is_refused() {
 }
 
 #[test]
+fn a_number_at_a_character_of_scan_csv_is_refused_too_also_in_a_comments_single() {
+    let refused = |options: Value| {
+        registry()
+            .read("scan_csv", &json!({ "path": "eu.csv", "options": options }))
+            .err()
+    };
+    let why = |place: &str, given: &str| {
+        let example = "write one ASCII character as text, such as \";\"";
+        fault_at("/options", &format!("`{place}`: {example}, not {given}"))
+    };
+    let single = json!({ "comment_prefix": { "Single": 35 } });
+    assert_eq!(refused(json!({ "separator": 59 })), why("/separator", "59"));
+    assert_eq!(refused(single), why("/comment_prefix/Single", "35"));
+}
+
+#[test]
 fn the_schema_shows_a_text_of_one_ascii_character_where_a_character_is_written() {
     let registry = registry();
     let at = |pointer: &str| {
@@ -75,6 +91,23 @@ fn the_schema_shows_a_text_of_one_ascii_character_where_a_character_is_written()
     assert_eq!(at("/options/serialize_options/null"), polars("null"));
 }
 
+#[test]
+fn a_character_where_polars_reads_null_may_be_null_and_the_schema_shows_it() -> Result {
+    let options: CsvParseOptions = filled(json!({ "quote_char": null }))?;
+    assert_eq!(options.quote_char, None);
+    let registry = registry();
+    let at = |pointer: &str| {
+        registry
+            .schema("scan_csv")
+            .and_then(|schema| field(registry.defs(), schema, &Pointer::from(pointer)))
+            .and_then(|found| found.get("type"))
+    };
+    assert_eq!(at("/options/quote_char"), Some(&json!(["string", "null"])));
+    assert_eq!(at("/options/separator"), Some(&json!("string")));
+    assert_eq!(at("/options/comment_prefix/Single"), Some(&json!("string")));
+    Ok(())
+}
+
 /// Options whose character is named at a place they do not have.
 #[derive(Default, Serialize, Deserialize, JsonSchema)]
 struct Misspelt {
@@ -92,17 +125,12 @@ fn unshown<T: Python + JsonSchema>() -> Vec<&'static str> {
     let schema = SchemaSettings::draft2020_12()
         .into_generator()
         .into_root_schema_for::<Filled<T>>();
+    let schema = schema.as_value();
     let text = json!("^[\\x00-\\x7F]$");
     T::characters()
         .iter()
         .filter(|place| {
-            let at: String = place
-                .split('/')
-                .skip(1)
-                .map(|key| format!("/properties/{key}"))
-                .collect();
-            schema
-                .pointer(&at)
+            field(&schema["$defs"], schema, &Pointer::from(**place))
                 .and_then(|found| found.get("pattern"))
                 != Some(&text)
         })
@@ -121,6 +149,9 @@ fn every_place_an_options_type_names_as_a_character_is_a_text_in_its_schema() {
     assert_eq!(unshown::<HConcatOptions>(), none);
     assert_eq!(unshown::<SortMultipleOptions>(), none);
     assert_eq!(unshown::<DistinctOptionsDSL>(), none);
+    assert_eq!(unshown::<CsvParseOptions>(), none);
+    assert_eq!(unshown::<ParquetOptions>(), none);
+    assert_eq!(unshown::<HiveOptions>(), none);
     // a place misspelt in `characters` is found here, since the schema cannot say so itself
     assert_eq!(unshown::<Misspelt>(), ["/seperator"]);
 }

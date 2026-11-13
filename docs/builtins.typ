@@ -38,7 +38,8 @@ columns a check finds for a block's frame are the names and types of the rows a 
 a check reads no rows, so every block checks over a file whose rows cannot be read. A block that
 reads a frame reads it from a CSV file that is not there; `scan_parquet` reads a Parquet file
 whose footer is sound and whose rows are bytes of 255, since a check of a Parquet scan reads the
-footer, and the test then streams both sources to see them fail. *Each block comes with a
+footer, and `scan_csv` a CSV file whose header is sound and whose one value does not fit its type.
+The test then streams each source to see it fail. *Each block comes with a
 fixture,* a small pipeline in which it does real work, and a block added without one fails a test
 that names it.
 
@@ -54,6 +55,9 @@ that names it.
     table.header([*block*], [*inputs*], [*outputs*], [*args*]),
     [`scan_parquet`], [none], [`frame`], [`path`: a file, a directory or a glob; `options`: Polars'
       `ParquetOptions`; `hive`: Polars' `HiveOptions`; `each_file`: a flag, off if left out],
+    [`scan_csv`], [none], [`frame`], [`path`: a file or a glob; `options`: Polars'
+      `CsvParseOptions`; `has_header`: a flag, on if left out; `schema_overrides`: a type for
+      each column named],
     [`with_columns`], [`frame`], [`frame`], [`exprs`: expressions],
     [`select`], [`frame`], [`frame`], [`exprs`: expressions],
     [`filter`], [`frame`], [`frame`], [`predicates`: expressions],
@@ -79,7 +83,8 @@ that names it.
 
 == Sources <builtins-sources>
 
-A source reads files on this machine into a frame and has no input; `scan_parquet` is the first.
+A source reads files on this machine into a frame and has no input: `scan_parquet` and
+`scan_csv`.
 *A source names the files it reads in `reads`: the path as written, a glob included,* and the core
 compares it with every target of the pipeline (@core, "Files written and read"), as the runner
 does with every target of a run (@run).
@@ -168,6 +173,89 @@ files keep Polars' defaults. `include_file_paths`, a column of each row's file, 
       how="diagonal_relaxed")`], [`"each_file": true`],
     [`n_rows`, `row_index_name`, `include_file_paths`, `glob`, `missing_columns`,
       `extra_columns`, `cast_options`, `rechunk`, `cache`, `storage_options`], [not offered],
+  )
+}
+
+*`scan_csv` reads CSV files as one frame, and every column is text unless the node gives its
+type.* `{"path": "cases.csv"}` is a whole node. A check reads no rows, so the columns come from the
+header alone: polaroid fixes Polars' length of inference at 0, which is Python's
+`infer_schema=False`. *This is where polaroid differs from Python, which infers each column's type
+from its first 100 rows:* a check would have to read rows, and a type found in 100 rows can still
+be wrong in the 101st. `schema_overrides` gives a column its type by name, and the reader parses
+the text as that type, as Python's `schema_overrides` does.
+
+#snip("../polaroid_builtins/src/blocks/sources.rs", item("ScanCsv"))
+
+- *Every column is text, from the header alone.* `path` is a file or a glob; for a glob, Polars
+  reads the headers of up to ten files and asks them to agree.
+  #example("builtins/blocks/sources/csv.rs", "scan_csv_reads_every_column_as_text_from_the_header_alone")
+- *`schema_overrides` reads each column it names as its type.* A type is Polars' JSON of a
+  `DataType`: `"Int64"`, `"Float64"`, `"Boolean"`, `"String"`, `"Date"`,
+  `{"Datetime": ["Milliseconds", null]}` and `{"Duration": "Milliseconds"}`, whose unit is
+  `"Milliseconds"`, `"Microseconds"` or `"Nanoseconds"`. A column is typed in the reader and
+  not by a later cast, since Polars casts no text to a flag, and a cast of text to a date is
+  deprecated.
+  #example("builtins/blocks/sources/csv.rs", "schema_overrides_reads_each_column_it_names_as_its_type")
+- *A type for a column the header lacks is refused at its name,* at stage `Plan`: "the header has
+  no column \`sped\`". Polars would leave the misspelt column as text without a word. The block
+  reads the header a second time to see it, only when the node gives types, and leaves Polars'
+  own faults, such as a file that is not there, to the step of columns.
+  #snip("../polaroid_builtins/src/blocks/sources.rs", item("lacks"))
+  #example("builtins/blocks/sources/csv.rs", "a_type_for_a_column_the_header_lacks_is_refused_at_its_name")
+- *`try_parse_dates` is refused,* since with every column text it finds no date and leaves the
+  column text without a word: "give the column the type \`Date\` or \`Datetime\` in
+  \`schema_overrides\`".
+  #example("builtins/blocks/sources/csv.rs", "try_parse_dates_is_refused_since_every_column_is_text_unless_typed")
+- *The separator, the quote, the end of a line and a comment's single character are characters,*
+  as for `write_csv` (below): `{"separator": ";", "quote_char": "'", "eol_char": "|"}`. *A quote
+  of `null` turns quoting off,* as Python's `quote_char=None`. *A comment prefix is Polars'
+  choice of `{"Single": "#"}`, one character, or `{"Multi": "//"}`, a text,* where Python takes
+  either as one text.
+  #example("builtins/blocks/sources/csv.rs", "the_separator_the_quote_and_the_end_of_a_line_are_characters", "a_quote_of_null_turns_quoting_off")
+  #example("builtins/blocks/sources/csv.rs", "a_comment_prefix_is_one_character_in_single_or_a_text_in_multi")
+- *A file without a header names its columns `column_1`, `column_2`, …,* when `has_header` is
+  false; they are typed by those names.
+  #example("builtins/blocks/sources/csv.rs", "a_file_without_a_header_names_its_columns_column_1_column_2")
+- *A file that is not there, an empty file, and a glob of files whose headers differ are faults
+  at stage `Columns`,* in Polars' words: "No such file or directory", "empty CSV", "schema
+  lengths differ" or "schema names differ".
+  #example("builtins/blocks/sources/csv.rs", "a_missing_file_an_empty_file_and_a_glob_of_other_headers_are_faults_at_stage_columns")
+- *A row with more fields than the header, and a value that does not fit its type, pass the check
+  and fail at the run,* since the check reads no row: "found more fields than defined in
+  'Schema'", unless `truncate_ragged_lines` is on, and "could not parse \`x\` as dtype \`i64\` at
+  column 'a'". Polars' advice in the second names Python's arguments, some of which a node cannot
+  set.
+  #example("builtins/blocks/sources/csv.rs", "a_ragged_row_or_a_value_that_does_not_fit_its_type_fails_at_the_run_alone")
+
+*A pipeline cannot set the rest of Polars' CSV args:* `skip_rows`, `skip_lines`,
+`skip_rows_after_header`, `ignore_errors`, `raise_if_empty`, `new_columns` (the `rename` block,
+to build), `n_rows` and the row index (`slice`, `with_row_index`), the length of inference (fixed
+at 0), `low_memory`, `rechunk`, `missing_columns`, and the cloud options. Two of them are likely to
+be asked for, `skip_rows` and `ignore_errors`.
+
+#{
+  set par(justify: false)
+  set text(size: 9pt)
+  table(
+    columns: (auto, 1fr),
+    stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
+    inset: (x: 5pt, y: 4pt),
+    table.header([*Python*], [*polaroid*]),
+    [`pl.scan_csv(source, ..)`], [a `scan_csv` node with `"path"`],
+    [`infer_schema=False`], [what every `scan_csv` does; `infer_schema_length` is not offered],
+    [`has_header`, `schema_overrides`], [the same names; a type is Polars' JSON, `"Int64"`],
+    [`separator=";"`, `quote_char="'"`, `eol_char`], [the same names and characters, inside
+      `options`],
+    [`quote_char=None`], [`"quote_char": null`],
+    [`comment_prefix="#"`; `"//"`], [`"comment_prefix": {"Single": "#"}`; `{"Multi": "//"}`],
+    [`null_values="NA"`; `["NA", ""]`; `{"a": "NA"}`], [`"null_values": {"AllColumnsSingle":
+      "NA"}`; `{"AllColumns": ["NA", ""]}`; `{"Named": [["a", "NA"]]}`],
+    [`empty_string_is_null=True`], [`"missing_is_null": true`],
+    [`encoding="utf8-lossy"`], [`"encoding": "LossyUtf8"`; `"Utf8"`],
+    [`truncate_ragged_lines`, `decimal_comma`], [the same names, inside `options`],
+    [`try_parse_dates=True`], [refused: a type in `schema_overrides`],
+    [`skip_rows`, `ignore_errors`, `new_columns`, `n_rows`, `row_index_name`, `glob`,
+      `include_file_paths`, `missing_columns`, `storage_options`], [not offered],
   )
 }
 
@@ -549,24 +637,35 @@ The compiler checks every field an impl names, so a field that Polars renames fa
 separator and quote are written `";"` and `"'"`, never `59` and `39`. An options type names the
 places of its characters in `Python::characters`, and `Filled` turns the text at each place into
 Polars' byte before it reads Polars' type. One form only: a number there is refused, with a text
-that says to write the character, and so is `null`.
+that says to write the character, and so is `null`, *unless Polars itself reads `null` at the
+place,* as at the quote of `scan_csv`, which `null` turns off. `Filled` asks Polars: it puts
+`null` at the place in Python's defaults and tries to read them. *A place may lie inside a
+variant,* such as `/comment_prefix/Single` of `CsvParseOptions`; a file that chooses another
+variant has nothing there, and nothing is turned.
 
 #snip("../polaroid_builtins/src/python.rs", part("impl Python for CsvWriterOptions", end: "quote_char"))
-#snip("../polaroid_builtins/src/characters.rs", item("bytes"))
+#snip("../polaroid_builtins/src/python.rs", part("impl Python for CsvParseOptions", end: "comment_prefix"))
+#snip("../polaroid_builtins/src/characters.rs", item("bytes"), item("nulls"))
 
 - *A character is read as Polars' byte.*
   #example("builtins/characters.rs", "a_character_is_written_as_a_text_of_one_ascii_character_and_read_as_polars_byte")
 - *A number, `null`, or a text that is not exactly one ASCII character, is refused at the
   options:* a byte above 127 would make a CSV file that is not UTF-8 text, as Python and the old
-  block knew.
+  block knew. A number is refused at every place, inside a variant too.
   #example("builtins/characters.rs", "a_character_written_as_a_number_or_as_any_other_text_is_refused")
+  #example("builtins/characters.rs", "a_number_at_a_character_of_scan_csv_is_refused_too_also_in_a_comments_single")
+- *A character where Polars reads `null` may be `null`, and the schema shows a text or `null`
+  there.*
+  #example("builtins/characters.rs", "a_character_where_polars_reads_null_may_be_null_and_the_schema_shows_it")
 - *The schema shows a text of one ASCII character at each place, with Polars' description of
   the field, and Polars' own schema everywhere else.* The object on the way, `SerializeOptions`,
-  is copied into the block's schema rather than changed among the shared `$defs`.
+  is copied into the block's schema rather than changed among the shared `$defs`, and so is each
+  choice of `anyOf` or `oneOf` on the way to a place inside a variant, as `CommentPrefix` is.
   #example("builtins/characters.rs", "the_schema_shows_a_text_of_one_ascii_character_where_a_character_is_written")
 - *Every place an options type names as a character is a text in its schema,* for every options
-  type the built-ins use. The schema cannot refuse a place it does not find, so a place misspelt
-  in `characters` is found by this test, as it finds the test type `Misspelt`.
+  type the built-ins use, found as the core finds a place in a schema. The schema cannot refuse a
+  place it does not find, so a place misspelt in `characters` is found by this test, as it finds
+  the test type `Misspelt`.
   #example("builtins/characters.rs", "every_place_an_options_type_names_as_a_character_is_a_text_in_its_schema")
 
 *A Polars type with no `Default` cannot be `Filled`:* `UnpivotArgsDSL`, `RowIndex` and
@@ -603,11 +702,14 @@ see a field that Polars adds later, which the changes of an upgrade have to show
 + *Not offered:* a join's `allow_parallel` and `force_parallel`; Polars' own (on, off) are
   Python's defaults. A scan's `n_rows`, `row_index_name`, `include_file_paths`, `glob`, the
   policies of missing, extra and cast columns, and the cloud options (@builtins-sources).
++ *A check reads no rows:* `scan_csv` reads every column as text unless `schema_overrides` types
+  it, as Python's `infer_schema=False`, where Python infers types from 100 rows.
 + *Refusals Python does not have:* a join's `slice`, which Polars sets itself and stops on;
   a `limit` in a sort's options, which Polars may or may not apply; `top_k` and `bottom_k` with no
   key, or with selectors that find no column. A CSV column that Polars cannot write is refused at
   the check, where Python fails when it writes, and a gzip level above 9 of a CSV file, on which
-  Python crashes.
+  Python crashes. `scan_csv` refuses a type for a column its header lacks, which Polars leaves
+  as text, and `try_parse_dates`, which finds no date in columns read as text.
 + *Refused earlier than Python refuses them:* one selector in a sort's `by` with an order for each
   of its columns, which Python refuses with an error; `unique` with an empty subset, or with
   selectors that find no column, on which Python stops with an error in memory and a panic when

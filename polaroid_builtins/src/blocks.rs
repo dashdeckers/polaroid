@@ -16,7 +16,7 @@ pub use self::joins::Join;
 pub use self::order::{BottomK, Sort, TopK};
 pub use self::sinks::{WriteCsv, WriteParquet};
 pub use self::slices::{Limit, Slice, Tail};
-pub use self::sources::ScanParquet;
+pub use self::sources::{ScanCsv, ScanParquet};
 pub use self::stacks::{Concat, ConcatHorizontal};
 pub use self::unique::Unique;
 
@@ -24,6 +24,7 @@ pub use self::unique::Unique;
 pub fn blocks() -> Vec<Entry> {
     vec![
         block::<ScanParquet, _, _>("scan_parquet"),
+        block::<ScanCsv, _, _>("scan_csv"),
         block::<WithColumns, _, _>("with_columns"),
         block::<Select, _, _>("select"),
         block::<Filter, _, _>("filter"),

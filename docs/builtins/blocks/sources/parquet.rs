@@ -17,7 +17,7 @@ fn scan_parquet_reads_a_file_with_its_columns_and_rows() -> Result {
     let scratch = Scratch::new();
     let rows = df!("a" => [1i64, 2], "s" => ["x", "y"])?;
     let path = parquet(&scratch, "rows.parquet", rows.clone())?;
-    assert_eq!(scanned(json!({ "path": path }))?, rows);
+    assert_eq!(scanned("scan_parquet", json!({ "path": path }))?, rows);
     Ok(())
 }
 
@@ -36,7 +36,7 @@ fn hive_columns_come_for_a_single_directory_alone_as_in_python() -> Result {
         parquet(&scratch, &name, df!("a" => [1i64])?)?;
     }
     let read = sorted(
-        scanned(json!({ "path": inside(&scratch, "data") }))?,
+        scanned("scan_parquet", json!({ "path": inside(&scratch, "data") }))?,
         "vehicle",
     )?;
     let vehicles: Vec<Option<&str>> = read
@@ -51,7 +51,7 @@ fn hive_columns_come_for_a_single_directory_alone_as_in_python() -> Result {
         "data/*/*.parquet",
         "data/**/*.parquet",
     ] {
-        let read = scanned(json!({ "path": inside(&scratch, path) }))?;
+        let read = scanned("scan_parquet", json!({ "path": inside(&scratch, path) }))?;
         assert_eq!(names(&read), ["a"], "{path}");
     }
     Ok(())
@@ -62,13 +62,13 @@ fn hive_enabled_turns_hive_columns_off_for_a_directory_and_on_for_a_file_or_a_gl
     let scratch = Scratch::new();
     parquet(&scratch, "data/day=2/p.parquet", df!("a" => [1i64])?)?;
     let off = json!({ "path": inside(&scratch, "data"), "hive": { "enabled": false } });
-    assert_eq!(names(&scanned(off)?), ["a"]);
+    assert_eq!(names(&scanned("scan_parquet", off)?), ["a"]);
     for path in [
         "data/day=2/p.parquet",
         "data/*/*.parquet",
     ] {
         let on = json!({ "path": inside(&scratch, path), "hive": { "enabled": true } });
-        assert_eq!(names(&scanned(on)?), ["a", "day"], "{path}");
+        assert_eq!(names(&scanned("scan_parquet", on)?), ["a", "day"], "{path}");
     }
     Ok(())
 }
@@ -82,7 +82,7 @@ fn an_empty_directory_or_a_glob_of_no_files_is_a_fault_at_stage_columns() -> Res
             .join("empty"),
     )?;
     for path in ["empty", "empty/*.parquet"] {
-        let found = faults(json!({ "path": inside(&scratch, path) }))?.join("\n");
+        let found = faults("scan_parquet", json!({ "path": inside(&scratch, path) }))?.join("\n");
         assert!(
             found.starts_with("Columns scan: Polars cannot tell its columns")
                 && found.contains("expanded paths were empty"),
@@ -103,8 +103,8 @@ fn files_of_other_columns_pass_the_check_and_fail_at_the_run_without_each_file()
     )?;
     let args = json!({ "path": inside(&scratch, "rows") });
     // the check reads the footer of the first file alone
-    assert_eq!(faults(args.clone())?, Vec::<String>::new());
-    let failed = scanned(args)
+    assert_eq!(faults("scan_parquet", args.clone())?, Vec::<String>::new());
+    let failed = scanned("scan_parquet", args)
         .err()
         .ok_or("no failure")?
         .to_string();
@@ -120,7 +120,10 @@ fn a_schema_given_writes_its_metadata_and_then_the_check_reads_no_file() -> Resu
     let scratch = Scratch::new();
     let gone = inside(&scratch, "gone.parquet");
     let schema = json!({ "fields": { "a": "Int64" }, "metadata": null });
-    let pipeline = scan(json!({ "path": gone, "options": { "schema": schema } }))?;
+    let pipeline = scan(
+        "scan_parquet",
+        json!({ "path": gone, "options": { "schema": schema } }),
+    )?;
     assert_eq!(
         pipeline
             .faults()
@@ -130,7 +133,10 @@ fn a_schema_given_writes_its_metadata_and_then_the_check_reads_no_file() -> Resu
     let columns = pipeline.columns(&FrameId::new("scan".into(), "frame"))?;
     assert_eq!(columns.get("a"), Some(&DataType::Int64));
     let unwritten = json!({ "fields": { "a": "Int64" } });
-    let refused = faults(json!({ "path": gone, "options": { "schema": unwritten } }))?;
+    let refused = faults(
+        "scan_parquet",
+        json!({ "path": gone, "options": { "schema": unwritten } }),
+    )?;
     assert_eq!(
         refused,
         ["Args scan, at /options: `/schema`: missing field `metadata`"]

@@ -33,6 +33,7 @@ fn nothing_given_is_pythons_default_for_every_options_type_used() -> Result {
     assert!(empty_is_python::<CsvWriterOptions>()?);
     assert!(empty_is_python::<ParquetOptions>()?);
     assert!(empty_is_python::<HiveOptions>()?);
+    assert!(empty_is_python::<CsvParseOptions>()?);
     Ok(())
 }
 
@@ -109,6 +110,7 @@ fn the_schema_shows_the_default_a_node_gets_for_every_options_type_used() -> Res
     assert!(shown_is_python::<CsvWriterOptions>()?);
     assert!(shown_is_python::<ParquetOptions>()?);
     assert!(shown_is_python::<HiveOptions>()?);
+    assert!(shown_is_python::<CsvParseOptions>()?);
     Ok(())
 }
 

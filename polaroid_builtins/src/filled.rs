@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use serde_path_to_error::Segment;
 
 use crate::Python;
-use crate::characters::{bytes, texted, texts};
+use crate::characters::{bytes, nulls, texted, texts};
 
 /// Polars' options `T` in a block's args: a node may leave out any field of it, or all of it.
 pub struct Filled<T>(pub T);
@@ -35,7 +35,8 @@ impl<'de, T: Python> Deserialize<'de> for Filled<T> {
             .iter()
             .collect();
         let mut given = Value::deserialize(deserializer)?;
-        bytes(&mut given, T::characters()).map_err(D::Error::custom)?;
+        let nulls = nulls::<T>(&filled, T::characters());
+        bytes(&mut given, T::characters(), &nulls).map_err(D::Error::custom)?;
         lay(&mut filled, given, &variants);
         serde_path_to_error::deserialize(filled)
             .map(Filled)
@@ -56,10 +57,16 @@ impl<T: Python + JsonSchema> JsonSchema for Filled<T> {
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
         let mut schema = T::json_schema(generator);
         schema.remove("required");
-        for place in T::characters() {
-            texted(&mut schema, place, generator.definitions());
-        }
         let mut python = serde_json::to_value(T::python()).unwrap_or_default();
+        let nulls = nulls::<T>(&python, T::characters());
+        for place in T::characters() {
+            texted(
+                &mut schema,
+                place,
+                generator.definitions(),
+                nulls.contains(place),
+            );
+        }
         texts(&mut python, T::characters());
         if let (Some(properties), Value::Object(python)) = (schema.get_mut("properties"), python) {
             for (key, default) in python {
