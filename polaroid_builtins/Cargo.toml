@@ -12,6 +12,8 @@ path = "../docs/builtins/main.rs"
 # the reader of Excel sheets
 calamine = "0.38"
 polaroid_core = { path = "../polaroid_core" }
+# Polars' runtime, on which `scan_parquet` lists the files of `each_file`
+polars-async = { version = "=0.55.2", default-features = false }
 schemars = "1.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

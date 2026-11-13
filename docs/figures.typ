@@ -13,6 +13,7 @@
   "builtins/blocks/order": "built",
   "builtins/blocks/sinks": "built",
   "builtins/blocks/slices": "built",
+  "builtins/blocks/sources": "built",
   "builtins/blocks/stacks": "built",
   "builtins/blocks/unique": "built",
   "builtins/characters": "built",

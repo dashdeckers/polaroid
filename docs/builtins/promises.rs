@@ -1,19 +1,24 @@
 //! Two promises of every built-in block, each checked on a small pipeline in which it works.
 
 use std::collections::BTreeSet;
+use std::fs;
 
 use polaroid_builtins::blocks;
 use polaroid_core::{FrameId, Registry};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::{Result, checked, node, streamed, temporary};
+use crate::core_tests::blocks::Scratch;
+use crate::{Result, checked, node, parquet, streamed, temporary};
 
 /// A built-in block, and the nodes of a file whose node `block` is of that block.
 type Fixture = (&'static str, Value);
 
-/// Returns a fixture for every built-in block, each reading `source`: a node `rows` of `n`.
-fn fixtures(source: &Value) -> Result<Vec<Fixture>> {
+/// Returns a fixture for every built-in block, each reading `source`, or `file` for a source block.
+fn fixtures(
+    source: &Value,
+    file: &str,
+) -> Result<Vec<Fixture>> {
     let expr = |expr: Expr| serde_json::to_value(expr);
     let n = expr(col("n"))?;
     let m = expr((col("n") * lit(10)).alias("m"))?;
@@ -45,7 +50,13 @@ fn fixtures(source: &Value) -> Result<Vec<Fixture>> {
         let it = node("block", block, json!(["rows/frame", "more/frame"]), args);
         (block, json!([source, more, it]))
     };
+    let scan = |args: Value| {
+        let it = node("block", "scan_parquet", json!([]), args);
+        ("scan_parquet", json!([it]))
+    };
     Ok(vec![
+        scan(json!({ "path": file })),
+        scan(json!({ "path": file, "each_file": true })),
         one("with_columns", json!({ "exprs": [half] })),
         one("select", json!({ "exprs": [half, n] })),
         one("filter", json!({ "predicates": [big] })),
@@ -103,7 +114,7 @@ fn every_built_in_block_has_a_fixture() -> Result {
         .names()
         .filter(|name| !core.contains(name))
         .collect();
-    let fixed: BTreeSet<&str> = fixtures(&Value::Null)?
+    let fixed: BTreeSet<&str> = fixtures(&Value::Null, "")?
         .into_iter()
         .map(|(block, _)| block)
         .collect();
@@ -125,18 +136,50 @@ fn the_columns_of_a_check_are_the_columns_of_a_run() -> Result {
         json!([]),
         json!({ "columns": { "n": [3, 1, 2, 2] } }),
     );
-    for (block, nodes) in fixtures(&rows)? {
+    let scratch = Scratch::new();
+    let file = parquet(&scratch, "rows.parquet", df!("n" => [3i64, 1, 2, 2])?)?;
+    for (block, nodes) in fixtures(
+        &rows,
+        &file
+            .display()
+            .to_string(),
+    )? {
         let (found, ran) = columns(nodes).map_err(|error| format!("{block}: {error}"))?;
         assert_eq!(found, ran, "{block}");
     }
     Ok(())
 }
 
+/// Writes a Parquet file of `n` whose footer is sound and whose rows, after `PAR1`, are all 255.
+fn broken(scratch: &Scratch) -> Result<String> {
+    let path = parquet(scratch, "broken.parquet", df!("n" => [3i64, 1])?)?;
+    let mut bytes = fs::read(&path)?;
+    let end = bytes
+        .len()
+        .checked_sub(8)
+        .ok_or("no footer")?;
+    let length = bytes
+        .get(end..end + 4)
+        .ok_or("no footer")?
+        .try_into()?;
+    let footer = usize::try_from(u32::from_le_bytes(length))?;
+    bytes
+        .get_mut(4..end - footer)
+        .ok_or("no rows")?
+        .fill(255);
+    fs::write(&path, bytes)?;
+    Ok(path
+        .display()
+        .to_string())
+}
+
 #[test]
-fn a_check_reads_no_rows_so_every_block_checks_over_a_file_that_is_not_there() -> Result {
+fn a_check_reads_no_rows_so_every_block_checks_over_a_file_whose_rows_cannot_be_read() -> Result {
+    let scratch = Scratch::new();
+    let broken = broken(&scratch)?;
     let gone = json!({ "path": temporary().with_extension("csv") });
     let scan = node("rows", "scan", json!([]), gone);
-    for (block, nodes) in fixtures(&scan)? {
+    for (block, nodes) in fixtures(&scan, &broken)? {
         assert_eq!(
             checked(nodes)?
                 .faults()
@@ -145,15 +188,18 @@ fn a_check_reads_no_rows_so_every_block_checks_over_a_file_that_is_not_there() -
             "{block}"
         );
     }
-    // the same source fails as soon as its rows are read
-    let plan = checked(json!([scan]))?
-        .plans(&[FrameId::new(
-            "rows".into(),
-            "frame",
-        )])
-        .into_iter()
-        .next()
-        .ok_or("no plan")??;
-    assert!(streamed(plan).is_err());
+    // the file not there and the file of broken rows fail as soon as their rows are read
+    let parquet = node("rows", "scan_parquet", json!([]), json!({ "path": broken }));
+    for source in [scan, parquet] {
+        let plan = checked(json!([source]))?
+            .plans(&[FrameId::new(
+                "rows".into(),
+                "frame",
+            )])
+            .into_iter()
+            .next()
+            .ok_or("no plan")??;
+        assert!(streamed(plan).is_err());
+    }
     Ok(())
 }

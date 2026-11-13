@@ -13,6 +13,7 @@ pub use blocks::{
     GroupBy,
     Join,
     Limit,
+    ScanParquet,
     Select,
     Slice,
     Sort,

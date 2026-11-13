@@ -5,8 +5,10 @@ use polars::prelude::{
     CsvWriterOptions,
     DistinctOptionsDSL,
     HConcatOptions,
+    HiveOptions,
     JoinArgs,
     JoinType,
+    ParquetOptions,
     ParquetWriteOptions,
     SortMultipleOptions,
     UnionArgs,
@@ -51,6 +53,18 @@ impl Python for CsvWriterOptions {
 }
 
 impl Python for ParquetWriteOptions {}
+
+impl Python for ParquetOptions {}
+
+impl Python for HiveOptions {
+    /// Returns hive on for a directory alone, as Python's `hive_partitioning=None`; Rust's is on.
+    fn python() -> HiveOptions {
+        HiveOptions {
+            enabled: None,
+            ..HiveOptions::default()
+        }
+    }
+}
 
 impl Python for AsOfOptions {
     /// Returns the options of Python's `join_asof`: equal keys match, and sortedness is checked.

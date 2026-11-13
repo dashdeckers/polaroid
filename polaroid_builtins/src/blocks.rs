@@ -5,6 +5,7 @@ mod joins;
 mod order;
 mod sinks;
 mod slices;
+mod sources;
 mod stacks;
 mod unique;
 
@@ -15,12 +16,14 @@ pub use self::joins::Join;
 pub use self::order::{BottomK, Sort, TopK};
 pub use self::sinks::{WriteCsv, WriteParquet};
 pub use self::slices::{Limit, Slice, Tail};
+pub use self::sources::ScanParquet;
 pub use self::stacks::{Concat, ConcatHorizontal};
 pub use self::unique::Unique;
 
 /// Returns the entry of every built-in block, for `Registry::new` beside a program's own.
 pub fn blocks() -> Vec<Entry> {
     vec![
+        block::<ScanParquet, _, _>("scan_parquet"),
         block::<WithColumns, _, _>("with_columns"),
         block::<Select, _, _>("select"),
         block::<Filter, _, _>("filter"),

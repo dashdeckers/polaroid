@@ -8,17 +8,26 @@ mod python;
 mod upgrade;
 
 use std::error::Error;
+use std::fs::{self, File};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use polaroid_builtins::blocks;
 use polaroid_core::registry::block;
 use polaroid_core::{Block, Document, Kernels, Pipeline, Refusal, Registry, caught, check};
-use polars::prelude::{DataFrame, DataType, Engine, LazyFrame, OptFlags, SortMultipleOptions};
+use polars::prelude::{
+    DataFrame,
+    DataType,
+    Engine,
+    LazyFrame,
+    OptFlags,
+    ParquetWriter,
+    SortMultipleOptions,
+};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use crate::core_tests::blocks::{Rows, Scan, input};
+use crate::core_tests::blocks::{Rows, Scan, Scratch, input};
 
 /// The core's test blocks, read from their own files; these tests use only its sources of rows.
 #[path = "../core"]
@@ -77,6 +86,20 @@ fn streamed(plan: LazyFrame) -> Result<DataFrame> {
         .into_iter()
         .next()
         .ok_or("no rows")?)
+}
+
+/// Writes `rows` into the Parquet file `name` inside `scratch`, making its directories.
+fn parquet(
+    scratch: &Scratch,
+    name: &str,
+    mut rows: DataFrame,
+) -> Result<PathBuf> {
+    let path = scratch.0.join(name);
+    if let Some(directory) = path.parent() {
+        fs::create_dir_all(directory)?;
+    }
+    ParquetWriter::new(File::create(&path)?).finish(&mut rows)?;
+    Ok(path)
 }
 
 /// Returns the rows that `block` makes of the rows of its inputs, streamed as a run does.

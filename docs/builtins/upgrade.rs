@@ -53,6 +53,8 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "serialize": csv.pointer("/serialize_options"),
         "parquet": parquet,
         "statistics": parquet.pointer("/statistics"),
+        "scan_parquet": written::<ParquetOptions>(json!({}))?,
+        "hive": written::<HiveOptions>(json!({}))?,
     });
     let rust = json!({
         "join": JoinArgs::default(),
@@ -65,6 +67,8 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "serialize": SerializeOptions::default(),
         "parquet": ParquetWriteOptions::default(),
         "statistics": StatisticsOptions::default(),
+        "scan_parquet": ParquetOptions::default(),
+        "hive": HiveOptions::default(),
     });
     // each field: Python's default, which polaroid's must be, then Rust's own
     let promised: Value = serde_json::from_str(
@@ -124,7 +128,15 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "/statistics/max_value":        [true, true],
         "/statistics/distinct_count":   [false, false],
         "/statistics/null_count":       [true, true],
-        "/statistics/binary_statistics_truncate_length": [null, null]
+        "/statistics/binary_statistics_truncate_length": [null, null],
+        "/scan_parquet/schema":         [null, null],
+        "/scan_parquet/parallel":       ["Auto", "Auto"],
+        "/scan_parquet/low_memory":     [false, false],
+        "/scan_parquet/use_statistics": [true, true],
+        "/hive/enabled":                [null, true],
+        "/hive/hive_start_idx":         [0, 0],
+        "/hive/schema":                 [null, null],
+        "/hive/try_parse_dates":        [true, true]
     }"#,
     )?;
     assert_eq!(moved(&promised, &polaroid, &rust), Vec::<String>::new());

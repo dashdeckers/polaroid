@@ -5,6 +5,7 @@ mod joins;
 mod order;
 mod sinks;
 mod slices;
+mod sources;
 mod stacks;
 mod unique;
 
@@ -21,6 +22,7 @@ fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
     let all = [
         "input",
         "output",
+        "scan_parquet",
         "with_columns",
         "select",
         "filter",
