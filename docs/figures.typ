@@ -17,6 +17,7 @@
   "builtins/blocks/unique": "built",
   "builtins/characters": "built",
   "builtins/filled": "built",
+  "builtins/promises": "built",
   "builtins/python": "built",
   "builtins/upgrade": "built",
   polaroid_utils: "built",

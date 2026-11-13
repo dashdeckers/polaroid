@@ -9,7 +9,6 @@ mod stacks;
 mod unique;
 
 use polaroid_core::{FrameId, Stage};
-use polars::prelude::{DataType, col};
 use serde_json::{Value, json};
 
 use super::{Result, checked, node, numbers, registry, streamed};
@@ -39,6 +38,7 @@ fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
         "write_csv",
         "write_parquet",
         "rows",
+        "scan",
     ];
     assert_eq!(names, all);
 }
@@ -106,39 +106,6 @@ fn a_column_that_is_not_there_is_a_fault_of_the_node_at_stage_columns() -> Resul
         .map(|fault| (fault.node.clone(), fault.stage))
         .collect();
     assert_eq!(faults, [(Some("keep".into()), Stage::Columns)]);
-    Ok(())
-}
-
-#[test]
-fn a_check_reads_no_rows_so_a_value_that_fails_only_at_the_run_checks() -> Result {
-    let small = serde_json::to_value(col("n").strict_cast(DataType::UInt8))?;
-    let pipeline = checked(json!([
-        node(
-            "rows",
-            "rows",
-            json!([]),
-            json!({ "columns": { "n": [1000] } })
-        ),
-        node(
-            "small",
-            "with_columns",
-            json!(["rows/frame"]),
-            json!({ "exprs": [small] })
-        ),
-    ]))?;
-    assert_eq!(
-        pipeline
-            .faults()
-            .next(),
-        None
-    );
-    let frame = FrameId::try_from("small/frame".to_owned())?;
-    let plan = pipeline
-        .plans(&[frame])
-        .into_iter()
-        .next()
-        .ok_or("no plan")??;
-    assert!(streamed(plan).is_err());
     Ok(())
 }
 

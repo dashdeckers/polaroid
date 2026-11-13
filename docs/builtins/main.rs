@@ -3,6 +3,7 @@
 mod blocks;
 mod characters;
 mod filled;
+mod promises;
 mod python;
 mod upgrade;
 
@@ -17,9 +18,9 @@ use polars::prelude::{DataFrame, DataType, Engine, LazyFrame, OptFlags, SortMult
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use crate::core_tests::blocks::{Rows, input};
+use crate::core_tests::blocks::{Rows, Scan, input};
 
-/// The core's test blocks, read from their own files; these tests use only its source of rows.
+/// The core's test blocks, read from their own files; these tests use only its sources of rows.
 #[path = "../core"]
 #[allow(dead_code, unused_imports)]
 mod core_tests {
@@ -37,16 +38,19 @@ fn temporary() -> PathBuf {
     std::env::temp_dir().join(file)
 }
 
-/// Returns a registry of the built-in blocks and the tests' `rows`, as a program makes its own.
+/// Returns a registry of the built-ins and the tests' sources, as a program makes its own.
 fn registry() -> Registry {
     Registry::new(
         blocks()
             .into_iter()
-            .chain([block::<Rows, _, _>("rows")]),
+            .chain([
+                block::<Rows, _, _>("rows"),
+                block::<Scan, _, _>("scan"),
+            ]),
     )
 }
 
-/// Returns the pipeline of `nodes`, checked with the built-in blocks and `rows`.
+/// Returns the pipeline of `nodes`, checked with the built-in blocks, `rows` and `scan`.
 fn checked(nodes: Value) -> Result<Pipeline> {
     let file = json!({ "polars": polars::VERSION, "nodes": nodes, "outputs": [] });
     let document: Document = serde_json::from_value(file)?;

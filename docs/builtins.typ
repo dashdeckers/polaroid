@@ -19,9 +19,10 @@ other library of blocks does, and it holds the built-in blocks to four rules.
   chapter lists where a block differs from Python, and why.
 
 Each rule below is held by a test in `docs/builtins`, named after the rule. The tests that go
-through `check` use the core's test block `rows`, a source of literal columns. *The tests collect
-their rows with the streaming engine, as a run does* (@run), and a test whose rows come in no
-promised order sorts them before it compares.
+through `check` use the core's test blocks `rows`, a source of literal columns, and `scan`, a
+source of a CSV file that tells Polars its columns. *The tests collect their rows with the
+streaming engine, as a run does* (@run), and a test whose rows come in no promised order sorts
+them before it compares.
 
 == The list of blocks
 
@@ -31,6 +32,14 @@ the name it is registered under.
 
 #snip("../polaroid_builtins/src/blocks.rs", item("blocks"))
 #example("builtins/blocks.rs", "blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own")
+
+*Every built-in block keeps two promises, and one test checks each for all blocks at once:* the
+columns a check finds for a block's frame are the names and types of the rows a run streams, and
+a check reads no rows, so every block checks over a source whose file is not there. *Each block
+comes with a fixture,* a small pipeline in which it does real work, and a block added without one
+fails a test that names it.
+
+#example("builtins/promises.rs", "the_columns_of_a_check_are_the_columns_of_a_run")
 
 #{
   set par(justify: false)
@@ -96,9 +105,6 @@ expression is wrong with the columns, and the check finds it.
   #example("builtins/blocks.rs", "a_file_of_the_four_expression_blocks_checks_and_plans")
 - *A column that is not there is a fault of the node at stage `Columns`,* found without a row.
   #example("builtins/blocks.rs", "a_column_that_is_not_there_is_a_fault_of_the_node_at_stage_columns")
-- *A check reads no rows,* so a value that fails only when the rows are read, such as 1000 cast
-  strictly to `UInt8`, checks without a fault and fails at the run.
-  #example("builtins/blocks.rs", "a_check_reads_no_rows_so_a_value_that_fails_only_at_the_run_checks")
 
 == Blocks of two frames
 
