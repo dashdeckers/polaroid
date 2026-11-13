@@ -18,6 +18,7 @@ pub use blocks::{
     Select,
     Slice,
     Sort,
+    Table,
     Tail,
     TopK,
     Unique,

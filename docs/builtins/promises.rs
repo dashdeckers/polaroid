@@ -76,6 +76,15 @@ fn fixtures(
             "rows.csv",
             json!({ "schema_overrides": { "n": "Int64" } }),
         ),
+        (
+            "table",
+            json!([node(
+                "block",
+                "table",
+                json!([]),
+                json!({ "rows": { "n": [3, 1, 2, 2] } })
+            )]),
+        ),
         one("with_columns", json!({ "exprs": [half] })),
         one("select", json!({ "exprs": [half, n] })),
         one("filter", json!({ "predicates": [big] })),
@@ -204,6 +213,10 @@ fn a_check_reads_no_rows_so_every_block_checks_over_a_file_whose_rows_cannot_be_
     let gone = json!({ "path": temporary().with_extension("csv") });
     let scan = node("rows", "scan", json!([]), gone);
     for (block, nodes) in fixtures(&scan, &scratch.0)? {
+        // a table reads no file at all, so this promise has nothing to prove for it
+        if block == "table" {
+            continue;
+        }
         assert_eq!(
             checked(nodes)?
                 .faults()

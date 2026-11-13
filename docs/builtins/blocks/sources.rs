@@ -1,8 +1,9 @@
-//! The blocks that read files, over files the tests write into a scratch directory.
+//! The sources: scans over files the tests write into a scratch directory, and `table`.
 
 mod csv;
 mod each_file;
 mod parquet;
+mod table;
 
 use polaroid_core::{FrameId, Pipeline};
 use polars::prelude::*;

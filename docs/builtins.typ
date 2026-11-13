@@ -39,7 +39,9 @@ a check reads no rows, so every block checks over a file whose rows cannot be re
 reads a frame reads it from a CSV file that is not there; `scan_parquet` reads a Parquet file
 whose footer is sound and whose rows are bytes of 255, since a check of a Parquet scan reads the
 footer, and `scan_csv` a CSV file whose header is sound and whose one value does not fit its type.
-The test then streams each source to see it fail. *Each block comes with a
+The test then streams each source to see it fail. *A `table` reads no file at all, so the
+second promise has nothing to prove for it,* and the test passes it over and says so. *Each block
+comes with a
 fixture,* a small pipeline in which it does real work, and a block added without one fails a test
 that names it.
 
@@ -58,6 +60,7 @@ that names it.
     [`scan_csv`], [none], [`frame`], [`path`: a file or a glob; `options`: Polars'
       `CsvParseOptions`; `has_header`: a flag, on if left out; `schema_overrides`: a type for
       each column named],
+    [`table`], [none], [`frame`], [`rows`: a list of rows, or an object of columns],
     [`with_columns`], [`frame`], [`frame`], [`exprs`: expressions],
     [`select`], [`frame`], [`frame`], [`exprs`: expressions],
     [`filter`], [`frame`], [`frame`], [`predicates`: expressions],
@@ -83,8 +86,8 @@ that names it.
 
 == Sources <builtins-sources>
 
-A source reads files on this machine into a frame and has no input: `scan_parquet` and
-`scan_csv`.
+A source makes a frame and has no input: `scan_parquet` and `scan_csv` read files on this
+machine, and `table` is written in the pipeline file.
 *A source names the files it reads in `reads`: the path as written, a glob included,* and the core
 compares it with every target of the pipeline (@core, "Files written and read"), as the runner
 does with every target of a run (@run).
@@ -258,6 +261,42 @@ be asked for, `skip_rows` and `ignore_errors`.
       `include_file_paths`, `missing_columns`, `storage_options`], [not offered],
   )
 }
+
+*`table` is a frame written in the pipeline file,* as rows or as columns, here the same frame
+twice. Data of any size belongs in a file of its own, read by a scan.
+
+```json
+{"rows": [{"name": "a", "limit": 3}, {"name": "b", "limit": 4.5}]}
+{"rows": {"name": ["a", "b"], "limit": [3, 4.5]}}
+```
+
+#snip("../polaroid_builtins/src/blocks/table.rs", item("Table"))
+
+- *A table of rows has a column for each key, in the order the keys first appear from the top,*
+  and a row that lacks a key is null there.
+  #example("builtins/blocks/sources/table.rs", "a_table_of_rows_has_a_column_per_key_in_the_order_keys_first_appear")
+- *A table of columns is the same frame, with its columns in the order written.*
+  #example("builtins/blocks/sources/table.rs", "a_table_of_columns_is_the_same_frame_with_its_columns_in_the_order_written")
+- *Each column is typed by the core's one rule for a value of the file,* its `series` (@core, "A
+  value where an expression is taken"): whole numbers are 64 bits wide, a column with one float
+  makes every number in it a float, and a date is text until a node casts it.
+  #example("builtins/blocks/sources/table.rs", "a_column_with_one_float_makes_every_number_in_it_a_float")
+- *A table may be a value of the file,* `{"rows": {"$value": "limits"}}`, which the core resolves
+  before the block reads it.
+  #example("builtins/blocks/sources/table.rs", "a_table_given_as_a_value_of_the_file_reads_the_named_value")
+- *`rows` of neither form are refused at `/rows`,* with an example of each form in the reason.
+  #example("builtins/blocks/sources/table.rs", "rows_of_neither_form_are_refused_at_rows_with_both_forms_shown")
+- *A column of two kinds, and columns of other lengths, are faults at `/rows` at stage `Plan`, in
+  Polars' words,* the first after the column's name: "\`limit\`: unexpected value while building
+  Series of type Int64; found value of type String" and "height of column 'limit' (1) does not
+  match height of column 'name' (2)".
+  #example("builtins/blocks/sources/table.rs", "a_column_of_two_kinds_or_of_another_length_is_refused_at_rows_in_polars_words")
+- *An empty table, `[]` or `{}`, is a frame of no columns and no rows,* and what follows treats
+  it as Polars treats any such frame: a column it names is a fault at stage `Columns`, and a
+  literal that `with_columns` adds makes one row, as in Python.
+  #example("builtins/blocks/sources/table.rs", "an_empty_table_is_a_frame_of_no_columns_and_no_rows_as_polars_makes_one")
+- *A table reads no file:* `reads` names nothing, so the core has no path to compare.
+  #example("builtins/blocks/sources/table.rs", "a_table_reads_no_file")
 
 == Blocks of expressions
 
