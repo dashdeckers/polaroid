@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use polaroid_core::Pointer;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
-use serde::de::Error;
+use serde::de::{DeserializeOwned, Error};
 use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value};
 use serde_path_to_error::Segment;
@@ -26,7 +26,7 @@ impl<'de, T: Python> Deserialize<'de> for Filled<T> {
     /// Turns each character into its byte, lays the fields over Python's defaults, and reads a `T`.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Filled<T>, D::Error> {
         let json = |options: T| serde_json::to_value(options).map_err(D::Error::custom);
-        let mut filled = json(T::python())?;
+        let filled = json(T::python())?;
         let variants = T::variants()
             .into_iter()
             .map(json)
@@ -37,11 +37,20 @@ impl<'de, T: Python> Deserialize<'de> for Filled<T> {
         let mut given = Value::deserialize(deserializer)?;
         let nulls = nulls::<T>(&filled, T::characters());
         bytes(&mut given, T::characters(), &nulls).map_err(D::Error::custom)?;
-        lay(&mut filled, given, &variants);
-        serde_path_to_error::deserialize(filled)
+        laid(filled, given, &variants)
             .map(Filled)
-            .map_err(|error| D::Error::custom(placed(&error)))
+            .map_err(D::Error::custom)
     }
+}
+
+/// Lays `given` over `defaults` and the defaults of `variants`, and reads a `T` from that.
+pub(crate) fn laid<T: DeserializeOwned>(
+    mut defaults: Value,
+    given: Value,
+    variants: &[&Value],
+) -> Result<T, String> {
+    lay(&mut defaults, given, variants);
+    serde_path_to_error::deserialize(defaults).map_err(|error| placed(&error))
 }
 
 impl<T: Python + JsonSchema> JsonSchema for Filled<T> {

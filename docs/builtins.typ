@@ -83,6 +83,20 @@ one fails a test that names it. A fixture's block is that of its last node.
     [`limit`, `tail`], [`frame`], [`frame`], [`n`: a count, 5 if left out],
     [`slice`], [`frame`], [`frame`], [`offset`: a whole number; `length`: a count, every row left
       if left out],
+    [`rename`], [`frame`], [`frame`], [`mapping`: a new name by each old one; `strict`: a flag,
+      on if left out],
+    [`drop`], [`frame`], [`frame`], [`columns`: columns and selectors; `strict`: a flag, on if
+      left out],
+    [`drop_nulls`], [`frame`], [`frame`], [`subset`: columns and selectors, every column if left
+      out],
+    [`with_row_index`], [`frame`], [`frame`], [`name`: `index` if left out; `offset`: a count, 0
+      if left out],
+    [`unnest`], [`frame`], [`frame`], [`columns`: columns and selectors, every struct if left out;
+      `separator`: a text, none if left out],
+    [`explode`], [`frame`], [`frame`], [`columns`: columns and selectors; `options`: Polars'
+      `ExplodeOptions`, each flag on if left out],
+    [`unpivot`], [`frame`], [`frame`], [`on`: columns and selectors, every other column if left
+      out; `index`: columns and selectors, none if left out; `variable_name`, `value_name`: texts],
     [`write_csv`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
       `CsvWriterOptions`],
     [`write_parquet`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
@@ -552,6 +566,98 @@ file is refused at the field that moved, as is Python's `reverse` of `top_k`.
   )
 }
 
+== Blocks of columns
+
+`rename`, `drop`, `drop_nulls`, `with_row_index`, `unnest`, `explode` and `unpivot` take the
+args of Python's calls of the same names. Each is one call to Polars.
+
+*A list of columns is a list of expressions, each a column or a selector,* such as
+`[{"Column": "a"}, {"Selector": {"Matches": "^tmp_.*$"}}]`, and Polars takes it as one selector.
+*The block joins them as Python does: the columns by name in their order, then each selector
+added.* So the columns come in the order given while the list names them all, and in the
+frame's order once a selector is in it, since Polars' union of selectors keeps the frame's order.
+*An expression that is neither is refused when the block plans, at its place in the list,* with
+Polars' text.
+
+#snip("../polaroid_builtins/src/blocks/selectors.rs", item("selector"))
+#example("builtins/blocks/columns.rs", "a_list_of_columns_refuses_an_expression_that_is_no_column_or_selector_at_its_place")
+
+- *`rename` renames each column that is a key of `mapping` to its value, all at once,* so two
+  columns swap in one node. Rust's two lists of `existing` and `new` names are not the args.
+  #example("builtins/blocks/columns.rs", "rename_takes_a_mapping_of_old_names_to_new_and_swaps_two_at_once")
+- *`rename` and `drop` refuse a name the frame lacks, at the check, unless `strict` is off,* as
+  in Python. The fault is Polars' at stage `Columns`: "not found: "zz" not found". `drop` passes
+  `strict` into the selector of its names; a selector that finds nothing drops nothing either way.
+  #example("builtins/blocks/columns.rs", "rename_and_drop_refuse_a_name_the_frame_lacks_at_the_check_unless_strict_is_off")
+- *A rename onto a name the frame has, or of two columns onto one name, is a fault of Polars at
+  stage `Columns`:* "duplicate: column 'b' is duplicate".
+  #example("builtins/blocks/columns.rs", "a_rename_onto_a_name_the_frame_has_is_a_fault_at_stage_columns")
+- *`drop` removes the columns of its list, and takes selectors beside columns.*
+  #example("builtins/blocks/columns.rs", "drop_removes_the_columns_and_takes_selectors_beside_them")
+- *`drop_nulls` drops each row with a null in a column of `subset`; with no subset it looks in
+  every column, and with an empty one, or selectors that find nothing, in none,* as in Python.
+  #example("builtins/blocks/columns.rs", "drop_nulls_with_no_subset_looks_in_every_column_and_with_an_empty_one_in_none")
+- *`with_row_index` adds a first column, `index`, that numbers the rows from 0,* or from
+  `offset`. A name the frame has is a fault of Polars at stage `Columns`.
+  #example("builtins/blocks/columns.rs", "with_row_index_numbers_the_rows_in_a_first_column_named_index_from_zero")
+- *`unnest` puts the fields of each struct column in its place; with no `columns` it unnests
+  every struct column,* as Python's `cs.struct()`. `separator` puts the struct's name before each
+  field's. An empty list, or selectors that find nothing, unnests no column.
+  #example("builtins/blocks/shapes.rs", "unnest_puts_the_fields_of_a_struct_in_its_place_and_none_is_every_struct")
+- *Two structs with a field of one name check with one column of that name, and fail at the
+  run* with Polars' "duplicate" error, in Python too. A `separator` keeps their names apart.
+  #example("builtins/blocks/shapes.rs", "two_structs_with_a_field_of_one_name_check_with_one_column_and_fail_at_the_run")
+- *`explode` makes a row of each element of its lists, and a null row of an empty list or a
+  null,* as Python 1.43 and 1.44 do. Several columns explode together, and lists of unequal
+  lengths in one row fail at the run.
+  #example("builtins/blocks/shapes.rs", "explode_makes_a_row_of_each_element_and_a_null_row_of_a_null_or_an_empty_list")
+- *`options` is Polars' `ExplodeOptions`, and a file writes only the flag it changes.* The type
+  has no `Default`, so it is not `Filled`: the block reads the options with the same laying of a
+  file's fields over defaults that `Filled` uses, over both flags on.
+  #snip("../polaroid_builtins/src/blocks/shapes.rs", item("exploding"))
+  #example("builtins/blocks/shapes.rs", "explode_drops_an_empty_list_or_a_null_when_its_options_say_so_and_one_flag_may_be_left_out")
+- *`explode` with no columns, or selectors that find none, is a fault of Polars at stage
+  `Columns`:* "no columns provided in explode". Python stops on it the same way.
+  #example("builtins/blocks/shapes.rs", "explode_with_no_columns_is_a_fault_of_polars_at_stage_columns")
+- *`unpivot` stacks the columns of `on` into rows: their names in `variable`, their values in
+  `value`, beside the columns of `index`.* With no `on` it stacks every column not in `index`;
+  an empty `on`, or selectors that find nothing, stacks none and leaves no rows, as in Python.
+  #example("builtins/blocks/shapes.rs", "unpivot_with_no_on_stacks_every_column_not_in_index")
+  #example("builtins/blocks/shapes.rs", "unpivot_stacks_on_in_the_order_given_or_in_the_frames_once_a_selector_is_in_it")
+- *`unpivot` refuses one name for the column of names and the column of values.* Polars' check
+  would show one column where the run makes two of one name, and fail or panic.
+  #example("builtins/blocks/shapes.rs", "unpivot_refuses_one_name_for_the_column_of_names_and_the_column_of_values")
+- *A name of `unpivot` that a column of `index` has is a fault of Polars at stage `Columns`.*
+  The values of `on` take a type of them all: whole numbers and texts become texts. *Columns with
+  no common type, such as numbers and lists, are a panic of Polars,* caught at the check as a
+  fault at stage `Panic`; Python panics on them too.
+  #example("builtins/blocks/shapes.rs", "a_name_of_unpivot_that_an_index_column_has_is_a_fault_of_polars_at_stage_columns")
+
+The old blocks wrote a list of columns as texts, `["a"]`, which is now refused at the first
+text; `rename`'s `mapping` names columns by text, as before, and reads as it did.
+
+#example("builtins/blocks.rs", "an_old_file_of_the_column_blocks_is_refused_at_each_column_written_as_text")
+
+#{
+  set par(justify: false)
+  set text(size: 9pt)
+  table(
+    columns: (auto, 1fr),
+    stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
+    inset: (x: 5pt, y: 4pt),
+    table.header([*Python*], [*polaroid*]),
+    [`drop("a", cs.matches(..))`], [`"columns": [{"Column": "a"}, {"Selector": {"Matches": ..}}]`],
+    [`rename(mapping, strict=..)`], [`"mapping"`, `"strict"`; a function of the names is not taken],
+    [`drop(.., strict=False)`], [`"strict": false`],
+    [`drop_nulls(subset=..)`], [`"subset"`],
+    [`with_row_index(name, offset)`], [`"name"`, `"offset"`],
+    [`unnest(columns, separator=..)`], [`"columns"`, `"separator"`],
+    [`explode(columns, empty_as_null=.., keep_nulls=..)`], [`"columns"`, `"options":
+      {"empty_as_null": .., "keep_nulls": ..}`],
+    [`unpivot(on, index=.., variable_name=.., value_name=..)`], [the same names],
+  )
+}
+
 == Blocks that write a file
 
 `write_csv` and `write_parquet` are sinks. *A sink names its file and Polars' format; the runner
@@ -764,8 +870,8 @@ see a field that Polars adds later, which the changes of an upgrade have to show
   text where an expression is taken means that column, as in Python, is open.
 + *Polars' options are under `options`:* the args are one Polars type whole, and the core takes
   no flattened schema.
-+ *For now, the fields of Polars' options have Polars' names,* and the tables of `join` and of
-  the blocks of order above give Python's names; whether a file may write Python's is open. *The values of a choice are Polars' too:* `"Left"`, `"ManyToOne"` for `"m:1"`,
++ *For now, the fields of Polars' options have Polars' names,* and the tables of `join`, of
+  the blocks of order and of the blocks of columns above give Python's names; whether a file may write Python's is open. *The values of a choice are Polars' too:* `"Left"`, `"ManyToOne"` for `"m:1"`,
   `"LeftRight"` for `"left_right"`, `"First"` for `"first"`; `coalesce` is `"JoinSpecific"`,
   `"CoalesceColumns"` or `"KeepColumns"` for `None`, `True` and `False`; `build_side` `"auto"`
   is `null`.
@@ -787,7 +893,8 @@ see a field that Polars adds later, which the changes of an upgrade have to show
 + *Refused earlier than Python refuses them:* one selector in a sort's `by` with an order for each
   of its columns, which Python refuses with an error; `unique` with an empty subset, or with
   selectors that find no column, on which Python stops with an error in memory and a panic when
-  streamed.
+  streamed; `unpivot` with one name for the column of names and the column of values, which
+  Python 1.44 refuses with an error and Python 1.43 with an error unless `on` is empty.
 + *Lists stay lists:* `descending` and `nulls_last` are lists in Polars' JSON, so a file writes
   `[true]` where Python takes `True`.
 + *A compression is Polars' variant with its level inside:* `{"Gzip": {"level": 6}}` for
@@ -798,4 +905,5 @@ see a field that Polars adds later, which the changes of an upgrade have to show
   of the rows.
 + *Python 2 changed a default that polaroid keeps as Python 1.43 and 1.44 have it,* until Polars
   is upgraded to the engine of Python 2: `concat_horizontal` pads the shorter frame with nulls,
-  which Python 1.43 and 1.44 warn is deprecated, where Python 2 asks for frames of one height.
+  which Python 1.43 and 1.44 warn is deprecated, where Python 2 asks for frames of one height,
+  and `explode` makes a null row of an empty list, where Python 2 drops it.

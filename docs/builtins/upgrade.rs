@@ -1,5 +1,6 @@
 //! Python's defaults beside Rust's own in one table, which fails when an upgrade moves one.
 
+use polaroid_builtins::Explode;
 use polars::prelude::*;
 use serde_json::{Value, json};
 
@@ -56,6 +57,7 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "scan_parquet": written::<ParquetOptions>(json!({}))?,
         "hive": written::<HiveOptions>(json!({}))?,
         "scan_csv": written::<CsvParseOptions>(json!({}))?,
+        "explode": serde_json::from_value::<Explode>(json!({ "columns": [] }))?.options,
     });
     let rust = json!({
         "join": JoinArgs::default(),
@@ -71,6 +73,8 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "scan_parquet": ParquetOptions::default(),
         "hive": HiveOptions::default(),
         "scan_csv": CsvParseOptions::default(),
+        // `ExplodeOptions` has no default in Rust
+        "explode": { "empty_as_null": null, "keep_nulls": null },
     });
     // each field: Python's default, which polaroid's must be, then Rust's own
     let promised: Value = serde_json::from_str(
@@ -148,7 +152,9 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "/scan_csv/truncate_ragged_lines": [false, false],
         "/scan_csv/comment_prefix":     [null, null],
         "/scan_csv/try_parse_dates":    [false, false],
-        "/scan_csv/decimal_comma":      [false, false]
+        "/scan_csv/decimal_comma":      [false, false],
+        "/explode/empty_as_null":       [true, null],
+        "/explode/keep_nulls":          [true, null]
     }"#,
     )?;
     assert_eq!(moved(&promised, &polaroid, &rust), Vec::<String>::new());

@@ -12,7 +12,7 @@ use std::fs::{self, File};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use polaroid_builtins::blocks;
+use polaroid_builtins::{Table, blocks};
 use polaroid_core::registry::block;
 use polaroid_core::{Block, Document, Kernels, Pipeline, Refusal, Registry, caught, check};
 use polars::prelude::{
@@ -122,6 +122,11 @@ fn read_and_planned<B: Block<N> + DeserializeOwned, const N: usize>(
     planned(&block, rows)
 }
 
+/// Returns the frame of a `table` whose `rows` are written as a file writes them.
+fn table(rows: Value) -> Result<DataFrame> {
+    read_and_planned::<Table, 0>(json!({ "rows": rows }), [])
+}
+
 /// Returns `rows` sorted by the column `by`, for a result whose rows have no promised order.
 fn sorted(
     rows: DataFrame,
@@ -146,6 +151,20 @@ fn numbers(
         .cast(&DataType::Int64)?
         .i64()?
         .into_no_null_iter()
+        .collect())
+}
+
+/// Returns the texts of the column `name` of `rows`, nulls left out.
+fn texts(
+    rows: &DataFrame,
+    name: &str,
+) -> Result<Vec<String>> {
+    Ok(rows
+        .column(name)?
+        .str()?
+        .iter()
+        .flatten()
+        .map(str::to_owned)
         .collect())
 }
 

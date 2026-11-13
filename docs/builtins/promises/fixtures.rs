@@ -28,6 +28,20 @@ pub(super) fn fixtures(
             .mean()
             .alias("mean"),
     )?;
+    let point = expr(
+        as_struct(vec![
+            col("n").alias("x"),
+            (col("n") * lit(10)).alias("y"),
+        ])
+        .alias("point"),
+    )?;
+    let list = expr(
+        col("n")
+            .implode(true)
+            .alias("list"),
+    )?;
+    let m_column = expr(col("m"))?;
+    let list_column = expr(col("list"))?;
     let one = |block: &str, args: Value| {
         let it = node("block", block, json!(["rows/frame"]), args);
         json!([source, it])
@@ -41,6 +55,17 @@ pub(super) fn fixtures(
             json!({ "exprs": exprs }),
         );
         let it = node("block", block, json!(["rows/frame", "more/frame"]), args);
+        json!([source, more, it])
+    };
+    // the block reads `more`, `rows` with the columns of `exprs` added
+    let over = |block: &str, exprs: Value, args: Value| {
+        let more = node(
+            "more",
+            "with_columns",
+            json!(["rows/frame"]),
+            json!({ "exprs": exprs }),
+        );
+        let it = node("block", block, json!(["more/frame"]), args);
         json!([source, more, it])
     };
     // a source reads `file` in `files`
@@ -97,6 +122,21 @@ pub(super) fn fixtures(
         one("limit", json!({ "n": 2 })),
         one("tail", json!({ "n": 2 })),
         one("slice", json!({ "offset": 1, "length": 2 })),
+        one("rename", json!({ "mapping": { "n": "renamed" } })),
+        over("drop", json!([m]), json!({ "columns": [n] })),
+        one("drop_nulls", json!({})),
+        one("with_row_index", json!({})),
+        over("unnest", json!([point]), json!({})),
+        over(
+            "explode",
+            json!([list]),
+            json!({ "columns": [list_column] }),
+        ),
+        over(
+            "unpivot",
+            json!([m]),
+            json!({ "on": [m_column], "index": [n] }),
+        ),
         one("write_csv", json!({ "path": "rows.csv" })),
         one("write_parquet", json!({ "path": "rows.parquet" })),
     ])

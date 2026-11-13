@@ -1,8 +1,10 @@
 //! The built-in blocks in one list, registered beside a program's own and checked from a file.
 
+mod columns;
 mod expressions;
 mod joins;
 mod order;
+mod shapes;
 mod sinks;
 mod slices;
 mod sources;
@@ -39,6 +41,13 @@ fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
         "limit",
         "tail",
         "slice",
+        "rename",
+        "drop",
+        "drop_nulls",
+        "with_row_index",
+        "unnest",
+        "explode",
+        "unpivot",
         "write_csv",
         "write_parquet",
         "rows",
@@ -128,4 +137,21 @@ fn an_old_file_of_sort_unique_or_top_k_is_refused_at_the_field_that_moved() {
     assert_eq!(at("unique", unique), Some("/subset".into()));
     let top_k = json!({ "k": 1, "by": by, "reverse": true });
     assert_eq!(at("top_k", top_k), Some("/reverse".into()));
+}
+
+#[test]
+fn an_old_file_of_the_column_blocks_is_refused_at_each_column_written_as_text() {
+    let at = |block: &str, args: Value| {
+        registry()
+            .read(block, &args)
+            .err()
+            .and_then(|fault| fault.at)
+    };
+    let drop = json!({ "columns": ["a"] });
+    assert_eq!(at("drop", drop), Some("/columns/0".into()));
+    let unpivot = json!({ "on": [{ "Column": "a" }], "index": ["id"] });
+    assert_eq!(at("unpivot", unpivot), Some("/index/0".into()));
+    // a rename names columns by text, as before, and reads as it did
+    let rename = json!({ "mapping": { "a": "b" } });
+    assert_eq!(at("rename", rename), None);
 }
