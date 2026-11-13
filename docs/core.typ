@@ -509,6 +509,9 @@ it, or else the `with` of the use of the group the node is in.
   under `Literal` is refused too: "`@rate` is an expression, and a literal takes a value".
 - *A part of what a hole is given is a literal under a literal,* as a part of a value is.
   #example("core/names/literal.rs", "a_part_of_a_value_is_a_literal_in_an_expression")
+- *`series` turns a list of plain JSON values into a column by the same rule,* for a block that
+  makes a column of values a file writes, such as the built-in `table` (@builtins).
+  #example("core/names/literal.rs", "series_turns_a_list_of_json_values_into_a_column_by_the_same_rule")
 
 === An expression where a value is taken
 

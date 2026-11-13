@@ -1,7 +1,18 @@
 //! A value where an expression is taken: under `Literal`, it is the Polars literal it is.
 
-use polaroid_core::Fault;
-use polars::prelude::{Column, DataFrame, DataType, Expr, Field, IntoLazy, NULL};
+use polaroid_core::{Fault, series};
+use polars::prelude::{
+    Column,
+    DataFrame,
+    DataType,
+    Expr,
+    Field,
+    IntoLazy,
+    NULL,
+    NamedFrom,
+    PolarsResult,
+    Series,
+};
 use serde_json::{Value, json};
 
 use super::{call, col, document, lit, node, resolved, shop, why};
@@ -131,4 +142,20 @@ fn a_part_of_what_a_hole_is_given_is_a_literal_under_a_literal() {
     let band = json!({ "lo": col("price"), "hi": 1 });
     let why_of = why(kept(band));
     assert_eq!(why_of, "`$band.lo` is an expression, which is no literal");
+}
+
+#[test]
+fn series_turns_a_list_of_json_values_into_a_column_by_the_same_rule() -> PolarsResult<()> {
+    let limits = series(
+        "limit".into(),
+        &[
+            json!(3),
+            json!(4.5),
+            json!(null),
+        ],
+    )?;
+    let floats = Series::new("limit".into(), [Some(3.0), Some(4.5), None]);
+    assert!(limits.equals_missing(&floats));
+    assert!(series("mixed".into(), &[json!(1), json!("two")]).is_err());
+    Ok(())
 }

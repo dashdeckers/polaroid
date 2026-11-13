@@ -18,5 +18,6 @@ pub use document::{Document, Group, Node};
 pub use fault::{Fault, Pointer, Refusal, Stage, caught};
 pub use id::{FrameId, Name, NodeId};
 pub use kernels::Kernels;
+pub use names::series;
 pub use pipeline::{Checked, Pipeline, State, Writing};
 pub use registry::Registry;

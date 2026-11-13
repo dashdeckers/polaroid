@@ -42,19 +42,7 @@ fn any_value(plain: &Value) -> PolarsResult<AnyValue<'static>> {
             .as_i64()
             .map_or_else(|| AnyValue::Float64(float(number)), AnyValue::Int64),
         Value::String(text) => AnyValue::StringOwned(text.into()),
-        Value::Array(items) => {
-            let has_float = items
-                .iter()
-                .any(Value::is_f64);
-            let items = items
-                .iter()
-                .map(|item| match item {
-                    Value::Number(number) if has_float => Ok(AnyValue::Float64(float(number))),
-                    item => any_value(item),
-                })
-                .collect::<PolarsResult<Vec<_>>>()?;
-            AnyValue::List(Series::from_any_values(PlSmallStr::EMPTY, &items, true)?)
-        }
+        Value::Array(items) => AnyValue::List(series(PlSmallStr::EMPTY, items)?),
         Value::Object(fields) => {
             let values = fields
                 .values()
@@ -68,6 +56,24 @@ fn any_value(plain: &Value) -> PolarsResult<AnyValue<'static>> {
             AnyValue::StructOwned(Box::new((values, fields)))
         }
     })
+}
+
+/// Turns a list of plain JSON values into the column `name`, every number a float if one is.
+pub fn series(
+    name: PlSmallStr,
+    items: &[Value],
+) -> PolarsResult<Series> {
+    let has_float = items
+        .iter()
+        .any(Value::is_f64);
+    let items = items
+        .iter()
+        .map(|item| match item {
+            Value::Number(number) if has_float => Ok(AnyValue::Float64(float(number))),
+            item => any_value(item),
+        })
+        .collect::<PolarsResult<Vec<_>>>()?;
+    Series::from_any_values(name, &items, true)
 }
 
 /// Returns `number` as a float.
