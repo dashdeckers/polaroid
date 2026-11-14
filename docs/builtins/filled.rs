@@ -1,5 +1,7 @@
 //! `Filled`: a Polars options type given in part, the rest Python's defaults.
 
+use std::path::Path;
+
 use polaroid_builtins::{Filled, Python};
 use polaroid_core::schema::field;
 use polaroid_core::{Fault, Pointer, Stage};
@@ -14,7 +16,7 @@ use super::{Result, registry};
 fn refused(options: Value) -> Option<Fault> {
     let args = json!({ "left_on": [], "right_on": [], "options": options });
     registry()
-        .read("join", &args)
+        .read("join", &args, Path::new(""))
         .err()
 }
 

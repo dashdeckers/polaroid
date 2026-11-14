@@ -3,7 +3,7 @@
 use polars::prelude::*;
 use serde_json::json;
 
-use super::{inside, scan_faults, scanned};
+use super::{framed, inside, scan_faults, scan_in, scanned};
 use crate::core_tests::blocks::Scratch;
 use crate::{Result, parquet, sorted};
 
@@ -122,6 +122,35 @@ fn a_hive_value_replaces_a_files_own_column_of_that_name() -> Result {
             scanned("scan_parquet", args)?,
             df!("a" => [1i64], "day" => [2i64])?
         );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_key_value_directory_above_the_pipelines_directory_gives_a_column_as_one_above_path_does()
+-> Result {
+    let scratch = Scratch::new();
+    parquet(
+        &scratch,
+        "year=2024/plant/trips/day=2/one.parquet",
+        df!("a" => [1i64])?,
+    )?;
+    let directory = scratch
+        .0
+        .join("year=2024/plant");
+    for (args, columns) in [
+        (json!({ "path": "trips" }), vec!["a", "day"]),
+        (
+            json!({ "path": "trips", "each_file": true }),
+            vec!["a", "year", "day"],
+        ),
+        (
+            json!({ "path": "trips/*/*.parquet", "hive": { "enabled": true } }),
+            vec!["a", "year", "day"],
+        ),
+    ] {
+        let read = framed(&scan_in("scan_parquet", args.clone(), &directory)?, "scan")?;
+        assert_eq!(read.get_column_names(), columns, "{args}");
     }
     Ok(())
 }

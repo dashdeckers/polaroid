@@ -1,5 +1,7 @@
 //! A file may not carry Polars' own plugin call, which names a library by its path.
 
+use std::path::Path;
+
 use polaroid_core::kernels::kernel;
 use polaroid_core::{Kernels, Refusal, Stage, check};
 use polars::prelude::Expr;
@@ -110,7 +112,7 @@ fn a_kernel_call_cannot_carry_the_call_in_and_what_it_makes_is_not_refused() -> 
     assert_eq!(faults(&pipeline), [WHY]);
     let call = json!({ "$kernel": "t.library" });
     let file = document(json!({ "nodes": [node("a", "scan", json!([])), keep(call)] }))?;
-    let pipeline = check(&file, &registry(), &library());
+    let pipeline = check(&file, &registry(), &library(), Path::new(""));
     let found = fault_at(&pipeline, "keep").map(|(stage, _, why)| (stage, why.contains(LIBRARY)));
     assert_eq!(found, Some((Stage::Columns, true)));
     Ok(())
@@ -125,7 +127,12 @@ fn a_value_that_holds_a_kernel_call_gives_only_the_call_of_the_table_whole_or_in
             "nodes": [node("a", "scan", json!([])), keep(predicate)],
             "values": { "v": { "$kernel": "t.library" } },
         });
-        Ok(check(&document(file)?, &registry(), &library()))
+        Ok(check(
+            &document(file)?,
+            &registry(),
+            &library(),
+            Path::new(""),
+        ))
     };
     let at = |at: &str| json!({ "$value": "v", "at": at });
     let whole = checked(function(at("/Function/function")))?;

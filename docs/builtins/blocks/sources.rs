@@ -1,31 +1,43 @@
 //! The sources: scans over files the tests write into a scratch directory, and `table`.
 
 mod csv;
+mod directory;
 mod each_file;
 mod hive;
 mod parquet;
 mod table;
 
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
 
 use polaroid_core::{FrameId, Pipeline};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
 use crate::core_tests::blocks::Scratch;
-use crate::{Result, checked, node, parquet, streamed};
+use crate::pipelines::checked_in;
+use crate::{Result, node, parquet, streamed};
 
 /// Returns the pipeline of one node `scan` of the source `block` with `args`.
 fn scan(
     block: &str,
     args: Value,
 ) -> Result<Pipeline> {
-    checked(json!([node(
+    scan_in(block, args, Path::new(""))
+}
+
+/// Returns the pipeline of one node `scan` of the source `block` with `args`, in `directory`.
+fn scan_in(
+    block: &str,
+    args: Value,
+    directory: &Path,
+) -> Result<Pipeline> {
+    let nodes = json!([node(
         "scan",
         block,
         json!([]),
         args
-    )]))
+    )]);
+    checked_in(nodes, directory)
 }
 
 /// Returns the rows of a node of the source `block` with `args`, streamed as a run does.
@@ -75,34 +87,22 @@ fn inside(
         .to_string()
 }
 
-/// Returns `path` relative to the working directory, by going up to the root and down again.
-fn relative(path: &Path) -> Result<PathBuf> {
-    let normal = |part: &Component| matches!(part, Component::Normal(_));
-    let up = std::env::current_dir()?
-        .components()
-        .filter(normal)
-        .map(|_| "..")
-        .collect::<PathBuf>();
-    Ok(up.join(
-        path.components()
-            .filter(normal)
-            .collect::<PathBuf>(),
-    ))
-}
-
 #[test]
-fn a_relative_path_is_taken_from_the_working_directory() -> Result {
+fn a_relative_path_starts_at_the_pipelines_directory() -> Result {
     let scratch = Scratch::new();
-    let file = parquet(&scratch, "rows.parquet", df!("a" => [1i64])?)?;
-    let csv = scratch
-        .0
-        .join("rows.csv");
-    std::fs::write(&csv, "a\n1\n")?;
+    parquet(&scratch, "rows.parquet", df!("a" => [1i64])?)?;
+    std::fs::write(
+        scratch
+            .0
+            .join("rows.csv"),
+        "a\n1\n",
+    )?;
     for (block, path) in [
-        ("scan_parquet", relative(&file)?),
-        ("scan_csv", relative(&csv)?),
+        ("scan_parquet", "rows.parquet"),
+        ("scan_csv", "rows.csv"),
     ] {
-        let read = scanned(block, json!({ "path": path }))?;
+        let pipeline = scan_in(block, json!({ "path": path }), &scratch.0)?;
+        let read = framed(&pipeline, "scan")?;
         assert_eq!(
             read.column("a")?
                 .len(),

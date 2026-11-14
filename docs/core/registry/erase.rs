@@ -17,7 +17,7 @@ fn read(
     name: &str,
     args: serde_json::Value,
 ) -> Erased {
-    let Ok(read) = registry().read(name, &args) else {
+    let Ok(read) = registry().read(name, &args, Path::new("")) else {
         panic!("`{name}` refused its args");
     };
     read

@@ -1,5 +1,7 @@
 //! The helpers that build a file of nodes, check it, and stream the rows of its block.
 
+use std::path::Path;
+
 use polaroid_core::{Document, FrameId, Kernels, NodeId, Pipeline, Pointer, Stage, caught, check};
 use polars::prelude::{DataFrame, Engine, LazyFrame, OptFlags};
 use serde_json::{Value, json};
@@ -8,9 +10,22 @@ use crate::{Result, registry};
 
 /// Returns the pipeline of `nodes`, checked with the built-in blocks, `rows` and `scan`.
 pub(crate) fn checked(nodes: Value) -> Result<Pipeline> {
+    checked_in(nodes, Path::new(""))
+}
+
+/// Returns the pipeline of `nodes`, checked with the built-in blocks in `pipeline_directory`.
+pub(crate) fn checked_in(
+    nodes: Value,
+    pipeline_directory: &Path,
+) -> Result<Pipeline> {
     let file = json!({ "polars": polars::VERSION, "nodes": nodes, "outputs": [] });
     let document: Document = serde_json::from_value(file)?;
-    Ok(check(&document, &registry(), &Kernels::default()))
+    Ok(check(
+        &document,
+        &registry(),
+        &Kernels::default(),
+        pipeline_directory,
+    ))
 }
 
 /// Returns a node `id` of `block` that reads `inputs`, with `args`.

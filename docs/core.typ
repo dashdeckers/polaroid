@@ -2,9 +2,9 @@
 
 = The core <core>
 
-The core is one pure function. `check(document, registry, kernels)` takes a pipeline file, the
-blocks it may use and the kernels it may call, and returns a `Pipeline`: a Polars plan for each
-frame, and a fault for each thing that is wrong.
+The core is one pure function. `check(document, registry, kernels, pipeline_directory)` takes a
+pipeline file, the blocks it may use, the kernels it may call and the directory the file is in,
+and returns a `Pipeline`: a Polars plan for each frame, and a fault for each thing that is wrong.
 
 - *`check` is total.* Every document gives a `Pipeline`, and anything wrong in it is a fault in
   the pipeline. `check` never panics, and the same input always gives the same result.
@@ -608,9 +608,9 @@ traits. The first is the block itself:
 #snip("../polaroid_core/src/block.rs", item("Block"), item("Input"))
 
 The tests of this section and the next use small blocks of their own, in `docs/core/blocks.rs` and
-its directory: a source of literal columns, a source that reads a CSV file, a filter, a join, a
-split, a sink, a write of one file, a write of many files, and a block that panics. Later pieces
-use them too.
+its directory: a source of literal columns, a source that reads a CSV file, a source that makes a
+row of the path it was handed, a filter, a join, a split, a sink, a write of one file, a write of
+many files, and a block that panics. Later pieces use them too.
 
 - *A block has `N` inputs and `M` outputs, and names each one.* `plan` takes one `Input` for each
   name in `INPUTS` and returns one plan for each name in `OUTPUTS`, so a block that returns the
@@ -629,10 +629,24 @@ use them too.
 - *`valid` judges the args alone,* once they are read. Its refusal is a fault of the node at stage
   `Args`. Most blocks have no such rule and leave it out.
   #example("core/block.rs", "valid_judges_the_args_alone")
-- *`reads` names the files a block reads, and the core does nothing else with them:* it compares
-  them with the files that nodes write. Polars opens a file only when a plan is collected, so the
-  plan of a file that is not there builds.
+- *`reads` names the files a block reads, and the core does two things with them:* it keeps them
+  as written, to compare them with the files that nodes write, and it joins each one in the
+  block's own field to the pipeline's directory before the block plans. Polars opens a file only
+  when a plan is collected, so the plan of a file that is not there builds.
   #example("core/block.rs", "reads_names_the_files_a_block_reads_and_its_plan_opens_none")
+- *A relative path starts at the pipeline's directory, which the program hands `check`;* an
+  absolute path is kept, and a `..` stays. So two pipelines in two directories are checked in one
+  process and each reads its own files, and a file moved with its data keeps working, since the
+  directory is no field of the file. A path that starts with `~` is kept as written for Polars,
+  but Polars 0.55.2 does not expand a `~` when it scans, so it is read from the working directory
+  of the process.
+  #snip("../polaroid_core/src/block.rs", item("read_from", body: false))
+  #example("core/check/read/directory.rs", "a_relative_path_starts_at_the_pipelines_directory_and_an_absolute_one_or_one_with_a_tilde_is_kept", "two_pipelines_in_two_directories_are_checked_in_one_process_and_each_reads_its_own_file")
+- *The directory is escaped where a path is a glob,* `data [old]` as `data [[]old[]]`, so that
+  Polars reads the directory's name as a name and only the path's own `*`, `?` or `[` as a glob.
+  A path without one is joined as it is, and a block that reads it tells Polars to read it
+  without a glob: `globbed` says which a path is, as Polars does.
+  #example("core/check/read/directory.rs", "the_pipelines_directory_is_escaped_where_a_path_is_a_glob_so_that_its_name_stays_a_name")
 - *A block is `Send` and `Sync`,* so that the registry and the blocks read from it can be shared
   between threads by its callers, *and `'static`,* so that the registry can keep every block
   behind one type.
@@ -648,8 +662,8 @@ a file by a file, a directory by a directory.
   it is `out` when the file names none. The pipeline tells it as the file names it, and the program
   joins it to the file's directory and opens it. A directory anywhere else is given from outside the
   file: a program opens another directory, and a pipeline file can never ask for one. Every target
-  is a relative path inside the output directory. Reads are free: any path, a relative one taken
-  from the working directory, which the program sets to the pipeline file's directory (@run).
+  is a relative path inside the output directory. Reads are free: any path, a relative one starting
+  at the pipeline's directory, which the program hands `check`.
   #snip("../polaroid_core/src/pipeline.rs", item("directory", body: false))
 - *A block is given an open file and never a path,* so it cannot write anywhere else, nor learn
   where its file really is. The runner creates every file new and hands it over open; in swap mode,
@@ -740,8 +754,9 @@ The tests of this section register the tests' blocks with `registry()` from
 
 === Reading the args of a node
 
-`read` reads a node's args, with every name already resolved, into its block, and checks them.
-What comes back is an `Erased`: the block behind one type, with the files it reads and writes.
+`read` reads a node's args, with every name already resolved, into its block, checks them, and
+joins the paths the block reads to the pipeline's directory. What comes back is an `Erased`: the
+block behind one type, with the files it reads as written and the file it writes.
 
 #snip("../polaroid_core/src/registry.rs", item("read", body: false))
 #snip(
@@ -811,6 +826,7 @@ the targets and the columns. The pipeline has what they find.
   item("node", body: false),
   item("outputs", body: false),
   item("directory", body: false),
+  item("pipeline_directory", body: false),
   item("block", body: false),
   item("holes", body: false),
 )
@@ -819,8 +835,8 @@ The tests of this section build a file from JSON with the helpers in `docs/core/
 check it with the tests' registry and an empty table of kernels.
 
 - *Every document gives a `Pipeline`,* and `check` returns no `Result` and never panics.
-- *A check depends on the document, the registry, the kernels, and the headers of the files the
-  blocks name.* It reads no rows. A block may read the header of a file it names to learn its columns,
+- *A check depends on the document, the registry, the kernels, the pipeline's directory, and the
+  headers of the files the blocks name.* It reads no rows. A block may read the header of a file it names to learn its columns,
   as Polars does for a scan when it is asked for the columns, so a file that is missing is a fault
   at check. With the same headers, the same document gives the same pipeline.
 - *A node is in one of three states:* `Sound`, ready to plan; `Incomplete`, waiting for a wire;
@@ -1071,7 +1087,7 @@ sound, incomplete or faulty.
   request to any host it names, and for `s3://` one signed with the reader's credentials. Reading
   from cloud storage is not in scope yet. So a path a block reads that Polars would read as a URL
   is refused when the node is read, at stage `Args` and no arg, before Polars is asked for
-  anything: one with a `://` anywhere, or one that begins with `file:`, which Polars reads as a
+  anything, by the path as written: one with a `://` anywhere, or one that begins with `file:`, which Polars reads as a
   file URL with no `//`. "the source `s3://bucket/x.csv` names a scheme, and a block reads files
   on this machine only". The
   node is faulty, so its columns are never asked, and each node that reads it is faulty at stage
@@ -1079,6 +1095,7 @@ sound, incomplete or faulty.
   scheme: a drive is one letter before its `:`, and `file:` is five. The rule is to be
   lifted, with a rule of trust, when cloud storage comes into scope.
   #example("core/check/targets/local.rs", "a_source_with_a_scheme_is_refused_at_reading_and_a_node_that_reads_it_is_faulty")
+  #example("core/check/read/directory.rs", "the_rules_that_read_a_path_as_text_judge_it_as_written")
 - *A target inside polaroid's own directory is refused:* one whose first name is `.polaroid_run`,
   without case. The name is the core's `POLAROID_DIRECTORY`, and the runner refuses it too: "the
   target `.Polaroid_Run/lock` is inside `.polaroid_run`, polaroid's own directory".

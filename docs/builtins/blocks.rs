@@ -15,6 +15,8 @@ mod unchecked;
 mod unique;
 mod windows;
 
+use std::path::Path;
+
 use polaroid_core::{FrameId, Stage};
 use serde_json::{Value, json};
 
@@ -134,7 +136,7 @@ fn an_old_file_of_sort_unique_or_top_k_is_refused_at_the_field_that_moved() {
     let by = json!([{ "Column": "n" }]);
     let at = |block: &str, args: Value| {
         registry()
-            .read(block, &args)
+            .read(block, &args, Path::new(""))
             .err()
             .and_then(|fault| fault.at)
     };
@@ -150,7 +152,7 @@ fn an_old_file_of_sort_unique_or_top_k_is_refused_at_the_field_that_moved() {
 fn an_old_file_of_the_column_blocks_is_refused_at_each_column_written_as_text() {
     let at = |block: &str, args: Value| {
         registry()
-            .read(block, &args)
+            .read(block, &args, Path::new(""))
             .err()
             .and_then(|fault| fault.at)
     };
@@ -168,7 +170,7 @@ fn an_old_file_of_a_window_block_is_refused_at_its_index_column_written_as_text(
     let sum = json!({ "Agg": { "Sum": { "Column": "n" } } });
     let old = json!({ "index_column": "t", "period": "2i", "aggs": [sum] });
     let at = registry()
-        .read("rolling", &old)
+        .read("rolling", &old, Path::new(""))
         .err()
         .and_then(|fault| fault.at);
     assert_eq!(at, Some("/index_column".into()));
@@ -178,7 +180,7 @@ fn an_old_file_of_a_window_block_is_refused_at_its_index_column_written_as_text(
 fn an_old_file_of_pivot_is_refused_at_on_written_as_text_and_at_a_named_aggregate() {
     let at = |args: Value| {
         registry()
-            .read("pivot", &args)
+            .read("pivot", &args, Path::new(""))
             .err()
             .and_then(|fault| fault.at)
     };

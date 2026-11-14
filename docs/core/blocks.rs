@@ -6,7 +6,7 @@ mod registry;
 mod writing;
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use polaroid_core::{Block, Input, Refusal};
 use polars::prelude::*;
@@ -27,7 +27,13 @@ pub struct Rows {
 /// Reads a CSV file with one column `n`, and tells Polars so, so that a check reads no file.
 #[derive(Deserialize, JsonSchema)]
 pub struct Scan {
-    pub path: String,
+    pub path: PathBuf,
+}
+
+/// Makes one row with the path it reads, as the core handed it over after the join.
+#[derive(Deserialize, JsonSchema)]
+pub struct Echo {
+    pub path: PathBuf,
 }
 
 /// Keeps the rows for which every predicate is true.
@@ -69,8 +75,8 @@ impl Block<0, 1> for Scan {
     const INPUTS: [&'static str; 0] = [];
     const OUTPUTS: [&'static str; 1] = ["frame"];
 
-    fn reads(&self) -> Vec<&Path> {
-        vec![Path::new(&self.path)]
+    fn reads(&mut self) -> Vec<&mut PathBuf> {
+        vec![&mut self.path]
     }
 
     fn plan(
@@ -81,9 +87,27 @@ impl Block<0, 1> for Scan {
             "n".into(),
             DataType::Int64,
         )]);
-        let reader =
-            LazyCsvReader::new(PlRefPath::new(&self.path)).with_schema(Some(columns.into()));
+        let reader = LazyCsvReader::new(polars_path(&self.path)).with_schema(Some(columns.into()));
         Ok([reader.finish()?])
+    }
+}
+
+impl Block<0, 1> for Echo {
+    const INPUTS: [&'static str; 0] = [];
+    const OUTPUTS: [&'static str; 1] = ["frame"];
+
+    fn reads(&mut self) -> Vec<&mut PathBuf> {
+        vec![&mut self.path]
+    }
+
+    fn plan(
+        &self,
+        _: [Input; 0],
+    ) -> Result<[LazyFrame; 1], Refusal> {
+        let path = self
+            .path
+            .to_string_lossy();
+        Ok([df!("path" => [path.as_ref()])?.lazy()])
     }
 }
 

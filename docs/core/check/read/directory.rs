@@ -1,0 +1,142 @@
+//! Reading: a relative path a block reads starts at the pipeline's directory, given to `check`.
+
+use std::error::Error;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use polaroid_core::{FrameId, Kernels, Pipeline, check};
+use serde_json::{Value, json};
+
+use super::alone;
+use crate::blocks::{Scratch, registry};
+use crate::check::{document, fault_at};
+
+/// The result of a test that may fail in Polars or in writing a file.
+type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
+
+/// Returns the pipeline of `nodes`, checked in `pipeline_directory`.
+fn checked_in(
+    nodes: Value,
+    pipeline_directory: &Path,
+) -> Result<Pipeline> {
+    let file = document(json!({ "nodes": nodes }))?;
+    Ok(check(
+        &file,
+        &registry(),
+        &Kernels::default(),
+        pipeline_directory,
+    ))
+}
+
+/// Returns the path that an `echo` of `path` was handed, and the path its block reads as written.
+fn handed(
+    path: &str,
+    pipeline_directory: &str,
+) -> Result<(String, Vec<PathBuf>)> {
+    let echo = alone("echo", "echo", json!({ "path": path }));
+    let pipeline = checked_in(json!([echo]), Path::new(pipeline_directory))?;
+    let [plan] = &pipeline.plans(&[FrameId::new(
+        "echo".into(),
+        "frame",
+    )])[..] else {
+        return Err("no plan".into());
+    };
+    let rows = plan
+        .clone()?
+        .collect()?;
+    let handed = rows
+        .column("path")?
+        .str()?
+        .get(0)
+        .ok_or("no row")?
+        .to_owned();
+    let written = pipeline
+        .block(&"echo".into())
+        .ok_or("no block")?
+        .reads()
+        .to_vec();
+    Ok((handed, written))
+}
+
+#[test]
+fn a_relative_path_starts_at_the_pipelines_directory_and_an_absolute_one_or_one_with_a_tilde_is_kept()
+-> Result {
+    for (path, read) in [
+        ("trips.csv", "/data/plant/trips.csv"),
+        ("../trips.csv", "/data/plant/../trips.csv"),
+        ("/elsewhere/trips.csv", "/elsewhere/trips.csv"),
+        ("~/trips.csv", "~/trips.csv"),
+    ] {
+        let (handed, written) = handed(path, "/data/plant")?;
+        assert_eq!(handed, read);
+        assert_eq!(written, [PathBuf::from(path)]);
+    }
+    Ok(())
+}
+
+#[test]
+fn the_pipelines_directory_is_escaped_where_a_path_is_a_glob_so_that_its_name_stays_a_name()
+-> Result {
+    let directory = "/data [old]/a*b?c";
+    for (path, read) in [
+        ("trips.csv", "/data [old]/a*b?c/trips.csv"),
+        ("eu/*.csv", "/data [[]old[]]/a[*]b[?]c/eu/*.csv"),
+    ] {
+        assert_eq!(handed(path, directory)?.0, read);
+    }
+    Ok(())
+}
+
+#[test]
+fn the_rules_that_read_a_path_as_text_judge_it_as_written() -> Result {
+    let nodes = json!([
+        alone("url", "echo", json!({ "path": "file:trips.csv" })),
+        alone("home", "echo", json!({ "path": "~/trips.csv" })),
+    ]);
+    let pipeline = checked_in(nodes, Path::new("/data/plant"))?;
+    let why = "the source `file:trips.csv` names a scheme, and a block reads files on this machine \
+               only";
+    assert_eq!(
+        fault_at(&pipeline, "url").map(|(_, _, said)| said),
+        Some(why.to_owned())
+    );
+    assert_eq!(fault_at(&pipeline, "home"), None);
+    Ok(())
+}
+
+#[test]
+fn two_pipelines_in_two_directories_are_checked_in_one_process_and_each_reads_its_own_file()
+-> Result {
+    let scratch = Scratch::new();
+    let mut read = Vec::new();
+    for (directory, n) in [("one", 1), ("two", 2)] {
+        let directory = scratch
+            .0
+            .join(directory);
+        fs::create_dir(&directory)?;
+        fs::write(directory.join("in.csv"), format!("n\n{n}\n"))?;
+        let scan = alone("scan", "scan", json!({ "path": "in.csv" }));
+        read.push(checked_in(json!([scan]), &directory)?);
+    }
+    for (pipeline, n) in read
+        .iter()
+        .zip([1i64, 2])
+    {
+        let [plan] = &pipeline.plans(&[FrameId::new(
+            "scan".into(),
+            "frame",
+        )])[..] else {
+            return Err("no plan".into());
+        };
+        let rows = plan
+            .clone()?
+            .collect()?;
+        assert_eq!(
+            rows.column("n")?
+                .i64()?
+                .get(0),
+            Some(n)
+        );
+    }
+    Ok(())
+}

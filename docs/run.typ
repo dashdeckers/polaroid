@@ -209,9 +209,9 @@ cover these:
       sees no absolute source, no `..`, no link, and no output directory a program opened
       elsewhere],
     [`run`], [every source of the nodes above the frames asked and the writers, relative or
-      absolute, made real: what exists of it is resolved, links and `..` included, and the part
-      from its first glob on is kept as a pattern. It is compared with the real path of every
-      target of this run],
+      absolute, made real: a relative one joined to the pipeline's directory, what exists of it
+      resolved, links and `..` included, and the part from the first glob of the path as written
+      on kept as a pattern. It is compared with the real path of every target of this run],
     [neither], [a hard link to a target under another name, and a file that a block reads without
       naming it in `reads`],
   )
@@ -220,13 +220,17 @@ cover these:
 - *A run is refused when a file a node reads is a target of the run or lies inside a directory
   target of the run,* also when it does not exist yet or is reached through a link. The fault is
   the reader's, at stage `Run`, and nothing is created, not even the lock: "reads
-  `/data/out/rows.csv`, which `save` writes as `rows.csv`". A relative source is taken from the
-  working directory, which the program sets to the pipeline file's directory.
+  `/data/out/rows.csv`, which `save` writes as `rows.csv`". A relative source starts at the
+  pipeline's directory, which the pipeline keeps from `check`, so the run compares the file the
+  block reads.
   #example("run/sources.rs", "a_source_that_is_a_target_of_the_run_is_refused_by_its_real_path")
   #example("run/sources.rs", "reads_are_compared_before_anything_is_created_also_through_a_link_and_for_a_missing_file")
 - *A source with a glob is refused when its pattern matches a target,* name by name and without
   case, as the check matches.
   #example("run/sources.rs", "a_glob_that_matches_a_target_is_refused_and_one_that_does_not_is_fine")
+- *A pipeline's directory whose name has `[`, `*` or `?` is compared by its name,* since only the
+  path as written is split at its first glob.
+  #example("run/sources.rs", "a_pipelines_directory_whose_name_has_glob_characters_is_compared_by_its_name")
 
 == Running
 

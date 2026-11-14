@@ -4,6 +4,8 @@ mod erase;
 mod schema;
 mod unknown;
 
+use std::path::Path;
+
 use indexmap::IndexMap;
 use polars::prelude::LazyFrame;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
@@ -31,7 +33,7 @@ pub struct Entry {
     inputs: &'static [&'static str],
     outputs: &'static [&'static str],
     schema: fn(&mut SchemaGenerator) -> Schema,
-    read: fn(&Value) -> Result<Erased, Refusal>,
+    read: fn(&Value, &Path) -> Result<Erased, Refusal>,
 }
 
 /// Hands its frame on, into a group or out of it.
@@ -74,7 +76,7 @@ impl Entry {
     /// Makes the entry of `B`, with `read` to read its args.
     fn of<B: Block<N, M>, const N: usize, const M: usize>(
         name: &'static str,
-        read: fn(&Value) -> Result<Erased, Refusal>,
+        read: fn(&Value, &Path) -> Result<Erased, Refusal>,
     ) -> Entry {
         Entry {
             name,
@@ -135,6 +137,7 @@ impl Registry {
         &self,
         name: &str,
         args: &Value,
+        pipeline_directory: &Path,
     ) -> Result<Erased, Fault> {
         let Some((entry, schema)) = self
             .entries
@@ -147,7 +150,7 @@ impl Registry {
         };
         called(Stage::Args, || {
             unknown(&self.defs, schema, args)?;
-            (entry.read)(args)
+            (entry.read)(args, pipeline_directory)
         })
     }
 }

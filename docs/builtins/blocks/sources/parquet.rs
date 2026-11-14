@@ -1,7 +1,7 @@
 //! `scan_parquet` of a file, a directory or a glob: rows, a schema, Polars' faults.
 
 use std::fs;
-use std::path::Path;
+use std::path::PathBuf;
 
 use polaroid_builtins::ScanParquet;
 use polaroid_core::{Block, FrameId};
@@ -23,8 +23,14 @@ fn scan_parquet_reads_a_file_with_its_columns_and_rows() -> Result {
 
 #[test]
 fn reads_names_the_path_as_written_a_glob_included() -> Result {
-    let block: ScanParquet = serde_json::from_value(json!({ "path": "trips/*.parquet" }))?;
-    assert_eq!(block.reads(), [Path::new("trips/*.parquet")]);
+    let args = json!({ "path": "trips/*.parquet" });
+    let mut block: ScanParquet = serde_json::from_value(args)?;
+    assert_eq!(
+        block.reads(),
+        [&mut PathBuf::from(
+            "trips/*.parquet"
+        )]
+    );
     Ok(())
 }
 

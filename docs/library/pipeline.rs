@@ -3,6 +3,8 @@
 mod calls;
 mod refused;
 
+use std::path::Path;
+
 use polaroid_builtins::blocks;
 use polaroid_core::registry::block;
 use polaroid_core::{Block, Document, FrameId, Input, Kernels, Pipeline, Refusal, Registry, check};
@@ -59,7 +61,7 @@ fn checked(
             .into_iter()
             .chain([block::<Frame, _, _>("frame")]),
     );
-    Ok(check(&document, &registry, table))
+    Ok(check(&document, &registry, table, Path::new("")))
 }
 
 /// Returns a node `id` of `block` that reads the frame of `from`, with `args`.

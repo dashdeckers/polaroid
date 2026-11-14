@@ -3,6 +3,8 @@
 mod enabled;
 mod holes;
 
+use std::path::Path;
+
 use indexmap::IndexMap;
 use serde_json::Value;
 
@@ -45,6 +47,7 @@ pub(super) fn read(
     nodes: &[Flat],
     names: Names,
     registry: &Registry,
+    pipeline_directory: &Path,
 ) -> Read {
     let mut read = Read {
         nodes: Vec::new(),
@@ -74,7 +77,7 @@ pub(super) fn read(
                 (typed, fault, Some(given))
             }
             Kind::Block => {
-                let (typed, fault) = block(flat, names, registry, above);
+                let (typed, fault) = block(flat, names, registry, above, pipeline_directory);
                 (typed, fault, None)
             }
         };
@@ -125,6 +128,7 @@ fn block(
     names: Names,
     registry: &Registry,
     above: Option<&Given>,
+    pipeline_directory: &Path,
 ) -> (Typed, Option<Fault>) {
     let node = flat.stored;
     let Some(schema) = registry.schema(&node.block) else {
@@ -134,7 +138,7 @@ fn block(
         Ok(args) => args,
         Err(fault) => return (Typed::default(), Some(fault)),
     };
-    let (block, fault) = match registry.read(&node.block, &args) {
+    let (block, fault) = match registry.read(&node.block, &args, pipeline_directory) {
         Ok(block) => {
             let refused = refused(&block).map(|why| Fault::new(Stage::Args, why));
             (Some(block), refused)

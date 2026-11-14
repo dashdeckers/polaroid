@@ -3,8 +3,9 @@
 mod sink;
 mod write;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use glob::Pattern;
 use polars::prelude::{LazyFrame, SchemaRef};
 use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
@@ -27,8 +28,8 @@ pub trait Block<const N: usize = 1, const M: usize = 1>:
         Ok(())
     }
 
-    /// Returns the files the block reads.
-    fn reads(&self) -> Vec<&Path> {
+    /// Returns the files the block reads, which the core joins to the pipeline's directory.
+    fn reads(&mut self) -> Vec<&mut PathBuf> {
         Vec::new()
     }
 
@@ -43,4 +44,24 @@ pub trait Block<const N: usize = 1, const M: usize = 1>:
 pub struct Input {
     pub frame: LazyFrame,
     pub columns: SchemaRef,
+}
+
+/// Joins `directory` and `source`, escaping the directory if `source` is a glob; keeps a `~` path.
+pub fn read_from(
+    directory: &Path,
+    source: &Path,
+) -> PathBuf {
+    if source.starts_with("~") {
+        source.to_path_buf()
+    } else if globbed(source) {
+        PathBuf::from(Pattern::escape(&directory.to_string_lossy())).join(source)
+    } else {
+        directory.join(source)
+    }
+}
+
+/// Checks whether Polars reads `path` as a glob: it has a `*`, a `?` or a `[`.
+pub fn globbed(path: &Path) -> bool {
+    path.to_string_lossy()
+        .contains(['*', '?', '['])
 }

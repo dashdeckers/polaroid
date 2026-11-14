@@ -22,6 +22,7 @@ pub use blocks::{
     Rolling,
     ScanCsv,
     ScanParquet,
+    ScanPath,
     Select,
     Slice,
     Sort,

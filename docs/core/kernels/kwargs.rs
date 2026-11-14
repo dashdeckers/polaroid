@@ -1,5 +1,7 @@
 //! The kwargs of a call judged by the kernel's schema: a table, null where it is taken, and more.
 
+use std::path::Path;
+
 use polaroid_core::kernels::kernel;
 use polaroid_core::{Kernels, Pipeline, Stage, check};
 use serde_json::{Result, Value, json};
@@ -13,7 +15,7 @@ fn with(
     table: &Kernels,
     fields: Value,
 ) -> Result<Pipeline> {
-    Ok(check(&document(fields)?, &registry(), table))
+    Ok(check(&document(fields)?, &registry(), table, Path::new("")))
 }
 
 /// Returns a call of `name` on the column `n` with `kwargs`.

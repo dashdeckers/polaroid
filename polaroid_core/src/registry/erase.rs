@@ -10,7 +10,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use serde_path_to_error::Segment;
 
-use crate::block::{Block, Directory, Input, Sink, Write, WriteFiles};
+use crate::block::{Block, Directory, Input, Sink, Write, WriteFiles, read_from};
 use crate::fault::{Fault, Pointer, Refusal, Stage, caught};
 
 /// A block's `plan`, given the inputs as a list.
@@ -79,19 +79,29 @@ impl fmt::Debug for Erased {
 
 /// Reads `args` into a `B` that only plans.
 pub(super) fn plain<B: Block<N, M>, const N: usize, const M: usize>(
-    args: &Value
+    args: &Value,
+    pipeline_directory: &Path,
 ) -> Result<Erased, Refusal> {
-    Ok(erased::<B, N, M>(Arc::new(valid(args)?), None))
+    let (block, reads) = valid(args, pipeline_directory)?;
+    Ok(erased::<B, N, M>(Arc::new(block), reads, None))
 }
 
 /// Reads `args` into a `B` whose rows Polars writes.
-pub(super) fn sinking<B: Sink<N>, const N: usize>(args: &Value) -> Result<Erased, Refusal> {
-    writer(args, B::target, |block| Writes::Sink(block.format()))
+pub(super) fn sinking<B: Sink<N>, const N: usize>(
+    args: &Value,
+    pipeline_directory: &Path,
+) -> Result<Erased, Refusal> {
+    writer(args, pipeline_directory, B::target, |block| {
+        Writes::Sink(block.format())
+    })
 }
 
 /// Reads `args` into a `B` whose own code writes one file.
-pub(super) fn writing<B: Write<N>, const N: usize>(args: &Value) -> Result<Erased, Refusal> {
-    writer(args, B::target, |block| {
+pub(super) fn writing<B: Write<N>, const N: usize>(
+    args: &Value,
+    pipeline_directory: &Path,
+) -> Result<Erased, Refusal> {
+    writer(args, pipeline_directory, B::target, |block| {
         Writes::Write(Arc::new(move |rows, to| {
             called(Stage::Run, || block.write(rows, to))
         }))
@@ -100,9 +110,10 @@ pub(super) fn writing<B: Write<N>, const N: usize>(args: &Value) -> Result<Erase
 
 /// Reads `args` into a `B` whose own code writes many files into a directory.
 pub(super) fn writing_files<B: WriteFiles<N>, const N: usize>(
-    args: &Value
+    args: &Value,
+    pipeline_directory: &Path,
 ) -> Result<Erased, Refusal> {
-    writer(args, B::target, |block| {
+    writer(args, pipeline_directory, B::target, |block| {
         Writes::WriteFiles(Arc::new(move |rows, to: &dyn Directory| {
             called(Stage::Run, || block.write(rows, to))
         }))
@@ -117,16 +128,12 @@ pub(super) fn called<T>(
     caught(call)?.map_err(|refusal| Fault::refused(stage, refusal))
 }
 
-/// Erases `block`, keeping the files it reads and the file it writes.
+/// Erases `block`, keeping the files it reads as written and the file it writes.
 fn erased<B: Block<N, M>, const N: usize, const M: usize>(
     block: Arc<B>,
+    reads: Vec<PathBuf>,
     target: Option<(PathBuf, Writes)>,
 ) -> Erased {
-    let reads = block
-        .reads()
-        .into_iter()
-        .map(Path::to_path_buf)
-        .collect();
     let plan = move |inputs: Vec<Input>| {
         called(Stage::Plan, || {
             let given = inputs.len();
@@ -152,20 +159,30 @@ fn erased<B: Block<N, M>, const N: usize, const M: usize>(
 /// Reads `args` into a `B` that writes its `target` as `writes` says.
 fn writer<B: Block<N, 1>, const N: usize>(
     args: &Value,
+    pipeline_directory: &Path,
     target: fn(&B) -> &Path,
     writes: impl FnOnce(Arc<B>) -> Writes,
 ) -> Result<Erased, Refusal> {
-    let block: Arc<B> = Arc::new(valid(args)?);
+    let (block, reads) = valid(args, pipeline_directory)?;
+    let block = Arc::new(block);
     let target = target(&block).to_path_buf();
     let writes = writes(block.clone());
-    Ok(erased::<B, N, 1>(block, Some((target, writes))))
+    Ok(erased::<B, N, 1>(block, reads, Some((target, writes))))
 }
 
-/// Reads `args` into a `B` and refuses it as its `valid` does.
-fn valid<B: Block<N, M>, const N: usize, const M: usize>(args: &Value) -> Result<B, Refusal> {
-    let block: B = typed(args)?;
+/// Reads `args` into a `B` that `valid` accepts, joins its reads, and returns them as written too.
+fn valid<B: Block<N, M>, const N: usize, const M: usize>(
+    args: &Value,
+    pipeline_directory: &Path,
+) -> Result<(B, Vec<PathBuf>), Refusal> {
+    let mut block: B = typed(args)?;
     block.valid()?;
-    Ok(block)
+    let mut written = Vec::new();
+    for path in block.reads() {
+        written.push(path.clone());
+        *path = read_from(pipeline_directory, path);
+    }
+    Ok((block, written))
 }
 
 /// Reads `args` into a `T`, or refuses at the deepest key of serde's path that the args have.

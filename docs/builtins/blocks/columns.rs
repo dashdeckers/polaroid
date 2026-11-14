@@ -1,5 +1,7 @@
 //! The blocks of columns: rename, drop, drop_nulls and with_row_index.
 
+use std::path::Path;
+
 use polaroid_builtins::{Drop, DropNulls, Rename, WithRowIndex};
 use polaroid_core::{Pointer, Stage};
 use serde_json::{Value, json};
@@ -24,7 +26,7 @@ fn rename_takes_a_mapping_of_old_names_to_new_and_swaps_two_at_once() -> Result 
     // Rust's two lists are not the args
     let lists = json!({ "existing": ["a"], "new": ["x"] });
     let refused = registry()
-        .read("rename", &lists)
+        .read("rename", &lists, Path::new(""))
         .err();
     assert_eq!(refused.map(|fault| fault.stage), Some(Stage::Args));
     Ok(())

@@ -127,9 +127,17 @@ does with every target of a run (@run).
   does: `{"path": "trips/*.parquet"}` is a whole node. `path` is a file, a directory whose files
   are read at any depth below it, or a glob with `*`, `?`, `[..]` and `**`.
   #example("builtins/blocks/sources/parquet.rs", "scan_parquet_reads_a_file_with_its_columns_and_rows", "reads_names_the_path_as_written_a_glob_included")
-- *A relative path is taken from the working directory,* of `scan_parquet` and of `scan_csv`
-  alike, and the program sets the working directory to the pipeline file's directory (@run).
-  #example("builtins/blocks/sources.rs", "a_relative_path_is_taken_from_the_working_directory")
+- *A relative path starts at the pipeline's directory,* of `scan_parquet` and of `scan_csv`
+  alike: the core joins it in `path` before the block plans (@core).
+  #example("builtins/blocks/sources.rs", "a_relative_path_starts_at_the_pipelines_directory")
+- *A pipeline's directory whose name has `[`, `*` or `?` changes no file a source finds,* for a
+  file, a directory, a glob, `each_file`, a CSV glob or a link. `path` is a glob by its own
+  characters alone: `ScanPath` notes that when the args are read, since the core's join cannot
+  tell it later; a source reads a path without one with Polars' `glob` off, and the core escapes
+  the directory of one with one. A directory still gives the hive columns of its `key=value`
+  directories, which Polars would turn off for a path with such a character in it.
+  #snip("../polaroid_builtins/src/blocks/sources.rs", item("ScanPath"))
+  #example("builtins/blocks/sources/directory.rs", "every_kind_of_relative_source_reads_in_a_pipelines_directory_whose_name_has_glob_characters", "hive_columns_below_a_directory_are_found_in_a_pipelines_directory_whose_name_has_glob_characters")
 - *The check reads the footer of the first file, never a row,* and the columns are those it
   names. So *files of other columns pass the check and fail at the run* without `each_file`
   (below), in Polars' words: "extra column in file outside of expected schema: b".
@@ -149,7 +157,7 @@ does with every target of a run (@run).
   reads hive columns for every path; polaroid takes Python's `hive_partitioning=None`, which is
   `"enabled": null`, and the table at the end of this chapter has both. *`"enabled": false` turns
   them off for a directory, and `true` on for a file or a glob,* where every `key=value` directory
-  of the path as written gives a column.
+  of the whole path gives a column, above the pipeline's directory too.
   #snip("../polaroid_builtins/src/python.rs", part("impl Python for HiveOptions", end: "HiveOptions::default()"))
   #example("builtins/blocks/sources/hive.rs", "hive_columns_come_for_a_single_directory_alone_as_in_python", "hive_enabled_turns_hive_columns_off_for_a_directory_and_on_for_a_file_or_a_glob")
 - *A hive value is a number, a date or a text, as Polars reads it,* a date only while
@@ -162,6 +170,10 @@ does with every target of a run (@run).
 - *A hive value replaces a file's own column of the same name,* silently and as in Python: a file
   with `day = 7` inside `day=2` reads as `day = 2`, with `each_file` or without.
   #example("builtins/blocks/sources/hive.rs", "a_hive_value_replaces_a_files_own_column_of_that_name")
+- *A `key=value` directory above the pipeline's directory gives a column where one above `path`
+  does:* under `each_file`, and for a file or a glob with hive on, since Polars reads the whole
+  joined path; never for a directory, whose hive columns start below it.
+  #example("builtins/blocks/sources/hive.rs", "a_key_value_directory_above_the_pipelines_directory_gives_a_column_as_one_above_path_does")
 - *A schema is Polars' JSON of a `Schema`, and its `metadata` must be written:*
   `{"fields": {"a": "Int64"}, "metadata": null}`. One without it is refused at `/options`, with
   "missing field \`metadata\`". The same holds for `hive.schema`, refused at `/hive`. *With a
@@ -190,7 +202,7 @@ the crate `polars-async`.
 - *Under `each_file` hive is on, unless the node says `"enabled": false`,* as the old block read
   it: every `key=value` directory in the path of a file gives a column, which is null for a file
   whose path has none. *A `key=value` directory above `path` gives a column too,* since each file
-  is scanned by its whole path as written: `year=2024/trips` gives `year` and `day` with
+  is scanned by its whole path: `year=2024/trips` gives `year` and `day` with
   `each_file`, and `day` alone without it.
   #example("builtins/blocks/sources/each_file.rs", "each_file_reads_nested_directories_and_a_column_for_each_key_value_one", "under_each_file_a_key_value_directory_above_path_gives_a_column_too")
 - *A listing that finds no file is refused at `/path`,* at stage `Plan`: "no file is found at

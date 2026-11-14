@@ -26,6 +26,8 @@ pub struct Pipeline {
     pub(crate) outputs: Vec<FrameId>,
     /// The output directory as the file names it; none where it or the file is refused.
     pub(crate) directory: Option<PathBuf>,
+    /// The directory a relative source starts at, as `check` was given it.
+    pub(crate) pipeline_directory: PathBuf,
     /// The holes of each group as the schema of an object, or why they cannot be told.
     pub(crate) holes: IndexMap<Name, Result<Value, Fault>>,
     /// The block of each node that is not faulty, read from its args.
@@ -112,6 +114,11 @@ impl Pipeline {
             .as_deref()
     }
 
+    /// Returns the directory a relative source starts at, as `check` was given it.
+    pub fn pipeline_directory(&self) -> &Path {
+        &self.pipeline_directory
+    }
+
     /// Returns the block of the node `id`, with the files it reads and writes, if it is not faulty.
     pub fn block(
         &self,
@@ -158,6 +165,7 @@ impl PartialEq for Pipeline {
             && self.order == other.order
             && self.outputs == other.outputs
             && self.directory == other.directory
+            && self.pipeline_directory == other.pipeline_directory
             && self.holes == other.holes
             && self.columns == other.columns
     }

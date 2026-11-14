@@ -1,7 +1,7 @@
 //! Blocks: the frames a block reads and gives, its args, the files it reads, and how it writes.
 
 use std::fs::File;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use polaroid_core::{Block, Refusal, Sink, Write, WriteFiles};
 use polars::prelude::*;
@@ -94,15 +94,20 @@ fn valid_judges_the_args_alone() {
 
 #[test]
 fn reads_names_the_files_a_block_reads_and_its_plan_opens_none() {
-    let scan = Scan {
-        path: "nowhere/trips.csv".to_owned(),
+    let mut scan = Scan {
+        path: "nowhere/trips.csv".into(),
     };
-    assert_eq!(scan.reads(), [Path::new("nowhere/trips.csv")]);
+    assert_eq!(
+        scan.reads(),
+        [&mut PathBuf::from(
+            "nowhere/trips.csv"
+        )]
+    );
     assert!(
         scan.plan([])
             .is_ok()
     );
-    let rows = Rows {
+    let mut rows = Rows {
         columns: [("n".to_owned(), vec![1, 2, 3])].into(),
     };
     assert!(

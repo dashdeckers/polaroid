@@ -1,6 +1,7 @@
 //! The schemas of the registry: one for each block's args, all pointing into one `$defs`.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use polaroid_core::registry::block;
 use polaroid_core::schema::expr_defs;
@@ -125,11 +126,11 @@ fn a_type_whose_name_is_taken_is_read_through_its_own_schema() {
     let registry = Registry::new([block::<Expr, _, _>("same")]);
     assert!(
         registry
-            .read("same", &json!({ "n": 1 }))
+            .read("same", &json!({ "n": 1 }), Path::new(""))
             .is_ok()
     );
     let why = registry
-        .read("same", &json!({ "n": 1, "m": 2 }))
+        .read("same", &json!({ "n": 1, "m": 2 }), Path::new(""))
         .err()
         .map(|fault| fault.why);
     assert_eq!(why.as_deref(), Some("there is no field `m`"));

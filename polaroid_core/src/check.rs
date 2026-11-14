@@ -11,6 +11,8 @@ mod targets;
 mod unfold;
 mod why;
 
+use std::path::Path;
+
 use serde_json::Value;
 
 use self::flat::{Flat, Found, Kind, Wire};
@@ -28,17 +30,20 @@ pub fn check(
     document: &Document,
     registry: &Registry,
     kernels: &Kernels,
+    pipeline_directory: &Path,
 ) -> Pipeline {
+    let pipeline_directory = pipeline_directory.to_path_buf();
     if let Some(fault) = file::refused(document, registry) {
         return Pipeline {
             file: vec![fault],
+            pipeline_directory,
             ..Pipeline::default()
         };
     }
     let directory = file::directory(document);
     let unfolded = unfold::unfold(document);
     let names = Names { document, kernels };
-    let read = read::read(&unfolded.nodes, names, registry);
+    let read = read::read(&unfolded.nodes, names, registry, &pipeline_directory);
     let alone = [&unfolded.faults, &read.faults];
     let graph = graph::graph(&unfolded.nodes, &alone, document, registry);
     let mut precedence = vec![
@@ -93,6 +98,7 @@ pub fn check(
             .chain(file::expressions(document))
             .collect(),
         holes: read.holes,
+        pipeline_directory,
         ..Pipeline::default()
     };
     for ((at, node), typed) in unfolded

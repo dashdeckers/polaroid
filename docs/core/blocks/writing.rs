@@ -23,7 +23,7 @@ pub struct WriteCsv {
     pub path: String,
     /// Files it reads as well, such as its own target.
     #[serde(default)]
-    pub reads: Vec<String>,
+    pub reads: Vec<PathBuf>,
 }
 
 /// Writes each `n` into a text file of its own in its directory, named after its row.
@@ -61,10 +61,9 @@ impl Block for WriteCsv {
     const INPUTS: [&'static str; 1] = ["frame"];
     const OUTPUTS: [&'static str; 1] = ["frame"];
 
-    fn reads(&self) -> Vec<&Path> {
+    fn reads(&mut self) -> Vec<&mut PathBuf> {
         self.reads
-            .iter()
-            .map(Path::new)
+            .iter_mut()
             .collect()
     }
 

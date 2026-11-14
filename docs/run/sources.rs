@@ -1,34 +1,24 @@
 //! Files read that the run writes: compared by their real paths before anything is created.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
 
 use polaroid_core::NodeId;
-use polaroid_run::{Mode, run};
+use polaroid_run::{Mode, Output, run};
 use serde_json::json;
 
-use super::{Result, checked, frame, node, numbers, place, put, rows, text};
-
-/// Returns `path` relative to the working directory, by going up to the root and down again.
-fn relative(path: &Path) -> Result<PathBuf> {
-    let normal = |part: &Component| matches!(part, Component::Normal(_));
-    let up = std::env::current_dir()?
-        .components()
-        .filter(normal)
-        .map(|_| "..")
-        .collect::<PathBuf>();
-    Ok(up.join(
-        path.components()
-            .filter(normal)
-            .collect::<PathBuf>(),
-    ))
-}
+use super::{Result, checked, checked_in, frame, node, numbers, place, put, rows, text};
+use crate::core_tests::blocks::Scratch;
 
 /// Returns the fault of a run in which `file` reads `source` and `save` and `each` write.
 fn reading(
     source: &Path,
-    output: &polaroid_run::Output,
+    output: &Output,
 ) -> Result<Option<(Option<NodeId>, String)>> {
-    let pipeline = checked(json!([
+    let directory = output
+        .directory()
+        .parent()
+        .ok_or("no pipeline's directory")?;
+    let nodes = json!([
         rows("rows", &[1]),
         node(
             "save",
@@ -43,7 +33,8 @@ fn reading(
             json!({ "directory": "plots" })
         ),
         node("file", "scan", json!([]), json!({ "path": source })),
-    ]))?;
+    ]);
+    let pipeline = checked_in(json!({ "nodes": nodes }), directory)?;
     let writers = ["save".into(), "each".into()];
     let ran = run(
         &pipeline,
@@ -59,7 +50,7 @@ fn reading(
 
 #[test]
 fn a_source_that_is_a_target_of_the_run_is_refused_by_its_real_path() -> Result {
-    let (_scratch, output) = place()?;
+    let (scratch, output) = place()?;
     let target = output
         .directory()
         .join("rows.csv");
@@ -67,9 +58,17 @@ fn a_source_that_is_a_target_of_the_run_is_refused_by_its_real_path() -> Result 
     let inside = output
         .directory()
         .join("plots/0.txt");
+    // a relative source starts at the pipeline's directory, and the check compares none with a `..`
+    let name = scratch
+        .0
+        .file_name()
+        .ok_or("no name")?;
+    let relative = Path::new("..")
+        .join(name)
+        .join("out/rows.csv");
     for (source, writer, written) in [
         (target.clone(), "save", "rows.csv"),
-        (relative(&target)?, "save", "rows.csv"),
+        (relative, "save", "rows.csv"),
         (inside, "each", "plots"),
     ] {
         let why = format!(
@@ -165,5 +164,30 @@ fn reads_are_compared_before_anything_is_created_also_through_a_link_and_for_a_m
         0
     );
     assert_eq!(std::fs::read_dir(output.directory())?.count(), 1);
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn a_pipelines_directory_whose_name_has_glob_characters_is_compared_by_its_name() -> Result {
+    let scratch = Scratch::new();
+    let directory = scratch
+        .0
+        .join("data [old]");
+    std::fs::create_dir(&directory)?;
+    let file = directory.join("plant.json");
+    std::fs::write(&file, "{}")?;
+    let output = Output::open(&directory.join("out"), &file)?;
+    put(
+        &output
+            .directory()
+            .join("rows.csv"),
+        "n\n7\n",
+    )?;
+    std::os::unix::fs::symlink(output.directory(), directory.join("link"))?;
+    for source in ["link/rows.csv", "link/*.csv"] {
+        let said = reading(Path::new(source), &output)?.and_then(|(node, _)| node);
+        assert_eq!(said, Some("file".into()), "{source}");
+    }
     Ok(())
 }

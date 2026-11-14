@@ -1,5 +1,7 @@
 //! The table of kernels: its entries in order, the first of a name, and schemas with their defs.
 
+use std::path::Path;
+
 use polaroid_core::kernels::{kernel, refused};
 use polaroid_core::{Kernels, check};
 use serde_json::{Result, Value, json};
@@ -67,6 +69,7 @@ fn a_ref_back_into_its_own_def_is_cut_and_one_that_names_no_def_takes_anything()
         &document(json!({ "nodes": [keep("k", call)] }))?,
         &registry(),
         &table,
+        Path::new(""),
     );
     assert_eq!(
         pipeline
@@ -102,7 +105,7 @@ fn a_deep_schema_whose_defs_are_shared_is_kept_as_it_is_and_finishes_at_once() -
         ],
         "groups": { "g": { "nodes": [keep("f", call(json!({ "$arg": "x" })))] } },
     });
-    let pipeline = check(&document(file)?, &registry(), &table);
+    let pipeline = check(&document(file)?, &registry(), &table, Path::new(""));
     assert_eq!(
         pipeline
             .faults()
@@ -147,7 +150,7 @@ fn a_refusal_covers_each_name_of_its_family_that_has_no_entry_of_its_own() -> Re
     ]);
     let call = |name: &str| json!({ "$kernel": name, "inputs": [{ "Column": "n" }] });
     let file = json!({ "nodes": [keep("own", call("off.sum")), keep("other", call("off.max"))] });
-    let pipeline = check(&document(file)?, &registry(), &table);
+    let pipeline = check(&document(file)?, &registry(), &table, Path::new(""));
     let faults: Vec<String> = pipeline
         .faults()
         .map(|fault| fault.why.clone())

@@ -171,7 +171,7 @@ fn a_hole_given_null_is_given_and_its_block_takes_or_refuses_it() -> Result<()> 
         fault_at(&pipeline, "bare/k"),
         at(Some("/predicates/0"), expected)
     );
-    let expected = "invalid type: null, expected a string";
+    let expected = "invalid type: null, expected path string";
     assert_eq!(fault_at(&pipeline, "plain/s"), at(Some("/path"), expected));
     for id in ["lifted", "bare", "plain"] {
         assert_eq!(fault_at(&pipeline, id), None, "{id}");

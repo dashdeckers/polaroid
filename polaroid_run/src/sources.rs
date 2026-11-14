@@ -1,10 +1,19 @@
 //! Files read that the run writes, compared by their real paths before anything is created.
 
-use std::ffi::OsStr;
-use std::path::{self, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
 use glob::Pattern;
-use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage, Writing, overlaps};
+use polaroid_core::{
+    Fault,
+    FrameId,
+    NodeId,
+    Pipeline,
+    Stage,
+    Writing,
+    globbed,
+    overlaps,
+    read_from,
+};
 
 use crate::output::{Output, real};
 
@@ -35,7 +44,7 @@ pub(crate) fn clashes(
             .map(|block| block.reads())
             .unwrap_or_default();
         for source in sources {
-            let pattern = pattern(source);
+            let pattern = pattern(pipeline.pipeline_directory(), source);
             let written = writings
                 .iter()
                 .find(|writing| {
@@ -65,21 +74,20 @@ pub(crate) fn clashes(
     Ok(())
 }
 
-/// Returns `source` with its part before the first glob made real and escaped, and the rest as is.
-fn pattern(source: &Path) -> PathBuf {
-    let glob = |name: &OsStr| {
-        name.to_string_lossy()
-            .contains(['*', '?', '['])
-    };
-    let absolute = path::absolute(source).unwrap_or_else(|_| source.to_path_buf());
-    let parts = absolute.components();
+/// Returns `source` read from `directory`, its part before the first glob made real and escaped.
+fn pattern(
+    directory: &Path,
+    source: &Path,
+) -> PathBuf {
+    let parts = source.components();
     let plain: PathBuf = parts
         .clone()
-        .take_while(|part| !glob(part.as_os_str()))
+        .take_while(|part| !globbed(part.as_ref()))
         .collect();
     let rest: PathBuf = parts
-        .skip_while(|part| !glob(part.as_os_str()))
+        .skip_while(|part| !globbed(part.as_ref()))
         .collect();
+    let plain = read_from(directory, &plain);
     let plain = real(&plain).unwrap_or(plain);
     PathBuf::from(Pattern::escape(&plain.to_string_lossy())).join(rest)
 }

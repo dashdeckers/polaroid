@@ -1,5 +1,7 @@
 //! The stacking blocks: concat by Polars' `UnionArgs`, and concat_horizontal.
 
+use std::path::Path;
+
 use polaroid_builtins::{Concat, ConcatHorizontal};
 use polars::prelude::*;
 use serde_json::json;
@@ -38,7 +40,7 @@ fn concat_matches_the_columns_by_name_when_diagonal_and_casts_them_when_to_super
         &DataType::Float64
     );
     // Python's `how` is not an arg: its four names are these two flags
-    let python = registry().read("concat", &json!({ "how": "diagonal" }));
+    let python = registry().read("concat", &json!({ "how": "diagonal" }), Path::new(""));
     assert_eq!(
         python
             .err()

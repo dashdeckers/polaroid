@@ -3,7 +3,7 @@
 mod types;
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use polaroid_builtins::ScanCsv;
 use polaroid_core::Block;
@@ -51,8 +51,9 @@ fn scan_csv_reads_every_column_as_text_from_the_header_alone() -> Result {
 
 #[test]
 fn reads_names_the_path_as_written_a_glob_included() -> Result {
-    let block: ScanCsv = serde_json::from_value(json!({ "path": "eu/*.csv" }))?;
-    assert_eq!(block.reads(), [Path::new("eu/*.csv")]);
+    let args = json!({ "path": "eu/*.csv" });
+    let mut block: ScanCsv = serde_json::from_value(args)?;
+    assert_eq!(block.reads(), [&mut PathBuf::from("eu/*.csv")]);
     Ok(())
 }
 

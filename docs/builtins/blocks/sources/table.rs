@@ -1,5 +1,7 @@
 //! `table`: a frame written in the file, as rows or as columns, typed by the core's one rule.
 
+use std::path::Path;
+
 use polaroid_builtins::Table;
 use polaroid_core::{Block, Document, Kernels, check};
 use polars::prelude::*;
@@ -96,7 +98,7 @@ fn a_table_given_as_a_value_of_the_file_reads_the_named_value() -> Result {
         "outputs": [],
     });
     let document: Document = serde_json::from_value(file)?;
-    let pipeline = check(&document, &registry(), &Kernels::default());
+    let pipeline = check(&document, &registry(), &Kernels::default(), Path::new(""));
     assert_eq!(
         framed(&pipeline, "scan")?,
         df!("name" => ["a", "b"], "limit" => [3.0, 4.5])?
@@ -106,7 +108,7 @@ fn a_table_given_as_a_value_of_the_file_reads_the_named_value() -> Result {
 
 #[test]
 fn a_table_reads_no_file() -> Result {
-    let block: Table = serde_json::from_value(json!({ "rows": [{ "a": 1 }] }))?;
+    let mut block: Table = serde_json::from_value(json!({ "rows": [{ "a": 1 }] }))?;
     assert!(
         block
             .reads()

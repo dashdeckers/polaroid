@@ -25,7 +25,7 @@ pub use self::pivot::Pivot;
 pub use self::shapes::{Explode, Unnest, Unpivot};
 pub use self::sinks::{WriteCsv, WriteParquet};
 pub use self::slices::{Limit, Slice, Tail};
-pub use self::sources::{ScanCsv, ScanParquet, Table};
+pub use self::sources::{ScanCsv, ScanParquet, ScanPath, Table};
 pub use self::stacks::{Concat, ConcatHorizontal};
 pub use self::unique::Unique;
 pub use self::windows::{GroupByDynamic, Rolling};

@@ -1,5 +1,6 @@
 //! Reading: each node's args resolved and read into its block, and what each use gives.
 
+mod directory;
 mod holes;
 mod uses;
 
@@ -69,7 +70,7 @@ fn each_way_a_node_is_faulty_alone_points_at_its_arg() -> Result<()> {
             "unread",
             at(
                 Some("/path"),
-                "invalid type: integer `1`, expected a string",
+                "invalid type: integer `1`, expected path string",
             ),
         ),
         (

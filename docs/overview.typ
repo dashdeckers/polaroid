@@ -96,8 +96,8 @@ not name is not public.* This is the surface today:
 
 #snip("../polaroid_core/src/lib.rs", part("pub mod"))
 
-A caller gives `check` a `Document`, a `Registry` and the `Kernels` it may call, and gets a
-`Pipeline` back. Everything else
+A caller gives `check` a `Document`, a `Registry`, the `Kernels` it may call and the pipeline's
+directory, where a relative path the file reads starts, and gets a `Pipeline` back. Everything else
 is asked of the pipeline: its faults, the order of its nodes, a node as it was read with its
 state, the columns of a frame, the plans of the frames asked, the writes, and what is up and down
 stream of a node. `polaroid_run` creates every output file itself, runs the plans in one call, and

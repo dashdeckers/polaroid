@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::num::NonZeroUsize;
-use std::path::Path;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use polaroid_core::{Block, Input, Pointer, Refusal};
@@ -20,13 +20,14 @@ use polars::prelude::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use super::ScanPath;
 use crate::Filled;
 
 /// Scans CSV files as one frame, every column text unless `schema_overrides` types it.
 #[derive(Deserialize, JsonSchema)]
 pub struct ScanCsv {
-    /// The file, directory or glob it reads; a relative path is taken from the working directory.
-    pub path: String,
+    /// The file, directory or glob it reads; a relative path starts at the pipeline's directory.
+    pub path: ScanPath,
     /// Polars' options: the separator, quote, end of line and comment, nulls, the encoding.
     #[serde(default)]
     pub options: Filled<CsvParseOptions>,
@@ -49,13 +50,16 @@ fn yes() -> bool {
 
 impl ScanCsv {
     /// Returns Polars' reader of the options: every column text, every header of a glob read.
-    fn reader(&self) -> LazyCsvReader {
+    fn reader(&self) -> Result<LazyCsvReader, Refusal> {
         let options = &self.options.0;
-        LazyCsvReader::new(PlRefPath::new(&self.path))
-            .map_parse_options(|_| options.clone())
-            .with_has_header(self.has_header)
-            .with_infer_schema_length(Some(0))
-            .with_infer_schema_files(NonZeroUsize::MAX)
+        Ok(
+            LazyCsvReader::new(PlRefPath::try_from_path(&self.path.path)?)
+                .with_glob(self.path.glob)
+                .map_parse_options(|_| options.clone())
+                .with_has_header(self.has_header)
+                .with_infer_schema_length(Some(0))
+                .with_infer_schema_files(NonZeroUsize::MAX),
+        )
     }
 
     /// Refuses a type for a column the header lacks; Polars' own faults show at the columns.
@@ -67,7 +71,7 @@ impl ScanCsv {
             return Ok(());
         }
         let Ok(header) = self
-            .reader()
+            .reader()?
             .finish()
             .and_then(|mut frame| frame.collect_schema())
         else {
@@ -127,8 +131,8 @@ impl Block<0, 1> for ScanCsv {
         }
     }
 
-    fn reads(&self) -> Vec<&Path> {
-        vec![Path::new(&self.path)]
+    fn reads(&mut self) -> Vec<&mut PathBuf> {
+        vec![&mut self.path.path]
     }
 
     fn plan(
@@ -141,7 +145,7 @@ impl Block<0, 1> for ScanCsv {
             .iter()
             .map(|(name, dtype)| Field::new(name.into(), dtype.clone()));
         let reader = self
-            .reader()
+            .reader()?
             .with_dtype_overwrite(Some(Arc::new(Schema::from_iter(types))));
         Ok([reader.finish()?])
     }

@@ -1,5 +1,7 @@
 //! Python's defaults of the options, and a table of them beside Rust's own for an upgrade.
 
+use std::path::Path;
+
 use polaroid_builtins::{Filled, Join, Python};
 use polars::prelude::*;
 use schemars::JsonSchema;
@@ -49,7 +51,7 @@ fn a_node_may_leave_out_the_whole_options_and_gets_pythons_defaults() -> Result 
     let join = json!({ "left_on": [], "right_on": [] });
     assert_eq!(
         registry()
-            .read("join", &join)
+            .read("join", &join, Path::new(""))
             .err(),
         None
     );

@@ -123,12 +123,25 @@ fn kept(output: &Output) -> io::Result<Vec<String>> {
 
 /// Returns the pipeline of the file `fields`, checked with the runner's test blocks.
 fn checked_file(fields: Value) -> Result<Pipeline> {
+    checked_in(fields, Path::new(""))
+}
+
+/// Returns the pipeline of the file `fields`, checked in `pipeline_directory`.
+fn checked_in(
+    fields: Value,
+    pipeline_directory: &Path,
+) -> Result<Pipeline> {
     let mut file = json!({ "polars": polars::VERSION, "outputs": [] });
     if let (Some(file), Some(fields)) = (file.as_object_mut(), fields.as_object()) {
         file.extend(fields.clone());
     }
     let document: Document = serde_json::from_value(file)?;
-    Ok(check(&document, &registry(), &Kernels::default()))
+    Ok(check(
+        &document,
+        &registry(),
+        &Kernels::default(),
+        pipeline_directory,
+    ))
 }
 
 /// Returns the pipeline of `nodes`, checked with the runner's test blocks.

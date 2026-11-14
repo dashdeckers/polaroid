@@ -6,6 +6,8 @@ mod kwargs;
 mod refused;
 mod table;
 
+use std::path::Path;
+
 use polaroid_core::kernels::{kernel, refused};
 use polaroid_core::{Kernels, Pipeline, Refusal, check};
 use polars::prelude::{Expr, lit};
@@ -68,7 +70,12 @@ pub(crate) fn kernels() -> Kernels {
 
 /// Returns the pipeline that `check` makes of `fields` with the tests' blocks and kernels.
 pub(crate) fn checked(fields: Value) -> Result<Pipeline> {
-    Ok(check(&document(fields)?, &registry(), &kernels()))
+    Ok(check(
+        &document(fields)?,
+        &registry(),
+        &kernels(),
+        Path::new(""),
+    ))
 }
 
 /// Returns `left > 0`, a predicate around `left`.

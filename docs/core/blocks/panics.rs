@@ -1,7 +1,7 @@
 //! A block that panics in the call its arg names, as a sink, a write or a write of many files.
 
 use std::fs::File;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use polaroid_core::{Block, Directory, Input, Refusal, Sink, Write, WriteFiles};
 use polars::prelude::*;
@@ -49,7 +49,7 @@ impl Block for Panics {
         Ok(())
     }
 
-    fn reads(&self) -> Vec<&Path> {
+    fn reads(&mut self) -> Vec<&mut PathBuf> {
         self.breaks("reads");
         Vec::new()
     }

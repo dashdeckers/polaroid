@@ -9,6 +9,8 @@ mod read;
 mod targets;
 mod unfold;
 
+use std::path::Path;
+
 use polaroid_core::{Document, Fault, Kernels, NodeId, Pipeline, Stage, State, check};
 use polars::VERSION;
 use serde_json::{Result, Value, json};
@@ -33,7 +35,12 @@ pub(crate) fn document(mut fields: Value) -> Result<Document> {
 
 /// Returns the pipeline that `check` makes of `fields` with the tests' blocks.
 pub(crate) fn checked(fields: Value) -> Result<Pipeline> {
-    Ok(check(&document(fields)?, &registry(), &Kernels::default()))
+    Ok(check(
+        &document(fields)?,
+        &registry(),
+        &Kernels::default(),
+        Path::new(""),
+    ))
 }
 
 /// Returns a node `id` of `block` that reads `inputs`, with args that its block reads.

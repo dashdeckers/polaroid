@@ -1,5 +1,7 @@
 //! Characters: a text of one ASCII character in a file, where Polars keeps a byte.
 
+use std::path::Path;
+
 use polaroid_builtins::{Filled, Python};
 use polaroid_core::Pointer;
 use polaroid_core::schema::field;
@@ -29,6 +31,7 @@ fn a_character_written_as_a_number_or_as_any_other_text_is_refused() {
             .read(
                 "write_csv",
                 &json!({ "path": "cars.csv", "options": options }),
+                Path::new(""),
             )
             .err()
     };
@@ -50,7 +53,11 @@ fn a_character_written_as_a_number_or_as_any_other_text_is_refused() {
 fn a_number_at_a_character_of_scan_csv_is_refused_also_in_a_comments_single() {
     let refused = |options: Value| {
         registry()
-            .read("scan_csv", &json!({ "path": "eu.csv", "options": options }))
+            .read(
+                "scan_csv",
+                &json!({ "path": "eu.csv", "options": options }),
+                Path::new(""),
+            )
             .err()
     };
     let why = |place: &str, given: &str| {

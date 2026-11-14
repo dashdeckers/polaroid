@@ -6,6 +6,8 @@ mod read;
 mod schema;
 mod unknown;
 
+use std::path::Path;
+
 use polaroid_core::registry::{Erased, block, sink};
 use polaroid_core::{Fault, Registry, Stage};
 use polars::prelude::*;
@@ -20,7 +22,7 @@ fn refused(
     args: Value,
 ) -> Option<Fault> {
     registry
-        .read(name, &args)
+        .read(name, &args, Path::new(""))
         .err()
 }
 
@@ -36,7 +38,7 @@ fn planned(
         .map(|rows| input(rows))
         .collect();
     let plans = registry
-        .read(name, &args)?
+        .read(name, &args, Path::new(""))?
         .plan(inputs)?;
     plans
         .into_iter()
@@ -94,7 +96,7 @@ fn a_port_lists_no_fields_so_no_key_of_its_args_is_refused() {
     for args in [json!({}), json!({ "n": 1 })] {
         assert!(
             registry
-                .read("input", &args)
+                .read("input", &args, Path::new(""))
                 .is_ok()
         );
     }
@@ -107,7 +109,7 @@ fn a_sink_registered_with_block_only_plans_and_never_writes() -> PolarsResult<()
     )]);
     let args = json!({ "path": "rows.csv" });
     let target = registry
-        .read("save_csv", &args)
+        .read("save_csv", &args, Path::new(""))
         .map(|read| {
             read.target()
                 .is_none()

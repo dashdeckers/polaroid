@@ -126,7 +126,7 @@
   piece((1, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ directory, one collect]), name: <runner>),
   piece((2, 2), "polaroid_card", named(`polaroid_card`, [`trait Card: Block`: \ forms and tiles]), name: <card>),
   piece((4.5, 2), "polaroid_utils", named(`polaroid_utils`, [kernels over list \ columns, for Polars]), name: <utils>),
-  piece((1.75, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry, kernels) -> Pipeline`; \ every crate above uses it but `polaroid_utils`]),
+  piece((1.75, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry, kernels, pipeline_directory)`; \ every crate above uses it but `polaroid_utils`]),
     enclose: ((0, 3), (3.5, 3)), name: <core>),
   piece((3, 2), "polaroid_library", named(`polaroid_library`, [finds plugins, loads \ one, calls its kernels]), name: <library>),
   piece((4.5, 3), "polaroid_plugin", named(`polaroid_plugin`, [`Kernel`, `Library`, and the \ boundary Polars calls them through]), name: <plugin>),
@@ -349,11 +349,12 @@
   piece((-0.2, 1.3), "block", named(`impl Block`, [a type and its args]), name: <block>),
   piece((1, 1.3), "registry", named(`Registry`, [blocks by name]), name: <reg>),
   piece((1, 2.3), "kernels", named(`Kernels`, [kernels by name]), name: <ker>),
+  node((2.1, 2.3), code[pipeline_directory], stroke: none, name: <dir>),
   piece((2.1, 0.65), "check", named(`check`, [total and pure]), name: <check>),
   piece((3.2, 0.65), "pipeline", named(`Pipeline`, [plans and faults]), name: <pipe>),
-  piece((4.6, 0.2), "pipeline", {
+  piece((4.6, 0.1), "pipeline", {
     set par(leading: 0.5em)
-    code[faults()\ order()\ node(id).state\ node(id).enabled\ outputs()\ directory()\ block(id)\ holes(group)]
+    code[faults()\ order()\ node(id).state\ node(id).enabled\ outputs()\ directory()\ pipeline_directory()\ block(id)\ holes(group)]
   }, name: <asks>),
   piece((4.6, 1.3), "pipeline/plan", {
     set par(leading: 0.5em)
@@ -370,6 +371,7 @@
   edge(<doc>, <check>, "-|>"),
   edge(<reg>, <check>, "-|>"),
   edge(<ker>, <check>, "-|>"),
+  edge(<dir>, <check>, "-|>"),
   edge(<check>, <pipe>, "-|>"),
   edge(<pipe>, <asks>, "-|>", [asks]),
   edge(<pipe>, <later>, "-|>"),

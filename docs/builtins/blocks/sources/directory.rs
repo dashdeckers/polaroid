@@ -1,0 +1,129 @@
+//! A pipeline's directory whose name has `[`, `*` or `?`: each relative source reads in it alone.
+
+use std::fs;
+use std::path::Path;
+
+use polars::prelude::*;
+use serde_json::{Value, json};
+
+use super::{framed, scan_in};
+use crate::core_tests::blocks::Scratch;
+use crate::{Result, numbers, parquet, sorted};
+
+/// Each directory name that Polars would read as a glob, beside a directory that the glob matches.
+const NAMES: [(&str, &str); 2] = [
+    ("data [old]", "data o"),
+    ("a*b?c", "aXbYc"),
+];
+
+/// Writes the files of the tests into `directory` inside `scratch`, their numbers starting at `a`.
+fn files(
+    scratch: &Scratch,
+    directory: &str,
+    a: i64,
+) -> Result {
+    let at = |name: &str| format!("{directory}/{name}");
+    parquet(scratch, &at("rows.parquet"), df!("a" => [a])?)?;
+    parquet(scratch, &at("parts/one.parquet"), df!("a" => [a])?)?;
+    parquet(scratch, &at("parts/two.parquet"), df!("a" => [a + 1])?)?;
+    parquet(scratch, &at("hive/day=2/p.parquet"), df!("a" => [a])?)?;
+    parquet(scratch, &at("elsewhere/p.parquet"), df!("a" => [a + 4])?)?;
+    fs::create_dir_all(
+        scratch
+            .0
+            .join(at("eu")),
+    )?;
+    fs::write(
+        scratch
+            .0
+            .join(at("eu/one.csv")),
+        format!("a\n{a}\n"),
+    )?;
+    fs::write(
+        scratch
+            .0
+            .join(at("eu/two.csv")),
+        format!("a\n{}\n", a + 1),
+    )?;
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(
+        scratch
+            .0
+            .join(at("elsewhere")),
+        scratch
+            .0
+            .join(at("linked")),
+    )?;
+    Ok(())
+}
+
+/// Returns the frame of `block` with `args` in the pipeline's directory `directory`, sorted by `a`.
+fn read_in(
+    directory: &Path,
+    block: &str,
+    args: Value,
+) -> Result<DataFrame> {
+    sorted(framed(&scan_in(block, args, directory)?, "scan")?, "a")
+}
+
+#[test]
+fn every_kind_of_relative_source_reads_in_a_pipelines_directory_whose_name_has_glob_characters()
+-> Result {
+    let scratch = Scratch::new();
+    for (name, matched) in NAMES {
+        files(&scratch, name, 1)?;
+        files(&scratch, matched, 7)?;
+        let directory = scratch.0.join(name);
+        let mut cases = vec![
+            ("scan_parquet", json!({ "path": "rows.parquet" }), vec![1]),
+            ("scan_parquet", json!({ "path": "parts" }), vec![1, 2]),
+            (
+                "scan_parquet",
+                json!({ "path": "parts/*.parquet" }),
+                vec![1, 2],
+            ),
+            (
+                "scan_parquet",
+                json!({ "path": "parts", "each_file": true }),
+                vec![1, 2],
+            ),
+            (
+                "scan_parquet",
+                json!({ "path": "parts/*.parquet", "each_file": true }),
+                vec![1, 2],
+            ),
+            ("scan_csv", json!({ "path": "eu/one.csv" }), vec![1]),
+            ("scan_csv", json!({ "path": "eu/*.csv" }), vec![1, 2]),
+        ];
+        if cfg!(unix) {
+            cases.push(("scan_parquet", json!({ "path": "linked" }), vec![5]));
+            cases.push((
+                "scan_parquet",
+                json!({ "path": "linked/*.parquet" }),
+                vec![5],
+            ));
+        }
+        for (block, args, a) in cases {
+            let read = read_in(&directory, block, args.clone())?;
+            assert_eq!(numbers(&read, "a")?, a, "{name}: {args}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn hive_columns_below_a_directory_are_found_in_a_pipelines_directory_whose_name_has_glob_characters()
+-> Result {
+    let scratch = Scratch::new();
+    for (name, matched) in NAMES {
+        files(&scratch, name, 1)?;
+        files(&scratch, matched, 7)?;
+        let directory = scratch.0.join(name);
+        for each_file in [false, true] {
+            let args = json!({ "path": "hive", "each_file": each_file });
+            let read = read_in(&directory, "scan_parquet", args)?;
+            assert_eq!(read, df!("a" => [1i64], "day" => [2i64])?, "{name}");
+        }
+    }
+    Ok(())
+}

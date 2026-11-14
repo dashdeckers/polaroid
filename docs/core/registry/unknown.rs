@@ -1,5 +1,7 @@
 //! A key that the schema of a block's args does not list, refused at its place.
 
+use std::path::Path;
+
 use serde_json::json;
 
 use super::read::{fault_at, more};
@@ -40,7 +42,7 @@ fn a_key_that_the_schema_does_not_list_is_refused_inside_an_entry_of_a_map() {
 fn a_key_under_a_serde_alias_is_refused_too() {
     let more = more();
     assert!(
-        more.read("limit", &json!({ "n": 3 }))
+        more.read("limit", &json!({ "n": 3 }), Path::new(""))
             .is_ok()
     );
     let why = "there is no field `count`";
@@ -55,7 +57,7 @@ fn a_schema_that_takes_any_other_key_refuses_none() {
     let args = json!({ "columns": { "n": [1, 2], "anything": [3, 4] } });
     assert!(
         registry()
-            .read("rows", &args)
+            .read("rows", &args, Path::new(""))
             .is_ok()
     );
 }
