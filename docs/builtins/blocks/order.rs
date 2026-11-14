@@ -5,7 +5,7 @@ use polaroid_core::{Block, Refusal, Stage};
 use polars::prelude::*;
 use serde_json::json;
 
-use crate::{Result, checked, input, node, numbers, read_and_planned, refused};
+use crate::{Result, faults, input, numbers, read_and_planned, refused};
 
 #[test]
 fn sort_orders_by_the_first_key_then_the_next_and_puts_nulls_first_either_way() -> Result {
@@ -61,25 +61,11 @@ fn a_sort_with_no_keys_hands_the_frame_on_unchanged() -> Result {
 #[test]
 fn an_order_of_another_length_than_by_is_a_fault_at_stage_columns() -> Result {
     let by = json!([{ "Column": "a" }]);
-    let pipeline = checked(json!([
-        node(
-            "rows",
-            "rows",
-            json!([]),
-            json!({ "columns": { "a": [1, 2] } })
-        ),
-        node(
-            "sorted",
-            "sort",
-            json!(["rows/frame"]),
-            json!({ "by": by, "options": { "descending": [true, false] } })
-        ),
-    ]))?;
-    let faults: Vec<_> = pipeline
-        .faults()
-        .map(|fault| (fault.node.clone(), fault.stage))
-        .collect();
-    assert_eq!(faults, [(Some("sorted".into()), Stage::Columns)]);
+    let args = json!({ "by": by, "options": { "descending": [true, false] } });
+    let found = faults(json!({ "a": [1, 2] }), "sort", args)?;
+    let why = "Polars cannot tell its columns: the length of `descending` (2) does not match the \
+               length of `by` (1)";
+    assert_eq!(found, [(Stage::Columns, None, why.to_owned())]);
     Ok(())
 }
 
@@ -112,26 +98,10 @@ fn a_sort_whose_selectors_find_no_column_hands_the_frame_on_unchanged() -> Resul
 fn top_k_and_bottom_k_refuse_selectors_that_find_no_column_at_the_check() -> Result {
     let none = json!({ "Selector": { "Matches": "^zzz$" } });
     for block in ["top_k", "bottom_k"] {
-        let pipeline = checked(json!([
-            node(
-                "rows",
-                "rows",
-                json!([]),
-                json!({ "columns": { "a": [3, 1, 2, 5, 4] } })
-            ),
-            node(
-                "kept",
-                block,
-                json!(["rows/frame"]),
-                json!({ "k": 2, "by": [none] })
-            ),
-        ]))?;
-        let faults: Vec<_> = pipeline
-            .faults()
-            .map(|fault| (fault.stage, fault.at.clone(), fault.why.clone()))
-            .collect();
+        let args = json!({ "k": 2, "by": [none] });
+        let found = faults(json!({ "a": [3, 1, 2, 5, 4] }), block, args)?;
         let why = r#"no column is found by cs.matches("^zzz$")"#.to_owned();
-        assert_eq!(faults, [(Stage::Plan, Some("/by".into()), why)]);
+        assert_eq!(found, [(Stage::Plan, Some("/by".into()), why)]);
     }
     Ok(())
 }

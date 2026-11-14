@@ -589,9 +589,10 @@ file is refused at the field that moved, as is Python's `reverse` of `top_k`.
   )
 }
 
-== Blocks of columns
+== Blocks of columns and shapes
 
-`rename`, `drop`, `drop_nulls`, `with_row_index`, `unnest`, `explode` and `unpivot` take the
+`rename`, `drop`, `drop_nulls` and `with_row_index` are the blocks of columns; `unnest`,
+`explode` and `unpivot`, which change the shape of a frame, the blocks of shapes. They take the
 args of Python's calls of the same names. Each is one call to Polars.
 
 *A list of columns is a list of expressions, each a column or a selector,* such as
@@ -610,16 +611,17 @@ Polars' text.
   #example("builtins/blocks/columns.rs", "rename_takes_a_mapping_of_old_names_to_new_and_swaps_two_at_once")
 - *`rename` and `drop` refuse a name the frame lacks, at the check, unless `strict` is off,* as
   in Python. The fault is Polars' at stage `Columns`: "not found: "zz" not found". `drop` passes
-  `strict` into the selector of its names; a selector that finds nothing drops nothing either way.
+  `strict` into the selector of its names; a selector that finds nothing passes either way.
   #example("builtins/blocks/columns.rs", "rename_and_drop_refuse_a_name_the_frame_lacks_at_the_check_unless_strict_is_off")
 - *A rename onto a name the frame has, or of two columns onto one name, is a fault of Polars at
   stage `Columns`:* "duplicate: column 'b' is duplicate".
   #example("builtins/blocks/columns.rs", "a_rename_onto_a_name_the_frame_has_is_a_fault_at_stage_columns")
 - *`drop` removes the columns of its list, and takes selectors beside columns.*
+  A selector that finds nothing drops nothing.
   #example("builtins/blocks/columns.rs", "drop_removes_the_columns_and_takes_selectors_beside_them")
 - *`drop_nulls` drops each row with a null in a column of `subset`; with no subset it looks in
   every column, and with an empty one, or selectors that find nothing, in none,* as in Python.
-  #example("builtins/blocks/columns.rs", "drop_nulls_with_no_subset_looks_in_every_column_and_with_an_empty_one_in_none")
+  #example("builtins/blocks/columns.rs", "drop_nulls_looks_in_every_column_with_no_subset_and_in_none_with_an_empty_or_unfound_one")
 - *`with_row_index` adds a first column, `index`, that numbers the rows from 0,* or from
   `offset`. A name the frame has is a fault of Polars at stage `Columns`.
   #example("builtins/blocks/columns.rs", "with_row_index_numbers_the_rows_in_a_first_column_named_index_from_zero")
@@ -627,9 +629,10 @@ Polars' text.
   every struct column,* as Python's `cs.struct()`. `separator` puts the struct's name before each
   field's. An empty list, or selectors that find nothing, unnests no column.
   #example("builtins/blocks/shapes.rs", "unnest_puts_the_fields_of_a_struct_in_its_place_and_none_is_every_struct")
-- *Two structs with a field of one name check with one column of that name, and fail at the
-  run* with Polars' "duplicate" error, in Python too. A `separator` keeps their names apart.
-  #example("builtins/blocks/shapes.rs", "two_structs_with_a_field_of_one_name_check_with_one_column_and_fail_at_the_run")
+- *A field named like a column, or like a field of another struct, checks with one column of
+  that name, and fails at the run* with Polars' "duplicate" error, in Python too. A `separator`
+  keeps the names apart.
+  #example("builtins/blocks/shapes.rs", "an_unnested_field_named_like_a_column_or_field_checks_as_one_and_fails_at_the_run")
 - *`explode` makes a row of each element of its lists, and a null row of an empty list or a
   null,* as Python 1.43 and 1.44 do. Several columns explode together, and lists of unequal
   lengths in one row fail at the run.
@@ -641,20 +644,28 @@ Polars' text.
   #example("builtins/blocks/shapes.rs", "explode_drops_an_empty_list_or_a_null_when_its_options_say_so_and_one_flag_may_be_left_out")
 - *`explode` with no columns, or selectors that find none, is a fault of Polars at stage
   `Columns`:* "no columns provided in explode". Python stops on it the same way.
-  #example("builtins/blocks/shapes.rs", "explode_with_no_columns_is_a_fault_of_polars_at_stage_columns")
+  #example("builtins/blocks/shapes.rs", "explode_with_no_columns_or_selectors_that_find_none_is_a_fault_of_polars_at_stage_columns")
+- *`explode` of a column that is no list checks with the columns unchanged, and fails at the
+  run* with "`explode` operation not supported for dtype `i64`", in Python too.
+  #example("builtins/blocks/shapes.rs", "explode_of_a_column_that_is_no_list_checks_with_the_columns_unchanged_and_fails_at_the_run")
 - *`unpivot` stacks the columns of `on` into rows: their names in `variable`, their values in
   `value`, beside the columns of `index`.* With no `on` it stacks every column not in `index`;
   an empty `on`, or selectors that find nothing, stacks none and leaves no rows, as in Python.
-  #example("builtins/blocks/shapes.rs", "unpivot_with_no_on_stacks_every_column_not_in_index")
-  #example("builtins/blocks/shapes.rs", "unpivot_stacks_on_in_the_order_given_or_in_the_frames_once_a_selector_is_in_it")
+  The values of `on` take a type of them all: whole numbers and texts become texts.
+  #example("builtins/blocks/shapes.rs", "unpivot_with_no_on_stacks_every_column_not_in_index_and_values_of_two_types_as_texts")
+- *In a run, `unpivot` stacks each input row in turn,* its values of `on` in the order given, or
+  in the frame's order once a selector is in `on`: a run streams, and Polars' streaming engine
+  does so, in Python too. Python's default engine, in memory, stacks each column of `on` whole
+  instead.
+  #example("builtins/blocks/shapes.rs", "unpivot_stacks_each_row_in_turn_the_columns_of_on_as_given_or_in_the_frames_order")
 - *`unpivot` refuses one name for the column of names and the column of values.* Polars' check
   would show one column where the run makes two of one name, and fail or panic.
   #example("builtins/blocks/shapes.rs", "unpivot_refuses_one_name_for_the_column_of_names_and_the_column_of_values")
 - *A name of `unpivot` that a column of `index` has is a fault of Polars at stage `Columns`.*
-  The values of `on` take a type of them all: whole numbers and texts become texts. *Columns with
-  no common type, such as numbers and lists, are a panic of Polars,* caught at the check as a
-  fault at stage `Panic`; Python panics on them too.
-  #example("builtins/blocks/shapes.rs", "a_name_of_unpivot_that_an_index_column_has_is_a_fault_of_polars_at_stage_columns")
+  #example("builtins/blocks/shapes.rs", "unpivot_names_that_an_index_column_has_are_a_fault_of_polars_at_stage_columns")
+- *`unpivot` of columns with no common type, such as numbers and lists, is a panic of Polars,*
+  caught at the check as a fault of the node at stage `Panic`; Python panics on them too.
+  #example("builtins/blocks/shapes.rs", "unpivot_of_columns_with_no_common_type_is_a_panic_of_polars_caught_at_the_check")
 
 The old blocks wrote a list of columns as texts, `["a"]`, which is now refused at the first
 text; `rename`'s `mapping` names columns by text, as before, and reads as it did.
@@ -756,6 +767,7 @@ same when they stream. Nothing is refused, since it needs the rows; a `sort` bef
 keeps it right.
 
 #example("builtins/blocks/lengths.rs", "group_by_dynamic_without_keys_over_an_unsorted_index_gives_wrong_rows_without_a_word")
+#example("builtins/blocks/lengths.rs", "a_null_in_the_index_of_a_window_block_stops_the_run_with_polars_text")
 
 An old file wrote `index_column` as a name, `"t"`; it is now an expression, and the old text is
 refused there.
@@ -996,7 +1008,8 @@ see a field that Polars adds later, which the changes of an upgrade have to show
 + *Polars' options are under `options`:* the args are one Polars type whole, and the core takes
   no flattened schema.
 + *For now, the fields of Polars' options have Polars' names,* and the tables of `join`, of
-  the blocks of order and of the blocks of columns above give Python's names; whether a file may write Python's is open. *The values of a choice are Polars' too:* `"Left"`, `"ManyToOne"` for `"m:1"`,
+  the blocks of order and of the blocks of columns and shapes above give Python's names; whether
+  a file may write Python's is open. *The values of a choice are Polars' too:* `"Left"`, `"ManyToOne"` for `"m:1"`,
   `"LeftRight"` for `"left_right"`, `"First"` for `"first"`; `coalesce` is `"JoinSpecific"`,
   `"CoalesceColumns"` or `"KeepColumns"` for `None`, `True` and `False`; `build_side` `"auto"`
   is `null`.

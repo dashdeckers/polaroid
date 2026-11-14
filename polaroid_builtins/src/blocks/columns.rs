@@ -24,7 +24,7 @@ pub struct Rename {
 pub struct Drop {
     /// The columns to remove, each a column or a selector.
     pub columns: Vec<Expr>,
-    /// Refuses a column named that the frame lacks, on if left out; off, it is passed over.
+    /// Refuses a name the frame lacks, on if left out; off, such a name is passed over.
     #[serde(default = "strict")]
     pub strict: bool,
 }
@@ -53,7 +53,7 @@ fn strict() -> bool {
     true
 }
 
-/// Returns `index`, the name Python gives a row index.
+/// Returns `index`, Python's name for a row index.
 fn index() -> PlSmallStr {
     PlSmallStr::from_static("index")
 }

@@ -5,7 +5,7 @@ use polaroid_core::{Refusal, Stage};
 use polars::prelude::*;
 use serde_json::json;
 
-use crate::{Result, checked, node, numbers, read_and_planned, refused};
+use crate::{Result, faults, numbers, read_and_planned, refused};
 
 #[test]
 fn unique_with_no_subset_compares_every_column_and_refuses_an_empty_one() -> Result {
@@ -28,26 +28,10 @@ fn unique_with_no_subset_compares_every_column_and_refuses_an_empty_one() -> Res
 #[test]
 fn unique_refuses_selectors_that_find_no_column_at_the_check() -> Result {
     let none = json!({ "Selector": { "Matches": "^zzz$" } });
-    let pipeline = checked(json!([
-        node(
-            "rows",
-            "rows",
-            json!([]),
-            json!({ "columns": { "a": [1, 1] } })
-        ),
-        node(
-            "unique",
-            "unique",
-            json!(["rows/frame"]),
-            json!({ "options": { "subset": [none] } })
-        ),
-    ]))?;
-    let faults: Vec<_> = pipeline
-        .faults()
-        .map(|fault| (fault.stage, fault.at.clone(), fault.why.clone()))
-        .collect();
+    let args = json!({ "options": { "subset": [none] } });
+    let found = faults(json!({ "a": [1, 1] }), "unique", args)?;
     let why = r#"no column is found by cs.matches("^zzz$")"#.to_owned();
-    assert_eq!(faults, [(Stage::Plan, Some("/options/subset".into()), why)]);
+    assert_eq!(found, [(Stage::Plan, Some("/options/subset".into()), why)]);
     Ok(())
 }
 

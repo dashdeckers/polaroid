@@ -4,8 +4,8 @@ use polaroid_core::Stage;
 use polars::prelude::{DataType, TimeUnit, col, lit};
 use serde_json::{Value, json};
 
-use super::windows::{faults, stopped, windowed, written};
-use crate::{Result, numbers};
+use super::windows::{faults, windowed, written};
+use crate::{Result, numbers, stopped};
 
 /// Returns where the check refuses `block` with `args` over an index `t` of whole numbers.
 fn refused_at(
@@ -158,5 +158,20 @@ fn group_by_dynamic_without_keys_over_an_unsorted_index_gives_wrong_rows_without
     let why = "argument in operation 'rolling' is not sorted, please sort the 'expr/series/column' \
                first";
     assert_eq!(unsorted.as_deref(), Some(why));
+    Ok(())
+}
+
+#[test]
+fn a_null_in_the_index_of_a_window_block_stops_the_run_with_polars_text() -> Result {
+    let rows = json!({ "t": [0, null, 2], "n": [1, 1, 1] });
+    let sum = written(col("n").sum())?;
+    let rolling = json!({ "index_column": { "Column": "t" }, "period": "2i", "aggs": [sum] });
+    let stopped_by = stopped(windowed("rolling", rows.clone(), json!([]), rolling));
+    let why = "null values in `rolling` not supported, fill nulls.";
+    assert_eq!(stopped_by.as_deref(), Some(why));
+    let dynamic = json!({ "index_column": { "Column": "t" }, "every": "2i", "aggs": [sum] });
+    let stopped_by = stopped(windowed("group_by_dynamic", rows, json!([]), dynamic));
+    let why = "null values in `group_by_dynamic` not supported, fill nulls.";
+    assert_eq!(stopped_by.as_deref(), Some(why));
     Ok(())
 }

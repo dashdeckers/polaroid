@@ -1,10 +1,10 @@
 //! The blocks of windows: rolling, and group_by_dynamic, each checked and run as a file has them.
 
-use polaroid_core::{FrameId, Pointer, Stage};
+use polaroid_core::{Pointer, Stage};
 use polars::prelude::{DataFrame, DataType, Expr, TimeUnit, col};
 use serde_json::{Value, json};
 
-use crate::{Result, checked, node, numbers, streamed};
+use crate::{Result, faults_of, node, numbers, run};
 
 /// Returns the nodes of `block` with `args` over a `table` of `rows`, with the columns of `exprs`.
 fn nodes(
@@ -28,45 +28,17 @@ pub(super) fn windowed(
     exprs: Value,
     args: Value,
 ) -> Result<DataFrame> {
-    let pipeline = checked(nodes(block, rows, exprs, args))?;
-    let frame = FrameId::new("block".into(), "frame");
-    let plan = pipeline
-        .plans(&[frame])
-        .into_iter()
-        .next()
-        .ok_or("no plan")??;
-    streamed(plan)
+    run(nodes(block, rows, exprs, args))?.1
 }
 
-/// Returns the stage, the place and the first line of each fault of the same nodes at the check.
+/// Returns the faults of the same nodes at the check.
 pub(super) fn faults(
     block: &str,
     rows: Value,
     exprs: Value,
     args: Value,
 ) -> Result<Vec<(Stage, Option<Pointer>, String)>> {
-    let pipeline = checked(nodes(block, rows, exprs, args))?;
-    Ok(pipeline
-        .faults()
-        .map(|fault| {
-            let why = fault
-                .why
-                .lines()
-                .next()
-                .unwrap_or_default();
-            (fault.stage, fault.at.clone(), why.to_owned())
-        })
-        .collect())
-}
-
-/// Returns the first line of the error of `rows`, if they failed.
-pub(super) fn stopped(rows: Result<DataFrame>) -> Option<String> {
-    let why = rows
-        .err()?
-        .to_string();
-    why.lines()
-        .next()
-        .map(str::to_owned)
+    faults_of(nodes(block, rows, exprs, args))
 }
 
 /// Returns `expr` as a file writes it.

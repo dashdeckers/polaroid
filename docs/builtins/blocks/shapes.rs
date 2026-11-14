@@ -1,20 +1,27 @@
 //! The blocks of shapes: unnest of structs, explode of lists, and unpivot of columns into rows.
 
 use polaroid_builtins::{Explode, Unnest, Unpivot};
-use polaroid_core::{FrameId, Refusal, Stage};
+use polaroid_core::{Refusal, Stage};
 use serde_json::{Value, json};
 
 use crate::{
     Result,
-    checked,
-    node,
+    faults,
+    numbers,
     numbers_or_nulls,
+    over,
     read_and_planned,
     refused,
-    streamed,
+    run,
+    stopped,
     table,
     texts,
 };
+
+/// Returns a selector that finds no column.
+fn nothing() -> Value {
+    json!({ "Selector": { "Matches": "^zzz$" } })
+}
 
 /// Returns the column `l` of the lists `[1, 2]`, `[]` and null, each exploded by `args`.
 fn exploded(args: Value) -> Result<Vec<Option<i64>>> {
@@ -33,47 +40,30 @@ fn unnest_puts_the_fields_of_a_struct_in_its_place_and_none_is_every_struct() ->
     assert_eq!(every.get_column_names(), ["id", "x", "y", "w"]);
     let point = json!({ "columns": [{ "Column": "point" }], "separator": "." });
     let point = read_and_planned::<Unnest, 1>(point, [&rows])?;
-    assert_eq!(
-        point.get_column_names(),
-        [
-            "id", "point.x", "point.y", "size"
-        ]
-    );
-    // an empty list is no struct, and the frame is handed on
-    let none = read_and_planned::<Unnest, 1>(json!({ "columns": [] }), [&rows])?;
-    assert!(none.equals(&rows));
+    let names = [
+        "id", "point.x", "point.y", "size",
+    ];
+    assert_eq!(point.get_column_names(), names);
+    // an empty list, or selectors that find nothing, unnest no column
+    for columns in [json!([]), json!([nothing()])] {
+        let none = read_and_planned::<Unnest, 1>(json!({ "columns": columns }), [&rows])?;
+        assert!(none.equals(&rows));
+    }
     Ok(())
 }
 
 #[test]
-fn two_structs_with_a_field_of_one_name_check_with_one_column_and_fail_at_the_run() -> Result {
-    let rows = json!({ "rows": { "a": [{ "x": 1 }], "b": [{ "x": 2 }] } });
-    let pipeline = checked(json!([
-        node("rows", "table", json!([]), rows),
-        node("both", "unnest", json!(["rows/frame"]), json!({})),
-    ]))?;
-    let frame = FrameId::new("both".into(), "frame");
-    let columns = pipeline.columns(&frame)?;
-    assert_eq!(
-        columns
-            .iter_names()
-            .collect::<Vec<_>>(),
-        ["x"]
-    );
-    let plan = pipeline
-        .plans(&[frame])
-        .into_iter()
-        .next()
-        .ok_or("no plan")??;
+fn an_unnested_field_named_like_a_column_or_field_checks_as_one_and_fails_at_the_run() -> Result {
     let why = "duplicate: could not create a new DataFrame: column with name 'x' has more than \
                one occurrence";
-    assert_eq!(
-        streamed(plan)
-            .map_err(|error| error.to_string())
-            .err()
-            .as_deref(),
-        Some(why)
-    );
+    let structs = json!({ "a": [{ "x": 1 }], "b": [{ "x": 2 }] });
+    let (columns, rows) = run(over(structs, "unnest", json!({})))?;
+    assert_eq!(columns, ["x"]);
+    assert_eq!(stopped(rows).as_deref(), Some(why));
+    let column = json!({ "x": [1], "a": [{ "x": 1 }] });
+    let (columns, rows) = run(over(column, "unnest", json!({})))?;
+    assert_eq!(columns, ["x"]);
+    assert_eq!(stopped(rows).as_deref(), Some(why));
     Ok(())
 }
 
@@ -81,6 +71,14 @@ fn two_structs_with_a_field_of_one_name_check_with_one_column_and_fail_at_the_ru
 fn explode_makes_a_row_of_each_element_and_a_null_row_of_a_null_or_an_empty_list() -> Result {
     let args = json!({ "columns": [{ "Column": "l" }] });
     assert_eq!(exploded(args)?, [Some(1), Some(2), None, None]);
+    // two columns explode together, and lists of unequal lengths in one row fail at the run
+    let pairs = json!({ "l": [[1, 2]], "m": [[3]] });
+    let both = json!({ "columns": [{ "Column": "l" }, { "Column": "m" }] });
+    let why = "lengths don't match: exploded columns must have matching element counts";
+    assert_eq!(
+        stopped(run(over(pairs, "explode", both))?.1).as_deref(),
+        Some(why)
+    );
     Ok(())
 }
 
@@ -97,64 +95,79 @@ fn explode_drops_an_empty_list_or_a_null_when_its_options_say_so_and_one_flag_ma
 }
 
 #[test]
-fn explode_with_no_columns_is_a_fault_of_polars_at_stage_columns() -> Result {
-    let rows = json!({ "rows": { "l": [[1]] } });
-    let pipeline = checked(json!([
-        node("rows", "table", json!([]), rows),
-        node(
-            "block",
-            "explode",
-            json!(["rows/frame"]),
-            json!({ "columns": [] })
-        ),
-    ]))?;
-    let faults: Vec<_> = pipeline
-        .faults()
-        .map(|fault| {
-            (
-                fault.stage,
-                fault
-                    .why
-                    .lines()
-                    .next()
-                    .map(str::to_owned),
-            )
-        })
-        .collect();
+fn explode_with_no_columns_or_selectors_that_find_none_is_a_fault_of_polars_at_stage_columns()
+-> Result {
     let why = "Polars cannot tell its columns: no columns provided in explode".to_owned();
-    assert_eq!(faults, [(Stage::Columns, Some(why))]);
+    for columns in [json!([]), json!([nothing()])] {
+        let found = faults(
+            json!({ "l": [[1]] }),
+            "explode",
+            json!({ "columns": columns }),
+        )?;
+        assert_eq!(found, [(Stage::Columns, None, why.clone())]);
+    }
     Ok(())
 }
 
 #[test]
-fn unpivot_with_no_on_stacks_every_column_not_in_index() -> Result {
-    let rows = table(json!({ "id": [1], "a": [2], "b": [3] }))?;
+fn explode_of_a_column_that_is_no_list_checks_with_the_columns_unchanged_and_fails_at_the_run()
+-> Result {
+    let rows = json!({ "id": [1, 2], "l": [[1], [2]] });
+    let id = json!({ "columns": [{ "Column": "id" }] });
+    let (columns, rows) = run(over(rows, "explode", id))?;
+    assert_eq!(columns, ["id", "l"]);
+    let why = "`explode` operation not supported for dtype `i64`";
+    assert_eq!(stopped(rows).as_deref(), Some(why));
+    Ok(())
+}
+
+#[test]
+fn unpivot_with_no_on_stacks_every_column_not_in_index_and_values_of_two_types_as_texts() -> Result
+{
+    let rows = table(json!({ "id": [1], "a": [2], "s": ["x"] }))?;
     let id = json!([{ "Column": "id" }]);
     let long = read_and_planned::<Unpivot, 1>(json!({ "index": id }), [&rows])?;
     assert_eq!(long.get_column_names(), ["id", "variable", "value"]);
-    assert_eq!(texts(&long, "variable")?, ["a", "b"]);
-    // an empty `on` stacks none, and with no index only the names and the values are left
-    let none = read_and_planned::<Unpivot, 1>(json!({ "on": [], "index": id }), [&rows])?;
-    assert_eq!(none.height(), 0);
-    let on = json!({ "on": [{ "Column": "a" }, { "Column": "b" }] });
-    let bare = read_and_planned::<Unpivot, 1>(on, [&rows])?;
+    assert_eq!(texts(&long, "variable")?, ["a", "s"]);
+    assert_eq!(texts(&long, "value")?, ["2", "x"]);
+    // an empty `on`, or selectors that find nothing, stack none
+    for on in [json!([]), json!([nothing()])] {
+        let none = read_and_planned::<Unpivot, 1>(json!({ "on": on, "index": id }), [&rows])?;
+        assert_eq!(none.height(), 0);
+    }
+    // with no index, only the names and the values are left
+    let bare = read_and_planned::<Unpivot, 1>(json!({ "on": [{ "Column": "a" }] }), [&rows])?;
     assert_eq!(bare.get_column_names(), ["variable", "value"]);
     Ok(())
 }
 
 #[test]
-fn unpivot_stacks_on_in_the_order_given_or_in_the_frames_once_a_selector_is_in_it() -> Result {
-    let rows = table(json!({ "id": [1], "a": [2], "b": [3], "c": [4] }))?;
-    let stacked = |on: Value| -> Result<Vec<String>> {
+fn unpivot_stacks_each_row_in_turn_the_columns_of_on_as_given_or_in_the_frames_order() -> Result {
+    let rows = table(json!({ "id": [1, 2], "a": [10, 20], "b": [11, 21], "c": [12, 22] }))?;
+    let stacked = |on: Value| -> Result<(Vec<i64>, Vec<String>)> {
         let args = json!({ "on": on, "index": [{ "Column": "id" }] });
-        texts(&read_and_planned::<Unpivot, 1>(args, [&rows])?, "variable")
+        let long = read_and_planned::<Unpivot, 1>(args, [&rows])?;
+        Ok((numbers(&long, "id")?, texts(&long, "variable")?))
     };
+    // streamed, row by row; Python's engine in memory stacks each column of `on` whole instead
     let cb = json!([{ "Column": "c" }, { "Column": "b" }]);
-    assert_eq!(stacked(cb)?, ["c", "b"]);
+    assert_eq!(
+        stacked(cb)?,
+        (
+            vec![1, 1, 2, 2],
+            vec![
+                "c".into(),
+                "b".into(),
+                "c".into(),
+                "b".into()
+            ]
+        )
+    );
     // as in Python, the names and the selector are joined into one selector of the frame's order
     let a = json!({ "Selector": { "Matches": "^a$" } });
     let cab = json!([{ "Column": "c" }, a, { "Column": "b" }]);
-    assert_eq!(stacked(cab)?, ["a", "b", "c"]);
+    let (_, names) = stacked(cab)?;
+    assert_eq!(names, ["a", "b", "c", "a", "b", "c"]);
     Ok(())
 }
 
@@ -172,17 +185,27 @@ fn unpivot_refuses_one_name_for_the_column_of_names_and_the_column_of_values() -
 }
 
 #[test]
-fn a_name_of_unpivot_that_an_index_column_has_is_a_fault_of_polars_at_stage_columns() -> Result {
-    let rows = json!({ "rows": { "id": [1], "a": [2] } });
-    let args = json!({ "index": [{ "Column": "id" }], "variable_name": "id" });
-    let pipeline = checked(json!([
-        node("rows", "table", json!([]), rows),
-        node("block", "unpivot", json!(["rows/frame"]), args),
-    ]))?;
-    let stages: Vec<Stage> = pipeline
-        .faults()
-        .map(|fault| fault.stage)
-        .collect();
-    assert_eq!(stages, [Stage::Columns]);
+fn unpivot_names_that_an_index_column_has_are_a_fault_of_polars_at_stage_columns() -> Result {
+    let rows = json!({ "id": [1], "a": [2] });
+    let why = "Polars cannot tell its columns: duplicate: duplicate column name 'id'".to_owned();
+    for name in ["variable_name", "value_name"] {
+        let mut args = json!({ "index": [{ "Column": "id" }] });
+        args[name] = json!("id");
+        let found = faults(rows.clone(), "unpivot", args)?;
+        assert_eq!(found, [(Stage::Columns, None, why.clone())]);
+    }
+    Ok(())
+}
+
+#[test]
+fn unpivot_of_columns_with_no_common_type_is_a_panic_of_polars_caught_at_the_check() -> Result {
+    let rows = json!({ "n": [1], "l": [[1]] });
+    let both = json!({ "on": [{ "Column": "n" }, { "Column": "l" }] });
+    let why = "called `Result::unwrap()` on an `Err` value: SchemaMismatch(ErrString(\"failed to \
+               determine supertype of i64 and list[i64]\"))";
+    assert_eq!(
+        faults(rows, "unpivot", both)?,
+        [(Stage::Panic, None, why.to_owned())]
+    );
     Ok(())
 }

@@ -4,30 +4,14 @@ use polaroid_builtins::{Drop, DropNulls, Rename, WithRowIndex};
 use polaroid_core::{Pointer, Stage};
 use serde_json::{Value, json};
 
-use crate::{Result, checked, node, numbers, numbers_or_nulls, read_and_planned, registry, table};
+use crate::{Result, numbers, numbers_or_nulls, read_and_planned, registry, table};
 
-/// Returns the stage and the text of each fault of `block` with `args` over the columns `a`, `b`.
+/// Returns the faults of `block` with `args` over the columns `a` and `b`.
 fn faults(
     block: &str,
     args: Value,
 ) -> Result<Vec<(Stage, Option<Pointer>, String)>> {
-    let rows = json!({ "rows": { "a": [1, 2], "b": [3, 4] } });
-    let pipeline = checked(json!([
-        node("rows", "table", json!([]), rows),
-        node("block", block, json!(["rows/frame"]), args),
-    ]))?;
-    Ok(pipeline
-        .faults()
-        .map(|fault| {
-            let why = fault
-                .why
-                .lines()
-                .next()
-                .unwrap_or_default()
-                .to_owned();
-            (fault.stage, fault.at.clone(), why)
-        })
-        .collect())
+    crate::faults(json!({ "a": [1, 2], "b": [3, 4] }), block, args)
 }
 
 #[test]
@@ -84,6 +68,13 @@ fn drop_removes_the_columns_and_takes_selectors_beside_them() -> Result {
     let args = json!({ "columns": [{ "Column": "a" }, temporary] });
     let dropped = read_and_planned::<Drop, 1>(args, [&rows])?;
     assert_eq!(dropped.get_column_names(), ["b"]);
+    // a selector that finds nothing drops nothing, with `strict` on or off
+    let nothing = json!([{ "Selector": { "Matches": "^zzz$" } }]);
+    for strict in [true, false] {
+        let args = json!({ "columns": nothing, "strict": strict });
+        let kept = read_and_planned::<Drop, 1>(args, [&rows])?;
+        assert!(kept.equals(&rows));
+    }
     Ok(())
 }
 
@@ -100,15 +91,19 @@ fn a_list_of_columns_refuses_an_expression_that_is_no_column_or_selector_at_its_
 }
 
 #[test]
-fn drop_nulls_with_no_subset_looks_in_every_column_and_with_an_empty_one_in_none() -> Result {
+fn drop_nulls_looks_in_every_column_with_no_subset_and_in_none_with_an_empty_or_unfound_one()
+-> Result {
     let rows = table(json!({ "a": [1, null, 3], "b": [null, 2, 3] }))?;
     let every = read_and_planned::<DropNulls, 1>(json!({}), [&rows])?;
     assert_eq!(numbers(&every, "a")?, [3]);
     let a = json!({ "subset": [{ "Column": "a" }] });
     let a = read_and_planned::<DropNulls, 1>(a, [&rows])?;
     assert_eq!(numbers(&a, "a")?, [1, 3]);
-    let none = read_and_planned::<DropNulls, 1>(json!({ "subset": [] }), [&rows])?;
-    assert_eq!(numbers_or_nulls(&none, "a")?, [Some(1), None, Some(3)]);
+    let nothing = json!({ "Selector": { "Matches": "^zzz$" } });
+    for subset in [json!([]), json!([nothing])] {
+        let none = read_and_planned::<DropNulls, 1>(json!({ "subset": subset }), [&rows])?;
+        assert_eq!(numbers_or_nulls(&none, "a")?, [Some(1), None, Some(3)]);
+    }
     Ok(())
 }
 
