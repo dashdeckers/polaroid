@@ -1,11 +1,13 @@
 //! The block `pivot`: a column of each named value of `on`, checked and streamed as a run is.
 
+mod kinds;
+
 use polaroid_builtins::Pivot;
 use polaroid_core::{Refusal, Stage};
-use polars::prelude::{DataFrame, DataType, Expr, col, element};
+use polars::prelude::{DataFrame, Expr, col, element, lit};
 use serde_json::{Value, json};
 
-use crate::{Result, faults, node, numbers, numbers_or_nulls, over, refused, run, sorted, stopped};
+use crate::{Result, faults, numbers, numbers_or_nulls, over, refused, run, sorted, stopped};
 
 /// Returns `expr` as a file writes it.
 fn expr(expr: Expr) -> Result<Value> {
@@ -144,31 +146,6 @@ fn on_columns_are_plain_values_of_one_type_and_a_null_names_the_rows_where_on_is
 }
 
 #[test]
-fn a_value_of_another_kind_than_on_fails_at_the_run_and_a_date_is_written_as_its_days() -> Result {
-    let (columns, wide) = run(over(days(), "pivot", by_day(json!(["20"]), &["n"])))?;
-    assert_eq!(columns, ["day", "20"]);
-    let why = "cannot compare string with numeric type (i64)";
-    assert_eq!(stopped(wide).as_deref(), Some(why));
-    // over dates, a text is Polars' fault at the check, and a whole number counts days from 1970
-    let dated = |on_columns: Value| -> Result<Value> {
-        let date = json!({ "exprs": [expr(col("d").cast(DataType::Date))?] });
-        let args = json!({ "on": { "Column": "d" }, "on_columns": on_columns,
-                           "index": [{ "Column": "day" }], "values": [{ "Column": "n" }] });
-        let rows = json!({ "day": [1, 2], "d": [19723, 19724], "n": [1, 2] });
-        Ok(json!([
-            node("rows", "table", json!([]), json!({ "rows": rows })),
-            node("dates", "with_columns", json!(["rows/frame"]), date),
-            node("block", "pivot", json!(["dates/frame"]), args),
-        ]))
-    };
-    assert!(run(dated(json!(["2024-01-01"]))?).is_err());
-    let (columns, wide) = run(dated(json!([19723]))?)?;
-    assert_eq!(columns, ["day", "19723"]);
-    assert_eq!(numbers(&sorted(wide?, "day")?, "day")?, [1, 2]);
-    Ok(())
-}
-
-#[test]
 fn maintain_order_keeps_the_rows_in_the_order_their_index_first_appears() -> Result {
     let rows =
         json!({ "day": [3, 1, 2, 1, 3], "kind": [10, 20, 10, 10, 20], "n": [1, 2, 3, 4, 5] });
@@ -179,23 +156,41 @@ fn maintain_order_keeps_the_rows_in_the_order_their_index_first_appears() -> Res
 }
 
 #[test]
-fn a_value_of_on_named_like_an_index_column_is_a_fault_of_polars_at_the_check() -> Result {
+fn a_value_twice_or_named_like_an_index_column_is_a_fault_of_polars_at_the_check() -> Result {
     let rows = json!({ "day": [1, 2], "s": ["day", "x"], "n": [1, 2] });
-    let args = json!({ "on": { "Column": "s" }, "on_columns": ["day", "x"],
-                       "index": [{ "Column": "day" }], "values": [{ "Column": "n" }] });
-    let why = "Polars cannot tell its columns: duplicate: column with name 'day' has more than one \
-               occurrence";
+    let args = |on_columns: Value| {
+        json!({ "on": { "Column": "s" }, "on_columns": on_columns,
+                "index": [{ "Column": "day" }], "values": [{ "Column": "n" }] })
+    };
+    let duplicate = |name: &str| {
+        let why = format!(
+            "Polars cannot tell its columns: duplicate: column with name '{name}' has more than \
+             one occurrence"
+        );
+        vec![(Stage::Columns, None, why)]
+    };
+    let found = faults(rows.clone(), "pivot", args(json!(["day", "x"])))?;
+    assert_eq!(found, duplicate("day"));
     assert_eq!(
-        faults(rows, "pivot", args)?,
-        [(Stage::Columns, None, why.to_owned())]
+        faults(rows, "pivot", args(json!(["x", "x"])))?,
+        duplicate("x")
     );
+    // `20` and `20.0` are two floats to the core, both named `20.0`
+    let twice = faults(days(), "pivot", by_day(json!([20, 20.0]), &["n"]))?;
+    assert_eq!(twice, duplicate("20.0"));
+    // `a` and `_b` meet `a_` and `b` through the separator, in `a__b`
+    let met = json!({ "day": [1], "s": ["b"], "a": [1], "a_": [2] });
+    let args = json!({ "on": { "Column": "s" }, "on_columns": ["_b", "b"],
+                       "index": [{ "Column": "day" }],
+                       "values": [{ "Column": "a" }, { "Column": "a_" }] });
+    assert_eq!(faults(met, "pivot", args)?, duplicate("a__b"));
     Ok(())
 }
 
 #[test]
-fn on_is_one_column_and_an_expression_that_is_none_is_refused_at_on() -> Result {
+fn on_is_one_column_so_an_expression_is_refused_at_on_and_two_columns_fail_the_check() -> Result {
     let mut doubled = by_day(json!([20]), &["n"]);
-    doubled["on"] = expr(col("kind") * polars::prelude::lit(2))?;
+    doubled["on"] = expr(col("kind") * lit(2))?;
     let found = faults(days(), "pivot", doubled)?;
     assert_eq!(
         found

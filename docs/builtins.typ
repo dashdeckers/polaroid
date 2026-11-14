@@ -458,8 +458,9 @@ incomplete, not faulty, as every node is.
   otherwise,* as Python's does; Polars' Rust default has both off. Without the check, keys that
   are not sorted give wrong rows without a word. *With `left_by` and `right_by` the keys are not
   checked:* Polars skips the check, prints a warning on the error output, and gives wrong rows
-  for keys that are not sorted, as Python does. polaroid does not refuse them, since a check of
-  sortedness needs the rows.
+  for keys that are not sorted, as Python does. Polars documents this under `check_sortedness`;
+  polaroid gives no warning of its own, and does not refuse them, since a check of sortedness
+  needs the rows.
   #example("builtins/blocks/joins.rs", "an_asof_join_with_left_by_and_right_by_gives_wrong_rows_over_unsorted_keys_without_a_fault")
   #example("builtins/blocks/joins.rs", "an_asof_join_refuses_keys_that_are_not_sorted_unless_check_sortedness_is_off")
 - *A tolerance of time for a key of numbers is a fault at stage `Panic`:* Polars panics when it
@@ -855,16 +856,29 @@ that holds the rows can fill the list.
   #example("builtins/blocks/pivot.rs", "pivot_makes_a_column_of_each_value_of_on_columns_in_their_order_and_leaves_out_the_rest")
 - *The values are plain JSON, as Python takes them,* `["damaged wheel", "axle mate"]` or
   `[20, 10]`, typed by the core's one rule for plain values, as a `table` types a column: a list
-  of values of two types is refused at `on_columns` when the block plans. A null makes the
-  column `null`, of the rows where `on` is null.
+  of values of two types is refused at `on_columns` when the block plans, and `[1, 2.5]` is read
+  as floats where Python refuses it. A null makes the column `null`, of the rows where `on` is
+  null.
   #example("builtins/blocks/pivot.rs", "on_columns_are_plain_values_of_one_type_and_a_null_names_the_rows_where_on_is_null")
-- *A value of another kind than `on`, such as a text over a column of numbers, passes the check
-  and fails at the run* with Polars' "cannot compare string with numeric type (i64)", in Python
-  too. *A date cannot be written as a date:* plain JSON has none. A text over a column of dates is
-  Polars' fault at the check, "cannot compare 'date/datetime/time' to a string value"; a whole
-  number is compared as a count of days from 1970 and names its column so, `19723` for
-  2024-01-01, as in Python. A `with_columns` that casts `on` to text first gives readable names.
-  #example("builtins/blocks/pivot.rs", "a_value_of_another_kind_than_on_fails_at_the_run_and_a_date_is_written_as_its_days")
+- *A value of another kind than `on` is compared as Polars compares the two types, as in Python,*
+  so it is a fault at the check, a fault at the run, or a cast without a word:
+  - *a text over numbers, or a number over texts, fails at the run* with "cannot compare string
+    with numeric type (i64)", and *a flag over dates fails at the run* too;
+  - *a text over dates or datetimes is Polars' fault at the check,* "cannot compare
+    'date/datetime/time' to a string value";
+  - *a whole number over dates is a count of days from 1970, and over datetimes a count of the
+    column's own unit,* so `19723` takes the rows of 2024-01-01 under dates and those of 19723
+    µs after 1970 under datetimes in µs, and names its column `19723`;
+  - *a flag over numbers is 1 or 0, a number over flags is compared with the flag as a number,
+    and a text over flags with the flag as text:* `"true"` matches, `"1"` matches nothing; a flag
+    over texts matches nothing;
+  - *a float over a column of 32-bit floats matches only where both are equal,* so `0.5` takes its
+    rows and `0.1` none.
+
+  A value that matches nothing makes a column of nulls. *A date cannot be written as a date,*
+  since plain JSON has none; a `with_columns` that casts `on` to text first gives readable names.
+  #example("builtins/blocks/pivot/kinds.rs", "a_text_over_numbers_a_number_over_texts_or_a_flag_over_dates_fails_at_the_run", "a_text_over_dates_or_datetimes_is_a_fault_of_polars_at_the_check")
+  #example("builtins/blocks/pivot/kinds.rs", "a_whole_number_over_dates_counts_days_and_over_datetimes_the_columns_own_unit", "a_flag_over_numbers_is_one_or_zero_and_a_number_or_a_text_over_flags_reads_the_flag", "a_float_over_a_32_bit_float_column_matches_only_where_both_widths_are_equal")
 - *With several columns of `values`, each new column is named after its values column, the
   `separator` and the value:* `n_20`. With one, after the value alone, unless `column_naming` is
   `Combine`.
@@ -883,12 +897,15 @@ that holds the rows can fill the list.
 - *`maintain_order` keeps the rows in the order their index first appears;* left out, it is off,
   as in Python's lazy pivot, and the rows have no promised order.
   #example("builtins/blocks/pivot.rs", "maintain_order_keeps_the_rows_in_the_order_their_index_first_appears")
-- *A value of `on` named like a column of `index` is Polars' fault at the check:* "duplicate".
-  #example("builtins/blocks/pivot.rs", "a_value_of_on_named_like_an_index_column_is_a_fault_of_polars_at_the_check")
+- *Two columns of one name are Polars' fault at the check, "duplicate":* a value named like a
+  column of `index`, a value twice, or two values that print the same, such as `20` and `20.0`,
+  both floats to the core, or two names that meet through the separator: the values columns `a`
+  and `a_` with the values `_b` and `b` both make `a__b`. Python gives the same faults.
+  #example("builtins/blocks/pivot.rs", "a_value_twice_or_named_like_an_index_column_is_a_fault_of_polars_at_the_check")
 - *`on` is one column.* An expression that is no column is refused at `on` when the block plans;
   a selector of several columns is Polars' fault at the check, since Polars then wants a value
   for each of them. Several columns in `on`, as Python takes them, are not built.
-  #example("builtins/blocks/pivot.rs", "on_is_one_column_and_an_expression_that_is_none_is_refused_at_on")
+  #example("builtins/blocks/pivot.rs", "on_is_one_column_so_an_expression_is_refused_at_on_and_two_columns_fail_the_check")
 
 The defaults are Python's, written in the block, each with its row in the table of defaults:
 `maintain_order` off, `separator` `_`, `column_naming` `Auto`. An old file wrote `on` as a name and
@@ -913,6 +930,8 @@ The defaults are Python's, written in the block, each with its row in the table 
     [`"min"`, `"max"`], [`{"Agg": {"Min": {"input": "Element", "propagate_nans": false}}}`, and
       so `Max`],
     [`"len"`], [`{"Agg": {"Count": {"input": "Element", "include_nulls": true}}}`],
+    [`"item"`], [`{"Agg": {"Item": {"input": "Element", "allow_empty": false}}}`; left out, the
+      same with `allow_empty` true],
     [`maintain_order`, `separator`], [the same names],
     [`column_naming="combine"`], [`"column_naming": "Combine"`],
   )

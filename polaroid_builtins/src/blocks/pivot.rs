@@ -18,13 +18,13 @@ pub struct Pivot {
     pub on: Expr,
     /// The values of `on` to make columns of, in this order, as plain JSON; others are left out.
     pub on_columns: Vec<Value>,
-    /// The columns that tell the rows apart, each a column or a selector; every other if left out.
+    /// The columns, or selectors, that tell the rows apart; every other column if left out.
     #[serde(default)]
     pub index: Option<Vec<Expr>>,
-    /// The columns that fill the new ones, each a column or a selector; every other if left out.
+    /// The columns, or selectors, that fill the new ones; every other column if left out.
     #[serde(default)]
     pub values: Option<Vec<Expr>>,
-    /// An expression over `element()` that makes one value of a cell; one value only if left out.
+    /// An expression over `element()` that makes a cell's value; if left out, at most one value.
     #[serde(default)]
     pub aggregate_function: Option<Expr>,
     /// Keeps the rows in the order their index first appears, which is slower; off if left out.
@@ -33,7 +33,7 @@ pub struct Pivot {
     /// The text between a values column's name and a value of `on`; `_` if left out.
     #[serde(default = "underscore")]
     pub separator: PlSmallStr,
-    /// Puts the values column's name in each new name: `Auto` if left out, with several only.
+    /// Puts the values column's name in each new name; left out, `Auto` does so with several.
     #[serde(default = "auto")]
     pub column_naming: PivotColumnNaming,
 }
@@ -43,17 +43,9 @@ fn underscore() -> PlSmallStr {
     PlSmallStr::from_static("_")
 }
 
-/// Returns Python's naming: the values column's name only when there are several.
+/// Returns `Auto`, Python's naming.
 fn auto() -> PivotColumnNaming {
     PivotColumnNaming::Auto
-}
-
-/// Returns the refusal of a pivot with neither `index` nor `values`, as Python refuses it.
-fn neither() -> Refusal {
-    Refusal::at(
-        "/index",
-        "a pivot needs `index` or `values`; the one left out is every other column",
-    )
 }
 
 impl Pivot {
@@ -77,7 +69,10 @@ impl Pivot {
             (Some(index), Some(values)) => Ok((index, values)),
             (Some(index), None) => Ok((index.clone(), others(&index))),
             (None, Some(values)) => Ok((others(&values), values)),
-            (None, None) => Err(neither()),
+            (None, None) => Err(Refusal::at(
+                "/index",
+                "a pivot needs `index` or `values`; the one left out is every other column",
+            )),
         }
     }
 }
@@ -87,10 +82,8 @@ impl Block for Pivot {
     const OUTPUTS: [&'static str; 1] = ["frame"];
 
     fn valid(&self) -> Result<(), Refusal> {
-        match (&self.index, &self.values) {
-            (None, None) => Err(neither()),
-            _ => Ok(()),
-        }
+        self.sides(&Selector::Empty)
+            .map(drop)
     }
 
     fn plan(
