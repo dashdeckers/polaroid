@@ -5,7 +5,7 @@ use polars::prelude::*;
 use serde_json::json;
 
 use super::csv;
-use crate::blocks::sources::{faults, inside, scan, scanned};
+use crate::blocks::sources::{inside, scan, scan_faults, scanned};
 use crate::core_tests::blocks::Scratch;
 use crate::{Result, numbers};
 
@@ -50,11 +50,11 @@ fn a_type_for_a_column_the_file_lacks_is_refused_at_its_name() -> Result {
     let path = csv(&scratch, "cases.csv", "speed\n1\n")?;
     let misspelt = json!({ "path": path, "schema_overrides": { "sped": "Float64" } });
     let refused = "Plan scan, at /schema_overrides/sped: the file has no column `sped`";
-    assert_eq!(faults("scan_csv", misspelt)?, [refused]);
+    assert_eq!(scan_faults("scan_csv", misspelt)?, [refused]);
     // a file that is not there is Polars' fault, as without types
     let gone =
         json!({ "path": inside(&scratch, "gone.csv"), "schema_overrides": { "a": "Int64" } });
-    let found = faults("scan_csv", gone)?.join("\n");
+    let found = scan_faults("scan_csv", gone)?.join("\n");
     assert!(
         found.starts_with("Columns scan: Polars cannot tell its columns: No such file"),
         "{found}"
@@ -83,7 +83,7 @@ fn a_zone_that_polars_cannot_parse_is_refused_at_its_column() -> Result {
     let mars = json!({ "Datetime": ["Microseconds", { "inner": "Mars/Base" }] });
     let args = json!({ "path": path, "schema_overrides": { "at": mars } });
     assert_eq!(
-        faults("scan_csv", args)?,
+        scan_faults("scan_csv", args)?,
         [
             "Args scan, at /schema_overrides/at: Polars knows no time zone `Mars/Base`; write one \
           such as `UTC` or `Europe/Amsterdam`"
@@ -105,7 +105,7 @@ fn a_nested_binary_null_or_duration_type_passes_the_check_and_fails_at_the_run_a
     ] {
         let args = json!({ "path": path, "schema_overrides": { "v": kind } });
         assert_eq!(
-            faults("scan_csv", args.clone())?,
+            scan_faults("scan_csv", args.clone())?,
             Vec::<String>::new(),
             "{kind}"
         );

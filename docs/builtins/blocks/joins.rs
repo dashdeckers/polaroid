@@ -173,6 +173,18 @@ fn an_asof_join_refuses_keys_that_are_not_sorted_unless_check_sortedness_is_off(
 }
 
 #[test]
+fn an_asof_join_with_left_by_and_right_by_gives_wrong_rows_over_unsorted_keys_without_a_fault()
+-> Result {
+    let left = df!("t" => [5i64, 1, 10], "g" => ["a", "a", "a"])?;
+    let right = df!("t" => [1i64, 4, 6], "g" => ["a", "a", "a"], "b" => [1i64, 4, 6])?;
+    let by = asof(json!({ "left_by": ["g"], "right_by": ["g"] }));
+    let joined = read_and_planned::<Join, 2>(by, [&left, &right])?;
+    // sorted, the row of 1 would match 1; Polars prints a warning and checks nothing
+    assert_eq!(numbers(&joined, "b")?, [4, 4, 6]);
+    Ok(())
+}
+
+#[test]
 fn a_column_in_both_frames_gets_the_suffix_right_and_an_asof_join_keeps_one_key() -> Result {
     let left = df!("t" => [1i64, 5], "x" => [1i64, 2])?;
     let right = df!("t" => [1i64, 4], "x" => [3i64, 4])?;

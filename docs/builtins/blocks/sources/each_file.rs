@@ -5,7 +5,7 @@ use std::fs;
 use polars::prelude::*;
 use serde_json::json;
 
-use super::{faults, inside, scanned};
+use super::{inside, scan_faults, scanned};
 use crate::core_tests::blocks::Scratch;
 use crate::{Result, numbers, numbers_or_nulls, parquet, sorted};
 
@@ -91,7 +91,7 @@ fn each_file_casts_a_column_of_two_types_to_a_type_of_both_which_may_change_its_
     )?;
     parquet(&scratch, "lists/two.parquet", df!("a" => [5i64])?)?;
     let args = json!({ "path": inside(&scratch, "lists"), "each_file": true });
-    let found = faults("scan_parquet", args)?.join("\n");
+    let found = scan_faults("scan_parquet", args)?.join("\n");
     assert!(
         found.starts_with("Columns scan")
             && found.contains("failed to determine supertype of list[i64] and i64"),
@@ -151,7 +151,7 @@ fn each_file_over_a_directory_or_a_glob_of_no_files_is_refused_at_path() -> Resu
     ] {
         let refused = format!("Plan scan, at /path: no file is found at `{path}`");
         assert_eq!(
-            faults("scan_parquet", json!({ "path": path, "each_file": true }))?,
+            scan_faults("scan_parquet", json!({ "path": path, "each_file": true }))?,
             [refused]
         );
     }

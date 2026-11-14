@@ -8,7 +8,7 @@ use polaroid_core::{Block, FrameId};
 use polars::prelude::*;
 use serde_json::json;
 
-use super::{faults, inside, scan, scanned};
+use super::{inside, scan, scan_faults, scanned};
 use crate::core_tests::blocks::Scratch;
 use crate::{Result, parquet};
 
@@ -37,7 +37,8 @@ fn an_empty_directory_or_a_glob_of_no_files_is_a_fault_at_stage_columns() -> Res
             .join("empty"),
     )?;
     for path in ["empty", "empty/*.parquet"] {
-        let found = faults("scan_parquet", json!({ "path": inside(&scratch, path) }))?.join("\n");
+        let found =
+            scan_faults("scan_parquet", json!({ "path": inside(&scratch, path) }))?.join("\n");
         assert!(
             found.starts_with("Columns scan: Polars cannot tell its columns")
                 && found.contains("expanded paths were empty"),
@@ -58,7 +59,10 @@ fn files_of_other_columns_pass_the_check_and_fail_at_the_run_without_each_file()
     )?;
     let args = json!({ "path": inside(&scratch, "rows") });
     // the check reads the footer of the first file alone
-    assert_eq!(faults("scan_parquet", args.clone())?, Vec::<String>::new());
+    assert_eq!(
+        scan_faults("scan_parquet", args.clone())?,
+        Vec::<String>::new()
+    );
     let failed = scanned("scan_parquet", args)
         .err()
         .ok_or("no failure")?
@@ -110,7 +114,7 @@ fn a_schema_needs_its_metadata_and_then_its_columns_are_the_checks() -> Result {
         ),
     ] {
         let refused = format!("Args scan, at {at}: `/schema`: missing field `metadata`");
-        assert_eq!(faults("scan_parquet", args)?, [refused]);
+        assert_eq!(scan_faults("scan_parquet", args)?, [refused]);
     }
     Ok(())
 }
@@ -121,7 +125,10 @@ fn a_schema_and_a_glob_of_no_file_are_an_empty_frame_without_a_fault_as_in_pytho
     let schema = json!({ "fields": { "a": "Int64" }, "metadata": null });
     let args =
         json!({ "path": inside(&scratch, "nothere/*.parquet"), "options": { "schema": schema } });
-    assert_eq!(faults("scan_parquet", args.clone())?, Vec::<String>::new());
+    assert_eq!(
+        scan_faults("scan_parquet", args.clone())?,
+        Vec::<String>::new()
+    );
     assert_eq!(
         scanned("scan_parquet", args)?,
         df!("a" => Vec::<i64>::new())?
@@ -144,7 +151,7 @@ fn a_directory_of_two_extensions_is_a_fault_at_columns_or_at_plan_under_each_fil
         (true, "Plan"),
     ] {
         let args = json!({ "path": inside(&scratch, "mixed"), "each_file": each_file });
-        let found = faults("scan_parquet", args)?.join("\n");
+        let found = scan_faults("scan_parquet", args)?.join("\n");
         assert!(
             found.starts_with(stage)
                 && found.contains("directory contained paths with different file extensions"),

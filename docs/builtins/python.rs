@@ -11,14 +11,14 @@ use super::filled::filled;
 use super::{Result, registry};
 
 /// Returns `given` read as `Filled<T>`, written as JSON.
-pub(super) fn written<T: Python>(given: Value) -> Result<Value> {
+pub(super) fn filled_as_json<T: Python>(given: Value) -> Result<Value> {
     let filled: Filled<T> = serde_json::from_value(given)?;
     Ok(serde_json::to_value(filled.0)?)
 }
 
 /// Returns true when `{}` reads as `T::python()`, compared as JSON.
 fn empty_is_python<T: Python>() -> Result<bool> {
-    Ok(written::<T>(json!({}))? == serde_json::to_value(T::python())?)
+    Ok(filled_as_json::<T>(json!({}))? == serde_json::to_value(T::python())?)
 }
 
 #[test]
@@ -94,7 +94,7 @@ fn shown<T: Python + JsonSchema>() -> Result<Map<String, Value>> {
 
 /// Returns true when the defaults the schema of `Filled<T>` shows, read as a node's, are Python's.
 fn shown_is_python<T: Python + JsonSchema>() -> Result<bool> {
-    let read = written::<T>(Value::Object(shown::<T>()?))?;
+    let read = filled_as_json::<T>(Value::Object(shown::<T>()?))?;
     Ok(read == serde_json::to_value(T::python())?)
 }
 

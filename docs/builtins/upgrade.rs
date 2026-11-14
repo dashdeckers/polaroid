@@ -6,7 +6,7 @@ use polars::prelude::*;
 use serde_json::{Value, json};
 
 use super::Result;
-use super::python::written;
+use super::python::filled_as_json;
 
 /// Returns a line for each row of `promised` that `polaroid` or `rust` breaks, or that is bad.
 fn moved(
@@ -41,9 +41,9 @@ fn moved(
 
 #[test]
 fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
-    let asof = written::<JoinArgs>(json!({ "how": { "AsOf": {} } }))?;
-    let csv = written::<CsvWriterOptions>(json!({}))?;
-    let parquet = written::<ParquetWriteOptions>(json!({}))?;
+    let asof = filled_as_json::<JoinArgs>(json!({ "how": { "AsOf": {} } }))?;
+    let csv = filled_as_json::<CsvWriterOptions>(json!({}))?;
+    let parquet = filled_as_json::<ParquetWriteOptions>(json!({}))?;
     let index = json!({ "Column": "t" });
     let rolling: Rolling =
         serde_json::from_value(json!({ "index_column": index, "period": "1i", "aggs": [] }))?;
@@ -62,19 +62,19 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         _ => None,
     };
     let polaroid = json!({
-        "join": written::<JoinArgs>(json!({}))?,
+        "join": filled_as_json::<JoinArgs>(json!({}))?,
         "asof": asof.pointer("/how/AsOf"),
-        "concat": written::<UnionArgs>(json!({}))?,
-        "concat_horizontal": written::<HConcatOptions>(json!({}))?,
-        "sort": written::<SortMultipleOptions>(json!({}))?,
-        "unique": written::<DistinctOptionsDSL>(json!({}))?,
+        "concat": filled_as_json::<UnionArgs>(json!({}))?,
+        "concat_horizontal": filled_as_json::<HConcatOptions>(json!({}))?,
+        "sort": filled_as_json::<SortMultipleOptions>(json!({}))?,
+        "unique": filled_as_json::<DistinctOptionsDSL>(json!({}))?,
         "csv": csv,
         "serialize": csv.pointer("/serialize_options"),
         "parquet": parquet,
         "statistics": parquet.pointer("/statistics"),
-        "scan_parquet": written::<ParquetOptions>(json!({}))?,
-        "hive": written::<HiveOptions>(json!({}))?,
-        "scan_csv": written::<CsvParseOptions>(json!({}))?,
+        "scan_parquet": filled_as_json::<ParquetOptions>(json!({}))?,
+        "hive": filled_as_json::<HiveOptions>(json!({}))?,
+        "scan_csv": filled_as_json::<CsvParseOptions>(json!({}))?,
         "csv_headers": { "infer_schema_files": headers },
         "explode": serde_json::from_value::<Explode>(json!({ "columns": [] }))?.options,
         "rolling": { "closed": rolling.closed },

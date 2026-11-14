@@ -5,7 +5,7 @@ use polaroid_core::{Block, Document, Kernels, check};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use super::{faults, framed, scanned};
+use super::{framed, scan_faults, scanned};
 use crate::{Result, checked, node, registry};
 
 /// Returns the rows of a `table` of `rows`, streamed as a run does.
@@ -48,7 +48,7 @@ fn a_column_of_two_types_or_of_another_length_is_refused_at_rows() -> Result {
     let mixed = json!({ "rows": [{ "limit": 3 }, { "limit": "high" }] });
     let cast = "the values are not of one type: `3` would be cast to str";
     assert_eq!(
-        faults("table", mixed)?,
+        scan_faults("table", mixed)?,
         [format!(
             "Plan scan, at /rows: `limit`: {cast}; {advice}"
         )]
@@ -57,14 +57,14 @@ fn a_column_of_two_types_or_of_another_length_is_refused_at_rows() -> Result {
     let nested = json!({ "rows": { "limits": [[1], [2.5]] } });
     let cast = "the values are not of one type: `[1]` would be cast to list[f64]";
     assert_eq!(
-        faults("table", nested)?,
+        scan_faults("table", nested)?,
         [format!(
             "Plan scan, at /rows: `limits`: {cast}; {advice}"
         )]
     );
     let uneven = json!({ "rows": { "name": ["a", "b"], "limit": [3] } });
     assert_eq!(
-        faults("table", uneven)?,
+        scan_faults("table", uneven)?,
         [
             "Plan scan, at /rows: lengths don't match: could not create a new DataFrame: height \
              of column 'limit' (1) does not match height of column 'name' (2)"
@@ -82,7 +82,7 @@ fn rows_of_neither_form_are_refused_at_rows_with_both_forms_shown() -> Result {
         json!([1, 2]),
         json!({ "a": 1 }),
     ] {
-        assert_eq!(faults("table", json!({ "rows": rows }))?, [forms]);
+        assert_eq!(scan_faults("table", json!({ "rows": rows }))?, [forms]);
     }
     Ok(())
 }

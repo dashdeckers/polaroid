@@ -3,7 +3,7 @@
 use polars::prelude::*;
 use serde_json::json;
 
-use super::{faults, inside, scanned};
+use super::{inside, scan_faults, scanned};
 use crate::core_tests::blocks::Scratch;
 use crate::{Result, parquet, sorted};
 
@@ -96,7 +96,8 @@ fn files_at_other_depths_of_key_value_directories_are_a_fault_unless_hive_is_off
     let scratch = Scratch::new();
     parquet(&scratch, "rows/one.parquet", df!("a" => [1i64])?)?;
     parquet(&scratch, "rows/day=2/two.parquet", df!("a" => [2i64])?)?;
-    let found = faults("scan_parquet", json!({ "path": inside(&scratch, "rows") }))?.join("\n");
+    let found =
+        scan_faults("scan_parquet", json!({ "path": inside(&scratch, "rows") }))?.join("\n");
     assert!(
         found.starts_with("Columns scan: Polars cannot tell its columns")
             && found.contains("height of column 'day' (1) does not match DataFrame height (2)"),

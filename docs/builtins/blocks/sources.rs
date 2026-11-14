@@ -53,7 +53,7 @@ fn framed(
 }
 
 /// Returns the faults of a node of the source `block` with `args`, each after its stage.
-fn faults(
+fn scan_faults(
     block: &str,
     args: Value,
 ) -> Result<Vec<String>> {

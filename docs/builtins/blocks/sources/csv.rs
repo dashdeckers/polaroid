@@ -10,7 +10,7 @@ use polaroid_core::Block;
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use super::{faults, inside, scanned};
+use super::{inside, scan_faults, scanned};
 use crate::core_tests::blocks::Scratch;
 use crate::{Result, numbers};
 
@@ -64,7 +64,7 @@ fn try_parse_dates_is_refused_since_every_column_is_text_unless_typed() -> Resul
     let refused = "Args scan, at /options/try_parse_dates: every column is text unless typed, so \
                    no date is found: give the column the type `Date` or `Datetime` in \
                    `schema_overrides`";
-    assert_eq!(faults("scan_csv", dates)?, [refused]);
+    assert_eq!(scan_faults("scan_csv", dates)?, [refused]);
     Ok(())
 }
 
@@ -131,7 +131,7 @@ fn a_missing_file_an_empty_file_and_a_glob_of_other_headers_are_faults_at_stage_
         ("empty.csv", "empty CSV"),
         ("eu/*.csv", "schema lengths differ"),
     ] {
-        let found = faults("scan_csv", json!({ "path": inside(&scratch, path) }))?.join("\n");
+        let found = scan_faults("scan_csv", json!({ "path": inside(&scratch, path) }))?.join("\n");
         assert!(
             found.starts_with("Columns scan: Polars cannot tell its columns")
                 && found.contains(why),
@@ -152,7 +152,7 @@ fn a_ragged_row_or_a_value_that_does_not_fit_its_type_fails_at_the_run_alone() -
         (ragged, "found more fields than defined in 'Schema'"),
         (unfit, "could not parse `x` as dtype `i64` at column 'a'"),
     ] {
-        assert_eq!(faults("scan_csv", args.clone())?, Vec::<String>::new());
+        assert_eq!(scan_faults("scan_csv", args.clone())?, Vec::<String>::new());
         let failed = scanned("scan_csv", args)
             .err()
             .ok_or("no failure")?
@@ -169,7 +169,8 @@ fn every_header_of_a_glob_is_read_at_the_check_as_in_python() -> Result {
         csv(&scratch, &format!("eu/{file:02}.csv"), "a,b\n1,2\n")?;
     }
     csv(&scratch, "eu/12.csv", "a,c\n1,2\n")?;
-    let found = faults("scan_csv", json!({ "path": inside(&scratch, "eu/*.csv") }))?.join("\n");
+    let found =
+        scan_faults("scan_csv", json!({ "path": inside(&scratch, "eu/*.csv") }))?.join("\n");
     assert!(
         found.starts_with("Columns scan: Polars cannot tell its columns")
             && found.contains("schema names differ"),
