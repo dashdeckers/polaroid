@@ -159,3 +159,79 @@ fn series_turns_a_list_of_json_values_into_a_column_by_the_same_rule() -> Polars
     assert!(series("mixed".into(), &[json!(1), json!("two")]).is_err());
     Ok(())
 }
+
+/// Returns the type of the column `series` makes of `items`, or its error as text.
+fn typed(items: Value) -> std::result::Result<DataType, String> {
+    let items = items
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    series("v".into(), &items)
+        .map(|column| {
+            column
+                .dtype()
+                .clone()
+        })
+        .map_err(|e| e.to_string())
+}
+
+#[test]
+fn series_refuses_a_list_whose_values_polars_would_cast_to_one_type() {
+    for items in [
+        json!([[1], [2.5]]),
+        json!([[1], [true]]),
+        json!([["x"], [1]]),
+        json!([{ "a": 1 }, { "b": 2 }]),
+        json!([{ "a": 1 }, { "a": 2.5 }]),
+        json!([1, "x"]),
+    ] {
+        assert!(typed(items.clone()).is_err(), "{items}");
+    }
+    assert_eq!(
+        typed(json!([[1], [2.5]])),
+        Err(
+            "the values are not of one type: `[1]` would be cast to list[f64]; write every \
+             number of the nested lists as a float if one is, and every field in every object"
+                .to_owned()
+        )
+    );
+}
+
+#[test]
+fn series_reads_nulls_empty_lists_and_a_float_among_whole_numbers() {
+    let list = |inner: DataType| DataType::List(Box::new(inner));
+    let field = |inner: DataType| DataType::Struct(vec![Field::new("a".into(), inner)]);
+    for (items, kind) in [
+        (json!([1, 2.5]), DataType::Float64),
+        (json!([[1, 2.5]]), list(DataType::Float64)),
+        (json!([null, 1]), DataType::Int64),
+        (json!([]), DataType::Null),
+        (json!([[], [1]]), list(DataType::Int64)),
+        (json!([[null], [1]]), list(DataType::Int64)),
+        (json!([[[null]], [[1]]]), list(list(DataType::Int64))),
+        (json!([{ "a": 1 }, { "a": null }]), field(DataType::Int64)),
+        (
+            json!([{ "a": [null] }, { "a": [1] }]),
+            field(list(DataType::Int64)),
+        ),
+    ] {
+        assert_eq!(typed(items.clone()), Ok(kind), "{items}");
+    }
+}
+
+#[test]
+fn a_whole_number_above_the_largest_int64_is_a_uint64_as_in_python() {
+    assert_eq!(
+        typed(json!([18446744073709551615u64])),
+        Ok(DataType::UInt64)
+    );
+    // beside a small one, Polars would make both floats, so the list is refused
+    assert_eq!(
+        typed(json!([1, 18446744073709551615u64])),
+        Err(
+            "the values are not of one type: `1` would be cast to f64; write every number of the \
+             nested lists as a float if one is, and every field in every object"
+                .to_owned()
+        )
+    );
+}

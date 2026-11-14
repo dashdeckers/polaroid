@@ -38,9 +38,11 @@ fn any_value(plain: &Value) -> PolarsResult<AnyValue<'static>> {
     Ok(match plain {
         Value::Null => AnyValue::Null,
         Value::Bool(truth) => AnyValue::Boolean(*truth),
-        Value::Number(number) => number
-            .as_i64()
-            .map_or_else(|| AnyValue::Float64(float(number)), AnyValue::Int64),
+        Value::Number(number) => match (number.as_i64(), number.as_u64()) {
+            (Some(whole), _) => AnyValue::Int64(whole),
+            (None, Some(large)) => AnyValue::UInt64(large),
+            _ => AnyValue::Float64(float(number)),
+        },
         Value::String(text) => AnyValue::StringOwned(text.into()),
         Value::Array(items) => AnyValue::List(series(PlSmallStr::EMPTY, items)?),
         Value::Object(fields) => {
@@ -58,7 +60,7 @@ fn any_value(plain: &Value) -> PolarsResult<AnyValue<'static>> {
     })
 }
 
-/// Turns a list of plain JSON values into the column `name`, every number a float if one is.
+/// Turns plain JSON values into the column `name`, refusing a list that Polars would have to cast.
 pub fn series(
     name: PlSmallStr,
     items: &[Value],
@@ -66,14 +68,31 @@ pub fn series(
     let has_float = items
         .iter()
         .any(Value::is_f64);
-    let items = items
+    let values = items
         .iter()
         .map(|item| match item {
             Value::Number(number) if has_float => Ok(AnyValue::Float64(float(number))),
             item => any_value(item),
         })
         .collect::<PolarsResult<Vec<_>>>()?;
-    Series::from_any_values(name, &items, true)
+    let column = Series::from_any_values(name, &values, false)?;
+    let cast = items
+        .iter()
+        .zip(&values)
+        .find(|(_, value)| {
+            value
+                .dtype()
+                .matches_schema_type(column.dtype())
+                .is_err()
+        });
+    match cast {
+        Some((item, _)) => Err(polars_err!(ComputeError:
+            "the values are not of one type: `{item}` would be cast to {}; write every number of \
+             the nested lists as a float if one is, and every field in every object",
+            column.dtype()
+        )),
+        None => Ok(column),
+    }
 }
 
 /// Returns `number` as a float.

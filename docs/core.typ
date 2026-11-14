@@ -500,8 +500,10 @@ it, or else the `with` of the use of the group the node is in.
 
 - *Under `Literal`, a value becomes the Polars literal it is.* A number, a text, a flag or null is
   the literal of its kind, as Polars writes it.
-- *A list of one kind is a column of that kind,* and its whole numbers are 64 bits wide. Whole
-  numbers among other numbers are floats. A list of lists is a column of lists.
+- *A list of one kind is a column of that kind,* and its whole numbers are 64 bits wide: an
+  `Int64`, or a `UInt64` above the largest `Int64`, as Python reads it. Whole numbers among other
+  numbers are floats. A list of lists is a column of lists, and a list of objects a column of
+  structs.
 - *An object is one struct with its fields in their order,* all the way down: an object in it is
   a struct, and a list in it is one list value.
 - *A list of mixed kinds is no literal:* "`@mixed` is no list of one kind, which a literal takes".
@@ -509,8 +511,17 @@ it, or else the `with` of the use of the group the node is in.
   under `Literal` is refused too: "`@rate` is an expression, and a literal takes a value".
 - *A part of what a hole is given is a literal under a literal,* as a part of a value is.
   #example("core/names/literal.rs", "a_part_of_a_value_is_a_literal_in_an_expression")
-- *`series` turns a list of plain JSON values into a column by the same rule,* for a block that
-  makes a column of values a file writes, such as the built-in `table` (@builtins).
+- *A list whose values Polars would cast to one type is refused,* where Python casts them without
+  a word: there `[[1], [2.5]]` is `[[1], [2]]`, and `[{"a": 1}, {"b": 2}]` loses the field `b`.
+  "the values are not of one type: \`[1]\` would be cast to list[f64]; write every number of the
+  nested lists as a float if one is, and every field in every object". A null, also inside a list
+  or an object, and an empty list fit any type and are kept.
+  #example("core/names/literal.rs", "series_refuses_a_list_whose_values_polars_would_cast_to_one_type", "series_reads_nulls_empty_lists_and_a_float_among_whole_numbers")
+- *A whole number above the largest `Int64` beside a smaller one is refused too,* since Polars
+  would make both floats, where Python makes both a `UInt64`.
+  #example("core/names/literal.rs", "a_whole_number_above_the_largest_int64_is_a_uint64_as_in_python")
+- *`series` turns a list of plain JSON values into a column by these rules,* for a block whose
+  values are written in the pipeline file, such as the built-in `table` (@builtins).
   #example("core/names/literal.rs", "series_turns_a_list_of_json_values_into_a_column_by_the_same_rule")
 
 === An expression where a value is taken
