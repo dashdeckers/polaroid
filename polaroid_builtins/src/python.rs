@@ -33,6 +33,11 @@ pub trait Python: Default + Serialize + DeserializeOwned {
     fn characters() -> &'static [&'static str] {
         &[]
     }
+
+    /// Returns the places among `characters` where Polars reads `null` too.
+    fn nulls() -> &'static [&'static str] {
+        &[]
+    }
 }
 
 impl Python for UnionArgs {}
@@ -64,6 +69,11 @@ impl Python for CsvParseOptions {
             "/eol_char",
             "/comment_prefix/Single",
         ]
+    }
+
+    /// Returns the quote, which `null` turns off, as Python's `quote_char=None`.
+    fn nulls() -> &'static [&'static str] {
+        &["/quote_char"]
     }
 }
 

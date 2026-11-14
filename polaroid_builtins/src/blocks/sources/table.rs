@@ -1,5 +1,8 @@
 //! A frame written in the pipeline file: its rows, or its columns.
 
+use std::borrow::Cow;
+use std::collections::HashSet;
+
 use polaroid_core::{Block, Input, Refusal, series};
 use polars::prelude::{Column, DataFrame, IntoLazy, LazyFrame};
 use schemars::JsonSchema;
@@ -13,49 +16,17 @@ pub struct Table {
     pub rows: Value,
 }
 
-/// The refusal of `rows` of neither form, which shows both.
+/// The refusal of `rows` that are of neither form; it shows both.
 const FORMS: &str = "a table is a list of rows, such as `[{\"a\": 1}, {\"a\": 2}]`, or an object \
                      of columns, such as `{\"a\": [1, 2]}`";
 
-impl Table {
-    /// Returns each column's name and values, or a refusal at `/rows` of neither form.
-    fn columns(&self) -> Result<Vec<(&str, Vec<Value>)>, Refusal> {
-        let columns = match &self.rows {
-            Value::Object(columns) => columns
-                .iter()
-                .map(|(name, values)| {
-                    Some((
-                        name.as_str(),
-                        values
-                            .as_array()?
-                            .clone(),
-                    ))
-                })
-                .collect(),
-            Value::Array(rows) => rows
-                .iter()
-                .map(Value::as_object)
-                .collect::<Option<Vec<_>>>()
-                .map(|rows| turned(&rows)),
-            _ => None,
-        };
-        columns.ok_or_else(|| Refusal::at("/rows", FORMS))
-    }
-}
-
 /// Returns the columns of `rows` in the order they first appear, null where a row lacks one.
-fn turned<'a>(rows: &[&'a Map<String, Value>]) -> Vec<(&'a str, Vec<Value>)> {
-    let mut names: Vec<&str> = Vec::new();
-    for name in rows
-        .iter()
+fn turned<'a>(rows: &[&'a Map<String, Value>]) -> Vec<(&'a str, Cow<'a, [Value]>)> {
+    let mut seen = HashSet::new();
+    rows.iter()
         .flat_map(|row| row.keys())
-    {
-        if !names.contains(&name.as_str()) {
-            names.push(name);
-        }
-    }
-    names
-        .into_iter()
+        .map(String::as_str)
+        .filter(|name| seen.insert(*name))
         .map(|name| {
             let values = rows
                 .iter()
@@ -65,7 +36,7 @@ fn turned<'a>(rows: &[&'a Map<String, Value>]) -> Vec<(&'a str, Vec<Value>)> {
                         .unwrap_or(Value::Null)
                 })
                 .collect();
-            (name, values)
+            (name, Cow::Owned(values))
         })
         .collect()
 }
@@ -76,16 +47,40 @@ impl Block<0, 1> for Table {
 
     /// Refuses `rows` that are neither a list of objects nor an object of lists.
     fn valid(&self) -> Result<(), Refusal> {
-        self.columns()
-            .map(drop)
+        let formed = match &self.rows {
+            Value::Object(columns) => columns
+                .values()
+                .all(Value::is_array),
+            Value::Array(rows) => rows
+                .iter()
+                .all(Value::is_object),
+            _ => false,
+        };
+        match formed {
+            true => Ok(()),
+            false => Err(Refusal::at("/rows", FORMS)),
+        }
     }
 
     fn plan(
         &self,
         _: [Input; 0],
     ) -> Result<[LazyFrame; 1], Refusal> {
-        let columns = self
-            .columns()?
+        self.valid()?;
+        let columns = match &self.rows {
+            Value::Object(columns) => columns
+                .iter()
+                .filter_map(|(name, values)| Some((name.as_str(), Cow::from(values.as_array()?))))
+                .collect(),
+            Value::Array(rows) => turned(
+                &rows
+                    .iter()
+                    .filter_map(Value::as_object)
+                    .collect::<Vec<_>>(),
+            ),
+            _ => Vec::new(),
+        };
+        let columns = columns
             .into_iter()
             .map(|(name, values)| {
                 series(name.into(), &values)

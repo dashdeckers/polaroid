@@ -116,8 +116,7 @@ fn a_schema_needs_its_metadata_and_then_its_columns_are_the_checks() -> Result {
 }
 
 #[test]
-fn a_schema_and_a_glob_that_finds_no_file_are_an_empty_frame_without_a_fault_as_in_python() -> Result
-{
+fn a_schema_and_a_glob_of_no_file_are_an_empty_frame_without_a_fault_as_in_python() -> Result {
     let scratch = Scratch::new();
     let schema = json!({ "fields": { "a": "Int64" }, "metadata": null });
     let args =

@@ -1,7 +1,6 @@
 //! Characters in a file where Polars keeps a byte: read as the byte, and shown as a text.
 
 use schemars::Schema;
-use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
 /// Turns the text of one ASCII character at each of `places` into its byte, as Polars reads it.
@@ -30,25 +29,6 @@ pub(crate) fn bytes(
         *found = Value::from(byte);
     }
     Ok(())
-}
-
-/// Returns the places among `places` where `T` reads `null`, each tried on `python`, its defaults.
-pub(crate) fn nulls<T: DeserializeOwned>(
-    python: &Value,
-    places: &[&'static str],
-) -> Vec<&'static str> {
-    places
-        .iter()
-        .filter(|place| {
-            let mut tried = python.clone();
-            tried
-                .pointer_mut(place)
-                .map(|found| *found = Value::Null)
-                .is_some()
-                && serde_json::from_value::<T>(tried).is_ok()
-        })
-        .copied()
-        .collect()
 }
 
 /// Turns the byte at each of `places` into its text of one character, as a file writes it.
@@ -94,34 +74,68 @@ pub(crate) fn texted(
     }
 }
 
-/// Returns the place of `key`'s schema below `at`, through `anyOf` and `oneOf`, copying `$ref`s.
+/// Returns the place of `key`'s schema below `at`, and copies only the `$ref`s on the way there.
 fn below(
     schema: &mut Schema,
     at: &str,
     key: &str,
     defs: &Map<String, Value>,
 ) -> Option<String> {
-    copied(schema, at, defs);
-    let field = format!("{at}/properties/{key}");
-    if schema
+    let steps = steps(schema.pointer(at)?, key, defs, &mut Vec::new())?;
+    let mut place = at.to_owned();
+    for step in steps {
+        place.push_str(&step);
+        copied(schema, &place, defs);
+    }
+    Some(place)
+}
+
+/// Returns the steps from `node` to `key`'s schema through `anyOf`, `oneOf` and each `$ref` once.
+fn steps(
+    node: &Value,
+    key: &str,
+    defs: &Map<String, Value>,
+    seen: &mut Vec<String>,
+) -> Option<Vec<String>> {
+    if let Some(name) = node
+        .get("$ref")
+        .and_then(Value::as_str)
+        .and_then(|path| path.strip_prefix("#/$defs/"))
+    {
+        if seen
+            .iter()
+            .any(|known| known == name)
+        {
+            return None;
+        }
+        seen.push(name.to_owned());
+        let rest = steps(defs.get(name)?, key, defs, seen);
+        seen.pop();
+        return rest.map(|rest| [vec![String::new()], rest].concat());
+    }
+    let field = format!("/properties/{key}");
+    if node
         .pointer(&field)
         .is_some()
     {
-        copied(schema, &field, defs);
-        return Some(field);
+        return Some(vec![field]);
     }
-    for choice in ["anyOf", "oneOf"] {
-        let options = schema
-            .pointer(&format!("{at}/{choice}"))
-            .and_then(Value::as_array)
-            .map_or(0, Vec::len);
-        for option in 0..options {
-            if let Some(found) = below(schema, &format!("{at}/{choice}/{option}"), key, defs) {
-                return Some(found);
-            }
-        }
-    }
-    None
+    ["anyOf", "oneOf"]
+        .into_iter()
+        .flat_map(|choice| {
+            let options = node
+                .get(choice)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten();
+            options
+                .enumerate()
+                .map(move |(option, found)| (format!("/{choice}/{option}"), found))
+        })
+        .find_map(|(step, option)| {
+            let rest = steps(option, key, defs, seen)?;
+            Some([vec![step], rest].concat())
+        })
 }
 
 /// Replaces the `$ref` at `at` with a copy of the schema it names; `$defs` stay as they are.

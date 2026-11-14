@@ -33,9 +33,17 @@ fn scanned(
     block: &str,
     args: Value,
 ) -> Result<DataFrame> {
-    let plan = scan(block, args)?
+    framed(&scan(block, args)?, "scan")
+}
+
+/// Returns the frame of the node `id` of `pipeline`, streamed as a run does.
+fn framed(
+    pipeline: &Pipeline,
+    id: &str,
+) -> Result<DataFrame> {
+    let plan = pipeline
         .plans(&[FrameId::new(
-            "scan".into(),
+            id.into(),
             "frame",
         )])
         .into_iter()

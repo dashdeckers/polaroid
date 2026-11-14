@@ -1,6 +1,7 @@
 //! Python's defaults beside Rust's own in one table, which fails when an upgrade moves one.
 
-use polaroid_builtins::{Explode, GroupByDynamic, Rolling};
+use polaroid_builtins::{Explode, GroupByDynamic, Rolling, ScanCsv};
+use polaroid_core::Block;
 use polars::prelude::*;
 use serde_json::{Value, json};
 
@@ -49,6 +50,17 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
     let dynamic: GroupByDynamic =
         serde_json::from_value(json!({ "index_column": index, "every": "1i", "aggs": [] }))?;
     let windows = DynamicGroupOptions::default();
+    let scan: ScanCsv = serde_json::from_value(json!({ "path": "rows.csv" }))?;
+    let [plan] = scan
+        .plan([])
+        .map_err(|refusal| refusal.why)?;
+    let headers = match plan.logical_plan {
+        DslPlan::Scan { scan_type, .. } => match *scan_type {
+            FileScanDsl::Csv { options } => Some(options.infer_schema_files),
+            _ => None,
+        },
+        _ => None,
+    };
     let polaroid = json!({
         "join": written::<JoinArgs>(json!({}))?,
         "asof": asof.pointer("/how/AsOf"),
@@ -63,6 +75,7 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "scan_parquet": written::<ParquetOptions>(json!({}))?,
         "hive": written::<HiveOptions>(json!({}))?,
         "scan_csv": written::<CsvParseOptions>(json!({}))?,
+        "csv_headers": { "infer_schema_files": headers },
         "explode": serde_json::from_value::<Explode>(json!({ "columns": [] }))?.options,
         "rolling": { "closed": rolling.closed },
         "group_by_dynamic": {
@@ -86,6 +99,7 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "scan_parquet": ParquetOptions::default(),
         "hive": HiveOptions::default(),
         "scan_csv": CsvParseOptions::default(),
+        "csv_headers": { "infer_schema_files": CsvReadOptions::default().infer_schema_files },
         // `ExplodeOptions` has no default in Rust
         "explode": { "empty_as_null": null, "keep_nulls": null },
         "rolling": { "closed": RollingGroupOptions::default().closed_window },
@@ -173,6 +187,7 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "/scan_csv/comment_prefix":     [null, null],
         "/scan_csv/try_parse_dates":    [false, false],
         "/scan_csv/decimal_comma":      [false, false],
+        "/csv_headers/infer_schema_files": [18446744073709551615, 10],
         "/explode/empty_as_null":       [true, null],
         "/explode/keep_nulls":          [true, null],
         "/rolling/closed":              ["Right", "Left"],

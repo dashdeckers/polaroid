@@ -1,14 +1,16 @@
 //! `scan_csv`: every column text from the header alone, types by name, characters, Polars' faults.
 
+mod types;
+
 use std::fs;
 use std::path::Path;
 
 use polaroid_builtins::ScanCsv;
-use polaroid_core::{Block, FrameId};
+use polaroid_core::Block;
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use super::{faults, inside, scan, scanned};
+use super::{faults, inside, scanned};
 use crate::core_tests::blocks::Scratch;
 use crate::{Result, numbers};
 
@@ -51,59 +53,6 @@ fn scan_csv_reads_every_column_as_text_from_the_header_alone() -> Result {
 fn reads_names_the_path_as_written_a_glob_included() -> Result {
     let block: ScanCsv = serde_json::from_value(json!({ "path": "eu/*.csv" }))?;
     assert_eq!(block.reads(), [Path::new("eu/*.csv")]);
-    Ok(())
-}
-
-#[test]
-fn schema_overrides_reads_each_column_it_names_as_its_type() -> Result {
-    let scratch = Scratch::new();
-    let path = csv(
-        &scratch,
-        "cases.csv",
-        "n,day,at\n1,2024-01-02,2024-01-02 03:04:05\n",
-    )?;
-    let at = json!({ "Datetime": ["Milliseconds", null] });
-    let types = json!({ "n": "Int64", "day": "Date", "at": at });
-    let pipeline = scan(
-        "scan_csv",
-        json!({ "path": path, "schema_overrides": types }),
-    )?;
-    let columns = pipeline.columns(&FrameId::new("scan".into(), "frame"))?;
-    let kinds: Vec<&DataType> = columns
-        .iter_values()
-        .collect();
-    let millis = DataType::Datetime(TimeUnit::Milliseconds, None);
-    assert_eq!(
-        kinds,
-        [
-            &DataType::Int64,
-            &DataType::Date,
-            &millis
-        ]
-    );
-    let read = scanned(
-        "scan_csv",
-        json!({ "path": path, "schema_overrides": types }),
-    )?;
-    assert_eq!(numbers(&read, "n")?, [1]);
-    Ok(())
-}
-
-#[test]
-fn a_type_for_a_column_the_header_lacks_is_refused_at_its_name() -> Result {
-    let scratch = Scratch::new();
-    let path = csv(&scratch, "cases.csv", "speed\n1\n")?;
-    let misspelt = json!({ "path": path, "schema_overrides": { "sped": "Float64" } });
-    let refused = "Plan scan, at /schema_overrides/sped: the header has no column `sped`";
-    assert_eq!(faults("scan_csv", misspelt)?, [refused]);
-    // a file that is not there is Polars' fault, as without types
-    let gone =
-        json!({ "path": inside(&scratch, "gone.csv"), "schema_overrides": { "a": "Int64" } });
-    let found = faults("scan_csv", gone)?.join("\n");
-    assert!(
-        found.starts_with("Columns scan: Polars cannot tell its columns: No such file"),
-        "{found}"
-    );
     Ok(())
 }
 
@@ -210,5 +159,21 @@ fn a_ragged_row_or_a_value_that_does_not_fit_its_type_fails_at_the_run_alone() -
             .to_string();
         assert!(failed.contains(why), "{failed}");
     }
+    Ok(())
+}
+
+#[test]
+fn every_header_of_a_glob_is_read_at_the_check_as_in_python() -> Result {
+    let scratch = Scratch::new();
+    for file in 1..=11 {
+        csv(&scratch, &format!("eu/{file:02}.csv"), "a,b\n1,2\n")?;
+    }
+    csv(&scratch, "eu/12.csv", "a,c\n1,2\n")?;
+    let found = faults("scan_csv", json!({ "path": inside(&scratch, "eu/*.csv") }))?.join("\n");
+    assert!(
+        found.starts_with("Columns scan: Polars cannot tell its columns")
+            && found.contains("schema names differ"),
+        "{found}"
+    );
     Ok(())
 }

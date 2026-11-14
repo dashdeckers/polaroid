@@ -47,7 +47,7 @@ fn a_character_written_as_a_number_or_as_any_other_text_is_refused() {
 }
 
 #[test]
-fn a_number_at_a_character_of_scan_csv_is_refused_too_also_in_a_comments_single() {
+fn a_number_at_a_character_of_scan_csv_is_refused_also_in_a_comments_single() {
     let refused = |options: Value| {
         registry()
             .read("scan_csv", &json!({ "path": "eu.csv", "options": options }))
@@ -154,4 +154,75 @@ fn every_place_an_options_type_names_as_a_character_is_a_text_in_its_schema() {
     assert_eq!(unshown::<HiveOptions>(), none);
     // a place misspelt in `characters` is found here, since the schema cannot say so itself
     assert_eq!(unshown::<Misspelt>(), ["/seperator"]);
+}
+
+/// Options with a type that names itself through `anyOf`, at whose place no character is.
+#[derive(Default, Serialize, Deserialize, JsonSchema)]
+struct Looped {
+    x: Option<Again>,
+}
+
+/// A type that is a number or itself again, which serde reads by trying each.
+#[derive(Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+enum Again {
+    Leaf(u8),
+    More(Box<Again>),
+}
+
+impl Python for Looped {
+    fn characters() -> &'static [&'static str] {
+        &["/x/missing"]
+    }
+}
+
+#[test]
+fn a_place_below_a_type_that_names_itself_is_looked_for_once_and_not_found() {
+    assert_eq!(unshown::<Looped>(), ["/x/missing"]);
+}
+
+/// Returns the places of `T`'s characters where Polars reads `null`, tried on Python's defaults.
+fn read_as_null<T: Python>() -> Result<Vec<&'static str>> {
+    let python = serde_json::to_value(T::python())?;
+    Ok(T::characters()
+        .iter()
+        .filter(|place| {
+            let mut tried = python.clone();
+            tried
+                .pointer_mut(place)
+                .map(|found| *found = Value::Null)
+                .is_some()
+                && serde_json::from_value::<T>(tried).is_ok()
+        })
+        .copied()
+        .collect())
+}
+
+#[test]
+fn the_declared_nulls_are_where_polars_reads_null_for_every_options_type() -> Result {
+    assert_eq!(
+        read_as_null::<CsvWriterOptions>()?,
+        CsvWriterOptions::nulls()
+    );
+    assert_eq!(
+        read_as_null::<ParquetWriteOptions>()?,
+        ParquetWriteOptions::nulls()
+    );
+    assert_eq!(read_as_null::<JoinArgs>()?, JoinArgs::nulls());
+    assert_eq!(read_as_null::<AsOfOptions>()?, AsOfOptions::nulls());
+    assert_eq!(read_as_null::<UnionArgs>()?, UnionArgs::nulls());
+    assert_eq!(read_as_null::<HConcatOptions>()?, HConcatOptions::nulls());
+    assert_eq!(
+        read_as_null::<SortMultipleOptions>()?,
+        SortMultipleOptions::nulls()
+    );
+    assert_eq!(
+        read_as_null::<DistinctOptionsDSL>()?,
+        DistinctOptionsDSL::nulls()
+    );
+    assert_eq!(read_as_null::<CsvParseOptions>()?, CsvParseOptions::nulls());
+    assert_eq!(read_as_null::<ParquetOptions>()?, ParquetOptions::nulls());
+    assert_eq!(read_as_null::<HiveOptions>()?, HiveOptions::nulls());
+    assert_eq!(CsvParseOptions::nulls(), ["/quote_char"]);
+    Ok(())
 }

@@ -11,7 +11,6 @@ mod sinks;
 mod slices;
 mod sources;
 mod stacks;
-mod table;
 mod unique;
 mod windows;
 
@@ -24,9 +23,8 @@ pub use self::order::{BottomK, Sort, TopK};
 pub use self::shapes::{Explode, Unnest, Unpivot};
 pub use self::sinks::{WriteCsv, WriteParquet};
 pub use self::slices::{Limit, Slice, Tail};
-pub use self::sources::{ScanCsv, ScanParquet};
+pub use self::sources::{ScanCsv, ScanParquet, Table};
 pub use self::stacks::{Concat, ConcatHorizontal};
-pub use self::table::Table;
 pub use self::unique::Unique;
 pub use self::windows::{GroupByDynamic, Rolling};
 

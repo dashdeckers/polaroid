@@ -119,13 +119,13 @@ fn corrupted(
     Ok(())
 }
 
-/// Writes a CSV file whose `n` is `x`, and the Parquet files of the fixtures with broken rows.
+/// Writes a CSV file whose `n` is `x` and `m` a number, and Parquet files with broken rows.
 fn broken(scratch: &Scratch) -> Result {
     fs::write(
         scratch
             .0
             .join("rows.csv"),
-        "n\nx\n",
+        "n,m\nx,1\n",
     )?;
     corrupted(scratch, "rows.parquet", df!("n" => [3i64, 1])?)?;
     corrupted(scratch, "parts/one.parquet", df!("n" => [3i64, 1])?)?;
@@ -144,10 +144,6 @@ fn a_check_reads_no_rows_so_every_block_checks_over_a_file_whose_rows_cannot_be_
     let scan = node("rows", "scan", json!([]), gone);
     for nodes in fixtures(&scan, &scratch.0)? {
         let block = block(&nodes).to_owned();
-        // a table reads no file at all, so this promise has nothing to prove for it
-        if block == "table" {
-            continue;
-        }
         assert_eq!(
             checked(nodes)?
                 .faults()
@@ -161,11 +157,16 @@ fn a_check_reads_no_rows_so_every_block_checks_over_a_file_whose_rows_cannot_be_
     let parquet = json!({ "path": file("rows.parquet") });
     let parts = json!({ "path": file("parts"), "each_file": true });
     let csv = json!({ "path": file("rows.csv"), "schema_overrides": { "n": "Int64" } });
+    // a CSV column the node leaves untyped is text, though its one value is a number
+    let csv = node("rows", "scan_csv", json!([]), csv);
+    let rows = FrameId::new("rows".into(), "frame");
+    let header = checked(json!([csv.clone()]))?.columns(&rows)?;
+    assert_eq!(header.get("m"), Some(&DataType::String));
     for source in [
         scan,
         node("rows", "scan_parquet", json!([]), parquet),
         node("rows", "scan_parquet", json!([]), parts),
-        node("rows", "scan_csv", json!([]), csv),
+        csv,
     ] {
         let plan = checked(json!([source]))?
             .plans(&[FrameId::new(
