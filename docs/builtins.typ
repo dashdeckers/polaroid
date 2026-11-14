@@ -102,6 +102,10 @@ one fails a test that names it. A fixture's block is that of its last node.
     [`group_by_dynamic`], [`frame`], [`frame`], [`index_column`: an expression; `every`,
       `period`, `offset`: lengths; `group_by`, `aggs`: expressions; `closed`, `label`,
       `start_by`: Polars' own, `Left`, `Left`, `WindowBound` if left out; `include_boundaries`],
+    [`pivot`], [`frame`], [`frame`], [`on`: a column; `on_columns`: plain values; `index`,
+      `values`: columns and selectors, every other column if one is left out;
+      `aggregate_function`: an expression over `element()`; `maintain_order`, `separator`,
+      `column_naming`],
     [`write_csv`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
       `CsvWriterOptions`],
     [`write_parquet`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
@@ -821,6 +825,87 @@ refused there.
   )
 }
 
+== Pivot
+
+`pivot` turns the values of one column, `on`, into columns of their own: a column of each value
+of `on_columns`, filled from the columns of `values`, with a row for each value of the columns of
+`index`. It is one call to Polars' lazy `pivot`.
+
+#snip("../polaroid_builtins/src/blocks/pivot.rs", item("Pivot"))
+
+*`on_columns` is required, since a check reads no rows:* the columns a pivot makes are the values
+of `on`, which only the rows hold. Polars' lazy pivot takes them as an argument for that reason,
+and so does Python's lazy pivot; Python's eager `DataFrame.pivot` reads the rows first. An editor
+that holds the rows can fill the list.
+
+- *A column of each value of `on_columns`, in their order; rows of other values are left out.*
+  An empty list makes the columns of `index` alone, as in Python.
+  #example("builtins/blocks/pivot.rs", "pivot_makes_a_column_of_each_value_of_on_columns_in_their_order_and_leaves_out_the_rest")
+- *The values are plain JSON, as Python takes them,* `["damaged wheel", "axle mate"]` or
+  `[20, 10]`, typed by the core's one rule for plain values, as a `table` types a column: a list
+  of values of two types is refused at `on_columns` when the block plans. A null makes the
+  column `null`, of the rows where `on` is null.
+  #example("builtins/blocks/pivot.rs", "on_columns_are_plain_values_of_one_type_and_a_null_names_the_rows_where_on_is_null")
+- *A value of another kind than `on`, such as a text over a column of numbers, passes the check
+  and fails at the run* with Polars' "cannot compare string with numeric type (i64)", in Python
+  too. *A date cannot be written as a date:* plain JSON has none. A text over a column of dates is
+  Polars' fault at the check, "cannot compare 'date/datetime/time' to a string value"; a whole
+  number is compared as a count of days from 1970 and names its column so, `19723` for
+  2024-01-01, as in Python. A `with_columns` that casts `on` to text first gives readable names.
+  #example("builtins/blocks/pivot.rs", "a_value_of_another_kind_than_on_fails_at_the_run_and_a_date_is_written_as_its_days")
+- *With several columns of `values`, each new column is named after its values column, the
+  `separator` and the value:* `n_20`. With one, after the value alone, unless `column_naming` is
+  `Combine`.
+  #example("builtins/blocks/pivot.rs", "several_values_name_each_column_after_its_values_column_the_separator_and_the_value")
+- *`index` or `values` left out is every other column,* not in `on` and not in the other list,
+  as in Python. *Both left out are refused,* as Python refuses them.
+  #example("builtins/blocks/pivot.rs", "index_or_values_left_out_is_every_other_column_and_both_left_out_are_refused")
+- *Without `aggregate_function`, a cell takes one value, and a cell of several fails at the run*
+  with Polars' "aggregation 'item' expected no or a single value, got 2 values", as in Python:
+  no value is dropped without a word.
+  #example("builtins/blocks/pivot.rs", "without_an_aggregate_function_a_cell_of_several_values_fails_at_the_run")
+- *`aggregate_function` is an expression over `element()`,* the values of one cell, such as
+  `{"Agg": {"Sum": "Element"}}`. Python's names, `"sum"` or `"first"`, are not taken. An
+  expression that names a column is Polars' fault at the check.
+  #example("builtins/blocks/pivot.rs", "an_aggregate_function_is_an_expression_over_element_and_names_no_column")
+- *`maintain_order` keeps the rows in the order their index first appears;* left out, it is off,
+  as in Python's lazy pivot, and the rows have no promised order.
+  #example("builtins/blocks/pivot.rs", "maintain_order_keeps_the_rows_in_the_order_their_index_first_appears")
+- *A value of `on` named like a column of `index` is Polars' fault at the check:* "duplicate".
+  #example("builtins/blocks/pivot.rs", "a_value_of_on_named_like_an_index_column_is_a_fault_of_polars_at_the_check")
+- *`on` is one column.* An expression that is no column is refused at `on` when the block plans;
+  a selector of several columns is Polars' fault at the check, since Polars then wants a value
+  for each of them. Several columns in `on`, as Python takes them, are not built.
+  #example("builtins/blocks/pivot.rs", "on_is_one_column_and_an_expression_that_is_none_is_refused_at_on")
+
+The defaults are Python's, written in the block, each with its row in the table of defaults:
+`maintain_order` off, `separator` `_`, `column_naming` `Auto`. An old file wrote `on` as a name and
+`aggregate_function` as a name; both are refused at their field.
+
+#example("builtins/blocks.rs", "an_old_file_of_pivot_is_refused_at_on_written_as_text_and_at_a_named_aggregate")
+
+#{
+  set par(justify: false)
+  set text(size: 9pt)
+  table(
+    columns: (auto, 1fr),
+    stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
+    inset: (x: 5pt, y: 4pt),
+    table.header([*Python*], [*polaroid*]),
+    [`pivot("kind", on_columns=[20, 10], ..)`], [`"on": {"Column": "kind"}`, `"on_columns": [20, 10]`],
+    [`on=["a", "b"]`], [not built: one column],
+    [`index=..`, `values=..`], [the same names, as lists of columns and selectors],
+    [`aggregate_function="sum"`], [`{"Agg": {"Sum": "Element"}}`],
+    [`"first"`, `"last"`, `"mean"`, `"median"`], [`{"Agg": {"First": "Element"}}`, and so
+      `Last`, `Mean`, `Median`],
+    [`"min"`, `"max"`], [`{"Agg": {"Min": {"input": "Element", "propagate_nans": false}}}`, and
+      so `Max`],
+    [`"len"`], [`{"Agg": {"Count": {"input": "Element", "include_nulls": true}}}`],
+    [`maintain_order`, `separator`], [the same names],
+    [`column_naming="combine"`], [`"column_naming": "Combine"`],
+  )
+}
+
 == Blocks that write a file
 
 `write_csv` and `write_parquet` are sinks. *A sink names its file and Polars' format; the runner
@@ -1043,8 +1128,10 @@ see a field that Polars adds later, which the changes of an upgrade have to show
   `"CoalesceColumns"` or `"KeepColumns"` for `None`, `True` and `False`; `build_side` `"auto"`
   is `null`.
 + *Python's shortcuts are not taken:* a join's `on`, an as-of join's `by`, one `tolerance` for
-  numbers and texts (Polars has `tolerance` and `tolerance_str`), timedeltas, and `concat`'s
-  `how`, which is the two flags `diagonal` and `to_supertypes`.
+  numbers and texts (Polars has `tolerance` and `tolerance_str`), timedeltas, `concat`'s
+  `how`, which is the two flags `diagonal` and `to_supertypes`, and the names of a pivot's
+  `aggregate_function`, which is an expression. A pivot takes one column in `on`, and no date as a
+  value of `on_columns`.
 + *A block has a fixed number of inputs:* three frames are two `concat` nodes.
 + *Not offered:* a join's `allow_parallel` and `force_parallel`; Polars' own (on, off) are
   Python's defaults. A scan's `n_rows`, `row_index_name`, `include_file_paths`, `glob`, the

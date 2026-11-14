@@ -43,6 +43,7 @@ pub(super) fn fixtures(
     // an index of whole numbers in order, 0 to the last row
     let index = expr(int_range(lit(0), len(), 1, DataType::Int64).alias("i"))?;
     let i = expr(col("i"))?;
+    let first = expr(element().first())?;
     let m_column = expr(col("m"))?;
     let list_column = expr(col("list"))?;
     let one = |block: &str, args: Value| {
@@ -149,6 +150,12 @@ pub(super) fn fixtures(
             "group_by_dynamic",
             json!([index]),
             json!({ "index_column": i, "every": "2i", "aggs": [sum], "include_boundaries": true }),
+        ),
+        over(
+            "pivot",
+            json!([odd]),
+            json!({ "on": { "Column": "odd" }, "on_columns": [0, 1], "values": [n],
+                    "aggregate_function": first }),
         ),
         one("write_csv", json!({ "path": "rows.csv" })),
         one("write_parquet", json!({ "path": "rows.parquet" })),

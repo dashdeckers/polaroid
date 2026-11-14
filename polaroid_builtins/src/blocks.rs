@@ -5,6 +5,7 @@ mod expressions;
 mod joins;
 mod lengths;
 mod order;
+mod pivot;
 mod selectors;
 mod shapes;
 mod sinks;
@@ -20,6 +21,7 @@ pub use self::columns::{Drop, DropNulls, Rename, WithRowIndex};
 pub use self::expressions::{Filter, GroupBy, Select, WithColumns};
 pub use self::joins::Join;
 pub use self::order::{BottomK, Sort, TopK};
+pub use self::pivot::Pivot;
 pub use self::shapes::{Explode, Unnest, Unpivot};
 pub use self::sinks::{WriteCsv, WriteParquet};
 pub use self::slices::{Limit, Slice, Tail};
@@ -57,6 +59,7 @@ pub fn blocks() -> Vec<Entry> {
         block::<Unpivot, _, _>("unpivot"),
         block::<Rolling, _, _>("rolling"),
         block::<GroupByDynamic, _, _>("group_by_dynamic"),
+        block::<Pivot, _, _>("pivot"),
         sink::<WriteCsv, _>("write_csv"),
         sink::<WriteParquet, _>("write_parquet"),
     ]

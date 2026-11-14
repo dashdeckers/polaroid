@@ -1,7 +1,8 @@
 //! Python's defaults beside Rust's own in one table, which fails when an upgrade moves one.
 
-use polaroid_builtins::{Explode, GroupByDynamic, Rolling, ScanCsv};
+use polaroid_builtins::{Explode, GroupByDynamic, Pivot, Rolling, ScanCsv};
 use polaroid_core::Block;
+use polars::frame::PivotColumnNaming;
 use polars::prelude::*;
 use serde_json::{Value, json};
 
@@ -50,6 +51,8 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
     let dynamic: GroupByDynamic =
         serde_json::from_value(json!({ "index_column": index, "every": "1i", "aggs": [] }))?;
     let windows = DynamicGroupOptions::default();
+    let pivot: Pivot =
+        serde_json::from_value(json!({ "on": index, "on_columns": [], "index": [] }))?;
     let scan: ScanCsv = serde_json::from_value(json!({ "path": "rows.csv" }))?;
     let [plan] = scan
         .plan([])
@@ -78,6 +81,11 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "csv_headers": { "infer_schema_files": headers },
         "explode": serde_json::from_value::<Explode>(json!({ "columns": [] }))?.options,
         "rolling": { "closed": rolling.closed },
+        "pivot": {
+            "maintain_order": pivot.maintain_order,
+            "separator": pivot.separator,
+            "column_naming": pivot.column_naming,
+        },
         "group_by_dynamic": {
             "closed": dynamic.closed,
             "label": dynamic.label,
@@ -103,6 +111,12 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         // `ExplodeOptions` has no default in Rust
         "explode": { "empty_as_null": null, "keep_nulls": null },
         "rolling": { "closed": RollingGroupOptions::default().closed_window },
+        // Rust's `pivot` takes plain arguments, with no default but the naming's
+        "pivot": {
+            "maintain_order": null,
+            "separator": null,
+            "column_naming": PivotColumnNaming::default(),
+        },
         "group_by_dynamic": {
             "closed": windows.closed_window,
             "label": windows.label,
@@ -191,6 +205,9 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "/explode/empty_as_null":       [true, null],
         "/explode/keep_nulls":          [true, null],
         "/rolling/closed":              ["Right", "Left"],
+        "/pivot/maintain_order":        [false, null],
+        "/pivot/separator":             ["_", null],
+        "/pivot/column_naming":         ["Auto", "Auto"],
         "/group_by_dynamic/closed":     ["Left", "Left"],
         "/group_by_dynamic/label":      ["Left", "Left"],
         "/group_by_dynamic/start_by":   ["WindowBound", "WindowBound"],

@@ -5,6 +5,7 @@ mod expressions;
 mod joins;
 mod lengths;
 mod order;
+mod pivot;
 mod shapes;
 mod sinks;
 mod slices;
@@ -53,6 +54,7 @@ fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
         "unpivot",
         "rolling",
         "group_by_dynamic",
+        "pivot",
         "write_csv",
         "write_parquet",
         "rows",
@@ -170,4 +172,19 @@ fn an_old_file_of_a_window_block_is_refused_at_its_index_column_written_as_text(
         .err()
         .and_then(|fault| fault.at);
     assert_eq!(at, Some("/index_column".into()));
+}
+
+#[test]
+fn an_old_file_of_pivot_is_refused_at_on_written_as_text_and_at_a_named_aggregate() {
+    let at = |args: Value| {
+        registry()
+            .read("pivot", &args)
+            .err()
+            .and_then(|fault| fault.at)
+    };
+    let old = json!({ "on": "kind", "on_columns": ["20"], "index": ["day"], "values": ["n"] });
+    assert_eq!(at(old), Some("/on".into()));
+    let named = json!({ "on": { "Column": "kind" }, "on_columns": [20],
+                        "values": [{ "Column": "n" }], "aggregate_function": "sum" });
+    assert_eq!(at(named), Some("/aggregate_function".into()));
 }
