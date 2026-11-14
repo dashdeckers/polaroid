@@ -134,3 +134,32 @@ fn a_link_at_polaroid_run_or_at_lock_is_refused_and_nothing_is_made_through_it()
     );
     Ok(())
 }
+
+#[test]
+fn a_link_at_the_log_is_refused_and_nothing_is_written_through_it() -> Result {
+    let (scratch, output) = place()?;
+    let theirs = scratch
+        .0
+        .join("theirs.txt");
+    put(&theirs, "theirs")?;
+    symlink(
+        &theirs,
+        output
+            .directory()
+            .join(".polaroid_run/log"),
+    )?;
+    let refused = output
+        .log()
+        .err()
+        .map(|fault| fault.why);
+    let why = "`.polaroid_run/log` is a link or a directory, where a file must be";
+    let why = format!(
+        "cannot lock `{}`: {why}",
+        output
+            .directory()
+            .display()
+    );
+    assert_eq!(refused, Some(why));
+    assert_eq!(text(&theirs), Some("theirs".to_owned()));
+    Ok(())
+}

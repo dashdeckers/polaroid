@@ -1,11 +1,12 @@
 //! The output directory: the one directory polaroid writes in, refused, taken or handed over.
 
+use std::fs::{self, File};
 use std::io::{self, ErrorKind};
-use std::path::{Path, PathBuf};
-use std::{fs, path};
+use std::path::{self, Path, PathBuf};
 
 use polaroid_core::{Fault, POLAROID_DIRECTORY, Stage};
 
+use crate::lock::lock;
 use crate::way::way;
 
 /// The output directory by its real path, which polaroid owns.
@@ -50,6 +51,18 @@ impl Output {
     /// Returns the real path of the directory.
     pub fn directory(&self) -> &Path {
         &self.directory
+    }
+
+    /// Opens `.polaroid_run/log` through `way`, locks it while no other run has it, and empties it.
+    pub fn log(&self) -> Result<File, Fault> {
+        let log = lock(&self.directory, "log")?;
+        let path = self
+            .directory
+            .join(POLAROID_DIRECTORY)
+            .join("log");
+        log.set_len(0)
+            .map_err(|e| failed(&path, e))?;
+        Ok(log)
     }
 
     /// Checks whether the directory has `.polaroid_run`, and refuses one that is a link or a file.

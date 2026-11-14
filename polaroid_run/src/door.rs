@@ -47,7 +47,7 @@ impl Door {
         let directory = output
             .directory()
             .to_path_buf();
-        let lock = lock(&directory)?;
+        let lock = lock(&directory, "lock")?;
         let targets = writings
             .iter()
             .map(|writing| Target::new(writing, &directory))

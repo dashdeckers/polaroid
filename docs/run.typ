@@ -59,8 +59,9 @@ file, and the answer is the output or a fault at stage `Run` that says why in pl
   that do not exist yet added as given. So `plant/sub/..` is the pipeline's directory, and so is a
   link to it.
   #example("run/output.rs", "directories_are_compared_by_their_real_paths")
-- *A directory that has a directory `.polaroid_run` is polaroid's.* `.polaroid_run` has the file `lock` and,
-  during a run, the directories `new` and `old`, and no target may be inside it. A `.polaroid_run` that
+- *A directory that has a directory `.polaroid_run` is polaroid's.* `.polaroid_run` has the file `lock`, the
+  `log` of a run of the command line, and, during a run, the directories `new` and `old`, and no target may
+  be inside it. A `.polaroid_run` that
   is a link or a file is refused, by `open` and by a run.
   #example("run/output.rs", "a_directory_with_a_polaroid_run_directory_is_polaroids")
 - *A directory that does not exist or is empty is taken:* it is made if need be, and gets
@@ -83,8 +84,8 @@ file, and the answer is the output or a fault at stage `Run` that says why in pl
 
 == One way to every path
 
-Every path under the output directory, of a target, of `.polaroid_run`, of its lock and of `new` and
-`old`, is made by one function, `way`, from a list of plain names: none is empty, `.` or `..`,
+Every path under the output directory, of a target, of `.polaroid_run`, of its lock, its log and of
+`new` and `old`, is made by one function, `way`, from a list of plain names: none is empty, `.` or `..`,
 and none has a `/` or `\`. It looks at each directory on the way before anything is created or moved
 there, and notes the directories it makes, so a swap that fails can remove them again.
 
@@ -117,6 +118,23 @@ there, and notes the directories it makes, so a swap that fails can remove them 
   targets are checked, so it is the one thing a refused run may leave, inside `.polaroid_run`. A link
   at `.polaroid_run` or at `lock` is refused, and nothing is made through it.
   #example("run/door/links.rs", "a_link_at_polaroid_run_or_at_lock_is_refused_and_nothing_is_made_through_it")
+
+== The log
+
+`Output::log` opens `.polaroid_run/log` for the command line, which writes there what a run did.
+It is opened by the same function as the lock, so it has the same refusals and the same words.
+
+#snip("../polaroid_run/src/output.rs", item("log", body: false))
+
+- *The log is made anew by each run, and a second log is refused while one is open.* It is locked
+  with `File::try_lock` and emptied only once the lock is taken, so a second run of the command
+  line into the same directory is refused, "another run is writing into `/data/out`", before it can
+  empty the first run's log.
+  #example("run/door/lock.rs", "the_log_is_made_anew_and_a_second_log_is_refused_while_one_is_open")
+- *The log's lock is not the run's,* so a run goes on while its own log is held.
+  #example("run/door/lock.rs", "a_run_goes_on_while_its_log_is_held")
+- *A link at the log is refused, and nothing is written through it.*
+  #example("run/door/links.rs", "a_link_at_the_log_is_refused_and_nothing_is_written_through_it")
 
 == Writing aside, then swapping
 
@@ -290,7 +308,7 @@ that can be known is known:
   stage `Panic`. A fault of polaroid's own file work names the node whose target it was.
   #example("run/run.rs", "an_error_or_panic_of_polars_names_no_node_and_a_fault_of_a_target_names_its_writer")
 - *A failed run in swap mode leaves every old target byte for byte, and nothing in `.polaroid_run` but
-  the lock,*
+  the lock and the log,*
   whether it failed in the collect or in a `write`, within the limits said at the top.
   #example("run/run/failed.rs", "a_swap_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target")
 - *A failed run in direct mode leaves what it wrote:* a sink's target was created before the
