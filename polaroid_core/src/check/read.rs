@@ -68,7 +68,7 @@ pub(super) fn read(
             });
         let (typed, fault, given) = match flat.kind {
             Kind::Use(name, group) => {
-                let given = given(names, &flat.id, flat.stored, above);
+                let given = given(names, &flat.id, flat.stored, above).defaulted(group);
                 let fault = used(flat.stored, name, group, &given, &read.holes);
                 let typed = Typed {
                     args: given.resolved(),

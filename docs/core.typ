@@ -152,7 +152,8 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     [`expressions`], [expressions by name, each as Polars writes an expression in JSON], [when
       there are none],
     [`values`], [plain JSON by name], [when there are none],
-    [`groups`], [groups by name: each is a `nodes` list and nothing else], [when there are none],
+    [`groups`], [groups by name: each is a `nodes` list, and the `defaults` of its holes, left
+      out when there are none: see "Defaults"], [when there are none],
     [`ui`], [anything. The core carries it and never reads it], [when it is null],
     table.cell(colspan: 3)[*A node*],
     [`id`], [its name in its list], [never],
@@ -187,7 +188,8 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
   names. The core carries it, in the file and in each node, whatever it has, and never reads it.
   A Run does not depend on it.
 - *A group is a list of nodes kept under a name,* used as one node by a node whose `block` is that
-  name.
+  name. *Its `defaults` keep their order, and are not written when there are none.*
+  #example("core/document.rs", "a_group_keeps_its_defaults_in_their_order_and_writes_none_when_empty")
 - *Expressions, values and groups share one set of names.*
 
 === Loading and saving
@@ -205,7 +207,11 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
   - *a frame without its output,* wherever a frame is expected;
   - *a key repeated in one object,* at any depth and in `ui` too, with "the key `far` is there
     twice". JSON would let the last one win, and nothing is merged. Only `load` can see this,
-    because it alone reads the text: a `Value` has each key once.
+    because it alone reads the text: a `Value` has each key once;
+  - *a value nested deeper than 128,* as serde does: "recursion limit exceeded". So `defaults` that
+    are no object, "invalid type: sequence, expected a map", and a default nested too deep are
+    refused here.
+    #example("core/document.rs", "defaults_that_are_not_an_object_or_nest_too_deeply_are_refused_when_the_file_is_read")
 - *A file for another version of Polars is read as it is.* `check` refuses it as a whole, with a
   fault at stage `File`: "the file is for Polars 0.20.0, and this is Polars 0.55.2". No file is
   converted.
@@ -483,9 +489,11 @@ it, or else the `with` of the use of the group the node is in.
   where that does not resolve, is refused with "`$n`: what `u` gives is faulty".
 - *A hole given `null` is given.* Under a literal it is the null literal; anywhere else it is
   `null` where the hole stands, which the block takes where its args take null and refuses where
-  they do not. Only a hole left out of the `with` is not given.
+  they do not. Only a hole left out of the `with` is not given, and only such a hole takes its
+  group's default.
   #example("core/names/uses.rs", "a_hole_given_null_is_given_and_is_null_where_it_stands")
-- *A use gives every hole of its group, and nothing else.* The holes of a group are those its
+- *A use gives every hole of its group that has no default, and nothing else* (see "Defaults").
+  The holes of a group are those its
   nodes leave open and those in the `with` of its nodes, in the order each first appears. `gives`
   checks, in this order: a hole that is not given, an entry no hole takes, an entry that does not
   resolve.
@@ -901,14 +909,14 @@ looked at.
   it is asked for the columns or works out a value. So a file someone sent could run any code on
   the reader's machine. The key is refused at any depth of every part Polars may read: the args
   and the `enabled` of every node and each value of its `with`, in the file and in each group,
-  and every named expression and value, used or not. The names of the holes a `with` gives are
-  not looked at, since Polars never reads them. Only `ui` may have the key, since the core never
-  reads it. A plugin is loaded by the person, never by a file. A file calls a kernel with
+  each default of a group, and every named expression and value, used or not. The names of the
+  holes a `with` gives are not looked at, since Polars never reads them. Only `ui` may have the
+  key, since the core never reads it. A plugin is loaded by the person, never by a file. A file calls a kernel with
   `$kernel`, whose expression is made after this step and so is not refused; an input or a kwarg
   of `$kernel` that is Polars' own call is in the file, and is refused. A value that holds a
   kernel's call gives the call the table makes, whole or in parts, and no step of resolving makes
   the key `FfiPlugin` from data, so the parts cannot be put back together under it.
-  #example("core/check/file/library.rs", "the_call_is_refused_in_every_place_a_file_can_carry_an_expression")
+  #example("core/check/file/library.rs", "the_call_is_refused_in_every_place_a_file_can_carry_an_expression", "the_call_is_refused_in_a_default_of_a_group_used_or_not")
   #example("core/check/file/library.rs", "a_kernel_call_cannot_carry_the_call_in_and_what_it_makes_is_not_refused")
   #example("core/check/file/library.rs", "a_value_that_holds_a_kernel_call_gives_only_the_call_of_the_table_whole_or_in_parts")
 
@@ -995,8 +1003,8 @@ and the block of each node, with the files the block reads and writes.
 - *A node keeps its args once they resolve, even if its block refuses them.* A node whose names do
   not resolve has none. A block that the registry does not know is not read; the graph says so.
 - *Each path is read once, so each use gives the nodes under it its own `with`.* Each entry is
-  resolved where the use is. The args of a use are what it gives each hole, if every entry
-  resolves; a use whose `with` does not resolve has none.
+  resolved where the use is. The args of a use are what it gives each hole, then each default it
+  leaves out, if every entry resolves; a use whose `with` does not resolve has none.
   #example("core/check/read/uses.rs", "a_use_gives_the_nodes_under_it_its_with_and_each_use_its_own")
 - *A hole passed on through a use inside a group is filled from the use above:* `o/e/s` reads the
   `file` that `o` gives, which `e` passes on as `path`.
@@ -1017,7 +1025,8 @@ and the block of each node, with the files the block reads and writes.
 
 The holes of every group are typed once, whether a node uses the group or not. `holes` returns
 them as the schema of an object, as `names::holes` does for a function: one property for each
-hole, in the order the holes first appear, all required. `holes` answers for groups only; the
+hole, in the order the holes first appear, all required but those with a default (see
+"Defaults"). `holes` answers for groups only; the
 holes of a function are asked of `names::holes`.
 
 - *A hole takes the schema of its place in the args of the block it is in,* found by walking the
@@ -1040,6 +1049,61 @@ holes of a function are asked of `names::holes`.
   even where its `with` gives what the group would not take. So the uses above a circle of groups
   are faulty at their args.
   #example("core/check/read/holes.rs", "a_faulty_group_asks_for_no_hole_and_its_use_says_why")
+
+=== Defaults
+
+A group may give some of its holes a default, in `defaults` beside its `nodes`, by the name of
+the hole. A default is the value a hole has when a use leaves it out.
+
+```json
+"groups": { "few": {
+  "defaults": { "path": "in.csv", "keep": { "Column": "n" } },
+  "nodes": [ … { "$arg": "path" } … { "$arg": "keep" } … ]
+} }
+```
+
+- *A use may leave out a hole that has a default, and the default fills it as if the use had
+  written it.* A hole without a default must still be given. One group may be used once with the
+  hole given and once without it.
+  #example("core/check/read/defaults.rs", "a_use_may_leave_out_a_hole_with_a_default_and_the_default_fills_it", "a_hole_without_a_default_must_still_be_given")
+- *A use that gives `null` gives `null`,* not the default. *A reference that a use gives wins over
+  the default,* and resolves as always.
+  #example("core/check/read/defaults.rs", "a_use_that_gives_null_gives_null_and_not_the_default", "a_reference_the_use_gives_wins_over_the_default_and_resolves_as_before")
+- *The args of a use show every hole it fills:* what its `with` gives, in its order, then each
+  default it leaves out, in the order of `defaults`.
+  #example("core/check/read/defaults.rs", "the_args_of_a_use_show_what_it_gives_and_then_each_default_it_leaves_out")
+- *A default is plain JSON of the kind its hole takes.* A `$value`, `$expr`, `$arg` or `$kernel`
+  anywhere in it is refused, so a default means the same in every file. Its kind is checked as a
+  call of a function is: a number, text, true or false, an expression Polars reads, or `null`
+  where the hole takes `null`; where the hole's schema says nothing, such as a list, a map or a
+  literal, anything is taken. A default of the right kind but wrong inside is found where the
+  node under the use reads it, by path, as any mistake in a group is.
+  #example("core/check/read/defaults.rs", "a_default_of_null_is_taken_where_the_hole_takes_null_and_refused_where_it_does_not", "a_default_may_be_an_object_where_the_hole_takes_one")
+- *A default reaches only its own group's holes.* A use inside a group that leaves out a hole gets
+  that hole's default. A hole that a group passes on to an inner use, as `{"path": {"$arg":
+  "file"}}` in the use's `with`, has a default only if the outer group gives `file` one: the inner
+  default is not inherited.
+  #example("core/check/read/defaults/nested.rs", "a_use_inside_a_group_that_leaves_out_a_hole_with_a_default_gets_the_default", "a_default_fills_a_hole_that_only_an_inner_use_passes_on", "a_hole_passed_on_to_an_inner_use_does_not_take_the_inner_default")
+- *`holes` shows each default as JSON Schema's own `default`,* and only the holes without one are
+  `required`. A hole whose schema is no object, such as `true`, is shown as `{"allOf": [true],
+  "default": …}`.
+  #example("core/check/read/defaults/holes.rs", "the_holes_of_a_group_show_each_default_and_require_only_the_holes_without_one")
+- *A wrong default is a fault of its group,* checked once the holes are typed: at stage `Args`,
+  pointing into the group, and shown at every use after the group's name, "`few`: …", as for any
+  faulty group. A group with a wrong default that no node uses shows it only in `holes`.
+  #{
+    set par(justify: false)
+    table(
+      columns: (1.2fr, auto, 1.6fr),
+      stroke: none,
+      inset: (x: 6pt, y: 4pt),
+      table.header[*Refused*][*At*][*The reason given*],
+      [a default for a name that is no hole], [`/defaults`], [#raw("`defaults` takes no `tax`")],
+      [a reference anywhere in a default], [`/defaults/one`], [#raw("`defaults`: `one` has a reference, and a default is plain JSON")],
+      [a default of the wrong kind], [`/defaults`], [#raw("`defaults`: `one` is the text \"two\", where a number is taken")],
+    )
+  }
+  #example("core/check/read/defaults/refused.rs", "each_way_a_default_is_refused_is_a_fault_of_the_group_at_its_place_and_at_every_use", "a_wrong_default_of_a_group_that_no_node_uses_is_seen_only_in_its_holes")
 
 === The graph
 
@@ -1206,6 +1270,9 @@ checked about it.*
   a group it may be a hole that each use gives through `with`, and *a hole in `enabled` takes true
   or false:* `holes` types it as `{"type": "boolean"}`.
   #example("core/enabled.rs", "a_use_gives_enabled_through_a_hole_that_takes_true_or_false")
+- *A step of a group runs unless a use says otherwise* when its `enabled` is a hole with the
+  default `true`: a use that leaves the hole out runs the step, and one that gives `false` skips it.
+  #example("core/enabled.rs", "a_step_of_a_group_is_switched_off_through_an_enabled_hole_whose_default_is_true")
 - *`enabled` is `true` when the file has none, and `true` is not written when the file is saved.*
   #example("core/enabled.rs", "enabled_is_true_unless_the_file_says_otherwise_and_true_is_not_written")
 - *`enabled` resolves as an arg does, and must be true or false.* Anything else is a fault of the

@@ -95,6 +95,16 @@ fn the_call_is_refused_in_every_place_a_file_can_carry_an_expression() -> Result
 }
 
 #[test]
+fn the_call_is_refused_in_a_default_of_a_group_used_or_not() -> Result<()> {
+    let group = json!({ "defaults": { "x": plugin(json!({ "Column": "n" })) }, "nodes": [] });
+    assert_eq!(
+        refused(json!({ "nodes": [], "groups": { "g": group } }))?,
+        [WHY]
+    );
+    Ok(())
+}
+
+#[test]
 fn the_ui_may_carry_the_call_since_the_core_never_reads_it() -> Result<()> {
     let call = plugin(json!({ "Column": "n" }));
     let ui = set(node("a", "scan", json!([])), "ui", call.clone());

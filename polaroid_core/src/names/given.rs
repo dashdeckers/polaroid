@@ -7,7 +7,7 @@ use super::cast::Taken;
 use super::holes::{hole_names, holes_of, object};
 use super::{Names, has_reference};
 use crate::document::{Group, Node};
-use crate::fault::{Fault, Stage};
+use crate::fault::{Fault, Pointer, Stage};
 use crate::id::{Name, NodeId};
 use crate::schema::{self, expr_defs};
 
@@ -41,9 +41,22 @@ impl Given {
             .collect::<Option<Map<String, Value>>>()
             .map(Value::Object)
     }
+
+    /// Returns it with the group's default for each hole it leaves out.
+    pub(crate) fn defaulted(
+        mut self,
+        group: &Group,
+    ) -> Given {
+        for (hole, default) in &group.defaults {
+            self.holes
+                .entry(hole.clone())
+                .or_insert_with(|| Ok(default.clone()));
+        }
+        self
+    }
 }
 
-/// Checks that a use of the group `name` gives each of its holes, nothing else, and each resolved.
+/// Checks that a use of the group `name` gives each hole without a default, nothing else, resolved.
 pub fn gives(
     name: &Name,
     group: &Group,
@@ -57,6 +70,9 @@ pub fn gives(
             !given
                 .holes
                 .contains_key(**hole)
+                && !group
+                    .defaults
+                    .contains_key(**hole)
         })
     {
         return refused(format!("`{name}` takes `{hole}`, which is not given"));
@@ -81,6 +97,29 @@ pub fn gives(
         Some((hole, why)) => refused(format!("`${hole}`: {why}")),
         None => Ok(()),
     }
+}
+
+/// Checks that each default of `group` is plain JSON of the kind its hole in `holes` takes.
+pub(crate) fn defaults(
+    group: &Group,
+    holes: &Value,
+    defs: &Value,
+) -> Result<(), Fault> {
+    let at = Pointer::from("").join("defaults");
+    let refused = |at: Pointer, why: String| Fault {
+        at: Some(at),
+        ..Fault::new(Stage::Args, why)
+    };
+    if let Some(hole) = group
+        .defaults
+        .iter()
+        .find_map(|(hole, default)| has_reference(default).then_some(hole))
+    {
+        let why = format!("`defaults`: `{hole}` has a reference, and a default is plain JSON");
+        return Err(refused(at.join(hole), why));
+    }
+    let open = json!({ "type": "object", "properties": holes["properties"] });
+    fits("defaults", &open, defs, &group.defaults).map_err(|why| refused(at, why))
 }
 
 /// Checks that a call of the function `name` gives each hole the kind it takes, and nothing else.

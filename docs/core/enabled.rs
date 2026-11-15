@@ -65,6 +65,38 @@ fn a_use_gives_enabled_through_a_hole_that_takes_true_or_false() -> Result {
 }
 
 #[test]
+fn a_step_of_a_group_is_switched_off_through_an_enabled_hole_whose_default_is_true() -> Result {
+    let keep = node("keep", "filter", json!(["in/frame"]));
+    let use_of =
+        |id: &str, with: Value| set(node(id, "maybe", json!(["rows/frame"])), "with", with);
+    let pipeline = checked(json!({
+        "nodes": [
+            set(rows("rows"), "args", json!({ "columns": { "n": [0, 1, 2] } })),
+            use_of("left", json!({})),
+            use_of("off", json!({ "on": false })),
+        ],
+        "groups": { "maybe": { "defaults": { "on": true }, "nodes": [
+            node("in", "input", json!([])),
+            set(keep, "enabled", json!({ "$arg": "on" })),
+            node("out", "output", json!(["keep/frame"])),
+        ] } },
+    }))?;
+    assert_eq!(enabled(&pipeline, "left/keep"), Some(true));
+    assert_eq!(enabled(&pipeline, "off/keep"), Some(false));
+    assert_eq!(
+        collected(&pipeline, &["left/out", "off/out"]),
+        [
+            Ok(vec![1, 2]),
+            Ok(vec![0, 1, 2])
+        ]
+    );
+    let holes = pipeline.holes(&"maybe".into());
+    let on = holes.and_then(|holes| holes.ok()?["properties"].get("on"));
+    assert_eq!(on, Some(&json!({ "type": "boolean", "default": true })));
+    Ok(())
+}
+
+#[test]
 fn enabled_is_true_unless_the_file_says_otherwise_and_true_is_not_written() -> Result {
     let document: Document = serde_json::from_value(json!({
         "polars": "0.55.2",

@@ -6,12 +6,12 @@ use super::{alone, at};
 use crate::check::{args, checked, fault_at, node, set};
 
 /// Returns the group `holed`, whose `s` scans the file its hole `path` names.
-fn holed() -> Value {
+pub(super) fn holed() -> Value {
     json!({ "holed": { "nodes": [alone("s", "scan", json!({ "path": { "$arg": "path" } }))] } })
 }
 
 /// Returns a use `id` of the group `group` that gives `with`.
-fn use_of(
+pub(super) fn use_of(
     id: &str,
     group: &str,
     with: Value,

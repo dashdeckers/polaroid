@@ -159,8 +159,32 @@ fn a_field_that_is_not_known_is_refused_in_the_file_in_a_node_and_in_a_group() {
     assert_eq!(load(&path, file), refused(&path, 1, 57, why));
     let group = r#"{ "polars": "0.55.2", "nodes": [], "outputs": [],
   "groups": { "g": { "nodes": [], "inputs": [] } } }"#;
-    let why = "unknown field `inputs`, expected `nodes`";
+    let why = "unknown field `inputs`, expected `defaults` or `nodes`";
     assert_eq!(load(&path, group), refused(&path, 2, 42, why));
+}
+
+#[test]
+fn a_group_keeps_its_defaults_in_their_order_and_writes_none_when_empty() {
+    let group = |defaults: Value| json!({ "defaults": defaults, "nodes": [] });
+    let file =
+        |groups: Value| json!({ "polars": VERSION, "nodes": [], "outputs": [], "groups": groups });
+    let read = file(json!({ "g": group(json!({ "z": 1, "a": [null] })), "h": group(json!({})) }));
+    let written = file(json!({ "g": group(json!({ "z": 1, "a": [null] })), "h": { "nodes": [] } }));
+    assert_eq!(again(&format!("{read:#}")), Ok(format!("{written:#}\n")));
+}
+
+#[test]
+fn defaults_that_are_not_an_object_or_nest_too_deeply_are_refused_when_the_file_is_read() {
+    let path = temporary();
+    let file = r#"{ "polars": "0.55.2", "nodes": [], "outputs": [],
+"groups": { "g": { "defaults": DEFAULTS, "nodes": [] } } }"#;
+    let group = |defaults: &str| file.replace("DEFAULTS", defaults);
+    let why = "invalid type: sequence, expected a map";
+    assert_eq!(load(&path, &group("[1]")), refused(&path, 2, 31, why));
+    // serde reads no value nested deeper than 128
+    let deep = format!("{{ \"x\": {}1{} }}", "[".repeat(200), "]".repeat(200));
+    let why = "recursion limit exceeded";
+    assert_eq!(load(&path, &group(&deep)), refused(&path, 2, 162, why));
 }
 
 #[test]

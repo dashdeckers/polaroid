@@ -14,9 +14,9 @@ use std::fmt;
 
 use serde_json::{Map, Value};
 
-pub(crate) use self::given::said;
 pub use self::given::{Given, gives};
-pub(crate) use self::holes::{Places, blanked, hole_names, object, stand, typed};
+pub(crate) use self::given::{defaults, said};
+pub(crate) use self::holes::{Places, blanked, defaulted, hole_names, object, stand, typed};
 pub use self::literal::series;
 pub(crate) use self::named::unread;
 use self::part::is_pointer;

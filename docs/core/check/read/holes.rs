@@ -7,7 +7,7 @@ use super::alone;
 use crate::check::{checked, fault, node, set};
 
 /// Returns the pointer into the group and the reason of the fault of the holes of `name`.
-fn refused(
+pub(super) fn refused(
     pipeline: &Pipeline,
     name: &str,
 ) -> Option<(String, String)> {

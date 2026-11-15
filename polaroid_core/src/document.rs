@@ -63,6 +63,9 @@ pub struct Node {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Group {
+    /// The value each hole has when a use leaves it out, by the hole's name; plain JSON.
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub defaults: Map<String, Value>,
     pub nodes: Vec<Node>,
 }
 

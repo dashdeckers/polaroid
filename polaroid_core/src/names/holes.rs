@@ -140,6 +140,37 @@ pub(crate) fn object(holes: &[(String, Value)]) -> Value {
     json!({ "type": "object", "properties": properties, "required": required })
 }
 
+/// Returns the schema of the holes with each default as `default`, and only the others required.
+pub(crate) fn defaulted(
+    mut holes: Value,
+    defaults: &Map<String, Value>,
+) -> Value {
+    if let Some(properties) = holes
+        .get_mut("properties")
+        .and_then(Value::as_object_mut)
+    {
+        for (hole, default) in defaults {
+            match properties.get_mut(hole) {
+                Some(Value::Object(schema)) => {
+                    schema.insert("default".to_owned(), default.clone());
+                }
+                Some(schema) => *schema = json!({ "allOf": [schema], "default": default }),
+                None => {}
+            }
+        }
+    }
+    if let Some(required) = holes
+        .get_mut("required")
+        .and_then(Value::as_array_mut)
+    {
+        required.retain(|hole| {
+            hole.as_str()
+                .is_none_or(|hole| !defaults.contains_key(hole))
+        });
+    }
+    holes
+}
+
 /// Returns `args` with null for each hole that `with` gives, so that only the open holes are left.
 pub(crate) fn blanked(
     args: &Value,

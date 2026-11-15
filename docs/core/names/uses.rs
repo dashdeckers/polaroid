@@ -4,7 +4,7 @@ use polaroid_core::names::{Given, given, gives, resolve};
 use polaroid_core::schema::expr_defs;
 use polaroid_core::{Document, Fault, Group, Node, Stage};
 use polars::prelude::NULL;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::{args_of, call, col, document, hole, lit, node, plain, shop, why};
 
@@ -30,6 +30,7 @@ fn group(with: Value) -> Group {
     );
     let first = node("limit", json!({ "n": hole("n", "") }), with);
     Group {
+        defaults: Map::new(),
         nodes: vec![keep, first],
     }
 }
@@ -140,6 +141,7 @@ fn a_hole_given_null_is_given_and_is_null_where_it_stands() {
     assert_eq!(at("filter", bare), Ok(json!({ "predicates": [null] })));
     // a use that gives a hole null gives it
     let open = Group {
+        defaults: Map::new(),
         nodes: vec![first_n()],
     };
     assert_eq!(

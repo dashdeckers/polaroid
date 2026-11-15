@@ -23,7 +23,7 @@ struct Typing<'a> {
     done: HashMap<&'a Name, Result<Value, Fault>>,
 }
 
-/// Returns the holes of every group as the schema of an object, each group checked alone.
+/// Returns the holes of every group, each checked alone, as an object schema with its defaults.
 pub(super) fn holes(
     names: Names,
     registry: &Registry,
@@ -44,20 +44,21 @@ pub(super) fn holes(
     names
         .document
         .groups
-        .keys()
-        .filter_map(|name| {
+        .iter()
+        .filter_map(|(name, group)| {
+            let holes = typing
+                .done
+                .remove(name)?;
             Some((
                 name.clone(),
-                typing
-                    .done
-                    .remove(name)?,
+                holes.map(|holes| names::defaulted(holes, &group.defaults)),
             ))
         })
         .collect()
 }
 
 impl<'a> Typing<'a> {
-    /// Types the holes of the group `name`, unless that is done.
+    /// Types the holes of the group `name` and checks its defaults, unless that is done.
     #[recursive]
     fn group(
         &mut self,
@@ -90,7 +91,9 @@ impl<'a> Typing<'a> {
                 self.node(node, &at, &mut found)
             });
         self.chain.pop();
-        let holes = walked.map(|()| names::object(&names::typed(names::hole_names(group), &found)));
+        let holes = walked
+            .map(|()| names::object(&names::typed(names::hole_names(group), &found)))
+            .and_then(|holes| names::defaults(group, &holes, self.registry.defs()).map(|()| holes));
         self.done
             .insert(name, holes);
     }

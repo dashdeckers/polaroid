@@ -5,7 +5,7 @@ use std::iter::once;
 
 use indexmap::IndexMap;
 use polars::VERSION;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::path;
 use crate::document::Document;
@@ -132,7 +132,14 @@ fn libraries(document: &Document) -> Option<String> {
         &document.values,
     ]
     .into_iter()
-    .flat_map(IndexMap::values);
+    .flat_map(IndexMap::values)
+    .chain(
+        document
+            .groups
+            .values()
+            .map(|group| &group.defaults)
+            .flat_map(Map::values),
+    );
     let mut written = nodes
         .flat_map(|node| {
             [&node.args, &node.enabled]
