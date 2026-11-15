@@ -154,7 +154,7 @@ pub(crate) fn defaulted(
                 Some(Value::Object(schema)) => {
                     schema.insert("default".to_owned(), default.clone());
                 }
-                Some(schema) => *schema = json!({ "allOf": [schema], "default": default }),
+                Some(schema) => *schema = json!({ "default": default }),
                 None => {}
             }
         }

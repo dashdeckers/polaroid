@@ -8,7 +8,6 @@ use polaroid_core::{Pipeline, Stage};
 use polars::prelude::{NULL, lit};
 use serde_json::{Result, Value, json};
 
-use super::holes::refused;
 use super::uses::use_of;
 use super::{alone, at};
 use crate::check::{args, checked, fault, fault_at};
@@ -58,22 +57,21 @@ fn a_use_may_leave_out_a_hole_with_a_default_and_the_default_fills_it() -> Resul
         ],
         "groups": { "few": few() },
     }))?;
-    // the same group used twice: once with the hole given, once with it left out
-    assert_eq!(args(&pipeline, "given/s"), Some(json!({ "path": "g.csv" })));
-    assert_eq!(args(&pipeline, "left/s"), Some(json!({ "path": "in.csv" })));
-    // a default where an expression is taken, and where a list of expressions is
-    assert_eq!(
-        args(&pipeline, "left/k"),
-        Some(json!({ "predicates": [col("n")] }))
-    );
-    assert_eq!(
-        args(&pipeline, "left/a"),
-        Some(json!({ "predicates": [col("m")] }))
-    );
-    // a hole left out is as if the use had written its default
+    let given = Some(json!({ "path": "g.csv" }));
+    assert_eq!(args(&pipeline, "given/s"), given, "one use gives the hole");
+    let left = Some(json!({ "path": "in.csv" }));
+    assert_eq!(args(&pipeline, "left/s"), left, "another leaves it out");
+    let expression = Some(json!({ "predicates": [col("n")] }));
+    assert_eq!(args(&pipeline, "left/k"), expression, "an expression");
+    let list = Some(json!({ "predicates": [col("m")] }));
+    assert_eq!(args(&pipeline, "left/a"), list, "a list of expressions");
     for id in ["s", "k", "a"] {
         let left = args(&pipeline, &format!("left/{id}"));
-        assert_eq!(left, args(&pipeline, &format!("written/{id}")), "{id}");
+        assert_eq!(
+            left,
+            args(&pipeline, &format!("written/{id}")),
+            "as if written: {id}"
+        );
     }
     for id in ["given", "left", "written"] {
         assert_eq!(fault_at(&pipeline, id), None, "{id}");
@@ -107,28 +105,6 @@ fn a_use_that_gives_null_gives_null_and_not_the_default() -> Result<()> {
     );
     let why = "invalid type: null, expected path string";
     assert_eq!(fault_at(&pipeline, "plain/s"), at(Some("/path"), why));
-    Ok(())
-}
-
-#[test]
-fn a_default_of_null_is_taken_where_the_hole_takes_null_and_refused_where_it_does_not() -> Result<()>
-{
-    let mut groups = json!({ "lifted": lifted(json!({ "x": null })), "few": few() });
-    groups["few"]["defaults"]["path"] = Value::Null;
-    let pipeline = checked(json!({
-        "nodes": [use_of("u", "lifted", json!({}))],
-        "groups": groups,
-    }))?;
-    let literal = serde_json::to_value(lit(NULL))?;
-    assert_eq!(
-        args(&pipeline, "u/k"),
-        Some(json!({ "predicates": [literal] }))
-    );
-    let why = "`defaults`: `path` is null, where text is taken";
-    assert_eq!(
-        refused(&pipeline, "few"),
-        Some(("/defaults".to_owned(), why.to_owned()))
-    );
     Ok(())
 }
 

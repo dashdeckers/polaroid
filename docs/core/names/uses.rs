@@ -57,10 +57,17 @@ fn first_n() -> Node {
 }
 
 #[test]
-fn a_use_gives_every_hole_of_its_group_and_nothing_else() {
+fn a_use_gives_every_hole_without_a_default_may_give_one_with_a_default_and_nothing_else() {
     let gives = |with: Value| gives(&"g".into(), &group(json!({})), &given_by(with));
     let refused = |why: &str| Err(Fault::new(Stage::Args, why));
     assert_eq!(gives(json!({ "keep": col("ok"), "n": 2 })), Ok(()));
+    let defaulted = Group {
+        defaults: Map::from_iter([("n".to_owned(), json!(1))]),
+        ..group(json!({}))
+    };
+    let may = |with: Value| polaroid_core::names::gives(&"g".into(), &defaulted, &given_by(with));
+    assert_eq!(may(json!({ "keep": col("ok") })), Ok(()), "left out");
+    assert_eq!(may(json!({ "keep": col("ok"), "n": 2 })), Ok(()), "given");
     // checked in this order: a missing hole, an extra entry, an entry that does not resolve
     let gone = json!({ "$value": "gone" });
     let wrong = json!({ "keep": gone, "tax": 1 });

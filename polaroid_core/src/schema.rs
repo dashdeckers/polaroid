@@ -97,12 +97,20 @@ pub(crate) fn json_type(schema: &Value) -> &str {
     }
 }
 
-/// Checks whether `schema` takes null: `null` among its types, or an option of type null.
+/// Checks whether `schema` takes null: as a type, as an option, or in every part of an `allOf`.
 pub(crate) fn takes_null(
     defs: &Value,
     schema: &Value,
 ) -> bool {
     let schema = follow(defs, schema);
+    if let Some(parts) = schema["allOf"]
+        .as_array()
+        .filter(|parts| !parts.is_empty())
+    {
+        return parts
+            .iter()
+            .all(|part| takes_null(defs, part));
+    }
     let options = schema["anyOf"]
         .as_array()
         .into_iter()

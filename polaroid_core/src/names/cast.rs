@@ -16,7 +16,10 @@ pub(super) enum Taken {
     Text,
     Number,
     Flag,
-    /// Any JSON: a list, an object, or a place whose schema says nothing.
+    List,
+    /// Nothing at all: the schema `false`.
+    Nothing,
+    /// Any JSON: an object, or a place whose schema says nothing.
     Any,
 }
 
@@ -29,6 +32,7 @@ impl Taken {
         let taken = schema::open(defs, schema);
         match schema::json_type(taken) {
             _ if schema::is_expr(defs, schema) => Taken::Expression,
+            _ if taken == &Value::Bool(false) => Taken::Nothing,
             _ if taken["allOf"].is_array() => taken["allOf"]
                 .as_array()
                 .into_iter()
@@ -39,6 +43,7 @@ impl Taken {
             "string" => Taken::Text,
             "number" | "integer" => Taken::Number,
             "boolean" => Taken::Flag,
+            "array" => Taken::List,
             _ => Taken::Any,
         }
     }
@@ -53,6 +58,8 @@ impl Taken {
             Taken::Text => given.is_string(),
             Taken::Number => given.is_number(),
             Taken::Flag => given.is_boolean(),
+            Taken::List => given.is_array(),
+            Taken::Nothing => false,
             Taken::Any => true,
         }
     }
@@ -68,6 +75,8 @@ impl fmt::Display for Taken {
             Taken::Text => "text",
             Taken::Number => "a number",
             Taken::Flag => "true or false",
+            Taken::List => "a list",
+            Taken::Nothing => "nothing",
             Taken::Any => "anything",
         })
     }
@@ -85,7 +94,7 @@ pub(super) fn cast(
         return Ok(());
     };
     let taken = Taken::of(defs, place);
-    if matches!(taken, Taken::Expression | Taken::Any) {
+    if !matches!(taken, Taken::Number | Taken::Text | Taken::Flag) {
         return Ok(());
     }
     let is_whole = schema::json_type(schema::open(defs, place)) == "integer";

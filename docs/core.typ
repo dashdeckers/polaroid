@@ -208,9 +208,9 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
   - *a key repeated in one object,* at any depth and in `ui` too, with "the key `far` is there
     twice". JSON would let the last one win, and nothing is merged. Only `load` can see this,
     because it alone reads the text: a `Value` has each key once;
-  - *a value nested deeper than 128,* as serde does: "recursion limit exceeded". So `defaults` that
-    are no object, "invalid type: sequence, expected a map", and a default nested too deep are
-    refused here.
+  - *a value nested deeper than 128,* as serde refuses it in any field: "recursion limit
+    exceeded". So no step of `check` meets a value of a loaded file deeper than that. `defaults`
+    that are no object are a field of the wrong kind: "invalid type: sequence, expected a map".
     #example("core/document.rs", "defaults_that_are_not_an_object_or_nest_too_deeply_are_refused_when_the_file_is_read")
 - *A file for another version of Polars is read as it is.* `check` refuses it as a whole, with a
   fault at stage `File`: "the file is for Polars 0.20.0, and this is Polars 0.55.2". No file is
@@ -247,9 +247,10 @@ place it is in.
 - *A place of such a schema can be cut out on its own:* each `$ref` in it is replaced by its def,
   and a `$ref` inside that def takes anything. A hole takes such a schema, since the defs of the
   place it is read in are others.
-- *A place takes one of five kinds:* an expression where its schema is a `$ref` to `Expr`, text,
-  a number, true or false, or anything. A list, an object and a schema that says nothing take
-  anything.
+- *A place takes one of six kinds:* an expression where its schema is a `$ref` to `Expr`, text,
+  a number, true or false, a list, or anything. Of a list only that it is one is checked, not its
+  items. An object and a schema that says nothing take anything, and the schema `false` takes
+  nothing. A place whose schema is an `allOf` takes null only where every part of it does.
 
 == Names
 
@@ -492,12 +493,12 @@ it, or else the `with` of the use of the group the node is in.
   they do not. Only a hole left out of the `with` is not given, and only such a hole takes its
   group's default.
   #example("core/names/uses.rs", "a_hole_given_null_is_given_and_is_null_where_it_stands")
-- *A use gives every hole of its group that has no default, and nothing else* (see "Defaults").
-  The holes of a group are those its
-  nodes leave open and those in the `with` of its nodes, in the order each first appears. `gives`
-  checks, in this order: a hole that is not given, an entry no hole takes, an entry that does not
-  resolve.
-  #example("core/names/uses.rs", "a_use_gives_every_hole_of_its_group_and_nothing_else")
+- *A use gives every hole of its group that has no default, may give a hole that has one, and
+  gives nothing else* (see "Defaults"). The holes of a group are those its nodes leave open and
+  those in the `with` of its nodes, in the order each first appears. `gives` checks, in this
+  order: a hole that is not given and has no default, an entry no hole takes, an entry that does
+  not resolve.
+  #example("core/names/uses.rs", "a_use_gives_every_hole_without_a_default_may_give_one_with_a_default_and_nothing_else")
 - *An expression that a node or a use gives is worked out where a number is taken,* and the
   reason names the use that gave it: "`$n`, given by `u`, is no number, which `n` takes".
 
@@ -912,8 +913,9 @@ looked at.
   and the `enabled` of every node and each value of its `with`, in the file and in each group,
   each default of a group, and every named expression and value, used or not. The names of the
   holes a `with` gives are not looked at, since Polars never reads them. Only `ui` may have the
-  key, since the core never reads it. A plugin is loaded by the person, never by a file. A file calls a kernel with
-  `$kernel`, whose expression is made after this step and so is not refused; an input or a kwarg
+  key, since the core never reads it. A plugin is loaded by the person, never by a file.
+  A file calls a kernel with `$kernel`, whose expression is made after this step and so is not
+  refused; an input or a kwarg
   of `$kernel` that is Polars' own call is in the file, and is refused. A value that holds a
   kernel's call gives the call the table makes, whole or in parts, and no step of resolving makes
   the key `FfiPlugin` from data, so the parts cannot be put back together under it.
@@ -1005,7 +1007,8 @@ and the block of each node, with the files the block reads and writes.
   not resolve has none. A block that the registry does not know is not read; the graph says so.
 - *Each path is read once, so each use gives the nodes under it its own `with`.* Each entry is
   resolved where the use is. The args of a use are what it gives each hole, then each default it
-  leaves out, if every entry resolves; a use whose `with` does not resolve has none.
+  leaves out where its group is not faulty, if every entry resolves; a use whose `with` does not
+  resolve has none.
   #example("core/check/read/uses.rs", "a_use_gives_the_nodes_under_it_its_with_and_each_use_its_own")
 - *A hole passed on through a use inside a group is filled from the use above:* `o/e/s` reads the
   `file` that `o` gives, which `e` passes on as `path`.
@@ -1073,25 +1076,31 @@ the hole. A default is the value a hole has when a use leaves it out.
 - *The args of a use show every hole it fills:* what its `with` gives, in its order, then each
   default it leaves out, in the order of `defaults`.
   #example("core/check/read/defaults.rs", "the_args_of_a_use_show_what_it_gives_and_then_each_default_it_leaves_out")
-- *A default is plain JSON of the kind its hole takes.* A `$value`, `$expr`, `$arg` or `$kernel`
-  anywhere in it is refused, so a default means the same in every file. Its kind is checked as a
-  call of a function is: a number, text, true or false, an expression Polars reads, or `null`
-  where the hole takes `null`; where the hole's schema says nothing, such as a list, a map or a
-  literal, anything is taken. A default of the right kind but wrong inside is found where the
-  node under the use reads it, by path, as any mistake in a group is.
-  #example("core/check/read/defaults.rs", "a_default_of_null_is_taken_where_the_hole_takes_null_and_refused_where_it_does_not", "a_default_may_be_an_object_where_the_hole_takes_one")
+- *A default is plain JSON of the kind its hole takes.* An object with a `$value`, `$expr`,
+  `$arg` or `$kernel` key anywhere in it is refused, so a default means the same in every file.
+  Its kind is checked as a call of a function is (see "Schemas"): an expression Polars reads,
+  text, a number, true or false, or a list; `null` where every place of the hole takes `null`;
+  anything where the hole's schema says nothing, such as a map or a literal.
+  #example("core/check/read/defaults/holes.rs", "a_default_of_null_is_taken_where_every_place_of_the_hole_takes_null_and_refused_where_one_does_not")
+  #example("core/check/read/defaults.rs", "a_default_may_be_an_object_where_the_hole_takes_one")
+- *A default of the right kind but wrong inside, such as `["a"]` for a list of whole numbers, is
+  seen only at a use that leaves the hole out,* by the node under it that reads the default, as any
+  mistake in a group is. The group, `holes` and a use that gives the hole say nothing of it.
+  #example("core/check/read/defaults/refused.rs", "a_default_wrong_inside_is_seen_only_at_a_use_that_leaves_the_hole_out")
 - *A default reaches only its own group's holes.* A use inside a group that leaves out a hole gets
   that hole's default. A hole that a group passes on to an inner use, as `{"path": {"$arg":
   "file"}}` in the use's `with`, has a default only if the outer group gives `file` one: the inner
   default is not inherited.
   #example("core/check/read/defaults/nested.rs", "a_use_inside_a_group_that_leaves_out_a_hole_with_a_default_gets_the_default", "a_default_fills_a_hole_that_only_an_inner_use_passes_on", "a_hole_passed_on_to_an_inner_use_does_not_take_the_inner_default")
 - *`holes` shows each default as JSON Schema's own `default`,* and only the holes without one are
-  `required`. A hole whose schema is no object, such as `true`, is shown as `{"allOf": [true],
-  "default": …}`.
-  #example("core/check/read/defaults/holes.rs", "the_holes_of_a_group_show_each_default_and_require_only_the_holes_without_one")
+  `required`. A hole whose schema is `true` is shown as `{"default": …}`; one whose schema is
+  `false` takes no default at all.
+  #example("core/check/read/defaults/holes.rs", "the_holes_of_a_group_show_each_default_and_require_only_the_holes_without_one", "a_hole_whose_schema_is_true_shows_its_default_alone_and_one_whose_schema_is_false_takes_none")
 - *A wrong default is a fault of its group,* checked once the holes are typed: at stage `Args`,
-  pointing into the group, and shown at every use after the group's name, "`few`: …", as for any
-  faulty group. A group with a wrong default that no node uses shows it only in `holes`.
+  pointing at the default in the group, `/defaults/<hole>`, and shown at every use after the
+  group's name, "`few`: …", as for any faulty group. Each default is checked alone, in the file's
+  order, and the first wrong one is the one reported. A group with a wrong default that no node
+  uses shows it only in `holes`.
   #{
     set par(justify: false)
     table(
@@ -1099,12 +1108,15 @@ the hole. A default is the value a hole has when a use leaves it out.
       stroke: none,
       inset: (x: 6pt, y: 4pt),
       table.header[*Refused*][*At*][*The reason given*],
-      [a default for a name that is no hole], [`/defaults`], [#raw("`defaults` takes no `tax`")],
-      [a reference anywhere in a default], [`/defaults/one`], [#raw("`defaults`: `one` has a reference, and a default is plain JSON")],
-      [a default of the wrong kind], [`/defaults`], [#raw("`defaults`: `one` is the text \"two\", where a number is taken")],
+      [a default for a name that is no hole], [`/defaults/tax`], [#raw("`defaults` takes no `tax`")],
+      [a reference key anywhere in a default], [`/defaults/one`], [#raw("`defaults`: `one` has a reference key, and a default is plain JSON")],
+      [a default of the wrong kind], [`/defaults/one`], [#raw("`defaults`: `one` is the text \"two\", where a number is taken")],
     )
   }
-  #example("core/check/read/defaults/refused.rs", "each_way_a_default_is_refused_is_a_fault_of_the_group_at_its_place_and_at_every_use", "a_wrong_default_of_a_group_that_no_node_uses_is_seen_only_in_its_holes")
+  #example("core/check/read/defaults/refused.rs", "each_way_a_default_is_refused_is_a_fault_of_the_group_at_its_place_and_at_every_use", "a_default_that_is_no_list_is_refused_where_a_list_is_taken", "a_wrong_default_of_a_group_that_no_node_uses_is_seen_only_in_its_holes")
+- *A default of a faulty group fills no use.* The nodes under the use say what they miss, "`$cols`
+  is not given by `u`", so no value that `check` refused reaches a node.
+  #example("core/check/read/defaults/refused.rs", "a_default_of_a_faulty_group_fills_no_use_so_nothing_refused_reaches_a_node")
 
 === The graph
 

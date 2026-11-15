@@ -1,4 +1,4 @@
-//! The `with` of a node or a use, and the check of what a call gives a function.
+//! The `with` of a node or a use, and the checks of what a call gives a function and of defaults.
 
 use indexmap::IndexMap;
 use serde_json::{Map, Value, json};
@@ -56,7 +56,7 @@ impl Given {
     }
 }
 
-/// Checks that a use of the group `name` gives each hole without a default, nothing else, resolved.
+/// Checks that a use of the group `name` gives each hole with no default, nothing else, resolved.
 pub fn gives(
     name: &Name,
     group: &Group,
@@ -99,27 +99,30 @@ pub fn gives(
     }
 }
 
-/// Checks that each default of `group` is plain JSON of the kind its hole in `holes` takes.
+/// Checks each default of `group` in order: plain JSON, of the kind its hole in `holes` takes.
 pub(crate) fn defaults(
     group: &Group,
     holes: &Value,
     defs: &Value,
 ) -> Result<(), Fault> {
+    let open = json!({ "type": "object", "properties": holes["properties"] });
     let at = Pointer::from("").join("defaults");
-    let refused = |at: Pointer, why: String| Fault {
-        at: Some(at),
-        ..Fault::new(Stage::Args, why)
-    };
-    if let Some(hole) = group
+    group
         .defaults
         .iter()
-        .find_map(|(hole, default)| has_reference(default).then_some(hole))
-    {
-        let why = format!("`defaults`: `{hole}` has a reference, and a default is plain JSON");
-        return Err(refused(at.join(hole), why));
-    }
-    let open = json!({ "type": "object", "properties": holes["properties"] });
-    fits("defaults", &open, defs, &group.defaults).map_err(|why| refused(at, why))
+        .try_for_each(|(hole, default)| {
+            let alone = Map::from_iter([(hole.clone(), default.clone())]);
+            let why = match has_reference(default) {
+                true => Err(format!(
+                    "`defaults`: `{hole}` has a reference key, and a default is plain JSON"
+                )),
+                false => fits("defaults", &open, defs, &alone),
+            };
+            why.map_err(|why| Fault {
+                at: Some(at.join(hole)),
+                ..Fault::new(Stage::Args, why)
+            })
+        })
 }
 
 /// Checks that a call of the function `name` gives each hole the kind it takes, and nothing else.

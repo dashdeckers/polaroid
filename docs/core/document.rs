@@ -181,10 +181,10 @@ fn defaults_that_are_not_an_object_or_nest_too_deeply_are_refused_when_the_file_
     let group = |defaults: &str| file.replace("DEFAULTS", defaults);
     let why = "invalid type: sequence, expected a map";
     assert_eq!(load(&path, &group("[1]")), refused(&path, 2, 31, why));
-    // serde reads no value nested deeper than 128
     let deep = format!("{{ \"x\": {}1{} }}", "[".repeat(200), "]".repeat(200));
     let why = "recursion limit exceeded";
-    assert_eq!(load(&path, &group(&deep)), refused(&path, 2, 162, why));
+    let deeper_than_128 = load(&path, &group(&deep));
+    assert_eq!(deeper_than_128, refused(&path, 2, 162, why));
 }
 
 #[test]
