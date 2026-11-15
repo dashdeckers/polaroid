@@ -1,6 +1,6 @@
 //! Python's defaults beside Rust's own in one table, which fails when an upgrade moves one.
 
-use polaroid_builtins::{Explode, GroupByDynamic, Pivot, Rolling, ScanCsv};
+use polaroid_builtins::{Explode, GroupByDynamic, Pivot, Rolling, ScanCsv, ScanParquet};
 use polaroid_core::Block;
 use polars::frame::PivotColumnNaming;
 use polars::prelude::*;
@@ -54,6 +54,7 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
     let pivot: Pivot =
         serde_json::from_value(json!({ "on": index, "on_columns": [], "index": [] }))?;
     let scan: ScanCsv = serde_json::from_value(json!({ "path": "rows.csv" }))?;
+    let parquet_scan: ScanParquet = serde_json::from_value(json!({ "path": "rows.parquet" }))?;
     let [plan] = scan
         .plan([])
         .map_err(|refusal| refusal.why)?;
@@ -79,6 +80,7 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "hive": filled_as_json::<HiveOptions>(json!({}))?,
         "scan_csv": filled_as_json::<CsvParseOptions>(json!({}))?,
         "csv_headers": { "infer_schema_files": headers },
+        "glob": { "scan_parquet": parquet_scan.glob, "scan_csv": scan.glob },
         "explode": serde_json::from_value::<Explode>(json!({ "columns": [] }))?.options,
         "rolling": { "closed": rolling.closed },
         "pivot": {
@@ -108,6 +110,10 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "hive": HiveOptions::default(),
         "scan_csv": CsvParseOptions::default(),
         "csv_headers": { "infer_schema_files": CsvReadOptions::default().infer_schema_files },
+        "glob": {
+            "scan_parquet": ScanArgsParquet::default().glob,
+            "scan_csv": LazyCsvReader::new(PlRefPath::new("rows.csv")).glob(),
+        },
         // `ExplodeOptions` has no default in Rust
         "explode": { "empty_as_null": null, "keep_nulls": null },
         "rolling": { "closed": RollingGroupOptions::default().closed_window },
@@ -202,6 +208,8 @@ fn every_default_the_handbook_promises_is_pythons_beside_rusts_own() -> Result {
         "/scan_csv/try_parse_dates":    [false, false],
         "/scan_csv/decimal_comma":      [false, false],
         "/csv_headers/infer_schema_files": [18446744073709551615, 10],
+        "/glob/scan_parquet":           [true, true],
+        "/glob/scan_csv":               [true, true],
         "/explode/empty_as_null":       [true, null],
         "/explode/keep_nulls":          [true, null],
         "/rolling/closed":              ["Right", "Left"],

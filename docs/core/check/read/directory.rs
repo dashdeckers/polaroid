@@ -28,12 +28,12 @@ fn checked_in(
     ))
 }
 
-/// Returns the path that an `echo` of `path` was handed, and the path its block reads as written.
+/// Returns the path that an `echo` of `args` was handed, and the path its block reads as written.
 fn handed(
-    path: &str,
+    args: Value,
     pipeline_directory: &str,
 ) -> Result<(String, Vec<PathBuf>)> {
-    let echo = alone("echo", "echo", json!({ "path": path }));
+    let echo = alone("echo", "echo", args);
     let pipeline = checked_in(json!([echo]), Path::new(pipeline_directory))?;
     let [plan] = &pipeline.plans(&[FrameId::new(
         "echo".into(),
@@ -59,15 +59,15 @@ fn handed(
 }
 
 #[test]
-fn a_relative_path_starts_at_the_pipelines_directory_and_an_absolute_one_or_one_with_a_tilde_is_kept()
+fn a_relative_path_starts_at_the_pipelines_directory_a_tilde_too_and_an_absolute_one_is_kept()
 -> Result {
     for (path, read) in [
         ("trips.csv", "/data/plant/trips.csv"),
         ("../trips.csv", "/data/plant/../trips.csv"),
         ("/elsewhere/trips.csv", "/elsewhere/trips.csv"),
-        ("~/trips.csv", "~/trips.csv"),
+        ("~/trips.csv", "/data/plant/~/trips.csv"),
     ] {
-        let (handed, written) = handed(path, "/data/plant")?;
+        let (handed, written) = handed(json!({ "path": path }), "/data/plant")?;
         assert_eq!(handed, read);
         assert_eq!(written, [PathBuf::from(path)]);
     }
@@ -82,8 +82,22 @@ fn the_pipelines_directory_is_escaped_where_a_path_is_a_glob_so_that_its_name_st
         ("trips.csv", "/data [old]/a*b?c/trips.csv"),
         ("eu/*.csv", "/data [[]old[]]/a[*]b[?]c/eu/*.csv"),
     ] {
-        assert_eq!(handed(path, directory)?.0, read);
+        assert_eq!(handed(json!({ "path": path }), directory)?.0, read);
     }
+    Ok(())
+}
+
+#[test]
+fn a_path_read_as_plain_text_is_joined_as_it_is_and_kept_as_a_glob_of_itself() -> Result {
+    let args = json!({ "path": "eu [old].csv", "plain": true });
+    let (handed, written) = handed(args, "/data [old]")?;
+    assert_eq!(handed, "/data [old]/eu [old].csv");
+    assert_eq!(
+        written,
+        [PathBuf::from(
+            "eu [[]old[]].csv"
+        )]
+    );
     Ok(())
 }
 
@@ -91,7 +105,7 @@ fn the_pipelines_directory_is_escaped_where_a_path_is_a_glob_so_that_its_name_st
 fn the_rules_that_read_a_path_as_text_judge_it_as_written() -> Result {
     let nodes = json!([
         alone("url", "echo", json!({ "path": "file:trips.csv" })),
-        alone("home", "echo", json!({ "path": "~/trips.csv" })),
+        alone("empty", "echo", json!({ "path": "" })),
     ]);
     let pipeline = checked_in(nodes, Path::new("/data/plant"))?;
     let why = "the source `file:trips.csv` names a scheme, and a block reads files on this machine \
@@ -100,7 +114,11 @@ fn the_rules_that_read_a_path_as_text_judge_it_as_written() -> Result {
         fault_at(&pipeline, "url").map(|(_, _, said)| said),
         Some(why.to_owned())
     );
-    assert_eq!(fault_at(&pipeline, "home"), None);
+    let why = "the source is empty, and must name a file, a directory or a glob";
+    assert_eq!(
+        fault_at(&pipeline, "empty").map(|(_, _, said)| said),
+        Some(why.to_owned())
+    );
     Ok(())
 }
 

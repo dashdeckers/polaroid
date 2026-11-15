@@ -28,8 +28,8 @@ pub trait Block<const N: usize = 1, const M: usize = 1>:
         Ok(())
     }
 
-    /// Returns the files the block reads, which the core joins to the pipeline's directory.
-    fn reads(&mut self) -> Vec<&mut PathBuf> {
+    /// Returns each file the block reads and whether it reads it as a glob, for the core to join.
+    fn reads(&mut self) -> Vec<(&mut PathBuf, bool)> {
         Vec::new()
     }
 
@@ -46,17 +46,15 @@ pub struct Input {
     pub columns: SchemaRef,
 }
 
-/// Joins `directory` and `source`, escaping the directory if `source` is a glob; keeps a `~` path.
-pub fn read_from(
+/// Joins `directory` and `source`, the directory's name escaped, if it is text, for a `glob`.
+pub(crate) fn read_from(
     directory: &Path,
     source: &Path,
+    glob: bool,
 ) -> PathBuf {
-    if source.starts_with("~") {
-        source.to_path_buf()
-    } else if globbed(source) {
-        PathBuf::from(Pattern::escape(&directory.to_string_lossy())).join(source)
-    } else {
-        directory.join(source)
+    match directory.to_str() {
+        Some(text) if glob => PathBuf::from(Pattern::escape(text)).join(source),
+        _ => directory.join(source),
     }
 }
 

@@ -99,9 +99,7 @@ fn reads_names_the_files_a_block_reads_and_its_plan_opens_none() {
     };
     assert_eq!(
         scan.reads(),
-        [&mut PathBuf::from(
-            "nowhere/trips.csv"
-        )]
+        [(&mut PathBuf::from("nowhere/trips.csv"), false)]
     );
     assert!(
         scan.plan([])

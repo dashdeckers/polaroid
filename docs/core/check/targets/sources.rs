@@ -4,7 +4,7 @@ use polaroid_core::Stage;
 use serde_json::{Result, json};
 
 use super::{each, file, save, scan, write};
-use crate::check::{args_fault, checked, fault, set};
+use crate::check::{args_fault, checked, fault, node, set};
 
 /// Returns the fault of a reader of `source` that `writer` writes as `target`.
 fn reads(
@@ -75,6 +75,24 @@ fn a_source_in_the_output_directory_and_its_writer_are_both_faulty() -> Result<(
         fault(&pipeline, "more"),
         reads("out/log.csv", "more", "log.csv")
     );
+    Ok(())
+}
+
+#[test]
+fn a_source_read_as_plain_text_is_compared_by_its_name_and_named_as_a_glob_of_itself() -> Result<()>
+{
+    let plain = json!({ "path": "out/rows [1].csv", "plain": true });
+    let pipeline = checked(file(json!([
+        set(node("plain", "echo", json!([])), "args", plain),
+        scan("glob", "out/rows [1].csv"),
+        save("save", "rows [1].csv"),
+    ])))?;
+    assert_eq!(
+        fault(&pipeline, "plain"),
+        reads("out/rows [[]1[]].csv", "save", "rows [1].csv")
+    );
+    // as a glob, `[1]` is the name `rows 1.csv`
+    assert_eq!(fault(&pipeline, "glob"), None);
     Ok(())
 }
 

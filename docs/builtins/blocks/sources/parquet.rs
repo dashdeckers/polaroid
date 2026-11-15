@@ -22,15 +22,16 @@ fn scan_parquet_reads_a_file_with_its_columns_and_rows() -> Result {
 }
 
 #[test]
-fn reads_names_the_path_as_written_a_glob_included() -> Result {
-    let args = json!({ "path": "trips/*.parquet" });
-    let mut block: ScanParquet = serde_json::from_value(args)?;
-    assert_eq!(
-        block.reads(),
-        [&mut PathBuf::from(
-            "trips/*.parquet"
-        )]
-    );
+fn reads_names_the_path_as_written_a_glob_included_and_whether_polars_reads_it_as_a_glob() -> Result
+{
+    for (glob, read) in [(true, true), (false, false)] {
+        let args = json!({ "path": "trips/*.parquet", "glob": glob });
+        let mut block: ScanParquet = serde_json::from_value(args)?;
+        assert_eq!(
+            block.reads(),
+            [(&mut PathBuf::from("trips/*.parquet"), read)]
+        );
+    }
     Ok(())
 }
 

@@ -50,10 +50,13 @@ fn scan_csv_reads_every_column_as_text_from_the_header_alone() -> Result {
 }
 
 #[test]
-fn reads_names_the_path_as_written_a_glob_included() -> Result {
-    let args = json!({ "path": "eu/*.csv" });
-    let mut block: ScanCsv = serde_json::from_value(args)?;
-    assert_eq!(block.reads(), [&mut PathBuf::from("eu/*.csv")]);
+fn reads_names_the_path_as_written_a_glob_included_and_whether_polars_reads_it_as_a_glob() -> Result
+{
+    for (glob, read) in [(true, true), (false, false)] {
+        let args = json!({ "path": "eu/*.csv", "glob": glob });
+        let mut block: ScanCsv = serde_json::from_value(args)?;
+        assert_eq!(block.reads(), [(&mut PathBuf::from("eu/*.csv"), read)]);
+    }
     Ok(())
 }
 

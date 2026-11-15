@@ -25,6 +25,11 @@ version = "=0.55.2"
 default-features = false
 features = ["csv", "decompress", "lazy", "parquet"]
 
+# the hive parser of Polars, for the columns of the directories below the listing of `each_file`
+[dependencies.polars-plan]
+version = "=0.55.2"
+default-features = false
+
 # the whole loop in the tests: a file of blocks checked and run into an output directory
 [dev-dependencies]
 polaroid_run = { path = "../polaroid_run" }

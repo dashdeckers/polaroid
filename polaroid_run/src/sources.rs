@@ -3,17 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use glob::Pattern;
-use polaroid_core::{
-    Fault,
-    FrameId,
-    NodeId,
-    Pipeline,
-    Stage,
-    Writing,
-    globbed,
-    overlaps,
-    read_from,
-};
+use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage, Writing, globbed, overlaps};
 
 use crate::output::{Output, real};
 
@@ -87,7 +77,7 @@ fn pattern(
     let rest: PathBuf = parts
         .skip_while(|part| !globbed(part.as_ref()))
         .collect();
-    let plain = read_from(directory, &plain);
+    let plain = directory.join(plain);
     let plain = real(&plain).unwrap_or(plain);
     PathBuf::from(Pattern::escape(&plain.to_string_lossy())).join(rest)
 }

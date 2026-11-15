@@ -127,30 +127,28 @@ fn a_hive_value_replaces_a_files_own_column_of_that_name() -> Result {
 }
 
 #[test]
-fn a_key_value_directory_above_the_pipelines_directory_gives_a_column_as_one_above_path_does()
+fn a_key_value_directory_above_the_pipelines_directory_replaces_a_column_where_the_whole_path_is_read()
 -> Result {
     let scratch = Scratch::new();
     parquet(
         &scratch,
-        "year=2024/plant/trips/day=2/one.parquet",
-        df!("a" => [1i64])?,
+        "up=9/pipe/trips/day=2/one.parquet",
+        df!("a" => [1i64], "up" => [1i64])?,
     )?;
     let directory = scratch
         .0
-        .join("year=2024/plant");
-    for (args, columns) in [
-        (json!({ "path": "trips" }), vec!["a", "day"]),
-        (
-            json!({ "path": "trips", "each_file": true }),
-            vec!["a", "year", "day"],
-        ),
-        (
-            json!({ "path": "trips/*/*.parquet", "hive": { "enabled": true } }),
-            vec!["a", "year", "day"],
-        ),
+        .join("up=9/pipe");
+    let on = json!({ "enabled": true });
+    for (args, up) in [
+        (json!({ "path": "trips" }), 1),
+        (json!({ "path": "trips", "each_file": true }), 1),
+        (json!({ "path": "trips/*/*.parquet", "each_file": true }), 1),
+        (json!({ "path": "trips/*/*.parquet", "hive": on }), 9),
+        (json!({ "path": "trips/day=2/one.parquet", "hive": on }), 9),
     ] {
         let read = framed(&scan_in("scan_parquet", args.clone(), &directory)?, "scan")?;
-        assert_eq!(read.get_column_names(), columns, "{args}");
+        let found = read.select(["up", "day"])?;
+        assert_eq!(found, df!("up" => [up], "day" => [2i64])?, "{args}");
     }
     Ok(())
 }

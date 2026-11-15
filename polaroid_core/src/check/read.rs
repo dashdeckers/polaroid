@@ -159,7 +159,7 @@ fn block(
     (typed, fault)
 }
 
-/// Returns why a path of `block` is refused: a target outside the output directory, or a URL.
+/// Returns why a path of `block` is refused: a target outside the output directory, or a source.
 fn refused(block: &Erased) -> Option<String> {
     let target = block
         .target()

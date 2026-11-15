@@ -629,24 +629,30 @@ many files, and a block that panics. Later pieces use them too.
 - *`valid` judges the args alone,* once they are read. Its refusal is a fault of the node at stage
   `Args`. Most blocks have no such rule and leave it out.
   #example("core/block.rs", "valid_judges_the_args_alone")
-- *`reads` names the files a block reads, and the core does two things with them:* it keeps them
-  as written, to compare them with the files that nodes write, and it joins each one in the
-  block's own field to the pipeline's directory before the block plans. Polars opens a file only
-  when a plan is collected, so the plan of a file that is not there builds.
+- *`reads` names the files a block reads, each with whether Polars reads it as a glob, and the
+  core does two things with them:* it keeps them as written, to compare them with the files that
+  nodes write, and it joins each one in the block's own field to the pipeline's directory before
+  the block plans. Polars opens a file only when a plan is collected, so the plan of a file that
+  is not there builds.
   #example("core/block.rs", "reads_names_the_files_a_block_reads_and_its_plan_opens_none")
 - *A relative path starts at the pipeline's directory, which the program hands `check`;* an
   absolute path is kept, and a `..` stays. So two pipelines in two directories are checked in one
-  process and each reads its own files, and a file moved with its data keeps working, since the
-  directory is no field of the file. A path that starts with `~` is kept as written for Polars,
-  but Polars 0.55.2 does not expand a `~` when it scans, so it is read from the working directory
-  of the process.
+  process and each reads its own files. A file moved with its data reads the same, unless a hive
+  column comes from a `key=value` directory above the pipeline's directory (@builtins-sources).
+  *A `~` is a name like any other:* polaroid does not expand it, and Polars' scans do not either,
+  so `~/trips.csv` is a directory `~` in the pipeline's directory.
   #snip("../polaroid_core/src/block.rs", item("read_from", body: false))
-  #example("core/check/read/directory.rs", "a_relative_path_starts_at_the_pipelines_directory_and_an_absolute_one_or_one_with_a_tilde_is_kept", "two_pipelines_in_two_directories_are_checked_in_one_process_and_each_reads_its_own_file")
+  #example("core/check/read/directory.rs", "a_relative_path_starts_at_the_pipelines_directory_a_tilde_too_and_an_absolute_one_is_kept", "two_pipelines_in_two_directories_are_checked_in_one_process_and_each_reads_its_own_file")
 - *The directory is escaped where a path is a glob,* `data [old]` as `data [[]old[]]`, so that
   Polars reads the directory's name as a name and only the path's own `*`, `?` or `[` as a glob.
-  A path without one is joined as it is, and a block that reads it tells Polars to read it
-  without a glob: `globbed` says which a path is, as Polars does.
+  A directory whose name is no text is not escaped, and Polars refuses it, so a glob in it is a
+  fault and never another directory's files. The block's answer decides both the escape and how
+  Polars reads the path, so the two cannot differ; `globbed` is Polars' own rule of a glob.
   #example("core/check/read/directory.rs", "the_pipelines_directory_is_escaped_where_a_path_is_a_glob_so_that_its_name_stays_a_name")
+- *A path read as plain text is joined as it is, and kept as a glob of itself,* `eu [[]old[]].csv`,
+  since the rules of paths compare every source as a glob; a fault names it so too.
+  #example("core/check/read/directory.rs", "a_path_read_as_plain_text_is_joined_as_it_is_and_kept_as_a_glob_of_itself")
+  #example("core/check/targets/sources.rs", "a_source_read_as_plain_text_is_compared_by_its_name_and_named_as_a_glob_of_itself")
 - *A block is `Send` and `Sync`,* so that the registry and the blocks read from it can be shared
   between threads by its callers, *and `'static`,* so that the registry can keep every block
   behind one type.
@@ -836,9 +842,10 @@ check it with the tests' registry and an empty table of kernels.
 
 - *Every document gives a `Pipeline`,* and `check` returns no `Result` and never panics.
 - *A check depends on the document, the registry, the kernels, the pipeline's directory, and the
-  headers of the files the blocks name.* It reads no rows. A block may read the header of a file it names to learn its columns,
-  as Polars does for a scan when it is asked for the columns, so a file that is missing is a fault
-  at check. With the same headers, the same document gives the same pipeline.
+  headers of the files the blocks name.* It reads no rows. A block may read the header of a file
+  it names to learn its columns, as Polars does for a scan when it is asked for the columns, so a
+  file that is missing is a fault at check. With the same headers, the same document gives the
+  same pipeline.
 - *A node is in one of three states:* `Sound`, ready to plan; `Incomplete`, waiting for a wire;
   or `Faulty`. `faults` gives the faults of the faulty nodes alone.
 - *Each step finds its faults on its own,* and none changes what another finds, except two: the
@@ -1087,13 +1094,14 @@ sound, incomplete or faulty.
   request to any host it names, and for `s3://` one signed with the reader's credentials. Reading
   from cloud storage is not in scope yet. So a path a block reads that Polars would read as a URL
   is refused when the node is read, at stage `Args` and no arg, before Polars is asked for
-  anything, by the path as written: one with a `://` anywhere, or one that begins with `file:`, which Polars reads as a
-  file URL with no `//`. "the source `s3://bucket/x.csv` names a scheme, and a block reads files
-  on this machine only". The
-  node is faulty, so its columns are never asked, and each node that reads it is faulty at stage
-  `Graph`. A drive or another `:` alone, as in `C:\data\x.csv` or `F:\files\x.csv`, is no
-  scheme: a drive is one letter before its `:`, and `file:` is five. The rule is to be
-  lifted, with a rule of trust, when cloud storage comes into scope.
+  anything, by the path as written: one with a `://` anywhere, or one that begins with `file:`,
+  which Polars reads as a file URL with no `//`. "the source `s3://bucket/x.csv` names a scheme,
+  and a block reads files on this machine only". The node is faulty, so its columns are never
+  asked, and each node that reads it is faulty at stage `Graph`. A drive or another `:` alone, as
+  in `C:\data\x.csv` or `F:\files\x.csv`, is no scheme: a drive is one letter before its `:`,
+  and `file:` is five. The rule is to be lifted, with a rule of trust, when cloud storage comes
+  into scope. *An empty source is refused beside it,* "the source is empty, and must
+  name a file, a directory or a glob", since it would read the whole pipeline's directory.
   #example("core/check/targets/local.rs", "a_source_with_a_scheme_is_refused_at_reading_and_a_node_that_reads_it_is_faulty")
   #example("core/check/read/directory.rs", "the_rules_that_read_a_path_as_text_judge_it_as_written")
 - *A target inside polaroid's own directory is refused:* one whose first name is `.polaroid_run`,

@@ -49,7 +49,7 @@ impl Block for Panics {
         Ok(())
     }
 
-    fn reads(&mut self) -> Vec<&mut PathBuf> {
+    fn reads(&mut self) -> Vec<(&mut PathBuf, bool)> {
         self.breaks("reads");
         Vec::new()
     }

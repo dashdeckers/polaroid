@@ -127,3 +127,122 @@ fn hive_columns_below_a_directory_are_found_in_a_pipelines_directory_whose_name_
     }
     Ok(())
 }
+
+#[test]
+fn glob_off_reads_a_path_as_plain_text_also_in_a_pipelines_directory_whose_name_has_glob_characters()
+-> Result {
+    let scratch = Scratch::new();
+    for (name, matched) in NAMES {
+        for (directory, a) in [(name, 1), (matched, 7)] {
+            let at = |path: &str| format!("{directory}/{path}");
+            parquet(
+                &scratch,
+                &at("exports [old]/trips.parquet"),
+                df!("a" => [a])?,
+            )?;
+            parquet(
+                &scratch,
+                &at("exports o/trips.parquet"),
+                df!("a" => [a + 1])?,
+            )?;
+            fs::write(
+                scratch
+                    .0
+                    .join(at("eu [old].csv")),
+                format!("a\n{a}\n"),
+            )?;
+        }
+        let directory = scratch.0.join(name);
+        let trips = "exports [old]/trips.parquet";
+        for (block, args, a) in [
+            ("scan_parquet", json!({ "path": trips, "glob": false }), 1),
+            (
+                "scan_parquet",
+                json!({ "path": "exports [old]", "glob": false }),
+                1,
+            ),
+            (
+                "scan_parquet",
+                json!({ "path": "exports [old]", "glob": false, "each_file": true }),
+                1,
+            ),
+            (
+                "scan_csv",
+                json!({ "path": "eu [old].csv", "glob": false }),
+                1,
+            ),
+            // with `glob` on, as in Python, `[old]` is one of `o`, `l` and `d`
+            ("scan_parquet", json!({ "path": trips }), 2),
+        ] {
+            let read = read_in(&directory, block, args.clone())?;
+            assert_eq!(numbers(&read, "a")?, [a], "{name}: {args}");
+        }
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn a_glob_in_a_pipelines_directory_whose_name_is_not_text_is_a_fault_and_never_anothers_rows()
+-> Result {
+    use std::os::unix::ffi::OsStrExt;
+    let scratch = Scratch::new();
+    let directory = scratch
+        .0
+        .join(std::ffi::OsStr::from_bytes(b"n\xFFu"));
+    if fs::create_dir(&directory).is_err() {
+        return Ok(());
+    }
+    files(&scratch, "n\u{FFFD}u", 7)?;
+    for (block, path) in [
+        ("scan_parquet", "parts/*.parquet"),
+        ("scan_parquet", "hive/*/*.parquet"),
+        ("scan_csv", "eu/*.csv"),
+    ] {
+        let pipeline = scan_in(block, json!({ "path": path }), &directory)?;
+        assert!(framed(&pipeline, "scan").is_err(), "{path}");
+        assert_eq!(
+            pipeline
+                .faults()
+                .count(),
+            1,
+            "{path}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_path_that_starts_with_a_tilde_is_read_below_the_pipelines_directory() -> Result {
+    let scratch = Scratch::new();
+    parquet(&scratch, "pipe/~/rows.parquet", df!("a" => [3i64])?)?;
+    let directory = scratch
+        .0
+        .join("pipe");
+    let read = read_in(
+        &directory,
+        "scan_parquet",
+        json!({ "path": "~/rows.parquet" }),
+    )?;
+    assert_eq!(numbers(&read, "a")?, [3]);
+    let missing = scan_in(
+        "scan_parquet",
+        json!({ "path": "~/none.parquet" }),
+        &directory,
+    )?;
+    let whole = directory.join("~/none.parquet");
+    let said: Vec<String> = missing
+        .faults()
+        .map(|fault| fault.to_string())
+        .collect();
+    assert!(
+        said.iter()
+            .any(|said| said.contains(
+                &whole
+                    .display()
+                    .to_string()
+            )),
+        "{said:?}"
+    );
+    Ok(())
+}

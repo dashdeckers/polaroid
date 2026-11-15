@@ -5,7 +5,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use polaroid_core::{Block, Directory, Input, Refusal, Sink, Write, WriteFiles};
+use polaroid_core::{Block, Directory, Input, Refusal, Sink, Write, WriteFiles, globbed};
 use polars::io::utils::file::Writable;
 use polars::prelude::*;
 use schemars::JsonSchema;
@@ -61,9 +61,13 @@ impl Block for WriteCsv {
     const INPUTS: [&'static str; 1] = ["frame"];
     const OUTPUTS: [&'static str; 1] = ["frame"];
 
-    fn reads(&mut self) -> Vec<&mut PathBuf> {
+    fn reads(&mut self) -> Vec<(&mut PathBuf, bool)> {
         self.reads
             .iter_mut()
+            .map(|path| {
+                let glob = globbed(path);
+                (path, glob)
+            })
             .collect()
     }
 

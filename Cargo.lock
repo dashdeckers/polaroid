@@ -1674,6 +1674,7 @@ dependencies = [
  "polaroid_run",
  "polars",
  "polars-async",
+ "polars-plan",
  "schemars",
  "serde",
  "serde_json",

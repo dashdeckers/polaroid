@@ -5,6 +5,7 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use glob::Pattern;
 use polars::prelude::{DataFrame, FileWriteFormat, LazyFrame};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -39,7 +40,7 @@ pub enum Writes {
 }
 
 impl Erased {
-    /// Returns the files the block reads.
+    /// Returns the files the block reads as written, each as a glob: one read as text escaped.
     pub fn reads(&self) -> &[PathBuf] {
         &self.reads
     }
@@ -82,8 +83,7 @@ pub(super) fn plain<B: Block<N, M>, const N: usize, const M: usize>(
     args: &Value,
     pipeline_directory: &Path,
 ) -> Result<Erased, Refusal> {
-    let (block, reads) = valid(args, pipeline_directory)?;
-    Ok(erased::<B, N, M>(Arc::new(block), reads, None))
+    erased::<B, N, M>(args, pipeline_directory, |_| None)
 }
 
 /// Reads `args` into a `B` whose rows Polars writes.
@@ -91,8 +91,8 @@ pub(super) fn sinking<B: Sink<N>, const N: usize>(
     args: &Value,
     pipeline_directory: &Path,
 ) -> Result<Erased, Refusal> {
-    writer(args, pipeline_directory, B::target, |block| {
-        Writes::Sink(block.format())
+    erased::<B, N, 1>(args, pipeline_directory, |block| {
+        Some((B::target(block).into(), Writes::Sink(block.format())))
     })
 }
 
@@ -101,10 +101,10 @@ pub(super) fn writing<B: Write<N>, const N: usize>(
     args: &Value,
     pipeline_directory: &Path,
 ) -> Result<Erased, Refusal> {
-    writer(args, pipeline_directory, B::target, |block| {
-        Writes::Write(Arc::new(move |rows, to| {
-            called(Stage::Run, || block.write(rows, to))
-        }))
+    erased::<B, N, 1>(args, pipeline_directory, |block| {
+        let writer = block.clone();
+        let write = move |rows, to| called(Stage::Run, || writer.write(rows, to));
+        Some((B::target(block).into(), Writes::Write(Arc::new(write))))
     })
 }
 
@@ -113,10 +113,10 @@ pub(super) fn writing_files<B: WriteFiles<N>, const N: usize>(
     args: &Value,
     pipeline_directory: &Path,
 ) -> Result<Erased, Refusal> {
-    writer(args, pipeline_directory, B::target, |block| {
-        Writes::WriteFiles(Arc::new(move |rows, to: &dyn Directory| {
-            called(Stage::Run, || block.write(rows, to))
-        }))
+    erased::<B, N, 1>(args, pipeline_directory, |block| {
+        let writer = block.clone();
+        let write = move |rows, to: &dyn Directory| called(Stage::Run, || writer.write(rows, to));
+        Some((B::target(block).into(), Writes::WriteFiles(Arc::new(write))))
     })
 }
 
@@ -128,12 +128,22 @@ pub(super) fn called<T>(
     caught(call)?.map_err(|refusal| Fault::refused(stage, refusal))
 }
 
-/// Erases `block`, keeping the files it reads as written and the file it writes.
+/// Reads `args` into a `B` that `valid` accepts, joins its reads, and erases it with its `target`.
 fn erased<B: Block<N, M>, const N: usize, const M: usize>(
-    block: Arc<B>,
-    reads: Vec<PathBuf>,
-    target: Option<(PathBuf, Writes)>,
-) -> Erased {
+    args: &Value,
+    pipeline_directory: &Path,
+    target: impl FnOnce(&Arc<B>) -> Option<(PathBuf, Writes)>,
+) -> Result<Erased, Refusal> {
+    let mut block: B = typed(args)?;
+    block.valid()?;
+    let mut reads = Vec::new();
+    for (path, glob) in block.reads() {
+        let pattern = Pattern::escape(&path.to_string_lossy());
+        reads.push(if glob { path.clone() } else { pattern.into() });
+        *path = read_from(pipeline_directory, path, glob);
+    }
+    let block = Arc::new(block);
+    let target = target(&block);
     let plan = move |inputs: Vec<Input>| {
         called(Stage::Plan, || {
             let given = inputs.len();
@@ -149,40 +159,11 @@ fn erased<B: Block<N, M>, const N: usize, const M: usize>(
                 .into())
         })
     };
-    Erased {
+    Ok(Erased {
         plan: Arc::new(plan),
         reads,
         target,
-    }
-}
-
-/// Reads `args` into a `B` that writes its `target` as `writes` says.
-fn writer<B: Block<N, 1>, const N: usize>(
-    args: &Value,
-    pipeline_directory: &Path,
-    target: fn(&B) -> &Path,
-    writes: impl FnOnce(Arc<B>) -> Writes,
-) -> Result<Erased, Refusal> {
-    let (block, reads) = valid(args, pipeline_directory)?;
-    let block = Arc::new(block);
-    let target = target(&block).to_path_buf();
-    let writes = writes(block.clone());
-    Ok(erased::<B, N, 1>(block, reads, Some((target, writes))))
-}
-
-/// Reads `args` into a `B` that `valid` accepts, joins its reads, and returns them as written too.
-fn valid<B: Block<N, M>, const N: usize, const M: usize>(
-    args: &Value,
-    pipeline_directory: &Path,
-) -> Result<(B, Vec<PathBuf>), Refusal> {
-    let mut block: B = typed(args)?;
-    block.valid()?;
-    let mut written = Vec::new();
-    for path in block.reads() {
-        written.push(path.clone());
-        *path = read_from(pipeline_directory, path);
-    }
-    Ok((block, written))
+    })
 }
 
 /// Reads `args` into a `T`, or refuses at the deepest key of serde's path that the args have.

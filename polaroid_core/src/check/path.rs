@@ -56,9 +56,12 @@ fn inside(
     }
 }
 
-/// Returns why the source `path` is refused, if Polars reads it as a URL: a `://` or a `file:`.
+/// Returns why the source `path` is refused: it is empty, or Polars reads it as a URL.
 pub(super) fn local(path: &Path) -> Option<String> {
     let text = path.to_string_lossy();
+    if text.is_empty() {
+        return Some("the source is empty, and must name a file, a directory or a glob".into());
+    }
     (text.contains("://") || text.starts_with("file:")).then(|| {
         format!("the source `{text}` names a scheme, and a block reads files on this machine only")
     })

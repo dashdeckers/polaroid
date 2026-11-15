@@ -20,7 +20,7 @@ use polars::prelude::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::ScanPath;
+use super::{ScanPath, yes};
 use crate::Filled;
 
 /// Scans CSV files as one frame, every column text unless `schema_overrides` types it.
@@ -31,6 +31,9 @@ pub struct ScanCsv {
     /// Polars' options: the separator, quote, end of line and comment, nulls, the encoding.
     #[serde(default)]
     pub options: Filled<CsvParseOptions>,
+    /// Reads `path` as a glob if it has a `*`, a `?` or a `[`; off, it reads it as plain text.
+    #[serde(default = "yes")]
+    pub glob: bool,
     /// True if the first line names the columns, else they are `column_1`, `column_2` and so on.
     #[serde(default = "yes")]
     pub has_header: bool,
@@ -43,18 +46,16 @@ pub struct ScanCsv {
 const DATES: &str = "every column is text unless typed, so no date is found: give the column \
                      the type `Date` or `Datetime` in `schema_overrides`";
 
-/// Returns true, the value of `has_header` when left out, as in Python.
-fn yes() -> bool {
-    true
-}
-
 impl ScanCsv {
     /// Returns Polars' reader of the options: every column text, every header of a glob read.
     fn reader(&self) -> Result<LazyCsvReader, Refusal> {
         let options = &self.options.0;
         Ok(
             LazyCsvReader::new(PlRefPath::try_from_path(&self.path.path)?)
-                .with_glob(self.path.glob)
+                .with_glob(
+                    self.path
+                        .glob(self.glob),
+                )
                 .map_parse_options(|_| options.clone())
                 .with_has_header(self.has_header)
                 .with_infer_schema_length(Some(0))
@@ -131,8 +132,11 @@ impl Block<0, 1> for ScanCsv {
         }
     }
 
-    fn reads(&mut self) -> Vec<&mut PathBuf> {
-        vec![&mut self.path.path]
+    fn reads(&mut self) -> Vec<(&mut PathBuf, bool)> {
+        let glob = self
+            .path
+            .glob(self.glob);
+        vec![(&mut self.path.path, glob)]
     }
 
     fn plan(

@@ -8,7 +8,7 @@ mod writing;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use polaroid_core::{Block, Input, Refusal};
+use polaroid_core::{Block, Input, Refusal, globbed};
 use polars::prelude::*;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -34,6 +34,8 @@ pub struct Scan {
 #[derive(Deserialize, JsonSchema)]
 pub struct Echo {
     pub path: PathBuf,
+    #[serde(default)]
+    pub plain: bool,
 }
 
 /// Keeps the rows for which every predicate is true.
@@ -75,8 +77,9 @@ impl Block<0, 1> for Scan {
     const INPUTS: [&'static str; 0] = [];
     const OUTPUTS: [&'static str; 1] = ["frame"];
 
-    fn reads(&mut self) -> Vec<&mut PathBuf> {
-        vec![&mut self.path]
+    fn reads(&mut self) -> Vec<(&mut PathBuf, bool)> {
+        let glob = globbed(&self.path);
+        vec![(&mut self.path, glob)]
     }
 
     fn plan(
@@ -96,8 +99,9 @@ impl Block<0, 1> for Echo {
     const INPUTS: [&'static str; 0] = [];
     const OUTPUTS: [&'static str; 1] = ["frame"];
 
-    fn reads(&mut self) -> Vec<&mut PathBuf> {
-        vec![&mut self.path]
+    fn reads(&mut self) -> Vec<(&mut PathBuf, bool)> {
+        let glob = !self.plain && globbed(&self.path);
+        vec![(&mut self.path, glob)]
     }
 
     fn plan(

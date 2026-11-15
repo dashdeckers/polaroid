@@ -122,17 +122,25 @@ fn each_file_reads_nested_directories_and_a_column_for_each_key_value_one() -> R
 }
 
 #[test]
-fn under_each_file_a_key_value_directory_above_path_gives_a_column_too() -> Result {
+fn under_each_file_only_the_directories_below_path_give_columns() -> Result {
     let scratch = Scratch::new();
     parquet(
         &scratch,
         "year=2024/trips/day=2/one.parquet",
         df!("a" => [1i64])?,
     )?;
-    let path = inside(&scratch, "year=2024/trips");
-    let each = scanned("scan_parquet", json!({ "path": path, "each_file": true }))?;
-    assert_eq!(each.get_column_names(), ["a", "year", "day"]);
-    let plain = scanned("scan_parquet", json!({ "path": path }))?;
+    for path in [
+        "year=2024/trips",
+        "year=2024/trips/*/*.parquet",
+    ] {
+        let path = inside(&scratch, path);
+        let each = scanned("scan_parquet", json!({ "path": path, "each_file": true }))?;
+        assert_eq!(each, df!("a" => [1i64], "day" => [2i64])?, "{path}");
+    }
+    let plain = scanned(
+        "scan_parquet",
+        json!({ "path": inside(&scratch, "year=2024/trips") }),
+    )?;
     assert_eq!(plain.get_column_names(), ["a", "day"]);
     Ok(())
 }

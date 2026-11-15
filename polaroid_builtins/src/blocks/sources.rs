@@ -14,21 +14,37 @@ pub use self::csv::ScanCsv;
 pub use self::parquet::ScanParquet;
 pub use self::table::Table;
 
-/// The path a scan reads, and whether it is a glob as written, noted before the core joins it.
+/// The path a scan reads, and how many of its names are a pattern, counted before the core's join.
 #[derive(Deserialize, JsonSchema)]
 #[serde(from = "PathBuf")]
 #[schemars(inline)]
 pub struct ScanPath {
     pub path: PathBuf,
-    pub glob: bool,
+    pub pattern: usize,
 }
 
 impl From<PathBuf> for ScanPath {
-    /// Reads `path` as written, a glob if it has a `*`, a `?` or a `[`.
+    /// Reads `path` as written, counting its names from the first with a `*`, a `?` or a `[`.
     fn from(path: PathBuf) -> ScanPath {
-        ScanPath {
-            glob: globbed(&path),
-            path,
-        }
+        let names = path.components();
+        let pattern = names
+            .skip_while(|name| !globbed(name.as_ref()))
+            .count();
+        ScanPath { path, pattern }
     }
+}
+
+impl ScanPath {
+    /// Checks whether Polars reads the path as a glob: it has a glob character and `glob` is on.
+    pub fn glob(
+        &self,
+        on: bool,
+    ) -> bool {
+        on && self.pattern > 0
+    }
+}
+
+/// Returns true, the value of `glob` and of `has_header` when left out, as in Python.
+fn yes() -> bool {
+    true
 }
