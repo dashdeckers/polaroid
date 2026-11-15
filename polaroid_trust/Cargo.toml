@@ -1,0 +1,17 @@
+[package]
+name = "polaroid_trust"
+version = "0.1.0"
+edition = "2024"
+
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "trust"
+path = "../docs/trust/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# trust reads and writes plain files, so this crate needs no `unsafe` of its own
+[lints.rust]
+unsafe_code = "forbid"

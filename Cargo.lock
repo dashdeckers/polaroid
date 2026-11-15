@@ -1740,6 +1740,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "polaroid_trust"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "polaroid_utils"
 version = "0.1.0"
 dependencies = [

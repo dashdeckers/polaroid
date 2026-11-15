@@ -13,3 +13,4 @@
 #include "plugin.typ"
 #include "utils.typ"
 #include "library.typ"
+#include "trust.typ"

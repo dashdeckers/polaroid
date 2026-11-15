@@ -19,7 +19,8 @@ rule, said in the paragraph before it.
   a library that Polars loads as a plugin and that describes itself, through the crate
   `polaroid_plugin`, which is built too. So is the crate `polaroid_library`, which finds such
   plugins, loads one, calls its kernels and gives the core the table of them that a pipeline file
-  calls. Everything else is drawn as planned.
+  calls, and so is `polaroid_trust`, which knows the user directory, the plugins directories of a
+  pipeline file and the libraries a person allowed. Everything else is drawn as planned.
   Two things are not decided at all: where the drawing of plots sits, and how the trails of a plot
   are kept. They are drawn dotted. Every picture takes what is built from one list in
   `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.
@@ -32,7 +33,8 @@ rule, said in the paragraph before it.
 polaroid is a handful of crates. The core has the pure function `check`, and every other crate
 uses it, but `polaroid_utils` and `polaroid_plugin`: the kernels over list columns and the
 boundary Polars calls them through know Polars and nothing of the core. `polaroid_library`, which
-finds and loads them, uses the core only to hand it the table of kernels. The arrows show what
+finds and loads them, uses the core only to hand it the table of kernels. `polaroid_trust`, which
+decides which plugins load by themselves, uses neither Polars nor the core. The arrows show what
 each crate uses besides the core. *A crate uses only what it points at*: the editor knows edits,
 the runner and the cards, and nothing of the built-in blocks and methods, which the binary hands
 it.
@@ -75,17 +77,18 @@ file without one stops the handbook from compiling, so the trees cannot drift fr
 #tree("../polaroid_utils/src/", modules("../polaroid_utils/src/", "lib.rs"))
 #tree("../polaroid_plugin/src/", modules("../polaroid_plugin/src/", "lib.rs"))
 #tree("../polaroid_library/src/", modules("../polaroid_library/src/", "lib.rs"))
+#tree("../polaroid_trust/src/", modules("../polaroid_trust/src/", "lib.rs"))
 
 The tests and the handbook live together in `docs/`. The tests in `docs/core/` are one test
 binary of the core, those in `docs/run/` one of the runner, those in `docs/builtins/` one of the
 built-ins, which both share the core's test blocks, those in `docs/utils/` one of the utils,
-which also tests `polaroid_plugin` through the utils' library, and those in `docs/library/` one of
-the library. `docs/plugin/panicking.rs`, `docs/plugin/another_polars.rs` and
+which also tests `polaroid_plugin` through the utils' library, those in `docs/library/` one of
+the library, and those in `docs/trust/` one of trust. `docs/plugin/panicking.rs`, `docs/plugin/another_polars.rs` and
 `docs/plugin/no_rows.rs` are no tests but small kernel libraries that those tests load, and
 `docs/plugin/queries.rs` has what the tests of utils and of the library share: the built
 libraries, a frame, and both engines. The handbook shows the tests as its examples.
 
-#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs"))
+#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs") + modules("", "trust/main.rs"))
 
 == The surface of the core
 
