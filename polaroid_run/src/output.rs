@@ -4,7 +4,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind};
 use std::path::{self, Path, PathBuf};
 
-use polaroid_core::{Fault, POLAROID_DIRECTORY, Stage};
+use polaroid_core::{Fault, POLAROID_DIRECTORY, Pipeline, Stage};
 
 use crate::lock::lock;
 use crate::way::way;
@@ -46,6 +46,23 @@ impl Output {
         pipeline: &Path,
     ) -> Result<Output, Fault> {
         allowed(directory, pipeline)?.marked()
+    }
+
+    /// Returns the output directory `pipeline` names, in its pipeline's directory, or why not.
+    pub fn named(pipeline: &Pipeline) -> Result<PathBuf, Fault> {
+        let why = "the file names no output directory that can be used";
+        match (
+            pipeline.directory(),
+            pipeline
+                .faults()
+                .next(),
+        ) {
+            (Some(directory), _) => Ok(pipeline
+                .pipeline_directory()
+                .join(directory)),
+            (None, Some(fault)) => Err(fault.clone()),
+            (None, None) => Err(Fault::new(Stage::Run, why)),
+        }
     }
 
     /// Returns the real path of the directory.

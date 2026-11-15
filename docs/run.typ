@@ -45,7 +45,16 @@ file, and the answer is the output or a fault at stage `Run` that says why in pl
   item("Output", body: false),
   item("open", body: false),
   item("hand_over", body: false),
+  item("named", body: false),
 )
+
+- *The output directory is the one the pipeline file names, joined to the pipeline's directory*
+  that `check` was given, so the program that opens it never sets the working directory. A file
+  named without a directory names `out` as it is. `named` only joins, and touches nothing on disk.
+  When the file or its directory is refused, it returns the file's fault that says why:
+  "`directory`: `../x` has a `..`, and must be a relative path in the pipeline's directory".
+  #example("run/output/named.rs", "the_output_directory_is_named_in_the_pipeline_files_directory")
+  #example("run/output/named.rs", "a_file_whose_directory_is_refused_names_none_and_says_why")
 
 - *Never an output directory: the home directory itself, the root of a file system, the directory of
   the pipeline file or any directory above it.* So a mistake in the directory's name cannot make

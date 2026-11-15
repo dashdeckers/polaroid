@@ -1,6 +1,7 @@
-//! The output directory: never home, a root or above the pipeline; taken or handed over.
+//! The output directory: never home, a root or above the pipeline; named, taken or handed over.
 
 mod made;
+mod named;
 
 use std::fs;
 use std::path::Path;
