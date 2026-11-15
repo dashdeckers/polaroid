@@ -97,7 +97,7 @@ pub(super) fn read(
     read
 }
 
-/// Returns the first fault of a use: args of its own, a faulty group, or what its `with` gives.
+/// Returns the first fault of a use: args of its own, a faulty group, or what its `with` yields.
 fn used(
     node: &Node,
     name: &Name,
@@ -159,7 +159,7 @@ fn block(
     (typed, fault)
 }
 
-/// Returns why a path of `block` is refused: a target outside the output directory, or a source.
+/// Returns why a path of `block` is refused: a target outside its directory, a source empty or URL.
 fn refused(block: &Erased) -> Option<String> {
     let target = block
         .target()
@@ -168,7 +168,7 @@ fn refused(block: &Erased) -> Option<String> {
         block
             .reads()
             .iter()
-            .find_map(|source| path::local(source))
+            .find_map(|(source, _)| path::local(source))
     })
 }
 

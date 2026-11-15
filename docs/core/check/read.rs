@@ -1,4 +1,4 @@
-//! Reading: each node's args resolved and read into its block, and what each use gives.
+//! Reading: each node's args resolved and read into its block, and what each use yields.
 
 mod defaults;
 mod directory;
@@ -49,7 +49,7 @@ fn a_node_is_read_with_every_name_resolved_and_keeps_its_args_and_block() -> Res
                 .reads()
                 .to_vec()
         });
-    assert_eq!(reads, Some(vec![PathBuf::from("in/rows.csv")]));
+    assert_eq!(reads, Some(vec![(PathBuf::from("in/rows.csv"), false)]));
     Ok(())
 }
 
@@ -143,8 +143,11 @@ fn a_node_keeps_its_args_once_they_resolve_even_if_its_block_refuses_them() -> R
     ] }))?;
     assert_eq!(args(&pipeline, "gone"), None);
     assert_eq!(args(&pipeline, "unread"), Some(json!({ "path": 1 })));
-    // a block the registry does not know reads nothing
-    assert_eq!(args(&pipeline, "unknown"), None);
+    assert_eq!(
+        args(&pipeline, "unknown"),
+        None,
+        "a block the registry does not know reads nothing"
+    );
     let block = |id: &str| {
         pipeline
             .block(&id.into())

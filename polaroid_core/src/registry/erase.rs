@@ -5,7 +5,6 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use glob::Pattern;
 use polars::prelude::{DataFrame, FileWriteFormat, LazyFrame};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -27,7 +26,7 @@ type FilesCall = dyn Fn(DataFrame, &dyn Directory) -> Result<(), Fault> + Send +
 #[derive(Clone)]
 pub struct Erased {
     plan: Arc<PlanCall>,
-    reads: Vec<PathBuf>,
+    reads: Vec<(PathBuf, bool)>,
     target: Option<(PathBuf, Writes)>,
 }
 
@@ -40,8 +39,8 @@ pub enum Writes {
 }
 
 impl Erased {
-    /// Returns the files the block reads as written, each as a glob: one read as text escaped.
-    pub fn reads(&self) -> &[PathBuf] {
+    /// Returns the files the block reads as written, each with whether Polars reads it as a glob.
+    pub fn reads(&self) -> &[(PathBuf, bool)] {
         &self.reads
     }
 
@@ -138,8 +137,7 @@ fn erased<B: Block<N, M>, const N: usize, const M: usize>(
     block.valid()?;
     let mut reads = Vec::new();
     for (path, glob) in block.reads() {
-        let pattern = Pattern::escape(&path.to_string_lossy());
-        reads.push(if glob { path.clone() } else { pattern.into() });
+        reads.push((path.clone(), glob));
         *path = read_from(pipeline_directory, path, glob);
     }
     let block = Arc::new(block);

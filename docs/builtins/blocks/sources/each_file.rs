@@ -3,9 +3,9 @@
 use std::fs;
 
 use polars::prelude::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use super::{inside, scan_faults, scanned};
+use super::{framed, inside, scan_faults, scan_in, scanned};
 use crate::core_tests::blocks::Scratch;
 use crate::{Result, numbers, numbers_or_nulls, parquet, sorted};
 
@@ -82,7 +82,6 @@ fn each_file_casts_a_column_of_two_types_to_a_type_of_both_which_may_change_its_
             "{path}"
         );
     }
-    // a list and a number have no type of both
     let list = Column::new("a".into(), [Series::new("".into(), [1i64])]);
     parquet(
         &scratch,
@@ -114,7 +113,6 @@ fn each_file_reads_nested_directories_and_a_column_for_each_key_value_one() -> R
     let read = sorted(scanned("scan_parquet", args)?, "a")?;
     assert_eq!(numbers(&read, "a")?, [1, 2, 3]);
     assert_eq!(numbers_or_nulls(&read, "day")?, [None, Some(2), Some(2)]);
-    // hive is on under each_file unless the node turns it off
     let hive = json!({ "enabled": false });
     let off = json!({ "path": inside(&scratch, "rows"), "each_file": true, "hive": hive });
     assert_eq!(scanned("scan_parquet", off)?.get_column_names(), ["a"]);
@@ -122,7 +120,7 @@ fn each_file_reads_nested_directories_and_a_column_for_each_key_value_one() -> R
 }
 
 #[test]
-fn under_each_file_only_the_directories_below_path_give_columns() -> Result {
+fn under_each_file_hive_columns_come_from_the_path_as_written_and_below() -> Result {
     let scratch = Scratch::new();
     parquet(
         &scratch,
@@ -133,15 +131,113 @@ fn under_each_file_only_the_directories_below_path_give_columns() -> Result {
         "year=2024/trips",
         "year=2024/trips/*/*.parquet",
     ] {
-        let path = inside(&scratch, path);
-        let each = scanned("scan_parquet", json!({ "path": path, "each_file": true }))?;
-        assert_eq!(each, df!("a" => [1i64], "day" => [2i64])?, "{path}");
+        let args = json!({ "path": path, "each_file": true });
+        let each = framed(&scan_in("scan_parquet", args, &scratch.0)?, "scan")?;
+        let found = df!("a" => [1i64], "year" => [2024i64], "day" => [2i64])?;
+        assert_eq!(each, found, "{path}");
     }
-    let plain = scanned(
-        "scan_parquet",
-        json!({ "path": inside(&scratch, "year=2024/trips") }),
+    let plain = framed(
+        &scan_in(
+            "scan_parquet",
+            json!({ "path": "year=2024/trips" }),
+            &scratch.0,
+        )?,
+        "scan",
     )?;
     assert_eq!(plain.get_column_names(), ["a", "day"]);
+    Ok(())
+}
+
+/// Writes a file of `a` 0, 1 and so on into `name/k=<value>` for each value, inside `scratch`.
+fn keyed(
+    scratch: &Scratch,
+    name: &str,
+    values: &[&str],
+) -> Result {
+    for (a, value) in (0i64..).zip(values) {
+        parquet(
+            scratch,
+            &format!("{name}/k={value}/f.parquet"),
+            df!("a" => [a])?,
+        )?;
+    }
+    Ok(())
+}
+
+/// Returns the rows of `scan_parquet` with `args` in the pipeline's directory `scratch`, by `a`.
+fn keyed_rows(
+    scratch: &Scratch,
+    args: Value,
+) -> Result<DataFrame> {
+    sorted(
+        framed(&scan_in("scan_parquet", args, &scratch.0)?, "scan")?,
+        "a",
+    )
+}
+
+#[test]
+fn under_each_file_hive_values_of_one_kind_read_as_a_scan_of_their_directory_reads_them() -> Result
+{
+    let scratch = Scratch::new();
+    for (name, values) in [
+        ("numbers", ["1", "20"]),
+        ("dates", ["2024-01-01", "2024-01-02"]),
+        ("texts", ["a", "b c"]),
+    ] {
+        keyed(&scratch, name, &values)?;
+        let each = keyed_rows(&scratch, json!({ "path": name, "each_file": true }))?;
+        assert_eq!(
+            each,
+            keyed_rows(&scratch, json!({ "path": name }))?,
+            "{name}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn under_each_file_hive_values_of_two_kinds_are_typed_per_file_and_widened_as_concat_widens()
+-> Result {
+    let scratch = Scratch::new();
+    let nulls = "__HIVE_DEFAULT_PARTITION__";
+    for (name, values, k) in [
+        (
+            "dates",
+            ["2024-01-01", "5"],
+            Column::new("k".into(), [19723i64, 5]),
+        ),
+        ("flags", ["true", "1"], Column::new("k".into(), [1i64, 1])),
+        ("zeros", ["01", "x"], Column::new("k".into(), ["1", "x"])),
+        (
+            "nulls",
+            [nulls, "1"],
+            Column::new("k".into(), [None, Some("1")]),
+        ),
+        ("empty", ["", "1"], Column::new("k".into(), ["", "1"])),
+    ] {
+        keyed(&scratch, name, &values)?;
+        let each = keyed_rows(&scratch, json!({ "path": name, "each_file": true }))?;
+        assert_eq!(each.column("k")?, &k, "{name}");
+    }
+    Ok(())
+}
+
+#[test]
+fn under_each_file_hive_schema_gives_values_of_two_kinds_one_type_or_stops_where_one_does_not_fit()
+-> Result {
+    let scratch = Scratch::new();
+    keyed(&scratch, "dates", &["2024-01-01", "5"])?;
+    let text = json!({ "fields": { "k": "String" }, "metadata": null });
+    let args = json!({ "path": "dates", "each_file": true, "hive": { "schema": text } });
+    let k = Column::new("k".into(), ["2024-01-01", "5"]);
+    assert_eq!(keyed_rows(&scratch, args)?.column("k")?, &k);
+    let number = json!({ "fields": { "k": "Int64" }, "metadata": null });
+    let args = json!({ "path": "dates", "each_file": true, "hive": { "schema": number } });
+    let said = format!("{:?}", keyed_rows(&scratch, args).err());
+    assert!(
+        said.contains("invalid primitive value found during CSV parsing"),
+        "{said}"
+    );
     Ok(())
 }
 
@@ -172,7 +268,6 @@ fn a_bracket_in_a_name_is_a_glob_in_path_but_not_in_a_file_that_each_file_lists(
     parquet(&scratch, "odd/a[1].parquet", df!("a" => [1i64])?)?;
     let each = json!({ "path": inside(&scratch, "odd"), "each_file": true });
     assert_eq!(numbers(&scanned("scan_parquet", each)?, "a")?, [1]);
-    // `[[]` is the glob of a `[` itself
     let escaped = json!({ "path": inside(&scratch, "odd/a[[]1].parquet") });
     assert_eq!(numbers(&scanned("scan_parquet", escaped)?, "a")?, [1]);
     Ok(())

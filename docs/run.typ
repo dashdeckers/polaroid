@@ -234,8 +234,9 @@ cover these:
       elsewhere],
     [`run`], [every source of the nodes above the frames asked and the writers, relative or
       absolute, made real: a relative one joined to the pipeline's directory, what exists of it
-      resolved, links and `..` included, and the part from the first glob of the path as written
-      on kept as a pattern. It is compared with the real path of every target of this run],
+      resolved, links and `..` included, and for a source read as a glob the part from its first
+      glob on kept as a pattern; a source read as plain text is resolved whole. It is compared
+      with the real path of every target of this run],
     [neither], [a hard link to a target under another name, and a file that a block reads without
       naming it in `reads`],
   )
@@ -255,6 +256,9 @@ cover these:
 - *A pipeline's directory whose name has `[`, `*` or `?` is compared by its name,* since only the
   path as written is split at its first glob.
   #example("run/sources.rs", "a_pipelines_directory_whose_name_has_glob_characters_is_compared_by_its_name")
+- *A source read as plain text is resolved whole,* so a link whose own name has a `[` is followed,
+  `in [1].csv` or `ln [k]/rows.csv`, and the fault names the source as written.
+  #example("run/sources.rs", "a_link_whose_name_has_a_bracket_is_followed_where_the_source_is_read_as_plain_text")
 
 == Running
 

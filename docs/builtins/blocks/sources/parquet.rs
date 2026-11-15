@@ -65,10 +65,10 @@ fn files_of_other_columns_pass_the_check_and_fail_at_the_run_without_each_file()
         df!("a" => [3i64], "b" => ["x"])?,
     )?;
     let args = json!({ "path": inside(&scratch, "rows") });
-    // the check reads the footer of the first file alone
     assert_eq!(
         scan_faults("scan_parquet", args.clone())?,
-        Vec::<String>::new()
+        Vec::<String>::new(),
+        "the check reads the footer of the first file alone"
     );
     let failed = scanned("scan_parquet", args)
         .err()
@@ -98,7 +98,6 @@ fn a_schema_needs_its_metadata_and_then_its_columns_are_the_checks() -> Result {
     );
     let columns = pipeline.columns(&FrameId::new("scan".into(), "frame"))?;
     assert_eq!(columns.get("a"), Some(&DataType::Int32));
-    // a file that does not match the schema fails at the run
     let path = parquet(&scratch, "rows.parquet", df!("a" => [1i64])?)?;
     let typed = json!({ "path": path, "options": { "schema": schema } });
     let failed = scanned("scan_parquet", typed)

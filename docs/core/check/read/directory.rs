@@ -28,11 +28,11 @@ fn checked_in(
     ))
 }
 
-/// Returns the path that an `echo` of `args` was handed, and the path its block reads as written.
+/// Returns the path that an `echo` of `args` was handed, and the path it reads as written.
 fn handed(
     args: Value,
     pipeline_directory: &str,
-) -> Result<(String, Vec<PathBuf>)> {
+) -> Result<(String, Vec<(PathBuf, bool)>)> {
     let echo = alone("echo", "echo", args);
     let pipeline = checked_in(json!([echo]), Path::new(pipeline_directory))?;
     let [plan] = &pipeline.plans(&[FrameId::new(
@@ -69,7 +69,7 @@ fn a_relative_path_starts_at_the_pipelines_directory_a_tilde_too_and_an_absolute
     ] {
         let (handed, written) = handed(json!({ "path": path }), "/data/plant")?;
         assert_eq!(handed, read);
-        assert_eq!(written, [PathBuf::from(path)]);
+        assert_eq!(written, [(PathBuf::from(path), false)]);
     }
     Ok(())
 }
@@ -88,16 +88,11 @@ fn the_pipelines_directory_is_escaped_where_a_path_is_a_glob_so_that_its_name_st
 }
 
 #[test]
-fn a_path_read_as_plain_text_is_joined_as_it_is_and_kept_as_a_glob_of_itself() -> Result {
+fn a_path_read_as_plain_text_is_joined_as_it_is_and_kept_as_written_with_its_answer() -> Result {
     let args = json!({ "path": "eu [old].csv", "plain": true });
     let (handed, written) = handed(args, "/data [old]")?;
     assert_eq!(handed, "/data [old]/eu [old].csv");
-    assert_eq!(
-        written,
-        [PathBuf::from(
-            "eu [[]old[]].csv"
-        )]
-    );
+    assert_eq!(written, [(PathBuf::from("eu [old].csv"), false)]);
     Ok(())
 }
 

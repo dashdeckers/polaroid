@@ -65,8 +65,8 @@ one fails a test that names it. A fixture's block is that of its last node.
       on if left out; `options`: Polars' `ParquetOptions`; `hive`: Polars' `HiveOptions`;
       `each_file`: a flag, off if left out],
     [`scan_csv`], [none], [`frame`], [`path`: a file, a directory or a glob; `glob`: a flag, on if
-      left out; `options`: Polars' `CsvParseOptions`; `has_header`: a flag, on if left out; `schema_overrides`: a type for
-      each column named],
+      left out; `options`: Polars' `CsvParseOptions`; `has_header`: a flag, on if left out;
+      `schema_overrides`: a type for each column named],
     [`table`], [none], [`frame`], [`rows`: a list of rows, or an object of columns],
     [`with_columns`], [`frame`], [`frame`], [`exprs`: expressions],
     [`select`], [`frame`], [`frame`], [`exprs`: expressions],
@@ -119,8 +119,8 @@ one fails a test that names it. A fixture's block is that of its last node.
 A source makes a frame and has no input: `scan_parquet` and `scan_csv` read files on this
 machine, and `table` is written in the pipeline file.
 *A source names the files it reads in `reads`: the path as written, a glob included, and whether
-Polars reads it as a glob,* and the core compares it with every target of the pipeline (@core, "Files written and read"), as the runner
-does with every target of a run (@run).
+Polars reads it as a glob,* and the core compares it with every target of the pipeline (@core,
+"Files written and read"), as the runner does with every target of a run (@run).
 
 #snip("../polaroid_builtins/src/blocks/sources/parquet.rs", item("ScanParquet"))
 
@@ -132,17 +132,20 @@ does with every target of a run (@run).
   alike: the core joins it in `path` before the block plans (@core).
   #example("builtins/blocks/sources.rs", "a_relative_path_starts_at_the_pipelines_directory")
 - *A pipeline's directory whose name has `[`, `*` or `?` changes no file a source finds,* for a
-  file, a directory, a glob, `each_file`, a CSV glob or a link. `path` is a glob by its own
-  characters alone, which `ScanPath` counts when the args are read, since the core's join cannot
-  tell it later. A source turns Polars' glob off for a path without one; for a path with one, the
-  core escapes the directory's name. A directory still gives the hive columns of its `key=value`
-  directories, which Polars would turn off for a path with such a character in it. A directory
-  whose name is no text is a fault for a glob, and never another directory's files.
+  file, a directory, a glob, `each_file`, a CSV glob or a link, except a directory whose own name
+  has such a character and is read with `glob` on: Polars reads it literally where it exists as
+  written, and as a glob in such a pipeline's directory, where it finds nothing; read it with
+  `"glob": false`. `path` is a glob by its own characters alone, which `ScanPath` notes when the
+  args are read, since the core's join cannot tell it later. A source turns Polars' glob off for a
+  path without one; for a path with one, the core escapes the directory's name. A directory still
+  gives the hive columns of its `key=value` directories, which Polars would turn off for a path with
+  such a character in it. A directory whose name is no text is a fault for a glob, and never another
+  directory's files.
   #snip("../polaroid_builtins/src/blocks/sources.rs", item("ScanPath"))
   #example("builtins/blocks/sources/directory.rs", "every_kind_of_relative_source_reads_in_a_pipelines_directory_whose_name_has_glob_characters", "hive_columns_below_a_directory_are_found_in_a_pipelines_directory_whose_name_has_glob_characters", "a_glob_in_a_pipelines_directory_whose_name_is_not_text_is_a_fault_and_never_anothers_rows")
 - *`"glob": false` reads `path` as plain text,* as Python's `glob=False`, so a name such as
   `exports [old]/trips.parquet` can be read; left out, it is on, and `[old]` is one of `o`, `l`
-  and `d`. One answer, `ScanPath::glob`, tells both Polars and the core how the path is read.
+  and `d`. The block hands the core and Polars the same answer, from one method, `ScanPath::glob`.
   #example("builtins/blocks/sources/directory.rs", "glob_off_reads_a_path_as_plain_text_also_in_a_pipelines_directory_whose_name_has_glob_characters")
 - *A path that starts with `~` is read below the pipeline's directory,* as any other name:
   polaroid does not expand it, and Polars' scans do not either. A file that is not there is a
@@ -166,8 +169,7 @@ does with every target of a run (@run).
   alone. Polars' Rust default
   reads hive columns for every path; polaroid takes Python's `hive_partitioning=None`, which is
   `"enabled": null`, and the table at the end of this chapter has both. *`"enabled": false` turns
-  them off for a directory, and `true` on for a file or a glob,* where Polars reads the whole path
-  for `key=value` parts, the pipeline's directory and the directories above it included.
+  them off for a directory, and `true` on for a file or a glob.*
   #snip("../polaroid_builtins/src/python.rs", part("impl Python for HiveOptions", end: "HiveOptions::default()"))
   #example("builtins/blocks/sources/hive.rs", "hive_columns_come_for_a_single_directory_alone_as_in_python", "hive_enabled_turns_hive_columns_off_for_a_directory_and_on_for_a_file_or_a_glob")
 - *A hive value is a number, a date or a text, as Polars reads it,* a date only while
@@ -180,10 +182,11 @@ does with every target of a run (@run).
 - *A hive value replaces a file's own column of the same name,* silently and as in Python: a file
   with `day = 7` inside `day=2` reads as `day = 2`, with `each_file` or without.
   #example("builtins/blocks/sources/hive.rs", "a_hive_value_replaces_a_files_own_column_of_that_name")
-- *A `key=value` directory above the pipeline's directory gives a column only for a file or a
-  glob with hive on, and replaces a file's own column of that name,* as Python does with an
-  absolute path: `up=9` above the pipeline's directory reads a file's `up = 1` as `9`. A directory
-  and `each_file` read only the directories below `path`.
+- *Hive columns come from the path as the person wrote it and what lies below it, never from the
+  pipeline's directory or above it,* as Python reads a relative path, and an absolute path counts
+  whole; *the exception is a single file or a glob with hive switched on,* which stays Polars'
+  own and reads the whole joined path: `up=9` above the pipeline's directory then reads a file's
+  `up = 1` as `9`, replacing the file's own column of that name.
   #example("builtins/blocks/sources/hive.rs", "a_key_value_directory_above_the_pipelines_directory_replaces_a_column_where_the_whole_path_is_read")
 - *A schema is Polars' JSON of a `Schema`, and its `metadata` must be written:*
   `{"fields": {"a": "Int64"}, "metadata": null}`. One without it is refused at `/options`, with
@@ -211,33 +214,41 @@ the crate `polars-async`.
   types with none in common, a list and a number, are a fault at stage `Columns`.
   #example("builtins/blocks/sources/each_file.rs", "each_file_stacks_files_by_name_with_nulls_where_a_file_lacks_a_column", "each_file_casts_a_column_of_two_types_to_a_type_of_both_which_may_change_its_meaning")
 - *Under `each_file` hive is on, unless the node says `"enabled": false`,* as the old block read
-  it: every `key=value` directory below `path`, or below its part before the first glob, gives a
-  column, which is null for a file whose path has none. Each file is scanned with hive off, and
-  Polars' own hive parser reads the part of its path below, with `hive.schema` and
-  `try_parse_dates`: `year=2024/trips` gives `day` alone, with `each_file` or without.
+  it: every `key=value` directory of a file's path as written gives a column, which is null for a
+  file whose path has none, so `year=2024/trips` gives `year` and `day`, and a plain scan of that
+  directory `day` alone. Each file is scanned with hive off, and Polars' own hive parser reads
+  the part of its path as written, with `hive.schema` and `try_parse_dates`.
   #snip("../polaroid_builtins/src/blocks/sources/parquet.rs", item("hived"))
-  #example("builtins/blocks/sources/each_file.rs", "each_file_reads_nested_directories_and_a_column_for_each_key_value_one", "under_each_file_only_the_directories_below_path_give_columns")
+  #example("builtins/blocks/sources/each_file.rs", "each_file_reads_nested_directories_and_a_column_for_each_key_value_one", "under_each_file_hive_columns_come_from_the_path_as_written_and_below")
+- *The hive columns of `each_file` are typed per file, and where the values of one key are of
+  different kinds across directories, the stacked column is widened as `concat` widens any two
+  columns;* a date beside a number gives the number, `01` beside `x` the text `1`, and Spark's
+  null partition beside numbers a text. Values of one kind read as a scan of their directory
+  reads them. A person who needs one type gives `hive.schema`: a value that does not fit it,
+  `2024-01-01` as an `Int64`, stops the plan with Polars' "invalid primitive value found during
+  CSV parsing".
+  #example("builtins/blocks/sources/each_file.rs", "under_each_file_hive_values_of_one_kind_read_as_a_scan_of_their_directory_reads_them", "under_each_file_hive_values_of_two_kinds_are_typed_per_file_and_widened_as_concat_widens", "under_each_file_hive_schema_gives_values_of_two_kinds_one_type_or_stops_where_one_does_not_fit")
 - *A listing that finds no file is refused at `/path`,* at stage `Plan`: "no file is found at
   \`trips\`". Polars' own text, "empty container given", does not say what is wrong.
   #example("builtins/blocks/sources/each_file.rs", "each_file_over_a_directory_or_a_glob_of_no_files_is_refused_at_path")
 - *A `[` in `path` begins a glob, and `[[]` is the `[` itself; in a file that `each_file` lists,
   it is part of the name.*
   #example("builtins/blocks/sources/each_file.rs", "a_bracket_in_a_name_is_a_glob_in_path_but_not_in_a_file_that_each_file_lists")
-- *`each_file` costs a listing of the files at every plan,* at each check and each run, *a footer
-  read for each file at the check, and a scan for each file in the plan,* which is what a run
-  feels. Measured once in a test build over 500 files of one row in 7 `day=` directories: the
-  check takes 23 ms with `each_file` and 4 ms without, the plan 1.7 ms and 0.2 ms, and the run
-  0.95 s and 15 ms.
+- *`each_file` costs a listing of the files at every plan,* at each check and each run, with the
+  footer of each file whose path as written has a `key=value` directory, *a footer read for each
+  file at the check, and a scan for each file in the plan,* which is what a run feels. Measured
+  once in a test build over 500 files of one row in 7 `day=` directories: the check takes 23 ms
+  with `each_file` and 4 ms without, the plan 1.7 ms and 0.2 ms, and the run 0.95 s and 15 ms.
 - *Polars' faults at the run may advise options of Python that a node does not offer:* "pass
   extra_columns='ignore' in scan options" for files of other columns, and "pass
   cast_options=pl.ScanCastOptions(integer_cast='upcast')" for a column of another type. In
   polaroid the way to both is `each_file`.
 
-*A pipeline cannot set the rest of Polars' scan args.* `n_rows` and `row_index_name` are the
-blocks `slice` and `with_row_index`; the policies of missing, extra and cast columns are
-what `each_file` is for; the cloud options
-have no use, since a block reads local files only; `cache`, `rechunk` and the prefix of hidden
-files keep Polars' defaults. `include_file_paths`, a column of each row's file, is open.
+*A pipeline cannot set the rest of Polars' scan args.* `n_rows` and `row_index_name` are the blocks
+`slice` and `with_row_index`; the policies of missing, extra and cast columns are what
+`each_file` is for; the cloud options have no use, since a block reads local files only; `cache`,
+`rechunk` and the prefix of hidden files keep Polars' defaults. `include_file_paths`, a column of
+each row's file, is open.
 
 #{
   set par(justify: false)
@@ -254,7 +265,8 @@ files keep Polars' defaults. `include_file_paths`, a column of each row's file, 
     [`parallel="auto"`], [`"parallel": "Auto"`; `"None"`, `"Columns"`, `"RowGroups"`,
       `"Prefiltered"`],
     [`pl.concat([pl.scan_parquet(f, hive_partitioning=True, glob=False) for f in files],
-      how="diagonal_relaxed")`, with `files` Polars' listing, sorted by path],
+      how="diagonal_relaxed")`, with `files` Polars' listing, sorted by path and relative to the
+      pipeline's directory],
       [`"each_file": true`],
     [`glob=True`; `False`], [`"glob": true`; `false`],
     [`n_rows`, `row_index_name`, `include_file_paths`, `missing_columns`,

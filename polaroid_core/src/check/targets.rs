@@ -45,7 +45,7 @@ pub(super) fn clashes(
             block
                 .reads()
                 .iter()
-                .filter_map(|source| file(source, path::source(source, directory?))),
+                .filter_map(|(source, glob)| file(source, path::source(source, *glob, directory?))),
         );
         targets.extend(
             block

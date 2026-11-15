@@ -53,19 +53,19 @@ fn a_source_in_the_output_directory_and_its_writer_are_both_faulty() -> Result<(
         fault(&pipeline, "save"),
         written("rows.csv", "file", "out/rows.csv")
     );
-    // without case, and after a leading `.`
     assert_eq!(
         fault(&pipeline, "case"),
-        reads("OUT/Rows.csv", "save", "rows.csv")
+        reads("OUT/Rows.csv", "save", "rows.csv"),
+        "without case, and after a leading `.`"
     );
     assert_eq!(
         fault(&pipeline, "dot"),
         reads("./out/rows.csv", "save", "rows.csv")
     );
-    // a directory read, a directory written, and a node that reads its own target
     assert_eq!(
         fault(&pipeline, "directory"),
-        reads("out/pics", "into", "pics/day/a.csv")
+        reads("out/pics", "into", "pics/day/a.csv"),
+        "a directory read, a directory written, and a node that reads its own target"
     );
     assert_eq!(
         fault(&pipeline, "plots"),
@@ -79,20 +79,36 @@ fn a_source_in_the_output_directory_and_its_writer_are_both_faulty() -> Result<(
 }
 
 #[test]
-fn a_source_read_as_plain_text_is_compared_by_its_name_and_named_as_a_glob_of_itself() -> Result<()>
-{
-    let plain = json!({ "path": "out/rows [1].csv", "plain": true });
+fn a_source_read_as_plain_text_is_compared_by_its_name_and_one_read_as_a_glob_by_what_it_matches()
+-> Result<()> {
+    let plain = |path: &str| json!({ "path": path, "plain": true });
     let pipeline = checked(file(json!([
-        set(node("plain", "echo", json!([])), "args", plain),
+        set(
+            node("plain", "echo", json!([])),
+            "args",
+            plain("out/rows [1].csv")
+        ),
         scan("glob", "out/rows [1].csv"),
         save("save", "rows [1].csv"),
     ])))?;
     assert_eq!(
         fault(&pipeline, "plain"),
-        reads("out/rows [[]1[]].csv", "save", "rows [1].csv")
+        reads("out/rows [1].csv", "save", "rows [1].csv")
     );
-    // as a glob, `[1]` is the name `rows 1.csv`
     assert_eq!(fault(&pipeline, "glob"), None);
+    let mut bracketed = file(json!([
+        set(
+            node("plain", "echo", json!([])),
+            "args",
+            plain("out [x]/rows.csv")
+        ),
+        save("save", "rows.csv"),
+    ]));
+    bracketed["directory"] = json!("out [x]");
+    assert_eq!(
+        fault(&checked(bracketed)?, "plain"),
+        reads("out [x]/rows.csv", "save", "rows.csv")
+    );
     Ok(())
 }
 
@@ -138,16 +154,15 @@ fn a_name_of_a_pattern_stands_for_every_name_it_matches_from_the_same_directory(
         fault(&pipeline, "class"),
         reads("out/p/part_[!5-9].csv", "two", "p/part_2.csv")
     );
-    // `**` matches any names, and a pattern's directory is compared with a target's
     assert_eq!(
         fault(&pipeline, "far"),
-        written("logs/a/b", "deep", "out/logs/**/*.csv")
+        written("logs/a/b", "deep", "out/logs/**/*.csv"),
+        "`**` matches any names, and a pattern's directory is compared with a target's"
     );
     assert_eq!(
         fault(&pipeline, "under"),
         written("days/one", "days", "out/days/*/part-*.csv")
     );
-    // `*.csv` reads its own directory only, `?` is one character, and a class one of its own
     for id in ["below", "one", "ten", "five"] {
         assert_eq!(fault(&pipeline, id), None, "{id}");
     }
@@ -170,7 +185,6 @@ fn a_name_that_is_no_glob_is_compared_as_written() -> Result<()> {
     for id in ["a", "ab"] {
         assert_eq!(fault(&pipeline, id), None, "{id}");
     }
-    // Polars refuses `a**b` as a glob too, when it is asked for the columns
     let refused = "Polars cannot tell its columns: invalid glob pattern given";
     assert_eq!(
         fault(&pipeline, "stars"),
@@ -190,10 +204,10 @@ fn both_clashes_are_judged_among_the_nodes_that_were_sound_before_either() -> Re
         fault(&pipeline, "in"),
         reads("out/all/rows.csv", "all", "all")
     );
-    // `all` shows the clash of a source first, and still clashes with `one`
     assert_eq!(
         fault(&pipeline, "all"),
-        written("all", "in", "out/all/rows.csv")
+        written("all", "in", "out/all/rows.csv"),
+        "`all` shows the clash of a source first, and still clashes with `one`"
     );
     assert_eq!(
         fault(&pipeline, "one"),

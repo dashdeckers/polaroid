@@ -12,7 +12,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use self::writers::{Makes, Noted, Reruns};
-use crate::core_tests::blocks::{Filter, Rows, SaveCsv, Scan, Split, WriteCsv, WriteEach};
+use crate::core_tests::blocks::{Echo, Filter, Rows, SaveCsv, Scan, Split, WriteCsv, WriteEach};
 
 /// The rows each `Tally` saw and each call of its `plan`, and each call of a `Noted`, by name.
 static SEEN: Mutex<BTreeMap<String, Vec<usize>>> = Mutex::new(BTreeMap::new());
@@ -96,6 +96,7 @@ pub fn registry() -> Registry {
     Registry::new([
         block::<Rows, _, _>("rows"),
         block::<Scan, _, _>("scan"),
+        block::<Echo, _, _>("echo"),
         block::<Filter, _, _>("filter"),
         block::<Split, _, _>("split"),
         block::<Tally, _, _>("tally"),

@@ -1,6 +1,6 @@
 //! Files read that the run writes, compared by their real paths before anything is created.
 
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use glob::Pattern;
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage, Writing, globbed, overlaps};
@@ -33,8 +33,8 @@ pub(crate) fn clashes(
             .block(id)
             .map(|block| block.reads())
             .unwrap_or_default();
-        for source in sources {
-            let pattern = pattern(pipeline.pipeline_directory(), source);
+        for (source, glob) in sources {
+            let pattern = pattern(pipeline.pipeline_directory(), source, *glob);
             let written = writings
                 .iter()
                 .find(|writing| {
@@ -64,18 +64,20 @@ pub(crate) fn clashes(
     Ok(())
 }
 
-/// Returns `source` read from `directory`, its part before the first glob made real and escaped.
+/// Returns `source` read from `directory`, its part before any glob made real, and escaped.
 fn pattern(
     directory: &Path,
     source: &Path,
+    glob: bool,
 ) -> PathBuf {
     let parts = source.components();
-    let plain: PathBuf = parts
-        .clone()
-        .take_while(|part| !globbed(part.as_ref()))
-        .collect();
+    let plain = |part: &Component| !glob || !globbed(part.as_ref());
     let rest: PathBuf = parts
-        .skip_while(|part| !globbed(part.as_ref()))
+        .clone()
+        .skip_while(plain)
+        .collect();
+    let plain: PathBuf = parts
+        .take_while(plain)
         .collect();
     let plain = directory.join(plain);
     let plain = real(&plain).unwrap_or(plain);

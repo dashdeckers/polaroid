@@ -34,7 +34,7 @@ pub struct ScanParquet {
     /// Polars' options: a schema in place of the files' own, the parallel strategy, statistics.
     #[serde(default)]
     pub options: Filled<ParquetOptions>,
-    /// Polars' hive options, for a column for each `key=value` directory.
+    /// Polars' hive options, for a column for each `key=value` directory; on for a plain directory.
     #[serde(default)]
     pub hive: Filled<HiveOptions>,
     /// Scans each file on its own and stacks the scans by name, casting to a type of both.
@@ -69,36 +69,24 @@ impl ScanParquet {
         }
     }
 
-    /// Stacks a scan of each file that `path` lists, with hive on unless the node turns it off.
+    /// Stacks a scan of each file that `path` lists, with the hive columns of its path as written.
     fn stacked(&self) -> Result<LazyFrame, Refusal> {
-        let glob = self
-            .path
-            .glob(self.glob);
         let path = &self.path.path;
         let paths = [PlRefPath::try_from_path(
             path,
         )?];
+        let glob = self
+            .path
+            .glob(self.glob);
         let files = ASYNC.block_in_place_on(expand_paths(&paths, glob, &[], &mut None))?;
         if files.is_empty() {
             let why = format!("no file is found at `{}`", path.display());
             return Err(Refusal::at("/path", why));
         }
-        // the names above the listed files: the whole path, or its part before the first glob
-        let pattern = if glob { self.path.pattern } else { 0 };
-        let root = path
-            .components()
-            .count()
-            .saturating_sub(pattern);
         let args = self.args(HiveOptions::new_disabled(), false);
         let scans = files
             .iter()
-            .map(|file| {
-                self.hived(
-                    LazyFrame::scan_parquet(file.clone(), args.clone())?,
-                    file,
-                    root,
-                )
-            })
+            .map(|file| self.hived(LazyFrame::scan_parquet(file.clone(), args.clone())?, file))
             .collect::<PolarsResult<Vec<LazyFrame>>>()?;
         let union = UnionArgs {
             diagonal: true,
@@ -108,32 +96,30 @@ impl ScanParquet {
         Ok(concat(scans, union)?)
     }
 
-    /// Adds to `scan` a column for each `key=value` directory of `file` below its `root` names.
+    /// Adds to `scan` the hive columns of `file`'s path as written, typed by Polars' hive parser.
     fn hived(
         &self,
         mut scan: LazyFrame,
         file: &PlRefPath,
-        root: usize,
     ) -> PolarsResult<LazyFrame> {
         let hive = &self.hive.0;
-        let below: PathBuf = file
-            .as_std_path()
-            .components()
-            .skip(root)
-            .collect();
+        let written = self
+            .path
+            .written(file.as_std_path());
         if hive.enabled == Some(false)
-            || below
-                .as_os_str()
-                .is_empty()
+            || !written
+                .to_string_lossy()
+                .contains('=')
         {
             return Ok(scan);
         }
         let columns = scan.collect_schema()?;
-        let below = [PlRefPath::try_from_path(
-            &below,
+        let written = [PlRefPath::try_from_path(
+            &written,
         )?];
         let schema = hive.schema.clone();
-        let found = hive_partitions_from_paths(&below, 0, schema, &columns, hive.try_parse_dates)?;
+        let found =
+            hive_partitions_from_paths(&written, 0, schema, &columns, hive.try_parse_dates)?;
         let values = found
             .iter()
             .flat_map(|found| found.df().columns())
@@ -169,7 +155,6 @@ impl Block<0, 1> for ScanParquet {
             .path
             .glob(self.glob);
         let path = &self.path.path;
-        // Polars turns hive on for a directory only if no glob character is in its whole path
         let hive = HiveOptions {
             enabled: self
                 .hive

@@ -56,7 +56,7 @@ fn inside(
     }
 }
 
-/// Returns why the source `path` is refused: it is empty, or Polars reads it as a URL.
+/// Returns why a source is refused: an empty `path`, or one that Polars reads as a URL.
 pub(super) fn local(path: &Path) -> Option<String> {
     let text = path.to_string_lossy();
     if text.is_empty() {
@@ -67,15 +67,25 @@ pub(super) fn local(path: &Path) -> Option<String> {
     })
 }
 
-/// Returns the names of a relative source after the names of `directory`, if it begins with them.
+/// Returns the names of a relative source after those of `directory`, as globs, if it begins so.
 pub(super) fn source(
     path: &Path,
+    glob: bool,
     directory: &[String],
 ) -> Option<Vec<String>> {
     let text = path.to_string_lossy();
     let names = lowercase(split(&text));
     let rest = names.strip_prefix(directory)?;
-    (!text.starts_with(['/', '\\'])).then(|| rest.to_vec())
+    let rest = rest
+        .iter()
+        .map(|name| {
+            if glob {
+                name.clone()
+            } else {
+                Pattern::escape(name)
+            }
+        });
+    (!text.starts_with(['/', '\\'])).then(|| rest.collect())
 }
 
 /// Checks whether two paths overlap as `check` compares them, with the names of `source` as globs.

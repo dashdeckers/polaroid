@@ -26,7 +26,7 @@ fn read(
 #[test]
 fn the_files_a_block_reads_and_writes_are_known_once_its_args_are_read() {
     let scan = read("scan", json!({ "path": "trips.csv" }));
-    assert_eq!(scan.reads(), [PathBuf::from("trips.csv")]);
+    assert_eq!(scan.reads(), [(PathBuf::from("trips.csv"), false)]);
     assert!(
         scan.target()
             .is_none()

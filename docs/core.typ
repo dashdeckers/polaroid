@@ -637,11 +637,11 @@ many files, and a block that panics. Later pieces use them too.
 - *`valid` judges the args alone,* once they are read. Its refusal is a fault of the node at stage
   `Args`. Most blocks have no such rule and leave it out.
   #example("core/block.rs", "valid_judges_the_args_alone")
-- *`reads` names the files a block reads, each with whether Polars reads it as a glob, and the
-  core does two things with them:* it keeps them as written, to compare them with the files that
-  nodes write, and it joins each one in the block's own field to the pipeline's directory before
-  the block plans. Polars opens a file only when a plan is collected, so the plan of a file that
-  is not there builds.
+- *`reads` names the files a block reads, each with whether Polars reads it as a glob, and the core
+  does two things with them:* it keeps them as written, each with that answer, to compare them with
+  the files that nodes write and to name them in a fault, and it joins each one in the block's own
+  field to the pipeline's directory before the block plans. Polars opens a file only when a plan is
+  collected, so the plan of a file that is not there builds.
   #example("core/block.rs", "reads_names_the_files_a_block_reads_and_its_plan_opens_none")
 - *A relative path starts at the pipeline's directory, which the program hands `check`;* an
   absolute path is kept, and a `..` stays. So two pipelines in two directories are checked in one
@@ -654,13 +654,14 @@ many files, and a block that panics. Later pieces use them too.
 - *The directory is escaped where a path is a glob,* `data [old]` as `data [[]old[]]`, so that
   Polars reads the directory's name as a name and only the path's own `*`, `?` or `[` as a glob.
   A directory whose name is no text is not escaped, and Polars refuses it, so a glob in it is a
-  fault and never another directory's files. The block's answer decides both the escape and how
-  Polars reads the path, so the two cannot differ; `globbed` is Polars' own rule of a glob.
+  fault and never another directory's files. The block hands the core and Polars the same answer,
+  from one method; `globbed` is Polars' own rule of a glob.
   #example("core/check/read/directory.rs", "the_pipelines_directory_is_escaped_where_a_path_is_a_glob_so_that_its_name_stays_a_name")
-- *A path read as plain text is joined as it is, and kept as a glob of itself,* `eu [[]old[]].csv`,
-  since the rules of paths compare every source as a glob; a fault names it so too.
-  #example("core/check/read/directory.rs", "a_path_read_as_plain_text_is_joined_as_it_is_and_kept_as_a_glob_of_itself")
-  #example("core/check/targets/sources.rs", "a_source_read_as_plain_text_is_compared_by_its_name_and_named_as_a_glob_of_itself")
+- *A path read as plain text is joined as it is, and compared by its name:* its names are escaped
+  only where they are matched against a target, so `out/rows [1].csv` clashes with the target
+  `rows [1].csv`, also in an output directory `out [x]`, and a fault names it as written.
+  #example("core/check/read/directory.rs", "a_path_read_as_plain_text_is_joined_as_it_is_and_kept_as_written_with_its_answer")
+  #example("core/check/targets/sources.rs", "a_source_read_as_plain_text_is_compared_by_its_name_and_one_read_as_a_glob_by_what_it_matches")
 - *A block is `Send` and `Sync`,* so that the registry and the blocks read from it can be shared
   between threads by its callers, *and `'static`,* so that the registry can keep every block
   behind one type.
@@ -1165,7 +1166,8 @@ sound, incomplete or faulty.
   in `C:\data\x.csv` or `F:\files\x.csv`, is no scheme: a drive is one letter before its `:`,
   and `file:` is five. The rule is to be lifted, with a rule of trust, when cloud storage comes
   into scope. *An empty source is refused beside it,* "the source is empty, and must
-  name a file, a directory or a glob", since it would read the whole pipeline's directory.
+  name a file, a directory or a glob", since an empty source names nothing; a `.` is a choice
+  someone wrote, and reads the whole pipeline's directory.
   #example("core/check/targets/local.rs", "a_source_with_a_scheme_is_refused_at_reading_and_a_node_that_reads_it_is_faulty")
   #example("core/check/read/directory.rs", "the_rules_that_read_a_path_as_text_judge_it_as_written")
 - *A target inside polaroid's own directory is refused:* one whose first name is `.polaroid_run`,

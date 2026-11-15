@@ -9,9 +9,10 @@ use serde_json::json;
 use super::{Result, checked, checked_in, frame, node, numbers, place, put, rows, text};
 use crate::core_tests::blocks::Scratch;
 
-/// Returns the fault of a run in which `file` reads `source` and `save` and `each` write.
+/// Returns the fault of a run in which `file` reads `source`, `plain` or as a glob, and two write.
 fn reading(
     source: &Path,
+    plain: bool,
     output: &Output,
 ) -> Result<Option<(Option<NodeId>, String)>> {
     let directory = output
@@ -32,7 +33,12 @@ fn reading(
             json!(["rows/frame"]),
             json!({ "directory": "plots" })
         ),
-        node("file", "scan", json!([]), json!({ "path": source })),
+        node(
+            "file",
+            "echo",
+            json!([]),
+            json!({ "path": source, "plain": plain })
+        ),
     ]);
     let pipeline = checked_in(json!({ "nodes": nodes }), directory)?;
     let writers = ["save".into(), "each".into()];
@@ -58,7 +64,6 @@ fn a_source_that_is_a_target_of_the_run_is_refused_by_its_real_path() -> Result 
     let inside = output
         .directory()
         .join("plots/0.txt");
-    // a relative source starts at the pipeline's directory, and the check compares none with a `..`
     let name = scratch
         .0
         .file_name()
@@ -75,7 +80,10 @@ fn a_source_that_is_a_target_of_the_run_is_refused_by_its_real_path() -> Result 
             "reads `{}`, which `{writer}` writes as `{written}`",
             source.display()
         );
-        assert_eq!(reading(&source, &output)?, Some((Some("file".into()), why)));
+        assert_eq!(
+            reading(&source, false, &output)?,
+            Some((Some("file".into()), why))
+        );
     }
     assert_eq!(text(&target), Some("n\n7\n".to_owned()));
     Ok(())
@@ -94,7 +102,7 @@ fn a_target_written_as_a_file_url_is_refused_at_the_check_before_the_run() -> Re
     let why =
         format!("the source `{url}` names a scheme, and a block reads files on this machine only");
     assert_eq!(
-        reading(Path::new(&url), &output)?,
+        reading(Path::new(&url), false, &output)?,
         Some((Some("file".into()), why))
     );
     Ok(())
@@ -106,7 +114,7 @@ fn a_glob_that_matches_a_target_is_refused_and_one_that_does_not_is_fine() -> Re
     let glob = output
         .directory()
         .join("*.CSV");
-    let said = reading(&glob, &output)?.map(|(_, why)| why);
+    let said = reading(&glob, false, &output)?.map(|(_, why)| why);
     let why = format!(
         "reads `{}`, which `save` writes as `rows.csv`",
         glob.display()
@@ -121,7 +129,7 @@ fn a_glob_that_matches_a_target_is_refused_and_one_that_does_not_is_fine() -> Re
     let elsewhere = scratch
         .0
         .join("data/*.csv");
-    assert_eq!(reading(&elsewhere, &output)?, None);
+    assert_eq!(reading(&elsewhere, false, &output)?, None);
     let pipeline = checked(json!([node(
         "file",
         "scan",
@@ -150,10 +158,9 @@ fn reads_are_compared_before_anything_is_created_also_through_a_link_and_for_a_m
         link.join("rows.csv"),
         link.join("plots/missing/0.txt"),
     ] {
-        let said = reading(&source, &output)?.and_then(|(node, _)| node);
+        let said = reading(&source, false, &output)?.and_then(|(node, _)| node);
         assert_eq!(said, Some("file".into()), "{}", source.display());
     }
-    // not even the lock is made
     assert_eq!(
         std::fs::read_dir(
             output
@@ -161,7 +168,8 @@ fn reads_are_compared_before_anything_is_created_also_through_a_link_and_for_a_m
                 .join(".polaroid_run")
         )?
         .count(),
-        0
+        0,
+        "not even the lock is made"
     );
     assert_eq!(std::fs::read_dir(output.directory())?.count(), 1);
     Ok(())
@@ -186,8 +194,39 @@ fn a_pipelines_directory_whose_name_has_glob_characters_is_compared_by_its_name(
     )?;
     std::os::unix::fs::symlink(output.directory(), directory.join("link"))?;
     for source in ["link/rows.csv", "link/*.csv"] {
-        let said = reading(Path::new(source), &output)?.and_then(|(node, _)| node);
+        let said = reading(Path::new(source), false, &output)?.and_then(|(node, _)| node);
         assert_eq!(said, Some("file".into()), "{source}");
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_whose_name_has_a_bracket_is_followed_where_the_source_is_read_as_plain_text() -> Result {
+    let (scratch, output) = place()?;
+    let target = output
+        .directory()
+        .join("rows.csv");
+    put(&target, "n\n7\n")?;
+    std::os::unix::fs::symlink(
+        &target,
+        scratch
+            .0
+            .join("in [1].csv"),
+    )?;
+    std::os::unix::fs::symlink(
+        output.directory(),
+        scratch
+            .0
+            .join("ln [k]"),
+    )?;
+    for source in [
+        "in [1].csv",
+        "ln [k]/rows.csv",
+    ] {
+        let said = reading(Path::new(source), true, &output)?.map(|(_, why)| why);
+        let why = format!("reads `{source}`, which `save` writes as `rows.csv`");
+        assert_eq!(said, Some(why), "{source}");
     }
     Ok(())
 }

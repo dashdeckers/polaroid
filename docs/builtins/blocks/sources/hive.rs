@@ -24,7 +24,6 @@ fn hive_columns_come_for_a_single_directory_alone_as_in_python() -> Result {
         .iter()
         .collect();
     assert_eq!(vehicles, [Some("A"), Some("B")]);
-    // a file or a glob reads the columns of its files alone
     for path in [
         "data/vehicle=A/p.parquet",
         "data/*/*.parquet",

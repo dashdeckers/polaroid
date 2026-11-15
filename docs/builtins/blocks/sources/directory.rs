@@ -158,6 +158,11 @@ fn glob_off_reads_a_path_as_plain_text_also_in_a_pipelines_directory_whose_name_
             ("scan_parquet", json!({ "path": trips, "glob": false }), 1),
             (
                 "scan_parquet",
+                json!({ "path": trips, "glob": false, "each_file": true }),
+                1,
+            ),
+            (
+                "scan_parquet",
                 json!({ "path": "exports [old]", "glob": false }),
                 1,
             ),
@@ -171,7 +176,6 @@ fn glob_off_reads_a_path_as_plain_text_also_in_a_pipelines_directory_whose_name_
                 json!({ "path": "eu [old].csv", "glob": false }),
                 1,
             ),
-            // with `glob` on, as in Python, `[old]` is one of `o`, `l` and `d`
             ("scan_parquet", json!({ "path": trips }), 2),
         ] {
             let read = read_in(&directory, block, args.clone())?;
