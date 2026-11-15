@@ -1,8 +1,9 @@
 //! The user directory, and the plugins directories in the order they are searched.
 
-use std::path::{Path, PathBuf, absolute};
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 
-use crate::allowed::Allowed;
+use crate::allowed::{self, Allowed};
 
 /// The user directory as an absolute path, and the directory of the program, if it is known.
 #[derive(Clone, Debug)]
@@ -12,21 +13,23 @@ pub struct User {
 }
 
 impl User {
-    /// Returns the user directory: `variable` if given, else `.polaroid` in `home`, made absolute.
+    /// Returns the user directory: `variable` if given, else `.polaroid` in `home`; never relative.
     pub fn new(
-        variable: Option<PathBuf>,
+        variable: Option<OsString>,
         home: Option<PathBuf>,
         program: Option<PathBuf>,
     ) -> Result<User, String> {
         let directory = variable
+            .map(PathBuf::from)
             .or_else(|| home.map(|home| home.join(".polaroid")))
             .ok_or("there is no home directory: set POLAROID_USER_DIRECTORY")?;
-        let directory = absolute(&directory).map_err(|e| {
-            format!(
-                "`{}` cannot be the user directory: {e}",
+        if !directory.is_absolute() {
+            let why = "it is not an absolute path";
+            return Err(format!(
+                "`{}` cannot be the user directory: {why}",
                 directory.display()
-            )
-        })?;
+            ));
+        }
         Ok(User { directory, program })
     }
 
@@ -58,15 +61,21 @@ impl User {
         &self,
         plugins: &Path,
     ) -> bool {
-        absolute(plugins).is_ok_and(|plugins| {
-            self.plugins(None)
-                .iter()
-                .any(|own| absolute(own).is_ok_and(|own| own == plugins))
-        })
+        self.plugins(None)
+            .iter()
+            .any(|own| own == plugins)
     }
 
     /// Returns the libraries allowed, none if `allowed.json` is missing, or why it does not read.
     pub fn allowed(&self) -> Result<Allowed, String> {
-        Allowed::read(&self.directory)
+        allowed::read(&self.directory)
+    }
+
+    /// Allows `library` by its real path and the hash of its bytes, kept at once in `allowed.json`.
+    pub fn allow(
+        &self,
+        library: &Path,
+    ) -> Result<(), String> {
+        allowed::allow(&self.directory, library)
     }
 }

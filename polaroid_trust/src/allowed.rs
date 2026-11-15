@@ -1,12 +1,9 @@
 //! The libraries a person allowed, kept in `allowed.json` in the user directory.
 
 use std::collections::BTreeMap;
-use std::fs;
-use std::io::{self, ErrorKind};
-use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
-
-use serde::{Deserialize, Serialize};
+use std::fs::{self, File, OpenOptions, TryLockError};
+use std::io::{self, ErrorKind, Write};
+use std::path::Path;
 
 /// The file of the libraries allowed, in the user directory.
 const FILE: &str = "allowed.json";
@@ -14,98 +11,135 @@ const FILE: &str = "allowed.json";
 /// The file a save writes first, and renames over `FILE` once it is whole.
 const NEW: &str = "allowed.json.new";
 
-/// A library's size in bytes, and its modification time in nanoseconds since 1970.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Stamp {
-    size: u64,
-    modified: u64,
-}
+/// The file locked by one `allow` at a time, from its read to its save.
+const LOCK: &str = "allowed.lock";
 
-/// The libraries a person allowed, each by its real path with its size and time then.
-#[derive(Clone, Debug)]
+/// The libraries a person allowed: the hash of each one's bytes, by its real path.
+#[derive(Debug)]
 pub struct Allowed {
-    directory: PathBuf,
-    libraries: BTreeMap<String, Stamp>,
+    libraries: BTreeMap<String, String>,
 }
 
 impl Allowed {
-    /// Reads `allowed.json` in `directory`: none if it is missing, or why it does not read.
-    pub(crate) fn read(directory: &Path) -> Result<Allowed, String> {
-        let file = directory.join(FILE);
-        let libraries = match fs::read(&file) {
-            Ok(text) => serde_json::from_slice(&text).map_err(|e| e.to_string()),
-            Err(e) if e.kind() == ErrorKind::NotFound => Ok(BTreeMap::new()),
-            Err(e) => Err(e.to_string()),
-        }
-        .map_err(|why| format!("`{}` does not read: {why}", file.display()))?;
-        Ok(Allowed {
-            directory: directory.to_path_buf(),
-            libraries,
-        })
-    }
-
-    /// Checks whether `library` is allowed and still has the size and time it had then.
+    /// Checks whether `library` is allowed and still has the bytes it had then.
     pub fn allows(
         &self,
         library: &Path,
     ) -> bool {
-        stamped(library).is_ok_and(|(real, stamp)| {
-            self.libraries
-                .get(&real)
-                == Some(&stamp)
-        })
-    }
-
-    /// Remembers `library` by its real path with its size and time now, or says why it cannot.
-    pub fn allow(
-        &mut self,
-        library: &Path,
-    ) -> Result<(), String> {
-        let (real, stamp) = stamped(library)
-            .map_err(|why| format!("`{}` cannot be allowed: {why}", library.display()))?;
+        let Ok(real) = real(library) else {
+            return false;
+        };
         self.libraries
-            .insert(real, stamp);
-        Ok(())
-    }
-
-    /// Writes the libraries into `allowed.json.new`, and renames it over `allowed.json`.
-    pub fn save(&self) -> Result<(), String> {
-        let (file, new) = (
-            self.directory
-                .join(FILE),
-            self.directory
-                .join(NEW),
-        );
-        fs::create_dir_all(&self.directory)
-            .and_then(|()| serde_json::to_vec_pretty(&self.libraries).map_err(io::Error::other))
-            .and_then(|text| fs::write(&new, text))
-            .and_then(|()| fs::rename(&new, &file))
-            .map_err(|e| format!("cannot save `{}`: {e}", file.display()))
+            .get(&real)
+            .is_some_and(|kept| hash(Path::new(&real)).is_ok_and(|hash| &hash == kept))
     }
 }
 
-/// Returns the real path of the file `library` and its stamp, or why it has none.
-fn stamped(library: &Path) -> Result<(String, Stamp), String> {
-    let real = library
-        .canonicalize()
-        .map_err(|e| e.to_string())?;
-    let found = fs::metadata(&real).map_err(|e| e.to_string())?;
-    if !found.is_file() {
-        return Err("it is not a file".to_string());
+/// Reads `allowed.json` in `directory`: none if it is missing, or why it does not read.
+pub(crate) fn read(directory: &Path) -> Result<Allowed, String> {
+    let file = directory.join(FILE);
+    let libraries = match fs::symlink_metadata(&file) {
+        Ok(found) if found.is_file() => fs::read(&file)
+            .map_err(|e| e.to_string())
+            .and_then(|text| serde_json::from_slice(&text).map_err(|e| e.to_string())),
+        Ok(_) => Err("it is a link or a directory, where a file must be".to_string()),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(BTreeMap::new()),
+        Err(e) => Err(e.to_string()),
     }
-    let since = found
-        .modified()
+    .map_err(|why| format!("`{}` does not read: {why}", file.display()))?;
+    Ok(Allowed { libraries })
+}
+
+/// Adds `library` to `allowed.json` in `directory` under its lock, so no other permission is lost.
+pub(crate) fn allow(
+    directory: &Path,
+    library: &Path,
+) -> Result<(), String> {
+    fs::create_dir_all(directory).map_err(|e| failed(directory, e))?;
+    let _lock = lock(directory)?;
+    let mut libraries = read(directory)?.libraries;
+    let refused = |why: String| format!("`{}` cannot be allowed: {why}", library.display());
+    let real = real(library).map_err(refused)?;
+    let hash = hash(Path::new(&real)).map_err(refused)?;
+    libraries.insert(real, hash);
+    save(directory, &libraries)
+}
+
+/// Opens or creates `allowed.lock` in `directory`, and locks it while no other program has it.
+fn lock(directory: &Path) -> Result<File, String> {
+    let path = directory.join(LOCK);
+    let file = match OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+    {
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => File::open(&path),
+        opened => opened,
+    }
+    .map_err(|e| failed(&path, e))?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(TryLockError::WouldBlock) => Err(format!(
+            "another program is allowing a plugin in `{}`: try again when it is done",
+            directory.display()
+        )),
+        Err(TryLockError::Error(e)) => Err(failed(&path, e)),
+    }
+}
+
+/// Writes `libraries` into a new `allowed.json.new`, never through a link, and renames it over.
+fn save(
+    directory: &Path,
+    libraries: &BTreeMap<String, String>,
+) -> Result<(), String> {
+    let (file, new) = (directory.join(FILE), directory.join(NEW));
+    let text = serde_json::to_vec_pretty(libraries).map_err(|e| e.to_string())?;
+    match fs::remove_file(&new) {
+        Err(e) if e.kind() != ErrorKind::NotFound => return Err(failed(&new, e)),
+        _ => {}
+    }
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&new)
+        .and_then(|mut written| written.write_all(&text))
+        .map_err(|e| failed(&new, e))?;
+    fs::rename(&new, &file).map_err(|e| failed(&file, e))
+}
+
+/// Returns the real path of `library` as text, with every link resolved.
+fn real(library: &Path) -> Result<String, String> {
+    library
+        .canonicalize()
         .map_err(|e| e.to_string())?
-        .duration_since(UNIX_EPOCH);
-    let modified = since
-        .ok()
-        .and_then(|since| u64::try_from(since.as_nanos()).ok())
-        .ok_or("its modification time is not between 1970 and 2554")?;
-    let real = real
         .into_os_string()
         .into_string()
-        .map_err(|_| "its real path is not UTF-8")?;
-    let size = found.len();
-    Ok((real, Stamp { size, modified }))
+        .map_err(|_| "its real path is not UTF-8".to_string())
+}
+
+/// Returns the BLAKE3 hash of the file at `path`, read in a stream, or why it has none.
+fn hash(path: &Path) -> Result<String, String> {
+    let text = |e: io::Error| e.to_string();
+    if !fs::metadata(path)
+        .map_err(text)?
+        .is_file()
+    {
+        return Err("it is not a file".to_string());
+    }
+    let mut hasher = blake3::Hasher::new();
+    hasher
+        .update_reader(File::open(path).map_err(text)?)
+        .map_err(text)?;
+    Ok(hasher
+        .finalize()
+        .to_hex()
+        .to_string())
+}
+
+/// Makes the text of an error of the file system at `path`.
+fn failed(
+    path: &Path,
+    error: io::Error,
+) -> String {
+    format!("cannot write `{}`: {error}", path.display())
 }

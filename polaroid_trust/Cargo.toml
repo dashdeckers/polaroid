@@ -8,8 +8,9 @@ edition = "2024"
 name = "trust"
 path = "../docs/trust/main.rs"
 
+# blake3 with the features Polars already turns on, so nothing is built twice
 [dependencies]
-serde = { version = "1", features = ["derive"] }
+blake3 = "1.8.7"
 serde_json = { version = "1", features = ["preserve_order"] }
 
 # trust reads and writes plain files, so this crate needs no `unsafe` of its own

@@ -1,6 +1,7 @@
 //! The tests of trust: each one pins a rule of the handbook, and its name says the rule.
 
 mod allowed;
+mod save;
 mod user;
 
 use std::error::Error;
@@ -54,7 +55,10 @@ impl Scratch {
 
     /// Returns the user whose user directory is `user` in the directory, not made yet.
     fn user(&self) -> Result<User> {
-        Ok(User::new(Some(self.path("user")), None, None)?)
+        let directory = self
+            .path("user")
+            .into_os_string();
+        Ok(User::new(Some(directory), None, None)?)
     }
 
     /// Returns the libraries allowed in the user directory of `user`.
