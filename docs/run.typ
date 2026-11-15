@@ -113,16 +113,20 @@ there, and notes the directories it makes, so a swap that fails can remove them 
   run ends, also when the program ends.
   #example("run/door/lock.rs", "a_second_run_is_refused_while_another_holds_the_lock")
   #example("run/door/lock.rs", "the_lock_is_held_for_the_whole_run")
-- *The lock is a plain file, opened, or created new if nothing is there.* It is the one file a run
-  opens when it is already there, and it is never written. It is made before the ways to the
+- *The lock is a plain file, opened for reading, or created new if nothing is there.* It is the one
+  file a run opens when it is already there, and it is never written, so a lock that cannot be
+  written still takes a run. It is made before the ways to the
   targets are checked, so it is the one thing a refused run may leave, inside `.polaroid_run`. A link
   at `.polaroid_run` or at `lock` is refused, and nothing is made through it.
   #example("run/door/links.rs", "a_link_at_polaroid_run_or_at_lock_is_refused_and_nothing_is_made_through_it")
+  #example("run/door/lock.rs", "a_lock_that_cannot_be_written_still_takes_a_run")
 
 == The log
 
 `Output::log` opens `.polaroid_run/log` for the command line, which writes there what a run did.
-It is opened by the same function as the lock, so it has the same refusals and the same words.
+It is opened by the same function as the lock, for writing, so it has the same refusals and the
+same words. *Every error of `log` stops the command:* another run that holds the log, a link or a
+directory at it, and a log that cannot be opened or emptied are all one `Fault` of stage `Run`.
 
 #snip("../polaroid_run/src/output.rs", item("log", body: false))
 
@@ -133,8 +137,10 @@ It is opened by the same function as the lock, so it has the same refusals and t
   #example("run/door/lock.rs", "the_log_is_made_anew_and_a_second_log_is_refused_while_one_is_open")
 - *The log's lock is not the run's,* so a run goes on while its own log is held.
   #example("run/door/lock.rs", "a_run_goes_on_while_its_log_is_held")
-- *A link at the log is refused, and nothing is written through it.*
-  #example("run/door/links.rs", "a_link_at_the_log_is_refused_and_nothing_is_written_through_it")
+- *A link or a directory at the log is refused, and nothing is written through a link.* The log
+  is written in place, so a hard link at it is emptied with it; making one needs a person who can
+  write into `.polaroid_run`.
+  #example("run/door/links.rs", "a_link_or_a_directory_at_the_log_is_refused_and_nothing_is_written_through_it")
 
 == Writing aside, then swapping
 
@@ -308,7 +314,7 @@ that can be known is known:
   stage `Panic`. A fault of polaroid's own file work names the node whose target it was.
   #example("run/run.rs", "an_error_or_panic_of_polars_names_no_node_and_a_fault_of_a_target_names_its_writer")
 - *A failed run in swap mode leaves every old target byte for byte, and nothing in `.polaroid_run` but
-  the lock and the log,*
+  the lock, and the log if the command line opened one,*
   whether it failed in the collect or in a `write`, within the limits said at the top.
   #example("run/run/failed.rs", "a_swap_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target")
 - *A failed run in direct mode leaves what it wrote:* a sink's target was created before the

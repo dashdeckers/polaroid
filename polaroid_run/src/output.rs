@@ -1,6 +1,6 @@
 //! The output directory: the one directory polaroid writes in, refused, taken or handed over.
 
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind};
 use std::path::{self, Path, PathBuf};
 
@@ -55,13 +55,9 @@ impl Output {
 
     /// Opens `.polaroid_run/log` through `way`, locks it while no other run has it, and empties it.
     pub fn log(&self) -> Result<File, Fault> {
-        let log = lock(&self.directory, "log")?;
-        let path = self
-            .directory
-            .join(POLAROID_DIRECTORY)
-            .join("log");
+        let log = lock(&self.directory, "log", OpenOptions::new().write(true))?;
         log.set_len(0)
-            .map_err(|e| failed(&path, e))?;
+            .map_err(|e| failed(&self.directory, e))?;
         Ok(log)
     }
 

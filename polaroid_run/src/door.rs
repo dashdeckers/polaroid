@@ -4,7 +4,7 @@ mod files;
 mod swap;
 mod target;
 
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
@@ -47,7 +47,7 @@ impl Door {
         let directory = output
             .directory()
             .to_path_buf();
-        let lock = lock(&directory, "lock")?;
+        let lock = lock(&directory, "lock", OpenOptions::new().read(true))?;
         let targets = writings
             .iter()
             .map(|writing| Target::new(writing, &directory))

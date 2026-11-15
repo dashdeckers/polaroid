@@ -136,22 +136,15 @@ fn a_link_at_polaroid_run_or_at_lock_is_refused_and_nothing_is_made_through_it()
 }
 
 #[test]
-fn a_link_at_the_log_is_refused_and_nothing_is_written_through_it() -> Result {
+fn a_link_or_a_directory_at_the_log_is_refused_and_nothing_is_written_through_it() -> Result {
     let (scratch, output) = place()?;
+    let log = output
+        .directory()
+        .join(".polaroid_run/log");
     let theirs = scratch
         .0
         .join("theirs.txt");
     put(&theirs, "theirs")?;
-    symlink(
-        &theirs,
-        output
-            .directory()
-            .join(".polaroid_run/log"),
-    )?;
-    let refused = output
-        .log()
-        .err()
-        .map(|fault| fault.why);
     let why = "`.polaroid_run/log` is a link or a directory, where a file must be";
     let why = format!(
         "cannot lock `{}`: {why}",
@@ -159,7 +152,23 @@ fn a_link_at_the_log_is_refused_and_nothing_is_written_through_it() -> Result {
             .directory()
             .display()
     );
-    assert_eq!(refused, Some(why));
+    symlink(&theirs, &log)?;
+    assert_eq!(
+        output
+            .log()
+            .err()
+            .map(|fault| fault.why),
+        Some(why.clone())
+    );
     assert_eq!(text(&theirs), Some("theirs".to_owned()));
+    fs::remove_file(&log)?;
+    fs::create_dir(&log)?;
+    assert_eq!(
+        output
+            .log()
+            .err()
+            .map(|fault| fault.why),
+        Some(why)
+    );
     Ok(())
 }

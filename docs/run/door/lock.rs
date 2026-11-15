@@ -96,3 +96,21 @@ fn a_run_goes_on_while_its_log_is_held() -> Result {
     assert_eq!(wrote(&pipeline, &["save"], &output, Mode::Swap), None);
     Ok(())
 }
+
+#[cfg(unix)]
+#[test]
+fn a_lock_that_cannot_be_written_still_takes_a_run() -> Result {
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::PermissionsExt;
+    let (_scratch, output) = place()?;
+    let pipeline = writing(vec![writer(
+        "save", "save_csv", "rows.csv",
+    )])?;
+    assert_eq!(wrote(&pipeline, &["save"], &output, Mode::Swap), None);
+    let lock = output
+        .directory()
+        .join(".polaroid_run/lock");
+    fs::set_permissions(&lock, Permissions::from_mode(0o444))?;
+    assert_eq!(wrote(&pipeline, &["save"], &output, Mode::Swap), None);
+    Ok(())
+}

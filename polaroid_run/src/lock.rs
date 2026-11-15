@@ -8,10 +8,11 @@ use polaroid_core::{Fault, POLAROID_DIRECTORY, Stage};
 
 use crate::way::{create, way};
 
-/// Opens or creates `.polaroid_run/<name>`, a plain file, and takes its lock while no run has it.
+/// Opens `.polaroid_run/<name>` with `options`, or creates it, and locks it while no run has it.
 pub(crate) fn lock(
     directory: &Path,
     name: &str,
+    options: &OpenOptions,
 ) -> Result<File, Fault> {
     let failed = |e| {
         Fault::new(
@@ -21,9 +22,7 @@ pub(crate) fn lock(
     };
     let path = way(directory, &[POLAROID_DIRECTORY, name], None).map_err(failed)?;
     let file = match fs::symlink_metadata(&path) {
-        Ok(found) if found.is_file() => OpenOptions::new()
-            .write(true)
-            .open(&path),
+        Ok(found) if found.is_file() => options.open(&path),
         Ok(_) => Err(io::Error::other(format!(
             "`{POLAROID_DIRECTORY}/{name}` is a link or a directory, where a file must be"
         ))),
