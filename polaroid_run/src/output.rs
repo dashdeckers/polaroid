@@ -9,10 +9,11 @@ use polaroid_core::{Fault, POLAROID_DIRECTORY, Pipeline, Stage};
 use crate::lock::lock;
 use crate::way::way;
 
-/// The output directory by its real path, which polaroid owns.
+/// The output directory by its real path, which polaroid owns, and the real pipeline file.
 #[derive(Clone, Debug)]
 pub struct Output {
     directory: PathBuf,
+    pipeline: PathBuf,
 }
 
 impl Output {
@@ -68,6 +69,11 @@ impl Output {
     /// Returns the real path of the directory.
     pub fn directory(&self) -> &Path {
         &self.directory
+    }
+
+    /// Returns the real path of the pipeline file the directory was opened for.
+    pub fn pipeline(&self) -> &Path {
+        &self.pipeline
     }
 
     /// Opens `.polaroid_run/log` through `way`, locks it while no other run has it, and empties it.
@@ -140,7 +146,10 @@ fn allowed(
     } else if let Some(outer) = outer {
         format!("is inside the output directory `{}`", outer.display())
     } else {
-        return Ok(Output { directory });
+        return Ok(Output {
+            directory,
+            pipeline,
+        });
     };
     Err(refused(
         &directory,

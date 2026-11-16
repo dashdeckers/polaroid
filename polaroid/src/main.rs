@@ -60,7 +60,7 @@ fn main() -> ExitCode {
         Ok(Command::Plugins { file }) => plugins::plugins(file.as_deref(), &user),
         Ok(Command::Allow { file, plugin }) => allow::allow(&file, &plugin, &user),
         Ok(Command::Help) => print::out(USAGE),
-        Ok(Command::Version) => print::out(&format!("polaroid for Polars {}", polars::VERSION)),
+        Ok(Command::Version) => print::out(&print::version()),
         Err(wrong) => {
             print::err(&wrong);
             print::err(USAGE);

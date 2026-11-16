@@ -141,7 +141,8 @@ fn an_incomplete_writer_is_said_and_the_run_goes_on() -> Result {
         json!([]),
         json!({ "path": "draft.csv" }),
     );
-    planted(&scratch, "n\n1\n", &[draft])?;
+    let loose = node("loose", "filter", json!([]), json!({ "predicates": [] }));
+    planted(&scratch, "n\n1\n", &[draft, loose])?;
     let incomplete = "`draft` is incomplete and writes nothing: input 'frame' is not wired\n";
     let done = Ran {
         status: Some(0),
@@ -180,7 +181,7 @@ fn a_file_without_a_writer_has_nothing_to_run_and_ends_with_3() -> Result {
     let nothing = Ran {
         status: Some(3),
         out: String::new(),
-        err: "the file has no node that writes: there is nothing to run\n".to_owned(),
+        err: "the file has no enabled node that writes: there is nothing to run\n".to_owned(),
     };
     assert_eq!(ran(&scratch, &[])?, nothing);
     assert!(

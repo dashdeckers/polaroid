@@ -57,6 +57,10 @@ fn run_refuses_a_directory_with_files_until_hand_over_takes_it() -> Result {
     );
     assert_eq!(said(&scratch, "hand-over")?, (Some(0), ours.clone()));
     assert_eq!(said(&scratch, "hand-over")?, (Some(0), ours));
+    assert!(
+        !out.join(".polaroid_run/log")
+            .exists()
+    );
     assert_eq!(said(&scratch, "run")?.0, Some(0));
     assert_eq!(fs::read_to_string(out.join("n.csv"))?, "n\n1\n");
     assert_eq!(fs::read_to_string(out.join("mine.txt"))?, "a person's file");
@@ -81,5 +85,23 @@ fn a_refused_file_ends_hand_over_with_1_and_a_directory_it_cannot_take_with_3() 
             .display()
     );
     assert_eq!(said(&scratch, "hand-over")?, (Some(3), file));
+    Ok(())
+}
+
+#[test]
+fn hand_over_needs_only_the_output_directory_so_faults_of_nodes_do_not_stop_it() -> Result {
+    let scratch = Scratch::new()?;
+    let odd = node("odd", "drop", json!([]), json!({ "columns": 3 }));
+    let file = json!({ "directory": "h1", "nodes": [odd] });
+    scratch.pipeline("plant/plant.json", file)?;
+    scratch.write("plant/h1/mine.txt", "a person's file")?;
+    let (status, _) = said(&scratch, "hand-over")?;
+    assert_eq!(status, Some(0));
+    assert!(
+        scratch
+            .0
+            .join("plant/h1/.polaroid_run")
+            .is_dir()
+    );
     Ok(())
 }

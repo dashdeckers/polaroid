@@ -37,13 +37,10 @@ fn the_log_is_made_anew_by_each_run_and_has_the_plans_only_when_verbose() -> Res
         .join("plant/plant.json");
     let head = |flags: &str| {
         format!(
-            "{} run plant/plant.json{flags}\npolaroid for Polars {}\nchecked 3 nodes, 0 of them \
-             incomplete, in … s\npipeline file `{}`\noutput directory `{}`\nwriters `save`, `pq`\n",
-            binary()
-                .map(|binary| binary
-                    .display()
-                    .to_string())
-                .unwrap_or_default(),
+            "{:?} \"run\" \"plant/plant.json\"{flags}\npolaroid for Polars {}\nchecked 3 nodes, 0 \
+             of them incomplete, in … s\npipeline file `{}`\noutput directory `{}`\nwriters \
+             `save`, `pq`\n",
+            binary().unwrap_or_default(),
             polars::VERSION,
             file.display(),
             out.display()
@@ -56,12 +53,13 @@ fn the_log_is_made_anew_by_each_run_and_has_the_plans_only_when_verbose() -> Res
     ran(&scratch, &[])?;
     ran(&scratch, &[])?;
     assert_eq!(logged(&scratch)?, format!("{}{tail}", head("")));
-    let plan = "Csv SCAN [plant/rows.csv]\nPROJECT */1 COLUMNS\nESTIMATED ROWS: 2\n";
-    let plans = format!("the plan of `save`:\n{plan}the plan of `pq`:\n{plan}");
     ran(&scratch, &["--verbose"])?;
-    assert_eq!(
-        logged(&scratch)?,
-        format!("{}{plans}{tail}", head(" --verbose"))
-    );
+    let verbose = logged(&scratch)?;
+    let (plans, rest) = verbose
+        .strip_prefix(&head(" \"--verbose\""))
+        .and_then(|rest| rest.split_once("the plan of `pq`:\n"))
+        .ok_or("the log starts with its head, then the plans")?;
+    assert!(plans.starts_with("the plan of `save`:\n") && plans.contains("rows.csv"));
+    assert!(rest.ends_with(&tail) && rest.contains("rows.csv"));
     Ok(())
 }

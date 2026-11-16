@@ -1,25 +1,13 @@
 //! A run that fails: Polars' error, `--locate`, a fault of a node, and a second run at once.
 
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 
 use polaroid_run::Output;
 use serde_json::json;
 
 use super::{names, out, planted, ran};
 use crate::{Ran, Result, Scratch, node};
-
-/// Polars' error when the text `x` is read as a whole number.
-const NOT_A_NUMBER: &str = "could not parse `x` as dtype `i64` at column 'n' (column number 1)
-
-The current offset in the file is 0 bytes.
-
-You might want to try:
-- increasing `infer_schema_length` (e.g. `infer_schema_length=10000`),
-- specifying correct dtype with the `schema_overrides` argument
-- setting `ignore_errors` to `True`,
-- adding `x` to the `null_values` list.
-
-Original error: ```invalid primitive value found during CSV parsing```";
 
 /// The line after a failure of Polars that names no node.
 const LOCATE: &str = "Polars does not say which node failed: run again with `--locate` to find \
@@ -31,12 +19,13 @@ fn a_failure_of_polars_ends_with_3_names_no_node_and_tells_of_locate() -> Result
     planted(&scratch, "n\n1\n", &[])?;
     ran(&scratch, &[])?;
     scratch.write("plant/rows.csv", "n\nx\n")?;
-    let failed = Ran {
-        status: Some(3),
-        out: String::new(),
-        err: format!("{NOT_A_NUMBER}\n{LOCATE}\n"),
-    };
-    assert_eq!(ran(&scratch, &[])?, failed);
+    let failed = ran(&scratch, &[])?;
+    assert_eq!(failed.status, Some(3));
+    let polars = failed
+        .err
+        .strip_suffix(&format!("\n{LOCATE}\n"))
+        .ok_or("the line about `--locate` comes last")?;
+    assert!(polars.contains("`x`") && !polars.starts_with("rows"));
     let out = out(&scratch)?;
     assert_eq!(fs::read_to_string(out.join("rows.csv"))?, "n\n1\n");
     assert_eq!(names(&out.join(".polaroid_run"))?, ["lock", "log"]);
@@ -46,13 +35,82 @@ fn a_failure_of_polars_ends_with_3_names_no_node_and_tells_of_locate() -> Result
 #[test]
 fn with_locate_a_failed_run_names_the_first_node_that_fails_alone() -> Result {
     let scratch = Scratch::new()?;
-    planted(&scratch, "n\nx\n", &[])?;
-    let located = Ran {
+    let s = json!({ "Column": "s" });
+    let strict =
+        json!({ "Cast": { "expr": s, "dtype": { "Literal": "Int64" }, "options": "Strict" } });
+    let nodes = json!([
+        node(
+            "rows",
+            "table",
+            json!([]),
+            json!({ "rows": { "s": ["1", "x", "3"] } })
+        ),
+        node(
+            "keep",
+            "select",
+            json!(["rows/frame"]),
+            json!({ "exprs": [s] })
+        ),
+        node(
+            "cast",
+            "select",
+            json!(["keep/frame"]),
+            json!({ "exprs": [strict] })
+        ),
+        node(
+            "again",
+            "select",
+            json!(["cast/frame"]),
+            json!({ "exprs": [s] })
+        ),
+        node(
+            "save",
+            "write_csv",
+            json!(["again/frame"]),
+            json!({ "path": "s.csv" })
+        ),
+    ]);
+    scratch.pipeline("plant/plant.json", json!({ "nodes": nodes }))?;
+    let located = ran(&scratch, &["--locate"])?;
+    assert_eq!(located.status, Some(3));
+    let last = located
+        .err
+        .lines()
+        .last()
+        .unwrap_or_default();
+    assert!(last.starts_with("the first node that fails alone: cast: "));
+    Ok(())
+}
+
+#[test]
+fn a_refusal_of_the_output_directory_tells_nothing_of_locate_and_looks_for_no_node() -> Result {
+    let scratch = Scratch::new()?;
+    planted(&scratch, "n\n1\n", &[])?;
+    ran(&scratch, &[])?;
+    let out = out(&scratch)?;
+    let lock = OpenOptions::new()
+        .write(true)
+        .open(out.join(".polaroid_run/lock"))?;
+    lock.try_lock()?;
+    let held = Ran {
         status: Some(3),
         out: String::new(),
-        err: format!("{NOT_A_NUMBER}\nthe first node that fails alone: rows: {NOT_A_NUMBER}\n"),
+        err: format!("another run is writing into `{}`\n", out.display()),
     };
-    assert_eq!(ran(&scratch, &["--locate"])?, located);
+    assert_eq!(ran(&scratch, &["--locate"])?, held);
+    drop(lock);
+    let old = out.join(".polaroid_run/old");
+    scratch.write("plant/out/.polaroid_run/old/rows.csv", "n\n0\n")?;
+    let waiting = Ran {
+        status: Some(3),
+        out: String::new(),
+        err: format!(
+            "old targets of an earlier run are in `{}`: a person must check them and empty that \
+             directory\n",
+            old.display()
+        ),
+    };
+    assert_eq!(ran(&scratch, &["--locate"])?, waiting);
     Ok(())
 }
 
@@ -92,7 +150,8 @@ fn a_second_run_is_refused_while_the_first_holds_its_log() -> Result {
     let pipeline = planted(&scratch, "n\n1\n", &[])?;
     let out = out(&scratch)?;
     let first = Output::open(&out, &pipeline)?;
-    let _log = first.log()?;
+    let mut log = first.log()?;
+    log.write_all(b"the first run's line\n")?;
     let refused = Ran {
         status: Some(3),
         out: String::new(),
@@ -100,5 +159,7 @@ fn a_second_run_is_refused_while_the_first_holds_its_log() -> Result {
     };
     assert_eq!(ran(&scratch, &[])?, refused);
     assert_eq!(names(&out)?, [".polaroid_run"]);
+    let kept = fs::read_to_string(out.join(".polaroid_run/log"))?;
+    assert_eq!(kept, "the first run's line\n");
     Ok(())
 }

@@ -9,8 +9,9 @@ usage: polaroid <command> [flags]
 
   run <file>              runs every node that writes, into the file's output directory
       --locate            when Polars fails, finds the node that failed: each node above the
-                          targets is run alone, so it costs a run for each node
-      --verbose           also writes the plans Polars runs into the log
+                          targets is run alone with all above it, so a long chain costs far
+                          more than a run
+      --verbose           also writes the optimized plan of each writer into the log
       --allow <plugin>    allows the plugin beside the file for this command only
   check <file>            checks the file and prints its faults and the columns of every frame
       --allow <plugin>    as for run

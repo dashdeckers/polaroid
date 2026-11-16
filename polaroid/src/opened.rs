@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use polaroid_core::{Document, Fault, Kernels, Pipeline, Registry, check};
+use polaroid_core::{Document, Fault, Kernels, Pipeline, Registry, State, check};
 use polaroid_trust::User;
 
 use crate::plugins::Plugins;
@@ -65,4 +65,21 @@ pub fn plugins(
         print::err(&wrong);
         Status::Wrong
     })
+}
+
+/// Returns the fault of each incomplete node, in order.
+pub fn incomplete(pipeline: &Pipeline) -> Vec<&Fault> {
+    pipeline
+        .order()
+        .iter()
+        .filter_map(|id| {
+            match &pipeline
+                .node(id)?
+                .state
+            {
+                State::Incomplete(fault) => Some(fault),
+                _ => None,
+            }
+        })
+        .collect()
 }

@@ -105,7 +105,8 @@ call of a kernel that no plugin found has is a fault of its node, "no kernel is 
   The path is handed to `check` as given, and nothing is made absolute; a file named without a
   directory, `plant.json`, has the empty directory, which is where it lies. The command line never
   sets the working directory. The path as given counts: a file reached through a link reads from
-  the link's directory, as the shell sees it, not from the directory of the file it points to.
+  the link's directory, as the shell sees it, not from the directory of the file it points to,
+  and so it also has its own output directory there.
   #example("cli/check/disk.rs", "a_relative_source_is_read_from_the_pipeline_files_directory_wherever_polaroid_starts")
 
 == `check`
@@ -155,9 +156,11 @@ that fails ending it:
 + The file is opened as for `check`. *Any fault refuses the run:* each fault's line, nothing
   written, status 1. A run never writes the part of a file that happens to be sound.
 + Each incomplete node that would write is said, "`draft` is incomplete and writes nothing:
-  input 'frame' is not wired", and the run goes on without it.
-+ A file with no node that writes ends with 3: "the file has no node that writes: there is nothing
-  to run". A run is asked to write, so having nothing to write is the command failing, not a
+  input 'frame' is not wired", and the run goes on without it; an incomplete node that writes
+  nothing is not said.
++ A file with no enabled node that writes ends with 3: "the file has no enabled node that writes:
+  there is nothing to run", one text for a file with no writer and one whose writers are all
+  disabled. A run is asked to write, so having nothing to write is the command failing, not a
   fault of the file.
 + The output directory is the one the file names, in its directory (`Output::named`), opened by
   `Output::open`, then its log. A refusal of either ends with 3 and its fault's line: a directory
@@ -167,13 +170,15 @@ that fails ending it:
 + Done: "wrote `rows.csv`, `sub/rows.parquet` into `/data/plant/out` in 0.41 s", the targets as
   the file writes them, the output directory's real path, and the seconds since the command
   started. Status 0.
-+ Failed: the fault's line, status 3. A fault of Polars names no node, since Polars does not say
-  which plan failed; then a second line says "Polars does not say which node failed: run again
-  with `--locate` to find it, which runs each node above the targets alone". With `--locate` the
-  runner's `locate` runs instead, and says "the first node that fails alone: …" with that node's
-  fault, or "no node fails alone".
++ Failed: the fault's line, status 3. A fault of Polars is of stage `Run` and names no node, since
+  Polars does not say which plan failed; then a second line says "Polars does not say which node
+  failed: run again with `--locate` to find it, which runs each node above the targets alone".
+  With `--locate` the runner's `locate` runs instead, and says "the first node that fails alone:
+  …" with that node's fault, or "no node fails alone". *`--locate` costs far more than a run:*
+  each node above the targets is run alone with all above it, so a long chain costs far more than
+  a run. The log has the time the search took.
 
-#snip("../polaroid/src/run.rs", item("ran", body: false))
+#snip("../polaroid/src/run.rs", item("ran", body: false), item("failed", body: false))
 
 - *A run writes every target into the output directory, from sources read in the file's
   directory, wherever it is started.*
@@ -181,7 +186,7 @@ that fails ending it:
 - *A second run replaces its own targets and touches nothing else,* and leaves nothing in
   `.polaroid_run` but the lock and the log.
   #example("cli/run.rs", "a_second_run_replaces_its_own_targets_and_touches_nothing_else")
-- *Each incomplete writer is said, and the run goes on.*
+- *Each incomplete writer is said, and the run goes on;* an incomplete `filter` is not said.
   #example("cli/run.rs", "an_incomplete_writer_is_said_and_the_run_goes_on")
 - *A file with a fault writes nothing, not even the output directory.*
   #example("cli/run.rs", "run_refuses_a_file_with_a_fault_and_writes_nothing")
@@ -190,34 +195,37 @@ that fails ending it:
 - *A failure of Polars ends with 3 and leaves the old targets,* and the line after it tells of
   `--locate`; Polars' own text may run over several lines.
   #example("cli/run/failed.rs", "a_failure_of_polars_ends_with_3_names_no_node_and_tells_of_locate")
+- *`--locate` names the first node that fails alone,* here a strict cast, the third node of five.
   #example("cli/run/failed.rs", "with_locate_a_failed_run_names_the_first_node_that_fails_alone")
 - *A fault that names its node, or is no failure of Polars, says nothing of `--locate`,* even
-  when it is given: a run refused because a node reads a file that the run writes, by its real
-  path.
+  when it is given, and nothing is searched: a run refused because a node reads a file that the
+  run writes, by its real path; another run that holds the lock; old targets left in
+  `.polaroid_run/old`. The runner's refusals of the output directory are of stage `Output`.
   #example("cli/run/failed.rs", "a_failed_run_whose_fault_names_a_node_tells_nothing_of_locate")
-- *A second run into the same directory is refused while the first holds its log,* and writes
-  nothing.
+  #example("cli/run/failed.rs", "a_refusal_of_the_output_directory_tells_nothing_of_locate_and_looks_for_no_node")
+- *A second run into the same directory is refused while the first holds its log,* writes
+  nothing, and leaves the first run's log as it is.
   #example("cli/run/failed.rs", "a_second_run_is_refused_while_the_first_holds_its_log")
 - *`check` writes nothing into an output directory a run made,* its log included.
   #example("cli/run.rs", "check_writes_nothing_into_an_output_directory_that_a_run_made")
 
-The line after a failure is chosen by the fault's shape alone, no node and stage `Run` or
-`Panic`, never by its text. So a refusal of the runner's own that names no node, such as old
-targets left in `.polaroid_run/old`, is followed by the line about `--locate` too.
+The line after a failure is chosen by the fault's stage and node alone, never by its text.
 
 == `hand-over`
 
 `hand-over <file>` hands the output directory of a file over to polaroid, whatever it has in it,
 by `Output::hand_over` (@run). It loads no plugin, so it needs no user directory, and it writes no
-log: it needs only the output directory, which `check` finds with the built-in blocks alone. A file that names no output
-directory that can be used ends with 1, with the file's fault; a directory that cannot be taken
-ends with 3, with its refusal. Done, also for a directory that is polaroid's already: "`/data/plant/out`
+log. It needs only the output directory, which `check` finds with the built-in blocks alone, so
+faults of nodes do not matter to it. A file that names no output directory that can be used ends
+with 1, with the file's fault; a directory that cannot be taken ends with 3, with its refusal. Done, also for a directory that is polaroid's already: "`/data/plant/out`
 is polaroid's now: a run replaces its own targets there and touches nothing else".
 
 - *`run` refuses a directory with files until a person hands it over,* and then replaces only its
   own targets there.
   #example("cli/hand_over.rs", "run_refuses_a_directory_with_files_until_hand_over_takes_it")
   #example("cli/hand_over.rs", "a_refused_file_ends_hand_over_with_1_and_a_directory_it_cannot_take_with_3")
+- *Faults of nodes do not stop `hand-over`.*
+  #example("cli/hand_over.rs", "hand_over_needs_only_the_output_directory_so_faults_of_nodes_do_not_stop_it")
 
 == Plugins <cli-plugins>
 
@@ -295,22 +303,25 @@ it", and any other refusal of `polaroid_trust` is said as it gives it, each with
 Each run of the command line writes `.polaroid_run/log` in its output directory, opened by
 `Output::log` (@run): locked, so a second run is refused before it can empty it, and made anew by
 each run. Every error of opening it stops the command, with status 3. A line that cannot be
-written afterwards is said once, "the log `…` cannot be written: …; the run goes on without it",
+written afterwards is said once, "the log in `…` cannot be written: …; the run goes on without it",
 and the run goes on without the log.
 
-Each line starts with the seconds since the command started, with three decimals. The lines
+Each entry starts with the seconds since the command started, with three decimals; a plan or a
+reason of Polars runs on over the next lines. The lines
 before the log opens are kept and written when it opens, so a run refused before that leaves no
 log. A run logs:
 
-- the command line as given, and `polaroid for Polars 0.55.2`;
+- the command line as `main` was given it, each argument quoted and escaped as Rust writes it, so
+  a space or a newline in a path shows where an argument ends; and `polaroid for Polars 0.55.2`;
 - each plugin not loaded and each entry refused, as printed;
 - how many nodes were checked, how many of them are incomplete, and how long the check took; a
   file with a fault never reaches the log, so it has no count of faults;
-- each incomplete writer, the pipeline file's real path, the output directory's, and the writers;
-- with `--verbose`, the plan of each writer's frame as Polars optimizes it, from `explain`, or
-  the text of the fault or panic that stopped it;
+- each incomplete writer, the pipeline file's real path as `Output::open` found it, the output
+  directory's, and the writers;
+- with `--verbose`, the plan of each writer's frame alone as Polars optimizes it, from `explain`,
+  or the text of the fault or panic that stopped it; the run hands Polars all writers at once;
 - how long the run took, then what it printed: the line of the targets written, or the fault, the
-  line about `--locate`, and the answer of `locate`.
+  line about `--locate`, how long the search took, and the answer of `locate`.
 
 #snip("../polaroid/src/log.rs", item("Log"), item("To"))
 

@@ -4,12 +4,12 @@ use std::ffi::OsString;
 use std::fmt::Display;
 use std::path::Path;
 
-use polaroid_core::{FrameId, NodeId, Pipeline, Registry, Stage, State, caught};
+use polaroid_core::{Fault, NodeId, Pipeline, Registry, Stage, State, Writing, caught};
 use polaroid_run::{Mode, Output};
 use polaroid_trust::User;
 
 use crate::log::Log;
-use crate::opened::{plugins, sound};
+use crate::opened::{incomplete, plugins, sound};
 use crate::print::{self, Status};
 
 /// Checks `file`, runs every node that writes into its output directory, and logs what it did.
@@ -22,18 +22,18 @@ pub fn run(
     arguments: &[OsString],
 ) -> Status {
     let mut log = Log::new();
-    let given: Vec<_> = arguments
+    let given: Vec<String> = arguments
         .iter()
-        .map(|argument| argument.to_string_lossy())
+        .map(|argument| format!("{argument:?}"))
         .collect();
     log.line(&given.join(" "));
-    log.line(&format!("polaroid for Polars {}", polars::VERSION));
+    log.line(&print::version());
     let ran = plugins(Some(file), allow, user).and_then(|plugins| {
         for line in plugins.lines() {
-            log.said(&line);
+            log.tell(&line);
         }
         let pipeline = sound(file, registry, &plugins.kernels())?;
-        ran(file, pipeline, locate, verbose, &mut log)
+        ran(file, &pipeline, locate, verbose, &mut log)
     });
     match ran {
         Ok(()) => Status::Done,
@@ -44,40 +44,39 @@ pub fn run(
 /// Runs the writers of `pipeline` as `run` says; the status is that of the first step that fails.
 fn ran(
     file: &Path,
-    pipeline: Pipeline,
+    pipeline: &Pipeline,
     locate: bool,
     verbose: bool,
     log: &mut Log,
 ) -> Result<(), Status> {
-    let waiting = pipeline
-        .order()
-        .iter()
-        .filter_map(|id| pipeline.node(id))
-        .filter(|node| matches!(node.state, State::Incomplete(_)))
-        .count();
     log.line(&format!(
-        "checked {} nodes, {waiting} of them incomplete, in {:.3} s",
+        "checked {} nodes, {} of them incomplete, in {:.3} s",
         pipeline
             .order()
             .len(),
+        incomplete(pipeline).len(),
         log.seconds()
     ));
-    for line in &incomplete(&pipeline) {
-        log.said(line);
+    for line in unwritten(pipeline) {
+        log.tell(&line);
     }
-    let frames: Vec<FrameId> = pipeline
+    let writes: Vec<Writing> = pipeline
         .writes()
-        .map(|writing| writing.frame)
         .collect();
-    let writers: Vec<NodeId> = frames
-        .iter()
-        .map(|frame| frame.node.clone())
-        .collect();
-    if writers.is_empty() {
-        print::err("the file has no node that writes: there is nothing to run");
+    if writes.is_empty() {
+        print::err("the file has no enabled node that writes: there is nothing to run");
         return Err(Status::Failed);
     }
-    let output = Output::named(&pipeline)
+    let writers: Vec<NodeId> = writes
+        .iter()
+        .map(|writing| {
+            writing
+                .frame
+                .node
+                .clone()
+        })
+        .collect();
+    let output = Output::named(pipeline)
         .and_then(|directory| Output::open(&directory, file))
         .and_then(|output| {
             log.open(&output)
@@ -87,33 +86,26 @@ fn ran(
             print::err(&fault.to_string());
             Status::Failed
         })?;
-    let real = file
-        .canonicalize()
-        .unwrap_or_else(|_| file.to_path_buf());
+    let (real, directory) = (output.pipeline(), output.directory());
     log.line(&format!("pipeline file `{}`", real.display()));
-    log.line(&format!(
-        "output directory `{}`",
-        output
-            .directory()
-            .display()
-    ));
+    log.line(&format!("output directory `{}`", directory.display()));
     log.line(&format!("writers {}", quoted(&writers)));
     if verbose {
-        plans(log, &pipeline, &frames);
+        plans(log, pipeline, &writes);
     }
     let started = log.seconds();
-    let ran = polaroid_run::run(&pipeline, &[], &writers, &output, Mode::Swap);
+    let ran = polaroid_run::run(pipeline, &[], &writers, &output, Mode::Swap);
     log.line(&format!("ran in {:.3} s", log.seconds() - started));
     let Err(fault) = ran else {
-        let targets: Vec<_> = pipeline
-            .writes()
+        let targets: Vec<_> = writes
+            .iter()
             .map(|writing| {
                 writing
                     .target
                     .display()
             })
             .collect();
-        log.said(&format!(
+        log.tell(&format!(
             "wrote {} into `{}` in {:.2} s",
             quoted(&targets),
             output
@@ -123,22 +115,27 @@ fn ran(
         ));
         return Ok(());
     };
-    log.said(&fault.to_string());
-    if fault.node.is_none() && matches!(fault.stage, Stage::Run | Stage::Panic) {
-        located(log, &pipeline, &writers, locate);
-    }
+    failed(&fault, pipeline, &writers, locate, log);
     Err(Status::Failed)
 }
 
-/// Writes into the log the plan of each of `frames` as Polars optimizes it, or why it has none.
+/// Writes into the log the plan of each of `writes` as Polars optimizes it, or why it has none.
 fn plans(
     log: &mut Log,
     pipeline: &Pipeline,
-    frames: &[FrameId],
+    writes: &[Writing],
 ) {
+    let frames: Vec<_> = writes
+        .iter()
+        .map(|writing| {
+            writing
+                .frame
+                .clone()
+        })
+        .collect();
     for (frame, plan) in frames
         .iter()
-        .zip(pipeline.plans(frames))
+        .zip(pipeline.plans(&frames))
     {
         let text = match plan.and_then(|plan| caught(|| plan.explain(true))) {
             Ok(Ok(text)) => text,
@@ -149,29 +146,37 @@ fn plans(
     }
 }
 
-/// Says how to find the node that Polars does not name, or with `locate` finds it alone.
-fn located(
-    log: &mut Log,
+/// Says `fault`; for one of Polars that names no node, how to find it, or with `locate` finds it.
+fn failed(
+    fault: &Fault,
     pipeline: &Pipeline,
     writers: &[NodeId],
     locate: bool,
+    log: &mut Log,
 ) {
+    log.tell(&fault.to_string());
+    if fault.node.is_some() || !matches!(fault.stage, Stage::Run | Stage::Panic) {
+        return;
+    }
     if !locate {
-        log.said(
+        log.tell(
             "Polars does not say which node failed: run again with `--locate` to find it, which \
              runs each node above the targets alone",
         );
         return;
     }
     log.line("looking for the first node that fails alone");
-    match polaroid_run::locate(pipeline, &[], writers) {
-        Some(found) => log.said(&format!("the first node that fails alone: {found}")),
-        None => log.said("no node fails alone"),
+    let started = log.seconds();
+    let found = polaroid_run::locate(pipeline, &[], writers);
+    log.line(&format!("looked in {:.3} s", log.seconds() - started));
+    match found {
+        Some(found) => log.tell(&format!("the first node that fails alone: {found}")),
+        None => log.tell("no node fails alone"),
     }
 }
 
 /// Returns a line for each incomplete node that would write, with why it is incomplete.
-fn incomplete(pipeline: &Pipeline) -> Vec<String> {
+fn unwritten(pipeline: &Pipeline) -> Vec<String> {
     pipeline
         .order()
         .iter()

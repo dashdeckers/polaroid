@@ -6,7 +6,7 @@ use std::mem;
 use std::path::PathBuf;
 use std::time::Instant;
 
-use polaroid_core::{Fault, POLAROID_DIRECTORY};
+use polaroid_core::Fault;
 use polaroid_run::Output;
 
 use crate::print;
@@ -54,7 +54,7 @@ impl Log {
     }
 
     /// Prints `text` on the error output and writes it into the log too.
-    pub fn said(
+    pub fn tell(
         &mut self,
         text: &str,
     ) {
@@ -68,11 +68,10 @@ impl Log {
         output: &Output,
     ) -> Result<(), Fault> {
         let file = output.log()?;
-        let path = output
+        let directory = output
             .directory()
-            .join(POLAROID_DIRECTORY)
-            .join("log");
-        let kept = mem::replace(&mut self.to, To::Open(file, path));
+            .to_path_buf();
+        let kept = mem::replace(&mut self.to, To::Open(file, directory));
         if let To::Waiting(lines) = kept {
             for line in lines {
                 self.write(&line);
@@ -86,12 +85,12 @@ impl Log {
         &mut self,
         line: &str,
     ) {
-        if let To::Open(file, path) = &mut self.to
+        if let To::Open(file, directory) = &mut self.to
             && let Err(e) = file.write_all(line.as_bytes())
         {
             print::err(&format!(
-                "the log `{}` cannot be written: {e}; the run goes on without it",
-                path.display()
+                "the log in `{}` cannot be written: {e}; the run goes on without it",
+                directory.display()
             ));
             self.to = To::Lost;
         }

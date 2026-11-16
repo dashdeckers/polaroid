@@ -32,3 +32,8 @@ pub fn out(text: &str) -> Status {
 pub fn err(text: &str) {
     writeln!(stderr().lock(), "{text}").ok();
 }
+
+/// Returns the version line: the version of Polars that pipeline files are for.
+pub fn version() -> String {
+    format!("polaroid for Polars {}", polars::VERSION)
+}

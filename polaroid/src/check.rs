@@ -2,11 +2,11 @@
 
 use std::path::Path;
 
-use polaroid_core::{Fault, FrameId, Pipeline, Registry, State};
+use polaroid_core::{FrameId, Pipeline, Registry};
 use polaroid_trust::User;
 use serde_json::{Map, Value, json};
 
-use crate::opened::{opened, plugins};
+use crate::opened::{incomplete, opened, plugins};
 use crate::print::{self, Status};
 
 /// Checks `file` with the plugins that may load, prints the JSON and the lines, and the status.
@@ -44,23 +44,6 @@ pub fn check(
         (_, true) => Status::Done,
         (_, false) => Status::Faults,
     }
-}
-
-/// Returns the fault of each incomplete node, in order.
-fn incomplete(pipeline: &Pipeline) -> Vec<&Fault> {
-    pipeline
-        .order()
-        .iter()
-        .filter_map(|id| {
-            match &pipeline
-                .node(id)?
-                .state
-            {
-                State::Incomplete(fault) => Some(fault),
-                _ => None,
-            }
-        })
-        .collect()
 }
 
 /// Returns each frame of the nodes in order that has columns, with each column's name and type.
