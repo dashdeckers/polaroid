@@ -28,7 +28,13 @@ fn help_prints_the_usage_on_the_standard_output_and_ends_with_0() -> Result {
         out: USAGE.to_owned(),
         err: String::new(),
     };
-    assert_eq!(scratch.polaroid("", &["--help"])?, help);
+    for arguments in [
+        &["--help"][..],
+        &["check", "--help"],
+        &["--help", "frob", "x"],
+    ] {
+        assert_eq!(scratch.polaroid("", arguments)?, help);
+    }
     Ok(())
 }
 
@@ -41,13 +47,14 @@ fn version_names_the_polars_that_pipeline_files_are_for() -> Result {
         err: String::new(),
     };
     assert_eq!(scratch.polaroid("", &["--version"])?, version);
+    assert_eq!(scratch.polaroid("", &["--version", "check", "x"])?, version);
     Ok(())
 }
 
 #[test]
 fn a_mistake_in_the_arguments_says_what_is_wrong_prints_the_usage_and_ends_with_2() -> Result {
     let scratch = Scratch::new()?;
-    let mistakes: [(&[&str], &str); 8] = [
+    let mistakes: [(&[&str], &str); 10] = [
         (&[], "no command is given"),
         (&["frob"], "`frob` is not a command"),
         (
@@ -66,6 +73,8 @@ fn a_mistake_in_the_arguments_says_what_is_wrong_prints_the_usage_and_ends_with_
             ],
             "`--verbose` is not a flag of `hand-over`",
         ),
+        (&["check", "-x.json"], "`-x.json` is not a flag of `check`"),
+        (&["check", "-"], "`-` is not a flag of `check`"),
         (&["run", "--locate"], "`run` takes a pipeline file"),
         (&["check"], "`check` takes a pipeline file"),
         (
@@ -85,5 +94,14 @@ fn a_mistake_in_the_arguments_says_what_is_wrong_prints_the_usage_and_ends_with_
         };
         assert_eq!(scratch.polaroid("", arguments)?, said);
     }
+    Ok(())
+}
+
+#[test]
+fn a_file_whose_name_begins_with_a_dash_is_given_with_its_directory() -> Result {
+    let scratch = Scratch::new()?;
+    scratch.pipeline("-x.json", serde_json::json!({ "nodes": [] }))?;
+    let ran = scratch.polaroid("", &["check", "./-x.json"])?;
+    assert_eq!((ran.status, ran.err.as_str()), (Some(0), ""));
     Ok(())
 }

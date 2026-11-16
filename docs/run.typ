@@ -51,10 +51,15 @@ file, and the answer is the output or a fault at stage `Run` that says why in pl
 - *The output directory is the one the pipeline file names, joined to the pipeline's directory*
   that `check` was given, so the program that opens it never sets the working directory. A file
   named without a directory names `out` as it is. `named` only joins, and touches nothing on disk.
-  When the file or its directory is refused, it returns the file's fault that says why:
+  When the file or its directory is refused, it returns the file's first fault, which says why:
   "`directory`: `../x` has a `..`, and must be a relative path in the pipeline's directory".
+  `check` puts the directory's fault before the other faults of the file, such as an entry of
+  `expressions` that is no expression, so this is the fault `named` returns.
   #example("run/output/named.rs", "the_output_directory_is_named_in_the_pipeline_files_directory")
   #example("run/output/named.rs", "a_file_whose_directory_is_refused_names_none_and_says_why")
+- *A pipeline that no file made, `Pipeline::default()`, names no directory and has no fault.*
+  `named` then says "the file names no output directory that can be used", so that it is total.
+  #example("run/output/named.rs", "a_pipeline_no_file_made_names_none_which_is_there_only_so_that_named_is_total")
 
 - *Never an output directory: the home directory itself, the root of a file system, the directory of
   the pipeline file or any directory above it.* So a mistake in the directory's name cannot make

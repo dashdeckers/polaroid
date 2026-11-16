@@ -33,10 +33,14 @@ fn a_file_whose_directory_is_refused_names_none_and_says_why() -> Result {
     };
     let up =
         "`directory`: `../x` has a `..`, and must be a relative path in the pipeline's directory";
+    let both = json!({ "nodes": [], "directory": "../x", "expressions": { "bad": 3 } });
     assert_eq!(
-        refused(json!({ "nodes": [], "directory": "../x" }))?,
-        Some((Stage::File, up.to_owned()))
+        checked_in(both.clone(), &scratch.0)?
+            .faults()
+            .count(),
+        2
     );
+    assert_eq!(refused(both)?, Some((Stage::File, up.to_owned())));
     let other = format!(
         "the file is for Polars 0.0.1, and this is Polars {}",
         polars::VERSION
@@ -45,6 +49,16 @@ fn a_file_whose_directory_is_refused_names_none_and_says_why() -> Result {
         refused(json!({ "nodes": [], "polars": "0.0.1" }))?,
         Some((Stage::File, other))
     );
+    assert!(
+        fs::read_dir(&scratch.0)?
+            .next()
+            .is_none()
+    );
+    Ok(())
+}
+
+#[test]
+fn a_pipeline_no_file_made_names_none_which_is_there_only_so_that_named_is_total() {
     let none = "the file names no output directory that can be used".to_owned();
     assert_eq!(
         Output::named(&Pipeline::default())
@@ -52,10 +66,4 @@ fn a_file_whose_directory_is_refused_names_none_and_says_why() -> Result {
             .map(|fault| (fault.stage, fault.why)),
         Some((Stage::Run, none))
     );
-    assert!(
-        fs::read_dir(&scratch.0)?
-            .next()
-            .is_none()
-    );
-    Ok(())
 }

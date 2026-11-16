@@ -25,13 +25,14 @@ pub fn check(
         Err(fault) => (vec![fault], Vec::new(), Map::new()),
     };
     let found = json!({ "faults": faults, "incomplete": incomplete, "columns": columns });
-    print::out(&found.to_string());
+    let printed = print::out(&found.to_string());
     for fault in &faults {
         print::err(&fault.to_string());
     }
-    match faults.is_empty() {
-        true => Status::Done,
-        false => Status::Faults,
+    match (printed, faults.is_empty()) {
+        (Status::Failed, _) => Status::Failed,
+        (_, true) => Status::Done,
+        (_, false) => Status::Faults,
     }
 }
 
@@ -61,7 +62,6 @@ fn columns(
         .order()
         .iter()
         .filter_map(|id| Some((id, pipeline.node(id)?)))
-        .filter(|(_, node)| !node.is_use)
         .flat_map(|(id, node)| {
             let (_, outputs) = registry
                 .ports(&node.block)

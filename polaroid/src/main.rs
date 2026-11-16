@@ -29,14 +29,8 @@ fn main() -> ExitCode {
         }) => run::run(&file, locate, verbose, &registry),
         Ok(Command::Check { file }) => check::check(&file, &registry),
         Ok(Command::HandOver { file }) => hand_over::hand_over(&file, &registry),
-        Ok(Command::Help) => {
-            print::out(USAGE);
-            Status::Done
-        }
-        Ok(Command::Version) => {
-            print::out(&format!("polaroid for Polars {}", polars::VERSION));
-            Status::Done
-        }
+        Ok(Command::Help) => print::out(USAGE),
+        Ok(Command::Version) => print::out(&format!("polaroid for Polars {}", polars::VERSION)),
         Err(wrong) => {
             print::err(&wrong);
             print::err(USAGE);

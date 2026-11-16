@@ -43,7 +43,7 @@ pub fn parse(arguments: &[OsString]) -> Result<Command, String> {
         return Err("no command is given".to_owned());
     };
     match first.to_str() {
-        Some("--help") => Ok(Command::Help),
+        _ if arguments.contains(&"--help".into()) => Ok(Command::Help),
         Some("--version") => Ok(Command::Version),
         Some("run") => {
             let (files, flags) = given("run", rest, &["--locate", "--verbose"])?;

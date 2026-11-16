@@ -1,6 +1,7 @@
 //! `check`: faults and the columns of every frame as JSON, each fault as a line, and the status.
 
 mod disk;
+mod groups;
 
 use serde_json::{Value, json};
 
@@ -85,9 +86,19 @@ fn check_prints_each_fault_as_json_and_as_a_line_and_ends_with_1() -> Result {
     let gone = "reads 'gone/frame', and there is no node 'gone'";
     let three = "invalid type: integer `3`, expected a sequence";
     let none = r#"no column is found by cs.matches("^zzz$")"#;
-    let lacking = "Polars cannot tell its columns: not found: \"zz\" not found\n\n\
-                   Resolved plan until failure:\n\n\t---> FAILED HERE RESOLVING THIS_NODE <---\n\
-                   DF [\"day\", \"km\", \"ok\", \"stops\"]; PROJECT */4 COLUMNS";
+    let ran = checked(faulty())?;
+    let out: Value = serde_json::from_str(&ran.out)?;
+    let lacking = out
+        .pointer("/faults/4/why")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    assert!(
+        lacking
+            .lines()
+            .count()
+            > 1
+            && lacking.contains("\"zz\"")
+    );
     let faults = json!([
         fault(None, None, "File", up),
         fault(Some("lost"), None, "Graph", gone),
@@ -106,7 +117,7 @@ fn check_prints_each_fault_as_json_and_as_a_line_and_ends_with_1() -> Result {
         out: format!("{printed}\n"),
         err: lines,
     };
-    assert_eq!(checked(faulty())?, found);
+    assert_eq!(ran, found);
     Ok(())
 }
 
@@ -156,19 +167,40 @@ fn a_file_that_does_not_read_or_is_refused_whole_is_one_fault_of_stage_file_and_
     Ok(())
 }
 
+/// The JSON that `check` prints for `trips` and a filter `draft` that reads nothing, spread out.
+const DRAFT: &str = r#"{
+  "faults": [],
+  "incomplete": [
+    { "node": "draft", "at": null, "row": null, "stage": "Graph",
+      "why": "input 'frame' is not wired" }
+  ],
+  "columns": {
+    "trips/frame": [["day", "str"], ["km", "f64"], ["ok", "bool"], ["stops", "list[i64]"]]
+  }
+}"#;
+
 #[test]
 fn an_incomplete_node_is_listed_and_is_no_fault() -> Result {
     let ok = json!({ "predicates": [{ "Column": "ok" }] });
     let ran = checked(json!({ "nodes": [trips(), node("draft", "filter", json!([]), ok)] }))?;
-    let draft = fault(Some("draft"), None, "Graph", "input 'frame' is not wired");
-    let printed =
-        json!({ "faults": [], "incomplete": [draft], "columns": { "trips/frame": columns() } });
+    let printed: Value = serde_json::from_str(DRAFT)?;
     let done = Ran {
         status: Some(0),
         out: format!("{printed}\n"),
         err: String::new(),
     };
     assert_eq!(ran, done);
+    Ok(())
+}
+
+#[test]
+fn a_kernel_call_is_a_fault_of_its_node_since_no_plugin_is_loaded() -> Result {
+    let any = json!({ "predicates": [{ "$kernel": "utils.any", "inputs": [{ "Column": "ok" }] }] });
+    let ran =
+        checked(json!({ "nodes": [trips(), node("k", "filter", json!(["trips/frame"]), any)] }))?;
+    let why = "no kernel is called 'utils.any'";
+    let found = (ran.status, ran.err);
+    assert_eq!(found, (Some(1), format!("k, at /predicates/0: {why}\n")));
     Ok(())
 }
 

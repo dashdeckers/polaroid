@@ -19,15 +19,15 @@ changing shape (@overview). Making it takes a few milliseconds, so `--help` pays
 
 The arguments are read by hand, with one `match` over the command, and no crate. Each command
 takes its words and the flags it knows from the arguments after it, in any order, and then says
-how many words it takes. A path stays as the system gave it, so a pipeline file whose name is
-not UTF-8 is read on Unix.
+how many words it takes. A path stays as the system gave it.
 
 #snip("../polaroid/src/args.rs", part("pub const USAGE", end: "\";"))
 
-- *`--help` prints the usage on the standard output and ends with 0;* `--version` prints the
-  version of Polars that pipeline files are for, `polaroid for Polars 0.55.2`, read from Polars
-  itself. polaroid has no releases of its own: the Polars version is what ties a file and a plugin
-  to a build. Each is read only as the first argument, and what follows it is not looked at.
+- *`--help` anywhere among the arguments prints the usage on the standard output and ends with
+  0,* so `check --help` asks for help and is no mistake. `--version` prints the version of Polars
+  that pipeline files are for, `polaroid for Polars 0.55.2`, read from Polars itself. polaroid has
+  no releases of its own: the Polars version is what ties a file and a plugin to a build. It is
+  read only as the first argument, and what follows it is not looked at.
   #example("cli/usage.rs", "help_prints_the_usage_on_the_standard_output_and_ends_with_0")
   #example("cli/usage.rs", "version_names_the_polars_that_pipeline_files_are_for")
 - *A mistake in the arguments says what is wrong on the error output, then prints the usage, and
@@ -36,11 +36,13 @@ not UTF-8 is read on Unix.
   more". An argument that begins with `-` is a flag, so a file named `-x` is given as `./-x`, and
   a lone `-` is no file.
   #example("cli/usage.rs", "a_mistake_in_the_arguments_says_what_is_wrong_prints_the_usage_and_ends_with_2")
+  #example("cli/usage.rs", "a_file_whose_name_begins_with_a_dash_is_given_with_its_directory")
 
 == Standard output and error output
 
-*The standard output has JSON only, for a script; the error output has lines for a person.*
-Nothing is printed on both. The status tells the cases apart:
+*The standard output has JSON only, for a script; the error output has lines for a person.* A
+fault of `check` is in both. A script reads the JSON and the status and never the lines: a
+reason of Polars runs over several lines there. The status tells the cases apart:
 
 #{
   set par(justify: false)
@@ -55,15 +57,23 @@ Nothing is printed on both. The status tells the cases apart:
       faulty; for `hand-over`, the file names no output directory that can be used],
     [2], [polaroid was used wrongly], [a mistake in the arguments],
     [3], [the command failed], [`run`: nothing to run, the output directory or its log refused,
-      the run failed; `hand-over`: the directory cannot be taken],
+      the run failed; `hand-over`: the directory cannot be taken; `check`, `--help`,
+      `--version`: the standard output cannot be written],
   )
 }
 
 - *Printing never panics,* not even into a pipe whose reader has ended, as `head` does after its
-  lines: every line is written to the locked output, and an error there is ignored. The command
-  still ends with its own status.
+  lines: every line is written to the locked output. A closed pipe is no failure, since its
+  reader has gone, and the command still ends with its own status.
   #example("cli/check/disk.rs", "printing_into_a_closed_pipe_is_no_panic")
-- *A file cannot make the binary panic,* since `check` is total: whatever the file has is a fault.
+- *A standard output that cannot be written for another reason ends with 3,* such as a full disk,
+  with "the standard output cannot be written: …" on the error output, so a script does not take
+  a cut JSON for a result.
+  #example("cli/check/disk.rs", "a_standard_output_that_cannot_be_written_ends_with_3")
+- *A pipeline file cannot make the binary panic or hang:* `Document::load` refuses what is not a
+  file, such as a FIFO or `/dev/zero`, and reads the JSON only up to its first mistake (@core),
+  and `check` is total, so whatever the file has is a fault. A source that is a FIFO still makes
+  the check wait for its writer.
   If polaroid's own code panicked anyway, Rust would print "thread 'main' panicked at …" on the
   error output, the standard output would have nothing, and the status would be 101, which a
   script reads as a failure of polaroid itself. There is no hook of its own for it. A panic of
@@ -72,41 +82,42 @@ Nothing is printed on both. The status tells the cases apart:
 
 == Opening a file
 
-A command that takes a pipeline file opens it in three steps: `Document::load`, the built-in
-blocks of the registry, and `check` with the file's own directory, `parent()` of the path as
-given. No plugin is loaded yet, so the table of kernels is empty and a `$kernel` call is a fault
-of its node, "no kernel is called 'utils.x'"; the user directory is not read.
+A command that takes a pipeline file opens it in two steps: `Document::load`, then `check` with
+the registry that `main` made and the file's own directory, `parent()` of the path as given. No
+plugin is loaded yet, so the table of kernels is empty and a `$kernel` call is a fault of its
+node, "no kernel is called 'utils.any'"; the user directory is not read.
 
 #snip("../polaroid/src/opened.rs", item("opened"))
+#example("cli/check.rs", "a_kernel_call_is_a_fault_of_its_node_since_no_plugin_is_loaded")
 
 - *A relative source is read from the pipeline file's directory, wherever the binary is started.*
   The path is handed to `check` as given, and nothing is made absolute; a file named without a
   directory, `plant.json`, has the empty directory, which is where it lies. The command line never
-  sets the working directory.
+  sets the working directory. The path as given counts: a file reached through a link reads from
+  the link's directory, as the shell sees it, not from the directory of the file it points to.
   #example("cli/check/disk.rs", "a_relative_source_is_read_from_the_pipeline_files_directory_wherever_polaroid_starts")
 
 == `check`
 
 `check <file>` prints one JSON object on one line of the standard output, also when the file has
 faults, and each fault on the error output as a line, as `Fault` writes itself: `odd, at /n, row
-3: why`. It ends with 1 if there is a fault, else with 0. Shown here over several lines:
+3: why`. It ends with 1 if there is a fault, else with 0. Here is what a test compares it with,
+spread out, for a table `trips` and a filter `draft` that reads nothing yet:
 
-```json
-{"faults": [{"node": "few", "at": "/options/subset", "row": null, "stage": "Plan",
-             "why": "no column is found by cs.matches(\"^zzz$\")"}],
- "incomplete": [{"node": "draft", "at": null, "row": null, "stage": "Graph",
-                 "why": "input 'frame' is not wired"}],
- "columns": {"trips/frame": [["day", "str"], ["km", "f64"], ["stops", "list[i64]"]]}}
-```
+#snip("cli/check.rs", item("DRAFT"))
 
 - *`faults` are the pipeline's faults in order,* the file's own first, each with its node, stage,
   pointer, row and reason as the core keeps them; one of each stage that a check finds is shown.
   A reason of Polars may run over several lines, and then so does its line on the error output.
   #example("cli/check.rs", "check_prints_each_fault_as_json_and_as_a_line_and_ends_with_1")
 - *`columns` has every frame of every node in order that has columns,* each column as its name
-  and its type as Polars writes it, `f64`, `str`, `list[i64]`, the same text as the run's fault of
-  columns. A use of a group has none of its own: its inner nodes are listed under their paths.
+  and its type as Polars writes it, `f64`, `str`, `list[i64]`, the same text as the run's "the run
+  gave the columns …". A node with no frame here is in `faults` or `incomplete`, or is a use.
   #example("cli/check.rs", "check_prints_the_columns_of_every_frame_as_json_and_ends_with_0")
+- *A use of a group has no frame of its own: the nodes inside it are listed under its path.* The
+  output `left/written` that a reader wires is the frame `left/written/frame` of the use's
+  `output` node `written`.
+  #example("cli/check/groups.rs", "the_frames_inside_a_use_are_listed_under_its_path_and_its_output_is_its_output_nodes_frame")
 - *`incomplete` has the fault of each node that is not wired yet,* which is no fault of the file,
   so it does not change the status.
   #example("cli/check.rs", "an_incomplete_node_is_listed_and_is_no_fault")
@@ -120,8 +131,9 @@ faults, and each fault on the error output as a line, as `Fault` writes itself: 
   directory.
   #example("cli/check/disk.rs", "check_writes_nothing_and_makes_no_output_directory")
 
-`check` prints no holes of a group, and nothing of a faulty group that no node uses: its fault
-is only in `Pipeline::holes`, so such a file ends with 0.
+- *A faulty group that no node uses prints nothing and ends with 0:* its fault is only in
+  `Pipeline::holes`, and `check` prints no holes of a group.
+  #example("cli/check/groups.rs", "a_faulty_group_that_no_node_uses_prints_nothing_and_ends_with_0")
 
 == `run`
 

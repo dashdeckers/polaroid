@@ -1,6 +1,6 @@
 //! The status a command ends with, and printing that never panics, not even into a closed pipe.
 
-use std::io::{Write, stderr, stdout};
+use std::io::{ErrorKind, Write, stderr, stdout};
 use std::process::ExitCode;
 
 /// The status a command ends with: 0 done, 1 the file has faults, 2 used wrongly, 3 it failed.
@@ -17,9 +17,15 @@ impl From<Status> for ExitCode {
     }
 }
 
-/// Writes `text` and a newline on the standard output, and ignores any error.
-pub fn out(text: &str) {
-    writeln!(stdout().lock(), "{text}").ok();
+/// Writes `text` and a newline on the standard output; only a closed pipe is no failure.
+pub fn out(text: &str) -> Status {
+    match writeln!(stdout().lock(), "{text}") {
+        Err(e) if e.kind() != ErrorKind::BrokenPipe => {
+            err(&format!("the standard output cannot be written: {e}"));
+            Status::Failed
+        }
+        _ => Status::Done,
+    }
 }
 
 /// Writes `text` and a newline on the error output, and ignores any error.
