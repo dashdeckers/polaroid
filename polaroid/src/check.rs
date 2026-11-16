@@ -3,17 +3,24 @@
 use std::path::Path;
 
 use polaroid_core::{Fault, FrameId, Pipeline, Registry, State};
+use polaroid_trust::User;
 use serde_json::{Map, Value, json};
 
-use crate::opened::opened;
+use crate::opened::{opened, plugins};
 use crate::print::{self, Status};
 
-/// Checks the file `file`, prints the JSON and a line for each fault, and returns the status.
+/// Checks `file` with the plugins that may load, prints the JSON and the lines, and the status.
 pub fn check(
     file: &Path,
+    allow: &[String],
     registry: &Registry,
+    user: &Result<User, String>,
 ) -> Status {
-    let opened = opened(file, registry);
+    let plugins = match plugins(Some(file), allow, user) {
+        Ok(plugins) => plugins,
+        Err(status) => return status,
+    };
+    let opened = opened(file, registry, &plugins.kernels());
     let (faults, incomplete, columns) = match &opened {
         Ok(pipeline) => (
             pipeline
@@ -26,6 +33,9 @@ pub fn check(
     };
     let found = json!({ "faults": faults, "incomplete": incomplete, "columns": columns });
     let printed = print::out(&found.to_string());
+    for line in plugins.lines() {
+        print::err(&line);
+    }
     for fault in &faults {
         print::err(&fault.to_string());
     }

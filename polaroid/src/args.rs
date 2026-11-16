@@ -11,14 +11,21 @@ usage: polaroid <command> [flags]
       --locate            when Polars fails, finds the node that failed: each node above the
                           targets is run alone, so it costs a run for each node
       --verbose           also writes the plans Polars runs into the log
+      --allow <plugin>    allows the plugin beside the file for this command only
   check <file>            checks the file and prints its faults and the columns of every frame
+      --allow <plugin>    as for run
   hand-over <file>        hands the file's output directory over to polaroid, whatever is in it;
                           a run replaces only its own targets there
+  plugins [<file>]        lists the plugins found, for the file or in the user directory alone,
+                          with what was loaded, what is not allowed, and what is refused and why
+  allow <file> <plugin>   allows the plugin beside the file for good, until its library changes
 
   --help                  prints this
   --version               prints the version of Polars that pipeline files are for
 
-exit status: 0 done, 1 the file has faults, 2 polaroid was used wrongly, 3 the command failed";
+exit status: 0 done, 1 the file has faults, 2 polaroid was used wrongly, 3 the command failed
+user directory: ~/.polaroid, or the directory POLAROID_USER_DIRECTORY names
+plugins: beside the file, then in the user directory, then beside the program";
 
 /// A command the arguments ask for.
 pub enum Command {
@@ -26,12 +33,21 @@ pub enum Command {
         file: PathBuf,
         locate: bool,
         verbose: bool,
+        allow: Vec<String>,
     },
     Check {
         file: PathBuf,
+        allow: Vec<String>,
     },
     HandOver {
         file: PathBuf,
+    },
+    Plugins {
+        file: Option<PathBuf>,
+    },
+    Allow {
+        file: PathBuf,
+        plugin: String,
     },
     Help,
     Version,
@@ -46,36 +62,94 @@ pub fn parse(arguments: &[OsString]) -> Result<Command, String> {
         _ if arguments.contains(&"--help".into()) => Ok(Command::Help),
         Some("--version") => Ok(Command::Version),
         Some("run") => {
-            let (files, flags) = given("run", rest, &["--locate", "--verbose"])?;
+            let given = given(
+                "run",
+                rest,
+                &[
+                    "--locate",
+                    "--verbose",
+                    "--allow",
+                ],
+            )?;
             Ok(Command::Run {
-                file: one("run", &files)?,
-                locate: flags.contains(&"--locate"),
-                verbose: flags.contains(&"--verbose"),
+                file: one("run", &given.words)?,
+                locate: given
+                    .set
+                    .contains(&"--locate"),
+                verbose: given
+                    .set
+                    .contains(&"--verbose"),
+                allow: given.allow,
             })
         }
-        Some("check") => Ok(Command::Check {
-            file: one("check", &given("check", rest, &[])?.0)?,
-        }),
+        Some("check") => {
+            let given = given("check", rest, &["--allow"])?;
+            Ok(Command::Check {
+                file: one("check", &given.words)?,
+                allow: given.allow,
+            })
+        }
         Some("hand-over") => Ok(Command::HandOver {
-            file: one("hand-over", &given("hand-over", rest, &[])?.0)?,
+            file: one("hand-over", &given("hand-over", rest, &[])?.words)?,
         }),
+        Some("plugins") => match given("plugins", rest, &[])?
+            .words
+            .as_slice()
+        {
+            [] => Ok(Command::Plugins { file: None }),
+            words => Ok(Command::Plugins {
+                file: Some(one("plugins", words)?),
+            }),
+        },
+        Some("allow") => match given("allow", rest, &[])?
+            .words
+            .as_slice()
+        {
+            [file, plugin] => Ok(Command::Allow {
+                file: PathBuf::from(file),
+                plugin: plugin
+                    .to_string_lossy()
+                    .into_owned(),
+            }),
+            [_, _, more, ..] => Err(format!(
+                "`allow` takes a pipeline file and a plugin, and `{}` is one more",
+                more.display()
+            )),
+            _ => Err("`allow` takes a pipeline file and the name of a plugin".to_owned()),
+        },
         _ => Err(format!("`{}` is not a command", first.display())),
     }
 }
 
-/// Returns the words given to `command` in `rest` and which of its `flags`, or a flag it lacks.
+/// The arguments of a command: its words, the flags it knows that are set, and the plugins allowed.
+struct Given<'a> {
+    words: Vec<&'a OsString>,
+    set: Vec<&'static str>,
+    allow: Vec<String>,
+}
+
+/// Returns what `command` is given in `rest` among its `flags`, or a flag it does not know.
 fn given<'a>(
     command: &str,
     rest: &'a [OsString],
     flags: &[&'static str],
-) -> Result<(Vec<&'a OsString>, Vec<&'static str>), String> {
+) -> Result<Given<'a>, String> {
     let mut words = Vec::new();
     let mut set = Vec::new();
-    for argument in rest {
+    let mut allow = Vec::new();
+    let mut arguments = rest.iter();
+    while let Some(argument) = arguments.next() {
         match flags
             .iter()
             .find(|flag| argument == **flag)
         {
+            Some(&"--allow") => match arguments
+                .next()
+                .map(|name| name.to_string_lossy())
+            {
+                Some(name) if !name.starts_with('-') => allow.push(name.into_owned()),
+                _ => return Err("`--allow` takes the name of a plugin".to_owned()),
+            },
             Some(flag) => set.push(*flag),
             None if argument
                 .as_encoded_bytes()
@@ -89,7 +163,7 @@ fn given<'a>(
             None => words.push(argument),
         }
     }
-    Ok((words, set))
+    Ok(Given { words, set, allow })
 }
 
 /// Returns the one pipeline file among the `words` that `command` is given, or what is wrong.

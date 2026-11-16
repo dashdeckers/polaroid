@@ -141,6 +141,7 @@
   edge(<bin>, <plot>, "-|>"),
   edge(<bin>, <blocks>, "-|>"),
   edge(<bin>, <runner>, "-|>"),
+  edge(<bin>, <library>, "-|>"),
   edge(<gui>, <edit>, "-|>"),
   edge(<gui>, <runner>, "-|>"),
   edge(<gui>, <card>, "-|>"),

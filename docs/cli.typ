@@ -1,11 +1,11 @@
-// The chapter of the command line: the binary, its arguments, `check`, `run`, `hand-over`, the log.
+// The chapter of the command line: the binary, its arguments, its commands, plugins, the log.
 #import "figures.typ": *
 
 = The command line <cli>
 
 The crate `polaroid` is a binary, and only a binary: it has no `lib.rs`. It is for a person at a
 terminal, and for a script or an LLM tool that wants the result of a check as data. It checks and
-runs pipeline files and hands an output directory over; plugins come next. Each rule
+runs pipeline files, hands an output directory over, and lists and allows plugins. Each rule
 below is held by a test in `docs/cli`, which runs the real binary as a child process, started in
 a directory of its own in the temporary directory.
 
@@ -14,6 +14,10 @@ a directory of its own in the temporary directory.
 *`main` makes the registry of the built-in blocks once, and passes it to every command that needs
 it,* so a program of its own could one day hand in its own blocks without the command line
 changing shape (@overview). Making it takes a few milliseconds, so `--help` pays for it too.
+*`main` alone reads the environment,* once: the arguments, the variable `POLAROID_USER_DIRECTORY`,
+the home directory by `std::env::home_dir`, and the program's own directory. It hands them to
+`User::new` (@trust) and passes the user directory down like the registry, so nothing below
+`main` reaches for the process, and the tests set each value on the child they start.
 
 == The arguments
 
@@ -33,8 +37,11 @@ how many words it takes. A path stays as the system gave it.
 - *A mistake in the arguments says what is wrong on the error output, then prints the usage, and
   ends with 2:* "no command is given", "`frob` is not a command", "`--verbos` is not a flag of
   `run`", "`run` takes a pipeline file", "`hand-over` takes one pipeline file, and `b.json` is one
-  more". An argument that begins with `-` is a flag, so a file named `-x` is given as `./-x`, and
-  a lone `-` is no file.
+  more", "`--allow` takes the name of a plugin". An argument that begins with `-` is a flag, so a
+  file named `-x` is given as `./-x`, and a lone `-` is no file.
+- *`--allow <plugin>` is two words,* and may be given several times. `--allow=utils` is not read:
+  one spelling is enough, and it is the one the usage shows, so it is a flag `check` does not
+  know.
   #example("cli/usage.rs", "a_mistake_in_the_arguments_says_what_is_wrong_prints_the_usage_and_ends_with_2")
   #example("cli/usage.rs", "a_file_whose_name_begins_with_a_dash_is_given_with_its_directory")
 
@@ -55,10 +62,13 @@ reason of Polars runs over several lines there. The status tells the cases apart
       `hand-over` handed the directory over],
     [1], [the file has faults], [it does not read, it is for another Polars, or a node is
       faulty; for `hand-over`, the file names no output directory that can be used],
-    [2], [polaroid was used wrongly], [a mistake in the arguments],
-    [3], [the command failed], [`run`: nothing to run, the output directory or its log refused,
-      the run failed; `hand-over`: the directory cannot be taken; `check`, `--help`,
-      `--version`: the standard output cannot be written],
+    [2], [polaroid was used wrongly], [a mistake in the arguments; `--allow` or `allow` names no
+      plugin beside the file],
+    [3], [the command failed], [`check`, `run`, `plugins`, `allow`: there is no user directory;
+      `run`: nothing to run, the output directory or its log refused, the run failed;
+      `hand-over`: the directory cannot be taken; `allow`: `allowed.json` does not read or cannot
+      be written; `check`, `plugins`, `--help`, `--version`: the standard output cannot be
+      written],
   )
 }
 
@@ -82,13 +92,14 @@ reason of Polars runs over several lines there. The status tells the cases apart
 
 == Opening a file
 
-A command that takes a pipeline file opens it in two steps: `Document::load`, then `check` with
-the registry that `main` made and the file's own directory, `parent()` of the path as given. No
-plugin is loaded yet, so the table of kernels is empty and a `$kernel` call is a fault of its
-node, "no kernel is called 'utils.any'"; the user directory is not read.
+`check` and `run` open a pipeline file in three steps: the plugins that may load are loaded and
+make the table of kernels (@cli-plugins), then `Document::load`, then `check` with the registry
+that `main` made, that table, and the file's own directory, `parent()` of the path as given. A
+call of a kernel that no plugin found has is a fault of its node, "no kernel is called
+'utils.any'". `hand-over` loads no plugin: it checks with the built-in blocks and an empty table.
 
-#snip("../polaroid/src/opened.rs", item("opened"))
-#example("cli/check.rs", "a_kernel_call_is_a_fault_of_its_node_since_no_plugin_is_loaded")
+#snip("../polaroid/src/opened.rs", item("opened"), item("plugins"))
+#example("cli/check.rs", "a_call_of_a_kernel_no_plugin_has_is_a_fault_of_its_node")
 
 - *A relative source is read from the pipeline file's directory, wherever the binary is started.*
   The path is handed to `check` as given, and nothing is made absolute; a file named without a
@@ -197,8 +208,8 @@ targets left in `.polaroid_run/old`, is followed by the line about `--locate` to
 == `hand-over`
 
 `hand-over <file>` hands the output directory of a file over to polaroid, whatever it has in it,
-by `Output::hand_over` (@run). It loads no plugin and writes no log: it needs only the output
-directory, which `check` finds with the built-in blocks alone. A file that names no output
+by `Output::hand_over` (@run). It loads no plugin, so it needs no user directory, and it writes no
+log: it needs only the output directory, which `check` finds with the built-in blocks alone. A file that names no output
 directory that can be used ends with 1, with the file's fault; a directory that cannot be taken
 ends with 3, with its refusal. Done, also for a directory that is polaroid's already: "`/data/plant/out`
 is polaroid's now: a run replaces its own targets there and touches nothing else".
@@ -207,6 +218,77 @@ is polaroid's now: a run replaces its own targets there and touches nothing else
   own targets there.
   #example("cli/hand_over.rs", "run_refuses_a_directory_with_files_until_hand_over_takes_it")
   #example("cli/hand_over.rs", "a_refused_file_ends_hand_over_with_1_and_a_directory_it_cannot_take_with_3")
+
+== Plugins <cli-plugins>
+
+The command line adds no rule of trust and weakens none: `polaroid_trust` decides which plugin
+loads (@trust), and `polaroid_library` finds, loads and refuses them (@library). The plugins
+directories are `plugins` beside the pipeline file, then the user directory's, then the program's;
+`plugins` without a file has the last two.
+
+- *A plugin in the user's or the program's plugins directory loads by itself.*
+  #example("cli/plugins.rs", "a_plugin_in_the_user_directory_loads_by_itself")
+- *A plugin beside the pipeline file loads only if it is allowed,* remembered by `allow`, or named
+  by `--allow` for this one command. Else it is found and not loaded: `check` and `run` say "the
+  plugin `utils` beside the file is not allowed: allow it with `polaroid allow plant.json utils`,
+  or for one command with `--allow utils`", and each call of it in the file is a fault of its node
+  with that way out, "`utils.zip_binary`: the plugin `utils` is beside the pipeline file and not
+  allowed: …". The command line puts a `Refused` of its own among the loads, and `kernels` gives
+  a load's reason before "is found and not loaded".
+  #example("cli/plugins.rs", "a_plugin_beside_the_pipeline_is_found_and_not_loaded_until_allowed_and_its_calls_say_how")
+- *A plugin beside the pipeline file takes its name before the user's, allowed or not.* So a file
+  someone sent with its own `plugins/utils` hides the person's `utils`, which is refused as "is not
+  used: the name `utils` is taken by …", and the calls of `utils` say how to allow the sender's.
+  #example("cli/plugins.rs", "the_plugin_beside_the_pipeline_takes_its_name_before_the_users_allowed_or_not")
+- *`--allow <plugin>` loads a plugin beside the file for one command and remembers nothing.* A name
+  that is no plugin beside the file is a mistake, status 2, without the usage: "no plugin `tools`
+  is beside `plant.json`; found: `utils`", the part after `;` only when one is found.
+  #example("cli/plugins.rs", "the_allow_flag_loads_a_plugin_for_one_command_and_remembers_nothing")
+- *Each plugin not loaded and each entry refused is a line on the error output* of `check` and
+  `run`, before the faults: "`/data/plant/plugins/My-Utils`: `My-Utils` is not a plugin name: …",
+  the path, then the reason whose subject it is. `run` also writes them into its log.
+  #example("cli/plugins/listed.rs", "refused_plugins_are_printed_with_their_reasons_by_check_and_run_and_not_by_hand_over")
+- *An `allowed.json` that does not read allows nothing,* and says so first: "`…/allowed.json` does
+  not read: …; no plugin beside a pipeline is allowed until it is fixed or deleted".
+  #example("cli/plugins.rs", "a_damaged_permissions_file_allows_nothing_and_allow_does_not_write_over_it")
+- *No user directory ends `check`, `run`, `plugins` and `allow` with 3,* `check` too, so that there
+  is one rule: "there is no home directory: set POLAROID_USER_DIRECTORY", or "`relative` cannot be
+  the user directory: it is not an absolute path". `--help`, `--version` and `hand-over` need
+  none. The test gives the child a relative variable: without the variable and `HOME`, the
+  standard library still finds a home in the password database, so that case cannot be made to
+  fail in a test.
+  #example("cli/plugins/listed.rs", "without_a_user_directory_a_command_that_loads_plugins_ends_with_3_and_no_other")
+
+=== `plugins`
+
+`plugins [<file>]` prints one JSON list on one line of the standard output: each plugin found, by
+name, with its directory and its state, `"loaded"` or `"not allowed"`, or `"refused"` with its
+path and the load's reason; then each entry `find` refused, with the plugin it would be or
+`null`. It loads what `check` would load, and nothing more. It ends with 0, or with 1 when the
+file does not read, with that fault's line and no JSON.
+
+```json
+[{"name": "copy", "directory": "/data/plant/plugins/copy", "state": "not allowed"},
+ {"name": "utils", "directory": "/home/ann/.polaroid/plugins/utils", "state": "loaded"},
+ {"name": null, "path": "/data/plant/plugins/My-Utils", "state": "refused", "reason": "…"}]
+```
+
+#example("cli/plugins/listed.rs", "plugins_lists_as_json_what_a_check_would_load_and_what_not_and_why")
+
+=== `allow`
+
+`allow <file> <plugin>` remembers the library of the plugin of that name beside the file, by its
+real path and the hash of its bytes (@trust), and never loads it. It says on the error output
+"`utils` beside `plant.json` is allowed until its library changes: `/data/plant/plugins/utils/libpolaroid_utils.so`",
+and ends with 0. A plugin in the user's or the program's plugins directory needs nothing: "`utils`
+is in the user directory and loads by itself", 0. No such plugin is the mistake of `--allow`, 2. An
+`allowed.json` that does not read is not written over, "…; it is not written over: fix or delete
+it", and any other refusal of `polaroid_trust` is said as it gives it, each with 3.
+
+- *`allow` remembers the plugin by its real path, and later commands load it.*
+  #example("cli/plugins.rs", "allow_remembers_the_plugin_by_its_real_path_and_later_commands_load_it")
+- *A replaced library is not allowed until it is allowed again,* since its bytes are others.
+  #example("cli/plugins.rs", "a_replaced_library_is_not_allowed_until_it_is_allowed_again")
 
 == The log
 
@@ -221,6 +303,7 @@ before the log opens are kept and written when it opens, so a run refused before
 log. A run logs:
 
 - the command line as given, and `polaroid for Polars 0.55.2`;
+- each plugin not loaded and each entry refused, as printed;
 - how many nodes were checked, how many of them are incomplete, and how long the check took; a
   file with a fault never reaches the log, so it has no count of faults;
 - each incomplete writer, the pipeline file's real path, the output directory's, and the writers;
@@ -245,4 +328,6 @@ log. A run logs:
   chain of five thousand nodes is pinned on a test thread's smaller stack (@run).
 - *`--direct`,* a run in direct mode: no caller of the command line needs a run that leaves cut
   targets, and swap needs only the room of the old targets and the new.
+- *`forget`,* a permission taken back: its only caller would be the editor; until then a person
+  edits `allowed.json`.
 - *A signal handler:* a run stopped by Ctrl-C leaves what the runner says of a run killed (@run).

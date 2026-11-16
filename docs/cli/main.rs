@@ -2,10 +2,12 @@
 
 mod check;
 mod hand_over;
+mod plugins;
 mod run;
 mod usage;
 
 use std::collections::BTreeMap;
+use std::env::consts::{DLL_PREFIX, DLL_SUFFIX};
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -68,6 +70,21 @@ impl Scratch {
         self.write(relative, &file.to_string())
     }
 
+    /// Links the library of `utils` that cargo built into the directory `relative`, and returns it.
+    fn install(
+        &self,
+        relative: &str,
+    ) -> Result<PathBuf> {
+        let directory = self
+            .0
+            .join(relative);
+        fs::create_dir_all(&directory)?;
+        let library = directory.join(format!("{DLL_PREFIX}polaroid_utils{DLL_SUFFIX}"));
+        let built = utils()?;
+        fs::hard_link(&built, &library).or_else(|_| fs::copy(&built, &library).map(drop))?;
+        Ok(library)
+    }
+
     /// Runs the binary with `arguments`, started in the directory `within` of this one.
     fn polaroid(
         &self,
@@ -123,6 +140,23 @@ fn binary() -> Result<PathBuf> {
     let binary = std::env::var_os("CARGO_BIN_EXE_polaroid")
         .ok_or("run the tests with cargo test --workspace")?;
     Ok(PathBuf::from(binary))
+}
+
+/// Returns the library of `utils` that cargo built beside this test, which it never writes.
+fn utils() -> Result<PathBuf> {
+    let test = std::env::current_exe()?;
+    let deps = test
+        .parent()
+        .ok_or("the test runs outside cargo's target directory")?;
+    let library = deps.join(format!("{DLL_PREFIX}polaroid_utils{DLL_SUFFIX}"));
+    match library.is_file() {
+        true => Ok(library),
+        false => Err(format!(
+            "{} is not built: run cargo test --workspace",
+            library.display()
+        )
+        .into()),
+    }
 }
 
 /// Returns each path under `directory` with the bytes of a file, or nothing for a directory.

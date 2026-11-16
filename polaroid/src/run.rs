@@ -1,47 +1,54 @@
 //! `run`: every writer of a sound file run into its output directory, and what it did logged.
 
+use std::ffi::OsString;
 use std::fmt::Display;
 use std::path::Path;
 
 use polaroid_core::{FrameId, NodeId, Pipeline, Registry, Stage, State, caught};
 use polaroid_run::{Mode, Output};
+use polaroid_trust::User;
 
 use crate::log::Log;
-use crate::opened::sound;
+use crate::opened::{plugins, sound};
 use crate::print::{self, Status};
 
 /// Checks `file`, runs every node that writes into its output directory, and logs what it did.
 pub fn run(
     file: &Path,
-    locate: bool,
-    verbose: bool,
+    (locate, verbose): (bool, bool),
+    allow: &[String],
     registry: &Registry,
+    user: &Result<User, String>,
+    arguments: &[OsString],
 ) -> Status {
     let mut log = Log::new();
-    match ran(file, locate, verbose, registry, &mut log) {
+    let given: Vec<_> = arguments
+        .iter()
+        .map(|argument| argument.to_string_lossy())
+        .collect();
+    log.line(&given.join(" "));
+    log.line(&format!("polaroid for Polars {}", polars::VERSION));
+    let ran = plugins(Some(file), allow, user).and_then(|plugins| {
+        for line in plugins.lines() {
+            log.said(&line);
+        }
+        let pipeline = sound(file, registry, &plugins.kernels())?;
+        ran(file, pipeline, locate, verbose, &mut log)
+    });
+    match ran {
         Ok(()) => Status::Done,
         Err(status) => status,
     }
 }
 
-/// Runs the writers of `file` as `run` says, and returns the status of the first step that fails.
+/// Runs the writers of `pipeline` as `run` says; the status is that of the first step that fails.
 fn ran(
     file: &Path,
+    pipeline: Pipeline,
     locate: bool,
     verbose: bool,
-    registry: &Registry,
     log: &mut Log,
 ) -> Result<(), Status> {
-    let arguments: Vec<String> = std::env::args_os()
-        .map(|argument| {
-            argument
-                .to_string_lossy()
-                .into_owned()
-        })
-        .collect();
-    log.line(&arguments.join(" "));
-    log.line(&format!("polaroid for Polars {}", polars::VERSION));
-    let pipeline = sound(file, registry)?;
     let waiting = pipeline
         .order()
         .iter()

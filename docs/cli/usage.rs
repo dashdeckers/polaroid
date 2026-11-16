@@ -10,14 +10,21 @@ usage: polaroid <command> [flags]
       --locate            when Polars fails, finds the node that failed: each node above the
                           targets is run alone, so it costs a run for each node
       --verbose           also writes the plans Polars runs into the log
+      --allow <plugin>    allows the plugin beside the file for this command only
   check <file>            checks the file and prints its faults and the columns of every frame
+      --allow <plugin>    as for run
   hand-over <file>        hands the file's output directory over to polaroid, whatever is in it;
                           a run replaces only its own targets there
+  plugins [<file>]        lists the plugins found, for the file or in the user directory alone,
+                          with what was loaded, what is not allowed, and what is refused and why
+  allow <file> <plugin>   allows the plugin beside the file for good, until its library changes
 
   --help                  prints this
   --version               prints the version of Polars that pipeline files are for
 
 exit status: 0 done, 1 the file has faults, 2 polaroid was used wrongly, 3 the command failed
+user directory: ~/.polaroid, or the directory POLAROID_USER_DIRECTORY names
+plugins: beside the file, then in the user directory, then beside the program
 ";
 
 #[test]
@@ -54,7 +61,7 @@ fn version_names_the_polars_that_pipeline_files_are_for() -> Result {
 #[test]
 fn a_mistake_in_the_arguments_says_what_is_wrong_prints_the_usage_and_ends_with_2() -> Result {
     let scratch = Scratch::new()?;
-    let mistakes: [(&[&str], &str); 10] = [
+    let mistakes: [(&[&str], &str); 16] = [
         (&[], "no command is given"),
         (&["frob"], "`frob` is not a command"),
         (
@@ -76,6 +83,41 @@ fn a_mistake_in_the_arguments_says_what_is_wrong_prints_the_usage_and_ends_with_
         (&["check", "-x.json"], "`-x.json` is not a flag of `check`"),
         (&["check", "-"], "`-` is not a flag of `check`"),
         (&["run", "--locate"], "`run` takes a pipeline file"),
+        (
+            &["check", "a.json", "--allow"],
+            "`--allow` takes the name of a plugin",
+        ),
+        (
+            &[
+                "run",
+                "--allow",
+                "--verbose",
+                "a.json",
+            ],
+            "`--allow` takes the name of a plugin",
+        ),
+        (
+            &[
+                "check",
+                "--allow=utils",
+                "a.json",
+            ],
+            "`--allow=utils` is not a flag of `check`",
+        ),
+        (
+            &["plugins", "a.json", "b.json"],
+            "`plugins` takes one pipeline file, and `b.json` is one more",
+        ),
+        (
+            &["allow", "a.json"],
+            "`allow` takes a pipeline file and the name of a plugin",
+        ),
+        (
+            &[
+                "allow", "a.json", "utils", "c",
+            ],
+            "`allow` takes a pipeline file and a plugin, and `c` is one more",
+        ),
         (&["check"], "`check` takes a pipeline file"),
         (
             &[

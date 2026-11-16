@@ -194,7 +194,7 @@ fn an_incomplete_node_is_listed_and_is_no_fault() -> Result {
 }
 
 #[test]
-fn a_kernel_call_is_a_fault_of_its_node_since_no_plugin_is_loaded() -> Result {
+fn a_call_of_a_kernel_no_plugin_has_is_a_fault_of_its_node() -> Result {
     let any = json!({ "predicates": [{ "$kernel": "utils.any", "inputs": [{ "Column": "ok" }] }] });
     let ran =
         checked(json!({ "nodes": [trips(), node("k", "filter", json!(["trips/frame"]), any)] }))?;
