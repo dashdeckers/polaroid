@@ -1,11 +1,14 @@
 //! The command line's tests: each one runs the binary and pins a rule of the handbook.
 
 mod check;
+mod hand_over;
+mod run;
 mod usage;
 
+use std::collections::BTreeMap;
 use std::error::Error;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -82,9 +85,7 @@ impl Scratch {
         &self,
         within: &str,
     ) -> Result<Command> {
-        let binary = std::env::var_os("CARGO_BIN_EXE_polaroid")
-            .ok_or("run the tests with cargo test --workspace")?;
-        let mut command = Command::new(binary);
+        let mut command = Command::new(binary()?);
         command
             .current_dir(self.0.join(within))
             .env("POLAROID_USER_DIRECTORY", self.0.join("user"));
@@ -115,4 +116,31 @@ fn node(
     args: Value,
 ) -> Value {
     json!({ "id": id, "block": block, "inputs": inputs, "args": args })
+}
+
+/// Returns the path of the binary, which cargo names for the tests when they run.
+fn binary() -> Result<PathBuf> {
+    let binary = std::env::var_os("CARGO_BIN_EXE_polaroid")
+        .ok_or("run the tests with cargo test --workspace")?;
+    Ok(PathBuf::from(binary))
+}
+
+/// Returns each path under `directory` with the bytes of a file, or nothing for a directory.
+fn files(directory: &Path) -> Result<BTreeMap<PathBuf, Option<Vec<u8>>>> {
+    let mut found = BTreeMap::new();
+    let mut todo = vec![directory.to_path_buf()];
+    while let Some(next) = todo.pop() {
+        for entry in fs::read_dir(next)? {
+            let path = entry?.path();
+            let bytes = match path.is_dir() {
+                true => {
+                    todo.push(path.clone());
+                    None
+                }
+                false => Some(fs::read(&path)?),
+            };
+            found.insert(path, bytes);
+        }
+    }
+    Ok(found)
 }

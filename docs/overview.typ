@@ -21,7 +21,7 @@ rule, said in the paragraph before it.
   plugins, loads one, calls its kernels and gives the core the table of them that a pipeline file
   calls, and so is `polaroid_trust`, which knows the user directory, the plugins directories of a
   pipeline file and the libraries a person allowed. The binary `polaroid` is being built: its
-  command line checks a pipeline file. Everything else is drawn as planned.
+  command line checks and runs pipeline files and hands an output directory over; plugins are next. Everything else is drawn as planned.
   Two things are not decided at all: where the drawing of plots sits, and how the trails of a plot
   are kept. They are drawn dotted. Every picture takes what is built from one list in
   `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.

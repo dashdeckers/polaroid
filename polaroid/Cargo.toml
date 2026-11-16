@@ -11,6 +11,7 @@ path = "../docs/cli/main.rs"
 [dependencies]
 polaroid_builtins = { path = "../polaroid_builtins" }
 polaroid_core = { path = "../polaroid_core" }
+polaroid_run = { path = "../polaroid_run" }
 serde_json = { version = "1", features = ["preserve_order"] }
 
 # `polars::VERSION` for --version; no feature, so that Polars is built once for the whole workspace

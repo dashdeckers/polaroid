@@ -3,11 +3,12 @@
 use std::io::{Write, stderr, stdout};
 use std::process::ExitCode;
 
-/// The status a command ends with: 0 done, 1 the file has faults, 2 polaroid was used wrongly.
+/// The status a command ends with: 0 done, 1 the file has faults, 2 used wrongly, 3 it failed.
 pub enum Status {
     Done = 0,
     Faults = 1,
     Wrong = 2,
+    Failed = 3,
 }
 
 impl From<Status> for ExitCode {

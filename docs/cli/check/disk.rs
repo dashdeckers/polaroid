@@ -1,32 +1,8 @@
 //! `check` on disk: sources read from the pipeline file's directory, nothing written, closed pipes.
 
-use std::collections::BTreeMap;
-use std::fs;
-use std::path::{Path, PathBuf};
-
 use serde_json::json;
 
-use crate::{Ran, Result, Scratch, node, ran};
-
-/// Returns each path under `directory` with the bytes of a file, or nothing for a directory.
-fn files(directory: &Path) -> Result<BTreeMap<PathBuf, Option<Vec<u8>>>> {
-    let mut found = BTreeMap::new();
-    let mut todo = vec![directory.to_path_buf()];
-    while let Some(next) = todo.pop() {
-        for entry in fs::read_dir(next)? {
-            let path = entry?.path();
-            let bytes = match path.is_dir() {
-                true => {
-                    todo.push(path.clone());
-                    None
-                }
-                false => Some(fs::read(&path)?),
-            };
-            found.insert(path, bytes);
-        }
-    }
-    Ok(found)
-}
+use crate::{Ran, Result, Scratch, files, node, ran};
 
 #[test]
 fn a_relative_source_is_read_from_the_pipeline_files_directory_wherever_polaroid_starts() -> Result

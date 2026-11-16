@@ -6,12 +6,18 @@ use crate::{Ran, Result, Scratch};
 const USAGE: &str = "\
 usage: polaroid <command> [flags]
 
+  run <file>              runs every node that writes, into the file's output directory
+      --locate            when Polars fails, finds the node that failed: each node above the
+                          targets is run alone, so it costs a run for each node
+      --verbose           also writes the plans Polars runs into the log
   check <file>            checks the file and prints its faults and the columns of every frame
+  hand-over <file>        hands the file's output directory over to polaroid, whatever is in it;
+                          a run replaces only its own targets there
 
   --help                  prints this
   --version               prints the version of Polars that pipeline files are for
 
-exit status: 0 done, 1 the file has faults, 2 polaroid was used wrongly
+exit status: 0 done, 1 the file has faults, 2 polaroid was used wrongly, 3 the command failed
 ";
 
 #[test]
@@ -41,21 +47,34 @@ fn version_names_the_polars_that_pipeline_files_are_for() -> Result {
 #[test]
 fn a_mistake_in_the_arguments_says_what_is_wrong_prints_the_usage_and_ends_with_2() -> Result {
     let scratch = Scratch::new()?;
-    let mistakes: [(&[&str], &str); 6] = [
+    let mistakes: [(&[&str], &str); 8] = [
         (&[], "no command is given"),
         (&["frob"], "`frob` is not a command"),
         (
-            &["check", "--verbos", "a.json"],
-            "`--verbos` is not a flag of `check`",
+            &["run", "--verbos", "a.json"],
+            "`--verbos` is not a flag of `run`",
         ),
         (
             &["check", "a.json", "--locate"],
             "`--locate` is not a flag of `check`",
         ),
+        (
+            &[
+                "hand-over",
+                "--verbose",
+                "a.json",
+            ],
+            "`--verbose` is not a flag of `hand-over`",
+        ),
+        (&["run", "--locate"], "`run` takes a pipeline file"),
         (&["check"], "`check` takes a pipeline file"),
         (
-            &["check", "a.json", "b.json"],
-            "`check` takes one pipeline file, and `b.json` is one more",
+            &[
+                "hand-over",
+                "a.json",
+                "b.json",
+            ],
+            "`hand-over` takes one pipeline file, and `b.json` is one more",
         ),
     ];
     for (arguments, wrong) in mistakes {
