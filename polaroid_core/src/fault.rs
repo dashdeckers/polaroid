@@ -28,6 +28,7 @@ pub enum Stage {
     Args,
     Plan,
     Columns,
+    Output,
     Run,
     Panic,
 }

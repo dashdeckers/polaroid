@@ -80,7 +80,9 @@ handbook shows the test that explains it, cut down to the lines that matter.
       a refusal of `valid`, a target],
     [`Plan`], [a refusal of `plan`],
     [`Columns`], [Polars cannot tell the columns of a plan],
-    [`Run`], [a collect or a write that fails],
+    [`Output`], [the output directory of a run, about no node: it is refused, cannot be made,
+      locked or cleared, another run holds it, or old targets in it wait for a person],
+    [`Run`], [a collect or a write that fails; with no node, Polars failed while it ran the plans],
     [`Panic`], [a panic in a block or in Polars, caught],
   )
 }

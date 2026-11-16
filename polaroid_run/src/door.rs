@@ -53,7 +53,12 @@ impl Door {
             .map(|writing| Target::new(writing, &directory))
             .collect::<Result<Vec<Target>, Fault>>()?;
         old_is_empty(&directory)?;
-        let failed = |e| Fault::new(Stage::Run, format!("cannot make `.polaroid_run/new`: {e}"));
+        let failed = |e| {
+            Fault::new(
+                Stage::Output,
+                format!("cannot make `.polaroid_run/new`: {e}"),
+            )
+        };
         let new = way(&directory, &NEW, None).map_err(failed)?;
         match remove(&new) {
             Err(e) if e.kind() != ErrorKind::NotFound => return Err(failed(e)),
@@ -157,7 +162,7 @@ impl Drop for Door {
 fn old_is_empty(directory: &Path) -> Result<(), Fault> {
     let failed = |e| {
         Fault::new(
-            Stage::Run,
+            Stage::Output,
             format!("`.polaroid_run/old` cannot be used: {e}"),
         )
     };
@@ -182,7 +187,7 @@ fn old_is_empty(directory: &Path) -> Result<(), Fault> {
          a person must check them and empty that directory",
         old.display()
     );
-    Err(Fault::new(Stage::Run, why))
+    Err(Fault::new(Stage::Output, why))
 }
 
 /// Returns `head` followed by `names`.

@@ -61,7 +61,7 @@ impl Output {
                 .pipeline_directory()
                 .join(directory)),
             (None, Some(fault)) => Err(fault.clone()),
-            (None, None) => Err(Fault::new(Stage::Run, why)),
+            (None, None) => Err(Fault::new(Stage::Output, why)),
         }
     }
 
@@ -189,7 +189,7 @@ fn refused(
     path: &Path,
     why: &str,
 ) -> Fault {
-    Fault::new(Stage::Run, format!("`{}` {why}", path.display()))
+    Fault::new(Stage::Output, format!("`{}` {why}", path.display()))
 }
 
 /// Makes a fault of an error of the file system at `path`.

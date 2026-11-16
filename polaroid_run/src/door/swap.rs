@@ -28,7 +28,7 @@ impl Door {
                     "every new target is in place, but `.polaroid_run/old` could not be deleted \
                      and still has the old ones: {e}"
                 );
-                Err(Fault::new(Stage::Run, why))
+                Err(Fault::new(Stage::Output, why))
             }
             _ => Ok(()),
         }

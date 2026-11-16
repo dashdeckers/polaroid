@@ -16,7 +16,7 @@ pub(crate) fn lock(
 ) -> Result<File, Fault> {
     let failed = |e| {
         Fault::new(
-            Stage::Run,
+            Stage::Output,
             format!("cannot lock `{}`: {e}", directory.display()),
         )
     };
@@ -34,7 +34,7 @@ pub(crate) fn lock(
         Ok(()) => Ok(file),
         Err(TryLockError::WouldBlock) => {
             let why = format!("another run is writing into `{}`", directory.display());
-            Err(Fault::new(Stage::Run, why))
+            Err(Fault::new(Stage::Output, why))
         }
         Err(TryLockError::Error(e)) => Err(failed(e)),
     }

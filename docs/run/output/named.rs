@@ -64,6 +64,6 @@ fn a_pipeline_no_file_made_names_none_which_is_there_only_so_that_named_is_total
         Output::named(&Pipeline::default())
             .err()
             .map(|fault| (fault.stage, fault.why)),
-        Some((Stage::Run, none))
+        Some((Stage::Output, none))
     );
 }

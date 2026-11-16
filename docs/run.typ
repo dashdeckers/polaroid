@@ -38,7 +38,11 @@ directories in the temporary directory and remove them after.
 == The output directory
 
 `Output` is the output directory, by its real path. It is opened with the directory and the pipeline
-file, and the answer is the output or a fault at stage `Run` that says why in plain words.
+file, and the answer is the output or a fault at stage `Output` that says why in plain words.
+*Every fault about the output directory that names no node is of stage `Output`:* a directory
+refused or not named, `.polaroid_run` or its `new` that cannot be made, the lock another run
+holds, old targets in `.polaroid_run/old`, and an `old` that cannot be deleted after a finished
+swap. So a fault of stage `Run` with no node is always Polars failing while it ran the plans.
 
 #snip(
   "../polaroid_run/src/output.rs",
@@ -140,7 +144,7 @@ there, and notes the directories it makes, so a swap that fails can remove them 
 `Output::log` opens `.polaroid_run/log` for the command line, which writes there what a run did.
 It is opened by the same function as the lock, for writing, so it has the same refusals and the
 same words. *Every error of `log` stops the command:* another run that holds the log, a link or a
-directory at it, and a log that cannot be opened or emptied are all one `Fault` of stage `Run`.
+directory at it, and a log that cannot be opened or emptied are all one `Fault` of stage `Output`.
 
 #snip("../polaroid_run/src/output.rs", item("log", body: false))
 
@@ -315,7 +319,8 @@ that can be known is known:
   #example("run/run/asked.rs", "a_writer_that_writes_nothing_here_or_is_asked_twice_is_a_fault_of_that_node")
 - *A chain of five thousand nodes runs with the streaming engine on a test thread's small stack,*
   2 MiB, a quarter of a main thread's on Linux, so neither the run nor the command line needs a
-  thread with a large stack. It takes about 0.7 s and 140 MB here.
+  thread with a large stack. The test pins that it ends with every row written; its time and
+  memory are not pinned.
   #example("run/run/chain.rs", "a_chain_of_five_thousand_nodes_is_run_with_the_streaming_engine_on_a_small_stack")
 - *Collecting frames makes nothing on disk,* and works while another run holds the lock.
   #example("run/run/asked.rs", "collecting_frames_makes_nothing_on_disk_and_works_while_a_run_holds_the_lock")
@@ -331,7 +336,8 @@ that can be known is known:
   node, before the first `write` is called: "the run gave the columns n: str, and the check found
   n: i64".
   #example("run/run.rs", "a_frame_whose_columns_differ_from_the_check_is_a_fault_at_stage_columns")
-- *An error of Polars in the collect is a fault that names no node and carries Polars' text,*
+- *An error of Polars in the collect is a fault of stage `Run` that names no node and carries
+  Polars' text,*
   since Polars does not say which plan failed. A panic in the collect is caught, as a fault at
   stage `Panic`. A fault of polaroid's own file work names the node whose target it was.
   #example("run/run.rs", "an_error_or_panic_of_polars_names_no_node_and_a_fault_of_a_target_names_its_writer")
