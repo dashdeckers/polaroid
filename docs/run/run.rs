@@ -1,6 +1,7 @@
 //! `run`: the frames asked, in order, the targets written, shared work done once, and its faults.
 
 mod asked;
+mod chain;
 mod failed;
 mod optimizer;
 mod writes;

@@ -308,6 +308,10 @@ that can be known is known:
 - *A writer that writes nothing here, or is asked twice, is a fault of that node,* and nothing is
   written.
   #example("run/run/asked.rs", "a_writer_that_writes_nothing_here_or_is_asked_twice_is_a_fault_of_that_node")
+- *A chain of five thousand nodes runs with the streaming engine on a test thread's small stack,*
+  2 MiB, a quarter of a main thread's on Linux, so neither the run nor the command line needs a
+  thread with a large stack. It takes about 0.7 s and 140 MB here.
+  #example("run/run/chain.rs", "a_chain_of_five_thousand_nodes_is_run_with_the_streaming_engine_on_a_small_stack")
 - *Collecting frames makes nothing on disk,* and works while another run holds the lock.
   #example("run/run/asked.rs", "collecting_frames_makes_nothing_on_disk_and_works_while_a_run_holds_the_lock")
 - *Shared work is computed once, and planned once.* The plans come from one call of `plans`, so
