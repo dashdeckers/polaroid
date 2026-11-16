@@ -1,5 +1,7 @@
 //! The document: the pipeline file, field for field, and how it is loaded and saved.
 
+mod file;
+
 use std::path::Path;
 
 use polaroid_core::{Document, Fault, FrameId, Node, Stage};

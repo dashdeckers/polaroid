@@ -201,7 +201,13 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
   ```
   #example("core/document.rs", "json_that_does_not_read_is_refused_with_the_path_the_line_and_the_column")
 - *`load` refuses*
-  - JSON that does not read, a missing field, and a field of the wrong kind;
+  - *anything that is not a file,* such as a directory, a FIFO or a device, with "it is not a
+    file", before it is opened. A FIFO would wait for a writer, and `/dev/zero` never ends;
+    #example("core/document/file.rs", "a_fifo_is_refused_before_it_is_opened_so_loading_it_does_not_wait_for_a_writer")
+  - JSON that does not read, a missing field, and a field of the wrong kind. The file is read
+    as JSON up to its first mistake before its text is kept, so a data file given by mistake is
+    refused at its first byte and not read whole;
+    #example("core/document/file.rs", "a_megabyte_that_is_not_json_is_refused_at_its_first_byte")
   - *an unknown field,* in the file, in a node and in a group, so that a typo is not read as
     nothing;
   - *a frame without its output,* wherever a frame is expected;
