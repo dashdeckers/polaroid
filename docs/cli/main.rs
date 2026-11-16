@@ -1,0 +1,118 @@
+//! The command line's tests: each one runs the binary and pins a rule of the handbook.
+
+mod check;
+mod usage;
+
+use std::error::Error;
+use std::fs;
+use std::path::PathBuf;
+use std::process::{Command, Output};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use serde_json::{Value, json};
+
+/// The result of a test: any error fails it.
+type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
+
+/// A new directory in the temporary directory, removed when dropped.
+struct Scratch(PathBuf);
+
+/// The standard output and the error output the binary printed, and the status it ended with.
+#[derive(Debug, PartialEq)]
+struct Ran {
+    status: Option<i32>,
+    out: String,
+    err: String,
+}
+
+impl Scratch {
+    /// Makes a new empty directory in the temporary directory, a different one on every call.
+    fn new() -> Result<Scratch> {
+        static CALLS: AtomicUsize = AtomicUsize::new(0);
+        let call = CALLS.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!("polaroid-cli-{}-{call}", std::process::id()));
+        fs::create_dir(&path)?;
+        Ok(Scratch(path))
+    }
+
+    /// Writes `contents` into the file `relative`, making its directories, and returns its path.
+    fn write(
+        &self,
+        relative: &str,
+        contents: &str,
+    ) -> Result<PathBuf> {
+        let path = self
+            .0
+            .join(relative);
+        fs::create_dir_all(
+            path.parent()
+                .ok_or("a file has a directory")?,
+        )?;
+        fs::write(&path, contents)?;
+        Ok(path)
+    }
+
+    /// Writes a pipeline file of this Polars with `fields` at `relative`, and returns its path.
+    fn pipeline(
+        &self,
+        relative: &str,
+        fields: Value,
+    ) -> Result<PathBuf> {
+        let mut file = json!({ "polars": polars::VERSION, "outputs": [] });
+        if let (Some(file), Some(fields)) = (file.as_object_mut(), fields.as_object()) {
+            file.extend(fields.clone());
+        }
+        self.write(relative, &file.to_string())
+    }
+
+    /// Runs the binary with `arguments`, started in the directory `within` of this one.
+    fn polaroid(
+        &self,
+        within: &str,
+        arguments: &[&str],
+    ) -> Result<Ran> {
+        ran(self
+            .command(within)?
+            .args(arguments)
+            .output()?)
+    }
+
+    /// Returns the binary as a command started in `within`, with a user directory of its own.
+    fn command(
+        &self,
+        within: &str,
+    ) -> Result<Command> {
+        let binary = std::env::var_os("CARGO_BIN_EXE_polaroid")
+            .ok_or("run the tests with cargo test --workspace")?;
+        let mut command = Command::new(binary);
+        command
+            .current_dir(self.0.join(within))
+            .env("POLAROID_USER_DIRECTORY", self.0.join("user"));
+        Ok(command)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).ok();
+    }
+}
+
+/// Returns what a finished run of the binary printed, and its status.
+fn ran(output: Output) -> Result<Ran> {
+    Ok(Ran {
+        status: output.status.code(),
+        out: String::from_utf8(output.stdout)?,
+        err: String::from_utf8(output.stderr)?,
+    })
+}
+
+/// Returns a node `id` of the built-in block `block` that reads `inputs`, with `args`.
+fn node(
+    id: &str,
+    block: &str,
+    inputs: Value,
+    args: Value,
+) -> Value {
+    json!({ "id": id, "block": block, "inputs": inputs, "args": args })
+}

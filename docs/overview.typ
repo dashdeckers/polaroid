@@ -20,7 +20,8 @@ rule, said in the paragraph before it.
   `polaroid_plugin`, which is built too. So is the crate `polaroid_library`, which finds such
   plugins, loads one, calls its kernels and gives the core the table of them that a pipeline file
   calls, and so is `polaroid_trust`, which knows the user directory, the plugins directories of a
-  pipeline file and the libraries a person allowed. Everything else is drawn as planned.
+  pipeline file and the libraries a person allowed. The binary `polaroid` is being built: its
+  command line checks a pipeline file. Everything else is drawn as planned.
   Two things are not decided at all: where the drawing of plots sits, and how the trails of a plot
   are kept. They are drawn dotted. Every picture takes what is built from one list in
   `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.
@@ -78,17 +79,19 @@ file without one stops the handbook from compiling, so the trees cannot drift fr
 #tree("../polaroid_plugin/src/", modules("../polaroid_plugin/src/", "lib.rs"))
 #tree("../polaroid_library/src/", modules("../polaroid_library/src/", "lib.rs"))
 #tree("../polaroid_trust/src/", modules("../polaroid_trust/src/", "lib.rs"))
+#tree("../polaroid/src/", modules("../polaroid/src/", "main.rs"))
 
 The tests and the handbook live together in `docs/`. The tests in `docs/core/` are one test
 binary of the core, those in `docs/run/` one of the runner, those in `docs/builtins/` one of the
 built-ins, which both share the core's test blocks, those in `docs/utils/` one of the utils,
 which also tests `polaroid_plugin` through the utils' library, those in `docs/library/` one of
-the library, and those in `docs/trust/` one of trust. `docs/plugin/panicking.rs`, `docs/plugin/another_polars.rs` and
+the library, those in `docs/trust/` one of trust, and those in `docs/cli/` one of the command line,
+which runs the binary itself. `docs/plugin/panicking.rs`, `docs/plugin/another_polars.rs` and
 `docs/plugin/no_rows.rs` are no tests but small kernel libraries that those tests load, and
 `docs/plugin/queries.rs` has what the tests of utils and of the library share: the built
 libraries, a frame, and both engines. The handbook shows the tests as its examples.
 
-#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs") + modules("", "trust/main.rs"))
+#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs") + modules("", "trust/main.rs") + modules("", "cli/main.rs"))
 
 == The surface of the core
 

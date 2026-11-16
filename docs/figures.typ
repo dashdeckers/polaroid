@@ -4,6 +4,7 @@
 
 // The state of each piece; a piece not listed is planned. Update it when a piece lands.
 #let state = (
+  polaroid: "building",
   polaroid_core: "building",
   polaroid_run: "built",
   polaroid_builtins: "building",

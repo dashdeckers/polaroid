@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "polaroid",
     "polaroid_builtins",
     "polaroid_core",
     "polaroid_library",

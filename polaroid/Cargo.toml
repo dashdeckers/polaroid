@@ -1,0 +1,23 @@
+[package]
+name = "polaroid"
+version = "0.1.0"
+edition = "2024"
+
+# the tests run the binary itself, and are the handbook's examples
+[[test]]
+name = "cli"
+path = "../docs/cli/main.rs"
+
+[dependencies]
+polaroid_builtins = { path = "../polaroid_builtins" }
+polaroid_core = { path = "../polaroid_core" }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# `polars::VERSION` for --version; no feature, so that Polars is built once for the whole workspace
+[dependencies.polars]
+version = "=0.55.2"
+default-features = false
+
+# the command line reads files and prints lines, so it needs no `unsafe` of its own
+[lints.rust]
+unsafe_code = "forbid"
