@@ -48,8 +48,9 @@ the name it is registered under.
   each source to see it fail. So *a value that fails only on the rows passes the check and fails
   at the run.* A `table` reads no file at all, and checks as every other fixture does.
 
-*Each block comes with a fixture,* a small pipeline in which it works, and a block added without
-one fails a test that names it. A fixture's block is that of its last node.
+*Each block that makes a frame comes with a fixture,* a small pipeline in which it works, and a
+block added without one fails a test that names it. A fixture's block is that of its last node.
+A `note` makes no frame, so it has none.
 
 #example("builtins/promises.rs", "the_columns_of_a_check_are_the_columns_of_a_run")
 
@@ -107,6 +108,8 @@ one fails a test that names it. A fixture's block is that of its last node.
       `values`: columns and selectors, every other column if one is left out;
       `aggregate_function`: an expression over `element()`; `maintain_order`, `separator`,
       `column_naming`],
+    [`note`], [none], [none], [`typst`: a text in Typst, empty if left out; `width`: points from
+      160 to 960, 400 if left out],
     [`write_csv`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
       `CsvWriterOptions`],
     [`write_parquet`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
@@ -1047,6 +1050,35 @@ Python's `sink_csv` and `sink_parquet` are these two nodes; the options keep Pol
       directories of a path],
   )
 }
+
+== Notes
+
+`note` is polaroid's own block and no call to Polars: *a sheet of Typst for whoever reads the
+pipeline, with no inputs and no outputs.* The core carries its text and never compiles it; an
+editor draws it. A note is a block, and not a part of a node's `ui`, since a group has no `ui`
+and a note inside a group needs a place; and every program that checks a file with notes, the
+command line too, then knows the name `note`.
+
+#snip("../polaroid_builtins/src/blocks/note.rs", item("Note"))
+
+- *A note checks sound with no inputs and no frames, and a file with a note is written back as it
+  was:* `{"typst": "= Wheel bearings\nThe *order* $k = f / f_r$.", "width": 320}` is a whole
+  note, and `{}` a note with no text, 400 points wide.
+  #example("builtins/blocks/note.rs", "a_note_checks_sound_with_no_inputs_and_no_frames_and_is_written_back_as_it_was", "a_note_with_nothing_given_has_an_empty_text_and_a_width_of_400")
+- *A note takes any text, since the core does not compile Typst,* also text that is not Typst.
+  #example("builtins/blocks/note.rs", "a_note_takes_any_text_since_the_core_does_not_compile_typst")
+- *A width out of 160 to 960 points is refused at `/width`, and both ends are taken.* The core
+  judges no range of a schema, so `valid` refuses it: an editor would draw a note of no width,
+  or one wider than any screen, and not the note the file says.
+  #example("builtins/blocks/note.rs", "a_note_refuses_a_width_out_of_160_to_960_at_width_and_takes_both_ends")
+- *A note writes nothing and has no frame:* `writes` names no note, and the columns of its frame
+  are a fault, "`note` gives no output 'frame'".
+  #example("builtins/blocks/note.rs", "a_pipeline_with_a_note_has_no_writer_and_no_frame_of_it")
+- *A note inside a group is a node of the group like any other.*
+  #example("builtins/blocks/note.rs", "a_note_inside_a_group_is_a_node_of_the_group_like_any_other")
+- *A note is always enabled:* it has no input to hand on, so `"enabled": false` is a fault at
+  stage `Args`, as on every node with no input (@core).
+  #example("builtins/blocks/note.rs", "a_note_must_be_enabled_since_it_has_no_input_to_hand_on")
 
 == Polars' options, filled from Python's defaults
 

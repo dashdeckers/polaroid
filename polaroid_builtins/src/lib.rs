@@ -17,6 +17,7 @@ pub use blocks::{
     GroupByDynamic,
     Join,
     Limit,
+    Note,
     Pivot,
     Rename,
     Rolling,

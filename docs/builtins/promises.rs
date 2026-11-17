@@ -33,14 +33,20 @@ fn columns(nodes: Value) -> Result<(SchemaRef, SchemaRef)> {
 }
 
 #[test]
-fn every_built_in_block_has_a_fixture() -> Result {
+fn every_built_in_block_that_makes_a_frame_has_a_fixture() -> Result {
     // `input` and `output` are the core's own, in every registry
     let core: Vec<&str> = Registry::new(Vec::new())
         .names()
         .collect();
-    let built_in: BTreeSet<&str> = Registry::new(blocks())
+    let registry = Registry::new(blocks());
+    let built_in: BTreeSet<&str> = registry
         .names()
         .filter(|name| !core.contains(name))
+        .filter(|name| {
+            registry
+                .ports(name)
+                .is_some_and(|(_, outputs)| !outputs.is_empty())
+        })
         .collect();
     let fixtures = fixtures(&Value::Null, Path::new(""))?;
     let fixed: BTreeSet<&str> = fixtures

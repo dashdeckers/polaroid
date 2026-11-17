@@ -4,6 +4,7 @@ mod columns;
 mod expressions;
 mod joins;
 mod lengths;
+mod note;
 mod order;
 mod pivot;
 mod shapes;
@@ -57,6 +58,7 @@ fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
         "rolling",
         "group_by_dynamic",
         "pivot",
+        "note",
         "write_csv",
         "write_parquet",
         "rows",

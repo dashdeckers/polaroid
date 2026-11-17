@@ -13,6 +13,7 @@
   "builtins/blocks/expressions": "built",
   "builtins/blocks/joins": "built",
   "builtins/blocks/lengths": "built",
+  "builtins/blocks/note": "built",
   "builtins/blocks/order": "built",
   "builtins/blocks/pivot": "built",
   "builtins/blocks/selectors": "built",

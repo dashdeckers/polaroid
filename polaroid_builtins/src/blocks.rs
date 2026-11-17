@@ -4,6 +4,7 @@ mod columns;
 mod expressions;
 mod joins;
 mod lengths;
+mod note;
 mod order;
 mod pivot;
 mod selectors;
@@ -20,6 +21,7 @@ use polaroid_core::registry::{Entry, block, sink};
 pub use self::columns::{Drop, DropNulls, Rename, WithRowIndex};
 pub use self::expressions::{Filter, GroupBy, Select, WithColumns};
 pub use self::joins::Join;
+pub use self::note::Note;
 pub use self::order::{BottomK, Sort, TopK};
 pub use self::pivot::Pivot;
 pub use self::shapes::{Explode, Unnest, Unpivot};
@@ -60,6 +62,7 @@ pub fn blocks() -> Vec<Entry> {
         block::<Rolling, _, _>("rolling"),
         block::<GroupByDynamic, _, _>("group_by_dynamic"),
         block::<Pivot, _, _>("pivot"),
+        block::<Note, _, _>("note"),
         sink::<WriteCsv, _>("write_csv"),
         sink::<WriteParquet, _>("write_parquet"),
     ]
