@@ -112,8 +112,8 @@ A `note` makes no frame, so it has none.
       `values`: columns and selectors, every other column if one is left out;
       `aggregate_function`: an expression over `element()`; `maintain_order`, `separator`,
       `column_naming`],
-    [`note`], [none], [none], [`typst`: a text in Typst, empty if left out; `width`: points from
-      160 to 960, 400 if left out],
+    [`note`], [none], [none], [`typst`: a text in Typst, empty if left out; `width`: the width of
+      the note in points, from 160 to 960, 400 if left out],
     [`write_csv`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
       `CsvWriterOptions`],
     [`write_parquet`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
@@ -427,7 +427,10 @@ whole node. It reads with calamine, the reader under Python's default engine, an
 reads no workbook. *A check opens the workbook and reads the header row alone,* cell by cell, and
 no row below it; but opening an `.xlsx` file loads its table of shared texts, which is the
 reader's cost. *The run reads the sheet whole into memory,* since calamine has no reader of a part
-of a sheet, and the node is not streamed, though the nodes after it are.
+of a sheet, and the node is not streamed, though the nodes after it are. A later `select` or
+`filter` cannot narrow the read, so a typed column that a later node drops still fails the run.
+
+#example("builtins/blocks/sources/excel.rs", "a_check_reads_the_header_row_alone_so_broken_rows_below_it_fail_only_at_the_run")
 
 #snip("../polaroid_builtins/src/blocks/sources/excel.rs", item("ReadExcel"))
 
@@ -439,41 +442,55 @@ of a sheet, and the node is not streamed, though the nodes after it are.
   The rows above it are not read.
   #example("builtins/blocks/sources/excel.rs", "header_row_2_takes_the_names_from_the_third_row_as_rows_count_from_0")
 - *No `sheet_name` reads the first sheet,* and a sheet the workbook lacks is refused at
-  `/sheet_name`; a workbook that cannot be read is refused at `/path`, with calamine's reason.
+  `/sheet_name`; a workbook that cannot be read is refused at `/path`, with calamine's reason. A
+  chart sheet, named or first, is refused at `/path` with calamine's reason too, and a hidden
+  first sheet is read when no `sheet_name` is given.
   #example("builtins/blocks/sources/excel.rs", "no_sheet_name_reads_the_first_sheet", "a_sheet_the_workbook_lacks_is_refused_at_sheet_name_and_a_missing_file_at_path")
 - *Only `.xlsx`, `.xlsm` and `.xlsb` are read, in any case of the extension;* `.xls` and `.ods`
   are refused at `/path` for now, since calamine reads their header only with every row of the
   sheet. The block opens a workbook as the kind its extension names and never tries each kind,
   so no other file is read whole at the check.
   #example("builtins/blocks/sources/excel.rs", "an_xls_or_an_ods_workbook_is_refused_at_path_for_now_whatever_the_case_of_its_extension")
-- *A whole number reads `3`, also from a cell that stores it as a float,* so an id joins with the
-  same id read from a CSV file. A column of numbers with a fraction among them is a column of
-  floats before it is text, and then reads `3.0` beside `3.25`, as Polars writes a float.
-  #example("builtins/blocks/sources/excel/cells.rs", "a_whole_number_reads_3_and_beside_a_fraction_3_0_as_polars_writes_a_float")
+- *A whole number reads `3` wherever it stands, also from a cell that stores it as a float,* so
+  an id joins with the same id read from a CSV file; a whole float below $2^63$ is an integer, as
+  Python's engine makes a whole float column `Int64`. A fraction reads as Polars writes it, `3.25`.
+  #example("builtins/blocks/sources/excel/cells.rs", "a_whole_number_reads_3_wherever_it_stands_and_a_fraction_as_polars_writes_it")
+- *Each cell of an untyped column reads as its own text, whatever its neighbours:* a date beside a
+  plain number reads `2024-01-15 12:00:00` and the number `45307`, `3` beside `TRUE` reads `3` and
+  `true`, and a span of time, a cell shown as `[h]:mm:ss`, reads `1d 12h`. *A typed column whose
+  cells are of several kinds is cast from that text,* numbers whole and fractional being one kind,
+  so a date column with a plain number in it fails the run with the column's name and the number,
+  and no date is turned into a number.
+  #example("builtins/blocks/sources/excel/cells.rs", "each_cell_of_an_untyped_column_reads_as_its_own_text_whatever_its_neighbours", "a_typed_column_of_mixed_kinds_is_cast_from_text_and_fails_the_run_naming_it")
 - *An error cell reads as its text,* `#DIV/0!`, so a column typed as numbers fails at the run
   with it in Polars' reason, and never turns it into a null without a word.
   #example("builtins/blocks/sources/excel/cells.rs", "an_error_cell_reads_as_its_text")
-  #example("builtins/blocks/sources/excel.rs", "a_check_reads_the_header_alone_so_an_error_cell_in_a_typed_column_fails_only_at_the_run")
+  #example("builtins/blocks/sources/excel.rs", "an_error_cell_in_a_typed_column_fails_the_run_with_its_text_also_when_a_select_drops_it")
 - *`schema_overrides` casts the column it names to its type at the run,* and a date cell given a
-  `Datetime` type keeps its time. A type for a column the header lacks is refused at its name,
-  "the file has no column \`nope\`", and a zone Polars cannot parse as for `scan_csv`.
-  #example("builtins/blocks/sources/excel/cells.rs", "a_type_given_by_name_casts_the_column_and_a_date_keeps_its_time")
-  #example("builtins/blocks/sources/excel.rs", "a_type_for_a_column_the_header_lacks_is_refused_at_its_place")
-- *A date cell is a date-time, and as text it reads `2024-01-15 00:00:00.000`.* A time-of-day
-  cell, a serial below 1, reads as a date-time on 1899-12-31, the day calamine counts it on (on
-  1904-01-01 in a workbook of the 1904 date system); Polars casts no date-time to a `Time`.
-  #example("builtins/blocks/sources/excel/cells.rs", "a_date_and_a_time_of_day_read_as_datetimes_and_as_text_when_untyped")
+  `Datetime` type keeps its time. A zone given in the type reads Excel's wall time as UTC, as
+  Python does. A type for a column the header lacks is refused at its name, "the file has no
+  column \`nope\`", and a zone Polars cannot parse as for `scan_csv`.
+  #example("builtins/blocks/sources/excel/cells.rs", "a_type_given_by_name_casts_the_column_a_date_keeps_its_time_and_a_zone_takes_it_as_utc")
+  #example("builtins/blocks/sources/excel.rs", "a_type_for_a_column_the_header_lacks_or_a_zone_polars_cannot_parse_is_refused_at_its_place")
+- *A date cell is a date-time, and as text it reads `2024-01-15 00:00:00`.* A time-of-day cell, a
+  serial below 1, reads as a date-time on 1899-12-31, the day calamine counts it on (on
+  1904-01-01 in a workbook of the 1904 date system), and a `Time` type takes its time of day. The
+  days are counted as calamine's `as_datetime` counts them, which Python's engine uses, so Excel's
+  1900-02-29, a day that never was, reads 1900-02-28.
+  #example("builtins/blocks/sources/excel/cells.rs", "a_date_and_a_time_of_day_read_as_datetimes_as_text_when_untyped_and_a_time_takes_the_time", "a_1904_workbook_counts_from_1904_and_excels_1900_02_29_reads_1900_02_28")
 - *Repeated names are renamed as Polars' CSV reader renames them:* `n`, `n_duplicated_0`,
-  `n_duplicated_1`.
-  #example("builtins/blocks/sources/excel.rs", "repeated_names_become_name_and_name_duplicated_0_as_in_polars_csv_reader")
+  `n_duplicated_1`. A name that collides with such a made-up name, as in `n, n, n_duplicated_0`,
+  passes the check and fails at the run.
+  #example("builtins/blocks/sources/excel.rs", "repeated_names_become_name_and_name_duplicated_0_and_one_that_collides_fails_the_run")
 - *An empty sheet is a frame of no columns and no rows.*
   #example("builtins/blocks/sources/excel.rs", "an_empty_sheet_is_a_frame_of_no_columns")
-- *Two nodes never share a read unless they read the same sheet the same way.* Polars merges two
-  functions of one name over one frame, and a function knows only its name, so each `plan` of the
-  block starts from a frame of its own. The tests run two nodes through the runner, with every
-  optimization of a run: two sheets, two workbooks, two header rows and two sets of types stay
-  apart, and the same sheet read twice is one frame.
-  #example("builtins/blocks/sources/excel/apart.rs", "two_maps_of_one_name_over_one_frame_merge_in_polars_and_a_read_excel_plans_its_own", "two_nodes_on_two_sheets_of_one_workbook_keep_their_own_rows_in_one_run")
+- *Two nodes never share a read, also of one sheet read the same way: each opens the workbook;
+  a node read by several nodes is read once.* Polars merges two functions of one name over one
+  frame, and a function knows only its name, so each `plan` of the block starts from a frame of
+  its own. The tests run two nodes through the runner, with every optimization of a run: two
+  sheets, two workbooks, two header rows and two sets of types stay apart, and the same sheet
+  read twice has equal rows.
+  #example("builtins/blocks/sources/excel/apart.rs", "two_maps_of_one_name_over_one_frame_merge_in_polars", "two_nodes_on_two_sheets_of_one_workbook_keep_their_own_rows_in_one_run", "the_same_sheet_read_twice_has_equal_rows")
 
 #note(kind: "Polars 0.55.2")[
   Polars' Rust has no `read_excel`; the block follows Python's `pl.read_excel` with its default
@@ -1195,7 +1212,7 @@ at most one file is open.
 
 == Notes
 
-`note` is polaroid's own block and no call to Polars: *a sheet of Typst for whoever reads the
+`note` is polaroid's own block and no call to Polars: *a text in Typst for whoever reads the
 pipeline, with no inputs and no outputs.* The core carries its text and never compiles it; an
 editor draws it. A note is a block, and not a part of a node's `ui`, since a group has no `ui`
 and a note inside a group needs a place; and every program that checks a file with notes, the

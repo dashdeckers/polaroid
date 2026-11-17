@@ -1,4 +1,4 @@
-//! The note: a sheet of Typst that checks sound, reads no frame and makes none.
+//! The note: a text in Typst that checks sound, reads no frame and makes none.
 
 use std::fs;
 use std::path::Path;

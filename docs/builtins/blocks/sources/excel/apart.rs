@@ -61,7 +61,7 @@ fn kept_apart(frames: &[DataFrame]) -> Result {
 }
 
 #[test]
-fn two_maps_of_one_name_over_one_frame_merge_in_polars_and_a_read_excel_plans_its_own() -> Result {
+fn two_maps_of_one_name_over_one_frame_merge_in_polars() -> Result {
     let shared = DataFrame::empty().lazy();
     let schema: Arc<dyn UdfSchema> = Arc::new(|_: &Schema| {
         Ok(Arc::new(Schema::from_iter([Field::new(
@@ -136,7 +136,7 @@ fn two_workbooks_two_header_rows_or_two_types_of_one_sheet_keep_their_own_rows()
 }
 
 #[test]
-fn the_same_sheet_read_twice_is_the_same_frame() -> Result {
+fn the_same_sheet_read_twice_has_equal_rows() -> Result {
     let scratch = Scratch::new();
     let path = book(&scratch, &[("cars", json!([["n"], [1]]))])?;
     let frames = together(json!({ "path": path }), json!({ "path": path }))?;

@@ -8,9 +8,10 @@ use polars::prelude::*;
 use serde_json::{Value, json};
 
 use super::{framed, inside, scan, scan_faults};
-use crate::Result;
 use crate::core_tests::blocks::Scratch;
+use crate::pipelines::checked;
 use crate::workbooks::workbook;
+use crate::{Result, node};
 
 /// Writes `book.xlsx` of `sheets` inside `scratch`, and returns its path as a node writes it.
 fn book(
@@ -58,7 +59,7 @@ fn a_sheet_is_read_with_its_names_from_the_first_row_that_holds_a_value_every_co
     let rows = json!([
         [],
         [null, "name", "n"],
-        [null, "a", 3],
+        ["x", "a", 3],
         [null, "b", 4],
         [],
         [null, true]
@@ -89,23 +90,50 @@ fn a_sheet_is_read_with_its_names_from_the_first_row_that_holds_a_value_every_co
 }
 
 #[test]
-fn a_check_reads_the_header_alone_so_an_error_cell_in_a_typed_column_fails_only_at_the_run()
+fn an_error_cell_in_a_typed_column_fails_the_run_with_its_text_also_when_a_select_drops_it()
 -> Result {
     let scratch = Scratch::new();
-    let rows = json!([["n"], [1], [{ "error": "#DIV/0!" }]]);
+    let rows = json!([["n", "m"], [1, "a"], [{ "error": "#DIV/0!" }, "b"]]);
     let path = book(&scratch, &[("cars", rows)])?;
-    let pipeline = scan(
-        "read_excel",
-        json!({ "path": path, "schema_overrides": { "n": "Int64" } }),
-    )?;
-    assert_eq!(columns(&pipeline)?, [("n".to_owned(), DataType::Int64)]);
-    let failed = framed(&pipeline, "scan").map_err(|error| error.to_string());
-    assert!(failed.is_err_and(|why| why.contains("#DIV/0!")));
+    let args = json!({ "path": path, "schema_overrides": { "n": "Int64" } });
+    let m = json!({ "exprs": [{ "Column": "m" }] });
+    let pipeline = checked(json!([
+        node("scan", "read_excel", json!([]), args),
+        node("m", "select", json!(["scan/frame"]), m),
+    ]))?;
+    assert_eq!(
+        columns(&pipeline)?,
+        [
+            ("n".to_owned(), DataType::Int64),
+            ("m".to_owned(), DataType::String)
+        ]
+    );
+    for frame in ["scan", "m"] {
+        let failed = framed(&pipeline, frame).map_err(|error| error.to_string());
+        assert!(failed.is_err_and(|why| why.contains("#DIV/0!")));
+    }
     Ok(())
 }
 
 #[test]
-fn a_type_for_a_column_the_header_lacks_is_refused_at_its_place() -> Result {
+fn a_check_reads_the_header_row_alone_so_broken_rows_below_it_fail_only_at_the_run() -> Result {
+    let scratch = Scratch::new();
+    let rows = json!([
+        ["n"],
+        [1],
+        r#"<row r="3"><c r="A3"><v>2"#
+    ]);
+    let path = book(&scratch, &[("cars", rows)])?;
+    let pipeline = scan("read_excel", json!({ "path": path }))?;
+    assert_eq!(columns(&pipeline)?, text(&["n"]));
+    let failed = framed(&pipeline, "scan").map_err(|error| error.to_string());
+    assert!(failed.is_err_and(|why| why.contains("Xlsx error")));
+    Ok(())
+}
+
+#[test]
+fn a_type_for_a_column_the_header_lacks_or_a_zone_polars_cannot_parse_is_refused_at_its_place()
+-> Result {
     let scratch = Scratch::new();
     let path = book(&scratch, &[("cars", json!([["n"], [1]]))])?;
     let types = json!({ "nope": "Int64" });
@@ -114,6 +142,14 @@ fn a_type_for_a_column_the_header_lacks_is_refused_at_its_place() -> Result {
         json!({ "path": path, "schema_overrides": types }),
     )?;
     let why = "Plan scan, at /schema_overrides/nope: the file has no column `nope`";
+    assert_eq!(found, [why]);
+    let zoned = json!({ "n": { "Datetime": ["Microseconds", { "inner": "Mars/Base" }] } });
+    let found = scan_faults(
+        "read_excel",
+        json!({ "path": path, "schema_overrides": zoned }),
+    )?;
+    let why = "Args scan, at /schema_overrides/n: Polars knows no time zone `Mars/Base`; write one \
+               such as `UTC` or `Europe/Amsterdam`";
     assert_eq!(found, [why]);
     Ok(())
 }
@@ -184,7 +220,8 @@ fn no_sheet_name_reads_the_first_sheet() -> Result {
 }
 
 #[test]
-fn repeated_names_become_name_and_name_duplicated_0_as_in_polars_csv_reader() -> Result {
+fn repeated_names_become_name_and_name_duplicated_0_and_one_that_collides_fails_the_run() -> Result
+{
     let scratch = Scratch::new();
     let rows = json!([["n", "n", "n"], [1, 2, 3]]);
     let path = book(&scratch, &[("cars", rows)])?;
@@ -197,6 +234,14 @@ fn repeated_names_become_name_and_name_duplicated_0_as_in_polars_csv_reader() ->
     assert_eq!(columns(&pipeline)?, text(&names));
     let read = framed(&pipeline, "scan")?;
     assert_eq!(texts(&read, "n_duplicated_1")?, [Some("3".into())]);
+    let rows = json!([
+        ["n", "n", "n_duplicated_0"],
+        [1, 2, 3]
+    ]);
+    let path = book(&scratch, &[("cars", rows)])?;
+    let pipeline = scan("read_excel", json!({ "path": path }))?;
+    assert_eq!(columns(&pipeline)?, text(&["n", "n_duplicated_0"]));
+    assert!(framed(&pipeline, "scan").is_err());
     Ok(())
 }
 

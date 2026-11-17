@@ -1,9 +1,9 @@
 //! The cells of a sheet as Polars' values: numbers, flags, texts, dates and errors.
 
 use calamine::Data;
-use polars::prelude::{AnyValue, TimeUnit};
+use polars::prelude::{AnyValue, DataType, TimeUnit};
 
-/// Returns the milliseconds of an Excel serial date since 1970, counted as calamine counts them.
+/// Returns the milliseconds of an Excel serial date since 1970, as calamine's `as_datetime` counts.
 fn since_1970(
     serial: f64,
     is_1904: bool,
@@ -21,7 +21,7 @@ pub(super) fn value(
     match cell {
         None | Some(Data::Empty) => AnyValue::Null,
         Some(Data::Int(n)) => AnyValue::Int64(*n),
-        Some(Data::Float(x)) if x.fract() == 0.0 && x.abs() < 2f64.powi(53) => {
+        Some(Data::Float(x)) if x.fract() == 0.0 && x.abs() < 2f64.powi(63) => {
             AnyValue::Int64(*x as i64)
         }
         Some(Data::Float(x)) => AnyValue::Float64(*x),
@@ -39,5 +39,14 @@ pub(super) fn value(
             AnyValue::StringOwned(s.into())
         }
         Some(Data::Error(e)) => AnyValue::StringOwned(e.to_string().into()),
+    }
+}
+
+/// Returns the kind of a cell's value, numbers whole or not being one kind, and none for a null.
+pub(super) fn cell_kind(value: &AnyValue) -> Option<DataType> {
+    match value {
+        AnyValue::Null => None,
+        AnyValue::Int64(_) | AnyValue::Float64(_) => Some(DataType::Float64),
+        other => Some(other.dtype()),
     }
 }

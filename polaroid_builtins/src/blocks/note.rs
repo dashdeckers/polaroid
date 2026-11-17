@@ -1,17 +1,17 @@
-//! The note: a sheet of Typst for whoever reads the pipeline, with no inputs and no outputs.
+//! The note: a text in Typst for whoever reads the pipeline, with no inputs and no outputs.
 
 use polaroid_core::{Block, Input, Refusal};
 use polars::prelude::LazyFrame;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-/// Carries a sheet of Typst for whoever reads the pipeline; it reads no frame and makes none.
+/// Carries a text in Typst for whoever reads the pipeline; it reads no frame and makes none.
 #[derive(Deserialize, JsonSchema)]
 pub struct Note {
     /// The text in Typst, which polaroid never compiles; empty if left out.
     #[serde(default)]
     pub typst: String,
-    /// The width of the sheet in points, from 160 to 960; 400 if left out.
+    /// The width of the note in points, from 160 to 960; 400 if left out.
     #[serde(default = "four_hundred")]
     pub width: f64,
 }

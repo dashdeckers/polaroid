@@ -17,7 +17,7 @@ const MAIN: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 /// The namespace of the relationships between the parts.
 const RELATIONS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-/// Returns a cell's XML: text, a number, a flag, an error, or a number shown as a date or a time.
+/// Returns a cell's XML: text, a number, a flag, an error, or a date, a time or a span.
 fn cell(
     at: &str,
     value: &Value,
@@ -38,12 +38,15 @@ fn cell(
         Value::Object(kind) if kind.contains_key("date") => {
             format!(r#"<c r="{at}" s="1"><v>{}</v></c>"#, typed("date"))
         }
+        Value::Object(kind) if kind.contains_key("span") => {
+            format!(r#"<c r="{at}" s="3"><v>{}</v></c>"#, typed("span"))
+        }
         Value::Object(_) => format!(r#"<c r="{at}" s="2"><v>{}</v></c>"#, typed("time")),
         number => format!(r#"<c r="{at}"><v>{number}</v></c>"#),
     }
 }
 
-/// Returns a sheet's XML of `rows`, each a list of cells from column A on.
+/// Returns a sheet's XML of `rows`, each a list of cells from column A on, or a text written as is.
 fn sheet(rows: &Value) -> String {
     let rows: String = rows
         .as_array()
@@ -51,6 +54,9 @@ fn sheet(rows: &Value) -> String {
         .flatten()
         .enumerate()
         .map(|(r, row)| {
+            if let Value::String(raw) = row {
+                return raw.clone();
+            }
             let cells: String = row
                 .as_array()
                 .into_iter()
@@ -68,6 +74,16 @@ fn sheet(rows: &Value) -> String {
 pub(crate) fn workbook(
     scratch: &Scratch,
     name: &str,
+    sheets: &[(&str, Value)],
+) -> Result<PathBuf> {
+    workbook_with(scratch, name, "", sheets)
+}
+
+/// Writes the workbook `name` as `workbook` does, with `properties` such as its date system.
+pub(crate) fn workbook_with(
+    scratch: &Scratch,
+    name: &str,
+    properties: &str,
     sheets: &[(&str, Value)],
 ) -> Result<PathBuf> {
     let path = scratch.0.join(name);
@@ -89,7 +105,7 @@ pub(crate) fn workbook(
         (
             "xl/workbook.xml".to_owned(),
             format!(
-                r#"<workbook xmlns="{MAIN}" xmlns:r="{RELATIONS}"><sheets>{listed}</sheets></workbook>"#
+                r#"<workbook xmlns="{MAIN}" xmlns:r="{RELATIONS}">{properties}<sheets>{listed}</sheets></workbook>"#
             ),
         ),
         (
@@ -99,7 +115,7 @@ pub(crate) fn workbook(
         (
             "xl/styles.xml".to_owned(),
             format!(
-                r#"<styleSheet xmlns="{MAIN}"><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="21"/></cellXfs></styleSheet>"#
+                r#"<styleSheet xmlns="{MAIN}"><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/><xf numFmtId="21"/><xf numFmtId="46"/></cellXfs></styleSheet>"#
             ),
         ),
     ];

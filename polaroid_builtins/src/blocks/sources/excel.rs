@@ -32,7 +32,7 @@ use polars::prelude::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use self::cells::value;
+use self::cells::{cell_kind, value};
 use self::header::header;
 use super::{lacks, zoned};
 
@@ -78,12 +78,12 @@ fn open(path: &Path) -> Result<Book, calamine::Error> {
     }
 }
 
-/// Makes a refusal at `/path` of an error of calamine, which reads the workbook.
+/// Refuses at `/path` with calamine's error.
 fn broken(error: impl fmt::Display) -> Refusal {
     Refusal::at("/path", format!("the workbook cannot be read: {error}"))
 }
 
-/// Returns the frame of the named columns of `sheet` below `row`, each cast to its type.
+/// Returns the columns of `sheet` below `row`: built as text when text or mixed, then cast.
 fn rows(
     path: &Path,
     sheet: &str,
@@ -103,7 +103,7 @@ fn rows(
     let end = range
         .end()
         .map_or(0, |(last, _)| last + 1);
-    let kept: Vec<u32> = (row + 1..end).collect();
+    let kept: Vec<u32> = (row.saturating_add(1)..end).collect();
     let columns = columns
         .iter()
         .map(|(c, field)| {
@@ -111,7 +111,22 @@ fn rows(
                 .iter()
                 .map(|r| value(range.get_value((*r, *c)), is_1904))
                 .collect();
-            Series::from_any_values(field.name.clone(), &values, false)?
+            let mut kinds = values
+                .iter()
+                .filter_map(cell_kind);
+            let mixed = kinds
+                .next()
+                .is_some_and(|first| kinds.any(|other| other != first));
+            let built = match mixed || field.dtype == DataType::String {
+                true => Series::from_any_values_and_dtype(
+                    field.name.clone(),
+                    &values,
+                    &DataType::String,
+                    false,
+                ),
+                false => Series::from_any_values(field.name.clone(), &values, false),
+            };
+            built?
                 .strict_cast(&field.dtype)
                 .map(Column::from)
         })
