@@ -54,7 +54,7 @@ pub fn allow(
         return Status::Failed;
     }
     match user.allow(chosen.library()) {
-        Ok(()) => {
+        Ok(_) => {
             let real = chosen
                 .library()
                 .canonicalize()

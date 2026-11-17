@@ -71,11 +71,11 @@ impl User {
         allowed::read(&self.directory)
     }
 
-    /// Allows `library` by its real path and the hash of its bytes, kept at once in `allowed.json`.
+    /// Allows `library` by its real path and the hash of its bytes, and returns that real path.
     pub fn allow(
         &self,
         library: &Path,
-    ) -> Result<(), String> {
+    ) -> Result<PathBuf, String> {
         allowed::allow(&self.directory, library)
     }
 }

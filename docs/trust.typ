@@ -57,6 +57,8 @@ One word for each thing:
   the user directory or beside the program can put a plugin there that loads by itself, and a
   link in them is trusted wherever it leads. The crate checks no permission of a directory: a
   program unpacked into a shared directory, or a user directory others can write, trusts them.
+- *Running a program from a directory someone sent trusts that directory's `plugins`,* as running
+  their program would.
 
 == The permissions
 
@@ -86,7 +88,8 @@ form with every link resolved, and the BLAKE3 hash of its bytes when it was allo
 - *A link is allowed by the real path it leads to.* Allowing through a link remembers the file
   it leads to, so another link to that file is allowed too, since it runs the same bytes; a link
   turned to another file asks again. Whether a link should ask is open.
-  #example("trust/allowed.rs", "a_link_is_allowed_by_the_real_path_it_leads_to")
+- *Allowing returns the real path it remembered,* so a caller can say which file is allowed.
+  #example("trust/allowed.rs", "a_link_is_allowed_by_the_real_path_it_leads_to_which_allowing_returns")
 - *A deleted library and a directory are not allowed, and cannot be allowed,* with the system's
   reason or "it is not a file".
   #example("trust/allowed.rs", "a_deleted_library_or_a_directory_is_not_allowed_and_cannot_be_allowed")

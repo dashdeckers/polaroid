@@ -68,7 +68,7 @@ fn a_library_renamed_or_copied_elsewhere_asks_again() -> Result {
 
 #[cfg(unix)]
 #[test]
-fn a_link_is_allowed_by_the_real_path_it_leads_to() -> Result {
+fn a_link_is_allowed_by_the_real_path_it_leads_to_which_allowing_returns() -> Result {
     use std::os::unix::fs::symlink;
     let scratch = Scratch::new()?;
     let built = scratch.write("build/libtools.so", "tools")?;
@@ -79,9 +79,10 @@ fn a_link_is_allowed_by_the_real_path_it_leads_to() -> Result {
     fs::create_dir_all(scratch.path("other/plugins/tools"))?;
     symlink(&built, &link)?;
     symlink(&built, &elsewhere)?;
-    scratch
+    let real = scratch
         .user()?
         .allow(&link)?;
+    assert_eq!(real, built.canonicalize()?);
     let allowed = scratch.allowed()?;
     assert!(allowed.allows(&built));
     assert!(allowed.allows(&elsewhere));

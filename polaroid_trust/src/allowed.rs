@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, ErrorKind, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The file of the libraries allowed, in the user directory.
 const FILE: &str = "allowed.json";
@@ -50,19 +50,20 @@ pub(crate) fn read(directory: &Path) -> Result<Allowed, String> {
     Ok(Allowed { libraries })
 }
 
-/// Adds `library` to `allowed.json` in `directory` under its lock, so no other permission is lost.
+/// Adds `library` to `allowed.json` in `directory` under its lock, and returns its real path.
 pub(crate) fn allow(
     directory: &Path,
     library: &Path,
-) -> Result<(), String> {
+) -> Result<PathBuf, String> {
     fs::create_dir_all(directory).map_err(|e| failed(directory, e))?;
     let _lock = lock(directory)?;
     let mut libraries = read(directory)?.libraries;
     let refused = |why: String| format!("`{}` cannot be allowed: {why}", library.display());
     let real = real(library).map_err(refused)?;
     let hash = hash(Path::new(&real)).map_err(refused)?;
-    libraries.insert(real, hash);
-    save(directory, &libraries)
+    libraries.insert(real.clone(), hash);
+    save(directory, &libraries)?;
+    Ok(PathBuf::from(real))
 }
 
 /// Opens or creates `allowed.lock` in `directory`, and locks it while no other program has it.
