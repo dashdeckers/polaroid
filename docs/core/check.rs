@@ -4,6 +4,7 @@ mod columns;
 mod directory;
 mod file;
 mod graph;
+mod plugins;
 mod precedence;
 mod read;
 mod targets;

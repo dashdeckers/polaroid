@@ -8,7 +8,7 @@ use polars::VERSION;
 use serde_json::{Map, Value};
 
 use super::path;
-use crate::document::Document;
+use crate::document::{Document, Group, Node};
 use crate::fault::{Fault, Stage};
 use crate::id::{Name, NodeId};
 use crate::names::{children, unread};
@@ -36,7 +36,7 @@ pub(super) fn refused(
         .or_else(|| ids(document))
         .or_else(|| outputs(document))
         .or_else(|| Name::refused(names))
-        .or_else(|| blocks(document, registry))
+        .or_else(|| taken(document, registry))
         .or_else(|| libraries(document))
         .map(|why| Fault::new(Stage::File, why))
 }
@@ -104,20 +104,58 @@ fn outputs(document: &Document) -> Option<String> {
         })
 }
 
-/// Returns why a group is refused for having the name of a block.
-fn blocks(
+/// Returns why a group is refused for having the name of a block, or a `.` in its name.
+fn taken(
     document: &Document,
     registry: &Registry,
 ) -> Option<String> {
     document
         .groups
         .keys()
-        .find(|name| {
+        .find_map(|name| {
+            let dotted = name
+                .as_str()
+                .contains('.')
+                .then(|| {
+                    format!("the group `{name}` has a `.`, which only a group of a plugin has")
+                });
             registry
                 .ports(name.as_str())
-                .is_some()
+                .map(|_| format!("the group `{name}` has the name of a block"))
+                .or(dotted)
         })
-        .map(|name| format!("the group `{name}` has the name of a block"))
+}
+
+/// Returns why a group of a plugin is refused whole: by an id, or for calling a library by path.
+pub(super) fn whole(
+    name: &Name,
+    group: &Group,
+) -> Option<String> {
+    if !name
+        .as_str()
+        .contains('.')
+    {
+        return None;
+    }
+    let calls = written(&group.nodes)
+        .chain(
+            group
+                .defaults
+                .values(),
+        )
+        .any(calls_library);
+    NodeId::refused(
+        group
+            .nodes
+            .iter()
+            .map(|node| &node.id),
+    )
+    .or_else(|| {
+        calls.then(|| {
+            "the group calls a library by its path with `FfiPlugin`, and a group may load none"
+                .to_owned()
+        })
+    })
 }
 
 /// Returns why the file is refused for calling a library by its path anywhere Polars may read.
@@ -140,18 +178,23 @@ fn libraries(document: &Document) -> Option<String> {
             .map(|group| &group.defaults)
             .flat_map(Map::values),
     );
-    let mut written = nodes
-        .flat_map(|node| {
-            [&node.args, &node.enabled]
-                .into_iter()
-                .chain(node.with.values())
-        })
-        .chain(named);
-    written
+    written(nodes)
+        .chain(named)
         .any(calls_library)
         .then(|| {
             "the file calls a library by its path with `FfiPlugin`, and a file may load none"
                 .to_owned()
+        })
+}
+
+/// Returns each part of `nodes` that Polars may read: the args, `enabled` and the values of `with`.
+fn written<'a>(nodes: impl IntoIterator<Item = &'a Node>) -> impl Iterator<Item = &'a Value> {
+    nodes
+        .into_iter()
+        .flat_map(|node| {
+            [&node.args, &node.enabled]
+                .into_iter()
+                .chain(node.with.values())
         })
 }
 

@@ -118,6 +118,10 @@ fn a_block_registered_wrongly_panics_with_the_reason() {
             "block `a/b`: its name has a `/`",
         ),
         (
+            stops(|| [block::<Filter, _, _>("a.b")]),
+            "block `a.b`: its name has a `.`, which only a group of a plugin has",
+        ),
+        (
             stops(|| [block::<Slashed, _, _>("x")]),
             "block `x`: the output `a/b` has a `/`",
         ),

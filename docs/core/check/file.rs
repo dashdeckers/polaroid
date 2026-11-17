@@ -94,6 +94,14 @@ fn a_group_with_the_name_of_a_block_is_refused() -> Result<()> {
 }
 
 #[test]
+fn a_group_of_the_file_with_a_dot_in_its_name_is_refused() -> Result<()> {
+    let group = json!({ "nodes": [], "groups": { "kit.keep": { "nodes": [] } } });
+    let why = "the group `kit.keep` has a `.`, which only a group of a plugin has";
+    assert_eq!(refused(group)?, [why]);
+    Ok(())
+}
+
+#[test]
 fn a_wrong_named_expression_is_a_fault_of_the_file_that_stops_nothing() -> Result<()> {
     let uses = json!({ "predicates": [{ "$expr": "three" }] });
     let pipeline = checked(json!({

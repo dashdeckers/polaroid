@@ -41,7 +41,7 @@ pub fn check(
         };
     }
     let directory = file::directory(document);
-    let unfolded = unfold::unfold(document);
+    let unfolded = unfold::unfold(document, registry);
     let names = Names { document, kernels };
     let read = read::read(&unfolded.nodes, names, registry, &pipeline_directory);
     let alone = [&unfolded.faults, &read.faults];

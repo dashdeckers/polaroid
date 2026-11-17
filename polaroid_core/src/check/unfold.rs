@@ -1,13 +1,16 @@
 //! Unfolding: each use followed by the nodes of its group, with paths as ids and wires led to them.
 
+mod misused;
+
 use recursive::recursive;
 
-use super::flat::{Flat, Found, Kind, Wire};
-use super::why::{no_node, too_many, wired};
+use super::file::whole;
+use super::flat::{Flat, Found, Kind, Wire, group};
+use super::why::{no_node, wired};
 use crate::document::{Document, Group, Node};
 use crate::fault::{Fault, Stage};
 use crate::id::{FrameId, Name, NodeId};
-use crate::names::circle;
+use crate::registry::Registry;
 
 /// A file with its groups unfolded: its nodes, their faults, and the outputs of the file.
 pub(super) struct Unfolded<'a> {
@@ -15,17 +18,22 @@ pub(super) struct Unfolded<'a> {
     pub(super) faults: Found,
     pub(super) outputs: Vec<FrameId>,
     document: &'a Document,
+    registry: &'a Registry,
     /// The groups being unfolded, outermost first.
     way: Vec<&'a Name>,
 }
 
-/// Returns the nodes of `document`, each use followed by the nodes of its group.
-pub(super) fn unfold(document: &Document) -> Unfolded<'_> {
+/// Returns the nodes of `document`, each use followed by the nodes of its group or plugin's group.
+pub(super) fn unfold<'a>(
+    document: &'a Document,
+    registry: &'a Registry,
+) -> Unfolded<'a> {
     let mut unfolded = Unfolded {
         nodes: Vec::new(),
         faults: Found::new(),
         outputs: Vec::new(),
         document,
+        registry,
         way: Vec::new(),
     };
     unfolded.walk(&document.nodes, None, None, &[]);
@@ -116,35 +124,10 @@ impl<'a> Unfolded<'a> {
             stored,
             kind,
             parent,
+            in_plugin: self.in_plugin(),
             inputs,
         };
         (flat, why.or(nowhere))
-    }
-
-    /// Returns why a use of the group `name` is refused: too many wires, or a circle.
-    fn misused(
-        &self,
-        name: &Name,
-        group: &Group,
-        node: &Node,
-    ) -> Option<String> {
-        let takes = group
-            .nodes
-            .iter()
-            .filter(|inner| inner.block == "input")
-            .count();
-        let given = node.inputs.len();
-        let on_way = self
-            .way
-            .iter()
-            .skip_while(|on| **on != name);
-        let circle = self
-            .way
-            .contains(&name)
-            .then(|| circle(on_way.chain([&name])));
-        (given > takes)
-            .then(|| too_many(name.as_str(), takes, given))
-            .or(circle)
     }
 
     /// Returns `wire` by its path; a wire to an output of a use reads that `output` node.
@@ -178,26 +161,35 @@ impl<'a> Unfolded<'a> {
         })
     }
 
-    /// Returns the group that `stored` uses, unless that group is already being unfolded.
+    /// Returns the group that `stored` uses, unless it is being unfolded or is refused whole.
     fn unfolded(
         &self,
         stored: &Node,
     ) -> Option<(&'a Name, &'a Group)> {
         self.group(&stored.block)
-            .filter(|(name, _)| {
+            .filter(|(name, group)| {
                 !self
                     .way
                     .contains(name)
+                    && whole(name, group).is_none()
             })
     }
 
-    /// Returns the group named `block`, if the file has one.
+    /// Returns the group named `block` in the list being unfolded.
     fn group(
         &self,
         block: &str,
     ) -> Option<(&'a Name, &'a Group)> {
-        self.document
-            .groups
-            .get_key_value(block)
+        group(block, self.in_plugin(), self.document, self.registry)
+    }
+
+    /// Checks whether the list being unfolded is that of a group of a plugin.
+    fn in_plugin(&self) -> bool {
+        self.way
+            .last()
+            .is_some_and(|name| {
+                name.as_str()
+                    .contains('.')
+            })
     }
 }

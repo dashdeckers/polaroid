@@ -1,9 +1,12 @@
 //! The blocks a program knows, by name: each behind one erased type, with the schema of its args.
 
 mod erase;
+mod mistake;
+mod plugins;
 mod schema;
 mod unknown;
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use indexmap::IndexMap;
@@ -14,17 +17,23 @@ use serde_json::Value;
 
 pub use self::erase::{Erased, Writes};
 use self::erase::{called, plain, sinking, writing, writing_files};
-use self::schema::{flattens, schemas};
+use self::mistake::mistake;
+use self::schema::schemas;
 use self::unknown::unknown;
 use crate::block::{Block, Input, Sink, Write, WriteFiles};
+use crate::document::Group;
 use crate::fault::{Fault, Refusal, Stage};
-use crate::schema::open;
+use crate::id::Name;
 
 /// Every block a program knows, by name, in the order they were registered.
 pub struct Registry {
     entries: IndexMap<&'static str, (Entry, Value)>,
     /// The `$defs` that every schema of the registry points into.
     defs: Value,
+    /// The groups of plugins, by their names: `utils.sample`.
+    groups: IndexMap<Name, Group>,
+    /// The name of every plugin added, so that a missing plugin and a missing group read apart.
+    plugins: BTreeSet<String>,
 }
 
 /// A block type registered under a name, by `block`, `sink`, `write` or `write_files`.
@@ -112,6 +121,8 @@ impl Registry {
         Registry {
             entries: registered,
             defs,
+            groups: IndexMap::new(),
+            plugins: BTreeSet::new(),
         }
     }
 
@@ -153,51 +164,4 @@ impl Registry {
             (entry.read)(args, pipeline_directory)
         })
     }
-}
-
-/// Returns the first mistake in `entry`, given the blocks registered before it.
-fn mistake(
-    entry: &Entry,
-    schema: &Value,
-    defs: &Value,
-    registered: &IndexMap<&str, (Entry, Value)>,
-) -> Option<String> {
-    let slashed = entry
-        .outputs
-        .iter()
-        .find(|output| output.contains('/'));
-    [
-        registered
-            .contains_key(entry.name)
-            .then(|| "the name is taken".to_owned()),
-        entry
-            .name
-            .contains('/')
-            .then(|| "its name has a `/`".to_owned()),
-        misnamed("input", entry.inputs),
-        misnamed("output", entry.outputs),
-        slashed.map(|output| format!("the output `{output}` has a `/`")),
-        flattens(open(defs, schema)).then(|| "it flattens a map or an enum".to_owned()),
-    ]
-    .into_iter()
-    .flatten()
-    .next()
-}
-
-/// Returns a reason if a port of one `kind` has no name, or has the name of another.
-fn misnamed(
-    kind: &str,
-    ports: &[&str],
-) -> Option<String> {
-    ports
-        .iter()
-        .enumerate()
-        .find_map(|(i, port)| match port.is_empty() {
-            true => Some(format!("one of its {kind}s has no name")),
-            false => ports
-                .iter()
-                .take(i)
-                .any(|before| before == port)
-                .then(|| format!("two of its {kind}s are called `{port}`")),
-        })
 }

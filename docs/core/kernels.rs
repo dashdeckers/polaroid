@@ -102,6 +102,6 @@ pub(crate) fn scale(
 }
 
 /// Returns an expression as Polars writes it in JSON.
-fn written(expression: Expr) -> Value {
+pub(crate) fn written(expression: Expr) -> Value {
     serde_json::to_value(expression).unwrap_or_default()
 }

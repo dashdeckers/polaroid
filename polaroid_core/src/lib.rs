@@ -14,7 +14,7 @@ pub mod schema;
 
 pub use block::{Block, Directory, Input, Sink, Write, WriteFiles, globbed};
 pub use check::{POLAROID_DIRECTORY, check, overlaps, relative};
-pub use document::{Document, Group, Node};
+pub use document::{Document, Group, Node, parse};
 pub use fault::{Fault, Pointer, Refusal, Stage, caught};
 pub use id::{FrameId, Name, NodeId};
 pub use kernels::Kernels;

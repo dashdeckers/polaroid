@@ -1,6 +1,6 @@
 //! The inputs and the outputs of each node's block, or why its block is not known.
 
-use crate::check::flat::{Flat, Kind};
+use crate::check::flat::{Flat, Kind, sees};
 use crate::document::Document;
 use crate::registry::Registry;
 
@@ -21,15 +21,22 @@ pub(super) fn ports(
         Kind::Use(..) => Ok((&[], &[])),
         Kind::Block => registry
             .ports(block)
-            .ok_or_else(|| unknown(document, block)),
+            .ok_or_else(|| unknown(sees(document, node.in_plugin), registry, block)),
     }
 }
 
-/// Returns the reason for a block that the registry does not know.
+/// Returns the reason for a block that the registry does not know, nor a group of a plugin.
 fn unknown(
     document: &Document,
+    registry: &Registry,
     block: &str,
 ) -> String {
+    if let Some((plugin, group)) = block.split_once('.') {
+        return match registry.has_plugin(plugin) {
+            true => format!("the plugin `{plugin}` has no group `{group}`"),
+            false => format!("no plugin is called `{plugin}`"),
+        };
+    }
     let named = if document
         .expressions
         .contains_key(block)

@@ -159,7 +159,8 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     [`ui`], [anything. The core carries it and never reads it], [when it is null],
     table.cell(colspan: 3)[*A node*],
     [`id`], [its name in its list], [never],
-    [`block`], [the name of a block of the registry, or of a group], [never],
+    [`block`], [the name of a block of the registry, of a group of the file, or of a group of a
+      plugin, such as `utils.sample`: see "Groups of plugins"], [never],
     [`inputs`], [for each input, the frame it reads as `node/output`, or `null` where it is not
       wired], [when it is empty],
     [`args`], [what the block is given], [read as `{}`. Always written],
@@ -214,8 +215,9 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     nothing;
   - *a frame without its output,* wherever a frame is expected;
   - *a key repeated in one object,* at any depth and in `ui` too, with "the key `far` is there
-    twice". JSON would let the last one win, and nothing is merged. Only `load` can see this,
-    because it alone reads the text: a `Value` has each key once;
+    twice". JSON would let the last one win, and nothing is merged. Only reading the text can see
+    this: a `Value` has each key once. `parse` reads a text by these rules, and `load` uses it, as
+    does the reading of a group file (@library);
   - *a value nested deeper than 128,* as serde refuses it in any field: "recursion limit
     exceeded". So no step of `check` meets a value of a loaded file deeper than that. `defaults`
     that are no object are a field of the wrong kind: "invalid type: sequence, expected a map".
@@ -751,11 +753,17 @@ The tests of this section register the tests' blocks with `registry()` from
 - *A block registered wrongly makes `Registry::new` panic with the reason.* Every entry is
   written in the program and registered once at its start, so a mistake can only be mended in
   the code, and a `Result` would only make every program unwrap it. The mistakes are a name that
-  is taken, a name or an output with a `/`, a port without a name, two inputs or two outputs of
+  is taken, a name or an output with a `/`, a name with a `.`, which only a group of a plugin
+  has, a port without a name, two inputs or two outputs of
   one name, and args whose schema flattens a map or an enum. A frame is split at its last `/`,
   so an output has none, and a flattened map or enum hides which keys a block knows.
   #example("core/registry/mistakes.rs", "a_block_registered_wrongly_panics_with_the_reason")
 - *A registry and a block read from it can be shared between threads.*
+- *`plugin` adds a plugin and its groups,* each used as `<plugin>.<group>` (see "Groups of
+  plugins"). Groups are data that a program finds on disk, not code, so they never make it panic:
+  a mistake in one is a fault at each use. Adding a plugin again replaces its groups.
+  #snip("../polaroid_core/src/registry/plugins.rs", item("plugin", body: false))
+  #example("core/check/plugins.rs", "adding_a_plugin_again_replaces_its_groups")
 
 - *A file never wires an `input` node, and a use has no ports of its own.* `check` gives an
   `input` node the wire of its use when it unfolds the group: see "Groups unfolded".
@@ -913,6 +921,9 @@ looked at.
 + *A group with the name of a block is refused,* `input` and `output` included: "the group
   `filter` has the name of a block". So every node's block names a block or a group, never both.
   #example("core/check/file.rs", "a_group_with_the_name_of_a_block_is_refused")
++ *A group of the file with a `.` in its name is refused:* "the group `kit.keep` has a `.`, which
+  only a group of a plugin has". So a name with a `.` means a group of a plugin and nothing else.
+  #example("core/check/file.rs", "a_group_of_the_file_with_a_dot_in_its_name_is_refused")
 + *A file that calls a library by its path is refused:* "the file calls a library by its path
   with `FfiPlugin`, and a file may load none". Polars' own plugin call, an object with the key
   `FfiPlugin`, names a library file, and Polars loads that file, which runs its code, as soon as
@@ -947,8 +958,8 @@ where it is named, and only the place it is put can refuse it.
 === Groups unfolded
 
 Unfolding makes a flat list of nodes. *A use is followed by the nodes of its group, each under the
-path of the use,* and each wire is led to the node it means. It reads only ids, blocks and wires:
-no args and no registry. A group used twice is unfolded twice, under two paths.
+path of the use,* and each wire is led to the node it means. It reads only ids, blocks and wires,
+and the groups of plugins in the registry: no args. A group used twice is unfolded twice, under two paths.
 
 #figured(unfolding)
 
@@ -1126,6 +1137,72 @@ the hole. A default is the value a hole has when a use leaves it out.
   is not given by `u`", so no value that `check` refused reaches a node.
   #example("core/check/read/defaults/refused.rs", "a_default_of_a_faulty_group_fills_no_use_so_nothing_refused_reaches_a_node")
 
+=== Groups of plugins
+
+A plugin may ship groups (@library), and a node uses one by its name, `<plugin>.<group>`, as it
+uses a group of the file: `with` for its holes, no args, and wires to its `input` nodes by place.
+
+```json
+{ "id": "s", "block": "utils.sample", "inputs": ["trips/frame"], "with": { "n": 5 } }
+```
+
+The program hands the groups to the core inside the registry, with `Registry::plugin`, so `check`
+keeps its arguments and reads no file. They unfold as the file's groups do, under the use's path,
+and their holes and defaults are typed and filled as theirs are.
+
+- *A node uses a group of a plugin by its name, and it unfolds as a group of the file does.* The
+  use keeps the name, `utils.sample`, and the nodes under it read and are read as any.
+  #example("core/check/plugins.rs", "a_node_uses_a_group_of_a_plugin_by_its_name_and_it_unfolds_as_a_group_of_the_file_does")
+- *A name with a `.` is a group of a plugin and nothing else:* no block has one, and no group of
+  the file. The plugin and the group names have none, by the rule of a name (@library).
+- *A group of a plugin may be used inside a group of the file,* and its holes are given through the
+  use above, as any. It may use groups of its own plugin and of others, always by the full name,
+  so a group file reads the same wherever it is copied; and it may call any kernel of the table.
+  #example("core/check/plugins.rs", "a_group_of_a_plugin_is_used_inside_a_group_of_the_file_and_its_holes_are_given_through_the_use_above", "a_group_of_a_plugin_uses_another_by_its_name")
+  #example("core/check/plugins/names.rs", "a_group_of_a_plugin_calls_a_kernel_by_its_name_as_any_node_does")
+- *Inside a group of a plugin, a bare name is a block, and never a group of the file;* and it sees
+  no named expression or value of the file: a group would otherwise mean something else in every
+  file that names a `rate`. What a use gives is resolved where the use stands, so a file may give
+  its own `$expr` to a hole.
+  #example("core/check/plugins/names.rs", "a_bare_name_inside_a_group_of_a_plugin_is_a_block_and_never_a_group_of_the_file", "a_group_of_a_plugin_sees_no_expression_or_value_of_the_file_and_a_use_gives_from_the_files_names")
+- *The holes of a group of a plugin are typed under its name,* with its defaults, and `holes`
+  answers for it as for a group of the file.
+  #example("core/check/plugins.rs", "the_holes_of_a_group_of_a_plugin_are_typed_under_its_name_with_its_defaults")
+- *A file that uses a group of a plugin saves its name only:* a document never holds a copy.
+  #example("core/check/plugins.rs", "a_file_that_uses_a_group_of_a_plugin_saves_its_name_only")
+
+Every fault of a group of a plugin is at the use or under it, once for each use, by path, and a
+fault at the use starts with the group's name.
+
+#{
+  set par(justify: false)
+  table(
+    columns: (1.3fr, auto, 1.7fr),
+    stroke: none,
+    inset: (x: 6pt, y: 4pt),
+    table.header[*What is wrong*][*Where, stage*][*The reason given*],
+    [no plugin of that name], [the use, `Args`], [#raw("no plugin is called `gone`")],
+    [the plugin has no such group], [the use, `Args`], [#raw("the plugin `kit` has no group `gone`")],
+    [two nodes of one id, or an id with a `/`], [each use, `Graph`; not unfolded], [#raw("`kit.twice`: two nodes have the id `keep`")],
+    [a call of a library by its path], [each use, `Graph`; not unfolded], [#raw("`kit.ffi`: the group calls a library by its path with `FfiPlugin`, and a group may load none")],
+    [a circle of groups], [the use that closes it, `Graph`], [#raw("`kit.a` uses `kit.b`, which uses `kit.a`")],
+    [a faulty group: a hole of two kinds, a name it cannot see], [each use, `Args`], [#raw("`kit.both`: `$x` stands where an expression is taken, and where text")],
+    [a block it names that does not exist], [the inner node, `Args`], [#raw("no block or group is called `keep`")],
+  )
+}
+
+- *A missing plugin and a missing group are faults of the use,* which keeps its wires and its
+  place; its readers are faulty through it. The core cannot tell a plugin not found from one
+  refused when found: the caller shows the refusals beside the faults.
+  #example("core/check/plugins/refused.rs", "a_missing_plugin_and_a_missing_group_are_faults_of_the_use_which_keeps_its_wires")
+- *A group of a plugin that breaks the rules of an id, or calls a library by its path, is refused
+  at each use, and nothing is put under it.* What is refused in a file as a whole is refused here
+  for the group alone, at stage `Graph`, since it belongs to no one file. The call of a library is
+  looked for in the args, `enabled` and `with` of every node and in each default, as in a file.
+  #example("core/check/plugins/refused.rs", "a_group_of_a_plugin_with_two_nodes_of_one_id_is_a_fault_of_each_use_and_is_not_unfolded", "a_group_of_a_plugin_that_calls_a_library_by_its_path_is_refused_at_each_use_and_not_unfolded")
+- *A circle of groups of plugins, and a faulty one, are faults as for the file's groups.*
+  #example("core/check/plugins/refused.rs", "a_circle_of_groups_of_plugins_makes_the_use_that_closes_it_faulty", "a_mistake_inside_a_group_of_a_plugin_is_a_fault_of_each_use_after_the_groups_name")
+
 === The graph
 
 The graph asks the registry for the ports of each block: the names of its inputs and outputs. A
@@ -1133,7 +1210,8 @@ use has none of its own.
 
 - *A node whose block is neither a block nor a group is faulty at stage `Args`,* and the rest is
   still checked: "no block or group is called `nothing`". Where the name is an expression or a
-  value, the reason says so: "…: it is an expression". The node keeps its wires and its place.
+  value, the reason says so: "…: it is an expression". A name with a `.` reads "no plugin is
+  called `gone`" or "the plugin `kit` has no group `gone`". The node keeps its wires and its place.
   Its own wires and the wires to it are not judged.
   #example("core/check/graph.rs", "a_node_whose_group_is_gone_keeps_its_wire_and_its_place")
 - *A node comes after the nodes it reads.* Among the nodes free to come, the one earlier in the

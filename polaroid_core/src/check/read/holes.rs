@@ -7,6 +7,8 @@ use recursive::recursive;
 use serde_json::Value;
 
 use super::enabled::flag;
+use crate::check::file::whole;
+use crate::check::flat::{group, sees};
 use crate::document::{Group, Node};
 use crate::fault::{Fault, Pointer, Stage};
 use crate::id::Name;
@@ -23,7 +25,7 @@ struct Typing<'a> {
     done: HashMap<&'a Name, Result<Value, Fault>>,
 }
 
-/// Returns the holes of every group, each checked alone, as an object schema with its defaults.
+/// Returns the holes of every group of the file and then of a plugin, each checked alone.
 pub(super) fn holes(
     names: Names,
     registry: &Registry,
@@ -34,17 +36,17 @@ pub(super) fn holes(
         chain: Vec::new(),
         done: HashMap::new(),
     };
-    for name in names
-        .document
-        .groups
-        .keys()
-    {
-        typing.group(name);
-    }
-    names
+    let groups: Vec<(&Name, &Group)> = names
         .document
         .groups
         .iter()
+        .chain(registry.groups())
+        .collect();
+    for (name, _) in &groups {
+        typing.group(name);
+    }
+    groups
+        .into_iter()
         .filter_map(|(name, group)| {
             let holes = typing
                 .done
@@ -64,11 +66,7 @@ impl<'a> Typing<'a> {
         &mut self,
         name: &'a Name,
     ) {
-        let Some(group) = self
-            .names
-            .document
-            .groups
-            .get(name)
+        let Some((_, group)) = group(name.as_str(), false, self.names.document, self.registry)
             .filter(|_| {
                 !self
                     .done
@@ -76,6 +74,18 @@ impl<'a> Typing<'a> {
             })
         else {
             return;
+        };
+        if let Some(why) = whole(name, group) {
+            self.done
+                .insert(name, Err(Fault::new(Stage::Graph, why)));
+            return;
+        }
+        let in_plugin = name
+            .as_str()
+            .contains('.');
+        let names = Names {
+            document: sees(self.names.document, in_plugin),
+            ..self.names
         };
         self.chain
             .push(name);
@@ -88,7 +98,7 @@ impl<'a> Typing<'a> {
                 let at = Pointer::from("")
                     .join("nodes")
                     .join(&i.to_string());
-                self.node(node, &at, &mut found)
+                self.node(names, in_plugin, node, &at, &mut found)
             });
         self.chain.pop();
         let holes = walked
@@ -98,14 +108,16 @@ impl<'a> Typing<'a> {
             .insert(name, holes);
     }
 
-    /// Adds to `found` each hole that `node` leaves to its group, with the schema of its place.
+    /// Adds to `found` each hole that `node`, seeing `names`, leaves to its group, with its schema.
     fn node(
         &mut self,
+        names: Names<'a>,
+        in_plugin: bool,
         node: &'a Node,
         at: &Pointer,
         found: &mut Places,
     ) -> Result<(), Fault> {
-        let (names, registry) = (self.names, self.registry);
+        let registry = self.registry;
         let defs = registry.defs();
         let with_at = |key: &str| {
             at.join("with")
@@ -116,11 +128,7 @@ impl<'a> Typing<'a> {
         for (key, given) in &node.with {
             names::alone(names, given, &with_at(key))?;
         }
-        let roots = match names
-            .document
-            .groups
-            .get_key_value(node.block.as_str())
-        {
+        let roots = match group(&node.block, in_plugin, self.names.document, registry) {
             Some((inner, group)) => self
                 .used(inner, group, node)
                 .map_err(|why| Fault {

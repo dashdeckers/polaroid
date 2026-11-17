@@ -1,10 +1,28 @@
 //! The flat nodes that unfolding makes, and that every later step of `check` reads.
 
 use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::LazyLock;
 
-use crate::document::{Group, Node};
+use indexmap::IndexMap;
+use serde_json::Value;
+
+use crate::document::{Document, Group, Node};
 use crate::fault::Fault;
 use crate::id::{FrameId, Name, NodeId};
+use crate::registry::Registry;
+
+/// Names no expression, value or group: what a node in a group of a plugin sees of the file.
+static NO_NAMES: LazyLock<Document> = LazyLock::new(|| Document {
+    polars: String::new(),
+    directory: PathBuf::new(),
+    nodes: Vec::new(),
+    outputs: Vec::new(),
+    expressions: IndexMap::new(),
+    values: IndexMap::new(),
+    groups: IndexMap::new(),
+    ui: Value::Null,
+});
 
 /// A node of the unfolded list: its path, the node as the file has it, its kind and its wires.
 pub(super) struct Flat<'a> {
@@ -13,6 +31,8 @@ pub(super) struct Flat<'a> {
     pub(super) kind: Kind<'a>,
     /// The place of the use it is under; none at the top of the file.
     pub(super) parent: Option<usize>,
+    /// True for a node in the list of a group of a plugin, which sees no name of the file.
+    pub(super) in_plugin: bool,
     /// The wire of each input, or `None` where it is not wired; a use has none.
     pub(super) inputs: Vec<Option<Wire>>,
 }
@@ -35,6 +55,33 @@ pub(super) enum Wire {
 
 /// Faults by the place of their node in the unfolded list; `check` adds the node.
 pub(super) type Found = HashMap<usize, Fault>;
+
+/// Returns the document whose names a list sees: `document`, or none in a group of a plugin.
+pub(super) fn sees(
+    document: &Document,
+    in_plugin: bool,
+) -> &Document {
+    match in_plugin {
+        true => &NO_NAMES,
+        false => document,
+    }
+}
+
+/// Returns the group `block` names in a list of the file, or of a group of a plugin if `in_plugin`.
+pub(super) fn group<'a>(
+    block: &str,
+    in_plugin: bool,
+    document: &'a Document,
+    registry: &'a Registry,
+) -> Option<(&'a Name, &'a Group)> {
+    match (block.contains('.'), in_plugin) {
+        (true, _) => registry.group(block),
+        (false, true) => None,
+        (false, false) => document
+            .groups
+            .get_key_value(block),
+    }
+}
 
 impl Wire {
     /// Returns the frame of the wire, by path or as the file writes it.
