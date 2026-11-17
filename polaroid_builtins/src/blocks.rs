@@ -2,6 +2,7 @@
 
 mod columns;
 mod expressions;
+mod files;
 mod joins;
 mod lengths;
 mod note;
@@ -16,10 +17,11 @@ mod stacks;
 mod unique;
 mod windows;
 
-use polaroid_core::registry::{Entry, block, sink};
+use polaroid_core::registry::{Entry, block, sink, write_files};
 
 pub use self::columns::{Drop, DropNulls, Rename, WithRowIndex};
 pub use self::expressions::{Filter, GroupBy, Select, WithColumns};
+pub use self::files::WriteFiles;
 pub use self::joins::Join;
 pub use self::note::Note;
 pub use self::order::{BottomK, Sort, TopK};
@@ -66,5 +68,6 @@ pub fn blocks() -> Vec<Entry> {
         block::<Note, _, _>("note"),
         sink::<WriteCsv, _>("write_csv"),
         sink::<WriteParquet, _>("write_parquet"),
+        write_files::<WriteFiles, _>("write_files"),
     ]
 }

@@ -118,6 +118,8 @@ A `note` makes no frame, so it has none.
       `CsvWriterOptions`],
     [`write_parquet`], [`frame`], [`frame`], [`path`: the file it writes; `options`: Polars'
       `ParquetWriteOptions`],
+    [`write_files`], [`frame`], [`frame`], [`directory`: the directory it writes; `name`,
+      `content`: expressions; `extension`: an expression, told by the bytes if left out],
   )
 }
 
@@ -1127,6 +1129,69 @@ Python's `sink_csv` and `sink_parquet` are these two nodes; the options keep Pol
       directories of a path],
   )
 }
+
+== A file for each row
+
+`write_files` is polaroid's own block, and Python has no counterpart: *it writes a file for each
+row into a directory of its own,* such as the picture a plot made. `directory` is its target, a
+relative path inside the output directory, refused by the check as every target is (@core).
+`name` is the path of each file inside that directory without its extension, as text, `/`
+between its directories; `content` is its bytes or its text; and `extension` its extension, with
+or without its dot. Each is a Polars expression, so a name made of parts is `concat_str` or
+`format`, as in Python, and a number is named as Polars casts it to text. *It hands its frame on
+unchanged,* as a sink does.
+
+#snip("../polaroid_builtins/src/blocks/files.rs", item("WriteFiles"))
+
+`{"directory": "figures", "name": {"Column": "car"}, "content": {"Column": "plot"}}` writes
+`figures/M1.png` for a row whose `car` is `M1` and whose `plot` is a PNG picture.
+
+- *Each row gets a file at the path its name gives, with the bytes of its content,* and a row
+  whose content is null gets none. Text is written as its UTF-8 bytes.
+  #example("builtins/blocks/files.rs", "write_files_writes_a_file_for_each_row_named_by_name_with_the_bytes_of_content")
+  #example("builtins/blocks/files.rs", "write_files_hands_its_frame_on_unchanged")
+- *The directory is a target inside the output directory, and a run replaces it whole* (@run):
+  in swap mode it is made new in `.polaroid_run/new` and moved in at the end, so after a run the
+  directory has exactly the files this run wrote, and a file of an earlier run that this one does
+  not write is gone. A failed run in swap mode leaves the earlier directory as it was.
+  #example("builtins/blocks/files.rs", "its_directory_is_a_relative_target_inside_the_output_directory")
+  #example("builtins/blocks/files.rs", "a_second_run_replaces_the_first_ones_files_and_leaves_none_of_them_behind")
+- *An empty frame writes an empty directory,* since the runner makes the target in any case.
+  #example("builtins/blocks/files.rs", "an_empty_frame_writes_an_empty_directory")
+- *Every path is worked out before the first file is made, so a refusal makes no file.* Two rows
+  that write one path are refused with both rows named, compared without letter case as the core
+  compares targets, so a pipeline writes the same files on Linux, macOS and Windows: "rows 0 and 2
+  write \`a.txt\`, in letter case or not".
+  #example("builtins/blocks/files/names.rs", "two_rows_with_one_name_are_refused_with_both_rows_named_and_nothing_is_written")
+- *A path cannot leave the block's directory.* It is cut into names at `/` and at `\`, as the
+  runner cuts a target, and each name must be one that every platform allows, by the rules of
+  Windows, the strictest, as the crate `sanitize-filename` checks them: not empty, not `.` or
+  `..`, none of `< > : " | ? *` and no control character, no dot or space at its end, no name
+  Windows keeps for itself such as `con`, and at most 255 bytes with its extension. So an
+  absolute name, a `..` and a drive are refused at `/name` with the row, and the runner's
+  `Directory` refuses them once more.
+  #example("builtins/blocks/files/names.rs", "a_name_with_a_separator_or_a_dotdot_cannot_leave_the_blocks_directory")
+- *A null name or a null extension is refused with its row,* where a null content means no file.
+  #example("builtins/blocks/files/names.rs", "a_null_name_or_extension_is_refused_and_a_row_without_content_has_no_file")
+- *Without an extension the bytes tell it,* by the crate `file-format`: PNG, SVG and the other
+  kinds it knows. Bytes it cannot tell, plain text and an empty file are refused at `/extension`
+  with the row: "the bytes do not tell the kind of the file: give an extension".
+  #example("builtins/blocks/files/names.rs", "without_an_extension_the_bytes_tell_it_and_bytes_that_tell_none_are_refused")
+- *A check reads no row and writes nothing,* and a content that is neither bytes nor text is
+  refused at the check: "a file has bytes or text, and the content is i64".
+  #example("builtins/blocks/files.rs", "a_check_reads_no_row_writes_nothing_and_refuses_a_content_of_another_type")
+
+*Its rows reach the disk after the collect.* The streaming engine computes the frame batch by
+batch, as for every plan of the run, and the runner gathers the rows into one frame, since the
+core calls a `WriteFiles` once with all its rows (@core). So the whole content column is in memory
+once while the files are written. The block then evaluates `name`, `content` and `extension` over
+those rows, works out every path, and writes the files in the order of the rows, one at a time:
+at most one file is open.
+
+- *A file where another row puts a directory, `x.txt` and `x.txt/y.txt`, is refused by the
+  runner's `Directory`* with the later row, after the files before it are made; in swap mode
+  nothing of them is seen.
+  #example("builtins/blocks/files/names.rs", "a_file_where_another_row_puts_a_directory_is_refused_by_the_runner_with_its_row")
 
 == Notes
 

@@ -14,6 +14,8 @@ pub(super) fn fixtures(
 ) -> Result<Vec<Value>> {
     let expr = |expr: Expr| serde_json::to_value(expr);
     let n = expr(col("n"))?;
+    let text = expr(col("n").cast(DataType::String))?;
+    let txt = expr(lit("txt"))?;
     let m = expr((col("n") * lit(10)).alias("m"))?;
     let half = expr((col("n") / lit(2)).alias("half"))?;
     let big = expr(col("n").gt(lit(1)))?;
@@ -164,6 +166,10 @@ pub(super) fn fixtures(
         ),
         one("write_csv", json!({ "path": "rows.csv" })),
         one("write_parquet", json!({ "path": "rows.parquet" })),
+        one(
+            "write_files",
+            json!({ "directory": "rows", "name": n, "content": text, "extension": txt }),
+        ),
     ])
 }
 

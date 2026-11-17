@@ -2,6 +2,7 @@
 
 mod columns;
 mod expressions;
+mod files;
 mod joins;
 mod lengths;
 mod note;
@@ -62,6 +63,7 @@ fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
         "note",
         "write_csv",
         "write_parquet",
+        "write_files",
         "rows",
         "scan",
     ];

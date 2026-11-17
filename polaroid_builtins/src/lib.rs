@@ -37,6 +37,7 @@ pub use blocks::{
     WithColumns,
     WithRowIndex,
     WriteCsv,
+    WriteFiles,
     WriteParquet,
     blocks,
 };

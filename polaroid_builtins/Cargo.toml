@@ -11,9 +11,13 @@ path = "../docs/builtins/main.rs"
 [dependencies]
 # the reader of Excel sheets
 calamine = "0.38"
+# the kind of a file told from its bytes, for the extension of `write_files`; SVG is XML, xlsx zip
+file-format = { version = "0.29", features = ["reader-xml", "reader-zip"] }
 polaroid_core = { path = "../polaroid_core" }
 # Polars' runtime, on which `scan_parquet` lists the files of `each_file`
 polars-async = { version = "=0.55.2", default-features = false }
+# the names of a file that every platform allows, for `write_files`
+sanitize-filename = "0.6"
 schemars = "1.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
