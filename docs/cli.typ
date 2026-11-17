@@ -16,8 +16,12 @@ it,* so a program of its own could one day hand in its own blocks without the co
 changing shape (@overview). Making it takes a few milliseconds, so `--help` pays for it too.
 *`main` alone reads the environment,* once: the arguments, the variable `POLAROID_USER_DIRECTORY`,
 the home directory by `std::env::home_dir`, and the program's own directory. It hands them to
-`User::new` (@trust) and passes the user directory down like the registry, so nothing below
-`main` reaches for the process, and the tests set each value on the child they start.
+`User::new` (@trust) and passes the user directory down like the registry, so no code of the
+command line's own below `main` reaches for the process, and the tests set each value on the child
+they start. The crates it calls still do in two places: the runner reads the home to refuse it as
+an output directory (@run), and `find` makes a relative plugins directory absolute from the
+working directory (@library). *A command that needs a user directory and has none is refused in
+`main`,* in one place, so `check`, `run`, `plugins` and `allow` take a `User` that exists.
 
 == The arguments
 
@@ -65,9 +69,10 @@ reason of Polars runs over several lines there. The status tells the cases apart
     [2], [polaroid was used wrongly], [a mistake in the arguments; `--allow` or `allow` names no
       plugin beside the file],
     [3], [the command failed], [`check`, `run`, `plugins`, `allow`: there is no user directory;
+      `--allow` or `allow` names a plugin beside the file that `find` refused;
       `run`: nothing to run, the output directory or its log refused, the run failed;
       `hand-over`: the directory cannot be taken; `allow`: `allowed.json` does not read or cannot
-      be written; `check`, `plugins`, `--help`, `--version`: the standard output cannot be
+      be written, or another program allows; `check`, `plugins`, `--help`, `--version`: the standard output cannot be
       written],
   )
 }
@@ -92,13 +97,14 @@ reason of Polars runs over several lines there. The status tells the cases apart
 
 == Opening a file
 
-`check` and `run` open a pipeline file in three steps: the plugins that may load are loaded and
-make the table of kernels (@cli-plugins), then `Document::load`, then `check` with the registry
-that `main` made, that table, and the file's own directory, `parent()` of the path as given. A
-call of a kernel that no plugin found has is a fault of its node, "no kernel is called
-'utils.any'". `hand-over` loads no plugin: it checks with the built-in blocks and an empty table.
+`check` and `run` open a pipeline file in three steps: `Document::load`, then the plugins that may
+load are loaded and make the table of kernels (@cli-plugins), then `check` with the registry that
+`main` made, that table, and the file's own directory, `parent()` of the path as given. *A file
+that does not read loads no plugin.* A call of a kernel that no plugin found has is a fault of its
+node, "no kernel is called 'utils.any'". `hand-over` loads no plugin: it checks with the built-in
+blocks and an empty table.
 
-#snip("../polaroid/src/opened.rs", item("opened"), item("plugins"))
+#snip("../polaroid/src/opened.rs", item("loaded"), item("opened"))
 #example("cli/check.rs", "a_call_of_a_kernel_no_plugin_has_is_a_fault_of_its_node")
 
 - *A relative source is read from the pipeline file's directory, wherever the binary is started.*
@@ -229,36 +235,51 @@ is polaroid's now: a run replaces its own targets there and touches nothing else
 
 == Plugins <cli-plugins>
 
-The command line adds no rule of trust and weakens none: `polaroid_trust` decides which plugin
-loads (@trust), and `polaroid_library` finds, loads and refuses them (@library). The plugins
-directories are `plugins` beside the pipeline file, then the user directory's, then the program's;
-`plugins` without a file has the last two.
+The rules of trust are `polaroid_trust`'s (@trust), and `polaroid_library` finds, loads and
+refuses plugins (@library). The command line adds `--allow`, a permission for one command, and
+asks one function whether a plugin may load, right before that plugin's load, so the window
+between the hash and the load that @trust names is one plugin's and is not closed. The plugins
+directories are searched in the order of @trust; `plugins` without a file has the user's and the
+program's.
+
+#snip("../polaroid/src/plugins.rs", item("may_load"))
 
 - *A plugin in the user's or the program's plugins directory loads by itself.*
   #example("cli/plugins.rs", "a_plugin_in_the_user_directory_loads_by_itself")
 - *A plugin beside the pipeline file loads only if it is allowed,* remembered by `allow`, or named
-  by `--allow` for this one command. Else it is found and not loaded: `check` and `run` say "the
-  plugin `utils` beside the file is not allowed: allow it with `polaroid allow plant.json utils`,
-  or for one command with `--allow utils`", and each call of it in the file is a fault of its node
-  with that way out, "`utils.zip_binary`: the plugin `utils` is beside the pipeline file and not
-  allowed: …". The command line puts a `Refused` of its own among the loads, and `kernels` gives
-  a load's reason before "is found and not loaded".
-  #example("cli/plugins.rs", "a_plugin_beside_the_pipeline_is_found_and_not_loaded_until_allowed_and_its_calls_say_how")
-- *A plugin beside the pipeline file takes its name before the user's, allowed or not.* So a file
-  someone sent with its own `plugins/utils` hides the person's `utils`, which is refused as "is not
-  used: the name `utils` is taken by …", and the calls of `utils` say how to allow the sender's.
+  by `--allow` for this one command. Else it is found and not loaded: `check` and `run` say
+  "`/data/plant/plugins/utils`: is beside the pipeline file and not allowed: a person allows it
+  with `polaroid allow`, or for one command with `--allow`", and each call of it in the file is a
+  fault of its node with that reason, "`utils.zip_binary`: the plugin `utils` is beside the
+  pipeline file and not allowed: …". The reason has no command to paste: the JSON of `check` is
+  for scripts and LLM tools, and a tool that read a command could run it, so the person's
+  decision would be gone; nor does a path need quoting for a shell. The command line puts a
+  `Refused` of its own among the loads, and `kernels` gives a load's reason before "is found and
+  not loaded".
+  #example("cli/plugins.rs", "a_plugin_beside_the_pipeline_is_found_and_not_loaded_until_allowed_and_its_calls_say_so")
+- *No command loads a plugin beside the file that is not allowed,* and `plugins` loads what `check`
+  would load, and nothing more; `allow` and `hand-over` load none. A test reads what glibc's loader
+  says of each command with `LD_DEBUG=files`, and sees `check` load the user's own plugin, so it
+  cannot pass because the variable was ignored.
+  #example("cli/plugins/loads.rs", "no_command_loads_a_plugin_beside_the_file_that_is_not_allowed_and_check_loads_the_users_own")
+- *A plugin beside the pipeline file takes its name before the user's, allowed or not* (@trust):
+  the person's `utils` is then refused as "is not used: the name `utils` is taken by …".
   #example("cli/plugins.rs", "the_plugin_beside_the_pipeline_takes_its_name_before_the_users_allowed_or_not")
 - *`--allow <plugin>` loads a plugin beside the file for one command and remembers nothing.* A name
   that is no plugin beside the file is a mistake, status 2, without the usage: "no plugin `tools`
-  is beside `plant.json`; found: `utils`", the part after `;` only when one is found.
+  is beside `plant.json`; found: `utils`", the part after `;` only when one is found. A plugin
+  beside the file that `find` refused is told with its own line and status 3, by `--allow` and
+  `allow` alike.
   #example("cli/plugins.rs", "the_allow_flag_loads_a_plugin_for_one_command_and_remembers_nothing")
+  #example("cli/plugins/allowing.rs", "a_plugin_beside_the_file_that_find_refused_is_told_with_its_reason_by_allow_and_the_flag")
 - *Each plugin not loaded and each entry refused is a line on the error output* of `check` and
   `run`, before the faults: "`/data/plant/plugins/My-Utils`: `My-Utils` is not a plugin name: …",
   the path, then the reason whose subject it is. `run` also writes them into its log.
   #example("cli/plugins/listed.rs", "refused_plugins_are_printed_with_their_reasons_by_check_and_run_and_not_by_hand_over")
-- *An `allowed.json` that does not read allows nothing,* and says so first: "`…/allowed.json` does
-  not read: …; no plugin beside a pipeline is allowed until it is fixed or deleted".
-  #example("cli/plugins.rs", "a_damaged_permissions_file_allows_nothing_and_allow_does_not_write_over_it")
+- *An `allowed.json` that does not read allows nothing,* and `check`, `run` and `plugins` say so
+  first: "`…/allowed.json` does not read: …; no plugin beside a pipeline is allowed until it is
+  fixed or deleted".
+  #example("cli/plugins.rs", "a_damaged_allowed_json_allows_nothing_and_allow_does_not_write_over_it")
 - *No user directory ends `check`, `run`, `plugins` and `allow` with 3,* `check` too, so that there
   is one rule: "there is no home directory: set POLAROID_USER_DIRECTORY", or "`relative` cannot be
   the user directory: it is not an absolute path". `--help`, `--version` and `hand-over` need
@@ -269,15 +290,16 @@ directories are `plugins` beside the pipeline file, then the user directory's, t
 
 === `plugins`
 
-`plugins [<file>]` prints one JSON list on one line of the standard output: each plugin found, by
-name, with its directory and its state, `"loaded"` or `"not allowed"`, or `"refused"` with its
-path and the load's reason; then each entry `find` refused, with the plugin it would be or
-`null`. It loads what `check` would load, and nothing more. It ends with 0, or with 1 when the
-file does not read, with that fault's line and no JSON.
+`plugins [<file>]` prints one JSON list on one line of the standard output: each plugin found, in
+name order, with its `name`, its `path` and its `state`, `"loaded"`, `"not allowed"` or
+`"refused"`; then each entry `find` refused, in the order of the directories, with the plugin it
+would be or `null`. Every entry that is not loaded has its `reason`. The line about an
+`allowed.json` that does not read is on the error output. It ends with 0, or with 1 when the
+file does not read, with that fault's line, no JSON and no plugin loaded. Spread out here:
 
 ```json
-[{"name": "copy", "directory": "/data/plant/plugins/copy", "state": "not allowed"},
- {"name": "utils", "directory": "/home/ann/.polaroid/plugins/utils", "state": "loaded"},
+[{"name": "copy", "path": "/data/plant/plugins/copy", "state": "not allowed", "reason": "…"},
+ {"name": "utils", "path": "/home/ann/.polaroid/plugins/utils", "state": "loaded"},
  {"name": null, "path": "/data/plant/plugins/My-Utils", "state": "refused", "reason": "…"}]
 ```
 
@@ -286,17 +308,26 @@ file does not read, with that fault's line and no JSON.
 === `allow`
 
 `allow <file> <plugin>` remembers the library of the plugin of that name beside the file, by its
-real path and the hash of its bytes (@trust), and never loads it. It says on the error output
-"`utils` beside `plant.json` is allowed until its library changes: `/data/plant/plugins/utils/libpolaroid_utils.so`",
-and ends with 0. A plugin in the user's or the program's plugins directory needs nothing: "`utils`
-is in the user directory and loads by itself", 0. No such plugin is the mistake of `--allow`, 2. An
-`allowed.json` that does not read is not written over, "…; it is not written over: fix or delete
-it", and any other refusal of `polaroid_trust` is said as it gives it, each with 3.
+real path and the hash of its bytes (@trust), and never loads it. It says on the error output the
+real path that `User::allow` returns, and what is true of it: "the library
+`/data/build/libpolaroid_utils.so` is allowed for every pipeline file that reaches it, until it
+changes", and ends with 0. A plugin in the user's or the program's plugins directory needs
+nothing: "`utils` loads by itself from `/home/ann/.polaroid/plugins`", 0. No such plugin is the
+mistake of `--allow`, 2, and one `find` refused is its line, 3. Each refusal of `polaroid_trust`
+is said as it gives it, with 3: an `allowed.json` that does not read, which it never writes over;
+another program that allows, "another program is allowing a plugin in `…`: try again when it is
+done"; a user directory it cannot write, "cannot write `…/allowed.lock`: …".
 
-- *`allow` remembers the plugin by its real path, and later commands load it.*
-  #example("cli/plugins.rs", "allow_remembers_the_plugin_by_its_real_path_and_later_commands_load_it")
+- *`allow` remembers the library by its real path, for every file that reaches it, and later
+  commands load it.* The test allows through a link, so the real path is another than the one
+  given.
+  #example("cli/plugins.rs", "allow_remembers_the_library_by_its_real_path_for_every_file_and_later_commands_load_it")
 - *A replaced library is not allowed until it is allowed again,* since its bytes are others.
   #example("cli/plugins.rs", "a_replaced_library_is_not_allowed_until_it_is_allowed_again")
+- *`allow` names a plugin beside the file, or ends with 2; the refusals of `polaroid_trust` end
+  with 3.*
+  #example("cli/plugins/allowing.rs", "allow_naming_no_plugin_beside_the_file_ends_with_2")
+  #example("cli/plugins/allowing.rs", "allow_ends_with_3_while_another_program_allows_and_when_the_user_directory_is_not_writable")
 
 == The log
 

@@ -9,16 +9,18 @@ use polaroid_run::{Mode, Output};
 use polaroid_trust::User;
 
 use crate::log::Log;
-use crate::opened::{incomplete, plugins, sound};
+use crate::opened::{incomplete, loaded, opened, sound};
+use crate::plugins::Plugins;
 use crate::print::{self, Status};
 
 /// Checks `file`, runs every node that writes into its output directory, and logs what it did.
 pub fn run(
     file: &Path,
-    (locate, verbose): (bool, bool),
+    locate: bool,
+    verbose: bool,
     allow: &[String],
     registry: &Registry,
-    user: &Result<User, String>,
+    user: &User,
     arguments: &[OsString],
 ) -> Status {
     let mut log = Log::new();
@@ -28,11 +30,12 @@ pub fn run(
         .collect();
     log.line(&given.join(" "));
     log.line(&print::version());
-    let ran = plugins(Some(file), allow, user).and_then(|plugins| {
+    let ran = loaded(file).and_then(|document| {
+        let plugins = Plugins::loaded(user, Some(file), allow)?;
         for line in plugins.lines() {
             log.tell(&line);
         }
-        let pipeline = sound(file, registry, &plugins.kernels())?;
+        let pipeline = sound(opened(&document, file, registry, &plugins.kernels()))?;
         ran(file, &pipeline, locate, verbose, &mut log)
     });
     match ran {

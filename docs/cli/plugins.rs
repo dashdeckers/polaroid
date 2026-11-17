@@ -1,6 +1,8 @@
 //! Plugins: which load by themselves, which wait to be allowed, and what their calls then say.
 
+mod allowing;
 mod listed;
+mod loads;
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;
@@ -36,18 +38,21 @@ fn loaded() -> Ran {
     }
 }
 
-/// Returns how a person allows `utils` beside `plant.json`, as a refusal of the command line says.
-fn how() -> &'static str {
-    "allow it with `polaroid allow plant.json utils`, or for one command with `--allow utils`"
+/// The reason of a plugin beside the pipeline file that is not allowed, as a refusal says it.
+const NOT_ALLOWED: &str = "is beside the pipeline file and not allowed: a person allows it with \
+                           `polaroid allow`, or for one command with `--allow`";
+
+/// Returns the line of `utils` beside `plant.json`, not allowed.
+fn not_allowed(scratch: &Scratch) -> String {
+    let directory = scratch
+        .0
+        .join("plant/plugins/utils");
+    format!("`{}`: {NOT_ALLOWED}", directory.display())
 }
 
 /// Returns the fault of `w`'s call of `utils` when the plugin beside the file is not allowed.
 fn waiting() -> String {
-    let why = format!(
-        "the plugin `utils` is beside the pipeline file and not allowed: {}",
-        how()
-    );
-    format!("w, at /exprs/0/Alias/0: `utils.zip_binary`: {why}")
+    format!("w, at /exprs/0/Alias/0: `utils.zip_binary`: the plugin `utils` {NOT_ALLOWED}")
 }
 
 /// Returns what `polaroid <arguments>` printed, started in `plant`.
@@ -65,23 +70,25 @@ fn a_plugin_in_the_user_directory_loads_by_itself() -> Result {
     scratch.install("user/plugins/utils")?;
     assert_eq!(polaroid(&scratch, &["check", "plant.json"])?, loaded());
     let said = polaroid(&scratch, &["allow", "plant.json", "utils"])?;
-    let itself = "`utils` is in the user directory and loads by itself\n";
-    assert_eq!((said.status, said.err.as_str()), (Some(0), itself));
+    let itself = format!(
+        "`utils` loads by itself from `{}`\n",
+        scratch
+            .0
+            .join("user/plugins")
+            .display()
+    );
+    assert_eq!((said.status, said.err), (Some(0), itself));
     Ok(())
 }
 
 #[test]
-fn a_plugin_beside_the_pipeline_is_found_and_not_loaded_until_allowed_and_its_calls_say_how()
+fn a_plugin_beside_the_pipeline_is_found_and_not_loaded_until_allowed_and_its_calls_say_so()
 -> Result {
     let scratch = Scratch::new()?;
     planted(&scratch)?;
     scratch.install("plant/plugins/utils")?;
     let checked = polaroid(&scratch, &["check", "plant.json"])?;
-    let line = format!(
-        "the plugin `utils` beside the file is not allowed: {}",
-        how()
-    );
-    let lines = format!("{line}\n{}\n", waiting());
+    let lines = format!("{}\n{}\n", not_allowed(&scratch), waiting());
     assert_eq!((checked.status, checked.err), (Some(1), lines));
     Ok(())
 }
@@ -106,24 +113,32 @@ fn the_plugin_beside_the_pipeline_takes_its_name_before_the_users_allowed_or_not
         user.display(),
         beside.display()
     );
-    let line = format!(
-        "the plugin `utils` beside the file is not allowed: {}",
-        how()
-    );
-    let lines = format!("{line}\n{taken}\n{}\n", waiting());
+    let lines = format!("{}\n{taken}\n{}\n", not_allowed(&scratch), waiting());
     assert_eq!((checked.status, checked.err), (Some(1), lines));
     Ok(())
 }
 
+#[cfg(unix)]
 #[test]
-fn allow_remembers_the_plugin_by_its_real_path_and_later_commands_load_it() -> Result {
+fn allow_remembers_the_library_by_its_real_path_for_every_file_and_later_commands_load_it() -> Result
+{
     let scratch = Scratch::new()?;
     planted(&scratch)?;
-    let library = scratch.install("plant/plugins/utils")?;
+    let library = scratch.install("build/utils")?;
+    let link = scratch
+        .0
+        .join("plant/plugins/utils/libpolaroid_utils.so");
+    fs::create_dir_all(
+        link.parent()
+            .ok_or("a library has a directory")?,
+    )?;
+    std::os::unix::fs::symlink(&library, &link)?;
     let said = polaroid(&scratch, &["allow", "plant.json", "utils"])?;
     let allowed = format!(
-        "`utils` beside `plant.json` is allowed until its library changes: `{}`\n",
-        library.display()
+        "the library `{}` is allowed for every pipeline file that reaches it, until it changes\n",
+        library
+            .canonicalize()?
+            .display()
     );
     assert_eq!((said.status, said.err), (Some(0), allowed));
     assert_eq!(polaroid(&scratch, &["check", "plant.json"])?, loaded());
@@ -203,7 +218,7 @@ fn the_allow_flag_loads_a_plugin_for_one_command_and_remembers_nothing() -> Resu
 }
 
 #[test]
-fn a_damaged_permissions_file_allows_nothing_and_allow_does_not_write_over_it() -> Result {
+fn a_damaged_allowed_json_allows_nothing_and_allow_does_not_write_over_it() -> Result {
     let scratch = Scratch::new()?;
     planted(&scratch)?;
     scratch.install("plant/plugins/utils")?;
@@ -212,18 +227,19 @@ fn a_damaged_permissions_file_allows_nothing_and_allow_does_not_write_over_it() 
         "`{}` does not read: expected ident at line 1 column 2",
         file.display()
     );
-    let checked = polaroid(&scratch, &["check", "plant.json"])?;
     let line =
-        format!("{unread}; no plugin beside a pipeline is allowed until it is fixed or deleted");
+        format!("{unread}; no plugin beside a pipeline is allowed until it is fixed or deleted\n");
+    let checked = polaroid(&scratch, &["check", "plant.json"])?;
     assert_eq!(checked.status, Some(1));
     assert!(
         checked
             .err
-            .starts_with(&format!("{line}\n"))
+            .starts_with(&line)
     );
+    let listed = polaroid(&scratch, &["plugins", "plant.json"])?;
+    assert_eq!((listed.status, listed.err), (Some(0), line));
     let said = polaroid(&scratch, &["allow", "plant.json", "utils"])?;
-    let kept = format!("{unread}; it is not written over: fix or delete it\n");
-    assert_eq!((said.status, said.err), (Some(3), kept));
+    assert_eq!((said.status, said.err), (Some(3), format!("{unread}\n")));
     assert_eq!(fs::read_to_string(&file)?, "nope");
     Ok(())
 }

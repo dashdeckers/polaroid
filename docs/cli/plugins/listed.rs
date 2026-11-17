@@ -37,15 +37,14 @@ fn plugins_lists_as_json_what_a_check_would_load_and_what_not_and_why() -> Resul
             .display()
             .to_string()
     };
-    let utils =
-        json!({ "name": "utils", "directory": at("user/plugins/utils"), "state": "loaded" });
+    let utils = json!({ "name": "utils", "path": at("user/plugins/utils"), "state": "loaded" });
     let alone = polaroid(&scratch, &["plugins"])?;
     assert_eq!(
         (alone.status, alone.out),
         (Some(0), format!("{}\n", json!([utils])))
     );
-    let copy =
-        json!({ "name": "copy", "directory": at("plant/plugins/copy"), "state": "not allowed" });
+    let copy = json!({ "name": "copy", "path": at("plant/plugins/copy"), "state": "not allowed",
+        "reason": super::NOT_ALLOWED });
     let misnamed = json!({ "name": null, "path": at("plant/plugins/My-Utils"), "state": "refused",
         "reason": "`My-Utils` is not a plugin name: it has lower-case letters, digits and `_`, and \
                    starts with a letter" });
@@ -63,7 +62,11 @@ fn plugins_lists_as_json_what_a_check_would_load_and_what_not_and_why() -> Resul
         serde_json::from_str(&polaroid(&scratch, &["plugins", "plant.json"])?.out)?;
     assert_eq!(printed, json!([refused, utils, misnamed]));
     let missing = polaroid(&scratch, &["plugins", "missing.json"])?;
-    assert_eq!((missing.status, missing.out.as_str()), (Some(1), ""));
+    let unread = "missing.json: No such file or directory (os error 2)\n";
+    assert_eq!(
+        (missing.status, missing.out.as_str(), missing.err.as_str()),
+        (Some(1), "", unread)
+    );
     Ok(())
 }
 

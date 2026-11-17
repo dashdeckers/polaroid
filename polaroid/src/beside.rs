@@ -1,83 +1,92 @@
-//! The plugins beside a pipeline file: which they are, and how a person allows one.
+//! The plugins beside a pipeline file: which load by themselves, and the one a command names.
 
 use std::path::Path;
 
 use polaroid_library::{Found, Plugin, Refused};
 use polaroid_trust::User;
 
-/// Returns the directory of the pipeline file `file`, the empty one for a bare name.
-pub fn directory(file: &Path) -> &Path {
-    file.parent()
-        .unwrap_or(Path::new(""))
-}
+use crate::print::{self, Status};
 
-/// Returns the names of the plugins found that do not load by themselves: those beside the file.
-pub fn beside<'a>(
-    user: &User,
-    found: &'a Found,
-) -> Vec<&'a str> {
-    found
-        .plugins
-        .iter()
-        .filter(|plugin| !trusted(user, plugin))
-        .map(Plugin::name)
-        .collect()
-}
+/// The reason of a plugin beside the pipeline file that may not load.
+pub const NOT_ALLOWED: &str = "is beside the pipeline file and not allowed: a person allows it \
+                               with `polaroid allow`, or for one command with `--allow`";
 
-/// Checks whether `plugin` loads by itself: it is in the user's or the program's plugins directory.
+/// Checks whether the plugin in `directory` loads by itself: it is the user's or the program's.
 pub fn trusted(
     user: &User,
-    plugin: &Plugin,
+    directory: &Path,
 ) -> bool {
-    plugin
-        .directory()
+    directory
         .parent()
         .is_some_and(|plugins| user.trusted(plugins))
 }
 
-/// Returns the mistake of naming `name`, which is no plugin beside the file `file`.
-pub fn missing(
+/// Returns the plugin `name` beside the file `file`, or prints why there is none and the status.
+pub fn beside<'a>(
+    user: &User,
+    found: &'a Found,
     name: &str,
-    file: &str,
-    beside: &[&str],
-) -> String {
-    let found: Vec<String> = beside
+    file: &Path,
+) -> Result<&'a Plugin, Status> {
+    let beside: Vec<&Plugin> = found
+        .plugins
         .iter()
-        .map(|name| format!("`{name}`"))
+        .filter(|plugin| !trusted(user, plugin.directory()))
         .collect();
-    match found.is_empty() {
-        true => format!("no plugin `{name}` is beside `{file}`"),
-        false => format!(
-            "no plugin `{name}` is beside `{file}`; found: {}",
-            found.join(", ")
-        ),
+    if let Some(plugin) = beside
+        .iter()
+        .find(|plugin| plugin.name() == name)
+    {
+        return Ok(plugin);
     }
+    if let Some(refused) = found
+        .refused
+        .iter()
+        .find(|refused| {
+            refused
+                .plugin
+                .as_deref()
+                == Some(name)
+                && !trusted(user, &refused.path)
+        })
+    {
+        print::err(&line(refused));
+        return Err(Status::Failed);
+    }
+    let names: Vec<String> = beside
+        .iter()
+        .map(|plugin| format!("`{}`", plugin.name()))
+        .collect();
+    let missing = format!("no plugin `{name}` is beside `{}`", file.display());
+    print::err(&match names.is_empty() {
+        true => missing,
+        false => format!("{missing}; found: {}", names.join(", ")),
+    });
+    Err(Status::Wrong)
 }
 
-/// Returns how a person allows the plugin `name` beside the file `file`.
-pub fn how(
-    file: &str,
-    name: &str,
-) -> String {
-    format!(
-        "allow it with `polaroid allow {file} {name}`, or for one command with `--allow {name}`"
-    )
-}
-
-/// Returns the refusal of `plugin` beside the file `file`, not allowed, which its calls then give.
-pub fn waiting(
-    plugin: &Plugin,
-    file: &str,
-) -> Refused {
-    let name = plugin.name();
+/// Returns the refusal of `plugin`, which is beside the pipeline file and may not load.
+pub fn not_allowed(plugin: &Plugin) -> Refused {
     Refused {
         path: plugin
             .directory()
             .to_path_buf(),
-        reason: format!(
-            "is beside the pipeline file and not allowed: {}",
-            how(file, name)
+        reason: NOT_ALLOWED.to_owned(),
+        plugin: Some(
+            plugin
+                .name()
+                .to_owned(),
         ),
-        plugin: Some(name.to_owned()),
     }
+}
+
+/// Returns the line of an entry refused: its path, then the reason.
+pub fn line(refused: &Refused) -> String {
+    format!(
+        "`{}`: {}",
+        refused
+            .path
+            .display(),
+        refused.reason
+    )
 }

@@ -37,35 +37,40 @@ fn main() -> ExitCode {
         env::home_dir(),
         program,
     );
-    let status = match args::parse(
-        arguments
-            .get(1..)
-            .unwrap_or_default(),
-    ) {
-        Ok(Command::Run {
-            file,
-            locate,
-            verbose,
-            allow,
-        }) => run::run(
-            &file,
-            (locate, verbose),
-            &allow,
-            &registry,
-            &user,
-            &arguments,
+    let status = match (
+        args::parse(
+            arguments
+                .get(1..)
+                .unwrap_or_default(),
         ),
-        Ok(Command::Check { file, allow }) => check::check(&file, &allow, &registry, &user),
-        Ok(Command::HandOver { file }) => hand_over::hand_over(&file, &registry),
-        Ok(Command::Plugins { file }) => plugins::plugins(file.as_deref(), &user),
-        Ok(Command::Allow { file, plugin }) => allow::allow(&file, &plugin, &user),
-        Ok(Command::Help) => print::out(USAGE),
-        Ok(Command::Version) => print::out(&print::version()),
-        Err(wrong) => {
+        &user,
+    ) {
+        (Err(wrong), _) => {
             print::err(&wrong);
             print::err(USAGE);
             Status::Wrong
         }
+        (Ok(Command::Help), _) => print::out(USAGE),
+        (Ok(Command::Version), _) => print::out(&print::version()),
+        (Ok(Command::HandOver { file }), _) => hand_over::hand_over(&file, &registry),
+        (Ok(_), Err(why)) => {
+            print::err(why);
+            Status::Failed
+        }
+        (
+            Ok(Command::Run {
+                file,
+                locate,
+                verbose,
+                allow,
+            }),
+            Ok(user),
+        ) => run::run(&file, locate, verbose, &allow, &registry, user, &arguments),
+        (Ok(Command::Check { file, allow }), Ok(user)) => {
+            check::check(&file, &allow, &registry, user)
+        }
+        (Ok(Command::Plugins { file }), Ok(user)) => plugins::plugins(file.as_deref(), user),
+        (Ok(Command::Allow { file, plugin }), Ok(user)) => allow::allow(&file, &plugin, user),
     };
     status.into()
 }

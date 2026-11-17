@@ -17,7 +17,7 @@ usage: polaroid <command> [flags]
       --allow <plugin>    as for run
   hand-over <file>        hands the file's output directory over to polaroid, whatever is in it;
                           a run replaces only its own targets there
-  plugins [<file>]        lists the plugins found, for the file or in the user directory alone,
+  plugins [<file>]        lists the plugins found, for the file or for the user and the program,
                           with what was loaded, what is not allowed, and what is refused and why
   allow <file> <plugin>   allows the plugin beside the file for good, until its library changes
 

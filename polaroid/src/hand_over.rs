@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use polaroid_core::{Kernels, Registry};
+use polaroid_core::{Document, Kernels, Registry};
 use polaroid_run::Output;
 
 use crate::opened::opened;
@@ -13,8 +13,8 @@ pub fn hand_over(
     file: &Path,
     registry: &Registry,
 ) -> Status {
-    let directory = match opened(file, registry, &Kernels::default())
-        .and_then(|pipeline| Output::named(&pipeline))
+    let directory = match Document::load(file)
+        .and_then(|document| Output::named(&opened(&document, file, registry, &Kernels::default())))
     {
         Ok(directory) => directory,
         Err(fault) => {
