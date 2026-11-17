@@ -282,6 +282,7 @@ cover these:
 
 `run` is for writing. It is given the pipeline, the frames wanted, the nodes whose targets are
 written, the output and the mode, and it returns the frames in the order asked, or one fault.
+`polaroid run` gives it every enabled writer, no frame and swap mode (@cli).
 `collect` is for frames alone, as a preview asks: it takes no output, no lock and no directory, and
 touches nothing on disk. Both go through the same steps for the plans, the one collect and the
 columns.
@@ -361,7 +362,8 @@ that can be known is known:
 == Finding the node that failed
 
 Polars does not say which plan of a collect failed, so a failed run's fault of Polars names no
-node. A caller who wants to know asks `locate` afterwards, with the same frames and writers.
+node. A caller who wants to know asks `locate` afterwards, with the same frames and writers, as
+`polaroid run --locate` does (@cli).
 
 #snip("../polaroid_run/src/locate.rs", item("locate", body: false))
 

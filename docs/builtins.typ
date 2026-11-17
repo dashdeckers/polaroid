@@ -1050,7 +1050,7 @@ opens the file in the output directory, and Polars writes the rows into it as th
 frame larger than memory is written too (@run). Each takes `path`, the file inside the output
 directory, as Python's `sink_csv` and `sink_parquet` do, and Polars' own options type whole, in
 `Filled`. *A sink hands its frame on,* so a node may read the rows a sink writes. A check writes
-nothing.
+nothing; `polaroid run` writes both into the file's output directory (@cli).
 
 #snip("../polaroid_builtins/src/blocks/sinks.rs", item("WriteCsv"))
 

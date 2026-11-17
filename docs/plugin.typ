@@ -309,6 +309,23 @@ has not been measured here.
 - *A library cannot also use pyo3-polars' derive:* both define `_polars_plugin_get_version`, and
   the link fails.
 
+*From the build to a call,* the library is put into a plugin directory named after the plugin it
+describes, `plugins/utils/` beside the pipeline file that calls it; one named otherwise is
+refused when it is loaded (@library). In `~/.polaroid/plugins/utils/` it loads by itself
+(@trust). Beside the file, with the commands of @cli-plugins:
+
++ `polaroid plugins plant.json` lists it as `"not allowed"`, with the reason;
++ `polaroid allow plant.json utils` remembers the library by its real path and the hash of its
+  bytes, or `--allow utils` allows it for one command;
++ `polaroid plugins plant.json` then lists it as `"loaded"`;
++ a node calls a kernel as `{"$kernel": "utils.zip_binary", …}` (@library), `polaroid check
+  plant.json` gives its columns, and `polaroid run plant.json` writes what it computes.
+
+A library built again has other bytes, and asks again until it is allowed again.
+
+#example("cli/plugins/written.rs", "a_library_put_beside_a_pipeline_file_is_listed_allowed_and_called_by_a_run")
+#example("cli/plugins.rs", "a_replaced_library_is_not_allowed_until_it_is_allowed_again")
+
 The Python wrapper of polars-list-utils 2.0.0 cannot load `polaroid_utils` yet: it calls
 `prepare_agg_lists`, which this library does not have, and it flags every kernel elementwise. To
 load it, the wrapper calls `agg_lists` itself, with `returns_scalar=True` alone; `strict` of

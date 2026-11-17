@@ -6,8 +6,8 @@
 A plugin is native code, and its kernels run at every check of a file that calls them. The crate
 `polaroid_trust` decides which plugins load by themselves and which wait for a person: it knows
 the user directory, the plugins directories of a pipeline file in their order, and the libraries
-a person allowed. It uses neither Polars nor the core, so the command line and later the editor
-share its rules, and its tests build in seconds. It reads nothing of the process: the caller reads
+a person allowed. It uses neither Polars nor the core, so the command line (@cli-plugins) and
+later the editor share its rules, and its tests build in seconds. It reads nothing of the process: the caller reads
 the variable, the home directory and the program's directory, and hands them in, so no test sets
 a variable of its own process or touches the real home directory.
 
@@ -128,7 +128,8 @@ a permission is for the bytes the person chose, whatever they do. It does not ho
 each said once here:
 
 - *A library replaced between `allows` and its load is loaded,* since Polars loads a library by
-  its path; closing that is the loader's and the command line's.
+  its path. The command line asks right before each load, so the window is one plugin's
+  (@cli-plugins); closing it is open.
 - *Nothing is synced to the disk before the rename,* so a loss of power can leave `allowed.json`
   empty, which then does not read: every plugin beside a pipeline asks, and none is allowed in
   silence.

@@ -57,6 +57,7 @@
   enabled: "built",
   drawing: "open",
   trails: "open",
+  "polaroid/cli": "built",
 )
 
 // Returns the stroke, fill and text colour for a piece's state.
@@ -428,7 +429,7 @@
   ([edits of a document], ("polaroid_edit",), "polaroid_edit"),
   ([expressions as method chains], ("polaroid_builtins",), "methods"),
   ([the canvas, the cards, the window], ("polaroid_gui",), "polaroid_gui"),
-  ([the command line], ("polaroid",), "polaroid"),
+  ([the command line], ("polaroid",), "polaroid/cli"),
 ))
 
 // Draws a record as a box: its type, then each field and its value, new fields in the accent colour.
@@ -502,16 +503,18 @@
   align(center, body)
 })
 
-// The command line: load, check, run.
+// The command line: load, the plugins that may load, check, run.
 #let by-command-line = drawing(
-  spacing: (9mm, 3mm),
+  spacing: (7mm, 7mm),
   node((0, 0.5), code[polaroid run plant.json], stroke: none, name: <cmd>),
-  piece((1.2, 0.5), "document", named(`load`, [a `Document`]), name: <load>),
-  piece((2.3, 0.5), "check", named(`check`, [the built-in blocks]), name: <check>),
-  piece((3.6, 0), "polaroid", named([faults], [printed, one a line]), name: <faults>),
-  piece((3.6, 1), "polaroid_run", named(`polaroid_run`, [frames, files written]), name: <run>),
+  piece((1.1, 0.5), "document", named(`load`, [a `Document`]), name: <load>),
+  piece((2.2, 0.5), "polaroid_library", named([plugins], [those that may load]), name: <plugins>),
+  piece((3.3, 0.5), "check", named(`check`, [the built-in blocks, \ the kernels]), name: <check>),
+  piece((4.5, 0), "polaroid/cli", named([faults], [JSON and lines]), name: <faults>),
+  piece((4.5, 1), "polaroid_run", named(`polaroid_run`, [files written, a log]), name: <run>),
   edge(<cmd>, <load>, "-|>"),
-  edge(<load>, <check>, "-|>"),
+  edge(<load>, <plugins>, "-|>"),
+  edge(<plugins>, <check>, "-|>"),
   edge(<check>, <faults>, "-|>"),
   edge(<check>, <run>, "-|>"),
 )
@@ -552,7 +555,7 @@
   piece((0, 0), "polaroid_builtins", named(`polaroid_builtins`, [the built-in blocks]), name: <builtin>),
   piece((0, 1), "own-blocks", named([its own blocks], [beside the built-in ones]), name: <own>),
   piece((1.3, 0.5), "registry", named([its `Registry`], none), name: <reg>),
-  piece((2.6, 0.5), "polaroid", named([the command line], [of polaroid, given that registry]), name: <cli>),
+  piece((2.6, 0.5), "own-program", named([the command line], [of polaroid, given that registry]), name: <cli>),
   node((3.9, 0.5), text(size: 7pt, fill: faint)[its own pipeline files], stroke: none, name: <files>),
   edge(<builtin>, <reg>, "-|>"),
   edge(<own>, <reg>, "-|>"),

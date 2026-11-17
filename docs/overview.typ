@@ -14,14 +14,17 @@ rule, said in the paragraph before it.
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
   checked pipeline into its output directory. The crate `polaroid_builtins` is being built: its
   sources, `table`, its blocks of expressions, of two frames, of order and rows, of columns
-  and of windows, and `pivot`, stand, and those that write a CSV or a Parquet file. The crate
+  and of windows, `pivot` and `note`, stand, and those that write a CSV or a Parquet file. The crate
   `polaroid_utils` is built: it has all seven kernels of polars-list-utils 2.0.0, and it is also
   a library that Polars loads as a plugin and that describes itself, through the crate
   `polaroid_plugin`, which is built too. So is the crate `polaroid_library`, which finds such
   plugins, loads one, calls its kernels and gives the core the table of them that a pipeline file
   calls, and so is `polaroid_trust`, which knows the user directory, the plugins directories of a
-  pipeline file and the libraries a person allowed. The binary `polaroid` is being built: its
-  command line checks and runs pipeline files and hands an output directory over; plugins are next. Everything else is drawn as planned.
+  pipeline file and the libraries a person allowed. The command line of the binary `polaroid` is
+  built: it checks and runs pipeline files, hands an output directory over, and lists and allows
+  plugins (@cli). The binary's other half, the editor's window, is not, so the binary is drawn as
+  being built. `plot` and `write_files` are in build on other tracks. Everything else is drawn as
+  planned, a program of its own among it.
   Two things are not decided at all: where the drawing of plots sits, and how the trails of a plot
   are kept. They are drawn dotted. Every picture takes what is built from one list in
   `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.
@@ -172,12 +175,12 @@ are paths.
 Four ways, one picture each. *Every one of them goes through `check`*, so a fault reads the same
 on the command line, in the editor and in a program of its own.
 
-#usage([The command line: load, check, run], by-command-line)
+#usage([The command line: load, the plugins that may load, check, run], by-command-line)
 
 #usage([The editor: edit a document, check it, show faults and columns, run through the runner], by-editor)
 
 #usage([An author of a block: a type with its args, `impl Block`, registered by name], by-block-author)
 
-#usage([A program of its own with more blocks: its own registry, the same command line], by-own-program)
+#usage([A program of its own with more blocks: its own registry, the same command line; planned, not built], by-own-program)
 
 #legend

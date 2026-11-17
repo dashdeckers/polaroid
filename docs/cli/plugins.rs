@@ -3,6 +3,7 @@
 mod allowing;
 mod listed;
 mod loads;
+mod written;
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;

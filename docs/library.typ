@@ -30,8 +30,9 @@ be called. Nothing loads by itself.
 
 - *Finding runs no code of a plugin.* It lists the plugins directories, applies the rules below,
   and reads each library's export table from its file with the crate `object`, which only reads
-  the file. So the editor can list the plugins it found and not loaded, and a plugin
-  beside a pipeline that someone sent runs nothing until a person loads it.
+  the file. So `polaroid plugins` lists the plugins it found and not loaded, as the editor will,
+  and a plugin beside a pipeline that someone sent runs nothing until a person allows it
+  (@cli-plugins).
 - *Loading runs the library.* It reads the export table again, since the file may have changed
   since it was found, asks Polars to call the library's `describe`, and checks the description:
   its name is the directory's, its Polars version is this build's exactly, and each kernel has a
@@ -181,8 +182,8 @@ writes both for `returns_scalar`, and polaroid writes `RETURNS_SCALAR` alone.
 == Kernels in a pipeline file
 
 A pipeline file calls a kernel with `$kernel` (@core, "Kernels"). `kernels` builds the core's
-table from what `find` found and what each load gave, so an editor's sidebar and a command line
-both feed it what they already have. Its entries come in the order of precedence, and the core
+table from what `find` found and what each load gave, so the command line feeds it what it
+already has, and an editor's sidebar will feed it the same (@cli-plugins). Its entries come in the order of precedence, and the core
 keeps the first entry of a name: each kernel of a loaded plugin, then why each other plugin is
 not loaded, its load's reason before "is found and not loaded" before the reason of finding, and
 the reasons of finding in the order of the directories.
