@@ -12,7 +12,8 @@ fn a_plugin_beside_the_file_that_find_refused_is_told_with_its_reason_by_allow_a
     planted(&scratch)?;
     scratch.write("plant/plugins/tools/README", "tools")?;
     let line = format!(
-        "`{}`: has no library: a plugin directory has one `.so` file\n",
+        "`{}`: has no library and no groups: a plugin directory has one `.so` file, a directory \
+         `groups`, or both\n",
         scratch
             .0
             .join("plant/plugins/tools")

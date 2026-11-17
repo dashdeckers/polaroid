@@ -1,15 +1,20 @@
 //! The plugins found and the entries refused, and the rule of a plugin's and a kernel's name.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// The rule of a plugin's and a kernel's name, as a refusal says it.
+use polaroid_core::{Group, Name};
+
+/// The rule of a plugin's, a group's and a kernel's name, as a refusal says it.
 pub(crate) const RULE: &str = "it has lower-case letters, digits and `_`, and starts with a letter";
 
 /// The plugins found in plugins directories, and the entries there that are not used.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Found {
-    /// The plugins found, in name order; none of them is loaded.
+    /// The plugins found that have a library, in name order; none of them is loaded.
     pub plugins: Vec<Plugin>,
+    /// The groups of every plugin found, with a library or without, each by its file's name.
+    pub groups: BTreeMap<String, Vec<(Name, Group)>>,
     /// The entries not used, in the order of the directories given and then of their names.
     pub refused: Vec<Refused>,
 }
@@ -26,11 +31,11 @@ pub struct Plugin {
 /// An entry that is not used as a plugin, and the reason in a sentence whose subject is the entry.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Refused {
-    /// A plugins directory, a plugin directory, or a library outside a plugin directory.
+    /// A plugins directory, a plugin directory, its `groups`, a group file, or a stray library.
     pub path: PathBuf,
     /// The reason the entry is not used.
     pub reason: String,
-    /// The plugin it would be, if its name is a plugin name; none for a plugins directory.
+    /// The plugin it would be or is part of, if it has a plugin name; none for a plugins directory.
     pub plugin: Option<String>,
 }
 

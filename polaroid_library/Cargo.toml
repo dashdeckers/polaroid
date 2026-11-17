@@ -12,7 +12,7 @@ path = "../docs/library/main.rs"
 object = { version = "0.39", default-features = false, features = ["read", "std"] }
 polaroid_core = { path = "../polaroid_core" }
 polaroid_plugin = { path = "../polaroid_plugin" }
-serde = "1"
+serde = { version = "1", features = ["derive"] }
 serde-pickle = "1.2"
 serde_json = { version = "1", features = ["preserve_order"] }
 

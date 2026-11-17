@@ -2,6 +2,7 @@
 
 mod exports;
 mod find;
+mod groups;
 mod kernel;
 mod kernels;
 mod load;

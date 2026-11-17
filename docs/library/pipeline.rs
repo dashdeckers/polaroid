@@ -1,6 +1,7 @@
 //! A kernel called from a pipeline file: `$kernel`, checked by the core with the table of `utils`.
 
 mod calls;
+mod groups;
 mod refused;
 
 use std::path::Path;

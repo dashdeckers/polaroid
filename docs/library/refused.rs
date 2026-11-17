@@ -9,10 +9,12 @@ use crate::shared::queries::library_file;
 use crate::{PANICKING, Result, Scratch, TEXT, UTILS, refused};
 
 #[test]
-fn a_plugin_directory_without_a_library_is_refused() -> Result {
+fn a_plugin_directory_with_neither_a_library_nor_groups_is_refused() -> Result {
     let scratch = Scratch::new()?;
     scratch.write("first/plugins/empty/README", "no library")?;
-    let reason = format!("has no library: a plugin directory has one `.{DLL_EXTENSION}` file");
+    let reason = format!(
+        "has no library and no groups: a plugin directory has one `.{DLL_EXTENSION}` file, a directory `groups`, or both"
+    );
     refused_when_found(&scratch, "first/plugins/empty", Some("empty"), &reason)
 }
 

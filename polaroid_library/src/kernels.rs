@@ -30,7 +30,14 @@ pub fn kernels(
             found
                 .refused
                 .iter()
-                .map(reason),
+                .map(reason)
+                .filter(|reason| {
+                    reason.is_none_or(|(name, _)| {
+                        !found
+                            .groups
+                            .contains_key(name)
+                    })
+                }),
         )
         .flatten()
         .filter(|(name, _)| !loaded().any(|plugin| plugin.name() == *name))

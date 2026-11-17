@@ -59,6 +59,8 @@
   trails: "open",
   "polaroid/cli": "built",
   "builtins/blocks/files": "built",
+  "check/plugins": "built",
+  "library/groups": "built",
 )
 
 // Returns the stroke, fill and text colour for a piece's state.

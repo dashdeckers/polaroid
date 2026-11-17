@@ -98,8 +98,8 @@ fn a_value_the_schema_alone_does_not_refuse_is_refused_by_the_kernel_at_the_colu
     Ok(())
 }
 
-/// The reason finding gives a plugin directory without a library.
-const NO_LIBRARY: &str = "has no library: a plugin directory has one `.so` file";
+/// The reason of finding for a plugin directory with neither a library nor groups.
+const NO_LIBRARY: &str = "has no library and no groups: a plugin directory has one `.so` file, a directory `groups`, or both";
 
 #[test]
 fn a_plugin_not_loaded_refused_when_loaded_or_refused_when_found_says_why_at_the_call() -> Result {

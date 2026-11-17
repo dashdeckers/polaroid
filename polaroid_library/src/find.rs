@@ -1,4 +1,4 @@
-//! Finding plugins: the plugin directories in each plugins directory, their names and libraries.
+//! Finding plugins: the plugin directories in each plugins directory, their libraries and groups.
 
 use std::collections::BTreeMap;
 use std::env::consts::DLL_EXTENSION;
@@ -7,12 +7,14 @@ use std::io;
 use std::path::{Path, PathBuf, absolute};
 
 use crate::exports::exports;
+use crate::groups::groups;
 use crate::plugin::{Found, Plugin, RULE, Refused, is_name};
 
 /// Finds the plugins in `directories`, the first to have a name winning it, and runs none of them.
 pub fn find(directories: &[PathBuf]) -> Found {
     let mut found = Found {
         plugins: Vec::new(),
+        groups: BTreeMap::new(),
         refused: Vec::new(),
     };
     let mut taken = BTreeMap::new();
@@ -20,14 +22,10 @@ pub fn find(directories: &[PathBuf]) -> Found {
         .iter()
         .flat_map(|plugins| entries(plugins))
     {
-        match entry.and_then(|path| plugin(path, &mut taken)) {
-            Ok(Some(plugin)) => found
-                .plugins
-                .push(plugin),
-            Ok(None) => {}
-            Err(refused) => found
+        if let Err(refused) = entry.and_then(|path| plugin(path, &mut taken, &mut found)) {
+            found
                 .refused
-                .push(refused),
+                .push(refused);
         }
     }
     found
@@ -64,19 +62,20 @@ fn entries(plugins: &Path) -> Vec<Result<PathBuf, Refused>> {
     }
 }
 
-/// Returns the plugin at the entry `path`, none for a file that is no library, or why not.
+/// Adds the plugin at the entry `path` to `found`, none for a file that is no library, or why not.
 fn plugin(
     path: PathBuf,
     taken: &mut BTreeMap<String, PathBuf>,
-) -> Result<Option<Plugin>, Refused> {
+    found: &mut Found,
+) -> Result<(), Refused> {
     let result = match fs::metadata(&path) {
         Err(error) => Err(format!("cannot be read: {error}")),
-        Ok(metadata) if metadata.is_dir() => found_in(&path, taken).map(Some),
+        Ok(metadata) if metadata.is_dir() => found_in(&path, taken, found),
         Ok(metadata) if library(&path, &metadata) => Err(
             "is not in a plugin directory: a library goes in a directory named after its plugin"
                 .to_string(),
         ),
-        Ok(_) => Ok(None),
+        Ok(_) => Ok(()),
     };
     let plugin = path
         .file_name()
@@ -90,11 +89,12 @@ fn plugin(
     })
 }
 
-/// Returns the plugin in the plugin directory `path` and takes its name, or why it is none.
+/// Adds the plugin in the plugin directory `path` to `found` and takes its name, or why it is none.
 fn found_in(
     path: &Path,
     taken: &mut BTreeMap<String, PathBuf>,
-) -> Result<Plugin, String> {
+    found: &mut Found,
+) -> Result<(), String> {
     let entry = path
         .file_name()
         .unwrap_or_default();
@@ -109,37 +109,59 @@ fn found_in(
         ));
     }
     taken.insert(name.to_string(), path.to_path_buf());
-    let library = only_library(path)?;
-    exports(&library)?;
-    let library = library
-        .into_os_string()
-        .into_string()
-        .map_err(|_| "has a library whose path is not UTF-8".to_string())?;
-    Ok(Plugin {
-        name: name.to_string(),
-        directory: path.to_path_buf(),
-        library,
-    })
+    let library = only_library(path)?
+        .map(|library| {
+            exports(&library)?;
+            library
+                .into_os_string()
+                .into_string()
+                .map_err(|_| "has a library whose path is not UTF-8".to_string())
+        })
+        .transpose()?;
+    let directory = path.join("groups");
+    let has_groups = fs::metadata(&directory).is_ok_and(|metadata| metadata.is_dir());
+    let (kept, refused) = match (&library, has_groups) {
+        (None, false) => {
+            return Err(format!(
+                "has no library and no groups: a plugin directory has one `.{DLL_EXTENSION}` file, \
+             a directory `groups`, or both"
+            ));
+        }
+        (_, true) => groups(&directory, name),
+        (Some(_), false) => (Vec::new(), Vec::new()),
+    };
+    found
+        .plugins
+        .extend(library.map(|library| Plugin {
+            name: name.to_string(),
+            directory: path.to_path_buf(),
+            library,
+        }));
+    found
+        .groups
+        .insert(name.to_string(), kept);
+    found
+        .refused
+        .extend(refused);
+    Ok(())
 }
 
-/// Returns the one library in the plugin directory `directory`, or why there is not exactly one.
-fn only_library(directory: &Path) -> Result<PathBuf, String> {
+/// Returns the library in the plugin directory `directory`, none if it has none, or why not one.
+fn only_library(directory: &Path) -> Result<Option<PathBuf>, String> {
     let paths = listed(directory).map_err(|error| format!("cannot be read: {error}"))?;
     let libraries = paths
         .into_iter()
         .filter(|path| fs::metadata(path).is_ok_and(|metadata| library(path, &metadata)))
         .collect::<Vec<_>>();
     match libraries.as_slice() {
-        [library] => Ok(library.clone()),
-        [] => Err(format!(
-            "has no library: a plugin directory has one `.{DLL_EXTENSION}` file"
-        )),
+        [library] => Ok(Some(library.clone())),
+        [] => Ok(None),
         more => Err(format!("has more than one library: {}", file_names(more))),
     }
 }
 
 /// Returns the entries of `directory` in name order, without hidden ones: those starting with `.`.
-fn listed(directory: &Path) -> io::Result<Vec<PathBuf>> {
+pub(crate) fn listed(directory: &Path) -> io::Result<Vec<PathBuf>> {
     let mut paths = fs::read_dir(directory)?
         .map(|entry| entry.map(|entry| entry.path()))
         .collect::<io::Result<Vec<_>>>()?;

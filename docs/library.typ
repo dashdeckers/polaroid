@@ -7,14 +7,17 @@ The crate `polaroid_library` is how polaroid meets kernel libraries (@plugin) at
 finds them in the directories a caller names, loads one when asked, builds calls of its kernels,
 and hands them to the core as its table of kernels. Polars is the only loader in the process, so
 the crate asks Polars to load a library, as any query that calls a plugin would, and has no
-`unsafe` at all. It knows nothing of pipelines, of
+`unsafe` at all. Of pipelines it knows only the groups it reads, and it knows nothing of
 a home directory or of trust: the caller decides which directories to name, and in which order.
 
 One word for each thing:
 
 - a *plugins directory* is a directory the caller names, such as `plugins` beside a pipeline file;
-- a *plugin directory* is a directory `<name>` inside a plugins directory, with one library in it;
-- a *plugin* is a plugin directory and its library, found under its name;
+- a *plugin directory* is a directory `<name>` inside a plugins directory, with one library in it,
+  a directory `groups`, or both;
+- a *plugin* is a plugin directory, its library and its groups, found under its name;
+- a *group file* is `groups/<group>.json` in a plugin directory, and a *group of a plugin* is
+  the group it has, used in a pipeline file as `<plugin>.<group>` (@core);
 - the *description* is what a library says of itself through its kernel `describe`
   (@plugin-describe).
 
@@ -95,6 +98,62 @@ the editor's own thread.
   lists them in any order, and the plugins are given in name order.
   #example("library/find.rs", "the_result_is_the_same_on_every_run_in_name_order")
 
+== Groups
+
+A plugin directory may have a directory `groups` of JSON files, with or without a library. Each
+file is one group, named by the file's name without `.json`, and used in a pipeline file as
+`<plugin>.<group>`, such as `utils.sample` (@core, "Groups of plugins"). A group file is the
+core's `Group` and the version of Polars it is for:
+
+```json
+{
+  "polars": "0.55.2",
+  "defaults": { "keep": { "Column": "kept" } },
+  "nodes": [
+    { "id": "rows", "block": "input" },
+    { "id": "kept", "block": "filter", "inputs": ["rows/frame"],
+      "args": { "predicates": [{ "$arg": "keep" }] } },
+    { "id": "frame", "block": "output", "inputs": ["kept/frame"] }
+  ]
+}
+```
+
+- *Finding reads each group file and runs no code.* A group is JSON that only built-in blocks,
+  groups and kernels read, so reading it belongs to finding. `Found::groups` has the groups of
+  every plugin found, with a library or without; `Found::plugins` has the plugins with a library,
+  which are the ones that can be loaded. A plugin of groups alone has nothing to load.
+  #example("library/groups.rs", "a_plugin_directory_may_have_groups_and_no_library_and_then_it_is_no_plugin_to_load")
+- *The groups are read under their file names, in name order,* the extension `json` in any case.
+  #example("library/groups.rs", "each_group_file_is_read_under_its_name_in_name_order_beside_a_library")
+- *A group file is read as a pipeline file is,* with the core's `parse`, so a key twice is refused
+  as it is in a pipeline file, and the version of Polars must be this build's exactly, since
+  Polars' JSON of one version can read differently under another without an error.
+  #snip("../polaroid_core/src/document/file.rs", item("parse", body: false))
+- *A group file that does not read, is for another Polars, or has a name against the rule is
+  refused alone,* and the plugin and its other groups are kept. Everything about a group's meaning,
+  such as a block that does not exist or a hole of two kinds, needs the registry, and is a fault at
+  each use when the core checks a pipeline file.
+  #example("library/groups.rs", "a_group_file_that_does_not_read_is_refused_alone_and_the_rest_is_kept")
+- *Other files, hidden entries and directories in `groups` are passed over.*
+  #example("library/groups.rs", "files_in_groups_that_are_no_json_hidden_ones_and_directories_are_passed_over")
+- *The first plugins directory to have a name wins its groups too:* nothing is merged, and the
+  groups of the second are not read.
+  #example("library/groups.rs", "with_one_name_in_both_plugins_directories_the_groups_of_the_second_are_not_read")
+- *A caller hands every plugin found to the registry,* with its groups, so that a missing plugin
+  and a missing group read apart in a fault:
+  ```rust
+  for (plugin, groups) in &found.groups {
+      registry.plugin(plugin, groups.clone());
+  }
+  ```
+  #example("library/pipeline/groups.rs", "a_group_found_beside_a_library_or_alone_is_used_in_a_pipeline_file_by_its_name")
+- *A group file that calls a library by its path is found, and each use of it is refused* by the
+  core, before Polars sees the call, so a group file can run no code, as a pipeline file cannot.
+  #example("library/pipeline/groups.rs", "a_group_file_that_calls_a_library_by_its_path_is_found_and_each_use_of_it_is_refused")
+- *A refused group file leaves its use without a group,* "the plugin `kit` has no group
+  `broken`", and it is no reason of the table of kernels, whose reasons are those of plugins.
+  #example("library/pipeline/groups.rs", "a_group_file_refused_leaves_its_use_without_a_group_and_is_no_reason_of_the_kernel_table")
+
 == Refusals
 
 An entry that is not used is a `Refused`: its path, a reason whose subject is that path, and the
@@ -118,7 +177,8 @@ still found and loads.
       [#raw("`My-Utils` is not a plugin name: it has lower-case letters, digits and `_`, and starts with a letter")],
     [a name an earlier plugins directory has], [finding],
       [#raw("is not used: the name `utils` is taken by `/…/plugins/utils`")],
-    [no library], [finding], [#raw("has no library: a plugin directory has one `.so` file")],
+    [no library and no directory `groups`], [finding],
+      [#raw("has no library and no groups: a plugin directory has one `.so` file, a directory `groups`, or both")],
     [two libraries or more], [finding], [#raw("has more than one library: `libone.so`, `libtwo.so`")],
     [a file that is not a library], [finding], [#raw("`libtext.so` is not a library: Unknown file magic"), the text of `object`],
     [a library that is no Polars plugin], [finding],
@@ -126,6 +186,12 @@ still found and loads.
     [a Polars plugin that does not describe itself], [finding],
       [#raw("`libpanicking.so` does not describe itself: it does not export `_polars_plugin_describe`"), or `field_describe`],
     [a library whose path is not UTF-8], [finding], [`has a library whose path is not UTF-8`],
+    [a directory `groups` that cannot be read], [finding], [`cannot be read:` and the system's text],
+    [a group file that is no JSON, has an unknown field, or has a key twice], [finding],
+      [#raw("does not read: line 1, column 41: the key `nodes` is there twice")],
+    [a group file for another Polars], [finding], [`is for Polars 0.54.0, and polaroid uses Polars 0.55.2`],
+    [a group file whose name is no group name], [finding],
+      [#raw("`Sample` is not a group name: it has lower-case letters, digits and `_`, and starts with a letter")],
     [Polars fails to load it, or `describe` fails], [loading], [`does not load:` and the first line of Polars' text],
     [Polars panics while it loads it], [loading], [`does not load: Polars panicked while it loaded the library`],
     [a description that is not exactly one text, or no JSON of the right shape], [loading],
