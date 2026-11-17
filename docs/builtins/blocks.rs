@@ -33,6 +33,7 @@ fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
         "output",
         "scan_parquet",
         "scan_csv",
+        "read_excel",
         "table",
         "with_columns",
         "select",

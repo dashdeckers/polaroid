@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use self::fixtures::{block, fixtures};
 use crate::core_tests::blocks::Scratch;
+use crate::workbooks::workbook;
 use crate::{Result, checked, node, parquet, streamed, temporary};
 
 /// Returns the columns the check of `nodes` found for `block/frame`, and those of its rows.
@@ -89,6 +90,11 @@ fn the_columns_of_a_check_are_the_columns_of_a_run() -> Result {
             .join("rows.csv"),
         "n\n3\n1\n2\n2\n",
     )?;
+    workbook(
+        &scratch,
+        "rows.xlsx",
+        &[("rows", json!([["n"], [3], [1], [2], [2]]))],
+    )?;
     for nodes in fixtures(&rows, &scratch.0)? {
         let block = block(&nodes).to_owned();
         let (found, ran) = columns(nodes).map_err(|error| format!("{block}: {error}"))?;
@@ -125,13 +131,18 @@ fn corrupted(
     Ok(())
 }
 
-/// Writes a CSV file whose `n` is `x` and `m` a number, and Parquet files with broken rows.
+/// Writes a CSV file and a workbook whose `n` is `x` and `m` a number, and broken Parquet files.
 fn broken(scratch: &Scratch) -> Result {
     fs::write(
         scratch
             .0
             .join("rows.csv"),
         "n,m\nx,1\n",
+    )?;
+    workbook(
+        scratch,
+        "rows.xlsx",
+        &[("rows", json!([["n", "m"], ["x", 1]]))],
     )?;
     corrupted(scratch, "rows.parquet", df!("n" => [3i64, 1])?)?;
     corrupted(scratch, "parts/one.parquet", df!("n" => [3i64, 1])?)?;
@@ -165,6 +176,7 @@ fn a_check_reads_no_rows_so_every_block_checks_over_a_file_whose_rows_cannot_be_
     let csv = json!({ "path": file("rows.csv"), "schema_overrides": { "n": "Int64" } });
     // a CSV column the node leaves untyped is text, though its one value is a number
     let csv = node("rows", "scan_csv", json!([]), csv);
+    let excel = json!({ "path": file("rows.xlsx"), "schema_overrides": { "n": "Int64" } });
     let rows = FrameId::new("rows".into(), "frame");
     let header = checked(json!([csv.clone()]))?.columns(&rows)?;
     assert_eq!(header.get("m"), Some(&DataType::String));
@@ -173,6 +185,7 @@ fn a_check_reads_no_rows_so_every_block_checks_over_a_file_whose_rows_cannot_be_
         node("rows", "scan_parquet", json!([]), parquet),
         node("rows", "scan_parquet", json!([]), parts),
         csv,
+        node("rows", "read_excel", json!([]), excel),
     ] {
         let plan = checked(json!([source]))?
             .plans(&[FrameId::new(

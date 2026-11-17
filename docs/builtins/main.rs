@@ -7,6 +7,7 @@ mod pipelines;
 mod promises;
 mod python;
 mod upgrade;
+mod workbooks;
 
 use std::error::Error;
 use std::fs::{self, File};

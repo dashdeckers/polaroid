@@ -95,6 +95,11 @@ pub(super) fn fixtures(
             "rows.csv",
             json!({ "schema_overrides": { "n": "Int64" } }),
         ),
+        scan(
+            "read_excel",
+            "rows.xlsx",
+            json!({ "schema_overrides": { "n": "Int64" } }),
+        ),
         json!([node(
             "block",
             "table",

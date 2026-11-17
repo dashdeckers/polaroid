@@ -44,7 +44,8 @@ the name it is registered under.
   file whose footer is sound and whose rows are bytes of 255, since a check of a Parquet scan
   reads the footer, alone and under `each_file` over two such files of other columns, and
   `scan_csv` a CSV file whose header is sound, whose typed value does not fit its type, and whose
-  untyped column the check must find text though its one value is a number. The test then streams
+  untyped column the check must find text though its one value is a number, and `read_excel` a
+  workbook whose column typed as whole numbers holds a text. The test then streams
   each source to see it fail. So *a value that fails only on the rows passes the check and fails
   at the run.* A `table` reads no file at all, and checks as every other fixture does.
 
@@ -68,6 +69,9 @@ A `note` makes no frame, so it has none.
     [`scan_csv`], [none], [`frame`], [`path`: a file, a directory or a glob; `glob`: a flag, on if
       left out; `options`: Polars' `CsvParseOptions`; `has_header`: a flag, on if left out;
       `schema_overrides`: a type for each column named],
+    [`read_excel`], [none], [`frame`], [`path`: an `.xlsx`, `.xlsm` or `.xlsb` file;
+      `sheet_name`: the first sheet if left out; `header_row`: counted from 0, the first row with
+      a value if left out; `schema_overrides`: a type for each column named],
     [`table`], [none], [`frame`], [`rows`: a list of rows, or an object of columns],
     [`with_columns`], [`frame`], [`frame`], [`exprs`: expressions],
     [`select`], [`frame`], [`frame`], [`exprs`: expressions],
@@ -414,6 +418,79 @@ twice. Data of any size belongs in a file of its own, read by a scan.
   #example("builtins/blocks/sources/table.rs", "an_empty_table_has_no_rows_and_a_literal_adds_one_unless_it_has_a_column")
 - *A table reads no file:* `reads` names nothing, so the core has no path to compare.
   #example("builtins/blocks/sources/table.rs", "a_table_reads_no_file")
+
+*`read_excel` reads one sheet of a workbook as a frame, and every column is text unless the node
+gives its type,* as `scan_csv` does. `{"path": "overview.xlsx", "sheet_name": "Messungen"}` is a
+whole node. It reads with calamine, the reader under Python's default engine, and Polars itself
+reads no workbook. *A check opens the workbook and reads the header row alone,* cell by cell, and
+no row below it; but opening an `.xlsx` file loads its table of shared texts, which is the
+reader's cost. *The run reads the sheet whole into memory,* since calamine has no reader of a part
+of a sheet, and the node is not streamed, though the nodes after it are.
+
+#snip("../polaroid_builtins/src/blocks/sources/excel.rs", item("ReadExcel"))
+
+- *The names come from the first row that holds a value,* each cell's text, and every column is
+  text. A cell without a name has no column, and a row with no value is a row of nulls.
+  #example("builtins/blocks/sources/excel.rs", "a_sheet_is_read_with_its_names_from_the_first_row_that_holds_a_value_every_column_as_text")
+- *`header_row` takes the names from another row, counted from 0, as calamine counts and as
+  Python's engine does,* while Excel shows rows from 1: the row Excel calls 3 is `"header_row": 2`.
+  The rows above it are not read.
+  #example("builtins/blocks/sources/excel.rs", "header_row_2_takes_the_names_from_the_third_row_as_rows_count_from_0")
+- *No `sheet_name` reads the first sheet,* and a sheet the workbook lacks is refused at
+  `/sheet_name`; a workbook that cannot be read is refused at `/path`, with calamine's reason.
+  #example("builtins/blocks/sources/excel.rs", "no_sheet_name_reads_the_first_sheet", "a_sheet_the_workbook_lacks_is_refused_at_sheet_name_and_a_missing_file_at_path")
+- *Only `.xlsx`, `.xlsm` and `.xlsb` are read, in any case of the extension;* `.xls` and `.ods`
+  are refused at `/path` for now, since calamine reads their header only with every row of the
+  sheet. The block opens a workbook as the kind its extension names and never tries each kind,
+  so no other file is read whole at the check.
+  #example("builtins/blocks/sources/excel.rs", "an_xls_or_an_ods_workbook_is_refused_at_path_for_now_whatever_the_case_of_its_extension")
+- *A whole number reads `3`, also from a cell that stores it as a float,* so an id joins with the
+  same id read from a CSV file. A column of numbers with a fraction among them is a column of
+  floats before it is text, and then reads `3.0` beside `3.25`, as Polars writes a float.
+  #example("builtins/blocks/sources/excel/cells.rs", "a_whole_number_reads_3_and_beside_a_fraction_3_0_as_polars_writes_a_float")
+- *An error cell reads as its text,* `#DIV/0!`, so a column typed as numbers fails at the run
+  with it in Polars' reason, and never turns it into a null without a word.
+  #example("builtins/blocks/sources/excel/cells.rs", "an_error_cell_reads_as_its_text")
+  #example("builtins/blocks/sources/excel.rs", "a_check_reads_the_header_alone_so_an_error_cell_in_a_typed_column_fails_only_at_the_run")
+- *`schema_overrides` casts the column it names to its type at the run,* and a date cell given a
+  `Datetime` type keeps its time. A type for a column the header lacks is refused at its name,
+  "the file has no column \`nope\`", and a zone Polars cannot parse as for `scan_csv`.
+  #example("builtins/blocks/sources/excel/cells.rs", "a_type_given_by_name_casts_the_column_and_a_date_keeps_its_time")
+  #example("builtins/blocks/sources/excel.rs", "a_type_for_a_column_the_header_lacks_is_refused_at_its_place")
+- *A date cell is a date-time, and as text it reads `2024-01-15 00:00:00.000`.* A time-of-day
+  cell, a serial below 1, reads as a date-time on 1899-12-31, the day calamine counts it on (on
+  1904-01-01 in a workbook of the 1904 date system); Polars casts no date-time to a `Time`.
+  #example("builtins/blocks/sources/excel/cells.rs", "a_date_and_a_time_of_day_read_as_datetimes_and_as_text_when_untyped")
+- *Repeated names are renamed as Polars' CSV reader renames them:* `n`, `n_duplicated_0`,
+  `n_duplicated_1`.
+  #example("builtins/blocks/sources/excel.rs", "repeated_names_become_name_and_name_duplicated_0_as_in_polars_csv_reader")
+- *An empty sheet is a frame of no columns and no rows.*
+  #example("builtins/blocks/sources/excel.rs", "an_empty_sheet_is_a_frame_of_no_columns")
+- *Two nodes never share a read unless they read the same sheet the same way.* Polars merges two
+  functions of one name over one frame, and a function knows only its name, so each `plan` of the
+  block starts from a frame of its own. The tests run two nodes through the runner, with every
+  optimization of a run: two sheets, two workbooks, two header rows and two sets of types stay
+  apart, and the same sheet read twice is one frame.
+  #example("builtins/blocks/sources/excel/apart.rs", "two_maps_of_one_name_over_one_frame_merge_in_polars_and_a_read_excel_plans_its_own", "two_nodes_on_two_sheets_of_one_workbook_keep_their_own_rows_in_one_run")
+
+#note(kind: "Polars 0.55.2")[
+  Polars' Rust has no `read_excel`; the block follows Python's `pl.read_excel` with its default
+  engine, calamine, and differs where a check or a pipeline asks it to:
+  - no type is found from the rows, since a check reads no rows: Python finds each column's type
+    from them, and makes a whole float an integer and a date at midnight a `Date`;
+  - one sheet by `sheet_name` alone, no `sheet_id` and no `table_name`, since a position moves
+    when a sheet is added and a node has one frame;
+  - `header_row` is an arg of its own, where Python passes it to the engine in `read_options`,
+    and there is no `has_header`, `engine`, `engine_options` or `read_options`;
+  - no `columns`: the block `select` keeps the columns a pipeline needs;
+  - one workbook by its path, no list, glob or open file, and no `include_file_paths`, since a
+    node reads one file it names;
+  - a row with no value is kept as a row of nulls, where Python's `drop_empty_rows` drops it,
+    since the frame shows the sheet as it is;
+  - a column without a name is not read, where Python names it `__UNNAMED__` and drops it only
+    if it is empty, since a check cannot tell from the header whether it is; and an empty sheet
+    is a frame of no columns, where Python's `raise_if_empty` stops with an error.
+]
 
 == Blocks of expressions
 

@@ -3,6 +3,7 @@
 mod csv;
 mod directory;
 mod each_file;
+mod excel;
 mod hive;
 mod parquet;
 mod table;
@@ -15,6 +16,7 @@ use serde_json::{Value, json};
 
 use crate::core_tests::blocks::Scratch;
 use crate::pipelines::checked_in;
+use crate::workbooks::workbook;
 use crate::{Result, node, parquet, streamed};
 
 /// Returns the pipeline of one node `scan` of the source `block` with `args`.
@@ -97,9 +99,11 @@ fn a_relative_path_starts_at_the_pipelines_directory() -> Result {
             .join("rows.csv"),
         "a\n1\n",
     )?;
+    workbook(&scratch, "rows.xlsx", &[("rows", json!([["a"], [1]]))])?;
     for (block, path) in [
         ("scan_parquet", "rows.parquet"),
         ("scan_csv", "rows.csv"),
+        ("read_excel", "rows.xlsx"),
     ] {
         let pipeline = scan_in(block, json!({ "path": path }), &scratch.0)?;
         let read = framed(&pipeline, "scan")?;

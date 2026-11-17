@@ -33,3 +33,5 @@ default-features = false
 # the whole loop in the tests: a file of blocks checked and run into an output directory
 [dev-dependencies]
 polaroid_run = { path = "../polaroid_run" }
+# the writer of the tests' small workbooks, with the features calamine asks for
+zip = { version = "9", default-features = false, features = ["deflate"] }

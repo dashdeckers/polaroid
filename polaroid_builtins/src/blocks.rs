@@ -27,7 +27,7 @@ pub use self::pivot::Pivot;
 pub use self::shapes::{Explode, Unnest, Unpivot};
 pub use self::sinks::{WriteCsv, WriteParquet};
 pub use self::slices::{Limit, Slice, Tail};
-pub use self::sources::{ScanCsv, ScanParquet, ScanPath, Table};
+pub use self::sources::{ReadExcel, ScanCsv, ScanParquet, ScanPath, Table};
 pub use self::stacks::{Concat, ConcatHorizontal};
 pub use self::unique::Unique;
 pub use self::windows::{GroupByDynamic, Rolling};
@@ -37,6 +37,7 @@ pub fn blocks() -> Vec<Entry> {
     vec![
         block::<ScanParquet, _, _>("scan_parquet"),
         block::<ScanCsv, _, _>("scan_csv"),
+        block::<ReadExcel, _, _>("read_excel"),
         block::<Table, _, _>("table"),
         block::<WithColumns, _, _>("with_columns"),
         block::<Select, _, _>("select"),

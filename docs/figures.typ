@@ -31,6 +31,7 @@
   "builtins/promises": "built",
   "builtins/python": "built",
   "builtins/upgrade": "built",
+  "builtins/workbooks": "built",
   polaroid_utils: "built",
   polaroid_plugin: "built",
   polaroid_library: "built",

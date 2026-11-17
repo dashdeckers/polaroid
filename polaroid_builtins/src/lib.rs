@@ -19,6 +19,7 @@ pub use blocks::{
     Limit,
     Note,
     Pivot,
+    ReadExcel,
     Rename,
     Rolling,
     ScanCsv,

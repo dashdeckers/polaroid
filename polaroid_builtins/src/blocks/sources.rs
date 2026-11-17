@@ -1,16 +1,20 @@
 //! Blocks that make a frame and have no input: scans of files on this machine, and a table.
 
 mod csv;
+mod excel;
 mod parquet;
 mod table;
 
+use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 
-use polaroid_core::globbed;
+use polaroid_core::{Pointer, Refusal, globbed};
+use polars::prelude::{DataType, TimeZone};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
 pub use self::csv::ScanCsv;
+pub use self::excel::ReadExcel;
 pub use self::parquet::ScanParquet;
 pub use self::table::Table;
 
@@ -67,4 +71,49 @@ fn names(path: &Path) -> impl Iterator<Item = Component<'_>> {
 /// Returns true, the value of `glob` and of `has_header` when left out, as in Python.
 fn yes() -> bool {
     true
+}
+
+/// Refuses a type in `schema_overrides` for a column that `has` does not find in the header.
+fn lacks(
+    types: &BTreeMap<String, DataType>,
+    has: impl Fn(&str) -> bool,
+) -> Result<(), Refusal> {
+    match types
+        .keys()
+        .find(|name| !has(name))
+    {
+        Some(name) => Err(Refusal::at(
+            Pointer::from("/schema_overrides")
+                .join(name)
+                .as_str(),
+            format!("the file has no column `{name}`"),
+        )),
+        None => Ok(()),
+    }
+}
+
+/// Refuses a type in `schema_overrides` whose time zone Polars cannot parse.
+fn zoned(types: &BTreeMap<String, DataType>) -> Result<(), Refusal> {
+    let unknown = types
+        .iter()
+        .find_map(|(name, dtype)| match dtype {
+            DataType::Datetime(_, Some(zone))
+                if TimeZone::opt_try_new(Some(zone.as_str())).is_err() =>
+            {
+                Some((name, zone))
+            }
+            _ => None,
+        });
+    match unknown {
+        Some((name, zone)) => Err(Refusal::at(
+            Pointer::from("/schema_overrides")
+                .join(name)
+                .as_str(),
+            format!(
+                "Polars knows no time zone `{zone}`; write one such as `UTC` or \
+                 `Europe/Amsterdam`"
+            ),
+        )),
+        None => Ok(()),
+    }
 }

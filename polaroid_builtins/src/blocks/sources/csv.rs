@@ -5,7 +5,7 @@ use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use polaroid_core::{Block, Input, Pointer, Refusal};
+use polaroid_core::{Block, Input, Refusal};
 use polars::prelude::{
     CsvParseOptions,
     DataType,
@@ -15,12 +15,11 @@ use polars::prelude::{
     LazyFrame,
     PlRefPath,
     Schema,
-    TimeZone,
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::{ScanPath, yes};
+use super::{ScanPath, lacks, yes, zoned};
 use crate::Filled;
 
 /// Scans CSV files as one frame, every column text unless `schema_overrides` types it.
@@ -78,19 +77,7 @@ impl ScanCsv {
         else {
             return Ok(());
         };
-        match self
-            .schema_overrides
-            .keys()
-            .find(|name| !header.contains(name))
-        {
-            Some(name) => Err(Refusal::at(
-                Pointer::from("/schema_overrides")
-                    .join(name)
-                    .as_str(),
-                format!("the file has no column `{name}`"),
-            )),
-            None => Ok(()),
-        }
+        lacks(&self.schema_overrides, |name| header.contains(name))
     }
 }
 
@@ -107,29 +94,7 @@ impl Block<0, 1> for ScanCsv {
         {
             return Err(Refusal::at("/options/try_parse_dates", DATES));
         }
-        let unknown = self
-            .schema_overrides
-            .iter()
-            .find_map(|(name, dtype)| match dtype {
-                DataType::Datetime(_, Some(zone))
-                    if TimeZone::opt_try_new(Some(zone.as_str())).is_err() =>
-                {
-                    Some((name, zone))
-                }
-                _ => None,
-            });
-        match unknown {
-            Some((name, zone)) => Err(Refusal::at(
-                Pointer::from("/schema_overrides")
-                    .join(name)
-                    .as_str(),
-                format!(
-                    "Polars knows no time zone `{zone}`; write one such as `UTC` or \
-                     `Europe/Amsterdam`"
-                ),
-            )),
-            None => Ok(()),
-        }
+        zoned(&self.schema_overrides)
     }
 
     fn reads(&mut self) -> Vec<(&mut PathBuf, bool)> {
