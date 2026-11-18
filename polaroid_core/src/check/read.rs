@@ -9,7 +9,7 @@ use indexmap::IndexMap;
 use serde_json::Value;
 
 use self::enabled::enabled;
-use super::flat::{Flat, Found, Kind, sees};
+use super::flat::{Flat, Found, Kind};
 use super::path;
 use crate::document::{Group, Node};
 use crate::fault::{Fault, Pointer, Stage};
@@ -60,7 +60,7 @@ pub(super) fn read(
         .enumerate()
     {
         let names = Names {
-            document: sees(names.document, flat.in_plugin),
+            document: flat.sees,
             ..names
         };
         let above = flat

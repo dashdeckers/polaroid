@@ -42,13 +42,4 @@ impl Registry {
             .values()
             .flat_map(IndexMap::iter)
     }
-
-    /// Checks whether a plugin called `name` was added, with groups or without.
-    pub(crate) fn has_plugin(
-        &self,
-        name: &str,
-    ) -> bool {
-        self.groups
-            .contains_key(name)
-    }
 }

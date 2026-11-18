@@ -32,8 +32,8 @@ pub(super) struct Flat<'a> {
     pub(super) kind: Kind<'a>,
     /// The place of the use it is under; none at the top of the file.
     pub(super) parent: Option<usize>,
-    /// True for a node in the list of a group of a plugin, which sees no name of the file.
-    pub(super) in_plugin: bool,
+    /// The document whose names its list sees: an empty one inside a group of a plugin.
+    pub(super) sees: &'a Document,
     /// The wire of each input, or `None` where it is not wired; a use has none.
     pub(super) inputs: Vec<Option<Wire>>,
 }

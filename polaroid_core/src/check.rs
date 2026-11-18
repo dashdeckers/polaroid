@@ -45,7 +45,7 @@ pub fn check(
     let names = Names { document, kernels };
     let read = read::read(&unfolded.nodes, names, registry, &pipeline_directory);
     let alone = [&unfolded.faults, &read.faults];
-    let graph = graph::graph(&unfolded.nodes, &alone, document, registry);
+    let graph = graph::graph(&unfolded.nodes, &alone, registry);
     let mut precedence = vec![
         &unfolded.faults,
         &graph.unknown,

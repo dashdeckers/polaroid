@@ -122,7 +122,7 @@ impl<'a> Unfolded<'a> {
             stored,
             kind,
             parent,
-            in_plugin: self.in_plugin(),
+            sees: self.sees(),
             inputs,
         };
         (flat, why.or(nowhere))
@@ -172,15 +172,12 @@ impl<'a> Unfolded<'a> {
         })
     }
 
-    /// Returns the document whose names the list being unfolded sees.
+    /// Returns the document whose names the list being unfolded sees, by `sees`.
     fn sees(&self) -> &'a Document {
-        sees(self.document, self.in_plugin())
-    }
-
-    /// Checks whether the list being unfolded is that of a group of a plugin.
-    fn in_plugin(&self) -> bool {
-        self.way
+        let in_plugin = self
+            .way
             .last()
-            .is_some_and(|name| plugin_and_group(name.as_str()).is_some())
+            .is_some_and(|name| plugin_and_group(name.as_str()).is_some());
+        sees(self.document, in_plugin)
     }
 }

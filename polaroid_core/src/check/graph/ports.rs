@@ -1,6 +1,6 @@
 //! The inputs and the outputs of each node's block, or why its block is not known.
 
-use crate::check::flat::{Flat, Kind, sees};
+use crate::check::flat::{Flat, Kind};
 use crate::document::Document;
 use crate::registry::{Registry, plugin_and_group};
 
@@ -10,7 +10,6 @@ pub(super) type Ports = (&'static [&'static str], &'static [&'static str]);
 /// Returns the inputs and the outputs of the block of `node`; a use has none of its own.
 pub(super) fn ports(
     node: &Flat,
-    document: &Document,
     registry: &Registry,
 ) -> Result<Ports, String> {
     let block = node
@@ -21,7 +20,7 @@ pub(super) fn ports(
         Kind::Use(..) => Ok((&[], &[])),
         Kind::Block => registry
             .ports(block)
-            .ok_or_else(|| unknown(sees(document, node.in_plugin), registry, block)),
+            .ok_or_else(|| unknown(node.sees, registry, block)),
     }
 }
 
@@ -32,7 +31,10 @@ fn unknown(
     block: &str,
 ) -> String {
     if let Some((plugin, group)) = plugin_and_group(block) {
-        return match registry.has_plugin(plugin) {
+        return match registry
+            .groups
+            .contains_key(plugin)
+        {
             true => format!("the plugin `{plugin}` has no group `{group}`"),
             false => format!("no plugin is called `{plugin}`"),
         };

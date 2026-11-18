@@ -4,12 +4,12 @@ use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use polaroid_core::{FrameId, Kernels, Pipeline, check};
+use polaroid_core::{FrameId, Group, Kernels, Name, Pipeline, check};
 use serde_json::{Value, json};
 
 use super::alone;
 use crate::blocks::{Scratch, registry};
-use crate::check::{document, fault_at};
+use crate::check::{document, fault_at, node};
 
 /// The result of a test that may fail in Polars or in writing a file.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
@@ -151,5 +151,36 @@ fn two_pipelines_in_two_directories_are_checked_in_one_process_and_each_reads_it
             Some(n)
         );
     }
+    Ok(())
+}
+
+#[test]
+fn a_relative_path_in_a_group_of_a_plugin_starts_at_the_pipeline_files_directory_too() -> Result {
+    let mut registry = registry();
+    let echo = alone("echo", "echo", json!({ "path": "data.csv" }));
+    let group: Group = serde_json::from_value(json!({ "nodes": [echo] }))?;
+    registry.plugin("kit", [(Name::from("load"), group)]);
+    let file = document(json!({ "nodes": [node("s", "kit.load", json!([]))] }))?;
+    let pipeline = check(
+        &file,
+        &registry,
+        &Kernels::default(),
+        Path::new("/data/plant"),
+    );
+    let plan = pipeline
+        .plans(&[FrameId::new(
+            "s/echo".into(),
+            "frame",
+        )])
+        .pop()
+        .ok_or("no plan")?;
+    let rows = plan?.collect()?;
+    let handed = rows
+        .column("path")?
+        .str()?
+        .get(0)
+        .ok_or("no row")?
+        .to_owned();
+    assert_eq!(handed, "/data/plant/data.csv");
     Ok(())
 }

@@ -9,7 +9,6 @@ use self::order::{order, reads};
 use self::ports::{Ports, ports};
 use super::flat::{Flat, Found, Kind, Wire};
 use super::why::{no_node, too_many};
-use crate::document::Document;
 use crate::fault::{Fault, Stage};
 use crate::id::{FrameId, NodeId};
 use crate::registry::Registry;
@@ -41,7 +40,6 @@ struct Wiring<'n, 'a> {
 pub(super) fn graph(
     nodes: &[Flat],
     faulty: &[&Found],
-    document: &Document,
     registry: &Registry,
 ) -> Graph {
     let wiring = Wiring {
@@ -53,7 +51,7 @@ pub(super) fn graph(
             .collect(),
         ports: nodes
             .iter()
-            .map(|node| ports(node, document, registry))
+            .map(|node| ports(node, registry))
             .collect(),
         faulty,
     };

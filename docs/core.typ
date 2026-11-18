@@ -1171,6 +1171,11 @@ and their holes and defaults are typed and filled as theirs are.
   where the use stands, so a file may give its own `$expr` to a hole. The file's groups are hidden
   in one place: a list inside a group of a plugin sees an empty document.
   #example("core/check/plugins/names.rs", "a_bare_name_inside_a_group_of_a_plugin_is_a_block_and_never_a_group_of_the_file", "a_group_of_a_plugin_sees_no_expression_or_value_of_the_file_and_a_use_gives_from_the_files_names", "a_group_of_a_plugin_sees_no_value_of_the_file_in_its_args_or_in_enabled")
+- *A relative path in a group of a plugin is read from the pipeline file's directory,* as any
+  node's of that file: the group's paths mean something else for every pipeline, and a group
+  cannot ship data beside itself. A source may still be absolute or hold `..`, and a target stays
+  inside the output directory.
+  #example("core/check/read/directory.rs", "a_relative_path_in_a_group_of_a_plugin_starts_at_the_pipeline_files_directory_too")
 - *The holes of a group of a plugin are typed under its name,* with its defaults, and `holes`
   answers for it as for a group of the file.
   #example("core/check/plugins.rs", "the_holes_of_a_group_of_a_plugin_are_typed_under_its_name_with_its_defaults")

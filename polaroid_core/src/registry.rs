@@ -31,7 +31,7 @@ pub struct Registry {
     /// The `$defs` that every schema of the registry points into.
     defs: Value,
     /// The groups of each plugin added, by plugin and then by name: `utils`, `utils.sample`.
-    groups: IndexMap<String, IndexMap<Name, Group>>,
+    pub(crate) groups: IndexMap<String, IndexMap<Name, Group>>,
 }
 
 /// A block type registered under a name, by `block`, `sink`, `write` or `write_files`.
