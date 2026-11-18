@@ -347,7 +347,9 @@ that can be known is known:
   whether it failed in the collect or in a `write`, within the limits said at the top.
   #example("run/run/failed.rs", "a_swap_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target")
 - *A failed run in direct mode leaves what it wrote:* a sink's target was created before the
-  collect, so it has what Polars wrote; a `write` that refused leaves its new file empty.
+  collect, so it has what Polars wrote; a `write` that refused leaves its new file empty, and a
+  `WriteFiles` that refused leaves its directory empty or with the files made so far, since the
+  earlier directory is deleted before `write` is called.
   #example("run/run/failed.rs", "a_direct_run_that_fails_in_a_write_leaves_what_it_wrote")
 
 #note(kind: "Polars 0.55.2")[

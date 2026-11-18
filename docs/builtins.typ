@@ -1168,26 +1168,35 @@ unchanged,* as a sink does.
   #example("builtins/blocks/files.rs", "write_files_writes_a_file_for_each_row_named_by_name_with_the_bytes_of_content")
   #example("builtins/blocks/files.rs", "write_files_hands_its_frame_on_unchanged")
 - *The directory is a target inside the output directory, and a run replaces it whole* (@run):
-  in swap mode it is made new in `.polaroid_run/new` and moved in at the end, so after a run the
-  directory has exactly the files this run wrote, and a file of an earlier run that this one does
-  not write is gone. A failed run in swap mode leaves the earlier directory as it was.
+  anything in the directory that this run does not write is gone, also a file a person put there.
+  In direct mode the earlier directory is deleted before `write` is called, so a refusal leaves it
+  empty or with the files made so far.
   #example("builtins/blocks/files.rs", "its_directory_is_a_relative_target_inside_the_output_directory")
   #example("builtins/blocks/files.rs", "a_second_run_replaces_the_first_ones_files_and_leaves_none_of_them_behind")
 - *An empty frame writes an empty directory,* since the runner makes the target in any case.
   #example("builtins/blocks/files.rs", "an_empty_frame_writes_an_empty_directory")
-- *Every path is worked out before the first file is made, so a refusal makes no file.* Two rows
-  that write one path are refused with both rows named, compared without letter case as the core
-  compares targets, so a pipeline writes the same files on Linux, macOS and Windows: "rows 0 and 2
-  write \`a.txt\`, in letter case or not".
+- *Every path is worked out before the first file is made, so a refusal of the block makes no
+  file.* No two rows write one file, or a file where another row puts a directory, in letter case
+  or not, as the core compares targets: "rows 0 and 2 write \`a.txt\`, in letter case or not",
+  and for `x` and `x.txt/y` "rows 0 and 1 write \`x.txt\` as a file and as a directory, in letter
+  case or not". Two directories that differ only in letter case are allowed: two on Linux, one
+  on Windows.
   #example("builtins/blocks/files/names.rs", "two_rows_with_one_name_are_refused_with_both_rows_named_and_nothing_is_written")
+  #example("builtins/blocks/files/names.rs", "a_file_where_another_row_puts_a_directory_is_refused_with_both_rows_before_any_file")
 - *A path cannot leave the block's directory.* It is cut into names at `/` and at `\`, as the
-  runner cuts a target, and each name must be one that every platform allows, by the rules of
-  Windows, the strictest, as the crate `sanitize-filename` checks them: not empty, not `.` or
-  `..`, none of `< > : " | ? *` and no control character, no dot or space at its end, no name
-  Windows keeps for itself such as `con`, and at most 255 bytes with its extension. So an
-  absolute name, a `..` and a drive are refused at `/name` with the row, and the runner's
-  `Directory` refuses them once more.
+  runner cuts a target, and each name must be one that Windows allows, the strictest platform,
+  as the crate `sanitize-filename` checks them: not empty, not `.` or `..`, none of
+  `< > : " | ? *` and no control character, no dot or space at its end, no name Windows keeps for
+  itself such as `con` or `con.txt`, and at most 255 bytes with its extension. So an absolute
+  name, a `..`, a drive and a time such as `12:30` are refused at `/name` with the row and the
+  name that failed: "\`12:30.txt\` is no name of a file on Windows, whose rules polaroid keeps on
+  every platform". The runner's `Directory` refuses them once more. A name that ends in `/` is
+  refused, as it names no file.
   #example("builtins/blocks/files/names.rs", "a_name_with_a_separator_or_a_dotdot_cannot_leave_the_blocks_directory")
+- *An extension is refused at `/extension` when `x.` with it is no name,* so it has no `/`, is
+  not empty and does not end in a dot; `con` is allowed, since Windows keeps only the part before
+  the first dot.
+  #example("builtins/blocks/files/names.rs", "a_bad_extension_is_refused_at_extension_and_a_device_name_is_one_only_before_the_dot")
 - *A null name or a null extension is refused with its row,* where a null content means no file.
   #example("builtins/blocks/files/names.rs", "a_null_name_or_extension_is_refused_and_a_row_without_content_has_no_file")
 - *Without an extension the bytes tell it,* by the crate `file-format`: PNG, SVG and the other
@@ -1200,15 +1209,11 @@ unchanged,* as a sink does.
 
 *Its rows reach the disk after the collect.* The streaming engine computes the frame batch by
 batch, as for every plan of the run, and the runner gathers the rows into one frame, since the
-core calls a `WriteFiles` once with all its rows (@core). So the whole content column is in memory
-once while the files are written. The block then evaluates `name`, `content` and `extension` over
-those rows, works out every path, and writes the files in the order of the rows, one at a time:
-at most one file is open.
-
-- *A file where another row puts a directory, `x.txt` and `x.txt/y.txt`, is refused by the
-  runner's `Directory`* with the later row, after the files before it are made; in swap mode
-  nothing of them is seen.
-  #example("builtins/blocks/files/names.rs", "a_file_where_another_row_puts_a_directory_is_refused_by_the_runner_with_its_row")
+core calls a `WriteFiles` once with all its rows (@core). So the whole frame is in memory once
+while the files are written; a `select` above keeps only what the files need. The block then
+evaluates `name`, `content` and `extension` together over those rows, as one `select`, works out
+every path, and writes the files in the order of the rows, one at a time: at most one file is
+open.
 
 == Notes
 

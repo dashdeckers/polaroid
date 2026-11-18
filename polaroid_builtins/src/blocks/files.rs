@@ -11,15 +11,18 @@ use sanitize_filename::{OptionsForCheck, is_sanitized_with_options};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+/// The end of a refusal of a name, which names the platform whose rules a name keeps.
+const WINDOWS: &str = "on Windows, whose rules polaroid keeps on every platform";
+
 /// A file to write: its row, its path inside the directory, and its bytes.
-type File<'a> = (usize, String, &'a [u8]);
+type Planned<'a> = (usize, String, &'a [u8]);
 
 /// Writes a file for each row into its directory, named by `name`, with the bytes of `content`.
 #[derive(Deserialize, JsonSchema)]
 pub struct WriteFiles {
     /// The directory it writes, inside the output directory; a run replaces it whole.
     pub directory: String,
-    /// The path of each file inside the directory, without its extension; `/` parts directories.
+    /// The path of each file without its extension, `/` between its directories.
     pub name: Expr,
     /// The bytes or the text of each file; a row where it is null has no file.
     pub content: Expr,
@@ -63,10 +66,9 @@ impl Block for WriteFiles {
             .clone()
             .select(self.read())
             .collect_schema()?;
-        match columns.get("content") {
-            Some(DataType::Binary | DataType::String) => Ok([input.frame]),
+        match columns.try_get("content")? {
+            DataType::Binary | DataType::String => Ok([input.frame]),
             kind => {
-                let kind = kind.map_or("missing".to_owned(), ToString::to_string);
                 let why = format!("a file has bytes or text, and the content is {kind}");
                 Err(Refusal::at("/content", why))
             }
@@ -79,7 +81,7 @@ impl polaroid_core::WriteFiles for WriteFiles {
         Path::new(&self.directory)
     }
 
-    /// Works out every file first, refusing a wrong path or two rows of one, then writes in order.
+    /// Works out every file first, refusing a wrong path or a clash, then writes in order.
     fn write(
         &self,
         rows: DataFrame,
@@ -111,7 +113,7 @@ impl polaroid_core::WriteFiles for WriteFiles {
 fn files(
     read: &DataFrame,
     given: bool,
-) -> Result<Vec<File<'_>>, Refusal> {
+) -> Result<Vec<Planned<'_>>, Refusal> {
     let contents = read
         .column("content")?
         .binary()?;
@@ -122,7 +124,7 @@ fn files(
         .column("extension")?
         .str()?;
     let mut files = Vec::new();
-    let mut seen: HashMap<String, usize> = HashMap::new();
+    let mut seen = HashMap::new();
     let rows = contents
         .iter()
         .zip(names.iter())
@@ -132,56 +134,77 @@ fn files(
         let Some(bytes) = bytes else {
             continue;
         };
-        let at = |at: &str, why: String| Refusal {
+        let at = |(at, why): (&str, String)| Refusal {
             row: Some(row),
             ..Refusal::at(at, why)
         };
-        let name = name.ok_or_else(|| at("/name", "the name is null".into()))?;
+        let name = name.ok_or_else(|| at(("/name", "the name is null".into())))?;
         let extension = match extension {
             Some(extension) => extension
                 .strip_prefix('.')
                 .unwrap_or(extension)
                 .to_owned(),
-            None if given => return Err(at("/extension", "the extension is null".into())),
+            None if given => return Err(at(("/extension", "the extension is null".into()))),
             None => told(bytes).ok_or_else(|| {
                 let why = "the bytes do not tell the kind of the file: give an extension";
-                at("/extension", why.into())
+                at(("/extension", why.into()))
             })?,
         };
-        let path = path(name, &extension).ok_or_else(|| {
-            let why = format!("`{name}.{extension}` has a name that not every platform allows");
-            at("/name", why)
-        })?;
-        if let Some(earlier) = seen.insert(path.to_lowercase(), row) {
-            let why = format!("rows {earlier} and {row} write `{path}`, in letter case or not");
-            return Err(at("/name", why));
-        }
+        let path = path(name, &extension).map_err(at)?;
+        clash(&mut seen, &path, row).map_err(|why| at(("/name", why)))?;
         files.push((row, path, bytes));
     }
     Ok(files)
 }
 
-/// Returns `name.extension` parted by `/`, if each of its names is one every platform allows.
+/// Returns `name.extension` parted by `/`, or the arg refused; an extension is checked as `x.png`.
 fn path(
     name: &str,
     extension: &str,
-) -> Option<String> {
-    let mut names: Vec<String> = name
+) -> Result<String, (&'static str, String)> {
+    let no = |what: &str, text: &str| format!("`{text}` is no {what} of a file {WINDOWS}");
+    if !is_name(&format!("x.{extension}")) {
+        return Err(("/extension", no("extension", extension)));
+    }
+    if name.is_empty() || name.ends_with(['/', '\\']) {
+        return Err(("/name", format!("the file of `{name}` has no name")));
+    }
+    let path = format!("{name}.{extension}");
+    let names: Vec<&str> = path
         .split(['/', '\\'])
-        .map(str::to_owned)
         .collect();
-    let last = names.last_mut()?;
-    let plain = is_name(last) && is_name(extension);
-    last.push('.');
-    last.push_str(extension);
-    (plain
-        && names
-            .iter()
-            .all(|name| is_name(name)))
-    .then(|| names.join("/"))
+    match names
+        .iter()
+        .find(|name| !is_name(name))
+    {
+        Some(wrong) => Err(("/name", no("name", wrong))),
+        None => Ok(names.join("/")),
+    }
 }
 
-/// Checks whether `name` is one name of a file on every platform, by the rules of Windows.
+/// Records the file `path` of `row` and the directories on its way, refusing one met before.
+fn clash(
+    seen: &mut HashMap<String, (usize, bool)>,
+    path: &str,
+    row: usize,
+) -> Result<(), String> {
+    let directories = path
+        .match_indices('/')
+        .filter_map(|(end, _)| Some((path.get(..end)?, false)));
+    for (part, is_file) in directories.chain([(path, true)]) {
+        let (earlier, how) = match seen.insert(part.to_lowercase(), (row, is_file)) {
+            Some((earlier, true)) if is_file => (earlier, ""),
+            Some((earlier, true)) => (earlier, " as a file and as a directory"),
+            Some((earlier, false)) if is_file => (earlier, " as a directory and as a file"),
+            _ => continue,
+        };
+        let why = format!("rows {earlier} and {row} write `{part}`{how}, in letter case or not");
+        return Err(why);
+    }
+    Ok(())
+}
+
+/// Checks whether `name` is one name of a file on Windows: not empty, no separator, no device.
 fn is_name(name: &str) -> bool {
     let windows = OptionsForCheck {
         windows: true,
