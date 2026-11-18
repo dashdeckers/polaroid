@@ -4,6 +4,7 @@ use indexmap::IndexMap;
 use serde_json::Value;
 
 use super::Entry;
+use super::plugins::plugin_and_group;
 use super::schema::flattens;
 use crate::schema::open;
 
@@ -26,10 +27,8 @@ pub(super) fn mistake(
             .name
             .contains('/')
             .then(|| "its name has a `/`".to_owned()),
-        entry
-            .name
-            .contains('.')
-            .then(|| "its name has a `.`, which only a group of a plugin has".to_owned()),
+        plugin_and_group(entry.name)
+            .map(|_| "its name has a `.`, which only a group of a plugin has".to_owned()),
         misnamed("input", entry.inputs),
         misnamed("output", entry.outputs),
         slashed.map(|output| format!("the output `{output}` has a `/`")),

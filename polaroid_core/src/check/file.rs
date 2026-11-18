@@ -8,11 +8,11 @@ use polars::VERSION;
 use serde_json::{Map, Value};
 
 use super::path;
-use crate::document::{Document, Group, Node};
+use crate::document::{Document, Node};
 use crate::fault::{Fault, Stage};
 use crate::id::{Name, NodeId};
 use crate::names::{children, unread};
-use crate::registry::Registry;
+use crate::registry::{Registry, plugin_and_group};
 
 /// Returns the first fault of the file as a whole, if it has one.
 pub(super) fn refused(
@@ -113,49 +113,14 @@ fn taken(
         .groups
         .keys()
         .find_map(|name| {
-            let dotted = name
-                .as_str()
-                .contains('.')
-                .then(|| {
-                    format!("the group `{name}` has a `.`, which only a group of a plugin has")
-                });
+            let dotted = plugin_and_group(name.as_str()).map(|_| {
+                format!("the group `{name}` has a `.`, which only a group of a plugin has")
+            });
             registry
                 .ports(name.as_str())
                 .map(|_| format!("the group `{name}` has the name of a block"))
                 .or(dotted)
         })
-}
-
-/// Returns why a group of a plugin is refused whole: by an id, or for calling a library by path.
-pub(super) fn whole(
-    name: &Name,
-    group: &Group,
-) -> Option<String> {
-    if !name
-        .as_str()
-        .contains('.')
-    {
-        return None;
-    }
-    let calls = written(&group.nodes)
-        .chain(
-            group
-                .defaults
-                .values(),
-        )
-        .any(calls_library);
-    NodeId::refused(
-        group
-            .nodes
-            .iter()
-            .map(|node| &node.id),
-    )
-    .or_else(|| {
-        calls.then(|| {
-            "the group calls a library by its path with `FfiPlugin`, and a group may load none"
-                .to_owned()
-        })
-    })
 }
 
 /// Returns why the file is refused for calling a library by its path anywhere Polars may read.
@@ -188,7 +153,9 @@ fn libraries(document: &Document) -> Option<String> {
 }
 
 /// Returns each part of `nodes` that Polars may read: the args, `enabled` and the values of `with`.
-fn written<'a>(nodes: impl IntoIterator<Item = &'a Node>) -> impl Iterator<Item = &'a Value> {
+pub(super) fn written<'a>(
+    nodes: impl IntoIterator<Item = &'a Node>
+) -> impl Iterator<Item = &'a Value> {
     nodes
         .into_iter()
         .flat_map(|node| {
@@ -199,7 +166,7 @@ fn written<'a>(nodes: impl IntoIterator<Item = &'a Node>) -> impl Iterator<Item 
 }
 
 /// Checks whether `value` has the key `FfiPlugin`, Polars' own plugin call, at any depth.
-fn calls_library(value: &Value) -> bool {
+pub(super) fn calls_library(value: &Value) -> bool {
     value
         .get("FfiPlugin")
         .is_some()

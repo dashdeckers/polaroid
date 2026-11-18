@@ -6,7 +6,6 @@ mod plugins;
 mod schema;
 mod unknown;
 
-use std::collections::BTreeSet;
 use std::path::Path;
 
 use indexmap::IndexMap;
@@ -18,6 +17,7 @@ use serde_json::Value;
 pub use self::erase::{Erased, Writes};
 use self::erase::{called, plain, sinking, writing, writing_files};
 use self::mistake::mistake;
+pub(crate) use self::plugins::plugin_and_group;
 use self::schema::schemas;
 use self::unknown::unknown;
 use crate::block::{Block, Input, Sink, Write, WriteFiles};
@@ -30,10 +30,8 @@ pub struct Registry {
     entries: IndexMap<&'static str, (Entry, Value)>,
     /// The `$defs` that every schema of the registry points into.
     defs: Value,
-    /// The groups of plugins, by their names: `utils.sample`.
-    groups: IndexMap<Name, Group>,
-    /// The name of every plugin added, so that a missing plugin and a missing group read apart.
-    plugins: BTreeSet<String>,
+    /// The groups of each plugin added, by plugin and then by name: `utils`, `utils.sample`.
+    groups: IndexMap<String, IndexMap<Name, Group>>,
 }
 
 /// A block type registered under a name, by `block`, `sink`, `write` or `write_files`.
@@ -122,7 +120,6 @@ impl Registry {
             entries: registered,
             defs,
             groups: IndexMap::new(),
-            plugins: BTreeSet::new(),
         }
     }
 

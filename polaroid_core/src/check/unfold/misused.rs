@@ -1,7 +1,7 @@
 //! The use of a group refused at unfolding, and why.
 
 use super::Unfolded;
-use crate::check::file::whole;
+use crate::check::flat::whole;
 use crate::check::why::too_many;
 use crate::document::{Group, Node};
 use crate::id::Name;

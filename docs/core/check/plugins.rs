@@ -18,9 +18,19 @@ fn plugged(
     fields: Value,
     groups: Value,
 ) -> Result<Pipeline> {
+    plugins(fields, [("kit", groups)])
+}
+
+/// Returns the pipeline of `fields`, with the tests' blocks and each plugin by its groups.
+fn plugins<'a>(
+    fields: Value,
+    plugins: impl IntoIterator<Item = (&'a str, Value)>,
+) -> Result<Pipeline> {
     let mut registry = registry();
-    let groups: IndexMap<Name, Group> = serde_json::from_value(groups)?;
-    registry.plugin("kit", groups);
+    for (name, groups) in plugins {
+        let groups: IndexMap<Name, Group> = serde_json::from_value(groups)?;
+        registry.plugin(name, groups);
+    }
     Ok(check(
         &document(fields)?,
         &registry,

@@ -74,8 +74,22 @@ fn a_group_of_a_plugin_that_calls_a_library_by_its_path_is_refused_at_each_use_a
     let why = "`kit.ffi`: the group calls a library by its path with `FfiPlugin`, and a group may load none";
     let mut defaulted = keeps(json!({ "$arg": "keep" }));
     defaulted["defaults"] = json!({ "keep": call });
-    for group in [keeps(call.clone()), defaulted] {
-        let groups = json!({ "ffi": group });
+    let mut switched = keeps(json!({ "Column": "n" }));
+    switched["nodes"][1]["enabled"] = call.clone();
+    let mut given = keeps(json!({ "Column": "n" }));
+    given["nodes"][1] = set(
+        node("kept", "kit.keep", json!(["rows/frame"])),
+        "with",
+        json!({ "keep": call }),
+    );
+    for group in [
+        keeps(call.clone()),
+        defaulted,
+        switched,
+        given,
+    ] {
+        let mut groups = json!({ "ffi": group });
+        groups["keep"] = keeps(json!({ "$arg": "keep" }));
         let pipeline = plugged(file("kit.ffi", json!({})), groups)?;
         assert_eq!(order(&pipeline), "a s top");
         assert_eq!(fault(&pipeline, "s"), graph(why));
@@ -101,5 +115,19 @@ fn a_mistake_inside_a_group_of_a_plugin_is_a_fault_of_each_use_after_the_groups_
     )?;
     let why = "`kit.both`: `$x` stands where an expression is taken, and where text";
     assert_eq!(fault(&pipeline, "s"), Some((Stage::Args, why.to_owned())));
+    Ok(())
+}
+
+#[test]
+fn a_group_of_a_plugin_that_uses_itself_is_a_fault_of_the_use_and_of_the_node_that_uses_it()
+-> Result<()> {
+    let groups = json!({ "a": { "nodes": [node("b", "kit.a", json!([]))] } });
+    let pipeline = plugged(json!({ "nodes": [node("s", "kit.a", json!([]))] }), groups)?;
+    assert_eq!(order(&pipeline), "s s/b");
+    assert_eq!(
+        fault(&pipeline, "s"),
+        args_fault("`kit.a`: `kit.a` uses `kit.a`")
+    );
+    assert_eq!(fault(&pipeline, "s/b"), graph("`kit.a` uses `kit.a`"));
     Ok(())
 }

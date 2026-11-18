@@ -9,7 +9,7 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-pub use self::file::parse;
+pub use self::file::{Unread, parse, read};
 use crate::id::{FrameId, Name, NodeId};
 
 /// The pipeline file, field for field; nothing in it is checked yet.

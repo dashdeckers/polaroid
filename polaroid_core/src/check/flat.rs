@@ -7,10 +7,11 @@ use std::sync::LazyLock;
 use indexmap::IndexMap;
 use serde_json::Value;
 
+use super::file::{calls_library, written};
 use crate::document::{Document, Group, Node};
 use crate::fault::Fault;
 use crate::id::{FrameId, Name, NodeId};
-use crate::registry::Registry;
+use crate::registry::{Registry, plugin_and_group};
 
 /// Names no expression, value or group: what a node in a group of a plugin sees of the file.
 static NO_NAMES: LazyLock<Document> = LazyLock::new(|| Document {
@@ -56,7 +57,7 @@ pub(super) enum Wire {
 /// Faults by the place of their node in the unfolded list; `check` adds the node.
 pub(super) type Found = HashMap<usize, Fault>;
 
-/// Returns the document whose names a list sees: `document`, or none in a group of a plugin.
+/// Returns `document`, or an empty one inside a group of a plugin.
 pub(super) fn sees(
     document: &Document,
     in_plugin: bool,
@@ -67,20 +68,45 @@ pub(super) fn sees(
     }
 }
 
-/// Returns the group `block` names in a list of the file, or of a group of a plugin if `in_plugin`.
+/// Returns the group called `block`: a group of a plugin if it has a `.`, else one of `document`.
 pub(super) fn group<'a>(
     block: &str,
-    in_plugin: bool,
     document: &'a Document,
     registry: &'a Registry,
 ) -> Option<(&'a Name, &'a Group)> {
-    match (block.contains('.'), in_plugin) {
-        (true, _) => registry.group(block),
-        (false, true) => None,
-        (false, false) => document
+    match plugin_and_group(block) {
+        Some(_) => registry.group(block),
+        None => document
             .groups
             .get_key_value(block),
     }
+}
+
+/// Returns why a group of a plugin is refused whole: by an id, or for calling a library by path.
+pub(super) fn whole(
+    name: &Name,
+    group: &Group,
+) -> Option<String> {
+    plugin_and_group(name.as_str())?;
+    let calls = written(&group.nodes)
+        .chain(
+            group
+                .defaults
+                .values(),
+        )
+        .any(calls_library);
+    NodeId::refused(
+        group
+            .nodes
+            .iter()
+            .map(|node| &node.id),
+    )
+    .or_else(|| {
+        calls.then(|| {
+            "the group calls a library by its path with `FfiPlugin`, and a group may load none"
+                .to_owned()
+        })
+    })
 }
 
 impl Wire {

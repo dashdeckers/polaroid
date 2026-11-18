@@ -4,13 +4,12 @@ mod misused;
 
 use recursive::recursive;
 
-use super::file::whole;
-use super::flat::{Flat, Found, Kind, Wire, group};
+use super::flat::{Flat, Found, Kind, Wire, group, sees, whole};
 use super::why::{no_node, wired};
 use crate::document::{Document, Group, Node};
 use crate::fault::{Fault, Stage};
 use crate::id::{FrameId, Name, NodeId};
-use crate::registry::Registry;
+use crate::registry::{Registry, plugin_and_group};
 
 /// A file with its groups unfolded: its nodes, their faults, and the outputs of the file.
 pub(super) struct Unfolded<'a> {
@@ -97,8 +96,7 @@ impl<'a> Unfolded<'a> {
         wires: &[Option<Wire>],
         given: &mut impl Iterator<Item = Option<Wire>>,
     ) -> (Flat<'a>, Option<String>) {
-        let kind = self
-            .group(&stored.block)
+        let kind = group(&stored.block, self.sees(), self.registry)
             .map_or(Kind::Block, |(name, group)| Kind::Use(name, group));
         let (inputs, why) = match kind {
             Kind::Use(name, group) => (Vec::new(), self.misused(name, group, stored)),
@@ -166,30 +164,23 @@ impl<'a> Unfolded<'a> {
         &self,
         stored: &Node,
     ) -> Option<(&'a Name, &'a Group)> {
-        self.group(&stored.block)
-            .filter(|(name, group)| {
-                !self
-                    .way
-                    .contains(name)
-                    && whole(name, group).is_none()
-            })
+        group(&stored.block, self.sees(), self.registry).filter(|(name, group)| {
+            !self
+                .way
+                .contains(name)
+                && whole(name, group).is_none()
+        })
     }
 
-    /// Returns the group named `block` in the list being unfolded.
-    fn group(
-        &self,
-        block: &str,
-    ) -> Option<(&'a Name, &'a Group)> {
-        group(block, self.in_plugin(), self.document, self.registry)
+    /// Returns the document whose names the list being unfolded sees.
+    fn sees(&self) -> &'a Document {
+        sees(self.document, self.in_plugin())
     }
 
     /// Checks whether the list being unfolded is that of a group of a plugin.
     fn in_plugin(&self) -> bool {
         self.way
             .last()
-            .is_some_and(|name| {
-                name.as_str()
-                    .contains('.')
-            })
+            .is_some_and(|name| plugin_and_group(name.as_str()).is_some())
     }
 }

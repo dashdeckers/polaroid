@@ -216,8 +216,10 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
   - *a frame without its output,* wherever a frame is expected;
   - *a key repeated in one object,* at any depth and in `ui` too, with "the key `far` is there
     twice". JSON would let the last one win, and nothing is merged. Only reading the text can see
-    this: a `Value` has each key once. `parse` reads a text by these rules, and `load` uses it, as
-    does the reading of a group file (@library);
+    this: a `Value` has each key once. `read` reads a file by all these rules into any type, and
+    `load` is `read` with the fault said after the path, as the reading of a group file is `read`
+    with its own sentences (@library);
+    #snip("../polaroid_core/src/document/file.rs", item("Unread"), item("read", body: false))
   - *a value nested deeper than 128,* as serde refuses it in any field: "recursion limit
     exceeded". So no step of `check` meets a value of a loaded file deeper than that. `defaults`
     that are no object are a field of the wrong kind: "invalid type: sequence, expected a map".
@@ -761,7 +763,8 @@ The tests of this section register the tests' blocks with `registry()` from
 - *A registry and a block read from it can be shared between threads.*
 - *`plugin` adds a plugin and its groups,* each used as `<plugin>.<group>` (see "Groups of
   plugins"). Groups are data that a program finds on disk, not code, so they never make it panic:
-  a mistake in one is a fault at each use. Adding a plugin again replaces its groups.
+  a mistake in one is a fault at each use. The registry keeps the groups by plugin, so adding a
+  plugin again replaces it.
   #snip("../polaroid_core/src/registry/plugins.rs", item("plugin", body: false))
   #example("core/check/plugins.rs", "adding_a_plugin_again_replaces_its_groups")
 
@@ -1157,14 +1160,17 @@ and their holes and defaults are typed and filled as theirs are.
   the file. The plugin and the group names have none, by the rule of a name (@library).
 - *A group of a plugin may be used inside a group of the file,* and its holes are given through the
   use above, as any. It may use groups of its own plugin and of others, always by the full name,
-  so a group file reads the same wherever it is copied; and it may call any kernel of the table.
+  so a group file reads the same wherever it is copied; and it may call any kernel of the table,
+  whose refusal it then says as any node does.
   #example("core/check/plugins.rs", "a_group_of_a_plugin_is_used_inside_a_group_of_the_file_and_its_holes_are_given_through_the_use_above", "a_group_of_a_plugin_uses_another_by_its_name")
-  #example("core/check/plugins/names.rs", "a_group_of_a_plugin_calls_a_kernel_by_its_name_as_any_node_does")
+  #example("core/check/plugins/names.rs", "a_group_of_a_plugin_uses_the_groups_of_other_plugins_and_a_circle_across_them_is_a_fault")
+  #example("core/check/plugins/names.rs", "a_group_of_a_plugin_calls_a_kernel_by_its_name_as_any_node_does", "a_group_of_a_plugin_calls_a_kernel_of_a_plugin_not_loaded_and_says_so_at_the_use_and_inside")
 - *Inside a group of a plugin, a bare name is a block, and never a group of the file;* and it sees
-  no named expression or value of the file: a group would otherwise mean something else in every
-  file that names a `rate`. What a use gives is resolved where the use stands, so a file may give
-  its own `$expr` to a hole.
-  #example("core/check/plugins/names.rs", "a_bare_name_inside_a_group_of_a_plugin_is_a_block_and_never_a_group_of_the_file", "a_group_of_a_plugin_sees_no_expression_or_value_of_the_file_and_a_use_gives_from_the_files_names")
+  no named expression or value of the file, in its args, `enabled` or `with`: a group would
+  otherwise mean something else in every file that names a `rate`. What a use gives is resolved
+  where the use stands, so a file may give its own `$expr` to a hole. The file's groups are hidden
+  in one place: a list inside a group of a plugin sees an empty document.
+  #example("core/check/plugins/names.rs", "a_bare_name_inside_a_group_of_a_plugin_is_a_block_and_never_a_group_of_the_file", "a_group_of_a_plugin_sees_no_expression_or_value_of_the_file_and_a_use_gives_from_the_files_names", "a_group_of_a_plugin_sees_no_value_of_the_file_in_its_args_or_in_enabled")
 - *The holes of a group of a plugin are typed under its name,* with its defaults, and `holes`
   answers for it as for a group of the file.
   #example("core/check/plugins.rs", "the_holes_of_a_group_of_a_plugin_are_typed_under_its_name_with_its_defaults")
@@ -1200,8 +1206,9 @@ fault at the use starts with the group's name.
   for the group alone, at stage `Graph`, since it belongs to no one file. The call of a library is
   looked for in the args, `enabled` and `with` of every node and in each default, as in a file.
   #example("core/check/plugins/refused.rs", "a_group_of_a_plugin_with_two_nodes_of_one_id_is_a_fault_of_each_use_and_is_not_unfolded", "a_group_of_a_plugin_that_calls_a_library_by_its_path_is_refused_at_each_use_and_not_unfolded")
-- *A circle of groups of plugins, and a faulty one, are faults as for the file's groups.*
-  #example("core/check/plugins/refused.rs", "a_circle_of_groups_of_plugins_makes_the_use_that_closes_it_faulty", "a_mistake_inside_a_group_of_a_plugin_is_a_fault_of_each_use_after_the_groups_name")
+- *A circle of groups of plugins, a group that uses itself, and a faulty one, are faults as for
+  the file's groups.*
+  #example("core/check/plugins/refused.rs", "a_circle_of_groups_of_plugins_makes_the_use_that_closes_it_faulty", "a_group_of_a_plugin_that_uses_itself_is_a_fault_of_the_use_and_of_the_node_that_uses_it", "a_mistake_inside_a_group_of_a_plugin_is_a_fault_of_each_use_after_the_groups_name")
 
 === The graph
 

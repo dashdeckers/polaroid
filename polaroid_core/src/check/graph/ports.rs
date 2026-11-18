@@ -2,7 +2,7 @@
 
 use crate::check::flat::{Flat, Kind, sees};
 use crate::document::Document;
-use crate::registry::Registry;
+use crate::registry::{Registry, plugin_and_group};
 
 /// The names of a block's inputs and of its outputs.
 pub(super) type Ports = (&'static [&'static str], &'static [&'static str]);
@@ -31,7 +31,7 @@ fn unknown(
     registry: &Registry,
     block: &str,
 ) -> String {
-    if let Some((plugin, group)) = block.split_once('.') {
+    if let Some((plugin, group)) = plugin_and_group(block) {
         return match registry.has_plugin(plugin) {
             true => format!("the plugin `{plugin}` has no group `{group}`"),
             false => format!("no plugin is called `{plugin}`"),
