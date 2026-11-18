@@ -23,7 +23,11 @@ use crate::print::Status;
 
 /// Reads the environment and makes the registry once, and does what the arguments ask with them.
 fn main() -> ExitCode {
-    let registry = Registry::new(polaroid_builtins::blocks());
+    let registry = Registry::new(
+        polaroid_builtins::blocks()
+            .into_iter()
+            .chain(polaroid_plot::blocks()),
+    );
     let arguments: Vec<_> = env::args_os().collect();
     let program = env::current_exe()
         .ok()

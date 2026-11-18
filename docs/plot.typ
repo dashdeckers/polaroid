@@ -1,0 +1,108 @@
+// The chapter of the plots: the block `plot`, its spec, and the column of pictures it adds.
+#import "figures.typ": *
+
+= Plots <plot>
+
+The crate `polaroid_plot` has one block, `plot`, whose args are a plot spec and which adds a
+column `plot` of pictures to its frame, one picture a figure. It draws with rustd3 at the revision
+polaroid pins, and uses only the core's public surface. The binary registers it beside the
+built-ins, in one call of `Registry::new`.
+
+#snip("../polaroid_plot/src/lib.rs", item("blocks"))
+
+- *A channel is a Polars expression,* so a computation such as a filter needs no node of its own,
+  and an aggregation such as `first()` says "one value per figure".
+- *`figures` says what a figure is drawn of:* `"row"`, each row alone, or `{"by": [...]}`, each
+  group of rows with the same keys, in the order the groups first come. A `sort` above the plot
+  orders the figures.
+- *A check reads no rows and draws nothing:* the column `plot` is Binary whatever the format, and
+  the pictures are drawn when a Run collects the rows.
+- *A value of a `colour` keeps its colour in every figure,* since its place is among the values
+  of the whole frame.
+
+Each rule below is held by a test in `docs/plot`, named after the rule. The tests check a file of
+a built-in `table` and a `plot` with the core's `check`, and collect the rows with the streaming
+engine, as a run does.
+
+== The spec
+
+A spec is its figures, its layers of marks, a title, two axes, the colours, a theme and the size
+and format of each picture. A layer is a mark and the channels it is drawn of: `line`, `dots`,
+`rect` from `x` to `x2` and `y` to `y2`, `rule_x` down the plot at each `x`, and `rule_y` across
+it at each `y`. A line of `x` over `y`, a figure a row:
+
+```json
+{"figures": "row",
+ "layers": [{"mark": "line", "x": {"Column": "x"}, "y": {"Column": "y"}}]}
+```
+
+#snip("../polaroid_plot/src/spec.rs", item("Plot", body: false))
+
+- *Every field of a channel is Polars' `Expr` in every mark,* so a hole at `/layers/0/y` takes
+  Polars' schema of an expression. A field of another mark is refused, since each mark lists its
+  own fields.
+  #example("plot/args.rs", "a_hole_at_a_channel_takes_the_schema_of_a_polars_expression")
+- *A constant colour is `hue`, and the channel is `colour`:* two names, so that no field takes
+  either an expression or a text.
+- *An axis has a label, limits, a kind (`linear`, `log`, `symlog`, `sqrt`), a fit and a format of
+  d3.* Without limits it fits `all` that is drawn on it, what is `visible` of x, or the `robust`
+  middle 98 % of the values. Without a label it is named after the first column on it.
+- *`valid` refuses what cannot be drawn, at its field:* a size of 0 or less, no layer, a hue or a
+  colour CSS cannot read, an opacity out of 0 to 1, limits that do not rise or a log axis from 0,
+  a format d3 cannot read, and a rect with only one of `y` and `y2`.
+  #example("plot/args.rs", "each_refusal_of_the_args_is_at_its_field")
+
+== The rows of the figures
+
+In `"row"` the plot evaluates each channel as `with_columns` does, so a row keeps all its columns.
+In `{"by": [...]}` it evaluates each as `group_by(...).agg(...)` does, so a channel is the list of
+the group's values, or one value if it aggregates. Each channel becomes a column named as Polars
+names it, and the plot adds a column `<key>_values` for each `colour` with the key's values over
+the whole frame, in the order they first come.
+
+#example("plot/columns.rs", "a_figure_for_each_group_has_its_keys_and_a_list_of_each_channel")
+
+*The rule of depth.* In one figure a channel is one value, a list, or a list of lists. The
+deepest position of a layer says what is drawn: one value is one item, a list is an item each,
+and a list of lists is a series each, so that each list of a group is a line of its own. A
+channel less deep repeats below it, so a rect from each `x` to one `x2` is written with a
+`first()`. A line takes a list or deeper; a channel deeper than the layer's positions is refused,
+as is a title of more than one value.
+
+#example("plot/columns.rs", "a_line_runs_through_a_list_and_a_key_is_no_deeper_than_the_positions")
+
+- *Each refusal of the columns is at its channel:* a column that is not there, two channels that
+  give one name (the same expression twice is one column), a position that is no number.
+- *A frame that has a column `plot` is refused,* and so is a channel named `plot`.
+
+== The pictures
+
+Each row is drawn alone, inside Polars, as an elementwise map from the row's channels to its
+picture: a PNG of two pixels to each of the figure, or an SVG's text as bytes. A row that cannot
+be drawn fails the Run, and Polars' text names the row and the channel, since a fault only
+crosses Polars as text.
+
+#example("plot/block.rs", "a_row_that_cannot_be_drawn_fails_the_run_with_its_row_and_its_channel")
+
+- *Rows without their pictures draw none:* Polars leaves the map out of a plan that drops
+  `plot`, so the editor can ask for the rows alone.
+- *`draw` returns the figure of one row,* given the plot, the columns of its input and the rows
+  without pictures; the tests read it through rustd3's own readers, as the editor will show it.
+  #example("plot/figures.rs", "a_point_says_its_tip_channels_under_the_cursor")
+
+The three example plots, each its first figure, are kept as SVG files in `docs/plot/pictures`
+and compared byte for byte; they are written again on purpose when rustd3 moves.
+
+#figure(image("plot/pictures/peak.svg", width: 85%), caption: [`peak`: two spectra a case,
+  coloured by curve, the window shaded and the order marked])
+#figure(image("plot/pictures/trips.svg", width: 85%), caption: [`trips`: a line each snippet,
+  green where it passes, shaded behind])
+#figure(image("plot/pictures/scatter.svg", width: 70%), caption: [`scatter`: dots coloured by
+  kind, with a level across])
+
+== What waits for rustd3
+
+Three additions to rustd3 are accepted and are being built: a rect over the whole height, the
+opacity of a line, rect or rule in a palette's colour, and a rule from one x to another. Until
+polaroid pins the revision that has them, a rect without `y` and `y2`, and an `opacity` beside a
+`colour` of a line or rect, are refused with that reason.

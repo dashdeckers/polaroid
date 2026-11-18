@@ -9,6 +9,7 @@ members = [
     "polaroid_run",
     "polaroid_trust",
     "polaroid_utils",
+    "polaroid_plot",
 ]
 
 # daily builds: own crates lightly optimised, dependencies fully

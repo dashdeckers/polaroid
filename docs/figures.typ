@@ -61,6 +61,7 @@
   "builtins/blocks/files": "built",
   "check/plugins": "built",
   "library/groups": "built",
+  polaroid_plot: "building",
 )
 
 // Returns the stroke, fill and text colour for a piece's state.

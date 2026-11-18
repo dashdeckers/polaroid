@@ -1,0 +1,34 @@
+[package]
+name = "polaroid_plot"
+version = "0.1.0"
+edition = "2024"
+
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "plot"
+path = "../docs/plot/main.rs"
+
+[dependencies]
+polaroid_core = { path = "../polaroid_core" }
+schemars = "1.2"
+serde = { version = "1", features = ["derive"] }
+
+[dependencies.polars]
+version = "=0.55.2"
+default-features = false
+features = ["lazy"]
+
+# the drawing library, at the revision polaroid pins; `png` writes the images
+[dependencies.rustd3-core]
+git = "https://github.com/dashdeckers/rustd3"
+rev = "90723c4d06c6eab25d096af6cc88813dd6392510"
+
+[dependencies.rustd3-figure]
+git = "https://github.com/dashdeckers/rustd3"
+rev = "90723c4d06c6eab25d096af6cc88813dd6392510"
+features = ["png"]
+
+# the tests check files of nodes with the built-in `table` as their source of rows
+[dev-dependencies]
+polaroid_builtins = { path = "../polaroid_builtins" }
+serde_json = { version = "1", features = ["preserve_order"] }

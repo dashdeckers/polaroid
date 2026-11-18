@@ -1,0 +1,162 @@
+//! The plot's columns at check: a figure per row or per group, the rule of depth, the names.
+
+use polaroid_core::Stage;
+use polars::prelude::DataType;
+use serde_json::{Value, json};
+
+use super::{Result, checked, column, columns, faults, first, frame};
+
+/// Returns two curves of two cases: a row each, with lists `x` and `y`.
+fn curves() -> Value {
+    json!([
+        { "case": "a", "curve": "left", "title": "case a", "x": [0.0, 1.0], "y": [1.0, 2.0] },
+        { "case": "a", "curve": "right", "title": "case a", "x": [0.0, 1.0], "y": [2.0, 1.0] },
+        { "case": "b", "curve": "left", "title": "case b", "x": [0.0, 1.0], "y": [0.5, 0.5] },
+    ])
+}
+
+/// Returns a line of `x` over `y` coloured by `curve`, with `figures` and `title`.
+fn line(
+    figures: Value,
+    title: Value,
+) -> Value {
+    json!({
+        "figures": figures,
+        "title": title,
+        "layers": [{ "mark": "line", "x": column("x"), "y": column("y"), "colour": column("curve") }],
+    })
+}
+
+#[test]
+fn a_figure_for_each_row_keeps_every_column_and_adds_the_values_of_each_colour() -> Result {
+    let found = columns(curves(), line(json!("row"), column("title")))?;
+    let all = [
+        "case",
+        "curve",
+        "title",
+        "x",
+        "y",
+        "curve_values",
+        "plot",
+    ];
+    assert_eq!(found, all);
+    Ok(())
+}
+
+#[test]
+fn a_figure_for_each_group_has_its_keys_and_a_list_of_each_channel() -> Result {
+    let pipeline = checked(
+        curves(),
+        line(json!({ "by": [column("case")] }), first("title")),
+    )?;
+    let found = pipeline.columns(&frame("plot"))?;
+    let names: Vec<&str> = found
+        .iter_names()
+        .map(|name| name.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "case",
+            "title",
+            "x",
+            "y",
+            "curve",
+            "curve_values",
+            "plot"
+        ]
+    );
+    let lists = DataType::List(Box::new(DataType::List(Box::new(DataType::Float64))));
+    assert_eq!(found.get("x"), Some(&lists));
+    assert_eq!(found.get("title"), Some(&DataType::String));
+    assert_eq!(found.get("plot"), Some(&DataType::Binary));
+    Ok(())
+}
+
+#[test]
+fn a_check_draws_nothing_so_a_row_that_cannot_be_drawn_checks() -> Result {
+    let rows = json!([{ "x": [0.0, 1.0, 2.0], "y": [1.0] }]);
+    let args = json!({ "figures": "row", "layers": [{ "mark": "line", "x": column("x"), "y": column("y") }] });
+    assert_eq!(faults(rows, args)?, []);
+    Ok(())
+}
+
+#[test]
+fn each_refusal_of_the_columns_is_at_its_channel() -> Result {
+    let line_of = |x: Value, y: Value, colour: Value| json!({ "figures": "row", "layers": [{ "mark": "line", "x": x, "y": y, "colour": colour }] });
+    let alias = json!({ "Alias": [column("y"), "x"] });
+    let cases = [
+        (
+            line_of(column("x"), column("y"), column("nope")),
+            "/layers/0/colour",
+            "nope",
+        ),
+        (
+            line_of(column("x"), alias, column("curve")),
+            "/layers/0/y",
+            "as `/layers/0/x` does",
+        ),
+        (
+            line_of(column("x"), column("curve"), column("case")),
+            "/layers/0/y",
+            "a position is a number",
+        ),
+        (
+            line_of(column("x"), column("y"), column("y")),
+            "/layers/0/colour",
+            "waits for `ramp`",
+        ),
+    ];
+    for (args, at, why) in cases {
+        let found = faults(curves(), args)?;
+        let [(Stage::Plan, Some(place), text)] = found.as_slice() else {
+            return Err(format!("not one fault of the plan: {found:?}").into());
+        };
+        assert_eq!(place.as_str(), at);
+        assert!(text.contains(why), "{text}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_line_runs_through_a_list_and_a_key_is_no_deeper_than_the_positions() -> Result {
+    let rows = json!([{ "x": 1.0, "y": 2.0, "keys": ["a"] }]);
+    let one = json!({ "figures": "row", "layers": [{ "mark": "line", "x": column("x"), "y": column("y") }] });
+    let found = faults(rows.clone(), one)?;
+    let why = "a line runs through a list of points, and this is one value per figure";
+    assert_eq!(
+        found,
+        [(Stage::Plan, Some("/layers/0/x".into()), why.to_owned())]
+    );
+    let dots = json!({ "figures": "row", "layers": [{ "mark": "dots", "x": column("x"), "y": column("y"), "colour": column("keys") }] });
+    let found = faults(rows, dots)?;
+    let why = "this gives a list, deeper than the positions, which give one value";
+    assert_eq!(
+        found,
+        [(Stage::Plan, Some("/layers/0/colour".into()), why.to_owned())]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_title_in_groups_takes_one_value_of_each() -> Result {
+    let found = faults(
+        curves(),
+        line(json!({ "by": [column("case")] }), column("title")),
+    )?;
+    let why = "a title is one value per figure: in groups, take one, such as with `first()`";
+    assert_eq!(
+        found,
+        [(Stage::Plan, Some("/title".into()), why.to_owned())]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_frame_with_a_column_plot_is_refused() -> Result {
+    let rows = json!([{ "plot": 1, "curve": "a", "x": [0.0], "y": [0.0] }]);
+    let found = faults(rows, line(json!("row"), Value::Null))?;
+    let why = "the frame has a column `plot` already: drop or rename it above the plot";
+    assert_eq!(found, [(Stage::Plan, None, why.to_owned())]);
+    Ok(())
+}

@@ -1,0 +1,161 @@
+//! The plot spec: what a `plot` node draws, as data in its args.
+
+mod marks;
+
+use std::collections::BTreeMap;
+
+use polars::prelude::Expr;
+use schemars::JsonSchema;
+use serde::Deserialize;
+
+pub use self::marks::{Dots, Layer, Line, Rect, RuleX, RuleY};
+
+/// Draws layers of marks from the rows of each figure, into a column `plot` of images.
+#[derive(Clone, Deserialize, JsonSchema)]
+pub struct Plot {
+    /// The rows of each figure: each row alone, or each group of rows.
+    pub figures: Figures,
+    /// The marks, each drawn over those before it.
+    pub layers: Vec<Layer>,
+    /// The title over each figure, one value a figure.
+    #[serde(default)]
+    pub title: Option<Expr>,
+    /// The horizontal axis.
+    #[serde(default)]
+    pub x_axis: Axis,
+    /// The vertical axis.
+    #[serde(default)]
+    pub y_axis: Axis,
+    /// The colours of the values of a `colour` of text, by the place of each value.
+    #[serde(default)]
+    pub palette: Palette,
+    /// The colour of each value named, as CSS writes it; the other values take the palette's.
+    #[serde(default)]
+    pub colours: BTreeMap<String, String>,
+    /// The place of the legend of each `colour`.
+    #[serde(default)]
+    pub legend: Legend,
+    /// The style of the figure, seaborn's `ticks` if left out.
+    #[serde(default)]
+    pub theme: Theme,
+    /// The width of each image in pixels of the figure; a PNG has two pixels to each.
+    #[serde(default = "width")]
+    pub width: f64,
+    /// The height of each image in pixels of the figure.
+    #[serde(default = "height")]
+    pub height: f64,
+    /// The format of each image, `png` if left out.
+    #[serde(default)]
+    pub format: Format,
+}
+
+/// The rows a figure is drawn of.
+#[derive(Clone, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Figures {
+    /// Each row is a figure.
+    Row,
+    /// Each group of rows with the same values of the keys is a figure; with none, all rows are.
+    By(Vec<Expr>),
+}
+
+/// One axis: its label, its ends, its kind, how it fits, how its ticks are written.
+#[derive(Clone, Default, Deserialize, JsonSchema)]
+pub struct Axis {
+    /// The label; the name of the first column on the axis if left out.
+    #[serde(default)]
+    pub label: Option<String>,
+    /// The two ends of the axis; it fits what is drawn if left out.
+    #[serde(default)]
+    pub limits: Option<[f64; 2]>,
+    /// The kind of the axis, `linear` if left out.
+    #[serde(default)]
+    pub scale: Scale,
+    /// The span of the axis without limits, `all` if left out.
+    #[serde(default)]
+    pub fit: Fit,
+    /// The format of the ticks, a d3 format such as `.2f`.
+    #[serde(default)]
+    pub format: Option<String>,
+}
+
+/// The kind of an axis of numbers.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Scale {
+    #[default]
+    Linear,
+    Log,
+    Symlog,
+    Sqrt,
+}
+
+/// The span of an axis without limits: every value, those in view of x, or the middle 98 %.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Fit {
+    #[default]
+    All,
+    Visible,
+    Robust,
+}
+
+/// A palette of colours for the values of a key.
+#[derive(Clone, Copy, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Palette {
+    #[default]
+    Tab10,
+    Colorblind,
+    Deep,
+    Muted,
+    Pastel,
+    Bright,
+    Dark,
+}
+
+/// The place of the legend; `auto` puts it at the right when it has two entries or more.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Legend {
+    #[default]
+    Auto,
+    Right,
+    Below,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+    None,
+}
+
+/// A style of figure, as seaborn names them.
+#[derive(Clone, Copy, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Theme {
+    #[default]
+    Ticks,
+    White,
+    WhiteGrid,
+    Dark,
+    DarkGrid,
+}
+
+/// The format of each image in the column `plot`.
+#[derive(Clone, Copy, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Format {
+    #[default]
+    Png,
+    Svg,
+}
+
+/// Returns 640, the width of a figure in pixels when `width` is left out.
+fn width() -> f64 {
+    640.0
+}
+
+/// Returns 480, the height of a figure in pixels when `height` is left out.
+fn height() -> f64 {
+    480.0
+}
