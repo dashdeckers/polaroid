@@ -19,7 +19,7 @@ pub fn run(
     locate: bool,
     verbose: bool,
     allow: &[String],
-    registry: &Registry,
+    registry: &mut Registry,
     user: &User,
     arguments: &[OsString],
 ) -> Status {
@@ -35,6 +35,7 @@ pub fn run(
         for line in plugins.lines() {
             log.tell(&line);
         }
+        plugins.register(registry);
         let pipeline = sound(opened(&document, file, registry, &plugins.kernels()))?;
         ran(file, &pipeline, locate, verbose, &mut log)
     });

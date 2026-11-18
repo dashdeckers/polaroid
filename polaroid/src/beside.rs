@@ -39,14 +39,26 @@ pub fn beside<'a>(
     {
         return Ok(plugin);
     }
+    if found
+        .groups
+        .contains_key(name)
+        && !found
+            .plugins
+            .iter()
+            .any(|plugin| plugin.name() == name)
+    {
+        print::err(&format!(
+            "the plugin `{name}` has no library to allow: its groups are used without one"
+        ));
+        return Err(Status::Wrong);
+    }
     if let Some(refused) = found
         .refused
         .iter()
         .find(|refused| {
             refused
-                .plugin
-                .as_deref()
-                == Some(name)
+                .path
+                .ends_with(name)
                 && !trusted(user, &refused.path)
         })
     {

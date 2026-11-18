@@ -1,8 +1,8 @@
-//! The plugins of a pipeline file: which load, which are not allowed, and `plugins`' JSON.
+//! The plugins of a pipeline file: which load, which are not allowed, their groups, and the JSON.
 
 use std::path::Path;
 
-use polaroid_core::Kernels;
+use polaroid_core::{Kernels, Registry};
 use polaroid_library::{Found, Loaded, Plugin, Refused, find, kernels};
 use polaroid_trust::{Allowed, User};
 use serde_json::{Value, json};
@@ -57,6 +57,21 @@ impl Plugins {
         kernels(&self.found, &self.loads)
     }
 
+    /// Adds every plugin found to `registry` with its groups, which are used with no load.
+    pub fn register(
+        &self,
+        registry: &mut Registry,
+    ) {
+        for (plugin, groups) in &self.found.groups {
+            registry.plugin(
+                plugin,
+                groups
+                    .iter()
+                    .cloned(),
+            );
+        }
+    }
+
     /// Returns a line for a person for each plugin not loaded and each entry refused.
     pub fn lines(&self) -> Vec<String> {
         let refused = self
@@ -72,20 +87,35 @@ impl Plugins {
             .collect()
     }
 
-    /// Returns the plugins as JSON: each found with its state, then each entry refused.
+    /// Returns the plugins as JSON: each found with its state and groups, then each entry refused.
     fn json(&self) -> Value {
         let plugins = self
             .found
             .plugins
             .iter()
             .zip(&self.loads)
-            .map(|(plugin, load)| match load {
-                Ok(_) => json!({ "name": plugin.name(), "path": shown(plugin.directory()),
-                    "state": "loaded" }),
-                Err(refused) => refusal(refused),
+            .map(|(plugin, load)| {
+                let mut entry = match load {
+                    Ok(_) => json!({ "name": plugin.name(), "path": shown(plugin.directory()),
+                        "state": "loaded" }),
+                    Err(refused) => refusal(refused),
+                };
+                if let (Some(entry), Some(groups)) =
+                    (entry.as_object_mut(), self.groups(plugin.name()))
+                {
+                    entry.insert("groups".into(), groups);
+                }
+                entry
             });
+        let alone = self
+            .found
+            .groups
+            .keys()
+            .filter(|name| !self.found.plugins.iter().any(|plugin| plugin.name() == *name))
+            .map(|name| json!({ "name": name, "state": "groups alone", "groups": self.groups(name) }));
         Value::Array(
             plugins
+                .chain(alone)
                 .chain(
                     self.found
                         .refused
@@ -94,6 +124,21 @@ impl Plugins {
                 )
                 .collect(),
         )
+    }
+
+    /// Returns the names of the groups of the plugin `name`, none if it has no group.
+    fn groups(
+        &self,
+        name: &str,
+    ) -> Option<Value> {
+        let names: Vec<&str> = self
+            .found
+            .groups
+            .get(name)?
+            .iter()
+            .map(|(group, _)| group.as_str())
+            .collect();
+        (!names.is_empty()).then(|| json!(names))
     }
 }
 

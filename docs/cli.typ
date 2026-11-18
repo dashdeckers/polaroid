@@ -13,7 +13,8 @@ a directory of its own in the temporary directory.
 
 *`main` makes the registry of the built-in blocks once, and passes it to every command that needs
 it,* so a program of its own could one day hand in its own blocks without the command line
-changing shape (@overview). Making it takes a few milliseconds, so `--help` pays for it too.
+changing shape (@overview). `check` and `run` add the plugins of their one file to it, with
+their groups (@cli-plugins), since a process opens one file. Making it takes a few milliseconds, so `--help` pays for it too.
 *`main` alone reads the environment,* once: the arguments, the variable `POLAROID_USER_DIRECTORY`,
 the home directory by `std::env::home_dir`, and the program's own directory. It hands them to
 `User::new` (@trust) and passes the user directory down like the registry, so no code of the
@@ -98,8 +99,9 @@ reason of Polars runs over several lines there. The status tells the cases apart
 == Opening a file
 
 `check` and `run` open a pipeline file in three steps: `Document::load`, then the plugins that may
-load are loaded and make the table of kernels (@cli-plugins), then `check` with the registry that
-`main` made, that table, and the file's own directory, `parent()` of the path as given. *A file
+load are loaded and make the table of kernels (@cli-plugins), and every plugin found is added to
+the registry that `main` made with its groups, then `check` with that registry, that table, and
+the file's own directory, `parent()` of the path as given. *A file
 that does not read loads no plugin.* A call of a kernel that no plugin found has is a fault of its
 node, "no kernel is called 'utils.any'". `hand-over` loads no plugin: it checks with the built-in
 blocks and an empty table.
@@ -272,6 +274,19 @@ program's.
   `allow` alike.
   #example("cli/plugins.rs", "the_allow_flag_loads_a_plugin_for_one_command_and_remembers_nothing")
   #example("cli/plugins/allowing.rs", "a_plugin_beside_the_file_that_find_refused_is_told_with_its_reason_by_allow_and_the_flag")
+- *The groups of every plugin found are used, and need no permission,* beside the file too, and
+  of a plugin whose library is not allowed: a group is JSON of built-in blocks, groups and kernels,
+  which can do nothing that the pipeline file itself cannot, and calls only the kernels that load
+  (@trust). So a plugin beside the file takes the name of its groups too: a directory
+  `plugins/kit/groups/` that came with a file replaces the person's `kit.pick` in that file, and
+  the person's `kit` is "not used: the name `kit` is taken by …". A use of `kit.pick` checks and
+  runs as any node.
+  #example("cli/plugins/groups.rs", "a_group_beside_the_file_is_used_without_a_permission_and_replaces_the_users_of_its_name")
+- *A missing plugin, a missing group and a fault inside a group are told at the use,* with the
+  node's path, as the core makes them (@core, "Groups of plugins"): "s: no plugin is called
+  \`gone\`", "s: the plugin \`kit\` has no group \`nope\`", and "s/kept: Polars cannot tell its
+  columns: …" for a node inside the group.
+  #example("cli/plugins/groups.rs", "a_missing_plugin_a_missing_group_and_a_fault_inside_a_group_are_told_at_the_use")
 - *Each plugin not loaded and each entry refused is a line on the error output* of `check` and
   `run`, before the faults: "`/data/plant/plugins/My-Utils`: `My-Utils` is not a plugin name: …",
   the path, then the reason whose subject it is. `run` also writes them into its log.
@@ -292,8 +307,11 @@ program's.
 
 `plugins [<file>]` prints one JSON list on one line of the standard output: each plugin found, in
 name order, with its `name`, its `path` and its `state`, `"loaded"`, `"not allowed"` or
-`"refused"`; then each entry `find` refused, in the order of the directories, with the plugin it
-would be or `null`. Every entry that is not loaded has its `reason`. The line about an
+`"refused"`, and its `groups` by name when it has any; then each plugin of groups alone, which
+has no library, `{"name": "kit", "state": "groups alone", "groups": ["pick"]}`, with no `path`,
+since `find` keeps none for it; then each entry `find` refused, in the order of the directories,
+with the plugin it would be or `null`, a group file that does not read among them. Every entry
+that is not loaded has its `reason`. The line about an
 `allowed.json` that does not read is on the error output. It ends with 0, or with 1 when the
 file does not read, with that fault's line, no JSON and no plugin loaded. Spread out here:
 
@@ -304,6 +322,7 @@ file does not read, with that fault's line, no JSON and no plugin loaded. Spread
 ```
 
 #example("cli/plugins/listed.rs", "plugins_lists_as_json_what_a_check_would_load_and_what_not_and_why")
+#example("cli/plugins/groups.rs", "plugins_lists_the_groups_of_each_plugin_a_plugin_of_groups_alone_and_a_refused_group_file")
 
 === `allow`
 
@@ -313,7 +332,8 @@ real path that `User::allow` returns, and what is true of it: "the library
 `/data/build/libpolaroid_utils.so` is allowed for every pipeline file that reaches it, until it
 changes", and ends with 0. A plugin in the user's or the program's plugins directory needs
 nothing: "`utils` loads by itself from `/home/ann/.polaroid/plugins`", 0. No such plugin is the
-mistake of `--allow`, 2, and one `find` refused is its line, 3. Each refusal of `polaroid_trust`
+mistake of `--allow`, 2, and one `find` refused is its line, 3. A plugin of groups alone is a
+mistake too, 2: "the plugin \`kit\` has no library to allow: its groups are used without one". Each refusal of `polaroid_trust`
 is said as it gives it, with 3: an `allowed.json` that does not read, which it never writes over;
 another program that allows, "another program is allowing a plugin in `…`: try again when it is
 done"; a user directory it cannot write, "cannot write `…/allowed.lock`: …".

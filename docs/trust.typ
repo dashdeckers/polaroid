@@ -59,6 +59,10 @@ One word for each thing:
   program unpacked into a shared directory, or a user directory others can write, trusts them.
 - *Running a program from a directory someone sent trusts that directory's `plugins`,* as running
   their program would.
+- *Only libraries wait for a person; the groups of a plugin do not,* beside the pipeline file too.
+  A group is JSON, as the pipeline file beside it is, and no more trusted than it: it can do
+  nothing that file cannot, and calls only kernels that loaded. A sent directory may so replace
+  the person's group of a name in that file's checks and runs (@cli-plugins).
 
 == The permissions
 

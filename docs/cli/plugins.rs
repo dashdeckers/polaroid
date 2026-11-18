@@ -1,6 +1,7 @@
 //! Plugins: which load by themselves, which wait to be allowed, and what their calls then say.
 
 mod allowing;
+mod groups;
 mod listed;
 mod loads;
 mod written;

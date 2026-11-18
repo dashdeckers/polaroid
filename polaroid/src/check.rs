@@ -14,7 +14,7 @@ use crate::print::{self, Status};
 pub fn check(
     file: &Path,
     allow: &[String],
-    registry: &Registry,
+    registry: &mut Registry,
     user: &User,
 ) -> Status {
     let document = match Document::load(file) {
@@ -25,6 +25,7 @@ pub fn check(
         Ok(plugins) => plugins,
         Err(status) => return status,
     };
+    plugins.register(registry);
     let pipeline = opened(&document, file, registry, &plugins.kernels());
     found(
         &pipeline

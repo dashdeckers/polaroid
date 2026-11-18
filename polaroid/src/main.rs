@@ -23,7 +23,7 @@ use crate::print::Status;
 
 /// Reads the environment and makes the registry once, and does what the arguments ask with them.
 fn main() -> ExitCode {
-    let registry = Registry::new(
+    let mut registry = Registry::new(
         polaroid_builtins::blocks()
             .into_iter()
             .chain(polaroid_plot::blocks()),
@@ -69,9 +69,17 @@ fn main() -> ExitCode {
                 allow,
             }),
             Ok(user),
-        ) => run::run(&file, locate, verbose, &allow, &registry, user, &arguments),
+        ) => run::run(
+            &file,
+            locate,
+            verbose,
+            &allow,
+            &mut registry,
+            user,
+            &arguments,
+        ),
         (Ok(Command::Check { file, allow }), Ok(user)) => {
-            check::check(&file, &allow, &registry, user)
+            check::check(&file, &allow, &mut registry, user)
         }
         (Ok(Command::Plugins { file }), Ok(user)) => plugins::plugins(file.as_deref(), user),
         (Ok(Command::Allow { file, plugin }), Ok(user)) => allow::allow(&file, &plugin, user),
