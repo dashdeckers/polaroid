@@ -1,6 +1,6 @@
 {
   "polars": "0.55.2",
-  "defaults": {"enabled": true},
+  "defaults": {"closed": "Both", "enabled": true},
   "nodes": [
     {"id": "rows", "block": "input"},
     {
@@ -14,10 +14,10 @@
             "Function": {
               "input": [
                 {"Column": {"$arg": "column"}},
-                {"Literal": {"Dyn": {"Float": {"$arg": "range", "at": "/0"}}}},
-                {"Literal": {"Dyn": {"Float": {"$arg": "range", "at": "/1"}}}}
+                {"Literal": {"Dyn": {"Float": {"$arg": "lower_bound"}}}},
+                {"Literal": {"Dyn": {"Float": {"$arg": "upper_bound"}}}}
               ],
-              "function": {"Boolean": {"IsBetween": {"closed": "Both"}}}
+              "function": {"Boolean": {"IsBetween": {"closed": {"$arg": "closed"}}}}
             }
           }
         ]

@@ -1,4 +1,4 @@
-//! `utils.between`, `utils.one_of` and `utils.pick`: the rows of a window, of values, of one value.
+//! `utils.one_of` and `utils.pick`: the rows that hold one of some values, and those of one value.
 
 use polaroid_core::Stage;
 use polars::prelude::*;
@@ -6,11 +6,6 @@ use serde_json::{Value, json};
 
 use super::{failed, faults, numbers, predicate, rows, used};
 use crate::Result;
-
-/// Returns five rows: whole numbers in `a`, and text in `s`.
-fn five() -> Value {
-    json!({ "a": [1, 2, 3, 4, 5], "s": ["v", "w", "x", "y", "z"] })
-}
 
 /// Returns four rows: text in `s`, with `x` twice, and whole numbers in `n`.
 fn four() -> Value {
@@ -26,38 +21,6 @@ fn picked(with: Value) -> Result<Vec<Option<bool>>> {
         .bool()?
         .iter()
         .collect())
-}
-
-#[test]
-fn utils_between_keeps_the_rows_within_its_range_with_both_ends() -> Result {
-    let kept = |range: Value| -> Result<Vec<i64>> {
-        let with = json!({ "column": "a", "range": range });
-        numbers(&rows("utils.between", five(), with, "frame")?, "a")
-    };
-    assert_eq!(kept(json!([2, 4]))?, [2, 3, 4]);
-    assert_eq!(kept(json!([1.5, 2.5]))?, [2]);
-    assert!(kept(json!([4, 2]))?.is_empty());
-    let pipeline = used(
-        "utils.between",
-        five(),
-        json!({ "column": "a", "range": [2, 4] }),
-    )?;
-    let old = col("a").is_between(lit(2.0), lit(4.0), ClosedInterval::Both);
-    assert_eq!(predicate(&pipeline, "kept")?, old);
-    Ok(())
-}
-
-#[test]
-fn utils_between_over_a_column_of_text_passes_the_check_and_fails_the_run() -> Result {
-    let pipeline = used(
-        "utils.between",
-        five(),
-        json!({ "column": "s", "range": [1, 2] }),
-    )?;
-    let fault = failed(&pipeline, "frame")?;
-    assert_eq!(fault.stage, Stage::Run);
-    assert_eq!(fault.why, "cannot compare string with numeric type (f64)");
-    Ok(())
 }
 
 #[test]

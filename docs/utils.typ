@@ -475,9 +475,16 @@ it (@library, "Groups"). Nothing builds that directory: no build script copies t
 - A release puts both into `plugins/utils` beside the program; nothing ships yet.
 
 Four of the five groups have a hole `enabled` with the default `true`, written on their one
-working node, so a use switches the step off with `"enabled": false` and the step hands its frame
-on, as an old block not enabled did (@core, "A node that is not enabled"). `split` has none: the
+working node, so a use switches the step off with `"enabled": false` in its `with`, and the step
+hands its frame on, as an old block not enabled did (@core, "A node that is not enabled"); on the
+use itself, `enabled` is refused, since a use of a group is always enabled. `split` has none: the
 old `split` not enabled gave `train` every row and `test` none, which two filters cannot do.
+
+*What differs from the old blocks in all five:* every default is the old one, through `defaults`;
+and a wrong column, or a column of the wrong kind, is no longer refused at the use's `/column`. It
+is Polars' fault at the inner node, `u/kept` or `u/marked`, in Polars' own text over several
+lines, with "Resolved plan until failure: …": at the check for a column that is not there, at the
+Run for text against numbers. Each group's own differences follow.
 
 === `utils.sample`
 
@@ -499,51 +506,75 @@ same seed.
   #example("library/rebuilt/sample.rs", "utils_sample_picks_other_rows_by_another_seed_and_keeps_their_order", "utils_sample_keeps_n_rows_of_each_group_alike_in_groups_of_one_length")
 - *With `by`, the predicate is the old block's expression,* compared as Polars' own `Expr`.
   #example("library/rebuilt/sample.rs", "utils_sample_with_by_is_the_old_blocks_expression")
-- *What differs from the old block:* `by` is a list of expressions, `[{"Column": "g"}]`, and a
-  bare text is refused by Polars' reader at the inner node, where the old block took column names;
-  `n` is any whole number, so `-1` keeps no row, where the old block refused it, and `2.5` is
-  refused at the inner node; `seed` may be `null`, which picks anew at every collect.
+- *What differs from the old block:*
+  - `by` is a list of expressions, `[{"Column": "g"}]`, and a bare text is refused by Polars'
+    reader at the inner node, where the old block took column names;
+  - an explicit `"by": []`, the old default and what an old file wrote, passes the check and fails
+    the Run: "at least one key is required in a group_by operation";
+  - `n` is any whole number, so `-1` keeps no row, where the old block refused it, and `2.5` is
+    refused at the inner node;
+  - `seed` may be `null`, which picks anew at every collect; `-1` is refused at the inner node,
+    "expected u64".
+  - As before: an empty frame and `n` of 0 give no row, and a null key is a group of its own.
   #example("library/rebuilt/sample.rs", "utils_sample_takes_n_as_any_whole_number_and_by_as_expressions", "utils_sample_switched_off_hands_every_row_on")
 
 === `utils.split`
 
-Splits the rows in two, the outputs `train` and `test`, each row to one of them in its order: a
-row is in `train` when its place in a shuffle by `seed`, over the number of rows, is below
-`share`, so the share is kept though `share` times the rows is not a whole number.
+Splits the rows in two, the outputs `train` and `test`, each row to one of them in its order. The
+row numbers are hashed with `seed` as the hash's key, and `arg_sort` of the hashes is an order of
+the rows that the seed makes; a row is in `train` when its place in that order, over the number of
+rows, is below `share`, so the share is kept though `share` times the rows is not a whole number.
 
-- *Holes:* `share`, a number, default 0.8; `seed`, an integer or `null`, default 0. No `enabled`.
+- *Holes:* `share`, a number, default 0.8; `seed`, a whole number from 0, default 0. No `enabled`.
 - *The built-ins:* two `filter`s, one by `is_train` and one by its negation, each to an `output`
-  node, `train` and `test`; `is_train` is written out in both.
+  node, `train` and `test`; `is_train` is written out in both:
+  `int_range(0, len()).hash(seed, 0, 0, 0).arg_sort() / len() < share`.
+- *The seed is part of the computation, and Polars' `hash` takes plain integers only,* so a `seed`
+  of `null`, `-1` or `2.5` is Polars' fault at both inner nodes, "invalid type: null, expected
+  u64". A shuffle would take `null` as a fresh random seed in each filter, and then a row could be
+  in both outputs or in neither within one Run. The test collects both outputs in one Run and finds
+  every row in exactly one of them.
 
 #snip("../polaroid_utils/groups/split.json", part("\"defaults\"", end: "\"defaults\""), part("\"id\": \"train_rows\"", end: "\"share\"}"), part("{\"Boolean\": \"Not\"}"), part("{\"id\": \"train\"", end: "\"test_rows/frame\""))
 
 #example("library/rebuilt/split.rs", "utils_split_shares_the_rows_between_its_outputs_each_once_and_in_order", "utils_split_gives_train_the_share_of_the_rows_though_the_share_times_them_is_not_exact", "utils_split_by_the_same_seed_is_the_same_and_by_another_is_not")
-#example("library/rebuilt/split.rs", "utils_split_is_the_old_blocks_expression_in_each_output")
+#example("library/rebuilt/split.rs", "utils_split_is_a_hashed_order_of_the_rows_cut_at_the_share_in_each_output", "utils_split_collected_whole_in_one_run_puts_every_row_in_exactly_one_output", "utils_split_given_a_seed_that_is_no_whole_number_from_0_is_a_fault_of_both_inner_nodes")
 
-- *What differs from the old block:* a share outside 0 to 1 is not refused, since a group cannot
-  refuse a value: `1.5` gives every row to `train`, `-0.5` every row to `test`, with no fault. The
-  old block refused it at `/share`. A `seed` of `null` picks anew at every collect, so two Runs
-  split apart. And the step cannot be switched off.
-  #example("library/rebuilt/split.rs", "utils_split_with_a_share_of_1_gives_every_row_to_train_and_one_outside_0_to_1_is_not_refused", "utils_split_given_no_seed_picks_anew_at_every_collect")
+- *What differs from the old block:*
+  - the rows a seed picks are others, since the order comes from a hash and not a shuffle; one
+    seed still picks the same rows in both engines and at every Run;
+  - a share outside 0 to 1 is not refused, since a group cannot refuse a value: `1.5` gives every
+    row to `train`, `0` and `-0.5` every row to `test`, with no fault, where the old block refused
+    it at `/share`;
+  - the step cannot be switched off.
+  - As before: `seed` is a whole number from 0, and an empty frame gives two empty outputs.
+  #example("library/rebuilt/split.rs", "utils_split_with_a_share_of_1_gives_every_row_to_train_and_one_outside_0_to_1_is_not_refused")
 
 === `utils.between`
 
-Keeps the rows whose `column` lies within `range`, both ends kept: a window on one signal.
+Keeps the rows whose `column` lies within `lower_bound` and `upper_bound`: a window on one signal.
+The holes have py-polars' names of `is_between`, and its default, both ends kept.
 
-- *Holes:* `column`, a text; `range`, a list of two numbers, read as `$range[0]` and `$range[1]`;
-  `enabled`, default `true`. The old block had no defaults.
-- *The built-ins:* `filter(col(column).is_between(range[0], range[1], closed="both"))`.
+- *Holes:* `column`, a text; `lower_bound` and `upper_bound`, numbers, with no default; `closed`,
+  as Polars' JSON writes it, `"Both"`, `"Left"`, `"Right"` or `"None"`, default `"Both"`;
+  `enabled`, default `true`. Python's `"both"` is refused at the inner node, "unknown variant
+  \`both\`, expected one of \`Both\`, …".
+- *The built-ins:* `filter(col(column).is_between(lower_bound, upper_bound, closed))`.
 
 #snip("../polaroid_utils/groups/between.json")
 
-#example("library/rebuilt/picks.rs", "utils_between_keeps_the_rows_within_its_range_with_both_ends")
+#example("library/rebuilt/between.rs", "utils_between_keeps_the_rows_within_its_bounds_closed_at_both_ends_unless_told", "utils_between_takes_closed_as_polars_writes_it_and_needs_both_bounds")
 
-- *What differs from the old block:* a column of text passes the check, and the Run fails with
-  Polars' text, "cannot compare string with numeric type (f64)", at stage `Run`. The
-  old block refused it at the check, at `/column`. A `range` of one number is "there is no
-  `$range[1]`" at the inner node. The old form's slider over the column's extent was the editor's
-  and has no counterpart.
-  #example("library/rebuilt/picks.rs", "utils_between_over_a_column_of_text_passes_the_check_and_fails_the_run")
+- *What differs from the old block:*
+  - the old `range`, a pair of numbers, is now two holes, so a third number cannot be given, and a
+    bound left out is a fault of the use; `closed` is new, where the old block kept both ends only;
+  - a column of text passes the check, and the Run fails with Polars' text, "cannot compare string
+    with numeric type (f64)", at stage `Run`, where the old block refused it at `/column`;
+  - a Boolean column is compared, where the old block refused it;
+  - `null` as a bound is refused at the inner node.
+  - As before: nulls in the column are not kept. The old form's slider over the column's extent was
+    the editor's and has no counterpart.
+  #example("library/rebuilt/between.rs", "utils_between_over_a_column_of_text_passes_the_check_and_fails_the_run")
 
 === `utils.one_of`
 
@@ -557,12 +588,18 @@ Keeps the rows whose `column` holds one of `values`.
 
 #example("library/rebuilt/picks.rs", "utils_one_of_keeps_the_rows_that_hold_one_of_its_values")
 
-- *What differs from the old block:* the old block with no values kept every row. Here `[]` keeps
-  no row, as Polars means it, and a use that leaves `values` out is a fault; the old empty list is
-  the step switched off, `"enabled": false`. Values of any one kind work, numbers too, where the
-  old block compared text only. A column that is not there, or of numbers with text values, is
-  Polars' fault at the inner node at the check, in Polars' words. The old form's list of the
-  column's values to tick was the editor's.
+- *What differs from the old block:*
+  - the old block with no values kept every row. Here `[]` keeps no row, as Polars means it, and a
+    use that leaves `values` out is a fault; the old empty list is the step switched off,
+    `"enabled": false`;
+  - values of any one kind work, numbers too, where the old block compared text only, and a single
+    text, `"values": "x"`, is taken as one value;
+  - `null` among the values is taken and matches nothing, since `nulls_equal` is off, as py-polars'
+    default;
+  - a column that is not there, or of numbers with text values, is Polars' fault at the inner node
+    at the check, in Polars' words.
+  - As before: a column with nulls keeps none of them. The old form's list of the column's values
+    to tick was the editor's.
   #example("library/rebuilt/picks.rs", "utils_one_of_with_no_values_keeps_no_row_and_without_values_is_a_fault", "utils_one_of_of_a_column_that_is_not_there_or_holds_numbers_is_a_fault_of_polars_at_the_check")
 
 === `utils.pick`
@@ -577,13 +614,17 @@ so that a `filter` on `picked` after it keeps the one picked. The value is compa
 
 #example("library/rebuilt/picks.rs", "utils_pick_marks_the_rows_of_its_value_and_keeps_every_row")
 
-- *What differs from the old block:* the old block with no value marked every row. Here `null`
-  marks no row: `picked` is null in each, so a filter on it keeps none, and a use that leaves
-  `value` out is a fault. A number as `value` passes the check and fails the Run, "cannot compare
-  string with numeric type (i32)", where the old block took text only and refused a number at the
-  check. Any column is cast to text, floats too, where the old block took text and whole numbers
-  only. The step switched off adds no column `picked` at all, so a reader of `picked` is faulty.
-  The old form's list of the values to pick from was the editor's.
+- *What differs from the old block:*
+  - the old block with no value marked every row. Here `null` marks no row: `picked` is null in
+    each, so a filter on it keeps none, and a use that leaves `value` out is a fault;
+  - a number as `value` passes the check and fails the Run, "cannot compare string with numeric
+    type (i32)", where the old block took text only and refused a number at the check;
+  - any column is cast to text, floats too, so `2.0` matches `"2.0"`, where the old block took text
+    and whole numbers only; a Boolean column and the value `true` work, where the old block refused
+    a Boolean column;
+  - the step switched off adds no column `picked` at all, so a reader of `picked` is faulty.
+  - As before: a null in the column gives a null `picked`, and a column `picked` already there is
+    replaced. The old form's list of the values to pick from was the editor's.
   #example("library/rebuilt/picks.rs", "utils_pick_given_null_marks_no_row_and_without_a_value_is_a_fault", "utils_pick_given_a_number_passes_the_check_and_fails_the_run", "utils_pick_switched_off_adds_no_column_picked")
 
 == Where the crate differs from 2.0.0

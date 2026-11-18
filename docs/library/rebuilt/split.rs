@@ -4,12 +4,19 @@ use polaroid_core::FrameId;
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use super::{faults, numbers, predicate, ran, shuffled, used};
+use super::{faults, numbers, predicate, ran, used};
 use crate::Result;
 
 /// Returns the numbers 0 to 99 in a column `a`.
 fn hundred() -> Value {
     json!({ "a": (0..100).collect::<Vec<i64>>() })
+}
+
+/// Returns the row numbers 0 to `len - 1` in an order that the seed `seed` makes by hashing them.
+fn ordered(seed: u64) -> Expr {
+    int_range(lit(0), len(), 1, IDX_DTYPE)
+        .hash(seed, 0, 0, 0)
+        .arg_sort(false, false)
 }
 
 /// Returns the rows a use of `utils.split` given `with` sends to `train` and to `test`, by `a`.
@@ -80,32 +87,60 @@ fn utils_split_with_a_share_of_1_gives_every_row_to_train_and_one_outside_0_to_1
 }
 
 #[test]
-fn utils_split_is_the_old_blocks_expression_in_each_output() -> Result {
+fn utils_split_is_a_hashed_order_of_the_rows_cut_at_the_share_in_each_output() -> Result {
     let pipeline = used(
         "utils.split",
         hundred(),
         json!({ "share": 0.25, "seed": 3 }),
     )?;
     let count = len().cast(DataType::Float64);
-    let is_train = (shuffled(3).cast(DataType::Float64) / count).lt(lit(0.25));
+    let is_train = (ordered(3).cast(DataType::Float64) / count).lt(lit(0.25));
     assert_eq!(predicate(&pipeline, "train_rows")?, is_train.clone());
     assert_eq!(predicate(&pipeline, "test_rows")?, is_train.not());
     Ok(())
 }
 
 #[test]
-fn utils_split_given_no_seed_picks_anew_at_every_collect() -> Result {
-    let pipeline = used("utils.split", hundred(), json!({ "seed": null }))?;
-    assert_eq!(faults(&pipeline), Vec::<String>::new());
-    let frame = FrameId::new("u".into(), "train");
-    let train = || -> Result<Vec<i64>> {
-        let rows = polaroid_run::collect(&pipeline, std::slice::from_ref(&frame))?;
-        numbers(
-            rows.first()
-                .ok_or("the run gives a frame")?,
-            "a",
-        )
-    };
-    assert_ne!(train()?, train()?);
+fn utils_split_collected_whole_in_one_run_puts_every_row_in_exactly_one_output() -> Result {
+    for with in [
+        json!({}),
+        json!({ "seed": 7, "share": 0.5 }),
+        json!({ "share": 0.29 }),
+    ] {
+        let pipeline = used("utils.split", hundred(), with.clone())?;
+        let outputs = ["train", "test"].map(|output| FrameId::new("u".into(), output));
+        let frames = polaroid_run::collect(&pipeline, &outputs)?;
+        let mut all = Vec::new();
+        for frame in &frames {
+            all.extend(numbers(frame, "a")?);
+        }
+        all.sort();
+        assert_eq!(all, (0..100).collect::<Vec<_>>(), "{with}");
+    }
+    Ok(())
+}
+
+#[test]
+fn utils_split_given_a_seed_that_is_no_whole_number_from_0_is_a_fault_of_both_inner_nodes() -> Result
+{
+    let hash =
+        "BinaryExpr/left/BinaryExpr/left/Cast/expr/Function/input/0/Function/function/Hash/0";
+    for (seed, why) in [
+        (json!(null), "invalid type: null, expected u64"),
+        (json!(-1), "invalid value: integer `-1`, expected u64"),
+        (
+            json!(2.5),
+            "invalid type: floating point `2.5`, expected u64",
+        ),
+    ] {
+        let pipeline = used("utils.split", hundred(), json!({ "seed": seed }))?;
+        let expected = [
+            format!("u/train_rows, at /predicates/0/{hash}: {why}"),
+            format!("u/test_rows, at /predicates/0/Function/input/0/{hash}: {why}"),
+            "u/train: reads 'u/train_rows/frame', which is faulty".to_owned(),
+            "u/test: reads 'u/test_rows/frame', which is faulty".to_owned(),
+        ];
+        assert_eq!(faults(&pipeline), expected, "{seed}");
+    }
     Ok(())
 }

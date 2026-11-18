@@ -20,14 +20,23 @@
                           "input": [
                             {
                               "Function": {
-                                "input": [{"Literal": {"Dyn": {"Int": 0}}}, "Len"],
-                                "function": {
-                                  "Range": {"IntRange": {"step": 1, "dtype": {"Literal": "UInt32"}}}
-                                }
+                                "input": [
+                                  {
+                                    "Function": {
+                                      "input": [{"Literal": {"Dyn": {"Int": 0}}}, "Len"],
+                                      "function": {
+                                        "Range": {
+                                          "IntRange": {"step": 1, "dtype": {"Literal": "UInt32"}}
+                                        }
+                                      }
+                                    }
+                                  }
+                                ],
+                                "function": {"Hash": [{"$arg": "seed"}, 0, 0, 0]}
                               }
                             }
                           ],
-                          "function": {"Random": {"method": "Shuffle", "seed": {"$arg": "seed"}}}
+                          "function": {"ArgSort": {"descending": false, "nulls_last": false}}
                         }
                       },
                       "dtype": {"Literal": "Float64"},
@@ -67,18 +76,26 @@
                                 "input": [
                                   {
                                     "Function": {
-                                      "input": [{"Literal": {"Dyn": {"Int": 0}}}, "Len"],
-                                      "function": {
-                                        "Range": {
-                                          "IntRange": {"step": 1, "dtype": {"Literal": "UInt32"}}
+                                      "input": [
+                                        {
+                                          "Function": {
+                                            "input": [{"Literal": {"Dyn": {"Int": 0}}}, "Len"],
+                                            "function": {
+                                              "Range": {
+                                                "IntRange": {
+                                                  "step": 1,
+                                                  "dtype": {"Literal": "UInt32"}
+                                                }
+                                              }
+                                            }
+                                          }
                                         }
-                                      }
+                                      ],
+                                      "function": {"Hash": [{"$arg": "seed"}, 0, 0, 0]}
                                     }
                                   }
                                 ],
-                                "function": {
-                                  "Random": {"method": "Shuffle", "seed": {"$arg": "seed"}}
-                                }
+                                "function": {"ArgSort": {"descending": false, "nulls_last": false}}
                               }
                             },
                             "dtype": {"Literal": "Float64"},
