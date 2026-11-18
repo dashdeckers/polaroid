@@ -28,9 +28,11 @@ version = "=0.55.2"
 default-features = false
 features = ["lazy"]
 
-# the tests copy the libraries cargo built, and compare their kernels with the kernels in process
+# the tests copy the libraries cargo built, compare their kernels with the kernels in process,
+# and run the groups of `utils`
 [dev-dependencies]
 polaroid_builtins = { path = "../polaroid_builtins" }
+polaroid_run = { path = "../polaroid_run" }
 polaroid_utils = { path = "../polaroid_utils" }
 schemars = "1.2"
 serde = { version = "1", features = ["derive"] }

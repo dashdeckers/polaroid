@@ -441,6 +441,151 @@ sorted values, and `std` takes its two passes over the whole run at each positio
 of 100,000 values, in the dev profile, `median` takes about a quarter of a second and `std` about
 six seconds, as 2.0.0's own steps do; every other aggregation takes about a millisecond.
 
+== Groups: the blocks rebuilt in plain polaroid
+
+Five blocks of the old polaroid choose rows: `sample`, `split`, `between`, `one_of` and `pick`.
+They are not built-in blocks here (@builtins). Each comes back as a group of the plugin `utils`
+(@core, "Groups of plugins"), one JSON file in `polaroid_utils/groups/`, beside `src`: the old
+block's own Polars expression in a built-in `filter` or `with_columns`, with a hole where each of
+its args stood and the old defaults as the group's defaults. So a reader sees what each block
+was, in plain polaroid, and a pipeline file writes the same thing with the built-ins whenever it
+wants to change it. A node uses one by its name, `utils.sample`, and gives its holes in `with`:
+
+```json
+{ "id": "few", "block": "utils.sample", "inputs": ["trips/frame"], "with": { "n": 5 } }
+```
+
+*The tests are the old blocks' tests, carried over,* in `docs/library/rebuilt/`. Each finds `utils`
+with its library and its group files in a plugins directory made for the test, hands the groups to
+the registry with `Registry::plugin`, checks a pipeline file of a `table` and one use, and runs it
+with `polaroid_run`'s `collect`, comparing the rows with those of the plan collected in memory.
+Where an old test pinned what an old block refused, the test now pins what Polars does.
+
+#snip("../docs/library/rebuilt.rs", item("utils", body: true))
+
+*Where the files are.* A plugin directory `utils` has the library and a directory `groups` beside
+it (@library, "Groups"). Nothing builds that directory: no build script copies the files.
+
+- A test copies the library cargo built and each file of `polaroid_utils/groups/` into its own
+  plugins directory, as above, reading the files from the crate's directory at run time.
+- A person who builds polaroid makes the directory once, with two links, since finding follows
+  links: `~/.polaroid/plugins/utils/libpolaroid_utils.so` to the library in `target/debug`, and
+  `~/.polaroid/plugins/utils/groups` to `polaroid_utils/groups`. A rebuilt library and an edited
+  group file are then seen at the next start.
+- A release puts both into `plugins/utils` beside the program; nothing ships yet.
+
+Four of the five groups have a hole `enabled` with the default `true`, written on their one
+working node, so a use switches the step off with `"enabled": false` and the step hands its frame
+on, as an old block not enabled did (@core, "A node that is not enabled"). `split` has none: the
+old `split` not enabled gave `train` every row and `test` none, which two filters cannot do.
+
+=== `utils.sample`
+
+Keeps `n` rows of each group of `by`, picked at random, in the order they have in the frame.
+Groups as long as each other are picked alike, row for row, since every window is shuffled by the
+same seed.
+
+- *Holes:* `n`, an integer, default 1; `seed`, an integer or `null`, default 0; `by`, a list of
+  expressions, default `[lit(1)]`; `enabled`, default `true`.
+- *The built-ins:* `filter(int_range(0, len()).shuffle(seed).over(by) < n)`.
+
+#snip("../polaroid_utils/groups/sample.json")
+
+- *One group, with and without `by`.* The old block had an `over` only when `by` was not empty,
+  and Polars refuses an `over` with no keys at the Run. Its default `[lit(1)]` is one group, as
+  Polars itself writes an `over` with no keys, and the rows are those the old block picked without
+  an `over`, for every seed and `n` tried, in both engines.
+  #example("library/rebuilt/sample.rs", "utils_sample_without_by_picks_the_rows_the_old_block_picked_without_over_in_both_engines")
+  #example("library/rebuilt/sample.rs", "utils_sample_picks_other_rows_by_another_seed_and_keeps_their_order", "utils_sample_keeps_n_rows_of_each_group_alike_in_groups_of_one_length")
+- *With `by`, the predicate is the old block's expression,* compared as Polars' own `Expr`.
+  #example("library/rebuilt/sample.rs", "utils_sample_with_by_is_the_old_blocks_expression")
+- *What differs from the old block:* `by` is a list of expressions, `[{"Column": "g"}]`, and a
+  bare text is refused by Polars' reader at the inner node, where the old block took column names;
+  `n` is any whole number, so `-1` keeps no row, where the old block refused it, and `2.5` is
+  refused at the inner node; `seed` may be `null`, which picks anew at every collect.
+  #example("library/rebuilt/sample.rs", "utils_sample_takes_n_as_any_whole_number_and_by_as_expressions", "utils_sample_switched_off_hands_every_row_on")
+
+=== `utils.split`
+
+Splits the rows in two, the outputs `train` and `test`, each row to one of them in its order: a
+row is in `train` when its place in a shuffle by `seed`, over the number of rows, is below
+`share`, so the share is kept though `share` times the rows is not a whole number.
+
+- *Holes:* `share`, a number, default 0.8; `seed`, an integer or `null`, default 0. No `enabled`.
+- *The built-ins:* two `filter`s, one by `is_train` and one by its negation, each to an `output`
+  node, `train` and `test`; `is_train` is written out in both.
+
+#snip("../polaroid_utils/groups/split.json", part("\"defaults\"", end: "\"defaults\""), part("\"id\": \"train_rows\"", end: "\"share\"}"), part("{\"Boolean\": \"Not\"}"), part("{\"id\": \"train\"", end: "\"test_rows/frame\""))
+
+#example("library/rebuilt/split.rs", "utils_split_shares_the_rows_between_its_outputs_each_once_and_in_order", "utils_split_gives_train_the_share_of_the_rows_though_the_share_times_them_is_not_exact", "utils_split_by_the_same_seed_is_the_same_and_by_another_is_not")
+#example("library/rebuilt/split.rs", "utils_split_is_the_old_blocks_expression_in_each_output")
+
+- *What differs from the old block:* a share outside 0 to 1 is not refused, since a group cannot
+  refuse a value: `1.5` gives every row to `train`, `-0.5` every row to `test`, with no fault. The
+  old block refused it at `/share`. A `seed` of `null` picks anew at every collect, so two Runs
+  split apart. And the step cannot be switched off.
+  #example("library/rebuilt/split.rs", "utils_split_with_a_share_of_1_gives_every_row_to_train_and_one_outside_0_to_1_is_not_refused", "utils_split_given_no_seed_picks_anew_at_every_collect")
+
+=== `utils.between`
+
+Keeps the rows whose `column` lies within `range`, both ends kept: a window on one signal.
+
+- *Holes:* `column`, a text; `range`, a list of two numbers, read as `$range[0]` and `$range[1]`;
+  `enabled`, default `true`. The old block had no defaults.
+- *The built-ins:* `filter(col(column).is_between(range[0], range[1], closed="both"))`.
+
+#snip("../polaroid_utils/groups/between.json")
+
+#example("library/rebuilt/picks.rs", "utils_between_keeps_the_rows_within_its_range_with_both_ends")
+
+- *What differs from the old block:* a column of text passes the check, and the Run fails with
+  Polars' text, "cannot compare string with numeric type (f64)", at stage `Run`. The
+  old block refused it at the check, at `/column`. A `range` of one number is "there is no
+  `$range[1]`" at the inner node. The old form's slider over the column's extent was the editor's
+  and has no counterpart.
+  #example("library/rebuilt/picks.rs", "utils_between_over_a_column_of_text_passes_the_check_and_fails_the_run")
+
+=== `utils.one_of`
+
+Keeps the rows whose `column` holds one of `values`.
+
+- *Holes:* `column`, a text; `values`, a list of one kind, with no default; `enabled`, default
+  `true`.
+- *The built-ins:* `filter(col(column).is_in(lit(values).implode()))`.
+
+#snip("../polaroid_utils/groups/one_of.json", part("\"predicates\"", end: "IsIn"))
+
+#example("library/rebuilt/picks.rs", "utils_one_of_keeps_the_rows_that_hold_one_of_its_values")
+
+- *What differs from the old block:* the old block with no values kept every row. Here `[]` keeps
+  no row, as Polars means it, and a use that leaves `values` out is a fault; the old empty list is
+  the step switched off, `"enabled": false`. Values of any one kind work, numbers too, where the
+  old block compared text only. A column that is not there, or of numbers with text values, is
+  Polars' fault at the inner node at the check, in Polars' words. The old form's list of the
+  column's values to tick was the editor's.
+  #example("library/rebuilt/picks.rs", "utils_one_of_with_no_values_keeps_no_row_and_without_values_is_a_fault", "utils_one_of_of_a_column_that_is_not_there_or_holds_numbers_is_a_fault_of_polars_at_the_check")
+
+=== `utils.pick`
+
+Marks the rows whose `column` holds the value picked, in a column `picked`, and keeps every row,
+so that a `filter` on `picked` after it keeps the one picked. The value is compared as text.
+
+- *Holes:* `column`, a text; `value`, with no default; `enabled`, default `true`.
+- *The built-ins:* `with_columns((col(column).cast(str) == value).alias("picked"))`.
+
+#snip("../polaroid_utils/groups/pick.json", part("\"exprs\"", end: "\"picked\""))
+
+#example("library/rebuilt/picks.rs", "utils_pick_marks_the_rows_of_its_value_and_keeps_every_row")
+
+- *What differs from the old block:* the old block with no value marked every row. Here `null`
+  marks no row: `picked` is null in each, so a filter on it keeps none, and a use that leaves
+  `value` out is a fault. A number as `value` passes the check and fails the Run, "cannot compare
+  string with numeric type (i32)", where the old block took text only and refused a number at the
+  check. Any column is cast to text, floats too, where the old block took text and whole numbers
+  only. The step switched off adds no column `picked` at all, so a reader of `picked` is faulty.
+  The old form's list of the values to pick from was the editor's.
+  #example("library/rebuilt/picks.rs", "utils_pick_given_null_marks_no_row_and_without_a_value_is_a_fault", "utils_pick_given_a_number_passes_the_check_and_fails_the_run", "utils_pick_switched_off_adds_no_column_picked")
+
 == Where the crate differs from 2.0.0
 
 Everything not listed here is 2.0.0's behaviour, its texts word for word. A Python user can meet

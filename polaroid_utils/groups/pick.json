@@ -1,0 +1,36 @@
+{
+  "polars": "0.55.2",
+  "defaults": {"enabled": true},
+  "nodes": [
+    {"id": "rows", "block": "input"},
+    {
+      "id": "marked",
+      "block": "with_columns",
+      "inputs": ["rows/frame"],
+      "enabled": {"$arg": "enabled"},
+      "args": {
+        "exprs": [
+          {
+            "Alias": [
+              {
+                "BinaryExpr": {
+                  "left": {
+                    "Cast": {
+                      "expr": {"Column": {"$arg": "column"}},
+                      "dtype": {"Literal": "String"},
+                      "options": "NonStrict"
+                    }
+                  },
+                  "op": "Eq",
+                  "right": {"Literal": {"$arg": "value"}}
+                }
+              },
+              "picked"
+            ]
+          }
+        ]
+      }
+    },
+    {"id": "frame", "block": "output", "inputs": ["marked/frame"]}
+  ]
+}

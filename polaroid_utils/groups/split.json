@@ -1,0 +1,112 @@
+{
+  "polars": "0.55.2",
+  "defaults": {"share": 0.8, "seed": 0},
+  "nodes": [
+    {"id": "rows", "block": "input"},
+    {
+      "id": "train_rows",
+      "block": "filter",
+      "inputs": ["rows/frame"],
+      "args": {
+        "predicates": [
+          {
+            "BinaryExpr": {
+              "left": {
+                "BinaryExpr": {
+                  "left": {
+                    "Cast": {
+                      "expr": {
+                        "Function": {
+                          "input": [
+                            {
+                              "Function": {
+                                "input": [{"Literal": {"Dyn": {"Int": 0}}}, "Len"],
+                                "function": {
+                                  "Range": {"IntRange": {"step": 1, "dtype": {"Literal": "UInt32"}}}
+                                }
+                              }
+                            }
+                          ],
+                          "function": {"Random": {"method": "Shuffle", "seed": {"$arg": "seed"}}}
+                        }
+                      },
+                      "dtype": {"Literal": "Float64"},
+                      "options": "NonStrict"
+                    }
+                  },
+                  "op": "RustDivide",
+                  "right": {
+                    "Cast": {"expr": "Len", "dtype": {"Literal": "Float64"}, "options": "NonStrict"}
+                  }
+                }
+              },
+              "op": "Lt",
+              "right": {"Literal": {"Dyn": {"Float": {"$arg": "share"}}}}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "test_rows",
+      "block": "filter",
+      "inputs": ["rows/frame"],
+      "args": {
+        "predicates": [
+          {
+            "Function": {
+              "input": [
+                {
+                  "BinaryExpr": {
+                    "left": {
+                      "BinaryExpr": {
+                        "left": {
+                          "Cast": {
+                            "expr": {
+                              "Function": {
+                                "input": [
+                                  {
+                                    "Function": {
+                                      "input": [{"Literal": {"Dyn": {"Int": 0}}}, "Len"],
+                                      "function": {
+                                        "Range": {
+                                          "IntRange": {"step": 1, "dtype": {"Literal": "UInt32"}}
+                                        }
+                                      }
+                                    }
+                                  }
+                                ],
+                                "function": {
+                                  "Random": {"method": "Shuffle", "seed": {"$arg": "seed"}}
+                                }
+                              }
+                            },
+                            "dtype": {"Literal": "Float64"},
+                            "options": "NonStrict"
+                          }
+                        },
+                        "op": "RustDivide",
+                        "right": {
+                          "Cast": {
+                            "expr": "Len",
+                            "dtype": {"Literal": "Float64"},
+                            "options": "NonStrict"
+                          }
+                        }
+                      }
+                    },
+                    "op": "Lt",
+                    "right": {"Literal": {"Dyn": {"Float": {"$arg": "share"}}}}
+                  }
+                }
+              ],
+              "function": {"Boolean": "Not"}
+            }
+          }
+        ]
+      }
+    },
+    {"id": "train", "block": "output", "inputs": ["train_rows/frame"]},
+    {"id": "test", "block": "output", "inputs": ["test_rows/frame"]}
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "polars": "0.55.2",
+  "defaults": {"n": 1, "seed": 0, "by": [{"Literal": {"Dyn": {"Int": 1}}}], "enabled": true},
+  "nodes": [
+    {"id": "rows", "block": "input"},
+    {
+      "id": "kept",
+      "block": "filter",
+      "inputs": ["rows/frame"],
+      "enabled": {"$arg": "enabled"},
+      "args": {
+        "predicates": [
+          {
+            "BinaryExpr": {
+              "left": {
+                "Over": {
+                  "function": {
+                    "Function": {
+                      "input": [
+                        {
+                          "Function": {
+                            "input": [{"Literal": {"Dyn": {"Int": 0}}}, "Len"],
+                            "function": {
+                              "Range": {"IntRange": {"step": 1, "dtype": {"Literal": "UInt32"}}}
+                            }
+                          }
+                        }
+                      ],
+                      "function": {"Random": {"method": "Shuffle", "seed": {"$arg": "seed"}}}
+                    }
+                  },
+                  "partition_by": {"$arg": "by"},
+                  "order_by": null,
+                  "mapping": "GroupsToRows"
+                }
+              },
+              "op": "Lt",
+              "right": {"Literal": {"Dyn": {"Int": {"$arg": "n"}}}}
+            }
+          }
+        ]
+      }
+    },
+    {"id": "frame", "block": "output", "inputs": ["kept/frame"]}
+  ]
+}

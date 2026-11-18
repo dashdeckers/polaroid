@@ -1,0 +1,28 @@
+{
+  "polars": "0.55.2",
+  "defaults": {"enabled": true},
+  "nodes": [
+    {"id": "rows", "block": "input"},
+    {
+      "id": "kept",
+      "block": "filter",
+      "inputs": ["rows/frame"],
+      "enabled": {"$arg": "enabled"},
+      "args": {
+        "predicates": [
+          {
+            "Function": {
+              "input": [
+                {"Column": {"$arg": "column"}},
+                {"Literal": {"Dyn": {"Float": {"$arg": "range", "at": "/0"}}}},
+                {"Literal": {"Dyn": {"Float": {"$arg": "range", "at": "/1"}}}}
+              ],
+              "function": {"Boolean": {"IsBetween": {"closed": "Both"}}}
+            }
+          }
+        ]
+      }
+    },
+    {"id": "frame", "block": "output", "inputs": ["kept/frame"]}
+  ]
+}
