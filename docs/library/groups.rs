@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::{Result, Scratch, UTILS, names, refused};
 
-/// Returns a group file for this version of Polars whose filter keeps the rows where `$keep` is true.
+/// Returns a group file for this Polars whose filter keeps the rows where `$keep` is true.
 pub(crate) fn keep() -> Value {
     keeping(json!({ "$arg": "keep" }))
 }
@@ -28,25 +28,41 @@ pub(crate) fn keeping(predicate: Value) -> Value {
 /// Returns the groups found of each plugin, as the names of its groups.
 fn groups(found: &Found) -> BTreeMap<&str, Vec<&str>> {
     found
-        .groups
+        .plugins
         .iter()
-        .map(|(plugin, groups)| {
-            let names = groups
+        .map(|plugin| {
+            let names = plugin
+                .groups()
                 .iter()
                 .map(|(name, _)| name.as_str())
                 .collect();
-            (plugin.as_str(), names)
+            (plugin.name(), names)
         })
         .collect()
 }
 
 #[test]
-fn a_plugin_directory_may_have_groups_and_no_library_and_then_it_is_no_plugin_to_load() -> Result {
+fn a_plugin_directory_may_have_groups_and_no_library_and_is_then_a_plugin_with_no_library() -> Result
+{
     let scratch = Scratch::new()?;
     scratch.write("first/plugins/kit/groups/keep.json", keep().to_string())?;
     let found = scratch.find();
     assert_eq!(groups(&found), BTreeMap::from([("kit", vec!["keep"])]));
-    assert_eq!(names(&found), Vec::<&str>::new());
+    let kit = found
+        .plugins
+        .first()
+        .ok_or("a plugin is found")?;
+    assert_eq!(kit.directory(), scratch.path("first/plugins/kit"));
+    let file = scratch.path("first/plugins/kit/groups/keep.json");
+    assert_eq!((kit.library(), kit.file("keep")), (None, file));
+    let loaded = kit
+        .load()
+        .map(|loaded| {
+            loaded
+                .kernels()
+                .len()
+        });
+    assert_eq!(loaded, Ok(0));
     assert_eq!(found.refused, []);
     Ok(())
 }
@@ -57,7 +73,7 @@ fn each_group_file_is_read_under_its_name_in_name_order_beside_a_library() -> Re
     scratch.install("first/plugins/utils", UTILS)?;
     for file in [
         "split.json",
-        "between.JSON",
+        "between.json",
         "pick.json",
     ] {
         scratch.write(
@@ -72,9 +88,13 @@ fn each_group_file_is_read_under_its_name_in_name_order_beside_a_library() -> Re
         BTreeMap::from([("utils", vec!["between", "pick", "split"])])
     );
     let (_, group) = found
-        .groups
-        .get("utils")
-        .and_then(|groups| groups.first())
+        .plugins
+        .first()
+        .and_then(|plugin| {
+            plugin
+                .groups()
+                .first()
+        })
         .ok_or("a group is found")?;
     assert_eq!(group.nodes.len(), 3);
     Ok(())
@@ -105,7 +125,7 @@ fn a_group_file_that_does_not_read_is_refused_alone_and_the_rest_is_kept() -> Re
     assert_eq!(names(&found), ["utils"]);
     assert_eq!(groups(&found), BTreeMap::from([("utils", vec!["keep"])]));
     let old = format!(
-        "is for Polars 0.54.0, and polaroid uses Polars {}",
+        "is for Polars 0.54.0, and this is Polars {}",
         polars::VERSION
     );
     let expected: Vec<_> = [
@@ -129,6 +149,7 @@ fn a_group_file_that_does_not_read_is_refused_alone_and_the_rest_is_kept() -> Re
 fn files_in_groups_that_are_no_json_hidden_ones_and_directories_are_passed_over() -> Result {
     let scratch = Scratch::new()?;
     scratch.write("first/plugins/kit/groups/README", "not a group")?;
+    scratch.write("first/plugins/kit/groups/keep.JSON", "not this group")?;
     scratch.write("first/plugins/kit/groups/.keep.json", "hidden")?;
     scratch.write(
         "first/plugins/kit/groups/inner.json/keep.json",
@@ -157,5 +178,27 @@ fn with_one_name_in_both_plugins_directories_the_groups_of_the_second_are_not_re
     );
     let second = refused(scratch.path("second/plugins/kit"), &taken, Some("kit"));
     assert_eq!(found.refused, [second]);
+    Ok(())
+}
+
+#[test]
+fn a_group_file_that_links_to_a_megabyte_that_is_not_json_is_refused_at_its_first_byte() -> Result {
+    let scratch = Scratch::new()?;
+    scratch.write("large", vec![0xff; 1 << 20])?;
+    let large = scratch.path("large");
+    let link = scratch.path("first/plugins/kit/groups/large.json");
+    scratch.write("first/plugins/kit/groups/keep.json", keep().to_string())?;
+    std::os::unix::fs::symlink(&large, &link)?;
+    let found = scratch.find();
+    assert_eq!(groups(&found), BTreeMap::from([("kit", vec!["keep"])]));
+    let why = "does not read: line 1, column 1: expected value";
+    assert_eq!(
+        found.refused,
+        [refused(
+            link,
+            why,
+            Some("kit")
+        )]
+    );
     Ok(())
 }

@@ -29,8 +29,13 @@ fn utils() -> Result<Registry> {
     }
     let found = scratch.find();
     let mut registry = Registry::new(blocks());
-    for (plugin, groups) in &found.groups {
-        registry.plugin(plugin, groups.clone());
+    for plugin in &found.plugins {
+        registry.plugin(
+            plugin.name(),
+            plugin
+                .groups()
+                .to_vec(),
+        );
     }
     Ok(registry)
 }

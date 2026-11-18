@@ -34,11 +34,11 @@ pub fn allow(
         ));
         return Status::Done;
     }
-    let chosen = match beside(user, &found, plugin, file) {
-        Ok(chosen) => chosen,
+    let library = match beside(user, &found, plugin, file) {
+        Ok(library) => library,
         Err(status) => return status,
     };
-    match user.allow(chosen.library()) {
+    match user.allow(library) {
         Ok(real) => {
             print::err(&format!(
                 "the library `{}` is allowed for every pipeline file that reaches it, until it \

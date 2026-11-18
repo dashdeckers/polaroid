@@ -1,6 +1,5 @@
 //! Finding plugins: in which directories, which name wins, and that no code of a plugin runs.
 
-use std::collections::BTreeMap;
 use std::env::consts::DLL_EXTENSION;
 
 use polaroid_library::{Found, find};
@@ -112,7 +111,6 @@ fn a_missing_plugins_directory_is_neither_a_plugin_nor_a_refusal() -> Result {
     let scratch = Scratch::new()?;
     let nothing = Found {
         plugins: Vec::new(),
-        groups: BTreeMap::new(),
         refused: Vec::new(),
     };
     assert_eq!(scratch.find(), nothing);
@@ -164,7 +162,7 @@ fn the_extension_of_a_library_is_compared_without_case() -> Result {
             .plugins
             .first()
             .map(|plugin| plugin.library()),
-        Some(library.as_path())
+        Some(Some(library.as_path()))
     );
     assert_eq!(
         seen(&found),

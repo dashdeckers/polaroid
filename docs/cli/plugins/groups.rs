@@ -123,13 +123,14 @@ fn plugins_lists_the_groups_of_each_plugin_a_plugin_of_groups_alone_and_a_refuse
     };
     let utils = json!({ "name": "utils", "path": at("user/plugins/utils"), "state": "loaded",
         "groups": ["pick"] });
-    let kit = json!({ "name": "kit", "state": "groups alone", "groups": ["pick"] });
+    let kit = json!({ "name": "kit", "path": at("plant/plugins/kit"), "state": "loaded",
+        "groups": ["pick"] });
     let listed = polaroid(&scratch, &["plugins", "plant.json"])?;
     let printed: Value = serde_json::from_str(&listed.out)?;
     let entries = printed
         .as_array()
         .ok_or("no list")?;
-    assert_eq!(entries.get(..2), Some(&[utils, kit][..]));
+    assert_eq!(entries.get(..2), Some(&[kit, utils][..]));
     let refused = entries
         .get(2)
         .ok_or("no refusal")?;
@@ -150,5 +151,32 @@ fn plugins_lists_the_groups_of_each_plugin_a_plugin_of_groups_alone_and_a_refuse
     let said = polaroid(&scratch, &["allow", "plant.json", "kit"])?;
     let alone = "the plugin `kit` has no library to allow: its groups are used without one\n";
     assert_eq!((said.status, said.err.as_str()), (Some(2), alone));
+    Ok(())
+}
+
+#[test]
+fn a_plugin_of_groups_alone_beside_the_file_takes_the_users_name_and_a_call_of_it_names_its_directory()
+-> Result {
+    let scratch = Scratch::new()?;
+    super::planted(&scratch)?;
+    scratch.install("user/plugins/utils")?;
+    pick(&scratch, "plant/plugins/utils", "stops")?;
+    let at = |relative: &str| {
+        scratch
+            .0
+            .join(relative)
+            .display()
+            .to_string()
+    };
+    let (user, beside) = (at("user/plugins/utils"), at("plant/plugins/utils"));
+    let taken = format!("`{user}`: is not used: the name `utils` is taken by `{beside}`");
+    let call = format!(
+        "w, at /exprs/0/Alias/0: `utils.zip_binary`: the plugin `utils` has no library in `{beside}`"
+    );
+    let checked = polaroid(&scratch, &["check", "plant.json"])?;
+    assert_eq!(
+        (checked.status, checked.err),
+        (Some(1), format!("{taken}\n{call}\n"))
+    );
     Ok(())
 }

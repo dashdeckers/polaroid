@@ -20,7 +20,7 @@ pub struct Loaded {
 }
 
 impl Plugin {
-    /// Loads the plugin through Polars and returns it with its kernels, or why it is refused.
+    /// Loads the plugin through Polars with its kernels, none for groups alone, or why not.
     pub fn load(&self) -> Result<Loaded, Refused> {
         self.loaded()
             .map_err(|reason| Refused {
@@ -34,8 +34,14 @@ impl Plugin {
 
     /// Reads the exports again, asks the library for its description, and checks it.
     fn loaded(&self) -> Result<Loaded, String> {
-        let exported = exports(Path::new(&self.library))?;
-        let description = described(&self.library)?;
+        let Some(library) = &self.library else {
+            return Ok(Loaded {
+                name: self.name.clone(),
+                kernels: Vec::new(),
+            });
+        };
+        let exported = exports(Path::new(library))?;
+        let description = described(library)?;
         if description.name != self.name {
             let named = &description.name;
             return Err(format!(
@@ -57,7 +63,7 @@ impl Plugin {
             kernels: description
                 .kernels
                 .into_iter()
-                .map(|kernel| Kernel::new(kernel, &self.library))
+                .map(|kernel| Kernel::new(kernel, library))
                 .collect(),
         })
     }

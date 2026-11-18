@@ -5,6 +5,7 @@ use polaroid_library::{Plugin, kernels};
 use serde_json::{Value, json};
 
 use super::{call, checked, node, utils};
+use crate::groups::keep;
 use crate::{ANOTHER_POLARS, Result, Scratch, UTILS};
 
 /// Returns the stage, the pointer and the reason of the fault of the node `id`.
@@ -133,5 +134,35 @@ fn a_plugin_not_loaded_refused_when_loaded_or_refused_when_found_says_why_at_the
         let at = Some("/aggs/0".to_owned());
         assert_eq!(refused(&table, agg)?, Some((Stage::Args, at, why)));
     }
+    Ok(())
+}
+
+#[test]
+fn a_plugin_of_groups_alone_that_takes_the_name_of_an_installed_one_is_named_at_a_call_of_a_kernel()
+-> Result {
+    let scratch = Scratch::new()?;
+    scratch.write("first/plugins/utils/groups/keep.json", keep().to_string())?;
+    scratch.install("second/plugins/utils", UTILS)?;
+    let found = scratch.find();
+    let loads: Vec<_> = found
+        .plugins
+        .iter()
+        .map(Plugin::load)
+        .collect();
+    let table = kernels(&found, &loads);
+    let first = scratch.path("first/plugins/utils");
+    let why = format!(
+        "`utils.agg_lists`: the plugin `utils` has no library in `{}`",
+        first.display()
+    );
+    let agg = call("agg_lists", &["signal"], json!({}));
+    let at = Some("/aggs/0".to_owned());
+    assert_eq!(refused(&table, agg)?, Some((Stage::Args, at, why)));
+    let taken = format!(
+        "is not used: the name `utils` is taken by `{}`",
+        first.display()
+    );
+    let second = crate::refused(scratch.path("second/plugins/utils"), &taken, Some("utils"));
+    assert_eq!(found.refused, [second]);
     Ok(())
 }

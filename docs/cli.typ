@@ -282,6 +282,13 @@ program's.
   the person's `kit` is "not used: the name `kit` is taken by …". A use of `kit.pick` checks and
   runs as any node.
   #example("cli/plugins/groups.rs", "a_group_beside_the_file_is_used_without_a_permission_and_replaces_the_users_of_its_name")
+- *A plugin of groups alone has no library, so it loads with no kernels and needs no permission,*
+  and a call of a kernel of it names its directory. A directory `plugins/utils/groups/` that came
+  with a file so hides the person's installed `utils`, and both lines say where: "`…/user/plugins/utils`:
+  is not used: the name \`utils\` is taken by \`/data/plant/plugins/utils\`", then "w, at
+  /exprs/0/Alias/0: \`utils.zip_binary\`: the plugin \`utils\` has no library in
+  \`/data/plant/plugins/utils\`".
+  #example("cli/plugins/groups.rs", "a_plugin_of_groups_alone_beside_the_file_takes_the_users_name_and_a_call_of_it_names_its_directory")
 - *A missing plugin, a missing group and a fault inside a group are told at the use,* with the
   node's path, as the core makes them (@core, "Groups of plugins"): "s: no plugin is called
   \`gone\`", "s: the plugin \`kit\` has no group \`nope\`", and "s/kept: Polars cannot tell its
@@ -307,9 +314,8 @@ program's.
 
 `plugins [<file>]` prints one JSON list on one line of the standard output: each plugin found, in
 name order, with its `name`, its `path` and its `state`, `"loaded"`, `"not allowed"` or
-`"refused"`, and its `groups` by name when it has any; then each plugin of groups alone, which
-has no library, `{"name": "kit", "state": "groups alone", "groups": ["pick"]}`, with no `path`,
-since `find` keeps none for it; then each entry `find` refused, in the order of the directories,
+`"refused"`, and its `groups` by name when it has any, a plugin of groups alone among them as
+`"loaded"`; then each entry `find` refused, in the order of the directories,
 with the plugin it would be or `null`, a group file that does not read among them. Every entry
 that is not loaded has its `reason`. The line about an
 `allowed.json` that does not read is on the error output. It ends with 0, or with 1 when the
@@ -332,8 +338,9 @@ real path that `User::allow` returns, and what is true of it: "the library
 `/data/build/libpolaroid_utils.so` is allowed for every pipeline file that reaches it, until it
 changes", and ends with 0. A plugin in the user's or the program's plugins directory needs
 nothing: "`utils` loads by itself from `/home/ann/.polaroid/plugins`", 0. No such plugin is the
-mistake of `--allow`, 2, and one `find` refused is its line, 3. A plugin of groups alone is a
-mistake too, 2: "the plugin \`kit\` has no library to allow: its groups are used without one". Each refusal of `polaroid_trust`
+mistake of `--allow`, 2, and one `find` refused is its line, 3. A plugin of groups alone beside
+the file is a mistake too, of `allow` and `--allow`, 2: "the plugin \`kit\` has no library to
+allow: its groups are used without one". Each refusal of `polaroid_trust`
 is said as it gives it, with 3: an `allowed.json` that does not read, which it never writes over;
 another program that allows, "another program is allowing a plugin in `…`: try again when it is
 done"; a user directory it cannot write, "cannot write `…/allowed.lock`: …".

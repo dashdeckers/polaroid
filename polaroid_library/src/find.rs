@@ -14,7 +14,6 @@ use crate::plugin::{Found, Plugin, RULE, Refused, is_name};
 pub fn find(directories: &[PathBuf]) -> Found {
     let mut found = Found {
         plugins: Vec::new(),
-        groups: BTreeMap::new(),
         refused: Vec::new(),
     };
     let mut taken = BTreeMap::new();
@@ -120,7 +119,7 @@ fn found_in(
         .transpose()?;
     let directory = path.join("groups");
     let has_groups = fs::metadata(&directory).is_ok_and(|metadata| metadata.is_dir());
-    let (kept, refused) = match (&library, has_groups) {
+    let (groups, refused) = match (&library, has_groups) {
         (None, false) => {
             return Err(format!(
                 "has no library and no groups: a plugin directory has one `.{DLL_EXTENSION}` file, \
@@ -132,14 +131,12 @@ fn found_in(
     };
     found
         .plugins
-        .extend(library.map(|library| Plugin {
+        .push(Plugin {
             name: name.to_string(),
             directory: path.to_path_buf(),
             library,
-        }));
-    found
-        .groups
-        .insert(name.to_string(), kept);
+            groups,
+        });
     found
         .refused
         .extend(refused);

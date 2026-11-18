@@ -62,10 +62,11 @@ impl Plugins {
         &self,
         registry: &mut Registry,
     ) {
-        for (plugin, groups) in &self.found.groups {
+        for plugin in &self.found.plugins {
             registry.plugin(
-                plugin,
-                groups
+                plugin.name(),
+                plugin
+                    .groups()
                     .iter()
                     .cloned(),
             );
@@ -100,22 +101,13 @@ impl Plugins {
                         "state": "loaded" }),
                     Err(refused) => refusal(refused),
                 };
-                if let (Some(entry), Some(groups)) =
-                    (entry.as_object_mut(), self.groups(plugin.name()))
-                {
+                if let (Some(entry), Some(groups)) = (entry.as_object_mut(), groups(plugin)) {
                     entry.insert("groups".into(), groups);
                 }
                 entry
             });
-        let alone = self
-            .found
-            .groups
-            .keys()
-            .filter(|name| !self.found.plugins.iter().any(|plugin| plugin.name() == *name))
-            .map(|name| json!({ "name": name, "state": "groups alone", "groups": self.groups(name) }));
         Value::Array(
             plugins
-                .chain(alone)
                 .chain(
                     self.found
                         .refused
@@ -125,24 +117,19 @@ impl Plugins {
                 .collect(),
         )
     }
-
-    /// Returns the names of the groups of the plugin `name`, none if it has no group.
-    fn groups(
-        &self,
-        name: &str,
-    ) -> Option<Value> {
-        let names: Vec<&str> = self
-            .found
-            .groups
-            .get(name)?
-            .iter()
-            .map(|(group, _)| group.as_str())
-            .collect();
-        (!names.is_empty()).then(|| json!(names))
-    }
 }
 
-/// Checks whether `plugin` may load: it is trusted, named by `--allow`, or allowed and unchanged.
+/// Returns the names of the groups of `plugin`, none if it has no group.
+fn groups(plugin: &Plugin) -> Option<Value> {
+    let names: Vec<&str> = plugin
+        .groups()
+        .iter()
+        .map(|(group, _)| group.as_str())
+        .collect();
+    (!names.is_empty()).then(|| json!(names))
+}
+
+/// Checks whether `plugin` may load: trusted, named by `--allow`, or its library none or allowed.
 fn may_load(
     user: &User,
     allowed: &Result<Allowed, String>,
@@ -153,9 +140,13 @@ fn may_load(
         || allow
             .iter()
             .any(|name| name == plugin.name())
-        || allowed
-            .as_ref()
-            .is_ok_and(|allowed| allowed.allows(plugin.library()))
+        || plugin
+            .library()
+            .is_none_or(|library| {
+                allowed
+                    .as_ref()
+                    .is_ok_and(|allowed| allowed.allows(library))
+            })
 }
 
 /// Prints the plugins for `file`, or for the user and the program, as JSON, and returns the status.

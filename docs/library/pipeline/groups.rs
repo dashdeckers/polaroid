@@ -27,8 +27,13 @@ fn plugged(
             .into_iter()
             .chain([block::<Frame, _, _>("frame")]),
     );
-    for (plugin, groups) in &found.groups {
-        registry.plugin(plugin, groups.clone());
+    for plugin in &found.plugins {
+        registry.plugin(
+            plugin.name(),
+            plugin
+                .groups()
+                .to_vec(),
+        );
     }
     Ok(check(
         &document,
@@ -96,8 +101,8 @@ fn a_group_file_that_calls_a_library_by_its_path_is_found_and_each_use_of_it_is_
 }
 
 #[test]
-fn a_group_file_refused_leaves_its_use_without_a_group_and_is_no_reason_of_the_kernel_table()
--> Result {
+fn a_group_file_refused_leaves_its_use_without_a_group_and_its_plugin_without_a_library() -> Result
+{
     let scratch = Scratch::new()?;
     scratch.write("first/plugins/kit/groups/broken.json", "a text")?;
     let found = scratch.find();
@@ -108,6 +113,15 @@ fn a_group_file_refused_leaves_its_use_without_a_group_and_is_no_reason_of_the_k
         .collect();
     assert_eq!(faults, ["u: the plugin `kit` has no group `broken`"]);
     let table = kernels(&found, &[]);
-    assert_eq!(table.list().count(), 0);
+    let why = format!(
+        "the plugin `kit` has no library in `{}`",
+        scratch
+            .path("first/plugins/kit")
+            .display()
+    );
+    let listed: Vec<_> = table
+        .list()
+        .collect();
+    assert_eq!(listed, [("kit", Err(why.as_str()))]);
     Ok(())
 }

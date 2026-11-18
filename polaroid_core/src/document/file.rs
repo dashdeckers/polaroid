@@ -60,13 +60,6 @@ impl Document {
     }
 }
 
-/// Reads `text` as JSON as a pipeline file is read, refusing a key twice: "line 4, column 39: …".
-pub fn parse<T: DeserializeOwned>(text: &str) -> Result<T, String> {
-    serde_json::from_str::<Unique>(text)
-        .and_then(|_| serde_json::from_str(text))
-        .map_err(|e| located(&e))
-}
-
 /// Says a mistake of serde's at its line and column first, and not again at its end.
 fn located(e: &serde_json::Error) -> String {
     let message = e.to_string();

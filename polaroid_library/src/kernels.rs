@@ -30,25 +30,39 @@ pub fn kernels(
             found
                 .refused
                 .iter()
-                .map(reason)
-                .filter(|reason| {
-                    reason.is_none_or(|(name, _)| {
-                        !found
-                            .groups
-                            .contains_key(name)
-                    })
-                }),
+                .map(reason),
         )
         .flatten()
         .filter(|(name, _)| !loaded().any(|plugin| plugin.name() == *name))
         .map(|(name, why)| refused(name, format!("the plugin `{name}` {why}")));
+    let bare = found
+        .plugins
+        .iter()
+        .filter(|plugin| {
+            plugin
+                .library
+                .is_none()
+        })
+        .map(|plugin| {
+            let at = plugin
+                .directory
+                .display();
+            refused(
+                &plugin.name,
+                format!("the plugin `{}` has no library in `{at}`", plugin.name),
+            )
+        });
     let called = loaded().flat_map(|plugin| {
         plugin
             .kernels()
             .iter()
             .map(|kernel| entry(plugin.name(), kernel))
     });
-    Kernels::new(called.chain(reasons))
+    Kernels::new(
+        called
+            .chain(bare)
+            .chain(reasons),
+    )
 }
 
 /// Returns the entry of `kernel` of the plugin `plugin`, whose call builds Polars' plugin call.

@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use polaroid_core::{Group, Name, Node, parse};
+use polaroid_core::{Group, Name, Node, Unread, read};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
@@ -64,11 +64,13 @@ fn group(path: &Path) -> Result<(Name, Group), String> {
         .to_str()
         .filter(|name| is_name(name))
         .ok_or_else(|| format!("`{}` is not a group name: {RULE}", stem.display()))?;
-    let text = fs::read_to_string(path).map_err(|error| format!("cannot be read: {error}"))?;
-    let file: File = parse(&text).map_err(|why| format!("does not read: {why}"))?;
+    let file: File = read(path).map_err(|unread| match unread {
+        Unread::File(why) => format!("cannot be read: {why}"),
+        Unread::Json(why) => format!("does not read: {why}"),
+    })?;
     if file.polars != polars::VERSION {
         return Err(format!(
-            "is for Polars {}, and polaroid uses Polars {}",
+            "is for Polars {}, and this is Polars {}",
             file.polars,
             polars::VERSION
         ));
@@ -80,10 +82,10 @@ fn group(path: &Path) -> Result<(Name, Group), String> {
     Ok((Name::from(name), group))
 }
 
-/// Checks whether `path` is a file, links followed, whose extension is `json` in any case.
+/// Checks whether `path` is a file, links followed, whose extension is exactly `json`.
 fn is_json(path: &Path) -> bool {
     fs::metadata(path).is_ok_and(|metadata| metadata.is_file())
         && path
             .extension()
-            .is_some_and(|extension| extension.eq_ignore_ascii_case("json"))
+            .is_some_and(|extension| extension == "json")
 }

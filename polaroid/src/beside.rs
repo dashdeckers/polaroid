@@ -21,13 +21,13 @@ pub fn trusted(
         .is_some_and(|plugins| user.trusted(plugins))
 }
 
-/// Returns the plugin `name` beside the file `file`, or prints why there is none and the status.
+/// Returns the library of the plugin `name` beside `file`, or prints why there is none: the status.
 pub fn beside<'a>(
     user: &User,
     found: &'a Found,
     name: &str,
     file: &Path,
-) -> Result<&'a Plugin, Status> {
+) -> Result<&'a Path, Status> {
     let beside: Vec<&Plugin> = found
         .plugins
         .iter()
@@ -37,20 +37,14 @@ pub fn beside<'a>(
         .iter()
         .find(|plugin| plugin.name() == name)
     {
-        return Ok(plugin);
-    }
-    if found
-        .groups
-        .contains_key(name)
-        && !found
-            .plugins
-            .iter()
-            .any(|plugin| plugin.name() == name)
-    {
-        print::err(&format!(
-            "the plugin `{name}` has no library to allow: its groups are used without one"
-        ));
-        return Err(Status::Wrong);
+        return plugin
+            .library()
+            .ok_or_else(|| {
+                print::err(&format!(
+                    "the plugin `{name}` has no library to allow: its groups are used without one"
+                ));
+                Status::Wrong
+            });
     }
     if let Some(refused) = found
         .refused

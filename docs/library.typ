@@ -42,7 +42,7 @@ be called. Nothing loads by itself.
   kernel name and is exported with both its symbols. Loading reads the description, which must be
   exactly one text, and refuses anything else.
 
-#snip("../polaroid_library/src/plugin.rs", item("Found"))
+#snip("../polaroid_library/src/plugin.rs", item("Found"), item("Plugin"))
 #snip("../polaroid_library/src/find.rs", item("find", body: false))
 #snip("../polaroid_library/src/load.rs", item("load", body: false))
 
@@ -119,22 +119,30 @@ core's `Group` and the version of Polars it is for:
 ```
 
 - *Finding reads each group file and runs no code.* A group is JSON that only built-in blocks,
-  groups and kernels read, so reading it belongs to finding. `Found::groups` has the groups of
-  every plugin found, with a library or without; `Found::plugins` has the plugins with a library,
-  which are the ones that can be loaded. A plugin of groups alone has nothing to load.
-  #example("library/groups.rs", "a_plugin_directory_may_have_groups_and_no_library_and_then_it_is_no_plugin_to_load")
-- *The groups are read under their file names, in name order,* the extension `json` in any case.
+  groups and kernels read, so reading it belongs to finding. Each `Plugin` has its directory, its
+  library if it has one, and its groups. *A plugin of groups alone is a plugin with no library:*
+  `library` is none, and `load` gives it with no kernels and runs nothing.
+  #example("library/groups.rs", "a_plugin_directory_may_have_groups_and_no_library_and_is_then_a_plugin_with_no_library")
+- *The groups are read under their file names, in name order,* the extension exactly `json`, so
+  `file` gives the path a group was read from, `groups/<group>.json` in the plugin directory.
+  `keep.JSON` is passed over, so one name never has two files.
   #example("library/groups.rs", "each_group_file_is_read_under_its_name_in_name_order_beside_a_library")
-- *A group file is read as a pipeline file is,* with the core's `parse`, so a key twice is refused
-  as it is in a pipeline file, and the version of Polars must be this build's exactly, since
-  Polars' JSON of one version can read differently under another without an error.
-  #snip("../polaroid_core/src/document/file.rs", item("parse", body: false))
+- *A group file is read as a pipeline file is,* with the core's `read`, so a file that is no regular
+  file is passed over, its JSON is read up to its first mistake before its text is kept, a key
+  twice is refused as it is in a pipeline file, and the version of Polars must be this build's
+  exactly, since Polars' JSON of one version can read differently under another without an error.
+  So a link named `large.json` to a large file that is no JSON is refused at its first byte,
+  though finding runs on every command, over a plugins directory beside a pipeline someone sent too.
+  #snip("../polaroid_core/src/document/file.rs", item("read", body: false))
+  #example("library/groups.rs", "a_group_file_that_links_to_a_megabyte_that_is_not_json_is_refused_at_its_first_byte")
 - *A group file that does not read, is for another Polars, or has a name against the rule is
   refused alone,* and the plugin and its other groups are kept. Everything about a group's meaning,
   such as a block that does not exist or a hole of two kinds, needs the registry, and is a fault at
   each use when the core checks a pipeline file.
   #example("library/groups.rs", "a_group_file_that_does_not_read_is_refused_alone_and_the_rest_is_kept")
-- *Other files, hidden entries and directories in `groups` are passed over.*
+- *Other files, hidden entries and directories in `groups` are passed over.* A plugin directory
+  that finding refuses whole, for a library that is no library, say, is refused with its groups,
+  since a plugin directory is one unit.
   #example("library/groups.rs", "files_in_groups_that_are_no_json_hidden_ones_and_directories_are_passed_over")
 - *The first plugins directory to have a name wins its groups too:* nothing is merged, and the
   groups of the second are not read.
@@ -142,8 +150,8 @@ core's `Group` and the version of Polars it is for:
 - *A caller hands every plugin found to the registry,* with its groups, so that a missing plugin
   and a missing group read apart in a fault:
   ```rust
-  for (plugin, groups) in &found.groups {
-      registry.plugin(plugin, groups.clone());
+  for plugin in &found.plugins {
+      registry.plugin(plugin.name(), plugin.groups().to_vec());
   }
   ```
   #example("library/pipeline/groups.rs", "a_group_found_beside_a_library_or_alone_is_used_in_a_pipeline_file_by_its_name")
@@ -151,8 +159,9 @@ core's `Group` and the version of Polars it is for:
   core, before Polars sees the call, so a group file can run no code, as a pipeline file cannot.
   #example("library/pipeline/groups.rs", "a_group_file_that_calls_a_library_by_its_path_is_found_and_each_use_of_it_is_refused")
 - *A refused group file leaves its use without a group,* "the plugin `kit` has no group
-  `broken`", and it is no reason of the table of kernels, whose reasons are those of plugins.
-  #example("library/pipeline/groups.rs", "a_group_file_refused_leaves_its_use_without_a_group_and_is_no_reason_of_the_kernel_table")
+  `broken`". A call of a kernel of a plugin with no library reads "the plugin \`kit\` has no
+  library in \`…/plugins/kit\`", whatever the refusals after it.
+  #example("library/pipeline/groups.rs", "a_group_file_refused_leaves_its_use_without_a_group_and_its_plugin_without_a_library")
 
 == Refusals
 
@@ -189,7 +198,7 @@ still found and loads.
     [a directory `groups` that cannot be read], [finding], [`cannot be read:` and the system's text],
     [a group file that is no JSON, has an unknown field, or has a key twice], [finding],
       [#raw("does not read: line 1, column 41: the key `nodes` is there twice")],
-    [a group file for another Polars], [finding], [`is for Polars 0.54.0, and polaroid uses Polars 0.55.2`],
+    [a group file for another Polars], [finding], [`is for Polars 0.54.0, and this is Polars 0.55.2`],
     [a group file whose name is no group name], [finding],
       [#raw("`Sample` is not a group name: it has lower-case letters, digits and `_`, and starts with a letter")],
     [Polars fails to load it, or `describe` fails], [loading], [`does not load:` and the first line of Polars' text],
@@ -250,9 +259,9 @@ writes both for `returns_scalar`, and polaroid writes `RETURNS_SCALAR` alone.
 A pipeline file calls a kernel with `$kernel` (@core, "Kernels"). `kernels` builds the core's
 table from what `find` found and what each load gave, so the command line feeds it what it
 already has, and an editor's sidebar will feed it the same (@cli-plugins). Its entries come in the order of precedence, and the core
-keeps the first entry of a name: each kernel of a loaded plugin, then why each other plugin is
-not loaded, its load's reason before "is found and not loaded" before the reason of finding, and
-the reasons of finding in the order of the directories.
+keeps the first entry of a name: each kernel of a loaded plugin, then each plugin with no library,
+then why each other plugin is not loaded, its load's reason before "is found and not loaded"
+before the reason of finding, and the reasons of finding in the order of the directories.
 
 #snip("../polaroid_library/src/kernels.rs", item("kernels", body: false))
 
@@ -283,6 +292,12 @@ the reasons of finding in the order of the directories.
   is given, as it took the name. A kernel that a loaded plugin does not have is "no kernel is
   called 'utils.nope'".
   #example("library/pipeline/refused.rs", "a_plugin_not_loaded_refused_when_loaded_or_refused_when_found_says_why_at_the_call")
+- *A plugin of groups alone that took the name says so with its directory,* so a `utils` of groups
+  beside a pipeline someone sent, before the person's installed `utils`, is named where its kernel
+  is called: "\`utils.agg_lists\`: the plugin \`utils\` has no library in
+  \`/data/plant/plugins/utils\`", and the installed one is "not used: the name \`utils\` is taken
+  by …".
+  #example("library/pipeline/refused.rs", "a_plugin_of_groups_alone_that_takes_the_name_of_an_installed_one_is_named_at_a_call_of_a_kernel")
 - *The core checks the kwargs at their top level, and the kernel reads them at the columns step.*
   A required kwarg left out, a kwarg not described and one of the wrong kind are faults at stage
   `Args`, at the call. A whole number where an integer is meant is the kernel's rule, so
