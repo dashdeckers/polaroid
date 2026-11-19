@@ -26,14 +26,14 @@ fn every_mark(more: Value) -> Value {
         "figures": { "by": [] },
         "layers": [
             { "mark": "rect", "x": column("x"), "x2": column("x2"), "y": column("y"), "y2": column("y2"),
-              "colour": column("kind") },
+              "hue": column("kind") },
             { "mark": "line", "x": column("x"), "y": column("y"), "series": column("kind"),
-              "hue": "#9a9a9a", "width": 3.0 },
+              "colour": "#9a9a9a", "linewidth": 3.0 },
             { "mark": "line", "x": column("x"), "y": column("y"), "opacity": 0.5 },
-            { "mark": "dots", "x": column("x"), "y": column("y"), "colour": column("kind") },
-            { "mark": "dots", "x": column("x"), "y": column("y"), "hue": "teal" },
-            { "mark": "rule_x", "x": column("x"), "width": 0.5 },
-            { "mark": "rule_y", "y": column("y"), "hue": "#d62728", "dash": [2, 2] },
+            { "mark": "dots", "x": column("x"), "y": column("y"), "hue": column("kind") },
+            { "mark": "dots", "x": column("x"), "y": column("y"), "colour": "teal" },
+            { "mark": "rule_x", "x": column("x"), "linewidth": 0.5 },
+            { "mark": "rule_y", "y": column("y"), "colour": "#d62728", "dash": [2, 2] },
         ],
         "width": 640, "height": 400,
     });
@@ -122,7 +122,7 @@ fn every_value_of_every_choice_draws_a_figure_that_fits() -> Result {
 fn a_series_splits_a_line_on_long_rows_without_colouring_it() -> Result {
     let mut args = every_mark(json!({}));
     args["layers"] = json!([{ "mark": "line", "x": column("x"), "y": column("y"), "series": column("kind"),
-                               "hue": "#9a9a9a", "tip": [column("kind")] }]);
+                               "colour": "#9a9a9a", "tip": [column("kind")] }]);
     let drawn = figures(kinds(), args)?;
     let figure = drawn
         .first()
@@ -190,7 +190,7 @@ fn integers_of_a_column_or_a_literal_draw_in_every_mark_as_the_same_floats_would
                 "x": literal(n(0), "zero"), "x2": column("to"),
                 "y": column("low"), "y2": literal(n(4), "four"),
             }]),
-            json!([{ "mark": "cells", "x": column("from"), "y": literal(n(0), "zero"), "colour": column("high") }]),
+            json!([{ "mark": "cells", "x": column("from"), "y": literal(n(0), "zero"), "hue": column("high") }]),
         ];
         let mut svgs = Vec::new();
         for layers in layers {

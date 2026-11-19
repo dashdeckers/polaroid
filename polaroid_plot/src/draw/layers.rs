@@ -1,4 +1,4 @@
-//! Each layer drawn into its panels: a mark for each colour and series, at the layer's items.
+//! Each layer drawn into its panels: a mark for each hue and series, at the layer's items.
 
 use polaroid_core::Refusal;
 use rustd3_core::color::Rgb;
@@ -41,7 +41,7 @@ pub(super) fn layer(
         return Ok(());
     };
     let name = channels
-        .colour
+        .hue
         .as_ref()
         .map(|shape| shape.name.as_str());
     let fixed = fixed(scene.plot, layer);
@@ -57,7 +57,7 @@ pub(super) fn layer(
     Ok(())
 }
 
-/// Draws the marks of `group` of `layer` into `panel`, in the colour of `name` or the fixed one.
+/// Draws the marks of `group` of `layer` into `panel`, in the colours of `name` or the fixed one.
 fn marks(
     scene: &Scene,
     layer: &Layer,
@@ -91,11 +91,11 @@ fn marks(
             let mut mark = line(points(), x, y).dash(spec.dash.clone());
             mark = match (keys, group.key.clone(), fixed) {
                 (Some(keys), Some(key), _) => mark.stroke(keys, key),
-                (_, _, Some(hue)) => mark.color(hue),
+                (_, _, Some(colour)) => mark.color(colour),
                 _ => mark,
             };
-            if let Some(width) = spec.width {
-                mark = mark.width(width);
+            if let Some(linewidth) = spec.linewidth {
+                mark = mark.width(linewidth);
             }
             if let Some(tip) = tip {
                 mark = mark.tip(tip);
@@ -106,7 +106,7 @@ fn marks(
             let mut mark = dots(points(), x, y);
             mark = match (keys, group.key.clone(), fixed) {
                 (Some(keys), Some(key), _) => mark.fill(keys, key),
-                (_, _, Some(hue)) => mark.color(hue),
+                (_, _, Some(colour)) => mark.color(colour),
                 _ => mark,
             };
             if let Some(opacity) = spec.opacity {
@@ -134,7 +134,7 @@ fn marks(
             let mut mark = rect(rows, x, y);
             mark = match (keys, group.key.clone(), fixed) {
                 (Some(keys), Some(key), _) => mark.fill(keys, key),
-                (_, _, Some(hue)) => mark.fill_color(hue),
+                (_, _, Some(colour)) => mark.fill_color(colour),
                 _ => mark,
             };
             if let Some(tip) = tip {
@@ -145,13 +145,13 @@ fn marks(
         Layer::RuleX(spec) => {
             for path in &group.paths {
                 let rule = rule_x(items.number("x", path), x).dash(spec.dash.clone());
-                panel.mark(ruled(rule, fixed, spec.width));
+                panel.mark(ruled(rule, fixed, spec.linewidth));
             }
         }
         Layer::RuleY(spec) => {
             for path in &group.paths {
                 let rule = rule_y(items.number("y", path), y).dash(spec.dash.clone());
-                panel.mark(ruled(rule, fixed, spec.width));
+                panel.mark(ruled(rule, fixed, spec.linewidth));
             }
         }
         Layer::Cells(_) => {

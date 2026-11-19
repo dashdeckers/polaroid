@@ -33,19 +33,19 @@ pub struct Plot {
     /// The vertical axis.
     #[serde(default)]
     pub y_axis: Axis,
-    /// The colour bar of a colour of numbers: its label, limits, kind and format; it fits all.
+    /// The colour bar of a hue of numbers: its label, limits, kind and format; it fits all.
     #[serde(default)]
     pub colour_axis: Axis,
-    /// The colours of the values of a `colour` of text, by the place of each value.
+    /// The colours of the values of a `hue` of text, by the place of each value.
     #[serde(default)]
     pub palette: Palette,
     /// The colour of each value named, as CSS writes it; the other values take the palette's.
     #[serde(default)]
     pub colours: BTreeMap<String, String>,
-    /// The colours of a colour of numbers, from the least to the greatest.
+    /// The colours of a hue of numbers, from the least to the greatest.
     #[serde(default)]
     pub ramp: Ramp,
-    /// The place of the legend of each `colour`.
+    /// The place of the legend of each `hue`.
     #[serde(default)]
     pub legend: Legend,
     /// The style of the figure, seaborn's `ticks` if left out.

@@ -66,22 +66,22 @@ pub struct Line {
     pub y: Expr,
     /// A line in its own colour for each value, with a legend.
     #[serde(default)]
-    pub colour: Option<Expr>,
+    pub hue: Option<Expr>,
     /// A line for each value, in one colour.
     #[serde(default)]
     pub series: Option<Expr>,
     /// The values each point shows under the cursor.
     #[serde(default)]
     pub tip: Vec<Expr>,
-    /// The colour of the whole layer, as CSS writes it, where it has no `colour`.
+    /// The colour of the whole layer, as CSS writes it, where it has no `hue`.
     #[serde(default)]
-    pub hue: Option<String>,
+    pub colour: Option<String>,
     /// From 0, unseen, to 1, opaque.
     #[serde(default)]
     pub opacity: Option<f64>,
     /// The width of the line in pixels; the theme's if left out.
     #[serde(default)]
-    pub width: Option<f64>,
+    pub linewidth: Option<f64>,
     /// The lengths of dash and gap in pixels; solid if left out.
     #[serde(default)]
     pub dash: Vec<f64>,
@@ -97,13 +97,13 @@ pub struct Dots {
     pub y: Expr,
     /// A colour for each value of text, with a legend.
     #[serde(default)]
-    pub colour: Option<Expr>,
+    pub hue: Option<Expr>,
     /// The values each item shows under the cursor.
     #[serde(default)]
     pub tip: Vec<Expr>,
-    /// The colour of the whole layer, as CSS writes it, where it has no `colour`.
+    /// The colour of the whole layer, as CSS writes it, where it has no `hue`.
     #[serde(default)]
-    pub hue: Option<String>,
+    pub colour: Option<String>,
     /// From 0, unseen, to 1, opaque.
     #[serde(default)]
     pub opacity: Option<f64>,
@@ -123,13 +123,13 @@ pub struct Rect {
     pub y2: Expr,
     /// A colour for each value of text, with a legend.
     #[serde(default)]
-    pub colour: Option<Expr>,
+    pub hue: Option<Expr>,
     /// The values each item shows under the cursor.
     #[serde(default)]
     pub tip: Vec<Expr>,
-    /// The colour of the whole layer, as CSS writes it, where it has no `colour`.
+    /// The colour of the whole layer, as CSS writes it, where it has no `hue`.
     #[serde(default)]
-    pub hue: Option<String>,
+    pub colour: Option<String>,
     /// From 0, unseen, to 1, opaque.
     #[serde(default)]
     pub opacity: Option<f64>,
@@ -143,10 +143,10 @@ pub struct RuleX {
     pub x: Expr,
     /// The colour of every rule of the layer, as CSS writes it.
     #[serde(default)]
-    pub hue: Option<String>,
+    pub colour: Option<String>,
     /// The width of the line in pixels; the theme's if left out.
     #[serde(default)]
-    pub width: Option<f64>,
+    pub linewidth: Option<f64>,
     /// The lengths of dash and gap in pixels; solid if left out.
     #[serde(default)]
     pub dash: Vec<f64>,
@@ -160,10 +160,10 @@ pub struct RuleY {
     pub y: Expr,
     /// The colour of every rule of the layer, as CSS writes it.
     #[serde(default)]
-    pub hue: Option<String>,
+    pub colour: Option<String>,
     /// The width of the line in pixels; the theme's if left out.
     #[serde(default)]
-    pub width: Option<f64>,
+    pub linewidth: Option<f64>,
     /// The lengths of dash and gap in pixels; solid if left out.
     #[serde(default)]
     pub dash: Vec<f64>,
@@ -178,7 +178,7 @@ pub struct Cells {
     /// The place up of each cell, on an even grid.
     pub y: Expr,
     /// The number of each cell, a colour along the ramp.
-    pub colour: Expr,
+    pub hue: Expr,
     /// The values each cell shows under the cursor.
     #[serde(default)]
     pub tip: Vec<Expr>,

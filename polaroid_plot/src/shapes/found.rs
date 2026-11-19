@@ -65,7 +65,7 @@ impl<'p> Found<'p> {
             .into_iter()
             .map(|(name, expr)| Ok((name, self.shape(expr, &format!("{at}/{name}"))?)))
             .collect::<Result<_, Refusal>>()?;
-        let colour = self.optional(layer.colour(), &format!("{at}/colour"))?;
+        let hue = self.optional(layer.hue(), &format!("{at}/hue"))?;
         let series = self.optional(layer.series(), &format!("{at}/series"))?;
         let tips = layer
             .tip()
@@ -76,7 +76,7 @@ impl<'p> Found<'p> {
         Ok(Channels {
             at,
             positions,
-            colour,
+            hue,
             series,
             tips,
             depth: 0,

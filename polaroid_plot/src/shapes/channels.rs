@@ -8,8 +8,8 @@ pub(crate) struct Channels {
     pub at: String,
     /// The column of each position, by its name in the mark.
     pub positions: Vec<(&'static str, Shape)>,
-    /// The column of `colour`.
-    pub colour: Option<Shape>,
+    /// The column of `hue`.
+    pub hue: Option<Shape>,
     /// The column of `series`.
     pub series: Option<Shape>,
     /// The column of each tip.
@@ -21,14 +21,14 @@ pub(crate) struct Channels {
 }
 
 impl Channels {
-    /// Returns each channel with its name in the layer: the positions, colour, series and tips.
+    /// Returns each channel with its name in the layer: the positions, hue, series and tips.
     pub(crate) fn each(&self) -> Vec<(String, &Shape)> {
         let positions = self
             .positions
             .iter()
             .map(|(name, shape)| (name.to_string(), shape));
         let keys = [
-            ("colour", &self.colour),
+            ("hue", &self.hue),
             ("series", &self.series),
         ]
         .into_iter()
@@ -48,13 +48,13 @@ impl Channels {
             .collect()
     }
 
-    /// Returns the column of the channel `name`: a position, `colour` or `series`.
+    /// Returns the column of the channel `name`: a position, `hue` or `series`.
     pub(crate) fn get(
         &self,
         name: &str,
     ) -> Option<&Shape> {
         match name {
-            "colour" => self.colour.as_ref(),
+            "hue" => self.hue.as_ref(),
             "series" => self.series.as_ref(),
             _ => self
                 .positions

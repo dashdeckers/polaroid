@@ -23,7 +23,7 @@ fn line(
     json!({
         "figures": figures,
         "title": title,
-        "layers": [{ "mark": "line", "x": column("x"), "y": column("y"), "colour": column("curve") }],
+        "layers": [{ "mark": "line", "x": column("x"), "y": column("y"), "hue": column("curve") }],
     })
 }
 
@@ -71,12 +71,12 @@ fn a_check_draws_nothing_so_a_row_that_cannot_be_drawn_checks() -> Result {
 
 #[test]
 fn each_refusal_of_the_columns_is_at_its_channel() -> Result {
-    let line_of = |x: Value, y: Value, colour: Value| json!({ "figures": "row", "layers": [{ "mark": "line", "x": x, "y": y, "colour": colour }] });
+    let line_of = |x: Value, y: Value, hue: Value| json!({ "figures": "row", "layers": [{ "mark": "line", "x": x, "y": y, "hue": hue }] });
     let alias = json!({ "Alias": [column("y"), "x"] });
     let cases = [
         (
             line_of(column("x"), column("y"), column("nope")),
-            "/layers/0/colour",
+            "/layers/0/hue",
             "nope",
         ),
         (
@@ -91,13 +91,13 @@ fn each_refusal_of_the_columns_is_at_its_channel() -> Result {
         ),
         (
             line_of(column("x"), column("y"), column("y")),
-            "/layers/0/colour",
+            "/layers/0/hue",
             "is for cells alone",
         ),
         (
-            json!({ "figures": "row", "layers": [{ "mark": "cells", "x": column("x"), "y": column("y"), "colour": column("curve") }] }),
-            "/layers/0/colour",
-            "the colour of cells is a number",
+            json!({ "figures": "row", "layers": [{ "mark": "cells", "x": column("x"), "y": column("y"), "hue": column("curve") }] }),
+            "/layers/0/hue",
+            "the hue of cells is a number",
         ),
         (
             line_of(
@@ -105,7 +105,7 @@ fn each_refusal_of_the_columns_is_at_its_channel() -> Result {
                 column("y"),
                 json!({ "Alias": [column("curve"), "plot"] }),
             ),
-            "/layers/0/colour",
+            "/layers/0/hue",
             "the column `plot` is the pictures",
         ),
     ];
@@ -130,12 +130,12 @@ fn a_line_runs_through_a_list_and_a_key_is_no_deeper_than_the_positions() -> Res
         found,
         [(Stage::Plan, Some("/layers/0/x".into()), why.to_owned())]
     );
-    let dots = json!({ "figures": "row", "layers": [{ "mark": "dots", "x": column("x"), "y": column("y"), "colour": column("keys") }] });
+    let dots = json!({ "figures": "row", "layers": [{ "mark": "dots", "x": column("x"), "y": column("y"), "hue": column("keys") }] });
     let found = faults(rows, dots)?;
     let why = "this gives a list, deeper than the positions, which give one value";
     assert_eq!(
         found,
-        [(Stage::Plan, Some("/layers/0/colour".into()), why.to_owned())]
+        [(Stage::Plan, Some("/layers/0/hue".into()), why.to_owned())]
     );
     Ok(())
 }

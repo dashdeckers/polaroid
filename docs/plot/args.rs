@@ -86,8 +86,8 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
             "a plot has a layer or more",
         ),
         (
-            line(json!({ "hue": "teal-ish" })),
-            "/layers/0/hue",
+            line(json!({ "colour": "teal-ish" })),
+            "/layers/0/colour",
             "`teal-ish` is no colour",
         ),
         (
@@ -135,10 +135,10 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
 }
 
 #[test]
-fn an_opacity_beside_a_colour_waits_for_rustd3() -> Result {
-    let layer = json!({ "mark": "line", "x": column("x"), "y": column("y"), "colour": column("x"), "opacity": 0.5 });
+fn an_opacity_beside_a_hue_waits_for_rustd3() -> Result {
+    let layer = json!({ "mark": "line", "x": column("x"), "y": column("y"), "hue": column("x"), "opacity": 0.5 });
     let found = refused(line_with(json!({ "layers": [layer] })))?;
-    let why = "an opacity beside a `colour` waits for rustd3's next revision";
+    let why = "an opacity beside a `hue` waits for rustd3's next revision";
     assert_eq!(
         found,
         (Stage::Args, "/layers/0/opacity".to_owned(), why.to_owned())

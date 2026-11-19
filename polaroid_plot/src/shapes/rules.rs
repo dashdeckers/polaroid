@@ -114,15 +114,15 @@ fn layered(
             ));
         }
     }
-    if let Some(colour) = &layer.colour {
-        if colour.numbers != cells {
+    if let Some(hue) = &layer.hue {
+        if hue.numbers != cells {
             let why = match cells {
-                true => "the colour of cells is a number, along the ramp",
-                false => "a colour of numbers is for cells alone, so far",
+                true => "the hue of cells is a number, along the ramp",
+                false => "a hue of numbers is for cells alone, so far",
             };
-            return Err(Refusal::at(&place("colour"), why));
+            return Err(Refusal::at(&place("hue"), why));
         }
-        note(keys, (colour.name.clone(), colour.depth));
+        note(keys, (hue.name.clone(), hue.depth));
     }
     layer.depth = depth;
     layer.deepest = deepest;

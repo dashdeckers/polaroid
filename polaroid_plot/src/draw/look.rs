@@ -1,4 +1,4 @@
-//! The look a layer has of its own: its fixed colour, and the colour and width of a rule.
+//! The look a layer has of its own: its fixed colour, and the colour and line width of a rule.
 
 use rustd3_core::color::Rgb;
 use rustd3_core::scale::AnyContinuous;
@@ -8,7 +8,7 @@ use super::colours::palette;
 use crate::spec::{Layer, Plot};
 use crate::valid::colour_of;
 
-/// Returns the layer's own colour: its hue, or the palette's first if only translucent.
+/// Returns the layer's own colour: its `colour`, or the palette's first if only translucent.
 pub(super) fn fixed(
     plot: &Plot,
     layer: &Layer,
@@ -17,9 +17,9 @@ pub(super) fn fixed(
         Layer::Dots(_) => None,
         _ => layer.opacity(),
     };
-    let hue = layer
-        .hue()
-        .and_then(|hue| colour_of(hue).ok())
+    let colour = layer
+        .colour()
+        .and_then(|colour| colour_of(colour).ok())
         .or_else(|| {
             opacity.and_then(|_| {
                 palette(plot.palette)
@@ -27,21 +27,21 @@ pub(super) fn fixed(
                     .copied()
             })
         })?;
-    Some(hue.with_opacity(opacity.unwrap_or(hue.opacity)))
+    Some(colour.with_opacity(opacity.unwrap_or(colour.opacity)))
 }
 
-/// Returns `rule` in the layer's colour and width, where it has them.
+/// Returns `rule` in the layer's colour and line width, where it has them.
 pub(super) fn ruled(
     rule: Rule<AnyContinuous>,
-    hue: Option<Rgb>,
-    width: Option<f64>,
+    colour: Option<Rgb>,
+    linewidth: Option<f64>,
 ) -> Rule<AnyContinuous> {
-    let rule = match hue {
-        Some(hue) => rule.color(hue),
+    let rule = match colour {
+        Some(colour) => rule.color(colour),
         None => rule,
     };
-    match width {
-        Some(width) => rule.width(width),
+    match linewidth {
+        Some(linewidth) => rule.width(linewidth),
         None => rule,
     }
 }

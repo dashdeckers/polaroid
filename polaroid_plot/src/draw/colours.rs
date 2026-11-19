@@ -1,4 +1,4 @@
-//! The colours of each `colour`, the same in every figure: of keys or along a ramp, and legends.
+//! The colours of each `hue`, the same in every figure: of keys or along a ramp, and legends.
 
 use std::collections::BTreeMap;
 
@@ -21,7 +21,7 @@ use crate::value::Value;
 /// A colour scale of a figure, from text keys to colours.
 pub(crate) type Keys = ScaleRef<Ordinal<String, Rgb>>;
 
-/// The scale of each `colour` of a figure by its column: keys with how many it shows, or a ramp.
+/// The scale of each `hue` of a figure by its column: keys with how many it shows, or a ramp.
 pub(crate) struct Colours {
     scales: BTreeMap<PlSmallStr, (Keys, usize)>,
     ramps: BTreeMap<PlSmallStr, Ramped>,
@@ -54,11 +54,7 @@ impl Colours {
         for shape in shapes
             .layers
             .iter()
-            .filter_map(|layer| {
-                layer
-                    .colour
-                    .as_ref()
-            })
+            .filter_map(|layer| layer.hue.as_ref())
         {
             if scales.contains_key(&shape.name) || ramps.contains_key(&shape.name) {
                 continue;

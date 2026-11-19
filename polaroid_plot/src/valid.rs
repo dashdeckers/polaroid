@@ -56,13 +56,13 @@ pub(crate) fn colour_of(text: &str) -> Result<Rgb, String> {
         .map_err(|_| format!("`{text}` is no colour"))
 }
 
-/// Refuses a hue that is no colour and an opacity out of 0 to 1 or beside a `colour`.
+/// Refuses a `colour` CSS cannot read and an opacity out of 0 to 1 or beside a `hue`.
 fn valid_layer(
     layer: &Layer,
     at: &str,
 ) -> Result<(), Refusal> {
-    if let Some(hue) = layer.hue() {
-        colour_of(hue).map_err(|why| Refusal::at(&format!("{at}/hue"), why))?;
+    if let Some(colour) = layer.colour() {
+        colour_of(colour).map_err(|why| Refusal::at(&format!("{at}/colour"), why))?;
     }
     if let Some(opacity) = layer.opacity()
         && !(0.0..=1.0).contains(&opacity)
@@ -76,13 +76,13 @@ fn valid_layer(
         .opacity()
         .is_some()
         && layer
-            .colour()
+            .hue()
             .is_some()
         && !matches!(layer, Layer::Dots(_))
     {
         return Err(Refusal::at(
             &format!("{at}/opacity"),
-            "an opacity beside a `colour` waits for rustd3's next revision",
+            "an opacity beside a `hue` waits for rustd3's next revision",
         ));
     }
     Ok(())

@@ -20,7 +20,7 @@ editor uses `blocks` and reads the column `plot` as bytes.
   above the plot orders the figures.
 - *A check reads no rows and draws nothing:* the column `plot` is Binary whatever the format, and
   the pictures are drawn when a Run collects the rows.
-- *A value of a `colour` keeps its colour in every figure,* since its place is among the values
+- *A value of a `hue` keeps its colour in every figure,* since its place is among the values
   of the whole frame.
 
 Each rule below is held by a test in `docs/plot`, named after the rule. The tests check a file of
@@ -48,16 +48,17 @@ it at each `y`. A line of `x` over `y`, a figure a row:
 - *An integer, of a column or a literal, draws as the same float would.* A layer reads its fields
   from JSON, not from serde's buffer of a tagged enum, which has no room for Polars' i128.
   #example("plot/choices.rs", "integers_of_a_column_or_a_literal_draw_in_every_mark_as_the_same_floats_would")
-- *A constant colour is `hue`, and the channel is `colour`:* two names, so that no field takes
-  either an expression or a text.
+- *The channel is `hue` and a constant colour is `colour`,* as seaborn reads them: two names,
+  so that no field takes either an expression or a text. A line's or rule's width is
+  `linewidth`, matplotlib's word, beside the figure's `width`.
 - *An axis has a label, limits, a kind (`linear`, `log`, `symlog`, `sqrt`), a fit and a format of
   d3.* Without limits it fits `all` that is drawn on it, what is `visible` of x, or the `robust`
   values from 2 % to 98 %, as seaborn's `robust`. Without a label it is named after the first
   column on it.
 - *A rect has `y` and `y2`:* the rect over the whole height comes with rustd3's next revision.
-- *`valid` refuses what cannot be drawn, at its field:* a size of 0 or less, no layer, a hue or a
-  colour CSS cannot read, an opacity out of 0 to 1, limits that do not rise or a log axis from 0,
-  a format d3 cannot read, and a fit of `colour_axis`.
+- *`valid` refuses what cannot be drawn, at its field:* a size of 0 or less, no layer, a `colour`
+  or a colour of `colours` CSS cannot read, an opacity out of 0 to 1, limits that do not rise or
+  a log axis from 0, a format d3 cannot read, and a fit of `colour_axis`.
   #example("plot/args.rs", "each_refusal_of_the_args_is_at_its_field")
 
 == The rows of the figures
@@ -68,7 +69,7 @@ the group's values, or one value if it aggregates. Each channel becomes a column
 names it. A channel may not take the name of a key of `by`, so a title of the key is written with
 an `alias`.
 
-The frame gains no column but `plot`. A colour or a facet needs the values of its key over the
+The frame gains no column but `plot`. A hue or a facet needs the values of its key over the
 whole frame, so that a value keeps its colour and its panel in every figure; these travel inside
 `plot` itself until each row is drawn: before the map, `plot` is a struct of the row's number and
 of the values of each key, which the picture then replaces. The values are in the order they first
@@ -86,7 +87,7 @@ as is a title of more than one value.
 
 #example("plot/columns.rs", "a_line_runs_through_a_list_and_a_key_is_no_deeper_than_the_positions")
 
-- *A `series` splits a line without colouring it,* as `colour` splits it in colours with a
+- *A `series` splits a line without colouring it,* as `hue` splits it in colours with a
   legend: on long rows, one per point, a line runs for each value with no `group_by` above.
   #example("plot/choices.rs", "a_series_splits_a_line_on_long_rows_without_colouring_it")
 - *A line joins its points in the order of the rows,* not of x, as Observable Plot does and
@@ -143,12 +144,12 @@ a colour keeps its colour: a value a figure lacks leaves its panel in place and 
   value, is drawn in every panel; a facet deeper than every layer is refused.
   #example("plot/facets.rs", "on_long_rows_a_line_runs_for_each_colour_in_each_panel_with_no_group_by_above")
 - *`cells` fills a cell of an even grid at each point,* coloured along `ramp` (`viridis`,
-  `magma`, `inferno`, `plasma`) by a `colour` of numbers. A value off the steps of its axis is
+  `magma`, `inferno`, `plasma`) by a `hue` of numbers. A value off the steps of its axis is
   refused as the row draws; a cell without a row is empty. The ramp spans `colour_axis.limits`,
   else the numbers of the whole frame, so a colour means one number in every figure; its colour
   bar takes the axis' label, kind and format.
   #example("plot/cells.rs", "the_colours_of_every_figure_span_the_numbers_of_the_whole_frame")
-- *A colour of numbers is for cells alone so far,* and the axes of cells are numbers: a case is
+- *A hue of numbers is for cells alone so far,* and the axes of cells are numbers: a case is
   written as its rank, as Polars' `rank` gives it.
 
 #figure(image("plot/pictures/speeds.svg", width: 95%), caption: [`speeds`: long rows, a panel a
@@ -161,4 +162,4 @@ a colour keeps its colour: a value a figure lacks leaves its panel in place and 
 Three additions to rustd3 are accepted and are being built: a rect over the whole height, the
 opacity of a line, rect or rule in a palette's colour, and a rule from one x to another. Until
 polaroid pins the revision that has them, a rect has `y` and `y2`, and an `opacity` beside a
-`colour` of a line or rect is refused with that reason.
+`hue` of a line or rect is refused with that reason.

@@ -68,7 +68,7 @@ fn a_value_keeps_its_colour_in_a_figure_that_lacks_the_values_before_it() -> Res
     ]);
     let args = json!({
         "figures": { "by": [column("case")] },
-        "layers": [{ "mark": "line", "x": column("x"), "y": column("y"), "colour": column("curve") }],
+        "layers": [{ "mark": "line", "x": column("x"), "y": column("y"), "hue": column("curve") }],
         "format": "svg", "width": 400, "height": 300,
     });
     let pictures = super::rows(rows.clone(), args.clone(), true)?;

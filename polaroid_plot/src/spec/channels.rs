@@ -24,13 +24,13 @@ impl Layer {
         }
     }
 
-    /// Returns the channel `colour`, if the layer has one.
-    pub fn colour(&self) -> Option<&Expr> {
+    /// Returns the channel `hue`, if the layer has one.
+    pub fn hue(&self) -> Option<&Expr> {
         match self {
-            Layer::Line(line) => line.colour.as_ref(),
-            Layer::Dots(dots) => dots.colour.as_ref(),
-            Layer::Rect(rect) => rect.colour.as_ref(),
-            Layer::Cells(cells) => Some(&cells.colour),
+            Layer::Line(line) => line.hue.as_ref(),
+            Layer::Dots(dots) => dots.hue.as_ref(),
+            Layer::Rect(rect) => rect.hue.as_ref(),
+            Layer::Cells(cells) => Some(&cells.hue),
             Layer::RuleX(_) | Layer::RuleY(_) => None,
         }
     }
@@ -55,13 +55,13 @@ impl Layer {
     }
 
     /// Returns the colour of the whole layer, as written.
-    pub fn hue(&self) -> Option<&str> {
+    pub fn colour(&self) -> Option<&str> {
         match self {
-            Layer::Line(Line { hue, .. })
-            | Layer::Dots(Dots { hue, .. })
-            | Layer::Rect(Rect { hue, .. })
-            | Layer::RuleX(RuleX { hue, .. })
-            | Layer::RuleY(RuleY { hue, .. }) => hue.as_deref(),
+            Layer::Line(Line { colour, .. })
+            | Layer::Dots(Dots { colour, .. })
+            | Layer::Rect(Rect { colour, .. })
+            | Layer::RuleX(RuleX { colour, .. })
+            | Layer::RuleY(RuleY { colour, .. }) => colour.as_deref(),
             Layer::Cells(_) => None,
         }
     }

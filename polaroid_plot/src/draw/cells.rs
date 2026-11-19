@@ -66,7 +66,7 @@ fn grid(
     for (x, y, path) in placed {
         let cell = rows.of(y) * columns.count + columns.of(x);
         if let (Some(value), Some(place @ None)) = (values.get_mut(cell), places.get_mut(cell)) {
-            *value = items.number("colour", &path);
+            *value = items.number("hue", &path);
             *place = Some(path);
         } else {
             return Err(Refusal::at(

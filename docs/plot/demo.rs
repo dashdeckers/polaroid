@@ -111,10 +111,10 @@ pub(crate) fn in_time() -> Value {
         "figures": { "by": [] },
         "facet": column("case"),
         "layers": [
-            { "mark": "line", "x": column("sample"), "y": column("signal"), "hue": "#9a9a9a",
+            { "mark": "line", "x": column("sample"), "y": column("signal"), "colour": "#9a9a9a",
               "series": column("method") },
-            { "mark": "line", "x": column("sample"), "y": column("filtered"), "colour": column("method") },
-            { "mark": "line", "x": column("sample"), "y": column("removed"), "colour": column("method"),
+            { "mark": "line", "x": column("sample"), "y": column("filtered"), "hue": column("method") },
+            { "mark": "line", "x": column("sample"), "y": column("removed"), "hue": column("method"),
               "dash": [4, 3] },
         ],
         "x_axis": { "label": "sample (200 Hz)" },
@@ -130,9 +130,9 @@ pub(crate) fn overlaid() -> Value {
         "figures": { "by": [] },
         "facet": column("case"),
         "layers": [
-            { "mark": "line", "x": column("order"), "y": column("amplitude"), "colour": column("method") },
-            { "mark": "rule_x", "x": at(7.34, "bearing"), "hue": "#4c525c", "dash": [2, 2] },
-            { "mark": "rule_x", "x": at(1.0, "wheel"), "hue": "#4c525c", "dash": [2, 2] },
+            { "mark": "line", "x": column("order"), "y": column("amplitude"), "hue": column("method") },
+            { "mark": "rule_x", "x": at(7.34, "bearing"), "colour": "#4c525c", "dash": [2, 2] },
+            { "mark": "rule_x", "x": at(1.0, "wheel"), "colour": "#4c525c", "dash": [2, 2] },
         ],
         "x_axis": { "label": "order (per wheel revolution)", "limits": [0, 8.5] },
         "y_axis": { "label": "amplitude squared", "scale": "log" },
@@ -144,9 +144,9 @@ pub(crate) fn overlaid() -> Value {
 /// Returns sketch 3, the zoom on the bearing's peak with its window and valley shaded.
 pub(crate) fn zoom() -> Value {
     let mut args = overlaid();
-    let band = |from: f64, to: f64, name: &str, hue: &str, opacity: f64| {
+    let band = |from: f64, to: f64, name: &str, colour: &str, opacity: f64| {
         json!({ "mark": "rect", "x": at(from, &format!("{name}_from")), "x2": at(to, &format!("{name}_to")),
-                "y": at(5e-5, "floor"), "y2": at(0.15, "top"), "hue": hue, "opacity": opacity })
+                "y": at(5e-5, "floor"), "y2": at(0.15, "top"), "colour": colour, "opacity": opacity })
     };
     args["layers"] = json!([
         band(7.15, 7.85, "valley", "#ff7f0e", 0.12),
@@ -225,7 +225,7 @@ fn the_sketches_as_written_are_refused_where_they_differ_from_the_spec() -> Resu
     let mut titled = json!({
         "figures": { "by": [column("method")] },
         "title": first("method"),
-        "layers": [{ "mark": "cells", "x": column("order"), "y": column("order"), "colour": column("amplitude") }],
+        "layers": [{ "mark": "cells", "x": column("order"), "y": column("order"), "hue": column("amplitude") }],
     });
     let cases = [
         (samples(), faded, "/layers/1/opacity", "waits for rustd3"),

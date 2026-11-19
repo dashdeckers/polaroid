@@ -25,7 +25,7 @@ pub(super) fn groups(
     let mut places = HashMap::new();
     for &path in items.paths() {
         let key = keyed
-            .then(|| items.text("colour", &path))
+            .then(|| items.text("hue", &path))
             .flatten();
         let place = panels.place(items.channels.depth, &path);
         let series = line.then(|| {

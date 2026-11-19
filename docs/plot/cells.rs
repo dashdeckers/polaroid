@@ -11,7 +11,7 @@ fn cells() -> Value {
     json!({
         "figures": { "by": [column("part")] },
         "layers": [{ "mark": "cells", "x": column("x"), "y": column("y"),
-                     "colour": column("heat"), "tip": [column("heat")] }],
+                     "hue": column("heat"), "tip": [column("heat")] }],
         "colour_axis": { "format": "d" },
         "width": 400, "height": 300,
     })
