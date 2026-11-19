@@ -67,7 +67,7 @@ pub fn step<'a>(
 }
 
 /// Returns the schema behind a `$ref` and a nullable.
-pub(crate) fn open<'a>(
+pub fn open<'a>(
     defs: &'a Value,
     schema: &'a Value,
 ) -> &'a Value {
@@ -159,7 +159,7 @@ fn optional(schema: &Value) -> Option<&Value> {
 }
 
 /// Returns each variant of an enum, with the schema of its payload if it has one.
-fn variants(schema: &Value) -> Vec<(&str, Option<&Value>)> {
+pub fn variants(schema: &Value) -> Vec<(&str, Option<&Value>)> {
     let cases = match (schema["oneOf"].as_array(), schema.get("enum")) {
         (Some(cases), _) => cases.as_slice(),
         (None, Some(_)) => std::slice::from_ref(schema),
