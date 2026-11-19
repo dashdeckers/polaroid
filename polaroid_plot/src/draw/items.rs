@@ -5,12 +5,14 @@ use std::collections::HashMap;
 use polaroid_core::Refusal;
 
 use super::Row;
+use super::panels::Panels;
 use crate::spec::Layer;
 use crate::value::Value;
 
-/// The items one mark is drawn at, and the key of its colour.
+/// The items one mark is drawn at, the key of its colour, and its place among the panels.
 pub(super) struct Group {
     pub key: Option<String>,
+    pub place: [Option<usize>; 2],
     pub paths: Vec<[usize; 2]>,
 }
 
@@ -33,6 +35,14 @@ impl Items<'_> {
             .map(|(_, value)| value)
     }
 
+    /// Returns the place in the args of the channel `name` of the layer.
+    pub(super) fn place(
+        &self,
+        name: &str,
+    ) -> String {
+        format!("{}/{name}", self.at)
+    }
+
     /// Returns the number of the channel `name` at `path`, NaN where there is none.
     pub(super) fn number(
         &self,
@@ -40,7 +50,7 @@ impl Items<'_> {
         path: &[usize; 2],
     ) -> f64 {
         self.get(name)
-            .and_then(|value| value.at(&path[..self.depth]))
+            .and_then(|value| value.at(path.get(..self.depth)?))
             .map_or(f64::NAN, Value::number)
     }
 
@@ -51,7 +61,7 @@ impl Items<'_> {
         path: &[usize; 2],
     ) -> Option<String> {
         self.get(name)
-            .and_then(|value| value.at(&path[..self.depth]))
+            .and_then(|value| value.at(path.get(..self.depth)?))
             .map(Value::text)
     }
 
@@ -59,7 +69,7 @@ impl Items<'_> {
     pub(super) fn tip(
         &self,
         count: usize,
-        paths: Vec<[usize; 2]>,
+        paths: Vec<Option<[usize; 2]>>,
     ) -> Option<impl Fn(usize) -> Vec<(String, String)> + 'static> {
         let tips: Vec<(String, Value)> = (0..count)
             .filter_map(|j| {
@@ -77,14 +87,18 @@ impl Items<'_> {
             .collect();
         let depth = self.depth;
         (count > 0).then_some(move |i: usize| {
-            let path = paths
+            let Some(path) = paths
                 .get(i)
                 .copied()
-                .unwrap_or_default();
+                .flatten()
+            else {
+                return Vec::new();
+            };
             tips.iter()
                 .map(|(name, value)| {
-                    let text = value
-                        .at(&path[..depth])
+                    let text = path
+                        .get(..depth)
+                        .and_then(|path| value.at(path))
                         .map(Value::text);
                     (name.clone(), text.unwrap_or_default())
                 })
@@ -93,7 +107,7 @@ impl Items<'_> {
     }
 }
 
-/// Returns the items of `layer` at `at` in `row`, refusing lists of unequal lengths.
+/// Returns the items of `layer` at `at` in `row`, refusing its or a facet's lists of other lengths.
 pub(super) fn items<'r>(
     layer: &Layer,
     at: &'r str,
@@ -113,10 +127,18 @@ pub(super) fn items<'r>(
         return Ok(None);
     };
     let own = format!("{at}/");
+    let facets = ["/facet", "/facet_rows"]
+        .into_iter()
+        .filter_map(|place| {
+            row.channels
+                .get_key_value(place)
+        })
+        .filter(|(_, (shape, _))| shape.depth <= deepest.depth);
     for (place, (shape, value)) in row
         .channels
         .range(own.clone()..)
         .take_while(|(place, _)| place.starts_with(&own))
+        .chain(facets)
     {
         if shape.depth > 0 && value.outline(shape.depth) != shaped.outline(shape.depth) {
             return Err(Refusal::at(
@@ -133,30 +155,36 @@ pub(super) fn items<'r>(
     }))
 }
 
-/// Returns the items split into marks: by colour, and for a line also by series and by list.
+/// Returns the items split into marks: by panel and colour, for a line also by series and list.
 pub(super) fn groups(
     layer: &Layer,
     items: &Items,
+    panels: &Panels,
 ) -> Vec<Group> {
     let line = matches!(layer, Layer::Line(_));
+    let keyed = !matches!(layer, Layer::Cells(_));
     let mut groups: Vec<Group> = Vec::new();
     let mut places = HashMap::new();
     for &path in &items.paths {
-        let key = items.text("colour", &path);
+        let key = keyed
+            .then(|| items.text("colour", &path))
+            .flatten();
+        let place = panels.place(items.depth, &path);
         let series = line.then(|| {
             let outer = (items.depth == 2).then_some(path[0]);
             (outer, items.text("series", &path))
         });
-        let place = *places
-            .entry((key.clone(), series))
+        let at = *places
+            .entry((key.clone(), place, series))
             .or_insert_with(|| {
                 groups.push(Group {
                     key,
+                    place,
                     paths: Vec::new(),
                 });
                 groups.len() - 1
             });
-        if let Some(group) = groups.get_mut(place) {
+        if let Some(group) = groups.get_mut(at) {
             group
                 .paths
                 .push(path);

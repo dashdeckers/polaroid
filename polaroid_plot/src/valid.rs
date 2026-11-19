@@ -4,7 +4,7 @@ use polaroid_core::{Pointer, Refusal};
 use rustd3_core::color::Rgb;
 use rustd3_core::format;
 
-use crate::spec::{Axis, Layer, Plot, Scale};
+use crate::spec::{Axis, Fit, Layer, Plot, Scale};
 
 /// Refuses a size, colour, axis or opacity that cannot be drawn, at its field.
 pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
@@ -39,8 +39,15 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             ..Refusal::of(why)
         })?;
     }
+    if plot.colour_axis.fit != Fit::All {
+        return Err(Refusal::at(
+            "/colour_axis/fit",
+            "the colours fit every value of the frame: set `limits` to narrow them",
+        ));
+    }
     valid_axis(&plot.x_axis, "/x_axis")?;
-    valid_axis(&plot.y_axis, "/y_axis")
+    valid_axis(&plot.y_axis, "/y_axis")?;
+    valid_axis(&plot.colour_axis, "/colour_axis")
 }
 
 /// Returns the colour CSS writes as `text`, or why it is none.

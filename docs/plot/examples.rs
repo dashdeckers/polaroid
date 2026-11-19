@@ -137,3 +137,76 @@ pub(crate) fn scatter() -> (Value, Value) {
     });
     (json!(rows), args)
 }
+
+/// Returns long rows of a speed, a row per case, method and sample, a panel per case.
+pub(crate) fn speeds() -> (Value, Value) {
+    let mut rows = Vec::new();
+    for (case, slope) in [
+        ("steady", 0.0),
+        ("braking", -0.4),
+        ("accelerating", 0.3),
+    ] {
+        for (method, smooth) in [
+            ("untouched", 0.0),
+            ("new method", 1.0),
+        ] {
+            for sample in 0..40 {
+                let n = f64::from(sample);
+                let ripple = (1.0 - smooth * 0.8) * (n * 1.3).sin();
+                rows.push(json!({ "case": case, "method": method, "sample": n, "speed": 60.0 + slope * n + ripple }));
+            }
+        }
+    }
+    let args = json!({
+        "figures": { "by": [] },
+        "facet": column("case"),
+        "layers": [
+            { "mark": "line", "x": column("sample"), "y": column("speed"), "colour": column("method"),
+              "tip": [column("case"), column("method")] },
+            { "mark": "rule_y", "y": literal(60.0, "start"), "hue": "#4c525c", "dash": [4, 3] },
+        ],
+        "x_axis": { "label": "sample" },
+        "y_axis": { "label": "speed (rad/s)" },
+        "colours": { "untouched": "#7f7f7f", "new method": "#d62728" },
+        "legend": "below",
+        "width": 900, "height": 320,
+    });
+    (json!(rows), args)
+}
+
+/// Returns the low orders of four cases as cells, a figure per method, coloured by log amplitude.
+pub(crate) fn heat() -> (Value, Value) {
+    let mut rows = Vec::new();
+    for (method, floor) in [
+        ("untouched", 1.0),
+        ("new method", 0.01),
+    ] {
+        for (case, speed) in [
+            ("braking", 0.6),
+            ("cruising", 0.1),
+            ("starting", 0.9),
+            ("stopping", 0.3),
+        ] {
+            for order in steps(0.0, 2.0, 17) {
+                let wheel = (-((order - 1.0) / 0.15).powi(2)).exp();
+                let amplitude = floor * speed * (-order * 2.0).exp() + 0.001 + 0.5 * wheel;
+                rows.push(json!({ "method": method, "case": case, "order": order, "amplitude": amplitude }));
+            }
+        }
+    }
+    let rank = json!({ "Function": { "input": [column("case")], "function": {
+        "Rank": { "options": { "method": "Dense", "descending": false }, "seed": null } } } });
+    let log = json!({ "Function": { "input": [column("amplitude"), { "Literal": { "Dyn": { "Float": 10.0 } } }],
+        "function": "Log" } });
+    let args = json!({
+        "figures": { "by": [column("method")] },
+        "title": { "Alias": [first("method"), "title"] },
+        "layers": [{ "mark": "cells", "x": column("order"), "y": { "Alias": [rank, "rank"] },
+                     "colour": log, "tip": [column("case")] }],
+        "x_axis": { "label": "order" },
+        "y_axis": { "label": "case (rank)" },
+        "colour_axis": { "label": "log10 amplitude", "format": ".1f" },
+        "width": 600, "height": 300,
+    });
+    (json!(rows), args)
+}

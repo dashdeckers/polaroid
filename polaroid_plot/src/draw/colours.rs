@@ -1,25 +1,28 @@
-//! The colours of the values of each `colour` key, the same in every figure, and their legends.
+//! The colours of each `colour`, the same in every figure: of keys or along a ramp, and legends.
 
 use std::collections::BTreeMap;
 
 use polars::prelude::PlSmallStr;
 use rustd3_core::color::Rgb;
 use rustd3_core::scale::{self, Ordinal};
-use rustd3_core::scheme;
-use rustd3_figure::legend::{Inset, Slot, legend};
+use rustd3_core::{format, scheme};
+use rustd3_figure::colorbar::colorbar;
+use rustd3_figure::legend::{Guide, Inset, Slot, legend};
 use rustd3_figure::scale::ScaleRef;
 use rustd3_figure::{Figure, theme};
 
 use super::Row;
+use super::ramp::{Ramped, ramp};
 use crate::spec::{Legend, Palette, Plot};
 use crate::value::Value;
 
 /// A colour scale of a figure, from text keys to colours.
 pub(crate) type Keys = ScaleRef<Ordinal<String, Rgb>>;
 
-/// The scale of each `colour` key of a figure, by its column, with how many values it shows.
+/// The scale of each `colour` of a figure by its column: keys with how many it shows, or a ramp.
 pub(crate) struct Colours {
     scales: BTreeMap<PlSmallStr, (Keys, usize)>,
+    ramps: BTreeMap<PlSmallStr, Ramped>,
 }
 
 /// Returns the colours of `palette`, in order.
@@ -44,11 +47,22 @@ impl Colours {
     ) -> Colours {
         let colours = palette(plot.palette);
         let mut scales = BTreeMap::new();
+        let mut ramps = BTreeMap::new();
         for i in 0..plot.layers.len() {
             let Some((shape, value)) = row.get(&format!("/layers/{i}/colour")) else {
                 continue;
             };
-            if scales.contains_key(&shape.name) {
+            if scales.contains_key(&shape.name) || ramps.contains_key(&shape.name) {
+                continue;
+            }
+            if shape.numbers {
+                let ramp = ramp(
+                    plot,
+                    row.values
+                        .get(&shape.name),
+                    figure,
+                );
+                ramps.insert(shape.name.clone(), ramp);
                 continue;
             }
             let present: Vec<String> = value
@@ -81,7 +95,7 @@ impl Colours {
             let keys = figure.scale(scale::ordinal(keys, hues));
             scales.insert(shape.name.clone(), (keys, count));
         }
-        Colours { scales }
+        Colours { scales, ramps }
     }
 
     /// Returns the scale of the key in the column `name`.
@@ -94,29 +108,71 @@ impl Colours {
             .map(|(keys, _)| *keys)
     }
 
-    /// Places a legend of each key, titled with its column, where `place` says.
+    /// Returns the ramp of the numbers in the column `name`.
+    pub(crate) fn ramp(
+        &self,
+        name: &str,
+    ) -> Option<Ramped> {
+        self.ramps
+            .get(name)
+            .copied()
+    }
+
+    /// Places a legend of each key and a colour bar of each ramp, titled, where `place` says.
     pub(crate) fn legends(
         &self,
-        place: Legend,
+        plot: &Plot,
         figure: &mut Figure<'static>,
     ) {
         for (name, (keys, count)) in &self.scales {
-            let keyed = legend(*keys).title(name.to_string());
-            match (place, corner(place)) {
-                (Legend::None, _) => {}
-                (Legend::Auto, _) if *count < 2 => {}
-                (_, Some(inset)) => {
-                    figure
-                        .panel(0, 0)
-                        .legend(inset, keyed);
-                }
-                (Legend::Below, _) => {
-                    figure.legend(Slot::Bottom, keyed);
-                }
-                _ => {
-                    figure.legend(Slot::Right, keyed);
-                }
+            let shown = plot.legend != Legend::Auto || *count >= 2;
+            placed(
+                plot.legend,
+                shown,
+                legend(*keys).title(name.to_string()),
+                figure,
+            );
+        }
+        for (name, ramp) in &self.ramps {
+            let axis = &plot.colour_axis;
+            let title = axis
+                .label
+                .clone()
+                .unwrap_or_else(|| name.to_string());
+            let mut bar = colorbar(*ramp).title(title);
+            if let Some(Ok(written)) = axis
+                .format
+                .as_deref()
+                .map(format::format)
+            {
+                bar = bar.format(move |number| written.format(number));
             }
+            placed(plot.legend, true, bar, figure);
+        }
+    }
+}
+
+/// Places `guide` where `place` says, if it is `shown` and not `none`.
+fn placed(
+    place: Legend,
+    shown: bool,
+    guide: impl Guide<'static>,
+    figure: &mut Figure<'static>,
+) {
+    if !shown || place == Legend::None {
+        return;
+    }
+    match corner(place) {
+        Some(inset) => {
+            figure
+                .panel(0, 0)
+                .legend(inset, guide);
+        }
+        None if place == Legend::Below => {
+            figure.legend(Slot::Bottom, guide);
+        }
+        None => {
+            figure.legend(Slot::Right, guide);
         }
     }
 }

@@ -104,7 +104,12 @@ fn each_refusal_of_the_columns_is_at_its_channel() -> Result {
         (
             line_of(column("x"), column("y"), column("y")),
             "/layers/0/colour",
-            "waits for `ramp`",
+            "is for cells alone",
+        ),
+        (
+            json!({ "figures": "row", "layers": [{ "mark": "cells", "x": column("x"), "y": column("y"), "colour": column("curve") }] }),
+            "/layers/0/colour",
+            "the colour of cells is a number",
         ),
     ];
     for (args, at, why) in cases {

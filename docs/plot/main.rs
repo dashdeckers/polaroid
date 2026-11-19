@@ -2,8 +2,11 @@
 
 mod args;
 mod block;
+mod cells;
 mod columns;
+mod demo;
 mod examples;
+mod facets;
 mod figures;
 mod pictures;
 
@@ -133,4 +136,18 @@ fn column(name: &str) -> Value {
 /// Returns the first value of the column `name`, as Polars' `first()` writes it in JSON.
 fn first(name: &str) -> Value {
     json!({ "Agg": { "First": column(name) } })
+}
+
+/// Sets `key` of the object at `at` in `args` to `value`, failing where there is no object.
+fn set(
+    args: &mut Value,
+    at: &str,
+    key: &str,
+    value: Value,
+) -> Result {
+    args.pointer_mut(at)
+        .and_then(Value::as_object_mut)
+        .ok_or_else(|| format!("no object at {at}"))?
+        .insert(key.to_owned(), value);
+    Ok(())
 }

@@ -1,6 +1,7 @@
 //! The rule of depth and the kinds of values each channel takes, judged on the columns alone.
 
 use polaroid_core::Refusal;
+use polars::prelude::PlSmallStr;
 
 use super::{Shape, Shapes};
 use crate::spec::{Layer, Plot};
@@ -12,7 +13,7 @@ const DEPTHS: [&str; 3] = [
     "a list of lists",
 ];
 
-/// Refuses a channel too deep or of the wrong kind, and notes the columns of each `colour`.
+/// Refuses a channel too deep or of the wrong kind, and notes the columns of each key.
 pub(super) fn follows(
     plot: &Plot,
     shapes: &mut Shapes,
@@ -27,6 +28,7 @@ pub(super) fn follows(
             "a title is one value per figure: in groups, take one, such as with `first()`",
         ));
     }
+    let mut deepest_layer = 0;
     for (i, layer) in plot
         .layers
         .iter()
@@ -62,6 +64,13 @@ pub(super) fn follows(
                     "a mark takes one value, a list, or a list of lists",
                 )
             })?;
+        deepest_layer = deepest_layer.max(deepest.depth);
+        if matches!(layer, Layer::Cells(_)) && deepest.depth != 1 {
+            return Err(Refusal::at(
+                deepest_at,
+                format!("cells are a list of points, a grid to a figure, and this gives {words}"),
+            ));
+        }
         if matches!(layer, Layer::Line(_)) && deepest.depth == 0 {
             return Err(Refusal::at(
                 deepest_at,
@@ -88,19 +97,41 @@ pub(super) fn follows(
             .iter()
             .find(|(place, _)| **place == format!("{at}colour"));
         if let Some((place, shape)) = colour {
-            if shape.numbers {
-                return Err(Refusal::at(place, "a colour of numbers waits for `ramp`"));
+            let cells = matches!(layer, Layer::Cells(_));
+            if shape.numbers != cells {
+                let why = match cells {
+                    true => "the colour of cells is a number, along the ramp",
+                    false => "a colour of numbers is for cells alone, so far",
+                };
+                return Err(Refusal::at(place, why));
             }
-            let key = (shape.name.clone(), shape.depth);
-            if !shapes
-                .keys
-                .contains(&key)
-            {
-                shapes
-                    .keys
-                    .push(key);
-            }
+            note(&mut shapes.keys, (shape.name.clone(), shape.depth));
         }
     }
+    for at in ["/facet", "/facet_rows"] {
+        let Some(facet) = shapes
+            .channels
+            .get(at)
+        else {
+            continue;
+        };
+        if facet.depth > deepest_layer {
+            return Err(Refusal::at(
+                at,
+                "this is deeper than the positions of every layer, so no mark is in one panel",
+            ));
+        }
+        note(&mut shapes.keys, (facet.name.clone(), facet.depth));
+    }
     Ok(())
+}
+
+/// Notes `key` as a key whose values over the whole frame are gathered, once.
+fn note(
+    keys: &mut Vec<(PlSmallStr, usize)>,
+    key: (PlSmallStr, usize),
+) {
+    if !keys.contains(&key) {
+        keys.push(key);
+    }
 }

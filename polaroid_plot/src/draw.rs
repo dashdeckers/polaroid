@@ -1,8 +1,11 @@
 //! One figure of rustd3 drawn from one row of the gathered frame.
 
+mod cells;
 mod colours;
 mod items;
 mod layers;
+mod panels;
+mod ramp;
 
 use std::collections::BTreeMap;
 
@@ -15,6 +18,8 @@ use rustd3_figure::theme::{Context, Style};
 use rustd3_figure::{Figure, Theme as Themed, axis};
 
 use self::colours::Colours;
+use self::layers::Scene;
+use self::panels::Panels;
 use crate::shapes::{Shape, Shapes, shapes};
 use crate::spec::{Axis, Fit, Plot, Scale, Theme};
 use crate::value::Value;
@@ -75,7 +80,7 @@ pub fn draw(
     figure(plot, &read)
 }
 
-/// Returns the figure of `row`: its scales, layers, axes, title and legends.
+/// Returns the figure of `row`: its scales, panels, layers, axes, title and legends.
 pub(crate) fn figure(
     plot: &Plot,
     row: &Row,
@@ -90,21 +95,21 @@ pub(crate) fn figure(
     let x = fitted(&plot.x_axis, &mut figure);
     let y = fitted(&plot.y_axis, &mut figure);
     let colours = Colours::new(plot, row, &mut figure);
-    let panel = figure.panel(0, 0);
+    let panels = Panels::new(row);
+    panels.titles(&mut figure);
+    let scene = Scene {
+        plot,
+        row,
+        colours: &colours,
+        scales: (x, y),
+        panels: &panels,
+    };
     for (i, layer) in plot
         .layers
         .iter()
         .enumerate()
     {
-        layers::layer(
-            plot,
-            layer,
-            &format!("/layers/{i}"),
-            row,
-            &colours,
-            (x, y),
-            panel,
-        )?;
+        layers::layer(&scene, layer, &format!("/layers/{i}"), &mut figure)?;
     }
     let label = |axis: &Axis, name: &str| {
         axis.label
@@ -112,10 +117,14 @@ pub(crate) fn figure(
             .or_else(|| items::first(plot, row, name))
             .unwrap_or_default()
     };
-    panel
-        .axis(numbers(&plot.x_axis, axis::bottom(x)).label(label(&plot.x_axis, "x")))
-        .axis(numbers(&plot.y_axis, axis::left(y)).label(label(&plot.y_axis, "y")));
-    colours.legends(plot.legend, &mut figure);
+    let (x_label, y_label) = (label(&plot.x_axis, "x"), label(&plot.y_axis, "y"));
+    for (r, c) in panels.cells([None, None]) {
+        figure
+            .panel(r, c)
+            .axis(numbers(&plot.x_axis, axis::bottom(x)).label(x_label.clone()))
+            .axis(numbers(&plot.y_axis, axis::left(y)).label(y_label.clone()));
+    }
+    colours.legends(plot, &mut figure);
     Ok(figure)
 }
 
@@ -150,12 +159,14 @@ fn fitted(
     }
 }
 
-/// Returns `drawn` with minor ticks, its ticks written in the format of `axis` if it has one.
+/// Returns `drawn` with minor ticks and one label a side, written in the format of `axis`.
 fn numbers(
     axis: &Axis,
     drawn: axis::Axis<'static, AnyContinuous>,
 ) -> axis::Axis<'static, AnyContinuous> {
-    let drawn = drawn.minor(true);
+    let drawn = drawn
+        .minor(true)
+        .share_label(true);
     match axis
         .format
         .as_deref()

@@ -1,0 +1,111 @@
+//! The even grid of a layer of cells in one panel: where each cell is, and its number.
+
+use polaroid_core::Refusal;
+use rustd3_figure::mark::Grid;
+
+use super::items::Items;
+
+/// One axis of an even grid: its first value, the step between values, and how many there are.
+struct Even {
+    first: f64,
+    step: f64,
+    count: usize,
+}
+
+/// The paths of the items in each cell of a grid, row by row; a cell without one has none.
+pub(super) type Places = Vec<Option<[usize; 2]>>;
+
+/// Returns the grid of the items at `paths` and the item of each cell, none if nothing is placed.
+pub(super) fn grid(
+    items: &Items,
+    paths: &[[usize; 2]],
+) -> Result<Option<(Grid, Places)>, Refusal> {
+    let placed: Vec<(f64, f64, [usize; 2])> = paths
+        .iter()
+        .map(|path| (items.number("x", path), items.number("y", path), *path))
+        .filter(|(x, y, _)| x.is_finite() && y.is_finite())
+        .collect();
+    if placed.is_empty() {
+        return Ok(None);
+    }
+    let columns = even(
+        placed
+            .iter()
+            .map(|(x, _, _)| *x),
+        &items.place("x"),
+    )?;
+    let rows = even(
+        placed
+            .iter()
+            .map(|(_, y, _)| *y),
+        &items.place("y"),
+    )?;
+    let mut values = vec![f64::NAN; columns.count * rows.count];
+    let mut places: Places = vec![None; values.len()];
+    for (x, y, path) in placed {
+        let cell = rows.of(y) * columns.count + columns.of(x);
+        if let (Some(value), Some(place @ None)) = (values.get_mut(cell), places.get_mut(cell)) {
+            *value = items.number("colour", &path);
+            *place = Some(path);
+        } else {
+            return Err(Refusal::at(
+                &items.place("x"),
+                format!("two cells are at x {x} and y {y}: take one of them above the plot"),
+            ));
+        }
+    }
+    let grid = Grid::new(columns.count, rows.count, values)
+        .map_err(|wrong| Refusal::of(wrong.to_string()))?
+        .extent(columns.ends(), rows.ends());
+    Ok(Some((grid, places)))
+}
+
+/// Returns the even axis of `values`, refused at `at` where one is off its step.
+fn even(
+    values: impl Iterator<Item = f64>,
+    at: &str,
+) -> Result<Even, Refusal> {
+    let mut sorted: Vec<f64> = values.collect();
+    sorted.sort_by(f64::total_cmp);
+    sorted.dedup();
+    let (first, last, count) = match (sorted.first(), sorted.last()) {
+        (Some(first), Some(last)) => (*first, *last, sorted.len()),
+        _ => (0.0, 0.0, 1),
+    };
+    let step = match count {
+        1 => 1.0,
+        _ => (last - first) / (count - 1) as f64,
+    };
+    let off = sorted
+        .iter()
+        .enumerate()
+        .find(|(i, value)| ((*value - first) / step - *i as f64).abs() > 1e-6);
+    if let Some((_, value)) = off {
+        return Err(Refusal::at(
+            at,
+            format!(
+                "cells lie on an even grid, and {value} is off the steps of {step} from {first}"
+            ),
+        ));
+    }
+    Ok(Even { first, step, count })
+}
+
+impl Even {
+    /// Returns the place of `value` on the axis, counted from its first value.
+    fn of(
+        &self,
+        value: f64,
+    ) -> usize {
+        ((value - self.first) / self.step).round() as usize
+    }
+
+    /// Returns the outer edges of the first and the last cell.
+    fn ends(&self) -> [f64; 2] {
+        let half = self.step / 2.0;
+        [
+            self.first - half,
+            self.first + (self.count - 1) as f64 * self.step + half,
+        ]
+    }
+}

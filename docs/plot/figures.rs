@@ -1,22 +1,21 @@
 //! The figures drawn of the example rows, read through rustd3's own readers.
 
-use rustd3_figure::kurbo::Size;
 use serde_json::json;
 
-use super::examples::{peak, scatter, trips};
+use super::examples::{heat, peak, scatter, speeds, trips};
+use super::pictures::size;
 use super::{Result, column, figures};
 
 #[test]
 fn every_example_figure_fits_its_size_with_nothing_that_reads_badly() -> Result {
-    for (rows, args) in [peak(), trips(), scatter()] {
-        let size = Size::new(
-            args["width"]
-                .as_f64()
-                .ok_or("no width")?,
-            args["height"]
-                .as_f64()
-                .ok_or("no height")?,
-        );
+    for (rows, args) in [
+        peak(),
+        trips(),
+        scatter(),
+        speeds(),
+        heat(),
+    ] {
+        let size = size(&args)?;
         for figure in figures(rows.clone(), args.clone())? {
             assert_eq!(figure.check(size), []);
         }

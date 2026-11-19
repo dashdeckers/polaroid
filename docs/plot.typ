@@ -49,7 +49,7 @@ it at each `y`. A line of `x` over `y`, a figure a row:
   middle 98 % of the values. Without a label it is named after the first column on it.
 - *`valid` refuses what cannot be drawn, at its field:* a size of 0 or less, no layer, a hue or a
   colour CSS cannot read, an opacity out of 0 to 1, limits that do not rise or a log axis from 0,
-  a format d3 cannot read, and a rect with only one of `y` and `y2`.
+  a format d3 cannot read, a rect with only one of `y` and `y2`, and a fit of `colour_axis`.
   #example("plot/args.rs", "each_refusal_of_the_args_is_at_its_field")
 
 == The rows of the figures
@@ -57,8 +57,9 @@ it at each `y`. A line of `x` over `y`, a figure a row:
 In `"row"` the plot evaluates each channel as `with_columns` does, so a row keeps all its columns.
 In `{"by": [...]}` it evaluates each as `group_by(...).agg(...)` does, so a channel is the list of
 the group's values, or one value if it aggregates. Each channel becomes a column named as Polars
-names it, and the plot adds a column `<key>_values` for each `colour` with the key's values over
-the whole frame, in the order they first come.
+names it, and the plot adds a column `<key>_values` for each `colour` and facet key with the key's
+values over the whole frame, in the order they first come. A channel may not take the name of a
+key of `by`, so a title of the key is written with an `alias`.
 
 #example("plot/columns.rs", "a_figure_for_each_group_has_its_keys_and_a_list_of_each_channel")
 
@@ -99,6 +100,34 @@ and compared byte for byte; they are written again on purpose when rustd3 moves.
   green where it passes, shaded behind])
 #figure(image("plot/pictures/scatter.svg", width: 70%), caption: [`scatter`: dots coloured by
   kind, with a level across])
+
+== Panels and cells
+
+`facet` draws a panel for each of its values side by side, and `facet_rows` a row of panels for
+each of its values; the panels share their axes, so only the outer ones are labelled, and each
+is titled as seaborn titles it, `case = braking`. A facet key keeps its panel in every figure, as
+a colour keeps its colour: a value a figure lacks leaves its panel in place and empty.
+
+#example("plot/facets.rs", "a_value_missing_from_a_figure_leaves_its_panel_in_place_and_empty")
+
+- *A facet key follows the rule of depth:* at the depth of a layer's positions it puts each item
+  in its panel, so a frame of one row per case, method and point draws a line per method in a
+  panel per case with no `group_by` above the plot. A layer less deep, such as a rule at one
+  value, is drawn in every panel; a facet deeper than every layer is refused.
+  #example("plot/facets.rs", "on_long_rows_a_line_runs_for_each_colour_in_each_panel_with_no_group_by_above")
+- *`cells` fills a cell of an even grid at each point,* coloured along `ramp` (`viridis`,
+  `magma`, `inferno`, `plasma`) by a `colour` of numbers. A value off the steps of its axis is
+  refused as the row draws; a cell without a row is empty. The ramp spans `colour_axis.limits`,
+  else the numbers of the whole frame, so a colour means one number in every figure; its colour
+  bar takes the axis' label, kind and format.
+  #example("plot/cells.rs", "the_colours_of_every_figure_span_the_numbers_of_the_whole_frame")
+- *A colour of numbers is for cells alone so far,* and the axes of cells are numbers: a case is
+  written as its rank, as Polars' `rank` gives it.
+
+#figure(image("plot/pictures/speeds.svg", width: 95%), caption: [`speeds`: long rows, a panel a
+  case and a line a method, a level at the start in each panel])
+#figure(image("plot/pictures/heat.svg", width: 70%), caption: [`heat`: the low orders of four
+  cases as cells, the first of a figure a method])
 
 == What waits for rustd3
 

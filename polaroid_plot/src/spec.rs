@@ -8,7 +8,7 @@ use polars::prelude::Expr;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-pub use self::marks::{Dots, Layer, Line, Rect, RuleX, RuleY};
+pub use self::marks::{Cells, Dots, Layer, Line, Rect, RuleX, RuleY};
 
 /// Draws layers of marks from the rows of each figure, into a column `plot` of images.
 #[derive(Clone, Deserialize, JsonSchema)]
@@ -20,18 +20,30 @@ pub struct Plot {
     /// The title over each figure, one value a figure.
     #[serde(default)]
     pub title: Option<Expr>,
+    /// A panel for each value, side by side, all on the same axes.
+    #[serde(default)]
+    pub facet: Option<Expr>,
+    /// A row of panels for each value, all on the same axes.
+    #[serde(default)]
+    pub facet_rows: Option<Expr>,
     /// The horizontal axis.
     #[serde(default)]
     pub x_axis: Axis,
     /// The vertical axis.
     #[serde(default)]
     pub y_axis: Axis,
+    /// The colour bar of a colour of numbers: its label, limits, kind and format; it fits all.
+    #[serde(default)]
+    pub colour_axis: Axis,
     /// The colours of the values of a `colour` of text, by the place of each value.
     #[serde(default)]
     pub palette: Palette,
     /// The colour of each value named, as CSS writes it; the other values take the palette's.
     #[serde(default)]
     pub colours: BTreeMap<String, String>,
+    /// The colours of a colour of numbers, from the least to the greatest.
+    #[serde(default)]
+    pub ramp: Ramp,
     /// The place of the legend of each `colour`.
     #[serde(default)]
     pub legend: Legend,
@@ -112,6 +124,17 @@ pub enum Palette {
     Pastel,
     Bright,
     Dark,
+}
+
+/// A ramp of colours for numbers, as matplotlib names them.
+#[derive(Clone, Copy, Default, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Ramp {
+    #[default]
+    Viridis,
+    Magma,
+    Inferno,
+    Plasma,
 }
 
 /// The place of the legend; `auto` puts it at the right when it has two entries or more.

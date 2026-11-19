@@ -13,6 +13,7 @@ pub enum Layer {
     Rect(Rect),
     RuleX(RuleX),
     RuleY(RuleY),
+    Cells(Cells),
 }
 
 /// A line through the points of each series.
@@ -130,6 +131,21 @@ pub struct RuleY {
     pub dash: Vec<f64>,
 }
 
+/// A cell of an even grid at each point, coloured along the ramp by its number.
+#[derive(Clone, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Cells {
+    /// The place across of each cell, on an even grid.
+    pub x: Expr,
+    /// The place up of each cell, on an even grid.
+    pub y: Expr,
+    /// The number of each cell, a colour along the ramp.
+    pub colour: Expr,
+    /// The values each cell shows under the cursor.
+    #[serde(default)]
+    pub tip: Vec<Expr>,
+}
+
 impl Layer {
     /// Returns the channels that place the marks, by their names in the layer.
     pub fn positions<'a>(&'a self) -> Vec<(&'static str, &'a Expr)> {
@@ -138,7 +154,9 @@ impl Layer {
                 .map(|expr| (name, expr))
         };
         match self {
-            Layer::Line(Line { x, y, .. }) | Layer::Dots(Dots { x, y, .. }) => {
+            Layer::Line(Line { x, y, .. })
+            | Layer::Dots(Dots { x, y, .. })
+            | Layer::Cells(Cells { x, y, .. }) => {
                 vec![("x", x), ("y", y)]
             }
             Layer::Rect(rect) => [
@@ -161,6 +179,7 @@ impl Layer {
             Layer::Line(line) => line.colour.as_ref(),
             Layer::Dots(dots) => dots.colour.as_ref(),
             Layer::Rect(rect) => rect.colour.as_ref(),
+            Layer::Cells(cells) => Some(&cells.colour),
             Layer::RuleX(_) | Layer::RuleY(_) => None,
         }
     }
@@ -171,6 +190,7 @@ impl Layer {
             Layer::Line(line) => &line.tip,
             Layer::Dots(dots) => &dots.tip,
             Layer::Rect(rect) => &rect.tip,
+            Layer::Cells(cells) => &cells.tip,
             Layer::RuleX(_) | Layer::RuleY(_) => &[],
         }
     }
@@ -183,6 +203,7 @@ impl Layer {
             | Layer::Rect(Rect { hue, .. })
             | Layer::RuleX(RuleX { hue, .. })
             | Layer::RuleY(RuleY { hue, .. }) => hue.as_deref(),
+            Layer::Cells(_) => None,
         }
     }
 
@@ -192,7 +213,7 @@ impl Layer {
             Layer::Line(Line { opacity, .. })
             | Layer::Dots(Dots { opacity, .. })
             | Layer::Rect(Rect { opacity, .. }) => *opacity,
-            Layer::RuleX(_) | Layer::RuleY(_) => None,
+            Layer::RuleX(_) | Layer::RuleY(_) | Layer::Cells(_) => None,
         }
     }
 }

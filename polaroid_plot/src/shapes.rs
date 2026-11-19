@@ -29,8 +29,13 @@ pub(crate) struct Shape {
     pub numbers: bool,
 }
 
-/// Returns every channel of `plot` with its place in the args: the title, then each layer's.
+/// Returns every channel of `plot` with its place in the args: the title, the facets, the layers'.
 pub(crate) fn channels(plot: &Plot) -> Vec<(String, &Expr)> {
+    let figure = [
+        ("/title", &plot.title),
+        ("/facet", &plot.facet),
+        ("/facet_rows", &plot.facet_rows),
+    ];
     let layers = plot
         .layers
         .iter()
@@ -58,9 +63,12 @@ pub(crate) fn channels(plot: &Plot) -> Vec<(String, &Expr)> {
                 .chain(series.map(|series| (at("series"), series)))
                 .chain(tips)
         });
-    plot.title
-        .iter()
-        .map(|title| ("/title".to_owned(), title))
+    figure
+        .into_iter()
+        .filter_map(|(at, expr)| {
+            expr.as_ref()
+                .map(|expr| (at.to_owned(), expr))
+        })
         .chain(layers)
         .collect()
 }
@@ -94,16 +102,25 @@ pub(crate) fn shapes(
         keys: Vec::new(),
     };
     for (at, expr) in channels(plot) {
-        let gathered = match &plot.figures {
-            Figures::Row => empty
+        let selected = field(
+            empty
                 .clone()
                 .select([expr.clone()]),
-            Figures::By(by) => empty
-                .clone()
-                .group_by_stable(by)
-                .agg([expr.clone()]),
+            &at,
+        )?;
+        let field = match &plot.figures {
+            Figures::Row => selected,
+            Figures::By(by) => {
+                let gathered = empty
+                    .clone()
+                    .group_by_stable(by)
+                    .agg([expr
+                        .clone()
+                        .alias("plot")]);
+                let field = field(gathered, &at)?;
+                Field::new(selected.name, field.dtype)
+            }
         };
-        let field = field(gathered, &at)?;
         if field.name == "plot" {
             return Err(Refusal::at(
                 &at,

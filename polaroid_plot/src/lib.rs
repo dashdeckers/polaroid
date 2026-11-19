@@ -14,6 +14,7 @@ pub use self::draw::draw;
 pub use self::image::image;
 pub use self::spec::{
     Axis,
+    Cells,
     Dots,
     Figures,
     Fit,
@@ -23,6 +24,7 @@ pub use self::spec::{
     Line,
     Palette,
     Plot,
+    Ramp,
     Rect,
     RuleX,
     RuleY,
