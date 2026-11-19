@@ -23,11 +23,29 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_path_to_error = "0.1.20"
 
-# the features it uses: `decompress` writes a compressed CSV file, and only this crate needs it
+# the features it uses: `decompress` writes a compressed CSV file, and only this crate needs it;
+# the methods of an expression use the rest, each on in the core already
 [dependencies.polars]
 version = "=0.55.2"
 default-features = false
-features = ["csv", "decompress", "lazy", "parquet"]
+features = [
+    "csv",
+    "decompress",
+    "lazy",
+    "parquet",
+    "diff",
+    "dtype-array",
+    "is_in",
+    "list_count",
+    "list_drop_nulls",
+    "list_gather",
+    "list_sample",
+    "list_sets",
+    "list_to_struct",
+    "random",
+    "replace",
+    "serde-lazy",
+]
 
 # the hive parser of Polars, for the columns of the directories below the listing of `each_file`
 [dependencies.polars-plan]

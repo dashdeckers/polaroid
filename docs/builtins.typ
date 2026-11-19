@@ -3,8 +3,8 @@
 
 = Built-ins <builtins>
 
-The crate `polaroid_builtins` is what polaroid ships with. Today it has blocks; later it will
-also have the built-in methods of an expression. It uses only the core's public surface, as any
+The crate `polaroid_builtins` is what polaroid ships with: its blocks, and the methods of an
+expression (@builtins-methods). It uses only the core's public surface, as any
 other library of blocks does, and it holds the built-in blocks to four rules.
 
 - *A built-in block's args are Polars' own types, taken whole wherever Polars has one:* an
@@ -1214,6 +1214,61 @@ while the files are written; a `select` above keeps only what the files need. Th
 evaluates `name`, `content` and `extension` together over those rows, as one `select`, works out
 every path, and writes the files in the order of the rows, one at a time: at most one file is
 open.
+
+== The methods of an expression <builtins-methods>
+
+*A method is how one kind of Polars' node reads as a call, as Python writes it:*
+`pl.col("a").list.contains("x")` is the node Polars' `.list().contains(..)` makes. The table of
+methods is data with a lookup both ways: a method makes the node of a new call on a receiver, and
+a node finds the one method it is a call of. It is a view over the JSON a file stores, and never
+stored itself. It is the ground under the editor of expressions, which writes and reads the text of
+a chain; that text is the editor's, and is not here.
+
+#snip("../polaroid_builtins/src/methods.rs", item("Method", body: false), item("Arg", body: false), item("Methods", body: false))
+
+*A method is made by the real Rust call, made once on marked columns.* A row names the method,
+its inputs and how the payload of its node gives the options, and calls the Rust method of
+Polars with Python's defaults; the receiver and each input are columns whose names are marks.
+The node the call writes as JSON is the method's: each mark's place is a slot, and the parts of
+the payload that hold no slot are its options. So a row is data the Rust call made, and a row of
+a kind the build lacks does not compile. An input `*x` is a list of any length, `?x` may be left
+out, a default can be given to an input, and a field beside the kind, as the seed of `shuffle`,
+is an option too. The rows are a table read across, one row a line, which `cargo fmt` leaves as
+written.
+
+#snip("../polaroid_builtins/src/methods/rows/list.rs", part("let list = Namespace", end: "\"contains\""))
+
+- *A method's node is what Polars builds, Polars reads it back unchanged, and no other method
+  reads it.* Taken apart at the method's places and put back into a new call, it is the same
+  node.
+  #example("builtins/methods/calls.rs", "every_method_makes_a_node_that_polars_reads_back_unchanged_and_no_other_method_reads")
+  #example("builtins/methods/calls.rs", "a_node_taken_apart_at_its_methods_pointers_and_put_back_together_is_the_same_node")
+  #example("builtins/methods/calls.rs", "a_call_is_the_node_polars_builds")
+- *An input that may be left out is read given or not,* and is the last of its list.
+  #example("builtins/methods/calls.rs", "an_input_that_may_be_left_out_is_read_given_or_not")
+- *A chain reads from its last call back to its root,* each call's receiver the call before it.
+  #example("builtins/methods/chains.rs", "a_chain_reads_from_its_last_call_back_to_its_root")
+- *A new call starts from Python's defaults,* such as a `ddof` of 1 and a shift by one.
+  #example("builtins/methods/chains.rs", "a_new_call_starts_from_pythons_defaults")
+- *A reference is no method, and stands wherever a receiver or an argument does:* the call
+  around `$x`, `@limit` or `{"$value": ..}` is read as any other.
+  #example("builtins/methods/chains.rs", "a_reference_is_no_method_and_may_stand_wherever_a_receiver_or_an_argument_does")
+- *Each argument is a part of the node in Polars' schema of an expression,* its schema with it:
+  a receiver and an input are an expression, an option is a part of the payload or a field
+  beside the kind. A name is one method with a receiver and one without at most.
+  #example("builtins/methods/schemas.rs", "every_receiver_and_input_of_a_method_is_an_expression_in_polars_schema")
+  #example("builtins/methods/schemas.rs", "every_option_of_a_method_is_a_part_of_its_node_in_polars_schema")
+  #example("builtins/methods/schemas.rs", "a_field_beside_the_kind_of_a_node_is_an_option_of_its_method")
+  #example("builtins/methods/schemas.rs", "every_name_in_a_namespace_is_one_method_with_a_receiver_and_one_without_at_most")
+- *A row that cannot be made is a programmer's mistake:* making the table panics with every
+  such row and why, as a registry panics at a mistake in a block.
+- *Every kind of node Polars has is a method, or is listed with its reason.* The test walks
+  Polars' schema from the root: at every enum a method or a listed kind names, each variant is
+  read by a method, listed, or told apart by an enum further in. So a variant Polars adds is
+  found, and the list of the kinds that are not methods is what an upgrade checks first. *For
+  now the methods of `.list` and three others are built,* and the test pins the kinds still to
+  come, a list that empties as the rows of each namespace arrive.
+  #example("builtins/methods.rs", "every_kind_of_expression_polars_has_is_a_method_or_is_listed_with_its_reason")
 
 == Notes
 

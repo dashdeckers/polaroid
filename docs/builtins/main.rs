@@ -3,6 +3,7 @@
 mod blocks;
 mod characters;
 mod filled;
+mod methods;
 mod pipelines;
 mod promises;
 mod python;

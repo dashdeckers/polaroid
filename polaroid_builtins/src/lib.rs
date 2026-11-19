@@ -1,8 +1,9 @@
-//! The built-ins polaroid ships with: its blocks, and Polars' options with Python's defaults.
+//! The built-ins polaroid ships with: its blocks, the methods of an expression, Python's defaults.
 
 mod blocks;
 mod characters;
 mod filled;
+mod methods;
 mod python;
 
 pub use blocks::{
@@ -42,4 +43,5 @@ pub use blocks::{
     blocks,
 };
 pub use filled::Filled;
+pub use methods::{Arg, Method, Methods};
 pub use python::Python;
