@@ -63,7 +63,6 @@
   "library/groups": "built",
   polaroid_plot: "building",
   "utils/groups": "built",
-  "builtins/methods": "building",
   "builtins/methods": "built",
 )
 

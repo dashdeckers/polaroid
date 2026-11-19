@@ -24,7 +24,7 @@ pub(super) fn rows() -> Vec<Row> {
             |s, [lower_bound, upper_bound]| s.is_between(lower_bound, upper_bound, ClosedInterval::Both)),
         boolean.method("is_close",          ["other"],                      Fields, |s, [other]| s.is_close(other, 0.0, 1e-9, false)),
         boolean.method("is_duplicated",     [],                             Fields, |s, []| s.is_duplicated()),
-        boolean.method("is_empty",          [],                             Fields, |s, []| s.is_empty(true)),
+        boolean.method("is_empty",          [],                             Fields, |s, []| s.is_empty(false)),
         boolean.method("is_finite",         [],                             Fields, |s, []| s.is_finite()),
         boolean.method("is_first_distinct", [],                             Fields, |s, []| s.is_first_distinct()),
         boolean.method("is_in",             ["other"],                      Fields, |s, [other]| s.is_in(other, false)),
@@ -34,7 +34,7 @@ pub(super) fn rows() -> Vec<Row> {
         boolean.method("is_not_nan",        [],                             Fields, |s, []| s.is_not_nan()),
         boolean.method("is_not_null",       [],                             Fields, |s, []| s.is_not_null()),
         boolean.method("is_null",           [],                             Fields, |s, []| s.is_null()),
-        boolean.method("is_sorted",         [],                             Fields, |s, []| s.is_sorted(None, None)),
+        boolean.method("is_sorted",         [],                             Fields, |s, []| s.is_sorted(Some(false), Some(false))),
         boolean.method("is_unique",         [],                             Fields, |s, []| s.is_unique()),
         boolean.method("not_",              [],                             Fields, |s, []| s.not()),
 

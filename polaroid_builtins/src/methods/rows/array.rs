@@ -27,7 +27,7 @@ pub(super) fn rows() -> Vec<Row> {
         arr.method("min",           [],            Fields,                       |s, []| s.arr().min()),
         arr.method("shift",         ["n"],         Fields,                       |s, [n]| s.arr().shift(n))
             .with_default(&["n"], lit(1)),
-        arr.method("slice",         [],            Named(&["offset", "length"]), |s, []| s.arr().slice(lit(0), lit(1), true)),
+        arr.method("slice",         [],            Named(&["offset", "length"]), |s, []| s.arr().slice(lit(0), lit(i64::MAX), true)),
         arr.method("sort",          [],            Fields,                       |s, []| s.arr().sort(SortOptions::default())),
         arr.method("std",           [],            Named(&["ddof"]),             |s, []| s.arr().std(1)),
         arr.method("sum",           [],            Fields,                       |s, []| s.arr().sum()),

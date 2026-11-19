@@ -1233,26 +1233,42 @@ The node the call writes as JSON is the method's: each mark's place is a slot, a
 the payload that hold no slot are its options. So a row is data the Rust call made, and a row of
 a kind the build lacks does not compile. An input `*x` is a list of any length, `?x` may be left
 out, a default can be given to an input, and a field beside the kind, as the seed of `shuffle`,
-is an option too. The rows are a table read across, one row a line, which `cargo fmt` leaves as
-written.
+is an option too. The rows are a table read across, which `cargo fmt` leaves as written: most
+take a line, and a row that gives a default, a field beside its kind or a long call takes a few.
 
 #snip("../polaroid_builtins/src/methods/rows/list.rs", part("let list = Namespace", end: "\"contains\""))
 
 - *A method's node is what Polars builds, Polars reads it back unchanged, and no other method
   reads it.* Taken apart at the method's places and put back into a new call, it is the same
-  node.
+  node. An argument is put at its place; one that a new call leaves out has no place there yet:
+  an input that may be left out is added at the end of its list, and a kernel's kwarg into
+  `kwargs`.
   #example("builtins/methods/calls.rs", "every_method_makes_a_node_that_polars_reads_back_unchanged_and_no_other_method_reads")
   #example("builtins/methods/calls.rs", "a_node_taken_apart_at_its_methods_pointers_and_put_back_together_is_the_same_node")
-  #example("builtins/methods/calls.rs", "a_call_is_the_node_polars_builds")
+  #example("builtins/methods/builds.rs", "a_call_is_the_node_polars_builds")
 - *An input that may be left out is read given or not,* and is the last of its list.
-  #example("builtins/methods/calls.rs", "an_input_that_may_be_left_out_is_read_given_or_not")
+  #example("builtins/methods/builds.rs", "an_input_that_may_be_left_out_is_read_given_or_not")
+- *Arguments are written by name,* as Python's keywords. A method's order is its inputs, then the
+  fields of its payload, which is not always Python's: `str.strptime` has `ambiguous` first. An
+  option is named by the field of Polars' payload, not by Python's keyword: `options` of `cast`,
+  the rolling methods and `rank`, `delimiter` for Python's `separator`, `probs` for `quantiles`.
 - *A chain reads from its last call back to its root,* each call's receiver the call before it.
   #example("builtins/methods/chains.rs", "a_chain_reads_from_its_last_call_back_to_its_root")
-- *A new call starts from Python's defaults,* where Rust's differ: `rank` ranks ties by their
-  average, a rolling window of rows gives null until it is full, `ddof` is 1, `shift` and `diff`
-  move by one, `head` and `top_k` take 5. Names are Python's, `ge`, `floordiv`, `and_`, `not_`,
-  `struct`, and Rust's where Python has none, as `fill_null_with_strategy` and `sample_frac`.
-  #example("builtins/methods/chains.rs", "a_new_call_starts_from_pythons_defaults")
+- *A new call computes what Python's call computes with its defaults,* where Rust's differ:
+  `rank` ranks ties by their average, a rolling window of rows is null until it is full, its rank,
+  kurtosis, skew and deviation take Python's parameters, `ewm_mean` and the others keep nulls,
+  `is_sorted` asks for ascending order, `ddof` is 1, and `shift` and `diff` move by one. Where
+  Python has no default, as for `str.head`'s `n`, a new call has a value that runs, here 5. Each
+  row's new call was compared as JSON with py-polars 1.43.2's call at its defaults, on
+  2026-12-08: of the 202 whose Python call needs no argument, 198 make Python's node, and
+  `and_`, `or_`, `clip` and `dt.is_business_day` differ as Python's call without arguments makes
+  another node.
+  #example("builtins/methods/defaults.rs", "a_new_call_starts_from_pythons_defaults")
+- *Names are Python's,* `ge`, `floordiv`, `and_`, `not_`, `struct`, with inputs in Python's
+  order, as `top_k_by(by, k)` and `arctan2(y, x)` without receiver. Rust's name stays where one
+  Python method makes two kinds of node: `sample_n` and `sample_frac` are Python's `sample`,
+  `clip_min` and `clip_max` its `clip`, `fill_null_with_strategy` its `fill_null(strategy=..)`,
+  `shift_and_fill` its `shift(fill_value=..)`, `first_non_null` its `first(ignore_nulls=True)`.
 - *A reference is no method, and stands wherever a receiver or an argument does:* the call
   around `$x`, `@limit` or `{"$value": ..}` is read as any other.
   #example("builtins/methods/chains.rs", "a_reference_is_no_method_and_may_stand_wherever_a_receiver_or_an_argument_does")
@@ -1280,7 +1296,9 @@ list of the kinds that are not methods is what an upgrade checks first.
 *A kernel of a plugin is a method too,* made by `Methods::new` from the table of kernels the
 caller has (@core): a call with no receiver in the namespace of its plugin, `utils.agg_lists(..)`,
 its inputs a list and each kwarg of its schema an option at `/kwargs/<name>`, one the schema does
-not require one that may be left out. A kernel's call is read by the name it calls, whatever its
+not require one that may be left out. A kwarg's schema carries the `$defs` of the kwargs schema,
+so a `$ref` such as `#/$defs/Aggregation` is found in it; Polars' own rows refer to the defs of
+Polars' schema of an expression. A kernel's call is read by the name it calls, whatever its
 inputs and kwargs, and a kernel the table does not have, or one of a refused plugin, is no method.
 The built-in methods come first and are the same whatever kernels are added.
 
@@ -1288,6 +1306,7 @@ The built-in methods come first and are the same whatever kernels are added.
 
 - *A kernel is a method in its plugin's namespace, with its kwargs as options.*
   #example("builtins/methods/kernels.rs", "a_kernel_is_a_method_in_the_namespace_of_its_plugin_with_its_kwargs_as_options")
+  #example("builtins/methods/kernels.rs", "a_kwargs_schema_carries_the_defs_it_refers_to")
 - *A kernel's call is read by its name.*
   #example("builtins/methods/kernels.rs", "a_kernel_call_is_read_by_its_name_whatever_its_inputs_and_kwargs")
   #example("builtins/methods/kernels.rs", "the_built_in_methods_are_the_same_whatever_kernels_are_added")

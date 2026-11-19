@@ -1,7 +1,9 @@
 //! The methods of an expression checked against Polars' schema: every kind is one, or is listed.
 
+mod builds;
 mod calls;
 mod chains;
+mod defaults;
 mod kernels;
 mod schemas;
 

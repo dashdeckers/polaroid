@@ -1,4 +1,4 @@
-//! The methods of a function in no namespace, and the random picks.
+//! The methods of `FunctionExpr` in no namespace, and the random picks.
 
 use polars::prelude::*;
 use polars::series::ops::NullBehavior;
@@ -8,7 +8,16 @@ use polars_plan::plans::AExprSorted;
 use crate::methods::derive::Payload::{Except, Fields, Named};
 use crate::methods::derive::{Namespace, Row};
 
-/// Returns the rows of a function in no namespace; `repeat` is built whole, its function aliases.
+/// The options of `ewm_mean` and the others as Python's: an alpha of a half, and nulls kept.
+const EWM: EWMOptions = EWMOptions {
+    alpha: 0.5,
+    adjust: true,
+    bias: false,
+    min_periods: 1,
+    ignore_nulls: false,
+};
+
+/// Returns the rows of `FunctionExpr` in no namespace; `repeat` is built whole, as it aliases.
 #[rustfmt::skip]
 pub(super) fn rows() -> Vec<Row> {
     let function = Namespace { name: "", at: "/Function/function" };
@@ -18,7 +27,7 @@ pub(super) fn rows() -> Vec<Row> {
         function.method("abs",                     [],                             Fields,                          |s, []| s.abs()),
         function.method("append",                  ["other"],                      Fields,                          |s, [other]| s.append(other, true)),
         function.method("approx_n_unique",         [],                             Fields,                          |s, []| s.approx_n_unique()),
-        function.method("arctan2",                 ["x"],                          Fields,                          |s, [x]| s.arctan2(x)),
+        function.method("arctan2",                 ["y", "x"],                     Fields,                          |_, [y, x]| y.arctan2(x)),
         function.method("arg_max",                 [],                             Fields,                          |s, []| s.arg_max()),
         function.method("arg_min",                 [],                             Fields,                          |s, []| s.arg_min()),
         function.method("arg_sort",                [],                             Fields,                          |s, []| s.arg_sort(false, false)),
@@ -27,8 +36,8 @@ pub(super) fn rows() -> Vec<Row> {
         function.method("as_list",                 ["*exprs"],                     Fields,                          |_, [exprs]| as_list([exprs])),
         function.method("bottom_k",                ["k"],                          Except(&["descending"]),         |s, [k]| s.bottom_k(k))
             .with_default(&["k"], lit(5)),
-        function.method("bottom_k_by",             ["k", "by"],                    Except(&["descending"]),
-            |s, [k, by]| s.bottom_k_by(k, [by], vec![false]))
+        function.method("bottom_k_by",             ["by", "k"],                    Except(&["descending"]),
+            |s, [by, k]| s.bottom_k_by(k, [by], vec![false]))
             .with_default(&["k"], lit(5)),
         function.method("ceil",                    [],                             Fields,                          |s, []| s.ceil()),
         function.method("clip",                    ["lower_bound", "upper_bound"], Except(&["has_min", "has_max"]),
@@ -50,14 +59,14 @@ pub(super) fn rows() -> Vec<Row> {
         function.method("drop_nulls",              [],                             Fields,                          |s, []| s.drop_nulls()),
         function.method("entropy",                 [],                             Fields,
             |s, []| s.entropy(std::f64::consts::E, true)),
-        function.method("ewm_mean",                [],                             Fields,                          |s, []| s.ewm_mean(EWMOptions::default())),
+        function.method("ewm_mean",                [],                             Fields,                          |s, []| s.ewm_mean(EWM)),
         function.method("ewm_mean_by",             ["by"],                         Fields,
             |s, [by]| s.ewm_mean_by(by, Duration::parse("1d"))),
-        function.method("ewm_std",                 [],                             Fields,                          |s, []| s.ewm_std(EWMOptions::default())),
-        function.method("ewm_sum",                 [],                             Fields,                          |s, []| s.ewm_sum(EWMOptions::default())),
+        function.method("ewm_std",                 [],                             Fields,                          |s, []| s.ewm_std(EWM)),
+        function.method("ewm_sum",                 [],                             Fields,                          |s, []| s.ewm_sum(EWM)),
         function.method("ewm_sum_by",              ["by"],                         Fields,
             |s, [by]| s.ewm_sum_by(by, Duration::parse("1d"))),
-        function.method("ewm_var",                 [],                             Fields,                          |s, []| s.ewm_var(EWMOptions::default())),
+        function.method("ewm_var",                 [],                             Fields,                          |s, []| s.ewm_var(EWM)),
         function.method("exp",                     [],                             Fields,                          |s, []| s.exp()),
         function.method("extend_constant",         ["value", "n"],                 Fields,
             |s, [value, n]| s.extend_constant(value, n)),
@@ -114,7 +123,7 @@ pub(super) fn rows() -> Vec<Row> {
         function.method("search_sorted",           ["element"],                    Fields,
             |s, [element]| s.search_sorted(element, SearchSortedSide::Any, false)),
         function.method("set_sorted",              [],                             Fields,
-            |s, []| s.set_sorted_flag(AExprSorted::default())),
+            |s, []| s.set_sorted_flag(AExprSorted { descending: Some(false), nulls_last: Some(false) })),
         function.method("shift",                   ["n"],                          Fields,                          |s, [n]| s.shift(n))
             .with_default(&["n"], lit(1)),
         function.method("shift_and_fill",          ["n", "fill_value"],            Fields,
@@ -128,8 +137,8 @@ pub(super) fn rows() -> Vec<Row> {
         function.method("to_physical",             [],                             Fields,                          |s, []| s.to_physical()),
         function.method("top_k",                   ["k"],                          Except(&["descending"]),         |s, [k]| s.top_k(k))
             .with_default(&["k"], lit(5)),
-        function.method("top_k_by",                ["k", "by"],                    Except(&["descending"]),
-            |s, [k, by]| s.top_k_by(k, [by], vec![false]))
+        function.method("top_k_by",                ["by", "k"],                    Except(&["descending"]),
+            |s, [by, k]| s.top_k_by(k, [by], vec![false]))
             .with_default(&["k"], lit(5)),
         function.method("truncate",                [],                             Fields,                          |s, []| s.truncate(0)),
         function.method("unique",                  [],                             Named(&["maintain_order"]),      |s, []| s.unique()),
@@ -138,11 +147,11 @@ pub(super) fn rows() -> Vec<Row> {
         function.method("value_counts",            [],                             Fields,
             |s, []| s.value_counts(false, false, "count", false)),
 
-        random.method("sample_frac", ["frac"], Except(&["is_fraction"]), |s, [frac]| s.sample_frac(frac, false, None, None))
+        random.method("sample_frac", ["fraction"], Except(&["is_fraction"]), |s, [fraction]| s.sample_frac(fraction, false, None, None))
             .beside(&["seed"]),
-        random.method("sample_n",    ["n"],    Except(&["is_fraction"]), |s, [n]| s.sample_n(n, false, None, None))
+        random.method("sample_n",    ["n"],        Except(&["is_fraction"]), |s, [n]| s.sample_n(n, false, None, None))
             .beside(&["seed"]),
-        random.method("shuffle",     [],       Fields,                   |s, []| s.shuffle(None))
+        random.method("shuffle",     [],           Fields,                   |s, []| s.shuffle(None))
             .beside(&["seed"]),
     ]
 }

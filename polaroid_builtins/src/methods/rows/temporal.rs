@@ -1,4 +1,4 @@
-//! The methods of `.dt`, and the functions that build dates and durations.
+//! The methods of `.dt`, and the methods without receiver that build dates and durations.
 
 use polars::prelude::*;
 

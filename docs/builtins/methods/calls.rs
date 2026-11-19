@@ -1,11 +1,12 @@
-//! Calls of methods: each node is what Polars builds and reads back, and one method reads it.
+//! Calls of methods: each node Polars reads back, one method reads it, and it comes apart and back.
 
 use polaroid_builtins::{Method, Methods};
+use polaroid_core::Pointer;
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use super::{json_of, label, method};
-use crate::Result;
+use super::kernels::kernels;
+use super::label;
 
 /// Returns the node of `method` on a column `receiver`, each input a column of its name.
 pub(super) fn filled(method: &Method) -> Value {
@@ -53,10 +54,44 @@ fn every_method_makes_a_node_that_polars_reads_back_unchanged_and_no_other_metho
     assert_eq!(problems, Vec::<String>::new());
 }
 
+/// Puts `value` at `at` in `node`: in its place, else at the end of its list or into its object.
+pub(super) fn put(
+    node: &mut Value,
+    at: &Pointer,
+    value: Value,
+) {
+    if let Some(slot) = node.pointer_mut(at.as_str()) {
+        *slot = value;
+    } else if let Some((parent, key)) = at
+        .as_str()
+        .rsplit_once('/')
+    {
+        match node.pointer_mut(parent) {
+            Some(Value::Array(items)) => items.push(value),
+            Some(Value::Object(fields)) => {
+                fields.insert(key.to_owned(), value);
+            }
+            _ => {}
+        }
+    }
+}
+
 #[test]
 fn a_node_taken_apart_at_its_methods_pointers_and_put_back_together_is_the_same_node() {
-    for method in Methods::default().all() {
-        let node = filled(method);
+    for method in Methods::new(&kernels()).all() {
+        let mut node = filled(method);
+        for arg in method
+            .inputs
+            .iter()
+            .chain(&method.options)
+        {
+            if node
+                .pointer(arg.at.as_str())
+                .is_none()
+            {
+                put(&mut node, &arg.at, json!({ "Column": arg.name }));
+            }
+        }
         let receiver = method
             .receiver
             .as_ref()
@@ -68,87 +103,11 @@ fn a_node_taken_apart_at_its_methods_pointers_and_put_back_together_is_the_same_
             .inputs
             .iter()
             .chain(&method.options)
-            .filter(|arg| !arg.is_optional)
         {
-            let value = node
-                .pointer(arg.at.as_str())
-                .cloned();
-            if let (Some(slot), Some(value)) = (again.pointer_mut(arg.at.as_str()), value) {
-                *slot = value;
+            if let Some(value) = node.pointer(arg.at.as_str()) {
+                put(&mut again, &arg.at, value.clone());
             }
         }
         assert_eq!(again, node, "{}", label(method));
     }
-}
-
-#[test]
-fn a_call_is_the_node_polars_builds() -> Result {
-    let methods = Methods::default();
-    let pattern = col("receiver")
-        .str()
-        .contains(col("pattern"), true);
-    assert_eq!(
-        filled(method(&methods, "str", "contains")?),
-        json_of(pattern)?
-    );
-    let cast = col("receiver").strict_cast(DataType::String);
-    assert_eq!(filled(method(&methods, "", "cast")?), json_of(cast)?);
-    let add = col("receiver") + col("other");
-    assert_eq!(filled(method(&methods, "", "add")?), json_of(add)?);
-    let coalesced = method(&methods, "", "coalesce")?;
-    assert_eq!(filled(coalesced), json_of(coalesce(&[col("exprs")]))?);
-    let clip_min = method(&methods, "", "clip_min")?;
-    assert!(clip_min.reads(&json_of(col("a").clip_min(lit(0)))?));
-    assert!(!clip_min.reads(&json_of(col("a").clip_max(lit(0)))?));
-    assert!(
-        clip_min
-            .options
-            .is_empty()
-    );
-    let contains = filled(method(&methods, "list", "contains")?);
-    let built = col("receiver")
-        .list()
-        .contains(col("item"), true);
-    assert_eq!(contains, json_of(built)?);
-    let concat = method(&methods, "", "concat_list")?;
-    assert_eq!(concat.receiver, None);
-    assert_eq!(filled(concat), json_of(concat_list([col("exprs")])?)?);
-    let sample_n = method(&methods, "list", "sample_n")?;
-    let by_count = json_of(
-        col("a")
-            .list()
-            .sample_n(lit(2), false, None, None),
-    )?;
-    let by_fraction = json_of(
-        col("a")
-            .list()
-            .sample_fraction(lit(0.5), false, None, None),
-    )?;
-    assert!(sample_n.reads(&by_count) && !sample_n.reads(&by_fraction));
-    let get = method(&methods, "list", "get")?;
-    let names: Vec<&str> = get
-        .options
-        .iter()
-        .map(|option| option.name.as_str())
-        .collect();
-    assert_eq!(names, ["null_on_oob"]);
-    Ok(())
-}
-
-#[test]
-fn an_input_that_may_be_left_out_is_read_given_or_not() -> Result {
-    let methods = Methods::default();
-    let replace = method(&methods, "", "replace_strict")?;
-    let bare = col("a").replace_strict(lit(1), lit(2), None, None::<DataType>);
-    let given = col("a").replace_strict(lit(1), lit(2), Some(lit(0)), None::<DataType>);
-    assert!(replace.reads(&json_of(bare)?) && replace.reads(&json_of(given)?));
-    let default = replace
-        .inputs
-        .last()
-        .ok_or("no inputs")?;
-    assert!(default.is_optional);
-    assert_eq!(default.at.as_str(), "/Function/input/3");
-    let inputs = json!([{ "Column": "receiver" }, { "Column": "old" }, { "Column": "new" }]);
-    assert_eq!(filled(replace)["Function"]["input"], inputs);
-    Ok(())
 }

@@ -8,18 +8,34 @@ use serde_json::{Value, json};
 
 use crate::Result;
 
-/// Returns a table of the kernel `utils.agg_lists`, of two kwargs, and of a plugin `off` refused.
-fn kernels() -> Kernels {
-    let kwargs = json!({
+/// Returns the kwargs schema of `utils.agg_lists` as the utils tests pin it, without its texts.
+fn agg_lists() -> Value {
+    let statistic = [
+        "sum", "mean", "median", "min", "max", "std", "delta", "count",
+    ];
+    json!({
         "type": "object",
         "properties": {
-            "list_length": { "type": "integer" },
-            "aggregation": { "type": "string", "enum": ["mean", "sum"] },
+            "list_length": { "type": "integer", "format": "uint", "minimum": 0 },
+            "aggregation": { "$ref": "#/$defs/Aggregation" },
+            "empty": { "$ref": "#/$defs/Empty" },
+            "strict": { "type": "boolean" },
         },
-        "required": ["list_length"],
-    });
+        "required": ["list_length", "aggregation", "empty", "strict"],
+        "additionalProperties": false,
+        "$defs": {
+            "Aggregation": { "type": "string", "enum": statistic },
+            "Empty": { "type": "string", "enum": ["null", "zero"] },
+        },
+    })
+}
+
+/// Returns a table of `utils.agg_lists`, `t.loose` of a kwarg not required, and `off` refused.
+pub(super) fn kernels() -> Kernels {
+    let loose = json!({ "type": "object", "properties": { "n": { "type": "integer" } } });
     Kernels::new([
-        kernel("utils.agg_lists", &kwargs, |_, _| Ok(lit(0))),
+        kernel("utils.agg_lists", &agg_lists(), |_, _| Ok(lit(0))),
+        kernel("t.loose", &loose, |_, _| Ok(lit(0))),
         refused("off", "the plugin `off` is found and not loaded"),
     ])
 }
@@ -44,12 +60,41 @@ fn a_kernel_is_a_method_in_the_namespace_of_its_plugin_with_its_kwargs_as_option
         .collect();
     let expected = [
         ("list_length", "/kwargs/list_length", false),
-        ("aggregation", "/kwargs/aggregation", true),
+        ("aggregation", "/kwargs/aggregation", false),
+        ("empty", "/kwargs/empty", false),
+        ("strict", "/kwargs/strict", false),
     ];
     assert_eq!(options, expected);
-    assert_eq!(agg.options[0].schema, json!({ "type": "integer" }));
+    let loose = methods
+        .find("t", "loose", false)
+        .and_then(|loose| {
+            loose
+                .options
+                .first()
+        })
+        .ok_or("no kwarg")?;
+    assert!(loose.is_optional);
     let new = json!({ "$kernel": "utils.agg_lists", "inputs": [], "kwargs": {} });
     assert_eq!(agg.call(Value::Null), new);
+    Ok(())
+}
+
+#[test]
+fn a_kwargs_schema_carries_the_defs_it_refers_to() -> Result {
+    let methods = Methods::new(&kernels());
+    let aggregation = methods
+        .find("utils", "agg_lists", false)
+        .and_then(|agg| agg.options.get(1))
+        .ok_or("no kwarg")?;
+    let reference = aggregation.schema["$ref"]
+        .as_str()
+        .and_then(|at| at.strip_prefix('#'))
+        .ok_or("no reference")?;
+    let named = aggregation
+        .schema
+        .pointer(reference)
+        .ok_or("the reference names nothing in the kwarg's schema")?;
+    assert_eq!(named, &agg_lists()["$defs"]["Aggregation"]);
     Ok(())
 }
 
@@ -85,5 +130,5 @@ fn the_built_in_methods_are_the_same_whatever_kernels_are_added() {
         .cloned()
         .collect();
     assert_eq!(first, built_in);
-    assert_eq!(table.all().count(), built_in.len() + 1);
+    assert_eq!(table.all().count(), built_in.len() + 2);
 }

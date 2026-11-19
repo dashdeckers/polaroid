@@ -1,4 +1,4 @@
-//! A chain of calls read back to its root, a new call at Python's defaults, and references in one.
+//! A chain of calls read back to its root, and references in one.
 
 use polaroid_builtins::{Method, Methods};
 use polars::prelude::*;
@@ -66,73 +66,6 @@ fn a_chain_reads_from_its_last_call_back_to_its_root() -> Result {
         .ok_or("no call of contains")?;
     assert_eq!(argument(contains, found, "item"), Some(&json_of(lit("x"))?));
     assert_eq!(argument(contains, found, "nulls_equal"), Some(&json!(true)));
-    Ok(())
-}
-
-/// Returns the column `x` of 3, 3, 3 and 6 through a new call of `name` in no namespace, as floats.
-fn new_call(name: &str) -> Result<Vec<Option<f64>>> {
-    let node = method(&Methods::default(), "", name)?.call(json!({ "Column": "x" }));
-    let expr: Expr = serde_json::from_value(node)?;
-    let rows = df!("x" => [3.0, 3.0, 3.0, 6.0])?
-        .lazy()
-        .select([expr.cast(DataType::Float64)])
-        .collect()?;
-    Ok(rows
-        .column("x")?
-        .f64()?
-        .iter()
-        .collect())
-}
-
-#[test]
-fn a_new_call_starts_from_pythons_defaults() -> Result {
-    assert_eq!(
-        new_call("rank")?,
-        [
-            Some(2.0),
-            Some(2.0),
-            Some(2.0),
-            Some(4.0)
-        ]
-    );
-    assert_eq!(
-        new_call("rolling_mean")?,
-        [
-            None,
-            None,
-            Some(3.0),
-            Some(4.0)
-        ]
-    );
-    let methods = Methods::default();
-    let column = json!({ "Column": "x" });
-    let called = |name: &str| -> Result<Expr> {
-        let node = method(&methods, "list", name)?.call(column.clone());
-        Ok(serde_json::from_value(node)?)
-    };
-    let rows = df!("x" => [Series::new("".into(), [1.0, 2.0, 3.0])])?
-        .lazy()
-        .select([
-            called("std")?.alias("std"),
-            called("shift")?.alias("shift"),
-        ])
-        .collect()?;
-    assert_eq!(
-        rows.column("std")?
-            .f64()?
-            .get(0),
-        Some(1.0)
-    );
-    let shifted = rows
-        .column("shift")?
-        .list()?
-        .get_as_series(0)
-        .ok_or("no row")?;
-    let shifted: Vec<Option<f64>> = shifted
-        .f64()?
-        .iter()
-        .collect();
-    assert_eq!(shifted, [None, Some(1.0), Some(2.0)]);
     Ok(())
 }
 

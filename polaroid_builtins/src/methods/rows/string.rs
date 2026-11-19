@@ -66,7 +66,8 @@ pub(super) fn rows() -> Vec<Row> {
         str.method("tail",              ["n"],                        Fields,                       |s, [n]| s.str().tail(n))
             .with_default(&["n"], lit(5)),
         str.method("to_decimal",        [],                           Fields,                       |s, []| s.str().to_decimal(0)),
-        str.method("to_integer",        ["base"],                     Fields,                       |s, [base]| s.str().to_integer(base, None, true))
+        str.method("to_integer",        ["base"],                     Fields,
+            |s, [base]| s.str().to_integer(base, Some(DataType::Int64), true))
             .with_default(&["base"], lit(10)),
         str.method("to_lowercase",      [],                           Fields,                       |s, []| s.str().to_lowercase()),
         str.method("to_uppercase",      [],                           Fields,                       |s, []| s.str().to_uppercase()),

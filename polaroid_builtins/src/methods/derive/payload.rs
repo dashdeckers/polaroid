@@ -30,19 +30,14 @@ pub(super) fn options(
 ) -> Option<Vec<Arg>> {
     let is_struct = content.is_some_and(Value::is_object) && !matches!(payload, Payload::Named(_));
     let is_tuple = holds(kind) || matches!(payload, Payload::Named(names) if names.len() > 1);
-    let part = |key: String| {
-        let at = format!("{kind}/{key}");
-        (key, at)
-    };
     let parts: Vec<(String, String)> = match content {
         None => Vec::new(),
         Some(Value::Object(fields)) if is_struct => fields
             .keys()
-            .cloned()
-            .map(part)
+            .map(|key| (key.clone(), format!("{kind}/{key}")))
             .collect(),
         Some(Value::Array(parts)) if is_tuple => (0..parts.len())
-            .map(|i| part(i.to_string()))
+            .map(|i| (i.to_string(), format!("{kind}/{i}")))
             .collect(),
         Some(_) => vec![(String::new(), kind.to_owned())],
     };

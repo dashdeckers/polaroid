@@ -163,7 +163,7 @@ impl Row {
 }
 
 /// Returns an argument `name` at `at`, its schema still to be found.
-fn arg(
+pub(super) fn arg(
     name: &str,
     at: Pointer,
     is_variadic: bool,

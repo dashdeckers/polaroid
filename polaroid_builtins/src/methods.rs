@@ -36,7 +36,7 @@ pub struct Arg {
     pub is_variadic: bool,
     /// It may be left out: the last of its list, or a kwarg its kernel does not require.
     pub is_optional: bool,
-    /// The schema of its value, from Polars' schema of an expression or a kernel's kwargs.
+    /// The schema of its value; `$ref`s into `expr_defs()`, a kwarg's into the `$defs` it carries.
     pub schema: Value,
 }
 

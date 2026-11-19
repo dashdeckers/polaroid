@@ -38,13 +38,9 @@ impl Slots {
             Some((0, _)) => Some(found.remove(0).1),
             _ => None,
         };
-        let places: Vec<usize> = found
+        if !found
             .iter()
             .map(|(place, _)| *place)
-            .collect();
-        if !places
-            .iter()
-            .copied()
             .eq(1..=inputs.len())
         {
             return Err("the node does not have each input once".into());
