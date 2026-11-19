@@ -82,34 +82,39 @@ impl Namespace {
 }
 
 impl Row {
+    /// Returns the row as `change` leaves it, or its mistake `why` where `change` finds nothing.
+    fn changed(
+        self,
+        why: &str,
+        change: impl FnOnce(&mut Method) -> Option<()>,
+    ) -> Row {
+        Row(self
+            .0
+            .and_then(|mut method| match change(&mut method) {
+                Some(()) => Ok(method),
+                None => Err(format!("`{}.{}`: {why}", method.namespace, method.name)),
+            }))
+    }
+
     /// Gives each of `inputs` the default `value`, as Python's method has it.
     pub(super) fn with_default(
         self,
         inputs: &[&str],
         value: Expr,
     ) -> Row {
-        Row(self
-            .0
-            .and_then(|mut method| {
-                let value = serde_json::to_value(&value).map_err(|e| e.to_string())?;
-                for name in inputs {
-                    let slot = method
-                        .inputs
-                        .iter()
-                        .find(|input| input.name == *name && !input.is_variadic)
-                        .and_then(|input| {
-                            method
-                                .node
-                                .pointer_mut(input.at.as_str())
-                        })
-                        .ok_or(format!(
-                            "`{}.{}`: no input `{name}`",
-                            method.namespace, method.name
-                        ))?;
-                    *slot = value.clone();
-                }
-                Ok(method)
-            }))
+        let value = serde_json::to_value(&value).ok();
+        self.changed(&format!("no input in {inputs:?}"), |method| {
+            for name in inputs {
+                let input = method
+                    .inputs
+                    .iter()
+                    .find(|input| input.name == *name && !input.is_variadic)?;
+                *method
+                    .node
+                    .pointer_mut(input.at.as_str())? = value.clone()?;
+            }
+            Some(())
+        })
     }
 
     /// Makes options of `fields` of the struct around the enum, as the seed of `shuffle`.
@@ -117,36 +122,26 @@ impl Row {
         self,
         fields: &[&str],
     ) -> Row {
-        Row(self
-            .0
-            .and_then(|mut method| {
-                let kind = method
-                    .variant
-                    .as_ref()
-                    .map(Pointer::as_str)
-                    .unwrap_or_default();
-                let holder = kind
-                    .rsplitn(3, '/')
-                    .last()
-                    .unwrap_or_default();
-                for name in fields {
-                    let at = Pointer::from(holder).join(name);
-                    if method
-                        .node
-                        .pointer(at.as_str())
-                        .is_none()
-                    {
-                        return Err(format!(
-                            "`{}.{}`: no `{name}` beside its kind",
-                            method.namespace, method.name
-                        ));
-                    }
-                    method
-                        .options
-                        .push(arg(name, at, false, false));
-                }
-                Ok(method)
-            }))
+        self.changed(&format!("no {fields:?} beside its kind"), |method| {
+            let kind = method
+                .variant
+                .as_ref()?
+                .as_str();
+            let holder = Pointer::from(
+                kind.rsplitn(3, '/')
+                    .last()?,
+            );
+            for name in fields {
+                let at = holder.join(name);
+                method
+                    .node
+                    .pointer(at.as_str())?;
+                method
+                    .options
+                    .push(arg(name, at, false, false));
+            }
+            Some(())
+        })
     }
 
     /// Returns the method with the schema of each argument, or why it is a mistake.

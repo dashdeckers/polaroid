@@ -2,7 +2,7 @@
 
 mod calls;
 mod chains;
-mod missing;
+mod kernels;
 mod schemas;
 
 use std::collections::BTreeSet;
@@ -12,8 +12,6 @@ use polaroid_core::Pointer;
 use polaroid_core::schema::{expr_defs, field, open, variants};
 use polars::prelude::*;
 use serde_json::Value;
-
-use self::missing::MISSING;
 
 /// The kinds of node that no method makes, each with why.
 const OTHERS: &[(&str, &str)] = &[
@@ -160,7 +158,6 @@ fn every_kind_of_expression_polars_has_is_a_method_or_is_listed_with_its_reason(
         .chain([""])
         .collect();
     let mut problems = Vec::new();
-    let mut unread = Vec::new();
     for at in &enums {
         let variants = variants_at(at);
         if variants.is_empty() {
@@ -174,7 +171,9 @@ fn every_kind_of_expression_polars_has_is_a_method_or_is_listed_with_its_reason(
                 .filter_map(|inner| inner.strip_prefix(kind.as_str()))
                 .any(|rest| rest.is_empty() || rest.starts_with('/'));
             match (is_read, is_split) {
-                (false, false) => unread.push(kind),
+                (false, false) => problems.push(format!(
+                    "`{kind}`: no method reads it, and it is not listed"
+                )),
                 (true, true) => problems.push(format!("`{kind}`: it is read and split")),
                 _ => {}
             }
@@ -200,5 +199,4 @@ fn every_kind_of_expression_polars_has_is_a_method_or_is_listed_with_its_reason(
         }
     }
     assert_eq!(problems, Vec::<String>::new());
-    assert_eq!(unread, MISSING);
 }

@@ -1248,7 +1248,10 @@ written.
   #example("builtins/methods/calls.rs", "an_input_that_may_be_left_out_is_read_given_or_not")
 - *A chain reads from its last call back to its root,* each call's receiver the call before it.
   #example("builtins/methods/chains.rs", "a_chain_reads_from_its_last_call_back_to_its_root")
-- *A new call starts from Python's defaults,* such as a `ddof` of 1 and a shift by one.
+- *A new call starts from Python's defaults,* where Rust's differ: `rank` ranks ties by their
+  average, a rolling window of rows gives null until it is full, `ddof` is 1, `shift` and `diff`
+  move by one, `head` and `top_k` take 5. Names are Python's, `ge`, `floordiv`, `and_`, `not_`,
+  `struct`, and Rust's where Python has none, as `fill_null_with_strategy` and `sample_frac`.
   #example("builtins/methods/chains.rs", "a_new_call_starts_from_pythons_defaults")
 - *A reference is no method, and stands wherever a receiver or an argument does:* the call
   around `$x`, `@limit` or `{"$value": ..}` is read as any other.
@@ -1262,13 +1265,46 @@ written.
   #example("builtins/methods/schemas.rs", "every_name_in_a_namespace_is_one_method_with_a_receiver_and_one_without_at_most")
 - *A row that cannot be made is a programmer's mistake:* making the table panics with every
   such row and why, as a registry panics at a mistake in a block.
-- *Every kind of node Polars has is a method, or is listed with its reason.* The test walks
-  Polars' schema from the root: at every enum a method or a listed kind names, each variant is
-  read by a method, listed, or told apart by an enum further in. So a variant Polars adds is
-  found, and the list of the kinds that are not methods is what an upgrade checks first. *For
-  now the methods of `.list` and three others are built,* and the test pins the kinds still to
-  come, a list that empties as the rows of each namespace arrive.
-  #example("builtins/methods.rs", "every_kind_of_expression_polars_has_is_a_method_or_is_listed_with_its_reason")
+- *Nine rows build their node whole,* since their Rust function adds an alias or there is none:
+  `field`, the six selectors of `cs`, `repeat` and `datetime`. Each is still checked as every row is.
+
+*Every kind of node Polars has is a method, or is listed with its reason.* The test walks Polars'
+schema from the root: at every enum a method or a listed kind names, each variant is read by a
+method, listed, or told apart by an enum further in. So a variant Polars adds is found, and the
+list of the kinds that are not methods is what an upgrade checks first.
+
+#example("builtins/methods.rs", "every_kind_of_expression_polars_has_is_a_method_or_is_listed_with_its_reason")
+
+#snip("builtins/methods.rs", item("OTHERS"))
+
+*A kernel of a plugin is a method too,* made by `Methods::new` from the table of kernels the
+caller has (@core): a call with no receiver in the namespace of its plugin, `utils.agg_lists(..)`,
+its inputs a list and each kwarg of its schema an option at `/kwargs/<name>`, one the schema does
+not require one that may be left out. A kernel's call is read by the name it calls, whatever its
+inputs and kwargs, and a kernel the table does not have, or one of a refused plugin, is no method.
+The built-in methods come first and are the same whatever kernels are added.
+
+#snip("../polaroid_builtins/src/methods.rs", item("new"))
+
+- *A kernel is a method in its plugin's namespace, with its kwargs as options.*
+  #example("builtins/methods/kernels.rs", "a_kernel_is_a_method_in_the_namespace_of_its_plugin_with_its_kwargs_as_options")
+- *A kernel's call is read by its name.*
+  #example("builtins/methods/kernels.rs", "a_kernel_call_is_read_by_its_name_whatever_its_inputs_and_kwargs")
+  #example("builtins/methods/kernels.rs", "the_built_in_methods_are_the_same_whatever_kernels_are_added")
+
+*Not here:* the text of a chain, short or long, the help text of a method, and typing a call are
+the editor's, and come with it.
+
+#note(kind: "Polars 0.55.2")[
+  An upgrade of Polars goes through the table in steps. A method renamed or with other arguments
+  makes its row fail to compile: the row's call is changed to the new one, and the derivation
+  checks the rest. A kind added fails the coverage test with "no method reads it, and it is not
+  listed": a row is added that calls the Rust method that makes it, or the kind is listed with its
+  reason. A kind removed fails to compile, or the test says the schema has no such kind. Other
+  fields of a payload make the table panic with each row that no longer fits, and a changed
+  serde of a node fails the round trip. A default changed in Rust fails the tests of Python's
+  defaults where it touches them.
+]
 
 == Notes
 

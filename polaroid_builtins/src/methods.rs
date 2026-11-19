@@ -1,19 +1,21 @@
 //! The methods of an expression: each kind of Polars' node read as a call, as Python writes it.
 
 mod derive;
+mod kernel;
 mod rows;
 
-use polaroid_core::Pointer;
+use polaroid_core::names::{Kind, reference};
+use polaroid_core::{Kernels, Pointer};
 use serde_json::Value;
 
 /// A method of an expression: the node of a new call, and where its receiver and arguments are.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Method {
-    /// Its namespace, `list` of `.list.contains()`, or empty for none.
+    /// Its namespace, `list` of `.list.contains()` or a kernel's plugin, or empty for none.
     pub namespace: String,
     /// Its name as Python writes it: `contains`, `ge`, `and_`.
     pub name: String,
-    /// The enum and the variant of its node: `/Function/function/ListExpr/Contains`.
+    /// The enum and variant of its node, `/Function/function/ListExpr/Contains`; none for a kernel.
     pub variant: Option<Pointer>,
     /// The expression it is called on; none for a method without one, as `pl.concat_list(..)`.
     pub receiver: Option<Pointer>,
@@ -32,13 +34,13 @@ pub struct Arg {
     pub at: Pointer,
     /// Its value is a list of any number of expressions.
     pub is_variadic: bool,
-    /// It may be left out: the last of its list, and there only where it is given.
+    /// It may be left out: the last of its list, or a kwarg its kernel does not require.
     pub is_optional: bool,
-    /// The schema of its value, a part of Polars' schema of an expression, `$ref`s into its defs.
+    /// The schema of its value, from Polars' schema of an expression or a kernel's kwargs.
     pub schema: Value,
 }
 
-/// The methods of an expression: Polars' own, in the order of their rows.
+/// The methods of an expression: Polars' own in the order of their rows, then the kernels.
 #[derive(Clone, Debug)]
 pub struct Methods {
     methods: Vec<Method>,
@@ -63,12 +65,25 @@ impl Default for Methods {
 }
 
 impl Methods {
+    /// Makes the table of the built-in methods and of each kernel `kernels` has, but a refused one.
+    pub fn new(kernels: &Kernels) -> Methods {
+        let mut table = Methods::default();
+        for (name, schema) in kernels.list() {
+            if let Ok(schema) = schema {
+                table
+                    .methods
+                    .push(kernel::method(name, schema));
+            }
+        }
+        table
+    }
+
     /// Returns every method, in the order of their rows.
     pub fn all(&self) -> impl Iterator<Item = &Method> {
         self.methods.iter()
     }
 
-    /// Returns the method `node` is a call of, or none for a node no method makes.
+    /// Returns the method `node` is a call of, or none for another reference or a node of no row.
     pub fn read(
         &self,
         node: &Value,
@@ -118,7 +133,12 @@ impl Method {
         &self,
         node: &Value,
     ) -> bool {
-        self.fits(&self.node, node, &Pointer::from(""))
+        match self.variant {
+            Some(_) => self.fits(&self.node, node, &Pointer::from("")),
+            None => reference(node).is_some_and(|called| {
+                called.kind == Kind::Kernel && Some(called.name) == self.node["$kernel"].as_str()
+            }),
+        }
     }
 
     /// Checks whether `node` is `template` but at a slot; `at` is where both are in the node.

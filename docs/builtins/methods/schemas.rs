@@ -85,5 +85,21 @@ fn a_field_beside_the_kind_of_a_node_is_an_option_of_its_method() -> crate::Resu
         .ok_or("no seed")?;
     assert_eq!(shuffle.name, "shuffle");
     assert_eq!(node.pointer(seed.at.as_str()), Some(&json!(7)));
+    let window = RollingOptionsFixedWindow {
+        window_size: 3,
+        ..Default::default()
+    };
+    let node = json_of(col("a").rolling_mean(window))?;
+    let rolling = methods
+        .read(&node)
+        .ok_or("no method reads it")?;
+    let options = rolling
+        .options
+        .iter()
+        .find(|option| option.name == "options")
+        .and_then(|option| node.pointer(option.at.as_str()))
+        .ok_or("no options")?;
+    assert_eq!(rolling.name, "rolling_mean");
+    assert_eq!(options["window_size"], json!(3));
     Ok(())
 }

@@ -84,6 +84,27 @@ fn a_node_taken_apart_at_its_methods_pointers_and_put_back_together_is_the_same_
 #[test]
 fn a_call_is_the_node_polars_builds() -> Result {
     let methods = Methods::default();
+    let pattern = col("receiver")
+        .str()
+        .contains(col("pattern"), true);
+    assert_eq!(
+        filled(method(&methods, "str", "contains")?),
+        json_of(pattern)?
+    );
+    let cast = col("receiver").strict_cast(DataType::String);
+    assert_eq!(filled(method(&methods, "", "cast")?), json_of(cast)?);
+    let add = col("receiver") + col("other");
+    assert_eq!(filled(method(&methods, "", "add")?), json_of(add)?);
+    let coalesced = method(&methods, "", "coalesce")?;
+    assert_eq!(filled(coalesced), json_of(coalesce(&[col("exprs")]))?);
+    let clip_min = method(&methods, "", "clip_min")?;
+    assert!(clip_min.reads(&json_of(col("a").clip_min(lit(0)))?));
+    assert!(!clip_min.reads(&json_of(col("a").clip_max(lit(0)))?));
+    assert!(
+        clip_min
+            .options
+            .is_empty()
+    );
     let contains = filled(method(&methods, "list", "contains")?);
     let built = col("receiver")
         .list()

@@ -64,6 +64,7 @@
   polaroid_plot: "building",
   "utils/groups": "built",
   "builtins/methods": "building",
+  "builtins/methods": "built",
 )
 
 // Returns the stroke, fill and text colour for a piece's state.

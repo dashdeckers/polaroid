@@ -30,7 +30,9 @@ fn a_chain_reads_from_its_last_call_back_to_its_root() -> Result {
             .list()
             .sort(SortOptions::default())
             .list()
-            .contains(lit("x"), true),
+            .contains(lit("x"), true)
+            .not()
+            .alias("found"),
     )?;
     let methods = Methods::default();
     let mut names = Vec::new();
@@ -49,26 +51,59 @@ fn a_chain_reads_from_its_last_call_back_to_its_root() -> Result {
     assert_eq!(
         names,
         [
+            "alias",
+            "not_",
             "contains",
             "sort",
-            "drop_nulls"
+            "drop_nulls",
+            "col"
         ]
     );
     assert_eq!(*node, json!({ "Column": "names" }));
     let contains = method(&methods, "list", "contains")?;
-    assert_eq!(
-        argument(contains, &chain, "item"),
-        Some(&json_of(lit("x"))?)
-    );
-    assert_eq!(
-        argument(contains, &chain, "nulls_equal"),
-        Some(&json!(true))
-    );
+    let found = chain
+        .pointer("/Alias/0/Function/input/0")
+        .ok_or("no call of contains")?;
+    assert_eq!(argument(contains, found, "item"), Some(&json_of(lit("x"))?));
+    assert_eq!(argument(contains, found, "nulls_equal"), Some(&json!(true)));
     Ok(())
+}
+
+/// Returns the column `x` of 3, 3, 3 and 6 through a new call of `name` in no namespace, as floats.
+fn new_call(name: &str) -> Result<Vec<Option<f64>>> {
+    let node = method(&Methods::default(), "", name)?.call(json!({ "Column": "x" }));
+    let expr: Expr = serde_json::from_value(node)?;
+    let rows = df!("x" => [3.0, 3.0, 3.0, 6.0])?
+        .lazy()
+        .select([expr.cast(DataType::Float64)])
+        .collect()?;
+    Ok(rows
+        .column("x")?
+        .f64()?
+        .iter()
+        .collect())
 }
 
 #[test]
 fn a_new_call_starts_from_pythons_defaults() -> Result {
+    assert_eq!(
+        new_call("rank")?,
+        [
+            Some(2.0),
+            Some(2.0),
+            Some(2.0),
+            Some(4.0)
+        ]
+    );
+    assert_eq!(
+        new_call("rolling_mean")?,
+        [
+            None,
+            None,
+            Some(3.0),
+            Some(4.0)
+        ]
+    );
     let methods = Methods::default();
     let column = json!({ "Column": "x" });
     let called = |name: &str| -> Result<Expr> {
