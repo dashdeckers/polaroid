@@ -3,6 +3,7 @@
 mod args;
 mod block;
 mod cells;
+mod choices;
 mod columns;
 mod demo;
 mod examples;

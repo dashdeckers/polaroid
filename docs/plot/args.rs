@@ -74,7 +74,6 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
         }
         json!({ "layers": [layer] })
     };
-    let rect = |y: Value| json!({ "layers": [{ "mark": "rect", "x": column("x"), "x2": column("x"), "y": y }] });
     let cases = [
         (
             json!({ "width": 0 }),
@@ -111,7 +110,16 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
             "/y_axis/limits",
             "a log axis starts above 0",
         ),
-        (rect(column("y")), "/layers/0/y", "a `y` needs a `y2`"),
+        (
+            json!({ "height": -1 }),
+            "/height",
+            "a figure is more than 0 pixels, not -1",
+        ),
+        (
+            json!({ "colour_axis": { "fit": "robust" } }),
+            "/colour_axis/fit",
+            "the colours fit every value of the frame: set `limits` to narrow them",
+        ),
     ];
     for (more, at, why) in cases {
         let found = refused(line_with(more)).map_err(|wrong| format!("{at}: {wrong}"))?;
@@ -119,6 +127,10 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
     }
     let (_, at, _) = refused(line_with(json!({ "x_axis": { "format": "two places" } })))?;
     assert_eq!(at, "/x_axis/format");
+    let open = json!({ "layers": [{ "mark": "rect", "x": column("x"), "x2": column("x"), "y": column("y") }] });
+    let (_, at, why) = refused(line_with(open))?;
+    assert_eq!(at, "/layers/0");
+    assert!(why.contains("missing field `y2`"), "{why}");
     Ok(())
 }
 

@@ -1,7 +1,7 @@
 //! The pictures of the handbook: the first figure of each example as an SVG with its text as text.
 
-use std::fs;
 use std::path::PathBuf;
+use std::{env, fs};
 
 use rustd3_figure::kurbo::Size;
 use rustd3_figure::{Figure, lower, svg};
@@ -42,16 +42,19 @@ pub(crate) fn svg_of(
     Ok(svg::write(&lowered.list, &options)?)
 }
 
-/// Checks `drawn` against the picture `name` in `docs/plot/pictures`, written there if missing.
+/// Checks `drawn` against the picture `name`; with `POLAROID_PICTURES=write` it writes it instead.
 fn same(
     name: &str,
     drawn: &str,
 ) -> Result {
     let kept = PathBuf::from(format!("../docs/plot/pictures/{name}.svg"));
-    match fs::read_to_string(&kept) {
-        Ok(text) => assert!(text == drawn, "the picture {name} changed"),
-        Err(_) => fs::write(&kept, drawn)?,
+    if env::var("POLAROID_PICTURES").is_ok_and(|asked| asked == "write") {
+        return Ok(fs::write(&kept, drawn)?);
     }
+    let text = fs::read_to_string(&kept).map_err(|_| {
+        format!("the picture {name} is missing: write it with POLAROID_PICTURES=write")
+    })?;
+    assert!(text == drawn, "the picture {name} changed");
     Ok(())
 }
 

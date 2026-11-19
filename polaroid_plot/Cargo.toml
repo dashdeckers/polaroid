@@ -12,11 +12,12 @@ path = "../docs/plot/main.rs"
 polaroid_core = { path = "../polaroid_core" }
 schemars = "1.2"
 serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
 
 [dependencies.polars]
 version = "=0.55.2"
 default-features = false
-features = ["lazy"]
+features = ["dtype-struct", "lazy"]
 
 # the drawing library, at the revision polaroid pins; `png` writes the images
 [dependencies.rustd3-core]
@@ -31,4 +32,3 @@ features = ["png"]
 # the tests check files of nodes with the built-in `table` as their source of rows
 [dev-dependencies]
 polaroid_builtins = { path = "../polaroid_builtins" }
-serde_json = { version = "1", features = ["preserve_order"] }

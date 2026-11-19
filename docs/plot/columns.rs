@@ -28,16 +28,10 @@ fn line(
 }
 
 #[test]
-fn a_figure_for_each_row_keeps_every_column_and_adds_the_values_of_each_colour() -> Result {
+fn a_figure_for_each_row_keeps_every_column_and_adds_only_the_pictures() -> Result {
     let found = columns(curves(), line(json!("row"), column("title")))?;
     let all = [
-        "case",
-        "curve",
-        "title",
-        "x",
-        "y",
-        "curve_values",
-        "plot",
+        "case", "curve", "title", "x", "y", "plot",
     ];
     assert_eq!(found, all);
     Ok(())
@@ -57,13 +51,7 @@ fn a_figure_for_each_group_has_its_keys_and_a_list_of_each_channel() -> Result {
     assert_eq!(
         names,
         [
-            "case",
-            "title",
-            "x",
-            "y",
-            "curve",
-            "curve_values",
-            "plot"
+            "case", "title", "x", "y", "curve", "plot"
         ]
     );
     let lists = DataType::List(Box::new(DataType::List(Box::new(DataType::Float64))));
@@ -110,6 +98,15 @@ fn each_refusal_of_the_columns_is_at_its_channel() -> Result {
             json!({ "figures": "row", "layers": [{ "mark": "cells", "x": column("x"), "y": column("y"), "colour": column("curve") }] }),
             "/layers/0/colour",
             "the colour of cells is a number",
+        ),
+        (
+            line_of(
+                column("x"),
+                column("y"),
+                json!({ "Alias": [column("curve"), "plot"] }),
+            ),
+            "/layers/0/colour",
+            "the column `plot` is the pictures",
         ),
     ];
     for (args, at, why) in cases {

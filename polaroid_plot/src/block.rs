@@ -1,10 +1,10 @@
 //! The block `plot`: the rows of each figure gathered, and a column `plot` of their images.
 
-use std::sync::Arc;
+use std::collections::BTreeMap;
 
-use polaroid_core::{Block, Input, Refusal};
+use polaroid_core::{Block, Input, Refusal, caught};
 use polars::prelude::{
-    BinaryChunked,
+    BinaryChunkedBuilder,
     Column,
     DataType,
     ExplodeOptions,
@@ -12,28 +12,26 @@ use polars::prelude::{
     Field,
     IntoColumn,
     LazyFrame,
-    NewChunkedArray,
-    PlSmallStr,
     PolarsError,
     PolarsResult,
     all,
+    as_struct,
     col,
 };
 
-use crate::draw::{Row, figure, values_of};
+use crate::PLOT;
+use crate::draw::{Row, figure};
 use crate::image::image;
 use crate::shapes::{Shapes, shapes};
 use crate::spec::{Figures, Plot};
 use crate::valid::valid;
-
-/// The name of the column of pictures.
-const PLOT: &str = "plot";
+use crate::value::Value;
 
 impl Block for Plot {
     const INPUTS: [&'static str; 1] = ["frame"];
     const OUTPUTS: [&'static str; 1] = ["frame"];
 
-    /// Refuses a size, colour, axis or opacity that cannot be drawn, at its field.
+    /// Refuses, at its field, what of the args alone cannot be drawn.
     fn valid(&self) -> Result<(), Refusal> {
         valid(self)
     }
@@ -52,69 +50,65 @@ impl Block for Plot {
             ));
         }
         let shapes = shapes(self, &input.columns)?;
-        let rows = gather(self, input.frame, &shapes);
-        Ok([drawn(rows, self, shapes)])
+        let rows = match &self.figures {
+            Figures::Row => input
+                .frame
+                .with_columns(&shapes.exprs),
+            Figures::By(by) => input
+                .frame
+                .group_by_stable(by)
+                .agg(&shapes.exprs),
+        };
+        Ok([drawn(
+            rows,
+            self.clone(),
+            shapes,
+        )])
     }
 }
 
-/// Returns a row of channels for each figure, and the values of each key over the whole frame.
-fn gather(
-    plot: &Plot,
-    frame: LazyFrame,
-    shapes: &Shapes,
+/// Returns `rows` with `plot`: a struct of row number and keys' values, then that row's picture.
+fn drawn(
+    rows: LazyFrame,
+    plot: Plot,
+    shapes: Shapes,
 ) -> LazyFrame {
-    let rows = match &plot.figures {
-        Figures::Row => frame.with_columns(&shapes.exprs),
-        Figures::By(by) => frame
-            .group_by_stable(by)
-            .agg(&shapes.exprs),
-    };
     let flat = ExplodeOptions {
         empty_as_null: false,
         keep_nulls: false,
     };
-    let values: Vec<Expr> = shapes
-        .keys
-        .iter()
-        .map(|(name, depth)| {
-            (0..*depth)
-                .fold(col(name.clone()), |values, _| values.explode(flat))
-                .unique_stable()
-                .implode(true)
-                .alias(values_of(name))
-        })
-        .collect();
-    rows.with_columns(values)
-}
-
-/// Returns `rows` with the column `plot`: each row drawn alone, a fault naming the row and arg.
-fn drawn(
-    rows: LazyFrame,
-    plot: &Plot,
-    shapes: Shapes,
-) -> LazyFrame {
-    let names: Vec<PlSmallStr> = shapes
-        .columns
-        .iter()
-        .cloned()
+    let packed: Vec<Expr> = std::iter::once(col(PLOT))
         .chain(
             shapes
                 .keys
                 .iter()
-                .map(|(name, _)| values_of(name).into()),
+                .map(|(name, depth)| {
+                    (0..*depth)
+                        .fold(col(name.clone()), |values, _| values.explode(flat))
+                        .unique_stable()
+                        .implode(true)
+                        .alias(name.clone())
+                }),
         )
         .collect();
-    let inputs: Vec<Expr> = names
+    let inputs: Vec<Expr> = shapes
+        .columns
         .iter()
         .map(|name| col(name.clone()))
         .collect();
-    let (plot, shapes) = (Arc::new(plot.clone()), Arc::new(shapes));
     let images = move |columns: &mut [Column]| -> PolarsResult<Column> {
-        let Some((index, read)) = columns.split_first() else {
+        let Some((packed, read)) = columns.split_first() else {
             return Err(PolarsError::NoData("no rows to draw".into()));
         };
+        let packed = packed.struct_()?;
+        let keys = shapes
+            .keys
+            .iter()
+            .map(|(name, _)| Ok((name.clone(), Column::from(packed.field_by_name(name)?))))
+            .collect::<PolarsResult<Vec<_>>>()?;
         let column = |name: &str| {
-            names
+            shapes
+                .columns
                 .iter()
                 .position(|known| known == name)
                 .and_then(|i| read.get(i))
@@ -125,28 +119,33 @@ fn drawn(
                     )
                 })
         };
-        let mut pictures = Vec::with_capacity(index.len());
+        let index = packed.field_by_name(PLOT)?;
+        let mut pictures = BinaryChunkedBuilder::new(PLOT.into(), index.len());
         for (i, number) in index
             .idx()?
             .iter()
             .enumerate()
         {
-            let row = Row::read(&shapes, column, i)?;
-            let picture = figure(&plot, &row)
-                .and_then(|figure| image(&plot, &figure))
-                .map_err(|refusal| fault(refusal, number.unwrap_or_default() as usize))?;
-            pictures.push(picture);
-        }
-        Ok(BinaryChunked::from_iter_values(
-            PLOT.into(),
-            pictures
+            let values = keys
                 .iter()
-                .map(Vec::as_slice),
-        )
-        .into_column())
+                .map(|(name, values)| Ok((name.clone(), Value::of(values, i)?)))
+                .collect::<PolarsResult<BTreeMap<_, _>>>()?;
+            let row = Row::read(&shapes, column, i, values)?;
+            let number = number.map_or(i, |number| usize::try_from(number).unwrap_or(i));
+            let picture =
+                caught(|| figure(&plot, &shapes, &row).and_then(|figure| image(&plot, &figure)))
+                    .map_err(|panic| Refusal::of(format!("a panic while drawing: {}", panic.why)))
+                    .and_then(|drawn| drawn)
+                    .map_err(|refusal| fault(refusal, number))?;
+            pictures.append_value(picture);
+        }
+        Ok(pictures
+            .finish()
+            .into_column())
     };
     let binary = |_: &_, _: &[Field]| Ok(Field::new(PLOT.into(), DataType::Binary));
     rows.with_row_index(PLOT, None)
+        .with_column(as_struct(packed).alias(PLOT))
         .with_column(
             col(PLOT)
                 .map_many(images, &inputs, binary)

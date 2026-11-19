@@ -230,7 +230,7 @@ fn the_sketches_as_written_are_refused_where_they_differ_from_the_spec() -> Resu
     let cases = [
         (samples(), faded, "/layers/1/opacity", "waits for rustd3"),
         (spectra(), unnamed, "/layers/2/x", "as `/layers/1/x` does"),
-        (spectra(), tall, "/layers/0/y", "waits for rustd3"),
+        (spectra(), tall, "/layers/0", "missing field `y`"),
         (
             spectra(),
             titled.take(),

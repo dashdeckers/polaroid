@@ -1,5 +1,6 @@
 //! The plot spec: what a `plot` node draws, as data in its args.
 
+mod channels;
 mod marks;
 
 use std::collections::BTreeMap;
@@ -8,7 +9,7 @@ use polars::prelude::Expr;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-pub use self::marks::{Cells, Dots, Layer, Line, Rect, RuleX, RuleY};
+pub use self::marks::Layer;
 
 /// Draws layers of marks from the rows of each figure, into a column `plot` of images.
 #[derive(Clone, Deserialize, JsonSchema)]
@@ -67,7 +68,7 @@ pub struct Plot {
 pub enum Figures {
     /// Each row is a figure.
     Row,
-    /// Each group of rows with the same values of the keys is a figure; with none, all rows are.
+    /// Each group of rows alike in the keys is a figure; with no keys, all rows are one.
     By(Vec<Expr>),
 }
 
@@ -102,7 +103,7 @@ pub enum Scale {
     Sqrt,
 }
 
-/// The span of an axis without limits: every value, those in view of x, or the middle 98 %.
+/// The span of an axis without limits: every value, those in view of x, or seaborn's 2 % to 98 %.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Fit {
@@ -152,7 +153,7 @@ pub enum Legend {
     None,
 }
 
-/// A style of figure, as seaborn names them.
+/// A style of figure of seaborn's, its name in snake case: `white_grid` for `whitegrid`.
 #[derive(Clone, Copy, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Theme {

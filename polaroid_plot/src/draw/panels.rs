@@ -3,7 +3,7 @@
 use rustd3_figure::Figure;
 
 use super::Row;
-use crate::shapes::Shape;
+use crate::shapes::{Shape, Shapes};
 use crate::value::Value;
 
 /// The facet keys of a figure, the columns first and then the rows.
@@ -11,22 +11,28 @@ pub(super) struct Panels<'r> {
     keys: [Key<'r>; 2],
 }
 
-/// One facet key: its values over the whole frame in order, and its channel in the figure.
+/// One facet key: its values over the whole frame in order, and its column and value here.
 struct Key<'r> {
     values: Vec<String>,
-    channel: Option<&'r (Shape, Value)>,
+    channel: Option<(&'r Shape, &'r Value)>,
 }
 
 impl<'r> Panels<'r> {
-    /// Reads the facet keys of `row`; without them the figure is one panel.
-    pub(super) fn new(row: &'r Row) -> Panels<'r> {
-        let key = |at: &str| {
-            let channel = row.get(at);
-            let values = channel
-                .and_then(|(shape, _)| {
-                    row.values
-                        .get(&shape.name)
-                })
+    /// Reads the facet keys of `shapes` in `row`; without them the figure is one panel.
+    pub(super) fn new(
+        shapes: &'r Shapes,
+        row: &'r Row,
+    ) -> Panels<'r> {
+        let key = |shape: &'r Option<Shape>| {
+            let channel = shape
+                .as_ref()
+                .and_then(|shape| {
+                    row.value(shape)
+                        .map(|value| (shape, value.as_ref()))
+                });
+            let values = shape
+                .as_ref()
+                .and_then(|shape| row.key(shape))
                 .map(|all| {
                     all.leaves()
                         .map(Value::text)
@@ -35,11 +41,9 @@ impl<'r> Panels<'r> {
                 .unwrap_or_default();
             Key { values, channel }
         };
+        let [columns, rows] = &shapes.facets;
         Panels {
-            keys: [
-                key("/facet"),
-                key("/facet_rows"),
-            ],
+            keys: [key(columns), key(rows)],
         }
     }
 
@@ -97,8 +101,7 @@ impl<'r> Panels<'r> {
         let last = columns
             .values
             .len()
-            .max(1)
-            - 1;
+            .saturating_sub(1);
         for (r, c) in self.cells([None, None]) {
             let panel = figure.panel(r, c);
             if let (0, Some(title)) = (r, columns.title(c)) {

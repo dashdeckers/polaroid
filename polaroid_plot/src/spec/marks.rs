@@ -2,10 +2,12 @@
 
 use polars::prelude::Expr;
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::de::Error;
+use serde::{Deserialize, Deserializer};
+use serde_json::{Map, Value, from_value};
 
 /// One layer of a figure: a mark and what it is drawn of.
-#[derive(Clone, Deserialize, JsonSchema)]
+#[derive(Clone, JsonSchema)]
 #[serde(tag = "mark", rename_all = "snake_case")]
 pub enum Layer {
     Line(Line),
@@ -14,6 +16,44 @@ pub enum Layer {
     RuleX(RuleX),
     RuleY(RuleY),
     Cells(Cells),
+}
+
+/// The mark of a layer, read apart from its fields.
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Mark {
+    Line,
+    Dots,
+    Rect,
+    RuleX,
+    RuleY,
+    Cells,
+}
+
+/// A layer as written, its fields kept as JSON, in which an integer literal of Polars stays whole.
+#[derive(Deserialize)]
+#[serde(expecting = "internally tagged enum Layer")]
+struct Tagged {
+    mark: Mark,
+    #[serde(flatten)]
+    fields: Map<String, Value>,
+}
+
+impl<'de> Deserialize<'de> for Layer {
+    /// Reads the mark, then its fields from JSON, not from serde's buffer, which has no i128.
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let Tagged { mark, fields } = Tagged::deserialize(deserializer)?;
+        let fields = Value::Object(fields);
+        match mark {
+            Mark::Line => from_value(fields).map(Self::Line),
+            Mark::Dots => from_value(fields).map(Self::Dots),
+            Mark::Rect => from_value(fields).map(Self::Rect),
+            Mark::RuleX => from_value(fields).map(Self::RuleX),
+            Mark::RuleY => from_value(fields).map(Self::RuleY),
+            Mark::Cells => from_value(fields).map(Self::Cells),
+        }
+        .map_err(D::Error::custom)
+    }
 }
 
 /// A line through the points of each series.
@@ -78,11 +118,9 @@ pub struct Rect {
     /// The other end across of each item.
     pub x2: Expr,
     /// The place up of each item.
-    #[serde(default)]
-    pub y: Option<Expr>,
+    pub y: Expr,
     /// The other end up of each item.
-    #[serde(default)]
-    pub y2: Option<Expr>,
+    pub y2: Expr,
     /// A colour for each value of text, with a legend.
     #[serde(default)]
     pub colour: Option<Expr>,
@@ -103,7 +141,7 @@ pub struct Rect {
 pub struct RuleX {
     /// The place across of each item.
     pub x: Expr,
-    /// The colour of the whole layer, as CSS writes it, where it has no `colour`.
+    /// The colour of every rule of the layer, as CSS writes it.
     #[serde(default)]
     pub hue: Option<String>,
     /// The width of the line in pixels; the theme's if left out.
@@ -120,7 +158,7 @@ pub struct RuleX {
 pub struct RuleY {
     /// The place up of each item.
     pub y: Expr,
-    /// The colour of the whole layer, as CSS writes it, where it has no `colour`.
+    /// The colour of every rule of the layer, as CSS writes it.
     #[serde(default)]
     pub hue: Option<String>,
     /// The width of the line in pixels; the theme's if left out.
@@ -144,76 +182,4 @@ pub struct Cells {
     /// The values each cell shows under the cursor.
     #[serde(default)]
     pub tip: Vec<Expr>,
-}
-
-impl Layer {
-    /// Returns the channels that place the marks, by their names in the layer.
-    pub fn positions<'a>(&'a self) -> Vec<(&'static str, &'a Expr)> {
-        let optional = |name, expr: &'a Option<Expr>| {
-            expr.as_ref()
-                .map(|expr| (name, expr))
-        };
-        match self {
-            Layer::Line(Line { x, y, .. })
-            | Layer::Dots(Dots { x, y, .. })
-            | Layer::Cells(Cells { x, y, .. }) => {
-                vec![("x", x), ("y", y)]
-            }
-            Layer::Rect(rect) => [
-                Some(("x", &rect.x)),
-                Some(("x2", &rect.x2)),
-                optional("y", &rect.y),
-                optional("y2", &rect.y2),
-            ]
-            .into_iter()
-            .flatten()
-            .collect(),
-            Layer::RuleX(rule) => vec![("x", &rule.x)],
-            Layer::RuleY(rule) => vec![("y", &rule.y)],
-        }
-    }
-
-    /// Returns the channel `colour`, if the layer has one.
-    pub fn colour(&self) -> Option<&Expr> {
-        match self {
-            Layer::Line(line) => line.colour.as_ref(),
-            Layer::Dots(dots) => dots.colour.as_ref(),
-            Layer::Rect(rect) => rect.colour.as_ref(),
-            Layer::Cells(cells) => Some(&cells.colour),
-            Layer::RuleX(_) | Layer::RuleY(_) => None,
-        }
-    }
-
-    /// Returns the channels that say what each mark says under the cursor.
-    pub fn tip(&self) -> &[Expr] {
-        match self {
-            Layer::Line(line) => &line.tip,
-            Layer::Dots(dots) => &dots.tip,
-            Layer::Rect(rect) => &rect.tip,
-            Layer::Cells(cells) => &cells.tip,
-            Layer::RuleX(_) | Layer::RuleY(_) => &[],
-        }
-    }
-
-    /// Returns the colour of the whole layer, as written.
-    pub fn hue(&self) -> Option<&str> {
-        match self {
-            Layer::Line(Line { hue, .. })
-            | Layer::Dots(Dots { hue, .. })
-            | Layer::Rect(Rect { hue, .. })
-            | Layer::RuleX(RuleX { hue, .. })
-            | Layer::RuleY(RuleY { hue, .. }) => hue.as_deref(),
-            Layer::Cells(_) => None,
-        }
-    }
-
-    /// Returns the opacity of the layer, as written.
-    pub fn opacity(&self) -> Option<f64> {
-        match self {
-            Layer::Line(Line { opacity, .. })
-            | Layer::Dots(Dots { opacity, .. })
-            | Layer::Rect(Rect { opacity, .. }) => *opacity,
-            Layer::RuleX(_) | Layer::RuleY(_) | Layer::Cells(_) => None,
-        }
-    }
 }

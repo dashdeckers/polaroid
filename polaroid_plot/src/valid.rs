@@ -56,7 +56,7 @@ pub(crate) fn colour_of(text: &str) -> Result<Rgb, String> {
         .map_err(|_| format!("`{text}` is no colour"))
 }
 
-/// Refuses a hue that is no colour, an opacity out of 0 to 1, and a rect with one of `y`, `y2`.
+/// Refuses a hue that is no colour and an opacity out of 0 to 1 or beside a `colour`.
 fn valid_layer(
     layer: &Layer,
     at: &str,
@@ -84,19 +84,6 @@ fn valid_layer(
             &format!("{at}/opacity"),
             "an opacity beside a `colour` waits for rustd3's next revision",
         ));
-    }
-    if let Layer::Rect(rect) = layer {
-        match (&rect.y, &rect.y2) {
-            (Some(_), None) => return Err(Refusal::at(&format!("{at}/y"), "a `y` needs a `y2`")),
-            (None, Some(_)) => return Err(Refusal::at(&format!("{at}/y2"), "a `y2` needs a `y`")),
-            (None, None) => {
-                return Err(Refusal::at(
-                    &format!("{at}/y"),
-                    "a rect over the whole height waits for rustd3's next revision",
-                ));
-            }
-            (Some(_), Some(_)) => {}
-        }
     }
     Ok(())
 }

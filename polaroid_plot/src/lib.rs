@@ -11,27 +11,10 @@ mod value;
 use polaroid_core::registry::{Entry, block};
 
 pub use self::draw::draw;
-pub use self::image::image;
-pub use self::spec::{
-    Axis,
-    Cells,
-    Dots,
-    Figures,
-    Fit,
-    Format,
-    Layer,
-    Legend,
-    Line,
-    Palette,
-    Plot,
-    Ramp,
-    Rect,
-    RuleX,
-    RuleY,
-    Scale,
-    Theme,
-};
-pub use self::value::Value;
+pub use self::spec::Plot;
+
+/// The name of the column of pictures, which no channel may take.
+const PLOT: &str = "plot";
 
 /// Returns the entry of the block `plot`, for `Registry::new` beside the built-ins.
 pub fn blocks() -> Vec<Entry> {

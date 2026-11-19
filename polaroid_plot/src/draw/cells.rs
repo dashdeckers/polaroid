@@ -1,9 +1,12 @@
 //! The even grid of a layer of cells in one panel: where each cell is, and its number.
 
 use polaroid_core::Refusal;
-use rustd3_figure::mark::Grid;
+use rustd3_figure::Panel;
+use rustd3_figure::mark::{Grid, image};
 
 use super::items::Items;
+use super::layers::Scales;
+use super::ramp::Ramped;
 
 /// One axis of an even grid: its first value, the step between values, and how many there are.
 struct Even {
@@ -13,10 +16,28 @@ struct Even {
 }
 
 /// The paths of the items in each cell of a grid, row by row; a cell without one has none.
-pub(super) type Places = Vec<Option<[usize; 2]>>;
+type Places = Vec<Option<[usize; 2]>>;
+
+/// Draws the items at `paths` into `panel` as an image of cells coloured along `ramp`.
+pub(super) fn cells(
+    items: &Items,
+    paths: &[[usize; 2]],
+    ramp: Ramped,
+    (x, y): Scales,
+    panel: &mut Panel<'static>,
+) -> Result<(), Refusal> {
+    if let Some((grid, places)) = grid(items, paths)? {
+        let mut mark = image(grid, x, y, ramp);
+        if let Some(tip) = items.tip(places) {
+            mark = mark.tip(tip);
+        }
+        panel.mark(mark);
+    }
+    Ok(())
+}
 
 /// Returns the grid of the items at `paths` and the item of each cell, none if nothing is placed.
-pub(super) fn grid(
+fn grid(
     items: &Items,
     paths: &[[usize; 2]],
 ) -> Result<Option<(Grid, Places)>, Refusal> {

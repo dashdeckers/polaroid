@@ -10,11 +10,14 @@ built-ins, in one call of `Registry::new`.
 
 #snip("../polaroid_plot/src/lib.rs", item("blocks"))
 
+Beside `blocks` the crate shows only `Plot`, the spec, and `draw`, the figure of one row; the
+editor uses `blocks` and reads the column `plot` as bytes.
+
 - *A channel is a Polars expression,* so a computation such as a filter needs no node of its own,
   and an aggregation such as `first()` says "one value per figure".
 - *`figures` says what a figure is drawn of:* `"row"`, each row alone, or `{"by": [...]}`, each
-  group of rows with the same keys, in the order the groups first come. A `sort` above the plot
-  orders the figures.
+  group of rows with the same keys, in the order the groups first come, not sorted. A `sort`
+  above the plot orders the figures.
 - *A check reads no rows and draws nothing:* the column `plot` is Binary whatever the format, and
   the pictures are drawn when a Run collects the rows.
 - *A value of a `colour` keeps its colour in every figure,* since its place is among the values
@@ -42,14 +45,19 @@ it at each `y`. A line of `x` over `y`, a figure a row:
   Polars' schema of an expression. A field of another mark is refused, since each mark lists its
   own fields.
   #example("plot/args.rs", "a_hole_at_a_channel_takes_the_schema_of_a_polars_expression")
+- *An integer, of a column or a literal, draws as the same float would.* A layer reads its fields
+  from JSON, not from serde's buffer of a tagged enum, which has no room for Polars' i128.
+  #example("plot/choices.rs", "integers_of_a_column_or_a_literal_draw_in_every_mark_as_the_same_floats_would")
 - *A constant colour is `hue`, and the channel is `colour`:* two names, so that no field takes
   either an expression or a text.
 - *An axis has a label, limits, a kind (`linear`, `log`, `symlog`, `sqrt`), a fit and a format of
   d3.* Without limits it fits `all` that is drawn on it, what is `visible` of x, or the `robust`
-  middle 98 % of the values. Without a label it is named after the first column on it.
+  values from 2 % to 98 %, as seaborn's `robust`. Without a label it is named after the first
+  column on it.
+- *A rect has `y` and `y2`:* the rect over the whole height comes with rustd3's next revision.
 - *`valid` refuses what cannot be drawn, at its field:* a size of 0 or less, no layer, a hue or a
   colour CSS cannot read, an opacity out of 0 to 1, limits that do not rise or a log axis from 0,
-  a format d3 cannot read, a rect with only one of `y` and `y2`, and a fit of `colour_axis`.
+  a format d3 cannot read, and a fit of `colour_axis`.
   #example("plot/args.rs", "each_refusal_of_the_args_is_at_its_field")
 
 == The rows of the figures
@@ -57,9 +65,15 @@ it at each `y`. A line of `x` over `y`, a figure a row:
 In `"row"` the plot evaluates each channel as `with_columns` does, so a row keeps all its columns.
 In `{"by": [...]}` it evaluates each as `group_by(...).agg(...)` does, so a channel is the list of
 the group's values, or one value if it aggregates. Each channel becomes a column named as Polars
-names it, and the plot adds a column `<key>_values` for each `colour` and facet key with the key's
-values over the whole frame, in the order they first come. A channel may not take the name of a
-key of `by`, so a title of the key is written with an `alias`.
+names it. A channel may not take the name of a key of `by`, so a title of the key is written with
+an `alias`.
+
+The frame gains no column but `plot`. A colour or a facet needs the values of its key over the
+whole frame, so that a value keeps its colour and its panel in every figure; these travel inside
+`plot` itself until each row is drawn: before the map, `plot` is a struct of the row's number and
+of the values of each key, which the picture then replaces. The values are in the order they first
+come in the figures, so in groups they come group by group. `draw`, given the rows without
+pictures, finds them from those rows in the same order.
 
 #example("plot/columns.rs", "a_figure_for_each_group_has_its_keys_and_a_list_of_each_channel")
 
@@ -72,6 +86,12 @@ as is a title of more than one value.
 
 #example("plot/columns.rs", "a_line_runs_through_a_list_and_a_key_is_no_deeper_than_the_positions")
 
+- *A `series` splits a line without colouring it,* as `colour` splits it in colours with a
+  legend: on long rows, one per point, a line runs for each value with no `group_by` above.
+  #example("plot/choices.rs", "a_series_splits_a_line_on_long_rows_without_colouring_it")
+- *A line joins its points in the order of the rows,* not of x, as Observable Plot does and
+  seaborn does not: a `sort` above the plot orders them.
+
 - *Each refusal of the columns is at its channel:* a column that is not there, two channels that
   give one name (the same expression twice is one column), a position that is no number.
 - *A frame that has a column `plot` is refused,* and so is a channel named `plot`.
@@ -81,7 +101,7 @@ as is a title of more than one value.
 Each row is drawn alone, inside Polars, as an elementwise map from the row's channels to its
 picture: a PNG of two pixels to each of the figure, or an SVG's text as bytes. A row that cannot
 be drawn fails the Run, and Polars' text names the row and the channel, since a fault only
-crosses Polars as text.
+crosses Polars as text. A panic while drawing is caught and named the same way.
 
 #example("plot/block.rs", "a_row_that_cannot_be_drawn_fails_the_run_with_its_row_and_its_channel")
 
@@ -90,9 +110,16 @@ crosses Polars as text.
 - *`draw` returns the figure of one row,* given the plot, the columns of its input and the rows
   without pictures; the tests read it through rustd3's own readers, as the editor will show it.
   #example("plot/figures.rs", "a_point_says_its_tip_channels_under_the_cursor")
+- *What a picture leaves out, it leaves out in silence:* a log axis drops 0 and the negatives as
+  if they were not there, a null in `x` or `y` is a gap in a line and a dot not drawn, while the
+  other axis still fits to it.
+  #example("plot/choices.rs", "a_log_axis_leaves_out_zeros_and_negatives_as_if_they_were_not_there")
+- *A key of more values than the palette has colours reuses them,* from the first again; a null
+  key is the text `null`, and one key with a text `null`.
 
 The three example plots, each its first figure, are kept as SVG files in `docs/plot/pictures`
-and compared byte for byte; they are written again on purpose when rustd3 moves.
+and compared byte for byte. A missing picture fails its test; `POLAROID_PICTURES=write` writes
+them all again, on purpose, when rustd3 moves.
 
 #figure(image("plot/pictures/peak.svg", width: 85%), caption: [`peak`: two spectra a case,
   coloured by curve, the window shaded and the order marked])
@@ -133,5 +160,5 @@ a colour keeps its colour: a value a figure lacks leaves its panel in place and 
 
 Three additions to rustd3 are accepted and are being built: a rect over the whole height, the
 opacity of a line, rect or rule in a palette's colour, and a rule from one x to another. Until
-polaroid pins the revision that has them, a rect without `y` and `y2`, and an `opacity` beside a
-`colour` of a line or rect, are refused with that reason.
+polaroid pins the revision that has them, a rect has `y` and `y2`, and an `opacity` beside a
+`colour` of a line or rect is refused with that reason.

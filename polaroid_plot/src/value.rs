@@ -4,7 +4,7 @@ use polars::prelude::{Column, DataType, PolarsResult, Series};
 
 /// A channel's value in one figure; a null number is NaN, a null text is `null`.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Value {
+pub(crate) enum Value {
     Number(f64),
     Text(String),
     List(Vec<Value>),
@@ -12,21 +12,27 @@ pub enum Value {
 
 impl Value {
     /// Reads the value of row `row` of `column`; a null list is an empty one.
-    pub fn of(
+    pub(crate) fn of(
         column: &Column,
         row: usize,
     ) -> PolarsResult<Value> {
+        let start = i64::try_from(row).unwrap_or(i64::MAX);
         let one = column
             .as_materialized_series()
-            .slice(row as i64, 1);
+            .slice(start, 1);
         Ok(values(&one)?
             .into_iter()
             .next()
             .unwrap_or(Value::List(Vec::new())))
     }
 
+    /// Reads the value of every row of `column`.
+    pub(crate) fn all(column: &Column) -> PolarsResult<Vec<Value>> {
+        values(column.as_materialized_series())
+    }
+
     /// Returns the value at `path`, the outer place first; a value less deep repeats below it.
-    pub fn at(
+    pub(crate) fn at(
         &self,
         path: &[usize],
     ) -> Option<&Value> {
@@ -39,7 +45,7 @@ impl Value {
     }
 
     /// Returns every value inside its lists, in reading order.
-    pub fn leaves(&self) -> Box<dyn Iterator<Item = &Value> + '_> {
+    pub(crate) fn leaves(&self) -> Box<dyn Iterator<Item = &Value> + '_> {
         match self {
             Value::List(items) => Box::new(
                 items
@@ -51,7 +57,7 @@ impl Value {
     }
 
     /// Returns the number, NaN for a value that is none.
-    pub fn number(&self) -> f64 {
+    pub(crate) fn number(&self) -> f64 {
         match self {
             Value::Number(number) => *number,
             Value::Text(_) | Value::List(_) => f64::NAN,
@@ -59,7 +65,7 @@ impl Value {
     }
 
     /// Returns the value as text, as a tip or a key writes it.
-    pub fn text(&self) -> String {
+    pub(crate) fn text(&self) -> String {
         match self {
             Value::Number(number) => number.to_string(),
             Value::Text(text) => text.clone(),
@@ -68,7 +74,7 @@ impl Value {
     }
 
     /// Returns the lengths of its lists `depth` levels down, the outer first, in reading order.
-    pub fn outline(
+    pub(crate) fn outline(
         &self,
         depth: usize,
     ) -> Vec<usize> {
@@ -85,7 +91,7 @@ impl Value {
     }
 
     /// Returns the path of each value `depth` levels down, in reading order.
-    pub fn paths(
+    pub(crate) fn paths(
         &self,
         depth: usize,
     ) -> Vec<[usize; 2]> {

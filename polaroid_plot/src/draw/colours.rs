@@ -13,7 +13,9 @@ use rustd3_figure::{Figure, theme};
 
 use super::Row;
 use super::ramp::{Ramped, ramp};
+use crate::shapes::Shapes;
 use crate::spec::{Legend, Palette, Plot};
+use crate::valid::colour_of;
 use crate::value::Value;
 
 /// A colour scale of a figure, from text keys to colours.
@@ -42,53 +44,55 @@ impl Colours {
     /// Makes a scale in `figure` of the values each key has in `row`, coloured by their place.
     pub(crate) fn new(
         plot: &Plot,
+        shapes: &Shapes,
         row: &Row,
         figure: &mut Figure<'static>,
     ) -> Colours {
         let colours = palette(plot.palette);
         let mut scales = BTreeMap::new();
         let mut ramps = BTreeMap::new();
-        for i in 0..plot.layers.len() {
-            let Some((shape, value)) = row.get(&format!("/layers/{i}/colour")) else {
-                continue;
-            };
+        for shape in shapes
+            .layers
+            .iter()
+            .filter_map(|layer| {
+                layer
+                    .colour
+                    .as_ref()
+            })
+        {
             if scales.contains_key(&shape.name) || ramps.contains_key(&shape.name) {
                 continue;
             }
             if shape.numbers {
-                let ramp = ramp(
-                    plot,
-                    row.values
-                        .get(&shape.name),
-                    figure,
-                );
+                let ramp = ramp(plot, row.key(shape), figure);
                 ramps.insert(shape.name.clone(), ramp);
                 continue;
             }
-            let present: Vec<String> = value
-                .leaves()
-                .map(Value::text)
-                .collect();
-            let all: Vec<String> = row
-                .values
-                .get(&shape.name)
-                .map(|all| {
-                    all.leaves()
-                        .map(Value::text)
-                        .collect()
-                })
-                .unwrap_or_default();
-            let (keys, hues): (Vec<String>, Vec<Rgb>) = all
+            let texts = |value: Option<&Value>| -> Vec<String> {
+                value
+                    .into_iter()
+                    .flat_map(Value::leaves)
+                    .map(Value::text)
+                    .collect()
+            };
+            let present = texts(
+                row.value(shape)
+                    .map(AsRef::as_ref),
+            );
+            let (keys, hues): (Vec<String>, Vec<Rgb>) = texts(row.key(shape))
                 .into_iter()
-                .enumerate()
-                .filter(|(_, key)| present.contains(key))
-                .map(|(place, key)| {
+                .zip(
+                    colours
+                        .iter()
+                        .cycle(),
+                )
+                .filter(|(key, _)| present.contains(key))
+                .map(|(key, hue)| {
                     let named = plot
                         .colours
                         .get(&key)
-                        .and_then(|hue| hue.parse().ok());
-                    let hue = named.unwrap_or(colours[place % colours.len()]);
-                    (key, hue)
+                        .and_then(|named| colour_of(named).ok());
+                    (key, named.unwrap_or(*hue))
                 })
                 .unzip();
             let count = keys.len();

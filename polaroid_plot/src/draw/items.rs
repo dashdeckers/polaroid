@@ -1,38 +1,29 @@
 //! The items of a layer in one figure: the path of each, and the marks they are split into.
 
-use std::collections::HashMap;
+use std::sync::Arc;
 
 use polaroid_core::Refusal;
 
 use super::Row;
-use super::panels::Panels;
-use crate::spec::Layer;
+use crate::shapes::{Channels, Shapes};
+use crate::spec::{Layer, Plot};
 use crate::value::Value;
 
-/// The items one mark is drawn at, the key of its colour, and its place among the panels.
-pub(super) struct Group {
-    pub key: Option<String>,
-    pub place: [Option<usize>; 2],
-    pub paths: Vec<[usize; 2]>,
-}
+/// The column and the value in one figure of each tip of a layer, read once for all its marks.
+type Tips = Arc<[(String, Arc<Value>)]>;
 
-/// A layer's channels in one figure, how deep its positions are, and the path of each item.
+/// A layer's channels in one figure, the path of each item, and its tips.
 pub(super) struct Items<'r> {
     row: &'r Row,
-    at: &'r str,
-    depth: usize,
+    pub channels: &'r Channels,
     paths: Vec<[usize; 2]>,
+    tips: Tips,
 }
 
 impl Items<'_> {
-    /// Returns the value of the channel `name` of the layer, if it has one.
-    fn get(
-        &self,
-        name: &str,
-    ) -> Option<&Value> {
-        self.row
-            .get(&format!("{}/{name}", self.at))
-            .map(|(_, value)| value)
+    /// Returns the path of each item, in reading order.
+    pub(super) fn paths(&self) -> &[[usize; 2]] {
+        &self.paths
     }
 
     /// Returns the place in the args of the channel `name` of the layer.
@@ -40,7 +31,21 @@ impl Items<'_> {
         &self,
         name: &str,
     ) -> String {
-        format!("{}/{name}", self.at)
+        format!("{}/{name}", self.channels.at)
+    }
+
+    /// Returns the value of the channel `name` at `path`, if the layer has that channel.
+    fn at(
+        &self,
+        name: &str,
+        path: &[usize; 2],
+    ) -> Option<&Value> {
+        let shape = self
+            .channels
+            .get(name)?;
+        self.row
+            .value(shape)?
+            .at(path.get(..self.channels.depth)?)
     }
 
     /// Returns the number of the channel `name` at `path`, NaN where there is none.
@@ -49,44 +54,28 @@ impl Items<'_> {
         name: &str,
         path: &[usize; 2],
     ) -> f64 {
-        self.get(name)
-            .and_then(|value| value.at(path.get(..self.depth)?))
+        self.at(name, path)
             .map_or(f64::NAN, Value::number)
     }
 
     /// Returns the text of the channel `name` at `path`, if the layer has that channel.
-    fn text(
+    pub(super) fn text(
         &self,
         name: &str,
         path: &[usize; 2],
     ) -> Option<String> {
-        self.get(name)
-            .and_then(|value| value.at(path.get(..self.depth)?))
+        self.at(name, path)
             .map(Value::text)
     }
 
     /// Returns what the item at `paths[i]` says under the cursor: each tip's column and value.
     pub(super) fn tip(
         &self,
-        count: usize,
         paths: Vec<Option<[usize; 2]>>,
     ) -> Option<impl Fn(usize) -> Vec<(String, String)> + 'static> {
-        let tips: Vec<(String, Value)> = (0..count)
-            .filter_map(|j| {
-                self.row
-                    .get(&format!("{}/tip/{j}", self.at))
-            })
-            .map(|(shape, value)| {
-                (
-                    shape
-                        .name
-                        .to_string(),
-                    value.clone(),
-                )
-            })
-            .collect();
-        let depth = self.depth;
-        (count > 0).then_some(move |i: usize| {
+        let tips = Arc::clone(&self.tips);
+        let depth = self.channels.depth;
+        (!tips.is_empty()).then_some(move |i: usize| {
             let Some(path) = paths
                 .get(i)
                 .copied()
@@ -107,108 +96,82 @@ impl Items<'_> {
     }
 }
 
-/// Returns the items of `layer` at `at` in `row`, refusing its or a facet's lists of other lengths.
+/// Returns the items of `channels` in `row`, refusing its or a facet's lists of other lengths.
 pub(super) fn items<'r>(
-    layer: &Layer,
-    at: &'r str,
+    shapes: &'r Shapes,
+    channels: &'r Channels,
     row: &'r Row,
 ) -> Result<Option<Items<'r>>, Refusal> {
-    let deepest = layer
-        .positions()
-        .into_iter()
-        .filter_map(|(name, _)| {
-            let place = format!("{at}/{name}");
-            row.get(&place)
-                .map(|channel| (place, channel))
-        })
-        .rev()
-        .max_by_key(|(_, (shape, _))| shape.depth);
-    let Some((deepest_at, (deepest, shaped))) = deepest else {
+    let deepest = format!("{}/{}", channels.at, channels.deepest);
+    let Some(shaped) = channels
+        .get(channels.deepest)
+        .and_then(|shape| row.value(shape))
+    else {
         return Ok(None);
     };
-    let own = format!("{at}/");
+    let own = channels
+        .each()
+        .into_iter()
+        .map(|(name, shape)| (format!("{}/{name}", channels.at), shape));
     let facets = ["/facet", "/facet_rows"]
         .into_iter()
-        .filter_map(|place| {
-            row.channels
-                .get_key_value(place)
+        .zip(&shapes.facets)
+        .filter_map(|(at, facet)| {
+            facet
+                .as_ref()
+                .map(|facet| (at.to_owned(), facet))
         })
-        .filter(|(_, (shape, _))| shape.depth <= deepest.depth);
-    for (place, (shape, value)) in row
-        .channels
-        .range(own.clone()..)
-        .take_while(|(place, _)| place.starts_with(&own))
-        .chain(facets)
-    {
-        if shape.depth > 0 && value.outline(shape.depth) != shaped.outline(shape.depth) {
+        .filter(|(_, facet)| facet.depth <= channels.depth);
+    for (place, shape) in own.chain(facets) {
+        let outline = row
+            .value(shape)
+            .map(|value| value.outline(shape.depth));
+        if shape.depth > 0 && outline != Some(shaped.outline(shape.depth)) {
             return Err(Refusal::at(
-                place,
-                format!("this has lists of other lengths than `{deepest_at}`"),
+                &place,
+                format!("this has lists of other lengths than `{deepest}`"),
             ));
         }
     }
+    let tips = channels
+        .tips
+        .iter()
+        .filter_map(|shape| {
+            row.value(shape)
+                .map(|value| {
+                    (
+                        shape
+                            .name
+                            .to_string(),
+                        Arc::clone(value),
+                    )
+                })
+        })
+        .collect();
     Ok(Some(Items {
         row,
-        at,
-        depth: deepest.depth,
-        paths: shaped.paths(deepest.depth),
+        channels,
+        paths: shaped.paths(channels.depth),
+        tips,
     }))
-}
-
-/// Returns the items split into marks: by panel and colour, for a line also by series and list.
-pub(super) fn groups(
-    layer: &Layer,
-    items: &Items,
-    panels: &Panels,
-) -> Vec<Group> {
-    let line = matches!(layer, Layer::Line(_));
-    let keyed = !matches!(layer, Layer::Cells(_));
-    let mut groups: Vec<Group> = Vec::new();
-    let mut places = HashMap::new();
-    for &path in &items.paths {
-        let key = keyed
-            .then(|| items.text("colour", &path))
-            .flatten();
-        let place = panels.place(items.depth, &path);
-        let series = line.then(|| {
-            let outer = (items.depth == 2).then_some(path[0]);
-            (outer, items.text("series", &path))
-        });
-        let at = *places
-            .entry((key.clone(), place, series))
-            .or_insert_with(|| {
-                groups.push(Group {
-                    key,
-                    place,
-                    paths: Vec::new(),
-                });
-                groups.len() - 1
-            });
-        if let Some(group) = groups.get_mut(at) {
-            group
-                .paths
-                .push(path);
-        }
-    }
-    groups
 }
 
 /// Returns the column of `name` of the first line or dots, else of any layer, for its axis.
 pub(super) fn first(
-    plot: &crate::spec::Plot,
-    row: &Row,
+    plot: &Plot,
+    shapes: &Shapes,
     name: &str,
 ) -> Option<String> {
-    let data = |layer: &Layer| matches!(layer, Layer::Line(_) | Layer::Dots(_));
-    let places = plot
+    let data = |(layer, _): &(&Layer, &Channels)| matches!(layer, Layer::Line(_) | Layer::Dots(_));
+    let (data, other): (Vec<_>, Vec<_>) = plot
         .layers
         .iter()
-        .enumerate();
-    let (data, other): (Vec<_>, Vec<_>) = places.partition(|(_, layer)| data(layer));
+        .zip(&shapes.layers)
+        .partition(data);
     data.into_iter()
         .chain(other)
-        .find_map(|(i, _)| row.get(&format!("/layers/{i}/{name}")))
-        .map(|(shape, _)| {
+        .find_map(|(_, channels)| channels.get(name))
+        .map(|shape| {
             shape
                 .name
                 .to_string()

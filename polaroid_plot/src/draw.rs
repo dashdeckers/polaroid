@@ -2,15 +2,16 @@
 
 mod cells;
 mod colours;
+mod groups;
 mod items;
 mod layers;
+mod look;
 mod panels;
 mod ramp;
-
-use std::collections::BTreeMap;
+mod row;
 
 use polaroid_core::Refusal;
-use polars::prelude::{Column, DataFrame, PlSmallStr, PolarsResult, Schema};
+use polars::prelude::{DataFrame, Schema};
 use rustd3_core::format;
 use rustd3_core::scale::{self, AnyContinuous};
 use rustd3_figure::scale::{Fit as Fitted, ScaleRef};
@@ -20,53 +21,13 @@ use rustd3_figure::{Figure, Theme as Themed, axis};
 use self::colours::Colours;
 use self::layers::Scene;
 use self::panels::Panels;
-use crate::shapes::{Shape, Shapes, shapes};
+pub(crate) use self::row::Row;
+use self::row::keys;
+use crate::shapes::{Shapes, shapes};
 use crate::spec::{Axis, Fit, Plot, Scale, Theme};
-use crate::value::Value;
 
-/// The room past vertical tick labels, in widths of "0": the screen's, so a file looks the same.
+/// The room for vertical tick labels, in widths of the digit 0, the same on a screen and in a file.
 const ROOM: f64 = 2.0;
-
-/// The values of one figure's channels, read from its row of the gathered frame.
-pub(crate) struct Row {
-    channels: BTreeMap<String, (Shape, Value)>,
-    values: BTreeMap<PlSmallStr, Value>,
-}
-
-impl Row {
-    /// Reads row `row` of the columns of `shapes`, each found by `column`.
-    pub(crate) fn read<'c>(
-        shapes: &Shapes,
-        column: impl Fn(&str) -> PolarsResult<&'c Column>,
-        row: usize,
-    ) -> PolarsResult<Row> {
-        let mut channels = BTreeMap::new();
-        for (at, shape) in &shapes.channels {
-            let value = Value::of(column(&shape.name)?, row)?;
-            channels.insert(at.clone(), (shape.clone(), value));
-        }
-        let mut values = BTreeMap::new();
-        for (name, _) in &shapes.keys {
-            let value = Value::of(column(&values_of(name))?, row)?;
-            values.insert(name.clone(), value);
-        }
-        Ok(Row { channels, values })
-    }
-
-    /// Returns the shape and value of the channel at `at`, if the args have one there.
-    fn get(
-        &self,
-        at: &str,
-    ) -> Option<&(Shape, Value)> {
-        self.channels
-            .get(at)
-    }
-}
-
-/// Returns the name of the column of the values of the key `name` over the whole frame.
-pub(crate) fn values_of(name: &str) -> String {
-    format!("{name}_values")
-}
 
 /// Returns the figure of row `row` of `rows`, the plot's output over an input of `columns`.
 pub fn draw(
@@ -76,45 +37,52 @@ pub fn draw(
     row: usize,
 ) -> Result<Figure<'static>, Refusal> {
     let shapes = shapes(plot, columns)?;
-    let read = Row::read(&shapes, |name| rows.column(name), row)?;
-    figure(plot, &read)
+    let keys = keys(&shapes, rows)?;
+    let read = Row::read(&shapes, |name| rows.column(name), row, keys)?;
+    figure(plot, &shapes, &read)
 }
 
 /// Returns the figure of `row`: its scales, panels, layers, axes, title and legends.
 pub(crate) fn figure(
     plot: &Plot,
+    shapes: &Shapes,
     row: &Row,
 ) -> Result<Figure<'static>, Refusal> {
     let mut figure = Figure::new();
     figure
         .theme(theme(plot))
         .axis_room(ROOM);
-    if let Some((_, title)) = row.get("/title") {
+    if let Some(title) = shapes
+        .title
+        .as_ref()
+        .and_then(|title| row.value(title))
+    {
         figure.title(title.text());
     }
     let x = fitted(&plot.x_axis, &mut figure);
     let y = fitted(&plot.y_axis, &mut figure);
-    let colours = Colours::new(plot, row, &mut figure);
-    let panels = Panels::new(row);
+    let colours = Colours::new(plot, shapes, row, &mut figure);
+    let panels = Panels::new(shapes, row);
     panels.titles(&mut figure);
     let scene = Scene {
         plot,
+        shapes,
         row,
         colours: &colours,
         scales: (x, y),
         panels: &panels,
     };
-    for (i, layer) in plot
+    for (layer, channels) in plot
         .layers
         .iter()
-        .enumerate()
+        .zip(&shapes.layers)
     {
-        layers::layer(&scene, layer, &format!("/layers/{i}"), &mut figure)?;
+        layers::layer(&scene, layer, channels, &mut figure)?;
     }
     let label = |axis: &Axis, name: &str| {
         axis.label
             .clone()
-            .or_else(|| items::first(plot, row, name))
+            .or_else(|| items::first(plot, shapes, name))
             .unwrap_or_default()
     };
     let (x_label, y_label) = (label(&plot.x_axis, "x"), label(&plot.y_axis, "y"));
@@ -155,7 +123,7 @@ fn fitted(
         (Some(limits), _) => figure.scale(kind.domain(limits)),
         (None, Fit::All) => figure.fit(kind),
         (None, Fit::Visible) => figure.fit_with(kind, Fitted::Visible),
-        (None, Fit::Robust) => figure.fit_with(kind, Fitted::Middle(0.98)),
+        (None, Fit::Robust) => figure.fit_with(kind, Fitted::Middle(0.96)),
     }
 }
 
