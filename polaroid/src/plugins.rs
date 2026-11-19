@@ -98,7 +98,7 @@ impl Plugins {
             .map(|(plugin, load)| {
                 let mut entry = match load {
                     Ok(_) => json!({ "name": plugin.name(), "path": shown(plugin.directory()),
-                        "state": "loaded" }),
+                        "state": plugin.library().map_or("no library", |_| "loaded") }),
                     Err(refused) => refusal(refused),
                 };
                 if let (Some(entry), Some(groups)) = (entry.as_object_mut(), groups(plugin)) {

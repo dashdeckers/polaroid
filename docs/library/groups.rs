@@ -53,8 +53,7 @@ fn a_plugin_directory_may_have_groups_and_no_library_and_is_then_a_plugin_with_n
         .first()
         .ok_or("a plugin is found")?;
     assert_eq!(kit.directory(), scratch.path("first/plugins/kit"));
-    let file = scratch.path("first/plugins/kit/groups/keep.json");
-    assert_eq!((kit.library(), kit.file("keep")), (None, file));
+    assert_eq!(kit.library(), None);
     let loaded = kit
         .load()
         .map(|loaded| {

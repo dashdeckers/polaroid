@@ -124,8 +124,8 @@ core's `Group` and the version of Polars it is for:
   `library` is none, and `load` gives it with no kernels and runs nothing.
   #example("library/groups.rs", "a_plugin_directory_may_have_groups_and_no_library_and_is_then_a_plugin_with_no_library")
 - *The groups are read under their file names, in name order,* the extension exactly `json`, so
-  `file` gives the path a group was read from, `groups/<group>.json` in the plugin directory.
-  `keep.JSON` is passed over, so one name never has two files.
+  a group is read from `groups/<group>.json` in the plugin directory, and `keep.JSON` is passed
+  over: one name never has two files.
   #example("library/groups.rs", "each_group_file_is_read_under_its_name_in_name_order_beside_a_library")
 - *A group file is read as a pipeline file is,* with the core's `read`, so a file that is no regular
   file is passed over, its JSON is read up to its first mistake before its text is kept, a key

@@ -123,7 +123,7 @@ fn plugins_lists_the_groups_of_each_plugin_a_plugin_of_groups_alone_and_a_refuse
     };
     let utils = json!({ "name": "utils", "path": at("user/plugins/utils"), "state": "loaded",
         "groups": ["pick"] });
-    let kit = json!({ "name": "kit", "path": at("plant/plugins/kit"), "state": "loaded",
+    let kit = json!({ "name": "kit", "path": at("plant/plugins/kit"), "state": "no library",
         "groups": ["pick"] });
     let listed = polaroid(&scratch, &["plugins", "plant.json"])?;
     let printed: Value = serde_json::from_str(&listed.out)?;

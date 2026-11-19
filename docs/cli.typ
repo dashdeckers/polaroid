@@ -313,9 +313,10 @@ program's.
 === `plugins`
 
 `plugins [<file>]` prints one JSON list on one line of the standard output: each plugin found, in
-name order, with its `name`, its `path` and its `state`, `"loaded"`, `"not allowed"` or
-`"refused"`, and its `groups` by name when it has any, a plugin of groups alone among them as
-`"loaded"`; then each entry `find` refused, in the order of the directories,
+name order, with its `name`, its `path` and its `state`, `"loaded"`, `"no library"` for a plugin
+of groups alone, `"not allowed"` or `"refused"`, and its `groups` by name when it has any. The
+state is the library's: the groups are used whatever it is, beside the file and not allowed too.
+Then each entry `find` refused, in the order of the directories,
 with the plugin it would be or `null`, a group file that does not read among them. Every entry
 that is not loaded has its `reason`. The line about an
 `allowed.json` that does not read is on the error output. It ends with 0, or with 1 when the

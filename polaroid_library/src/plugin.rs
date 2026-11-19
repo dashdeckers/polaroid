@@ -60,16 +60,6 @@ impl Plugin {
     pub fn groups(&self) -> &[(Name, Group)] {
         &self.groups
     }
-
-    /// Returns the path of the file of the group `group`: `groups/<group>.json` in its directory.
-    pub fn file(
-        &self,
-        group: &str,
-    ) -> PathBuf {
-        self.directory
-            .join("groups")
-            .join(format!("{group}.json"))
-    }
 }
 
 /// Returns true if `text` follows `RULE`.
