@@ -10,6 +10,7 @@ mod examples;
 mod facets;
 mod figures;
 mod pictures;
+mod spans;
 
 use std::error::Error;
 use std::path::Path;

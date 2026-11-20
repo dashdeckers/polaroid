@@ -3979,7 +3979,7 @@ checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
 [[package]]
 name = "rustd3-core"
 version = "0.1.0"
-source = "git+https://github.com/dashdeckers/rustd3?rev=90723c4d06c6eab25d096af6cc88813dd6392510#90723c4d06c6eab25d096af6cc88813dd6392510"
+source = "git+https://github.com/dashdeckers/rustd3?rev=f5f13033e48da1be1900b5e386b7a82ecd5e1a0f#f5f13033e48da1be1900b5e386b7a82ecd5e1a0f"
 dependencies = [
  "jiff",
  "thiserror",
@@ -3989,7 +3989,7 @@ dependencies = [
 [[package]]
 name = "rustd3-figure"
 version = "0.1.0"
-source = "git+https://github.com/dashdeckers/rustd3?rev=90723c4d06c6eab25d096af6cc88813dd6392510#90723c4d06c6eab25d096af6cc88813dd6392510"
+source = "git+https://github.com/dashdeckers/rustd3?rev=f5f13033e48da1be1900b5e386b7a82ecd5e1a0f#f5f13033e48da1be1900b5e386b7a82ecd5e1a0f"
 dependencies = [
  "kurbo",
  "peniko",
@@ -4006,7 +4006,7 @@ dependencies = [
 [[package]]
 name = "rustd3-fonts"
 version = "0.1.0"
-source = "git+https://github.com/dashdeckers/rustd3?rev=90723c4d06c6eab25d096af6cc88813dd6392510#90723c4d06c6eab25d096af6cc88813dd6392510"
+source = "git+https://github.com/dashdeckers/rustd3?rev=f5f13033e48da1be1900b5e386b7a82ecd5e1a0f#f5f13033e48da1be1900b5e386b7a82ecd5e1a0f"
 
 [[package]]
 name = "rustfft"

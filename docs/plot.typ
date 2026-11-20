@@ -55,10 +55,19 @@ it at each `y`. A line of `x` over `y`, a figure a row:
   d3.* Without limits it fits `all` that is drawn on it, what is `visible` of x, or the `robust`
   values from 2 % to 98 %, as seaborn's `robust`. Without a label it is named after the first
   column on it.
-- *A rect has `y` and `y2`:* the rect over the whole height comes with rustd3's next revision.
+- *A rect without `y` and `y2` spans the whole height, and without `x` and `x2` the whole width;*
+  its ends enter the fitting of their own axis only. One end without the other is refused, and so
+  is a tip on such a span, which rustd3 does not read.
+  #example("plot/spans.rs", "a_rect_without_y_spans_the_whole_height_and_enters_only_the_fitting_of_x")
+- *A `rule_y` from `x` to `x2`, or a `rule_x` from `y` to `y2`, runs along a part of the plot,* and
+  its two ends enter the fitting of that other axis, as rustd3's rule has it.
+  #example("plot/spans.rs", "a_rule_from_x_to_x2_runs_along_part_of_the_plot_and_its_ends_enter_the_fitting_of_x")
+- *An `opacity` fades a line, the dots or a rect, also beside a `hue`,* and the legend repeats it.
+  #example("plot/spans.rs", "an_opacity_beside_a_hue_fades_the_marks_and_the_legend_repeats_it")
 - *`valid` refuses what cannot be drawn, at its field:* a size of 0 or less, no layer, a `colour`
-  or a colour of `colours` CSS cannot read, an opacity out of 0 to 1, limits that do not rise or
-  a log axis from 0, a format d3 cannot read, and a fit of `colour_axis`.
+  or a colour of `colours` CSS cannot read, an opacity out of 0 to 1, an end without its other, a rect
+  of neither pair, limits that do not rise or a log axis from 0, a format d3 cannot read, and a
+  fit of `colour_axis`.
   #example("plot/args.rs", "each_refusal_of_the_args_is_at_its_field")
 
 == The rows of the figures
@@ -157,9 +166,8 @@ a colour keeps its colour: a value a figure lacks leaves its panel in place and 
 #figure(image("plot/pictures/heat.svg", width: 70%), caption: [`heat`: the low orders of four
   cases as cells, the first of a figure a method])
 
-== What waits for rustd3
+== rustd3's revision
 
-Three additions to rustd3 are accepted and are being built: a rect over the whole height, the
-opacity of a line, rect or rule in a palette's colour, and a rule from one x to another. Until
-polaroid pins the revision that has them, a rect has `y` and `y2`, and an `opacity` beside a
-`hue` of a line or rect is refused with that reason.
+polaroid pins rustd3 at revision `f5f1303` of its branch `polaroid`, which added the three things
+the plots asked of it: the span over the whole height or width, an opacity beside a palette's
+colour, and a rule from one end to another.

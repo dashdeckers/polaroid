@@ -10,6 +10,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 pub use self::marks::Layer;
+pub(crate) use self::marks::Rect;
 
 /// Draws layers of marks from the rows of each figure, into a column `plot` of images.
 #[derive(Clone, Deserialize, JsonSchema)]

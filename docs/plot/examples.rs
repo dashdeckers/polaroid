@@ -61,7 +61,7 @@ pub(crate) fn peak() -> (Value, Value) {
         "title": first("title"),
         "layers": [
             { "mark": "rect", "x": first("window_lo"), "x2": first("window_hi"),
-              "y": literal(0.0, "floor"), "y2": literal(1.3, "top"), "colour": "#2ca02c", "opacity": 0.18 },
+              "colour": "#2ca02c", "opacity": 0.18 },
             { "mark": "line", "x": column("axis"), "y": column("amplitude"),
               "hue": column("curve"), "tip": [column("curve")] },
             { "mark": "rule_x", "x": first("kuef"), "colour": "#4c525c", "dash": [4, 3] },
@@ -101,7 +101,7 @@ pub(crate) fn trips() -> (Value, Value) {
         "title": { "Alias": [first("trip"), "title"] },
         "layers": [
             { "mark": "rect", "x": passing("start"), "x2": passing("end"),
-              "y": literal(50.0, "floor"), "y2": literal(95.0, "top"), "colour": "#2ca02c", "opacity": 0.14 },
+              "colour": "#2ca02c", "opacity": 0.14 },
             { "mark": "line", "x": column("time"), "y": column("rpm"), "hue": column("passes") },
         ],
         "x_axis": { "label": "s" },

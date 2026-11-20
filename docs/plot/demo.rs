@@ -105,7 +105,7 @@ fn colours() -> Value {
     json!({ "untouched": "#7f7f7f", "old chain": "#1f77b4", "new method": "#d62728" })
 }
 
-/// Returns sketch 1, the speed and each method's correction in a panel a case, as it draws now.
+/// Returns sketch 1, the speed and each method's correction in a panel a case.
 pub(crate) fn in_time() -> Value {
     json!({
         "figures": { "by": [] },
@@ -113,7 +113,8 @@ pub(crate) fn in_time() -> Value {
         "layers": [
             { "mark": "line", "x": column("sample"), "y": column("signal"), "colour": "#9a9a9a",
               "series": column("method") },
-            { "mark": "line", "x": column("sample"), "y": column("filtered"), "hue": column("method") },
+            { "mark": "line", "x": column("sample"), "y": column("filtered"), "hue": column("method"),
+              "opacity": 0.8 },
             { "mark": "line", "x": column("sample"), "y": column("removed"), "hue": column("method"),
               "dash": [4, 3] },
         ],
@@ -146,7 +147,7 @@ pub(crate) fn zoom() -> Value {
     let mut args = overlaid();
     let band = |from: f64, to: f64, name: &str, colour: &str, opacity: f64| {
         json!({ "mark": "rect", "x": at(from, &format!("{name}_from")), "x2": at(to, &format!("{name}_to")),
-                "y": at(5e-5, "floor"), "y2": at(0.15, "top"), "colour": colour, "opacity": opacity })
+                "colour": colour, "opacity": opacity })
     };
     args["layers"] = json!([
         band(7.15, 7.85, "valley", "#ff7f0e", 0.12),
@@ -209,28 +210,16 @@ fn a_row_of_panels_for_each_case_gives_the_spectra_the_whole_width() -> Result {
 #[test]
 fn the_sketches_as_written_are_refused_where_they_differ_from_the_spec() -> Result {
     let literal = |number: f64| json!({ "Literal": { "Dyn": { "Float": number } } });
-    let mut faded = in_time();
-    set(&mut faded, "/layers/1", "opacity", json!(0.8))?;
     let mut unnamed = overlaid();
     set(&mut unnamed, "/layers/1", "x", literal(7.34))?;
     set(&mut unnamed, "/layers/2", "x", literal(1.0))?;
-    let mut tall = zoom();
-    if let Some(band) = tall
-        .pointer_mut("/layers/0")
-        .and_then(Value::as_object_mut)
-    {
-        band.remove("y");
-        band.remove("y2");
-    }
     let mut titled = json!({
         "figures": { "by": [column("method")] },
         "title": first("method"),
         "layers": [{ "mark": "cells", "x": column("order"), "y": column("order"), "hue": column("amplitude") }],
     });
     let cases = [
-        (samples(), faded, "/layers/1/opacity", "waits for rustd3"),
         (spectra(), unnamed, "/layers/2/x", "as `/layers/1/x` does"),
-        (spectra(), tall, "/layers/0", "missing field `y`"),
         (
             spectra(),
             titled.take(),

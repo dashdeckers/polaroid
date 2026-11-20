@@ -56,7 +56,7 @@ pub(crate) fn colour_of(text: &str) -> Result<Rgb, String> {
         .map_err(|_| format!("`{text}` is no colour"))
 }
 
-/// Refuses a `colour` CSS cannot read and an opacity out of 0 to 1 or beside a `hue`.
+/// Refuses a `colour` CSS cannot read, an opacity out of 0 to 1, and ends without their pair.
 fn valid_layer(
     layer: &Layer,
     at: &str,
@@ -72,17 +72,58 @@ fn valid_layer(
             format!("an opacity is from 0 to 1, and {opacity} is not"),
         ));
     }
-    if layer
-        .opacity()
-        .is_some()
-        && layer
-            .hue()
-            .is_some()
-        && !matches!(layer, Layer::Dots(_))
+    valid_ends(layer, at)
+}
+
+/// Refuses one end of a span without the other, and a rect of neither pair or a span with tips.
+fn valid_ends(
+    layer: &Layer,
+    at: &str,
+) -> Result<(), Refusal> {
+    let pairs = match layer {
+        Layer::Rect(rect) => vec![
+            [
+                ("x", rect.x.is_some()),
+                ("x2", rect.x2.is_some()),
+            ],
+            [
+                ("y", rect.y.is_some()),
+                ("y2", rect.y2.is_some()),
+            ],
+        ],
+        Layer::RuleX(rule) => vec![[
+            ("y", rule.y.is_some()),
+            ("y2", rule.y2.is_some()),
+        ]],
+        Layer::RuleY(rule) => vec![[
+            ("x", rule.x.is_some()),
+            ("x2", rule.x2.is_some()),
+        ]],
+        _ => Vec::new(),
+    };
+    if let Some([(one, first), (other, _)]) = pairs
+        .iter()
+        .find(|[(_, one), (_, other)]| one != other)
     {
+        let (given, missing) = if *first { (one, other) } else { (other, one) };
         return Err(Refusal::at(
-            &format!("{at}/opacity"),
-            "an opacity beside a `hue` waits for rustd3's next revision",
+            &format!("{at}/{given}"),
+            format!("`{given}` comes with `{missing}`, or neither is given"),
+        ));
+    }
+    let Layer::Rect(rect) = layer else {
+        return Ok(());
+    };
+    if rect.x.is_none() && rect.y.is_none() {
+        return Err(Refusal::at(
+            at,
+            "a rect has `x` and `x2`, `y` and `y2`, or both",
+        ));
+    }
+    if (rect.x.is_none() || rect.y.is_none()) && !rect.tip.is_empty() {
+        return Err(Refusal::at(
+            &format!("{at}/tip"),
+            "a rect over the whole width or height shows no tip",
         ));
     }
     Ok(())

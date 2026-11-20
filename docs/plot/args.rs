@@ -120,6 +120,26 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
             "/colour_axis/fit",
             "the colours fit every value of the frame: set `limits` to narrow them",
         ),
+        (
+            json!({ "layers": [{ "mark": "rect", "x": column("x"), "x2": column("x"), "y": column("y") }] }),
+            "/layers/0/y",
+            "`y` comes with `y2`, or neither is given",
+        ),
+        (
+            json!({ "layers": [{ "mark": "rule_y", "y": column("y"), "x2": column("x") }] }),
+            "/layers/0/x2",
+            "`x2` comes with `x`, or neither is given",
+        ),
+        (
+            json!({ "layers": [{ "mark": "rect" }] }),
+            "/layers/0",
+            "a rect has `x` and `x2`, `y` and `y2`, or both",
+        ),
+        (
+            json!({ "layers": [{ "mark": "rect", "x": column("x"), "x2": column("x"), "tip": [column("y")] }] }),
+            "/layers/0/tip",
+            "a rect over the whole width or height shows no tip",
+        ),
     ];
     for (more, at, why) in cases {
         let found = refused(line_with(more)).map_err(|wrong| format!("{at}: {wrong}"))?;
@@ -127,21 +147,5 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
     }
     let (_, at, _) = refused(line_with(json!({ "x_axis": { "format": "two places" } })))?;
     assert_eq!(at, "/x_axis/format");
-    let open = json!({ "layers": [{ "mark": "rect", "x": column("x"), "x2": column("x"), "y": column("y") }] });
-    let (_, at, why) = refused(line_with(open))?;
-    assert_eq!(at, "/layers/0");
-    assert!(why.contains("missing field `y2`"), "{why}");
-    Ok(())
-}
-
-#[test]
-fn an_opacity_beside_a_hue_waits_for_rustd3() -> Result {
-    let layer = json!({ "mark": "line", "x": column("x"), "y": column("y"), "hue": column("x"), "opacity": 0.5 });
-    let found = refused(line_with(json!({ "layers": [layer] })))?;
-    let why = "an opacity beside a `hue` waits for rustd3's next revision";
-    assert_eq!(
-        found,
-        (Stage::Args, "/layers/0/opacity".to_owned(), why.to_owned())
-    );
     Ok(())
 }

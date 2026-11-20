@@ -3,7 +3,7 @@
 use polaroid_core::Refusal;
 use rustd3_core::color::Rgb;
 use rustd3_core::scale::AnyContinuous;
-use rustd3_figure::mark::{dots, line, rect, rule_x, rule_y};
+use rustd3_figure::mark::{dots, line};
 use rustd3_figure::scale::ScaleRef;
 use rustd3_figure::{Figure, Panel};
 
@@ -12,17 +12,17 @@ use super::cells::cells;
 use super::colours::Colours;
 use super::groups::{Group, groups};
 use super::items::{Items, items};
-use super::look::{fixed, ruled};
 use super::panels::Panels;
+use super::spans::{Fill, rects, rules};
 use crate::shapes::{Channels, Shapes};
-use crate::spec::{Layer, Plot};
+use crate::spec::Layer;
+use crate::valid::colour_of;
 
 /// The x and y scales of a panel.
 pub(super) type Scales = (ScaleRef<AnyContinuous>, ScaleRef<AnyContinuous>);
 
-/// The row, shapes, colours, scales and panels that every layer of one figure is drawn with.
+/// The shapes, row, colours, scales and panels that every layer of one figure is drawn with.
 pub(super) struct Scene<'r> {
-    pub plot: &'r Plot,
     pub shapes: &'r Shapes,
     pub row: &'r Row,
     pub colours: &'r Colours,
@@ -44,7 +44,9 @@ pub(super) fn layer(
         .hue
         .as_ref()
         .map(|shape| shape.name.as_str());
-    let fixed = fixed(scene.plot, layer);
+    let fixed = layer
+        .colour()
+        .and_then(|colour| colour_of(colour).ok());
     for group in groups(layer, &items, scene.panels) {
         for (r, c) in scene
             .panels
@@ -72,6 +74,11 @@ fn marks(
             .colours
             .get(name)
     });
+    let fill = match (keys, group.key.clone(), fixed) {
+        (Some(keys), Some(key), _) => Fill::Keyed(keys, key),
+        (_, _, Some(colour)) => Fill::Fixed(colour),
+        _ => Fill::Theme,
+    };
     let paths = group
         .paths
         .iter()
@@ -79,21 +86,23 @@ fn marks(
         .map(Some)
         .collect();
     let tip = items.tip(paths);
-    let points = || -> Vec<(f64, f64)> {
-        group
-            .paths
-            .iter()
-            .map(|path| (items.number("x", path), items.number("y", path)))
-            .collect()
-    };
+    let points: Vec<(f64, f64)> = group
+        .paths
+        .iter()
+        .map(|path| (items.number("x", path), items.number("y", path)))
+        .collect();
     match layer {
         Layer::Line(spec) => {
-            let mut mark = line(points(), x, y).dash(spec.dash.clone());
-            mark = match (keys, group.key.clone(), fixed) {
-                (Some(keys), Some(key), _) => mark.stroke(keys, key),
-                (_, _, Some(colour)) => mark.color(colour),
-                _ => mark,
-            };
+            let mut mark = match fill {
+                Fill::Keyed(keys, key) => line(points, x, y).stroke(keys, key),
+                Fill::Fixed(colour) => line(points, x, y).color(colour),
+                Fill::Theme => line(points, x, y),
+            }
+            .dash(spec.dash.clone())
+            .opacity(
+                spec.opacity
+                    .unwrap_or(1.0),
+            );
             if let Some(linewidth) = spec.linewidth {
                 mark = mark.width(linewidth);
             }
@@ -103,11 +112,10 @@ fn marks(
             panel.mark(mark);
         }
         Layer::Dots(spec) => {
-            let mut mark = dots(points(), x, y);
-            mark = match (keys, group.key.clone(), fixed) {
-                (Some(keys), Some(key), _) => mark.fill(keys, key),
-                (_, _, Some(colour)) => mark.color(colour),
-                _ => mark,
+            let mut mark = match fill {
+                Fill::Keyed(keys, key) => dots(points, x, y).fill(keys, key),
+                Fill::Fixed(colour) => dots(points, x, y).color(colour),
+                Fill::Theme => dots(points, x, y),
             };
             if let Some(opacity) = spec.opacity {
                 mark = mark.opacity(opacity);
@@ -117,43 +125,8 @@ fn marks(
             }
             panel.mark(mark);
         }
-        Layer::Rect(_) => {
-            let rows: Vec<([f64; 2], [f64; 2])> = group
-                .paths
-                .iter()
-                .map(|path| {
-                    let ends = |a, b| {
-                        [
-                            items.number(a, path),
-                            items.number(b, path),
-                        ]
-                    };
-                    (ends("x", "x2"), ends("y", "y2"))
-                })
-                .collect();
-            let mut mark = rect(rows, x, y);
-            mark = match (keys, group.key.clone(), fixed) {
-                (Some(keys), Some(key), _) => mark.fill(keys, key),
-                (_, _, Some(colour)) => mark.fill_color(colour),
-                _ => mark,
-            };
-            if let Some(tip) = tip {
-                mark = mark.tip(tip);
-            }
-            panel.mark(mark);
-        }
-        Layer::RuleX(spec) => {
-            for path in &group.paths {
-                let rule = rule_x(items.number("x", path), x).dash(spec.dash.clone());
-                panel.mark(ruled(rule, fixed, spec.linewidth));
-            }
-        }
-        Layer::RuleY(spec) => {
-            for path in &group.paths {
-                let rule = rule_y(items.number("y", path), y).dash(spec.dash.clone());
-                panel.mark(ruled(rule, fixed, spec.linewidth));
-            }
-        }
+        Layer::Rect(spec) => rects(spec, items, group, scene.scales, fill, panel),
+        Layer::RuleX(_) | Layer::RuleY(_) => rules(layer, items, group, scene.scales, fixed, panel),
         Layer::Cells(_) => {
             let ramp = name.and_then(|name| {
                 scene

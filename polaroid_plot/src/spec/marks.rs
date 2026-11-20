@@ -109,18 +109,22 @@ pub struct Dots {
     pub opacity: Option<f64>,
 }
 
-/// A rectangle from `x` to `x2` and from `y` to `y2`.
+/// A rectangle from `x` to `x2` and from `y` to `y2`; without one pair, over the whole plot.
 #[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Rect {
-    /// The place across of each item.
-    pub x: Expr,
+    /// The place across of each item; the whole width if left out with `x2`.
+    #[serde(default)]
+    pub x: Option<Expr>,
     /// The other end across of each item.
-    pub x2: Expr,
-    /// The place up of each item.
-    pub y: Expr,
+    #[serde(default)]
+    pub x2: Option<Expr>,
+    /// The place up of each item; the whole height if left out with `y2`.
+    #[serde(default)]
+    pub y: Option<Expr>,
     /// The other end up of each item.
-    pub y2: Expr,
+    #[serde(default)]
+    pub y2: Option<Expr>,
     /// A colour for each value of text, with a legend.
     #[serde(default)]
     pub hue: Option<Expr>,
@@ -135,12 +139,18 @@ pub struct Rect {
     pub opacity: Option<f64>,
 }
 
-/// A line down the whole plot area at each `x`.
+/// A line down the plot area at each `x`, from `y` to `y2` or over the whole height.
 #[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RuleX {
     /// The place across of each item.
     pub x: Expr,
+    /// The start of the line up; the whole height if left out with `y2`.
+    #[serde(default)]
+    pub y: Option<Expr>,
+    /// The end of the line up.
+    #[serde(default)]
+    pub y2: Option<Expr>,
     /// The colour of every rule of the layer, as CSS writes it.
     #[serde(default)]
     pub colour: Option<String>,
@@ -152,12 +162,18 @@ pub struct RuleX {
     pub dash: Vec<f64>,
 }
 
-/// A line across the whole plot area at each `y`.
+/// A line across the plot area at each `y`, from `x` to `x2` or over the whole width.
 #[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RuleY {
     /// The place up of each item.
     pub y: Expr,
+    /// The start of the line across; the whole width if left out with `x2`.
+    #[serde(default)]
+    pub x: Option<Expr>,
+    /// The end of the line across.
+    #[serde(default)]
+    pub x2: Option<Expr>,
     /// The colour of every rule of the layer, as CSS writes it.
     #[serde(default)]
     pub colour: Option<String>,

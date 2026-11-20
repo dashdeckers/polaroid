@@ -13,14 +13,22 @@ impl Layer {
             | Layer::Cells(Cells { x, y, .. }) => {
                 vec![("x", x), ("y", y)]
             }
-            Layer::Rect(rect) => vec![
-                ("x", &rect.x),
-                ("x2", &rect.x2),
-                ("y", &rect.y),
-                ("y2", &rect.y2),
-            ],
-            Layer::RuleX(rule) => vec![("x", &rule.x)],
-            Layer::RuleY(rule) => vec![("y", &rule.y)],
+            Layer::Rect(rect) => given([
+                ("x", rect.x.as_ref()),
+                ("x2", rect.x2.as_ref()),
+                ("y", rect.y.as_ref()),
+                ("y2", rect.y2.as_ref()),
+            ]),
+            Layer::RuleX(rule) => given([
+                ("x", Some(&rule.x)),
+                ("y", rule.y.as_ref()),
+                ("y2", rule.y2.as_ref()),
+            ]),
+            Layer::RuleY(rule) => given([
+                ("y", Some(&rule.y)),
+                ("x", rule.x.as_ref()),
+                ("x2", rule.x2.as_ref()),
+            ]),
         }
     }
 
@@ -75,4 +83,14 @@ impl Layer {
             Layer::RuleX(_) | Layer::RuleY(_) | Layer::Cells(_) => None,
         }
     }
+}
+
+/// Returns the channels of `channels` that are given, in their order.
+fn given<'e, const N: usize>(
+    channels: [(&'static str, Option<&'e Expr>); N]
+) -> Vec<(&'static str, &'e Expr)> {
+    channels
+        .into_iter()
+        .filter_map(|(name, expr)| Some((name, expr?)))
+        .collect()
 }

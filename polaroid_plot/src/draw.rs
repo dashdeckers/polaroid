@@ -5,10 +5,10 @@ mod colours;
 mod groups;
 mod items;
 mod layers;
-mod look;
 mod panels;
 mod ramp;
 mod row;
+mod spans;
 
 use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, Schema};
@@ -65,7 +65,6 @@ pub(crate) fn figure(
     let panels = Panels::new(shapes, row);
     panels.titles(&mut figure);
     let scene = Scene {
-        plot,
         shapes,
         row,
         colours: &colours,
