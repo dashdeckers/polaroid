@@ -3,6 +3,7 @@
 use polars::prelude::Expr;
 use schemars::JsonSchema;
 use serde::Deserialize;
+use strum::IntoStaticStr;
 
 /// One layer of a figure: a mark and what it is drawn of; the mark's row says the fields it takes.
 #[derive(Clone, Deserialize, JsonSchema)]
@@ -31,7 +32,7 @@ pub struct Layer {
     /// The values each item shows under the cursor.
     #[serde(default)]
     pub tip: Vec<Expr>,
-    /// The colour of the whole layer, as CSS writes it, where it has no `hue`.
+    /// The colour of the whole layer, as CSS writes it; refused beside a `hue`.
     #[serde(default)]
     pub colour: Option<String>,
     /// From 0, unseen, to 1, opaque.
@@ -46,14 +47,15 @@ pub struct Layer {
 }
 
 /// The mark a layer draws.
-#[derive(Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema, IntoStaticStr)]
 #[serde(rename_all = "snake_case")]
+#[strum(serialize_all = "snake_case")]
 pub enum Mark {
     /// A line through the points of each series.
     Line,
     /// A dot at each point.
     Dots,
-    /// A rectangle from `x` to `x2` and from `y` to `y2`; without one pair, over the whole plot.
+    /// A rectangle from `x` to `x2` and `y` to `y2`; without one pair, the whole width or height.
     Rect,
     /// A line down the plot area at each `x`, from `y` to `y2` or over the whole height.
     RuleX,
@@ -64,7 +66,8 @@ pub enum Mark {
 }
 
 /// A field of a layer besides its mark, by which the table names it.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, IntoStaticStr)]
+#[strum(serialize_all = "snake_case")]
 pub(crate) enum Field {
     X,
     X2,
@@ -79,10 +82,8 @@ pub(crate) enum Field {
     Dash,
 }
 
-/// A mark's row of the table: its name, the fields it takes, its own position first, and needs.
+/// A mark's row of the table: the fields it takes, its own position first, and those it requires.
 pub(crate) struct Row {
-    /// The mark's name in the args.
-    pub name: &'static str,
     /// The fields the mark takes, its own position first.
     pub takes: &'static [Field],
     /// The fields the mark cannot do without.
@@ -93,68 +94,40 @@ impl Mark {
     /// Returns the mark's row of the table, the one place that says which fields a mark has.
     pub(crate) fn row(self) -> Row {
         use Field::{Colour, Dash, Hue, Linewidth, Opacity, Series, Tip, X, X2, Y, Y2};
-        let (name, takes, requires): (_, &[Field], &[Field]) = match self {
+        let (takes, requires): (&[Field], &[Field]) = match self {
             Mark::Line => (
-                "line",
                 &[
                     X, Y, Hue, Series, Tip, Colour, Opacity, Linewidth, Dash,
                 ],
                 &[X, Y],
             ),
             Mark::Dots => (
-                "dots",
                 &[
                     X, Y, Hue, Tip, Colour, Opacity,
                 ],
                 &[X, Y],
             ),
             Mark::Rect => (
-                "rect",
                 &[
                     X, X2, Y, Y2, Hue, Tip, Colour, Opacity,
                 ],
                 &[],
             ),
             Mark::RuleX => (
-                "rule_x",
                 &[
                     X, Y, Y2, Colour, Linewidth, Dash,
                 ],
                 &[X],
             ),
             Mark::RuleY => (
-                "rule_y",
                 &[
                     Y, X, X2, Colour, Linewidth, Dash,
                 ],
                 &[Y],
             ),
-            Mark::Cells => ("cells", &[X, Y, Hue, Tip], &[X, Y, Hue]),
+            Mark::Cells => (&[X, Y, Hue, Tip], &[X, Y, Hue]),
         };
-        Row {
-            name,
-            takes,
-            requires,
-        }
-    }
-}
-
-impl Field {
-    /// Returns the field's name in the args.
-    pub(crate) fn name(self) -> &'static str {
-        match self {
-            Field::X => "x",
-            Field::X2 => "x2",
-            Field::Y => "y",
-            Field::Y2 => "y2",
-            Field::Hue => "hue",
-            Field::Series => "series",
-            Field::Tip => "tip",
-            Field::Colour => "colour",
-            Field::Opacity => "opacity",
-            Field::Linewidth => "linewidth",
-            Field::Dash => "dash",
-        }
+        Row { takes, requires }
     }
 }
 
@@ -188,24 +161,5 @@ impl Layer {
             (Field::Linewidth, linewidth.is_some()),
             (Field::Dash, !dash.is_empty()),
         ]
-    }
-
-    /// Returns the positions the layer gives, by name, in the order of its mark's row.
-    pub(crate) fn positions(&self) -> Vec<(&'static str, &Expr)> {
-        self.mark
-            .row()
-            .takes
-            .iter()
-            .filter_map(|field| {
-                let expr = match field {
-                    Field::X => self.x.as_ref(),
-                    Field::X2 => self.x2.as_ref(),
-                    Field::Y => self.y.as_ref(),
-                    Field::Y2 => self.y2.as_ref(),
-                    _ => None,
-                }?;
-                Some((field.name(), expr))
-            })
-            .collect()
     }
 }

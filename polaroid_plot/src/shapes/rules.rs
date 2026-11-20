@@ -59,8 +59,7 @@ pub(super) fn layered(
     keys: &mut Vec<Key>,
 ) -> Result<Channels, Refusal> {
     let place = |name: &str| format!("{at}/{name}");
-    let positions: Vec<(&'static str, &Shape)> = mark
-        .positions()
+    let positions: Vec<(&'static str, &Shape)> = super::positions(mark)
         .into_iter()
         .filter_map(|(name, _)| Some((name, named.get(name)?)))
         .collect();

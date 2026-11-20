@@ -55,17 +55,6 @@ fn a_plot_names_its_figures() -> Result {
 }
 
 #[test]
-fn a_field_of_another_mark_is_refused() -> Result {
-    let args = line_with(json!({
-        "layers": [{ "mark": "line", "x": column("x"), "y": column("y"), "x2": column("x") }],
-    }));
-    let found = refused(args)?;
-    let why = "the mark `line` takes no `x2`".to_owned();
-    assert_eq!(found, (Stage::Args, "/layers/0/x2".to_owned(), why));
-    Ok(())
-}
-
-#[test]
 fn each_refusal_of_the_args_is_at_its_field() -> Result {
     let line = |more: Value| {
         let mut layer = json!({ "mark": "line", "x": column("x"), "y": column("y") });

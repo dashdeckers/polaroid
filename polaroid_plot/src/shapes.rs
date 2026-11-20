@@ -9,7 +9,7 @@ use polaroid_core::Refusal;
 use polars::prelude::{ExplodeOptions, Expr, PlSmallStr, Schema, col, lit};
 
 use self::found::Found;
-use crate::spec::{Plot, Scale};
+use crate::spec::{Field, Layer, Plot, Scale};
 
 /// The column of each channel of a plot, and what is gathered into them.
 pub(crate) struct Shapes {
@@ -112,6 +112,32 @@ pub(crate) fn shapes(
         columns,
         keys,
     })
+}
+
+/// Returns the positions `layer` gives, by name, in the order of its mark's row.
+fn positions(layer: &Layer) -> Vec<(&'static str, &Expr)> {
+    layer
+        .mark
+        .row()
+        .takes
+        .iter()
+        .filter_map(|&field| {
+            let expr = match field {
+                Field::X => layer.x.as_ref(),
+                Field::X2 => layer.x2.as_ref(),
+                Field::Y => layer.y.as_ref(),
+                Field::Y2 => layer.y2.as_ref(),
+                Field::Hue
+                | Field::Series
+                | Field::Tip
+                | Field::Colour
+                | Field::Opacity
+                | Field::Linewidth
+                | Field::Dash => None,
+            }?;
+            Some((field.into(), expr))
+        })
+        .collect()
 }
 
 /// Returns each key over the whole frame, named by its place: texts each once, numbers' two ends.

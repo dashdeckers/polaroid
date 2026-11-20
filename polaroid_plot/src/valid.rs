@@ -9,7 +9,7 @@ pub(crate) use self::layer::colour_of;
 use self::layer::valid_layer;
 use crate::spec::{Axis, Plot, Scale};
 
-/// Refuses a size, colour, axis, opacity or grid that cannot be drawn, at its field.
+/// Refuses a field outside its mark's row, a size, colour, axis, opacity or grid it cannot draw.
 pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
     for (at, size) in [
         ("/width", plot.width),

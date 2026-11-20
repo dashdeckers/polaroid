@@ -31,8 +31,8 @@ engine, as a run does.
 
 A spec is its figures, its layers of marks, a title, two axes, the colours, a theme and the size
 and format of each picture. A layer is a mark and the channels it is drawn of: `line`, `dots`,
-`rect` from `x` to `x2` and `y` to `y2`, `rule_x` down the plot at each `x`, and `rule_y` across
-it at each `y`. A line of `x` over `y`, a figure a row:
+`rect` from `x` to `x2` and `y` to `y2`, `rule_x` down the plot at each `x`, `rule_y` across it
+at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure a row:
 
 ```json
 {"figures": "row",
@@ -54,10 +54,15 @@ it at each `y`. A line of `x` over `y`, a figure a row:
     [`cells`], [`x y hue`], [`tip`])
   #example("plot/marks.rs", "every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says")
   #example("plot/marks.rs", "draw_refuses_what_the_check_refuses_before_it_reads_a_row")
+- *A `colour` beside a `hue` is refused at the `colour`,* since the hue gives each value its
+  colour and `colours` names one for a value.
+  #example("plot/marks.rs", "a_colour_beside_a_hue_is_refused_at_the_colour")
 - *An explicit `null` or an empty list for a field the mark does not take is accepted,* such as
   `"x2": null` on a line: it draws what leaving the field out draws.
 - *A field of another mark is refused without the list of the fields the mark takes,* and a
-  misspelt field with the core's "there is no field" without serde's list of spellings.
+  misspelt field with the core's "there is no field" without serde's list of spellings. Read
+  without the core, as by serde alone, the struct still refuses a field it does not have.
+  #example("plot/marks.rs", "a_misspelt_field_is_refused_where_the_args_are_read_without_the_core")
 - *Every channel is Polars' `Expr`, the same field in every mark,* so a hole at `/layers/0/y`
   takes Polars' schema of an expression, optional; the mark's row says whether it is required.
   #example("plot/args.rs", "a_hole_at_a_channel_takes_the_schema_of_a_polars_expression")
@@ -111,9 +116,11 @@ deepest position of a layer says what is drawn: one value is one item, a list is
 and a list of lists is a series each, so that each list of a group is a line of its own. A
 channel less deep repeats below it, so a rect from each `x` to one `x2` is written with a
 `first()`. A line takes a list or deeper; a channel deeper than the layer's positions is refused,
-as is a title of more than one value.
+as is a title of more than one value. Of the deepest positions, the mark's own comes first and the
+others follow its lists, so a `rule_y`'s `x` and `x2` of other lengths than its `y` are refused.
 
 #example("plot/columns.rs", "a_line_runs_through_a_list_and_a_key_is_no_deeper_than_the_positions")
+#example("plot/marks.rs", "a_rule_y_follows_the_lists_of_its_own_y_and_refuses_ends_of_other_lengths")
 
 - *A `series` splits a line without colouring it,* as `hue` splits it in colours with a
   legend: on long rows, one per point, a line runs for each value with no `group_by` above.

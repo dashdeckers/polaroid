@@ -11,14 +11,15 @@ pub(crate) fn colour_of(text: &str) -> Result<Rgb, String> {
         .map_err(|_| format!("`{text}` is no colour"))
 }
 
-/// Refuses a field the mark does not take or lacks, a colour or opacity it cannot draw, bad ends.
+/// Refuses a field the mark lacks or does not take, a colour beside a hue, and what cannot draw.
 pub(super) fn valid_layer(
     layer: &Layer,
     at: &str,
 ) -> Result<(), Refusal> {
     let row = layer.mark.row();
+    let mark: &str = layer.mark.into();
     for (field, given) in layer.given() {
-        let (name, mark) = (field.name(), row.name);
+        let name: &str = field.into();
         if given
             && !row
                 .takes
@@ -32,8 +33,17 @@ pub(super) fn valid_layer(
                 .requires
                 .contains(&field)
         {
-            return Err(Refusal::at(at, format!("the mark `{mark}` takes `{name}`")));
+            let why = format!("the mark `{mark}` takes `{name}`, which is not given");
+            return Err(Refusal::at(at, why));
         }
+    }
+    if layer.hue.is_some()
+        && layer
+            .colour
+            .is_some()
+    {
+        let why = "a layer with a `hue` takes its colours from it: `colours` names one for a value";
+        return Err(Refusal::at(&format!("{at}/colour"), why));
     }
     if let Some(colour) = &layer.colour {
         colour_of(colour).map_err(|why| Refusal::at(&format!("{at}/colour"), why))?;
@@ -61,9 +71,9 @@ fn valid_ends(
     ];
     for (one, first, other, second) in pairs {
         if takes.contains(&other) && first.is_some() != second.is_some() {
-            let (given, missing) = match first {
-                Some(_) => (one.name(), other.name()),
-                None => (other.name(), one.name()),
+            let (given, missing): (&str, &str) = match first {
+                Some(_) => (one.into(), other.into()),
+                None => (other.into(), one.into()),
             };
             let why = format!("`{given}` comes with `{missing}`, or neither is given");
             return Err(Refusal::at(&format!("{at}/{given}"), why));

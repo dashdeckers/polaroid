@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, DataType, Expr, Field, IntoLazy, LazyFrame, PlSmallStr, Schema};
 
-use super::Shape;
+use super::{Shape, positions};
 use crate::PLOT;
 use crate::spec::{Figures, Layer, Plot};
 
@@ -61,8 +61,7 @@ impl<'p> Found<'p> {
         at: &str,
     ) -> Result<(BTreeMap<&'static str, Shape>, Vec<Shape>), Refusal> {
         let mut named = BTreeMap::new();
-        for (name, expr) in layer
-            .positions()
+        for (name, expr) in positions(layer)
             .into_iter()
             .chain(
                 layer

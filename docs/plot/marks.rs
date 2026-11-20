@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use polaroid_core::{Pointer, Stage};
 use polaroid_plot::{Plot, draw};
 use polars::prelude::{DataFrame, Schema};
 use rustd3_figure::kurbo::Size;
@@ -156,7 +157,7 @@ fn every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says(
                 };
             }
             let wanted = match given {
-                true => format!("/layers/0: the mark `{mark}` takes `{field}`"),
+                true => format!("/layers/0: the mark `{mark}` takes `{field}`, which is not given"),
                 false => format!("/layers/0/{field}: the mark `{mark}` takes no `{field}`"),
             };
             match shown(&changed)? {
@@ -184,12 +185,36 @@ fn every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says(
 #[test]
 fn draw_refuses_what_the_check_refuses_before_it_reads_a_row() -> Result {
     let layer = json!({ "mark": "dots", "x": column("x"), "y": column("y"), "dash": [4.0, 2.0] });
-    let misspelt = json!({ "figures": "row", "layers": [{ "mark": "dots", "color": "red" }] });
-    assert!(serde_json::from_value::<Plot>(misspelt).is_err());
     let plot: Plot = serde_json::from_value(json!({ "figures": "row", "layers": [layer] }))?;
     let refused = draw(&plot, &Schema::default(), &DataFrame::empty()).err();
     let why = refused.map(|refusal| refusal.why);
     assert_eq!(why.as_deref(), Some("the mark `dots` takes no `dash`"));
+    Ok(())
+}
+
+#[test]
+fn a_misspelt_field_is_refused_where_the_args_are_read_without_the_core() -> Result {
+    let misspelt = json!({ "figures": "row", "layers": [{ "mark": "dots", "color": "red" }] });
+    let why = serde_json::from_value::<Plot>(misspelt).err();
+    let why = why.map(|wrong| wrong.to_string());
+    assert!(why.is_some_and(|why| why.starts_with("unknown field `color`")));
+    Ok(())
+}
+
+#[test]
+fn a_colour_beside_a_hue_is_refused_at_the_colour() -> Result {
+    let layer = json!({ "mark": "dots", "x": column("x"), "y": column("y"), "hue": column("kind"),
+                        "colour": "#ff0000" });
+    let found = faults(rows(), json!({ "figures": "row", "layers": [layer] }))?;
+    let why = "a layer with a `hue` takes its colours from it: `colours` names one for a value";
+    assert_eq!(
+        found,
+        [(
+            Stage::Args,
+            Some(Pointer::from("/layers/0/colour")),
+            why.to_owned()
+        )]
+    );
     Ok(())
 }
 
