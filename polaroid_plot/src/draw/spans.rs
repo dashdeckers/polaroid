@@ -8,7 +8,7 @@ use super::colours::Keys;
 use super::groups::Group;
 use super::items::Items;
 use super::layers::Scales;
-use crate::spec::{Layer, Rect};
+use crate::spec::{Layer, Mark};
 
 /// The colour of one mark: of its key, the layer's own, or the theme's.
 pub(super) enum Fill {
@@ -19,7 +19,7 @@ pub(super) enum Fill {
 
 /// Draws the rects of `group`, or its spans where the rect leaves out `x` or `y`.
 pub(super) fn rects(
-    spec: &Rect,
+    layer: &Layer,
     items: &Items,
     group: &Group,
     (x, y): Scales,
@@ -38,11 +38,11 @@ pub(super) fn rects(
             })
             .collect()
     };
-    let opacity = spec
+    let opacity = layer
         .opacity
         .unwrap_or(1.0);
-    if spec.x.is_none() || spec.y.is_none() {
-        let mark = match spec.x {
+    if layer.x.is_none() || layer.y.is_none() {
+        let mark = match layer.x {
             Some(_) => span_x(ends("x", "x2"), x),
             None => span_y(ends("y", "y2"), y),
         };
@@ -94,30 +94,28 @@ pub(super) fn rules(
                 items.number(b, path),
             ]
         };
-        let (rule, linewidth, dash) = match layer {
-            Layer::RuleX(spec) => {
+        let rule = match layer.mark {
+            Mark::RuleX => {
                 let rule = rule_x(items.number("x", path), x);
-                let rule = match spec.y {
+                match layer.y {
                     Some(_) => rule.span(y, ends("y", "y2")),
                     None => rule,
-                };
-                (rule, spec.linewidth, &spec.dash)
+                }
             }
-            Layer::RuleY(spec) => {
+            Mark::RuleY => {
                 let rule = rule_y(items.number("y", path), y);
-                let rule = match spec.x {
+                match layer.x {
                     Some(_) => rule.span(x, ends("x", "x2")),
                     None => rule,
-                };
-                (rule, spec.linewidth, &spec.dash)
+                }
             }
             _ => return,
         };
-        let mut rule = rule.dash(dash.clone());
+        let mut rule = rule.dash(layer.dash.clone());
         if let Some(colour) = colour {
             rule = rule.color(colour);
         }
-        if let Some(linewidth) = linewidth {
+        if let Some(linewidth) = layer.linewidth {
             rule = rule.width(linewidth);
         }
         panel.mark(rule);

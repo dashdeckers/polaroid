@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use polaroid_core::Refusal;
 
 use super::{Channels, Key, Shape, Shapes};
-use crate::spec::Layer;
+use crate::spec::{Layer, Mark};
 
 /// The words for a value of each depth, as a refusal writes them.
 const DEPTHS: [&str; 3] = [
@@ -80,14 +80,14 @@ pub(super) fn layered(
                 "a mark takes one value, a list, or a list of lists",
             )
         })?;
-    let cells = matches!(mark, Layer::Cells(_));
+    let cells = mark.mark == Mark::Cells;
     if cells && depth != 1 {
         return Err(Refusal::at(
             &place(deepest),
             format!("cells are a list of points, a grid to a figure, and this gives {words}"),
         ));
     }
-    if matches!(mark, Layer::Line(_)) && depth == 0 {
+    if mark.mark == Mark::Line && depth == 0 {
         return Err(Refusal::at(
             &place(deepest),
             "a line runs through a list of points, and this is one value per figure",

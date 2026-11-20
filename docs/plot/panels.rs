@@ -209,7 +209,7 @@ fn a_hole_at_a_channel_of_a_panel_takes_the_schema_of_a_polars_expression() -> R
         .ok_or("no plot")?;
     let at = Pointer::from("/panels/0/0/layers/0/y");
     let y = field(registry.defs(), schema, &at).ok_or("no field")?;
-    assert_eq!(y["$ref"], "#/$defs/Expr");
+    assert_eq!(y["anyOf"][0]["$ref"], "#/$defs/Expr");
     Ok(())
 }
 

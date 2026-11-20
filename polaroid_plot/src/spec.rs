@@ -1,6 +1,5 @@
 //! The plot spec: what a `plot` node draws, as data in its args.
 
-mod channels;
 mod marks;
 mod panel;
 
@@ -10,8 +9,8 @@ use polars::prelude::Expr;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-pub use self::marks::Layer;
-pub(crate) use self::marks::Rect;
+pub(crate) use self::marks::Field;
+pub use self::marks::{Layer, Mark};
 pub use self::panel::{Axis, Fit, Panel, Scale};
 
 /// Draws layers of marks from the rows of each figure, into a column `plot` of images.

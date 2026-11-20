@@ -25,17 +25,19 @@ use self::layers::Scene;
 pub(crate) use self::row::Row;
 use crate::shapes::{Channels, Shapes, kept, shapes};
 use crate::spec::{Axis, Fit, Plot, Scale, Theme};
+use crate::valid::valid;
 use crate::value::Value;
 
 /// The room for vertical tick labels, in widths of the digit 0, the same on a screen and in a file.
 const ROOM: f64 = 2.0;
 
-/// Returns the figure of each row of `rows`, the plot's output over an input of `columns`.
+/// Returns the figure of each row of `rows` over an input of `columns`, its args judged first.
 pub fn draw(
     plot: &Plot,
     columns: &Schema,
     rows: &DataFrame,
 ) -> Result<Vec<Figure<'static>>, Refusal> {
+    valid(plot)?;
     let shapes = shapes(plot, columns)?;
     let kept = rows
         .clone()

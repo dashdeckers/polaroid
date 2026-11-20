@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use super::facets::Facets;
 use super::items::Items;
-use crate::spec::Layer;
+use crate::spec::{Layer, Mark};
 
 /// The items one mark is drawn at, the key of its colour, and its place among the facets.
 pub(super) struct Group {
@@ -19,8 +19,8 @@ pub(super) fn groups(
     items: &Items,
     facets: &Facets,
 ) -> Vec<Group> {
-    let line = matches!(layer, Layer::Line(_));
-    let keyed = !matches!(layer, Layer::Cells(_));
+    let line = layer.mark == Mark::Line;
+    let keyed = layer.mark != Mark::Cells;
     let mut groups: Vec<Group> = Vec::new();
     let mut places = HashMap::new();
     for &path in items.paths() {

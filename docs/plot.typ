@@ -41,12 +41,28 @@ it at each `y`. A line of `x` over `y`, a figure a row:
 
 #snip("../polaroid_plot/src/spec.rs", item("Plot", body: false))
 
-- *Every field of a channel is Polars' `Expr` in every mark,* so a hole at `/layers/0/y` takes
-  Polars' schema of an expression. A field of another mark is refused, since each mark lists its
-  own fields.
+- *A layer is one object: its `mark` and the fields that mark takes,* as its row of this table
+  says. A field the mark does not take is refused at that field, and one it requires at the
+  layer; `valid` judges both, and `draw` calls it first.
+
+  #table(columns: 3, [*mark*], [*requires*], [*takes besides*],
+    [`line`], [`x y`], [`hue series tip colour opacity linewidth dash`],
+    [`dots`], [`x y`], [`hue tip colour opacity`],
+    [`rect`], [], [`x x2 y y2 hue tip colour opacity`],
+    [`rule_x`], [`x`], [`y y2 colour linewidth dash`],
+    [`rule_y`], [`y`], [`x x2 colour linewidth dash`],
+    [`cells`], [`x y hue`], [`tip`])
+  #example("plot/marks.rs", "every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says")
+  #example("plot/marks.rs", "draw_refuses_what_the_check_refuses_before_it_reads_a_row")
+- *An explicit `null` or an empty list for a field the mark does not take is accepted,* such as
+  `"x2": null` on a line: it draws what leaving the field out draws.
+- *A field of another mark is refused without the list of the fields the mark takes,* and a
+  misspelt field with the core's "there is no field" without serde's list of spellings.
+- *Every channel is Polars' `Expr`, the same field in every mark,* so a hole at `/layers/0/y`
+  takes Polars' schema of an expression, optional; the mark's row says whether it is required.
   #example("plot/args.rs", "a_hole_at_a_channel_takes_the_schema_of_a_polars_expression")
-- *An integer, of a column or a literal, draws as the same float would.* A layer reads its fields
-  from JSON, not from serde's buffer of a tagged enum, which has no room for Polars' i128.
+- *An integer, of a column or a literal, draws as the same float would:* a layer is read by a
+  plain derive with no tag and no `flatten`, so serde never buffers Polars' i128.
   #example("plot/choices.rs", "integers_of_a_column_or_a_literal_draw_in_every_mark_as_the_same_floats_would")
 - *The channel is `hue` and a constant colour is `colour`,* as seaborn reads them: two names,
   so that no field takes either an expression or a text. A line's or rule's width is
@@ -69,7 +85,7 @@ it at each `y`. A line of `x` over `y`, a figure a row:
   or a colour of `colours` CSS cannot read, an opacity out of 0 to 1, an end without its other, a
   rect of neither pair, limits that do not rise or a log axis from 0, and a format d3 cannot
   read. `colour_axis` has no `fit`: it spans every number of the frame. A value of the wrong kind
-  inside a layer is refused at the layer, its text naming the field first, such as `opacity`.
+  inside a layer is refused at its field, such as `/layers/0/opacity`.
   #example("plot/args.rs", "each_refusal_of_the_args_is_at_its_field")
 
 == The rows of the figures

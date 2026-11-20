@@ -66,19 +66,21 @@ impl<'p> Found<'p> {
             .into_iter()
             .chain(
                 layer
-                    .hue()
+                    .hue
+                    .as_ref()
                     .map(|hue| ("hue", hue)),
             )
             .chain(
                 layer
-                    .series()
+                    .series
+                    .as_ref()
                     .map(|series| ("series", series)),
             )
         {
             named.insert(name, self.shape(expr, &format!("{at}/{name}"))?);
         }
         let tips = layer
-            .tip()
+            .tip
             .iter()
             .enumerate()
             .map(|(j, tip)| self.shape(tip, &format!("{at}/tip/{j}")))

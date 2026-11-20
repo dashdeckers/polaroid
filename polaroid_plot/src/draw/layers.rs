@@ -15,7 +15,7 @@ use super::groups::{Group, groups};
 use super::items::{Items, items};
 use super::spans::{Fill, rects, rules};
 use crate::shapes::{Channels, Shapes};
-use crate::spec::Layer;
+use crate::spec::{Layer, Mark};
 use crate::valid::colour_of;
 
 /// The x and y scales of a panel.
@@ -46,7 +46,8 @@ pub(super) fn layer(
         .get("hue")
         .map(|shape| shape.name.as_str());
     let fixed = layer
-        .colour()
+        .colour
+        .as_deref()
         .and_then(|colour| colour_of(colour).ok());
     for group in groups(layer, &items, scene.facets) {
         for (r, c) in scene
@@ -92,19 +93,20 @@ fn marks(
         .iter()
         .map(|path| (items.number("x", path), items.number("y", path)))
         .collect();
-    match layer {
-        Layer::Line(spec) => {
+    match layer.mark {
+        Mark::Line => {
             let mut mark = match fill {
                 Fill::Keyed(keys, key) => line(points, x, y).stroke(keys, key),
                 Fill::Fixed(colour) => line(points, x, y).color(colour),
                 Fill::Theme => line(points, x, y),
             }
-            .dash(spec.dash.clone())
+            .dash(layer.dash.clone())
             .opacity(
-                spec.opacity
+                layer
+                    .opacity
                     .unwrap_or(1.0),
             );
-            if let Some(linewidth) = spec.linewidth {
+            if let Some(linewidth) = layer.linewidth {
                 mark = mark.width(linewidth);
             }
             if let Some(tip) = tip {
@@ -112,13 +114,13 @@ fn marks(
             }
             panel.mark(mark);
         }
-        Layer::Dots(spec) => {
+        Mark::Dots => {
             let mut mark = match fill {
                 Fill::Keyed(keys, key) => dots(points, x, y).fill(keys, key),
                 Fill::Fixed(colour) => dots(points, x, y).color(colour),
                 Fill::Theme => dots(points, x, y),
             };
-            if let Some(opacity) = spec.opacity {
+            if let Some(opacity) = layer.opacity {
                 mark = mark.opacity(opacity);
             }
             if let Some(tip) = tip {
@@ -126,9 +128,9 @@ fn marks(
             }
             panel.mark(mark);
         }
-        Layer::Rect(spec) => rects(spec, items, group, scene.scales, fill, panel),
-        Layer::RuleX(_) | Layer::RuleY(_) => rules(layer, items, group, scene.scales, fixed, panel),
-        Layer::Cells(_) => {
+        Mark::Rect => rects(layer, items, group, scene.scales, fill, panel),
+        Mark::RuleX | Mark::RuleY => rules(layer, items, group, scene.scales, fixed, panel),
+        Mark::Cells => {
             let ramp = name.and_then(|name| {
                 scene
                     .colours

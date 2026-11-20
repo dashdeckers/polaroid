@@ -6,7 +6,7 @@ use polaroid_core::Refusal;
 
 use super::Row;
 use crate::shapes::{Channels, Shapes};
-use crate::spec::Layer;
+use crate::spec::{Layer, Mark};
 use crate::value::Value;
 
 /// The column and the value in one figure of each tip of a layer, read once for all its marks.
@@ -161,7 +161,7 @@ pub(super) fn first(
     channels: &[&Channels],
     name: &str,
 ) -> Option<String> {
-    let data = |(layer, _): &(&Layer, &&Channels)| matches!(layer, Layer::Line(_) | Layer::Dots(_));
+    let data = |(layer, _): &(&Layer, &&Channels)| matches!(layer.mark, Mark::Line | Mark::Dots);
     let (data, other): (Vec<_>, Vec<_>) = layers
         .iter()
         .zip(channels)

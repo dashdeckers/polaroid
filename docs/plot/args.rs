@@ -41,7 +41,7 @@ fn a_hole_at_a_channel_takes_the_schema_of_a_polars_expression() -> Result {
         .ok_or("no plot")?;
     let at = Pointer::from("/layers/0/y");
     let y = field(registry.defs(), schema, &at).ok_or("no field")?;
-    assert_eq!(y["$ref"], "#/$defs/Expr");
+    assert_eq!(y["anyOf"][0]["$ref"], "#/$defs/Expr");
     Ok(())
 }
 
@@ -59,9 +59,9 @@ fn a_field_of_another_mark_is_refused() -> Result {
     let args = line_with(json!({
         "layers": [{ "mark": "line", "x": column("x"), "y": column("y"), "x2": column("x") }],
     }));
-    let (stage, _, why) = refused(args)?;
-    assert_eq!(stage, Stage::Args);
-    assert!(why.contains("unknown field `x2`"), "{why}");
+    let found = refused(args)?;
+    let why = "the mark `line` takes no `x2`".to_owned();
+    assert_eq!(found, (Stage::Args, "/layers/0/x2".to_owned(), why));
     Ok(())
 }
 
@@ -122,13 +122,13 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
         ),
         (
             line(json!({ "opacity": "high" })),
-            "/layers/0",
-            "`opacity`: invalid type: string \"high\", expected f64",
+            "/layers/0/opacity",
+            "invalid type: string \"high\", expected f64",
         ),
         (
             line(json!({ "dash": [4, "two"] })),
-            "/layers/0",
-            "`dash[1]`: invalid type: string \"two\", expected f64",
+            "/layers/0/dash/1",
+            "invalid type: string \"two\", expected f64",
         ),
         (
             json!({ "layers": [{ "mark": "rect", "x": column("x"), "x2": column("x"), "y": column("y") }] }),
