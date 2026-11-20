@@ -210,3 +210,53 @@ pub(crate) fn heat() -> (Value, Value) {
     });
     (json!(rows), args)
 }
+
+/// Returns a spectrum over the speed it was measured at, a figure a case, its bearing ruled.
+pub(crate) fn sparkline() -> (Value, Value) {
+    let orders = steps(0.0, 8.5, 171);
+    let times = steps(0.0, 60.0, 121);
+    let mut rows = Vec::new();
+    for (case, bearing, top) in [
+        ("braking", 7.5, 20.0),
+        ("cruising", 6.8, 12.0),
+    ] {
+        let amplitude: Vec<f64> = orders
+            .iter()
+            .map(|order| {
+                let peak = |at: f64, height: f64| height * (-((order - at) / 0.06).powi(2)).exp();
+                0.01 + 0.004
+                    * (order * 9.0)
+                        .sin()
+                        .abs()
+                    + peak(1.0, 2.0)
+                    + peak(2.0, 0.5)
+                    + peak(bearing, 1.0)
+            })
+            .collect();
+        let speed: Vec<f64> = times
+            .iter()
+            .map(|time| top * (1.0 - (-time / 12.0).exp()) + 0.3 * (time * 0.7).sin())
+            .collect();
+        rows.push(
+            json!({ "case": case, "bearing": bearing, "order": orders, "amplitude": amplitude,
+                          "time": times, "speed": speed }),
+        );
+    }
+    let args = json!({
+        "figures": "row",
+        "title": column("case"),
+        "panels": [
+            [{ "layers": [
+                   { "mark": "line", "x": column("order"), "y": column("amplitude") },
+                   { "mark": "rule_x", "x": column("bearing"), "colour": "#4c525c", "dash": [4, 3] },
+               ],
+               "x_axis": { "label": "order (per wheel revolution)", "limits": [0, 8.5] },
+               "y_axis": { "label": "amplitude squared", "scale": "log" } }],
+            [{ "layers": [{ "mark": "line", "x": column("time"), "y": column("speed") }],
+               "x_axis": { "label": "time (s)" }, "y_axis": { "label": "speed (rad/s)" } }],
+        ],
+        "height_ratios": [3, 1],
+        "width": 760, "height": 520,
+    });
+    (json!(rows), args)
+}

@@ -7,7 +7,7 @@ use rustd3_figure::kurbo::Size;
 use rustd3_figure::{Figure, lower, svg};
 use serde_json::Value;
 
-use super::examples::{heat, peak, scatter, speeds, trips};
+use super::examples::{heat, peak, scatter, sparkline, speeds, trips};
 use super::{Result, figures};
 
 /// Returns the SVG of the first figure of `example`, with `<text>` so that the file reads.
@@ -81,4 +81,9 @@ fn the_speeds_in_a_panel_a_case_are_drawn_as_their_picture() -> Result {
 #[test]
 fn the_low_orders_as_cells_are_drawn_as_their_picture() -> Result {
     same("heat", &picture(heat())?)
+}
+
+#[test]
+fn the_spectrum_over_its_speed_is_drawn_as_its_picture() -> Result {
+    same("sparkline", &picture(sparkline())?)
 }

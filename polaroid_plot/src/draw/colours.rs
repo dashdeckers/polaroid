@@ -122,16 +122,24 @@ impl Colours {
             .copied()
     }
 
-    /// Places a legend of each key and a colour bar of each ramp, titled, where `place` says.
+    /// Places a legend of each key and a colour bar of each ramp, an inset in its `firsts` cell.
     pub(crate) fn legends(
         &self,
         plot: &Plot,
+        firsts: &BTreeMap<PlSmallStr, (usize, usize)>,
         figure: &mut Figure<'static>,
     ) {
+        let place = |name: &PlSmallStr| {
+            let cell = firsts
+                .get(name)
+                .copied()
+                .unwrap_or_default();
+            (plot.legend, cell)
+        };
         for (name, (keys, count)) in &self.scales {
             let shown = plot.legend != Legend::Auto || *count >= 2;
             placed(
-                plot.legend,
+                place(name),
                 shown,
                 legend(*keys).title(name.to_string()),
                 figure,
@@ -151,14 +159,14 @@ impl Colours {
             {
                 bar = bar.format(move |number| written.format(number));
             }
-            placed(plot.legend, true, bar, figure);
+            placed(place(name), true, bar, figure);
         }
     }
 }
 
-/// Places `guide` where `place` says, if it is `shown` and not `none`.
+/// Places `guide` where `place` says, an inset in the panel at `cell`, if `shown` and not `none`.
 fn placed(
-    place: Legend,
+    (place, cell): (Legend, (usize, usize)),
     shown: bool,
     guide: impl Guide<'static>,
     figure: &mut Figure<'static>,
@@ -169,7 +177,7 @@ fn placed(
     match corner(place) {
         Some(inset) => {
             figure
-                .panel(0, 0)
+                .panel(cell.0, cell.1)
                 .legend(inset, guide);
         }
         None if place == Legend::Below => {

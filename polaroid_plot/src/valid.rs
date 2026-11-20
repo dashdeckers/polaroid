@@ -5,9 +5,9 @@ use polars::prelude::Expr;
 use rustd3_core::color::Rgb;
 use rustd3_core::format;
 
-use crate::spec::{Layer, Plot, Scale};
+use crate::spec::{Axis, Layer, Plot, Scale};
 
-/// Refuses a size, colour, axis or opacity that cannot be drawn, at its field.
+/// Refuses a size, colour, axis, opacity or grid that cannot be drawn, at its field.
 pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
     for (at, size) in [
         ("/width", plot.width),
@@ -20,18 +20,37 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             ));
         }
     }
-    if plot
-        .layers
-        .is_empty()
-    {
-        return Err(Refusal::at("/layers", "a plot has a layer or more"));
-    }
-    for (i, layer) in plot
-        .layers
-        .iter()
-        .enumerate()
-    {
-        valid_layer(layer, &format!("/layers/{i}"))?;
+    valid_grid(plot)?;
+    for panel in plot.grid() {
+        let at = &panel.at;
+        if panel
+            .layers
+            .is_empty()
+        {
+            let who = if at.is_empty() { "plot" } else { "panel" };
+            return Err(Refusal::at(
+                &format!("{at}/layers"),
+                format!("a {who} has a layer or more"),
+            ));
+        }
+        for (i, layer) in panel
+            .layers
+            .iter()
+            .enumerate()
+        {
+            valid_layer(layer, &format!("{at}/layers/{i}"))?;
+        }
+        for (axis, name) in [
+            (panel.x_axis, "x_axis"),
+            (panel.y_axis, "y_axis"),
+        ] {
+            valid_axis(
+                axis.limits,
+                axis.scale,
+                &axis.format,
+                &format!("{at}/{name}"),
+            )?;
+        }
     }
     for (value, colour) in &plot.colours {
         let at = Pointer::from("/colours").join(value);
@@ -40,14 +59,78 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             ..Refusal::of(why)
         })?;
     }
-    for (axis, at) in [
-        (&plot.x_axis, "/x_axis"),
-        (&plot.y_axis, "/y_axis"),
-    ] {
-        valid_axis(axis.limits, axis.scale, &axis.format, at)?;
-    }
     let colour = &plot.colour_axis;
     valid_axis(colour.limits, colour.scale, &colour.format, "/colour_axis")
+}
+
+/// Refuses ratios that do not fit `panels`, and beside `panels` a short row or a one-panel field.
+fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
+    let (rows, widest) = (plot.panels.len(), plot.widest());
+    for (at, ratios, count, tracks) in [
+        ("/height_ratios", &plot.height_ratios, rows, "rows"),
+        ("/width_ratios", &plot.width_ratios, widest, "columns"),
+    ] {
+        let Some(ratios) = ratios else {
+            continue;
+        };
+        if rows == 0 {
+            return Err(Refusal::at(at, "ratios go with `panels`"));
+        }
+        if ratios.len() != count {
+            let why = format!(
+                "the panels have {count} {tracks}, and this {} ratios",
+                ratios.len()
+            );
+            return Err(Refusal::at(at, why));
+        }
+        if let Some((i, ratio)) = ratios
+            .iter()
+            .enumerate()
+            .find(|(_, ratio)| !(ratio.is_finite() && **ratio > 0.0))
+        {
+            let why = format!("a ratio is more than 0, not {ratio}");
+            return Err(Refusal::at(&format!("{at}/{i}"), why));
+        }
+    }
+    if rows == 0 {
+        return Ok(());
+    }
+    let own = "each of the `panels` has its own `layers`, `x_axis` and `y_axis`";
+    let facet = "a facet goes with no `panels` yet: `figures` by a key draws a figure a value";
+    let beside = [
+        (
+            "/layers",
+            !plot
+                .layers
+                .is_empty(),
+            own,
+        ),
+        ("/x_axis", plot.x_axis != Axis::default(), own),
+        ("/y_axis", plot.y_axis != Axis::default(), own),
+        ("/facet", plot.facet.is_some(), facet),
+        (
+            "/facet_rows",
+            plot.facet_rows
+                .is_some(),
+            facet,
+        ),
+    ];
+    if let Some((at, _, why)) = beside
+        .into_iter()
+        .find(|(_, given, _)| *given)
+    {
+        return Err(Refusal::at(at, why));
+    }
+    if let Some(r) = plot
+        .panels
+        .iter()
+        .position(|row| row.len() < widest)
+    {
+        let why =
+            format!("a row has a cell for each of the {widest} columns: `null` leaves one empty");
+        return Err(Refusal::at(&format!("/panels/{r}"), why));
+    }
+    Ok(())
 }
 
 /// Returns the colour CSS writes as `text`, or why it is none.

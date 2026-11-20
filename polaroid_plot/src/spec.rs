@@ -2,6 +2,7 @@
 
 mod channels;
 mod marks;
+mod panel;
 
 use std::collections::BTreeMap;
 
@@ -11,14 +12,25 @@ use serde::Deserialize;
 
 pub use self::marks::Layer;
 pub(crate) use self::marks::Rect;
+pub use self::panel::{Axis, Fit, Panel, Scale};
 
 /// Draws layers of marks from the rows of each figure, into a column `plot` of images.
 #[derive(Clone, Deserialize, JsonSchema)]
 pub struct Plot {
     /// The rows of each figure: each row alone, or each group of rows.
     pub figures: Figures,
-    /// The marks, each drawn over those before it.
+    /// The marks of a figure of one panel, each drawn over those before it.
+    #[serde(default)]
     pub layers: Vec<Layer>,
+    /// The panels of a figure of several, a list of rows of panels; `null` leaves a cell empty.
+    #[serde(default)]
+    pub panels: Vec<Vec<Option<Panel>>>,
+    /// The share of the height of each row of `panels`, as matplotlib's `height_ratios`.
+    #[serde(default)]
+    pub height_ratios: Option<Vec<f64>>,
+    /// The share of the width of each column of `panels`, as matplotlib's `width_ratios`.
+    #[serde(default)]
+    pub width_ratios: Option<Vec<f64>>,
     /// The title over each figure, one value a figure.
     #[serde(default)]
     pub title: Option<Expr>,
@@ -28,10 +40,10 @@ pub struct Plot {
     /// A row of panels for each value, all on the same axes.
     #[serde(default)]
     pub facet_rows: Option<Expr>,
-    /// The horizontal axis.
+    /// The horizontal axis of a figure of one panel.
     #[serde(default)]
     pub x_axis: Axis,
-    /// The vertical axis.
+    /// The vertical axis of a figure of one panel.
     #[serde(default)]
     pub y_axis: Axis,
     /// The colour bar of a hue of numbers: its label, limits, kind and format; it fits all.
@@ -73,26 +85,6 @@ pub enum Figures {
     By(Vec<Expr>),
 }
 
-/// One axis: its label, its ends, its kind, how it fits, how its ticks are written.
-#[derive(Clone, Default, Deserialize, JsonSchema)]
-pub struct Axis {
-    /// The label; the name of the first column on the axis if left out.
-    #[serde(default)]
-    pub label: Option<String>,
-    /// The two ends of the axis; it fits what is drawn if left out.
-    #[serde(default)]
-    pub limits: Option<[f64; 2]>,
-    /// The kind of the axis, `linear` if left out.
-    #[serde(default)]
-    pub scale: Scale,
-    /// The span of the axis without limits, `all` if left out.
-    #[serde(default)]
-    pub fit: Fit,
-    /// The format of the ticks, a d3 format such as `.2f`.
-    #[serde(default)]
-    pub format: Option<String>,
-}
-
 /// The colour bar of a hue of numbers, which spans every number of the frame without limits.
 #[derive(Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -109,27 +101,6 @@ pub struct ColourAxis {
     /// The format of the ticks, a d3 format such as `.2f`.
     #[serde(default)]
     pub format: Option<String>,
-}
-
-/// The kind of an axis of numbers.
-#[derive(Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum Scale {
-    #[default]
-    Linear,
-    Log,
-    Symlog,
-    Sqrt,
-}
-
-/// The span of an axis without limits: every value, those in view of x, or seaborn's 2 % to 98 %.
-#[derive(Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum Fit {
-    #[default]
-    All,
-    Visible,
-    Robust,
 }
 
 /// A palette of colours for the values of a key.

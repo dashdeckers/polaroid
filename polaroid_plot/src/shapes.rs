@@ -17,7 +17,7 @@ pub(crate) struct Shapes {
     pub title: Option<Shape>,
     /// The columns of `facet` and of `facet_rows`.
     pub facets: [Option<Shape>; 2],
-    /// The columns of each layer's channels, in the order of the layers.
+    /// The columns of each layer's channels, panel by panel in the order of the layers.
     pub layers: Vec<Channels>,
     /// The expressions of the columns, each once.
     pub exprs: Vec<Expr>,
@@ -90,14 +90,16 @@ pub(crate) fn shapes(
     ];
     let mut keys = Vec::new();
     let mut layers = Vec::new();
-    for (i, mark) in plot
-        .layers
-        .iter()
-        .enumerate()
-    {
-        let at = format!("/layers/{i}");
-        let (named, tips) = found.layer(mark, &at)?;
-        layers.push(rules::layered(mark, at, named, tips, &mut keys)?);
+    for panel in plot.grid() {
+        for (i, mark) in panel
+            .layers
+            .iter()
+            .enumerate()
+        {
+            let at = format!("{}/layers/{i}", panel.at);
+            let (named, tips) = found.layer(mark, &at)?;
+            layers.push(rules::layered(mark, at, named, tips, &mut keys)?);
+        }
     }
     let (exprs, columns) = found.columns();
     rules::follows(Shapes {

@@ -10,19 +10,22 @@ mod ramp;
 mod row;
 mod spans;
 
+use std::collections::BTreeMap;
+
 use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, IntoLazy, PolarsResult, Schema};
 use rustd3_core::format;
 use rustd3_core::scale::{self, AnyContinuous};
+use rustd3_figure::layout::Grid;
 use rustd3_figure::scale::{Fit as Fitted, ScaleRef};
 use rustd3_figure::theme::{Context, Style};
 use rustd3_figure::{Figure, Theme as Themed, axis};
 
 use self::colours::Colours;
-use self::layers::Scene;
+use self::layers::{Scales, Scene};
 use self::panels::Panels;
 pub(crate) use self::row::Row;
-use crate::shapes::{Shapes, kept, shapes};
+use crate::shapes::{Channels, Shapes, kept, shapes};
 use crate::spec::{Axis, Fit, Plot, Scale, Theme};
 use crate::value::Value;
 
@@ -71,40 +74,92 @@ pub(crate) fn figure(
     {
         figure.title(title.text());
     }
-    let x = fitted(&plot.x_axis, &mut figure);
-    let y = fitted(&plot.y_axis, &mut figure);
+    let grid = plot.grid();
+    let scales: Vec<Scales> = grid
+        .iter()
+        .map(|panel| {
+            (
+                fitted(panel.x_axis, &mut figure),
+                fitted(panel.y_axis, &mut figure),
+            )
+        })
+        .collect();
     let colours = Colours::new(plot, shapes, row, &mut figure);
     let panels = Panels::new(shapes, row);
-    panels.titles(&mut figure);
-    let scene = Scene {
-        shapes,
-        row,
-        colours: &colours,
-        scales: (x, y),
-        panels: &panels,
-    };
-    for (layer, channels) in plot
-        .layers
-        .iter()
-        .zip(&shapes.layers)
+    match plot
+        .panels
+        .is_empty()
     {
-        layers::layer(&scene, layer, channels, &mut figure)?;
+        true => panels.titles(&mut figure),
+        false => {
+            figure.layout(ratios(plot));
+        }
     }
-    let label = |axis: &Axis, name: &str| {
-        axis.label
-            .clone()
-            .or_else(|| items::first(plot, shapes, name))
-            .unwrap_or_default()
-    };
-    let (x_label, y_label) = (label(&plot.x_axis, "x"), label(&plot.y_axis, "y"));
-    for (r, c) in panels.cells([None, None]) {
-        figure
-            .panel(r, c)
-            .axis(numbers(&plot.x_axis, axis::bottom(x)).label(x_label.clone()))
-            .axis(numbers(&plot.y_axis, axis::left(y)).label(y_label.clone()));
+    let mut channels = shapes.layers.iter();
+    let mut firsts = BTreeMap::new();
+    for (panel, (x, y)) in grid
+        .iter()
+        .zip(scales)
+    {
+        let own: Vec<&Channels> = channels
+            .by_ref()
+            .take(panel.layers.len())
+            .collect();
+        let scene = Scene {
+            shapes,
+            row,
+            colours: &colours,
+            scales: (x, y),
+            panels: &panels,
+            cell: panel.cell,
+        };
+        for (layer, channels) in panel
+            .layers
+            .iter()
+            .zip(&own)
+        {
+            layers::layer(&scene, layer, channels, &mut figure)?;
+            if let Some(hue) = channels
+                .named
+                .get("hue")
+            {
+                firsts
+                    .entry(hue.name.clone())
+                    .or_insert(panel.cell);
+            }
+        }
+        let label = |axis: &Axis, name: &str| {
+            axis.label
+                .clone()
+                .or_else(|| items::first(panel.layers, &own, name))
+                .unwrap_or_default()
+        };
+        let (x_label, y_label) = (label(panel.x_axis, "x"), label(panel.y_axis, "y"));
+        for cell in scene.cells([None, None]) {
+            figure
+                .panel(cell.0, cell.1)
+                .axis(numbers(panel.x_axis, axis::bottom(x)).label(x_label.clone()))
+                .axis(numbers(panel.y_axis, axis::left(y)).label(y_label.clone()));
+        }
     }
-    colours.legends(plot, &mut figure);
+    colours.legends(plot, &firsts, &mut figure);
     Ok(figure)
+}
+
+/// Returns the grid of `panels`, its rows and columns split by the ratios, else evenly.
+fn ratios(plot: &Plot) -> Grid {
+    let even = |count: usize| vec![1.0; count];
+    Grid::new()
+        .rows(
+            plot.height_ratios
+                .clone()
+                .unwrap_or_else(|| even(plot.panels.len())),
+        )
+        .cols(
+            plot.width_ratios
+                .clone()
+                .unwrap_or_else(|| even(plot.widest())),
+        )
 }
 
 /// Returns rustd3's theme of the plot's style at a notebook's size, its palette the plot's.

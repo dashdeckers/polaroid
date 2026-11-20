@@ -24,7 +24,7 @@ fn drawn(more: Option<Value>) -> Result<String> {
 }
 
 /// Returns the words of the SVG, its tick labels among them, in order.
-fn words(svg: &str) -> Vec<&str> {
+pub(crate) fn words(svg: &str) -> Vec<&str> {
     svg.split("</text>")
         .filter_map(|text| {
             text.rsplit_once('>')

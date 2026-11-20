@@ -21,13 +21,29 @@ use crate::valid::colour_of;
 /// The x and y scales of a panel.
 pub(super) type Scales = (ScaleRef<AnyContinuous>, ScaleRef<AnyContinuous>);
 
-/// The shapes, row, colours, scales and panels that every layer of one figure is drawn with.
+/// The shapes, row, colours, scales, facets and cell that the layers of one panel are drawn with.
 pub(super) struct Scene<'r> {
     pub shapes: &'r Shapes,
     pub row: &'r Row,
     pub colours: &'r Colours,
     pub scales: Scales,
     pub panels: &'r Panels<'r>,
+    pub cell: (usize, usize),
+}
+
+impl Scene<'_> {
+    /// Returns the cells of an item at `place` among the facets, moved to the panel's cell.
+    pub(super) fn cells(
+        &self,
+        place: [Option<usize>; 2],
+    ) -> Vec<(usize, usize)> {
+        let (row, column) = self.cell;
+        self.panels
+            .cells(place)
+            .into_iter()
+            .map(|(r, c)| (row + r, column + c))
+            .collect()
+    }
 }
 
 /// Draws `layer` of `channels` into the panels of `figure` it falls in.
@@ -48,10 +64,7 @@ pub(super) fn layer(
         .colour()
         .and_then(|colour| colour_of(colour).ok());
     for group in groups(layer, &items, scene.panels) {
-        for (r, c) in scene
-            .panels
-            .cells(group.place)
-        {
+        for (r, c) in scene.cells(group.place) {
             let panel = figure.panel(r, c);
             marks(scene, layer, &items, &group, (name, fixed), panel)?;
         }

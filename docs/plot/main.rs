@@ -9,6 +9,7 @@ mod demo;
 mod examples;
 mod facets;
 mod figures;
+mod panels;
 mod pictures;
 mod spans;
 
