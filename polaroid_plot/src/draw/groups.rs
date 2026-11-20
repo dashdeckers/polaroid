@@ -1,23 +1,23 @@
-//! The items of a layer split into marks: by panel and colour, for a line also by series and list.
+//! The items of a layer split into marks: by facet and colour, for a line also by series and list.
 
 use std::collections::HashMap;
 
+use super::facets::Facets;
 use super::items::Items;
-use super::panels::Panels;
 use crate::spec::Layer;
 
-/// The items one mark is drawn at, the key of its colour, and its place among the panels.
+/// The items one mark is drawn at, the key of its colour, and its place among the facets.
 pub(super) struct Group {
     pub key: Option<String>,
     pub place: [Option<usize>; 2],
     pub paths: Vec<[usize; 2]>,
 }
 
-/// Returns the items split into marks: by panel and colour, for a line also by series and list.
+/// Returns the items split into marks: by facet and colour, for a line also by series and list.
 pub(super) fn groups(
     layer: &Layer,
     items: &Items,
-    panels: &Panels,
+    facets: &Facets,
 ) -> Vec<Group> {
     let line = matches!(layer, Layer::Line(_));
     let keyed = !matches!(layer, Layer::Cells(_));
@@ -27,7 +27,7 @@ pub(super) fn groups(
         let key = keyed
             .then(|| items.text("hue", &path))
             .flatten();
-        let place = panels.place(items.channels.depth, &path);
+        let place = facets.place(items.channels.depth, &path);
         let series = line.then(|| {
             let [list, _] = path;
             let outer = (items.channels.depth == 2).then_some(list);

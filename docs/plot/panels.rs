@@ -1,7 +1,7 @@
 //! A figure of panels, each with its own layers and axes, in rows split by ratios.
 
+use polaroid_core::Pointer;
 use polaroid_core::schema::field;
-use polaroid_core::{Pointer, Stage};
 use rustd3_figure::cache::Cache;
 use rustd3_figure::kurbo::{Rect, Size};
 use rustd3_figure::{Figure, Held, Target};
@@ -19,17 +19,25 @@ fn points() -> Value {
     ])
 }
 
+/// Returns the object `value` with the fields of `more` put in it.
+fn with(
+    mut value: Value,
+    more: Value,
+) -> Value {
+    if let (Some(value), Some(more)) = (value.as_object_mut(), more.as_object()) {
+        value.extend(more.clone());
+    }
+    value
+}
+
 /// Returns a panel of the layer `mark` of `x` over `y`, with `more` put in the layer.
 fn panel(
     mark: &str,
     (x, y): (&str, &str),
     more: Value,
 ) -> Value {
-    let mut layer = json!({ "mark": mark, "x": column(x), "y": column(y) });
-    if let (Some(layer), Some(more)) = (layer.as_object_mut(), more.as_object()) {
-        layer.extend(more.clone());
-    }
-    json!({ "layers": [layer] })
+    let layer = json!({ "mark": mark, "x": column(x), "y": column(y) });
+    json!({ "layers": [with(layer, more)] })
 }
 
 /// Returns the args of one figure of all rows, of `panels`, with `more` put in them.
@@ -37,12 +45,8 @@ fn grid(
     panels: Value,
     more: Value,
 ) -> Value {
-    let mut args =
-        json!({ "figures": { "by": [] }, "panels": panels, "width": 500, "height": 400 });
-    if let (Some(args), Some(more)) = (args.as_object_mut(), more.as_object()) {
-        args.extend(more.clone());
-    }
-    args
+    let args = json!({ "figures": { "by": [] }, "panels": panels, "width": 500, "height": 400 });
+    with(args, more)
 }
 
 /// Returns the first figure of `args` over the points, checked clean, and its size.
@@ -70,22 +74,11 @@ fn areas(
 
 #[test]
 fn each_panel_fits_its_own_axes_and_labels_them_with_its_own_columns() -> Result {
-    let args = grid(
-        json!([
-            [panel(
-                "line",
-                ("x", "y"),
-                json!({})
-            )],
-            [panel(
-                "dots",
-                ("t", "s"),
-                json!({})
-            )]
-        ]),
-        json!({}),
+    let (line, dots) = (
+        panel("line", ("x", "y"), json!({})),
+        panel("dots", ("t", "s"), json!({})),
     );
-    let (figure, size) = drawn(&args)?;
+    let (figure, size) = drawn(&grid(json!([[line], [dots]]), json!({})))?;
     let svg = svg_of(&figure, size)?;
     let words = words(&svg);
     for word in [
@@ -97,13 +90,29 @@ fn each_panel_fits_its_own_axes_and_labels_them_with_its_own_columns() -> Result
 }
 
 #[test]
+fn two_panels_with_equal_axis_titles_each_draw_their_own() -> Result {
+    let (line, dots) = (
+        panel("line", ("x", "y"), json!({})),
+        panel("dots", ("x", "y"), json!({})),
+    );
+    let (figure, size) = drawn(&grid(json!([[line], [dots]]), json!({})))?;
+    let svg = svg_of(&figure, size)?;
+    let words = words(&svg);
+    for title in ["x", "y"] {
+        let count = words
+            .iter()
+            .filter(|word| **word == title)
+            .count();
+        assert_eq!(count, 2, "{title}");
+    }
+    Ok(())
+}
+
+#[test]
 fn height_ratios_and_width_ratios_split_the_plot_areas_as_matplotlib_does() -> Result {
     let one = panel("line", ("x", "y"), json!({}));
-    let args = grid(
-        json!([[one, one], [one, one]]),
-        json!({ "height_ratios": [3, 1], "width_ratios": [4, 1] }),
-    );
-    let (figure, size) = drawn(&args)?;
+    let ratios = json!({ "height_ratios": [3, 1], "width_ratios": [4, 1] });
+    let (figure, size) = drawn(&grid(json!([[one, one], [one, one]]), ratios))?;
     let [
         top_left,
         top_right,
@@ -119,16 +128,34 @@ fn height_ratios_and_width_ratios_split_the_plot_areas_as_matplotlib_does() -> R
 }
 
 #[test]
+fn a_null_leaves_its_cell_empty_and_keeps_its_share_of_the_grid() -> Result {
+    let one = panel("line", ("x", "y"), json!({}));
+    let (figure, size) = drawn(&grid(json!([[one, null], [null, null]]), json!({})))?;
+    let [only] = areas(&figure, size)[..] else {
+        return Err("not one panel".into());
+    };
+    assert!(only.width() < size.width / 2.0 && only.height() < size.height / 2.0);
+    Ok(())
+}
+
+#[test]
+fn one_panel_in_panels_draws_as_the_top_level_layers_do() -> Result {
+    let one = panel("line", ("x", "y"), json!({ "hue": column("kind") }));
+    let (grid_of_one, size) = drawn(&grid(json!([[one]]), json!({})))?;
+    let top = grid(json!([]), json!({ "layers": one["layers"] }));
+    let (top_level, _) = drawn(&top)?;
+    assert_eq!(svg_of(&grid_of_one, size)?, svg_of(&top_level, size)?);
+    Ok(())
+}
+
+#[test]
 fn a_hue_in_two_panels_has_one_colour_a_value_and_one_legend() -> Result {
     let hue = json!({ "hue": column("kind") });
-    let args = grid(
-        json!([[
-            panel("dots", ("x", "y"), hue.clone()),
-            panel("dots", ("t", "s"), hue)
-        ]]),
-        json!({}),
+    let (left, right) = (
+        panel("dots", ("x", "y"), hue.clone()),
+        panel("dots", ("t", "s"), hue),
     );
-    let (figure, size) = drawn(&args)?;
+    let (figure, size) = drawn(&grid(json!([[left, right]]), json!({})))?;
     let svg = svg_of(&figure, size)?;
     let words = words(&svg);
     for word in ["kind", "a", "b"] {
@@ -146,23 +173,15 @@ fn a_hue_in_two_panels_has_one_colour_a_value_and_one_legend() -> Result {
 }
 
 #[test]
-fn an_inset_legend_sits_in_the_first_panel_that_draws_its_hue() -> Result {
-    let args = grid(
-        json!([
-            [panel(
-                "line",
-                ("x", "y"),
-                json!({})
-            )],
-            [panel(
-                "dots",
-                ("t", "s"),
-                json!({ "hue": column("kind") })
-            )],
-        ]),
-        json!({ "legend": "top_left" }),
+fn an_inset_legend_sits_in_the_first_panel_whose_layers_have_its_hue() -> Result {
+    let hue = json!({ "hue": column("kind") });
+    let (line, middle, last) = (
+        panel("line", ("x", "y"), json!({})),
+        panel("dots", ("t", "s"), hue.clone()),
+        panel("dots", ("x", "y"), hue),
     );
-    let (figure, size) = drawn(&args)?;
+    let rows = json!([[line], [middle], [last]]);
+    let (figure, size) = drawn(&grid(rows, json!({ "legend": "top_left", "height": 600 })))?;
     let svg = svg_of(&figure, size)?;
     let (before, _) = svg
         .split_once("'>kind</text>")
@@ -175,10 +194,10 @@ fn an_inset_legend_sits_in_the_first_panel_that_draws_its_hue() -> Result {
         .nth(1)
         .ok_or("no y")?
         .parse()?;
-    let [first, second] = areas(&figure, size)[..] else {
-        return Err("not two panels".into());
+    let [_, second, _] = areas(&figure, size)[..] else {
+        return Err("not three panels".into());
     };
-    assert!(!(first.y0..first.y1).contains(&y) && (second.y0..second.y1).contains(&y));
+    assert!((second.y0..second.y1).contains(&y));
     Ok(())
 }
 
@@ -197,22 +216,18 @@ fn a_hole_at_a_channel_of_a_panel_takes_the_schema_of_a_polars_expression() -> R
 #[test]
 fn each_refusal_of_panels_is_at_its_field() -> Result {
     let line = panel("line", ("x", "y"), json!({}));
-    let two = json!([[line], [line]]);
+    let layers = &line["layers"];
+    let own = "each of the `panels` has its own `layers`, `x_axis` and `y_axis`";
+    let facet = "a facet goes with no `panels` yet: `figures` by a key draws a figure a value";
     let cases = [
-        (
-            json!({ "layers": line["layers"] }),
-            "/layers",
-            "each of the `panels` has its own `layers`, `x_axis` and `y_axis`",
-        ),
-        (
-            json!({ "y_axis": { "label": "speed" } }),
-            "/y_axis",
-            "each of the `panels` has its own `layers`, `x_axis` and `y_axis`",
-        ),
+        (json!({ "layers": layers }), "/layers", own),
+        (json!({ "x_axis": { "scale": "log" } }), "/x_axis", own),
+        (json!({ "y_axis": { "label": "speed" } }), "/y_axis", own),
+        (json!({ "facet": column("kind") }), "/facet", facet),
         (
             json!({ "facet_rows": column("kind") }),
             "/facet_rows",
-            "a facet goes with no `panels` yet: `figures` by a key draws a figure a value",
+            facet,
         ),
         (
             json!({ "panels": [[line, line], [line]] }),
@@ -220,9 +235,19 @@ fn each_refusal_of_panels_is_at_its_field() -> Result {
             "a row has a cell for each of the 2 columns: `null` leaves one empty",
         ),
         (
+            json!({ "panels": [[null], [null]] }),
+            "/panels",
+            "a plot has a panel or more: `null` leaves a cell empty",
+        ),
+        (
+            json!({ "panels": [], "layers": layers, "width_ratios": [1] }),
+            "/width_ratios",
+            "ratios go with `panels`",
+        ),
+        (
             json!({ "height_ratios": [3, 1, 1] }),
             "/height_ratios",
-            "the panels have 2 rows, and this 3 ratios",
+            "one ratio a row of `panels`, which has 2; this has 3",
         ),
         (
             json!({ "width_ratios": [0] }),
@@ -235,7 +260,7 @@ fn each_refusal_of_panels_is_at_its_field() -> Result {
             "a panel has a layer or more",
         ),
         (
-            json!({ "panels": [[line], [{ "layers": line["layers"], "x_axis": { "limits": [2, 1] } }]] }),
+            json!({ "panels": [[line], [{ "layers": layers, "x_axis": { "limits": [2, 1] } }]] }),
             "/panels/1/0/x_axis/limits",
             "limits rise from the first to the second, not 2 to 1",
         ),
@@ -245,22 +270,17 @@ fn each_refusal_of_panels_is_at_its_field() -> Result {
             "a position is a number",
         ),
         (
-            json!({ "panels": [[line], [{ "layers": line["layers"], "facet": column("kind") }]] }),
+            json!({ "panels": [[line], [{ "layers": layers, "facet": column("kind") }]] }),
             "/panels/1/0/facet",
             "there is no field `facet`",
         ),
     ];
     for (more, at, why) in cases {
-        let found = faults(points(), grid(two.clone(), more))?;
+        let found = faults(points(), grid(json!([[line], [line]]), more))?;
         let [(_, Some(found_at), found_why)] = found.as_slice() else {
             return Err(format!("{at}: not one fault at a field: {found:?}").into());
         };
         assert_eq!((found_at.as_str(), found_why.as_str()), (at, why));
     }
-    let alone = json!({ "figures": "row", "layers": line["layers"], "width_ratios": [1] });
-    let found = faults(points(), alone)?;
-    let at = Some(Pointer::from("/width_ratios"));
-    let why = "ratios go with `panels`".to_owned();
-    assert_eq!(found, [(Stage::Args, at, why)]);
     Ok(())
 }

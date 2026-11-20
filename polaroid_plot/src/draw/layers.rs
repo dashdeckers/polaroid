@@ -1,4 +1,4 @@
-//! Each layer drawn into its panels: a mark for each hue and series, at the layer's items.
+//! Each layer drawn into its facets: a mark for each hue and series, at the layer's items.
 
 use polaroid_core::Refusal;
 use rustd3_core::color::Rgb;
@@ -10,9 +10,9 @@ use rustd3_figure::{Figure, Panel};
 use super::Row;
 use super::cells::cells;
 use super::colours::Colours;
+use super::facets::Facets;
 use super::groups::{Group, groups};
 use super::items::{Items, items};
-use super::panels::Panels;
 use super::spans::{Fill, rects, rules};
 use crate::shapes::{Channels, Shapes};
 use crate::spec::Layer;
@@ -27,26 +27,11 @@ pub(super) struct Scene<'r> {
     pub row: &'r Row,
     pub colours: &'r Colours,
     pub scales: Scales,
-    pub panels: &'r Panels<'r>,
+    pub facets: &'r Facets<'r>,
     pub cell: (usize, usize),
 }
 
-impl Scene<'_> {
-    /// Returns the cells of an item at `place` among the facets, moved to the panel's cell.
-    pub(super) fn cells(
-        &self,
-        place: [Option<usize>; 2],
-    ) -> Vec<(usize, usize)> {
-        let (row, column) = self.cell;
-        self.panels
-            .cells(place)
-            .into_iter()
-            .map(|(r, c)| (row + r, column + c))
-            .collect()
-    }
-}
-
-/// Draws `layer` of `channels` into the panels of `figure` it falls in.
+/// Draws `layer` of `channels` into the facets of its panel it falls in.
 pub(super) fn layer(
     scene: &Scene,
     layer: &Layer,
@@ -63,8 +48,11 @@ pub(super) fn layer(
     let fixed = layer
         .colour()
         .and_then(|colour| colour_of(colour).ok());
-    for group in groups(layer, &items, scene.panels) {
-        for (r, c) in scene.cells(group.place) {
+    for group in groups(layer, &items, scene.facets) {
+        for (r, c) in scene
+            .facets
+            .cells(group.place, scene.cell)
+        {
             let panel = figure.panel(r, c);
             marks(scene, layer, &items, &group, (name, fixed), panel)?;
         }

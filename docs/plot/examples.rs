@@ -251,11 +251,11 @@ pub(crate) fn sparkline() -> (Value, Value) {
                    { "mark": "rule_x", "x": column("bearing"), "colour": "#4c525c", "dash": [4, 3] },
                ],
                "x_axis": { "label": "order (per wheel revolution)", "limits": [0, 8.5] },
-               "y_axis": { "label": "amplitude squared", "scale": "log" } }],
+               "y_axis": { "label": "amplitude squared", "scale": "log", "format": "~g" } }],
             [{ "layers": [{ "mark": "line", "x": column("time"), "y": column("speed") }],
                "x_axis": { "label": "time (s)" }, "y_axis": { "label": "speed (rad/s)" } }],
         ],
-        "height_ratios": [3, 1],
+        "height_ratios": [2, 1],
         "width": 760, "height": 520,
     });
     (json!(rows), args)

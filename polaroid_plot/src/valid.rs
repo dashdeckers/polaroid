@@ -1,11 +1,13 @@
 //! The rules of a plot's args, judged on the args alone.
 
+mod layer;
+
 use polaroid_core::{Pointer, Refusal};
-use polars::prelude::Expr;
-use rustd3_core::color::Rgb;
 use rustd3_core::format;
 
-use crate::spec::{Axis, Layer, Plot, Scale};
+pub(crate) use self::layer::colour_of;
+use self::layer::valid_layer;
+use crate::spec::{Axis, Plot, Scale};
 
 /// Refuses a size, colour, axis, opacity or grid that cannot be drawn, at its field.
 pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
@@ -21,17 +23,13 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
         }
     }
     valid_grid(plot)?;
-    for panel in plot.grid() {
-        let at = &panel.at;
+    for (at, _, panel) in plot.grid() {
         if panel
             .layers
             .is_empty()
         {
-            let who = if at.is_empty() { "plot" } else { "panel" };
-            return Err(Refusal::at(
-                &format!("{at}/layers"),
-                format!("a {who} has a layer or more"),
-            ));
+            let why = "a panel has a layer or more";
+            return Err(Refusal::at(&format!("{at}/layers"), why));
         }
         for (i, layer) in panel
             .layers
@@ -41,15 +39,11 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             valid_layer(layer, &format!("{at}/layers/{i}"))?;
         }
         for (axis, name) in [
-            (panel.x_axis, "x_axis"),
-            (panel.y_axis, "y_axis"),
+            (&panel.x_axis, "x_axis"),
+            (&panel.y_axis, "y_axis"),
         ] {
-            valid_axis(
-                axis.limits,
-                axis.scale,
-                &axis.format,
-                &format!("{at}/{name}"),
-            )?;
+            let at = format!("{at}/{name}");
+            valid_axis(axis.limits, axis.scale, &axis.format, &at)?;
         }
     }
     for (value, colour) in &plot.colours {
@@ -66,9 +60,9 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
 /// Refuses ratios that do not fit `panels`, and beside `panels` a short row or a one-panel field.
 fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
     let (rows, widest) = (plot.panels.len(), plot.widest());
-    for (at, ratios, count, tracks) in [
-        ("/height_ratios", &plot.height_ratios, rows, "rows"),
-        ("/width_ratios", &plot.width_ratios, widest, "columns"),
+    for (at, ratios, count, track) in [
+        ("/height_ratios", &plot.height_ratios, rows, "row"),
+        ("/width_ratios", &plot.width_ratios, widest, "column"),
     ] {
         let Some(ratios) = ratios else {
             continue;
@@ -77,10 +71,9 @@ fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
             return Err(Refusal::at(at, "ratios go with `panels`"));
         }
         if ratios.len() != count {
-            let why = format!(
-                "the panels have {count} {tracks}, and this {} ratios",
-                ratios.len()
-            );
+            let given = ratios.len();
+            let why =
+                format!("one ratio a {track} of `panels`, which has {count}; this has {given}");
             return Err(Refusal::at(at, why));
         }
         if let Some((i, ratio)) = ratios
@@ -130,74 +123,16 @@ fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
             format!("a row has a cell for each of the {widest} columns: `null` leaves one empty");
         return Err(Refusal::at(&format!("/panels/{r}"), why));
     }
-    Ok(())
-}
-
-/// Returns the colour CSS writes as `text`, or why it is none.
-pub(crate) fn colour_of(text: &str) -> Result<Rgb, String> {
-    text.parse()
-        .map_err(|_| format!("`{text}` is no colour"))
-}
-
-/// Refuses a `colour` CSS cannot read, an opacity out of 0 to 1, and ends without their pair.
-fn valid_layer(
-    layer: &Layer,
-    at: &str,
-) -> Result<(), Refusal> {
-    if let Some(colour) = layer.colour() {
-        colour_of(colour).map_err(|why| Refusal::at(&format!("{at}/colour"), why))?;
-    }
-    if let Some(opacity) = layer.opacity()
-        && !(0.0..=1.0).contains(&opacity)
+    if !plot
+        .panels
+        .iter()
+        .flatten()
+        .any(Option::is_some)
     {
-        return Err(Refusal::at(
-            &format!("{at}/opacity"),
-            format!("an opacity is from 0 to 1, and {opacity} is not"),
-        ));
+        let why = "a plot has a panel or more: `null` leaves a cell empty";
+        return Err(Refusal::at("/panels", why));
     }
-    valid_ends(layer, at)
-}
-
-/// Refuses one end of a span without the other, and a rect of neither pair or a span with tips.
-fn valid_ends(
-    layer: &Layer,
-    at: &str,
-) -> Result<(), Refusal> {
-    match layer {
-        Layer::Rect(rect) => {
-            paired(at, ("x", &rect.x), ("x2", &rect.x2))?;
-            paired(at, ("y", &rect.y), ("y2", &rect.y2))?;
-            if rect.x.is_none() && rect.y.is_none() {
-                return Err(Refusal::at(
-                    at,
-                    "a rect has `x` and `x2`, `y` and `y2`, or both",
-                ));
-            }
-            if (rect.x.is_none() || rect.y.is_none()) && !rect.tip.is_empty() {
-                let why = "a rect over the whole width or height shows no tip";
-                return Err(Refusal::at(&format!("{at}/tip"), why));
-            }
-            Ok(())
-        }
-        Layer::RuleX(rule) => paired(at, ("y", &rule.y), ("y2", &rule.y2)),
-        Layer::RuleY(rule) => paired(at, ("x", &rule.x), ("x2", &rule.x2)),
-        _ => Ok(()),
-    }
-}
-
-/// Refuses one of two ends given without the other, at the one given.
-fn paired(
-    at: &str,
-    (one, first): (&str, &Option<Expr>),
-    (other, second): (&str, &Option<Expr>),
-) -> Result<(), Refusal> {
-    let (given, missing) = match (first, second) {
-        (Some(_), None) => (one, other),
-        (None, Some(_)) => (other, one),
-        _ => return Ok(()),
-    };
-    let why = format!("`{given}` comes with `{missing}`, or neither is given");
-    Err(Refusal::at(&format!("{at}/{given}"), why))
+    Ok(())
 }
 
 /// Refuses limits that do not rise, log limits from 0 or less, and a format d3 cannot read.

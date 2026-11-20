@@ -83,7 +83,7 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
         (
             json!({ "layers": [] }),
             "/layers",
-            "a plot has a layer or more",
+            "a panel has a layer or more",
         ),
         (
             line(json!({ "colour": "teal-ish" })),

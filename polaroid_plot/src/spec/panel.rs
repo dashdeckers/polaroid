@@ -60,34 +60,22 @@ pub enum Fit {
     Robust,
 }
 
-/// A panel of a figure at its cell of the grid and its place in the args, such as `/panels/1/0`.
-pub(crate) struct Placed<'p> {
-    /// The place in the args, empty for the top-level panel.
-    pub at: String,
-    /// The row and the column of the grid.
-    pub cell: (usize, usize),
-    /// The marks of the panel.
-    pub layers: &'p [Layer],
-    /// The horizontal axis of the panel.
-    pub x_axis: &'p Axis,
-    /// The vertical axis of the panel.
-    pub y_axis: &'p Axis,
-}
+/// A panel with its place in the args, such as `/panels/1/0`, and its row and column.
+pub(crate) type Placed = (String, (usize, usize), Panel);
 
 impl Plot {
-    /// Returns each panel of the figure row by row; the top-level `layers` are one panel at (0, 0).
-    pub(crate) fn grid(&self) -> Vec<Placed<'_>> {
+    /// Returns each panel row by row; the top-level `layers` and axes are one panel at (0, 0).
+    pub(crate) fn grid(&self) -> Vec<Placed> {
         if self
             .panels
             .is_empty()
         {
-            return vec![Placed {
-                at: String::new(),
-                cell: (0, 0),
-                layers: &self.layers,
-                x_axis: &self.x_axis,
-                y_axis: &self.y_axis,
-            }];
+            let one = Panel {
+                layers: self.layers.clone(),
+                x_axis: self.x_axis.clone(),
+                y_axis: self.y_axis.clone(),
+            };
+            return vec![(String::new(), (0, 0), one)];
         }
         let mut grid = Vec::new();
         for (r, row) in self
@@ -100,13 +88,7 @@ impl Plot {
                 .enumerate()
             {
                 if let Some(panel) = panel {
-                    grid.push(Placed {
-                        at: format!("/panels/{r}/{c}"),
-                        cell: (r, c),
-                        layers: &panel.layers,
-                        x_axis: &panel.x_axis,
-                        y_axis: &panel.y_axis,
-                    });
+                    grid.push((format!("/panels/{r}/{c}"), (r, c), panel.clone()));
                 }
             }
         }

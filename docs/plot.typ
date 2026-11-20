@@ -183,32 +183,37 @@ a colour keeps its colour: a value a figure lacks leaves its panel in place and 
 list of panels, each panel `{"layers", "x_axis", "y_axis"}` as the top level writes them for one
 panel; `null` leaves a cell empty. It is matplotlib's `subplots` with each `ax` written in place.
 The top-level `layers`, `x_axis` and `y_axis` are the grid of one cell, and the plot is drawn the
-same way in both forms. Each panel fits its own x and y and labels them from its own columns.
+same way in both forms. Each panel fits its own x and y and labels them from its own columns,
+and keeps its own axis titles when they read alike, as matplotlib's `subplots` without `sharex`.
 
 #example("plot/panels.rs", "each_panel_fits_its_own_axes_and_labels_them_with_its_own_columns")
+#example("plot/panels.rs", "one_panel_in_panels_draws_as_the_top_level_layers_do")
+#example("plot/panels.rs", "two_panels_with_equal_axis_titles_each_draw_their_own")
 
 - *`height_ratios` and `width_ratios` split the plot areas* as matplotlib's do, a number above 0
-  for each row or for each column of the widest row.
+  for each row or for each column of the widest row. A `null` cell keeps its share, empty.
   #example("plot/panels.rs", "height_ratios_and_width_ratios_split_the_plot_areas_as_matplotlib_does")
+  #example("plot/panels.rs", "a_null_leaves_its_cell_empty_and_keeps_its_share_of_the_grid")
 - *What is not a panel's stays the figure's:* `figures`, `title`, the colours, the legend, the
   theme, the size and the format. A value of a `hue` has one colour and one legend over all
   panels, and a legend in a corner sits in the first panel whose layers have its `hue`.
   #example("plot/panels.rs", "a_hue_in_two_panels_has_one_colour_a_value_and_one_legend")
-  #example("plot/panels.rs", "an_inset_legend_sits_in_the_first_panel_that_draws_its_hue")
+  #example("plot/panels.rs", "an_inset_legend_sits_in_the_first_panel_whose_layers_have_its_hue")
 - *A panel is one frame's,* as every layer is: data of two frames is joined above the plot. A
   hole inside a panel takes Polars' expression, as at the top level.
   #example("plot/panels.rs", "a_hole_at_a_channel_of_a_panel_takes_the_schema_of_a_polars_expression")
 - *Refused, each at its field:* `layers` or an axis at the top level beside `panels`; `facet`
   and `facet_rows` beside `panels`, so far; a row shorter than the widest, which could mean empty
-  cells or a panel across; ratios without `panels`, of another count, or not above 0; and in a
-  panel a field it does not have, such as `facet`. Panels share no axis yet, and have no title.
+  cells or a panel across; a grid without a panel; ratios without `panels`, of another count,
+  or not above 0; and in a panel a field it does not have, such as `facet`. Panels share no axis yet, and have no title.
   #example("plot/panels.rs", "each_refusal_of_panels_is_at_its_field")
 
 #figure(image("plot/pictures/sparkline.svg", width: 85%), caption: [`sparkline`: a spectrum on a
-  log axis, the bearing's order ruled, over the speed it was measured at, in rows of 3 to 1])
+  log axis, the bearing's order ruled, over the speed it was measured at, in rows of 2 to 1])
 
 == rustd3's revision
 
-polaroid pins rustd3 at revision `f5f1303` of its branch `polaroid`, which added the three things
+polaroid pins rustd3 at revision `c9f7cb9` of its branch `polaroid`, which added the four things
 the plots asked of it: the span over the whole height or width, an opacity beside a palette's
-colour, and a rule from one end to another.
+colour, a rule from one end to another, and one title for the shared axes of facets whose scales
+are their own.

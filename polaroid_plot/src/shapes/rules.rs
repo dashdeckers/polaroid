@@ -50,10 +50,10 @@ pub(super) fn follows(mut shapes: Shapes) -> Result<Shapes, Refusal> {
     Ok(shapes)
 }
 
-/// Returns the channels of `mark` at `at`, refused if too deep or of the wrong kind; notes its hue.
+/// Returns the channels of `mark` at `at` in `cell`, refused if too deep or wrong; notes its hue.
 pub(super) fn layered(
     mark: &Layer,
-    at: String,
+    (at, cell): (String, (usize, usize)),
     named: BTreeMap<&'static str, Shape>,
     tips: Vec<Shape>,
     keys: &mut Vec<Key>,
@@ -111,6 +111,7 @@ pub(super) fn layered(
     }
     let channels = Channels {
         at,
+        cell,
         named,
         tips,
         depth,

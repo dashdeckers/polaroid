@@ -47,6 +47,8 @@ pub(crate) struct Key {
 pub(crate) struct Channels {
     /// The place of the layer in the args, such as `/layers/0`.
     pub at: String,
+    /// The row and the column of the layer's panel.
+    pub cell: (usize, usize),
     /// The column of each position, `hue` and `series` the layer has.
     pub named: BTreeMap<&'static str, Shape>,
     /// The column of each tip.
@@ -90,15 +92,15 @@ pub(crate) fn shapes(
     ];
     let mut keys = Vec::new();
     let mut layers = Vec::new();
-    for panel in plot.grid() {
+    for (place, cell, panel) in plot.grid() {
         for (i, mark) in panel
             .layers
             .iter()
             .enumerate()
         {
-            let at = format!("{}/layers/{i}", panel.at);
+            let at = format!("{place}/layers/{i}");
             let (named, tips) = found.layer(mark, &at)?;
-            layers.push(rules::layered(mark, at, named, tips, &mut keys)?);
+            layers.push(rules::layered(mark, (at, cell), named, tips, &mut keys)?);
         }
     }
     let (exprs, columns) = found.columns();

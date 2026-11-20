@@ -1,4 +1,4 @@
-//! The panels of a figure: a column for each value of `facet`, a row for each of `facet_rows`.
+//! The facets of a panel: a column for each value of `facet`, a row for each of `facet_rows`.
 
 use rustd3_figure::Figure;
 
@@ -7,7 +7,7 @@ use crate::shapes::{Shape, Shapes};
 use crate::value::Value;
 
 /// The facet keys of a figure, the columns first and then the rows.
-pub(super) struct Panels<'r> {
+pub(super) struct Facets<'r> {
     keys: [Key<'r>; 2],
 }
 
@@ -17,12 +17,12 @@ struct Key<'r> {
     channel: Option<(&'r Shape, &'r Value)>,
 }
 
-impl<'r> Panels<'r> {
-    /// Reads the facet keys of `shapes` in `row`; without them the figure is one panel.
+impl<'r> Facets<'r> {
+    /// Reads the facet keys of `shapes` in `row`; without them the panel is one facet.
     pub(super) fn new(
         shapes: &'r Shapes,
         row: &'r Row,
-    ) -> Panels<'r> {
+    ) -> Facets<'r> {
         let key = |shape: &'r Option<Shape>| {
             let channel = shape
                 .as_ref()
@@ -42,7 +42,7 @@ impl<'r> Panels<'r> {
             Key { values, channel }
         };
         let [columns, rows] = &shapes.facets;
-        Panels {
+        Facets {
             keys: [key(columns), key(rows)],
         }
     }
@@ -69,10 +69,11 @@ impl<'r> Panels<'r> {
             })
     }
 
-    /// Returns the cells, as row and column, of an item at `place`; an unknown place is every one.
+    /// Returns the cells of an item at `place`, all if unknown, from the panel at `top`, `left`.
     pub(super) fn cells(
         &self,
         [column, row]: [Option<usize>; 2],
+        (top, left): (usize, usize),
     ) -> Vec<(usize, usize)> {
         let [columns, rows] = self
             .keys
@@ -87,12 +88,12 @@ impl<'r> Panels<'r> {
             .flat_map(|r| {
                 (0..columns)
                     .filter(move |c| column.is_none_or(|column| column == *c))
-                    .map(move |c| (r, c))
+                    .map(move |c| (top + r, left + c))
             })
             .collect()
     }
 
-    /// Makes every panel of `figure`, the top ones titled with their column, the last with its row.
+    /// Makes every facet of `figure`, the top ones titled with their column, the last with its row.
     pub(super) fn titles(
         &self,
         figure: &mut Figure<'static>,
@@ -102,7 +103,7 @@ impl<'r> Panels<'r> {
             .values
             .len()
             .saturating_sub(1);
-        for (r, c) in self.cells([None, None]) {
+        for (r, c) in self.cells([None, None], (0, 0)) {
             let panel = figure.panel(r, c);
             if let (0, Some(title)) = (r, columns.title(c)) {
                 panel.title(title);
@@ -115,7 +116,7 @@ impl<'r> Panels<'r> {
 }
 
 impl Key<'_> {
-    /// Returns the title of the panels of value `place`, as seaborn writes it: `case = braking`.
+    /// Returns the title of the facets of value `place`, as seaborn writes it: `case = braking`.
     fn title(
         &self,
         place: usize,

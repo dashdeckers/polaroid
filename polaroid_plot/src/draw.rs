@@ -2,15 +2,13 @@
 
 mod cells;
 mod colours;
+mod facets;
 mod groups;
 mod items;
 mod layers;
-mod panels;
 mod ramp;
 mod row;
 mod spans;
-
-use std::collections::BTreeMap;
 
 use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, IntoLazy, PolarsResult, Schema};
@@ -22,8 +20,8 @@ use rustd3_figure::theme::{Context, Style};
 use rustd3_figure::{Figure, Theme as Themed, axis};
 
 use self::colours::Colours;
-use self::layers::{Scales, Scene};
-use self::panels::Panels;
+use self::facets::Facets;
+use self::layers::Scene;
 pub(crate) use self::row::Row;
 use crate::shapes::{Channels, Shapes, kept, shapes};
 use crate::spec::{Axis, Fit, Plot, Scale, Theme};
@@ -74,44 +72,33 @@ pub(crate) fn figure(
     {
         figure.title(title.text());
     }
-    let grid = plot.grid();
-    let scales: Vec<Scales> = grid
-        .iter()
-        .map(|panel| {
-            (
-                fitted(panel.x_axis, &mut figure),
-                fitted(panel.y_axis, &mut figure),
-            )
-        })
-        .collect();
     let colours = Colours::new(plot, shapes, row, &mut figure);
-    let panels = Panels::new(shapes, row);
-    match plot
+    let facets = Facets::new(shapes, row);
+    if plot
         .panels
         .is_empty()
     {
-        true => panels.titles(&mut figure),
-        false => {
-            figure.layout(ratios(plot));
-        }
+        facets.titles(&mut figure);
     }
-    let mut channels = shapes.layers.iter();
-    let mut firsts = BTreeMap::new();
-    for (panel, (x, y)) in grid
-        .iter()
-        .zip(scales)
-    {
-        let own: Vec<&Channels> = channels
-            .by_ref()
-            .take(panel.layers.len())
+    figure.layout(ratios(plot));
+    let shared = plot
+        .panels
+        .is_empty();
+    for (_, cell, panel) in plot.grid() {
+        let x = fitted(&panel.x_axis, &mut figure);
+        let y = fitted(&panel.y_axis, &mut figure);
+        let own: Vec<&Channels> = shapes
+            .layers
+            .iter()
+            .filter(|channels| channels.cell == cell)
             .collect();
         let scene = Scene {
             shapes,
             row,
             colours: &colours,
             scales: (x, y),
-            panels: &panels,
-            cell: panel.cell,
+            facets: &facets,
+            cell,
         };
         for (layer, channels) in panel
             .layers
@@ -119,30 +106,22 @@ pub(crate) fn figure(
             .zip(&own)
         {
             layers::layer(&scene, layer, channels, &mut figure)?;
-            if let Some(hue) = channels
-                .named
-                .get("hue")
-            {
-                firsts
-                    .entry(hue.name.clone())
-                    .or_insert(panel.cell);
-            }
         }
         let label = |axis: &Axis, name: &str| {
             axis.label
                 .clone()
-                .or_else(|| items::first(panel.layers, &own, name))
+                .or_else(|| items::first(&panel.layers, &own, name))
                 .unwrap_or_default()
         };
-        let (x_label, y_label) = (label(panel.x_axis, "x"), label(panel.y_axis, "y"));
-        for cell in scene.cells([None, None]) {
+        let (x_label, y_label) = (label(&panel.x_axis, "x"), label(&panel.y_axis, "y"));
+        for (r, c) in facets.cells([None, None], cell) {
             figure
-                .panel(cell.0, cell.1)
-                .axis(numbers(panel.x_axis, axis::bottom(x)).label(x_label.clone()))
-                .axis(numbers(panel.y_axis, axis::left(y)).label(y_label.clone()));
+                .panel(r, c)
+                .axis(numbers(&panel.x_axis, axis::bottom(x), shared).label(x_label.clone()))
+                .axis(numbers(&panel.y_axis, axis::left(y), shared).label(y_label.clone()));
         }
     }
-    colours.legends(plot, &firsts, &mut figure);
+    colours.legends(plot, &mut figure);
     Ok(figure)
 }
 
@@ -193,14 +172,15 @@ fn fitted(
     }
 }
 
-/// Returns `drawn` with minor ticks and one label a side, written in the format of `axis`.
+/// Returns `drawn` with minor ticks in the format of `axis`, its title one a side if `shared`.
 fn numbers(
     axis: &Axis,
     drawn: axis::Axis<'static, AnyContinuous>,
+    shared: bool,
 ) -> axis::Axis<'static, AnyContinuous> {
     let drawn = drawn
         .minor(true)
-        .share_label(true);
+        .share_label(shared);
     match axis
         .format
         .as_deref()

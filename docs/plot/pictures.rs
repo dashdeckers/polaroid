@@ -10,13 +10,14 @@ use serde_json::Value;
 use super::examples::{heat, peak, scatter, sparkline, speeds, trips};
 use super::{Result, figures};
 
-/// Returns the SVG of the first figure of `example`, with `<text>` so that the file reads.
+/// Returns the SVG of the first figure of `example`, clean by rustd3's check, with `<text>`.
 fn picture((rows, args): (Value, Value)) -> Result<String> {
     let size = size(&args)?;
     let figure = figures(rows, args)?
         .into_iter()
         .next()
         .ok_or("no figure")?;
+    assert_eq!(figure.check(size), []);
     svg_of(&figure, size)
 }
 

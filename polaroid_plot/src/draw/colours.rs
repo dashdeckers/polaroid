@@ -18,13 +18,16 @@ use crate::spec::{Legend, Palette, Plot};
 use crate::valid::colour_of;
 use crate::value::Value;
 
+/// The row and the column of the panel whose layers first have a hue.
+type Cell = (usize, usize);
+
 /// A colour scale of a figure, from text keys to colours.
 pub(crate) type Keys = ScaleRef<Ordinal<String, Rgb>>;
 
-/// The scale of each `hue` of a figure by its column: keys with how many it shows, or a ramp.
+/// The scale of each `hue` by its column, keys with how many it shows or a ramp, and its cell.
 pub(crate) struct Colours {
-    scales: BTreeMap<PlSmallStr, (Keys, usize)>,
-    ramps: BTreeMap<PlSmallStr, Ramped>,
+    scales: BTreeMap<PlSmallStr, (Keys, usize, Cell)>,
+    ramps: BTreeMap<PlSmallStr, (Ramped, Cell)>,
 }
 
 /// Returns the colours of `palette`, in order.
@@ -51,13 +54,16 @@ impl Colours {
         let colours = palette(plot.palette);
         let mut scales = BTreeMap::new();
         let mut ramps = BTreeMap::new();
-        for shape in shapes
+        for (shape, cell) in shapes
             .layers
             .iter()
             .filter_map(|layer| {
-                layer
-                    .named
-                    .get("hue")
+                Some((
+                    layer
+                        .named
+                        .get("hue")?,
+                    layer.cell,
+                ))
             })
         {
             if scales.contains_key(&shape.name) || ramps.contains_key(&shape.name) {
@@ -65,7 +71,7 @@ impl Colours {
             }
             if shape.numbers {
                 let ramp = ramp(plot, row.key(shape, true), figure);
-                ramps.insert(shape.name.clone(), ramp);
+                ramps.insert(shape.name.clone(), (ramp, cell));
                 continue;
             }
             let texts = |value: Option<&Value>| -> Vec<String> {
@@ -97,7 +103,7 @@ impl Colours {
                 .unzip();
             let count = keys.len();
             let keys = figure.scale(scale::ordinal(keys, hues));
-            scales.insert(shape.name.clone(), (keys, count));
+            scales.insert(shape.name.clone(), (keys, count, cell));
         }
         Colours { scales, ramps }
     }
@@ -109,7 +115,7 @@ impl Colours {
     ) -> Option<Keys> {
         self.scales
             .get(name)
-            .map(|(keys, _)| *keys)
+            .map(|(keys, _, _)| *keys)
     }
 
     /// Returns the ramp of the numbers in the column `name`.
@@ -119,33 +125,26 @@ impl Colours {
     ) -> Option<Ramped> {
         self.ramps
             .get(name)
-            .copied()
+            .map(|(ramp, _)| *ramp)
     }
 
-    /// Places a legend of each key and a colour bar of each ramp, an inset in its `firsts` cell.
+    /// Places a legend of each key and a colour bar of each ramp, an inset in its first panel.
     pub(crate) fn legends(
         &self,
         plot: &Plot,
-        firsts: &BTreeMap<PlSmallStr, (usize, usize)>,
         figure: &mut Figure<'static>,
     ) {
-        let place = |name: &PlSmallStr| {
-            let cell = firsts
-                .get(name)
-                .copied()
-                .unwrap_or_default();
-            (plot.legend, cell)
-        };
-        for (name, (keys, count)) in &self.scales {
+        for (name, (keys, count, cell)) in &self.scales {
             let shown = plot.legend != Legend::Auto || *count >= 2;
             placed(
-                place(name),
+                plot.legend,
+                *cell,
                 shown,
                 legend(*keys).title(name.to_string()),
                 figure,
             );
         }
-        for (name, ramp) in &self.ramps {
+        for (name, (ramp, cell)) in &self.ramps {
             let axis = &plot.colour_axis;
             let title = axis
                 .label
@@ -159,14 +158,15 @@ impl Colours {
             {
                 bar = bar.format(move |number| written.format(number));
             }
-            placed(place(name), true, bar, figure);
+            placed(plot.legend, *cell, true, bar, figure);
         }
     }
 }
 
 /// Places `guide` where `place` says, an inset in the panel at `cell`, if `shown` and not `none`.
 fn placed(
-    (place, cell): (Legend, (usize, usize)),
+    place: Legend,
+    (row, column): Cell,
     shown: bool,
     guide: impl Guide<'static>,
     figure: &mut Figure<'static>,
@@ -177,7 +177,7 @@ fn placed(
     match corner(place) {
         Some(inset) => {
             figure
-                .panel(cell.0, cell.1)
+                .panel(row, column)
                 .legend(inset, guide);
         }
         None if place == Legend::Below => {
