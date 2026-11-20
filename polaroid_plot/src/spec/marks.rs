@@ -2,9 +2,7 @@
 
 use polars::prelude::Expr;
 use schemars::JsonSchema;
-use serde::de::Error;
-use serde::{Deserialize, Deserializer};
-use serde_json::{Map, Value, from_value};
+use serde::Deserialize;
 
 /// One layer of a figure: a mark and what it is drawn of.
 #[derive(Clone, JsonSchema)]
@@ -16,44 +14,6 @@ pub enum Layer {
     RuleX(RuleX),
     RuleY(RuleY),
     Cells(Cells),
-}
-
-/// The mark of a layer, read apart from its fields.
-#[derive(Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum Mark {
-    Line,
-    Dots,
-    Rect,
-    RuleX,
-    RuleY,
-    Cells,
-}
-
-/// A layer as written, its fields kept as JSON, in which an integer literal of Polars stays whole.
-#[derive(Deserialize)]
-#[serde(expecting = "internally tagged enum Layer")]
-struct Tagged {
-    mark: Mark,
-    #[serde(flatten)]
-    fields: Map<String, Value>,
-}
-
-impl<'de> Deserialize<'de> for Layer {
-    /// Reads the mark, then its fields from JSON, not from serde's buffer, which has no i128.
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let Tagged { mark, fields } = Tagged::deserialize(deserializer)?;
-        let fields = Value::Object(fields);
-        match mark {
-            Mark::Line => from_value(fields).map(Self::Line),
-            Mark::Dots => from_value(fields).map(Self::Dots),
-            Mark::Rect => from_value(fields).map(Self::Rect),
-            Mark::RuleX => from_value(fields).map(Self::RuleX),
-            Mark::RuleY => from_value(fields).map(Self::RuleY),
-            Mark::Cells => from_value(fields).map(Self::Cells),
-        }
-        .map_err(D::Error::custom)
-    }
 }
 
 /// A line through the points of each series.

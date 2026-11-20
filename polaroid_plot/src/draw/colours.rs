@@ -54,13 +54,17 @@ impl Colours {
         for shape in shapes
             .layers
             .iter()
-            .filter_map(|layer| layer.hue.as_ref())
+            .filter_map(|layer| {
+                layer
+                    .named
+                    .get("hue")
+            })
         {
             if scales.contains_key(&shape.name) || ramps.contains_key(&shape.name) {
                 continue;
             }
             if shape.numbers {
-                let ramp = ramp(plot, row.key(shape), figure);
+                let ramp = ramp(plot, row.key(shape, true), figure);
                 ramps.insert(shape.name.clone(), ramp);
                 continue;
             }
@@ -75,7 +79,7 @@ impl Colours {
                 row.value(shape)
                     .map(AsRef::as_ref),
             );
-            let (keys, hues): (Vec<String>, Vec<Rgb>) = texts(row.key(shape))
+            let (keys, hues): (Vec<String>, Vec<Rgb>) = texts(row.key(shape, false))
                 .into_iter()
                 .zip(
                     colours

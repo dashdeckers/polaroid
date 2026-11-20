@@ -10,7 +10,7 @@ built-ins, in one call of `Registry::new`.
 
 #snip("../polaroid_plot/src/lib.rs", item("blocks"))
 
-Beside `blocks` the crate shows only `Plot`, the spec, and `draw`, the figure of one row; the
+Beside `blocks` the crate shows only `Plot`, the spec, and `draw`, the figure of each row; the
 editor uses `blocks` and reads the column `plot` as bytes.
 
 - *A channel is a Polars expression,* so a computation such as a filter needs no node of its own,
@@ -55,6 +55,7 @@ it at each `y`. A line of `x` over `y`, a figure a row:
   d3.* Without limits it fits `all` that is drawn on it, what is `visible` of x, or the `robust`
   values from 2 % to 98 %, as seaborn's `robust`. Without a label it is named after the first
   column on it.
+  #example("plot/choices.rs", "a_robust_axis_spans_the_values_from_2_to_98_percent_as_seaborns_robust")
 - *A rect without `y` and `y2` spans the whole height, and without `x` and `x2` the whole width;*
   its ends enter the fitting of their own axis only. One end without the other is refused, and so
   is a tip on such a span, which rustd3 does not read.
@@ -65,9 +66,10 @@ it at each `y`. A line of `x` over `y`, a figure a row:
 - *An `opacity` fades a line, the dots or a rect, also beside a `hue`,* and the legend repeats it.
   #example("plot/spans.rs", "an_opacity_beside_a_hue_fades_the_marks_and_the_legend_repeats_it")
 - *`valid` refuses what cannot be drawn, at its field:* a size of 0 or less, no layer, a `colour`
-  or a colour of `colours` CSS cannot read, an opacity out of 0 to 1, an end without its other, a rect
-  of neither pair, limits that do not rise or a log axis from 0, a format d3 cannot read, and a
-  fit of `colour_axis`.
+  or a colour of `colours` CSS cannot read, an opacity out of 0 to 1, an end without its other, a
+  rect of neither pair, limits that do not rise or a log axis from 0, and a format d3 cannot
+  read. `colour_axis` has no `fit`: it spans every number of the frame. A value of the wrong kind
+  inside a layer is refused at the layer, its text naming the field first, such as `opacity`.
   #example("plot/args.rs", "each_refusal_of_the_args_is_at_its_field")
 
 == The rows of the figures
@@ -81,9 +83,10 @@ an `alias`.
 The frame gains no column but `plot`. A hue or a facet needs the values of its key over the
 whole frame, so that a value keeps its colour and its panel in every figure; these travel inside
 `plot` itself until each row is drawn: before the map, `plot` is a struct of the row's number and
-of the values of each key, which the picture then replaces. The values are in the order they first
-come in the figures, so in groups they come group by group. `draw`, given the rows without
-pictures, finds them from those rows in the same order.
+of each key, which the picture then replaces. A key of text keeps its values in the order they
+first come in the figures, so in groups they come group by group; the hue of a ramp keeps only
+its least and its greatest number. Polars works out both, from one definition of the keys, for
+the block and for `draw`.
 
 #example("plot/columns.rs", "a_figure_for_each_group_has_its_keys_and_a_list_of_each_channel")
 
@@ -111,14 +114,15 @@ as is a title of more than one value.
 Each row is drawn alone, inside Polars, as an elementwise map from the row's channels to its
 picture: a PNG of two pixels to each of the figure, or an SVG's text as bytes. A row that cannot
 be drawn fails the Run, and Polars' text names the row and the channel, since a fault only
-crosses Polars as text. A panic while drawing is caught and named the same way.
+crosses Polars as text. A panic while drawing is caught and named the same way; no test pins
+it, since no input found makes rustd3 panic.
 
 #example("plot/block.rs", "a_row_that_cannot_be_drawn_fails_the_run_with_its_row_and_its_channel")
 
 - *Rows without their pictures draw none:* Polars leaves the map out of a plan that drops
   `plot`, so the editor can ask for the rows alone.
-- *`draw` returns the figure of one row,* given the plot, the columns of its input and the rows
-  without pictures; the tests read it through rustd3's own readers, as the editor will show it.
+- *`draw` returns the figure of each row,* given the plot, the columns of its input and the rows
+  without pictures, working out the keys once; the tests read it through rustd3's own readers, as the editor will show it.
   #example("plot/figures.rs", "a_point_says_its_tip_channels_under_the_cursor")
 - *What a picture leaves out, it leaves out in silence:* a log axis drops 0 and the negatives as
   if they were not there, a null in `x` or `y` is a gap in a line and a dot not drawn, while the
@@ -150,7 +154,8 @@ a colour keeps its colour: a value a figure lacks leaves its panel in place and 
 - *A facet key follows the rule of depth:* at the depth of a layer's positions it puts each item
   in its panel, so a frame of one row per case, method and point draws a line per method in a
   panel per case with no `group_by` above the plot. A layer less deep, such as a rule at one
-  value, is drawn in every panel; a facet deeper than every layer is refused.
+  value, is drawn in every panel; a rule at a value of each panel is a rule at the facet's
+  depth, one value for each of its values. A facet deeper than every layer is refused.
   #example("plot/facets.rs", "on_long_rows_a_line_runs_for_each_colour_in_each_panel_with_no_group_by_above")
 - *`cells` fills a cell of an even grid at each point,* coloured along `ramp` (`viridis`,
   `magma`, `inferno`, `plasma`) by a `hue` of numbers. A value off the steps of its axis is
@@ -158,13 +163,19 @@ a colour keeps its colour: a value a figure lacks leaves its panel in place and 
   else the numbers of the whole frame, so a colour means one number in every figure; its colour
   bar takes the axis' label, kind and format.
   #example("plot/cells.rs", "the_colours_of_every_figure_span_the_numbers_of_the_whole_frame")
+- *A log `colour_axis` leaves out a cell at 0 or below, and a null position its cell,* as if
+  the row were not there.
+  #example("plot/cells.rs", "a_log_colour_axis_leaves_out_a_cell_at_0_or_below_as_if_it_were_null")
+- *A grid is the product of its distinct x and y values,* not of the rows: a fine or sparse even
+  grid, such as milliseconds over a long time, takes memory for every cell it could have.
 - *A hue of numbers is for cells alone so far,* and the axes of cells are numbers: a case is
   written as its rank, as Polars' `rank` gives it.
 
 #figure(image("plot/pictures/speeds.svg", width: 95%), caption: [`speeds`: long rows, a panel a
   case and a line a method, a level at the start in each panel])
 #figure(image("plot/pictures/heat.svg", width: 70%), caption: [`heat`: the low orders of four
-  cases as cells, the first of a figure a method])
+  cases as cells, the first of a figure a method; the ranks 1 to 4 are braking, cruising,
+  starting and stopping])
 
 == rustd3's revision
 

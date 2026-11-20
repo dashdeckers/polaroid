@@ -1,10 +1,11 @@
 //! The rules of a plot's args, judged on the args alone.
 
 use polaroid_core::{Pointer, Refusal};
+use polars::prelude::Expr;
 use rustd3_core::color::Rgb;
 use rustd3_core::format;
 
-use crate::spec::{Axis, Fit, Layer, Plot, Scale};
+use crate::spec::{Layer, Plot, Scale};
 
 /// Refuses a size, colour, axis or opacity that cannot be drawn, at its field.
 pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
@@ -39,15 +40,14 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             ..Refusal::of(why)
         })?;
     }
-    if plot.colour_axis.fit != Fit::All {
-        return Err(Refusal::at(
-            "/colour_axis/fit",
-            "the colours fit every value of the frame: set `limits` to narrow them",
-        ));
+    for (axis, at) in [
+        (&plot.x_axis, "/x_axis"),
+        (&plot.y_axis, "/y_axis"),
+    ] {
+        valid_axis(axis.limits, axis.scale, &axis.format, at)?;
     }
-    valid_axis(&plot.x_axis, "/x_axis")?;
-    valid_axis(&plot.y_axis, "/y_axis")?;
-    valid_axis(&plot.colour_axis, "/colour_axis")
+    let colour = &plot.colour_axis;
+    valid_axis(colour.limits, colour.scale, &colour.format, "/colour_axis")
 }
 
 /// Returns the colour CSS writes as `text`, or why it is none.
@@ -80,61 +80,51 @@ fn valid_ends(
     layer: &Layer,
     at: &str,
 ) -> Result<(), Refusal> {
-    let pairs = match layer {
-        Layer::Rect(rect) => vec![
-            [
-                ("x", rect.x.is_some()),
-                ("x2", rect.x2.is_some()),
-            ],
-            [
-                ("y", rect.y.is_some()),
-                ("y2", rect.y2.is_some()),
-            ],
-        ],
-        Layer::RuleX(rule) => vec![[
-            ("y", rule.y.is_some()),
-            ("y2", rule.y2.is_some()),
-        ]],
-        Layer::RuleY(rule) => vec![[
-            ("x", rule.x.is_some()),
-            ("x2", rule.x2.is_some()),
-        ]],
-        _ => Vec::new(),
+    match layer {
+        Layer::Rect(rect) => {
+            paired(at, ("x", &rect.x), ("x2", &rect.x2))?;
+            paired(at, ("y", &rect.y), ("y2", &rect.y2))?;
+            if rect.x.is_none() && rect.y.is_none() {
+                return Err(Refusal::at(
+                    at,
+                    "a rect has `x` and `x2`, `y` and `y2`, or both",
+                ));
+            }
+            if (rect.x.is_none() || rect.y.is_none()) && !rect.tip.is_empty() {
+                let why = "a rect over the whole width or height shows no tip";
+                return Err(Refusal::at(&format!("{at}/tip"), why));
+            }
+            Ok(())
+        }
+        Layer::RuleX(rule) => paired(at, ("y", &rule.y), ("y2", &rule.y2)),
+        Layer::RuleY(rule) => paired(at, ("x", &rule.x), ("x2", &rule.x2)),
+        _ => Ok(()),
+    }
+}
+
+/// Refuses one of two ends given without the other, at the one given.
+fn paired(
+    at: &str,
+    (one, first): (&str, &Option<Expr>),
+    (other, second): (&str, &Option<Expr>),
+) -> Result<(), Refusal> {
+    let (given, missing) = match (first, second) {
+        (Some(_), None) => (one, other),
+        (None, Some(_)) => (other, one),
+        _ => return Ok(()),
     };
-    if let Some([(one, first), (other, _)]) = pairs
-        .iter()
-        .find(|[(_, one), (_, other)]| one != other)
-    {
-        let (given, missing) = if *first { (one, other) } else { (other, one) };
-        return Err(Refusal::at(
-            &format!("{at}/{given}"),
-            format!("`{given}` comes with `{missing}`, or neither is given"),
-        ));
-    }
-    let Layer::Rect(rect) = layer else {
-        return Ok(());
-    };
-    if rect.x.is_none() && rect.y.is_none() {
-        return Err(Refusal::at(
-            at,
-            "a rect has `x` and `x2`, `y` and `y2`, or both",
-        ));
-    }
-    if (rect.x.is_none() || rect.y.is_none()) && !rect.tip.is_empty() {
-        return Err(Refusal::at(
-            &format!("{at}/tip"),
-            "a rect over the whole width or height shows no tip",
-        ));
-    }
-    Ok(())
+    let why = format!("`{given}` comes with `{missing}`, or neither is given");
+    Err(Refusal::at(&format!("{at}/{given}"), why))
 }
 
 /// Refuses limits that do not rise, log limits from 0 or less, and a format d3 cannot read.
 fn valid_axis(
-    axis: &Axis,
+    limits: Option<[f64; 2]>,
+    scale: Scale,
+    written: &Option<String>,
     at: &str,
 ) -> Result<(), Refusal> {
-    if let Some([least, most]) = axis.limits {
+    if let Some([least, most]) = limits {
         let at = format!("{at}/limits");
         if !(least.is_finite() && most.is_finite() && least < most) {
             return Err(Refusal::at(
@@ -142,12 +132,13 @@ fn valid_axis(
                 format!("limits rise from the first to the second, not {least} to {most}"),
             ));
         }
-        if axis.scale == Scale::Log && least <= 0.0 {
+        if scale == Scale::Log && least <= 0.0 {
             return Err(Refusal::at(&at, "a log axis starts above 0"));
         }
     }
-    if let Some(spec) = &axis.format
-        && let Err(wrong) = format::format(spec)
+    if let Some(Err(wrong)) = written
+        .as_deref()
+        .map(format::format)
     {
         return Err(Refusal::at(&format!("{at}/format"), wrong.to_string()));
     }

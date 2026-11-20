@@ -26,11 +26,6 @@ impl Value {
             .unwrap_or(Value::List(Vec::new())))
     }
 
-    /// Reads the value of every row of `column`.
-    pub(crate) fn all(column: &Column) -> PolarsResult<Vec<Value>> {
-        values(column.as_materialized_series())
-    }
-
     /// Returns the value at `path`, the outer place first; a value less deep repeats below it.
     pub(crate) fn at(
         &self,

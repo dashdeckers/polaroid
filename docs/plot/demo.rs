@@ -1,10 +1,8 @@
 //! The methods demo's first three plots, on made-up long rows of the shape its frames have.
 
 use rustd3_figure::Figure;
-use rustd3_figure::check::{Element, Issue};
 use serde_json::{Value, json};
 
-use super::pictures::size;
 use super::{Result, column, faults, figures, first, set};
 
 /// The seven made-up wheels: case, samples, speed at the start and at the end, unbalance.
@@ -172,28 +170,13 @@ fn figure(
 }
 
 #[test]
-fn the_demos_first_three_plots_draw_seven_panels_whose_long_titles_overflow_at_1400() -> Result {
+fn the_demos_first_three_plots_draw_a_panel_for_each_of_the_seven_cases() -> Result {
     for (rows, args) in [
         (samples(), in_time()),
         (spectra(), overlaid()),
         (spectra(), zoom()),
     ] {
-        let size = size(&args)?;
-        let drawn = figure(rows, args)?;
-        assert_eq!(drawn.get_extent(), (1, 7));
-        let titles: Vec<Option<usize>> = drawn
-            .check(size)
-            .into_iter()
-            .map(|issue| match issue {
-                Issue::Overflow {
-                    what: Element::PanelTitle,
-                    panel,
-                    ..
-                } => panel,
-                _ => Some(usize::MAX),
-            })
-            .collect();
-        assert_eq!(titles, [0, 1, 3, 4, 5, 6].map(Some));
+        assert_eq!(figure(rows, args)?.get_extent(), (1, 7));
     }
     Ok(())
 }

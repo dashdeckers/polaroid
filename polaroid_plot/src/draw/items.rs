@@ -42,6 +42,7 @@ impl Items<'_> {
     ) -> Option<&Value> {
         let shape = self
             .channels
+            .named
             .get(name)?;
         self.row
             .value(shape)?
@@ -104,15 +105,13 @@ pub(super) fn items<'r>(
 ) -> Result<Option<Items<'r>>, Refusal> {
     let deepest = format!("{}/{}", channels.at, channels.deepest);
     let Some(shaped) = channels
+        .named
         .get(channels.deepest)
         .and_then(|shape| row.value(shape))
     else {
         return Ok(None);
     };
-    let own = channels
-        .each()
-        .into_iter()
-        .map(|(name, shape)| (format!("{}/{name}", channels.at), shape));
+    let own = channels.places();
     let facets = ["/facet", "/facet_rows"]
         .into_iter()
         .zip(&shapes.facets)
@@ -170,7 +169,11 @@ pub(super) fn first(
         .partition(data);
     data.into_iter()
         .chain(other)
-        .find_map(|(_, channels)| channels.get(name))
+        .find_map(|(_, channels)| {
+            channels
+                .named
+                .get(name)
+        })
         .map(|shape| {
             shape
                 .name

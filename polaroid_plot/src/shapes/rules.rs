@@ -1,10 +1,11 @@
 //! The rule of depth and the kinds of values each channel takes, judged on the columns alone.
 
-use polaroid_core::Refusal;
-use polars::prelude::PlSmallStr;
+use std::collections::BTreeMap;
 
-use super::{Channels, Shapes};
-use crate::spec::{Layer, Plot};
+use polaroid_core::Refusal;
+
+use super::{Channels, Key, Shape, Shapes};
+use crate::spec::Layer;
 
 /// The words for a value of each depth, as a refusal writes them.
 const DEPTHS: [&str; 3] = [
@@ -13,11 +14,8 @@ const DEPTHS: [&str; 3] = [
     "a list of lists",
 ];
 
-/// Refuses a channel too deep or of the wrong kind, notes each layer's depth and each key.
-pub(super) fn follows(
-    plot: &Plot,
-    shapes: &mut Shapes,
-) -> Result<(), Refusal> {
+/// Refuses a title of more than one value and a facet deeper than every layer; notes the facets.
+pub(super) fn follows(mut shapes: Shapes) -> Result<Shapes, Refusal> {
     if shapes
         .title
         .as_ref()
@@ -27,14 +25,6 @@ pub(super) fn follows(
             "/title",
             "a title is one value per figure: in groups, take one, such as with `first()`",
         ));
-    }
-    let mut keys = Vec::new();
-    for (mark, layer) in plot
-        .layers
-        .iter()
-        .zip(&mut shapes.layers)
-    {
-        layered(mark, layer, &mut keys)?;
     }
     let deepest = shapes
         .layers
@@ -55,27 +45,32 @@ pub(super) fn follows(
                 "this is deeper than the positions of every layer, so no mark is in one panel",
             ));
         }
-        note(&mut keys, (facet.name.clone(), facet.depth));
+        note(&mut shapes.keys, facet, false);
     }
-    shapes.keys = keys;
-    Ok(())
+    Ok(shapes)
 }
 
-/// Refuses a channel of `layer` of `mark` too deep or of the wrong kind; notes its depth and key.
-fn layered(
+/// Returns the channels of `mark` at `at`, refused if too deep or of the wrong kind; notes its hue.
+pub(super) fn layered(
     mark: &Layer,
-    layer: &mut Channels,
-    keys: &mut Vec<(PlSmallStr, usize)>,
-) -> Result<(), Refusal> {
-    let place = |name: &str| format!("{}/{name}", layer.at);
-    let Some((deepest, depth)) = layer
-        .positions
+    at: String,
+    named: BTreeMap<&'static str, Shape>,
+    tips: Vec<Shape>,
+    keys: &mut Vec<Key>,
+) -> Result<Channels, Refusal> {
+    let place = |name: &str| format!("{at}/{name}");
+    let positions: Vec<(&'static str, &Shape)> = mark
+        .positions()
+        .into_iter()
+        .filter_map(|(name, _)| Some((name, named.get(name)?)))
+        .collect();
+    let Some((deepest, depth)) = positions
         .iter()
         .rev()
         .max_by_key(|(_, shape)| shape.depth)
         .map(|(name, shape)| (*name, shape.depth))
     else {
-        return Ok(());
+        return Err(Refusal::at(&at, "a layer has a position"));
     };
     let words = DEPTHS
         .get(depth)
@@ -98,23 +93,13 @@ fn layered(
             "a line runs through a list of points, and this is one value per figure",
         ));
     }
-    for (name, shape) in &layer.positions {
-        if !shape.numbers {
-            return Err(Refusal::at(&place(name), "a position is a number"));
-        }
+    if let Some((name, _)) = positions
+        .iter()
+        .find(|(_, shape)| !shape.numbers)
+    {
+        return Err(Refusal::at(&place(name), "a position is a number"));
     }
-    for (name, shape) in layer.each() {
-        if shape.depth > depth {
-            let deeper = DEPTHS
-                .get(shape.depth)
-                .unwrap_or(&"lists of lists");
-            return Err(Refusal::at(
-                &place(&name),
-                format!("this gives {deeper}, deeper than the positions, which give {words}"),
-            ));
-        }
-    }
-    if let Some(hue) = &layer.hue {
+    if let Some(hue) = named.get("hue") {
         if hue.numbers != cells {
             let why = match cells {
                 true => "the hue of cells is a number, along the ramp",
@@ -122,18 +107,41 @@ fn layered(
             };
             return Err(Refusal::at(&place("hue"), why));
         }
-        note(keys, (hue.name.clone(), hue.depth));
+        note(keys, hue, cells);
     }
-    layer.depth = depth;
-    layer.deepest = deepest;
-    Ok(())
+    let channels = Channels {
+        at,
+        named,
+        tips,
+        depth,
+        deepest,
+    };
+    if let Some((place, shape)) = channels
+        .places()
+        .find(|(_, shape)| shape.depth > depth)
+    {
+        let deeper = DEPTHS
+            .get(shape.depth)
+            .unwrap_or(&"lists of lists");
+        return Err(Refusal::at(
+            &place,
+            format!("this gives {deeper}, deeper than the positions, which give {words}"),
+        ));
+    }
+    Ok(channels)
 }
 
-/// Notes `key` as a key whose values over the whole frame are kept, once.
+/// Notes the key of `shape`, its values or its two `ends`, once.
 fn note(
-    keys: &mut Vec<(PlSmallStr, usize)>,
-    key: (PlSmallStr, usize),
+    keys: &mut Vec<Key>,
+    shape: &Shape,
+    ends: bool,
 ) {
+    let key = Key {
+        name: shape.name.clone(),
+        depth: shape.depth,
+        ends,
+    };
     if !keys.contains(&key) {
         keys.push(key);
     }

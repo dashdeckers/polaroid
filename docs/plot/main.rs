@@ -125,9 +125,7 @@ fn figures(
     let input = pipeline.columns(&frame("rows"))?;
     let gathered = rows(table, args.clone(), false)?;
     let plot: Plot = serde_json::from_value(args)?;
-    (0..gathered.height())
-        .map(|row| draw(&plot, &input, &gathered, row).map_err(|refusal| refusal.why.into()))
-        .collect()
+    draw(&plot, &input, &gathered).map_err(|refusal| refusal.why.into())
 }
 
 /// Returns the column `name` as a Polars expression in JSON.

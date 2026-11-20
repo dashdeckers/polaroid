@@ -1,8 +1,64 @@
-//! The channels and the look of each mark, read alike whatever the mark.
+//! A layer read from its args, and its channels and look, read alike whatever the mark.
 
 use polars::prelude::Expr;
+use serde::de::{DeserializeOwned, Error};
+use serde::{Deserialize, Deserializer};
+use serde_json::{Map, Value};
 
 use super::marks::{Cells, Dots, Layer, Line, Rect, RuleX, RuleY};
+
+/// The mark of a layer, read apart from its fields.
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Mark {
+    Line,
+    Dots,
+    Rect,
+    RuleX,
+    RuleY,
+    Cells,
+}
+
+/// A layer as written, its fields kept as JSON, in which an integer literal of Polars stays whole.
+#[derive(Deserialize)]
+#[serde(expecting = "internally tagged enum Layer")]
+struct Tagged {
+    mark: Mark,
+    #[serde(flatten)]
+    fields: Map<String, Value>,
+}
+
+impl<'de> Deserialize<'de> for Layer {
+    /// Reads the mark, then its fields from JSON, not from serde's buffer, which has no i128.
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let Tagged { mark, fields } = Tagged::deserialize(deserializer)?;
+        let fields = Value::Object(fields);
+        match mark {
+            Mark::Line => read(fields).map(Self::Line),
+            Mark::Dots => read(fields).map(Self::Dots),
+            Mark::Rect => read(fields).map(Self::Rect),
+            Mark::RuleX => read(fields).map(Self::RuleX),
+            Mark::RuleY => read(fields).map(Self::RuleY),
+            Mark::Cells => read(fields).map(Self::Cells),
+        }
+        .map_err(D::Error::custom)
+    }
+}
+
+/// Reads `fields` as one mark's, an error inside a field naming that field.
+fn read<T: DeserializeOwned>(fields: Value) -> Result<T, String> {
+    serde_path_to_error::deserialize(fields).map_err(|wrong| {
+        let path = wrong
+            .path()
+            .to_string();
+        match path.as_str() {
+            "." => wrong
+                .into_inner()
+                .to_string(),
+            _ => format!("`{path}`: {}", wrong.inner()),
+        }
+    })
+}
 
 impl Layer {
     /// Returns the channels that place the marks, by their names in the layer.

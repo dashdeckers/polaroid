@@ -13,10 +13,10 @@ use crate::value::Value;
 /// A colour scale of a figure, from numbers to colours along the ramp.
 pub(crate) type Ramped = ScaleRef<Sequential<Rgb, Any>>;
 
-/// Returns a ramp in `figure` over the limits of the colour axis, else over the frame's numbers.
+/// Returns a ramp in `figure` over the limits of the colour axis, else over the frame's `ends`.
 pub(super) fn ramp(
     plot: &Plot,
-    all: Option<&Value>,
+    ends: Option<&Value>,
     figure: &mut Figure<'static>,
 ) -> Ramped {
     let colours: fn(f64) -> Rgb = match plot.ramp {
@@ -35,18 +35,14 @@ pub(super) fn ramp(
         Scale::Sqrt => Any::Pow(Pow::new(0.5)),
     };
     let ramp = scale::sequential([0.0, 1.0], colours).transform(transform);
-    let numbers = all
+    let mut ends = ends
         .into_iter()
         .flat_map(Value::leaves)
-        .map(Value::number)
-        .filter(|number| ramp.admits(*number));
-    let fitted = numbers.fold(None, |ends: Option<[f64; 2]>, number| {
-        let [least, most] = ends.unwrap_or([number; 2]);
-        Some([
-            least.min(number),
-            most.max(number),
-        ])
-    });
+        .map(Value::number);
+    let fitted = match (ends.next(), ends.next()) {
+        (Some(least), Some(most)) if least.is_finite() && most.is_finite() => Some([least, most]),
+        _ => None,
+    };
     let domain = plot
         .colour_axis
         .limits

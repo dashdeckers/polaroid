@@ -32,7 +32,7 @@ impl<'r> Panels<'r> {
                 });
             let values = shape
                 .as_ref()
-                .and_then(|shape| row.key(shape))
+                .and_then(|shape| row.key(shape, false))
                 .map(|all| {
                     all.leaves()
                         .map(Value::text)

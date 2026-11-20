@@ -11,7 +11,7 @@ mod row;
 mod spans;
 
 use polaroid_core::Refusal;
-use polars::prelude::{DataFrame, Schema};
+use polars::prelude::{DataFrame, IntoLazy, PolarsResult, Schema};
 use rustd3_core::format;
 use rustd3_core::scale::{self, AnyContinuous};
 use rustd3_figure::scale::{Fit as Fitted, ScaleRef};
@@ -22,24 +22,36 @@ use self::colours::Colours;
 use self::layers::Scene;
 use self::panels::Panels;
 pub(crate) use self::row::Row;
-use self::row::keys;
-use crate::shapes::{Shapes, shapes};
+use crate::shapes::{Shapes, kept, shapes};
 use crate::spec::{Axis, Fit, Plot, Scale, Theme};
+use crate::value::Value;
 
 /// The room for vertical tick labels, in widths of the digit 0, the same on a screen and in a file.
 const ROOM: f64 = 2.0;
 
-/// Returns the figure of row `row` of `rows`, the plot's output over an input of `columns`.
+/// Returns the figure of each row of `rows`, the plot's output over an input of `columns`.
 pub fn draw(
     plot: &Plot,
     columns: &Schema,
     rows: &DataFrame,
-    row: usize,
-) -> Result<Figure<'static>, Refusal> {
+) -> Result<Vec<Figure<'static>>, Refusal> {
     let shapes = shapes(plot, columns)?;
-    let keys = keys(&shapes, rows)?;
-    let read = Row::read(&shapes, |name| rows.column(name), row, keys)?;
-    figure(plot, &shapes, &read)
+    let kept = rows
+        .clone()
+        .lazy()
+        .select(kept(plot, &shapes.keys))
+        .collect()?;
+    let keys = kept
+        .columns()
+        .iter()
+        .map(|column| Value::of(column, 0))
+        .collect::<PolarsResult<Vec<_>>>()?;
+    (0..rows.height())
+        .map(|row| {
+            let read = Row::read(&shapes, |name| rows.column(name), row, keys.clone())?;
+            figure(plot, &shapes, &read)
+        })
+        .collect()
 }
 
 /// Returns the figure of `row`: its scales, panels, layers, axes, title and legends.

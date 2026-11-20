@@ -36,7 +36,7 @@ pub struct Plot {
     pub y_axis: Axis,
     /// The colour bar of a hue of numbers: its label, limits, kind and format; it fits all.
     #[serde(default)]
-    pub colour_axis: Axis,
+    pub colour_axis: ColourAxis,
     /// The colours of the values of a `hue` of text, by the place of each value.
     #[serde(default)]
     pub palette: Palette,
@@ -88,6 +88,24 @@ pub struct Axis {
     /// The span of the axis without limits, `all` if left out.
     #[serde(default)]
     pub fit: Fit,
+    /// The format of the ticks, a d3 format such as `.2f`.
+    #[serde(default)]
+    pub format: Option<String>,
+}
+
+/// The colour bar of a hue of numbers, which spans every number of the frame without limits.
+#[derive(Clone, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ColourAxis {
+    /// The title of the bar; the name of the hue's column if left out.
+    #[serde(default)]
+    pub label: Option<String>,
+    /// The two ends of the ramp; every number of the frame if left out.
+    #[serde(default)]
+    pub limits: Option<[f64; 2]>,
+    /// The kind of the ramp, `linear` if left out.
+    #[serde(default)]
+    pub scale: Scale,
     /// The format of the ticks, a d3 format such as `.2f`.
     #[serde(default)]
     pub format: Option<String>,

@@ -147,6 +147,46 @@ fn a_series_splits_a_line_on_long_rows_without_colouring_it() -> Result {
 }
 
 #[test]
+fn a_robust_axis_spans_the_values_from_2_to_98_percent_as_seaborns_robust() -> Result {
+    let mut x = vec![-1000.0; 19];
+    x.extend([-40.0; 11]);
+    x.extend((0..940).map(|i| 10.0 + f64::from(i) / 94.0));
+    x.extend([40.0; 11]);
+    x.extend([1000.0; 19]);
+    let rows = json!([{ "x": x, "y": vec![0.0; 1000] }]);
+    let args = json!({
+        "figures": "row",
+        "layers": [{ "mark": "dots", "x": column("x"), "y": column("y") }],
+        "x_axis": { "fit": "robust" },
+        "width": 400, "height": 300,
+    });
+    let drawn = figures(rows, args.clone())?;
+    let svg = svg_of(
+        drawn
+            .first()
+            .ok_or("no figure")?,
+        size(&args)?,
+    )?;
+    let ticks: Vec<f64> = svg
+        .split("</text>")
+        .filter_map(|text| text.rsplit_once('>'))
+        .filter_map(|(_, word)| {
+            word.replace('\u{2212}', "-")
+                .parse()
+                .ok()
+        })
+        .collect();
+    let (least, most) = ticks
+        .iter()
+        .fold((0.0_f64, 0.0_f64), |(least, most), tick| {
+            (least.min(*tick), most.max(*tick))
+        });
+    assert!((-100.0..=-40.0).contains(&least), "{ticks:?}");
+    assert!((40.0..100.0).contains(&most), "{ticks:?}");
+    Ok(())
+}
+
+#[test]
 fn a_log_axis_leaves_out_zeros_and_negatives_as_if_they_were_not_there() -> Result {
     let line = |x: Vec<f64>, y: Vec<f64>| -> Result<String> {
         let args = json!({

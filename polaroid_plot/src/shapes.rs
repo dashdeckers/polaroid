@@ -1,15 +1,15 @@
 //! The columns of a plot's rows, found from the input's columns alone.
 
-mod channels;
 mod found;
 mod rules;
 
-use polaroid_core::Refusal;
-use polars::prelude::{Expr, PlSmallStr, Schema};
+use std::collections::BTreeMap;
 
-pub(crate) use self::channels::Channels;
+use polaroid_core::Refusal;
+use polars::prelude::{ExplodeOptions, Expr, PlSmallStr, Schema, col, lit};
+
 use self::found::Found;
-use crate::spec::Plot;
+use crate::spec::{Plot, Scale};
 
 /// The column of each channel of a plot, and what is gathered into them.
 pub(crate) struct Shapes {
@@ -23,8 +23,8 @@ pub(crate) struct Shapes {
     pub exprs: Vec<Expr>,
     /// The name of the column of each expression.
     pub columns: Vec<PlSmallStr>,
-    /// The column and depth of each colour and facet key, whose values over the frame are kept.
-    pub keys: Vec<(PlSmallStr, usize)>,
+    /// The keys whose values over the whole frame every figure is drawn with.
+    pub keys: Vec<Key>,
 }
 
 /// A channel's column: its name, how many lists deep it is, and whether its values are numbers.
@@ -33,6 +33,44 @@ pub(crate) struct Shape {
     pub name: PlSmallStr,
     pub depth: usize,
     pub numbers: bool,
+}
+
+/// A key kept over the whole frame: the values of a hue or facet, or the two ends of a ramp.
+#[derive(Clone, PartialEq)]
+pub(crate) struct Key {
+    pub name: PlSmallStr,
+    pub depth: usize,
+    pub ends: bool,
+}
+
+/// The columns of one layer's channels by their names in the mark, and how deep its items are.
+pub(crate) struct Channels {
+    /// The place of the layer in the args, such as `/layers/0`.
+    pub at: String,
+    /// The column of each position, `hue` and `series` the layer has.
+    pub named: BTreeMap<&'static str, Shape>,
+    /// The column of each tip.
+    pub tips: Vec<Shape>,
+    /// The depth of the deepest position, which every item is at.
+    pub depth: usize,
+    /// The name of the first of the deepest positions, whose lists the others follow.
+    pub deepest: &'static str,
+}
+
+impl Channels {
+    /// Returns each channel with its place in the args: the named ones, then the tips.
+    pub(crate) fn places(&self) -> impl Iterator<Item = (String, &Shape)> {
+        let named = self
+            .named
+            .iter()
+            .map(|(name, shape)| (format!("{}/{name}", self.at), shape));
+        let tips = self
+            .tips
+            .iter()
+            .enumerate()
+            .map(|(j, shape)| (format!("{}/tip/{j}", self.at), shape));
+        named.chain(tips)
+    }
 }
 
 /// Returns the shapes of `plot` over `columns`; a refusal is at the channel it is about.
@@ -50,21 +88,66 @@ pub(crate) fn shapes(
             "/facet_rows",
         )?,
     ];
-    let layers = plot
+    let mut keys = Vec::new();
+    let mut layers = Vec::new();
+    for (i, mark) in plot
         .layers
         .iter()
         .enumerate()
-        .map(|(i, layer)| found.layer(layer, format!("/layers/{i}")))
-        .collect::<Result<_, _>>()?;
-    let mut shapes = Shapes {
+    {
+        let at = format!("/layers/{i}");
+        let (named, tips) = found.layer(mark, &at)?;
+        layers.push(rules::layered(mark, at, named, tips, &mut keys)?);
+    }
+    let (exprs, columns) = found.columns();
+    rules::follows(Shapes {
         title,
         facets,
         layers,
-        exprs: Vec::new(),
-        columns: Vec::new(),
-        keys: Vec::new(),
+        exprs,
+        columns,
+        keys,
+    })
+}
+
+/// Returns each key over the whole frame, named by its place: texts each once, numbers' two ends.
+pub(crate) fn kept(
+    plot: &Plot,
+    keys: &[Key],
+) -> Vec<Expr> {
+    let flat = ExplodeOptions {
+        empty_as_null: false,
+        keep_nulls: false,
     };
-    (shapes.exprs, shapes.columns) = found.columns();
-    rules::follows(plot, &mut shapes)?;
-    Ok(shapes)
+    keys.iter()
+        .enumerate()
+        .map(|(i, key)| {
+            let values =
+                (0..key.depth).fold(col(key.name.clone()), |values, _| values.explode(flat));
+            let values = match (
+                key.ends,
+                plot.colour_axis
+                    .scale,
+            ) {
+                (false, _) => values.unique_stable(),
+                (true, Scale::Log) => ends(
+                    values
+                        .clone()
+                        .filter(values.gt(lit(0.0))),
+                ),
+                (true, _) => ends(values),
+            };
+            values
+                .implode(true)
+                .alias(i.to_string())
+        })
+        .collect()
+}
+
+/// Returns the least and the greatest of `values`, in that order.
+fn ends(values: Expr) -> Expr {
+    values
+        .clone()
+        .min()
+        .append(values.max(), false)
 }

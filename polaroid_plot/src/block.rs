@@ -1,13 +1,10 @@
 //! The block `plot`: the rows of each figure gathered, and a column `plot` of their images.
 
-use std::collections::BTreeMap;
-
 use polaroid_core::{Block, Input, Refusal, caught};
 use polars::prelude::{
     BinaryChunkedBuilder,
     Column,
     DataType,
-    ExplodeOptions,
     Expr,
     Field,
     IntoColumn,
@@ -22,7 +19,7 @@ use polars::prelude::{
 use crate::PLOT;
 use crate::draw::{Row, figure};
 use crate::image::image;
-use crate::shapes::{Shapes, shapes};
+use crate::shapes::{Shapes, kept, shapes};
 use crate::spec::{Figures, Plot};
 use crate::valid::valid;
 use crate::value::Value;
@@ -67,29 +64,14 @@ impl Block for Plot {
     }
 }
 
-/// Returns `rows` with `plot`: a struct of row number and keys' values, then that row's picture.
+/// Returns `rows` with `plot`: a struct of row number and kept keys, then that row's picture.
 fn drawn(
     rows: LazyFrame,
     plot: Plot,
     shapes: Shapes,
 ) -> LazyFrame {
-    let flat = ExplodeOptions {
-        empty_as_null: false,
-        keep_nulls: false,
-    };
     let packed: Vec<Expr> = std::iter::once(col(PLOT))
-        .chain(
-            shapes
-                .keys
-                .iter()
-                .map(|(name, depth)| {
-                    (0..*depth)
-                        .fold(col(name.clone()), |values, _| values.explode(flat))
-                        .unique_stable()
-                        .implode(true)
-                        .alias(name.clone())
-                }),
-        )
+        .chain(kept(&plot, &shapes.keys))
         .collect();
     let inputs: Vec<Expr> = shapes
         .columns
@@ -101,10 +83,8 @@ fn drawn(
             return Err(PolarsError::NoData("no rows to draw".into()));
         };
         let packed = packed.struct_()?;
-        let keys = shapes
-            .keys
-            .iter()
-            .map(|(name, _)| Ok((name.clone(), Column::from(packed.field_by_name(name)?))))
+        let keys = (0..shapes.keys.len())
+            .map(|i| Ok(Column::from(packed.field_by_name(&i.to_string())?)))
             .collect::<PolarsResult<Vec<_>>>()?;
         let column = |name: &str| {
             shapes
@@ -128,8 +108,8 @@ fn drawn(
         {
             let values = keys
                 .iter()
-                .map(|(name, values)| Ok((name.clone(), Value::of(values, i)?)))
-                .collect::<PolarsResult<BTreeMap<_, _>>>()?;
+                .map(|values| Value::of(values, i))
+                .collect::<PolarsResult<Vec<_>>>()?;
             let row = Row::read(&shapes, column, i, values)?;
             let number = number.map_or(i, |number| usize::try_from(number).unwrap_or(i));
             let picture =

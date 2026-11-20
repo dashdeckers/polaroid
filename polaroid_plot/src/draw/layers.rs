@@ -41,8 +41,8 @@ pub(super) fn layer(
         return Ok(());
     };
     let name = channels
-        .hue
-        .as_ref()
+        .named
+        .get("hue")
         .map(|shape| shape.name.as_str());
     let fixed = layer
         .colour()

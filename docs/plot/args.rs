@@ -118,7 +118,17 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
         (
             json!({ "colour_axis": { "fit": "robust" } }),
             "/colour_axis/fit",
-            "the colours fit every value of the frame: set `limits` to narrow them",
+            "there is no field `fit`",
+        ),
+        (
+            line(json!({ "opacity": "high" })),
+            "/layers/0",
+            "`opacity`: invalid type: string \"high\", expected f64",
+        ),
+        (
+            line(json!({ "dash": [4, "two"] })),
+            "/layers/0",
+            "`dash[1]`: invalid type: string \"two\", expected f64",
         ),
         (
             json!({ "layers": [{ "mark": "rect", "x": column("x"), "x2": column("x"), "y": column("y") }] }),

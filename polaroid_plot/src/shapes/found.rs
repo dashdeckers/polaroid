@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, DataType, Expr, Field, IntoLazy, LazyFrame, PlSmallStr, Schema};
 
-use super::{Channels, Shape};
+use super::Shape;
 use crate::PLOT;
 use crate::spec::{Figures, Layer, Plot};
 
@@ -54,34 +54,36 @@ impl<'p> Found<'p> {
         (self.exprs, self.columns)
     }
 
-    /// Returns the channels of `layer`, at `at` in the args.
+    /// Returns the column of each channel of `layer` by its name in the mark, and of each tip.
     pub(super) fn layer(
         &mut self,
         layer: &Layer,
-        at: String,
-    ) -> Result<Channels, Refusal> {
-        let positions = layer
+        at: &str,
+    ) -> Result<(BTreeMap<&'static str, Shape>, Vec<Shape>), Refusal> {
+        let mut named = BTreeMap::new();
+        for (name, expr) in layer
             .positions()
             .into_iter()
-            .map(|(name, expr)| Ok((name, self.shape(expr, &format!("{at}/{name}"))?)))
-            .collect::<Result<_, Refusal>>()?;
-        let hue = self.optional(layer.hue(), &format!("{at}/hue"))?;
-        let series = self.optional(layer.series(), &format!("{at}/series"))?;
+            .chain(
+                layer
+                    .hue()
+                    .map(|hue| ("hue", hue)),
+            )
+            .chain(
+                layer
+                    .series()
+                    .map(|series| ("series", series)),
+            )
+        {
+            named.insert(name, self.shape(expr, &format!("{at}/{name}"))?);
+        }
         let tips = layer
             .tip()
             .iter()
             .enumerate()
             .map(|(j, tip)| self.shape(tip, &format!("{at}/tip/{j}")))
             .collect::<Result<_, _>>()?;
-        Ok(Channels {
-            at,
-            positions,
-            hue,
-            series,
-            tips,
-            depth: 0,
-            deepest: "x",
-        })
+        Ok((named, tips))
     }
 
     /// Returns the shape of `expr` at `at`, if there is one.

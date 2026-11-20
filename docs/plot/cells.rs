@@ -81,3 +81,75 @@ fn rank_and_log_of_polars_give_the_cells_their_rows_and_numbers() -> Result {
     assert_eq!(tips, [cruising.clone(), cruising]);
     Ok(())
 }
+
+/// Returns the SVG of the cells of `rows`, one figure, with `more` put in the args.
+fn drawn(
+    rows: Value,
+    more: Value,
+) -> Result<String> {
+    let mut args = cells();
+    if let (Some(args), Some(more)) = (args.as_object_mut(), more.as_object()) {
+        args.extend(more.clone());
+    }
+    let drawn = figures(rows, args.clone())?;
+    let figure = drawn
+        .first()
+        .ok_or("no figure")?;
+    assert_eq!(figure.check(size(&args)?), []);
+    svg_of(figure, size(&args)?)
+}
+
+/// Returns a row of the part `a` at `x` and `y` with `heat`.
+fn cell(
+    x: Value,
+    y: f64,
+    heat: Value,
+) -> Value {
+    json!({ "part": "a", "x": x, "y": y, "heat": heat })
+}
+
+#[test]
+fn every_ramp_and_kind_of_colour_axis_draws_cells_that_fit() -> Result {
+    let rows: Vec<Value> = (0..9)
+        .map(|i| cell(json!(i % 3), f64::from(i / 3), json!(f64::from(i + 1))))
+        .collect();
+    for ramp in [
+        "viridis", "magma", "inferno", "plasma",
+    ] {
+        for scale in [
+            "linear", "log", "symlog", "sqrt",
+        ] {
+            let more = json!({ "ramp": ramp, "colour_axis": { "scale": scale } });
+            drawn(json!(rows), more)?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_log_colour_axis_leaves_out_a_cell_at_0_or_below_as_if_it_were_null() -> Result {
+    let rows = |first: Value| {
+        json!([
+            cell(json!(0), 0.0, first),
+            cell(json!(1), 0.0, json!(1.0)),
+            cell(json!(0), 1.0, json!(10.0)),
+            cell(json!(1), 1.0, json!(100.0)),
+        ])
+    };
+    let log = json!({ "colour_axis": { "scale": "log" } });
+    let at_0 = drawn(rows(json!(0.0)), log.clone())?;
+    assert_eq!(at_0, drawn(rows(json!(-5.0)), log.clone())?);
+    assert_eq!(at_0, drawn(rows(Value::Null), log)?);
+    Ok(())
+}
+
+#[test]
+fn a_cell_with_a_null_position_is_left_out() -> Result {
+    let mut rows: Vec<Value> = (0..4)
+        .map(|i| cell(json!(i % 2), f64::from(i / 2), json!(f64::from(i))))
+        .collect();
+    let kept = drawn(json!(rows), json!({}))?;
+    rows.push(cell(Value::Null, 0.0, json!(2.0)));
+    assert_eq!(drawn(json!(rows), json!({}))?, kept);
+    Ok(())
+}
