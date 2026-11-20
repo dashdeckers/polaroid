@@ -61,7 +61,7 @@
   "builtins/blocks/files": "built",
   "check/plugins": "built",
   "library/groups": "built",
-  polaroid_plot: "building",
+  polaroid_plot: "built",
   "utils/groups": "built",
   "builtins/methods": "built",
 )
