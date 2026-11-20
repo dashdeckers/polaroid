@@ -23,11 +23,11 @@ features = ["dtype-struct", "lazy"]
 # the drawing library, at the revision polaroid pins; `png` writes the images
 [dependencies.rustd3-core]
 git = "https://github.com/dashdeckers/rustd3"
-rev = "f5f13033e48da1be1900b5e386b7a82ecd5e1a0f"
+rev = "c9f7cb9f3e99c3cdf12ba91a4d1ed084b5814f93"
 
 [dependencies.rustd3-figure]
 git = "https://github.com/dashdeckers/rustd3"
-rev = "f5f13033e48da1be1900b5e386b7a82ecd5e1a0f"
+rev = "c9f7cb9f3e99c3cdf12ba91a4d1ed084b5814f93"
 features = ["png"]
 
 # the tests check files of nodes with the built-in `table` as their source of rows
