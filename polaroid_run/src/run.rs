@@ -1,11 +1,16 @@
-//! `run` and `collect`: every check first, then every plan collected in one call, and the writes.
+//! `run` and `collect`: every check first, the kept frames level by level, the rest, the writes.
 
+mod held;
 mod writings;
+
+use std::collections::HashMap;
+use std::time::Duration;
 
 use polaroid_core::registry::Writes;
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage, Writing};
 use polars::prelude::*;
 
+use self::held::{asked, held};
 use self::writings::writings;
 use crate::door::{Door, Mode};
 use crate::output::Output;
@@ -20,11 +25,28 @@ pub fn run(
     output: &Output,
     mode: Mode,
 ) -> Result<Vec<DataFrame>, Fault> {
+    run_with(pipeline, frames, writers, output, mode, |_, _, _| ())
+}
+
+/// Runs as `run` does, and calls `each` with every level of kept frames, its rows and its time.
+pub fn run_with(
+    pipeline: &Pipeline,
+    frames: &[FrameId],
+    writers: &[NodeId],
+    output: &Output,
+    mode: Mode,
+    each: impl FnMut(&[FrameId], &[DataFrame], Duration),
+) -> Result<Vec<DataFrame>, Fault> {
     let writings = writings(pipeline, writers)?;
     let frames = led(pipeline, frames)?;
     clashes(pipeline, &frames, &writings, output)?;
-    let (plans, written) = plans(pipeline, &frames, &writings)?;
+    let (plans, written) = plans(pipeline, &frames, &writings, &HashMap::new())?;
     let door = Door::open(output, mode, &writings)?;
+    let held = held(pipeline, &frames, &writings, each)?;
+    let (plans, written) = match held.is_empty() {
+        true => (plans, written),
+        false => self::plans(pipeline, &frames, &writings, &held)?,
+    };
     let written = sinks(written, &writings, &door)?;
     let (rows, written) = collected(plans, written)?;
     columns(pipeline, &frames, &rows, &writings, &written)?;
@@ -39,7 +61,8 @@ pub fn collect(
     frames: &[FrameId],
 ) -> Result<Vec<DataFrame>, Fault> {
     let frames = led(pipeline, frames)?;
-    let (plans, _) = plans(pipeline, &frames, &[])?;
+    let held = held(pipeline, &frames, &[], |_, _, _| ())?;
+    let (plans, _) = plans(pipeline, &frames, &[], &held)?;
     let (rows, _) = collected(plans, Vec::new())?;
     columns(pipeline, &frames, &rows, &[], &[])?;
     Ok(rows)
@@ -56,23 +79,15 @@ fn led(
         .collect()
 }
 
-/// Asks the pipeline once for the plans of `frames` and of each writer's frame, apart.
+/// Asks the pipeline once for the plans of `frames` and of each writer's frame, with `held` read.
 fn plans(
     pipeline: &Pipeline,
     frames: &[FrameId],
     writings: &[Writing],
+    held: &HashMap<FrameId, DataFrame>,
 ) -> Result<(Vec<LazyFrame>, Vec<LazyFrame>), Fault> {
-    let asked: Vec<FrameId> = frames
-        .iter()
-        .chain(
-            writings
-                .iter()
-                .map(|writing| &writing.frame),
-        )
-        .cloned()
-        .collect();
     let mut plans = pipeline
-        .plans(&asked)
+        .plans_with(&asked(frames, writings), held)
         .into_iter()
         .collect::<Result<Vec<LazyFrame>, Fault>>()?
         .into_iter();

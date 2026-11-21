@@ -149,7 +149,7 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     [`directory`], [the output directory, a relative path inside the file's own directory: see
       "Blocks that write"], [read as `out`. Never written as `out`],
     [`nodes`], [a list of nodes], [never. It may be empty],
-    [`collect`], [the frames a caller collects whole into memory before anything reads them, each as
+    [`collect`], [the frames a run collects whole into memory before anything reads them, each as
       `node/output`. Their readers start from those rows instead of the plan above, and nothing of
       them is written to disk. In Python it is `df = lf.collect()` followed by `df.lazy()`. A
       caller collects them level by level and plans the rest from their rows: see "Kept
