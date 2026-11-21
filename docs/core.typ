@@ -149,7 +149,7 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     [`directory`], [the output directory, a relative path inside the file's own directory: see
       "Blocks that write"], [read as `out`. Never written as `out`],
     [`nodes`], [a list of nodes], [never. It may be empty],
-    [`collect`], [the frames a run collects whole into memory before anything reads them, each as
+    [`collect`], [the frames a caller collects whole into memory before anything reads them, each as
       `node/output`. Their readers start from those rows instead of the plan above, and nothing of
       them is written to disk. In Python it is `df = lf.collect()` followed by `df.lazy()`. A
       caller collects them level by level and plans the rest from their rows: see "Kept
@@ -1489,46 +1489,55 @@ rows it is given.
 #snip("../polaroid_core/src/pipeline/plan.rs", item("plans_with", body: false))
 #snip("../polaroid_core/src/pipeline/walk.rs", item("levels", body: false))
 
-*A caller leads its frames first,* with `led`: the keys of `held` and the targets of `levels`
-are frames as the pipeline names them, as `kept` returns them, and a use's output given as
-`left/written` would match nothing.
-
 - *`plans_with` reads each frame of `held` from its rows, and plans nothing above it.* The rows
   are the plan, as `DataFrame::lazy` makes it, so a block above a held frame is not asked for its
   plan, and a source that lists its files lists none. Only the held frame is read so: another
   output of its node is planned as before. A held frame that is asked is returned as its rows.
-  #example("core/pipeline/kept.rs", "a_held_frame_is_read_from_its_rows_and_nothing_above_it_is_planned")
+  The keys of `held` are frames as the pipeline names them, as `led` returns them and `levels`
+  gives them: a use's output written `left/written` matches nothing.
+  #example("core/pipeline/held.rs", "a_held_frame_is_read_from_its_rows_and_nothing_above_it_is_planned")
 - *A held frame that nothing asked reads is ignored,* and so is one that names no frame.
-  #example("core/pipeline/kept.rs", "a_held_frame_that_nothing_asked_reads_is_ignored")
+  #example("core/pipeline/held.rs", "a_held_frame_that_nothing_asked_reads_is_ignored")
 - *Held rows whose columns are not those `check` found are refused,* at stage `Columns` with the
   node of the frame, as the result of every frame asked that reads them. The names, their order
   and their types must be the same, as Polars' own `ensure_matching_schema` compares them, and
-  its words are the reason: "the rows held for 'rows/frame' differ: schema names differ at index
-  0: n != a". A reader below would otherwise compute on other columns without a word: a type
+  its words, the held rows first, end the reason: "the rows held for 'rows/frame' differ from the
+  check's, held first: schema names differ at index 0: n != a". A reader below would otherwise compute on other columns without a word: a type
   changes what an expression computes, and the order changes what `all()` and a position select.
-  #example("core/pipeline/kept.rs", "held_rows_whose_columns_are_not_those_check_found_are_refused")
-- *`levels` returns the kept frames above the targets, in the order to collect them:* each in a
-  later level than every kept frame above it, and as early as that allows. A caller collects one
-  level at a time, holds its rows, and plans the next level and at last the targets with
-  `plans_with`. Within a level the frames come in the order of the pipeline.
-  #example("core/pipeline/kept.rs", "a_chain_of_three_kept_frames_is_three_levels", "two_kept_frames_side_by_side_are_one_level", "a_frame_read_by_two_kept_frames_on_different_levels_comes_before_both")
-- *A kept frame is in a level only when a target is it or something above a target reads it.*
+  #example("core/pipeline/held.rs", "held_rows_whose_columns_are_not_those_check_found_are_refused")
+- *`levels` returns the kept frames above the frames asked, in the order to collect them:* each in
+  a later level than every kept frame above it, and as early as that allows. A caller collects
+  one level at a time, holds its rows, and plans the next level and at last the frames asked with
+  `plans_with`. Within a level the frames come in the order of the pipeline, and the outputs of
+  one node in the order of `collect`.
+  #example("core/pipeline/levels.rs", "a_chain_of_three_kept_frames_is_three_levels", "two_kept_frames_side_by_side_are_one_level", "a_frame_read_by_two_kept_frames_on_different_levels_comes_before_both")
+- *A kept frame is in a level only when it is asked or something above a frame asked reads it.*
   The unread second output of a node above is not collected, and a file with no kept frame
-  above the targets gives no level, so a caller runs as it would without them.
-  #example("core/pipeline/kept.rs", "a_kept_frame_above_no_target_is_in_no_level", "a_kept_output_that_nothing_reads_is_in_no_level_though_its_node_is_above", "a_kept_frame_that_is_a_target_is_in_a_level")
+  above the frames asked gives no level, so a caller runs as it would without them.
+  #example("core/pipeline/levels.rs", "a_kept_frame_above_no_frame_asked_is_in_no_level", "a_kept_output_that_nothing_reads_is_in_no_level_though_its_node_is_above", "a_kept_frame_that_is_asked_is_in_a_level")
 - *Only the file's own `collect` counts,* led as wires are, so an output of a use is the frame of
   its `output` node. A frame inside a group is kept only by making it an output of the group.
-  #example("core/pipeline/kept.rs", "a_kept_frame_given_by_a_use_is_the_frame_of_its_output_node")
+  `levels` leads the frames asked as `plans_with` does, so `left/written` is asked as
+  `left/written/frame`.
+  #example("core/pipeline/levels.rs", "a_kept_frame_given_by_a_use_is_the_frame_of_its_output_node", "an_output_of_a_use_asked_by_its_name_is_led_as_plans_with_leads_it")
 - *A node that is not enabled reads all its wires, as it does for `plans`,* though it hands only
   the first on. So a kept frame on its second input is still in a level.
-  #example("core/pipeline/kept.rs", "a_node_that_is_not_enabled_reads_all_its_wires_as_it_does_for_plans")
+  #example("core/pipeline/levels.rs", "a_node_that_is_not_enabled_reads_all_its_wires_as_it_does_for_plans")
 
 A kept frame is computed whole, as `collect()` computes it, and that is true for every caller:
-- *It is one draw.* An unseeded `sample` or shuffle above it is drawn once, and every reader sees
-  the same rows. Without it, two readers of one sample can see two different draws in one run.
+- *It is one draw for its readers.* An unseeded `sample` or shuffle above it is drawn once, and
+  every reader of the kept frame sees the same rows. Without it, two readers of one sample can
+  see two different draws in one run. Only its readers share the draw: a node that also reads
+  above it, and another output of its node or of its use that is not kept, are computed again,
+  from another draw. Keep those too. So keeping `split/train` of `utils.split` alone, below a
+  part whose order Polars does not fix, computes `test` from another order, and a row can be in
+  both or in neither.
 - *Nothing is pushed past it.* A filter, a slice or a choice of columns below it no longer
   reaches above it, so it computes every row and every column even where its readers take a few.
   A `select` above it is the way to keep fewer columns.
+- *A part read around it is computed once for each collect that needs it.* A node above a kept
+  frame that a reader below it also reads is computed in the kept frame's level and again in a
+  later one, since Polars shares a part only within one collect.
 - *A cast that fails only on rows a later filter drops fails the run.* Without the kept frame
   Polars may push the filter below the cast, and the run passes.
 - *It must fit in memory.* A frame too large ends the process, with no fault to give.

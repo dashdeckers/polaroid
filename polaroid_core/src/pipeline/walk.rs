@@ -44,12 +44,16 @@ impl Pipeline {
         })
     }
 
-    /// Returns the kept frames above `targets` in levels, each after every kept frame above it.
+    /// Returns the kept frames above `frames` in levels, each after every kept frame above it.
     pub fn levels(
         &self,
-        targets: &[FrameId],
+        frames: &[FrameId],
     ) -> Vec<Vec<FrameId>> {
-        let ids: Vec<NodeId> = targets
+        let frames: Vec<FrameId> = frames
+            .iter()
+            .filter_map(|frame| self.led(frame).ok())
+            .collect();
+        let ids: Vec<NodeId> = frames
             .iter()
             .map(|frame| frame.node.clone())
             .collect();
@@ -57,7 +61,7 @@ impl Pipeline {
         let read: Vec<&FrameId> = upstream
             .iter()
             .flat_map(|id| self.inputs(id))
-            .chain(targets)
+            .chain(&frames)
             .collect();
         let mut depth: HashMap<&NodeId, usize> = HashMap::new();
         let mut levels: BTreeMap<usize, Vec<FrameId>> = BTreeMap::new();

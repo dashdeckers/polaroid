@@ -145,12 +145,11 @@ impl Pipeline {
     ) -> Result<LazyFrame, Fault> {
         if let Some(rows) = held.get(frame) {
             ensure_matching_schema(&**rows.schema(), &*self.columns(frame)?).map_err(|e| {
+                let why =
+                    format!("the rows held for '{frame}' differ from the check's, held first: {e}");
                 Fault {
                     node: Some(frame.node.clone()),
-                    ..Fault::new(
-                        Stage::Columns,
-                        format!("the rows held for '{frame}' differ: {e}"),
-                    )
+                    ..Fault::new(Stage::Columns, why)
                 }
             })?;
             return Ok(rows.clone().lazy());
