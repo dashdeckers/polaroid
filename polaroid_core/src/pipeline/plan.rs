@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use polars::prelude::{LazyFrame, SchemaRef};
+use polars::prelude::{DataFrame, IntoLazy, LazyFrame, SchemaRef, ensure_matching_schema};
 
 use super::{Checked, Pipeline, State, Writing, plan};
 use crate::block::Input;
@@ -31,6 +31,15 @@ impl Pipeline {
         &self,
         frames: &[FrameId],
     ) -> Vec<Result<LazyFrame, Fault>> {
+        self.plans_with(frames, &HashMap::new())
+    }
+
+    /// Returns the plans of `frames` as `plans` does, with each frame of `held` read from its rows.
+    pub fn plans_with(
+        &self,
+        frames: &[FrameId],
+        held: &HashMap<FrameId, DataFrame>,
+    ) -> Vec<Result<LazyFrame, Fault>> {
         let wanted: Vec<Result<FrameId, Fault>> = frames
             .iter()
             .map(|frame| {
@@ -42,21 +51,27 @@ impl Pipeline {
         let ids: Vec<NodeId> = wanted
             .iter()
             .flatten()
+            .filter(|frame| !held.contains_key(*frame))
             .map(|frame| frame.node.clone())
             .collect();
-        let needed = self.upstream(&ids);
+        let needed = self.reach(&ids, |id| {
+            self.inputs(id)
+                .filter(|frame| !held.contains_key(*frame))
+                .map(|frame| &frame.node)
+                .collect()
+        });
         let mut plans = Plans::new();
         for id in self
             .order
             .iter()
             .filter(|id| needed.contains(*id))
         {
-            let planned = self.planned(id, &plans);
+            let planned = self.planned(id, &plans, held);
             plans.insert(id.clone(), planned);
         }
         wanted
             .into_iter()
-            .map(|frame| self.taken(&plans, &frame?))
+            .map(|frame| self.taken(&plans, held, &frame?))
             .collect()
     }
 
@@ -92,16 +107,13 @@ impl Pipeline {
         &self,
         id: &NodeId,
         plans: &Plans,
+        held: &HashMap<FrameId, DataFrame>,
     ) -> Result<HashMap<String, LazyFrame>, Fault> {
         let inputs = self
-            .nodes
-            .get(id)
-            .into_iter()
-            .flat_map(|node| &node.inputs)
-            .flatten()
+            .inputs(id)
             .map(|frame| {
                 Ok(Input {
-                    frame: self.taken(plans, frame)?,
+                    frame: self.taken(plans, held, frame)?,
                     columns: self.columns(frame)?,
                 })
             })
@@ -124,12 +136,25 @@ impl Pipeline {
             .collect())
     }
 
-    /// Returns the plan of `frame` among `plans`, or the fault that stopped it.
+    /// Returns the held rows of `frame` if their columns are as checked, or its plan among `plans`.
     fn taken(
         &self,
         plans: &Plans,
+        held: &HashMap<FrameId, DataFrame>,
         frame: &FrameId,
     ) -> Result<LazyFrame, Fault> {
+        if let Some(rows) = held.get(frame) {
+            ensure_matching_schema(&**rows.schema(), &*self.columns(frame)?).map_err(|e| {
+                Fault {
+                    node: Some(frame.node.clone()),
+                    ..Fault::new(
+                        Stage::Columns,
+                        format!("the rows held for '{frame}' differ: {e}"),
+                    )
+                }
+            })?;
+            return Ok(rows.clone().lazy());
+        }
         plans
             .get(&frame.node)
             .ok_or_else(|| self.missing(frame))?

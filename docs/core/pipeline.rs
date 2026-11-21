@@ -1,13 +1,15 @@
 //! Asking a pipeline: the helpers and the example that its tests share.
 
+mod kept;
 mod once;
 mod plan;
 mod walk;
 
+use std::collections::HashMap;
 use std::error::Error;
 
 use polaroid_core::{FrameId, Pipeline};
-use polars::prelude::{LazyFrame, PolarsResult};
+use polars::prelude::{DataFrame, LazyFrame, PolarsResult};
 use serde_json::{Value, json};
 
 use crate::check::{checked, node, set};
@@ -28,12 +30,21 @@ pub(crate) fn collected(
     pipeline: &Pipeline,
     frames: &[&str],
 ) -> Vec<std::result::Result<Vec<i64>, String>> {
+    collected_with(pipeline, frames, &HashMap::new())
+}
+
+/// Returns the rows `n` of each of `frames` as `collected` does, with the frames of `held` read.
+pub(crate) fn collected_with(
+    pipeline: &Pipeline,
+    frames: &[&str],
+    held: &HashMap<FrameId, DataFrame>,
+) -> Vec<std::result::Result<Vec<i64>, String>> {
     let frames: Vec<FrameId> = frames
         .iter()
         .map(|text| frame(text))
         .collect();
     pipeline
-        .plans(&frames)
+        .plans_with(&frames, held)
         .into_iter()
         .map(|plan| {
             let plan = plan.map_err(|fault| fault.to_string())?;

@@ -151,7 +151,8 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     [`nodes`], [a list of nodes], [never. It may be empty],
     [`collect`], [the frames a run collects whole into memory before anything reads them, each as
       `node/output`. Their readers start from those rows instead of the plan above, and nothing of
-      them is written to disk. In Python it is `df = lf.collect()` followed by `df.lazy()`],
+      them is written to disk. In Python it is `df = lf.collect()` followed by `df.lazy()`. A
+      caller plans the rest from their rows: see "Kept frames"],
       [when there are none],
     [`expressions`], [expressions by name, each as Polars writes an expression in JSON], [when
       there are none],
@@ -1467,6 +1468,8 @@ to the next.
   writer is not there: a runner reads `faults` for the faulty ones, and an incomplete one is
   waiting for a wire. One that is not enabled writes nothing.
   #example("core/pipeline/plan.rs", "the_writes_are_the_sound_nodes_that_write_in_order")
+- *`plans_with` is `plans` with rows a caller holds:* see "Kept frames" below. `plans` is
+  `plans_with` with nothing held, so both take one path.
 - *A node reads only what the graph reads.* `inputs` has `None` for an input that is not wired,
   and for a wire that leads to no node, whose fault says which. So the walks follow only real
   reads.
@@ -1475,6 +1478,40 @@ to the next.
   use, through its `input` and `output` nodes, and ask nothing of a node's state. A use reads
   nothing, and an id that is no node is left out.
   #example("core/pipeline/walk.rs", "up_and_down_stream_hold_the_ids_given_and_cross_a_use")
+
+=== Kept frames
+
+A kept frame is a frame of the file's `collect`. A caller collects it whole, holds its rows, and
+plans what reads it from those rows. The core collects nothing and holds nothing: it plans from
+rows it is given.
+
+#snip("../polaroid_core/src/pipeline/plan.rs", item("plans_with", body: false))
+
+- *`plans_with` reads each frame of `held` from its rows, and plans nothing above it.* The rows
+  are the plan, as `DataFrame::lazy` makes it, so a block above a held frame is not asked for its
+  plan, and a source that lists its files lists none. Only the held frame is read so: another
+  output of its node is planned as before. A held frame that is asked is returned as its rows.
+  The keys of `held` are frames as the pipeline names them, as `kept` returns them.
+  #example("core/pipeline/kept.rs", "a_held_frame_is_read_from_its_rows_and_nothing_above_it_is_planned")
+- *A held frame that nothing asked reads is ignored,* and so is one that names no frame.
+  #example("core/pipeline/kept.rs", "a_held_frame_that_nothing_asked_reads_is_ignored")
+- *Held rows whose columns are not those `check` found are refused,* at stage `Columns` with the
+  node of the frame, as the result of every frame asked that reads them. The names, their order
+  and their types must be the same, as Polars' own `ensure_matching_schema` compares them, and
+  its words are the reason: "the rows held for 'rows/frame' differ: schema names differ at index
+  0: n != a". A reader below would otherwise compute on other columns without a word: a type
+  changes what an expression computes, and the order changes what `all()` and a position select.
+  #example("core/pipeline/kept.rs", "held_rows_whose_columns_are_not_those_check_found_are_refused")
+
+A kept frame is computed whole, as `collect()` computes it, and that is true for every caller:
+- *It is one draw.* An unseeded `sample` or shuffle above it is drawn once, and every reader sees
+  the same rows. Without it, two readers of one sample can see two different draws in one run.
+- *Nothing is pushed past it.* A filter, a slice or a choice of columns below it no longer
+  reaches above it, so it computes every row and every column even where its readers take a few.
+  A `select` above it is the way to keep fewer columns.
+- *A cast that fails only on rows a later filter drops fails the run.* Without the kept frame
+  Polars may push the filter below the cast, and the run passes.
+- *It must fit in memory.* A frame too large ends the process, with no fault to give.
 
 #note(kind: "Not in the core")[
   Running is its own crate, `polaroid_run`. It creates every target itself, runs the plans in

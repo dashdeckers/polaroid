@@ -3,7 +3,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use super::Pipeline;
-use crate::id::NodeId;
+use crate::id::{FrameId, NodeId};
 
 impl Pipeline {
     /// Returns `ids` and all they read, however far up; ids of no node are left out.
@@ -12,14 +12,7 @@ impl Pipeline {
         ids: &[NodeId],
     ) -> BTreeSet<NodeId> {
         self.reach(ids, |id| {
-            self.nodes
-                .get(id)
-                .into_iter()
-                .flat_map(|node| {
-                    node.inputs
-                        .iter()
-                        .flatten()
-                })
+            self.inputs(id)
                 .map(|frame| &frame.node)
                 .collect()
         })
@@ -51,8 +44,20 @@ impl Pipeline {
         })
     }
 
+    /// Returns the frames the node `id` reads; none for an id that is no node.
+    pub(super) fn inputs(
+        &self,
+        id: &NodeId,
+    ) -> impl Iterator<Item = &FrameId> {
+        self.nodes
+            .get(id)
+            .into_iter()
+            .flat_map(|node| &node.inputs)
+            .flatten()
+    }
+
     /// Returns the nodes of `ids` and every node that `next` leads to from them, however far.
-    fn reach<'a>(
+    pub(super) fn reach<'a>(
         &'a self,
         ids: &[NodeId],
         next: impl Fn(&NodeId) -> Vec<&'a NodeId>,

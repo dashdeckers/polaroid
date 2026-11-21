@@ -374,7 +374,7 @@
   }, name: <asks>),
   piece((4.6, 1.3), "pipeline/plan", {
     set par(leading: 0.5em)
-    code[columns(frame)\ plans(frames)\ writes()]
+    code[columns(frame)\ plans(frames)\ plans_with(frames, held)\ writes()]
   }, name: <later>),
   piece((4.6, 2), "pipeline/walk", {
     set par(leading: 0.5em)
