@@ -3,10 +3,12 @@
 use std::ffi::OsString;
 use std::fmt::Display;
 use std::path::Path;
+use std::time::Duration;
 
-use polaroid_core::{Fault, NodeId, Pipeline, Registry, Stage, State, Writing, caught};
+use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Registry, Stage, State, Writing, caught};
 use polaroid_run::{Mode, Output};
 use polaroid_trust::User;
+use polars::prelude::DataFrame;
 
 use crate::log::Log;
 use crate::opened::{incomplete, loaded, opened, sound};
@@ -98,7 +100,18 @@ fn ran(
         plans(log, pipeline, &writes);
     }
     let started = log.seconds();
-    let ran = polaroid_run::run(pipeline, &[], &writers, &output, Mode::Swap);
+    let level = |frames: &[FrameId], rows: &[DataFrame], took: Duration| {
+        let size: usize = rows
+            .iter()
+            .map(DataFrame::estimated_size)
+            .sum();
+        let seconds = took.as_secs_f64();
+        log.line(&format!(
+            "collected the kept frames {}: {size} bytes held, in {seconds:.3} s",
+            quoted(frames)
+        ));
+    };
+    let ran = polaroid_run::run_with(pipeline, &[], &writers, &output, Mode::Swap, level);
     log.line(&format!("ran in {:.3} s", log.seconds() - started));
     let Err(fault) = ran else {
         let targets: Vec<_> = writes

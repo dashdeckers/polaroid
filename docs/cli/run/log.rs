@@ -2,7 +2,9 @@
 
 use std::fs;
 
-use super::{out, planted, ran, untimed};
+use polars::prelude::df;
+
+use super::{collecting, out, planted, ran, untimed};
 use crate::{Result, Scratch, binary};
 
 /// Returns the lines of the log in `scratch`'s output directory, each without its seconds.
@@ -61,5 +63,16 @@ fn the_log_is_made_anew_by_each_run_and_has_the_plans_only_when_verbose() -> Res
         .ok_or("the log starts with its head, then the plans")?;
     assert!(plans.starts_with("the plan of `save`:\n") && plans.contains("rows.csv"));
     assert!(rest.ends_with(&tail) && rest.contains("rows.csv"));
+    Ok(())
+}
+
+#[test]
+fn the_log_has_a_line_for_each_level_of_kept_frames_with_its_size_and_seconds() -> Result {
+    let scratch = Scratch::new()?;
+    collecting(&scratch, "n\n1\n2\n", &[], &["rows/frame"])?;
+    assert_eq!(ran(&scratch, &[])?.status, Some(0));
+    let size = df!("n" => [1_i64, 2])?.estimated_size();
+    let line = format!("collected the kept frames `rows/frame`: {size} bytes held, in … s\n");
+    assert!(logged(&scratch)?.contains(&line));
     Ok(())
 }

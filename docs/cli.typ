@@ -174,7 +174,8 @@ that fails ending it:
   `Output::open`, then its log. A refusal of either ends with 3 and its fault's line: a directory
   with files that is not polaroid's, or another run of the command line that holds the log,
   "another run is writing into `/data/plant/out`".
-+ `polaroid_run::run` with every writer and no frame.
++ `polaroid_run::run_with` with every writer and no frame. The runner finds the kept frames above
+  the writers itself (@run), and each level it collects is a line of the log.
 + Done: "wrote `rows.csv`, `sub/rows.parquet` into `/data/plant/out` in 0.41 s", the targets as
   the file writes them, the output directory's real path, and the seconds since the command
   started. Status 0.
@@ -184,7 +185,8 @@ that fails ending it:
   With `--locate` the runner's `locate` runs instead, and says "the first node that fails alone:
   …" with that node's fault, or "no node fails alone". *`--locate` costs far more than a run:*
   each node above the targets is run alone with all above it, so a long chain costs far more than
-  a run. The log has the time the search took.
+  a run. The log has the time the search took. `--locate` holds no kept frame: it computes
+  everything above each node again, also above a kept frame, as for a file without them.
 
 #snip("../polaroid/src/run.rs", item("ran", body: false), item("failed", body: false))
 
@@ -198,6 +200,9 @@ that fails ending it:
   #example("cli/run.rs", "an_incomplete_writer_is_said_and_the_run_goes_on")
 - *A file with a fault writes nothing, not even the output directory.*
   #example("cli/run.rs", "run_refuses_a_file_with_a_fault_and_writes_nothing")
+- *A level of kept frames that fails names the kept frames it was collecting,* ends with 3 and the
+  line about `--locate`, and writes no target: "collecting the kept frames 'rows/frame': …".
+  #example("cli/run/failed.rs", "a_failed_level_names_the_kept_frames_it_was_collecting_and_writes_nothing")
 - *A file without a writer has nothing to run.*
   #example("cli/run.rs", "a_file_without_a_writer_has_nothing_to_run_and_ends_with_3")
 - *A failure of Polars ends with 3 and leaves the old targets,* and the line after it tells of
@@ -379,6 +384,8 @@ log. A run logs:
   directory's, and the writers;
 - with `--verbose`, the plan of each writer's frame alone as Polars optimizes it, from `explain`,
   or the text of the fault or panic that stopped it; the run hands Polars all writers at once;
+- each level of kept frames as it is collected: "collected the kept frames `rows/frame`: 16 bytes
+  held, in 0.002 s", the size being Polars' estimate of the rows held;
 - how long the run took, then what it printed: the line of the targets written, or the fault, the
   line about `--locate`, how long the search took, and the answer of `locate`.
 
@@ -386,6 +393,9 @@ log. A run logs:
 
 - *The log is made anew by each run, and has the plans only when `--verbose` asks.*
   #example("cli/run/log.rs", "the_log_is_made_anew_by_each_run_and_has_the_plans_only_when_verbose")
+- *The log has a line for each level of kept frames,* with its frames, the bytes held and the
+  seconds it took.
+  #example("cli/run/log.rs", "the_log_has_a_line_for_each_level_of_kept_frames_with_its_size_and_seconds")
 
 == What it does not do
 

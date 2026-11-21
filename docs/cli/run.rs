@@ -16,6 +16,16 @@ fn planted(
     rows: &str,
     more: &[Value],
 ) -> Result<PathBuf> {
+    collecting(scratch, rows, more, &[])
+}
+
+/// Writes the files of `planted`, with the frames `collect` kept.
+fn collecting(
+    scratch: &Scratch,
+    rows: &str,
+    more: &[Value],
+    collect: &[&str],
+) -> Result<PathBuf> {
     scratch.write("plant/rows.csv", rows)?;
     let types = json!({ "path": "rows.csv", "schema_overrides": { "n": "Int64" } });
     let mut nodes = vec![
@@ -34,7 +44,10 @@ fn planted(
         ),
     ];
     nodes.extend_from_slice(more);
-    scratch.pipeline("plant/plant.json", json!({ "nodes": nodes }))
+    scratch.pipeline(
+        "plant/plant.json",
+        json!({ "nodes": nodes, "collect": collect }),
+    )
 }
 
 /// Returns the real path of the output directory of `plant/plant.json`.

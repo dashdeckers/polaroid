@@ -6,7 +6,7 @@ use std::io::Write;
 use polaroid_run::Output;
 use serde_json::json;
 
-use super::{names, out, planted, ran};
+use super::{collecting, names, out, planted, ran};
 use crate::{Ran, Result, Scratch, node};
 
 /// The line after a failure of Polars that names no node.
@@ -161,5 +161,25 @@ fn a_second_run_is_refused_while_the_first_holds_its_log() -> Result {
     assert_eq!(names(&out)?, [".polaroid_run"]);
     let kept = fs::read_to_string(out.join(".polaroid_run/log"))?;
     assert_eq!(kept, "the first run's line\n");
+    Ok(())
+}
+
+#[test]
+fn a_failed_level_names_the_kept_frames_it_was_collecting_and_writes_nothing() -> Result {
+    let scratch = Scratch::new()?;
+    collecting(&scratch, "n\nx\n", &[], &["rows/frame"])?;
+    let failed = ran(&scratch, &[])?;
+    assert_eq!(failed.status, Some(3));
+    assert!(
+        failed
+            .err
+            .starts_with("collecting the kept frames 'rows/frame': ")
+    );
+    assert!(
+        failed
+            .err
+            .ends_with(&format!("\n{LOCATE}\n"))
+    );
+    assert_eq!(names(&out(&scratch)?)?, [".polaroid_run"]);
     Ok(())
 }
