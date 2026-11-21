@@ -26,7 +26,7 @@ pub(super) struct Scene<'r> {
     pub shapes: &'r Shapes,
     pub row: &'r Row,
     pub colours: &'r Colours,
-    pub scales: Scales,
+    pub scales: &'r [((usize, usize), Scales)],
     pub facets: &'r Facets<'r>,
     pub cell: (usize, usize),
 }
@@ -54,8 +54,15 @@ pub(super) fn layer(
             .facets
             .cells(group.place, scene.cell)
         {
+            let Some(&(_, scales)) = scene
+                .scales
+                .iter()
+                .find(|(at, _)| *at == (r, c))
+            else {
+                continue;
+            };
             let panel = figure.panel(r, c);
-            marks(scene, layer, &items, &group, (name, fixed), panel)?;
+            marks(scene, layer, &items, &group, (name, fixed, scales), panel)?;
         }
     }
     Ok(())
@@ -67,10 +74,10 @@ fn marks(
     layer: &Layer,
     items: &Items,
     group: &Group,
-    (name, fixed): (Option<&str>, Option<Rgb>),
+    (name, fixed, scales): (Option<&str>, Option<Rgb>, Scales),
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
-    let (x, y) = scene.scales;
+    let (x, y) = scales;
     let keys = name.and_then(|name| {
         scene
             .colours
@@ -128,8 +135,8 @@ fn marks(
             }
             panel.mark(mark);
         }
-        Mark::Rect => rects(layer, items, group, scene.scales, fill, panel),
-        Mark::RuleX | Mark::RuleY => rules(layer, items, group, scene.scales, fixed, panel),
+        Mark::Rect => rects(layer, items, group, scales, fill, panel),
+        Mark::RuleX | Mark::RuleY => rules(layer, items, group, scales, fixed, panel),
         Mark::Cells => {
             let ramp = name.and_then(|name| {
                 scene
@@ -137,7 +144,7 @@ fn marks(
                     .ramp(name)
             });
             if let Some(ramp) = ramp {
-                cells(items, &group.paths, ramp, scene.scales, panel)?;
+                cells(items, &group.paths, ramp, scales, panel)?;
             }
         }
     }

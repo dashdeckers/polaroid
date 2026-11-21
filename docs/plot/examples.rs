@@ -260,3 +260,25 @@ pub(crate) fn sparkline() -> (Value, Value) {
     });
     (json!(rows), args)
 }
+
+/// Returns the vibration of a new and a worn bearing, a panel each, on one y if `share`.
+pub(crate) fn bearings(share: bool) -> (Value, Value) {
+    let mut rows = Vec::new();
+    for (bearing, size) in [("new", 0.02), ("worn", 0.8)] {
+        for hour in 0..48 {
+            let hour = f64::from(hour);
+            let vibration = size * (1.0 + 0.02 * hour + 0.3 * (hour * 0.5).sin());
+            rows.push(json!({ "bearing": bearing, "hour": hour, "vibration": vibration }));
+        }
+    }
+    let args = json!({
+        "figures": { "by": [] },
+        "facet": column("bearing"),
+        "sharey": share,
+        "layers": [{ "mark": "line", "x": column("hour"), "y": column("vibration") }],
+        "x_axis": { "label": "hour" },
+        "y_axis": { "label": "vibration (g)" },
+        "width": 480, "height": 260,
+    });
+    (json!(rows), args)
+}

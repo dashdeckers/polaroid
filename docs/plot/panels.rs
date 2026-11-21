@@ -219,6 +219,7 @@ fn each_refusal_of_panels_is_at_its_field() -> Result {
     let layers = &line["layers"];
     let own = "each of the `panels` has its own `layers`, `x_axis` and `y_axis`";
     let facet = "a facet goes with no `panels` yet: `figures` by a key draws a figure a value";
+    let share = "sharing between panels comes later: each of the `panels` has its own axes";
     let cases = [
         (json!({ "layers": layers }), "/layers", own),
         (json!({ "x_axis": { "scale": "log" } }), "/x_axis", own),
@@ -229,6 +230,8 @@ fn each_refusal_of_panels_is_at_its_field() -> Result {
             "/facet_rows",
             facet,
         ),
+        (json!({ "sharex": false }), "/sharex", share),
+        (json!({ "sharey": true }), "/sharey", share),
         (
             json!({ "panels": [[line, line], [line]] }),
             "/panels/1",

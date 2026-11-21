@@ -21,7 +21,7 @@ use rustd3_figure::{Figure, Theme as Themed, axis};
 
 use self::colours::Colours;
 use self::facets::Facets;
-use self::layers::Scene;
+use self::layers::{Scales, Scene};
 pub(crate) use self::row::Row;
 use crate::shapes::{Channels, Shapes, kept, shapes};
 use crate::spec::{Axis, Fit, Plot, Scale, Theme};
@@ -86,9 +86,23 @@ pub(crate) fn figure(
     let shared = plot
         .panels
         .is_empty();
+    let share = |own: Option<bool>| own != Some(false);
     for (_, cell, panel) in plot.grid() {
-        let x = fitted(&panel.x_axis, &mut figure);
-        let y = fitted(&panel.y_axis, &mut figure);
+        let mut scales: Vec<((usize, usize), Scales)> = Vec::new();
+        for at in facets.cells([None, None], cell) {
+            let first = scales
+                .first()
+                .map(|(_, first)| *first);
+            let x = match (share(plot.sharex), first) {
+                (true, Some((x, _))) => x,
+                _ => fitted(&panel.x_axis, &mut figure),
+            };
+            let y = match (share(plot.sharey), first) {
+                (true, Some((_, y))) => y,
+                _ => fitted(&panel.y_axis, &mut figure),
+            };
+            scales.push((at, (x, y)));
+        }
         let own: Vec<&Channels> = shapes
             .layers
             .iter()
@@ -98,7 +112,7 @@ pub(crate) fn figure(
             shapes,
             row,
             colours: &colours,
-            scales: (x, y),
+            scales: &scales,
             facets: &facets,
             cell,
         };
@@ -116,7 +130,7 @@ pub(crate) fn figure(
                 .unwrap_or_default()
         };
         let (x_label, y_label) = (label(&panel.x_axis, "x"), label(&panel.y_axis, "y"));
-        for (r, c) in facets.cells([None, None], cell) {
+        for &((r, c), (x, y)) in &scales {
             figure
                 .panel(r, c)
                 .axis(numbers(&panel.x_axis, axis::bottom(x), shared).label(x_label.clone()))

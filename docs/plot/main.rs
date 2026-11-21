@@ -12,6 +12,7 @@ mod figures;
 mod marks;
 mod panels;
 mod pictures;
+mod share;
 mod spans;
 
 use std::error::Error;

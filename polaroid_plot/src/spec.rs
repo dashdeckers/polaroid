@@ -33,12 +33,18 @@ pub struct Plot {
     /// The title over each figure, one value a figure.
     #[serde(default)]
     pub title: Option<Expr>,
-    /// A panel for each value, side by side, all on the same axes.
+    /// A panel for each value, side by side.
     #[serde(default)]
     pub facet: Option<Expr>,
-    /// A row of panels for each value, all on the same axes.
+    /// A row of panels for each value.
     #[serde(default)]
     pub facet_rows: Option<Expr>,
+    /// Shares one x scale between the facets, as seaborn's `sharex`; false fits each its own.
+    #[serde(default)]
+    pub sharex: Option<bool>,
+    /// Shares one y scale between the facets, as seaborn's `sharey`; false fits each its own.
+    #[serde(default)]
+    pub sharey: Option<bool>,
     /// The horizontal axis of a figure of one panel.
     #[serde(default)]
     pub x_axis: Axis,
