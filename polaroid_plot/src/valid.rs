@@ -90,7 +90,7 @@ fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
     }
     let own = "each of the `panels` has its own `layers`, `x_axis` and `y_axis`";
     let facet = "a facet goes with no `panels` yet: `figures` by a key draws a figure a value";
-    let share = "sharing between panels comes later: each of the `panels` has its own axes";
+    let share = "`panels` share no axis yet: leave it out or false";
     let beside = [
         (
             "/layers",
@@ -108,18 +108,8 @@ fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
                 .is_some(),
             facet,
         ),
-        (
-            "/sharex",
-            plot.sharex
-                .is_some(),
-            share,
-        ),
-        (
-            "/sharey",
-            plot.sharey
-                .is_some(),
-            share,
-        ),
+        ("/sharex", plot.sharex == Some(true), share),
+        ("/sharey", plot.sharey == Some(true), share),
     ];
     if let Some((at, _, why)) = beside
         .into_iter()

@@ -217,8 +217,8 @@ pub(crate) fn sparkline() -> (Value, Value) {
     let times = steps(0.0, 60.0, 121);
     let mut rows = Vec::new();
     for (case, bearing, top) in [
-        ("braking", 7.5, 20.0),
-        ("cruising", 6.8, 12.0),
+        ("pulling away hard", 7.5, 20.0),
+        ("pulling away gently", 6.8, 12.0),
     ] {
         let amplitude: Vec<f64> = orders
             .iter()

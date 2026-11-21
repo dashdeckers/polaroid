@@ -168,10 +168,11 @@ them all again, on purpose, when rustd3 moves.
 == Panels and cells
 
 `facet` draws a panel for each of its values side by side, and `facet_rows` a row of panels for
-each of its values; the panels share their axes, so only the outer ones are labelled, and each
-is titled as seaborn titles it, `case = braking`. `sharex` and `sharey`, true if left out, are
-seaborn's and matplotlib's: false fits each panel's x or y to its own rows, by the axis' rule. A facet key keeps its panel in every figure, as
-a colour keeps its colour: a value a figure lacks leaves its panel in place and empty.
+each of its values; the panels share their axes unless `sharex` or `sharey` is false, so only the
+outer ones are labelled, and each is titled as seaborn titles it, `case = braking`. `sharex` and
+`sharey`, true if left out, are seaborn's and matplotlib's: false fits each panel's x or y to its
+own rows, by the axis' rule. A facet key keeps its panel in every figure, as a colour keeps its
+colour: a value a figure lacks leaves its panel in place and empty.
 
 #example("plot/facets.rs", "a_value_missing_from_a_figure_leaves_its_panel_in_place_and_empty")
 
@@ -190,16 +191,19 @@ a colour keeps its colour: a value a figure lacks leaves its panel in place and 
 - *A log `colour_axis` leaves out a cell at 0 or below, and a null position its cell,* as if
   the row were not there.
   #example("plot/cells.rs", "a_log_colour_axis_leaves_out_a_cell_at_0_or_below_as_if_it_were_null")
-- *An axis not shared is fitted for each panel as the shared one is fitted for all,* by `fit`,
-  `robust` and `scale`; `limits` hold in every panel. Each panel draws its tick labels, and the
+- *An axis not shared is fitted for each panel as the shared one is fitted for all,* by its
+  `fit` and `scale`; `limits` hold in every panel. Each panel draws its tick labels, and the
   row or column keeps one axis title, as matplotlib's: rustd3 joins the equal titles of
   neighbours whatever their scales. Spans and rules over the whole height or width cover each
   panel and enter only the fitting of their own axis.
   #example("plot/share.rs", "an_axis_not_shared_fits_each_panel_to_its_own_rows_under_one_title")
+  #example("plot/share.rs", "limits_hold_in_every_panel_of_own_axes")
   #example("plot/share.rs", "a_rect_over_the_whole_height_spans_each_panel_and_leaves_its_own_y_to_its_rows")
-- *Left out, given true, or without a facet, sharing draws the same picture,* to the byte: with
-  one panel there is nothing to share, and seaborn takes the fields there too.
-  #example("plot/share.rs", "sharing_left_out_given_true_or_without_a_facet_draws_the_same_bytes")
+  #example("plot/share.rs", "rules_over_the_whole_height_or_width_cross_each_panel_on_its_own_scale")
+- *Left out or true, and false where nothing is shared, draw the same picture,* to the byte:
+  with one panel there is nothing to share, and seaborn takes the fields there too; each of the
+  `panels` has its own axes, so false says what is drawn there.
+  #example("plot/share.rs", "sharing_left_out_true_or_false_where_nothing_is_shared_draws_the_same_bytes")
 - *A panel without rows under its own axes is drawn empty from 0 to 1,* as rustd3 draws a scale
   with nothing to fit.
   #example("plot/share.rs", "a_panel_without_rows_under_own_axes_is_drawn_empty_from_0_to_1")
@@ -248,10 +252,11 @@ and keeps its own axis titles when they read alike, as matplotlib's `subplots` w
 - *A panel is one frame's,* as every layer is: data of two frames is joined above the plot. A
   hole inside a panel takes Polars' expression, as at the top level.
   #example("plot/panels.rs", "a_hole_at_a_channel_of_a_panel_takes_the_schema_of_a_polars_expression")
-- *Refused, each at its field:* `layers` or an axis at the top level beside `panels`; `facet`,
-  `facet_rows`, `sharex` and `sharey` beside `panels`, so far; a row shorter than the widest, which could mean empty
-  cells or a panel across; a grid without a panel; ratios without `panels`, of another count,
-  or not above 0; and in a panel a field it does not have, such as `facet`. Panels share no axis yet, and have no title.
+- *Refused, each at its field:* `layers` or an axis at the top level beside `panels`; `facet`
+  and `facet_rows` beside `panels`, and `sharex` or `sharey` true there, so far; a row shorter
+  than the widest, which could mean empty cells or a panel across; a grid without a panel;
+  ratios without `panels`, of another count, or not above 0; and in a panel a field it does not
+  have, such as `facet`. Panels share no axis yet, and have no title.
   #example("plot/panels.rs", "each_refusal_of_panels_is_at_its_field")
 
 #figure(image("plot/pictures/sparkline.svg", width: 85%), caption: [`sparkline`: a spectrum on a

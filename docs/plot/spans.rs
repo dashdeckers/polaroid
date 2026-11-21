@@ -35,7 +35,7 @@ pub(crate) fn words(svg: &str) -> Vec<&str> {
 }
 
 /// Returns a Polars literal of `number`, named `name`.
-fn at(
+pub(crate) fn at(
     number: f64,
     name: &str,
 ) -> Value {

@@ -21,7 +21,7 @@ use rustd3_figure::{Figure, Theme as Themed, axis};
 
 use self::colours::Colours;
 use self::facets::Facets;
-use self::layers::{Scales, Scene};
+use self::layers::Scene;
 pub(crate) use self::row::Row;
 use crate::shapes::{Channels, Shapes, kept, shapes};
 use crate::spec::{Axis, Fit, Plot, Scale, Theme};
@@ -76,29 +76,25 @@ pub(crate) fn figure(
     }
     let colours = Colours::new(plot, shapes, row, &mut figure);
     let facets = Facets::new(shapes, row);
-    if plot
-        .panels
-        .is_empty()
-    {
-        facets.titles(&mut figure);
-    }
-    figure.layout(ratios(plot));
     let shared = plot
         .panels
         .is_empty();
-    let share = |own: Option<bool>| own != Some(false);
+    if shared {
+        facets.titles(&mut figure);
+    }
+    figure.layout(ratios(plot));
     for (_, cell, panel) in plot.grid() {
-        let mut scales: Vec<((usize, usize), Scales)> = Vec::new();
+        let mut scales = Vec::new();
         for at in facets.cells([None, None], cell) {
             let first = scales
                 .first()
                 .map(|(_, first)| *first);
-            let x = match (share(plot.sharex), first) {
-                (true, Some((x, _))) => x,
+            let x = match first {
+                Some((x, _)) if plot.sharex != Some(false) => x,
                 _ => fitted(&panel.x_axis, &mut figure),
             };
-            let y = match (share(plot.sharey), first) {
-                (true, Some((_, y))) => y,
+            let y = match first {
+                Some((_, y)) if plot.sharey != Some(false) => y,
                 _ => fitted(&panel.y_axis, &mut figure),
             };
             scales.push((at, (x, y)));

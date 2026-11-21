@@ -11,7 +11,7 @@ use super::examples::{bearings, heat, peak, scatter, sparkline, speeds, trips};
 use super::{Result, figures};
 
 /// Returns the SVG of the first figure of `example`, clean by rustd3's check, with `<text>`.
-fn picture((rows, args): (Value, Value)) -> Result<String> {
+pub(crate) fn picture((rows, args): (Value, Value)) -> Result<String> {
     let size = size(&args)?;
     let figure = figures(rows, args)?
         .into_iter()

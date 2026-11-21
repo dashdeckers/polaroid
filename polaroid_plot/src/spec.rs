@@ -39,10 +39,10 @@ pub struct Plot {
     /// A row of panels for each value.
     #[serde(default)]
     pub facet_rows: Option<Expr>,
-    /// Shares one x scale between the facets, as seaborn's `sharex`; false fits each its own.
+    /// One x scale for all facets, true if left out as in seaborn; false fits each its own.
     #[serde(default)]
     pub sharex: Option<bool>,
-    /// Shares one y scale between the facets, as seaborn's `sharey`; false fits each its own.
+    /// One y scale for all facets, true if left out as in seaborn; false fits each its own.
     #[serde(default)]
     pub sharey: Option<bool>,
     /// The horizontal axis of a figure of one panel.

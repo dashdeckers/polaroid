@@ -50,17 +50,14 @@ pub(super) fn layer(
         .as_deref()
         .and_then(|colour| colour_of(colour).ok());
     for group in groups(layer, &items, scene.facets) {
-        for (r, c) in scene
+        let cells = scene
             .facets
-            .cells(group.place, scene.cell)
+            .cells(group.place, scene.cell);
+        for &((r, c), scales) in scene
+            .scales
+            .iter()
+            .filter(|(at, _)| cells.contains(at))
         {
-            let Some(&(_, scales)) = scene
-                .scales
-                .iter()
-                .find(|(at, _)| *at == (r, c))
-            else {
-                continue;
-            };
             let panel = figure.panel(r, c);
             marks(scene, layer, &items, &group, (name, fixed, scales), panel)?;
         }
