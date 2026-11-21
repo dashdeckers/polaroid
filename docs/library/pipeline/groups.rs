@@ -20,7 +20,6 @@ fn plugged(
     mut fields: Value,
 ) -> Result<Pipeline> {
     fields["polars"] = json!(polars::VERSION);
-    fields["outputs"] = json!([]);
     let document: Document = serde_json::from_value(fields)?;
     let mut registry = Registry::new(
         blocks()

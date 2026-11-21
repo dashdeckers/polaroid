@@ -38,7 +38,7 @@ handbook shows the test that explains it, cut down to the lines that matter.
 == Ids
 
 - *A node and a frame have different names.* A node is `split`. A frame is one output of a node:
-  `split/train`. A wire and an output of the file name a frame, and a fault names a node.
+  `split/train`. A wire and an entry of `collect` name a frame, and a fault names a node.
 - *A frame is always written in full,* also for a node with one output: `filter/frame`. So giving
   a block a second output changes no existing wire. A text without a `/` is not a frame, and is
   refused with "a frame is written `node/output`, not `split`".
@@ -125,7 +125,7 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     { "id": "left", "block": "export", "inputs": ["trips/frame", null], "args": {},
       "with": { "keep": { "$expr": "is_long" } } }
   ],
-  "outputs": ["left/written"],
+  "collect": ["left/written"],
   "expressions": { "is_long": { "Column": "long" } },
   "values": { "top": 10 },
   "groups": { "export": { "nodes": [
@@ -149,8 +149,10 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     [`directory`], [the output directory, a relative path inside the file's own directory: see
       "Blocks that write"], [read as `out`. Never written as `out`],
     [`nodes`], [a list of nodes], [never. It may be empty],
-    [`outputs`], [the frames a whole Run returns, each as `node/output`], [never. It may be
-      empty],
+    [`collect`], [the frames a run collects whole into memory before anything reads them, each as
+      `node/output`. Their readers start from those rows instead of the plan above, and nothing of
+      them is written to disk. In Python it is `df = lf.collect()` followed by `df.lazy()`],
+      [when there are none],
     [`expressions`], [expressions by name, each as Polars writes an expression in JSON], [when
       there are none],
     [`values`], [plain JSON by name], [when there are none],
@@ -174,8 +176,8 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
 - *A document promises nothing until it is checked.* Its fields are public and anything can be
   put in them. Loading a file fills the fields and does nothing more: every other rule of the file
   belongs to `check`.
-- *A field that is never left out must be there:* `polars`, `nodes` and `outputs` in the file,
-  `id` and `block` in a node. A file without one is refused with "missing field `outputs`".
+- *A field that is never left out must be there:* `polars` and `nodes` in the file, `id` and
+  `block` in a node. A file without one is refused with "missing field `nodes`".
 - *Empty fields are left out when the file is written,* but `args` is always written. A node
   without args is read as having `{}`, and is written with `"args": {}`.
   #example("core/document.rs", "what_is_empty_is_left_out_when_saved_and_args_are_always_written")
@@ -212,7 +214,9 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     refused at its first byte and not read whole;
     #example("core/document/file.rs", "a_megabyte_that_is_not_json_is_refused_at_its_first_byte")
   - *an unknown field,* in the file, in a node and in a group, so that a typo is not read as
-    nothing;
+    nothing. An older file's `outputs` is refused so too: its key is renamed `collect` by hand,
+    and no other spelling is read;
+    #example("core/document.rs", "a_file_with_outputs_the_old_name_of_collect_is_refused_as_an_unknown_field")
   - *a frame without its output,* wherever a frame is expected;
   - *a key repeated in one object,* at any depth and in `ui` too, with "the key `far` is there
     twice". JSON would let the last one win, and nothing is merged. Only reading the text can see
@@ -859,7 +863,7 @@ the targets and the columns. The pipeline has what they find.
   item("faults", body: false),
   item("order", body: false),
   item("node", body: false),
-  item("outputs", body: false),
+  item("kept", body: false),
   item("directory", body: false),
   item("pipeline_directory", body: false),
   item("block", body: false),
@@ -915,10 +919,10 @@ looked at.
   the reason starts with the group: "group `g`: the id `x/y` holds a `/`". One id may be used in
   the file and in a group.
   #example("core/check/file.rs", "an_id_is_refused_in_the_file_and_in_each_group")
-+ *An output that names no node of the file is refused:* "output 'b/frame' names no node of the
-  file". A path such as `a/keep/frame` names a node of the pipeline, not of the file, and is
-  refused too.
-+ *An output named twice is refused:* "output 'a/frame' is named twice".
++ *A frame in `collect` that names no node of the file is refused:* "'b/frame' in `collect` names
+  no node of the file". A path such as `a/keep/frame` names a node of the pipeline, not of the
+  file, and is refused too.
++ *A frame in `collect` twice is refused:* "'a/frame' is in `collect` twice".
 + *A name is refused when it is empty or shared,* by the rules of a name, over the expressions,
   the values and the groups together.
 + *A group with the name of a block is refused,* `input` and `output` included: "the group
@@ -982,8 +986,8 @@ and the groups of plugins in the registry: no args. A group used twice is unfold
   `input` is wired by its use, and 1 wire is given", and the node still reads the wire of its
   use. A `null` is no wire.
   #example("core/check/unfold/refused.rs", "a_wire_the_file_gives_an_input_node_is_a_fault_and_is_dropped")
-- *The outputs of the file are led as wires are.* An output that the group does not give stays
-  an output of the use.
+- *The frames the file collects are led as wires are.* A frame that the group does not give stays
+  a frame of the use.
 - *Groups nest, and the path grows:* `a/b/keep`. A use inside a group is wired as its own list
   names it. Groups may nest thousands deep. A group that uses the next one twice doubles the
   nodes at each level, so ten such levels give over a thousand nodes.
@@ -1432,8 +1436,8 @@ to the next.
   reason of an incomplete one, "there is no node 'nope'", or "`split` gives no output 'third'".
   The last two are at stage `Graph` and name the node of the frame. A faulty or incomplete node
   returns its own fault for any output asked, even one it does not give, which is kept on
-  purpose. *An output of the file that names a frame no node gives is refused when it is asked
-  for,* such as `left/kept` where the group gives no `kept`.
+  purpose. *A frame in `collect` that no node gives is refused when it is asked for,* such as
+  `left/kept` where the group gives no `kept`.
   #example("core/pipeline/plan.rs", "a_frame_without_columns_returns_the_fault_that_says_why")
 - *An output of a use is the frame of its `output` node:* asking for `left/written` is asking for
   `left/written/frame`. A node of the group that is no `output` node is no output of the use.
@@ -1473,7 +1477,7 @@ to the next.
   #example("core/pipeline/walk.rs", "up_and_down_stream_hold_the_ids_given_and_cross_a_use")
 
 #note(kind: "Not in the core")[
-  Running is its own crate, `polaroid_run`. It creates every output file itself, runs the plans in
+  Running is its own crate, `polaroid_run`. It creates every target itself, runs the plans in
   one call, and moves the results into the output directory when the whole run succeeded, as the
   chapter "Running" says.
 ]

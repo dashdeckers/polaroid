@@ -168,7 +168,6 @@ fn a_pipeline_file_with_a_kernel_call_is_saved_as_written_with_no_path_bytes_or_
             node("g", "group_by", "rows", json!({ "by": [{ "Column": "key" }],
                 "aggs": [call("agg_lists", &["signal"], kwargs)] })),
         ],
-        "outputs": [],
     });
     let (written, saved) = (scratch.path("written.json"), scratch.path("saved.json"));
     std::fs::write(&written, serde_json::to_string_pretty(&file)?)?;

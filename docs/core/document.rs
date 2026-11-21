@@ -44,10 +44,7 @@ fn refused(
 
 /// Returns a file of one node and nothing else.
 fn one(node: Value) -> String {
-    format!(
-        "{:#}",
-        json!({ "polars": VERSION, "nodes": [node], "outputs": [] })
-    )
+    format!("{:#}", json!({ "polars": VERSION, "nodes": [node] }))
 }
 
 #[test]
@@ -60,7 +57,7 @@ fn a_file_is_written_back_as_it_was_read() {
             { "id": "left", "block": "export", "inputs": ["trips/frame", null], "args": {},
               "with": { "keep": { "$expr": "is_long" } } },
         ],
-        "outputs": ["left/written", "trips/frame"],
+        "collect": ["left/written", "trips/frame"],
         "expressions": { "is_long": { "Column": "long" }, "is_far": { "Column": "far" } },
         "values": { "top": 10, "far": 100 },
         "groups": { "export": { "nodes": [
@@ -78,7 +75,7 @@ fn a_file_is_written_back_as_it_was_read() {
 
 #[test]
 fn what_is_empty_is_left_out_when_saved_and_args_are_always_written() {
-    let empty = r#"{ "polars": "VERSION", "outputs": [], "expressions": {}, "values": {},
+    let empty = r#"{ "polars": "VERSION", "collect": [], "expressions": {}, "values": {},
         "groups": {}, "ui": null, "nodes": [{ "id": "a", "block": "scan_parquet", "inputs": [],
         "with": {}, "ui": null }] }"#;
     let text = r#"{
@@ -89,8 +86,7 @@ fn what_is_empty_is_left_out_when_saved_and_args_are_always_written() {
       "block": "scan_parquet",
       "args": {}
     }
-  ],
-  "outputs": []
+  ]
 }
 "#;
     let version = |text: &str| text.replace("VERSION", VERSION);
@@ -135,13 +131,13 @@ fn json_that_does_not_read_is_refused_with_the_path_the_line_and_the_column() {
     let cut = r#"{ "polars": "0.55.2", "nodes": ["#;
     let why = "EOF while parsing a list";
     assert_eq!(load(&path, cut), refused(&path, 1, 32, why));
-    let list = r#"{ "polars": "0.55.2", "nodes": {}, "outputs": [] }"#;
+    let list = r#"{ "polars": "0.55.2", "nodes": {} }"#;
     let why = "invalid type: map, expected a sequence";
     assert_eq!(load(&path, list), refused(&path, 1, 31, why));
     // a field that is never left out must be present
-    let missing = r#"{ "polars": "0.55.2", "nodes": [] }"#;
-    let why = "missing field `outputs`";
-    assert_eq!(load(&path, missing), refused(&path, 1, 35, why));
+    let missing = r#"{ "polars": "0.55.2" }"#;
+    let why = "missing field `nodes`";
+    assert_eq!(load(&path, missing), refused(&path, 1, 22, why));
 }
 
 #[test]
@@ -151,25 +147,31 @@ fn a_field_that_is_not_known_is_refused_in_the_file_in_a_node_and_in_a_group() {
   "polars": "0.55.2",
   "nodes": [
     { "id": "a", "block": "x", "inptus": [] }
-  ],
-  "outputs": []
+  ]
 }"#;
     let why = "unknown field `inptus`, expected one of `id`, `block`, `inputs`, `args`, `with`, `enabled`, `ui`";
     assert_eq!(load(&path, node), refused(&path, 4, 39, why));
-    let file = r#"{ "polars": "0.55.2", "nodes": [], "outputs": [], "names": {} }"#;
-    let why = "unknown field `names`, expected one of `polars`, `directory`, `nodes`, `outputs`, `expressions`, `values`, `groups`, `ui`";
-    assert_eq!(load(&path, file), refused(&path, 1, 57, why));
-    let group = r#"{ "polars": "0.55.2", "nodes": [], "outputs": [],
+    let file = r#"{ "polars": "0.55.2", "nodes": [], "names": {} }"#;
+    let why = "unknown field `names`, expected one of `polars`, `directory`, `nodes`, `collect`, `expressions`, `values`, `groups`, `ui`";
+    assert_eq!(load(&path, file), refused(&path, 1, 42, why));
+    let group = r#"{ "polars": "0.55.2", "nodes": [],
   "groups": { "g": { "nodes": [], "inputs": [] } } }"#;
     let why = "unknown field `inputs`, expected `defaults` or `nodes`";
     assert_eq!(load(&path, group), refused(&path, 2, 42, why));
 }
 
 #[test]
+fn a_file_with_outputs_the_old_name_of_collect_is_refused_as_an_unknown_field() {
+    let path = temporary();
+    let old = r#"{ "polars": "0.55.2", "nodes": [], "outputs": ["a/frame"] }"#;
+    let why = "unknown field `outputs`, expected one of `polars`, `directory`, `nodes`, `collect`, `expressions`, `values`, `groups`, `ui`";
+    assert_eq!(load(&path, old), refused(&path, 1, 44, why));
+}
+
+#[test]
 fn a_group_keeps_its_defaults_in_their_order_and_writes_none_when_empty() {
     let group = |defaults: Value| json!({ "defaults": defaults, "nodes": [] });
-    let file =
-        |groups: Value| json!({ "polars": VERSION, "nodes": [], "outputs": [], "groups": groups });
+    let file = |groups: Value| json!({ "polars": VERSION, "nodes": [], "groups": groups });
     let read = file(json!({ "g": group(json!({ "z": 1, "a": [null] })), "h": group(json!({})) }));
     let written = file(json!({ "g": group(json!({ "z": 1, "a": [null] })), "h": { "nodes": [] } }));
     assert_eq!(again(&format!("{read:#}")), Ok(format!("{written:#}\n")));
@@ -178,7 +180,7 @@ fn a_group_keeps_its_defaults_in_their_order_and_writes_none_when_empty() {
 #[test]
 fn defaults_that_are_not_an_object_or_nest_too_deeply_are_refused_when_the_file_is_read() {
     let path = temporary();
-    let file = r#"{ "polars": "0.55.2", "nodes": [], "outputs": [],
+    let file = r#"{ "polars": "0.55.2", "nodes": [],
 "groups": { "g": { "defaults": DEFAULTS, "nodes": [] } } }"#;
     let group = |defaults: &str| file.replace("DEFAULTS", defaults);
     let why = "invalid type: sequence, expected a map";
@@ -192,7 +194,7 @@ fn defaults_that_are_not_an_object_or_nest_too_deeply_are_refused_when_the_file_
 #[test]
 fn a_frame_without_its_output_is_refused() {
     let path = temporary();
-    let bare = r#"{ "polars": "0.55.2", "nodes": [], "outputs": ["a"] }"#;
+    let bare = r#"{ "polars": "0.55.2", "nodes": [], "collect": ["a"] }"#;
     let why = "a frame is written `node/output`, not `a`";
     assert_eq!(load(&path, bare), refused(&path, 1, 51, why));
     // an empty text does not mean "not wired": `null` does
@@ -200,8 +202,7 @@ fn a_frame_without_its_output_is_refused() {
   "polars": "0.55.2",
   "nodes": [
     { "id": "b", "block": "join", "inputs": ["a/frame", ""] }
-  ],
-  "outputs": []
+  ]
 }"#;
     let why = "a frame is written `node/output`, not ``";
     assert_eq!(load(&path, node), refused(&path, 4, 59, why));
@@ -219,7 +220,7 @@ fn a_key_repeated_in_one_object_is_refused_at_any_depth() {
         (r#""nodes": [{ "with": { "s": 1, "s": 2 } }]"#, "s"),
         (r#""nodes": [], "ui": [{ "x": 1, "x": 2 }]"#, "x"),
     ] {
-        let text = format!(r#"{{ "polars": "0.55.2", "outputs": [], {fields} }}"#);
+        let text = format!(r#"{{ "polars": "0.55.2", {fields} }}"#);
         let why = format!("the key `{key}` is there twice");
         let ends = load(&path, &text).map_err(|fault| {
             fault
@@ -233,7 +234,7 @@ fn a_key_repeated_in_one_object_is_refused_at_any_depth() {
 #[test]
 fn a_file_of_another_version_of_polars_is_read_as_it_is() {
     let path = temporary();
-    let other = r#"{ "polars": "0.1.0", "nodes": [], "outputs": [] }"#;
+    let other = r#"{ "polars": "0.1.0", "nodes": [] }"#;
     let read = load(&path, other).map(|document| document.polars);
     assert_eq!(read, Ok("0.1.0".to_owned()));
 }
@@ -241,7 +242,7 @@ fn a_file_of_another_version_of_polars_is_read_as_it_is() {
 #[test]
 fn a_document_is_saved_without_being_checked() {
     let node = json!({ "id": "a", "block": "no such block", "args": {} });
-    let file = json!({ "polars": "0.1.0", "nodes": [node, node], "outputs": ["b/frame"] });
+    let file = json!({ "polars": "0.1.0", "nodes": [node, node], "collect": ["b/frame"] });
     let text = format!("{file:#}\n");
     assert_eq!(again(&text), Ok(text));
 }

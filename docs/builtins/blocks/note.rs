@@ -26,7 +26,6 @@ fn a_note_checks_sound_with_no_inputs_and_no_frames_and_is_written_back_as_it_wa
             { "id": "about", "block": "note", "args": { "typst": typst, "width": 320 },
               "ui": { "x": 40, "y": 40 } },
         ],
-        "outputs": [],
     });
     let text = format!("{file:#}\n");
     let path = temporary();
@@ -128,7 +127,7 @@ fn a_note_inside_a_group_is_a_node_of_the_group_like_any_other() -> Result {
             node("rows", "table", json!([]), json!({ "rows": { "n": [1, 2] } })),
             node("kept", "keep", json!(["rows/frame"]), json!({})),
         ],
-        "outputs": ["kept/frame"],
+        "collect": ["kept/frame"],
         "groups": { "keep": { "nodes": [
             node("rows", "input", json!([]), json!({})),
             node("about", "note", json!([]), json!({ "typst": "Keeps every row." })),

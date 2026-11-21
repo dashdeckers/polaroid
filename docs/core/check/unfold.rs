@@ -24,7 +24,7 @@ fn file() -> Value {
             node("top", "filter", json!(["left/written"])),
         ],
         "groups": export(),
-        "outputs": ["left/written"],
+        "collect": ["left/written"],
     })
 }
 
@@ -84,22 +84,22 @@ fn the_input_nodes_of_a_use_take_its_wires_by_place() -> Result<()> {
 }
 
 #[test]
-fn the_outputs_of_the_file_are_led_as_wires_are() -> Result<()> {
+fn the_frames_the_file_collects_are_led_as_wires_are() -> Result<()> {
     let mut file = file();
-    file["outputs"] = json!([
+    file["collect"] = json!([
         "left/written",
         "a/frame",
         "left/kept"
     ]);
     let pipeline = checked(file)?;
-    let outputs: Vec<String> = pipeline
-        .outputs()
+    let collects: Vec<String> = pipeline
+        .kept()
         .iter()
         .map(ToString::to_string)
         .collect();
-    // an output that the group does not give stays an output of the use
+    // a frame that the group does not give stays a frame of the use
     assert_eq!(
-        outputs,
+        collects,
         [
             "left/written/frame",
             "a/frame",

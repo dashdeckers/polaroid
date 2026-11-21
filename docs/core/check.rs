@@ -18,18 +18,13 @@ use serde_json::{Result, Value, json};
 
 use crate::blocks::registry;
 
-/// Reads `fields` as a file, for this version of Polars and with no outputs unless they are given.
+/// Reads `fields` as a file, for this version of Polars unless the fields name another.
 pub(crate) fn document(mut fields: Value) -> Result<Document> {
-    for (key, default) in [
-        ("polars", json!(VERSION)),
-        ("outputs", json!([])),
-    ] {
-        if fields
-            .get(key)
-            .is_none()
-        {
-            fields[key] = default;
-        }
+    if fields
+        .get("polars")
+        .is_none()
+    {
+        fields["polars"] = json!(VERSION);
     }
     serde_json::from_value(fields)
 }

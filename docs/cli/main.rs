@@ -63,7 +63,7 @@ impl Scratch {
         relative: &str,
         fields: Value,
     ) -> Result<PathBuf> {
-        let mut file = json!({ "polars": polars::VERSION, "outputs": [] });
+        let mut file = json!({ "polars": polars::VERSION });
         if let (Some(file), Some(fields)) = (file.as_object_mut(), fields.as_object()) {
             file.extend(fields.clone());
         }

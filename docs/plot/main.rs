@@ -54,7 +54,7 @@ fn checked(
         { "id": "rows", "block": "table", "inputs": [], "args": { "rows": rows } },
         { "id": "plot", "block": "plot", "inputs": ["rows/frame"], "args": args },
     ]);
-    let file = json!({ "polars": polars::VERSION, "nodes": nodes, "outputs": [] });
+    let file = json!({ "polars": polars::VERSION, "nodes": nodes });
     let document: Document = serde_json::from_value(file)?;
     Ok(check(
         &document,

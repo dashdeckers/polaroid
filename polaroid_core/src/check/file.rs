@@ -1,4 +1,4 @@
-//! The faults of the whole file: version, ids, outputs, names, libraries, directory, expressions.
+//! The faults of the whole file: version, ids, `collect`, names, libraries, directory, expressions.
 
 use std::collections::HashSet;
 use std::iter::once;
@@ -34,7 +34,7 @@ pub(super) fn refused(
         );
     version(document)
         .or_else(|| ids(document))
-        .or_else(|| outputs(document))
+        .or_else(|| collect(document))
         .or_else(|| Name::refused(names))
         .or_else(|| taken(document, registry))
         .or_else(|| libraries(document))
@@ -86,20 +86,20 @@ fn ids(document: &Document) -> Option<String> {
         })
 }
 
-/// Returns why an output is refused: it names no node of the file, or it is named twice.
-fn outputs(document: &Document) -> Option<String> {
+/// Returns why a frame in `collect` is refused: it names no node of the file, or it is there twice.
+fn collect(document: &Document) -> Option<String> {
     let mut seen = HashSet::new();
     document
-        .outputs
+        .collect
         .iter()
-        .find_map(|output| {
+        .find_map(|frame| {
             let is_named = document
                 .nodes
                 .iter()
-                .any(|node| node.id == output.node);
+                .any(|node| node.id == frame.node);
             match is_named {
-                false => Some(format!("output '{output}' names no node of the file")),
-                true => (!seen.insert(output)).then(|| format!("output '{output}' is named twice")),
+                false => Some(format!("'{frame}' in `collect` names no node of the file")),
+                true => (!seen.insert(frame)).then(|| format!("'{frame}' is in `collect` twice")),
             }
         })
 }

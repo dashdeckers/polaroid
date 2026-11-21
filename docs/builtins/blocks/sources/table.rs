@@ -95,7 +95,6 @@ fn a_table_given_as_a_value_of_the_file_reads_the_named_value() -> Result {
         "polars": polars::VERSION,
         "values": { "limits": { "name": ["a", "b"], "limit": [3, 4.5] } },
         "nodes": [node("scan", "table", json!([]), json!({ "rows": { "$value": "limits" } }))],
-        "outputs": [],
     });
     let document: Document = serde_json::from_value(file)?;
     let pipeline = check(&document, &registry(), &Kernels::default(), Path::new(""));

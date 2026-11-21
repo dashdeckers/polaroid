@@ -53,7 +53,6 @@ fn used(
             { "id": "rows", "block": "table", "args": { "rows": columns } },
             { "id": "u", "block": group, "inputs": ["rows/frame"], "with": with },
         ],
-        "outputs": [],
     }))?;
     Ok(check(
         &document,

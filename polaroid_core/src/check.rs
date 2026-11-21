@@ -84,7 +84,7 @@ pub fn check(
         .collect();
     let mut pipeline = Pipeline {
         order,
-        outputs: unfolded.outputs,
+        collect: unfolded.collect,
         directory: directory
             .is_ok()
             .then(|| {

@@ -23,7 +23,7 @@ pub struct Pipeline {
     /// Every node by its path, each use followed by the nodes of its group.
     pub(crate) nodes: IndexMap<NodeId, Checked>,
     pub(crate) order: Vec<NodeId>,
-    pub(crate) outputs: Vec<FrameId>,
+    pub(crate) collect: Vec<FrameId>,
     /// The output directory as the file names it; none where it or the file is refused.
     pub(crate) directory: Option<PathBuf>,
     /// The directory a relative source starts at, as `check` was given it.
@@ -103,9 +103,9 @@ impl Pipeline {
         self.nodes.get(id)
     }
 
-    /// Returns the outputs of the file, each led to a frame of the pipeline.
-    pub fn outputs(&self) -> &[FrameId] {
-        &self.outputs
+    /// Returns the kept frames, those the file collects, each led to a frame of the pipeline.
+    pub fn kept(&self) -> &[FrameId] {
+        &self.collect
     }
 
     /// Returns the output directory as the file names it, relative to the file; none if refused.
@@ -163,7 +163,7 @@ impl PartialEq for Pipeline {
         self.file == other.file
             && self.nodes == other.nodes
             && self.order == other.order
-            && self.outputs == other.outputs
+            && self.collect == other.collect
             && self.directory == other.directory
             && self.pipeline_directory == other.pipeline_directory
             && self.holes == other.holes

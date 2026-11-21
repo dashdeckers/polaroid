@@ -105,7 +105,6 @@ fn enabled_is_true_unless_the_file_says_otherwise_and_true_is_not_written() -> R
             set(node("on", "filter", json!([])), "enabled", json!(true)),
             set(node("off", "filter", json!([])), "enabled", json!(false)),
         ],
-        "outputs": [],
     }))?;
     let read: Vec<&Value> = document
         .nodes

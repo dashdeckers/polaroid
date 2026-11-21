@@ -11,11 +11,11 @@ use crate::fault::{Fault, Stage};
 use crate::id::{FrameId, Name, NodeId};
 use crate::registry::{Registry, plugin_and_group};
 
-/// A file with its groups unfolded: its nodes, their faults, and the outputs of the file.
+/// A file with its groups unfolded: its nodes, their faults, and the frames the file collects.
 pub(super) struct Unfolded<'a> {
     pub(super) nodes: Vec<Flat<'a>>,
     pub(super) faults: Found,
-    pub(super) outputs: Vec<FrameId>,
+    pub(super) collect: Vec<FrameId>,
     document: &'a Document,
     registry: &'a Registry,
     /// The groups being unfolded, outermost first.
@@ -30,18 +30,18 @@ pub(super) fn unfold<'a>(
     let mut unfolded = Unfolded {
         nodes: Vec::new(),
         faults: Found::new(),
-        outputs: Vec::new(),
+        collect: Vec::new(),
         document,
         registry,
         way: Vec::new(),
     };
     unfolded.walk(&document.nodes, None, None, &[]);
-    unfolded.outputs = document
-        .outputs
+    unfolded.collect = document
+        .collect
         .iter()
-        .map(|output| {
+        .map(|frame| {
             unfolded
-                .lead(&document.nodes, None, output)
+                .lead(&document.nodes, None, frame)
                 .frame()
                 .clone()
         })

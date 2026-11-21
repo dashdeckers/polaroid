@@ -18,7 +18,7 @@ static NO_NAMES: LazyLock<Document> = LazyLock::new(|| Document {
     polars: String::new(),
     directory: PathBuf::new(),
     nodes: Vec::new(),
-    outputs: Vec::new(),
+    collect: Vec::new(),
     expressions: IndexMap::new(),
     values: IndexMap::new(),
     groups: IndexMap::new(),

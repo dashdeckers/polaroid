@@ -126,10 +126,7 @@ fn a_file_that_does_not_read_or_is_refused_whole_is_one_fault_of_stage_file_and_
 -> Result {
     let scratch = Scratch::new()?;
     scratch.write("text.json", "nope")?;
-    scratch.write(
-        "other.json",
-        r#"{ "polars": "0.55.2", "nodes": 3, "outputs": [] }"#,
-    )?;
+    scratch.write("other.json", r#"{ "polars": "0.55.2", "nodes": 3 }"#)?;
     let older = json!({ "polars": "0.0.1", "nodes": [] });
     scratch.pipeline("older.json", older)?;
     let refusals = [

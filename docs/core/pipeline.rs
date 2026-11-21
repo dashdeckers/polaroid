@@ -74,7 +74,7 @@ fn example() -> serde_json::Result<Pipeline> {
             node("half", "join", json!(["rows/frame", null])),
             node("gone", "nothing", json!([])),
         ],
-        "outputs": ["left/written", "left/kept"],
+        "collect": ["left/written", "left/kept"],
         "groups": { "export": { "nodes": [
             node("rows", "input", json!([])),
             node("keep", "filter", json!(["rows/frame"])),

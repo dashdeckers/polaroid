@@ -18,7 +18,7 @@ pub(crate) fn checked_in(
     nodes: Value,
     pipeline_directory: &Path,
 ) -> Result<Pipeline> {
-    let file = json!({ "polars": polars::VERSION, "nodes": nodes, "outputs": [] });
+    let file = json!({ "polars": polars::VERSION, "nodes": nodes });
     let document: Document = serde_json::from_value(file)?;
     Ok(check(
         &document,
