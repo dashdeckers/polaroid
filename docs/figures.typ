@@ -378,7 +378,7 @@
   }, name: <later>),
   piece((4.6, 2), "pipeline/walk", {
     set par(leading: 0.5em)
-    code[upstream(ids)\ downstream(ids)]
+    code[upstream(ids)\ downstream(ids)\ levels(targets)]
   }, name: <walks>),
   piece((3.2, 2), "polaroid_run", named(`polaroid_run`, [frames, files written]), name: <run>),
   edge(<file>, <doc>, "-|>", [load], label-side: left),

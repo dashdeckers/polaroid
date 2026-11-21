@@ -1,6 +1,6 @@
-//! Walks of the graph: what nodes read however far up, and what reads them however far down.
+//! Walks of the graph: up and down from nodes, and the levels in which kept frames are collected.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use super::Pipeline;
 use crate::id::{FrameId, NodeId};
@@ -42,6 +42,55 @@ impl Pipeline {
                 .cloned()
                 .unwrap_or_default()
         })
+    }
+
+    /// Returns the kept frames above `targets` in levels, each after every kept frame above it.
+    pub fn levels(
+        &self,
+        targets: &[FrameId],
+    ) -> Vec<Vec<FrameId>> {
+        let ids: Vec<NodeId> = targets
+            .iter()
+            .map(|frame| frame.node.clone())
+            .collect();
+        let upstream = self.upstream(&ids);
+        let read: Vec<&FrameId> = upstream
+            .iter()
+            .flat_map(|id| self.inputs(id))
+            .chain(targets)
+            .collect();
+        let mut depth: HashMap<&NodeId, usize> = HashMap::new();
+        let mut levels: BTreeMap<usize, Vec<FrameId>> = BTreeMap::new();
+        for id in &self.order {
+            let deepest = self
+                .inputs(id)
+                .map(|frame| {
+                    depth
+                        .get(&frame.node)
+                        .copied()
+                        .unwrap_or(0)
+                        + usize::from(
+                            self.collect
+                                .contains(frame),
+                        )
+                })
+                .max()
+                .unwrap_or(0);
+            depth.insert(id, deepest);
+            for frame in self
+                .collect
+                .iter()
+                .filter(|frame| frame.node == *id && read.contains(frame))
+            {
+                levels
+                    .entry(deepest)
+                    .or_default()
+                    .push(frame.clone());
+            }
+        }
+        levels
+            .into_values()
+            .collect()
     }
 
     /// Returns the frames the node `id` reads; none for an id that is no node.

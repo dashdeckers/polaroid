@@ -152,7 +152,8 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     [`collect`], [the frames a run collects whole into memory before anything reads them, each as
       `node/output`. Their readers start from those rows instead of the plan above, and nothing of
       them is written to disk. In Python it is `df = lf.collect()` followed by `df.lazy()`. A
-      caller plans the rest from their rows: see "Kept frames"],
+      caller collects them level by level and plans the rest from their rows: see "Kept
+      frames"],
       [when there are none],
     [`expressions`], [expressions by name, each as Polars writes an expression in JSON], [when
       there are none],
@@ -1486,12 +1487,16 @@ plans what reads it from those rows. The core collects nothing and holds nothing
 rows it is given.
 
 #snip("../polaroid_core/src/pipeline/plan.rs", item("plans_with", body: false))
+#snip("../polaroid_core/src/pipeline/walk.rs", item("levels", body: false))
+
+*A caller leads its frames first,* with `led`: the keys of `held` and the targets of `levels`
+are frames as the pipeline names them, as `kept` returns them, and a use's output given as
+`left/written` would match nothing.
 
 - *`plans_with` reads each frame of `held` from its rows, and plans nothing above it.* The rows
   are the plan, as `DataFrame::lazy` makes it, so a block above a held frame is not asked for its
   plan, and a source that lists its files lists none. Only the held frame is read so: another
   output of its node is planned as before. A held frame that is asked is returned as its rows.
-  The keys of `held` are frames as the pipeline names them, as `kept` returns them.
   #example("core/pipeline/kept.rs", "a_held_frame_is_read_from_its_rows_and_nothing_above_it_is_planned")
 - *A held frame that nothing asked reads is ignored,* and so is one that names no frame.
   #example("core/pipeline/kept.rs", "a_held_frame_that_nothing_asked_reads_is_ignored")
@@ -1502,6 +1507,21 @@ rows it is given.
   0: n != a". A reader below would otherwise compute on other columns without a word: a type
   changes what an expression computes, and the order changes what `all()` and a position select.
   #example("core/pipeline/kept.rs", "held_rows_whose_columns_are_not_those_check_found_are_refused")
+- *`levels` returns the kept frames above the targets, in the order to collect them:* each in a
+  later level than every kept frame above it, and as early as that allows. A caller collects one
+  level at a time, holds its rows, and plans the next level and at last the targets with
+  `plans_with`. Within a level the frames come in the order of the pipeline.
+  #example("core/pipeline/kept.rs", "a_chain_of_three_kept_frames_is_three_levels", "two_kept_frames_side_by_side_are_one_level", "a_frame_read_by_two_kept_frames_on_different_levels_comes_before_both")
+- *A kept frame is in a level only when a target is it or something above a target reads it.*
+  The unread second output of a node above is not collected, and a file with no kept frame
+  above the targets gives no level, so a caller runs as it would without them.
+  #example("core/pipeline/kept.rs", "a_kept_frame_above_no_target_is_in_no_level", "a_kept_output_that_nothing_reads_is_in_no_level_though_its_node_is_above", "a_kept_frame_that_is_a_target_is_in_a_level")
+- *Only the file's own `collect` counts,* led as wires are, so an output of a use is the frame of
+  its `output` node. A frame inside a group is kept only by making it an output of the group.
+  #example("core/pipeline/kept.rs", "a_kept_frame_given_by_a_use_is_the_frame_of_its_output_node")
+- *A node that is not enabled reads all its wires, as it does for `plans`,* though it hands only
+  the first on. So a kept frame on its second input is still in a level.
+  #example("core/pipeline/kept.rs", "a_node_that_is_not_enabled_reads_all_its_wires_as_it_does_for_plans")
 
 A kept frame is computed whole, as `collect()` computes it, and that is true for every caller:
 - *It is one draw.* An unseeded `sample` or shuffle above it is drawn once, and every reader sees
