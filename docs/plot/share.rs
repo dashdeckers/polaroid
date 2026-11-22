@@ -29,11 +29,14 @@ fn apart() -> Value {
 }
 
 /// Returns the words of the SVG of `args` over `rows`, joined by spaces.
-fn read(
+pub(crate) fn read(
     rows: Value,
     args: Value,
 ) -> Result<String> {
-    Ok(words(&picture((rows, args))?).join(" "))
+    let joined = words(&picture((rows, args))?).join(" ");
+    Ok(joined
+        .trim_end()
+        .to_owned())
 }
 
 /// Returns the width and height of the first plot area of `svg`, as its clip writes them.
@@ -102,7 +105,7 @@ fn an_axis_not_shared_fits_each_panel_to_its_own_rows_under_one_title() -> Resul
         ),
     ];
     for (more, [x, y], own_y) in cases {
-        let expected = format!("{x} x {y} y panel = a {wide}{own_y} panel = b \n");
+        let expected = format!("{x} x {y} y panel = a {wide}{own_y} panel = b");
         assert_eq!(read(apart(), dots(more))?, expected);
     }
     Ok(())
@@ -148,7 +151,7 @@ fn cells_under_own_axes_lie_on_the_positions_of_their_own_panel_under_one_colour
     assert!(found.contains("y panel = a 0 200 −50 0 50 100 150 panel = b"));
     assert_eq!(
         found
-            .matches(" heat ")
+            .matches("heat")
             .count(),
         1
     );
@@ -164,7 +167,7 @@ fn a_panel_without_rows_under_own_axes_is_drawn_empty_from_0_to_1() -> Result {
     ]);
     let more =
         json!({ "facet_rows": column("row"), "sharex": false, "sharey": false, "height": 400 });
-    let empty = "0.0 0.5 1.0 0.0 0.2 0.4 0.6 0.8 1.0 row = two \n";
+    let empty = "0.0 0.5 1.0 0.0 0.2 0.4 0.6 0.8 1.0 row = two";
     assert!(read(rows, dots(more))?.ends_with(empty));
     Ok(())
 }
@@ -209,7 +212,7 @@ fn limits_hold_in_every_panel_of_own_axes() -> Result {
     let y = "0 10 20 30 40 50";
     assert_eq!(
         found,
-        format!("0 50 100 x {y} y panel = a 0 50 100 {y} panel = b \n")
+        format!("0 50 100 x {y} y panel = a 0 50 100 {y} panel = b")
     );
     Ok(())
 }

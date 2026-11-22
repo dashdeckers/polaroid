@@ -47,10 +47,11 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
         ] {
             let place = format!("{at}/{name}");
             valid_axis(axis.limits, axis.scale, &axis.format, &place)?;
+            let made = (axis.scale, axis.limits, axis.fit);
             let (first, kept) = firsts
                 .entry((name, plot.key(share, cell)))
-                .or_insert_with(|| (at.clone(), axis.clone()));
-            if (kept.scale, kept.limits, kept.fit) != (axis.scale, axis.limits, axis.fit) {
+                .or_insert_with(|| (place.clone(), made));
+            if *kept != made {
                 let why = format!(
                     "panels sharing a scale agree on `scale`, `limits` and `fit`, as at {first}"
                 );

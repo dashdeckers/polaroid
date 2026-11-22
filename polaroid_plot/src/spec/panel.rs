@@ -60,7 +60,7 @@ pub enum Fit {
     Robust,
 }
 
-/// The panels that share one scale: each row's, each column's, or every one's if true.
+/// The panels that share one scale: every one if true, none if false, or each row's or column's.
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(
     rename_all = "snake_case",

@@ -183,7 +183,7 @@ fn fitted(
     }
 }
 
-/// Returns `drawn` with minor ticks in the format of `axis`, its title one a side if `shared`.
+/// Returns `drawn` ticked in the format of `axis`; one title a side if `shared`, else written ones.
 fn numbers(
     axis: &Axis,
     drawn: axis::Axis<'static, AnyContinuous>,
@@ -191,7 +191,8 @@ fn numbers(
 ) -> axis::Axis<'static, AnyContinuous> {
     let drawn = drawn
         .minor(true)
-        .share_label(shared);
+        .share_label(shared)
+        .keep_label(!shared && axis.label.is_some());
     match axis
         .format
         .as_deref()

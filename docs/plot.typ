@@ -250,12 +250,16 @@ and keeps its own axis titles when they read alike, as matplotlib's `subplots` w
 
 A shared scale is fitted over the rows of every panel that shares it, by the rule one panel is
 fitted by, so cells and a margin beside them line up. An axis whose scale a panel further out
-on its side also shows is inner: rustd3 leaves out its tick labels and its title, so the outer
-panel's title is the one shown. Panels that share nothing keep their own titles, and only a
-facet joins the equal titles of neighbours.
+on its side also shows is inner: rustd3 leaves out its tick labels, and its title unless a
+person wrote it in `label`, as matplotlib draws a label set on a shared axis; a title taken from
+the layers is left to the outer panel. Inner is judged by the panels, not by the grid's edge: a
+panel over a `null` cell keeps its tick labels. Panels that share nothing keep their own titles,
+and only a facet joins the equal titles of neighbours.
 
 #example("plot/between.rs", "col_and_row_share_a_scale_for_each_column_or_row_and_an_inner_axis_leaves_out_its_ticks")
-#example("plot/between.rs", "true_shares_one_scale_for_every_panel")
+#example("plot/between.rs", "true_shares_one_scale_fitted_over_every_panel_whichever_comes_first")
+#example("plot/between.rs", "a_shared_robust_or_log_scale_is_fitted_over_the_rows_of_both_panels_by_its_rule")
+#example("plot/between.rs", "a_written_label_on_an_inner_shared_axis_is_drawn_and_a_taken_one_left_out")
 #example("plot/between.rs", "row_and_col_share_a_scale_for_each_row_or_column_of_facets")
 #example("plot/between.rs", "a_null_cell_a_lone_panel_and_a_grid_of_one_draw_clean_under_every_sharing")
 
@@ -276,7 +280,7 @@ facet joins the equal titles of neighbours.
   hole inside a panel takes Polars' expression, as at the top level.
   #example("plot/panels.rs", "a_hole_at_a_channel_of_a_panel_takes_the_schema_of_a_polars_expression")
 - *Panels that share a scale agree on what makes it,* its `scale`, `limits` and `fit`; a
-  difference is refused at the later panel's axis, naming the panel it differs from. Each keeps
+  difference is refused at the later panel's axis, naming the axis it differs from. Each keeps
   its own label and format, and panels that share nothing may differ in all.
   #example("plot/between.rs", "panels_that_share_a_scale_and_differ_on_it_are_refused_at_the_later_axis")
 - *Refused, each at its field:* `layers` or an axis at the top level beside `panels`; `facet`
