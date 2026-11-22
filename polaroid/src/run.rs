@@ -101,14 +101,15 @@ fn ran(
     }
     let started = log.seconds();
     let level = |frames: &[FrameId], rows: &[DataFrame], took: Duration| {
-        let size: usize = rows
+        let bytes: usize = rows
             .iter()
             .map(DataFrame::estimated_size)
             .sum();
-        let seconds = took.as_secs_f64();
         log.line(&format!(
-            "collected the kept frames {}: {size} bytes held, in {seconds:.3} s",
-            quoted(frames)
+            "collected the kept frames {}: {:.1} MB held, in {:.3} s",
+            quoted(frames),
+            bytes as f64 / 1e6,
+            took.as_secs_f64()
         ));
     };
     let ran = polaroid_run::run_with(pipeline, &[], &writers, &output, Mode::Swap, level);

@@ -10,7 +10,7 @@ use polaroid_core::registry::Writes;
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage, Writing};
 use polars::prelude::*;
 
-use self::held::{asked, held};
+use self::held::held;
 use self::writings::writings;
 use crate::door::{Door, Mode};
 use crate::output::Output;
@@ -62,9 +62,18 @@ pub fn collect(
 ) -> Result<Vec<DataFrame>, Fault> {
     let frames = led(pipeline, frames)?;
     let held = held(pipeline, &frames, &[], |_, _, _| ())?;
-    let (plans, _) = plans(pipeline, &frames, &[], &held)?;
+    checked(pipeline, &frames, &held)
+}
+
+/// Collects `frames` in one call with `held` read, and returns their rows once their columns pass.
+fn checked(
+    pipeline: &Pipeline,
+    frames: &[FrameId],
+    held: &HashMap<FrameId, DataFrame>,
+) -> Result<Vec<DataFrame>, Fault> {
+    let (plans, _) = plans(pipeline, frames, &[], held)?;
     let (rows, _) = collected(plans, Vec::new())?;
-    columns(pipeline, &frames, &rows, &[], &[])?;
+    columns(pipeline, frames, &rows, &[], &[])?;
     Ok(rows)
 }
 
@@ -76,6 +85,22 @@ fn led(
     frames
         .iter()
         .map(|frame| pipeline.led(frame))
+        .collect()
+}
+
+/// Returns `frames` followed by the frame of each writer.
+fn asked(
+    frames: &[FrameId],
+    writings: &[Writing],
+) -> Vec<FrameId> {
+    frames
+        .iter()
+        .chain(
+            writings
+                .iter()
+                .map(|writing| &writing.frame),
+        )
+        .cloned()
         .collect()
 }
 

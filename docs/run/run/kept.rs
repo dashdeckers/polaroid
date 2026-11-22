@@ -1,12 +1,14 @@
 //! Kept frames: collected level by level before the rest, each once, and held until the run ends.
 
-use polaroid_core::{NodeId, Pipeline, Stage, caught};
-use polaroid_run::{Mode, Output, run_with};
+mod failed;
+
+use polaroid_core::{NodeId, Pipeline};
+use polaroid_run::{Mode, Output, collect, run_with};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
 use crate::blocks::seen;
-use crate::{Result, checked_file, files, frame, kept, node, place, put, rows, text};
+use crate::{Result, checked_file, frame, node, numbers, place, rows, text};
 
 /// Runs the writers `ids` of `pipeline` into `output`, and returns the kept frames of each level.
 fn levels(
@@ -206,48 +208,6 @@ fn a_kept_frame_that_a_writer_reads_directly_is_written_from_its_rows() -> Resul
 }
 
 #[test]
-fn a_failed_level_creates_no_target_and_leaves_the_output_directory_as_it_was() -> Result {
-    let (scratch, output) = place()?;
-    let missing = scratch
-        .0
-        .join("missing.csv");
-    let pipeline = checked_file(json!({ "nodes": [
-        rows("rows", &[1, 2]),
-        node("source", "scan", json!([]), json!({ "path": missing })),
-        csv("neg", "source/frame", "neg.csv"),
-        on("save", "save_csv", "rows/frame", json!({ "path": "kept.csv" })),
-    ], "collect": ["source/frame"] }))?;
-    for name in [
-        "kept.csv",
-        "neg.csv",
-        "notes.txt",
-    ] {
-        put(
-            &output
-                .directory()
-                .join(name),
-            "old",
-        )?;
-    }
-    let before = files(output.directory())?;
-    for mode in [Mode::Swap, Mode::Direct] {
-        let fault = levels(&pipeline, &["neg", "save"], &output, mode).err();
-        let said = fault.map(|fault| {
-            (
-                fault.stage,
-                fault
-                    .why
-                    .starts_with("collecting the kept frames 'source/frame': "),
-            )
-        });
-        assert_eq!(said, Some((Stage::Run, true)));
-        assert_eq!(files(output.directory())?, before);
-        assert_eq!(kept(&output)?, ["lock"]);
-    }
-    Ok(())
-}
-
-#[test]
 fn an_unseeded_sample_above_a_kept_frame_is_one_draw_for_its_readers() -> Result {
     let (_scratch, output) = place()?;
     let numbers: Vec<i64> = (1..=1000).collect();
@@ -300,50 +260,30 @@ fn a_filter_below_a_kept_frame_is_not_pushed_above_it() -> Result {
 }
 
 #[test]
-fn polars_panicking_while_it_plans_a_level_collects_that_level_again() -> Result {
-    let (_scratch, output) = place()?;
-    let numbers: Vec<i64> = (1..=10).collect();
-    let half = int_range(lit(0), len(), 1, IDX_DTYPE)
-        .shuffle(Some(1))
-        .cast(DataType::Float64)
-        .lt(lit(0.5) * len().cast(DataType::Float64));
-    let all = json!({ "predicates": [serde_json::to_value(col("n").gt(0))?] });
+fn collect_computes_a_kept_frame_above_two_frames_asked_once() -> Result {
+    let (high, low) = (
+        serde_json::to_value(col("n").gt(1))?,
+        serde_json::to_value(col("n").lt(3))?,
+    );
     let pipeline = checked_file(json!({ "nodes": [
-        rows("rows", &numbers),
-        on("split", "split", "rows/frame", json!({ "predicate": serde_json::to_value(half)? })),
-        on("a", "filter", "split/kept", all.clone()),
-        on("b", "filter", "split/kept", all),
-        csv("wd", "split/dropped", "dropped.csv"),
-        csv("wa", "a/frame", "a.csv"),
-        csv("wb", "b/frame", "b.csv"),
-    ], "collect": ["split/dropped", "a/frame", "b/frame"] }))?;
-    let level = [
-        frame("split/dropped")?,
-        frame("a/frame")?,
-        frame("b/frame")?,
-    ];
-    let plans: Vec<DslPlan> = pipeline
-        .plans(&level)
-        .into_iter()
-        .map(|plan| plan.map(|plan| plan.logical_plan))
-        .collect::<std::result::Result<_, _>>()?;
-    let alone = caught(|| LazyFrame::explain_all(plans, OptFlags::default() | OptFlags::STREAMING));
+        rows("rows", &[1, 2, 3]),
+        tally("a", "rows/frame", "collect kept"),
+        on("high", "filter", "a/frame", json!({ "predicates": [high] })),
+        on("low", "filter", "a/frame", json!({ "predicates": [low] })),
+    ], "collect": ["a/frame"] }))?;
+    let rows = collect(
+        &pipeline,
+        &[
+            frame("high/frame")?,
+            frame("low/frame")?,
+        ],
+    )?;
+    assert_eq!(passed("collect kept"), 3);
     assert_eq!(
-        alone
-            .err()
-            .map(|fault| fault.why)
-            .as_deref(),
-        Some("internal error: entered unreachable code")
+        rows.iter()
+            .map(numbers)
+            .collect::<Result<Vec<Vec<i64>>>>()?,
+        [[2, 3], [1, 2]]
     );
-    let ran = levels(&pipeline, &["wd", "wa", "wb"], &output, Mode::Swap)?;
-    assert_eq!(
-        ran,
-        [[
-            "split/dropped",
-            "a/frame",
-            "b/frame"
-        ]]
-    );
-    assert_eq!(sorted(&output, "a.csv").len(), 6);
     Ok(())
 }

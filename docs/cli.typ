@@ -383,9 +383,13 @@ log. A run logs:
 - each incomplete writer, the pipeline file's real path as `Output::open` found it, the output
   directory's, and the writers;
 - with `--verbose`, the plan of each writer's frame alone as Polars optimizes it, from `explain`,
-  or the text of the fault or panic that stopped it; the run hands Polars all writers at once;
-- each level of kept frames as it is collected: "collected the kept frames `rows/frame`: 16 bytes
-  held, in 0.002 s", the size being Polars' estimate of the rows held;
+  or the text of the fault or panic that stopped it; the run hands Polars all writers at once.
+  These are the plans without kept frames: above a kept frame they show the whole plan, not the
+  rows the run holds;
+- each level of kept frames as it is collected: "collected the kept frames `rows/frame`: 9663.7 MB
+  held, in 41.250 s", in millions of bytes with one decimal. The size is Polars' estimate of the
+  rows held (`DataFrame::estimated_size`), and it counts twice the buffers that two kept frames
+  share;
 - how long the run took, then what it printed: the line of the targets written, or the fault, the
   line about `--locate`, how long the search took, and the answer of `locate`.
 
@@ -393,7 +397,7 @@ log. A run logs:
 
 - *The log is made anew by each run, and has the plans only when `--verbose` asks.*
   #example("cli/run/log.rs", "the_log_is_made_anew_by_each_run_and_has_the_plans_only_when_verbose")
-- *The log has a line for each level of kept frames,* with its frames, the bytes held and the
+- *The log has a line for each level of kept frames,* with its frames, the megabytes held and the
   seconds it took.
   #example("cli/run/log.rs", "the_log_has_a_line_for_each_level_of_kept_frames_with_its_size_and_seconds")
 

@@ -285,10 +285,10 @@ written, the output and the mode, and it returns the frames in the order asked, 
 `run_with` is `run` that also calls a function with each level of kept frames, its rows and the
 time it took; `polaroid run` logs them, and gives it every enabled writer, no frame and swap mode
 (@cli). `collect` is for frames alone, as a preview asks: it takes no output, no lock and no
-directory, and touches nothing on disk. All go through the same steps for the kept frames, the
-plans, the one last collect and the columns.
+directory, and touches nothing on disk. It collects the kept frames above its frames as a run
+does, then its frames with `checked`, the step each level of kept frames is collected with.
 
-#snip("../polaroid_run/src/run.rs", item("run_with"), item("collect"))
+#snip("../polaroid_run/src/run.rs", item("run_with"), item("collect"), item("checked"))
 
 Each step is a function, and the first fault ends the run. Nothing is touched before everything
 that can be known is known:
@@ -298,13 +298,13 @@ that can be known is known:
   incomplete, not enabled, missing, or no writer.
 + `led` names each frame wanted as the pipeline does.
 + `clashes` compares the files read with the targets, as the section before says.
-+ `plans` asks the pipeline once for every plan: the frames wanted and the frame each writer
-  writes.
++ `plans` asks the pipeline, in one call, for the plans of the frames wanted and of the frame
+  each writer writes, so every fault is found before anything is collected.
 + The door opens: it takes the lock, checks the way to every target with nothing made, refuses an
   `old` that is not empty, and makes `new` anew.
 + `held` collects the kept frames above the frames wanted and the writers' frames, level by
-  level, and holds their rows; with none, the plans of the step before are kept as they are.
-  Then `plans` asks again, with the held frames read from their rows.
+  level, and holds their rows. With none, the plans of the step before are the ones collected;
+  with some, `plans` asks once more, with the held frames read from their rows.
 + `sinks` hands each sink's plan to Polars' `sink`, with the file the door creates. A fault of
   that call names the sink.
 + `collected` collects every plan in one call, with the streaming engine, so a part that several
@@ -329,9 +329,10 @@ that can be known is known:
   #example("run/run/chain.rs", "a_chain_of_five_thousand_nodes_is_run_with_the_streaming_engine_on_a_small_stack")
 - *Collecting frames makes nothing on disk,* and works while another run holds the lock.
   #example("run/run/asked.rs", "collecting_frames_makes_nothing_on_disk_and_works_while_a_run_holds_the_lock")
-- *Shared work is computed once, and planned once.* The plans come from one call of `plans`, so
-  Polars sees the shared parts, and the collect is one call. The test counts the rows that pass
-  through a block, and the calls of its `plan`.
+- *Shared work is computed once, and planned once, in a file with no kept frame above what is
+  run.* The plans come from one call of `plans`, so Polars sees the shared parts, and the collect
+  is one call. The test counts the rows that pass through a block, and the calls of its `plan`.
+  Kept frames plan each node twice ("Kept frames first").
   #example("run/run.rs", "a_part_that_several_frames_share_is_computed_once_and_planned_once")
 - *`write` is called once, with all its rows, also when there are none,* and never when the data
   above it failed. The test counts the calls.
@@ -360,11 +361,18 @@ that can be known is known:
 
 A kept frame is a frame of the file's `collect` (@core, "Kept frames"). The run asks the pipeline
 for the `levels` of the kept frames above the frames wanted and the writers' frames. Each level is
-one call of `plans_with` on the rows held so far, one streaming collect through the same function
-as the last collect, and the same check of the columns; its rows are then held. The last collect
-is the run as before, planned with `plans_with` on every held frame.
+collected by `checked`, as `collect` collects its frames: planned with `plans_with` on the rows
+held so far, one streaming collect, and the check of the columns; its rows are then held. The last
+collect is the run as before, planned with `plans_with` on every held frame.
 
 #snip("../polaroid_run/src/run/held.rs", item("held"))
+
+*A file with kept frames plans each node twice:* once to find every fault before anything is
+collected, and once from the rows held, in its level or in the last step. A node above a kept
+frame that a reader below it also reads is planned three times, and computed twice (@core, "Kept
+frames"). A block whose `plan` reads a file pays each time: `read_excel` opens the workbook and
+reads its header, and `each_file` lists its files. A part read around a kept frame reads its files
+again, so a file changed during the run can be read as it is then.
 
 - *A heavy step that two shared parts read runs once when it is kept,* where it runs twice
   without, and the files written have the same rows.
@@ -375,11 +383,21 @@ is the run as before, planned with `plans_with` on every held frame.
 - *A kept frame above no writer and no frame wanted is not collected,* and a file with no kept
   frame above them runs in one collect, exactly as before.
   #example("run/run/kept.rs", "a_kept_frame_above_no_writer_is_not_collected")
-- *The lock is taken before the first level and held to the end.* Sinks are made in the last step
-  only, so a level that fails creates no target and deletes none, in swap mode and in direct mode.
-  Its fault says which kept frames were being collected: "collecting the kept frames
-  'source/frame': …".
-  #example("run/run/kept.rs", "a_failed_level_creates_no_target_and_leaves_the_output_directory_as_it_was")
+- *`collect` collects the kept frames above its frames first, as a run does,* so a kept frame that
+  two frames asked read is computed once.
+  #example("run/run/kept.rs", "collect_computes_a_kept_frame_above_two_frames_asked_once")
+- *The lock is taken before the first level and held to the end,* so a second run into the same
+  output directory, started while a level is collected, is refused.
+  #example("run/run/kept/failed.rs", "a_second_run_into_the_output_directory_is_refused_while_a_level_is_collected")
+- *A level that fails creates no target and deletes none,* in swap mode and in direct mode, since
+  sinks are made in the last step only. Its fault says which kept frames were being collected:
+  "collecting the kept frames 'source/frame': …".
+  #example("run/run/kept/failed.rs", "a_failed_level_creates_no_target_and_leaves_the_output_directory_as_it_was")
+- *A level whose columns differ from the check's is refused at stage `Columns`* of its node, with
+  its kept frames named: "collecting the kept frames 'lies/frame': the run gave the columns n: str,
+  and the check found n: i64". Without the kept frame, a sink of the same frame compares no
+  columns and writes the text.
+  #example("run/run/kept/failed.rs", "a_level_whose_columns_differ_from_the_check_is_refused_with_its_kept_frames_named")
 - *The rules of a kept frame hold here as in the core:* its readers share one draw, and nothing
   below it is pushed above it, so a step above it computes every row.
   #example("run/run/kept.rs", "an_unseeded_sample_above_a_kept_frame_is_one_draw_for_its_readers", "a_filter_below_a_kept_frame_is_not_pushed_above_it")
@@ -387,7 +405,7 @@ is the run as before, planned with `plans_with` on every held frame.
   collect needs; a frame too large for memory ends the process, with no fault to give.
 - *Polars' panic while planning is met in each level alone:* a level that panics is collected
   again without common-subplan elimination, and the other levels keep their shared parts.
-  #example("run/run/kept.rs", "polars_panicking_while_it_plans_a_level_collects_that_level_again")
+  #example("run/run/kept/failed.rs", "polars_panicking_while_it_plans_a_level_collects_that_level_again")
 
 #note(kind: "Polars 0.55.2")[
   Polars' optimizer panics while it plans some shared plans: "internal error: entered unreachable

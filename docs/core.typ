@@ -1537,13 +1537,13 @@ A kept frame is computed whole, as `collect()` computes it, and that is true for
   A `select` above it is the way to keep fewer columns.
 - *A part read around it is computed once for each collect that needs it.* A node above a kept
   frame that a reader below it also reads is computed in the kept frame's level and again in a
-  later one, since Polars shares a part only within one collect.
+  later one, since Polars shares a part only within one collect, and reads its files again.
 - *A cast that fails only on rows a later filter drops fails the run.* Without the kept frame
   Polars may push the filter below the cast, and the run passes.
 - *It must fit in memory.* A frame too large ends the process, with no fault to give.
 
 #note(kind: "Not in the core")[
-  Running is its own crate, `polaroid_run`. It creates every target itself, runs the plans in
-  one call, and moves the results into the output directory when the whole run succeeded, as the
+  Running is its own crate, `polaroid_run`. It creates every target itself, collects each level
+  of kept frames and then the rest in one call, and moves the results into the output directory when the whole run succeeded, as the
   chapter "Running" says.
 ]

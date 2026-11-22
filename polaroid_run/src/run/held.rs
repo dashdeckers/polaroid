@@ -4,10 +4,9 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use polaroid_core::{Fault, FrameId, Pipeline, Writing};
-use polars::prelude::*;
+use polars::prelude::DataFrame;
 
-use super::columns;
-use crate::stream::streamed;
+use super::{asked, checked};
 
 /// Collects the kept frames above `frames` and the writers' level by level, and returns their rows.
 pub(super) fn held(
@@ -19,24 +18,18 @@ pub(super) fn held(
     let mut held = HashMap::new();
     for level in pipeline.levels(&asked(frames, writings)) {
         let started = Instant::now();
-        let rows = pipeline
-            .plans_with(&level, &held)
-            .into_iter()
-            .collect::<Result<Vec<LazyFrame>, Fault>>()
-            .and_then(streamed)
-            .and_then(|rows| columns(pipeline, &level, &rows, &[], &[]).map(|()| rows))
-            .map_err(|fault| {
-                let names: Vec<String> = level
+        let rows = checked(pipeline, &level, &held).map_err(|fault| Fault {
+            why: format!(
+                "collecting the kept frames {}: {}",
+                level
                     .iter()
                     .map(|frame| format!("'{frame}'"))
-                    .collect();
-                let why = format!(
-                    "collecting the kept frames {}: {}",
-                    names.join(", "),
-                    fault.why
-                );
-                Fault { why, ..fault }
-            })?;
+                    .collect::<Vec<String>>()
+                    .join(", "),
+                fault.why
+            ),
+            ..fault
+        })?;
         each(&level, &rows, started.elapsed());
         held.extend(
             level
@@ -45,20 +38,4 @@ pub(super) fn held(
         );
     }
     Ok(held)
-}
-
-/// Returns `frames` followed by the frame of each writer.
-pub(super) fn asked(
-    frames: &[FrameId],
-    writings: &[Writing],
-) -> Vec<FrameId> {
-    frames
-        .iter()
-        .chain(
-            writings
-                .iter()
-                .map(|writing| &writing.frame),
-        )
-        .cloned()
-        .collect()
 }

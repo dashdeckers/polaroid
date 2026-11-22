@@ -57,8 +57,8 @@ running is a crate of its own, `polaroid_run`.
 == Who knows what
 
 Each concern of polaroid has one home. The core knows the file, names, checking and plans.
-`polaroid_run` runs: it owns the output directory, creates every target itself, runs the plans
-in one call, and moves the results into the output directory when the whole run succeeded. What
+`polaroid_run` runs: it owns the output directory, creates every target itself, collects each
+level of kept frames and then the rest in one call, and moves the results into the output directory when the whole run succeeded. What
 lasts between two calls, such as frames from an earlier Run, caches and signatures, the child
 process and Stop, is planned and not built. *The core checks and gives plans, and it never runs.* A `?` marks a concern whose home is
 not decided.
@@ -109,8 +109,8 @@ A caller gives `check` a `Document`, a `Registry`, the `Kernels` it may call and
 directory, where a relative path the file reads starts, and gets a `Pipeline` back. Everything else
 is asked of the pipeline: its faults, the order of its nodes, a node as it was read with its
 state, the columns of a frame, the plans of the frames asked, the writes, and what is up and down
-stream of a node. `polaroid_run` creates every target itself, runs the plans in one call, and
-moves the results into the output directory when the whole run succeeded, as "Running" says.
+stream of a node. `polaroid_run` creates every target itself, collects each level of kept frames and then the
+rest in one call, and moves the results into the output directory when the whole run succeeded, as "Running" says.
 
 #figured(surface)
 
