@@ -4,7 +4,7 @@
 = Running <run>
 
 The crate `polaroid_run` runs a checked pipeline. It is the only code that writes, replaces or
-deletes a pipeline's output, and it promises three things.
+deletes what a pipeline writes, and it promises three things.
 
 - *polaroid creates, replaces and deletes files only inside one output directory that it owns,* and
   never touches anything outside it, nor anything inside it that is no target of the run.
@@ -32,13 +32,13 @@ It does not hold against these, each said once here:
   so in direct mode such a file is cut short before Polars reads it.
 - *Another program that changes the output directory at the same moment* is not guarded against.
 
-Each rule below is held by a test in `docs/run`, named after the rule. The tests make their
+Each rule below is pinned by a test in `docs/run`, named after the rule. The tests make their
 directories in the temporary directory and remove them after.
 
 == The output directory
 
 `Output` is the output directory, by its real path. It is opened with the directory and the pipeline
-file, and the answer is the output or a fault at stage `Output` that says why in plain words.
+file, and the answer is an `Output` or a fault at stage `Output` that says why in plain words.
 *Every fault about the output directory that names no node is of stage `Output`:* a directory
 refused or not named, `.polaroid_run` or its `new` that cannot be made, the lock another run
 holds, old targets in `.polaroid_run/old`, and an `old` that cannot be deleted after a finished
@@ -117,10 +117,10 @@ there, and notes the directories it makes, so a swap that fails can remove them 
 - *A target's names are those of the core's `relative`, as written,* split at `/` and at `\`. So
   `pics\a.png` makes the directory `pics` on every platform.
   #example("run/door.rs", "a_backslash_in_a_target_makes_a_directory_on_every_platform")
-- *The run takes three rules from the check and holds the rest itself.* A `Pipeline` comes only
-  from `check`, which has already refused a target's wrong names, a target inside `.polaroid_run`, and
-  two targets where one begins the other; the run holds the way to each target, the links on it,
-  and the real paths of the files read.
+- *The run takes three rules from the check and checks the rest itself.* A `Pipeline` comes only
+  from `check`, which has already refused a target's wrong names, a target inside `.polaroid_run`,
+  a directory target and a target inside it; the run checks the path to each target, the links on
+  it, and the real paths of the files read.
   #example("run/door.rs", "a_target_inside_polaroids_own_directory_is_refused_by_the_check_and_never_runs")
 
 == One run at a time
@@ -163,7 +163,9 @@ directory at it, and a log that cannot be opened or emptied are all one `Fault` 
 == Writing aside, then swapping
 
 A target is a file, for `Sink` and `Write`, or a directory, for `WriteFiles`, and *a run replaces
-each target whole.* Nothing else in the output directory is touched.
+each target whole.* Nothing else in the output directory is touched. The door, `Door` in
+`polaroid_run/src/door.rs`, is the only code that creates, moves aside, moves in and deletes
+targets; the steps of "Running" open it and finish it.
 
 - *A swap run starts with a new `.polaroid_run/new`.* One left by an earlier run is removed first, in
   both modes: a directory with all in it, a link or a file alone, never followed.
@@ -253,7 +255,7 @@ cover these:
     [`run`], [every source of the nodes above the frames asked and the writers, relative or
       absolute, made real: a relative one joined to the pipeline's directory, what exists of it
       resolved, links and `..` included, and for a source read as a glob the part from its first
-      glob on kept as a pattern; a source read as plain text is resolved whole. It is compared
+      glob on left as a pattern; a source read as plain text is resolved whole. It is compared
       with the real path of every target of this run],
     [neither], [a hard link to a target under another name, and a file that a block reads without
       naming it in `reads`],
@@ -281,12 +283,12 @@ cover these:
 == Running
 
 `run` is for writing. It is given the pipeline, the frames wanted, the nodes whose targets are
-written, the output and the mode, and it returns the frames in the order asked, or one fault.
-`run_with` is `run` that also calls a function with each level of kept frames, its rows and the
-time it took; `polaroid run` logs them, and gives it every enabled writer, no frame and swap mode
-(@cli). `collect` is for frames alone, as a preview asks: it takes no output, no lock and no
-directory, and touches nothing on disk. It collects the kept frames above its frames as a run
-does, then its frames with `checked`, the step each level of kept frames is collected with.
+written, the output directory (`Output`) and the mode, and it returns the frames in the order asked,
+or one fault. `run_with` is `run` that also calls a function with each level of kept frames, its
+rows and the time it took; `polaroid run` logs them, and gives it every enabled writer, no frame and
+swap mode (@cli). `collect` is for frames alone, as a preview asks: it takes no output directory and
+no lock, and touches nothing on disk. It collects the kept frames above its frames as a run does,
+then its frames with `checked`, the step each level of kept frames is collected with.
 
 #snip("../polaroid_run/src/run.rs", item("run_with"), item("collect"), item("checked"))
 

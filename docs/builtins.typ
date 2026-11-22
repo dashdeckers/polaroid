@@ -21,12 +21,11 @@ other library of blocks does, and it holds the built-in blocks to four rules.
   Polars' own, and each block's table gives Python's names beside them. The last part of this
   chapter lists where a block differs from Python, and why.
 
-Each rule below is held by a test in `docs/builtins`, named after the rule, but those said to be
-measured once or read in Polars' source. The tests that go
-through `check` use the core's test blocks `rows`, a source of literal columns, and `scan`, a
-source of a CSV file that tells Polars its columns. *The tests collect their rows with the
-streaming engine, as a run does* (@run), and a test whose rows come in no promised order sorts
-them before it compares.
+Each rule below is pinned by a test in `docs/builtins`, named after the rule, but those said to be
+measured once or read in Polars' source. The tests that go through `check` use the core's test
+blocks `rows`, a source of literal columns, and `scan`, a source of a CSV file that tells Polars its
+columns. *The tests collect their rows with the streaming engine, as a run does* (@run), and a test
+whose rows come in no promised order sorts them before it compares.
 
 == The list of blocks
 
@@ -45,14 +44,15 @@ of them at once.*
   computes. The test reads a `table` of whole numbers, texts and flags with nulls, and two cases
   where Polars disagrees with itself, both of list columns, are not in it.
 - *A check reads no rows, so every block checks over a file whose rows cannot be read.* A block
-  that reads a frame reads it from a CSV file that is not there; `scan_parquet` reads a Parquet
-  file whose footer is sound and whose rows are bytes of 255, since a check of a Parquet scan
-  reads the footer, alone and under `each_file` over two such files of other columns, and
-  `scan_csv` a CSV file whose header is sound, whose typed value does not fit its type, and whose
-  untyped column the check must find text though its one value is a number, and `read_excel` a
-  workbook whose column typed as whole numbers holds a text. The test then streams
-  each source to see it fail. So *a value that fails only on the rows passes the check and fails
-  at the run.* A `table` reads no file at all, and checks as every other fixture does.
+  that reads a frame reads it from a CSV file that is not there. Each source gets a file whose
+  rows cannot be read. For `scan_parquet` it is a Parquet file with a sound footer, since a check
+  of a Parquet scan reads the footer, and rows of bytes of 255, alone and as two such files of
+  other columns under `each_file`. For `scan_csv` it is a CSV file with a sound header and a typed
+  value that does not fit its type; the check must also find its untyped column as text, though
+  its one value is a number. For `read_excel` it is a workbook with a text in a column typed as
+  whole numbers. The test then streams each source to see it fail. So *a value that fails only on
+  the rows passes the check and fails at the run.* A `table` reads no file at all, and checks as
+  every other fixture does.
 
 *Each block that makes a frame comes with a fixture,* a small pipeline in which it works, and a
 block added without one fails a test that names it. A fixture's block is that of its last node.
@@ -128,6 +128,10 @@ A `note` makes no frame, so it has none.
   )
 }
 
+These are not every block a pipeline file can name: the core adds `input` and `output` to every
+registry (@core), the binary adds `plot` (@plot), and a plugin adds its groups, such as
+`utils.sample` (@utils, "Groups").
+
 == Sources <builtins-sources>
 
 A source makes a frame and has no input: `scan_parquet` and `scan_csv` read files on this
@@ -145,16 +149,16 @@ Polars reads it as a glob,* and the core compares it with every target of the pi
 - *A relative path starts at the pipeline's directory,* of `scan_parquet` and of `scan_csv`
   alike: the core joins it in `path` before the block plans (@core).
   #example("builtins/blocks/sources.rs", "a_relative_path_starts_at_the_pipelines_directory")
-- *A pipeline's directory whose name has `[`, `*` or `?` changes no file a source finds,* for a
-  file, a directory, a glob, `each_file`, a CSV glob or a link, except a directory whose own name
-  has such a character and is read with `glob` on: Polars reads it literally where it exists as
-  written, and as a glob in such a pipeline's directory, where it finds nothing; read it with
-  `"glob": false`. `path` is a glob by its own characters alone, which `ScanPath` notes when the
-  args are read, since the core's join cannot tell it later. A source turns Polars' glob off for a
-  path without one; for a path with one, the core escapes the directory's name. A directory still
-  gives the hive columns of its `key=value` directories, which Polars would turn off for a path with
-  such a character in it. A directory whose name is no text is a fault for a glob, and never another
-  directory's files.
+- *A `[`, `*` or `?` in the name of the pipeline's directory does not change which files a source
+  finds,* for a file, a directory, a glob, `each_file`, a CSV glob or a link. The one exception is
+  a directory whose own name has such a character, read with `glob` on: Polars reads it literally
+  where it exists as written, and as a glob in such a pipeline's directory, where it finds
+  nothing. Read it with `"glob": false`. `path` is a glob by its own characters alone, which
+  `ScanPath` notes when the args are read, since the core's join cannot tell it later. A source
+  turns Polars' glob off for a path without one; for a path with one, the core escapes the
+  directory's name. A directory still gives the hive columns of its `key=value` directories, which
+  Polars would turn off for a path with such a character in it. A directory whose name is no text is
+  a fault for a glob, and never another directory's files.
   #snip("../polaroid_builtins/src/blocks/sources.rs", item("ScanPath"))
   #example("builtins/blocks/sources/directory.rs", "every_kind_of_relative_source_reads_in_a_pipelines_directory_whose_name_has_glob_characters", "hive_columns_below_a_directory_are_found_in_a_pipelines_directory_whose_name_has_glob_characters", "a_glob_in_a_pipelines_directory_whose_name_is_not_text_is_a_fault_and_never_anothers_rows")
 - *`"glob": false` reads `path` as plain text,* as Python's `glob=False`, so a name such as
@@ -236,10 +240,10 @@ the crate `polars-async`.
   #example("builtins/blocks/sources/each_file.rs", "each_file_reads_nested_directories_and_a_column_for_each_key_value_one", "under_each_file_hive_columns_come_from_the_path_as_written_and_below")
 - *The hive columns of `each_file` are typed per file, and where the values of one key are of
   different kinds across directories, the stacked column is widened as `concat` widens any two
-  columns;* a date beside a number gives the number, `01` beside `x` the text `1`, and Spark's
-  null partition beside numbers a text. Values of one kind read as a scan of their directory
-  reads them. A person who needs one type gives `hive.schema`: a value that does not fit it,
-  `2024-01-01` as an `Int64`, stops the plan with Polars' "invalid primitive value found during
+  columns.* A date beside a number becomes the number; `01` beside `x` becomes the text `1`; and
+  Spark's null partition beside numbers becomes text. Values of one kind read as a scan of their
+  directory reads them. A person who needs one type gives `hive.schema`: a value that does not fit
+  it, `2024-01-01` as an `Int64`, stops the plan with Polars' "invalid primitive value found during
   CSV parsing".
   #example("builtins/blocks/sources/each_file.rs", "under_each_file_hive_values_of_one_kind_read_as_a_scan_of_their_directory_reads_them", "under_each_file_hive_values_of_two_kinds_are_typed_per_file_and_widened_as_concat_widens", "under_each_file_hive_schema_gives_values_of_two_kinds_one_type_or_stops_where_one_does_not_fit")
 - *A listing that finds no file is refused at `/path`,* at stage `Plan`: "no file is found at
@@ -323,7 +327,7 @@ the text as that type, as Python's `schema_overrides` does.
 - *A type for a column the file lacks is refused at its name,* at stage `Plan`: "the file has no
   column \`sped\`". Polars would leave the misspelt column as text without a word. The block
   reads the header a second time to see it, only when the node gives types, and leaves Polars'
-  own faults, such as a file that is not there, to the step of columns.
+  own faults, such as a file that is not there, to stage `Columns`.
   #snip("../polaroid_builtins/src/blocks/sources/csv.rs", item("lacks"))
   #example("builtins/blocks/sources/csv/types.rs", "a_type_for_a_column_the_file_lacks_is_refused_at_its_name")
 - *`try_parse_dates` is refused,* since with every column text it finds no date and leaves the
@@ -483,11 +487,10 @@ of a sheet, and the node is not streamed, though the nodes after it are. A later
   #example("builtins/blocks/sources/excel/cells.rs", "a_type_given_by_name_casts_the_column_a_date_keeps_its_time_and_a_zone_takes_it_as_utc")
   #example("builtins/blocks/sources/excel.rs", "a_type_for_a_column_the_header_lacks_or_a_zone_polars_cannot_parse_is_refused_at_its_place")
 - *A date cell is a date-time, and as text it reads `2024-01-15 00:00:00`.* A time-of-day cell, a
-  serial below 1, reads as a date-time on 1899-12-31, the day calamine counts it on (on
-  1904-01-01 in a workbook of the 1904 date system), and a `Time` type takes its time of day. The
-  block counts the days in a few lines of its own, with no crate of dates, as calamine's
-  `as_datetime` counts them, which Python's engine uses, so Excel's
-  1900-02-29, a day that never was, reads 1900-02-28.
+  serial below 1, reads as a date-time on 1899-12-31, the day calamine counts it on (on 1904-01-01
+  in a workbook of the 1904 date system), and a `Time` type takes its time of day. The block counts
+  the days in a few lines of its own, with no crate of dates, as calamine's `as_datetime` counts
+  them, which Python's engine uses, so Excel's 1900-02-29, a day that never was, reads 1900-02-28.
   #example("builtins/blocks/sources/excel/cells.rs", "a_date_and_a_time_of_day_read_as_datetimes_as_text_when_untyped_and_a_time_takes_the_time", "a_1904_workbook_counts_from_1904_and_excels_1900_02_29_reads_1900_02_28")
 - *Repeated names are renamed as Polars' CSV reader renames them:* `n`, `n_duplicated_0`,
   `n_duplicated_1`. A name that collides with such a made-up name, as in `n, n, n_duplicated_0`,
@@ -495,12 +498,12 @@ of a sheet, and the node is not streamed, though the nodes after it are. A later
   #example("builtins/blocks/sources/excel.rs", "repeated_names_become_name_and_name_duplicated_0_and_one_that_collides_fails_the_run")
 - *An empty sheet is a frame of no columns and no rows.*
   #example("builtins/blocks/sources/excel.rs", "an_empty_sheet_is_a_frame_of_no_columns")
-- *Two nodes never share a read, also of one sheet read the same way: each opens the workbook;
-  a node read by several nodes is read once within one collect,* and a kept frame between them
-  reads it again (@run, "Kept frames first"). Polars merges two functions of one name over one
-  frame, and a function knows only its name, so each `plan` of the block starts from a frame of
-  its own. The tests run two nodes through the runner, with every optimization of a run: two
-  sheets, two workbooks, two header rows and two sets of types stay apart, and the same sheet
+- *Each `read_excel` node opens its workbook itself, even when two nodes read the same sheet in the
+  same way.* A node that several nodes read is read once within one collect, and a kept frame
+  between them reads it again (@run, "Kept frames first"). Polars merges two functions of one name
+  over one frame, and a function knows only its name, so each `plan` of the block starts from a
+  frame of its own. The tests run two nodes through the runner, with every optimization of a run:
+  two sheets, two workbooks, two header rows and two sets of types stay apart, and the same sheet
   read twice has equal rows.
   #example("builtins/blocks/sources/excel/apart.rs", "two_maps_of_one_name_over_one_frame_merge_in_polars", "two_nodes_on_two_sheets_of_one_workbook_keep_their_own_rows_in_one_run", "the_same_sheet_read_twice_has_equal_rows")
 
@@ -516,7 +519,7 @@ of a sheet, and the node is not streamed, though the nodes after it are. A later
   - no `columns`: the block `select` keeps the columns a pipeline needs;
   - one workbook by its path, no list, glob or open file, and no `include_file_paths`, since a
     node reads one file it names;
-  - a row with no value is kept as a row of nulls, where Python's `drop_empty_rows` drops it,
+  - a row with no value stays a row of nulls, where Python's `drop_empty_rows` drops it,
     since the frame shows the sheet as it is;
   - a column without a name is not read, where Python names it `__UNNAMED__` and drops it only
     if it is empty, since a check cannot tell from the header whether it is; and an empty sheet
@@ -537,13 +540,14 @@ expression is wrong with the columns, and the check finds it.
 - *`select` keeps only the columns of its expressions, in their order.*
   #example("builtins/blocks/expressions.rs", "select_keeps_only_the_columns_of_its_expressions_in_their_order")
 - *`filter` keeps the rows where every predicate is true,* and drops a row where one is false or
-  null. *Each predicate sees the whole frame,* not the rows the one before kept, and *no
+  null. *Each predicate sees the whole frame,* not the rows the one before let through, and *no
   predicate keeps every row,* as Python's `filter()` does.
   #example("builtins/blocks/expressions.rs", "filter_keeps_the_rows_where_every_predicate_holds", "filter_drops_a_row_where_a_predicate_is_null")
   #example("builtins/blocks/expressions.rs", "every_predicate_of_filter_sees_the_whole_frame_and_none_keeps_every_row")
 - *`group_by` makes one row per group,* with the keys first and a column for each aggregation.
   The groups come in the order they first appear only when `maintain_order` is on, which is
-  slower; a file may leave it out, and it is then off. *With no keys, all rows are one group.*
+  slower; a pipeline file may leave it out, and it is then off. *With no keys, all rows are one
+  group.*
   #example("builtins/blocks/expressions.rs", "group_by_makes_one_row_per_group_in_the_order_they_first_appear_when_asked")
   #example("builtins/blocks/expressions.rs", "group_by_with_no_keys_makes_all_rows_one_group")
 - *`group_by` with no aggregations makes the keys alone, and with neither keys nor aggregations
@@ -551,8 +555,8 @@ expression is wrong with the columns, and the check finds it.
   without keys into a `select`, and a `select` of nothing keeps the count of rows and no column.
   Neither is refused.
   #example("builtins/blocks/expressions.rs", "group_by_with_no_aggs_makes_the_keys_and_with_neither_no_columns_as_python")
-- *A file of these blocks checks, with the columns of every frame, and plans.* An expression in
-  a file is Polars' own JSON: the literal 2 is `{"Literal": {"Dyn": {"Int": 2}}}`.
+- *A pipeline file of these blocks checks, with the columns of every frame, and plans.* An
+  expression in a file is Polars' own JSON: the literal 2 is `{"Literal": {"Dyn": {"Int": 2}}}`.
   #example("builtins/blocks.rs", "a_file_of_the_four_expression_blocks_checks_and_plans")
 - *A column that is not there is a fault of the node at stage `Columns`,* found without a row.
   #example("builtins/blocks.rs", "a_column_that_is_not_there_is_a_fault_of_the_node_at_stage_columns")
@@ -569,10 +573,10 @@ incomplete, not faulty, as every node is.
 
 - *`join` joins the `left` frame to the `right` frame where the keys match.* `left_on` and
   `right_on` are lists of expressions, matched by place, as in the old block; Python's `on`, for
-  the same keys on both sides, is not an arg, so a file writes the keys on both sides. `options` is
-  Polars' `JoinArgs`: `how`, with every join this build of Polars has (`Inner`, `Left`, `Right`,
-  `Full`, `Semi`, `Anti`, `Cross`, `AsOf`), `suffix`, `validation`, `coalesce`, `nulls_equal`,
-  `maintain_order` and `build_side`. *With no `how`, a join is inner,* as in Python.
+  the same keys on both sides, is not an arg, so a pipeline file writes the keys on both sides.
+  `options` is Polars' `JoinArgs`: `how`, with every join this build of Polars has (`Inner`, `Left`,
+  `Right`, `Full`, `Semi`, `Anti`, `Cross`, `AsOf`), `suffix`, `validation`, `coalesce`,
+  `nulls_equal`, `maintain_order` and `build_side`. *With no `how`, a join is inner,* as in Python.
   #example("builtins/blocks/joins.rs", "join_matches_the_rows_whose_keys_are_equal_and_is_inner_when_how_is_left_out")
 - *A column in both frames gets the suffix `_right`, and an as-of join keeps one key column,* as
   in Python. Polars' JSON writes the suffix as `null` and the as-of `coalesce` as
@@ -585,19 +589,18 @@ incomplete, not faulty, as every node is.
 - *A join refuses `slice`:* Polars sets it itself and stops on one given.
   #example("builtins/blocks/joins.rs", "a_join_refuses_a_slice_since_polars_sets_it_itself")
 - *An as-of join is a `join` whose `how` is Polars' own `AsOf`,* so one block makes every join,
-  and *a file writes only the fields of `AsOf` it changes:* `{"how": {"AsOf": {}}}` is Python's
-  `join_asof` with its defaults. A tolerance is Polars' scalar, such as `{"Float64": 1.0}`, or a
-  length of time as text in `tolerance_str`.
+  and *a pipeline file writes only the fields of `AsOf` it changes:* `{"how": {"AsOf": {}}}` is
+  Python's `join_asof` with its defaults. A tolerance is Polars' scalar, such as `{"Float64": 1.0}`,
+  or a length of time as text in `tolerance_str`.
   #example("builtins/blocks/joins.rs", "an_asof_join_is_a_join_whose_how_is_asof_and_needs_only_the_fields_it_changes")
   #example("builtins/blocks/joins.rs", "an_asof_join_matches_each_row_to_the_one_before_it_within_a_tolerance", "an_asof_join_matches_within_the_groups_of_left_by_and_right_by")
   #example("builtins/blocks/joins.rs", "a_tolerance_of_an_asof_join_is_a_length_of_time_for_a_key_of_times")
-- *An as-of join matches equal keys and checks that its keys are sorted, unless the file says
-  otherwise,* as Python's does; Polars' Rust default has both off. Without the check, keys that
+- *An as-of join matches equal keys and checks that its keys are sorted, unless the pipeline file
+  says otherwise,* as Python's does; Polars' Rust default has both off. Without the check, keys that
   are not sorted give wrong rows without a word. *With `left_by` and `right_by` the keys are not
-  checked:* Polars skips the check, prints a warning on the error output, and gives wrong rows
-  for keys that are not sorted, as Python does. Polars documents this under `check_sortedness`;
-  polaroid gives no warning of its own, and does not refuse them, since a check of sortedness
-  needs the rows.
+  checked:* Polars skips the check, prints a warning on the error output, and gives wrong rows for
+  keys that are not sorted, as Python does. Polars documents this under `check_sortedness`; polaroid
+  gives no warning of its own, and does not refuse them, since a check of sortedness needs the rows.
   #example("builtins/blocks/joins.rs", "an_asof_join_with_left_by_and_right_by_gives_wrong_rows_over_unsorted_keys_without_a_fault")
   #example("builtins/blocks/joins.rs", "an_asof_join_refuses_keys_that_are_not_sorted_unless_check_sortedness_is_off")
 - *A tolerance of time for a key of numbers is a fault at stage `Panic`:* Polars panics when it
@@ -677,12 +680,12 @@ Each is one call to Polars.
   does: Polars drops the keys it finds none for, in both engines.
   #example("builtins/blocks/order.rs", "a_sort_whose_selectors_find_no_column_hands_the_frame_on_unchanged")
 - *`top_k` keeps the `k` rows that are largest by `by`, largest first, and `bottom_k` the
-  smallest, smallest first.* A frame of fewer rows is kept whole, sorted.
+  smallest, smallest first.* A frame of fewer rows comes whole, sorted.
   #example("builtins/blocks/order.rs", "top_k_and_bottom_k_keep_the_rows_at_either_end_in_order")
 - *`top_k` and `bottom_k` put nulls last, whatever `nulls_last` says:* Polars sets it itself.
   The options are still Polars' sort options whole, for `descending` and `maintain_order`.
-  *Among rows equal in every key, which are kept and in what order is up to the engine, unless
-  `maintain_order` is on:* then the first of them are kept, in the order they came.
+  *Among rows equal in every key, which stay and in what order is up to the engine, unless
+  `maintain_order` is on:* then the first of them stay, in the order they came.
   #example("builtins/blocks/order.rs", "top_k_and_bottom_k_put_nulls_last_whatever_nulls_last_says")
 - *`descending` turns a key of `top_k` around, so that its smallest come first;* it is Python's
   `reverse`. The ten largest cars, the earliest `t` first among equal cars, are
@@ -690,9 +693,9 @@ Each is one call to Polars.
   #example("builtins/blocks/order.rs", "descending_turns_a_key_of_top_k_around_so_that_its_smallest_come_first")
 - *`top_k` and `bottom_k` refuse a `by` with no key, and a `by` whose selectors find no
   column,* with which Polars would keep the first `k` rows unsorted, as `limit` does. The first is
-  refused when the node is read; the second needs the columns, so the block refuses it when it
-  plans, at the check, and names the selectors in the text, such as `no column is found by
-  cs.matches("^zzz$")`.
+  refused when the args are read, at stage `Args`; the second needs the columns, so the block
+  refuses it when it plans, at stage `Plan`, and names the selectors in the text, such as
+  `no column is found by cs.matches("^zzz$")`.
   #snip("../polaroid_builtins/src/blocks/order.rs", item("found"))
   #example("builtins/blocks/order.rs", "top_k_and_bottom_k_refuse_no_keys", "top_k_and_bottom_k_refuse_selectors_that_find_no_column_at_the_check")
 - *`unique` drops duplicate rows: of each set of rows equal in `subset`, it keeps one, or none,
@@ -704,7 +707,7 @@ Each is one call to Polars.
   the same helper as `top_k`'s.
   #example("builtins/blocks/unique.rs", "unique_refuses_selectors_that_find_no_column_at_the_check")
 - *`keep_strategy` keeps the first, the last, or none of each set of duplicates, and `Any` when
-  left out,* any row of each, as Python's `keep="any"`. The rows kept come in their order only
+  left out,* any row of each, as Python's `keep="any"`. The rows that stay come in their order only
   when `maintain_order` is on.
   #example("builtins/blocks/unique.rs", "unique_keeps_the_first_or_the_last_of_each_duplicate_in_their_order_when_asked")
 - *A subset may be an expression,* which Polars adds as a column for the comparison and drops
@@ -755,8 +758,8 @@ args of Python's calls of the same names. Each is one call to Polars.
 *The block joins them as Python does: the columns by name in their order, then each selector
 added.* So the columns come in the order given while the list names them all, and in the
 frame's order once a selector is in it, since Polars' union of selectors keeps the frame's order.
-*An expression that is neither is refused when the block plans, at its place in the list,* with
-Polars' text.
+*An expression that is neither is refused when the block plans (stage `Plan`), at its place in the
+list,* with Polars' text.
 
 #snip("../polaroid_builtins/src/blocks/selectors.rs", item("selector"))
 #example("builtins/blocks/columns.rs", "a_list_of_columns_refuses_an_expression_that_is_no_column_or_selector_at_its_place")
@@ -792,9 +795,9 @@ Polars' text.
   null,* as Python 1.43 and 1.44 do. Several columns explode together, and lists of unequal
   lengths in one row fail at the run.
   #example("builtins/blocks/shapes.rs", "explode_makes_a_row_of_each_element_and_a_null_row_of_a_null_or_an_empty_list")
-- *`options` is Polars' `ExplodeOptions`, and a file writes only the flag it changes.* The type
-  has no `Default`, so it is not `Filled`: the block reads the options with the same laying of a
-  file's fields over defaults that `Filled` uses, over both flags on.
+- *`options` is Polars' `ExplodeOptions`, and a pipeline file writes only the flag it changes.*
+  The type has no `Default`, so it is not `Filled`: the block fills the fields the pipeline file
+  leaves out from both flags on, as `Filled` does.
   #snip("../polaroid_builtins/src/blocks/shapes.rs", item("exploding"))
   #example("builtins/blocks/shapes.rs", "explode_drops_an_empty_list_or_a_null_when_its_options_say_so_and_one_flag_may_be_left_out")
 - *`explode` with no columns, or selectors that find none, is a fault of Polars at stage
@@ -878,8 +881,9 @@ the lengths are Python's:* `group_by_dynamic`'s `period` is `every` and its `off
 `rolling`'s `offset` is minus `period`, so that a row's window ends at the row. Polars' Rust
 default is one step for each, which Polars refuses on a column of datetimes.
 
-- *A text Polars cannot read is refused at its field, with what a length looks like.* An empty
-  text is no length at all, as in Polars and Python, and an empty `offset` is taken.
+- *A text Polars cannot read is refused at its field, with what a length looks like.* Polars reads
+  an empty text as a length of zero, as Python does, so an empty `period` is refused and an empty
+  `offset` means no offset.
 - *A window of nothing or less, an `every` or a `period` of zero or below, is refused at its
   field,* in both blocks by one reader of a window's length. Without it, `group_by_dynamic`'s
   run stops with "duration cannot be zero" for an `every` of zero (Python's engine in memory
@@ -891,24 +895,24 @@ default is one step for each, which Polars refuses on a column of datetimes.
   Polars' source, not run]. A negative `offset` moves the windows back, and is taken.
   #example("builtins/blocks/lengths.rs", "a_length_polars_cannot_read_is_refused_at_its_field_and_an_empty_one_is_no_length")
   #example("builtins/blocks/lengths.rs", "a_window_of_nothing_or_less_is_refused_at_its_field_and_a_negative_offset_is_taken")
-- *A length that does not fit the index is refused when the block plans,* with Polars' own text
-  at its field: a length of time over whole numbers, or of steps over datetimes. Polars itself
-  finds it only at the run; the block calls Polars' own check of lengths on the type the check
-  knows. `rolling` takes an index of `Int32`, `Int64`, `UInt32`, `UInt64`, `Date` or `Datetime`,
-  `group_by_dynamic` the same but the unsigned ones. *Another type stops at the check where the
-  lengths do not fit it,* such as text, at the first length, *or else at the run with Polars'
-  text,* such as `UInt32` under `group_by_dynamic`, or `Time` and `Duration` under both.
+- *A length that does not fit the index is refused when the block plans (stage `Plan`),* with
+  Polars' own text at its field: a length of time over whole numbers, or of steps over datetimes.
+  Polars itself finds it only at the run; the block calls Polars' own check of lengths on the type
+  the check knows. `rolling` takes an index of `Int32`, `Int64`, `UInt32`, `UInt64`, `Date` or
+  `Datetime`, `group_by_dynamic` the same but the unsigned ones. *Another type stops at the check
+  where the lengths do not fit it,* such as text, at the first length, *or else at the run with
+  Polars' text,* such as `UInt32` under `group_by_dynamic`, or `Time` and `Duration` under both.
   #example("builtins/blocks/lengths.rs", "a_length_not_fitting_the_index_is_refused_at_the_plan_and_some_index_types_stop_the_run")
 - *`index_column` is an expression,* as Polars and Python take it: one that is not a plain column
   is added as a column of its name first, as Polars does. *An expression Polars cannot type is
-  refused at `index_column` when the block plans;* Polars would unwrap it and panic.
+  refused at `index_column` when the block plans (stage `Plan`);* Polars would unwrap it and panic.
   #example("builtins/blocks/lengths.rs", "an_index_column_may_be_an_expression_and_one_polars_cannot_find_is_refused_at_it")
 - *The datetimes and dates take lengths of time:* windows of a day group a column of datetimes
   and one of dates alike.
   #example("builtins/blocks/windows.rs", "group_by_dynamic_with_no_offset_groups_a_column_of_times_and_of_dates")
 - *An aggregation named like the index, or like a bound when `include_boundaries` is on, is
-  refused when the block plans, at its place in `aggs`:* "the window makes a column \`t\`
-  already: give this aggregation another name with an alias". Polars' check would show one
+  refused when the block plans (stage `Plan`), at its place in `aggs`:* "the window makes a column
+  \`t\` already: give this aggregation another name with an alias". Polars' check would show one
   column of that name, and its run makes two: a panic in polaroid's build, two columns of one
   name in Python's. An aggregation named like a key is Polars' own fault at the check.
   #example("builtins/blocks/lengths.rs", "an_aggregation_named_like_the_index_or_a_bound_is_refused_at_its_place_in_aggs")
@@ -992,13 +996,14 @@ that holds the rows can fill the list.
   An empty list makes the columns of `index` alone, as in Python.
   #example("builtins/blocks/pivot.rs", "pivot_makes_a_column_of_each_value_of_on_columns_in_their_order_and_leaves_out_the_rest")
 - *The values are plain JSON, as Python takes them,* `["damaged wheel", "axle mate"]` or
-  `[20, 10]`, typed by the core's one rule for plain values, as a `table` types a column: a list
-  of values of two types is refused at `on_columns` when the block plans, and `[1, 2.5]` is read
-  as floats where Python refuses it. A null makes the column `null`, of the rows where `on` is
-  null.
+  `[20, 10]`, typed by the core's one rule for plain values, as a `table` types a column: a list of
+  values of two types is refused at `on_columns` when the block plans (stage `Plan`), and `[1, 2.5]`
+  is read as floats where Python refuses it. A null makes the column `null`, of the rows where `on`
+  is null.
   #example("builtins/blocks/pivot.rs", "on_columns_are_plain_values_of_one_type_and_a_null_names_the_rows_where_on_is_null")
 - *A value of another kind than `on` is compared as Polars compares the two types, as in Python,*
-  so it is a fault at the check, a fault at the run, or a cast without a word:
+  so it is a fault at the check, a fault at the run, or a cast without a word. Below, "a text over
+  numbers" means a text in `on_columns` where `on` is a column of numbers:
   - *a text over numbers, or a number over texts, fails at the run* with "cannot compare string
     with numeric type (i64)", and *a flag over dates fails at the run* too;
   - *a text over dates or datetimes is Polars' fault at the check,* "cannot compare
@@ -1039,9 +1044,9 @@ that holds the rows can fill the list.
   both floats to the core, or two names that meet through the separator: the values columns `a`
   and `a_` with the values `_b` and `b` both make `a__b`. Python gives the same faults.
   #example("builtins/blocks/pivot.rs", "a_value_twice_or_named_like_an_index_column_is_a_fault_of_polars_at_the_check")
-- *`on` is one column.* An expression that is no column is refused at `on` when the block plans;
-  a selector of several columns is Polars' fault at the check, since Polars then wants a value
-  for each of them. Several columns in `on`, as Python takes them, are not built.
+- *`on` is one column.* An expression that is no column is refused at `on` when the block plans
+  (stage `Plan`); a selector of several columns is Polars' fault at the check, since Polars then
+  wants a value for each of them. Several columns in `on`, as Python takes them, are not built.
   #example("builtins/blocks/pivot.rs", "on_is_one_column_so_an_expression_is_refused_at_on_and_two_columns_fail_the_check")
 
 The defaults are Python's, written in the block, each with its row in the table of defaults:
@@ -1099,8 +1104,9 @@ nothing; `polaroid run` writes both into the file's output directory (@cli).
   file, so the block checks it in `valid`.
   #example("builtins/blocks/sinks/csv.rs", "check_extension_refuses_a_path_that_does_not_fit_the_compression_unless_it_is_off")
 - *A CSV file is compressed as Polars' `ExternalCompression` says,* and reads back as the plain
-  file does: `{"compression": {"Gzip": {"level": null}}}`, or `{"Zstd": {"level": null}}`. `polaroid_builtins` turns
-  on Polars' feature `decompress` for this, which also lets Polars read such files.
+  file does: `{"compression": {"Gzip": {"level": null}}}`, or `{"Zstd": {"level": null}}`.
+  `polaroid_builtins` turns on Polars' feature `decompress` for this, which also lets Polars read
+  such files.
   #example("builtins/blocks/sinks/csv.rs", "a_csv_file_compressed_with_gzip_or_zstd_reads_back_as_the_plain_file_does")
 - *A column that Polars cannot write into CSV is refused at the check, with its name and the first
   line of Polars' reason:* a list, a struct, or bytes. Polars finds it only when it writes, in an
@@ -1118,9 +1124,9 @@ nothing; `polaroid run` writes both into the file's output directory (@cli).
   row, `"Snappy"` its codec, and `key_value_metadata` its pairs.
   #example("builtins/blocks/sinks/parquet.rs", "the_options_of_parquet_reach_the_file")
 - *A gzip level above 9 is refused at the check, by both sinks.* Polars hands it to gzip, which
-  crashes in the middle of the run, in a fault that names no node, and in direct mode after the
-  earlier file is deleted. *A zstd or brotli level out of range is not refused:* Polars takes the
-  nearest level it has, where Python refuses one for Parquet and takes it for CSV.
+  crashes in the middle of the run, in a fault that names no node, and in direct mode (@run,
+  "Writing aside, then swapping") after the earlier file is deleted. *A zstd or brotli level out
+  of range is not refused:* Polars takes the nearest level it has, where Python refuses one for Parquet and takes it for CSV.
   #example("builtins/blocks/sinks/csv.rs", "a_gzip_level_above_9_is_refused_at_the_check_by_both_sinks")
 - *Two values far out of range are not refused:* a `float_precision` above 65535 digits and a
   `row_group_size` above 4294967295 rows. Reading Polars, each is a panic at the run, and so a
@@ -1154,7 +1160,7 @@ Python's `sink_csv` and `sink_parquet` are these two nodes; the options keep Pol
       `{"distinct_count": true}` for `"full"`],
     [`row_group_size`, `data_page_size`], [the same names, inside `options`],
     [`metadata={"k": "v"}`], [`"key_value_metadata": {"Static": [["k", "v"]]}`],
-    [`maintain_order`, `mkdir`], [not offered: the order is kept, and the runner makes the
+    [`maintain_order`, `mkdir`], [not offered: the order of the rows stays, and the runner makes the
       directories of a path],
   )
 }
@@ -1223,10 +1229,10 @@ the same expressions, but for an extension the bytes told.
 *Its rows reach the disk after the last collect of the run.* The streaming engine computes the
 frame batch by batch, as for every plan of the run, and the runner gathers the rows into one
 frame, since the core calls a `WriteFiles` once with all its rows (@core). So the whole frame is
-in memory while the files are written, beside any kept frame the run holds (@run); a `select` above keeps only what the files need. The block then
-evaluates `name`, `content` and `extension` together over those rows, as one `select`, works out
-every path, and writes the files in the order of the rows, one at a time: at most one file is
-open.
+in memory while the files are written, beside any kept frame the run holds (@run); a `select` above
+keeps only what the files need. The block then evaluates `name`, `content` and `extension` together
+over those rows, as one `select`, works out every path, and writes the files in the order of the
+rows, one at a time: at most one file is open.
 
 == The methods of an expression <builtins-methods>
 
@@ -1239,12 +1245,12 @@ a chain; that text is the editor's, and is not here.
 
 #snip("../polaroid_builtins/src/methods.rs", item("Method", body: false), item("Arg", body: false), item("Methods", body: false))
 
-*A method is made by the real Rust call, made once on marked columns.* A row names the method,
-its inputs and how the payload of its node gives the options, and calls the Rust method of
-Polars with Python's defaults; the receiver and each input are columns whose names are marks.
-The node the call writes as JSON is the method's: each mark's place is a slot, and the parts of
-the payload that hold no slot are its options. So a row is data the Rust call made, and a row of
-a kind the build lacks does not compile. An input `*x` is a list of any length, `?x` may be left
+*Each method is made by calling Polars' Rust method once, on columns whose names mark the
+receiver and each input.* A row names the method, its inputs and how the payload of its node
+gives the options, and calls the Rust method with Python's defaults. The JSON of the expression
+the call returns is the method: each marked place is an argument's slot, and the parts of the
+payload that hold no slot are its options. A row for a kind of expression that this build of
+Polars lacks does not compile. An input `*x` is a list of any length, `?x` may be left
 out, a default can be given to an input, and a field beside the kind, as the seed of `shuffle`,
 is an option too. The rows are a table read across, which `cargo fmt` leaves as written: most
 take a line, and a row that gives a default, a field beside its kind or a long call takes a few.
@@ -1356,7 +1362,7 @@ command line too, then knows the name `note`.
   #example("builtins/blocks/note.rs", "a_note_takes_any_text_since_the_core_does_not_compile_typst")
 - *A width out of 160 to 960 points is refused at `/width`, and both ends are taken.* The core
   judges no range of a schema, so `valid` refuses it: an editor would draw a note of no width,
-  or one wider than any screen, and not the note the file says.
+  or one wider than any screen, and not the note the pipeline file says.
   #example("builtins/blocks/note.rs", "a_note_refuses_a_width_out_of_160_to_960_at_width_and_takes_both_ends")
 - *A note writes nothing and has no frame:* `writes` names no note, and the columns of its frame
   are a fault, "`note` gives no output 'frame'".
@@ -1372,10 +1378,10 @@ command line too, then knows the name `note`.
 Polars' options types have no defaults of their own in their JSON: read plainly, a file would
 have to write the five fields of `JoinArgs` that are not optional to say that a join is a left
 join. So a built-in block puts `Filled<T>` in its args where Polars' options type `T` stands.
-*`Filled` lays the fields the file gives over Python's defaults of `T` written as JSON, and
+*`Filled` lays the fields the pipeline file gives over Python's defaults of `T` written as JSON, and
 reads `T` from that,* so every field left out is what Python's Polars gives it. It only reads:
-the core keeps a node's args as the file wrote them, so a document saved again still leaves the
-same fields out.
+the core keeps a node's args as the pipeline file wrote them, so a document saved again still leaves
+the same fields out.
 
 *Python's defaults are a trait on Polars' own types.* `python()` returns the options Python's
 Polars uses when a call leaves them out: Rust's `Default`, unless the impl says otherwise, as
@@ -1392,8 +1398,8 @@ A new block with an options type of Polars adds the impl of `Python` for that ty
 - *A node may leave out the whole options, and gets Python's defaults:* `Filled`'s `Default` is
   `T::python()`, and every built-in block marks its options `#[serde(default)]`.
   #example("builtins/python.rs", "a_node_may_leave_out_the_whole_options_and_gets_pythons_defaults")
-- *A field the file leaves out is Python's default, and a field it gives reaches the value.*
-  `{"how": "Left"}` is `JoinArgs::new(JoinType::Left)`.
+- *A field the pipeline file leaves out is Python's default, and a field it gives reaches the
+  value.* `{"how": "Left"}` is `JoinArgs::new(JoinType::Left)`.
   #example("builtins/filled.rs", "a_field_the_file_leaves_out_is_pythons_default", "a_field_the_file_gives_reaches_the_value")
 - *An object given in part is filled at its own depth,* as the statistics of Parquet's options
   are. *A list given replaces the default list whole,* and *`null` is a value:* it replaces the
@@ -1407,11 +1413,11 @@ A new block with an options type of Polars adds the impl of `Python` for that ty
   object over a default variant with fields lays no key and keeps it: `{"compression": {}}` is
   Parquet's default `Zstd`, not a choice of none.
   #example("builtins/filled.rs", "a_variant_given_in_place_of_another_replaces_it_whole", "a_variant_with_no_default_of_pythons_is_given_whole_with_all_its_fields")
-- *Where the options list Python's default of a variant, a file gives that variant in part:* the
-  default join is `Inner`, and `JoinArgs` lists Python's as-of join, so
-  `{"how": {"AsOf": {"strategy": "Forward"}}}` has every other field of Python's `join_asof`,
-  and *a variant given over its default replaces only the fields it gives.* *An empty object
-  chooses no variant:* `{"how": {}}` is refused, as Polars' JSON refuses it.
+- *Where the options list Python's default of a variant, a pipeline file gives that variant in
+  part:* the default join is `Inner`, and `JoinArgs` lists Python's as-of join, so
+  `{"how": {"AsOf": {"strategy": "Forward"}}}` has every other field of Python's `join_asof`, and *a
+  variant given over its default replaces only the fields it gives.* *An empty object chooses no
+  variant:* `{"how": {}}` is refused, as Polars' JSON refuses it.
   #example("builtins/python.rs", "an_asof_join_given_in_part_is_filled_with_pythons_asof_defaults", "a_variant_given_over_its_default_replaces_only_the_fields_it_gives")
   #example("builtins/filled.rs", "an_empty_object_chooses_no_variant")
 - *A key the options do not list is refused at its place, at any depth,* as the core refuses
@@ -1425,10 +1431,10 @@ A new block with an options type of Polars adds the impl of `Python` for that ty
   #example("builtins/filled.rs", "a_value_of_the_wrong_kind_is_refused_at_the_options_with_serdes_reason")
 - *The schema is Polars' own with no field required.* An object inside it keeps its `required`,
   since its schema is one of the shared `$defs`, such as `StatisticsOptions` or `AsOfOptions`,
-  though a file may give it in part too. The core never reads `required`, only the keys a schema
-  lists, so only a reader outside the core, such as an editor, could be misled by it. *Each field
-  of the options shows Python's default,* the one a node gets, written as a file writes it:
-  `check_extension` shows `true`, where Polars' own schema says `false`.
+  though a pipeline file may give it in part too. The core never reads `required`, only the keys a
+  schema lists, so only a reader outside the core, such as an editor, could be misled by it. *Each
+  field of the options shows Python's default,* the one a node gets, written as a pipeline file
+  writes it: `check_extension` shows `true`, where Polars' own schema says `false`.
   #example("builtins/filled.rs", "the_schema_is_polars_own_with_pythons_defaults_and_no_field_required")
 - *The schema shows the default a node gets, for every options type the built-ins use:* the
   defaults it shows, read as a node's options, are `python()`.
@@ -1486,13 +1492,12 @@ written as JSON `null` and refuse every read; none of the types used has one, an
 
 *Every default of Polars' options types that this chapter promises is in one table, with the
 defaults of `glob`, `explode`, `pivot` and the windows' options, beside Rust's own default of that
-field,*
-so a Polars upgrade that moves either one fails the test, and its message says which:
+field,* so a Polars upgrade that moves either one fails the test, and its message says which:
 "polaroid's \`/asof/allow_eq\` is no longer Python's true", or "Rust's \`/asof/allow_eq\` is no
-longer false: decide it again". A row without two values is refused. The table is also the one
-place to see where polaroid follows Python against Rust: there the two values differ. It cannot
-see a field that Polars adds later, which the changes of an upgrade have to show. The defaults of
-a block's own fields, such as `n` of `limit` or `width` of `note`, are not in it.
+longer false: decide it again". A row without two values is refused. The table is also the one place
+to see where polaroid follows Python against Rust: there the two values differ. It cannot see a
+field that Polars adds later, which the changes of an upgrade have to show. The defaults of a
+block's own fields, such as `n` of `limit` or `width` of `note`, are not in it.
 
 #snip("builtins/upgrade.rs", part("// each field", end: "}\"#"))
 #example("builtins/upgrade.rs", "a_row_of_the_table_without_two_values_is_refused")
@@ -1503,11 +1508,11 @@ a block's own fields, such as `n` of `limit` or `width` of `note`, are not in it
 + *Polars' options are under `options`:* the args are one Polars type whole, and the core takes
   no flattened schema.
 + *The fields of Polars' options have Polars' names,* and the tables of `join`, of the blocks of
-  order and of the blocks of columns and shapes above give Python's names; a file writes Polars'
-  names. *The values of a choice are Polars' too:* `"Left"`, `"ManyToOne"` for `"m:1"`,
+  order and of the blocks of columns and shapes above give Python's names; a pipeline file writes
+  Polars' names. *The values of a choice are Polars' too:* `"Left"`, `"ManyToOne"` for `"m:1"`,
   `"LeftRight"` for `"left_right"`, `"First"` for `"first"`; `coalesce` is `"JoinSpecific"`,
-  `"CoalesceColumns"` or `"KeepColumns"` for `None`, `True` and `False`; `build_side` `"auto"`
-  is `null`.
+  `"CoalesceColumns"` or `"KeepColumns"` for `None`, `True` and `False`; `build_side` `"auto"` is
+  `null`.
 + *Python's shortcuts are not taken:* a join's `on`, an as-of join's `by`, one `tolerance` for
   numbers and texts (Polars has `tolerance` and `tolerance_str`), timedeltas, `concat`'s
   `how`, which is the two flags `diagonal` and `to_supertypes`, and the names of a pivot's
@@ -1535,8 +1540,8 @@ a block's own fields, such as `n` of `limit` or `width` of `note`, are not in it
   selectors that find no column, on which Python stops with an error in memory and a panic when
   streamed; `unpivot` with one name for the column of names and the column of values, which
   Python 1.44 refuses with an error and Python 1.43 with an error unless `on` is empty.
-+ *Lists stay lists:* `descending` and `nulls_last` are lists in Polars' JSON, so a file writes
-  `[true]` where Python takes `True`.
++ *Lists stay lists:* `descending` and `nulls_last` are lists in Polars' JSON, so a pipeline file
+  writes `[true]` where Python takes `True`.
 + *A compression is Polars' variant with its level inside:* `{"Gzip": {"level": 6}}` for
   `compression="gzip", compression_level=6`; Parquet's `statistics` is Polars' object of flags,
   not `True` or `"full"`; Python's `metadata` is `key_value_metadata`.

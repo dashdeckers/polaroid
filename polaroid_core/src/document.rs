@@ -61,7 +61,7 @@ pub struct Node {
     pub ui: Value,
 }
 
-/// Nodes kept under a name and used as one node.
+/// Nodes under a name, used as one node.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Group {

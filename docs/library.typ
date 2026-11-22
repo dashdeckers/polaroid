@@ -7,8 +7,9 @@ The crate `polaroid_library` is how polaroid meets kernel libraries (@plugin) at
 finds them in the directories a caller names, loads one when asked, builds calls of its kernels,
 and hands them to the core as its table of kernels. Polars is the only loader in the process, so
 the crate asks Polars to load a library, as any query that calls a plugin would, and has no
-`unsafe` at all. Of the core it uses only the reading of group files and the table of kernels it
-builds, and it knows nothing of a home directory or of trust: the caller decides which directories to name, and in which order.
+`unsafe` at all. Of the core it uses only the reading of group files and the table of kernels
+it builds, and it knows nothing of the user directory or of trust: the caller decides which
+directories to name, and in which order.
 
 One word for each thing:
 
@@ -16,10 +17,16 @@ One word for each thing:
 - a *plugin directory* is a directory `<name>` inside a plugins directory, with one library in it,
   a directory `groups`, or both;
 - a *plugin* is a plugin directory, its library and its groups, found under its name;
-- a *group file* is `groups/<group>.json` in a plugin directory, and a *group of a plugin* is
-  the group it has, used in a pipeline file as `<plugin>.<group>` (@core);
+- a *group file* is `groups/<group>.json` in a plugin directory; the group it has is a *group of
+  the plugin*, and a pipeline file uses it as `<plugin>.<group>` (@core);
 - the *description* is what a library says of itself through its kernel `describe`
   (@plugin-describe).
+
+A plugin goes from the disk to a call in five steps, and the command line takes each
+(@cli-plugins): `User::plugins` names the plugins directories (@trust); `find` lists them; the
+command line's `may_load` says for each plugin whether it may load; `Plugin::load` loads it; and
+`kernels` makes the core's table from what was found and loaded, while `Registry::plugin` adds
+the groups of every plugin found, before `check` (@core).
 
 The crate's surface is this, and nothing else:
 
@@ -34,7 +41,7 @@ be called. Nothing loads by itself.
 - *Finding runs no code of a plugin.* It lists the plugins directories, applies the rules below,
   and reads each library's export table from its file with the crate `object`, which only reads
   the file. So `polaroid plugins` can list a plugin it found without loading it, as the editor will,
-  and a plugin beside a pipeline that someone sent runs nothing until a person allows it
+  and a plugin beside a pipeline file that someone sent runs nothing until a person allows it
   (@cli-plugins).
 - *Loading runs the library.* It reads the export table again, since the file may have changed
   since it was found, asks Polars to call the library's `describe`, and checks the description:
@@ -89,10 +96,10 @@ the editor's own thread.
   `._libutils.so` files on shared drives, which would otherwise be a second library.
   #example("library/find.rs", "hidden_entries_are_passed_over")
 - *A missing plugins directory is nothing,* neither a plugin nor a refusal.
-- *A plugins directory named twice is read once,* as when a pipeline kept in `~/.polaroid` names
-  `~/.polaroid/plugins` both as its own and as the home one. Two paths are the same when their
-  absolute texts are: `find` makes each path absolute, so that a later change of the working
-  directory does not change its text, and keeps `..` and links as they are written.
+- *A plugins directory named twice is read once,* as when a pipeline file in the user directory
+  names the user directory's `plugins` both as its own and as the user's. Two paths are the same
+  when their absolute texts are: `find` makes each path absolute, so that a later change of the
+  working directory does not change its text, and keeps `..` and links as they are written.
   #example("library/find.rs", "a_plugins_directory_named_twice_is_read_once")
 - *The result is the same on every run:* the entries are taken in name order, since a directory
   lists them in any order, and the plugins are given in name order.
@@ -108,12 +115,12 @@ core's `Group` and the version of Polars it is for:
 ```json
 {
   "polars": "0.55.2",
-  "defaults": { "keep": { "Column": "kept" } },
+  "defaults": { "keep": { "Column": "ok" } },
   "nodes": [
     { "id": "rows", "block": "input" },
-    { "id": "kept", "block": "filter", "inputs": ["rows/frame"],
+    { "id": "chosen", "block": "filter", "inputs": ["rows/frame"],
       "args": { "predicates": [{ "$arg": "keep" }] } },
-    { "id": "frame", "block": "output", "inputs": ["kept/frame"] }
+    { "id": "frame", "block": "output", "inputs": ["chosen/frame"] }
   ]
 }
 ```
@@ -129,16 +136,17 @@ core's `Group` and the version of Polars it is for:
   #example("library/groups.rs", "each_group_file_is_read_under_its_name_in_name_order_beside_a_library")
 - *Finding takes only regular files, links followed, and reads each group file as a pipeline file
   is read,* with the core's `read`, so its JSON is read up to its first mistake before its text
-  is kept, a key twice is refused as it is in a pipeline file, and the version of Polars must be
-  this build's exactly, since Polars' JSON of one version can read differently under another without an error.
-  So a link named `large.json` to a large file that is no JSON is refused at its first byte,
-  though finding runs on every command, over a plugins directory beside a pipeline someone sent too.
+  is stored, a key twice is refused as it is in a pipeline file, and the version of Polars must be
+  this build's exactly, since Polars' JSON of one version can read differently under another without
+  an error. Finding runs on every command, also over the plugins directory beside a pipeline file
+  someone sent, so a link named `large.json` to a large file that is not JSON is refused at its
+  first byte.
   #snip("../polaroid_core/src/document/file.rs", item("read", body: false))
   #example("library/groups.rs", "a_group_file_that_links_to_a_megabyte_that_is_not_json_is_refused_at_its_first_byte")
 - *A group file that does not read, is for another Polars, or has a name against the rule is
-  refused alone,* and the plugin and its other groups are kept. Everything about a group's meaning,
-  such as a block that does not exist or a hole of two kinds, needs the registry, and is a fault at
-  each use when the core checks a pipeline file.
+  refused alone,* and the plugin and its other groups are still found. Everything about a group's
+  meaning, such as a block that does not exist or a hole of two kinds, needs the registry, and is a
+  fault at each use when the core checks a pipeline file.
   #example("library/groups.rs", "a_group_file_that_does_not_read_is_refused_alone_and_the_rest_is_kept")
 - *Other files, hidden entries and directories in `groups` are passed over.* A plugin directory
   that finding refuses whole, for a library that is no library, say, is refused with its groups,
@@ -262,8 +270,9 @@ A pipeline file calls a kernel with `$kernel` (@core, "Kernels"). `kernels` buil
 table from what `find` found and what each load gave, so the command line feeds it what it
 already has, and an editor's sidebar will feed it the same (@cli-plugins). Its entries come in the order of precedence, and the core
 keeps the first entry of a name: each kernel of a loaded plugin, then each plugin with no library,
-then why each other plugin is not loaded, its load's reason before "is found and not loaded"
-before the reason of finding, and the reasons of finding in the order of the directories.
+then, for each other plugin, why it is not loaded: a reason from loading first, then "is found
+and not loaded", then a reason from finding. Reasons from finding come in the order of the
+directories.
 
 #snip("../polaroid_library/src/kernels.rs", item("kernels", body: false))
 
@@ -295,14 +304,14 @@ before the reason of finding, and the reasons of finding in the order of the dir
   called 'utils.nope'".
   #example("library/pipeline/refused.rs", "a_plugin_not_loaded_refused_when_loaded_or_refused_when_found_says_why_at_the_call")
 - *A plugin of groups alone that took the name says so with its directory,* so a `utils` of groups
-  beside a pipeline someone sent, before the person's installed `utils`, is named where its kernel
-  is called: "\`utils.agg_lists\`: the plugin \`utils\` has no library in
-  \`/data/plant/plugins/utils\`", and the installed one is "not used: the name \`utils\` is taken
-  by …".
+  beside a pipeline file someone sent, before the person's installed `utils`, is named where its
+  kernel is called: "\`utils.agg_lists\`: the plugin \`utils\` has no library in
+  \`/data/plant/plugins/utils\`", and the installed one is "not used: the name \`utils\` is taken by
+  …".
   #example("library/pipeline/refused.rs", "a_plugin_of_groups_alone_that_takes_the_name_of_an_installed_one_is_named_at_a_call_of_a_kernel")
-- *The core checks the kwargs at their top level, and the kernel reads them at the columns step.*
+- *The core checks the kwargs at their top level, and the kernel reads them at stage `Columns`.*
   A required kwarg left out, a kwarg not described and one of the wrong kind are faults at stage
-  `Args`, at the call. A whole number where an integer is meant is the kernel's rule, so
+  `Args`. A whole number where an integer is meant is the kernel's rule, so
   `"list_length": 4.0` reaches the kernel. A value the schema alone does not refuse, such as `"aggregation": "avg"`,
   is refused by the kernel when Polars asks for the columns, at stage `Columns`: "Polars cannot
   tell its columns: the plugin failed with message: agg_lists: kwargs refused: aggregation: …".

@@ -9,16 +9,15 @@ rule, said in the paragraph before it.
 
 #note(kind: "Read this first")[
   The pictures show the shape polaroid is meant to have. Its crates that check, run and draw are
-  built, and the editor's are planned. Today
-  the core's modules `id`, `fault`, `document`, `schema`, `kernels`, `names`, `block`, `registry`,
-  `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
-  pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
-  checked pipeline into its output directory. The crate `polaroid_builtins` is built: its
-  sources, `table`, its blocks of expressions, of two frames, of order and rows, of columns and
-  of windows, `pivot`, `note`, the blocks that write a CSV or a Parquet file or a file for each
-  row, and the methods of an expression (@builtins). The crate
-  `polaroid_utils` is built: it has all seven kernels of polars-list-utils 2.0.0, and it is also
-  a library that Polars loads as a plugin and that describes itself, through the crate
+  built, and the editor's are planned. Today the core's modules `id`, `fault`, `document`, `schema`,
+  `kernels`, `names`, `block`, `registry`, `pipeline` and `check` are built, with every step of
+  `check` from the file to the columns, and a pipeline builds the plans of the frames asked. The
+  crate `polaroid_run` is built too: it runs a checked pipeline into its output directory. The crate
+  `polaroid_builtins` is built: its sources, `table`, its blocks of expressions, of two frames, of
+  order and rows, of columns and of windows, `pivot`, `note`, the blocks that write a CSV or a
+  Parquet file or a file for each row, and the methods of an expression (@builtins). The crate
+  `polaroid_utils` is built: it has all seven kernels of polars-list-utils 2.0.0, and it is also a
+  library that Polars loads as a plugin and that describes itself, through the crate
   `polaroid_plugin`, which is built too. So is the crate `polaroid_library`, which finds such
   plugins, loads one, calls its kernels and gives the core the table of them that a pipeline file
   calls, and so is `polaroid_trust`, which knows the user directory, the plugins directories of a
@@ -26,12 +25,11 @@ rule, said in the paragraph before it.
   built: it checks and runs pipeline files, hands an output directory over, and lists and allows
   plugins (@cli). The binary's other half, the editor's window, is not, so the binary is drawn as
   being built. The crate `polaroid_plot` is built: its block `plot` adds a column of pictures
-  (@plot). Everything else is drawn as planned, and so is a program of its own. Three things are
-  not decided at all: where the editor draws a plot, which frames a plot card draws from, and
-  where the frames of one run are remembered for the next. They are drawn dotted. Every picture
-  takes what is built from one list in `docs/figures.typ`, so a piece changes its look in every
-  picture at once when it lands.
-]
+  (@plot). Everything else is drawn as planned, and so is a program of its own. Three things are not
+  decided at all: where the editor draws a plot, which frames a plot card draws from, and where the
+  frames of one run are remembered for the next. They are drawn dotted. Every picture takes what is
+  built from one list in `docs/figures.typ`, so a piece changes its look in every picture at once
+  when it lands. ]
 
 #legend
 
@@ -42,9 +40,9 @@ uses it, but `polaroid_utils`, `polaroid_plugin` and `polaroid_trust`: the kerne
 columns and the boundary Polars calls them through know Polars and nothing of the core, and
 `polaroid_trust`, which has the rules by which the command line lets a plugin load by itself,
 knows neither. `polaroid_library`, which finds and loads plugins, uses the core to read group
-files and to hand it the table of kernels. The arrows show what each crate uses besides the core. *A crate uses only what it points at*: the editor knows edits,
-the runner and the cards, and nothing of the built-in blocks and methods, which the binary hands
-it.
+files and to hand it the table of kernels. The arrows show what each crate uses besides the core. *A
+crate uses only what it points at*: the editor knows edits, the runner and the cards, and nothing of
+the built-in blocks and methods, which the binary hands it.
 
 #figured(crates)
 
@@ -95,16 +93,16 @@ built-ins, which both share the core's test blocks, those in `docs/utils/` one o
 which also tests `polaroid_plugin` through the utils' library, those in `docs/library/` one of
 the library, those in `docs/trust/` one of trust, those in `docs/plot/` one of the plots, which
 also keeps the example pictures in `docs/plot/pictures/`, and those in `docs/cli/` one of the
-command line, which runs the binary itself. `docs/plugin/panicking.rs`, `docs/plugin/another_polars.rs` and
-`docs/plugin/no_rows.rs` are no tests but small kernel libraries that those tests load, and
-`docs/plugin/queries.rs` has what the tests of utils and of the library share: the built
-libraries, a frame, and both engines. The handbook shows the tests as its examples.
+command line, which runs the binary itself. `docs/plugin/panicking.rs`,
+`docs/plugin/another_polars.rs` and `docs/plugin/no_rows.rs` are no tests but small kernel libraries
+that those tests load, and `docs/plugin/queries.rs` has what the tests of utils and of the library
+share: the built libraries, a frame, and both engines. The handbook shows the tests as its examples.
 
 *Everything runs from the top of the repository.* `cargo test --workspace` runs every test binary,
 and `cargo test --workspace --test core keep` runs the binary of the core and its tests whose
 names hold `keep`. Every build names `--workspace`, since a build of one crate alone can build
 Polars a second time. The handbook compiles with
-`typst compile --root . docs/handbook.typ docs/handbook.pdf`; the PDF is not kept in the
+`typst compile --root . docs/handbook.typ docs/handbook.pdf`; the PDF is not in the
 repository, and an example whose test is gone stops the handbook from compiling.
 
 #tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs") + modules("", "trust/main.rs") + modules("", "plot/main.rs") + modules("", "cli/main.rs"))
@@ -177,10 +175,10 @@ the node of a frame may be a path, and *no output of a block has a `/`*.
 
 #align(center, frame-split)
 
-A group is a list of nodes kept under a name, and a node whose block is that name uses it. `check`
-unfolds each use first: the nodes of the group take the use's id as the start of their path, and
-each wire is rewritten under it. *After unfolding there are no groups*, only flat nodes whose ids
-are paths.
+A group is a list of nodes under a name, and a node whose block is that name uses it: that node
+is a *use* of the group. `check` unfolds each use first: the nodes of the group take the use's id as
+the start of their path, and each wire is rewritten under it. *After unfolding there are no groups*,
+only flat nodes whose ids are paths.
 
 #figured(unfolding)
 

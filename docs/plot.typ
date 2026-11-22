@@ -4,8 +4,8 @@
 = Plots <plot>
 
 The crate `polaroid_plot` has one block, `plot`, whose args are a plot spec and which adds a
-column `plot` of pictures to its frame, one picture a figure. It draws with rustd3 at the revision
-polaroid pins, and uses only the core's public surface. The binary registers it beside the
+column `plot` of pictures to its frame, one picture for each figure. It draws with rustd3 at the
+revision polaroid pins, and uses only the core's public surface. The binary registers it beside the
 built-ins, in one call of `Registry::new`.
 
 #snip("../polaroid_plot/src/lib.rs", item("blocks"))
@@ -25,7 +25,7 @@ editor uses `blocks` and reads the column `plot` as bytes.
 - *A value of a `hue` keeps its colour in every figure,* since its place is among the values
   of the whole frame.
 
-Each rule below is held by a test in `docs/plot`, named after the rule. The tests check a file of
+Each rule below is pinned by a test in `docs/plot`, named after the rule. The tests check a file of
 a built-in `table` and a `plot` with the core's `check`, and collect the rows with the streaming
 engine, as a run does.
 
@@ -34,7 +34,7 @@ engine, as a run does.
 A spec is its figures, its layers of marks, a title, two axes, the colours, a theme and the size
 and format of each picture. A layer is a mark and the channels it is drawn of: `line`, `dots`,
 `rect` from `x` to `x2` and `y` to `y2`, `rule_x` down the plot at each `x`, `rule_y` across it
-at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure a row:
+at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure for each row:
 
 ```json
 {"figures": "row",
@@ -156,13 +156,13 @@ it, since no input found makes rustd3 panic.
 - *A key of more values than the palette has colours reuses them,* from the first again; a null
   key is the text `null`, so it is one key with a text `null`.
 
-The example plots, each its first figure, are kept as SVG files in `docs/plot/pictures`
+The example plots, each its first figure, are stored as SVG files in `docs/plot/pictures`
 and compared byte for byte. A missing picture fails its test; `POLAROID_PICTURES=write` writes
 them all again, on purpose, when rustd3 moves.
 
-#figure(image("plot/pictures/peak.svg", width: 85%), caption: [`peak`: two spectra a case,
+#figure(image("plot/pictures/peak.svg", width: 85%), caption: [`peak`: two spectra for each case,
   coloured by curve, the window shaded and the order marked])
-#figure(image("plot/pictures/trips.svg", width: 85%), caption: [`trips`: a line each snippet,
+#figure(image("plot/pictures/trips.svg", width: 85%), caption: [`trips`: a line for each snippet,
   green where it passes, shaded behind])
 #figure(image("plot/pictures/scatter.svg", width: 70%), caption: [`scatter`: dots coloured by
   kind, with a level across])
@@ -219,11 +219,11 @@ colour: a value a figure lacks leaves its panel in place and empty.
 - *A hue of numbers is for cells alone so far,* and the axes of cells are numbers: a case is
   written as its rank, as Polars' `rank` gives it.
 
-#figure(image("plot/pictures/speeds.svg", width: 95%), caption: [`speeds`: long rows, a panel a
-  case and a line a method, a level at the start in each panel])
+#figure(image("plot/pictures/speeds.svg", width: 95%), caption: [`speeds`: long rows, a panel for
+  each case and a line for each method, a level at the start in each panel])
 #figure(image("plot/pictures/heat.svg", width: 70%), caption: [`heat`: the low orders of four
-  cases as cells, the first of a figure a method; the ranks 1 to 4 are braking, cruising,
-  starting and stopping])
+  cases as cells, a figure for each method and the first shown; the ranks 1 to 4 are braking,
+  cruising, starting and stopping])
 #figure(
   grid(columns: 2, gutter: 1em,
     image("plot/pictures/bearings-shared.svg"), image("plot/pictures/bearings-own.svg")),

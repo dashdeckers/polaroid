@@ -138,7 +138,7 @@
   (key: "document", says: [`Document`, `Node`, `Group`: the file, field for field; load, save]),
   (key: "schema", says: [walking a JSON schema; Polars' schema of an expression]),
   (key: "kernels", says: [`Kernels`: kernels by name, each the schema of its kwargs and a call]),
-  (key: "names", says: [what `$expr`, `$value`, `$arg` and `$kernel` mean, and where they go]),
+  (key: "names", says: [the meaning of `$expr`, `$value`, `$arg` and `$kernel`, and where each is put]),
   (key: "block", says: [`Block`, `Input`; `Sink`; `Write`]),
   (key: "registry", says: [`Registry`: blocks by name, one erased type, their schemas]),
   (key: "pipeline", says: [`Pipeline` as a type: what `check` gives]),

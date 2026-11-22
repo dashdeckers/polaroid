@@ -22,7 +22,7 @@ core.
 - *What can be refused from the dtypes alone is refused at plan time,* before a row is read.
 
 The crate has all seven kernels of 2.0.0, and each gives through the library what it gives
-directly, in both engines of Polars. Each rule below is held by a test in `docs/utils`, named
+directly, in both engines of Polars. Each rule below is pinned by a test in `docs/utils`, named
 after the rule, but those of the groups, whose tests are in `docs/library/rebuilt/`, and the
 timings, which were measured once. Many of them are the Python package's own tests, carried over.
 
@@ -54,9 +54,8 @@ The kernels, each a struct whose fields are its kwargs:
     [`agg_slices`], [`value_column`, `index_column`], [per row one value of the values' float dtype,
       UInt32 for `count`], [`aggregation`, `slices_include`, `slices_exclude`, `empty`],
     [`agg_lists`], [`list_column`], [per group one list of `list_length` values of the values'
-      float dtype, UInt32 for `count`, in the input's container; its kind is
-      `Kind::ReturnsScalar`], [`list_length`, `aggregation`, `empty`,
-      `strict`],
+      float dtype, UInt32 for `count`, in the input's container; its kind is `Kind::ReturnsScalar`],
+      [`list_length`, `aggregation`, `empty`, `strict`],
     [`apply_interp`], [`x_column`, `y_column`, `xp_column`], [per row one value at each point of
       `xp`, in the container of `xp` with the float dtype of `y`], [`strict`],
     [`apply_butterworth`], [`signal_column`], [per row the filtered signal, in the signal's
@@ -444,11 +443,11 @@ six seconds, as 2.0.0's own steps do; every other aggregation takes about a mill
 
 == Groups: the blocks rebuilt in plain polaroid
 
-Five blocks of the old polaroid choose or mark rows: `sample`, `split`, `between`, `one_of` and `pick`.
-They are not built-in blocks here (@builtins). Each comes back as a group of the plugin `utils`
-(@core, "Groups of plugins"), one JSON file in `polaroid_utils/groups/`, beside `src`: the old
-block's own Polars expression in a built-in `filter` or `with_columns`, with a hole where each of
-its args stood and the old defaults as the group's defaults. So a reader sees what each block
+Five blocks of the old polaroid choose or mark rows: `sample`, `split`, `between`, `one_of` and
+`pick`. They are not built-in blocks here (@builtins). Each comes back as a group of the plugin
+`utils` (@core, "Groups of plugins"), one JSON file in `polaroid_utils/groups/`, beside `src`: the
+old block's own Polars expression in a built-in `filter` or `with_columns`, with a hole where each
+of its args stood and the old defaults as the group's defaults. So a reader sees what each block
 was, in plain polaroid, and a pipeline file writes the same thing with the built-ins whenever it
 wants to change it. A node uses one by its name, `utils.sample`, and gives its holes in `with`:
 
@@ -470,9 +469,9 @@ it (@library, "Groups"). Nothing builds that directory: no build script copies t
 - A test copies the library cargo built and each file of `polaroid_utils/groups/` into its own
   plugins directory, as above, reading the files from the crate's directory at run time.
 - A person who builds polaroid makes the directory once, with two links, since finding follows
-  links: `~/.polaroid/plugins/utils/libpolaroid_utils.so` to the library in `target/debug`, and
-  `~/.polaroid/plugins/utils/groups` to `polaroid_utils/groups`. A rebuilt library and an edited
-  group file are then seen at the next start.
+  links in the user directory: `plugins/utils/libpolaroid_utils.so` to the library in
+  `target/debug`, and `plugins/utils/groups` to `polaroid_utils/groups`. A rebuilt library and an
+  edited group file are then seen at the next start.
 - A release puts both into `plugins/utils` beside the program; nothing ships yet.
 
 Four of the five groups have a hole `enabled` with the default `true`, written on their one
@@ -523,8 +522,9 @@ same seed.
 
 Splits the rows in two, the outputs `train` and `test`, each row to one of them in its order. The
 row numbers are hashed with `seed` as the hash's key, and `arg_sort` of the hashes is an order of
-the rows that the seed makes; a row is in `train` when its place in that order, over the number of
-rows, is below `share`, so the share is kept though `share` times the rows is not a whole number.
+the rows that the seed makes. A row goes to `train` when its position in that order, divided by
+the number of rows, is below `share`, which keeps the share right even when `share` times the
+number of rows is not a whole number.
 
 - *Holes:* `share`, a number, default 0.8; `seed`, a whole number from 0, default 0. No `enabled`.
 - *The built-ins:* two `filter`s, one by `is_train` and one by its negation, each to an `output`
@@ -554,7 +554,7 @@ rows, is below `share`, so the share is kept though `share` times the rows is no
 === `utils.between`
 
 Keeps the rows whose `column` lies within `lower_bound` and `upper_bound`: a window on one signal.
-The holes have py-polars' names of `is_between`, and its default, both ends kept.
+The holes have py-polars' names of `is_between`, and its default, both ends in.
 
 - *Holes:* `column`, a text; `lower_bound` and `upper_bound`, numbers, with no default; `closed`,
   as Polars' JSON writes it, `"Both"`, `"Left"`, `"Right"` or `"None"`, default `"Both"`;
@@ -568,13 +568,14 @@ The holes have py-polars' names of `is_between`, and its default, both ends kept
 
 - *What differs from the old block:*
   - the old `range`, a pair of numbers, is now two holes, so a third number cannot be given, and a
-    bound left out is a fault of the use; `closed` is new, where the old block kept both ends only;
+    bound left out is a fault of the use; `closed` is new, where the old block took in both ends
+    only;
   - a column of text passes the check, and the Run fails with Polars' text, "cannot compare string
     with numeric type (f64)", at stage `Run`, where the old block refused it at `/column`;
   - a Boolean column is compared, where the old block refused it;
   - `null` as a bound is refused at the inner node.
-  - As before: nulls in the column are not kept. The old form's slider over the column's extent was
-    the editor's and has no counterpart.
+  - As before: a row with a null in the column is left out. The old form's slider over the column's
+    extent was the editor's and has no counterpart.
   #example("library/rebuilt/between.rs", "utils_between_over_a_column_of_text_passes_the_check_and_fails_the_run")
 
 === `utils.one_of`
@@ -590,8 +591,8 @@ Keeps the rows whose `column` holds one of `values`.
 #example("library/rebuilt/picks.rs", "utils_one_of_keeps_the_rows_that_hold_one_of_its_values")
 
 - *What differs from the old block:*
-  - the old block with no values kept every row. Here `[]` keeps no row, as Polars means it, and a
-    use that leaves `values` out is a fault; the old empty list is the step switched off,
+  - the old block with no values let every row through. Here `[]` keeps no row, as Polars means it,
+    and a use that leaves `values` out is a fault; the old empty list is the step switched off,
     `"enabled": false`;
   - values of any one kind work, numbers too, where the old block compared text only, and a single
     text, `"values": "x"`, is taken as one value;
@@ -672,4 +673,4 @@ Only a caller from Rust meets the rest:
   Through Polars, `field` refuses all of these first, in both.
 - *`strict` of `apply_interp` must be given.* 2.0.0's Rust side took a missing one as false, where
   the Python function's default is true; the Python function always sends it.
-- *The FFT plans are kept for one call of the kernel,* where 2.0.0 kept them for a thread.
+- *The FFT plans last for one call of the kernel,* where those of 2.0.0 lasted for a thread.

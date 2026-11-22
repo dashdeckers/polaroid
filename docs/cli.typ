@@ -6,23 +6,24 @@
 The crate `polaroid` is a binary, and only a binary: it has no `lib.rs`. It is for a person at a
 terminal, and for a script or an LLM tool that wants the result of a check as data. It checks and
 runs pipeline files, hands an output directory over, and lists and allows plugins. Each rule
-below is held by a test in `docs/cli`, which runs the real binary as a child process, started in
+below is pinned by a test in `docs/cli`, which runs the real binary as a child process, started in
 a directory of its own in the temporary directory.
 
 #snip("../polaroid/src/main.rs", item("main"))
 
 *`main` makes the registry of the built-in blocks and the block `plot` once, and passes it to
 every command that needs it,* so a program of its own could one day hand in its own blocks
-without the command line changing shape (@overview). `check` and `run` add the plugins of their one file to it, with
-their groups (@cli-plugins), since a process opens one file. Making it takes a few milliseconds, so `--help` pays for it too.
-*`main` alone reads the environment,* once: the arguments, the variable `POLAROID_USER_DIRECTORY`,
-the home directory by `std::env::home_dir`, and the program's own directory. It hands them to
-`User::new` (@trust) and passes the user directory down like the registry, so no code of the
-command line's own below `main` reaches for the process, and the tests set each value on the child
-they start. The crates it calls still do in two places: the runner reads the home to refuse it as
-an output directory (@run), and `find` makes a relative plugins directory absolute from the
-working directory (@library). *A command that needs a user directory and has none is refused in
-`main`,* in one place, so `check`, `run`, `plugins` and `allow` take a `User` that exists.
+without the command line changing shape (@overview). `check` and `run` add the plugins of their one
+file to it, with their groups (@cli-plugins), since a process opens one file. Making it takes a few
+milliseconds, so `--help` pays for it too. *`main` alone reads the environment,* once: the
+arguments, the variable `POLAROID_USER_DIRECTORY`, the home directory by `std::env::home_dir`, and
+the program's own directory. It hands them to `User::new` (@trust) and passes the user directory
+down like the registry, so no code of the command line's own below `main` reaches for the process,
+and the tests set each value on the child they start. The crates it calls still do in two places:
+the runner reads the home to refuse it as an output directory (@run), and `find` makes a relative
+plugins directory absolute from the working directory (@library). *A command that needs a user
+directory and has none is refused in `main`,* in one place, so `check`, `run`, `plugins` and `allow`
+take a `User` that exists.
 
 == The arguments
 
@@ -52,9 +53,9 @@ how many words it takes. A path stays as the system gave it.
 
 == Standard output and error output
 
-*The standard output has JSON only, for a script; the error output has lines for a person.* A
-fault of `check` is in both. A script reads the JSON and the status and never the lines: a
-reason of Polars runs over several lines there. The status tells the cases apart:
+*The standard output has JSON only, for a script; the error output, standard error, has lines for a
+person.* A fault of `check` is in both. A script reads the JSON and the status and never the lines:
+a reason of Polars runs over several lines there. The status tells the cases apart:
 
 #{
   set par(justify: false)
@@ -228,10 +229,12 @@ The line after a failure is chosen by the fault's stage and node alone, never by
 
 `hand-over <file>` hands the output directory of a file over to polaroid, whatever it has in it,
 by `Output::hand_over` (@run). It loads no plugin, so it needs no user directory, and it writes no
-log. It needs only the output directory, which `check` finds with the built-in blocks alone, so
-faults of nodes do not matter to it. A file that names no output directory that can be used ends
-with 1, with the file's fault; a directory that cannot be taken ends with 3, with its refusal. Done, also for a directory that is polaroid's already: "`/data/plant/out`
-is polaroid's now: a run replaces its own targets there and touches nothing else".
+log. It needs only the output directory, which `check` finds with the registry of `main` alone,
+so faults of nodes do not matter to it. A file that names no output directory that can be used
+ends with 1, with the file's fault; a directory that cannot be taken ends with 3, with its
+refusal. When it is done, also for a directory that is polaroid's already, it says:
+"`/data/plant/out` is polaroid's now: a run replaces its own targets there and touches nothing
+else".
 
 - *`run` refuses a directory with files until a person hands it over,* and then replaces only its
   own targets there.
@@ -372,7 +375,7 @@ and the run goes on without the log.
 
 Each entry starts with the seconds since the command started, with three decimals; a plan or a
 reason of Polars runs on over the next lines. The lines
-before the log opens are kept and written when it opens, so a run refused before that leaves no
+before the log opens wait and are written when it opens, so a run refused before that leaves no
 log. A run logs:
 
 - the command line as `main` was given it, each argument quoted and escaped as Rust writes it, so

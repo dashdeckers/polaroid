@@ -23,7 +23,7 @@ per kernel and two for `describe`.
   forwarders in each kernel library.
 
 This chapter is about Polars 0.55.2, whose plugin ABI is version 0.1. Each rule shown with an
-example is held by a test in `docs/utils/plugin/`, which loads the library that cargo built and
+example is pinned by a test in `docs/utils/plugin/`, which loads the library that cargo built and
 calls it through Polars, as py-polars does, but the two of the last section, which are tests of
 the command line in `docs/cli/`.
 
@@ -101,8 +101,8 @@ kwargs or build a form from the schema.
 
 The description is a kernel of its own, `describe`, which every library exports beside the others.
 It crosses the boundary through the same `call` and `field` as any kernel, so it adds no `unsafe`
-and no symbol that Polars does not already know how to call. A library lists its name and its
-kernels once, through the trait `Library`, and passes its two pointers of `describe` on to
+and no symbol that Polars does not already know how to call. A library names itself and lists its
+kernels once, by implementing the trait `Library`, and its two forwarders of `describe` call
 `Describe<L>`:
 
 #snip("../polaroid_plugin/src/describe.rs", item("Library"))
@@ -247,7 +247,7 @@ find it with a filter.
 
 The standards allow no `unsafe`. A library boundary cannot be written without it: Polars hands
 raw pointers in and expects results written through raw pointers. So `unsafe` is allowed in two
-places, kept as small as they can be: `polaroid_plugin/src/abi.rs`, and the module of forwarders
+places, as small as they can be: `polaroid_plugin/src/abi.rs`, and the module of forwarders
 of a kernel library, such as `polaroid_utils/src/exports.rs`. Its rules:
 
 - *Every `unsafe fn` says in its one line what its caller must hold,* and the `unsafe` blocks
@@ -255,7 +255,7 @@ of a kernel library, such as `polaroid_utils/src/exports.rs`. Its rules:
   `polaroid_plugin` in favour of that line, since a heading and its text take more than one.
 - *What can be safe is safe:* reading the kwargs (`kwargs.rs`), running the kernel under
   `catch_unwind` and turning an error or a panic into a message (`caught.rs`), and keeping that
-  message for Polars (`kept`) are plain Rust. The only writes through `out` are the one in `call`
+  message for Polars are plain Rust. The only writes through `out` are the one in `call`
   and the one in `field`.
 - *The inputs are read before anything else,* so they are always released, whatever the kwargs or
   the kernel do.
@@ -296,12 +296,11 @@ debug information; a release build with fat LTO and `strip` is much smaller, but
 Polars a second time, so it has not been measured here.
 
 - *A library is built with the Polars that loads it,* pinned with `=`: for py-polars, the Rust
-  Polars that the py-polars release was built from. The ABI's version says nothing about how
-  Arrow lays out the columns, and Polars checks only that the major is 0, and for a field that
-  the minor is 0 or 1, so a library built with another Polars passes the check and may misread
-  the columns: wrong rows or a crash, with no error. The
-  Polars of `polaroid_plugin` must be the library's own too, or the types of `Kernel` do not
-  match, which is a compile error.
+  Polars that the py-polars release was built from. The ABI's version says nothing about how Arrow
+  lays out the columns, and Polars checks only that the major is 0, and for a field that the minor
+  is 0 or 1, so a library built with another Polars passes the check and may misread the columns:
+  wrong rows or a crash, with no error. The Polars of `polaroid_plugin` must be the library's own
+  too, or the types of `Kernel` do not match, which is a compile error.
 - *A caller sets the flags from `Kind`* (@plugin-flags). In py-polars, `register_plugin_function`
   takes `plugin_path`, `function_name=NAME`, `args` and `kwargs`, with `is_elementwise=True` for
   `Kind::Elementwise` and `returns_scalar=True` alone for `Kind::ReturnsScalar`. In Rust,
@@ -315,7 +314,8 @@ Polars a second time, so it has not been measured here.
 *From the build to a call,* the library is put into a plugin directory named after the plugin it
 describes, `plugins/utils/` beside the pipeline file that calls it; one named otherwise is
 refused when it is loaded (@library). In `plugins/utils/` of the user directory, or of the
-program's directory, it loads by itself (@trust). Beside the file, with the commands of @cli-plugins:
+program's directory, it loads by itself (@trust). Beside the file, with the commands of
+@cli-plugins:
 
 + `polaroid plugins plant.json` lists it as `"not allowed"`, with the reason;
 + `polaroid allow plant.json utils` remembers the library by its real path and the hash of its

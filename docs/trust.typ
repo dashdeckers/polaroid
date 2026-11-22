@@ -16,7 +16,8 @@ One word for each thing:
 
 - the *user directory* is `~/.polaroid`, or the directory the variable `POLAROID_USER_DIRECTORY`
   names;
-- a *permission* is a library a person allowed, kept in `allowed.json` in the user directory.
+- a *permission* is a library a person allowed, remembered in `allowed.json` in the user
+  directory.
 
 #snip("../polaroid_trust/src/lib.rs", part("pub use"))
 
@@ -62,8 +63,9 @@ One word for each thing:
   their program would.
 - *Only libraries wait for a person; the groups of a plugin do not,* beside the pipeline file too.
   A group is JSON, as the pipeline file beside it is, and no more trusted than it: it can do
-  nothing that file cannot, and calls only kernels that loaded. A sent directory may so replace
-  the person's group of a name in that file's checks and runs (@cli-plugins).
+  nothing the pipeline file cannot do, and it calls only kernels that loaded. So a directory
+  someone sent can replace one of the person's groups of the same name when that pipeline file is
+  checked or run (@cli-plugins).
 
 == The permissions
 
@@ -102,7 +104,7 @@ was allowed.
 - *A missing `allowed.json` allows nothing, and one that does not read is an error that names
   the file,* never an empty set of permissions: a file that is no JSON object of texts, a
   directory, and a link, even one that leads nowhere. Allowing reads the file first, so it never
-  writes over one that does not read, and no plugin beside a pipeline is allowed until a person
+  writes over one that does not read, and no plugin beside a pipeline file is allowed until a person
   fixes or deletes it.
   #example("trust/allowed.rs", "a_missing_file_allows_nothing_and_a_damaged_one_is_an_error_that_allow_does_not_write_over")
   #example("trust/allowed.rs", "a_link_at_allowed_json_does_not_read_even_when_it_leads_nowhere")
@@ -129,13 +131,13 @@ Allowing is one call: it takes the lock of `allowed.lock` in the user directory,
   wait, so a program that hangs while it holds the lock cannot hang another.
   #example("trust/save.rs", "while_another_program_allows_allowing_is_refused_and_writes_nothing")
 
-The hash notices any change of a library's bytes. It does not judge the library a person allowed:
-a permission is for the bytes the person chose, whatever they do. It does not hold against these,
-each said once here:
+The hash notices any change of a library's bytes. It says nothing of whether the library a person
+allowed is safe: a permission covers the bytes the person chose, whatever they do. It does not
+protect against these two cases, each said once here:
 
 - *A library replaced between `allows` and its load is loaded,* since Polars loads a library by
   its path. The command line asks right before each load, so the window is one plugin's
   (@cli-plugins); closing it is open.
 - *Nothing is synced to the disk before the rename,* so a loss of power can leave `allowed.json`
-  empty, which then does not read: every plugin beside a pipeline asks, and none is allowed in
+  empty, which then does not read: every plugin beside a pipeline file asks, and none is allowed in
   silence.

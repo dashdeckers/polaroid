@@ -25,14 +25,14 @@ fault             Fault, Stage, Refusal, Pointer; a panic as a fault
 document          Document, Node, Group: the file, field for field; load, save
 schema            walking a JSON schema; Polars' own schema of an expression
 kernels           Kernels: kernels by name, each the schema of its kwargs and a call
-names             what {"$expr"}, {"$value"}, {"$arg"} and {"$kernel"} mean, and where they go
+names             the meaning of $expr, $value, $arg and $kernel, and where each is put
 block             Block, Input; Sink; Write; WriteFiles, Directory
 registry          Registry: blocks by name behind one erased type, and their schemas
 pipeline          Pipeline: what check returns, and what a caller may ask of it
 check             check(): file, unfold, read, graph, targets, columns
 ```
 
-Each rule below is held by a test in `docs/core`, named after the rule. Beside some rules the
+Each rule below is pinned by a test in `docs/core`, named after the rule. Beside some rules the
 handbook shows the test that explains it, cut down to the lines that matter.
 
 == Ids
@@ -197,7 +197,7 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
 - *`ui` belongs to the caller.* The editor keeps the place of each card there, and the tags of
   names. The core carries it, in the file and in each node, whatever it has, and never reads it.
   A Run does not depend on it.
-- *A group is a list of nodes kept under a name,* used as one node by a node whose `block` is that
+- *A group is a list of nodes under a name,* used as one node by a node whose `block` is that
   name. *Its `defaults` keep their order, and are not written when there are none.*
   #example("core/document.rs", "a_group_keeps_its_defaults_in_their_order_and_writes_none_when_empty")
 - *Expressions, values and groups share one set of names.*
@@ -215,7 +215,7 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     file", before it is opened. A FIFO would wait for a writer, and `/dev/zero` never ends;
     #example("core/document/file.rs", "a_fifo_is_refused_before_it_is_opened_so_loading_it_does_not_wait_for_a_writer")
   - JSON that does not read, a missing field, and a field of the wrong kind. The file is read
-    as JSON up to its first mistake before its text is kept, so a data file given by mistake is
+    as JSON up to its first mistake before its text is stored, so a data file given by mistake is
     refused at its first byte and not read whole;
     #example("core/document/file.rs", "a_megabyte_that_is_not_json_is_refused_at_its_first_byte")
   - *an unknown field,* in the file, in a node and in a group, so that a typo is not read as
@@ -260,7 +260,7 @@ place it is in.
   not null. The schema at the end of the walk is returned as it is written, so it keeps what is
   beside its `$ref`, such as a `minimum`.
 - *Polars' own schema of an expression is in its defs as `Expr`,* and `expr_defs()` returns them.
-- *A schema may bring its own `$defs`,* as the schema of a kernel's kwargs does. It is kept so,
+- *A schema may bring its own `$defs`,* as the schema of a kernel's kwargs does. It stays so,
   and each `$ref` in it is followed into its own defs when a place is asked, so a schema whose
   defs are shared stays the size it is written. When the entry is made, each def is visited once,
   and a `$ref` back into a def it is inside is cut, so that no walk goes round. A `$ref` that names
@@ -440,7 +440,7 @@ expression from the inputs and the kwargs.
   #example("core/kernels/table.rs", "a_refusal_covers_each_name_of_its_family_that_has_no_entry_of_its_own")
 - *A name given twice keeps its first entry,* so a caller lists its entries in the order of
   precedence, as `find` lets the first plugins directory win a name.
-- *The schema of the kwargs is kept with its own `$defs`,* as "Schemas" says. `list` returns each
+- *The schema of the kwargs carries its own `$defs`,* as "Schemas" says. `list` returns each
   name in the order given, with that schema or why it is refused.
   #example("core/kernels/table.rs", "the_table_lists_each_kernel_with_the_schema_of_its_kwargs_in_the_order_given")
   #example("core/kernels/table.rs", "a_deep_schema_whose_defs_are_shared_is_kept_as_it_is_and_finishes_at_once")
@@ -545,7 +545,7 @@ it, or else the `with` of the use of the group the node is in.
   a word: there `[[1], [2.5]]` is `[[1], [2]]`, and `[{"a": 1}, {"b": 2}]` loses the field `b`.
   "the values are not of one type: \`[1]\` would be cast to list[f64]; write every number of the
   nested lists as a float if one is, and every field in every object". A null, also inside a list
-  or an object, and an empty list fit any type and are kept.
+  or an object, and an empty list fit any type and are taken.
   #example("core/names/literal.rs", "series_refuses_a_list_whose_values_polars_would_cast_to_one_type", "series_reads_nulls_empty_lists_and_a_float_among_whole_numbers")
 - *A whole number above the largest `Int64` beside a smaller one is refused too,* since Polars
   would make both floats, where Python makes both a `UInt64`.
@@ -666,11 +666,11 @@ many files, and a block that panics. Later pieces use them too.
   collected, so the plan of a file that is not there builds.
   #example("core/block.rs", "reads_names_the_files_a_block_reads_and_its_plan_opens_none")
 - *A relative path starts at the pipeline's directory, which the program hands `check`;* an
-  absolute path is kept, and a `..` stays. So two pipelines in two directories are checked in one
-  process and each reads its own files. A file moved with its data reads the same, unless a hive
-  column comes from a `key=value` directory above the pipeline's directory (@builtins-sources).
-  *A `~` is a name like any other:* polaroid does not expand it, and Polars' scans do not either,
-  so `~/trips.csv` is a directory `~` in the pipeline's directory.
+  absolute path stays as it is, and so does a `..`. So two pipelines in two directories are checked
+  in one process and each reads its own files. A file moved with its data reads the same, unless a
+  hive column comes from a `key=value` directory above the pipeline's directory (@builtins-sources).
+  *A `~` is a name like any other:* polaroid does not expand it, and Polars' scans do not either, so
+  `~/trips.csv` is a directory `~` in the pipeline's directory.
   #snip("../polaroid_core/src/block.rs", item("read_from", body: false))
   #example("core/check/read/directory.rs", "a_relative_path_starts_at_the_pipelines_directory_a_tilde_too_and_an_absolute_one_is_kept", "two_pipelines_in_two_directories_are_checked_in_one_process_and_each_reads_its_own_file")
 - *The directory is escaped where a path is a glob,* `data [old]` as `data [[]old[]]`, so that
@@ -855,10 +855,9 @@ block behind one type, with the files it reads as written and the file it writes
 
 == Checking
 
-`check` takes a document, a registry, a table of kernels and the pipeline's directory, and returns
-a `Pipeline`. It runs
-its steps in one order: the file as a whole, unfolding the groups, reading the args, the graph,
-the targets and the columns. The pipeline has what they find.
+`check` takes a document, a registry, a table of kernels and the pipeline's directory, and returns a
+`Pipeline`. It runs its steps in one order: the file as a whole, unfolding the groups, reading the
+args, the graph, the targets and the columns. The pipeline has what they find.
 
 #snip("../polaroid_core/src/check.rs", item("check", body: false))
 #snip(
@@ -893,8 +892,8 @@ check it with the tests' registry and an empty table of kernels.
   by its path, and only a fault of its args points at an arg.
 - *A node has one fault: the first of its faults in this order of precedence,* whatever step
   finds it:
-  + unfolding: a use's count or circle, or a wire the file gives an `input` node; then the first
-    wire that names no node;
+  + unfolding: a use with more wires than its group has `input` nodes, a use that closes a circle
+    of groups, or a wire the file gives an `input` node; then the first wire that names no node;
   + a block that is neither a block nor a group, at stage `Args`;
   + reading, at stage `Args`: its args, a kernel's call in them included, its holes or its use, or
     a target or a source refused by itself, then its `enabled`; a panic in block code is at stage
@@ -971,8 +970,9 @@ where it is named, and only the place it is put can refuse it.
 === Groups unfolded
 
 Unfolding makes a flat list of nodes. *A use is followed by the nodes of its group, each under the
-path of the use,* and each wire is led to the node it means. It reads only ids, blocks and wires,
-and the groups of plugins in the registry: no args. A group used twice is unfolded twice, under two paths.
+path of the use,* and each wire is led to the node it means: rewritten to name that node by its
+path. It reads only ids, blocks and wires, and the groups of plugins in the registry: no args. A
+group used twice is unfolded twice, under two paths.
 
 #figured(unfolding)
 
@@ -996,7 +996,7 @@ and the groups of plugins in the registry: no args. A group used twice is unfold
   a frame of the use.
 - *Groups nest, and the path grows:* `a/b/keep`. A use inside a group is wired as its own list
   names it. Groups may nest thousands deep. A group that uses the next one twice doubles the
-  nodes at each level, so ten such levels give over a thousand nodes.
+  nodes at each depth, so ten such depths give over a thousand nodes.
   #example("core/check/unfold.rs", "a_chain_of_thousands_of_nested_groups_is_checked_without_a_crash")
 - *A group that uses itself makes the use that closes the circle faulty,* directly or through
   other groups, with the circle as its reason: "`export` uses `inner`, which uses `export`".
@@ -1052,7 +1052,7 @@ and the block of each node, with the files the block reads and writes.
   a refused use are still read one by one, and a node that the fault is not about stays sound.
   #example("core/check/read/uses.rs", "each_way_a_use_is_refused_and_a_use_has_the_first_of_its_faults")
 - *A node under a use is refused at its hole, with the use:* "`$path` is not given by `open`",
-  "`$path`: what `gone` gives is faulty". What a use gives is held to its place, so the use is
+  "`$path`: what `gone` gives is faulty". What a use gives is judged at its place, so the use is
   sound and the node fails there: "`$path`, given by `kind`, is no text, which `path` takes".
 - *A fault under a use names the node by its path:* "`left/x` takes no `tax`".
   #example("core/check/read/uses.rs", "a_fault_under_a_use_names_the_node_by_its_path")
@@ -1363,8 +1363,8 @@ order, and the first of these that holds is what the node gets:
 
 + *A node that reads a faulty node is faulty,* at stage `Graph`: "reads 'bad/frame', which is
   faulty", whether the node above was found faulty before it was planned or while its columns
-  were found. Of several such reads, the first in the order of its inputs is named, which is kept
-  on purpose; the old core named the one an earlier step had found.
+  were found. Of several such reads, the first in the order of its inputs is named, on purpose; the
+  old core named the one an earlier step had found.
   #example("core/check/columns.rs", "a_node_that_reads_a_faulty_node_is_faulty_and_names_the_first_such_read")
 + *A node with an input that is not wired is incomplete,* and so is a node that reads an
   incomplete node: "input 'right' is not wired", "reads 'half/frame', which is not wired".
@@ -1422,8 +1422,8 @@ checked about it.*
 == Asking a pipeline
 
 `check` keeps the columns of every frame of a sound node, and the block of every node that is not
-faulty. The rest is asked of the pipeline and built when asked. Nothing is kept from one question
-to the next.
+faulty. The rest is asked of the pipeline and built when asked. Nothing is remembered from one
+question to the next.
 
 #snip(
   "../polaroid_core/src/pipeline/plan.rs",
@@ -1441,9 +1441,9 @@ to the next.
 - *A frame without columns returns the fault that says why:* the fault of a faulty node, the
   reason of an incomplete one, "there is no node 'nope'", or "`split` gives no output 'third'".
   The last two are at stage `Graph` and name the node of the frame. A faulty or incomplete node
-  returns its own fault for any output asked, even one it does not give, which is kept on
-  purpose. *A frame in `collect` that no node gives is refused when it is asked for,* such as
-  `left/kept` where the group gives no `kept`.
+  returns its own fault for any output asked, even one it does not give, on purpose. *A frame in
+  `collect` that no node gives is refused when it is asked for,* such as `left/kept` where the group
+  gives no `kept`.
   #example("core/pipeline/plan.rs", "a_frame_without_columns_returns_the_fault_that_says_why")
 - *An output of a use is the frame of its `output` node:* asking for `left/written` is asking for
   `left/written/frame`. A node of the group that is no `output` node is no output of the use.
@@ -1488,7 +1488,8 @@ to the next.
 
 A kept frame is a frame of the file's `collect`. A caller collects it whole, holds its rows, and
 plans what reads it from those rows. The core collects nothing and holds nothing: it plans from
-rows it is given.
+rows it is given. A *held frame* is a frame whose rows a caller passes to `plans_with` in `held`;
+a run holds exactly its kept frames, level by level.
 
 #snip("../polaroid_core/src/pipeline/plan.rs", item("plans_with", body: false))
 #snip("../polaroid_core/src/pipeline/walk.rs", item("levels", body: false))
