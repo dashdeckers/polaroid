@@ -169,7 +169,7 @@ that fails ending it:
   nothing is not said.
 + A file with no enabled node that writes ends with 3: "the file has no enabled node that writes:
   there is nothing to run", one text for a file with no writer and one whose writers are all
-  disabled. A run is asked to write, so having nothing to write is the command failing, not a
+  not enabled. A run is asked to write, so having nothing to write is the command failing, not a
   fault of the file.
 + The output directory is the one the file names, in its directory (`Output::named`), opened by
   `Output::open`, then its log. A refusal of either ends with 3 and its fault's line: a directory

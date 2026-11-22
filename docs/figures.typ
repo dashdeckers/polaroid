@@ -128,7 +128,6 @@
   edge(<gui>, <edit>, "-|>"),
   edge(<gui>, <runner>, "-|>"),
   edge(<gui>, <card>, "-|>"),
-  edge(<plot>, <card>, "-|>"),
 )
 
 // The modules of the core in order; each uses only those above it.
@@ -406,7 +405,7 @@
   ([the frames a plot card draws from], ("polaroid_run", "polaroid_gui"), "plot-frames"),
   ([forms and tiles], ("polaroid_card",), "polaroid_card"),
   ([drawing a plot into a column of pictures], ("polaroid_plot",), "polaroid_plot"),
-  ([where the editor draws a plot], ("polaroid_card", "polaroid_gui"), "plot-in-editor"),
+  ([which crate of the editor draws a plot], ("polaroid_card", "polaroid_gui"), "plot-in-editor"),
   ([edits of a document], ("polaroid_edit",), "polaroid_edit"),
   ([the methods of expressions], ("polaroid_builtins",), "methods"),
   ([the canvas, the cards, the window], ("polaroid_gui",), "polaroid_gui"),

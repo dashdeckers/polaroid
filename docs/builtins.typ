@@ -3,16 +3,16 @@
 
 = Built-ins <builtins>
 
-The crate `polaroid_builtins` has the blocks polaroid ships with, but `plot`, which the binary
-registers beside them from `polaroid_plot` (@plot), and the methods of an expression
+The crate `polaroid_builtins` has every block polaroid ships with except `plot`, which the binary
+registers beside them from `polaroid_plot` (@plot), and it has the methods of an expression
 (@builtins-methods). It uses only the core's public surface, as any
 other library of blocks does, and it holds the built-in blocks to four rules.
 
 - *A built-in block's args are Polars' own types, taken whole wherever Polars has one:* an
   expression is Polars' `Expr`, and options are Polars' own options type.
 - *A built-in block is one call to Polars where Polars has the operation,* and refuses only what
-  Polars cannot be asked. `table`, `read_excel`, `each_file`, `note` and `write_files` are
-  polaroid's own code around Polars.
+  Polars cannot be asked. `table`, `read_excel`, `scan_parquet` under `each_file`, `note` and
+  `write_files` are polaroid's own code around Polars.
 - *A check reads no rows,* as for every block: the columns come from Polars' plan alone.
 - *A built-in block follows Python's Polars where it can:* an option a node leaves out gets the
   default of Python's Polars on the same engine (py-polars 1.43 and 1.44 for Polars 0.55.2), so
@@ -252,12 +252,12 @@ the crate `polars-async`.
 - *A `[` in `path` begins a glob, and `[[]` is the `[` itself; in a file that `each_file` lists,
   it is part of the name.*
   #example("builtins/blocks/sources/each_file.rs", "a_bracket_in_a_name_is_a_glob_in_path_but_not_in_a_file_that_each_file_lists")
-- *`each_file` costs a listing of the files at every plan,* once at the check and at a run once
-  for each time the run plans the node, twice or more with kept frames (@run), with the
-  footer of each file whose path as written has a `key=value` directory, *a footer read for each
-  file at the check, and a scan for each file in the plan,* which is what a run feels. Measured
-  once in a test build over 500 files of one row in 7 `day=` directories: the check takes 23 ms
-  with `each_file` and 4 ms without, the plan 1.7 ms and 0.2 ms, and the run 0.95 s and 15 ms.
+- *`each_file` costs a listing of the files at every plan,* once at the check, and at a run once
+  for each time the run plans the node, which is twice or more with kept frames (@run). A path as
+  written with a `key=value` directory adds the footer of each file. *So a footer is read for each
+  file at the check, and a scan is made for each file in the plan,* which is what a run feels.
+  Measured once in a test build over 500 files of one row in 7 `day=` directories: the check takes
+  23 ms with `each_file` and 4 ms without, the plan 1.7 ms and 0.2 ms, and the run 0.95 s and 15 ms.
 - *Polars' faults at the run may advise options of Python that a node does not offer:* "pass
   extra_columns='ignore' in scan options" for files of other columns, and "pass
   cast_options=pl.ScanCastOptions(integer_cast='upcast')" for a column of another type. In
@@ -499,12 +499,12 @@ of a sheet, and the node is not streamed, though the nodes after it are. A later
 - *An empty sheet is a frame of no columns and no rows.*
   #example("builtins/blocks/sources/excel.rs", "an_empty_sheet_is_a_frame_of_no_columns")
 - *Each `read_excel` node opens its workbook itself, even when two nodes read the same sheet in the
-  same way.* A node that several nodes read is read once within one collect, and a kept frame
-  between them reads it again (@run, "Kept frames first"). Polars merges two functions of one name
-  over one frame, and a function knows only its name, so each `plan` of the block starts from a
-  frame of its own. The tests run two nodes through the runner, with every optimization of a run:
-  two sheets, two workbooks, two header rows and two sets of types stay apart, and the same sheet
-  read twice has equal rows.
+  same way.* A node that several nodes read is read once within one collect; a reader below a
+  kept frame and one beside it read it in two collects (@run, "Kept frames first"). Polars merges
+  two functions of one name over one frame, and a function knows only its name, so each `plan` of
+  the block starts from a frame of its own. The tests run two nodes through the runner, with every
+  optimization of a run: two sheets, two workbooks, two header rows and two sets of types stay
+  apart, and the same sheet read twice has equal rows.
   #example("builtins/blocks/sources/excel/apart.rs", "two_maps_of_one_name_over_one_frame_merge_in_polars", "two_nodes_on_two_sheets_of_one_workbook_keep_their_own_rows_in_one_run", "the_same_sheet_read_twice_has_equal_rows")
 
 #note(kind: "Polars 0.55.2")[
@@ -1491,13 +1491,14 @@ written as JSON `null` and refuse every read; none of the types used has one, an
 == Where a block does not follow Python, and why <builtins-python>
 
 *Every default of Polars' options types that this chapter promises is in one table, with the
-defaults of `glob`, `explode`, `pivot` and the windows' options, beside Rust's own default of that
-field,* so a Polars upgrade that moves either one fails the test, and its message says which:
-"polaroid's \`/asof/allow_eq\` is no longer Python's true", or "Rust's \`/asof/allow_eq\` is no
-longer false: decide it again". A row without two values is refused. The table is also the one place
-to see where polaroid follows Python against Rust: there the two values differ. It cannot see a
-field that Polars adds later, which the changes of an upgrade have to show. The defaults of a
-block's own fields, such as `n` of `limit` or `width` of `note`, are not in it.
+defaults of `glob`, `explode`, `pivot` and the windows' `closed`, `label`, `start_by` and
+`include_boundaries`, beside Rust's own default of that field,* so a Polars upgrade that moves
+either one fails the test, and its message says which: "polaroid's \`/asof/allow_eq\` is no longer
+Python's true", or "Rust's \`/asof/allow_eq\` is no longer false: decide it again". A row without
+two values is refused. The table is also the one place to see where polaroid follows Python against
+Rust: there the two values differ. It cannot see a field that Polars adds later, which the changes
+of an upgrade have to show. The defaults of a block's own fields, such as `n` of `limit`, `width` of
+`note` or the windows' `period` and `offset`, are not in it.
 
 #snip("builtins/upgrade.rs", part("// each field", end: "}\"#"))
 #example("builtins/upgrade.rs", "a_row_of_the_table_without_two_values_is_refused")

@@ -19,7 +19,7 @@ core.
 - *Missing data is skipped by the aggregations,* and an empty list is a selection of none. *The
   transforms null a row with missing data,* and refuse an empty list. *`zip_binary` and
   `cum_agg_runs` keep each element in its place,* as Polars does along a column.
-- *What can be refused from the dtypes alone is refused at plan time,* before a row is read.
+- *What can be refused from the types alone is refused at plan time,* before a row is read.
 
 The crate has all seven kernels of 2.0.0, and each gives through the library what it gives
 directly, in both engines of Polars. Each rule below is pinned by a test in `docs/utils`, named
@@ -28,12 +28,12 @@ timings, which were measured once. Many of them are the Python package's own tes
 
 == Kernels
 
-`Kernel` is the trait every kernel implements, and `Kind` says how Polars may call a kernel; both
-live in `polaroid_plugin`, with the boundary that a library's kernels are called through, and
+The trait `Kernel` is the one every kernel implements, and `Kind` says how Polars may call a kernel;
+both live in `polaroid_plugin`, with the boundary that a library's kernels are called through, and
 @plugin shows them. `field` returns the output's field from the inputs' fields when a query is
 planned; `call` returns the output column from the input columns when it runs.
 
-- *`field` and `call` agree:* the dtype planned is the dtype of the rows, in either engine of
+- *`field` and `call` agree:* the type planned is the type of the rows, in either engine of
   Polars. Most tests run a kernel inside a query through a small adapter that calls `field` and
   `call` as Polars calls a plugin; those in `docs/utils/plugin/` call the library itself.
 - *A kernel takes exactly its inputs,* and refuses another number with the kernel's name.
@@ -51,21 +51,21 @@ The kernels, each a struct whose fields are its kwargs:
     stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
     inset: (x: 5pt, y: 4pt),
     table.header([*kernel*], [*inputs*], [*output*], [*kwargs*]),
-    [`agg_slices`], [`value_column`, `index_column`], [per row one value of the values' float dtype,
+    [`agg_slices`], [`value_column`, `index_column`], [per row one value of the values' float type,
       UInt32 for `count`], [`aggregation`, `slices_include`, `slices_exclude`, `empty`],
     [`agg_lists`], [`list_column`], [per group one list of `list_length` values of the values'
-      float dtype, UInt32 for `count`, in the input's container; its kind is `Kind::ReturnsScalar`],
+      float type, UInt32 for `count`, in the input's container; its kind is `Kind::ReturnsScalar`],
       [`list_length`, `aggregation`, `empty`, `strict`],
     [`apply_interp`], [`x_column`, `y_column`, `xp_column`], [per row one value at each point of
-      `xp`, in the container of `xp` with the float dtype of `y`], [`strict`],
+      `xp`, in the container of `xp` with the float type of `y`], [`strict`],
     [`apply_butterworth`], [`signal_column`], [per row the filtered signal, in the signal's
-      container and float dtype], [`sample_rate`, `min_freq`, `max_freq`, `filter_order`],
+      container and float type], [`sample_rate`, `min_freq`, `max_freq`, `filter_order`],
     [`apply_fft`], [`signal_column`], [per row the `N/2 + 1` bins from DC to Nyquist of `N`
       samples; an Array of width `w` gives one of `w/2 + 1`], [`sample_rate`, `window`, `scaling`],
     [`zip_binary`], [`left_column`, `right_column`], [per row the operator of each pair of
       elements: floats for arithmetic, Booleans otherwise; an Array only of two Arrays], [`op`],
     [`cum_agg_runs`], [`value_column`, `gate_column`], [per row at each position the aggregation
-      of its run so far, in the values' container and float dtype, UInt32 for `count`],
+      of its run so far, in the values' container and float type, UInt32 for `count`],
       [`aggregation`, `outside`],
   )
 }
@@ -117,12 +117,12 @@ The Python package refuses a NaN bound and an inverted range by default (`strict
 expression is made, before any kwargs reach the kernel. That check stays in Python: a caller from
 Rust gets the selection of none.
 
-== Lists, Arrays and dtypes
+== Lists, Arrays and types
 
 A list column is a List, or an Array of a fixed width; a kernel reads both and computes in f64.
 
 - *The values are Float32 or Float64, and the gate of `cum_agg_runs` and the operands of `and` and
-  `or` are Booleans; any other inner dtype is refused at plan time,* with the input's name:
+  `or` are Booleans; any other inner type is refused at plan time,* with the input's name:
   "agg_slices: value_column must have a Float32 or Float64 inner dtype, got list[i64]". A column
   that is no list is refused too.
   #example("utils/agg_slices/dtypes.rs", "an_inner_dtype_that_is_not_a_float_is_refused_at_plan_time_naming_the_input")
@@ -132,7 +132,7 @@ A list column is a List, or an Array of a fixed width; a kernel reads both and c
   differ.* A List beside an Array is checked row by row.
   #example("utils/agg_slices/dtypes.rs", "two_arrays_of_different_widths_are_refused_and_a_list_beside_an_array_is_not")
 - *An Array gives what the same List gives.*
-- *The result keeps the float dtype of the values, and `count` is UInt32,* Polars' dtype of a
+- *The result keeps the float type of the values, and `count` is UInt32,* Polars' type of a
   count; `zip_binary` has its own rule, below. *Float32 values are computed in f64 and rounded
   once,* at the end.
   #example("utils/agg_slices/dtypes.rs", "float32_values_are_aggregated_in_f64_and_rounded_once")
@@ -285,7 +285,7 @@ unless told otherwise.
   gives 0.6999999999999997, where numpy gives `y` exactly, 0.7.
 - *NaN in `x` flows into the output, and `strict` passes over it,* but compares each value with the
   last one before it that is not NaN, so a NaN cannot hide a step down.
-- *The output has the container of `xp` and the float dtype of `y`:* one value per point, and the
+- *The output has the container of `xp` and the float type of `y`:* one value per point, and the
   values are those of `y`.
   #example("utils/apply_interp/dtypes.rs", "the_output_has_the_container_of_xp_and_the_inner_dtype_of_y")
 
@@ -484,7 +484,7 @@ old `split` not enabled gave `train` every row and `test` none, which two filter
 and a wrong column, or a column of the wrong kind, is no longer refused at the use's `/column`. It
 is Polars' fault at the inner node, `u/kept` or `u/marked`, in Polars' own text over several
 lines, with "Resolved plan until failure: …": at the check for a column that is not there, at the
-Run for text against numbers. Each group's own differences follow.
+run for text against numbers. Each group's own differences follow.
 
 === `utils.sample`
 
@@ -499,7 +499,7 @@ same seed.
 #snip("../polaroid_utils/groups/sample.json")
 
 - *One group, with and without `by`.* The old block had an `over` only when `by` was not empty,
-  and Polars refuses an `over` with no keys at the Run. Its default `[lit(1)]` is one group, as
+  and Polars refuses an `over` with no keys at the run. Its default `[lit(1)]` is one group, as
   Polars itself writes an `over` with no keys, and the rows are those the old block picked without
   an `over`, for every seed and `n` tried, in both engines.
   #example("library/rebuilt/sample.rs", "utils_sample_without_by_picks_the_rows_the_old_block_picked_without_over_in_both_engines")
@@ -510,11 +510,11 @@ same seed.
   - `by` is a list of expressions, `[{"Column": "g"}]`, and a bare text is refused by Polars'
     reader at the inner node, where the old block took column names;
   - an explicit `"by": []`, the old default and what an old file wrote, passes the check and fails
-    the Run: "at least one key is required in a group_by operation";
+    the run: "at least one key is required in a group_by operation";
   - `n` is any whole number, so `-1` keeps no row, where the old block refused it, and `2.5` is
     refused at the inner node;
-  - `seed` may be `null`, which picks anew at every collect; `-1` is refused at the inner node,
-    "expected u64".
+  - `seed` may be `null`, which picks anew each time the rows are computed, so at every run; `-1` is
+    refused at the inner node, "expected u64".
   - As before: an empty frame and `n` of 0 give no row, and a null key is a group of its own.
   #example("library/rebuilt/sample.rs", "utils_sample_takes_n_as_any_whole_number_and_by_as_expressions", "utils_sample_switched_off_hands_every_row_on")
 
@@ -533,7 +533,7 @@ number of rows is not a whole number.
 - *The seed is part of the computation, and Polars' `hash` takes plain integers only,* so a `seed`
   of `null`, `-1` or `2.5` is Polars' fault at both inner nodes, "invalid type: null, expected
   u64". A shuffle would take `null` as a fresh random seed in each filter, and then a row could be
-  in both outputs or in neither within one Run. The test collects both outputs in one Run and finds
+  in both outputs or in neither within one run. The test collects both outputs in one run and finds
   every row in exactly one of them.
 
 #snip("../polaroid_utils/groups/split.json", part("\"defaults\"", end: "\"defaults\""), part("\"id\": \"train_rows\"", end: "\"share\"}"), part("{\"Boolean\": \"Not\"}"), part("{\"id\": \"train\"", end: "\"test_rows/frame\""))
@@ -543,11 +543,11 @@ number of rows is not a whole number.
 
 - *What differs from the old block:*
   - the rows a seed picks are others, since the order comes from a hash and not a shuffle; one
-    seed still picks the same rows in both engines and at every Run;
+    seed still picks the same rows in both engines and at every run;
   - a share outside 0 to 1 is not refused, since a group cannot refuse a value: `1.5` gives every
     row to `train`, `0` and `-0.5` every row to `test`, with no fault, where the old block refused
     it at `/share`;
-  - the step cannot be switched off.
+  - a use of it cannot be not enabled, since it has no `enabled`.
   - As before: `seed` is a whole number from 0, and an empty frame gives two empty outputs.
   #example("library/rebuilt/split.rs", "utils_split_with_a_share_of_1_gives_every_row_to_train_and_one_outside_0_to_1_is_not_refused")
 
@@ -570,7 +570,7 @@ The holes have py-polars' names of `is_between`, and its default, both ends in.
   - the old `range`, a pair of numbers, is now two holes, so a third number cannot be given, and a
     bound left out is a fault of the use; `closed` is new, where the old block took in both ends
     only;
-  - a column of text passes the check, and the Run fails with Polars' text, "cannot compare string
+  - a column of text passes the check, and the run fails with Polars' text, "cannot compare string
     with numeric type (f64)", at stage `Run`, where the old block refused it at `/column`;
   - a Boolean column is compared, where the old block refused it;
   - `null` as a bound is refused at the inner node.
@@ -592,8 +592,8 @@ Keeps the rows whose `column` holds one of `values`.
 
 - *What differs from the old block:*
   - the old block with no values let every row through. Here `[]` keeps no row, as Polars means it,
-    and a use that leaves `values` out is a fault; the old empty list is the step switched off,
-    `"enabled": false`;
+    and a use that leaves `values` out is a fault; the old empty list is now a use that is not
+    enabled, `"enabled": false`;
   - values of any one kind work, numbers too, where the old block compared text only, and a single
     text, `"values": "x"`, is taken as one value;
   - `null` among the values is taken and matches nothing, since `nulls_equal` is off, as py-polars'
@@ -619,12 +619,12 @@ so that a `filter` on `picked` after it keeps the one picked. The value is compa
 - *What differs from the old block:*
   - the old block with no value marked every row. Here `null` marks no row: `picked` is null in
     each, so a filter on it keeps none, and a use that leaves `value` out is a fault;
-  - a number as `value` passes the check and fails the Run, "cannot compare string with numeric
+  - a number as `value` passes the check and fails the run, "cannot compare string with numeric
     type (i32)", where the old block took text only and refused a number at the check;
   - any column is cast to text, floats too, so `2.0` matches `"2.0"`, where the old block took text
     and whole numbers only; a Boolean column and the value `true` work, where the old block refused
     a Boolean column;
-  - the step switched off adds no column `picked` at all, so a reader of `picked` is faulty.
+  - a use that is not enabled adds no column `picked` at all, so a reader of `picked` is faulty.
   - As before: a null in the column gives a null `picked`, and a column `picked` already there is
     replaced. The old form's list of the values to pick from was the editor's.
   #example("library/rebuilt/picks.rs", "utils_pick_given_null_marks_no_row_and_without_a_value_is_a_fault", "utils_pick_given_a_number_passes_the_check_and_fails_the_run", "utils_pick_switched_off_adds_no_column_picked")
@@ -664,7 +664,7 @@ Only a caller from Rust meets the rest:
   got 1", where 2.0.0 panicked; `zip_binary` and `cum_agg_runs` had this text already.
 - *A `list_length` of 0 is refused by the kernel,* as "agg_lists: list_length must be at least 1,
   got 0". The Python function refuses it first, as "list_length must be at least 1, got 0".
-- *`call` checks the dtypes again, with the texts of plan time,* where 2.0.0's `call` gave other
+- *`call` checks the types again, with the texts of plan time,* where 2.0.0's `call` gave other
   texts. Passed straight to `call`, an index column of integers is named
   "agg_slices: index_column", where 2.0.0 said "input"; two Arrays of `agg_slices` of different
   widths, and an FFT Array of width 6, get the text of plan time, where 2.0.0 gave the text of a

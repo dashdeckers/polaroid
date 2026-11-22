@@ -36,7 +36,8 @@ The crate's surface is this, and nothing else:
 
 Finding and loading are two steps, and the types say which one a plugin has passed: `find`
 returns each `Plugin` it found, and only `Plugin::load` gives a `Loaded` plugin, whose kernels can
-be called. Nothing loads by itself.
+be called. Each is a `polaroid_library::Kernel`, a loaded kernel's call, not the trait `Kernel`
+of @plugin. Nothing loads by itself.
 
 - *Finding runs no code of a plugin.* It lists the plugins directories, applies the rules below,
   and reads each library's export table from its file with the crate `object`, which only reads
@@ -98,8 +99,9 @@ the editor's own thread.
 - *A name has lower-case letters, digits and `_`, and starts with a letter,* for a plugin and for a
   kernel. A name is a directory on systems that ignore case and on those that do not, and it is
   written in pipeline files that travel between them.
-- *Hidden entries are passed over,* those whose names start with `.`, at both levels: macOS leaves
-  `._libutils.so` files on shared drives, which would otherwise be a second library.
+- *Hidden entries are passed over,* those whose names start with `.`, in a plugins directory and in
+  a plugin directory: macOS leaves `._libutils.so` files on shared drives, which would otherwise be
+  a second library.
   #example("library/find.rs", "hidden_entries_are_passed_over")
 - *A missing plugins directory is nothing,* neither a plugin nor a refusal; a link to nothing in
   its place is not missing, but cannot be read.

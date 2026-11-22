@@ -95,7 +95,7 @@ These are the two of `apply_fft`:
 == The description <plugin-describe>
 
 A kernel library describes itself: its name, the version of Polars it was built with, and each of
-its kernels with its kind and the JSON schema of its kwargs. A host reads the description before
+its kernels with its kind and the JSON schema of its kwargs. A caller reads the description before
 it calls a kernel, so it can check the Polars version, set the flags from the kind, and check
 kwargs or build a form from the schema.
 
@@ -108,7 +108,7 @@ kernels once, by implementing the trait `Library`, and its two forwarders of `de
 #snip("../polaroid_plugin/src/describe.rs", item("Library"))
 #snip("../polaroid_utils/src/library.rs", item("Utils"), part("impl Library for Utils"))
 
-A host asks for the description as for any kernel: one call of `describe` on one literal, since
+A caller asks for the description as for any kernel: one call of `describe` on one literal, since
 Polars refuses a function with no input, flagged `RETURNS_SCALAR` and with no kwargs. It reads
 one text, the description as JSON. For `utils`, shortened:
 
@@ -140,11 +140,11 @@ one text, the description as JSON. For `utils`, shortened:
 }
 ```
 
-- *The library describes itself through Polars,* as a host will ask: its name, the Polars of this
+- *The library describes itself through Polars,* as a caller will ask: its name, the Polars of this
   workspace, and its seven kernels, of which `agg_lists` alone returns a scalar.
   #example("utils/plugin/describe.rs", "described", "the_library_describes_itself_as_utils_with_this_polars_and_seven_kernels")
 - *The description through Polars is the one the library makes in process,* schemas and all, so
-  what a host reads is what the kernels are.
+  what a caller reads is what the kernels are.
   #example("utils/plugin/describe.rs", "the_description_through_polars_is_the_one_the_library_makes_in_process")
 - *The Polars version is written by `polaroid_plugin`,* from Polars' own `polars::VERSION`, in a
   library that exports `Describe<L>`, and never by its author. A library that writes `describe`
@@ -205,7 +205,7 @@ streaming engine and gives one result per morsel, with no error; in the in-memor
 errors or happens to work. Nothing in the library can see the flags it was called with, so the one
 source of them is `Kind`.
 
-- *Every kernel gives through the library what it gives directly,* the dtype planned and the rows,
+- *Every kernel gives through the library what it gives directly,* the type planned and the rows,
   in both engines.
   #example("utils/plugin/kernels.rs", "every_kernel_plans_and_gives_through_the_library_what_it_does_directly")
 - *`agg_lists` is an aggregation through the library too,* as it is in process.
@@ -232,7 +232,7 @@ whole process. So every call runs under `catch_unwind`, and a panic becomes the 
 "`<NAME>` panicked: `<its text>`". The library's own panic hook still prints the panic to the
 error output, which helps a developer find it. It prints once for each call that panics, so a
 query in the streaming engine may print it once per morsel; the library leaves the hook alone,
-since a library does not change its host's. The tests load a small kernel library of their own,
+since a library does not change its caller's. The tests load a small kernel library of their own,
 `docs/plugin/panicking.rs`, whose one kernel panics as a kernel with a bug would; none of the
 seven kernels was found to panic on any input.
 

@@ -21,7 +21,7 @@ editor uses `blocks` and reads the column `plot` as bytes.
   without `figures` is refused with "missing field \`figures\`".
   #example("plot/args.rs", "a_plot_names_its_figures")
 - *A check reads no rows and draws nothing:* the column `plot` is Binary whatever the format, and
-  the pictures are drawn when a Run collects the rows.
+  the pictures are drawn when a run collects the rows.
 - *A value of a `hue` keeps its colour in every figure,* since its place is among the values
   of the whole frame.
 
@@ -56,6 +56,9 @@ at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure for e
     [`cells`], [`x y hue`], [`tip`])
   #example("plot/marks.rs", "every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says")
   #example("plot/marks.rs", "draw_refuses_what_the_check_refuses_before_it_reads_a_row")
+- *The compiler keeps the table whole:* `Mark::row` matches every mark with no wildcard, and
+  `Layer::given` destructures every field with no rest, so a new mark or field does not build
+  until the table has it.
 - *A `colour` beside a `hue` is refused at the `colour`,* since the hue gives each value its
   colour and `colours` names one for a value.
   #example("plot/marks.rs", "a_colour_beside_a_hue_is_refused_at_the_colour")
@@ -138,9 +141,9 @@ others follow its lists, so a `rule_y`'s `x` and `x2` of other lengths than its 
 
 Each row is drawn alone, inside Polars, as an elementwise map from the row's channels to its
 picture: a PNG of two pixels to each of the figure, or an SVG's text as bytes. A row that cannot
-be drawn fails the Run, and Polars' text names the row and the channel, since a fault only
-crosses Polars as text. A panic while drawing is caught and named the same way; no test pins
-it, since no input found makes rustd3 panic.
+be drawn fails the run, and Polars' text names the row and the channel, for now, since a fault
+only crosses Polars as text. A panic while drawing is caught and named the same way; no
+test pins it, since no input found makes rustd3 panic.
 
 #example("plot/block.rs", "a_row_that_cannot_be_drawn_fails_the_run_with_its_row_and_its_channel")
 
@@ -165,7 +168,7 @@ them all again, on purpose, when rustd3 moves.
 #figure(image("plot/pictures/trips.svg", width: 85%), caption: [`trips`: a line for each snippet,
   green where it passes, shaded behind])
 #figure(image("plot/pictures/scatter.svg", width: 70%), caption: [`scatter`: dots coloured by
-  kind, with a level across])
+  kind, with a dashed rule across at 5])
 
 == Panels and cells
 
@@ -220,7 +223,7 @@ colour: a value a figure lacks leaves its panel in place and empty.
   written as its rank, as Polars' `rank` gives it.
 
 #figure(image("plot/pictures/speeds.svg", width: 95%), caption: [`speeds`: long rows, a panel for
-  each case and a line for each method, a level at the start in each panel])
+  each case and a line for each method, a dashed rule at the starting speed in each panel])
 #figure(image("plot/pictures/heat.svg", width: 70%), caption: [`heat`: the low orders of four
   cases as cells, a figure for each method and the first shown; the ranks 1 to 4 are braking,
   cruising, starting and stopping])
@@ -297,7 +300,7 @@ and only a facet joins the equal titles of neighbours.
 #figure(image("plot/pictures/sparkline.svg", width: 85%), caption: [`sparkline`: a spectrum on a
   log axis, the bearing's order ruled, over the speed it was measured at, in rows of 2 to 1])
 #figure(image("plot/pictures/margins.svg", width: 75%), caption: [`margins`: the low orders of
-  four cases as cells, each case's level over the orders above with `sharex` `"col"`, and its
+  four cases as cells, each case's `level` over the orders above with `sharex` `"col"`, and its
   mean beside with `sharey` `"row"`])
 
 == rustd3's revision

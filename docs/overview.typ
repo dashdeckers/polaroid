@@ -26,10 +26,10 @@ rule, said in the paragraph before it.
   plugins (@cli). The binary's other half, the editor's window, is not, so the binary is drawn as
   being built. The crate `polaroid_plot` is built: its block `plot` adds a column of pictures
   (@plot). Everything else is drawn as planned, and so is a program of its own. Three things are not
-  decided at all: where the editor draws a plot, which frames a plot card draws from, and where the
-  frames of one run are remembered for the next. They are drawn dotted. Every picture takes what is
-  built from one list in `docs/figures.typ`, so a piece changes its look in every picture at once
-  when it lands. ]
+  decided at all: which crate of the editor draws a plot with Zink's widget, which
+  frames a plot card draws from, and where the frames of one run are remembered for the next. They
+  are drawn dotted. Every picture takes what is built from one list in `docs/figures.typ`, so a
+  piece changes its look in every picture at once when it lands. ]
 
 #legend
 
@@ -61,7 +61,7 @@ Each concern of polaroid has one home. The core knows the file, names, checking 
 `polaroid_run` runs: it owns the output directory, creates every target itself, collects each
 level of kept frames and then the rest in one call, and moves the results into the output
 directory when the whole run succeeded. What lasts between two calls, such as frames from an
-earlier Run, caches and signatures, the child process and Stop, is planned and not built. *The
+earlier run, caches and signatures, the child process and Stop, is planned and not built. *The
 core checks and gives plans, and it never runs.* A `?` marks a concern whose home is not decided.
 
 #block(breakable: false, {

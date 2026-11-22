@@ -119,8 +119,8 @@ there, and notes the directories it makes, so a swap that fails can remove them 
   #example("run/door.rs", "a_backslash_in_a_target_makes_a_directory_on_every_platform")
 - *The run takes three rules from the check and checks the rest itself.* A `Pipeline` comes only
   from `check`, which has already refused a target's wrong names, a target inside `.polaroid_run`,
-  a directory target and a target inside it; the run checks the path to each target, the links on
-  it, and the real paths of the files read.
+  two targets where one is the other or inside it; the run checks the path to each target, the links
+  on it, and the real paths of the files read.
   #example("run/door.rs", "a_target_inside_polaroids_own_directory_is_refused_by_the_check_and_never_runs")
 
 == One run at a time
@@ -153,7 +153,7 @@ directory at it, and a log that cannot be opened or emptied are all one `Fault` 
   line into the same directory is refused, "another run is writing into `/data/out`", before it can
   empty the first run's log.
   #example("run/door/lock.rs", "the_log_is_made_anew_and_a_second_log_is_refused_while_one_is_open")
-- *The log's lock is not the run's,* so a run goes on while its own log is held.
+- *The log's lock is not the run's,* so a run goes on while another process has its log locked.
   #example("run/door/lock.rs", "a_run_goes_on_while_its_log_is_held")
 - *A link or a directory at the log is refused, and nothing is written through a link.* The log
   is written in place, so a hard link at it is emptied with it; making one needs a person who can
@@ -388,8 +388,8 @@ again, so a file changed during the run can be read as it is then.
 - *`collect` collects the kept frames above its frames first, as a run does,* so a kept frame that
   two frames asked read is computed once.
   #example("run/run/kept.rs", "collect_computes_a_kept_frame_above_two_frames_asked_once")
-- *The lock is taken before the first level and held to the end,* so a second run into the same
-  output directory, started while a level is collected, is refused.
+- *The lock is taken before the first level and released only at the end,* so a second run into the
+  same output directory, started while a level is collected, is refused.
   #example("run/run/kept/failed.rs", "a_second_run_into_the_output_directory_is_refused_while_a_level_is_collected")
 - *A level that fails creates no target and deletes none,* in swap mode and in direct mode, since
   sinks are made in the last step only. Its fault says which kept frames were being collected:
@@ -400,7 +400,7 @@ again, so a file changed during the run can be read as it is then.
   and the check found n: i64". Without the kept frame, a sink of the same frame compares no
   columns and writes the text.
   #example("run/run/kept/failed.rs", "a_level_whose_columns_differ_from_the_check_is_refused_with_its_kept_frames_named")
-- *The rules of a kept frame hold here as in the core:* its readers share one draw, and nothing
+- *The rules of a kept frame hold here as in the core:* its readers share one sample, and nothing
   below it is pushed above it, so a step above it computes every row.
   #example("run/run/kept.rs", "an_unseeded_sample_above_a_kept_frame_is_one_draw_for_its_readers", "a_filter_below_a_kept_frame_is_not_pushed_above_it")
 - *Kept frames are held until the run ends.* Their rows are in memory together with what the last

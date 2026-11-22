@@ -196,7 +196,7 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
   expressions. It adds the references of the names and nothing else.
 - *`ui` belongs to the caller.* The editor keeps the place of each card there, and the tags of
   names. The core carries it, in the file and in each node, whatever it has, and never reads it.
-  A Run does not depend on it.
+  A run does not depend on it.
 - *A group is a list of nodes under a name,* used as one node by a node whose `block` is that
   name. *Its `defaults` keep their order, and are not written when there are none.*
   #example("core/document.rs", "a_group_keeps_its_defaults_in_their_order_and_writes_none_when_empty")
@@ -757,9 +757,9 @@ The tests of this section register the tests' blocks with `registry()` from
   *A sink registered with `block` only plans and never writes:* the traits cannot tell that it
   was meant to write.
   #example("core/registry.rs", "a_sink_registered_with_block_only_plans_and_never_writes")
-- *`input` and `output` are in every registry,* first. They are the ports of a group, of one
-  type of the core's, `GroupPort`: each reads one frame called `frame` and hands it on, and
-  neither has fields. A program may not register a block of either name.
+- *`input` and `output` are in every registry,* first. They are the blocks by which a group takes
+  and gives frames, of one type of the core's, `GroupPort`: each reads one frame called `frame` and
+  hands it on, and neither has fields. A program may not register a block of either name.
   #example("core/registry.rs", "input_and_output_are_in_every_registry_and_hand_one_frame_on")
 - *A block registered wrongly makes `Registry::new` panic with the reason.* Every entry is
   written in the program and registered once at its start, so a mistake can only be mended in
@@ -794,7 +794,8 @@ The tests of this section register the tests' blocks with `registry()` from
 - *An expression in a block's args points at Polars' `Expr`,* the name that the walk of a schema
   looks for. So a place in a block's args takes an expression exactly where Polars' type is.
   #example("core/registry/schema.rs", "an_expression_in_args_points_at_polars_own_schema_of_an_expression")
-- *The schema of a port is an object with no fields,* with its doc comment as help.
+- *The schema of the `input` and `output` blocks is an object with no fields,* with its doc
+  comment as help.
 
 === Reading the args of a node
 
@@ -817,8 +818,8 @@ block behind one type, with the files it reads as written and the file it writes
   refuse no key. So no author of a block writes `deny_unknown_fields`.
   #example("core/registry/unknown.rs", "a_key_that_the_schema_does_not_list_is_refused_at_its_place")
 - *A key written under a serde `alias` is refused too.* Only the schema shows it as unknown.
-- *A schema that takes any other key, such as a map, refuses none.* A port lists no fields, so
-  *no key of a port's args is refused.*
+- *A schema that takes any other key, such as a map, refuses none.* The `input` and `output`
+  blocks list no fields, so *no key of their args is refused.*
 - *Unknown keys are looked for before the args are read,* so an unknown key is refused before a
   value of the wrong kind beside it.
 - *A value that does not read is refused at its field, with serde's reason,* such as
@@ -1489,7 +1490,7 @@ question to the next.
 A kept frame is a frame of the file's `collect`. A caller collects it whole, holds its rows, and
 plans what reads it from those rows. The core collects nothing and holds nothing: it plans from
 rows it is given. A *held frame* is a frame whose rows a caller passes to `plans_with` in `held`;
-a run holds exactly its kept frames, level by level.
+a run holds only the kept frames above its frames wanted and its writers, level by level.
 
 #snip("../polaroid_core/src/pipeline/plan.rs", item("plans_with", body: false))
 #snip("../polaroid_core/src/pipeline/walk.rs", item("levels", body: false))
@@ -1530,11 +1531,11 @@ a run holds exactly its kept frames, level by level.
   #example("core/pipeline/levels.rs", "a_node_that_is_not_enabled_reads_all_its_wires_as_it_does_for_plans")
 
 A kept frame is computed whole, as `collect()` computes it, and that is true for every caller:
-- *It is one draw for its readers.* An unseeded `sample` or shuffle above it is drawn once, and
-  every reader of the kept frame sees the same rows. Without it, two readers of one sample can
-  see two different draws in one run. Only its readers share the draw: a node that also reads
+- *It is one sample for its readers.* An unseeded `sample` or shuffle above it is taken once, and
+  every reader of the kept frame sees the same rows. Without it, two readers of one `sample` can
+  see two different samples in one run. Only its readers share the sample: a node that also reads
   above it, and another output of its node or of its use that is not kept, are computed again,
-  from another draw. Keep those too. So keeping `split/train` of `utils.split` alone, below a
+  from another sample. Keep those too. So keeping `split/train` of `utils.split` alone, below a
   part whose order Polars does not fix, computes `test` from another order, and a row can be in
   both or in neither.
 - *Nothing is pushed past it.* A filter, a slice or a choice of columns below it no longer

@@ -7,10 +7,10 @@ A plugin is native code, and its kernels run at every check of a file that calls
 `polaroid_trust` has the rules by which the command line decides which plugins load by themselves
 and which wait for a person: it knows the user directory, the plugins directories of a pipeline
 file in their order, and the libraries a person allowed. The command line's `may_load` applies
-them (@cli-plugins). It uses neither Polars nor the core, so the command line (@cli-plugins) and
-later the editor share its rules, and its tests build in seconds. It reads nothing of the process: the caller reads
-the variable, the home directory and the program's directory, and hands them in, so no test sets
-a variable of its own process or touches the real home directory.
+them (@cli-plugins). The crate uses neither Polars nor the core, so the command line and later
+the editor share its rules, and its tests build in seconds. It reads nothing of the process: the
+caller reads the variable, the home directory and the program's directory, and hands them in, so no
+test sets a variable of its own process or touches the real home directory.
 
 One word for each thing:
 
@@ -57,7 +57,7 @@ One word for each thing:
   #example("trust/user.rs", "a_plugin_loads_by_itself_only_from_the_users_or_the_programs_plugins_directory")
 - *Those two directories are guarded only by who can write in them.* Anyone who can write into
   the user directory or beside the program can put a plugin there that loads by itself, and a
-  link in them is trusted wherever it leads. The crate checks no permission of a directory: a
+  link in them is trusted wherever it leads. The crate checks no access rights of a directory: a
   program unpacked into a shared directory, or a user directory others can write, trusts them.
 - *Running a program from a directory someone sent trusts that directory's `plugins`,* as running
   their program would.
