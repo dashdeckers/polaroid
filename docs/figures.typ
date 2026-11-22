@@ -143,8 +143,8 @@
   (key: "registry", says: [`Registry`: blocks by name, one erased type, their schemas]),
   (key: "pipeline", says: [`Pipeline` as a type: what `check` gives]),
   (key: "check", says: [`check`: file, unfold, read, graph, targets, columns]),
-  (key: "pipeline/plan", says: [the columns `check` found; the real plans, built when asked; the writes]),
-  (key: "pipeline/walk", says: [what is up stream and down stream of nodes]),
+  (key: "pipeline/plan", says: [the columns `check` found; the real plans, built when asked, also from rows held; the writes]),
+  (key: "pipeline/walk", says: [what is up stream and down stream of nodes; the levels of kept frames]),
 )
 
 // The modules as a column of boxes, top first, each with an arrow up to what it may use.
@@ -372,7 +372,7 @@
 // The steps of `check`, what each passes on, and the stages of the faults each can make.
 #let steps = {
   let names = ("file", "unfold", "read", "graph", "targets", "columns")
-  let says = ([version, ids, `collect`, names, output directory], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [faults spread; one step at a time, no rows])
+  let says = ([version, ids, `collect`, names, groups, libraries, output directory, expressions], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [faults spread; one step at a time, no rows])
   let passes = ([the same `Document`; or a `Pipeline` with no nodes], [flat nodes, ids as paths: `left/keep`], [per node: a block, or its fault], [the nodes in order; open inputs], [the same, with faults between nodes], [the columns of each frame])
   let stages = (("File",), ("Graph",), ("Args", "Panic"), ("Graph", "Args"), ("Args",), ("Graph", "Plan", "Columns", "Panic"))
   drawing(
@@ -399,7 +399,7 @@
   ([names, holes and groups], ("polaroid_core",), "names"),
   ([checking: faults and columns], ("polaroid_core",), "check"),
   ([the plans of Polars], ("polaroid_core",), "pipeline/plan"),
-  ([running: targets, kept frames, the plans in one call], ("polaroid_run",), "polaroid_run"),
+  ([running: targets, kept frames level by level, then the rest], ("polaroid_run",), "polaroid_run"),
   ([the blocks themselves], ("polaroid_builtins", "polaroid_plot"), "polaroid_builtins"),
   ([remembering frames, caching, signatures], ("polaroid_run",), "sessions"),
   ([a child process and Stop], ("polaroid_run",), "child"),

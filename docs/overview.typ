@@ -40,9 +40,9 @@ rule, said in the paragraph before it.
 polaroid is a handful of crates. The core has the pure function `check`, and every other crate
 uses it, but `polaroid_utils`, `polaroid_plugin` and `polaroid_trust`: the kernels over list
 columns and the boundary Polars calls them through know Polars and nothing of the core, and
-`polaroid_trust`, which decides which plugins load by themselves, knows neither. `polaroid_library`,
-which finds and loads plugins, uses the core only to hand it the table of kernels. The arrows show what
-each crate uses besides the core. *A crate uses only what it points at*: the editor knows edits,
+`polaroid_trust`, which has the rules by which the command line lets a plugin load by itself,
+knows neither. `polaroid_library`, which finds and loads plugins, uses the core to read group
+files and to hand it the table of kernels. The arrows show what each crate uses besides the core. *A crate uses only what it points at*: the editor knows edits,
 the runner and the cards, and nothing of the built-in blocks and methods, which the binary hands
 it.
 
@@ -61,10 +61,10 @@ running is a crate of its own, `polaroid_run`.
 
 Each concern of polaroid has one home. The core knows the file, names, checking and plans.
 `polaroid_run` runs: it owns the output directory, creates every target itself, collects each
-level of kept frames and then the rest in one call, and moves the results into the output directory when the whole run succeeded. What
-lasts between two calls, such as frames from an earlier Run, caches and signatures, the child
-process and Stop, is planned and not built. *The core checks and gives plans, and it never runs.* A `?` marks a concern whose home is
-not decided.
+level of kept frames and then the rest in one call, and moves the results into the output
+directory when the whole run succeeded. What lasts between two calls, such as frames from an
+earlier Run, caches and signatures, the child process and Stop, is planned and not built. *The
+core checks and gives plans, and it never runs.* A `?` marks a concern whose home is not decided.
 
 #block(breakable: false, {
   who-knows-what
@@ -100,14 +100,21 @@ command line, which runs the binary itself. `docs/plugin/panicking.rs`, `docs/pl
 `docs/plugin/queries.rs` has what the tests of utils and of the library share: the built
 libraries, a frame, and both engines. The handbook shows the tests as its examples.
 
+*Everything runs from the top of the repository.* `cargo test --workspace` runs every test binary,
+and `cargo test --workspace --test core keep` runs the binary of the core and its tests whose
+names hold `keep`. Every build names `--workspace`, since a build of one crate alone can build
+Polars a second time. The handbook compiles with
+`typst compile --root . docs/handbook.typ docs/handbook.pdf`; the PDF is not kept in the
+repository, and an example whose test is gone stops the handbook from compiling.
+
 #tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs") + modules("", "trust/main.rs") + modules("", "plot/main.rs") + modules("", "cli/main.rs"))
 
 == The surface of the core
 
 Everything a caller may use is named in `lib.rs`, so the whole surface fits on one screen. The
 main types are re-exported at the root. The working parts that other crates need, such as
-`names`, `registry` and `schema`, are public modules with a small surface of their own. *What `lib.rs` does
-not name is not public.* This is the surface today:
+`names`, `registry` and `schema`, are public modules with a small surface of their own. *What
+`lib.rs` does not name is not public.* This is the surface today:
 
 #snip("../polaroid_core/src/lib.rs", part("pub mod"))
 
@@ -115,8 +122,9 @@ A caller gives `check` a `Document`, a `Registry`, the `Kernels` it may call and
 directory, where a relative path the file reads starts, and gets a `Pipeline` back. Everything else
 is asked of the pipeline: its faults, the order of its nodes, a node as it was read with its
 state, the columns of a frame, the plans of the frames asked, the writes, and what is up and down
-stream of a node. `polaroid_run` creates every target itself, collects each level of kept frames and then the
-rest in one call, and moves the results into the output directory when the whole run succeeded, as "Running" says.
+stream of a node. `polaroid_run` creates every target itself, collects each level of kept frames
+and then the rest in one call, and moves the results into the output directory when the whole run
+succeeded, as "Running" says.
 
 #figured(surface)
 

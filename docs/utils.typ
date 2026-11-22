@@ -23,8 +23,8 @@ core.
 
 The crate has all seven kernels of 2.0.0, and each gives through the library what it gives
 directly, in both engines of Polars. Each rule below is held by a test in `docs/utils`, named
-after the rule. Many of them are the Python package's own
-tests, carried over.
+after the rule, but those of the groups, whose tests are in `docs/library/rebuilt/`, and the
+timings, which were measured once. Many of them are the Python package's own tests, carried over.
 
 == Kernels
 
@@ -53,8 +53,9 @@ The kernels, each a struct whose fields are its kwargs:
     table.header([*kernel*], [*inputs*], [*output*], [*kwargs*]),
     [`agg_slices`], [`value_column`, `index_column`], [per row one value of the values' float dtype,
       UInt32 for `count`], [`aggregation`, `slices_include`, `slices_exclude`, `empty`],
-    [`agg_lists`], [`list_column`], [per group one list of `list_length` values, in the input's
-      container; its kind is `Kind::ReturnsScalar`], [`list_length`, `aggregation`, `empty`,
+    [`agg_lists`], [`list_column`], [per group one list of `list_length` values of the values'
+      float dtype, UInt32 for `count`, in the input's container; its kind is
+      `Kind::ReturnsScalar`], [`list_length`, `aggregation`, `empty`,
       `strict`],
     [`apply_interp`], [`x_column`, `y_column`, `xp_column`], [per row one value at each point of
       `xp`, in the container of `xp` with the float dtype of `y`], [`strict`],
@@ -331,12 +332,12 @@ least 2. Its kwargs:
 - `sample_rate`: the rate the signal was sampled at, in Hz; it must be above 0, which is checked
   when the query runs, as in 2.0.0. Only `density` uses it.
 - `window`: applied to the signal first, in its periodic form, as scipy's `periodogram` does:
-  `hanning` (also read as `hann`) or `blackman`. No window if not given.
+  `none`, the default, `hanning` (also read as `hann`) or `blackman`.
 - `scaling`: what a bin says, in scipy's names, for a tone of amplitude $A$ in its bin.
   `amplitude` reads $A$; `amplitude_squared` reads $A^2$; `spectrum` reads its mean square,
   $A^2 / 2$; `density` is the spectrum over the noise bandwidth of the window, in unit²/Hz, and
-  without a window its sum times the width of a bin is the mean square of the signal. Not given,
-  a bin is the plain magnitude of the FFT. Every bin but DC and Nyquist is doubled for the
+  without a window its sum times the width of a bin is the mean square of the signal. `none`, the
+  default, gives the plain magnitude of the FFT. Every bin but DC and Nyquist is doubled for the
   frequencies left out, in each scaling's own terms, so `spectrum` is half of `amplitude_squared`
   everywhere but at those two bins. The names `power` and `psd` of earlier releases are refused.
 
@@ -443,7 +444,7 @@ six seconds, as 2.0.0's own steps do; every other aggregation takes about a mill
 
 == Groups: the blocks rebuilt in plain polaroid
 
-Five blocks of the old polaroid choose rows: `sample`, `split`, `between`, `one_of` and `pick`.
+Five blocks of the old polaroid choose or mark rows: `sample`, `split`, `between`, `one_of` and `pick`.
 They are not built-in blocks here (@builtins). Each comes back as a group of the plugin `utils`
 (@core, "Groups of plugins"), one JSON file in `polaroid_utils/groups/`, beside `src`: the old
 block's own Polars expression in a built-in `filter` or `with_columns`, with a hole where each of

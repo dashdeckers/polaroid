@@ -7,8 +7,8 @@ The crate `polaroid_library` is how polaroid meets kernel libraries (@plugin) at
 finds them in the directories a caller names, loads one when asked, builds calls of its kernels,
 and hands them to the core as its table of kernels. Polars is the only loader in the process, so
 the crate asks Polars to load a library, as any query that calls a plugin would, and has no
-`unsafe` at all. Of pipelines it knows only the groups it reads, and it knows nothing of
-a home directory or of trust: the caller decides which directories to name, and in which order.
+`unsafe` at all. Of the core it uses only the reading of group files and the table of kernels it
+builds, and it knows nothing of a home directory or of trust: the caller decides which directories to name, and in which order.
 
 One word for each thing:
 
@@ -33,7 +33,7 @@ be called. Nothing loads by itself.
 
 - *Finding runs no code of a plugin.* It lists the plugins directories, applies the rules below,
   and reads each library's export table from its file with the crate `object`, which only reads
-  the file. So `polaroid plugins` lists the plugins it found and not loaded, as the editor will,
+  the file. So `polaroid plugins` can list a plugin it found without loading it, as the editor will,
   and a plugin beside a pipeline that someone sent runs nothing until a person allows it
   (@cli-plugins).
 - *Loading runs the library.* It reads the export table again, since the file may have changed
@@ -127,10 +127,10 @@ core's `Group` and the version of Polars it is for:
   a group is read from `groups/<group>.json` in the plugin directory, and `keep.JSON` is passed
   over: one name never has two files.
   #example("library/groups.rs", "each_group_file_is_read_under_its_name_in_name_order_beside_a_library")
-- *A group file is read as a pipeline file is,* with the core's `read`, so a file that is no regular
-  file is passed over, its JSON is read up to its first mistake before its text is kept, a key
-  twice is refused as it is in a pipeline file, and the version of Polars must be this build's
-  exactly, since Polars' JSON of one version can read differently under another without an error.
+- *Finding takes only regular files, links followed, and reads each group file as a pipeline file
+  is read,* with the core's `read`, so its JSON is read up to its first mistake before its text
+  is kept, a key twice is refused as it is in a pipeline file, and the version of Polars must be
+  this build's exactly, since Polars' JSON of one version can read differently under another without an error.
   So a link named `large.json` to a large file that is no JSON is refused at its first byte,
   though finding runs on every command, over a plugins directory beside a pipeline someone sent too.
   #snip("../polaroid_core/src/document/file.rs", item("read", body: false))
@@ -178,7 +178,7 @@ still found and loads.
     stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
     inset: (x: 4pt, y: 4pt),
     table.header([*what*], [*stage*], [*the reason*]),
-    [a plugins directory or an entry in one that cannot be read: no directory, a link to nothing, a link loop, no permission], [finding],
+    [a plugins directory that is no directory, or an entry in one that cannot be read: a link to nothing, a link loop, no access rights], [finding],
       [`cannot be read: Not a directory (os error 20)`, the system's text],
     [a library directly in a plugins directory], [finding],
       [`is not in a plugin directory: a library goes in a directory named after its plugin`],
@@ -189,7 +189,9 @@ still found and loads.
     [no library and no directory `groups`], [finding],
       [#raw("has no library and no groups: a plugin directory has one `.so` file, a directory `groups`, or both")],
     [two libraries or more], [finding], [#raw("has more than one library: `libone.so`, `libtwo.so`")],
+    [a library file that cannot be read], [finding], [#raw("`libutils.so` cannot be read:") and the system's text],
     [a file that is not a library], [finding], [#raw("`libtext.so` is not a library: Unknown file magic"), the text of `object`],
+    [a library whose export table does not read], [finding], [#raw("`libutils.so` has no export table that reads:") and the text of `object`],
     [a library that is no Polars plugin], [finding],
       [#raw("`libx.so` is not a Polars plugin: it does not export `_polars_plugin_get_version`"), or `get_last_error_message`],
     [a Polars plugin that does not describe itself], [finding],

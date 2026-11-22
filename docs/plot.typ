@@ -154,7 +154,7 @@ it, since no input found makes rustd3 panic.
   other axis still fits to it.
   #example("plot/choices.rs", "a_log_axis_leaves_out_zeros_and_negatives_as_if_they_were_not_there")
 - *A key of more values than the palette has colours reuses them,* from the first again; a null
-  key is the text `null`, and one key with a text `null`.
+  key is the text `null`, so it is one key with a text `null`.
 
 The example plots, each its first figure, are kept as SVG files in `docs/plot/pictures`
 and compared byte for byte. A missing picture fails its test; `POLAROID_PICTURES=write` writes
@@ -170,10 +170,11 @@ them all again, on purpose, when rustd3 moves.
 == Panels and cells
 
 `facet` draws a panel for each of its values side by side, and `facet_rows` a row of panels for
-each of its values; the panels share their axes unless `sharex` or `sharey` is false, so only the
-outer ones are labelled, and each is titled as seaborn titles it, `case = braking`. `sharex` and
-`sharey`, true if left out, are seaborn's and matplotlib's: false fits each panel's x or y to its
-own rows, by the axis' rule. A facet key keeps its panel in every figure, as a colour keeps its
+each of its values; the panels share their axes unless `sharex` or `sharey` says otherwise (the
+table in "Panels of different layers"), so only the outer ones are labelled, and each is titled as
+seaborn titles it, `case = braking`. `sharex` and `sharey` are seaborn's and matplotlib's: for a
+facet they are true if left out, and false fits each panel's x or y to its own rows, by the axis'
+rule. A facet key keeps its panel in every figure, as a colour keeps its
 colour: a value a figure lacks leaves its panel in place and empty.
 
 #example("plot/facets.rs", "a_value_missing_from_a_figure_leaves_its_panel_in_place_and_empty")
@@ -203,8 +204,8 @@ colour: a value a figure lacks leaves its panel in place and empty.
   #example("plot/share.rs", "a_rect_over_the_whole_height_spans_each_panel_and_leaves_its_own_y_to_its_rows")
   #example("plot/share.rs", "rules_over_the_whole_height_or_width_cross_each_panel_on_its_own_scale")
 - *Left out or true, and false where nothing is shared, draw the same picture,* to the byte:
-  with one panel there is nothing to share, and seaborn takes the fields there too; each of the
-  `panels` has its own axes, so false says what is drawn there.
+  with one panel there is nothing to share, and seaborn takes the fields there too; the `panels`
+  have their own axes when the fields are left out, so false says what is drawn there.
   #example("plot/share.rs", "sharing_left_out_true_or_false_where_nothing_is_shared_draws_the_same_bytes")
 - *A panel without rows under its own axes is drawn empty from 0 to 1,* as rustd3 draws a scale
   with nothing to fit.
@@ -235,8 +236,9 @@ colour: a value a figure lacks leaves its panel in place and empty.
 list of panels, each panel `{"layers", "x_axis", "y_axis"}` as the top level writes them for one
 panel; `null` leaves a cell empty. It is matplotlib's `subplots` with each `ax` written in place.
 The top-level `layers`, `x_axis` and `y_axis` are the grid of one cell, and the plot is drawn the
-same way in both forms. Each panel fits its own x and y and labels them from its own columns,
-and keeps its own axis titles when they read alike, as matplotlib's `subplots` without `sharex`.
+same way in both forms. Unless `sharex` or `sharey` says otherwise, each panel fits its own x and
+y and labels them from its own columns, and keeps its own axis titles when they read alike, as
+matplotlib's `subplots` without `sharex`.
 
 `sharex` and `sharey` take matplotlib's four values, for the grid of panels whether a facet or
 `panels` made it:

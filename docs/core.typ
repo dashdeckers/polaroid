@@ -79,10 +79,13 @@ handbook shows the test that explains it, cut down to the lines that matter.
     [`Args`], [the args of one node: an unknown block, args that do not read, a name or a hole,
       a refusal of `valid`, a target],
     [`Plan`], [a refusal of `plan`],
-    [`Columns`], [Polars cannot tell the columns of a plan],
+    [`Columns`], [Polars cannot tell the columns of a plan, or rows held or collected have other
+      columns than the check found],
     [`Output`], [the output directory of a run, about no node: it is refused, cannot be made,
       locked or cleared, another run holds it, or old targets in it wait for a person],
-    [`Run`], [a collect or a write that fails; with no node, Polars failed while it ran the plans],
+    [`Run`], [a run refused or failed: a source that is a target of the run, a writer asked to
+      write twice or with nothing to write, a collect or a write that fails; with no node, Polars
+      failed while it ran the plans],
     [`Panic`], [a panic in a block or in Polars, caught],
   )
 }
@@ -852,7 +855,8 @@ block behind one type, with the files it reads as written and the file it writes
 
 == Checking
 
-`check` takes a document, a registry and a table of kernels, and returns a `Pipeline`. It runs
+`check` takes a document, a registry, a table of kernels and the pipeline's directory, and returns
+a `Pipeline`. It runs
 its steps in one order: the file as a whole, unfolding the groups, reading the args, the graph,
 the targets and the columns. The pipeline has what they find.
 

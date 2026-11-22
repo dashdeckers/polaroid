@@ -15,7 +15,7 @@ The crate `polaroid_plugin` is the helper of every kernel library. It has the tr
 and the boundary to Polars, written once: reading the input columns, reading the kwargs, calling
 the kernel, catching a panic, and handing back the result or its field. A kernel library writes
 its kernels, a list of them, and one short module that passes Polars' pointers on, two functions
-per kernel.
+per kernel and two for `describe`.
 
 - *The plugin sets no flags.* The caller sets them, from the kernel's `Kind`.
 - *An error and a panic reach Polars as text,* and the text names the kernel.
@@ -24,12 +24,13 @@ per kernel.
 
 This chapter is about Polars 0.55.2, whose plugin ABI is version 0.1. Each rule shown with an
 example is held by a test in `docs/utils/plugin/`, which loads the library that cargo built and
-calls it through Polars, as py-polars does.
+calls it through Polars, as py-polars does, but the two of the last section, which are tests of
+the command line in `docs/cli/`.
 
 == The kernel
 
-`Kernel` is the trait every kernel implements. Its fields are its kwargs, the arguments of a
-call that are not columns. `field` returns the output's field from the inputs' fields when a
+A kernel is a struct that implements the trait `Kernel`. Its fields are its kwargs, the arguments
+of a call that are not columns. `field` returns the output's field from the inputs' fields when a
 query is planned; `call` returns the output column from the input columns when it runs. `NAME` is
 the name py-polars calls the kernel by, and its two symbols carry it. `Kind` says how Polars may
 call the kernel.
@@ -145,10 +146,10 @@ one text, the description as JSON. For `utils`, shortened:
 - *The description through Polars is the one the library makes in process,* schemas and all, so
   what a host reads is what the kernels are.
   #example("utils/plugin/describe.rs", "the_description_through_polars_is_the_one_the_library_makes_in_process")
-- *The Polars version is written by `polaroid_plugin`,* from Polars' own `polars::VERSION`, in the
-  library and never by its author. A library built with another Polars says so through the same
-  boundary; the example library `docs/plugin/another_polars.rs` describes itself as one built
-  with 0.54.0.
+- *The Polars version is written by `polaroid_plugin`,* from Polars' own `polars::VERSION`, in a
+  library that exports `Describe<L>`, and never by its author. A library that writes `describe`
+  by hand can claim any version: the example library `docs/plugin/another_polars.rs` describes
+  itself as one built with 0.54.0, through the same boundary.
   #example("utils/plugin/describe.rs", "a_library_built_with_another_polars_describes_that_version")
 - *Each schema is derived from the struct that reads a kernel's kwargs,* whole on its own with
   its own `$defs`, and the fields' one-line comments are its descriptions. An optional field is
@@ -287,16 +288,18 @@ kernels:
 
 It depends on `polaroid_plugin`, on `polars` with the features its kernels need, on `serde` with
 `derive`, and on `schemars`, whose `JsonSchema` every kernel derives beside `Deserialize`. It
-implements `Library` once and exports `describe` with two forwarders, as `utils` does. `cargo build --release` writes the library into `target/release`, as
-`lib<crate>.so` on Linux, `lib<crate>.dylib` on macOS and `<crate>.dll` on Windows. The debug
-library of `polaroid_utils` is about 70 MB, most of it Polars' code and debug information; a
-release build with fat LTO and `strip` is much smaller, but it builds Polars a second time, so it
-has not been measured here.
+implements `Library` once and exports `describe` with two forwarders, as `utils` does. `cargo
+build --release` writes the library into `target/release`, as `lib<crate>.so` on Linux,
+`lib<crate>.dylib` on macOS and `<crate>.dll` on Windows. The debug library of `polaroid_utils` is
+about 84 MB, almost all of it Polars' code, since the dev profile builds dependencies without
+debug information; a release build with fat LTO and `strip` is much smaller, but it builds
+Polars a second time, so it has not been measured here.
 
 - *A library is built with the Polars that loads it,* pinned with `=`: for py-polars, the Rust
   Polars that the py-polars release was built from. The ABI's version says nothing about how
-  Arrow lays out the columns, and Polars checks only its major, so a library built with another
-  Polars passes the check and may misread the columns: wrong rows or a crash, with no error. The
+  Arrow lays out the columns, and Polars checks only that the major is 0, and for a field that
+  the minor is 0 or 1, so a library built with another Polars passes the check and may misread
+  the columns: wrong rows or a crash, with no error. The
   Polars of `polaroid_plugin` must be the library's own too, or the types of `Kernel` do not
   match, which is a compile error.
 - *A caller sets the flags from `Kind`* (@plugin-flags). In py-polars, `register_plugin_function`
@@ -311,8 +314,8 @@ has not been measured here.
 
 *From the build to a call,* the library is put into a plugin directory named after the plugin it
 describes, `plugins/utils/` beside the pipeline file that calls it; one named otherwise is
-refused when it is loaded (@library). In `~/.polaroid/plugins/utils/` it loads by itself
-(@trust). Beside the file, with the commands of @cli-plugins:
+refused when it is loaded (@library). In `plugins/utils/` of the user directory, or of the
+program's directory, it loads by itself (@trust). Beside the file, with the commands of @cli-plugins:
 
 + `polaroid plugins plant.json` lists it as `"not allowed"`, with the reason;
 + `polaroid allow plant.json utils` remembers the library by its real path and the hash of its

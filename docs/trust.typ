@@ -4,9 +4,10 @@
 = Trust <trust>
 
 A plugin is native code, and its kernels run at every check of a file that calls them. The crate
-`polaroid_trust` decides which plugins load by themselves and which wait for a person: it knows
-the user directory, the plugins directories of a pipeline file in their order, and the libraries
-a person allowed. It uses neither Polars nor the core, so the command line (@cli-plugins) and
+`polaroid_trust` has the rules by which the command line decides which plugins load by themselves
+and which wait for a person: it knows the user directory, the plugins directories of a pipeline
+file in their order, and the libraries a person allowed. The command line's `may_load` applies
+them (@cli-plugins). It uses neither Polars nor the core, so the command line (@cli-plugins) and
 later the editor share its rules, and its tests build in seconds. It reads nothing of the process: the caller reads
 the variable, the home directory and the program's directory, and hands them in, so no test sets
 a variable of its own process or touches the real home directory.
@@ -38,7 +39,7 @@ One word for each thing:
 == The plugins directories
 
 - *The plugins directories are `plugins` beside the pipeline file, then the user directory's,
-  then the program's,* the directory of the executable, where `utils` ships. They are handed to
+  then the program's,* the directory of the executable, where `utils` is to ship. They are handed to
   `find` in that order, so the first to have a name wins it (@library). Without a pipeline file
   there are the last two. A pipeline file given by its bare name has the empty directory, and
   its `plugins` is found in the working directory.
@@ -66,8 +67,9 @@ One word for each thing:
 
 == The permissions
 
-`allowed.json` has one JSON object, with a key for each library: its real path, the canonical
-form with every link resolved, and the BLAKE3 hash of its bytes when it was allowed.
+`allowed.json` has one JSON object, with an entry for each library: the key is its real path, the
+canonical form with every link resolved, and the value is the BLAKE3 hash of its bytes when it
+was allowed.
 
 ```json
 {
@@ -114,8 +116,8 @@ Allowing is one call: it takes the lock of `allowed.lock` in the user directory,
 - *The whole file is written into a new `allowed.json.new` and renamed over `allowed.json`,* so a
   crash never leaves half a file. A `allowed.json.new` that a crash left is removed first, and the
   new one is created new, so nothing is written through a link there; a directory there is an
-  error that names it. Allowing makes the user directory if it is missing; one it cannot write is
-  an error that names the file.
+  error that names it. Allowing makes the user directory if it is missing; one it cannot make or
+  write is an error that names that directory or the file.
   #example("trust/save.rs", "allowing_replaces_the_file_whole_and_leaves_no_new_file_behind")
   #example("trust/save.rs", "a_link_or_a_directory_at_the_new_file_is_never_written_through")
   #example("trust/save.rs", "allowing_makes_the_user_directory_and_one_it_cannot_write_is_an_error")

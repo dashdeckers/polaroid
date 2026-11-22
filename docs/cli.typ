@@ -11,9 +11,9 @@ a directory of its own in the temporary directory.
 
 #snip("../polaroid/src/main.rs", item("main"))
 
-*`main` makes the registry of the built-in blocks once, and passes it to every command that needs
-it,* so a program of its own could one day hand in its own blocks without the command line
-changing shape (@overview). `check` and `run` add the plugins of their one file to it, with
+*`main` makes the registry of the built-in blocks and the block `plot` once, and passes it to
+every command that needs it,* so a program of its own could one day hand in its own blocks
+without the command line changing shape (@overview). `check` and `run` add the plugins of their one file to it, with
 their groups (@cli-plugins), since a process opens one file. Making it takes a few milliseconds, so `--help` pays for it too.
 *`main` alone reads the environment,* once: the arguments, the variable `POLAROID_USER_DIRECTORY`,
 the home directory by `std::env::home_dir`, and the program's own directory. It hands them to
@@ -103,8 +103,8 @@ load are loaded and make the table of kernels (@cli-plugins), and every plugin f
 the registry that `main` made with its groups, then `check` with that registry, that table, and
 the file's own directory, `parent()` of the path as given. *A file
 that does not read loads no plugin.* A call of a kernel that no plugin found has is a fault of its
-node, "no kernel is called 'utils.any'". `hand-over` loads no plugin: it checks with the built-in
-blocks and an empty table.
+node, "no kernel is called 'utils.any'". `hand-over` loads no plugin: it checks with the registry
+`main` made and an empty table.
 
 #snip("../polaroid/src/opened.rs", item("loaded"), item("opened"))
 #example("cli/check.rs", "a_call_of_a_kernel_no_plugin_has_is_a_fault_of_its_node")

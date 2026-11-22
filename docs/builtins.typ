@@ -3,13 +3,16 @@
 
 = Built-ins <builtins>
 
-The crate `polaroid_builtins` is what polaroid ships with: its blocks, and the methods of an
-expression (@builtins-methods). It uses only the core's public surface, as any
+The crate `polaroid_builtins` has the blocks polaroid ships with, but `plot`, which the binary
+registers beside them from `polaroid_plot` (@plot), and the methods of an expression
+(@builtins-methods). It uses only the core's public surface, as any
 other library of blocks does, and it holds the built-in blocks to four rules.
 
 - *A built-in block's args are Polars' own types, taken whole wherever Polars has one:* an
   expression is Polars' `Expr`, and options are Polars' own options type.
-- *A built-in block is one call to Polars,* and refuses only what Polars cannot be asked.
+- *A built-in block is one call to Polars where Polars has the operation,* and refuses only what
+  Polars cannot be asked. `table`, `read_excel`, `each_file`, `note` and `write_files` are
+  polaroid's own code around Polars.
 - *A check reads no rows,* as for every block: the columns come from Polars' plan alone.
 - *A built-in block follows Python's Polars where it can:* an option a node leaves out gets the
   default of Python's Polars on the same engine (py-polars 1.43 and 1.44 for Polars 0.55.2), so
@@ -18,7 +21,8 @@ other library of blocks does, and it holds the built-in blocks to four rules.
   Polars' own, and each block's table gives Python's names beside them. The last part of this
   chapter lists where a block differs from Python, and why.
 
-Each rule below is held by a test in `docs/builtins`, named after the rule. The tests that go
+Each rule below is held by a test in `docs/builtins`, named after the rule, but those said to be
+measured once or read in Polars' source. The tests that go
 through `check` use the core's test blocks `rows`, a source of literal columns, and `scan`, a
 source of a CSV file that tells Polars its columns. *The tests collect their rows with the
 streaming engine, as a run does* (@run), and a test whose rows come in no promised order sorts
@@ -33,7 +37,8 @@ the name it is registered under.
 #snip("../polaroid_builtins/src/blocks.rs", item("blocks"))
 #example("builtins/blocks.rs", "blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own")
 
-*Every built-in block keeps two promises, and one test checks each for all blocks at once.*
+*Every built-in block that makes a frame keeps two promises, and one test checks each for all
+of them at once.*
 
 - *The columns a check finds for a block's frame are those Polars' plan tells,* and they are the
   names and types of the rows a run streams wherever Polars' own rules of types agree with what it
@@ -243,7 +248,8 @@ the crate `polars-async`.
 - *A `[` in `path` begins a glob, and `[[]` is the `[` itself; in a file that `each_file` lists,
   it is part of the name.*
   #example("builtins/blocks/sources/each_file.rs", "a_bracket_in_a_name_is_a_glob_in_path_but_not_in_a_file_that_each_file_lists")
-- *`each_file` costs a listing of the files at every plan,* at each check and each run, with the
+- *`each_file` costs a listing of the files at every plan,* once at the check and at a run once
+  for each time the run plans the node, twice or more with kept frames (@run), with the
   footer of each file whose path as written has a `key=value` directory, *a footer read for each
   file at the check, and a scan for each file in the plan,* which is what a run feels. Measured
   once in a test build over 500 files of one row in 7 `day=` directories: the check takes 23 ms
@@ -490,7 +496,8 @@ of a sheet, and the node is not streamed, though the nodes after it are. A later
 - *An empty sheet is a frame of no columns and no rows.*
   #example("builtins/blocks/sources/excel.rs", "an_empty_sheet_is_a_frame_of_no_columns")
 - *Two nodes never share a read, also of one sheet read the same way: each opens the workbook;
-  a node read by several nodes is read once.* Polars merges two functions of one name over one
+  a node read by several nodes is read once within one collect,* and a kept frame between them
+  reads it again (@run, "Kept frames first"). Polars merges two functions of one name over one
   frame, and a function knows only its name, so each `plan` of the block starts from a frame of
   its own. The tests run two nodes through the runner, with every optimization of a run: two
   sheets, two workbooks, two header rows and two sets of types stay apart, and the same sheet
@@ -1092,7 +1099,7 @@ nothing; `polaroid run` writes both into the file's output directory (@cli).
   file, so the block checks it in `valid`.
   #example("builtins/blocks/sinks/csv.rs", "check_extension_refuses_a_path_that_does_not_fit_the_compression_unless_it_is_off")
 - *A CSV file is compressed as Polars' `ExternalCompression` says,* and reads back as the plain
-  file does: `{"compression": {"Gzip": {"level": null}}}`, or `"Zstd"`. `polaroid_builtins` turns
+  file does: `{"compression": {"Gzip": {"level": null}}}`, or `{"Zstd": {"level": null}}`. `polaroid_builtins` turns
   on Polars' feature `decompress` for this, which also lets Polars read such files.
   #example("builtins/blocks/sinks/csv.rs", "a_csv_file_compressed_with_gzip_or_zstd_reads_back_as_the_plain_file_does")
 - *A column that Polars cannot write into CSV is refused at the check, with its name and the first
@@ -1213,10 +1220,10 @@ the same expressions, but for an extension the bytes told.
   refused at the check: "a file has bytes or text, and the content is i64".
   #example("builtins/blocks/files.rs", "a_check_reads_no_row_writes_nothing_and_refuses_a_content_of_another_type")
 
-*Its rows reach the disk after the collect.* The streaming engine computes the frame batch by
-batch, as for every plan of the run, and the runner gathers the rows into one frame, since the
-core calls a `WriteFiles` once with all its rows (@core). So the whole frame is in memory once
-while the files are written; a `select` above keeps only what the files need. The block then
+*Its rows reach the disk after the last collect of the run.* The streaming engine computes the
+frame batch by batch, as for every plan of the run, and the runner gathers the rows into one
+frame, since the core calls a `WriteFiles` once with all its rows (@core). So the whole frame is
+in memory while the files are written, beside any kept frame the run holds (@run); a `select` above keeps only what the files need. The block then
 evaluates `name`, `content` and `extension` together over those rows, as one `select`, works out
 every path, and writes the files in the order of the rows, one at a time: at most one file is
 open.
@@ -1477,12 +1484,15 @@ written as JSON `null` and refuse every read; none of the types used has one, an
 
 == Where a block does not follow Python, and why <builtins-python>
 
-*Every default this chapter promises is in one table, beside Rust's own default of that field,*
+*Every default of Polars' options types that this chapter promises is in one table, with the
+defaults of `glob`, `explode`, `pivot` and the windows' options, beside Rust's own default of that
+field,*
 so a Polars upgrade that moves either one fails the test, and its message says which:
 "polaroid's \`/asof/allow_eq\` is no longer Python's true", or "Rust's \`/asof/allow_eq\` is no
 longer false: decide it again". A row without two values is refused. The table is also the one
 place to see where polaroid follows Python against Rust: there the two values differ. It cannot
-see a field that Polars adds later, which the changes of an upgrade have to show.
+see a field that Polars adds later, which the changes of an upgrade have to show. The defaults of
+a block's own fields, such as `n` of `limit` or `width` of `note`, are not in it.
 
 #snip("builtins/upgrade.rs", part("// each field", end: "}\"#"))
 #example("builtins/upgrade.rs", "a_row_of_the_table_without_two_values_is_refused")
