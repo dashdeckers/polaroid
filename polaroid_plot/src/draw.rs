@@ -10,6 +10,8 @@ mod ramp;
 mod row;
 mod spans;
 
+use std::collections::BTreeMap;
+
 use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, IntoLazy, PolarsResult, Schema};
 use rustd3_core::format;
@@ -83,20 +85,17 @@ pub(crate) fn figure(
         facets.titles(&mut figure);
     }
     figure.layout(ratios(plot));
+    let (mut xs, mut ys) = (BTreeMap::new(), BTreeMap::new());
     for (_, cell, panel) in plot.grid() {
         let mut scales = Vec::new();
         for at in facets.cells([None, None], cell) {
-            let first = scales
-                .first()
-                .map(|(_, first)| *first);
-            let x = match first {
-                Some((x, _)) if plot.sharex != Some(false) => x,
-                _ => fitted(&panel.x_axis, &mut figure),
-            };
-            let y = match first {
-                Some((_, y)) if plot.sharey != Some(false) => y,
-                _ => fitted(&panel.y_axis, &mut figure),
-            };
+            let [kx, ky] = [plot.sharex, plot.sharey].map(|given| plot.key(given, at));
+            let x = *xs
+                .entry(kx)
+                .or_insert_with(|| fitted(&panel.x_axis, &mut figure));
+            let y = *ys
+                .entry(ky)
+                .or_insert_with(|| fitted(&panel.y_axis, &mut figure));
             scales.push((at, (x, y)));
         }
         let own: Vec<&Channels> = shapes

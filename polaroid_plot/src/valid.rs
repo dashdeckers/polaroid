@@ -2,6 +2,8 @@
 
 mod layer;
 
+use std::collections::BTreeMap;
+
 use polaroid_core::{Pointer, Refusal};
 use rustd3_core::format;
 
@@ -23,7 +25,8 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
         }
     }
     valid_grid(plot)?;
-    for (at, _, panel) in plot.grid() {
+    let mut firsts = BTreeMap::new();
+    for (at, cell, panel) in plot.grid() {
         if panel
             .layers
             .is_empty()
@@ -38,12 +41,21 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
         {
             valid_layer(layer, &format!("{at}/layers/{i}"))?;
         }
-        for (axis, name) in [
-            (&panel.x_axis, "x_axis"),
-            (&panel.y_axis, "y_axis"),
+        for (axis, name, share) in [
+            (&panel.x_axis, "x_axis", plot.sharex),
+            (&panel.y_axis, "y_axis", plot.sharey),
         ] {
-            let at = format!("{at}/{name}");
-            valid_axis(axis.limits, axis.scale, &axis.format, &at)?;
+            let place = format!("{at}/{name}");
+            valid_axis(axis.limits, axis.scale, &axis.format, &place)?;
+            let (first, kept) = firsts
+                .entry((name, plot.key(share, cell)))
+                .or_insert_with(|| (at.clone(), axis.clone()));
+            if (kept.scale, kept.limits, kept.fit) != (axis.scale, axis.limits, axis.fit) {
+                let why = format!(
+                    "panels sharing a scale agree on `scale`, `limits` and `fit`, as at {first}"
+                );
+                return Err(Refusal::at(&place, why));
+            }
         }
     }
     for (value, colour) in &plot.colours {
@@ -90,7 +102,6 @@ fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
     }
     let own = "each of the `panels` has its own `layers`, `x_axis` and `y_axis`";
     let facet = "a facet goes with no `panels` yet: `figures` by a key draws a figure a value";
-    let share = "`panels` share no axis yet: leave it out or false";
     let beside = [
         (
             "/layers",
@@ -108,8 +119,6 @@ fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
                 .is_some(),
             facet,
         ),
-        ("/sharex", plot.sharex == Some(true), share),
-        ("/sharey", plot.sharey == Some(true), share),
     ];
     if let Some((at, _, why)) = beside
         .into_iter()

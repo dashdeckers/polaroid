@@ -37,6 +37,12 @@ fn spectrum(
         .collect()
 }
 
+/// Returns the dense rank of the column `name` from 1, as Polars' `rank` writes it in JSON.
+fn rank(name: &str) -> Value {
+    json!({ "Function": { "input": [column(name)], "function": {
+        "Rank": { "options": { "method": "Dense", "descending": false }, "seed": null } } } })
+}
+
 /// Returns a close-up of two spectra a case, a figure for each case, its window shaded.
 pub(crate) fn peak() -> (Value, Value) {
     let orders = steps(7.1, 7.9, 81);
@@ -194,8 +200,7 @@ pub(crate) fn heat() -> (Value, Value) {
             }
         }
     }
-    let rank = json!({ "Function": { "input": [column("case")], "function": {
-        "Rank": { "options": { "method": "Dense", "descending": false }, "seed": null } } } });
+    let rank = rank("case");
     let log = json!({ "Function": { "input": [column("amplitude"), { "Literal": { "Dyn": { "Float": 10.0 } } }],
         "function": "Log" } });
     let args = json!({
@@ -279,6 +284,59 @@ pub(crate) fn bearings(share: bool) -> (Value, Value) {
         "x_axis": { "label": "hour" },
         "y_axis": { "label": "vibration (g)" },
         "width": 480, "height": 260,
+    });
+    (json!(rows), args)
+}
+
+/// Returns the low orders of four cases as cells, each case's profile above, its mean beside.
+pub(crate) fn margins() -> (Value, Value) {
+    let mut rows = Vec::new();
+    for (case, speed) in [
+        ("braking", 0.6),
+        ("cruising", 0.1),
+        ("starting", 0.9),
+        ("stopping", 0.3),
+    ] {
+        let levels: Vec<(f64, f64)> = steps(0.0, 2.0, 17)
+            .into_iter()
+            .map(|order| {
+                let wheel = (-((order - 1.0) / 0.15).powi(2)).exp();
+                (
+                    order,
+                    (speed * (-order * 2.0).exp() + 0.001 + 0.5 * wheel).log10(),
+                )
+            })
+            .collect();
+        let mean = levels
+            .iter()
+            .map(|(_, level)| level)
+            .sum::<f64>()
+            / levels.len() as f64;
+        for (order, level) in levels {
+            rows.push(json!({ "case": case, "order": order, "level": level, "mean": mean }));
+        }
+    }
+    let rank = json!({ "Alias": [rank("case"), "rank"] });
+    let args = json!({
+        "figures": { "by": [] },
+        "panels": [
+            [{ "layers": [{ "mark": "line", "x": column("order"), "y": column("level"),
+                            "series": column("case"), "colour": "#4c525c" }],
+               "y_axis": { "label": "level" } },
+             null],
+            [{ "layers": [{ "mark": "cells", "x": column("order"), "y": rank,
+                            "hue": column("level"), "tip": [column("case")] }],
+               "x_axis": { "label": "order" }, "y_axis": { "label": "case (rank)" } },
+             { "layers": [{ "mark": "dots", "x": column("mean"), "y": rank, "colour": "#4c525c" }],
+               "x_axis": { "label": "mean level" } }],
+        ],
+        "sharex": "col",
+        "sharey": "row",
+        "height_ratios": [1, 3],
+        "width_ratios": [3, 1],
+        "colour_axis": { "label": "log10 amplitude", "format": ".1f" },
+        "legend": "below",
+        "width": 640, "height": 480,
     });
     (json!(rows), args)
 }

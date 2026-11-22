@@ -9,7 +9,7 @@ use super::spans::{at, words};
 use super::{Result, column};
 
 /// Returns a row for each point of each row and panel of `panels`, from 0 to its size.
-fn points(panels: &[(&str, &str, f64)]) -> Value {
+pub(crate) fn points(panels: &[(&str, &str, f64)]) -> Value {
     let mut rows = Vec::new();
     for (row, panel, size) in panels {
         for step in 0..3 {
@@ -51,7 +51,7 @@ fn area(svg: &str) -> Option<(&str, &str)> {
 }
 
 /// Returns the args of dots of x over y, a panel for each `panel`, with `more` put in them.
-fn dots(more: Value) -> Value {
+pub(crate) fn dots(more: Value) -> Value {
     let args = json!({
         "figures": { "by": [] },
         "facet": column("panel"),

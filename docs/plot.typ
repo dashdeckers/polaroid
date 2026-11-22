@@ -236,6 +236,29 @@ The top-level `layers`, `x_axis` and `y_axis` are the grid of one cell, and the 
 same way in both forms. Each panel fits its own x and y and labels them from its own columns,
 and keeps its own axis titles when they read alike, as matplotlib's `subplots` without `sharex`.
 
+`sharex` and `sharey` take matplotlib's four values, for the grid of panels whether a facet or
+`panels` made it:
+
+#table(
+  columns: 3,
+  [*value*], [*a facet*], [*`panels`*],
+  [`true`], [one scale for every panel; left out], [one scale for every panel],
+  [`false`], [a scale for each panel], [a scale for each panel; left out],
+  [`"row"`], [one scale for each row of facets], [one scale for each row],
+  [`"col"`], [one scale for each column of facets], [one scale for each column],
+)
+
+A shared scale is fitted over the rows of every panel that shares it, by the rule one panel is
+fitted by, so cells and a margin beside them line up. An axis whose scale a panel further out
+on its side also shows is inner: rustd3 leaves out its tick labels and its title, so the outer
+panel's title is the one shown. Panels that share nothing keep their own titles, and only a
+facet joins the equal titles of neighbours.
+
+#example("plot/between.rs", "col_and_row_share_a_scale_for_each_column_or_row_and_an_inner_axis_leaves_out_its_ticks")
+#example("plot/between.rs", "true_shares_one_scale_for_every_panel")
+#example("plot/between.rs", "row_and_col_share_a_scale_for_each_row_or_column_of_facets")
+#example("plot/between.rs", "a_null_cell_a_lone_panel_and_a_grid_of_one_draw_clean_under_every_sharing")
+
 #example("plot/panels.rs", "each_panel_fits_its_own_axes_and_labels_them_with_its_own_columns")
 #example("plot/panels.rs", "one_panel_in_panels_draws_as_the_top_level_layers_do")
 #example("plot/panels.rs", "two_panels_with_equal_axis_titles_each_draw_their_own")
@@ -252,15 +275,22 @@ and keeps its own axis titles when they read alike, as matplotlib's `subplots` w
 - *A panel is one frame's,* as every layer is: data of two frames is joined above the plot. A
   hole inside a panel takes Polars' expression, as at the top level.
   #example("plot/panels.rs", "a_hole_at_a_channel_of_a_panel_takes_the_schema_of_a_polars_expression")
+- *Panels that share a scale agree on what makes it,* its `scale`, `limits` and `fit`; a
+  difference is refused at the later panel's axis, naming the panel it differs from. Each keeps
+  its own label and format, and panels that share nothing may differ in all.
+  #example("plot/between.rs", "panels_that_share_a_scale_and_differ_on_it_are_refused_at_the_later_axis")
 - *Refused, each at its field:* `layers` or an axis at the top level beside `panels`; `facet`
-  and `facet_rows` beside `panels`, and `sharex` or `sharey` true there, so far; a row shorter
-  than the widest, which could mean empty cells or a panel across; a grid without a panel;
-  ratios without `panels`, of another count, or not above 0; and in a panel a field it does not
-  have, such as `facet`. Panels share no axis yet, and have no title.
+  and `facet_rows` beside `panels`, so far; a row shorter than the widest, which could mean
+  empty cells or a panel across; a grid without a panel; ratios without `panels`, of another
+  count, or not above 0; and in a panel a field it does not have, such as `facet`. Panels have
+  no title.
   #example("plot/panels.rs", "each_refusal_of_panels_is_at_its_field")
 
 #figure(image("plot/pictures/sparkline.svg", width: 85%), caption: [`sparkline`: a spectrum on a
   log axis, the bearing's order ruled, over the speed it was measured at, in rows of 2 to 1])
+#figure(image("plot/pictures/margins.svg", width: 75%), caption: [`margins`: the low orders of
+  four cases as cells, each case's level over the orders above with `sharex` `"col"`, and its
+  mean beside with `sharey` `"row"`])
 
 == rustd3's revision
 

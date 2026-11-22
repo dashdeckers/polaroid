@@ -11,7 +11,7 @@ use serde::Deserialize;
 
 pub(crate) use self::marks::Field;
 pub use self::marks::{Layer, Mark};
-pub use self::panel::{Axis, Fit, Panel, Scale};
+pub use self::panel::{Axis, Fit, Panel, Scale, Share};
 
 /// Draws layers of marks from the rows of each figure, into a column `plot` of images.
 #[derive(Clone, Deserialize, JsonSchema)]
@@ -39,12 +39,12 @@ pub struct Plot {
     /// A row of panels for each value.
     #[serde(default)]
     pub facet_rows: Option<Expr>,
-    /// One x scale for all facets, true if left out as in seaborn; false fits each its own.
+    /// The panels of one x scale, as matplotlib's `sharex`; all for a facet if left out, else none.
     #[serde(default)]
-    pub sharex: Option<bool>,
-    /// One y scale for all facets, true if left out as in seaborn; false fits each its own.
+    pub sharex: Option<Share>,
+    /// The panels of one y scale, as matplotlib's `sharey`; all for a facet if left out, else none.
     #[serde(default)]
-    pub sharey: Option<bool>,
+    pub sharey: Option<Share>,
     /// The horizontal axis of a figure of one panel.
     #[serde(default)]
     pub x_axis: Axis,

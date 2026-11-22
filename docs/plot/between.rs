@@ -1,0 +1,186 @@
+//! Sharing between panels: one scale for every panel, each row or each column of the grid.
+
+use serde_json::{Value, json};
+
+use super::panels::with;
+use super::pictures::picture;
+use super::share::{self, points as facets};
+use super::spans::words;
+use super::{Result, column, faults};
+
+/// Returns rows of three points, each at a small and at a large number.
+fn points() -> Value {
+    json!([
+        { "small": 0.0, "large": 0.0 },
+        { "small": 0.5, "large": 50.0 },
+        { "small": 1.0, "large": 100.0 },
+    ])
+}
+
+/// Returns a panel of dots of `x` over `y`.
+fn dots(
+    x: &str,
+    y: &str,
+) -> Value {
+    json!({ "layers": [{ "mark": "dots", "x": column(x), "y": column(y) }] })
+}
+
+/// Returns the args of a grid of the small and the large, the large down and across, with `more`.
+fn crossed(more: Value) -> Value {
+    let panels = json!([
+        [
+            dots("small", "small"),
+            dots("small", "large")
+        ],
+        [
+            dots("large", "small"),
+            dots("large", "large")
+        ],
+    ]);
+    grid(panels, more)
+}
+
+/// Returns the words of the SVG of `args` over `rows`, joined by spaces.
+fn read(
+    rows: Value,
+    args: Value,
+) -> Result<String> {
+    let joined = words(&picture((rows, args))?).join(" ");
+    Ok(joined
+        .trim_end()
+        .to_owned())
+}
+
+/// Returns the args of one figure of the panels `grid`, with `more`.
+fn grid(
+    grid: Value,
+    more: Value,
+) -> Value {
+    let args = json!({ "figures": { "by": [] }, "panels": grid, "width": 600, "height": 500 });
+    with(args, more)
+}
+
+#[test]
+fn col_and_row_share_a_scale_for_each_column_or_row_and_an_inner_axis_leaves_out_its_ticks()
+-> Result {
+    let (small, large) = ("0.0 0.5 1.0 small", "0 50 100 large");
+    let (small_y, large_y) = ("0.0 0.2 0.4 0.6 0.8 1.0 small", "0 20 40 60 80 100");
+    let left_out = format!(
+        "{small} {small_y} {small} {large_y} large {large} {small_y} {large} {large_y} large"
+    );
+    let col = format!("{small_y} {large_y} large {large} {small_y} {large} {large_y} large");
+    let row = format!("{small} {large_y} small {small} {large} {large_y} small {large}");
+    for (more, expected) in [
+        (json!({}), left_out),
+        (json!({ "sharex": "col" }), col),
+        (json!({ "sharey": "row" }), row),
+    ] {
+        assert_eq!(read(points(), crossed(more))?, expected);
+    }
+    Ok(())
+}
+
+#[test]
+fn true_shares_one_scale_for_every_panel() -> Result {
+    let panels = json!([[
+        dots("small", "small"),
+        dots("large", "small")
+    ]]);
+    let y = "0.0 0.2 0.4 0.6 0.8 1.0 small";
+    let expected = format!("0 50 100 small {y} 0 50 100 large {y}");
+    assert_eq!(
+        read(
+            points(),
+            grid(panels, json!({ "sharex": true, "height": 300 }))
+        )?,
+        expected
+    );
+    Ok(())
+}
+
+#[test]
+fn row_and_col_share_a_scale_for_each_row_or_column_of_facets() -> Result {
+    let rows = facets(&[
+        ("one", "a", 1.0),
+        ("one", "b", 100.0),
+        ("two", "a", 10.0),
+        ("two", "b", 1000.0),
+    ]);
+    let (titles, one, two) = ("panel = a panel = b row = one", "row = two", "0 500 1000");
+    let tall = "0 200 400 600 800 1000";
+    let cases = [
+        (
+            json!({ "sharey": "row" }),
+            format!("0 20 40 60 80 100 {titles} {two} x {tall} y {two} {one}"),
+        ),
+        (
+            json!({ "sharex": "col" }),
+            format!("{tall} y {titles} 0 5 10 x {tall} {two} {one}"),
+        ),
+    ];
+    for (more, expected) in cases {
+        let args = with(
+            share::dots(json!({ "facet_rows": column("row"), "height": 500 })),
+            more,
+        );
+        assert_eq!(read(rows.clone(), args)?, expected);
+    }
+    Ok(())
+}
+
+#[test]
+fn panels_that_share_a_scale_and_differ_on_it_are_refused_at_the_later_axis() -> Result {
+    let why = "panels sharing a scale agree on `scale`, `limits` and `fit`, as at /panels/0/0";
+    for axis in [
+        json!({ "scale": "log" }),
+        json!({ "limits": [0, 2] }),
+        json!({ "fit": "robust" }),
+    ] {
+        let mut other = dots("small", "large");
+        other["x_axis"] = axis;
+        let panels = json!([
+            [dots("small", "small")],
+            [other]
+        ]);
+        let found = faults(points(), grid(panels.clone(), json!({ "sharex": "col" })))?;
+        let [(_, Some(at), found_why)] = found.as_slice() else {
+            return Err(format!("not one fault at a field: {found:?}").into());
+        };
+        assert_eq!(
+            (at.as_str(), found_why.as_str()),
+            ("/panels/1/0/x_axis", why)
+        );
+        read(points(), grid(panels, json!({ "sharex": "row" })))?;
+    }
+    Ok(())
+}
+
+#[test]
+fn a_null_cell_a_lone_panel_and_a_grid_of_one_draw_clean_under_every_sharing() -> Result {
+    let grids = [
+        json!([
+            [dots("small", "small"), null],
+            [
+                dots("large", "large"),
+                dots("small", "large")
+            ]
+        ]),
+        json!([
+            [dots("small", "small")],
+            [null]
+        ]),
+        json!([[dots("small", "small")]]),
+    ];
+    for panels in grids {
+        for share in [
+            json!(true),
+            json!(false),
+            json!("row"),
+            json!("col"),
+        ] {
+            let more = json!({ "sharex": share, "sharey": share });
+            read(points(), grid(panels.clone(), more))?;
+        }
+    }
+    Ok(())
+}

@@ -60,6 +60,19 @@ pub enum Fit {
     Robust,
 }
 
+/// The panels that share one scale: each row's, each column's, or every one's if true.
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(
+    rename_all = "snake_case",
+    expecting = "`true`, `false`, `\"row\"` or `\"col\"`"
+)]
+pub enum Share {
+    Row,
+    Col,
+    #[serde(untagged)]
+    All(bool),
+}
+
 /// A panel with its place in the args, such as `/panels/1/0`, and its row and column.
 pub(crate) type Placed = (String, (usize, usize), Panel);
 
@@ -93,6 +106,23 @@ impl Plot {
             }
         }
         grid
+    }
+
+    /// Returns the scale's key of the panel at `r`, `c` by `given`, alike in panels that share.
+    pub(crate) fn key(
+        &self,
+        given: Option<Share>,
+        (r, c): (usize, usize),
+    ) -> (Option<usize>, Option<usize>) {
+        let facet = self
+            .panels
+            .is_empty();
+        match given.unwrap_or(Share::All(facet)) {
+            Share::All(true) => (None, None),
+            Share::All(false) => (Some(r), Some(c)),
+            Share::Row => (Some(r), None),
+            Share::Col => (None, Some(c)),
+        }
     }
 
     /// Returns the number of cells of the widest row of `panels`.
