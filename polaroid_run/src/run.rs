@@ -1,5 +1,6 @@
 //! `run` and `collect`: every check first, the kept frames level by level, the rest, the writes.
 
+mod columns;
 mod held;
 mod writings;
 
@@ -7,9 +8,10 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use polaroid_core::registry::Writes;
-use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage, Writing};
+use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Writing};
 use polars::prelude::*;
 
+use self::columns::columns;
 use self::held::held;
 use self::writings::writings;
 use crate::door::{Door, Mode};
@@ -162,44 +164,6 @@ fn collected(
         .take(wanted)
         .collect();
     Ok((frames, rows.collect()))
-}
-
-/// Refuses the first frame collected, wanted or for a `write`, whose columns are not as checked.
-fn columns(
-    pipeline: &Pipeline,
-    frames: &[FrameId],
-    rows: &[DataFrame],
-    writings: &[Writing],
-    written: &[DataFrame],
-) -> Result<(), Fault> {
-    let writes = writings
-        .iter()
-        .zip(written)
-        .filter(|(writing, _)| !matches!(writing.writes, Writes::Sink(_)))
-        .map(|(writing, rows)| (&writing.frame, rows));
-    for (frame, rows) in frames
-        .iter()
-        .zip(rows)
-        .chain(writes)
-    {
-        let found = pipeline.columns(frame)?;
-        if rows.schema() != &found {
-            let listed = |schema: &Schema| {
-                schema
-                    .iter()
-                    .map(|(name, kind)| format!("{name}: {kind}"))
-                    .collect::<Vec<String>>()
-                    .join(", ")
-            };
-            let why = format!(
-                "the run gave the columns {}, and the check found {}",
-                listed(rows.schema()),
-                listed(&found)
-            );
-            return Err(of(&frame.node, Fault::new(Stage::Columns, why)));
-        }
-    }
-    Ok(())
 }
 
 /// Calls the `write` of each writer that is no sink with its rows, in the order the writers came.
