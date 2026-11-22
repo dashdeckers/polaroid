@@ -439,3 +439,6 @@ node. A caller who wants to know asks `locate` afterwards, with the same frames 
 - *It costs a run for each node.* Polars keeps nothing between two collects, so each node's frames
   compute everything above them again: a chain of `n` nodes is computed about `n` times. The
   callback costs one hop to a blocking thread for each batch, and has one batch at a time.
+- *It keeps its search in order.* A search that halves the order was measured and not taken: it
+  was faster when the failure is late, up to eight times slower when it is early in a wide
+  pipeline, and it could name the wrong node.

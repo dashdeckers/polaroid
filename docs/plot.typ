@@ -15,9 +15,11 @@ editor uses `blocks` and reads the column `plot` as bytes.
 
 - *A channel is a Polars expression,* so a computation such as a filter needs no node of its own,
   and an aggregation such as `first()` says "one value per figure".
-- *`figures` says what a figure is drawn of:* `"row"`, each row alone, or `{"by": [...]}`, each
-  group of rows with the same keys, in the order the groups first come, not sorted. A `sort`
-  above the plot orders the figures.
+- *`figures` says what a figure is drawn of, and is required:* `"row"`, each row alone, or
+  `{"by": [...]}`, each group of rows with the same keys, in the order the groups first come, not
+  sorted. A `sort` above the plot orders the figures, so the spec has no order of its own. A spec
+  without `figures` is refused with "missing field \`figures\`".
+  #example("plot/args.rs", "a_plot_names_its_figures")
 - *A check reads no rows and draws nothing:* the column `plot` is Binary whatever the format, and
   the pictures are drawn when a Run collects the rows.
 - *A value of a `hue` keeps its colour in every figure,* since its place is among the values

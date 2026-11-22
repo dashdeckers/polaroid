@@ -14,8 +14,8 @@ other library of blocks does, and it holds the built-in blocks to four rules.
 - *A built-in block follows Python's Polars where it can:* an option a node leaves out gets the
   default of Python's Polars on the same engine (py-polars 1.43 and 1.44 for Polars 0.55.2), so
   that a person who knows Python's Polars meets no surprise. A block's own fields and the
-  characters of CSV are written as in Python. The names and the values inside Polars' types are
-  Polars' own for now: whether they become Python's is open. The last part of this
+  characters of CSV are written as in Python. The names and the values inside Polars' types stay
+  Polars' own, and each block's table gives Python's names beside them. The last part of this
   chapter lists where a block differs from Python, and why.
 
 Each rule below is held by a test in `docs/builtins`, named after the rule. The tests that go
@@ -382,6 +382,10 @@ be asked for, `skip_rows` and `ignore_errors`.
   )
 }
 
+*Three of Polars' values are the ones a Python user of `scan_csv` meets first:* `"comment_prefix":
+"#"`, `"null_values": "NA"` and `"encoding": "utf8-lossy"` are each refused with Polars' list of
+variants, and the table above gives the forms that are read.
+
 *`table` is a frame written in the pipeline file,* as rows or as columns, here the same frame
 twice. Data of any size belongs in a file of its own, read by a scan.
 
@@ -475,7 +479,8 @@ of a sheet, and the node is not streamed, though the nodes after it are. A later
 - *A date cell is a date-time, and as text it reads `2024-01-15 00:00:00`.* A time-of-day cell, a
   serial below 1, reads as a date-time on 1899-12-31, the day calamine counts it on (on
   1904-01-01 in a workbook of the 1904 date system), and a `Time` type takes its time of day. The
-  days are counted as calamine's `as_datetime` counts them, which Python's engine uses, so Excel's
+  block counts the days in a few lines of its own, with no crate of dates, as calamine's
+  `as_datetime` counts them, which Python's engine uses, so Excel's
   1900-02-29, a day that never was, reads 1900-02-28.
   #example("builtins/blocks/sources/excel/cells.rs", "a_date_and_a_time_of_day_read_as_datetimes_as_text_when_untyped_and_a_time_takes_the_time", "a_1904_workbook_counts_from_1904_and_excels_1900_02_29_reads_1900_02_28")
 - *Repeated names are renamed as Polars' CSV reader renames them:* `n`, `n_duplicated_0`,
@@ -603,7 +608,7 @@ incomplete, not faulty, as every node is.
   #example("builtins/blocks/stacks.rs", "concat_horizontal_puts_the_columns_side_by_side_and_fills_the_shorter_frame")
 
 Python's `join` and `join_asof` are both a `join` node. Its options have Polars' names and
-values for now (open), and the table gives Python's name for each.
+values, and the table gives Python's name for each.
 
 #{
   set par(justify: false)
@@ -1156,7 +1161,8 @@ relative path inside the output directory, refused by the check as every target 
 between its directories; `content` is its bytes or its text; and `extension` its extension, with
 or without its dot. Each is a Polars expression, so a name made of parts is `concat_str` or
 `format`, as in Python, and a number is named as Polars casts it to text. *It hands its frame on
-unchanged,* as a sink does.
+unchanged,* as a sink does, with no column of the paths: a reader that needs them makes them from
+the same expressions, but for an extension the bytes told.
 
 #snip("../polaroid_builtins/src/blocks/files.rs", item("WriteFiles"))
 
@@ -1369,6 +1375,7 @@ Polars uses when a call leaves them out: Rust's `Default`, unless the impl says 
 the ones of `AsOfOptions` and `HiveOptions` do. `variants()` returns the options once for each enum variant inside
 them that has defaults of its own: for `JoinArgs`, an as-of join with Python's as-of defaults.
 The compiler checks every field an impl names, so a field that Polars renames fails the build.
+A new block with an options type of Polars adds the impl of `Python` for that type.
 
 #snip("../polaroid_builtins/src/python.rs", item("Python"), part("impl Python for AsOfOptions"))
 #snip("../polaroid_builtins/src/filled.rs", item("Filled"), item("lay"), item("fits"))
@@ -1480,13 +1487,14 @@ see a field that Polars adds later, which the changes of an upgrade have to show
 #snip("builtins/upgrade.rs", part("// each field", end: "}\"#"))
 #example("builtins/upgrade.rs", "a_row_of_the_table_without_two_values_is_refused")
 
-+ *A column is `{"Column": "a"}`, not `"a"`:* an expression is Polars' JSON. Whether a bare
-  text where an expression is taken means that column, as in Python, is open.
++ *A column is `{"Column": "a"}`, not `"a"`:* an expression is Polars' JSON, and a bare text where
+  an expression is taken is not a column. Following Python's Polars means following its defaults
+  and behaviour where py-polars and rust-polars differ, not Python's shorthand in the file.
 + *Polars' options are under `options`:* the args are one Polars type whole, and the core takes
   no flattened schema.
-+ *For now, the fields of Polars' options have Polars' names,* and the tables of `join`, of
-  the blocks of order and of the blocks of columns and shapes above give Python's names; whether
-  a file may write Python's is open. *The values of a choice are Polars' too:* `"Left"`, `"ManyToOne"` for `"m:1"`,
++ *The fields of Polars' options have Polars' names,* and the tables of `join`, of the blocks of
+  order and of the blocks of columns and shapes above give Python's names; a file writes Polars'
+  names. *The values of a choice are Polars' too:* `"Left"`, `"ManyToOne"` for `"m:1"`,
   `"LeftRight"` for `"left_right"`, `"First"` for `"first"`; `coalesce` is `"JoinSpecific"`,
   `"CoalesceColumns"` or `"KeepColumns"` for `None`, `True` and `False`; `build_side` `"auto"`
   is `null`.

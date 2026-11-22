@@ -5,37 +5,14 @@
 // The state of each piece; a piece not listed is planned. Update it when a piece lands.
 #let state = (
   polaroid: "building",
-  polaroid_core: "building",
+  polaroid_core: "built",
   polaroid_run: "built",
-  polaroid_builtins: "building",
-  "builtins/blocks": "built",
-  "builtins/blocks/columns": "built",
-  "builtins/blocks/expressions": "built",
-  "builtins/blocks/joins": "built",
-  "builtins/blocks/lengths": "built",
-  "builtins/blocks/note": "built",
-  "builtins/blocks/order": "built",
-  "builtins/blocks/pivot": "built",
-  "builtins/blocks/selectors": "built",
-  "builtins/blocks/shapes": "built",
-  "builtins/blocks/sinks": "built",
-  "builtins/blocks/slices": "built",
-  "builtins/blocks/sources": "built",
-  "builtins/blocks/stacks": "built",
-  "builtins/blocks/unchecked": "built",
-  "builtins/blocks/unique": "built",
-  "builtins/blocks/windows": "built",
-  "builtins/characters": "built",
-  "builtins/filled": "built",
-  "builtins/pipelines": "built",
-  "builtins/promises": "built",
-  "builtins/python": "built",
-  "builtins/upgrade": "built",
-  "builtins/workbooks": "built",
+  polaroid_builtins: "built",
   polaroid_utils: "built",
   polaroid_plugin: "built",
   polaroid_library: "built",
   polaroid_trust: "built",
+  polaroid_plot: "built",
   id: "built",
   fault: "built",
   document: "built",
@@ -54,30 +31,27 @@
   "check/columns": "built",
   "pipeline/plan": "built",
   "pipeline/walk": "built",
-  enabled: "built",
-  drawing: "open",
-  trails: "open",
   "polaroid/cli": "built",
-  "builtins/blocks/files": "built",
-  "check/plugins": "built",
-  "library/groups": "built",
-  polaroid_plot: "built",
-  "utils/groups": "built",
-  "builtins/methods": "built",
+  methods: "built",
+  sessions: "open",
+  "plot-frames": "open",
+  "plot-in-editor": "open",
+)
+
+// The stroke, fill and text colour of each state a piece can be in.
+#let looks = (
+  built: (0.8pt + accent, accent.lighten(86%), ink),
+  building: ((paint: accent, thickness: 0.8pt, dash: "dashed"), accent.lighten(94%), ink),
+  open: ((paint: faint, thickness: 0.8pt, dash: "dotted"), white, faint),
+  planned: ((paint: faint, thickness: 0.6pt, dash: "dashed"), white, faint),
 )
 
 // Returns the stroke, fill and text colour for a piece's state.
-#let look(key) = {
-  let now = state.at(key, default: "planned")
-  if now == "built" { (0.8pt + accent, accent.lighten(86%), ink) }
-  else if now == "building" { ((paint: accent, thickness: 0.8pt, dash: "dashed"), accent.lighten(94%), ink) }
-  else if now == "open" { ((paint: faint, thickness: 0.8pt, dash: "dotted"), white, faint) }
-  else { ((paint: faint, thickness: 0.6pt, dash: "dashed"), white, faint) }
-}
+#let look(key) = looks.at(state.at(key, default: "planned"))
 
-// Draws a box in the look of a piece's state, outside a diagram.
-#let chip(key, body, width: auto, inset: (x: 5pt, y: 4pt)) = {
-  let (stroke, fill, colour) = look(key)
+// Draws a box in the look of a piece's state, or of the state `now` if one is given.
+#let chip(key, body, width: auto, inset: (x: 5pt, y: 4pt), now: none) = {
+  let (stroke, fill, colour) = if now == none { look(key) } else { looks.at(now) }
   box(width: width, inset: inset, radius: 3pt, stroke: stroke, fill: fill, text(fill: colour, body))
 }
 
@@ -94,18 +68,18 @@
   if what != none { linebreak(); text(size: 7pt, what) }
 }
 
-// Draws a small empty box in a piece's look, for the key and for marks in a table.
-#let swatch(key) = box(chip(key, h(5mm), inset: (y: 3pt)))
+// Draws a small empty box in a piece's look, or in the look of the state `now`.
+#let swatch(key, now: none) = box(chip(key, h(5mm), inset: (y: 3pt), now: now))
 
 // The key to the states, shown under a picture.
 #let legend = {
   set text(size: 7pt)
-  let entry(key, words) = swatch(key) + h(3pt) + text(fill: faint, words)
+  let entry(now, words) = swatch(none, now: now) + h(3pt) + text(fill: faint, words)
   align(center, stack(dir: ltr, spacing: 12pt,
-    entry("id", [built]),
-    entry("polaroid_core", [being built]),
+    entry("built", [built]),
+    entry("building", [being built]),
     entry("planned", [planned]),
-    entry("drawing", [planned, and not decided]),
+    entry("open", [planned, and not decided]),
   ))
 }
 
@@ -131,7 +105,7 @@
   spacing: (6mm, 9mm),
   piece((2.25, 0), "polaroid", named(`polaroid`, [the binary: the command line \ and the editor's window]), name: <bin>),
   piece((1.5, 1), "polaroid_gui", named(`polaroid_gui`, [the editor: canvas, cards]), name: <gui>),
-  piece((3, 1), "polaroid_plot", named(`polaroid_plot`, [plot blocks; where they \ draw is not decided]), name: <plot>),
+  piece((3, 1), "polaroid_plot", named(`polaroid_plot`, [the block `plot`: a column \ of pictures, drawn by rustd3]), name: <plot>),
   piece((4.5, 1), "polaroid_builtins", named(`polaroid_builtins`, [the built-in blocks \ and methods]), name: <blocks>),
   piece((0, 2), "polaroid_edit", named(`polaroid_edit`, [edits of a document]), name: <edit>),
   piece((1, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ directory, kept frames]), name: <runner>),
@@ -429,11 +403,12 @@
   ([the blocks themselves], ("polaroid_builtins", "polaroid_plot"), "polaroid_builtins"),
   ([remembering frames, caching, signatures], ("polaroid_run",), "sessions"),
   ([a child process and Stop], ("polaroid_run",), "child"),
-  ([the trails of a plot], ("polaroid_run", "polaroid_gui"), "trails"),
+  ([the frames a plot card draws from], ("polaroid_run", "polaroid_gui"), "plot-frames"),
   ([forms and tiles], ("polaroid_card",), "polaroid_card"),
-  ([drawing a plot], ("polaroid_plot", "polaroid_gui"), "drawing"),
+  ([drawing a plot into a column of pictures], ("polaroid_plot",), "polaroid_plot"),
+  ([where the editor draws a plot], ("polaroid_card", "polaroid_gui"), "plot-in-editor"),
   ([edits of a document], ("polaroid_edit",), "polaroid_edit"),
-  ([expressions as method chains], ("polaroid_builtins",), "methods"),
+  ([the methods of expressions], ("polaroid_builtins",), "methods"),
   ([the canvas, the cards, the window], ("polaroid_gui",), "polaroid_gui"),
   ([the command line], ("polaroid",), "polaroid/cli"),
 ))

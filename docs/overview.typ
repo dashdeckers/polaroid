@@ -8,13 +8,15 @@ files, the surface of the core, and the ways it is meant to be used. Each pictur
 rule, said in the paragraph before it.
 
 #note(kind: "Read this first")[
-  The pictures show the shape polaroid is meant to have. Most of it is planned, not built. Today
+  The pictures show the shape polaroid is meant to have. Its crates that check, run and draw are
+  built, and the editor's are planned. Today
   the core's modules `id`, `fault`, `document`, `schema`, `kernels`, `names`, `block`, `registry`,
   `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
-  checked pipeline into its output directory. The crate `polaroid_builtins` is being built: its
-  sources, `table`, its blocks of expressions, of two frames, of order and rows, of columns
-  and of windows, `pivot` and `note`, stand, and those that write a CSV or a Parquet file or a file for each row. The crate
+  checked pipeline into its output directory. The crate `polaroid_builtins` is built: its
+  sources, `table`, its blocks of expressions, of two frames, of order and rows, of columns and
+  of windows, `pivot`, `note`, the blocks that write a CSV or a Parquet file or a file for each
+  row, and the methods of an expression (@builtins). The crate
   `polaroid_utils` is built: it has all seven kernels of polars-list-utils 2.0.0, and it is also
   a library that Polars loads as a plugin and that describes itself, through the crate
   `polaroid_plugin`, which is built too. So is the crate `polaroid_library`, which finds such
@@ -23,11 +25,12 @@ rule, said in the paragraph before it.
   pipeline file and the libraries a person allowed. The command line of the binary `polaroid` is
   built: it checks and runs pipeline files, hands an output directory over, and lists and allows
   plugins (@cli). The binary's other half, the editor's window, is not, so the binary is drawn as
-  being built. `plot` is in build on another track. Everything else is drawn as
-  planned, a program of its own among it.
-  Two things are not decided at all: where the drawing of plots sits, and how the trails of a plot
-  are kept. They are drawn dotted. Every picture takes what is built from one list in
-  `docs/figures.typ`, so a piece changes its look in every picture at once when it lands.
+  being built. The crate `polaroid_plot` is built: its block `plot` adds a column of pictures
+  (@plot). Everything else is drawn as planned, and so is a program of its own. Three things are
+  not decided at all: where the editor draws a plot, which frames a plot card draws from, and
+  where the frames of one run are remembered for the next. They are drawn dotted. Every picture
+  takes what is built from one list in `docs/figures.typ`, so a piece changes its look in every
+  picture at once when it lands.
 ]
 
 #legend
@@ -73,7 +76,8 @@ not decided.
 The trees below are read from the files themselves. The list of files comes from the `mod` lines
 of `lib.rs` and `main.rs` and from the `#include` and `#import` lines of the handbook, and the
 line beside each file is its own first line. *A file says what it is for in its first line*: a
-file without one stops the handbook from compiling, so the trees cannot drift from the code.
+file without one stops the handbook from compiling, so the trees cannot drift from the code. The
+list of trees is the one part written by hand: a crate's tree is added when the crate lands.
 
 #tree("../polaroid_core/src/", modules("../polaroid_core/src/", "lib.rs"))
 #tree("../polaroid_run/src/", modules("../polaroid_run/src/", "lib.rs"))
@@ -82,19 +86,21 @@ file without one stops the handbook from compiling, so the trees cannot drift fr
 #tree("../polaroid_plugin/src/", modules("../polaroid_plugin/src/", "lib.rs"))
 #tree("../polaroid_library/src/", modules("../polaroid_library/src/", "lib.rs"))
 #tree("../polaroid_trust/src/", modules("../polaroid_trust/src/", "lib.rs"))
+#tree("../polaroid_plot/src/", modules("../polaroid_plot/src/", "lib.rs"))
 #tree("../polaroid/src/", modules("../polaroid/src/", "main.rs"))
 
 The tests and the handbook live together in `docs/`. The tests in `docs/core/` are one test
 binary of the core, those in `docs/run/` one of the runner, those in `docs/builtins/` one of the
 built-ins, which both share the core's test blocks, those in `docs/utils/` one of the utils,
 which also tests `polaroid_plugin` through the utils' library, those in `docs/library/` one of
-the library, those in `docs/trust/` one of trust, and those in `docs/cli/` one of the command line,
-which runs the binary itself. `docs/plugin/panicking.rs`, `docs/plugin/another_polars.rs` and
+the library, those in `docs/trust/` one of trust, those in `docs/plot/` one of the plots, which
+also keeps the example pictures in `docs/plot/pictures/`, and those in `docs/cli/` one of the
+command line, which runs the binary itself. `docs/plugin/panicking.rs`, `docs/plugin/another_polars.rs` and
 `docs/plugin/no_rows.rs` are no tests but small kernel libraries that those tests load, and
 `docs/plugin/queries.rs` has what the tests of utils and of the library share: the built
 libraries, a frame, and both engines. The handbook shows the tests as its examples.
 
-#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs") + modules("", "trust/main.rs") + modules("", "cli/main.rs"))
+#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs") + modules("", "trust/main.rs") + modules("", "plot/main.rs") + modules("", "cli/main.rs"))
 
 == The surface of the core
 
