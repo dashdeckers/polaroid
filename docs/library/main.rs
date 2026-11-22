@@ -7,6 +7,7 @@ mod load;
 mod pipeline;
 mod rebuilt;
 mod refused;
+mod taken;
 
 use std::error::Error;
 use std::fs;

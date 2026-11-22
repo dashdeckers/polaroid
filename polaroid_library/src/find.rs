@@ -17,14 +17,22 @@ pub fn find(directories: &[PathBuf]) -> Found {
         refused: Vec::new(),
     };
     let mut taken = BTreeMap::new();
-    for entry in once(directories)
-        .iter()
-        .flat_map(|plugins| entries(plugins))
-    {
-        if let Err(refused) = entry.and_then(|path| plugin(path, &mut taken, &mut found)) {
-            found
-                .refused
-                .push(refused);
+    for plugins in once(directories) {
+        let paths = match entries(&plugins) {
+            Ok(paths) => paths,
+            Err(refused) => {
+                found
+                    .refused
+                    .push(refused);
+                break;
+            }
+        };
+        for path in paths {
+            if let Err(refused) = plugin(path, &mut taken, &mut found) {
+                found
+                    .refused
+                    .push(refused);
+            }
         }
     }
     found
@@ -45,23 +53,24 @@ fn once(directories: &[PathBuf]) -> Vec<PathBuf> {
     once
 }
 
-/// Returns the entries of the plugins directory `plugins`, none if it is missing, or why not.
-fn entries(plugins: &Path) -> Vec<Result<PathBuf, Refused>> {
+/// Returns the entries of the plugins directory `plugins`, none if nothing is there, or why not.
+fn entries(plugins: &Path) -> Result<Vec<PathBuf>, Refused> {
     match listed(plugins) {
-        Ok(paths) => paths
-            .into_iter()
-            .map(Ok)
-            .collect(),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Vec::new(),
-        Err(error) => vec![Err(Refused {
+        Err(error)
+            if error.kind() == io::ErrorKind::NotFound
+                && fs::symlink_metadata(plugins).is_err() =>
+        {
+            Ok(Vec::new())
+        }
+        listed => listed.map_err(|error| Refused {
             path: plugins.to_path_buf(),
             reason: format!("cannot be read: {error}"),
             plugin: None,
-        })],
+        }),
     }
 }
 
-/// Adds the plugin at the entry `path` to `found`, none for a file that is no library, or why not.
+/// Adds the plugin at the entry `path` to `found` if it is one, or why not, and takes its name.
 fn plugin(
     path: PathBuf,
     taken: &mut BTreeMap<String, PathBuf>,
@@ -81,6 +90,11 @@ fn plugin(
         .and_then(|name| name.to_str())
         .filter(|name| is_name(name))
         .map(str::to_string);
+    if let Some(name) = &plugin {
+        taken
+            .entry(name.clone())
+            .or_insert_with(|| path.clone());
+    }
     result.map_err(|reason| Refused {
         path,
         reason,
@@ -88,10 +102,10 @@ fn plugin(
     })
 }
 
-/// Adds the plugin in the plugin directory `path` to `found` and takes its name, or why it is none.
+/// Adds the plugin in the plugin directory `path` to `found`, or why it is none.
 fn found_in(
     path: &Path,
-    taken: &mut BTreeMap<String, PathBuf>,
+    taken: &BTreeMap<String, PathBuf>,
     found: &mut Found,
 ) -> Result<(), String> {
     let entry = path
@@ -107,7 +121,6 @@ fn found_in(
             first.display()
         ));
     }
-    taken.insert(name.to_string(), path.to_path_buf());
     let library = only_library(path)?
         .map(|library| {
             exports(&library)?;

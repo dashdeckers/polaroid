@@ -62,19 +62,6 @@ fn with_one_name_in_both_the_first_wins_and_the_second_is_not_used_nor_read() ->
 }
 
 #[test]
-fn with_one_name_in_both_a_broken_first_is_refused_and_the_second_is_not_used() -> Result {
-    let scratch = Scratch::new()?;
-    scratch.write("first/plugins/utils/README", "no library")?;
-    scratch.install("second/plugins/utils", UTILS)?;
-    let refused = vec![
-        scratch.path("first/plugins/utils"),
-        scratch.path("second/plugins/utils"),
-    ];
-    assert_eq!(seen(&scratch.find()), (vec![], refused));
-    Ok(())
-}
-
-#[test]
 fn finding_reads_export_tables_only_so_a_library_that_would_not_load_is_found() -> Result {
     let scratch = Scratch::new()?;
     scratch.install("first/plugins/another_polars", ANOTHER_POLARS)?;

@@ -4,6 +4,7 @@ mod allowing;
 mod groups;
 mod listed;
 mod loads;
+mod taken;
 mod written;
 
 use std::fs::{self, OpenOptions};

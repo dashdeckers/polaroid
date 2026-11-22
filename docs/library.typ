@@ -74,11 +74,17 @@ the editor's own thread.
 
 == Plugin directories
 
-- *The first plugins directory to have a name wins it.* An entry of that name in a later one is
-  not used, and not even read, and it is reported with the winner's path. *There is no fallback:*
-  if the winner is refused, the name has no plugin, so a pipeline that brings its own `utils`
-  never computes with another one in silence.
+- *The first plugins directory to have a name wins it.* A plugin directory of that name in a later
+  one is not used, and not even read, and it is reported with the winner's path.
   #example("library/find.rs", "with_one_name_in_both_the_first_wins_and_the_second_is_not_used_nor_read")
+- *There is no fallback:* any entry whose name is a plugin name takes it, whatever it is: a plugin
+  directory, one that finding refuses, a link to nothing, or a file, which is otherwise passed
+  over. If the winner is refused or is no plugin, the name has no plugin, so a pipeline that brings
+  its own `utils` never computes with another one in silence. A plugins directory that cannot be
+  read, a link to nothing among them, would take names that are not known, so finding ends there:
+  no later plugins directory is read, and each call of a plugin it might have had finds none.
+  #example("library/taken.rs", "there_is_no_fallback_any_entry_with_a_plugin_name_takes_it_even_one_refused_or_passed_over")
+  #example("library/taken.rs", "a_plugins_directory_that_cannot_be_read_such_as_a_link_to_nothing_ends_the_finding")
 - *A plugin directory has one library,* the one file whose extension is the platform's: `so` on
   Linux, `dll` on Windows, `dylib` on macOS, in any case, links followed. So one directory can
   carry the builds of every system side by side. Cargo's companions, such as `utils.pdb` or
@@ -95,7 +101,8 @@ the editor's own thread.
 - *Hidden entries are passed over,* those whose names start with `.`, at both levels: macOS leaves
   `._libutils.so` files on shared drives, which would otherwise be a second library.
   #example("library/find.rs", "hidden_entries_are_passed_over")
-- *A missing plugins directory is nothing,* neither a plugin nor a refusal.
+- *A missing plugins directory is nothing,* neither a plugin nor a refusal; a link to nothing in
+  its place is not missing, but cannot be read.
 - *A plugins directory named twice is read once,* as when a pipeline file in the user directory
   names the user directory's `plugins` both as its own and as the user's. Two paths are the same
   when their absolute texts are: `find` makes each path absolute, so that a later change of the
@@ -186,7 +193,7 @@ still found and loads.
     stroke: (x, y) => if y == 0 { (bottom: 0.6pt + faint) } else { (bottom: 0.3pt + faint.lighten(60%)) },
     inset: (x: 4pt, y: 4pt),
     table.header([*what*], [*stage*], [*the reason*]),
-    [a plugins directory that is no directory, or an entry in one that cannot be read: a link to nothing, a link loop, no access rights], [finding],
+    [a plugins directory or an entry in one that cannot be read: it is no directory, a link to nothing, a link loop, no access rights; no plugins directory after such a one is read], [finding],
       [`cannot be read: Not a directory (os error 20)`, the system's text],
     [a library directly in a plugins directory], [finding],
       [`is not in a plugin directory: a library goes in a directory named after its plugin`],

@@ -275,6 +275,14 @@ program's.
 - *A plugin beside the pipeline file takes its name before the user's, allowed or not* (@trust):
   the person's `utils` is then refused as "is not used: the name `utils` is taken by …".
   #example("cli/plugins.rs", "the_plugin_beside_the_pipeline_takes_its_name_before_the_users_allowed_or_not")
+  So does an entry beside the file that cannot be read, such as a link to nothing: `check` and
+  `run` stop at each call of it, "the plugin \`utils\` cannot be read: …", and never compute with
+  the person's `utils` instead.
+  #example("cli/plugins/taken.rs", "a_link_to_nothing_beside_the_file_takes_its_name_so_check_and_run_stop_at_its_calls")
+  A `plugins` beside the file that cannot be read, such as a link to nothing, hides the person's
+  plugins of every name: `check` and `run` say its line, and stop at each call of a plugin, "no
+  kernel is called 'utils.zip_binary'".
+  #example("cli/plugins/taken.rs", "plugins_beside_the_file_that_links_to_nothing_hides_the_users_so_check_and_run_stop")
 - *`--allow <plugin>` loads a plugin beside the file for one command and remembers nothing.* A name
   that is no plugin beside the file is a mistake, status 2, without the usage: "no plugin `tools`
   is beside `plant.json`; found: `utils`", the part after `;` only when one is found. A plugin
