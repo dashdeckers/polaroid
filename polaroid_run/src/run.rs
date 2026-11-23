@@ -68,7 +68,7 @@ pub fn collect(
 }
 
 /// Collects `frames` in one call with `held` read, and returns their rows once their columns pass.
-fn checked(
+pub(crate) fn checked(
     pipeline: &Pipeline,
     frames: &[FrameId],
     held: &HashMap<FrameId, DataFrame>,

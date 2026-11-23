@@ -1,11 +1,12 @@
-//! `locate`: after a failed run, the first node that fails alone, or nothing.
+//! `locate`: after a failed run, the first node that fails alone, or nothing; kept frames held.
 
-use polaroid_core::Stage;
+use polaroid_core::{Pipeline, Stage};
 use polaroid_run::{Mode, locate, run};
 use polars::prelude::col;
-use serde_json::json;
+use serde_json::{Value, json};
 
-use super::{Result, checked, frame, node, place, rows};
+use super::{Result, checked, checked_file, frame, node, place, rows};
+use crate::blocks::seen;
 
 #[test]
 fn locate_names_the_first_node_that_fails_alone() -> Result {
@@ -120,5 +121,102 @@ fn locate_returns_the_first_of_several_failing_nodes_and_writes_nothing() -> Res
         .count(),
         0
     );
+    Ok(())
+}
+
+/// Returns the pipeline of the numbers 1 to 100, a `tally` `heavy`, `below` and `collect`.
+fn under_heavy(
+    name: &str,
+    collect: Value,
+    below: Vec<Value>,
+) -> Result<Pipeline> {
+    let numbers: Vec<i64> = (1..=100).collect();
+    let mut nodes = vec![
+        rows("rows", &numbers),
+        node(
+            "heavy",
+            "tally",
+            json!(["rows/frame"]),
+            json!({ "name": name }),
+        ),
+    ];
+    nodes.extend(below);
+    checked_file(json!({ "nodes": nodes, "collect": collect }))
+}
+
+/// Returns the sum of the rows the `tally` called `name` saw pass.
+fn passed(name: &str) -> usize {
+    seen(name)
+        .iter()
+        .sum()
+}
+
+#[test]
+fn locating_below_a_kept_frame_computes_its_node_once() -> Result {
+    let some = serde_json::to_value(col("n").gt(0))?;
+    let below = || {
+        vec![
+            node(
+                "a",
+                "filter",
+                json!(["heavy/frame"]),
+                json!({ "predicates": [some] }),
+            ),
+            node(
+                "b",
+                "filter",
+                json!(["a/frame"]),
+                json!({ "predicates": [some] }),
+            ),
+        ]
+    };
+    let asked = [frame("b/frame")?];
+    let kept = under_heavy("locate kept", json!(["heavy/frame"]), below())?;
+    assert_eq!(locate(&kept, &asked, &[]), None);
+    assert_eq!(passed("locate kept"), 100);
+    let plain = under_heavy("locate plain", json!([]), below())?;
+    assert_eq!(locate(&plain, &asked, &[]), None);
+    assert_eq!(passed("locate plain"), 300);
+    Ok(())
+}
+
+#[test]
+fn locate_names_a_kept_frame_whose_rows_differ_from_the_check() -> Result {
+    let pipeline = checked_file(json!({ "nodes": [
+        rows("rows", &[1, 2]),
+        node("lies", "lies", json!(["rows/frame"]), json!({})),
+        node("after", "tally", json!(["lies/frame"]), json!({ "name": "locate after lies" })),
+    ], "collect": ["lies/frame"] }))?;
+    let found = locate(&pipeline, &[frame("after/frame")?], &[]).ok_or("no node was found")?;
+    assert_eq!(
+        (found.node, found.stage),
+        (Some("lies".into()), Stage::Columns)
+    );
+    Ok(())
+}
+
+#[test]
+fn locate_names_a_fault_below_a_kept_frame_from_its_held_rows() -> Result {
+    let below = vec![
+        node(
+            "a",
+            "tally",
+            json!(["heavy/frame"]),
+            json!({ "name": "locate a" }),
+        ),
+        node(
+            "broke",
+            "tally",
+            json!(["a/frame"]),
+            json!({ "name": "locate broke below", "panics": true }),
+        ),
+    ];
+    let pipeline = under_heavy("locate held", json!(["heavy/frame"]), below)?;
+    let found = locate(&pipeline, &[frame("broke/frame")?], &[]).ok_or("no node was found")?;
+    assert_eq!(
+        (found.node, found.stage),
+        (Some("broke".into()), Stage::Panic)
+    );
+    assert_eq!(passed("locate held"), 100);
     Ok(())
 }

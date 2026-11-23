@@ -185,9 +185,8 @@ that fails ending it:
   failed: run again with `--locate` to find it, which runs each node above the targets alone".
   With `--locate` the runner's `locate` runs instead, and says "the first node that fails alone:
   …" with that node's fault, or "no node fails alone". *`--locate` costs far more than a run:*
-  each node above the targets is run alone with all above it, so a long chain costs far more than
-  a run. The log has the time the search took. `--locate` holds no kept frame: it computes
-  everything above each node again, also above a kept frame, as for a file without them.
+  each node above the targets is run alone with all above it up to a kept frame, so a long chain
+  costs far more than a run. The log has the time the search took.
 
 #snip("../polaroid/src/run.rs", item("ran", body: false), item("failed", body: false))
 

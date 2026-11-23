@@ -463,15 +463,24 @@ node. A caller who wants to know asks `locate` afterwards, with the same frames 
   `run`, so the optimizer's panic is met the same way.
   #example("run/locate.rs", "locate_names_the_first_node_that_fails_alone")
   #example("run/locate.rs", "locate_returns_the_first_of_several_failing_nodes_and_writes_nothing")
-- *`locate` writes nothing, and keeps no rows:* each frame runs to its end into `sink_batches`
-  with a callback that drops every batch. A frame of a sink's node is collected, not sunk, and no
-  `write` is called. It does not open the output directory.
+- *`locate` writes nothing, and keeps no rows but those of kept frames:* each other frame runs to
+  its end into `sink_batches` with a callback that drops every batch. A frame of a sink's node is
+  collected, not sunk, and no `write` is called. It does not open the output directory.
+- *`locate` holds the kept frames it passes, as a run does:* a kept frame is collected at its
+  node's turn by `checked`, as a run collects a level, and its rows are held until `locate`
+  returns. Each node is planned at its turn with `plans_with` on the rows held so far, so nothing
+  above a kept frame is computed again. A fault while a kept frame is collected, or rows whose
+  columns differ from the check's, name its node.
+  #example("run/locate.rs", "locating_below_a_kept_frame_computes_its_node_once", "locate_names_a_kept_frame_whose_rows_differ_from_the_check", "locate_names_a_fault_below_a_kept_frame_from_its_held_rows")
 - *When no node fails alone, `locate` returns nothing,* as after a run that failed in a `write` or
   in polaroid's own file work, whose fault already names its node.
   #example("run/locate.rs", "locate_returns_nothing_when_no_node_fails_alone")
 - *It costs a run for each node.* Polars keeps nothing between two collects, so each node's frames
-  compute everything above them again: a chain of `n` nodes is computed about `n` times. The
-  callback costs one hop to a blocking thread for each batch, and has one batch at a time.
+  compute everything above them again, up to a kept frame: a chain of `n` nodes is computed about
+  `n` times. Every block's `plan` above a node, up to a kept frame, runs again at that node's
+  turn: about `n²/2` calls for a chain, cheap next to the collects, unless a `plan` reads a file
+  as `read_excel` does. The callback costs one hop to a blocking thread for each batch, and has
+  one batch at a time.
 - *It keeps its search in order.* A search that halves the order was measured and not taken: it
   was faster when the failure is late, up to eight times slower when it is early in a wide
   pipeline, and it could name the wrong node.

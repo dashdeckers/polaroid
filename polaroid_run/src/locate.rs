@@ -1,13 +1,15 @@
-//! Finding the node that failed: each node above what was asked collected alone, its rows dropped.
+//! Finding the node that failed: each node above what was asked run alone, its kept frames held.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::{iter, slice};
 
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline};
 use polars::prelude::*;
 
+use crate::run::checked;
 use crate::stream::{polars, streamed};
 
-/// Returns the fault of the first node, in order, whose frames fail when collected alone.
+/// Returns the fault of the first node, in order, whose frames fail alone; kept frames are held.
 pub fn locate(
     pipeline: &Pipeline,
     frames: &[FrameId],
@@ -45,33 +47,48 @@ pub fn locate(
     );
     let mut seen = HashSet::new();
     asked.retain(|frame| seen.insert(frame.clone()));
-    let plans = pipeline.plans(&asked);
-    pipeline
+    let mut held = HashMap::new();
+    for id in pipeline
         .order()
         .iter()
         .filter(|id| above.contains(*id))
-        .find_map(|id| {
-            asked
-                .iter()
-                .zip(&plans)
-                .filter(|(frame, _)| &frame.node == id)
-                .find_map(|(_, plan)| dropped(plan))
-                .map(|fault| Fault {
+    {
+        let outputs: Vec<FrameId> = asked
+            .iter()
+            .filter(|frame| &frame.node == id)
+            .cloned()
+            .collect();
+        for (frame, plan) in outputs
+            .iter()
+            .zip(pipeline.plans_with(&outputs, &held))
+        {
+            let fault = match pipeline
+                .kept()
+                .contains(frame)
+            {
+                true => checked(pipeline, slice::from_ref(frame), &held)
+                    .map(|rows| held.extend(iter::zip([frame.clone()], rows)))
+                    .err(),
+                false => dropped(plan),
+            };
+            if let Some(fault) = fault {
+                return Some(Fault {
                     node: Some(id.clone()),
                     ..fault
-                })
-        })
+                });
+            }
+        }
+    }
+    None
 }
 
 /// Runs `plan` to its end, dropping every batch, and returns its fault if it fails.
-fn dropped(plan: &Result<LazyFrame, Fault>) -> Option<Fault> {
+fn dropped(plan: Result<LazyFrame, Fault>) -> Option<Fault> {
     let drop = PlanCallback::new(|_: DataFrame| Ok(false));
-    let plan = plan
-        .clone()
-        .and_then(|plan| {
-            plan.sink_batches(drop, false, None)
-                .map_err(polars)
-        });
+    let plan = plan.and_then(|plan| {
+        plan.sink_batches(drop, false, None)
+            .map_err(polars)
+    });
     match plan {
         Ok(plan) => streamed(vec![plan]).err(),
         Err(fault) => Some(fault),
