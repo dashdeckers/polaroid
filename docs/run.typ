@@ -301,7 +301,12 @@ that can be known is known:
 + `led` names each frame wanted as the pipeline does.
 + `clashes` compares the files read with the targets, as the section before says.
 + `plans` asks the pipeline, in one call, for the plans of the frames wanted and of the frame
-  each writer writes, so every fault is found before anything is collected.
+  each writer writes, so every fault is found before anything is collected. `planned` compares
+  the columns Polars plans for each (`collect_schema`) with those the check found, so a source
+  whose header, first footer or listing changed since the check is refused here, before the door
+  opens: nothing is created and nothing deleted, in either mode. A panic of Polars while it
+  resolves a plan is caught, a fault at stage `Panic`. Each level of kept frames and `collect` go
+  through the same step.
 + The door opens: it takes the lock, checks the way to every target with nothing made, refuses an
   `old` that is not empty, and makes `new` anew.
 + `held` collects the kept frames above the frames wanted and the writers' frames, level by
@@ -311,8 +316,11 @@ that can be known is known:
   that call names the sink.
 + `collected` collects every plan in one call, with the streaming engine, so a part that several
   plans share is computed once.
-+ `columns` compares the columns of every frame collected, wanted or for a `write`, with those
-  the check found.
++ `columns` compares the columns of the rows of every frame collected, wanted or for a `write`,
+  with those the check found: a block that tells Polars another type than it computes shows it
+  only in its rows. A sink's rows are not compared, since Polars streams them into its file; a
+  step in the sink's plan that compared each batch would cost the sharing of work: with two sinks
+  and a write of one step, Polars computed that step twice.
 + `write` calls each `Write` and `WriteFiles` with its rows, in the order the writers were given.
 + The door finishes as the mode says.
 
@@ -331,10 +339,12 @@ that can be known is known:
   #example("run/run/chain.rs", "a_chain_of_five_thousand_nodes_is_run_with_the_streaming_engine_on_a_small_stack")
 - *Collecting frames makes nothing on disk,* and works while another run holds the lock.
   #example("run/run/asked.rs", "collecting_frames_makes_nothing_on_disk_and_works_while_a_run_holds_the_lock")
-- *Shared work is computed once, and planned once, in a file with no kept frame above what is
-  run.* The plans come from one call of `plans`, so Polars sees the shared parts, and the collect
-  is one call. The test counts the rows that pass through a block, and the calls of its `plan`.
-  Kept frames plan each node twice ("Kept frames first").
+- *Shared work is computed once where Polars shares it, and planned once, in a file with no kept
+  frame above what is run.* The plans come from one call of `plans`, so Polars sees the shared
+  parts, and the collect is one call. The test counts the rows that pass through a block, and the
+  calls of its `plan`. Polars keeps only the topmost shared part, so writers at three depths below
+  one step compute the step twice; a kept frame on the step computes it once. Kept frames
+  plan each node twice ("Kept frames first").
   #example("run/run.rs", "a_part_that_several_frames_share_is_computed_once_and_planned_once")
 - *`write` is called once, with all its rows, also when there are none,* and never when the data
   above it failed. The test counts the calls.
@@ -344,6 +354,20 @@ that can be known is known:
   node, before the first `write` is called: "the run gave the columns n: str, and the check found
   n: i64".
   #example("run/run.rs", "a_frame_whose_columns_differ_from_the_check_is_a_fault_at_stage_columns")
+- *A plan whose columns differ from the check's is a fault at stage `Columns` before anything is
+  written,* of the node whose frame it is, with the same words: a source with a new column since
+  the check gives "the run gave the columns n: str, m: str, and the check found n: str". The old
+  target stays, in direct mode too, also when no row would pass.
+  #example("builtins/blocks/sinks/columns.rs", "a_sink_of_a_changed_source_is_refused_before_anything_is_written_also_when_no_row_passes", "a_collected_frame_of_a_changed_source_is_refused_before_anything_is_written")
+- *A lie into a CSV sink is written as it is, and no fault is given:* a block that tells Polars
+  that `n` stays `i64` and halves it has `1.5` and `2.5` written into a column the check found
+  whole, and the command line ends with status 0 and "wrote …". Parquet refuses such a batch
+  itself, a fault of stage `Run` that names no node: "to_arrow() conversion failed: …".
+  #example("run/run/sinks.rs", "a_lie_into_a_csv_sink_is_written_as_it_is_and_no_fault_is_given")
+  #example("builtins/blocks/sinks/columns.rs", "polars_refuses_at_the_parquet_sink_a_list_divided_into_another_type_than_planned")
+- *Two sinks and a write of one step run that step once,* and nothing in a sink's plan may change
+  that.
+  #example("run/run/sinks.rs", "two_sinks_and_a_write_of_one_step_run_that_step_once")
 - *An error of Polars in the collect is a fault of stage `Run` that names no node and carries
   Polars' text,*
   since Polars does not say which plan failed. A panic in the collect is caught, as a fault at
@@ -397,8 +421,8 @@ again, so a file changed during the run can be read as it is then.
   #example("run/run/kept/failed.rs", "a_failed_level_creates_no_target_and_leaves_the_output_directory_as_it_was")
 - *A level whose columns differ from the check's is refused at stage `Columns`* of its node, with
   its kept frames named: "collecting the kept frames 'lies/frame': the run gave the columns n: str,
-  and the check found n: i64". Without the kept frame, a sink of the same frame compares no
-  columns and writes the text.
+  and the check found n: i64". Without the kept frame, a CSV sink of the same frame writes
+  the text, as a lie into a CSV sink is written.
   #example("run/run/kept/failed.rs", "a_level_whose_columns_differ_from_the_check_is_refused_with_its_kept_frames_named")
 - *The rules of a kept frame hold here as in the core:* its readers share one sample, and nothing
   below it is pushed above it, so a step above it computes every row.

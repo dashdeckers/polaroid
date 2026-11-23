@@ -1,5 +1,6 @@
 //! The blocks that write a file: CSV and Parquet, checked and run into an output directory.
 
+mod columns;
 mod csv;
 mod parquet;
 

@@ -11,7 +11,7 @@ use polaroid_core::registry::Writes;
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Writing};
 use polars::prelude::*;
 
-use self::columns::columns;
+use self::columns::{columns, planned};
 use self::held::held;
 use self::writings::writings;
 use crate::door::{Door, Mode};
@@ -113,11 +113,8 @@ fn plans(
     writings: &[Writing],
     held: &HashMap<FrameId, DataFrame>,
 ) -> Result<(Vec<LazyFrame>, Vec<LazyFrame>), Fault> {
-    let mut plans = pipeline
-        .plans_with(&asked(frames, writings), held)
-        .into_iter()
-        .collect::<Result<Vec<LazyFrame>, Fault>>()?
-        .into_iter();
+    let asked = asked(frames, writings);
+    let mut plans = planned(pipeline, &asked, pipeline.plans_with(&asked, held))?.into_iter();
     let wanted = plans
         .by_ref()
         .take(frames.len())

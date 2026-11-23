@@ -25,9 +25,13 @@ pub struct Tally {
     pub panics: bool,
 }
 
-/// Hands its frame on with `n` turned into text, while it tells Polars that `n` keeps its type.
+/// Hands its frame on with `n` turned into text, or halved if `halves`, while it tells Polars that
+/// `n` keeps its type.
 #[derive(Deserialize, JsonSchema)]
-pub struct Lies {}
+pub struct Lies {
+    #[serde(default)]
+    pub halves: bool,
+}
 
 impl Block for Tally {
     const INPUTS: [&'static str; 1] = ["frame"];
@@ -61,10 +65,19 @@ impl Block for Lies {
         &self,
         [input]: [Input; 1],
     ) -> Result<[LazyFrame; 1], Refusal> {
-        let text = col("n").map(|n| n.cast(&DataType::String), |_, field| Ok(field.clone()));
+        let halves = self.halves;
+        let lie = move |n: Column| match halves {
+            true => Ok((n
+                .as_materialized_series()
+                .cast(&DataType::Float64)?
+                / 2.0)
+                .into_column()),
+            false => n.cast(&DataType::String),
+        };
+        let lied = col("n").map(lie, |_, field| Ok(field.clone()));
         Ok([input
             .frame
-            .with_column(text)])
+            .with_column(lied)])
     }
 }
 

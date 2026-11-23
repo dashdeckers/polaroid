@@ -5,6 +5,7 @@ mod chain;
 mod failed;
 mod kept;
 mod optimizer;
+mod sinks;
 mod writes;
 
 use polaroid_core::Stage;
