@@ -22,6 +22,5 @@ serde_json = { version = "1", features = ["preserve_order"] }
 version = "=0.55.2"
 default-features = false
 
-# the command line reads files and prints lines, so it needs no `unsafe` of its own
-[lints.rust]
-unsafe_code = "forbid"
+[lints]
+workspace = true

@@ -42,6 +42,5 @@ version = "=0.55.2"
 default-features = false
 features = ["dtype-full", "lazy", "streaming"]
 
-# a library is only ever loaded by Polars, so this crate needs no `unsafe` of its own
-[lints.rust]
-unsafe_code = "forbid"
+[lints]
+workspace = true

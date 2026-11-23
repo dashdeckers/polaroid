@@ -282,11 +282,13 @@ find it with a filter.
 The standards allow no `unsafe`. A library boundary cannot be written without it: Polars hands
 raw pointers in and expects results written through raw pointers. So `unsafe` is allowed in two
 places, as small as they can be: `polaroid_plugin/src/abi.rs`, and the module of forwarders
-of a kernel library, such as `polaroid_utils/src/exports.rs`. Its rules:
+of a kernel library, such as `polaroid_utils/src/exports.rs`. The workspace's table of lints
+denies `unsafe_code` in every crate, and each of these files states its exception in its first
+attribute, with the reason; so do the example libraries of the tests. Its rules:
 
 - *Every `unsafe fn` says in its one line what its caller must hold,* and the `unsafe` blocks
-  inside it use only what that line promises. Clippy's `# Safety` section is turned off for
-  `polaroid_plugin` in favour of that line, since a heading and its text take more than one.
+  inside it use only what that line promises. Clippy's `# Safety` section is turned off in
+  `abi.rs` in favour of that line, since a heading and its text take more than one.
 - *What can be safe is safe:* reading the kwargs (`kwargs.rs`), running the kernel under
   `catch_unwind` and turning an error or a panic into a message (`caught.rs`), holding the result
   to its field (`promised.rs`), and keeping that message for Polars are plain Rust. The only

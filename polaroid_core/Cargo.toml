@@ -127,3 +127,6 @@ features = [
     "true_div",
     "unique_counts",
 ]
+
+[lints]
+workspace = true

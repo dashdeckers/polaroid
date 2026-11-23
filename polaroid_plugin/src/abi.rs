@@ -1,5 +1,11 @@
 //! The boundary Polars calls, and the one place `unsafe` is allowed: raw pointers in and out.
 
+#![expect(
+    unsafe_code,
+    clippy::missing_safety_doc,
+    reason = "Polars calls these symbols through raw pointers"
+)]
+
 use std::cell::RefCell;
 use std::ffi::{CString, c_char};
 use std::ptr::slice_from_raw_parts;

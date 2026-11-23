@@ -23,7 +23,11 @@ use crate::core_tests::blocks::Scratch;
 
 /// The core's test blocks, read from their own files; the runner's tests use only some of them.
 #[path = "../core"]
-#[allow(dead_code, unused_imports)]
+#[allow(
+    dead_code,
+    unused_imports,
+    reason = "the tests here use only some of them"
+)]
 mod core_tests {
     pub mod blocks;
 }

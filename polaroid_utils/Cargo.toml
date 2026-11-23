@@ -47,3 +47,6 @@ default-features = false
 version = "=0.55.2"
 default-features = false
 features = ["cum_agg", "dtype-full", "lazy", "streaming"]
+
+[lints]
+workspace = true

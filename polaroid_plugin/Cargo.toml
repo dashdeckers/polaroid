@@ -51,6 +51,5 @@ default-features = false
 version = "=0.55.2"
 default-features = false
 
-# `call` and `field` say what their caller must hold in one line; clippy wants a `# Safety` heading
-[lints.clippy]
-missing_safety_doc = "allow"
+[lints]
+workspace = true

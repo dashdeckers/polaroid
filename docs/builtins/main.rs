@@ -27,7 +27,11 @@ use crate::pipelines::{checked, faults, faults_of, node, over, run, stopped, str
 
 /// The core's test blocks, read from their own files; these tests use only its sources of rows.
 #[path = "../core"]
-#[allow(dead_code, unused_imports)]
+#[allow(
+    dead_code,
+    unused_imports,
+    reason = "the tests here use only some of them"
+)]
 mod core_tests {
     pub mod blocks;
 }

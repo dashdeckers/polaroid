@@ -1,5 +1,11 @@
 //! A kernel library whose `describe` returns no rows, not even an empty text; the tests load it.
 
+#![expect(
+    unsafe_code,
+    clippy::missing_safety_doc,
+    reason = "Polars calls these symbols through raw pointers"
+)]
+
 use polaroid_plugin::{ArrowSchema, CallerContext, Kernel, Kind, SeriesExport, call, field};
 use polars::prelude::{DataType, Field, PlSmallStr, PolarsResult, Series};
 use schemars::JsonSchema;

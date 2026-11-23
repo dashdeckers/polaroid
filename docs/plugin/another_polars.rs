@@ -1,5 +1,11 @@
 //! A kernel library that describes itself as built with another Polars, 0.54.0; the tests load it.
 
+#![expect(
+    unsafe_code,
+    clippy::missing_safety_doc,
+    reason = "Polars calls these symbols through raw pointers"
+)]
+
 use polaroid_plugin::{ArrowSchema, CallerContext, Kernel, Kind, SeriesExport, call, field};
 use polars::prelude::{DataType, Field, NamedFrom, PlSmallStr, PolarsResult, Series};
 use schemars::JsonSchema;

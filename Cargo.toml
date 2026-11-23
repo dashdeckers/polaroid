@@ -12,6 +12,18 @@ members = [
     "polaroid_plot",
 ]
 
+# one table of lints for every crate; the plugin boundary states its exception where it is
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+allow_attributes_without_reason = "deny"
+mod_module_files = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
 # daily builds: own crates lightly optimised, dependencies fully
 [profile.dev]
 debug = "line-tables-only"

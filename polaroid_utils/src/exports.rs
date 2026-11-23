@@ -1,5 +1,10 @@
 //! The symbols Polars calls in this library: two for each kernel and two for `describe`.
 
+#![expect(
+    unsafe_code,
+    reason = "Polars calls these symbols through raw pointers"
+)]
+
 use polaroid_plugin::{ArrowSchema, CallerContext, Describe, SeriesExport, call, field};
 
 use crate::library::Utils;

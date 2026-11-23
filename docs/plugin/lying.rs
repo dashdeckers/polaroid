@@ -1,5 +1,11 @@
 //! A kernel library of one kernel whose result is not of the type its field says; tests load it.
 
+#![expect(
+    unsafe_code,
+    clippy::missing_safety_doc,
+    reason = "Polars calls these symbols through raw pointers"
+)]
+
 use polaroid_plugin::{
     ArrowSchema,
     CallerContext,

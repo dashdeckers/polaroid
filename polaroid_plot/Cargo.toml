@@ -33,3 +33,6 @@ features = ["png"]
 # the tests check files of nodes with the built-in `table` as their source of rows
 [dev-dependencies]
 polaroid_builtins = { path = "../polaroid_builtins" }
+
+[lints]
+workspace = true
