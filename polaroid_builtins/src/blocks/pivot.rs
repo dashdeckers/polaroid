@@ -3,8 +3,10 @@
 use std::sync::Arc;
 
 use polaroid_core::{Block, Input, Refusal, series};
+use polars::datatypes::DataType;
 use polars::frame::PivotColumnNaming;
 use polars::prelude::{DataFrame, Expr, IntoColumn, LazyFrame, PlSmallStr, Selector, element};
+use polars::series::Series;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
@@ -97,8 +99,19 @@ impl Block for Pivot {
             .map_err(|why| Refusal::at("/on", why.to_string()))?;
         let (index, values) = self.sides(&on)?;
         let named = series(PlSmallStr::from_static("on"), &self.on_columns)
-            .and_then(|named| DataFrame::new_infer_height(vec![named.into_column()]))
             .map_err(|why| Refusal::at("/on_columns", why.to_string()))?;
+        let columns = &input.columns;
+        let found = on
+            .into_columns(columns, &Default::default())
+            .unwrap_or_default();
+        let named = match found
+            .first()
+            .and_then(|name| columns.get(name))
+        {
+            Some(dtype) => fitted(&self.on_columns, named, dtype)?,
+            None => named,
+        };
+        let named = DataFrame::new_infer_height(vec![named.into_column()])?;
         let agg = self
             .aggregate_function
             .clone()
@@ -114,5 +127,42 @@ impl Block for Pivot {
                 .clone(),
             self.column_naming,
         )])
+    }
+}
+
+/// Returns the kind of a type as a refusal names it: flag, number, text, or else the type itself.
+fn kind(dtype: &DataType) -> String {
+    match dtype {
+        DataType::Boolean => "flag".into(),
+        dtype if dtype.is_string() || dtype.is_categorical() || dtype.is_enum() => "text".into(),
+        dtype if dtype.is_numeric() => "number".into(),
+        dtype => dtype.to_string(),
+    }
+}
+
+/// Refuses values of another kind than `on`, but whole numbers over a time; casts numbers to match.
+fn fitted(
+    on_columns: &[Value],
+    named: Series,
+    on: &DataType,
+) -> Result<Series, Refusal> {
+    let values = named.dtype();
+    let (of_values, of_on) = (kind(values), kind(on));
+    let other = of_values != of_on && !(values.is_integer() && on.is_temporal());
+    let first = on_columns
+        .iter()
+        .enumerate()
+        .find(|(_, value)| value.is_f64() || !(value.is_null() || values.is_float()));
+    match first {
+        Some((place, value)) if other => {
+            let why = format!(
+                "`{value}` is a {of_values} and `on` is a {of_on} column: a value must be of \
+                 `on`'s kind, or a whole number over a date or a time"
+            );
+            Err(Refusal::at(&format!("/on_columns/{place}"), why))
+        }
+        _ if values.is_float() && on.is_float() => Ok(named.cast(on)?),
+        _ if values.is_integer() && on.is_integer() => Ok(named.cast(&DataType::Int128)?),
+        _ => Ok(named),
     }
 }

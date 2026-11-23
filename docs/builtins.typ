@@ -1001,26 +1001,34 @@ that holds the rows can fill the list.
   is read as floats where Python refuses it. A null makes the column `null`, of the rows where `on`
   is null.
   #example("builtins/blocks/pivot.rs", "on_columns_are_plain_values_of_one_type_and_a_null_names_the_rows_where_on_is_null")
-- *A value of another kind than `on` is compared as Polars compares the two types, as in Python,*
-  so it is a fault at the check, a fault at the run, or a cast without a word. Below, "a text over
-  numbers" means a text in `on_columns` where `on` is a column of numbers:
-  - *a text over numbers, or a number over texts, fails at the run* with "cannot compare string
-    with numeric type (i64)", and *a flag over dates fails at the run* too;
-  - *a text over dates or datetimes is Polars' fault at the check,* "cannot compare
-    'date/datetime/time' to a string value";
-  - *a whole number over dates is a count of days from 1970, and over datetimes a count of the
-    column's own unit,* so `19723` takes the rows of 2024-01-01 under dates and those of 19723
-    µs after 1970 under datetimes in µs, and names its column `19723`;
-  - *a flag over numbers is 1 or 0, a number over flags is compared with the flag as a number,
-    and a text over flags with the flag as text:* `"true"` matches, `"1"` matches nothing; a flag
-    over texts matches nothing;
-  - *a float over a column of 32-bit floats matches only where both are equal,* so `0.5` takes its
-    rows and `0.1` none.
-
-  A value that matches nothing makes a column of nulls. *A date cannot be written as a date,*
-  since plain JSON has none; a `with_columns` that casts `on` to text first gives readable names.
-  #example("builtins/blocks/pivot/kinds.rs", "a_text_over_numbers_a_number_over_texts_or_a_flag_over_dates_fails_at_the_run", "a_text_over_dates_or_datetimes_is_a_fault_of_polars_at_the_check")
-  #example("builtins/blocks/pivot/kinds.rs", "a_whole_number_over_dates_counts_days_and_over_datetimes_the_columns_own_unit", "a_flag_over_numbers_is_one_or_zero_and_a_number_or_a_text_over_flags_reads_the_flag", "a_float_over_a_32_bit_float_column_matches_only_where_both_widths_are_equal")
+- *A value is of `on`'s kind: a flag over flags, a number over numbers, a text over texts,* and
+  a text also over categoricals and enums. A value of another kind is refused at its place in
+  `on_columns` when the block plans (stage `Plan`), with both kinds in words: "\`true\` is a flag
+  and \`on\` is a number column". Polars would compare the two types, and Python with it, which
+  is a fault at the check or at the run for some pairs and a cast without a word for others: a
+  flag over numbers would be 1 or 0, and a flag over texts would match nothing.
+  #example("builtins/blocks/pivot/kinds.rs", "a_flag_over_numbers_is_refused_at_its_place_in_on_columns", "a_flag_over_texts_is_refused", "a_flag_over_dates_is_refused")
+  #example("builtins/blocks/pivot/kinds.rs", "a_number_over_flags_is_refused", "a_number_over_texts_is_refused", "a_float_over_dates_or_datetimes_is_refused")
+  #example("builtins/blocks/pivot/kinds.rs", "a_text_over_flags_is_refused", "a_text_over_numbers_is_refused", "a_text_over_dates_or_datetimes_is_refused")
+  #example("builtins/blocks/pivot/kinds.rs", "a_flag_over_flags_takes_the_rows_of_that_flag")
+- *A selector in `on` is checked by its first column;* a selector of several columns, of one kind
+  or of two, is refused there or is Polars' fault at the check (see `on` below).
+  #example("builtins/blocks/pivot/kinds.rs", "a_selector_in_on_is_checked_by_its_first_column_and_two_columns_stay_polars_fault")
+- *A whole number over a date, a datetime, a duration or a time is the one reading across kinds:*
+  it counts days from 1970 under dates and the column's own unit under the others, so `19723`
+  takes the rows of 2024-01-01 under dates, and `1704067200000000` those of 2024-01-01 under
+  datetimes in µs; the column is named `19723`. Over a datetime with a time zone the count is in
+  UTC, so `1704067200000000` takes 2024-01-01 at 01:00 in Amsterdam. Plain JSON has no date, and a
+  text is refused since the order of day and month in it is unclear. A float over these is
+  refused, at the first float of a list that has whole numbers too. A `with_columns` that casts
+  `on` to text first gives readable names.
+  #example("builtins/blocks/pivot/kinds.rs", "a_whole_number_over_dates_counts_days_and_over_datetimes_the_columns_own_unit_in_utc", "a_float_among_whole_numbers_over_dates_is_refused_at_its_own_place")
+  #example("builtins/blocks/pivot/kinds.rs", "a_text_over_categoricals_or_enums_and_a_whole_number_over_durations_or_times_find_their_rows")
+- *A float over a column of 32-bit floats is read in that width,* so `0.1` takes the rows of the
+  32-bit `0.1`, which it would miss as a 64-bit float. A value that matches nothing makes a
+  column of nulls. *A whole number over whole numbers is compared exactly,* also past 2#super[53]
+  over a `u64` column, where Polars would compare both as 64-bit floats and take the neighbour too.
+  #example("builtins/blocks/pivot/kinds.rs", "a_float_over_a_32_bit_float_column_is_read_in_that_width", "a_whole_number_over_whole_numbers_is_compared_exactly_also_past_2_to_the_53_over_u64")
 - *With several columns of `values`, each new column is named after its values column, the
   `separator` and the value:* `n_20`. With one, after the value alone, unless `column_naming` is
   `Combine`.
@@ -1518,7 +1526,7 @@ of an upgrade have to show. The defaults of a block's own fields, such as `n` of
   numbers and texts (Polars has `tolerance` and `tolerance_str`), timedeltas, `concat`'s
   `how`, which is the two flags `diagonal` and `to_supertypes`, and the names of a pivot's
   `aggregate_function`, which is an expression. A pivot takes one column in `on`, and no date as a
-  value of `on_columns`.
+  value of `on_columns`: a date is a whole number of days.
 + *A block has a fixed number of inputs:* three frames are two `concat` nodes.
 + *Not offered:* a join's `allow_parallel` and `force_parallel`; Polars' own (on, off) are
   Python's defaults. A scan's `n_rows`, `row_index_name`, `include_file_paths`, the
@@ -1528,6 +1536,8 @@ of an upgrade have to show. The defaults of a block's own fields, such as `n` of
 + *Refusals Python does not have:* a `group_by_dynamic` `period` of zero, which Python takes and
   makes no rows of; an aggregation of a window block named like the index or a bound, of which
   Python's streamed run makes two columns of one name; a join's `slice`, which Polars sets itself and stops on;
+  a value of a pivot's `on_columns` of another kind than `on`, which Python compares as Polars
+  does, and some pairs with a cast without a word;
   a `limit` in a sort's options, which Polars may or may not apply; `top_k` and `bottom_k` with no
   key, or with selectors that find no column. A CSV column that Polars cannot write is refused at
   the check, where Python fails when it writes, and a gzip level above 9 of a CSV file, on which
@@ -1541,6 +1551,8 @@ of an upgrade have to show. The defaults of a block's own fields, such as `n` of
   selectors that find no column, on which Python stops with an error in memory and a panic when
   streamed; `unpivot` with one name for the column of names and the column of values, which
   Python 1.44 refuses with an error and Python 1.43 with an error unless `on` is empty.
++ *A float of a pivot's `on_columns` over 32-bit floats is read in that width,* where Python
+  compares it as a 64-bit float and misses the rows of `0.1`.
 + *Lists stay lists:* `descending` and `nulls_last` are lists in Polars' JSON, so a pipeline file
   writes `[true]` where Python takes `True`.
 + *A compression is Polars' variant with its level inside:* `{"Gzip": {"level": 6}}` for
