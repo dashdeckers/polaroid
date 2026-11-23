@@ -104,7 +104,8 @@ In `"row"` the plot evaluates each channel as `with_columns` does, so a row keep
 In `{"by": [...]}` it evaluates each as `group_by(...).agg(...)` does, so a channel is the list of
 the group's values, or one value if it aggregates. Each channel becomes a column named as Polars
 names it. A channel may not take the name of a key of `by`, so a title of the key is written with
-an `alias`.
+an `alias`: `agg` would give the key's column twice, which Polars refuses as a duplicate, so a
+tip that shows the key under the cursor is written with an `alias` too.
 
 The frame gains no column but `plot`. A hue or a facet needs the values of its key over the
 whole frame, so that a value keeps its colour and its panel in every figure; these travel inside
