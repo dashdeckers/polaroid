@@ -39,6 +39,9 @@ const ANOTHER_POLARS: (&str, &str) = ("examples", "another_polars");
 /// The example library whose `describe` returns no rows.
 const NO_ROWS: (&str, &str) = ("examples", "no_rows");
 
+/// The example library that describes itself as built to abort on a panic.
+const ABORTING: (&str, &str) = ("examples", "aborting");
+
 /// The contents of a file that is named like a library and is not one.
 const TEXT: &str = "a text file, which is not a library";
 

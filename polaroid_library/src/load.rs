@@ -55,6 +55,11 @@ impl Plugin {
                 "was built with Polars {built}, and polaroid uses Polars {used}"
             ));
         }
+        if !description.unwinds {
+            return Err("was built to abort on a panic, which would end polaroid: \
+                 build it with `panic = \"unwind\"` in its Cargo profile"
+                .to_string());
+        }
         for kernel in &description.kernels {
             checked(kernel, &exported)?;
         }
@@ -131,8 +136,12 @@ fn described(library: &str) -> Result<Description, String> {
     let [Some(text)] = texts.as_slice() else {
         return Err("does not describe itself in one text".to_string());
     };
-    serde_json::from_str(text)
-        .map_err(|error| format!("has a description that does not read: {error}"))
+    serde_json::from_str(text).map_err(|error| {
+        format!(
+            "has a description that does not read, as a library built with another \
+             `polaroid_plugin` has: build it again with this polaroid's ({error})"
+        )
+    })
 }
 
 /// Checks that `kernel` has a kernel name, and both its symbols among `exported`.

@@ -32,6 +32,7 @@ fn the_library_describes_itself_as_utils_with_this_polars_and_seven_kernels() ->
     let description = described(library()?)?;
     assert_eq!(description.name, "utils");
     assert_eq!(description.polars, polars::VERSION);
+    assert!(description.unwinds);
     let kernels = description
         .kernels
         .iter()

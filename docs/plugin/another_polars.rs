@@ -6,7 +6,8 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 /// The description this library returns, as one built with Polars 0.54.0 would.
-const DESCRIPTION: &str = r#"{"name":"another_polars","polars":"0.54.0","kernels":[]}"#;
+const DESCRIPTION: &str =
+    r#"{"name":"another_polars","polars":"0.54.0","kernels":[],"unwinds":true}"#;
 
 /// The kernel `describe` of this library, written by hand to name another Polars.
 #[derive(Deserialize, JsonSchema)]

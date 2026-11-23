@@ -46,9 +46,12 @@ of @plugin. Nothing loads by itself.
   (@cli-plugins).
 - *Loading runs the library.* It reads the export table again, since the file may have changed
   since it was found, asks Polars to call the library's `describe`, and checks the description:
-  its name is the directory's, its Polars version is this build's exactly, and each kernel has a
-  kernel name and is exported with both its symbols. Loading reads the description, which must be
-  exactly one text, and refuses anything else.
+  its name is the directory's, its Polars version is this build's exactly, it was built to unwind
+  on a panic, and each kernel has a kernel name and is exported with both its symbols. Loading
+  reads the description, which must be exactly one text, and refuses anything else: a description
+  that does not read is most often that of a library built with another `polaroid_plugin`, such
+  as one built before the description said whether it unwinds, and the refusal says to build it
+  again.
 
 #snip("../polaroid_library/src/plugin.rs", item("Found"), item("Plugin"))
 #snip("../polaroid_library/src/find.rs", item("find", body: false))
@@ -223,10 +226,12 @@ still found and loads.
     [Polars fails to load it, or `describe` fails], [loading], [`does not load:` and the first line of Polars' text],
     [Polars panics while it loads it], [loading], [`does not load: Polars panicked while it loaded the library`],
     [a description that is not exactly one text, or no JSON of the right shape], [loading],
-      [`does not describe itself in one text`, or `has a description that does not read:` and the text of `serde_json`],
+      [`does not describe itself in one text`, or #raw("has a description that does not read, as a library built with another `polaroid_plugin` has: build it again with this polaroid's (missing field `unwinds` at line 1 column 7012)"), with the text of `serde_json`],
     [a directory named unlike its description], [loading],
       [#raw("is named `copy`, but its library describes the plugin `utils`")],
     [a library of another Polars], [loading], [`was built with Polars 0.54.0, and polaroid uses Polars 0.55.2`],
+    [a library built to abort on a panic], [loading],
+      [#raw("was built to abort on a panic, which would end polaroid: build it with `panic = \"unwind\"` in its Cargo profile")],
     [a kernel whose name is no kernel name], [loading],
       [#raw("describes the kernel `Fft`, which is not a kernel name:") and the rule],
     [a kernel described and not exported], [loading],
@@ -240,6 +245,11 @@ still found and loads.
   description says which Polars it was built with; the example library `another_polars` says
   0.54.0 through the same boundary a real one would.
   #example("library/load.rs", "a_library_built_with_another_polars_is_refused_when_loaded_naming_both_versions")
+- *A library built to abort on a panic is refused when it is loaded,* since a kernel's panic would
+  end polaroid where it is otherwise a fault. The refusal says what to change in the plugin. The
+  example library `aborting` says so through the same boundary, as `another_polars` does of its
+  Polars (@plugin-describe).
+  #example("library/load.rs", "a_library_built_to_abort_on_a_panic_is_refused_when_loaded_saying_what_to_change")
 - *A library that describes a kernel it does not export is refused when it is loaded,* before
   Polars could look the symbol up. The test copies the library of `utils` with one symbol renamed
   in its bytes, so the copy describes `zip_binary` and does not export its call.

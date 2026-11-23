@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use crate::kernel::{Kernel, Kind};
 
-/// A kernel library as it describes itself: its name, its Polars version, and its kernels.
+/// A kernel library as it describes itself: its name, how it was built, and its kernels.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Description {
     /// The name polaroid finds the library by.
@@ -19,6 +19,8 @@ pub struct Description {
     pub polars: String,
     /// Every kernel the library exports, `describe` aside.
     pub kernels: Vec<KernelDescription>,
+    /// True if the library was built to unwind on a panic, so that a kernel's panic is caught.
+    pub unwinds: bool,
 }
 
 /// A kernel as its library describes it: its name, its kind, and the JSON schema of its kwargs.
@@ -50,12 +52,13 @@ pub struct Describe<L> {
 }
 
 impl Description {
-    /// Returns the description of the library `L`, with the Polars version it was built with.
+    /// Returns the description of the library `L` as it was built: its Polars, and if it unwinds.
     pub fn of<L: Library>() -> Self {
         Self {
             name: L::NAME.into(),
             polars: polars::VERSION.into(),
             kernels: L::kernels(),
+            unwinds: cfg!(panic = "unwind"),
         }
     }
 }

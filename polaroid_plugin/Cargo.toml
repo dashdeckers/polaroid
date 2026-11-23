@@ -21,6 +21,12 @@ name = "no_rows"
 path = "../docs/plugin/no_rows.rs"
 crate-type = ["cdylib"]
 
+# a kernel library that says it was built to abort on a panic, which the loader must refuse
+[[example]]
+name = "aborting"
+path = "../docs/plugin/aborting.rs"
+crate-type = ["cdylib"]
+
 [dependencies]
 polars-ffi = "=0.55.2"
 schemars = "1.2"

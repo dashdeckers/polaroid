@@ -94,10 +94,10 @@ These are the two of `apply_fft`:
 
 == The description <plugin-describe>
 
-A kernel library describes itself: its name, the version of Polars it was built with, and each of
-its kernels with its kind and the JSON schema of its kwargs. A caller reads the description before
-it calls a kernel, so it can check the Polars version, set the flags from the kind, and check
-kwargs or build a form from the schema.
+A kernel library describes itself: its name, the version of Polars it was built with, each of
+its kernels with its kind and the JSON schema of its kwargs, and whether it unwinds on a panic. A
+caller reads the description before it calls a kernel, so it can check the Polars version and the
+panics, set the flags from the kind, and check kwargs or build a form from the schema.
 
 The description is a kernel of its own, `describe`, which every library exports beside the others.
 It crosses the boundary through the same `call` and `field` as any kernel, so it adds no `unsafe`
@@ -136,7 +136,8 @@ one text, the description as JSON. For `utils`, shortened:
     },
     { "name": "agg_slices", "kind": "elementwise", "kwargs": { … } },
     …
-  ]
+  ],
+  "unwinds": true
 }
 ```
 
@@ -151,6 +152,14 @@ one text, the description as JSON. For `utils`, shortened:
   by hand can claim any version: the example library `docs/plugin/another_polars.rs` describes
   itself as one built with 0.54.0, through the same boundary.
   #example("utils/plugin/describe.rs", "a_library_built_with_another_polars_describes_that_version")
+- *Whether the library unwinds is written by `polaroid_plugin` too,* as `cfg!(panic = "unwind")`
+  when `polaroid_plugin` is compiled. That is the library's own setting: cargo gives a profile's
+  `panic`, and `RUSTFLAGS`, to every crate it builds, and refuses `panic` for one package alone.
+  Only a flag given to the library's crate alone, as `cargo rustc -- -C panic=abort` does, is not
+  seen; the other way round, `polaroid_plugin` built to abort in a library that unwinds, does not
+  build. The example library `docs/plugin/aborting.rs` writes its `describe` by hand to say it does
+  not unwind, since no library of this workspace can be built to abort without building Polars a
+  second time.
 - *Each schema is derived from the struct that reads a kernel's kwargs,* whole on its own with
   its own `$defs`, and the fields' one-line comments are its descriptions. An optional field is
   not required and may be null; a range is `[lo, hi]` or two values each with its bound,
@@ -272,10 +281,10 @@ of a kernel library, such as `polaroid_utils/src/exports.rs`. Its rules:
   the `deps` directory of its profile, and the loadable library of `polaroid_utils` in the same
   directory, as `libpolaroid_utils.so` on Linux. `cargo test --workspace` builds the library before
   any test runs, since the tests depend on the crate, and it builds the example libraries
-  `panicking`, `another_polars` and `no_rows` into the profile's `examples` directory. A run of
-  one test binary with `--test` builds no example, so the tests may then load an older example:
-  after a change to `polaroid_plugin` or an example, run `cargo build --workspace --examples`
-  first, which builds Polars no second time.
+  `panicking`, `another_polars`, `no_rows` and `aborting` into the profile's `examples` directory.
+  A run of one test binary with `--test` builds no example, so the tests may then load an older
+  example: after a change to `polaroid_plugin` or an example, run `cargo build --workspace
+  --examples` first, which builds Polars no second time.
 ]
 
 == Writing a kernel library <kernel-library>
@@ -307,7 +316,8 @@ Polars a second time, so it has not been measured here.
   `FunctionOptions::elementwise()` and `FunctionOptions::aggregation()`.
 - *A library must be built to unwind,* which is Cargo's default. With `panic = "abort"` in its
   profile, `catch_unwind` catches nothing, and a kernel's panic ends the process that loaded it:
-  Python, or polaroid.
+  Python, or polaroid. So polaroid refuses such a library when it is loaded (@library), since its
+  description says it does not unwind; py-polars does not look.
 - *A library cannot also use pyo3-polars' derive:* both define `_polars_plugin_get_version`, and
   the link fails.
 

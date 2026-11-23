@@ -7,7 +7,7 @@ use polaroid_utils::Utils;
 
 use crate::refused::refused_when_loaded;
 use crate::shared::queries::{built, library_file};
-use crate::{ANOTHER_POLARS, NO_ROWS, PANICKING, Result, Scratch, UTILS, refused};
+use crate::{ABORTING, ANOTHER_POLARS, NO_ROWS, PANICKING, Result, Scratch, UTILS, refused};
 
 #[test]
 fn a_found_plugin_loaded_has_the_seven_kernels_of_utils_with_their_kinds() -> Result {
@@ -102,6 +102,15 @@ fn a_library_built_with_another_polars_is_refused_when_loaded_naming_both_versio
         Some("another_polars"),
         &reason,
     )
+}
+
+#[test]
+fn a_library_built_to_abort_on_a_panic_is_refused_when_loaded_saying_what_to_change() -> Result {
+    let scratch = Scratch::new()?;
+    scratch.install("first/plugins/aborting", ABORTING)?;
+    let reason = "was built to abort on a panic, which would end polaroid: build it with \
+        `panic = \"unwind\"` in its Cargo profile";
+    refused_when_loaded(&scratch, "first/plugins/aborting", Some("aborting"), reason)
 }
 
 #[test]
