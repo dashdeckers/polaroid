@@ -61,7 +61,7 @@ fn drawn(args: &Value) -> Result<(Figure<'static>, Size)> {
 }
 
 /// Returns the plot area of each panel of `figure` at `size`, in the order the panels were made.
-fn areas(
+pub(crate) fn areas(
     figure: &Figure<'static>,
     size: Size,
 ) -> Vec<Rect> {
@@ -218,7 +218,7 @@ fn each_refusal_of_panels_is_at_its_field() -> Result {
     let line = panel("line", ("x", "y"), json!({}));
     let layers = &line["layers"];
     let own = "each of the `panels` has its own `layers`, `x_axis` and `y_axis`";
-    let facet = "a facet goes with no `panels` yet: `figures` by a key draws a figure a value";
+    let facet = "a facet goes into the panel it splits, beside its `layers`";
     let cases = [
         (json!({ "layers": layers }), "/layers", own),
         (json!({ "x_axis": { "scale": "log" } }), "/x_axis", own),
@@ -270,9 +270,9 @@ fn each_refusal_of_panels_is_at_its_field() -> Result {
             "a position is a number",
         ),
         (
-            json!({ "panels": [[line], [{ "layers": layers, "facet": column("kind") }]] }),
-            "/panels/1/0/facet",
-            "there is no field `facet`",
+            json!({ "panels": [[line], [{ "layers": layers, "title": column("kind") }]] }),
+            "/panels/1/0/title",
+            "there is no field `title`",
         ),
     ];
     for (more, at, why) in cases {

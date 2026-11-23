@@ -3,11 +3,13 @@
 use rustd3_figure::Figure;
 
 use super::Row;
-use crate::shapes::{Shape, Shapes};
+use super::tracks::Tracks;
+use crate::shapes::{Shape, Split};
 use crate::value::Value;
 
-/// The facet keys of a figure, the columns first and then the rows.
+/// The facet keys of a panel, the columns first and then the rows, and their columns.
 pub(super) struct Facets<'r> {
+    pub split: &'r Split,
     keys: [Key<'r>; 2],
 }
 
@@ -18,9 +20,9 @@ struct Key<'r> {
 }
 
 impl<'r> Facets<'r> {
-    /// Reads the facet keys of `shapes` in `row`; without them the panel is one facet.
+    /// Reads the facet keys of `split` in `row`; without them the panel is one facet.
     pub(super) fn new(
-        shapes: &'r Shapes,
+        split: &'r Split,
         row: &'r Row,
     ) -> Facets<'r> {
         let key = |shape: &'r Option<Shape>| {
@@ -41,10 +43,21 @@ impl<'r> Facets<'r> {
                 .unwrap_or_default();
             Key { values, channel }
         };
-        let [columns, rows] = &shapes.facets;
+        let [columns, rows] = &split.2;
         Facets {
+            split,
             keys: [key(columns), key(rows)],
         }
+    }
+
+    /// Returns how many columns and rows of facets the panel splits into, none where it does not.
+    pub(super) fn counts(&self) -> [Option<usize>; 2] {
+        self.keys
+            .each_ref()
+            .map(|key| {
+                key.channel
+                    .map(|_| usize::max(key.values.len(), 1))
+            })
     }
 
     /// Returns the place of the item at `path` of a layer `depth` deep: none on a deeper key.
@@ -69,11 +82,10 @@ impl<'r> Facets<'r> {
             })
     }
 
-    /// Returns the cells of an item at `place`, all if unknown, from the panel at `top`, `left`.
+    /// Returns the facets of an item at `place`, all if unknown, by their row and column.
     pub(super) fn cells(
         &self,
         [column, row]: [Option<usize>; 2],
-        (top, left): (usize, usize),
     ) -> Vec<(usize, usize)> {
         let [columns, rows] = self
             .keys
@@ -88,14 +100,15 @@ impl<'r> Facets<'r> {
             .flat_map(|r| {
                 (0..columns)
                     .filter(move |c| column.is_none_or(|column| column == *c))
-                    .map(move |c| (top + r, left + c))
+                    .map(move |c| (r, c))
             })
             .collect()
     }
 
-    /// Makes every facet of `figure`, the top ones titled with their column, the last with its row.
+    /// Makes every facet in `figure` by `tracks`, the top ones titled by column, the last by row.
     pub(super) fn titles(
         &self,
+        tracks: &Tracks,
         figure: &mut Figure<'static>,
     ) {
         let [columns, rows] = &self.keys;
@@ -103,8 +116,8 @@ impl<'r> Facets<'r> {
             .values
             .len()
             .saturating_sub(1);
-        for (r, c) in self.cells([None, None], (0, 0)) {
-            let panel = figure.panel(r, c);
+        for (r, c) in self.cells([None, None]) {
+            let panel = figure.panel_at(tracks.cell(self.split.1, (r, c)));
             if let (0, Some(title)) = (r, columns.title(c)) {
                 panel.title(title);
             }

@@ -7,7 +7,7 @@ use rustd3_figure::kurbo::Size;
 use rustd3_figure::{Figure, lower, svg};
 use serde_json::Value;
 
-use super::examples::{bearings, heat, margins, peak, scatter, sparkline, speeds, trips};
+use super::examples::{axles, bearings, heat, margins, peak, scatter, sparkline, speeds, trips};
 use super::{Result, figures};
 
 /// Returns the SVG of the first figure of `example`, clean by rustd3's check, with `<text>`.
@@ -98,4 +98,9 @@ fn the_bearings_on_one_y_and_on_their_own_are_drawn_as_their_pictures() -> Resul
 #[test]
 fn the_low_orders_as_cells_with_their_margins_are_drawn_as_their_picture() -> Result {
     same("margins", &picture(margins())?)
+}
+
+#[test]
+fn the_spectra_by_axle_over_one_sparkline_are_drawn_as_their_picture() -> Result {
+    same("axles", &picture(axles())?)
 }

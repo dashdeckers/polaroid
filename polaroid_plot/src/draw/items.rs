@@ -5,7 +5,7 @@ use std::sync::Arc;
 use polaroid_core::Refusal;
 
 use super::Row;
-use crate::shapes::{Channels, Shapes};
+use crate::shapes::{Channels, Split};
 use crate::spec::{Layer, Mark};
 use crate::value::Value;
 
@@ -97,9 +97,9 @@ impl Items<'_> {
     }
 }
 
-/// Returns the items of `channels` in `row`, refusing its or a facet's lists of other lengths.
+/// Returns the items of `channels` in `row`, refusing its or its panel's facet's other lengths.
 pub(super) fn items<'r>(
-    shapes: &'r Shapes,
+    (at, _, facets): &Split,
     channels: &'r Channels,
     row: &'r Row,
 ) -> Result<Option<Items<'r>>, Refusal> {
@@ -112,13 +112,13 @@ pub(super) fn items<'r>(
         return Ok(None);
     };
     let own = channels.places();
-    let facets = ["/facet", "/facet_rows"]
+    let facets = ["facet", "facet_rows"]
         .into_iter()
-        .zip(&shapes.facets)
-        .filter_map(|(at, facet)| {
+        .zip(facets)
+        .filter_map(|(name, facet)| {
             facet
                 .as_ref()
-                .map(|facet| (at.to_owned(), facet))
+                .map(|facet| (format!("{at}/{name}"), facet))
         })
         .filter(|(_, facet)| facet.depth <= channels.depth);
     for (place, shape) in own.chain(facets) {

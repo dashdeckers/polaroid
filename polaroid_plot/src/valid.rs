@@ -1,6 +1,7 @@
 //! The rules of a plot's args, judged on the args alone.
 
 mod layer;
+mod shares;
 
 use std::collections::BTreeMap;
 
@@ -9,7 +10,8 @@ use rustd3_core::format;
 
 pub(crate) use self::layer::colour_of;
 use self::layer::valid_layer;
-use crate::spec::{Axis, Plot, Scale};
+use self::shares::valid_shares;
+use crate::spec::{Axis, Plot, Scale, key};
 
 /// Refuses a field outside its mark's row, a size, colour, axis, opacity or grid it cannot draw.
 pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
@@ -25,6 +27,7 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
         }
     }
     valid_grid(plot)?;
+    valid_shares(plot)?;
     let mut firsts = BTreeMap::new();
     for (at, cell, panel) in plot.grid() {
         if panel
@@ -49,7 +52,7 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             valid_axis(axis.limits, axis.scale, &axis.format, &place)?;
             let made = (axis.scale, axis.limits, axis.fit);
             let (first, kept) = firsts
-                .entry((name, plot.key(share, cell)))
+                .entry((name, key(share, false, cell)))
                 .or_insert_with(|| (place.clone(), made));
             if *kept != made {
                 let why = format!(
@@ -102,7 +105,7 @@ fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
         return Ok(());
     }
     let own = "each of the `panels` has its own `layers`, `x_axis` and `y_axis`";
-    let facet = "a facet goes with no `panels` yet: `figures` by a key draws a figure a value";
+    let facet = "a facet goes into the panel it splits, beside its `layers`";
     let beside = [
         (
             "/layers",

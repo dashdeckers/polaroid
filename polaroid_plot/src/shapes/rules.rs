@@ -14,7 +14,7 @@ const DEPTHS: [&str; 3] = [
     "a list of lists",
 ];
 
-/// Refuses a title of more than one value and a facet deeper than every layer; notes the facets.
+/// Refuses a title of more than one value and a facet deeper than its panel's layers; notes facets.
 pub(super) fn follows(mut shapes: Shapes) -> Result<Shapes, Refusal> {
     if shapes
         .title
@@ -26,26 +26,29 @@ pub(super) fn follows(mut shapes: Shapes) -> Result<Shapes, Refusal> {
             "a title is one value per figure: in groups, take one, such as with `first()`",
         ));
     }
-    let deepest = shapes
-        .layers
-        .iter()
-        .map(|layer| layer.depth)
-        .max()
-        .unwrap_or_default();
-    for (at, facet) in ["/facet", "/facet_rows"]
-        .into_iter()
-        .zip(&shapes.facets)
-    {
-        let Some(facet) = facet else {
-            continue;
-        };
-        if facet.depth > deepest {
-            return Err(Refusal::at(
-                at,
-                "this is deeper than the positions of every layer, so no mark is in one panel",
-            ));
+    for (place, cell, split) in &shapes.facets {
+        let deepest = shapes
+            .layers
+            .iter()
+            .filter(|layer| layer.cell == *cell)
+            .map(|layer| layer.depth)
+            .max()
+            .unwrap_or_default();
+        for (name, facet) in ["facet", "facet_rows"]
+            .into_iter()
+            .zip(split)
+        {
+            let Some(facet) = facet else {
+                continue;
+            };
+            if facet.depth > deepest {
+                return Err(Refusal::at(
+                    &format!("{place}/{name}"),
+                    "this is deeper than the positions of every layer, so no mark is in one panel",
+                ));
+            }
+            note(&mut shapes.keys, facet, false);
         }
-        note(&mut shapes.keys, facet, false);
     }
     Ok(shapes)
 }

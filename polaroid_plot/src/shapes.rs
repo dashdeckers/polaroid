@@ -15,8 +15,8 @@ use crate::spec::{Field, Layer, Plot, Scale};
 pub(crate) struct Shapes {
     /// The column of the title.
     pub title: Option<Shape>,
-    /// The columns of `facet` and of `facet_rows`.
-    pub facets: [Option<Shape>; 2],
+    /// The columns of `facet` and of `facet_rows` of each panel.
+    pub facets: Vec<Split>,
     /// The columns of each layer's channels, panel by panel in the order of the layers.
     pub layers: Vec<Channels>,
     /// The expressions of the columns, each once.
@@ -26,6 +26,9 @@ pub(crate) struct Shapes {
     /// The keys whose values over the whole frame every figure is drawn with.
     pub keys: Vec<Key>,
 }
+
+/// The columns of a panel's `facet` and `facet_rows`, after its place and its row and column.
+pub(crate) type Split = (String, (usize, usize), [Option<Shape>; 2]);
 
 /// A channel's column: its name, how many lists deep it is, and whether its values are numbers.
 #[derive(Clone)]
@@ -82,17 +85,16 @@ pub(crate) fn shapes(
 ) -> Result<Shapes, Refusal> {
     let mut found = Found::new(plot, columns)?;
     let title = found.optional(plot.title.as_ref(), "/title")?;
-    let facets = [
-        found.optional(plot.facet.as_ref(), "/facet")?,
-        found.optional(
-            plot.facet_rows
-                .as_ref(),
-            "/facet_rows",
-        )?,
-    ];
+    let mut facets = Vec::new();
     let mut keys = Vec::new();
     let mut layers = Vec::new();
     for (place, cell, panel) in plot.grid() {
+        let [columns, rows] = [
+            (&panel.facet, "facet"),
+            (&panel.facet_rows, "facet_rows"),
+        ]
+        .map(|(expr, name)| found.optional(expr.as_ref(), &format!("{place}/{name}")));
+        facets.push((place.clone(), cell, [columns?, rows?]));
         for (i, mark) in panel
             .layers
             .iter()

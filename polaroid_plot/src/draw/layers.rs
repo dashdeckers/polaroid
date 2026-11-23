@@ -3,6 +3,7 @@
 use polaroid_core::Refusal;
 use rustd3_core::color::Rgb;
 use rustd3_core::scale::AnyContinuous;
+use rustd3_figure::layout::Cell;
 use rustd3_figure::mark::{dots, line};
 use rustd3_figure::scale::ScaleRef;
 use rustd3_figure::{Figure, Panel};
@@ -14,21 +15,19 @@ use super::facets::Facets;
 use super::groups::{Group, groups};
 use super::items::{Items, items};
 use super::spans::{Fill, rects, rules};
-use crate::shapes::{Channels, Shapes};
+use crate::shapes::Channels;
 use crate::spec::{Layer, Mark};
 use crate::valid::colour_of;
 
 /// The x and y scales of a panel.
 pub(super) type Scales = (ScaleRef<AnyContinuous>, ScaleRef<AnyContinuous>);
 
-/// The shapes, row, colours, scales, facets and cell that the layers of one panel are drawn with.
+/// The row, colours, facets and each facet's cell and scales that a panel's layers are drawn with.
 pub(super) struct Scene<'r> {
-    pub shapes: &'r Shapes,
     pub row: &'r Row,
     pub colours: &'r Colours,
-    pub scales: &'r [((usize, usize), Scales)],
+    pub scales: &'r [((usize, usize), Cell, Scales)],
     pub facets: &'r Facets<'r>,
-    pub cell: (usize, usize),
 }
 
 /// Draws `layer` of `channels` into the facets of its panel it falls in.
@@ -38,7 +37,7 @@ pub(super) fn layer(
     channels: &Channels,
     figure: &mut Figure<'static>,
 ) -> Result<(), Refusal> {
-    let Some(items) = items(scene.shapes, channels, scene.row)? else {
+    let Some(items) = items(scene.facets.split, channels, scene.row)? else {
         return Ok(());
     };
     let name = channels
@@ -52,14 +51,14 @@ pub(super) fn layer(
     for group in groups(layer, &items, scene.facets) {
         let cells = scene
             .facets
-            .cells(group.place, scene.cell);
-        for &((r, c), scales) in scene
+            .cells(group.place);
+        for (_, cell, scales) in scene
             .scales
             .iter()
-            .filter(|(at, _)| cells.contains(at))
+            .filter(|(at, ..)| cells.contains(at))
         {
-            let panel = figure.panel(r, c);
-            marks(scene, layer, &items, &group, (name, fixed, scales), panel)?;
+            let panel = figure.panel_at(cell.clone());
+            marks(scene, layer, &items, &group, (name, fixed, *scales), panel)?;
         }
     }
     Ok(())

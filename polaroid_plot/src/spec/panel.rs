@@ -1,5 +1,6 @@
 //! A panel of a figure: its layers and its two axes, written alone or in a grid of `panels`.
 
+use polars::prelude::Expr;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -17,6 +18,18 @@ pub struct Panel {
     /// The vertical axis.
     #[serde(default)]
     pub y_axis: Axis,
+    /// A facet for each value, side by side, the column of `panels` split for them.
+    #[serde(default)]
+    pub facet: Option<Expr>,
+    /// A row of facets for each value, the row of `panels` split for them.
+    #[serde(default)]
+    pub facet_rows: Option<Expr>,
+    /// The facets of one x scale, as seaborn's `sharex`; all if left out.
+    #[serde(default)]
+    pub sharex: Option<Share>,
+    /// The facets of one y scale, as seaborn's `sharey`; all if left out.
+    #[serde(default)]
+    pub sharey: Option<Share>,
 }
 
 /// One axis: its label, its ends, its kind, how it fits, how its ticks are written.
@@ -73,6 +86,20 @@ pub enum Share {
     All(bool),
 }
 
+/// Returns the scale's key at `r`, `c` by `given`, else shared by `every`, alike where they share.
+pub(crate) fn key(
+    given: Option<Share>,
+    every: bool,
+    (r, c): (usize, usize),
+) -> (Option<usize>, Option<usize>) {
+    match given.unwrap_or(Share::All(every)) {
+        Share::All(true) => (None, None),
+        Share::All(false) => (Some(r), Some(c)),
+        Share::Row => (Some(r), None),
+        Share::Col => (None, Some(c)),
+    }
+}
+
 /// A panel with its place in the args, such as `/panels/1/0`, and its row and column.
 pub(crate) type Placed = (String, (usize, usize), Panel);
 
@@ -87,6 +114,12 @@ impl Plot {
                 layers: self.layers.clone(),
                 x_axis: self.x_axis.clone(),
                 y_axis: self.y_axis.clone(),
+                facet: self.facet.clone(),
+                facet_rows: self
+                    .facet_rows
+                    .clone(),
+                sharex: self.sharex,
+                sharey: self.sharey,
             };
             return vec![(String::new(), (0, 0), one)];
         }
@@ -106,23 +139,6 @@ impl Plot {
             }
         }
         grid
-    }
-
-    /// Returns the scale's key of the panel at `r`, `c` by `given`, alike in panels that share.
-    pub(crate) fn key(
-        &self,
-        given: Option<Share>,
-        (r, c): (usize, usize),
-    ) -> (Option<usize>, Option<usize>) {
-        let facet = self
-            .panels
-            .is_empty();
-        match given.unwrap_or(Share::All(facet)) {
-            Share::All(true) => (None, None),
-            Share::All(false) => (Some(r), Some(c)),
-            Share::Row => (Some(r), None),
-            Share::Col => (None, Some(c)),
-        }
     }
 
     /// Returns the number of cells of the widest row of `panels`.

@@ -15,6 +15,7 @@ mod panels;
 mod pictures;
 mod share;
 mod spans;
+mod split;
 
 use std::error::Error;
 use std::path::Path;

@@ -340,3 +340,60 @@ pub(crate) fn margins() -> (Value, Value) {
     });
     (json!(rows), args)
 }
+
+/// Returns a spectrum of each axle, side by side over the speed it was measured at, a case each.
+pub(crate) fn axles() -> (Value, Value) {
+    let orders = steps(0.0, 8.5, 171);
+    let times = steps(0.0, 60.0, 121);
+    let mut rows = Vec::new();
+    for (case, top) in [
+        ("pulling away hard", 20.0),
+        ("pulling away gently", 12.0),
+    ] {
+        let speed: Vec<f64> = times
+            .iter()
+            .map(|time| top * (1.0 - (-time / 12.0).exp()) + 0.3 * (time * 0.7).sin())
+            .collect();
+        for (axle, bearing, height) in [
+            ("front", 7.5, 1.0),
+            ("middle", 6.8, 0.3),
+            ("rear", 5.9, 0.6),
+        ] {
+            let amplitude: Vec<f64> = orders
+                .iter()
+                .map(|order| {
+                    let peak = |at: f64, size: f64| size * (-((order - at) / 0.06).powi(2)).exp();
+                    0.01 + 0.004
+                        * (order * 9.0)
+                            .sin()
+                            .abs()
+                        + peak(1.0, 2.0)
+                        + peak(bearing, height)
+                })
+                .collect();
+            rows.push(
+                json!({ "case": case, "axle": axle, "bearing": bearing, "order": orders,
+                              "amplitude": amplitude, "time": times, "speed": speed }),
+            );
+        }
+    }
+    let args = json!({
+        "figures": { "by": [column("case")] },
+        "title": { "Alias": [first("case"), "title"] },
+        "panels": [
+            [{ "facet": column("axle"),
+               "layers": [
+                   { "mark": "line", "x": column("order"), "y": column("amplitude") },
+                   { "mark": "rule_x", "x": column("bearing"), "colour": "#4c525c",
+                     "dash": [4, 3] },
+               ],
+               "x_axis": { "label": "order (per wheel revolution)", "limits": [0, 8.5] },
+               "y_axis": { "label": "amplitude squared", "scale": "log", "format": "~g" } }],
+            [{ "layers": [{ "mark": "line", "x": first("time"), "y": first("speed") }],
+               "x_axis": { "label": "time (s)" }, "y_axis": { "label": "speed (rad/s)" } }],
+        ],
+        "height_ratios": [3, 1],
+        "width": 900, "height": 640,
+    });
+    (json!(rows), args)
+}

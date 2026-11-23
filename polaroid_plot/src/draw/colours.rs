@@ -7,12 +7,14 @@ use rustd3_core::color::Rgb;
 use rustd3_core::scale::{self, Ordinal};
 use rustd3_core::{format, scheme};
 use rustd3_figure::colorbar::colorbar;
+use rustd3_figure::layout::Cell as Drawn;
 use rustd3_figure::legend::{Guide, Inset, Slot, legend};
 use rustd3_figure::scale::ScaleRef;
 use rustd3_figure::{Figure, theme};
 
 use super::Row;
 use super::ramp::{Ramped, ramp};
+use super::tracks::Tracks;
 use crate::shapes::Shapes;
 use crate::spec::{Legend, Palette, Plot};
 use crate::valid::colour_of;
@@ -128,17 +130,18 @@ impl Colours {
             .map(|(ramp, _)| *ramp)
     }
 
-    /// Places a legend of each key and a colour bar of each ramp, an inset in its first panel.
-    pub(crate) fn legends(
+    /// Places a legend of each key and a colour bar of each ramp, an inset in its first facet.
+    pub(super) fn legends(
         &self,
         plot: &Plot,
+        tracks: &Tracks,
         figure: &mut Figure<'static>,
     ) {
         for (name, (keys, count, cell)) in &self.scales {
             let shown = plot.legend != Legend::Auto || *count >= 2;
             placed(
                 plot.legend,
-                *cell,
+                tracks.cell(*cell, (0, 0)),
                 shown,
                 legend(*keys).title(name.to_string()),
                 figure,
@@ -158,15 +161,15 @@ impl Colours {
             {
                 bar = bar.format(move |number| written.format(number));
             }
-            placed(plot.legend, *cell, true, bar, figure);
+            placed(plot.legend, tracks.cell(*cell, (0, 0)), true, bar, figure);
         }
     }
 }
 
-/// Places `guide` where `place` says, an inset in the panel at `cell`, if `shown` and not `none`.
+/// Places `guide` where `place` says, an inset in the facet at `cell`, if `shown` and not `none`.
 fn placed(
     place: Legend,
-    (row, column): Cell,
+    cell: Drawn,
     shown: bool,
     guide: impl Guide<'static>,
     figure: &mut Figure<'static>,
@@ -177,7 +180,7 @@ fn placed(
     match corner(place) {
         Some(inset) => {
             figure
-                .panel(row, column)
+                .panel_at(cell)
                 .legend(inset, guide);
         }
         None if place == Legend::Below => {

@@ -9,6 +9,7 @@ mod layers;
 mod ramp;
 mod row;
 mod spans;
+mod tracks;
 
 use std::collections::BTreeMap;
 
@@ -16,7 +17,6 @@ use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, IntoLazy, PolarsResult, Schema};
 use rustd3_core::format;
 use rustd3_core::scale::{self, AnyContinuous};
-use rustd3_figure::layout::Grid;
 use rustd3_figure::scale::{Fit as Fitted, ScaleRef};
 use rustd3_figure::theme::{Context, Style};
 use rustd3_figure::{Figure, Theme as Themed, axis};
@@ -25,8 +25,9 @@ use self::colours::Colours;
 use self::facets::Facets;
 use self::layers::Scene;
 pub(crate) use self::row::Row;
+use self::tracks::Tracks;
 use crate::shapes::{Channels, Shapes, kept, shapes};
-use crate::spec::{Axis, Fit, Plot, Scale, Theme};
+use crate::spec::{Axis, Fit, Plot, Scale, Theme, key};
 use crate::valid::valid;
 use crate::value::Value;
 
@@ -77,26 +78,32 @@ pub(crate) fn figure(
         figure.title(title.text());
     }
     let colours = Colours::new(plot, shapes, row, &mut figure);
-    let facets = Facets::new(shapes, row);
-    let shared = plot
-        .panels
-        .is_empty();
-    if shared {
-        facets.titles(&mut figure);
-    }
-    figure.layout(ratios(plot));
+    let all: Vec<Facets> = shapes
+        .facets
+        .iter()
+        .map(|split| Facets::new(split, row))
+        .collect();
+    let tracks = Tracks::new(plot, &all)?;
+    figure.layout(tracks.grid(plot));
     let (mut xs, mut ys) = (BTreeMap::new(), BTreeMap::new());
-    for (_, cell, panel) in plot.grid() {
+    for ((_, cell, panel), facets) in plot
+        .grid()
+        .into_iter()
+        .zip(&all)
+    {
+        let shared = facets.counts() != [None, None];
+        facets.titles(&tracks, &mut figure);
         let mut scales = Vec::new();
-        for at in facets.cells([None, None], cell) {
-            let [kx, ky] = [plot.sharex, plot.sharey].map(|given| plot.key(given, at));
+        for at in facets.cells([None, None]) {
+            let kx = (key(plot.sharex, false, cell), key(panel.sharex, true, at));
+            let ky = (key(plot.sharey, false, cell), key(panel.sharey, true, at));
             let x = *xs
                 .entry(kx)
                 .or_insert_with(|| fitted(&panel.x_axis, &mut figure));
             let y = *ys
                 .entry(ky)
                 .or_insert_with(|| fitted(&panel.y_axis, &mut figure));
-            scales.push((at, (x, y)));
+            scales.push((at, tracks.cell(cell, at), (x, y)));
         }
         let own: Vec<&Channels> = shapes
             .layers
@@ -104,12 +111,10 @@ pub(crate) fn figure(
             .filter(|channels| channels.cell == cell)
             .collect();
         let scene = Scene {
-            shapes,
             row,
             colours: &colours,
             scales: &scales,
-            facets: &facets,
-            cell,
+            facets,
         };
         for (layer, channels) in panel
             .layers
@@ -125,31 +130,15 @@ pub(crate) fn figure(
                 .unwrap_or_default()
         };
         let (x_label, y_label) = (label(&panel.x_axis, "x"), label(&panel.y_axis, "y"));
-        for &((r, c), (x, y)) in &scales {
+        for (_, drawn, (x, y)) in &scales {
             figure
-                .panel(r, c)
-                .axis(numbers(&panel.x_axis, axis::bottom(x), shared).label(x_label.clone()))
-                .axis(numbers(&panel.y_axis, axis::left(y), shared).label(y_label.clone()));
+                .panel_at(drawn.clone())
+                .axis(numbers(&panel.x_axis, axis::bottom(*x), shared).label(x_label.clone()))
+                .axis(numbers(&panel.y_axis, axis::left(*y), shared).label(y_label.clone()));
         }
     }
-    colours.legends(plot, &mut figure);
+    colours.legends(plot, &tracks, &mut figure);
     Ok(figure)
-}
-
-/// Returns the grid of `panels`, its rows and columns split by the ratios, else evenly.
-fn ratios(plot: &Plot) -> Grid {
-    let even = |count: usize| vec![1.0; count];
-    Grid::new()
-        .rows(
-            plot.height_ratios
-                .clone()
-                .unwrap_or_else(|| even(plot.panels.len())),
-        )
-        .cols(
-            plot.width_ratios
-                .clone()
-                .unwrap_or_else(|| even(plot.widest())),
-        )
 }
 
 /// Returns rustd3's theme of the plot's style at a notebook's size, its palette the plot's.

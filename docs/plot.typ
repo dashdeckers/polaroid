@@ -236,21 +236,24 @@ colour: a value a figure lacks leaves its panel in place and empty.
 == Panels of different layers
 
 `panels` draws a figure of several panels, each with layers of its own: a list of rows, each a
-list of panels, each panel `{"layers", "x_axis", "y_axis"}` as the top level writes them for one
-panel; `null` leaves a cell empty. It is matplotlib's `subplots` with each `ax` written in place.
-The top-level `layers`, `x_axis` and `y_axis` are the grid of one cell, and the plot is drawn the
-same way in both forms. Unless `sharex` or `sharey` says otherwise, each panel fits its own x and
-y and labels them from its own columns, and keeps its own axis titles when they read alike, as
-matplotlib's `subplots` without `sharex`.
+list of panels, each panel `{"layers", "x_axis", "y_axis", "facet", "facet_rows", "sharex",
+"sharey"}` as the top level writes them for one panel; `null` leaves a cell empty. It is
+matplotlib's `subplots` with each `ax` written in place. The top-level `layers`, `x_axis`,
+`y_axis`, `facet`, `facet_rows`, `sharex` and `sharey` are the grid of one cell, and the plot is
+drawn the same way in both forms. Unless `sharex` or `sharey` says otherwise, each panel fits
+its own x and y and labels them from its own columns, and keeps its own axis titles when they
+read alike, as matplotlib's `subplots` without `sharex`.
 
-`sharex` and `sharey` take matplotlib's four values, for the grid of panels whether a facet or
-`panels` made it:
+`sharex` and `sharey` take matplotlib's four values. In a panel, and at the top level without
+`panels`, they speak of the panel's facets; at the top level beside `panels`, of the panels.
+A facet's scale follows both: the top-level field says which panels share, the panel's field
+which of its facets. In a panel without a facet they speak of nothing and are refused.
 
 #table(
   columns: 3,
-  [*value*], [*a facet*], [*`panels`*],
-  [`true`], [one scale for every panel; left out], [one scale for every panel],
-  [`false`], [a scale for each panel], [a scale for each panel; left out],
+  [*value*], [*in a panel: its facets*], [*beside `panels`: the panels*],
+  [`true`], [one scale for every facet; left out], [one scale for every panel],
+  [`false`], [a scale for each facet], [a scale for each panel; left out],
   [`"row"`], [one scale for each row of facets], [one scale for each row],
   [`"col"`], [one scale for each column of facets], [one scale for each column],
 )
@@ -261,7 +264,7 @@ on its side also shows is inner: rustd3 leaves out its tick labels, and its titl
 person wrote it in `label`, as matplotlib draws a label set on a shared axis; a title taken from
 the layers is left to the outer panel. Inner is judged by the panels, not by the grid's edge: a
 panel over a `null` cell keeps its tick labels. Panels that share nothing keep their own titles,
-and only a facet joins the equal titles of neighbours.
+and only facets join the equal titles of neighbours, also the facets of two faceted panels.
 
 #example("plot/between.rs", "col_and_row_share_a_scale_for_each_column_or_row_and_an_inner_axis_leaves_out_its_ticks")
 #example("plot/between.rs", "true_shares_one_scale_fitted_over_every_panel_whichever_comes_first")
@@ -274,31 +277,62 @@ and only a facet joins the equal titles of neighbours.
 #example("plot/panels.rs", "one_panel_in_panels_draws_as_the_top_level_layers_do")
 #example("plot/panels.rs", "two_panels_with_equal_axis_titles_each_draw_their_own")
 
+- *A facet in a panel splits its column of `panels`* into a column for each value, and
+  `facet_rows` its row into a row for each value; every other panel of that column (row) is
+  drawn across the split, so its plot area runs from the first facet's edge to the last's. No
+  span is written: the split is the span. A facet's values are those of the whole frame, so the
+  grid is the same in every figure. Only the panel's own layers are split by its facet and
+  checked against it; a facet deeper than every layer of its panel is refused at its place. Its
+  top facets are titled `key = value`. Equal axis titles of facets are one title, across the
+  facets of one panel and across faceted panels side by side or stacked; an unfaceted panel
+  keeps its own.
+  #example("plot/split.rs", "a_facet_in_a_panel_splits_its_column_and_the_panel_below_is_drawn_across_it")
+  #example("plot/split.rs", "facet_rows_in_a_panel_splits_its_row_and_the_panel_beside_is_drawn_down_it")
+  #example("plot/split.rs", "a_layer_of_another_panel_is_not_split_or_refused_by_a_facet")
+  #example("plot/split.rs", "the_facets_of_a_panel_share_their_axes_unless_its_sharex_or_sharey_says_otherwise")
+  #example("plot/split.rs", "two_panels_faceted_alike_in_one_column_line_up_facet_by_facet")
+  #example("plot/split.rs", "the_facet_titles_stand_over_their_panel_and_faceted_panels_join_their_equal_axis_titles")
+  #example("plot/split.rs", "no_two_panels_overlap_in_any_grid_of_facets_and_nulls")
+- *A facet in a panel is refused where the grid cannot draw it:* two panels of one column (row)
+  split into different counts, at the later panel's `facet` as the figure draws, since rustd3
+  has one grid of tracks; a top-level `sharex` (`sharey`) that joins a panel drawn across a
+  split with the facets of that split, since one scale cannot line up under several; and facets
+  with their own scale on an axis their panel shares with another panel. A panel's `sharex`
+  or `sharey` without a facet in it is refused at the field.
+  #example("plot/split.rs", "each_refusal_of_a_facet_in_a_panel_is_at_its_field")
 - *`height_ratios` and `width_ratios` split the plot areas* as matplotlib's do, a number above 0
-  for each row or for each column of the widest row. A `null` cell keeps its share, empty.
+  for each row or for each column of the widest row. A `null` cell keeps its share, empty, and
+  a facet splits its share evenly.
   #example("plot/panels.rs", "height_ratios_and_width_ratios_split_the_plot_areas_as_matplotlib_does")
   #example("plot/panels.rs", "a_null_leaves_its_cell_empty_and_keeps_its_share_of_the_grid")
+  #example("plot/split.rs", "ratios_count_panels_and_a_facet_splits_its_share_evenly")
 - *What is not a panel's stays the figure's:* `figures`, `title`, the colours, the legend, the
   theme, the size and the format. A value of a `hue` has one colour and one legend over all
-  panels, and a legend in a corner sits in the first panel whose layers have its `hue`.
+  panels, and a legend in a corner sits in the first panel whose layers have its `hue`, in its
+  first facet.
   #example("plot/panels.rs", "a_hue_in_two_panels_has_one_colour_a_value_and_one_legend")
   #example("plot/panels.rs", "an_inset_legend_sits_in_the_first_panel_whose_layers_have_its_hue")
+  #example("plot/split.rs", "an_inset_legend_sits_in_the_first_facet_of_the_first_panel_with_its_hue")
 - *A panel is one frame's,* as every layer is: data of two frames is joined above the plot. A
   hole inside a panel takes Polars' expression, as at the top level.
   #example("plot/panels.rs", "a_hole_at_a_channel_of_a_panel_takes_the_schema_of_a_polars_expression")
+  #example("plot/split.rs", "a_hole_at_a_panels_facet_takes_the_schema_of_a_polars_expression")
 - *Panels that share a scale agree on what makes it,* its `scale`, `limits` and `fit`; a
   difference is refused at the later panel's axis, naming the axis it differs from. Each keeps
   its own label and format, and panels that share nothing may differ in all.
   #example("plot/between.rs", "panels_that_share_a_scale_and_differ_on_it_are_refused_at_the_later_axis")
 - *Refused, each at its field:* `layers` or an axis at the top level beside `panels`; `facet`
-  and `facet_rows` beside `panels`, so far; a row shorter than the widest, which could mean
-  empty cells or a panel across; a grid without a panel; ratios without `panels`, of another
-  count, or not above 0; and in a panel a field it does not have, such as `facet`. Panels have
-  no title.
+  and `facet_rows` beside `panels`, which go into the panel they split; a row shorter than the
+  widest, which could mean empty cells or a panel across; a grid without a panel; ratios
+  without `panels`, of another count, or not above 0; and in a panel a field it does not have,
+  such as `title`. Panels have no title.
   #example("plot/panels.rs", "each_refusal_of_panels_is_at_its_field")
 
 #figure(image("plot/pictures/sparkline.svg", width: 85%), caption: [`sparkline`: a spectrum on a
   log axis, the bearing's order ruled, over the speed it was measured at, in rows of 2 to 1])
+#figure(image("plot/pictures/axles.svg", width: 95%), caption: [`axles`: a spectrum of each
+  axle side by side, a facet in the top panel, over the speed they were measured at, drawn
+  across the three; the facets share their axes, so the y tick labels show on the first only])
 #figure(image("plot/pictures/margins.svg", width: 75%), caption: [`margins`: the low orders of
   four cases as cells, each case's `level` over the orders above with `sharex` `"col"`, and its
   mean beside with `sharey` `"row"`])
