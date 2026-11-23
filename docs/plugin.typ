@@ -37,6 +37,31 @@ call the kernel.
 
 #snip("../polaroid_plugin/src/kernel.rs", item("Kind"), item("Kernel"))
 
+*A kernel promises that its result has the type its `field` returns for the same inputs.* Polars
+plans every reader of the column with that type and never compares it with the column `call`
+returns, so a kernel that broke the promise would put rows of another type into a CSV file without
+a word. `polaroid_plugin` keeps the promise at each call: it asks `field` again with the fields of
+the input columns it was handed, and a result of another type is an error of that call, with the
+kernel's name and both types: "halves returned f64 where its field says i64". So the lie fails
+every reader alike, a collect, a CSV sink and a Parquet sink, and no step is added to any plan.
+
+#snip("../polaroid_plugin/src/promised.rs", item("promised"))
+
+- *A kernel's `call` returns exactly the type its `field` says,* so a kernel casts its result to
+  that type, or builds it with that type, as the kernels of `utils` do. A type Polars infers from
+  the rows is not enough: a list column built from a batch of no rows, or of nulls only, has no
+  inner type until it is cast, and fails the promise on that batch.
+- *The types are compared as Polars compares them,* nested types whole, a struct's field names
+  included. Two categorical types are equal only with the same categories, so a kernel that passes
+  an input's categories on keeps them; one that makes its own must name the same in `field`.
+- *The name is not compared,* since Polars names the output after its first input (@plugin-flags).
+- *A batch of no rows is held to the promise too,* since Polars calls a kernel on one: a truthful
+  kernel passes, and a lie fails there as well.
+  #example("utils/plugin/promise.rs", "a_kernel_that_tells_the_truth_passes_over_a_batch_of_no_rows", "a_kernel_whose_result_is_not_of_its_fields_type_fails_naming_both_types_also_over_no_rows")
+- *It costs one more call of `field` for each call of the kernel,* about 0.1 µs for `agg_lists`
+  in the dev profile, where a call through the library costs about 3.4 µs: 100 000 groups of one
+  row each took 345 ms before and 352 ms after, medians of seven runs, within the noise.
+
 The crate's surface is this, and nothing else:
 
 #snip("../polaroid_plugin/src/lib.rs", part("pub use"))
@@ -263,9 +288,9 @@ of a kernel library, such as `polaroid_utils/src/exports.rs`. Its rules:
   inside it use only what that line promises. Clippy's `# Safety` section is turned off for
   `polaroid_plugin` in favour of that line, since a heading and its text take more than one.
 - *What can be safe is safe:* reading the kwargs (`kwargs.rs`), running the kernel under
-  `catch_unwind` and turning an error or a panic into a message (`caught.rs`), and keeping that
-  message for Polars are plain Rust. The only writes through `out` are the one in `call`
-  and the one in `field`.
+  `catch_unwind` and turning an error or a panic into a message (`caught.rs`), holding the result
+  to its field (`promised.rs`), and keeping that message for Polars are plain Rust. The only
+  writes through `out` are the one in `call` and the one in `field`.
 - *The inputs are read before anything else,* so they are always released, whatever the kwargs or
   the kernel do.
 - *Reading the inputs, reading the kwargs, the kernel, and making the result run inside
@@ -281,10 +306,10 @@ of a kernel library, such as `polaroid_utils/src/exports.rs`. Its rules:
   the `deps` directory of its profile, and the loadable library of `polaroid_utils` in the same
   directory, as `libpolaroid_utils.so` on Linux. `cargo test --workspace` builds the library before
   any test runs, since the tests depend on the crate, and it builds the example libraries
-  `panicking`, `another_polars`, `no_rows` and `aborting` into the profile's `examples` directory.
-  A run of one test binary with `--test` builds no example, so the tests may then load an older
-  example: after a change to `polaroid_plugin` or an example, run `cargo build --workspace
-  --examples` first, which builds Polars no second time.
+  `panicking`, `another_polars`, `no_rows`, `aborting` and `lying` into the profile's `examples`
+  directory. A run of one test binary with `--test` builds no example, so the tests may then load
+  an older example: after a change to `polaroid_plugin` or an example, run `cargo build
+  --workspace --examples` first, which builds Polars no second time.
 ]
 
 == Writing a kernel library <kernel-library>

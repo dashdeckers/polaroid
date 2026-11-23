@@ -5,6 +5,7 @@ mod caught;
 mod describe;
 mod kernel;
 mod kwargs;
+mod promised;
 
 pub use abi::{VERSION, call, field};
 pub use describe::{Describe, Description, KernelDescription, Library};

@@ -11,6 +11,7 @@ use polars_ffi::version_0::{SeriesExport, export_series, import_series_buffer};
 use crate::caught::caught;
 use crate::kernel::Kernel;
 use crate::kwargs::decoded;
+use crate::promised::promised;
 
 thread_local! {
     /// The message of the last call on this thread that failed, which Polars reads right after it.
@@ -44,7 +45,7 @@ pub unsafe fn call<K: Kernel>(
     let kwargs = unsafe { slice(kwargs, kwargs_len) };
     let result = caught::<K, _>(|| {
         let inputs = unsafe { import_series_buffer(inputs, len) }?;
-        let column = decoded::<K>(kwargs)?.call(&inputs)?;
+        let column = promised(&decoded::<K>(kwargs)?, &inputs)?;
         Ok(export_series(&column))
     });
     if let Some(column) = kept(result) {

@@ -318,9 +318,10 @@ that can be known is known:
   plans share is computed once.
 + `columns` compares the columns of the rows of every frame collected, wanted or for a `write`,
   with those the check found: a block that tells Polars another type than it computes shows it
-  only in its rows. A sink's rows are not compared, since Polars streams them into its file; a
-  step in the sink's plan that compared each batch would cost the sharing of work: with two sinks
-  and a write of one step, Polars computed that step twice.
+  only in its rows. A plugin kernel that does so fails already in the collect, since its library
+  compares each result with its field (@plugin). A sink's rows are not compared, since Polars
+  streams them into its file; a step in the sink's plan that compared each batch would cost the
+  sharing of work: with two sinks and a write of one step, Polars computed that step twice.
 + `write` calls each `Write` and `WriteFiles` with its rows, in the order the writers were given.
 + The door finishes as the mode says.
 
@@ -359,12 +360,18 @@ that can be known is known:
   the check gives "the run gave the columns n: str, m: str, and the check found n: str". The old
   target stays, in direct mode too, also when no row would pass.
   #example("builtins/blocks/sinks/columns.rs", "a_sink_of_a_changed_source_is_refused_before_anything_is_written_also_when_no_row_passes", "a_collected_frame_of_a_changed_source_is_refused_before_anything_is_written")
-- *A lie into a CSV sink is written as it is, and no fault is given:* a block that tells Polars
-  that `n` stays `i64` and halves it has `1.5` and `2.5` written into a column the check found
-  whole, and the command line ends with status 0 and "wrote …". Parquet refuses such a batch
-  itself, a fault of stage `Run` that names no node: "to_arrow() conversion failed: …".
+- *A block's lie into a CSV sink is written as it is, and no fault is given:* a block that tells
+  Polars that `n` stays `i64` and halves it has `1.5` and `2.5` written into a column the check
+  found whole, and the command line ends with status 0 and "wrote …". Parquet refuses such a
+  batch itself, a fault of stage `Run` that names no node: "to_arrow() conversion failed: …".
   #example("run/run/sinks.rs", "a_lie_into_a_csv_sink_is_written_as_it_is_and_no_fault_is_given")
   #example("builtins/blocks/sinks/columns.rs", "polars_refuses_at_the_parquet_sink_a_list_divided_into_another_type_than_planned")
+- *A plugin kernel's lie is a fault into every sink,* since its library compares each result with
+  the kernel's field (@plugin): a fault of stage `Run` that names no node, as every error of
+  Polars in the collect is, with the kernel's name and both types in its text: "the plugin failed
+  with message: halves returned f64 where its field says i64". The check passes, since the field
+  is all a check asks for, and `--locate` names the node.
+  #example("library/pipeline/lies.rs", "a_kernel_whose_result_is_not_of_its_fields_type_is_a_fault_naming_it_into_any_sink")
 - *Two sinks and a write of one step run that step once,* and nothing in a sink's plan may change
   that.
   #example("run/run/sinks.rs", "two_sinks_and_a_write_of_one_step_run_that_step_once")

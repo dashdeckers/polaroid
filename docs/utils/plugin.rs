@@ -5,6 +5,7 @@ mod describe;
 mod kernels;
 mod kwargs;
 mod panics;
+mod promise;
 mod refusals;
 mod schemas;
 mod symbols;

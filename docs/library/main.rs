@@ -42,6 +42,9 @@ const NO_ROWS: (&str, &str) = ("examples", "no_rows");
 /// The example library that describes itself as built to abort on a panic.
 const ABORTING: (&str, &str) = ("examples", "aborting");
 
+/// The example library whose kernel `halves` says it keeps its input's type and returns floats.
+const LYING: (&str, &str) = ("examples", "lying");
+
 /// The contents of a file that is named like a library and is not one.
 const TEXT: &str = "a text file, which is not a library";
 
