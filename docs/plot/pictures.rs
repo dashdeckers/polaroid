@@ -19,6 +19,7 @@ use super::examples::{
     sparkline,
     speeds,
     trips,
+    wrapped,
 };
 use super::{Result, figures};
 
@@ -125,4 +126,9 @@ fn a_spectrum_without_its_hill_lists_no_hill_in_its_legend_as_its_picture() -> R
 #[test]
 fn a_spectrum_up_to_the_ceiling_its_row_gives_is_drawn_as_its_picture() -> Result {
     same("ceilings", &picture(ceilings())?)
+}
+
+#[test]
+fn seven_cases_wrapped_four_to_a_row_are_drawn_as_their_picture() -> Result {
+    same("wrapped", &picture(wrapped())?)
 }

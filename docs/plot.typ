@@ -199,6 +199,17 @@ colour: a value a figure lacks leaves its panel in place and empty.
 
 #example("plot/facets.rs", "a_value_missing_from_a_figure_leaves_its_panel_in_place_and_empty")
 
+- *`col_wrap` lays the facets of `facet` in rows of that count,* as seaborn's `col_wrap`, so seven
+  cases need not stand side by side: `{"facet": {"Column": "case"}, "col_wrap": 4}`. Each facet
+  is titled `key = value`, the cells after the last value stay empty, and a facet over an empty
+  cell keeps its x tick labels. In a panel of `panels` it splits the panel's column into the
+  count and its row into the rows it needs, and the panels beside are drawn down them. It is
+  refused without a `facet`, beside `facet_rows`, at 0, and at the top level beside `panels`.
+  #example("plot/wrap.rs", "col_wrap_lays_seven_facets_in_rows_of_three_each_titled_and_leaves_the_rest_empty")
+  #example("plot/wrap.rs", "a_wrap_wider_than_the_values_is_one_row_as_without_it")
+  #example("plot/wrap.rs", "a_wrapped_facet_in_a_panel_splits_its_row_too_and_the_panel_beside_is_drawn_down_it")
+  #example("plot/wrap.rs", "each_refusal_of_col_wrap_is_at_its_field")
+
 - *A facet key follows the rule of depth:* at the depth of a layer's positions it puts each item
   in its panel, so a frame of one row per case, method and point draws a line per method in a
   panel per case with no `group_by` above the plot. A layer less deep, such as a rule at one
@@ -239,6 +250,8 @@ colour: a value a figure lacks leaves its panel in place and empty.
 - *A hue of numbers is for cells alone so far,* and the axes of cells are numbers: a case is
   written as its rank, as Polars' `rank` gives it.
 
+#figure(image("plot/pictures/wrapped.svg", width: 95%), caption: [`wrapped`: seven cases, four
+  facets to a row with `col_wrap`])
 #figure(image("plot/pictures/speeds.svg", width: 95%), caption: [`speeds`: long rows, a panel for
   each case and a line for each method, a dashed rule at the starting speed in each panel])
 #figure(image("plot/pictures/heat.svg", width: 70%), caption: [`heat`: the low orders of four

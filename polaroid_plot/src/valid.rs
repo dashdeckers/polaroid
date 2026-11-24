@@ -27,6 +27,7 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
         }
     }
     valid_grid(plot)?;
+    valid_wraps(plot)?;
     valid_shares(plot)?;
     let mut firsts = BTreeMap::new();
     for (at, cell, panel) in plot.grid() {
@@ -127,6 +128,12 @@ fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
         ("/y_axis", plot.y_axis != Axis::default(), own),
         ("/facet", plot.facet.is_some(), facet),
         (
+            "/col_wrap",
+            plot.col_wrap
+                .is_some(),
+            facet,
+        ),
+        (
             "/facet_rows",
             plot.facet_rows
                 .is_some(),
@@ -156,6 +163,23 @@ fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
     {
         let why = "a plot has a panel or more: `null` leaves a cell empty";
         return Err(Refusal::at("/panels", why));
+    }
+    Ok(())
+}
+
+/// Refuses a `col_wrap` without a `facet`, beside `facet_rows`, or of 0.
+fn valid_wraps(plot: &Plot) -> Result<(), Refusal> {
+    for (at, _, panel) in plot.grid() {
+        let Some(wrap) = panel.col_wrap else {
+            continue;
+        };
+        let why = match (&panel.facet, &panel.facet_rows, wrap) {
+            (None, ..) => "`col_wrap` wraps the facets of a `facet`, and there is none",
+            (_, Some(_), _) => "a wrapped `facet` makes its own rows: leave out `facet_rows`",
+            (.., 0) => "`col_wrap` is a count of facets in a row, 1 or more",
+            _ => continue,
+        };
+        return Err(Refusal::at(&format!("{at}/col_wrap"), why));
     }
     Ok(())
 }

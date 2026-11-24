@@ -28,6 +28,9 @@ pub struct Panel {
     /// A row of facets for each value, the row of `panels` split for them.
     #[serde(default)]
     pub facet_rows: Option<Expr>,
+    /// The count of facets of `facet` in a row before the next row, as seaborn's `col_wrap`.
+    #[serde(default)]
+    pub col_wrap: Option<usize>,
     /// The facets of one x scale, as seaborn's `sharex`; all if left out.
     #[serde(default)]
     pub sharex: Option<Share>,
@@ -203,6 +206,7 @@ impl Plot {
                 facet_rows: self
                     .facet_rows
                     .clone(),
+                col_wrap: self.col_wrap,
                 sharex: self.sharex,
                 sharey: self.sharey,
             };

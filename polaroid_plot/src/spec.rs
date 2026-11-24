@@ -40,6 +40,9 @@ pub struct Plot {
     /// A row of panels for each value.
     #[serde(default)]
     pub facet_rows: Option<Expr>,
+    /// The count of panels of `facet` in a row before the next row, as seaborn's `col_wrap`.
+    #[serde(default)]
+    pub col_wrap: Option<usize>,
     /// The panels of one x scale, as matplotlib's `sharex`; all for a facet if left out, else none.
     #[serde(default)]
     pub sharex: Option<Share>,

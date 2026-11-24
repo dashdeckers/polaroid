@@ -463,3 +463,41 @@ pub(crate) fn ceilings() -> (Value, Value) {
     });
     (json!(rows), args)
 }
+
+/// Returns a spectrum for each of seven cases, wrapped four facets to a row.
+pub(crate) fn wrapped() -> (Value, Value) {
+    let orders = steps(0.0, 8.0, 41);
+    let mut rows = Vec::new();
+    for (i, case) in [
+        "braking",
+        "coasting",
+        "cruising",
+        "pulling away",
+        "reversing",
+        "starting",
+        "stopping",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for order in &orders {
+            let level = 0.2
+                + 0.1
+                    * (order * (1.0 + i as f64 * 0.3))
+                        .sin()
+                        .abs()
+                + 0.05 * i as f64;
+            rows.push(json!({ "case": case, "order": order, "level": level }));
+        }
+    }
+    let args = json!({
+        "figures": { "by": [] },
+        "facet": column("case"),
+        "col_wrap": 4,
+        "layers": [{ "mark": "line", "x": column("order"), "y": column("level") }],
+        "x_axis": { "label": "order" },
+        "y_axis": { "label": "level" },
+        "width": 900, "height": 420,
+    });
+    (json!(rows), args)
+}

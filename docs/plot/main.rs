@@ -18,6 +18,7 @@ mod pictures;
 mod share;
 mod spans;
 mod split;
+mod wrap;
 
 use std::error::Error;
 use std::path::Path;

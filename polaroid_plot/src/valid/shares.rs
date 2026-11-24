@@ -13,6 +13,12 @@ pub(super) fn valid_shares(plot: &Plot) -> Result<(), Refusal> {
             &panel.facet_rows,
         ]
         .map(Option::is_some)
+        .map(|split| {
+            split
+                || panel
+                    .col_wrap
+                    .is_some()
+        })
     };
     let panels = !plot
         .panels

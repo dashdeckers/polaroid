@@ -81,7 +81,8 @@ pub(crate) fn figure(
     let all: Vec<Facets> = shapes
         .facets
         .iter()
-        .map(|split| Facets::new(split, row))
+        .zip(plot.grid())
+        .map(|(split, (_, _, panel))| Facets::new(split, panel.col_wrap, row))
         .collect();
     let tracks = Tracks::new(plot, &all)?;
     figure.layout(tracks.grid(plot));
