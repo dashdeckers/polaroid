@@ -10,6 +10,7 @@ mod demo;
 mod examples;
 mod facets;
 mod figures;
+mod legends;
 mod marks;
 mod panels;
 mod pictures;

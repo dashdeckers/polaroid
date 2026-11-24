@@ -24,6 +24,9 @@ editor uses `blocks` and reads the column `plot` as bytes.
   the pictures are drawn when a run collects the rows.
 - *A value of a `hue` keeps its colour in every figure,* since its place is among the values
   of the whole frame.
+- *A legend lists the values its figure draws,* in those colours: a value whose items all have
+  a null position, such as a hill's span in a case without a hill, is left out of the legend.
+  #example("plot/legends.rs", "a_legend_lists_the_values_its_figure_draws_in_the_colours_of_the_whole_frame")
 
 Each rule below is pinned by a test in `docs/plot`, named after the rule. The tests check a file of
 a built-in `table` and a `plot` with the core's `check`, and collect the rows with the streaming
@@ -170,6 +173,8 @@ them all again, on purpose, when rustd3 moves.
   green where it passes, shaded behind])
 #figure(image("plot/pictures/scatter.svg", width: 70%), caption: [`scatter`: dots coloured by
   kind, with a dashed rule across at 5])
+#figure(image("plot/pictures/hills.svg", width: 60%), caption: [`hills`: a spectrum a case and
+  its hill shaded where it has one; the first case has none, so its legend lists no hill])
 
 == Panels and cells
 

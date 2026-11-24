@@ -13,6 +13,7 @@ use rustd3_figure::scale::ScaleRef;
 use rustd3_figure::{Figure, theme};
 
 use super::Row;
+use super::items::items;
 use super::ramp::{Ramped, ramp};
 use super::tracks::Tracks;
 use crate::shapes::Shapes;
@@ -26,9 +27,9 @@ type Cell = (usize, usize);
 /// A colour scale of a figure, from text keys to colours.
 pub(crate) type Keys = ScaleRef<Ordinal<String, Rgb>>;
 
-/// The scale of each `hue` by its column, keys with how many it shows or a ramp, and its cell.
+/// The scale of each `hue` by its column: keys, those the legend lists and their count, or a ramp.
 pub(crate) struct Colours {
-    scales: BTreeMap<PlSmallStr, (Keys, usize, Cell)>,
+    scales: BTreeMap<PlSmallStr, (Keys, Keys, usize, Cell)>,
     ramps: BTreeMap<PlSmallStr, (Ramped, Cell)>,
 }
 
@@ -103,9 +104,21 @@ impl Colours {
                     (key, named.unwrap_or(*hue))
                 })
                 .unzip();
-            let count = keys.len();
+            let drawn = drawn(shapes, &shape.name, row);
+            let (listed, listed_hues): (Vec<String>, Vec<Rgb>) = keys
+                .iter()
+                .cloned()
+                .zip(hues.iter().copied())
+                .filter(|(key, _)| drawn.contains(key))
+                .unzip();
+            let count = listed.len();
+            let all = listed == keys;
             let keys = figure.scale(scale::ordinal(keys, hues));
-            scales.insert(shape.name.clone(), (keys, count, cell));
+            let listed = match all {
+                true => keys,
+                false => figure.scale(scale::ordinal(listed, listed_hues)),
+            };
+            scales.insert(shape.name.clone(), (keys, listed, count, cell));
         }
         Colours { scales, ramps }
     }
@@ -117,7 +130,7 @@ impl Colours {
     ) -> Option<Keys> {
         self.scales
             .get(name)
-            .map(|(keys, _, _)| *keys)
+            .map(|(keys, ..)| *keys)
     }
 
     /// Returns the ramp of the numbers in the column `name`.
@@ -137,7 +150,7 @@ impl Colours {
         tracks: &Tracks,
         figure: &mut Figure<'static>,
     ) {
-        for (name, (keys, count, cell)) in &self.scales {
+        for (name, (_, keys, count, cell)) in &self.scales {
             let shown = plot.legend != Legend::Auto || *count >= 2;
             placed(
                 plot.legend,
@@ -201,4 +214,49 @@ fn corner(place: Legend) -> Option<Inset> {
         Legend::BottomRight => Some(Inset::BottomRight),
         Legend::Auto | Legend::Right | Legend::Below | Legend::None => None,
     }
+}
+
+/// Returns the values of the hue `name` at the items its layers draw: each position a number.
+fn drawn(
+    shapes: &Shapes,
+    name: &str,
+    row: &Row,
+) -> Vec<String> {
+    let mut drawn = Vec::new();
+    for channels in shapes
+        .layers
+        .iter()
+        .filter(|channels| {
+            channels
+                .named
+                .get("hue")
+                .is_some_and(|hue| hue.name == name)
+        })
+    {
+        let split = shapes
+            .facets
+            .iter()
+            .find(|split| split.1 == channels.cell);
+        let Some(Ok(Some(items))) = split.map(|split| items(split, channels, row)) else {
+            continue;
+        };
+        for path in items.paths() {
+            let placed = ["x", "x2", "y", "y2"]
+                .into_iter()
+                .filter(|position| {
+                    channels
+                        .named
+                        .contains_key(position)
+                })
+                .all(|position| {
+                    items
+                        .number(position, path)
+                        .is_finite()
+                });
+            if let (true, Some(text)) = (placed, items.text("hue", path)) {
+                drawn.push(text);
+            }
+        }
+    }
+    drawn
 }

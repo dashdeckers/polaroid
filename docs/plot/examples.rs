@@ -397,3 +397,38 @@ pub(crate) fn axles() -> (Value, Value) {
     });
     (json!(rows), args)
 }
+
+/// Returns a spectrum a case and its hill shaded where it has one, the first case without.
+pub(crate) fn hills() -> (Value, Value) {
+    let mut rows = Vec::new();
+    for (case, hill) in [
+        ("no hill", None),
+        ("a hill", Some((3.0, 4.0))),
+    ] {
+        for order in steps(0.0, 8.0, 81) {
+            let bump = hill.map_or(0.0, |_| (-((order - 3.5) / 0.4).powi(2)).exp());
+            let amplitude = 0.2 + 0.05 * (order * 5.0).sin() + bump;
+            rows.push(json!({ "case": case, "part": "spectrum", "order": order,
+                              "amplitude": amplitude, "from": null, "to": null }));
+        }
+        let (from, to) = hill.unzip();
+        rows.push(
+            json!({ "case": case, "part": "hill", "order": null, "amplitude": null,
+                          "from": from, "to": to }),
+        );
+    }
+    let args = json!({
+        "figures": { "by": [column("case")] },
+        "title": { "Alias": [first("case"), "title"] },
+        "layers": [
+            { "mark": "rect", "x": column("from"), "x2": column("to"), "hue": column("part"),
+              "opacity": 0.3 },
+            { "mark": "line", "x": column("order"), "y": column("amplitude"), "hue": column("part") },
+        ],
+        "x_axis": { "label": "order" },
+        "y_axis": { "label": "amplitude" },
+        "legend": "right",
+        "width": 560, "height": 300,
+    });
+    (json!(rows), args)
+}
