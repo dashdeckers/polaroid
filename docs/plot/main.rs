@@ -11,6 +11,7 @@ mod examples;
 mod facets;
 mod figures;
 mod legends;
+mod limits;
 mod marks;
 mod panels;
 mod pictures;

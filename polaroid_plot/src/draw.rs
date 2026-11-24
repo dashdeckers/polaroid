@@ -27,8 +27,8 @@ use self::layers::Scene;
 pub(crate) use self::row::Row;
 use self::tracks::Tracks;
 use crate::shapes::{Channels, Shapes, kept, shapes};
-use crate::spec::{Axis, Fit, Plot, Scale, Theme, key};
-use crate::valid::valid;
+use crate::spec::{Axis, Fit, Limit, Plot, Scale, Theme, key};
+use crate::valid::{valid, valid_limits};
 use crate::value::Value;
 
 /// The room for vertical tick labels, in widths of the digit 0, the same on a screen and in a file.
@@ -86,7 +86,7 @@ pub(crate) fn figure(
     let tracks = Tracks::new(plot, &all)?;
     figure.layout(tracks.grid(plot));
     let (mut xs, mut ys) = (BTreeMap::new(), BTreeMap::new());
-    for ((_, cell, panel), facets) in plot
+    for ((place, cell, panel), facets) in plot
         .grid()
         .into_iter()
         .zip(&all)
@@ -94,15 +94,27 @@ pub(crate) fn figure(
         let shared = facets.counts() != [None, None];
         facets.titles(&tracks, &mut figure);
         let mut scales = Vec::new();
+        let x_limits = limits(
+            &panel.x_axis,
+            &format!("{place}/x_axis/limits"),
+            shapes,
+            row,
+        )?;
+        let y_limits = limits(
+            &panel.y_axis,
+            &format!("{place}/y_axis/limits"),
+            shapes,
+            row,
+        )?;
         for at in facets.cells([None, None]) {
             let kx = (key(plot.sharex, false, cell), key(panel.sharex, true, at));
             let ky = (key(plot.sharey, false, cell), key(panel.sharey, true, at));
             let x = *xs
                 .entry(kx)
-                .or_insert_with(|| fitted(&panel.x_axis, &mut figure));
+                .or_insert_with(|| fitted(&panel.x_axis, x_limits, &mut figure));
             let y = *ys
                 .entry(ky)
-                .or_insert_with(|| fitted(&panel.y_axis, &mut figure));
+                .or_insert_with(|| fitted(&panel.y_axis, y_limits, &mut figure));
             scales.push((at, tracks.cell(cell, at), (x, y)));
         }
         let own: Vec<&Channels> = shapes
@@ -153,9 +165,47 @@ fn theme(plot: &Plot) -> Themed {
     Themed::seaborn(style, Context::Notebook).palette(colours::palette(plot.palette))
 }
 
-/// Returns the scale of `axis` in `figure`: over its limits, or fitted as it says.
+/// Returns the limits of `axis` at `at` in `row`, each a number or read from it, refused if wrong.
+fn limits(
+    axis: &Axis,
+    at: &str,
+    shapes: &Shapes,
+    row: &Row,
+) -> Result<Option<[f64; 2]>, Refusal> {
+    let Some(limits) = &axis.limits else {
+        return Ok(None);
+    };
+    let mut ends = [f64::NAN; 2];
+    for (i, (end, limit)) in ends
+        .iter_mut()
+        .zip(limits)
+        .enumerate()
+    {
+        *end = match limit {
+            Limit::Number(number) => *number,
+            Limit::Expr(_) => {
+                let read = shapes
+                    .limits
+                    .get(&format!("{at}/{i}"))
+                    .and_then(|shape| row.value(shape))
+                    .map_or(f64::NAN, |value| value.number());
+                if read.is_nan() {
+                    let why =
+                        "a limit is a number, and this figure's is null: fill it above the plot";
+                    return Err(Refusal::at(&format!("{at}/{i}"), why));
+                }
+                read
+            }
+        };
+    }
+    valid_limits(ends, axis.scale, at)?;
+    Ok(Some(ends))
+}
+
+/// Returns the scale of `axis` over `limits` in `figure`, or fitted as the axis says.
 fn fitted(
     axis: &Axis,
+    limits: Option<[f64; 2]>,
     figure: &mut Figure<'static>,
 ) -> ScaleRef<AnyContinuous> {
     let kind: AnyContinuous = match axis.scale {
@@ -164,7 +214,7 @@ fn fitted(
         Scale::Symlog => scale::symlog().into(),
         Scale::Sqrt => scale::sqrt().into(),
     };
-    match (axis.limits, axis.fit) {
+    match (limits, axis.fit) {
         (Some(limits), _) => figure.scale(kind.domain(limits)),
         (None, Fit::All) => figure.fit(kind),
         (None, Fit::Visible) => figure.fit_with(kind, Fitted::Visible),

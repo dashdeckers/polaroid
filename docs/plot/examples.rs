@@ -432,3 +432,34 @@ pub(crate) fn hills() -> (Value, Value) {
     });
     (json!(rows), args)
 }
+
+/// Returns a spectrum a case, its y up to a ceiling the row gives, the first case quiet.
+pub(crate) fn ceilings() -> (Value, Value) {
+    let orders = steps(0.0, 8.0, 81);
+    let rows: Vec<Value> = [("quiet", 0.4), ("loud", 4.0)]
+        .into_iter()
+        .map(|(case, height)| {
+            let amplitude: Vec<f64> = orders
+                .iter()
+                .map(|order| {
+                    height
+                        * (0.3
+                            + 0.2
+                                * (order * 2.0)
+                                    .sin()
+                                    .abs())
+                })
+                .collect();
+            json!({ "case": case, "order": orders, "amplitude": amplitude, "ceiling": height })
+        })
+        .collect();
+    let args = json!({
+        "figures": "row",
+        "title": column("case"),
+        "layers": [{ "mark": "line", "x": column("order"), "y": column("amplitude") }],
+        "x_axis": { "label": "order" },
+        "y_axis": { "label": "amplitude", "limits": [0, column("ceiling")] },
+        "width": 480, "height": 260,
+    });
+    (json!(rows), args)
+}

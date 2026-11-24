@@ -85,6 +85,15 @@ at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure for e
   values from 2 % to 98 %, as seaborn's `robust`. Without a label it is named after the first
   column on it.
   #example("plot/choices.rs", "a_robust_axis_spans_the_values_from_2_to_98_percent_as_seaborns_robust")
+- *An end of `limits` is a number or an expression of one value a figure,* worked out for each
+  figure as `title` is: `"limits": [0, {"Column": "ceiling"}]` draws each case up to its own
+  ceiling. Read ends are checked as each figure draws, so a null, ends that do not rise, or a log
+  axis from 0 is refused at the end then; a list (in groups, take one, such as with `max()`) or a
+  text is refused by the check. An integer reads as the same float.
+  #example("plot/limits.rs", "a_limit_read_from_the_row_is_worked_out_for_each_figure")
+  #example("plot/limits.rs", "integer_limits_draw_as_the_same_floats_and_a_number_stays_a_number")
+  #example("plot/limits.rs", "each_refusal_of_a_limit_read_from_the_row_is_at_its_end")
+  #example("plot/limits.rs", "a_hole_at_a_limit_takes_a_number_or_a_polars_expression")
 - *A rect without `y` and `y2` spans the whole height, and without `x` and `x2` the whole width;*
   its ends enter the fitting of their own axis only. One end without the other is refused, and so
   is a tip on such a span, which rustd3 does not read.
@@ -173,6 +182,8 @@ them all again, on purpose, when rustd3 moves.
   green where it passes, shaded behind])
 #figure(image("plot/pictures/scatter.svg", width: 70%), caption: [`scatter`: dots coloured by
   kind, with a dashed rule across at 5])
+#figure(image("plot/pictures/ceilings.svg", width: 55%), caption: [`ceilings`: a spectrum a
+  case, its y from 0 to the `ceiling` its row gives; the quiet case is shown])
 #figure(image("plot/pictures/hills.svg", width: 60%), caption: [`hills`: a spectrum a case and
   its hill shaded where it has one; the first case has none, so its legend lists no hill])
 

@@ -12,7 +12,7 @@ use serde::Deserialize;
 pub(crate) use self::marks::Field;
 pub use self::marks::{Layer, Mark};
 pub(crate) use self::panel::key;
-pub use self::panel::{Axis, Fit, Panel, Scale, Share};
+pub use self::panel::{Axis, Fit, Limit, Panel, Scale, Share};
 
 /// Draws layers of marks from the rows of each figure, into a column `plot` of images.
 #[derive(Clone, Deserialize, JsonSchema)]

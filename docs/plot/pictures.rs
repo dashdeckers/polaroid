@@ -10,6 +10,7 @@ use serde_json::Value;
 use super::examples::{
     axles,
     bearings,
+    ceilings,
     heat,
     hills,
     margins,
@@ -119,4 +120,9 @@ fn the_spectra_by_axle_over_one_sparkline_are_drawn_as_their_picture() -> Result
 #[test]
 fn a_spectrum_without_its_hill_lists_no_hill_in_its_legend_as_its_picture() -> Result {
     same("hills", &picture(hills())?)
+}
+
+#[test]
+fn a_spectrum_up_to_the_ceiling_its_row_gives_is_drawn_as_its_picture() -> Result {
+    same("ceilings", &picture(ceilings())?)
 }

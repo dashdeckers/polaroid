@@ -49,11 +49,20 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             (&panel.y_axis, "y_axis", plot.sharey),
         ] {
             let place = format!("{at}/{name}");
-            valid_axis(axis.limits, axis.scale, &axis.format, &place)?;
-            let made = (axis.scale, axis.limits, axis.fit);
+            let numbers = axis
+                .limits
+                .as_ref()
+                .and_then(|[least, most]| {
+                    Some([
+                        least.number()?,
+                        most.number()?,
+                    ])
+                });
+            valid_axis(numbers, axis.scale, &axis.format, &place)?;
+            let made = (axis.scale, axis.limits.clone(), axis.fit);
             let (first, kept) = firsts
                 .entry((name, key(share, false, cell)))
-                .or_insert_with(|| (place.clone(), made));
+                .or_insert_with(|| (place.clone(), made.clone()));
             if *kept != made {
                 let why = format!(
                     "panels sharing a scale agree on `scale`, `limits` and `fit`, as at {first}"
@@ -151,6 +160,24 @@ fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
     Ok(())
 }
 
+/// Refuses limits at `at` that do not rise, or that start a log axis at 0 or less.
+pub(crate) fn valid_limits(
+    [least, most]: [f64; 2],
+    scale: Scale,
+    at: &str,
+) -> Result<(), Refusal> {
+    if !(least.is_finite() && most.is_finite() && least < most) {
+        return Err(Refusal::at(
+            at,
+            format!("limits rise from the first to the second, not {least} to {most}"),
+        ));
+    }
+    if scale == Scale::Log && least <= 0.0 {
+        return Err(Refusal::at(at, "a log axis starts above 0"));
+    }
+    Ok(())
+}
+
 /// Refuses limits that do not rise, log limits from 0 or less, and a format d3 cannot read.
 fn valid_axis(
     limits: Option<[f64; 2]>,
@@ -158,17 +185,8 @@ fn valid_axis(
     written: &Option<String>,
     at: &str,
 ) -> Result<(), Refusal> {
-    if let Some([least, most]) = limits {
-        let at = format!("{at}/limits");
-        if !(least.is_finite() && most.is_finite() && least < most) {
-            return Err(Refusal::at(
-                &at,
-                format!("limits rise from the first to the second, not {least} to {most}"),
-            ));
-        }
-        if scale == Scale::Log && least <= 0.0 {
-            return Err(Refusal::at(&at, "a log axis starts above 0"));
-        }
+    if let Some(limits) = limits {
+        valid_limits(limits, scale, &format!("{at}/limits"))?;
     }
     if let Some(Err(wrong)) = written
         .as_deref()

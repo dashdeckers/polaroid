@@ -9,12 +9,14 @@ use polaroid_core::Refusal;
 use polars::prelude::{ExplodeOptions, Expr, PlSmallStr, Schema, col, lit};
 
 use self::found::Found;
-use crate::spec::{Field, Layer, Plot, Scale};
+use crate::spec::{Field, Layer, Limit, Plot, Scale};
 
 /// The column of each channel of a plot, and what is gathered into them.
 pub(crate) struct Shapes {
     /// The column of the title.
     pub title: Option<Shape>,
+    /// The column of each limit read from the row, by its place, such as `/y_axis/limits/1`.
+    pub limits: BTreeMap<String, Shape>,
     /// The columns of `facet` and of `facet_rows` of each panel.
     pub facets: Vec<Split>,
     /// The columns of each layer's channels, panel by panel in the order of the layers.
@@ -86,6 +88,7 @@ pub(crate) fn shapes(
     let mut found = Found::new(plot, columns)?;
     let title = found.optional(plot.title.as_ref(), "/title")?;
     let mut facets = Vec::new();
+    let mut limits = BTreeMap::new();
     let mut keys = Vec::new();
     let mut layers = Vec::new();
     for (place, cell, panel) in plot.grid() {
@@ -95,6 +98,34 @@ pub(crate) fn shapes(
         ]
         .map(|(expr, name)| found.optional(expr.as_ref(), &format!("{place}/{name}")));
         facets.push((place.clone(), cell, [columns?, rows?]));
+        for (axis, name) in [
+            (&panel.x_axis, "x_axis"),
+            (&panel.y_axis, "y_axis"),
+        ] {
+            for (i, limit) in axis
+                .limits
+                .iter()
+                .flatten()
+                .enumerate()
+            {
+                let Limit::Expr(expr) = limit else {
+                    continue;
+                };
+                let at = format!("{place}/{name}/limits/{i}");
+                let Some(shape) = found.optional(Some(expr), &at)? else {
+                    continue;
+                };
+                if shape.depth > 0 {
+                    let why =
+                        "a limit is one value a figure: in groups, take one, such as with `max()`";
+                    return Err(Refusal::at(&at, why));
+                }
+                if !shape.numbers {
+                    return Err(Refusal::at(&at, "a limit is a number"));
+                }
+                limits.insert(at, shape);
+            }
+        }
         for (i, mark) in panel
             .layers
             .iter()
@@ -108,6 +139,7 @@ pub(crate) fn shapes(
     let (exprs, columns) = found.columns();
     rules::follows(Shapes {
         title,
+        limits,
         facets,
         layers,
         exprs,

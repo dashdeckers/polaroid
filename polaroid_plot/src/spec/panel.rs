@@ -1,8 +1,12 @@
 //! A panel of a figure: its layers and its two axes, written alone or in a grid of `panels`.
 
+use std::fmt;
+
 use polars::prelude::Expr;
 use schemars::JsonSchema;
-use serde::Deserialize;
+use serde::de::value::{MapAccessDeserializer, StrDeserializer};
+use serde::de::{Error, MapAccess, Visitor};
+use serde::{Deserialize, Deserializer};
 
 use super::{Layer, Plot};
 
@@ -38,9 +42,9 @@ pub struct Axis {
     /// The label; the name of the first column on the axis if left out.
     #[serde(default)]
     pub label: Option<String>,
-    /// The two ends of the axis; it fits what is drawn if left out.
+    /// The two ends, each a number or one value a figure; it fits what is drawn if left out.
     #[serde(default)]
-    pub limits: Option<[f64; 2]>,
+    pub limits: Option<[Limit; 2]>,
     /// The kind of the axis, `linear` if left out.
     #[serde(default)]
     pub scale: Scale,
@@ -50,6 +54,87 @@ pub struct Axis {
     /// The format of the ticks, a d3 format such as `.2f`.
     #[serde(default)]
     pub format: Option<String>,
+}
+
+/// An end of an axis: a number, or an expression of one value a figure, read from its row.
+#[derive(Clone, PartialEq, JsonSchema)]
+#[serde(untagged)]
+#[schemars(rename = "AxisLimit")]
+pub enum Limit {
+    Number(f64),
+    Expr(Expr),
+}
+
+impl Limit {
+    /// Returns the number, if the limit is one.
+    pub(crate) fn number(&self) -> Option<f64> {
+        match self {
+            Limit::Number(number) => Some(*number),
+            Limit::Expr(_) => None,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Limit {
+    /// Reads a number as a number and anything else as Polars' expression, buffering nothing.
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Limit, D::Error> {
+        deserializer.deserialize_any(Read)
+    }
+}
+
+/// Reads a limit from the args.
+struct Read;
+
+impl<'de> Visitor<'de> for Read {
+    type Value = Limit;
+
+    /// Names what a limit is.
+    fn expecting(
+        &self,
+        formatter: &mut fmt::Formatter,
+    ) -> fmt::Result {
+        formatter.write_str("a number or a Polars expression")
+    }
+
+    /// Reads a float.
+    fn visit_f64<E: Error>(
+        self,
+        number: f64,
+    ) -> Result<Limit, E> {
+        Ok(Limit::Number(number))
+    }
+
+    /// Reads an integer as the float it is.
+    fn visit_i64<E: Error>(
+        self,
+        number: i64,
+    ) -> Result<Limit, E> {
+        Ok(Limit::Number(number as f64))
+    }
+
+    /// Reads an unsigned integer as the float it is.
+    fn visit_u64<E: Error>(
+        self,
+        number: u64,
+    ) -> Result<Limit, E> {
+        Ok(Limit::Number(number as f64))
+    }
+
+    /// Reads an expression written as a text, such as `"Len"`.
+    fn visit_str<E: Error>(
+        self,
+        text: &str,
+    ) -> Result<Limit, E> {
+        Expr::deserialize(StrDeserializer::new(text)).map(Limit::Expr)
+    }
+
+    /// Reads an expression written as an object.
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        map: A,
+    ) -> Result<Limit, A::Error> {
+        Expr::deserialize(MapAccessDeserializer::new(map)).map(Limit::Expr)
+    }
 }
 
 /// The kind of an axis of numbers.
