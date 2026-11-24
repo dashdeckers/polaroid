@@ -371,7 +371,7 @@
 // The steps of `check`, what each passes on, and the stages of the faults each can make.
 #let steps = {
   let names = ("file", "unfold", "read", "graph", "targets", "columns")
-  let says = ([version, ids, `collect`, names, groups, libraries, output directory, expressions], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [faults spread; one step at a time, no rows])
+  let says = ([version, ids, `keep`, names, groups, libraries, output directory, expressions], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [faults spread; one step at a time, no rows])
   let passes = ([the same `Document`; or a `Pipeline` with no nodes], [flat nodes, ids as paths: `left/keep`], [per node: a block, or its fault], [the nodes in order; open inputs], [the same, with faults between nodes], [the columns of each frame])
   let stages = (("File",), ("Graph",), ("Args", "Panic"), ("Graph", "Args"), ("Args",), ("Graph", "Plan", "Columns", "Panic"))
   drawing(

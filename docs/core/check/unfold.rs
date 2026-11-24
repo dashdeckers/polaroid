@@ -24,7 +24,7 @@ fn file() -> Value {
             node("top", "filter", json!(["left/written"])),
         ],
         "groups": export(),
-        "collect": ["left/written"],
+        "keep": ["left/written"],
     })
 }
 
@@ -84,9 +84,9 @@ fn the_input_nodes_of_a_use_take_its_wires_by_place() -> Result<()> {
 }
 
 #[test]
-fn the_frames_the_file_collects_are_led_as_wires_are() -> Result<()> {
+fn the_frames_the_file_keeps_are_led_as_wires_are() -> Result<()> {
     let mut file = file();
-    file["collect"] = json!([
+    file["keep"] = json!([
         "left/written",
         "a/frame",
         "left/kept"

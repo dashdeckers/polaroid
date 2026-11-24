@@ -400,7 +400,7 @@ collected by `checked`, as `collect` collects its frames: planned with `plans_wi
 held so far, one streaming collect, and the check of the columns; its rows are then held. The last
 collect is the run as before, planned with `plans_with` on every held frame.
 
-#snip("../polaroid_run/src/run/held.rs", item("held"))
+#snip("../polaroid_run/src/run/kept.rs", item("kept"))
 
 *A file with kept frames plans each node twice:* once to find every fault before anything is
 collected, and once from the rows held, in its level or in the last step. A node above a kept
@@ -475,7 +475,7 @@ node. A caller who wants to know asks `locate` afterwards, with the same frames 
   returns. Each node is planned at its turn with `plans_with` on the rows held so far, so nothing
   above a kept frame is computed again. A fault while a kept frame is collected, or rows whose
   columns differ from the check's, name its node.
-  #example("run/locate.rs", "locating_below_a_kept_frame_computes_its_node_once", "locate_names_a_kept_frame_whose_rows_differ_from_the_check", "locate_names_a_fault_below_a_kept_frame_from_its_held_rows")
+  #example("run/locate.rs", "locating_below_a_kept_frame_computes_its_node_once", "locate_names_a_kept_frame_whose_rows_differ_from_the_check", "locate_names_a_fault_below_a_kept_frame_from_its_kept_rows")
 - *When no node fails alone, `locate` returns nothing,* as after a run that failed in a `write` or
   in polaroid's own file work, whose fault already names its node.
   #example("run/locate.rs", "locate_returns_nothing_when_no_node_fails_alone")

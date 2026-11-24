@@ -48,25 +48,25 @@ fn an_id_is_refused_in_the_file_and_in_each_group() -> Result<()> {
 }
 
 #[test]
-fn a_frame_in_collect_that_names_no_node_of_the_file_is_refused() -> Result<()> {
-    let gone = json!({ "nodes": [scan("a")], "collect": ["b/frame"] });
+fn a_frame_in_keep_that_names_no_node_of_the_file_is_refused() -> Result<()> {
+    let gone = json!({ "nodes": [scan("a")], "keep": ["b/frame"] });
     assert_eq!(
         refused(gone)?,
-        ["'b/frame' in `collect` names no node of the file"]
+        ["'b/frame' in `keep` names no node of the file"]
     );
     // a path names a node of the pipeline, not of the file
-    let path = json!({ "nodes": [scan("a")], "collect": ["a/keep/frame"] });
+    let path = json!({ "nodes": [scan("a")], "keep": ["a/keep/frame"] });
     assert_eq!(
         refused(path)?,
-        ["'a/keep/frame' in `collect` names no node of the file"]
+        ["'a/keep/frame' in `keep` names no node of the file"]
     );
     Ok(())
 }
 
 #[test]
-fn a_frame_in_collect_twice_is_refused() -> Result<()> {
-    let twice = json!({ "nodes": [scan("a")], "collect": ["a/frame", "a/frame"] });
-    assert_eq!(refused(twice)?, ["'a/frame' is in `collect` twice"]);
+fn a_frame_in_keep_twice_is_refused() -> Result<()> {
+    let twice = json!({ "nodes": [scan("a")], "keep": ["a/frame", "a/frame"] });
+    assert_eq!(refused(twice)?, ["'a/frame' is in `keep` twice"]);
     Ok(())
 }
 

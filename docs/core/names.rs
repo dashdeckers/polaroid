@@ -150,7 +150,7 @@ fn document(named: Value) -> Document {
         polars: VERSION.to_owned(),
         directory: "out".into(),
         nodes: Vec::new(),
-        collect: Vec::new(),
+        keep: Vec::new(),
         expressions: names("expressions"),
         values: names("values"),
         groups: Default::default(),

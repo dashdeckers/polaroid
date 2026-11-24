@@ -57,12 +57,12 @@ fn allow_ends_with_3_while_another_program_allows_and_when_the_user_directory_is
         .join("user");
     let lock = File::create(scratch.write("user/allowed.lock", "")?)?;
     lock.try_lock()?;
-    let held = polaroid(&scratch, &["allow", "plant.json", "utils"])?;
+    let locked = polaroid(&scratch, &["allow", "plant.json", "utils"])?;
     let busy = format!(
         "another program is allowing a plugin in `{}`: try again when it is done\n",
         user.display()
     );
-    assert_eq!((held.status, held.err), (Some(3), busy));
+    assert_eq!((locked.status, locked.err), (Some(3), busy));
     drop(lock);
     fs::remove_file(user.join("allowed.lock"))?;
     fs::set_permissions(&user, fs::Permissions::from_mode(0o500))?;

@@ -9,16 +9,16 @@ use polars::prelude::DataFrame;
 use super::{asked, checked};
 
 /// Collects the kept frames above `frames` and the writers' level by level, and returns their rows.
-pub(super) fn held(
+pub(super) fn kept(
     pipeline: &Pipeline,
     frames: &[FrameId],
     writings: &[Writing],
     mut each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
 ) -> Result<HashMap<FrameId, DataFrame>, Fault> {
-    let mut held = HashMap::new();
+    let mut kept = HashMap::new();
     for level in pipeline.levels(&asked(frames, writings)) {
         let started = Instant::now();
-        let (rows, unshared) = checked(pipeline, &level, &held).map_err(|fault| Fault {
+        let (rows, unshared) = checked(pipeline, &level, &kept).map_err(|fault| Fault {
             why: format!(
                 "collecting the kept frames {}: {}",
                 level
@@ -31,11 +31,11 @@ pub(super) fn held(
             ..fault
         })?;
         each(&level, &rows, started.elapsed(), unshared);
-        held.extend(
+        kept.extend(
             level
                 .into_iter()
                 .zip(rows),
         );
     }
-    Ok(held)
+    Ok(kept)
 }

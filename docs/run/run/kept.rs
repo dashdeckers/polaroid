@@ -1,4 +1,4 @@
-//! Kept frames: collected level by level before the rest, each once, and held until the run ends.
+//! Kept frames: collected level by level before the rest, each once, and kept until the run ends.
 
 mod failed;
 
@@ -94,7 +94,7 @@ fn a_heavy_step_that_two_shared_parts_read_runs_once_when_kept_and_writes_the_sa
         serde_json::to_value(col("n").gt(10))?,
         serde_json::to_value(col("n").lt(900))?,
     );
-    let shape = |name: &str, collect: Value| {
+    let shape = |name: &str, keep: Value| {
         checked_file(json!({ "nodes": [
             rows("rows", &numbers),
             tally("heavy", "rows/frame", name),
@@ -104,7 +104,7 @@ fn a_heavy_step_that_two_shared_parts_read_runs_once_when_kept_and_writes_the_sa
             csv("h2", "high/frame", "h2.csv"),
             on("l1", "save_csv", "low/frame", json!({ "path": "l1.csv" })),
             csv("l2", "low/frame", "l2.csv"),
-        ], "collect": collect }))
+        ], "keep": keep }))
     };
     let writers = ["h1", "h2", "l1", "l2"];
     let (_kept_scratch, with) = place()?;
@@ -141,7 +141,7 @@ fn three_kept_frames_in_a_chain_are_collected_in_three_levels_each_once() -> Res
         tally("b", "a/frame", "chain b"),
         tally("c", "b/frame", "chain c"),
         csv("write", "c/frame", "c.csv"),
-    ], "collect": ["a/frame", "b/frame", "c/frame"] }))?;
+    ], "keep": ["a/frame", "b/frame", "c/frame"] }))?;
     let ran = levels(&pipeline, &["write"], &output, Mode::Swap)?;
     assert_eq!(
         ran,
@@ -170,7 +170,7 @@ fn two_kept_frames_in_one_level_are_collected_together() -> Result {
         tally("b", "rows/frame", "side b"),
         csv("wa", "a/frame", "a.csv"),
         csv("wb", "b/frame", "b.csv"),
-    ], "collect": ["a/frame", "b/frame"] }))?;
+    ], "keep": ["a/frame", "b/frame"] }))?;
     let ran = levels(&pipeline, &["wa", "wb"], &output, Mode::Swap)?;
     assert_eq!(ran, [["a/frame", "b/frame"]]);
     Ok(())
@@ -183,7 +183,7 @@ fn a_kept_frame_above_no_writer_is_not_collected() -> Result {
         rows("rows", &[1, 2]),
         tally("aside", "rows/frame", "kept aside"),
         csv("write", "rows/frame", "rows.csv"),
-    ], "collect": ["aside/frame"] }))?;
+    ], "keep": ["aside/frame"] }))?;
     let ran = levels(&pipeline, &["write"], &output, Mode::Swap)?;
     assert_eq!(ran, Vec::<Vec<String>>::new());
     assert_eq!(passed("kept aside"), 0);
@@ -198,7 +198,7 @@ fn a_kept_frame_that_a_writer_reads_directly_is_written_from_its_rows() -> Resul
         tally("a", "rows/frame", "read directly"),
         csv("write", "a/frame", "a.csv"),
         on("save", "save_csv", "a/frame", json!({ "path": "saved.csv" })),
-    ], "collect": ["a/frame"] }))?;
+    ], "keep": ["a/frame"] }))?;
     let ran = levels(&pipeline, &["write", "save"], &output, Mode::Swap)?;
     assert_eq!(ran, [["a/frame"]]);
     assert_eq!(passed("read directly"), 2);
@@ -221,7 +221,7 @@ fn an_unseeded_sample_above_a_kept_frame_is_one_draw_for_its_readers() -> Result
         tally("two", "draw/frame", "one draw, second"),
         csv("w1", "one/frame", "one.csv"),
         csv("w2", "two/frame", "two.csv"),
-    ], "collect": ["draw/frame"] }))?;
+    ], "keep": ["draw/frame"] }))?;
     levels(&pipeline, &["w1", "w2"], &output, Mode::Swap)?;
     assert_eq!(sorted(&output, "one.csv").len(), 501);
     assert_eq!(sorted(&output, "one.csv"), sorted(&output, "two.csv"));
@@ -232,13 +232,13 @@ fn an_unseeded_sample_above_a_kept_frame_is_one_draw_for_its_readers() -> Result
 fn a_filter_below_a_kept_frame_is_not_pushed_above_it() -> Result {
     let numbers: Vec<i64> = (1..=100).collect();
     let few = serde_json::to_value(col("m").lt_eq(10))?;
-    let shape = |name: &str, collect: Value| {
+    let shape = |name: &str, keep: Value| {
         checked_file(json!({ "nodes": [
             node("rows", "rows", json!([]), json!({ "columns": { "m": numbers, "n": numbers } })),
             tally("heavy", "rows/frame", name),
             on("few", "filter", "heavy/frame", json!({ "predicates": [few] })),
             csv("write", "few/frame", "few.csv"),
-        ], "collect": collect }))
+        ], "keep": keep }))
     };
     let (_kept_scratch, with) = place()?;
     levels(
@@ -270,7 +270,7 @@ fn collect_computes_a_kept_frame_above_two_frames_asked_once() -> Result {
         tally("a", "rows/frame", "collect kept"),
         on("high", "filter", "a/frame", json!({ "predicates": [high] })),
         on("low", "filter", "a/frame", json!({ "predicates": [low] })),
-    ], "collect": ["a/frame"] }))?;
+    ], "keep": ["a/frame"] }))?;
     let rows = collect(
         &pipeline,
         &[

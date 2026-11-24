@@ -1,6 +1,6 @@
 //! Asking a pipeline: the helpers and the example that its tests share.
 
-mod held;
+mod kept;
 mod levels;
 mod once;
 mod plan;
@@ -34,18 +34,18 @@ pub(crate) fn collected(
     collected_with(pipeline, frames, &HashMap::new())
 }
 
-/// Returns the rows `n` of each of `frames` as `collected` does, with the frames of `held` read.
+/// Returns the rows `n` of each of `frames` as `collected` does, with the frames of `kept` read.
 pub(crate) fn collected_with(
     pipeline: &Pipeline,
     frames: &[&str],
-    held: &HashMap<FrameId, DataFrame>,
+    kept: &HashMap<FrameId, DataFrame>,
 ) -> Vec<std::result::Result<Vec<i64>, String>> {
     let frames: Vec<FrameId> = frames
         .iter()
         .map(|text| frame(text))
         .collect();
     pipeline
-        .plans_with(&frames, held)
+        .plans_with(&frames, kept)
         .into_iter()
         .map(|plan| {
             let plan = plan.map_err(|fault| fault.to_string())?;
@@ -86,7 +86,7 @@ fn example() -> serde_json::Result<Pipeline> {
             node("half", "join", json!(["rows/frame", null])),
             node("gone", "nothing", json!([])),
         ],
-        "collect": ["left/written", "left/kept"],
+        "keep": ["left/written", "left/kept"],
         "groups": { "export": { "nodes": [
             node("rows", "input", json!([])),
             node("keep", "filter", json!(["rows/frame"])),

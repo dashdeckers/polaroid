@@ -110,7 +110,7 @@ fn ran(
             .map(DataFrame::estimated_size)
             .sum();
         log.line(&format!(
-            "collected the kept frames {}: {:.1} MB held, in {:.3} s",
+            "collected the kept frames {}: {:.1} MB kept, in {:.3} s",
             quoted(frames),
             bytes as f64 / 1e6,
             took.as_secs_f64()

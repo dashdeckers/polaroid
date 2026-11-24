@@ -1,4 +1,4 @@
-//! Finding the node that failed: each node above what was asked run alone, its kept frames held.
+//! Finding the node that failed: each node above what was asked run alone, on the kept rows.
 
 use std::collections::{HashMap, HashSet};
 use std::{iter, slice};
@@ -9,7 +9,7 @@ use polars::prelude::*;
 use crate::run::checked;
 use crate::stream::{polars, streamed};
 
-/// Returns the fault of the first node, in order, whose frames fail alone; kept frames are held.
+/// Returns the fault of the first node, in order, whose frames fail alone, on the kept rows.
 pub fn locate(
     pipeline: &Pipeline,
     frames: &[FrameId],
@@ -47,7 +47,7 @@ pub fn locate(
     );
     let mut seen = HashSet::new();
     asked.retain(|frame| seen.insert(frame.clone()));
-    let mut held = HashMap::new();
+    let mut kept = HashMap::new();
     for id in pipeline
         .order()
         .iter()
@@ -60,14 +60,14 @@ pub fn locate(
             .collect();
         for (frame, plan) in outputs
             .iter()
-            .zip(pipeline.plans_with(&outputs, &held))
+            .zip(pipeline.plans_with(&outputs, &kept))
         {
             let fault = match pipeline
                 .kept()
                 .contains(frame)
             {
-                true => checked(pipeline, slice::from_ref(frame), &held)
-                    .map(|(rows, _)| held.extend(iter::zip([frame.clone()], rows)))
+                true => checked(pipeline, slice::from_ref(frame), &kept)
+                    .map(|(rows, _)| kept.extend(iter::zip([frame.clone()], rows)))
                     .err(),
                 false => dropped(plan),
             };

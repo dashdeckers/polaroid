@@ -1,4 +1,4 @@
-//! A kernel's call held to the type its `field` returns for the same input columns.
+//! A kernel's call checked against the type its `field` returns for the same input columns.
 
 use polars::prelude::{Field, PolarsResult, Series, polars_ensure};
 

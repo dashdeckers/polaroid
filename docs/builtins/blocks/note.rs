@@ -127,7 +127,7 @@ fn a_note_inside_a_group_is_a_node_of_the_group_like_any_other() -> Result {
             node("rows", "table", json!([]), json!({ "rows": { "n": [1, 2] } })),
             node("kept", "keep", json!(["rows/frame"]), json!({})),
         ],
-        "collect": ["kept/frame"],
+        "keep": ["kept/frame"],
         "groups": { "keep": { "nodes": [
             node("rows", "input", json!([]), json!({})),
             node("about", "note", json!([]), json!({ "typst": "Keeps every row." })),

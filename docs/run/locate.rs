@@ -1,4 +1,4 @@
-//! `locate`: after a failed run, the first node that fails alone, or nothing; kept frames held.
+//! `locate`: after a failed run, the first node that fails alone, or nothing; from kept rows.
 
 use polaroid_core::{Pipeline, Stage};
 use polaroid_run::{Mode, locate, run};
@@ -124,10 +124,10 @@ fn locate_returns_the_first_of_several_failing_nodes_and_writes_nothing() -> Res
     Ok(())
 }
 
-/// Returns the pipeline of the numbers 1 to 100, a `tally` `heavy`, `below` and `collect`.
+/// Returns the pipeline of the numbers 1 to 100, a `tally` `heavy`, `below` and `keep`.
 fn under_heavy(
     name: &str,
-    collect: Value,
+    keep: Value,
     below: Vec<Value>,
 ) -> Result<Pipeline> {
     let numbers: Vec<i64> = (1..=100).collect();
@@ -141,7 +141,7 @@ fn under_heavy(
         ),
     ];
     nodes.extend(below);
-    checked_file(json!({ "nodes": nodes, "collect": collect }))
+    checked_file(json!({ "nodes": nodes, "keep": keep }))
 }
 
 /// Returns the sum of the rows the `tally` called `name` saw pass.
@@ -186,7 +186,7 @@ fn locate_names_a_kept_frame_whose_rows_differ_from_the_check() -> Result {
         rows("rows", &[1, 2]),
         node("lies", "lies", json!(["rows/frame"]), json!({})),
         node("after", "tally", json!(["lies/frame"]), json!({ "name": "locate after lies" })),
-    ], "collect": ["lies/frame"] }))?;
+    ], "keep": ["lies/frame"] }))?;
     let found = locate(&pipeline, &[frame("after/frame")?], &[]).ok_or("no node was found")?;
     assert_eq!(
         (found.node, found.stage),
@@ -196,7 +196,7 @@ fn locate_names_a_kept_frame_whose_rows_differ_from_the_check() -> Result {
 }
 
 #[test]
-fn locate_names_a_fault_below_a_kept_frame_from_its_held_rows() -> Result {
+fn locate_names_a_fault_below_a_kept_frame_from_its_kept_rows() -> Result {
     let below = vec![
         node(
             "a",
@@ -211,12 +211,12 @@ fn locate_names_a_fault_below_a_kept_frame_from_its_held_rows() -> Result {
             json!({ "name": "locate broke below", "panics": true }),
         ),
     ];
-    let pipeline = under_heavy("locate held", json!(["heavy/frame"]), below)?;
+    let pipeline = under_heavy("locate from kept rows", json!(["heavy/frame"]), below)?;
     let found = locate(&pipeline, &[frame("broke/frame")?], &[]).ok_or("no node was found")?;
     assert_eq!(
         (found.node, found.stage),
         (Some("broke".into()), Stage::Panic)
     );
-    assert_eq!(passed("locate held"), 100);
+    assert_eq!(passed("locate from kept rows"), 100);
     Ok(())
 }

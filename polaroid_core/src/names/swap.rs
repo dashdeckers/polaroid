@@ -24,7 +24,7 @@ pub(super) enum Scope<'a> {
     Node(&'a Given, Option<&'a Given>),
 }
 
-/// The names being resolved, to catch circles, and a cache of the names already resolved.
+/// The names being resolved, to catch circles, and the names already resolved with their values.
 #[derive(Default)]
 pub(super) struct Trail {
     pub(super) chain: Vec<String>,

@@ -19,7 +19,7 @@ fn a_failed_level_creates_no_target_and_leaves_the_output_directory_as_it_was() 
         node("source", "scan", json!([]), json!({ "path": missing })),
         csv("neg", "source/frame", "neg.csv"),
         on("save", "save_csv", "rows/frame", json!({ "path": "kept.csv" })),
-    ], "collect": ["source/frame"] }))?;
+    ], "keep": ["source/frame"] }))?;
     for name in [
         "kept.csv",
         "neg.csv",
@@ -57,7 +57,7 @@ fn a_level_whose_columns_differ_from_the_check_is_refused_with_its_kept_frames_n
         rows("rows", &[1, 2]),
         on("lies", "lies", "rows/frame", json!({})),
         on("save", "save_csv", "lies/frame", json!({ "path": "lies.csv" })),
-    ], "collect": ["lies/frame"] }))?;
+    ], "keep": ["lies/frame"] }))?;
     let fault = levels(&pipeline, &["save"], &output, Mode::Swap).err();
     let why = "collecting the kept frames 'lies/frame': the run gave the columns n: str, and the \
                check found n: i64"
@@ -77,7 +77,7 @@ fn a_second_run_into_the_output_directory_is_refused_while_a_level_is_collected(
         rows("rows", &[1, 2]),
         tally("a", "rows/frame", "locked a"),
         csv("write", "a/frame", "a.csv"),
-    ], "collect": ["a/frame"] }))?;
+    ], "keep": ["a/frame"] }))?;
     let other = checked_file(json!({ "nodes": [
         rows("rows", &[1, 2]),
         csv("other", "rows/frame", "other.csv"),
@@ -125,7 +125,7 @@ fn polars_panicking_while_it_plans_a_level_collects_that_level_again_and_says_so
         csv("wd", "split/dropped", "dropped.csv"),
         csv("wa", "a/frame", "a.csv"),
         csv("wb", "b/frame", "b.csv"),
-    ], "collect": ["split/dropped", "a/frame", "b/frame"] }))?;
+    ], "keep": ["split/dropped", "a/frame", "b/frame"] }))?;
     let level = [
         frame("split/dropped")?,
         frame("a/frame")?,

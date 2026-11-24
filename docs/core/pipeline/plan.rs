@@ -51,7 +51,7 @@ fn a_frame_without_columns_returns_the_fault_that_says_why() -> Result {
             Some("left: `export` gives no output 'keep'".to_owned()),
         ]
     );
-    // a frame in `collect` that no node gives is refused when it is asked for
+    // a frame in `keep` that no node gives is refused when it is asked for
     let collects: Vec<Option<String>> = pipeline
         .kept()
         .iter()

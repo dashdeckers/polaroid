@@ -49,8 +49,8 @@ impl NodeId {
         ids.into_iter()
             .find_map(|id| match id.as_str() {
                 "" => Some("a node has an empty id".to_owned()),
-                held if held.contains('/') => Some(format!("the id `{id}` holds a `/`")),
-                held => (!seen.insert(held)).then(|| format!("two nodes have the id `{id}`")),
+                text if text.contains('/') => Some(format!("the id `{id}` holds a `/`")),
+                text => (!seen.insert(text)).then(|| format!("two nodes have the id `{id}`")),
             })
     }
 }
@@ -81,7 +81,7 @@ impl Name {
             .into_iter()
             .find_map(|name| match name.as_str() {
                 "" => Some("a name is empty".to_owned()),
-                held => (!seen.insert(held)).then(|| format!("two things are called `{name}`")),
+                text => (!seen.insert(text)).then(|| format!("two things are called `{name}`")),
             })
     }
 }

@@ -1,4 +1,4 @@
-//! Held rows: the rows of kept frames a caller collected, read in place of the plans above them.
+//! Kept rows: the rows of kept frames a caller collected, read in place of the plans above them.
 
 use std::collections::HashMap;
 
@@ -10,44 +10,44 @@ use crate::blocks::calls;
 use crate::check::{checked, node, set};
 
 #[test]
-fn a_held_frame_is_read_from_its_rows_and_nothing_above_it_is_planned() -> Result {
+fn a_kept_frame_is_read_from_its_rows_and_nothing_above_it_is_planned() -> Result {
     let top = node("top", "counts", json!(["rows/frame"]));
     let pipeline = checked(json!({ "nodes": [
         rows("rows"),
-        set(top, "args", json!({ "name": "above a held frame" })),
+        set(top, "args", json!({ "name": "above a kept frame" })),
         node("after", "filter", json!(["top/left"])),
     ] }))?;
-    let held = HashMap::from([(frame("top/left"), df!("n" => [7_i64, 8])?)]);
+    let kept = HashMap::from([(frame("top/left"), df!("n" => [7_i64, 8])?)]);
     let asked = ["after/frame", "top/left"];
     assert_eq!(
-        collected_with(&pipeline, &asked, &held),
+        collected_with(&pipeline, &asked, &kept),
         [Ok(vec![7, 8]), Ok(vec![7, 8])]
     );
-    assert_eq!(calls("above a held frame"), [0]);
+    assert_eq!(calls("above a kept frame"), [0]);
     assert_eq!(
-        collected_with(&pipeline, &["top/right"], &held),
+        collected_with(&pipeline, &["top/right"], &kept),
         [Ok(vec![1, 2, 3])]
     );
-    assert_eq!(calls("above a held frame"), [0, 3]);
+    assert_eq!(calls("above a kept frame"), [0, 3]);
     Ok(())
 }
 
 #[test]
-fn a_held_frame_that_nothing_asked_reads_is_ignored() -> Result {
+fn a_kept_frame_that_nothing_asked_reads_is_ignored() -> Result {
     let pipeline = checked(json!({ "nodes": [rows("rows"), rows("other")] }))?;
-    let held: HashMap<_, DataFrame> = HashMap::from([
+    let kept: HashMap<_, DataFrame> = HashMap::from([
         (frame("other/frame"), df!("n" => [9_i64])?),
         (frame("nope/frame"), df!("x" => ["no node"])?),
     ]);
     assert_eq!(
-        collected_with(&pipeline, &["rows/frame"], &held),
+        collected_with(&pipeline, &["rows/frame"], &kept),
         [Ok(vec![1, 2, 3])]
     );
     Ok(())
 }
 
 #[test]
-fn held_rows_whose_columns_are_not_those_check_found_are_refused() -> Result {
+fn kept_rows_whose_columns_are_not_those_check_found_are_refused() -> Result {
     let two = set(
         node("rows", "rows", json!([])),
         "args",
@@ -69,12 +69,12 @@ fn held_rows_whose_columns_are_not_those_check_found_are_refused() -> Result {
             "schemas contained differing number of columns: 1 != 2",
         ),
     ] {
-        let held = HashMap::from([(frame("rows/frame"), rows)]);
+        let kept = HashMap::from([(frame("rows/frame"), rows)]);
         let refused = format!(
-            "rows: the rows held for 'rows/frame' differ from the check's, held first: {why}"
+            "rows: the rows kept for 'rows/frame' differ from the check's, kept first: {why}"
         );
         assert_eq!(
-            collected_with(&pipeline, &["after/frame", "rows/frame"], &held),
+            collected_with(&pipeline, &["after/frame", "rows/frame"], &kept),
             [
                 Err(refused.clone()),
                 Err(refused)

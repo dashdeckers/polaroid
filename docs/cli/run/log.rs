@@ -79,7 +79,7 @@ fn the_log_has_a_line_for_each_level_of_kept_frames_with_its_size_and_seconds() 
     assert_eq!(ran(&scratch, &[])?.status, Some(0));
     let megabytes = df!("n" => numbers)?.estimated_size() as f64 / 1e6;
     assert_eq!(format!("{megabytes:.1}"), "0.8");
-    let line = "collected the kept frames `rows/frame`: 0.8 MB held, in … s\n";
+    let line = "collected the kept frames `rows/frame`: 0.8 MB kept, in … s\n";
     assert!(logged(&scratch)?.contains(line));
     Ok(())
 }
@@ -88,8 +88,8 @@ fn the_log_has_a_line_for_each_level_of_kept_frames_with_its_size_and_seconds() 
 const UNSHARED: &str = "and ran it without sharing them: steps read more than once were computed once \
                         for each plan that reads them\n";
 
-/// Runs a file whose frames Polars cannot plan together, with `collect` kept, and returns its log.
-fn unplannable(collect: &[&str]) -> Result<String> {
+/// Runs a file whose frames Polars cannot plan together, keeping `keep`, and returns its log.
+fn unplannable(keep: &[&str]) -> Result<String> {
     let scratch = Scratch::new()?;
     scratch.write("plant/rows.csv", "n\n1\n2\n3\n")?;
     let types = json!({ "path": "rows.csv", "schema_overrides": { "n": "Int64" } });
@@ -110,10 +110,7 @@ fn unplannable(collect: &[&str]) -> Result<String> {
         csv("w1", "d1/frame"),
         csv("w2", "d2/frame"),
     ]);
-    scratch.pipeline(
-        "plant/plant.json",
-        json!({ "nodes": nodes, "collect": collect }),
-    )?;
+    scratch.pipeline("plant/plant.json", json!({ "nodes": nodes, "keep": keep }))?;
     assert_eq!(ran(&scratch, &[])?.status, Some(0));
     logged(&scratch)
 }
@@ -132,7 +129,7 @@ fn the_log_says_when_polars_ran_the_last_collect_without_sharing_and_not_otherwi
 #[test]
 fn the_log_names_the_kept_frames_of_a_level_that_polars_ran_without_sharing() -> Result {
     let level = format!(
-        "collected the kept frames `high/frame`, `d1/frame`, `d2/frame`: 0.0 MB held, in … s\nPolars \
+        "collected the kept frames `high/frame`, `d1/frame`, `d2/frame`: 0.0 MB kept, in … s\nPolars \
          could not plan the shared parts of the collect of the kept frames `high/frame`, \
          `d1/frame`, `d2/frame`, {UNSHARED}ran in … s\n"
     );

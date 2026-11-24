@@ -136,7 +136,7 @@ fn a_node_under_a_use_is_refused_at_its_hole_with_the_use() -> Result<()> {
         fault_at(&pipeline, "gone/s"),
         hole("`$path`: what `gone` gives is faulty")
     );
-    // what a use gives is held to its place, and fails there
+    // what a use gives is checked at its place, and fails there
     assert_eq!(fault_at(&pipeline, "kind"), None);
     assert_eq!(
         fault_at(&pipeline, "kind/s"),

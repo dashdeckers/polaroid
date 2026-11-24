@@ -128,7 +128,7 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     { "id": "left", "block": "export", "inputs": ["trips/frame", null], "args": {},
       "with": { "keep": { "$expr": "is_long" } } }
   ],
-  "collect": ["left/written"],
+  "keep": ["left/written"],
   "expressions": { "is_long": { "Column": "long" } },
   "values": { "top": 10 },
   "groups": { "export": { "nodes": [
@@ -221,7 +221,7 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
   - *an unknown field,* in the file, in a node and in a group, so that a typo is not read as
     nothing. An older file's `outputs` is refused so too: its key is renamed `collect` by hand,
     and no other spelling is read;
-    #example("core/document.rs", "a_file_with_outputs_the_old_name_of_collect_is_refused_as_an_unknown_field")
+    #example("core/document.rs", "a_file_with_an_old_name_of_keep_is_refused_as_an_unknown_field")
   - *a frame without its output,* wherever a frame is expected;
   - *a key repeated in one object,* at any depth and in `ui` too, with "the key `far` is there
     twice". JSON would let the last one win, and nothing is merged. Only reading the text can see
@@ -928,7 +928,7 @@ looked at.
 + *A frame in `collect` that names no node of the file is refused:* "'b/frame' in `collect` names
   no node of the file". A path such as `a/keep/frame` names a node of the pipeline, not of the
   file, and is refused too.
-+ *A frame in `collect` twice is refused:* "'a/frame' is in `collect` twice".
++ *A frame in `collect` twice is refused:* "'a/frame' is in `keep` twice".
 + *A name is refused when it is empty or shared,* by the rules of a name, over the expressions,
   the values and the groups together.
 + *A group with the name of a block is refused,* `input` and `output` included: "the group
@@ -1443,7 +1443,7 @@ question to the next.
   reason of an incomplete one, "there is no node 'nope'", or "`split` gives no output 'third'".
   The last two are at stage `Graph` and name the node of the frame. A faulty or incomplete node
   returns its own fault for any output asked, even one it does not give, on purpose. *A frame in
-  `collect` that no node gives is refused when it is asked for,* such as `left/kept` where the group
+  `keep` that no node gives is refused when it is asked for,* such as `left/kept` where the group
   gives no `kept`.
   #example("core/pipeline/plan.rs", "a_frame_without_columns_returns_the_fault_that_says_why")
 - *An output of a use is the frame of its `output` node:* asking for `left/written` is asking for
@@ -1501,16 +1501,16 @@ a run holds only the kept frames above its frames wanted and its writers, level 
   output of its node is planned as before. A held frame that is asked is returned as its rows.
   The keys of `held` are frames as the pipeline names them, as `led` returns them and `levels`
   gives them: a use's output written `left/written` matches nothing.
-  #example("core/pipeline/held.rs", "a_held_frame_is_read_from_its_rows_and_nothing_above_it_is_planned")
+  #example("core/pipeline/kept.rs", "a_kept_frame_is_read_from_its_rows_and_nothing_above_it_is_planned")
 - *A held frame that nothing asked reads is ignored,* and so is one that names no frame.
-  #example("core/pipeline/held.rs", "a_held_frame_that_nothing_asked_reads_is_ignored")
+  #example("core/pipeline/kept.rs", "a_kept_frame_that_nothing_asked_reads_is_ignored")
 - *Held rows whose columns are not those `check` found are refused,* at stage `Columns` with the
   node of the frame, as the result of every frame asked that reads them. The names, their order
   and their types must be the same, as Polars' own `ensure_matching_schema` compares them, and
-  its words, the held rows first, end the reason: "the rows held for 'rows/frame' differ from the
+  its words, the held rows first, end the reason: "the rows kept for 'rows/frame' differ from the
   check's, held first: schema names differ at index 0: n != a". A reader below would otherwise compute on other columns without a word: a type
   changes what an expression computes, and the order changes what `all()` and a position select.
-  #example("core/pipeline/held.rs", "held_rows_whose_columns_are_not_those_check_found_are_refused")
+  #example("core/pipeline/kept.rs", "kept_rows_whose_columns_are_not_those_check_found_are_refused")
 - *`levels` returns the kept frames above the frames asked, in the order to collect them:* each in
   a later level than every kept frame above it, and as early as that allows. A caller collects
   one level at a time, holds its rows, and plans the next level and at last the frames asked with

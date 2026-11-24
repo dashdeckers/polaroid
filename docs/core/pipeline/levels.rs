@@ -48,7 +48,7 @@ fn export() -> Value {
             node("left", "export", json!(["rows/frame"])),
             filter("top", "left/written"),
         ],
-        "collect": ["left/written"],
+        "keep": ["left/written"],
         "groups": { "export": export },
     })
 }
@@ -62,7 +62,7 @@ fn a_chain_of_three_kept_frames_is_three_levels() -> Result {
         filter("c", "b/frame"),
         filter("d", "c/frame"),
     ];
-    let file = json!({ "nodes": nodes, "collect": ["c/frame", "a/frame", "b/frame"] });
+    let file = json!({ "nodes": nodes, "keep": ["c/frame", "a/frame", "b/frame"] });
     assert_eq!(
         levels(file, &["d/frame"])?,
         [
@@ -82,7 +82,7 @@ fn two_kept_frames_side_by_side_are_one_level() -> Result {
         filter("b", "rows/frame"),
         node("j", "join", json!(["a/frame", "b/frame"])),
     ];
-    let file = json!({ "nodes": nodes, "collect": ["a/frame", "b/frame"] });
+    let file = json!({ "nodes": nodes, "keep": ["a/frame", "b/frame"] });
     assert_eq!(levels(file, &["j/frame"])?, [["a/frame", "b/frame"]]);
     Ok(())
 }
@@ -94,7 +94,7 @@ fn a_kept_frame_above_no_frame_asked_is_in_no_level() -> Result {
         filter("a", "rows/frame"),
         filter("b", "rows/frame"),
     ];
-    let file = json!({ "nodes": nodes, "collect": ["a/frame"] });
+    let file = json!({ "nodes": nodes, "keep": ["a/frame"] });
     assert_eq!(levels(file, &["b/frame"])?, Vec::<Vec<String>>::new());
     Ok(())
 }
@@ -111,15 +111,14 @@ fn a_kept_output_that_nothing_reads_is_in_no_level_though_its_node_is_above() ->
         ),
         filter("after", "c/left"),
     ];
-    let file = json!({ "nodes": nodes, "collect": ["c/right"] });
+    let file = json!({ "nodes": nodes, "keep": ["c/right"] });
     assert_eq!(levels(file, &["after/frame"])?, Vec::<Vec<String>>::new());
     Ok(())
 }
 
 #[test]
 fn a_kept_frame_that_is_asked_is_in_a_level() -> Result {
-    let file =
-        json!({ "nodes": [rows("rows"), filter("a", "rows/frame")], "collect": ["a/frame"] });
+    let file = json!({ "nodes": [rows("rows"), filter("a", "rows/frame")], "keep": ["a/frame"] });
     assert_eq!(levels(file, &["a/frame"])?, [["a/frame"]]);
     Ok(())
 }
@@ -147,7 +146,7 @@ fn a_frame_read_by_two_kept_frames_on_different_levels_comes_before_both() -> Re
         filter("p", "x/frame"),
         node("q", "join", json!(["x/frame", "p/frame"])),
     ];
-    let file = json!({ "nodes": nodes, "collect": ["q/frame", "p/frame", "x/frame"] });
+    let file = json!({ "nodes": nodes, "keep": ["q/frame", "p/frame", "x/frame"] });
     assert_eq!(
         levels(file, &["q/frame"])?,
         [
@@ -169,7 +168,7 @@ fn a_node_that_is_not_enabled_reads_all_its_wires_as_it_does_for_plans() -> Resu
         filter("side", "rows/frame"),
         off(node("j", "join", json!(["b/frame", "side/frame"]))),
     ];
-    let file = json!({ "nodes": nodes, "collect": ["b/frame", "side/frame", "a/frame"] });
+    let file = json!({ "nodes": nodes, "keep": ["b/frame", "side/frame", "a/frame"] });
     assert_eq!(
         levels(file, &["j/frame"])?,
         [

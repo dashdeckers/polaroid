@@ -74,7 +74,7 @@ impl Pipeline {
                         .copied()
                         .unwrap_or(0)
                         + usize::from(
-                            self.collect
+                            self.keep
                                 .contains(frame),
                         )
                 })
@@ -82,7 +82,7 @@ impl Pipeline {
                 .unwrap_or(0);
             depth.insert(id, deepest);
             for frame in self
-                .collect
+                .keep
                 .iter()
                 .filter(|frame| frame.node == *id && read.contains(frame))
             {

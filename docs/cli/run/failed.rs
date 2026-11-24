@@ -92,12 +92,12 @@ fn a_refusal_of_the_output_directory_tells_nothing_of_locate_and_looks_for_no_no
         .write(true)
         .open(out.join(".polaroid_run/lock"))?;
     lock.try_lock()?;
-    let held = Ran {
+    let locked = Ran {
         status: Some(3),
         out: String::new(),
         err: format!("another run is writing into `{}`\n", out.display()),
     };
-    assert_eq!(ran(&scratch, &["--locate"])?, held);
+    assert_eq!(ran(&scratch, &["--locate"])?, locked);
     drop(lock);
     let old = out.join(".polaroid_run/old");
     scratch.write("plant/out/.polaroid_run/old/rows.csv", "n\n0\n")?;

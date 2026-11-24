@@ -1,7 +1,7 @@
 //! `run` and `collect`: every check first, the kept frames level by level, the rest, the writes.
 
 mod columns;
-mod held;
+mod kept;
 mod writings;
 
 use std::collections::HashMap;
@@ -12,7 +12,7 @@ use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Writing};
 use polars::prelude::*;
 
 use self::columns::{columns, planned};
-use self::held::held;
+use self::kept::kept;
 use self::writings::writings;
 use crate::door::{Door, Mode};
 use crate::output::Output;
@@ -44,10 +44,10 @@ pub fn run_with(
     clashes(pipeline, &frames, &writings, output)?;
     let (plans, written) = plans(pipeline, &frames, &writings, &HashMap::new())?;
     let door = Door::open(output, mode, &writings)?;
-    let held = held(pipeline, &frames, &writings, each)?;
-    let (plans, written) = match held.is_empty() {
+    let kept = kept(pipeline, &frames, &writings, each)?;
+    let (plans, written) = match kept.is_empty() {
         true => (plans, written),
-        false => self::plans(pipeline, &frames, &writings, &held)?,
+        false => self::plans(pipeline, &frames, &writings, &kept)?,
     };
     let written = sinks(written, &writings, &door)?;
     let (rows, written, unshared) = collected(plans, written)?;
@@ -63,17 +63,17 @@ pub fn collect(
     frames: &[FrameId],
 ) -> Result<Vec<DataFrame>, Fault> {
     let frames = led(pipeline, frames)?;
-    let held = held(pipeline, &frames, &[], |_, _, _, _| ())?;
-    checked(pipeline, &frames, &held).map(|(rows, _)| rows)
+    let kept = kept(pipeline, &frames, &[], |_, _, _, _| ())?;
+    checked(pipeline, &frames, &kept).map(|(rows, _)| rows)
 }
 
-/// Collects `frames` in one call with `held` read: the checked rows, and if it shared nothing.
+/// Collects `frames` in one call with `kept` read: the checked rows, and if it shared nothing.
 pub(crate) fn checked(
     pipeline: &Pipeline,
     frames: &[FrameId],
-    held: &HashMap<FrameId, DataFrame>,
+    kept: &HashMap<FrameId, DataFrame>,
 ) -> Result<(Vec<DataFrame>, bool), Fault> {
-    let (plans, _) = plans(pipeline, frames, &[], held)?;
+    let (plans, _) = plans(pipeline, frames, &[], kept)?;
     let (rows, _, unshared) = collected(plans, Vec::new())?;
     columns(pipeline, frames, &rows, &[], &[])?;
     Ok((rows, unshared))
@@ -106,15 +106,15 @@ fn asked(
         .collect()
 }
 
-/// Asks the pipeline once for the plans of `frames` and of each writer's frame, with `held` read.
+/// Asks the pipeline once for the plans of `frames` and of each writer's frame, with `kept` read.
 fn plans(
     pipeline: &Pipeline,
     frames: &[FrameId],
     writings: &[Writing],
-    held: &HashMap<FrameId, DataFrame>,
+    kept: &HashMap<FrameId, DataFrame>,
 ) -> Result<(Vec<LazyFrame>, Vec<LazyFrame>), Fault> {
     let asked = asked(frames, writings);
-    let mut plans = planned(pipeline, &asked, pipeline.plans_with(&asked, held))?.into_iter();
+    let mut plans = planned(pipeline, &asked, pipeline.plans_with(&asked, kept))?.into_iter();
     let wanted = plans
         .by_ref()
         .take(frames.len())
