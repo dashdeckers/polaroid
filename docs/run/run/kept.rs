@@ -22,7 +22,7 @@ fn levels(
         .map(|&id| id.into())
         .collect();
     let mut levels = Vec::new();
-    run_with(pipeline, &[], &writers, output, mode, |level, _, _| {
+    run_with(pipeline, &[], &writers, output, mode, |level, _, _, _| {
         levels.push(
             level
                 .iter()

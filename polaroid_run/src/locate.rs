@@ -67,7 +67,7 @@ pub fn locate(
                 .contains(frame)
             {
                 true => checked(pipeline, slice::from_ref(frame), &held)
-                    .map(|rows| held.extend(iter::zip([frame.clone()], rows)))
+                    .map(|(rows, _)| held.extend(iter::zip([frame.clone()], rows)))
                     .err(),
                 false => dropped(plan),
             };

@@ -285,10 +285,12 @@ cover these:
 `run` is for writing. It is given the pipeline, the frames wanted, the nodes whose targets are
 written, the output directory (`Output`) and the mode, and it returns the frames in the order asked,
 or one fault. `run_with` is `run` that also calls a function with each level of kept frames, its
-rows and the time it took; `polaroid run` logs them, and gives it every enabled writer, no frame and
-swap mode (@cli). `collect` is for frames alone, as a preview asks: it takes no output directory and
-no lock, and touches nothing on disk. It collects the kept frames above its frames as a run does,
-then its frames with `checked`, the step each level of kept frames is collected with.
+rows, the time it took and whether Polars ran it without sharing; it returns the frames, and the
+same answer for the last collect. `polaroid run` logs them, and gives it every enabled writer, no
+frame and swap mode (@cli). `collect` is for frames alone, as a preview asks: it takes no output
+directory and no lock, and touches nothing on disk. It collects the kept frames above its frames as
+a run does, then its frames with `checked`, the step each level of kept frames is collected with.
+`collect` and `locate` drop the answer whether Polars shared, as `run` does.
 
 #snip("../polaroid_run/src/run.rs", item("run_with"), item("collect"), item("checked"))
 
@@ -438,7 +440,7 @@ again, so a file changed during the run can be read as it is then.
   collect needs; a frame too large for memory ends the process, with no fault to give.
 - *Polars' panic while planning is met in each level alone:* a level that panics is collected
   again without common-subplan elimination, and the other levels keep their shared parts.
-  #example("run/run/kept/failed.rs", "polars_panicking_while_it_plans_a_level_collects_that_level_again")
+  #example("run/run/kept/failed.rs", "polars_panicking_while_it_plans_a_level_collects_that_level_again_and_says_so")
 
 #note(kind: "Polars 0.55.2")[
   Polars' optimizer panics while it plans some shared plans: "internal error: entered unreachable
@@ -446,7 +448,9 @@ again, so a file changed during the run can be read as it is then.
   twice. When the collect panics and planning alone panics as well, the collect runs once more
   without common-subplan elimination, and the shared parts are then computed once for each plan
   that reads them. Nothing ran before the planning panicked, so no sink had taken its file yet.
-  #example("run/run/optimizer.rs", "polars_panics_while_it_plans_a_split_read_three_times_and_the_run_collects_again")
+  `streamed` returns `true` beside the rows when it collected again, so that a run that computed
+  more than it would have is said; the rows are the same.
+  #example("run/run/optimizer.rs", "polars_panics_while_it_plans_a_split_read_three_times_and_the_run_collects_again", "a_collect_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not")
 ]
 
 == Finding the node that failed

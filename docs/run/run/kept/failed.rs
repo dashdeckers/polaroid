@@ -89,7 +89,7 @@ fn a_second_run_into_the_output_directory_is_refused_while_a_level_is_collected(
         &["write".into()],
         &output,
         Mode::Swap,
-        |_, _, _| {
+        |_, _, _, _| {
             refused.push(
                 run(&other, &[], &[NodeId::from("other")], &output, Mode::Swap)
                     .err()
@@ -109,7 +109,7 @@ fn a_second_run_into_the_output_directory_is_refused_while_a_level_is_collected(
 }
 
 #[test]
-fn polars_panicking_while_it_plans_a_level_collects_that_level_again() -> Result {
+fn polars_panicking_while_it_plans_a_level_collects_that_level_again_and_says_so() -> Result {
     let (_scratch, output) = place()?;
     let numbers: Vec<i64> = (1..=10).collect();
     let half = int_range(lit(0), len(), 1, IDX_DTYPE)
@@ -144,15 +144,20 @@ fn polars_panicking_while_it_plans_a_level_collects_that_level_again() -> Result
             .as_deref(),
         Some("internal error: entered unreachable code")
     );
-    let ran = levels(&pipeline, &["wd", "wa", "wb"], &output, Mode::Swap)?;
-    assert_eq!(
-        ran,
-        [[
-            "split/dropped",
-            "a/frame",
-            "b/frame"
-        ]]
-    );
+    let mut said = Vec::new();
+    let writers = ["wd", "wa", "wb"].map(NodeId::from);
+    let (_, last) = run_with(
+        &pipeline,
+        &[],
+        &writers,
+        &output,
+        Mode::Swap,
+        |frames, _, _, unshared| {
+            said.push((frames.to_vec(), unshared));
+        },
+    )?;
+    assert_eq!(said, [(level.to_vec(), true)]);
+    assert!(!last);
     assert_eq!(sorted(&output, "a.csv").len(), 6);
     Ok(())
 }

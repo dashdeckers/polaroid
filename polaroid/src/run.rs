@@ -15,6 +15,10 @@ use crate::opened::{incomplete, loaded, opened, sound};
 use crate::plugins::Plugins;
 use crate::print::{self, Status};
 
+/// The end of the line about a collect that Polars ran again without common-subplan elimination.
+const UNSHARED: &str = "and ran it without sharing them: steps read more than once were computed \
+                        once for each plan that reads them";
+
 /// Checks `file`, runs every node that writes into its output directory, and logs what it did.
 pub fn run(
     file: &Path,
@@ -100,7 +104,7 @@ fn ran(
         plans(log, pipeline, &writes);
     }
     let started = log.seconds();
-    let level = |frames: &[FrameId], rows: &[DataFrame], took: Duration| {
+    let level = |frames: &[FrameId], rows: &[DataFrame], took: Duration, unshared: bool| {
         let bytes: usize = rows
             .iter()
             .map(DataFrame::estimated_size)
@@ -111,8 +115,20 @@ fn ran(
             bytes as f64 / 1e6,
             took.as_secs_f64()
         ));
+        if unshared {
+            log.line(&format!(
+                "Polars could not plan the shared parts of the collect of the kept frames {}, \
+                 {UNSHARED}",
+                quoted(frames)
+            ));
+        }
     };
     let ran = polaroid_run::run_with(pipeline, &[], &writers, &output, Mode::Swap, level);
+    if let Ok((_, true)) = ran {
+        log.line(&format!(
+            "Polars could not plan the shared parts of the last collect {UNSHARED}"
+        ));
+    }
     log.line(&format!("ran in {:.3} s", log.seconds() - started));
     let Err(fault) = ran else {
         let targets: Vec<_> = writes

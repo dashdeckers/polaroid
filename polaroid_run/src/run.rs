@@ -27,18 +27,18 @@ pub fn run(
     output: &Output,
     mode: Mode,
 ) -> Result<Vec<DataFrame>, Fault> {
-    run_with(pipeline, frames, writers, output, mode, |_, _, _| ())
+    run_with(pipeline, frames, writers, output, mode, |_, _, _, _| ()).map(|(rows, _)| rows)
 }
 
-/// Runs as `run` does, and calls `each` with every level of kept frames, its rows and its time.
+/// Runs as `run` does, calls `each` after every level, and says if the last collect was unshared.
 pub fn run_with(
     pipeline: &Pipeline,
     frames: &[FrameId],
     writers: &[NodeId],
     output: &Output,
     mode: Mode,
-    each: impl FnMut(&[FrameId], &[DataFrame], Duration),
-) -> Result<Vec<DataFrame>, Fault> {
+    each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
+) -> Result<(Vec<DataFrame>, bool), Fault> {
     let writings = writings(pipeline, writers)?;
     let frames = led(pipeline, frames)?;
     clashes(pipeline, &frames, &writings, output)?;
@@ -50,11 +50,11 @@ pub fn run_with(
         false => self::plans(pipeline, &frames, &writings, &held)?,
     };
     let written = sinks(written, &writings, &door)?;
-    let (rows, written) = collected(plans, written)?;
+    let (rows, written, unshared) = collected(plans, written)?;
     columns(pipeline, &frames, &rows, &writings, &written)?;
     write(&writings, written, &door)?;
     door.finish()?;
-    Ok(rows)
+    Ok((rows, unshared))
 }
 
 /// Collects `frames` of `pipeline` in the order asked, and touches no file, directory or lock.
@@ -63,20 +63,20 @@ pub fn collect(
     frames: &[FrameId],
 ) -> Result<Vec<DataFrame>, Fault> {
     let frames = led(pipeline, frames)?;
-    let held = held(pipeline, &frames, &[], |_, _, _| ())?;
-    checked(pipeline, &frames, &held)
+    let held = held(pipeline, &frames, &[], |_, _, _, _| ())?;
+    checked(pipeline, &frames, &held).map(|(rows, _)| rows)
 }
 
-/// Collects `frames` in one call with `held` read, and returns their rows once their columns pass.
+/// Collects `frames` in one call with `held` read: the checked rows, and if it shared nothing.
 pub(crate) fn checked(
     pipeline: &Pipeline,
     frames: &[FrameId],
     held: &HashMap<FrameId, DataFrame>,
-) -> Result<Vec<DataFrame>, Fault> {
+) -> Result<(Vec<DataFrame>, bool), Fault> {
     let (plans, _) = plans(pipeline, frames, &[], held)?;
-    let (rows, _) = collected(plans, Vec::new())?;
+    let (rows, _, unshared) = collected(plans, Vec::new())?;
     columns(pipeline, frames, &rows, &[], &[])?;
-    Ok(rows)
+    Ok((rows, unshared))
 }
 
 /// Returns each frame of `frames` as the pipeline names it.
@@ -143,24 +143,24 @@ fn sinks(
         .collect()
 }
 
-/// Collects the plans of the frames and of the writers in one call, and returns their rows apart.
+/// Collects the frames' and writers' plans in one call: rows apart, and whether it shared nothing.
 fn collected(
     plans: Vec<LazyFrame>,
     written: Vec<LazyFrame>,
-) -> Result<(Vec<DataFrame>, Vec<DataFrame>), Fault> {
+) -> Result<(Vec<DataFrame>, Vec<DataFrame>, bool), Fault> {
     let wanted = plans.len();
-    let mut rows = streamed(
+    let (rows, unshared) = streamed(
         plans
             .into_iter()
             .chain(written)
             .collect(),
-    )?
-    .into_iter();
+    )?;
+    let mut rows = rows.into_iter();
     let frames = rows
         .by_ref()
         .take(wanted)
         .collect();
-    Ok((frames, rows.collect()))
+    Ok((frames, rows.collect(), unshared))
 }
 
 /// Calls the `write` of each writer that is no sink with its rows, in the order the writers came.

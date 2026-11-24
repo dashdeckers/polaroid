@@ -22,8 +22,8 @@ pub(crate) fn sunk(
     )
 }
 
-/// Collects `plans` in one call, and again without shared parts if Polars panics while planning.
-pub(crate) fn streamed(plans: Vec<LazyFrame>) -> Result<Vec<DataFrame>, Fault> {
+/// Collects `plans` in one call, or again without shared parts if planning panics, and says which.
+pub(crate) fn streamed(plans: Vec<LazyFrame>) -> Result<(Vec<DataFrame>, bool), Fault> {
     let plans: Vec<DslPlan> = plans
         .into_iter()
         .map(|plan| plan.logical_plan)
@@ -34,11 +34,14 @@ pub(crate) fn streamed(plans: Vec<LazyFrame>) -> Result<Vec<DataFrame>, Fault> {
     let planning = || {
         caught(|| LazyFrame::explain_all(plans.clone(), OptFlags::default() | OptFlags::STREAMING))
     };
-    match all(OptFlags::default()) {
-        Err(_) if planning().is_err() => all(OptFlags::default() & !OptFlags::COMM_SUBPLAN_ELIM)?,
-        collected => collected?,
-    }
-    .map_err(polars)
+    let (rows, unshared) = match all(OptFlags::default()) {
+        Err(_) if planning().is_err() => (
+            all(OptFlags::default() & !OptFlags::COMM_SUBPLAN_ELIM)?,
+            true,
+        ),
+        collected => (collected?, false),
+    };
+    Ok((rows.map_err(polars)?, unshared))
 }
 
 /// Makes a fault of an error of Polars, which names no node.

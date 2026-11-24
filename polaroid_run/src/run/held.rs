@@ -13,12 +13,12 @@ pub(super) fn held(
     pipeline: &Pipeline,
     frames: &[FrameId],
     writings: &[Writing],
-    mut each: impl FnMut(&[FrameId], &[DataFrame], Duration),
+    mut each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
 ) -> Result<HashMap<FrameId, DataFrame>, Fault> {
     let mut held = HashMap::new();
     for level in pipeline.levels(&asked(frames, writings)) {
         let started = Instant::now();
-        let rows = checked(pipeline, &level, &held).map_err(|fault| Fault {
+        let (rows, unshared) = checked(pipeline, &level, &held).map_err(|fault| Fault {
             why: format!(
                 "collecting the kept frames {}: {}",
                 level
@@ -30,7 +30,7 @@ pub(super) fn held(
             ),
             ..fault
         })?;
-        each(&level, &rows, started.elapsed());
+        each(&level, &rows, started.elapsed(), unshared);
         held.extend(
             level
                 .into_iter()

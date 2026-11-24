@@ -400,6 +400,11 @@ log. A run logs:
   held, in 41.250 s", in millions of bytes with one decimal. The size is Polars' estimate of the
   rows held (`DataFrame::estimated_size`), and it counts twice the buffers that two kept frames
   share;
+- after a level or the last collect that Polars could not plan with its shared parts (@run, the
+  note on Polars 0.55.2), a line that names it: "Polars could not plan the shared parts of the
+  collect of the kept frames `high/frame`, `d1/frame`, `d2/frame`, and ran it without sharing
+  them: steps read more than once were computed once for each plan that reads them", or "… of the
+  last collect and ran it …";
 - how long the run took, then what it printed: the line of the targets written, or the fault, the
   line about `--locate`, how long the search took, and the answer of `locate`.
 
@@ -410,6 +415,9 @@ log. A run logs:
 - *The log has a line for each level of kept frames,* with its frames, the megabytes held and the
   seconds it took.
   #example("cli/run/log.rs", "the_log_has_a_line_for_each_level_of_kept_frames_with_its_size_and_seconds")
+- *The log says when Polars ran the last collect or a level without sharing,* naming which, and
+  says nothing of it otherwise.
+  #example("cli/run/log.rs", "the_log_says_when_polars_ran_the_last_collect_without_sharing_and_not_otherwise", "the_log_names_the_kept_frames_of_a_level_that_polars_ran_without_sharing")
 
 == What it does not do
 
