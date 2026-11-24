@@ -118,6 +118,9 @@ pub(super) fn rules(
         if let Some(linewidth) = layer.linewidth {
             rule = rule.width(linewidth);
         }
+        if let Some(opacity) = layer.opacity {
+            rule = rule.opacity(opacity);
+        }
         panel.mark(rule);
     }
 }

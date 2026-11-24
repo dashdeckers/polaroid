@@ -270,9 +270,9 @@ fn each_refusal_of_panels_is_at_its_field() -> Result {
             "a position is a number",
         ),
         (
-            json!({ "panels": [[line], [{ "layers": layers, "title": column("kind") }]] }),
-            "/panels/1/0/title",
-            "there is no field `title`",
+            json!({ "panels": [[line], [{ "layers": layers, "legend": "below" }]] }),
+            "/panels/1/0/legend",
+            "there is no field `legend`",
         ),
     ];
     for (more, at, why) in cases {

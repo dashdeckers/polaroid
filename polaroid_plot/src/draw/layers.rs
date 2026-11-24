@@ -137,7 +137,7 @@ fn marks(
             let ramp = name.and_then(|name| {
                 scene
                     .colours
-                    .ramp(name)
+                    .ramp(name, scene.facets.split.1)
             });
             if let Some(ramp) = ramp {
                 cells(items, &group.paths, ramp, scales, panel)?;

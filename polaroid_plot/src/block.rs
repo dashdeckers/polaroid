@@ -71,7 +71,7 @@ fn drawn(
     shapes: Shapes,
 ) -> LazyFrame {
     let packed: Vec<Expr> = std::iter::once(col(PLOT))
-        .chain(kept(&plot, &shapes.keys))
+        .chain(kept(&shapes.keys))
         .collect();
     let inputs: Vec<Expr> = shapes
         .columns

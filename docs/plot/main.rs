@@ -13,6 +13,7 @@ mod figures;
 mod legends;
 mod limits;
 mod marks;
+mod own;
 mod panels;
 mod pictures;
 mod share;

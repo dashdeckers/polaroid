@@ -9,14 +9,14 @@ use polaroid_core::Refusal;
 use polars::prelude::{ExplodeOptions, Expr, PlSmallStr, Schema, col, lit};
 
 use self::found::Found;
-use crate::spec::{Field, Layer, Limit, Plot, Scale};
+use crate::spec::{Field, Layer, Limit, Plot};
 
 /// The column of each channel of a plot, and what is gathered into them.
 pub(crate) struct Shapes {
     /// The column of the title.
     pub title: Option<Shape>,
-    /// The column of each limit read from the row, by its place, such as `/y_axis/limits/1`.
-    pub limits: BTreeMap<String, Shape>,
+    /// The column of each value read from the row by its place: a limit or a panel's title.
+    pub ones: BTreeMap<String, Shape>,
     /// The columns of `facet` and of `facet_rows` of each panel.
     pub facets: Vec<Split>,
     /// The columns of each layer's channels, panel by panel in the order of the layers.
@@ -88,7 +88,7 @@ pub(crate) fn shapes(
     let mut found = Found::new(plot, columns)?;
     let title = found.optional(plot.title.as_ref(), "/title")?;
     let mut facets = Vec::new();
-    let mut limits = BTreeMap::new();
+    let mut ones = BTreeMap::new();
     let mut keys = Vec::new();
     let mut layers = Vec::new();
     for (place, cell, panel) in plot.grid() {
@@ -98,6 +98,15 @@ pub(crate) fn shapes(
         ]
         .map(|(expr, name)| found.optional(expr.as_ref(), &format!("{place}/{name}")));
         facets.push((place.clone(), cell, [columns?, rows?]));
+        let at = format!("{place}/title");
+        if let Some(title) = found.optional(panel.title.as_ref(), &at)? {
+            if title.depth > 0 {
+                let why =
+                    "a title is one value per figure: in groups, take one, such as with `first()`";
+                return Err(Refusal::at(&at, why));
+            }
+            ones.insert(at, title);
+        }
         for (axis, name) in [
             (&panel.x_axis, "x_axis"),
             (&panel.y_axis, "y_axis"),
@@ -123,7 +132,7 @@ pub(crate) fn shapes(
                 if !shape.numbers {
                     return Err(Refusal::at(&at, "a limit is a number"));
                 }
-                limits.insert(at, shape);
+                ones.insert(at, shape);
             }
         }
         for (i, mark) in panel
@@ -139,7 +148,7 @@ pub(crate) fn shapes(
     let (exprs, columns) = found.columns();
     rules::follows(Shapes {
         title,
-        limits,
+        ones,
         facets,
         layers,
         exprs,
@@ -175,10 +184,7 @@ fn positions(layer: &Layer) -> Vec<(&'static str, &Expr)> {
 }
 
 /// Returns each key over the whole frame, named by its place: texts each once, numbers' two ends.
-pub(crate) fn kept(
-    plot: &Plot,
-    keys: &[Key],
-) -> Vec<Expr> {
+pub(crate) fn kept(keys: &[Key]) -> Vec<Expr> {
     let flat = ExplodeOptions {
         empty_as_null: false,
         keep_nulls: false,
@@ -188,18 +194,9 @@ pub(crate) fn kept(
         .map(|(i, key)| {
             let values =
                 (0..key.depth).fold(col(key.name.clone()), |values, _| values.explode(flat));
-            let values = match (
-                key.ends,
-                plot.colour_axis
-                    .scale,
-            ) {
-                (false, _) => values.unique_stable(),
-                (true, Scale::Log) => ends(
-                    values
-                        .clone()
-                        .filter(values.gt(lit(0.0))),
-                ),
-                (true, _) => ends(values),
+            let values = match key.ends {
+                false => values.unique_stable(),
+                true => ends(values),
             };
             values
                 .implode(true)
@@ -208,10 +205,19 @@ pub(crate) fn kept(
         .collect()
 }
 
-/// Returns the least and the greatest of `values`, in that order.
+/// Returns the least of `values`, the least above 0, for a log ramp, and the greatest.
 fn ends(values: Expr) -> Expr {
+    let positive = values
+        .clone()
+        .filter(
+            values
+                .clone()
+                .gt(lit(0.0)),
+        )
+        .min();
     values
         .clone()
         .min()
+        .append(positive, false)
         .append(values.max(), false)
 }

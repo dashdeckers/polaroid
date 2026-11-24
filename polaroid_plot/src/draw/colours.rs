@@ -17,7 +17,7 @@ use super::items::items;
 use super::ramp::{Ramped, ramp};
 use super::tracks::Tracks;
 use crate::shapes::Shapes;
-use crate::spec::{Legend, Palette, Plot};
+use crate::spec::{ColourAxis, Legend, Palette, Plot};
 use crate::valid::colour_of;
 use crate::value::Value;
 
@@ -30,7 +30,7 @@ pub(crate) type Keys = ScaleRef<Ordinal<String, Rgb>>;
 /// The scale of each `hue` by its column: keys, those the legend lists and their count, or a ramp.
 pub(crate) struct Colours {
     scales: BTreeMap<PlSmallStr, (Keys, Keys, usize, Cell)>,
-    ramps: BTreeMap<PlSmallStr, (Ramped, Cell)>,
+    ramps: BTreeMap<(PlSmallStr, Option<Cell>), (Ramped, Cell, ColourAxis)>,
 }
 
 /// Returns the colours of `palette`, in order.
@@ -57,6 +57,7 @@ impl Colours {
         let colours = palette(plot.palette);
         let mut scales = BTreeMap::new();
         let mut ramps = BTreeMap::new();
+        let grid = plot.grid();
         for (shape, cell) in shapes
             .layers
             .iter()
@@ -69,12 +70,32 @@ impl Colours {
                 ))
             })
         {
-            if scales.contains_key(&shape.name) || ramps.contains_key(&shape.name) {
+            if shape.numbers {
+                let own = grid
+                    .iter()
+                    .find(|(_, at, _)| *at == cell)
+                    .and_then(|(_, _, panel)| {
+                        panel
+                            .colour_axis
+                            .clone()
+                    });
+                let id = (
+                    shape.name.clone(),
+                    own.as_ref()
+                        .map(|_| cell),
+                );
+                if ramps.contains_key(&id) {
+                    continue;
+                }
+                let axis = own.unwrap_or_else(|| {
+                    plot.colour_axis
+                        .clone()
+                });
+                let ramp = ramp(plot.ramp, &axis, row.key(shape, true), figure);
+                ramps.insert(id, (ramp, cell, axis));
                 continue;
             }
-            if shape.numbers {
-                let ramp = ramp(plot, row.key(shape, true), figure);
-                ramps.insert(shape.name.clone(), (ramp, cell));
+            if scales.contains_key(&shape.name) {
                 continue;
             }
             let texts = |value: Option<&Value>| -> Vec<String> {
@@ -133,14 +154,20 @@ impl Colours {
             .map(|(keys, ..)| *keys)
     }
 
-    /// Returns the ramp of the numbers in the column `name`.
+    /// Returns the ramp of the numbers in the column `name` in the panel at `cell`.
     pub(crate) fn ramp(
         &self,
         name: &str,
+        cell: Cell,
     ) -> Option<Ramped> {
+        let name = PlSmallStr::from(name);
         self.ramps
-            .get(name)
-            .map(|(ramp, _)| *ramp)
+            .get(&(name.clone(), Some(cell)))
+            .or_else(|| {
+                self.ramps
+                    .get(&(name, None))
+            })
+            .map(|(ramp, ..)| *ramp)
     }
 
     /// Places a legend of each key and a colour bar of each ramp, an inset in its first facet.
@@ -160,8 +187,7 @@ impl Colours {
                 figure,
             );
         }
-        for (name, (ramp, cell)) in &self.ramps {
-            let axis = &plot.colour_axis;
+        for ((name, _), (ramp, cell, axis)) in &self.ramps {
             let title = axis
                 .label
                 .clone()

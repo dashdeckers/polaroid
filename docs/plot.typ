@@ -54,8 +54,8 @@ at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure for e
     [`line`], [`x y`], [`hue series tip colour opacity linewidth dash`],
     [`dots`], [`x y`], [`hue tip colour opacity`],
     [`rect`], [], [`x x2 y y2 hue tip colour opacity`],
-    [`rule_x`], [`x`], [`y y2 colour linewidth dash`],
-    [`rule_y`], [`y`], [`x x2 colour linewidth dash`],
+    [`rule_x`], [`x`], [`y y2 colour opacity linewidth dash`],
+    [`rule_y`], [`y`], [`x x2 colour opacity linewidth dash`],
     [`cells`], [`x y hue`], [`tip`])
   #example("plot/marks.rs", "every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says")
   #example("plot/marks.rs", "draw_refuses_what_the_check_refuses_before_it_reads_a_row")
@@ -101,8 +101,10 @@ at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure for e
 - *A `rule_y` from `x` to `x2`, or a `rule_x` from `y` to `y2`, runs along a part of the plot,* and
   its two ends enter the fitting of that other axis, as rustd3's rule has it.
   #example("plot/spans.rs", "a_rule_from_x_to_x2_runs_along_part_of_the_plot_and_its_ends_enter_the_fitting_of_x")
-- *An `opacity` fades a line, the dots or a rect, also beside a `hue`,* and the legend repeats it.
+- *An `opacity` fades a line, the dots, a rect or a rule, also beside a `hue`,* and the legend
+  repeats it.
   #example("plot/spans.rs", "an_opacity_beside_a_hue_fades_the_marks_and_the_legend_repeats_it")
+  #example("plot/own.rs", "a_rule_fades_by_its_opacity")
 - *`valid` refuses what cannot be drawn, at its field:* a size of 0 or less, no layer, a `colour`
   or a colour of `colours` CSS cannot read, an opacity out of 0 to 1, an end without its other, a
   rect of neither pair, limits that do not rise or a log axis from 0, and a format d3 cannot
@@ -336,7 +338,15 @@ and only facets join the equal titles of neighbours, also the facets of two face
   #example("plot/panels.rs", "height_ratios_and_width_ratios_split_the_plot_areas_as_matplotlib_does")
   #example("plot/panels.rs", "a_null_leaves_its_cell_empty_and_keeps_its_share_of_the_grid")
   #example("plot/split.rs", "ratios_count_panels_and_a_facet_splits_its_share_evenly")
-- *What is not a panel's stays the figure's:* `figures`, `title`, the colours, the legend, the
+- *A panel may have a `title` and a `colour_axis` of its own.* The title is one value a figure,
+  read from the row as the figure's `title` is; a faceted panel is titled by its facets, so a
+  `title` beside its `facet` is refused. A panel's `colour_axis` gives the hues of numbers in its
+  layers their own ramp, ends, kind and colour bar; the other panels keep the top-level one. The
+  ramp's ends are still those of the whole frame, the least above 0 for a log axis.
+  #example("plot/own.rs", "a_panel_is_titled_by_its_own_title_read_from_the_row")
+  #example("plot/own.rs", "a_panel_with_its_own_colour_axis_draws_its_own_ramp_and_bar")
+  #example("plot/own.rs", "each_refusal_of_a_panels_title_or_colour_axis_is_at_its_field")
+- *What is not a panel's stays the figure's:* `figures`, the colours, the legend, the
   theme, the size and the format. A value of a `hue` has one colour and one legend over all
   panels, and a legend in a corner sits in the first panel whose layers have its `hue`, in its
   first facet.
@@ -355,7 +365,7 @@ and only facets join the equal titles of neighbours, also the facets of two face
   and `facet_rows` beside `panels`, which go into the panel they split; a row shorter than the
   widest, which could mean empty cells or a panel across; a grid without a panel; ratios
   without `panels`, of another count, or not above 0; and in a panel a field it does not have,
-  such as `title`. Panels have no title.
+  such as `legend`.
   #example("plot/panels.rs", "each_refusal_of_panels_is_at_its_field")
 
 #figure(image("plot/pictures/sparkline.svg", width: 85%), caption: [`sparkline`: a spectrum on a
@@ -363,6 +373,8 @@ and only facets join the equal titles of neighbours, also the facets of two face
 #figure(image("plot/pictures/axles.svg", width: 95%), caption: [`axles`: a spectrum of each
   axle side by side, a facet in the top panel, over the speed they were measured at, drawn
   across the three; the facets share their axes, so the y tick labels show on the first only])
+#figure(image("plot/pictures/own-ramps.svg", width: 85%), caption: [`own-ramps`: two titled
+  panels of cells, the right on a `colour_axis` of its own, a square-root ramp with its own bar])
 #figure(image("plot/pictures/margins.svg", width: 75%), caption: [`margins`: the low orders of
   four cases as cells, each case's `level` over the orders above with `sharex` `"col"`, and its
   mean beside with `sharey` `"row"`])

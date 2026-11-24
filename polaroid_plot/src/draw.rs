@@ -45,7 +45,7 @@ pub fn draw(
     let kept = rows
         .clone()
         .lazy()
-        .select(kept(plot, &shapes.keys))
+        .select(kept(&shapes.keys))
         .collect()?;
     let keys = kept
         .columns()
@@ -94,6 +94,15 @@ pub(crate) fn figure(
     {
         let shared = facets.counts() != [None, None];
         facets.titles(&tracks, &mut figure);
+        if let Some(title) = shapes
+            .ones
+            .get(&format!("{place}/title"))
+            .and_then(|title| row.value(title))
+        {
+            figure
+                .panel_at(tracks.cell(cell, (0, 0)))
+                .title(title.text());
+        }
         let mut scales = Vec::new();
         let x_limits = limits(
             &panel.x_axis,
@@ -186,7 +195,7 @@ fn limits(
             Limit::Number(number) => *number,
             Limit::Expr(_) => {
                 let read = shapes
-                    .limits
+                    .ones
                     .get(&format!("{at}/{i}"))
                     .and_then(|shape| row.value(shape))
                     .map_or(f64::NAN, |value| value.number());

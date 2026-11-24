@@ -115,13 +115,13 @@ impl Mark {
             ),
             Mark::RuleX => (
                 &[
-                    X, Y, Y2, Colour, Linewidth, Dash,
+                    X, Y, Y2, Colour, Opacity, Linewidth, Dash,
                 ],
                 &[X],
             ),
             Mark::RuleY => (
                 &[
-                    Y, X, X2, Colour, Linewidth, Dash,
+                    Y, X, X2, Colour, Opacity, Linewidth, Dash,
                 ],
                 &[Y],
             ),

@@ -501,3 +501,30 @@ pub(crate) fn wrapped() -> (Value, Value) {
     });
     (json!(rows), args)
 }
+
+/// Returns the low orders of a case as cells in two panels, each titled, the right on its own ramp.
+pub(crate) fn own_ramps() -> (Value, Value) {
+    let mut rows = Vec::new();
+    for order in steps(0.0, 2.0, 9) {
+        for (rank, speed) in [(1, 0.6), (2, 0.1), (3, 0.9)] {
+            let level = speed * (-order * 2.0).exp() + 0.5 * (-((order - 1.0) / 0.3).powi(2)).exp();
+            rows.push(
+                json!({ "order": order, "rank": rank, "level": level, "filtered": level * 40.0,
+                              "before": "before", "after": "after the filter" }),
+            );
+        }
+    }
+    let cells = |hue: &str| json!([{ "mark": "cells", "x": column("order"), "y": column("rank"), "hue": column(hue) }]);
+    let args = json!({
+        "figures": { "by": [] },
+        "panels": [[
+            { "title": { "Alias": [first("before"), "left"] }, "layers": cells("level"),
+              "x_axis": { "label": "order" }, "y_axis": { "label": "case (rank)" } },
+            { "title": { "Alias": [first("after"), "right"] }, "layers": cells("filtered"),
+              "x_axis": { "label": "order" },
+              "colour_axis": { "label": "filtered level", "scale": "sqrt", "format": ".0f" } },
+        ]],
+        "width": 760, "height": 300,
+    });
+    (json!(rows), args)
+}

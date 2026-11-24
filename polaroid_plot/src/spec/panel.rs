@@ -8,7 +8,7 @@ use serde::de::value::{MapAccessDeserializer, StrDeserializer};
 use serde::de::{Error, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 
-use super::{Layer, Plot};
+use super::{ColourAxis, Layer, Plot};
 
 /// One panel of a grid: its own marks and axes, which fit what it draws.
 #[derive(Clone, Deserialize, JsonSchema)]
@@ -31,6 +31,12 @@ pub struct Panel {
     /// The count of facets of `facet` in a row before the next row, as seaborn's `col_wrap`.
     #[serde(default)]
     pub col_wrap: Option<usize>,
+    /// The title over the panel, one value a figure; a faceted panel is titled by its facets.
+    #[serde(default)]
+    pub title: Option<Expr>,
+    /// The colour bar of a hue of numbers in this panel alone: its own ramp, ends and title.
+    #[serde(default)]
+    pub colour_axis: Option<ColourAxis>,
     /// The facets of one x scale, as seaborn's `sharex`; all if left out.
     #[serde(default)]
     pub sharex: Option<Share>,
@@ -207,6 +213,8 @@ impl Plot {
                     .facet_rows
                     .clone(),
                 col_wrap: self.col_wrap,
+                title: None,
+                colour_axis: None,
                 sharex: self.sharex,
                 sharey: self.sharey,
             };

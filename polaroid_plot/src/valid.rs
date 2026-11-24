@@ -79,8 +79,27 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             ..Refusal::of(why)
         })?;
     }
-    let colour = &plot.colour_axis;
-    valid_axis(colour.limits, colour.scale, &colour.format, "/colour_axis")
+    for (at, colour) in std::iter::once((String::new(), &plot.colour_axis)).chain(
+        plot.grid()
+            .iter()
+            .filter_map(|(at, _, panel)| {
+                Some((
+                    at.clone(),
+                    panel
+                        .colour_axis
+                        .as_ref()?,
+                ))
+            })
+            .collect::<Vec<_>>(),
+    ) {
+        valid_axis(
+            colour.limits,
+            colour.scale,
+            &colour.format,
+            &format!("{at}/colour_axis"),
+        )?;
+    }
+    Ok(())
 }
 
 /// Refuses ratios that do not fit `panels`, and beside `panels` a short row or a one-panel field.
@@ -167,9 +186,22 @@ fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// Refuses a `col_wrap` without a `facet`, beside `facet_rows`, or of 0.
+/// Refuses a title on a faceted panel, and a `col_wrap` without `facet`, beside `facet_rows`, or 0.
 fn valid_wraps(plot: &Plot) -> Result<(), Refusal> {
     for (at, _, panel) in plot.grid() {
+        if panel
+            .title
+            .is_some()
+            && (panel
+                .facet
+                .is_some()
+                || panel
+                    .facet_rows
+                    .is_some())
+        {
+            let why = "a faceted panel is titled by its facets: leave out `title`";
+            return Err(Refusal::at(&format!("{at}/title"), why));
+        }
         let Some(wrap) = panel.col_wrap else {
             continue;
         };

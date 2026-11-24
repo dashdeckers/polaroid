@@ -20,8 +20,8 @@ const TABLE: [(&str, &str, &str); 6] = [
     ),
     ("dots", "x y", "hue tip colour opacity"),
     ("rect", "", "x x2 y y2 hue tip colour opacity"),
-    ("rule_x", "x", "y y2 colour linewidth dash"),
-    ("rule_y", "y", "x x2 colour linewidth dash"),
+    ("rule_x", "x", "y y2 colour opacity linewidth dash"),
+    ("rule_y", "y", "x x2 colour opacity linewidth dash"),
     ("cells", "x y hue", "tip"),
 ];
 

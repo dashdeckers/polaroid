@@ -14,6 +14,7 @@ use super::examples::{
     heat,
     hills,
     margins,
+    own_ramps,
     peak,
     scatter,
     sparkline,
@@ -131,4 +132,9 @@ fn a_spectrum_up_to_the_ceiling_its_row_gives_is_drawn_as_its_picture() -> Resul
 #[test]
 fn seven_cases_wrapped_four_to_a_row_are_drawn_as_their_picture() -> Result {
     same("wrapped", &picture(wrapped())?)
+}
+
+#[test]
+fn two_titled_panels_the_right_on_its_own_ramp_are_drawn_as_their_picture() -> Result {
+    same("own-ramps", &picture(own_ramps())?)
 }
