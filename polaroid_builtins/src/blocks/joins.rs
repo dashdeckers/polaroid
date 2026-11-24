@@ -1,10 +1,11 @@
 //! The join of two frames, with every join Polars has: on equal keys, as-of, semi, anti, cross.
 
 use polaroid_core::{Block, Input, Refusal};
-use polars::prelude::{Expr, JoinArgs, LazyFrame};
+use polars::prelude::{Expr, JoinArgs, JoinType, LazyFrame, PlSmallStr, col};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use super::lengths::rising;
 use crate::Filled;
 
 /// Joins the `left` frame to the `right` frame where the keys match, as Polars' `JoinArgs` say.
@@ -44,8 +45,43 @@ impl Block<2, 1> for Join {
             .options
             .0
             .clone();
-        Ok([left
-            .frame
-            .join(right.frame, &self.left_on, &self.right_on, args)])
+        let (left, right) = match &args.how {
+            JoinType::AsOf(asof) if asof.check_sortedness => (
+                grouped(left, &self.left_on, &asof.left_by, "left")?,
+                grouped(right, &self.right_on, &asof.right_by, "right")?,
+            ),
+            _ => (left.frame, right.frame),
+        };
+        Ok([left.join(right, &self.left_on, &self.right_on, args)])
     }
+}
+
+/// Stops the run where the key of one side of an as-of join with groups goes down in a group.
+fn grouped(
+    side: Input,
+    on: &[Expr],
+    by: &Option<Vec<PlSmallStr>>,
+    name: &str,
+) -> Result<LazyFrame, Refusal> {
+    let (Some(by @ [_, ..]), [on]) = (by.as_deref(), on) else {
+        return Ok(side.frame);
+    };
+    let Ok(key) = on.to_field(&side.columns) else {
+        return Ok(side.frame);
+    };
+    let groups: Vec<Expr> = by
+        .iter()
+        .map(|by| col(by.clone()))
+        .collect();
+    let highest = on
+        .clone()
+        .cum_max(false)
+        .over(groups)?;
+    let why = format!(
+        "`{}` of the {name} frame goes down here: sort the frame by it before `join`",
+        key.name()
+    );
+    Ok(side
+        .frame
+        .filter(rising(on.clone(), highest, why)))
 }

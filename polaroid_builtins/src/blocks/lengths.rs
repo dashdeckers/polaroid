@@ -1,13 +1,17 @@
-//! Lengths of windows read from Polars' texts, and the index column the windows are laid on.
+//! Lengths of windows read from Polars' texts, and the index the windows are laid on and its order.
 
 use polaroid_core::{Input, Refusal};
 use polars::prelude::{
+    Column,
     Duration,
     Expr,
     LazyFrame,
     PlSmallStr,
+    PolarsError,
     Schema,
+    col,
     ensure_duration_matches_dtype,
+    lit,
 };
 
 /// Reads a length as Polars writes it, such as `1h30m`, or `10i` for ten steps of the index.
@@ -86,4 +90,35 @@ pub(super) fn apart(
         }
     }
     Ok(())
+}
+
+/// Stops the run where the index of a window block without keys goes down, which Polars misses.
+pub(super) fn ordered(
+    frame: LazyFrame,
+    index: &PlSmallStr,
+    keys: &[Expr],
+    block: &str,
+) -> LazyFrame {
+    let why = format!("`{index}` goes down here: sort the frame by it before `{block}`");
+    let index = col(index.clone());
+    match keys.is_empty() {
+        true => frame.filter(rising(index.clone(), index.cum_max(false), why)),
+        false => frame,
+    }
+}
+
+/// Returns a filter of all rows that stops the run with `why` where `index` is below `highest`.
+pub(super) fn rising(
+    index: Expr,
+    highest: Expr,
+    why: String,
+) -> Expr {
+    let stop = move |kept: Column| match kept.bool()?.all() {
+        true => Ok(kept),
+        false => Err(PolarsError::ComputeError(why.clone().into())),
+    };
+    index
+        .gt_eq(highest)
+        .fill_null(lit(true))
+        .map(stop, |_, field| Ok(field.clone()))
 }

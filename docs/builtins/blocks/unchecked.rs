@@ -1,10 +1,15 @@
 //! Beyond the check of a window block: an unsorted or null index, and Polars' own gaps.
 
+use std::fs;
+
 use polaroid_core::FrameId;
+use polaroid_run::{Mode, Output, run as run_all};
 use polars::prelude::{DataType, TimeUnit, col};
 use serde_json::{Value, json};
 
 use super::windows::{expr, nodes, windowed};
+use crate::core_tests::blocks::Scratch;
+use crate::run_tests::blocks::seen;
 use crate::{Result, checked, node, numbers, run, stopped};
 
 /// Returns the args of `block` over the index `t` that sum `n` in windows of two steps.
@@ -19,60 +24,82 @@ fn summed(block: &str) -> Result<Value> {
     Ok(args)
 }
 
+/// Returns the nodes of `block` over two tables of `t` stacked by `concat`.
+fn stacked(
+    block: &str,
+    first: Value,
+    second: Value,
+) -> Result<Value> {
+    Ok(json!([
+        node("first", "table", json!([]), json!({ "rows": first })),
+        node("second", "table", json!([]), json!({ "rows": second })),
+        node(
+            "both",
+            "concat",
+            json!(["first/frame", "second/frame"]),
+            json!({})
+        ),
+        node("block", block, json!(["both/frame"]), summed(block)?),
+    ]))
+}
+
 #[test]
-fn group_by_dynamic_without_keys_over_an_unsorted_index_gives_wrong_rows_without_a_word() -> Result
-{
-    let rows =
-        json!({ "t": [3, 1, 2, 5, 4], "k": [1, 1, 2, 2, 1], "n": [1, 10, 100, 1000, 10000] });
+fn group_by_dynamic_without_keys_over_an_unsorted_index_stops_the_run() -> Result {
+    let rows = json!({ "t": [3, 1, 2, 5, 4], "n": [1, 10, 100, 1000, 10000] });
     let args = summed("group_by_dynamic")?;
-    let grouped = windowed("group_by_dynamic", rows.clone(), json!([]), args.clone())?;
-    // the windows from 0, 2 and 4 hold 10, 101 and 11000; streamed, Polars never checks the order
-    assert_eq!(numbers(&grouped, "t")?, [2, 4]);
-    assert_eq!(numbers(&grouped, "n")?, [111, 11000]);
-    // with keys, Polars checks the order within each key and stops, in both blocks
-    for (block, mut keyed) in [
-        ("group_by_dynamic", args),
-        ("rolling", summed("rolling")?),
-    ] {
-        keyed["group_by"] = json!([{ "Column": "k" }]);
-        let unsorted = stopped(windowed(block, rows.clone(), json!([]), keyed));
-        assert_eq!(unsorted.as_deref(), Some("input data is not sorted"));
-    }
-    // `rolling` checks the order within one input, and stops
-    let unsorted = stopped(windowed("rolling", rows, json!([]), summed("rolling")?));
-    let why = "argument in operation 'rolling' is not sorted, please sort the 'expr/series/column' \
-               first";
+    let unsorted = stopped(windowed("group_by_dynamic", rows, json!([]), args));
+    let why = "`t` goes down here: sort the frame by it before `group_by_dynamic`";
     assert_eq!(unsorted.as_deref(), Some(why));
     Ok(())
 }
 
 #[test]
-fn rolling_over_two_sorted_frames_stacked_by_concat_gives_wrong_rows_without_a_word() -> Result {
-    let first = json!({ "rows": { "t": [0, 1, 2], "n": [1, 10, 100] } });
-    let second = json!({ "rows": { "t": [0, 1, 2], "n": [1000, 10000, 100000] } });
-    let stacked = |block: &str| -> Result<Value> {
-        Ok(json!([
-            node("first", "table", json!([]), first.clone()),
-            node("second", "table", json!([]), second.clone()),
-            node(
-                "both",
-                "concat",
-                json!(["first/frame", "second/frame"]),
-                json!({})
-            ),
-            node("block", block, json!(["both/frame"]), summed(block)?),
-        ]))
-    };
-    // the check of order does not cross the seam between the two inputs when streamed
-    let rolled = run(stacked("rolling")?)?.1?;
+fn a_window_block_over_two_sorted_frames_stacked_by_concat_stops_the_run_at_the_seam() -> Result {
+    let first = json!({ "t": [0, 1, 2], "n": [1, 10, 100] });
+    let second = json!({ "t": [0, 1, 2], "n": [1000, 10000, 100000] });
+    for block in ["rolling", "group_by_dynamic"] {
+        let seam = stopped(run(stacked(block, first.clone(), second.clone())?)?.1);
+        let why = format!("`t` goes down here: sort the frame by it before `{block}`");
+        assert_eq!(seam, Some(why));
+    }
+    Ok(())
+}
+
+#[test]
+fn a_sorted_index_passes_polaroids_filter_with_its_rows_and_their_order_unchanged() -> Result {
+    let first = json!({ "t": [0, 1, 2], "n": [1, 10, 100] });
+    let later = json!({ "t": [3, 4, 5], "n": [1000, 10000, 100000] });
+    let rolled = run(stacked("rolling", first, later)?)?.1?;
+    assert_eq!(numbers(&rolled, "t")?, [0, 1, 2, 3, 4, 5]);
     assert_eq!(
         numbers(&rolled, "n")?,
         [
-            1, 11, 111110, 111110, 111110, 111110
+            1, 11, 110, 1100, 11000, 110000
         ]
     );
-    let grouped = run(stacked("group_by_dynamic")?)?.1?;
-    assert_eq!(numbers(&grouped, "n")?, [11, 111100]);
+    let twice = json!({ "t": [0, 0, 1, 1, 2], "n": [1, 10, 100, 1000, 10000] });
+    let args = summed("group_by_dynamic")?;
+    let grouped = windowed("group_by_dynamic", twice, json!([]), args)?;
+    assert_eq!(numbers(&grouped, "n")?, [1111, 10000]);
+    Ok(())
+}
+
+#[test]
+fn with_keys_polars_stops_on_an_index_unsorted_in_a_key_and_passes_one_sorted_in_each() -> Result {
+    let rows =
+        json!({ "t": [3, 1, 2, 5, 4], "k": [1, 1, 2, 2, 1], "n": [1, 10, 100, 1000, 10000] });
+    for block in ["group_by_dynamic", "rolling"] {
+        let mut keyed = summed(block)?;
+        keyed["group_by"] = json!([{ "Column": "k" }]);
+        let unsorted = stopped(windowed(block, rows.clone(), json!([]), keyed));
+        assert_eq!(unsorted.as_deref(), Some("input data is not sorted"));
+    }
+    let within =
+        json!({ "t": [2, 3, 0, 1, 4], "k": [1, 1, 2, 2, 2], "n": [1, 10, 100, 1000, 10000] });
+    let mut keyed = summed("rolling")?;
+    keyed["group_by"] = json!([{ "Column": "k" }]);
+    let rolled = windowed("rolling", within, json!([]), keyed)?;
+    assert_eq!(numbers(&rolled, "n")?, [1, 11, 100, 1100, 10000]);
     Ok(())
 }
 
@@ -112,6 +139,58 @@ fn the_bounds_of_windows_over_dates_are_dates_at_the_check_and_datetimes_at_the_
             .column("_lower_boundary")?
             .dtype(),
         &microseconds
+    );
+    Ok(())
+}
+
+#[test]
+fn a_part_read_by_a_window_block_and_by_a_writer_is_computed_once() -> Result {
+    let scratch = Scratch::new();
+    let pipeline = scratch
+        .0
+        .join("plant.json");
+    fs::write(&pipeline, "{}")?;
+    let output = Output::open(
+        &scratch
+            .0
+            .join("out"),
+        &pipeline,
+    )?;
+    let rows = json!({ "t": [0, 1, 2], "n": [1, 10, 100] });
+    let nodes = json!([
+        node("rows", "table", json!([]), json!({ "rows": rows })),
+        node(
+            "tally",
+            "tally",
+            json!(["rows/frame"]),
+            json!({ "name": "windowed" })
+        ),
+        node(
+            "write",
+            "write_csv",
+            json!(["tally/frame"]),
+            json!({ "path": "rows.csv" })
+        ),
+        node(
+            "block",
+            "rolling",
+            json!(["tally/frame"]),
+            summed("rolling")?
+        ),
+    ]);
+    let frame = FrameId::new("block".into(), "frame");
+    run_all(
+        &checked(nodes)?,
+        &[frame],
+        &["write".into()],
+        &output,
+        Mode::Swap,
+    )?;
+    assert_eq!(
+        seen("windowed")
+            .iter()
+            .sum::<usize>(),
+        3
     );
     Ok(())
 }

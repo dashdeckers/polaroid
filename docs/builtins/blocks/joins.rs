@@ -5,7 +5,16 @@ use polaroid_core::{Block, FrameId, Refusal, Stage};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::{Result, checked, node, numbers, numbers_or_nulls, read_and_planned, sorted};
+use crate::{
+    Result,
+    checked,
+    faults_of,
+    node,
+    numbers,
+    numbers_or_nulls,
+    read_and_planned,
+    sorted,
+};
 
 /// Returns the args of an as-of join on `t` whose `AsOf` is `given`.
 fn asof(given: Value) -> Value {
@@ -173,14 +182,93 @@ fn an_asof_join_refuses_keys_that_are_not_sorted_unless_check_sortedness_is_off(
 }
 
 #[test]
-fn an_asof_join_with_left_by_and_right_by_gives_wrong_rows_over_unsorted_keys_without_a_fault()
+fn an_asof_join_with_left_by_and_right_by_over_unsorted_keys_stops_unless_check_sortedness_is_off()
 -> Result {
     let left = df!("t" => [5i64, 1, 10], "g" => ["a", "a", "a"])?;
     let right = df!("t" => [1i64, 4, 6], "g" => ["a", "a", "a"], "b" => [1i64, 4, 6])?;
+    let by = json!({ "left_by": ["g"], "right_by": ["g"] });
+    let stopped = read_and_planned::<Join, 2>(asof(by.clone()), [&left, &right]);
+    let why = "`t` of the left frame goes down here: sort the frame by it before `join`";
+    assert_eq!(
+        stopped
+            .err()
+            .map(|error| error.to_string())
+            .as_deref(),
+        Some(why)
+    );
+    let stopped = read_and_planned::<Join, 2>(asof(by.clone()), [&right, &left]);
+    let why = "`t` of the right frame goes down here: sort the frame by it before `join`";
+    assert_eq!(
+        stopped
+            .err()
+            .map(|error| error.to_string())
+            .as_deref(),
+        Some(why)
+    );
+    let mut unchecked = by;
+    unchecked["check_sortedness"] = json!(false);
+    let joined = read_and_planned::<Join, 2>(asof(unchecked), [&left, &right])?;
+    assert_eq!(numbers(&joined, "b")?, [4, 4, 6]);
+    Ok(())
+}
+
+#[test]
+fn an_asof_join_with_groups_sorted_within_each_and_not_overall_passes_unchanged() -> Result {
+    let left = df!("t" => [2i64, 3, 0, 1], "g" => ["a", "a", "b", "b"])?;
+    let right =
+        df!("t" => [0i64, 3, 1, 2], "g" => ["a", "a", "b", "b"], "b" => [10i64, 13, 11, 12])?;
     let by = asof(json!({ "left_by": ["g"], "right_by": ["g"] }));
     let joined = read_and_planned::<Join, 2>(by, [&left, &right])?;
-    // sorted, the row of 1 would match 1; Polars prints a warning and checks nothing
-    assert_eq!(numbers(&joined, "b")?, [4, 4, 6]);
+    assert_eq!(numbers(&joined, "t")?, [2, 3, 0, 1]);
+    assert_eq!(
+        numbers_or_nulls(&joined, "b")?,
+        [
+            Some(10),
+            Some(13),
+            None,
+            Some(11)
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn an_asof_join_with_empty_groups_has_no_groups_and_polars_checks_its_keys() -> Result {
+    let left = df!("t" => [1i64, 5, 10], "g" => ["a", "a", "a"])?;
+    let right = df!("t" => [1i64, 4, 6], "g" => ["a", "a", "a"], "b" => [1i64, 4, 6])?;
+    let empty = asof(json!({ "left_by": [], "right_by": [] }));
+    let joined = read_and_planned::<Join, 2>(empty.clone(), [&left, &right])?;
+    assert_eq!(numbers(&joined, "b")?, [1, 4, 6]);
+    let unsorted = df!("t" => [5i64, 1, 10], "g" => ["a", "a", "a"])?;
+    let stopped = read_and_planned::<Join, 2>(empty, [&unsorted, &right]);
+    let why = stopped
+        .err()
+        .map(|error| error.to_string());
+    assert!(why.is_some_and(|why| why.contains("not sorted")));
+    Ok(())
+}
+
+#[test]
+fn an_asof_join_with_groups_over_a_missing_key_is_a_fault_of_polars_at_the_check() -> Result {
+    let on = json!([{ "Column": "gone" }]);
+    let how = json!({ "AsOf": { "left_by": ["g"], "right_by": ["g"] } });
+    let rows = json!({ "rows": { "t": [1], "g": ["a"] } });
+    let found = faults_of(json!([
+        node("left", "table", json!([]), rows.clone()),
+        node("right", "table", json!([]), rows),
+        node(
+            "block",
+            "join",
+            json!(["left/frame", "right/frame"]),
+            json!({ "left_on": on, "right_on": on, "options": { "how": how } })
+        ),
+    ]))?;
+    assert_eq!(
+        found
+            .first()
+            .map(|fault| fault.0),
+        Some(Stage::Columns)
+    );
     Ok(())
 }
 

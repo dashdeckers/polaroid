@@ -66,6 +66,7 @@ fn blocks_returns_every_built_in_block_for_a_registry_beside_a_programs_own() {
         "write_files",
         "rows",
         "scan",
+        "tally",
     ];
     assert_eq!(names, all);
 }

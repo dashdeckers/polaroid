@@ -36,6 +36,17 @@ mod core_tests {
     pub mod blocks;
 }
 
+/// The runner's test blocks, read from their own files; these tests use only its `tally`.
+#[path = "../run"]
+#[allow(
+    dead_code,
+    unused_imports,
+    reason = "the tests here use only some of them"
+)]
+mod run_tests {
+    pub mod blocks;
+}
+
 /// The result of a test: any error fails it.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
@@ -47,7 +58,7 @@ fn temporary() -> PathBuf {
     std::env::temp_dir().join(file)
 }
 
-/// Returns a registry of the built-ins and the tests' sources, as a program makes its own.
+/// Returns a registry of the built-ins, the tests' sources and `tally`, as a program makes its own.
 fn registry() -> Registry {
     Registry::new(
         blocks()
@@ -55,6 +66,7 @@ fn registry() -> Registry {
             .chain([
                 block::<Rows, _, _>("rows"),
                 block::<Scan, _, _>("scan"),
+                block::<run_tests::blocks::Tally, _, _>("tally"),
             ]),
     )
 }

@@ -597,11 +597,21 @@ incomplete, not faulty, as every node is.
   #example("builtins/blocks/joins.rs", "a_tolerance_of_an_asof_join_is_a_length_of_time_for_a_key_of_times")
 - *An as-of join matches equal keys and checks that its keys are sorted, unless the pipeline file
   says otherwise,* as Python's does; Polars' Rust default has both off. Without the check, keys that
-  are not sorted give wrong rows without a word. *With `left_by` and `right_by` the keys are not
-  checked:* Polars skips the check, prints a warning on the error output, and gives wrong rows for
-  keys that are not sorted, as Python does. Polars documents this under `check_sortedness`; polaroid
-  gives no warning of its own, and does not refuse them, since a check of sortedness needs the rows.
-  #example("builtins/blocks/joins.rs", "an_asof_join_with_left_by_and_right_by_gives_wrong_rows_over_unsorted_keys_without_a_fault")
+  are not sorted give wrong rows without a word. *With `left_by` and `right_by` Polars skips its
+  check* in both engines (it documents this under `check_sortedness`, and Python warns), *so
+  polaroid adds the window blocks' filter to each side, within its groups, and the run stops*
+  where a key goes down: "\`t\` of the left frame goes down here: sort the frame by it before
+  \`join\`" (@builtins-windows). Groups each sorted but not sorted overall pass unchanged; empty
+  lists of groups are no groups, and Polars checks the keys itself. *Within groups the filter
+  costs more:* Polars has no streaming step for it, so each side passes an in-memory step, a
+  filter after the join on a left column no longer reaches the left frame's scan, and the join
+  took 47.8 ms where it took 22.6 ms over a million sorted rows. Each side was held whole before
+  too, by Polars' in-memory join or by the sort that ordered it; the new step holds it once more,
+  so at worst a side is in memory twice (read from the physical plans, not measured).
+  `check_sortedness: false` takes the filter out for input known to be sorted, and then nothing is
+  checked, as the file says.
+  #example("builtins/blocks/joins.rs", "an_asof_join_with_left_by_and_right_by_over_unsorted_keys_stops_unless_check_sortedness_is_off", "an_asof_join_with_groups_sorted_within_each_and_not_overall_passes_unchanged")
+  #example("builtins/blocks/joins.rs", "an_asof_join_with_empty_groups_has_no_groups_and_polars_checks_its_keys", "an_asof_join_with_groups_over_a_missing_key_is_a_fault_of_polars_at_the_check")
   #example("builtins/blocks/joins.rs", "an_asof_join_refuses_keys_that_are_not_sorted_unless_check_sortedness_is_off")
 - *A tolerance of time for a key of numbers is a fault at stage `Panic`:* Polars panics when it
   finds the columns, and the check catches the panic as it catches every other.
@@ -850,7 +860,7 @@ text; `rename`'s `mapping` names columns by text, as before, and reads as it did
   )
 }
 
-== Blocks of windows
+== Blocks of windows <builtins-windows>
 
 `rolling` and `group_by_dynamic` compute their `aggs` over windows, as `group_by` computes them
 over groups. *A window is a stretch of the column `index_column`,* of datetimes, dates or
@@ -940,21 +950,22 @@ so an upgrade cannot move it, and has its row in the table of defaults (@builtin
   #example("builtins/blocks/unchecked.rs", "the_bounds_of_windows_over_dates_are_dates_at_the_check_and_datetimes_at_the_run")
 
 *The frame must be sorted by `index_column`, within each group of keys, and the index may hold no
-null:* the check reads no rows, so it cannot see either. A null stops the run. Of the order, a
-run, which streams, sees less than Polars' engine in memory, which stops on every unsorted index:
+null:* the check reads no rows, so it cannot see either, and a run stops on both. A null stops it
+with Polars' text. With keys, Polars checks the order within each key and stops with "input data
+is not sorted". Without keys, Polars' streaming engine, which a run uses, checks too little: it
+never checks the order of `group_by_dynamic`, and checks `rolling` within one input but not
+across the seam of a `concat`, so both would give wrong rows without a word (Python 1.43, 1.44
+and 2.1 alike). *So polaroid adds a filter of its own to the plan of a block without keys, and
+the run stops where the index goes down:* "\`t\` goes down here: sort the frame by it before
+\`rolling\`". `explain` shows the filter in front of the window,
+`((col("t") >= col("t").cum_max())).fill_null([true]).map()`, where `map` is polaroid's
+function; it keeps every row, streams, and costs about 4 milliseconds per million rows. Sorted
+rows pass with their order unchanged, and a `sort` before the block keeps a run right.
 
-- *`group_by_dynamic` without keys never checks the order when streamed, and gives wrong rows
-  without a word.*
-- *`rolling` checks the order within one input, and stops, but not across the seam of a
-  `concat`:* two sorted frames stacked give wrong rows without a word.
-- *With keys, both check the order within each key and stop,* and after a `sort` both are right.
-
-Python 1.43, 1.44 and 2.1 do the same when they stream. Nothing is refused, since it needs the
-rows; a `sort` before the block keeps it right. The cases are to be reported to Polars.
-
-#example("builtins/blocks/unchecked.rs", "group_by_dynamic_without_keys_over_an_unsorted_index_gives_wrong_rows_without_a_word")
-#example("builtins/blocks/unchecked.rs", "rolling_over_two_sorted_frames_stacked_by_concat_gives_wrong_rows_without_a_word")
-#example("builtins/blocks/unchecked.rs", "a_null_in_the_index_of_a_window_block_stops_the_run_with_polars_text")
+#example("builtins/blocks/unchecked.rs", "group_by_dynamic_without_keys_over_an_unsorted_index_stops_the_run")
+#example("builtins/blocks/unchecked.rs", "a_window_block_over_two_sorted_frames_stacked_by_concat_stops_the_run_at_the_seam", "a_part_read_by_a_window_block_and_by_a_writer_is_computed_once")
+#example("builtins/blocks/unchecked.rs", "a_sorted_index_passes_polaroids_filter_with_its_rows_and_their_order_unchanged")
+#example("builtins/blocks/unchecked.rs", "with_keys_polars_stops_on_an_index_unsorted_in_a_key_and_passes_one_sorted_in_each", "a_null_in_the_index_of_a_window_block_stops_the_run_with_polars_text")
 
 An old file wrote `index_column` as a name, `"t"`; it is now an expression, and the old text is
 refused there.
@@ -1553,6 +1564,10 @@ of an upgrade have to show. The defaults of a block's own fields, such as `n` of
   Python 1.44 refuses with an error and Python 1.43 with an error unless `on` is empty.
 + *A float of a pivot's `on_columns` over 32-bit floats is read in that width,* where Python
   compares it as a 64-bit float and misses the rows of `0.1`.
++ *Stops Python does not have:* a window block without keys over an index that goes down stops
+  the run, where Python's streaming engine gives wrong rows without a word; an as-of join with
+  groups over keys that go down stops it, where Python warns and gives wrong rows in both engines
+  (@builtins-windows).
 + *Lists stay lists:* `descending` and `nulls_last` are lists in Polars' JSON, so a pipeline file
   writes `[true]` where Python takes `True`.
 + *A compression is Polars' variant with its level inside:* `{"Gzip": {"level": 6}}` for

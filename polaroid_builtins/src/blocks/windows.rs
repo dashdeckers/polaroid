@@ -13,7 +13,7 @@ use polars::prelude::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use super::lengths::{apart, indexed, length, window};
+use super::lengths::{apart, indexed, length, ordered, window};
 
 /// Computes `aggs` over the window of `index_column` at each row: as many rows out as in.
 #[derive(Deserialize, JsonSchema)]
@@ -150,6 +150,7 @@ impl Block for Rolling {
         ];
         let (frame, index) = indexed(&input, &self.index_column, &lengths)?;
         apart(&self.aggs, &input.columns, &[&index])?;
+        let frame = ordered(frame, &index, &self.group_by, "rolling");
         Ok([frame
             .rolling(Expr::Column(index), &self.group_by, options)
             .agg(&self.aggs)])
@@ -185,6 +186,7 @@ impl Block for GroupByDynamic {
             false => &[&index],
         };
         apart(&self.aggs, &input.columns, bounds)?;
+        let frame = ordered(frame, &index, &self.group_by, "group_by_dynamic");
         Ok([frame
             .group_by_dynamic(Expr::Column(index), &self.group_by, options)
             .agg(&self.aggs)])
