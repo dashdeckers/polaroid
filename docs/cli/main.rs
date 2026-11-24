@@ -1,5 +1,6 @@
 //! The command line's tests: each one runs the binary and pins a rule of the handbook.
 
+mod chain;
 mod check;
 mod hand_over;
 mod plugins;

@@ -190,3 +190,49 @@ fn a_plugins_directory_named_twice_is_read_once() -> Result {
     );
     Ok(())
 }
+
+#[cfg(unix)]
+#[test]
+fn a_plugin_directory_reached_through_a_link_is_found_at_the_link_and_loads() -> Result {
+    let scratch = Scratch::new()?;
+    scratch.install("build/utils", UTILS)?;
+    std::fs::create_dir_all(scratch.path("first/plugins"))?;
+    std::os::unix::fs::symlink(
+        scratch.path("build/utils"),
+        scratch.path("first/plugins/utils"),
+    )?;
+    let found = scratch.find();
+    assert_eq!(
+        seen(&found),
+        (vec![scratch.path("first/plugins/utils")], vec![])
+    );
+    assert_eq!(
+        scratch
+            .load("utils")?
+            .name(),
+        "utils"
+    );
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn a_library_reached_through_a_link_is_found_and_loads() -> Result {
+    let scratch = Scratch::new()?;
+    let built = scratch.install("build", UTILS)?;
+    std::fs::create_dir_all(scratch.path("first/plugins/utils"))?;
+    std::os::unix::fs::symlink(
+        built,
+        scratch.path(&format!(
+            "first/plugins/utils/{}",
+            library_file("polaroid_utils")
+        )),
+    )?;
+    assert_eq!(
+        scratch
+            .load("utils")?
+            .name(),
+        "utils"
+    );
+    Ok(())
+}

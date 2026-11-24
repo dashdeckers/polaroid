@@ -418,6 +418,9 @@ log. A run logs:
 - *The log says when Polars ran the last collect or a level without sharing,* naming which, and
   says nothing of it otherwise.
   #example("cli/run/log.rs", "the_log_says_when_polars_ran_the_last_collect_without_sharing_and_not_otherwise", "the_log_names_the_kept_frames_of_a_level_that_polars_ran_without_sharing")
+- *A chain of five thousand nodes is checked and run by the binary,* and the rows its filters keep
+  are written (@run).
+  #example("cli/chain.rs", "check_and_run_of_a_chain_of_five_thousand_nodes_end_with_the_rows_written")
 
 == What it does not do
 

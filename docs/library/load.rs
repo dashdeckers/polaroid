@@ -6,8 +6,19 @@ use polaroid_plugin::{Kind, Library};
 use polaroid_utils::Utils;
 
 use crate::refused::refused_when_loaded;
-use crate::shared::queries::{built, library_file};
-use crate::{ABORTING, ANOTHER_POLARS, NO_ROWS, PANICKING, Result, Scratch, UTILS, refused};
+use crate::shared::queries::library_file;
+use crate::{
+    ABORTING,
+    ANOTHER_POLARS,
+    NO_ROWS,
+    PANICKING,
+    Result,
+    Scratch,
+    UTILS,
+    patched,
+    refused,
+    without,
+};
 
 #[test]
 fn a_found_plugin_loaded_has_the_seven_kernels_of_utils_with_their_kinds() -> Result {
@@ -151,6 +162,39 @@ fn a_library_that_describes_a_kernel_it_does_not_export_is_refused_when_loaded()
     Ok(())
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn a_library_that_needs_a_missing_library_does_not_load_and_polars_does_not_say_which() -> Result {
+    let reason = refusal(patched("libgcc_s.so.1\0", "libgcc_X.so.1\0")?)?;
+    assert_eq!(
+        reason,
+        "does not load: error loading dynamic library: dlopen failed"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_library_whose_description_lacks_a_field_is_refused_as_built_with_another_polaroid_plugin()
+-> Result {
+    let reason = refusal(patched("unwinds", "unwound")?)?;
+    let start = "has a description that does not read, as a library built with another \
+                 `polaroid_plugin` has: build it again with this polaroid's (missing field \
+                 `unwinds`";
+    assert!(reason.starts_with(start), "{reason}");
+    Ok(())
+}
+
+#[test]
+fn a_library_that_describes_a_kernel_with_no_kernel_name_is_refused_when_loaded() -> Result {
+    let reason = refusal(patched("apply_butterworth", "Apply_butterworth")?)?;
+    let rule = "it has lower-case letters, digits and `_`, and starts with a letter";
+    assert_eq!(
+        reason,
+        format!("describes the kernel `Apply_butterworth`, which is not a kernel name: {rule}")
+    );
+    Ok(())
+}
+
 #[test]
 fn loading_reads_the_exports_again_so_a_library_replaced_after_finding_is_refused() -> Result {
     let scratch = Scratch::new()?;
@@ -175,20 +219,20 @@ fn loading_reads_the_exports_again_so_a_library_replaced_after_finding_is_refuse
     Ok(())
 }
 
-/// Returns the bytes of the library of `utils` with `symbol` renamed, so that it is not exported.
-fn without(symbol: &str) -> Result<Vec<u8>> {
-    let symbol = format!("{symbol}\0").into_bytes();
-    let mut bytes = fs::read(built("deps", "polaroid_utils")?)?;
-    let starts = bytes
-        .windows(symbol.len())
-        .enumerate()
-        .filter(|(_, window)| *window == symbol.as_slice())
-        .map(|(start, _)| start)
-        .collect::<Vec<_>>();
-    for start in starts {
-        if let Some(byte) = bytes.get_mut(start) {
-            *byte = b'X';
-        }
+/// Returns why the library `bytes`, found as the plugin `utils`, is refused when loaded.
+fn refusal(bytes: Vec<u8>) -> Result<String> {
+    let scratch = Scratch::new()?;
+    scratch.write(
+        &format!("first/plugins/utils/{}", library_file("polaroid_utils")),
+        bytes,
+    )?;
+    let found = scratch.find();
+    let plugin = found
+        .plugins
+        .first()
+        .ok_or("utils is found")?;
+    match plugin.load() {
+        Ok(_) => Err("the library loads".into()),
+        Err(refused) => Ok(refused.reason),
     }
-    Ok(bytes)
 }

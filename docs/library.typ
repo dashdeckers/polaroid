@@ -107,7 +107,11 @@ the editor's own thread.
   a second library.
   #example("library/find.rs", "hidden_entries_are_passed_over")
 - *A missing plugins directory is nothing,* neither a plugin nor a refusal; a link to nothing in
-  its place is not missing, but cannot be read.
+  its place is not missing, but cannot be read, and no plugins directory after it is read.
+  #example("library/taken.rs", "a_plugins_directory_that_cannot_be_read_such_as_a_link_to_nothing_ends_the_finding")
+- *Links are followed:* a plugin directory reached through a link is found at the link's path, and
+  a library reached through a link is found; both load.
+  #example("library/find.rs", "a_plugin_directory_reached_through_a_link_is_found_at_the_link_and_loads", "a_library_reached_through_a_link_is_found_and_loads")
 - *A plugins directory named twice is read once,* as when a pipeline file in the user directory
   names the user directory's `plugins` both as its own and as the user's. Two paths are the same
   when their absolute texts are: `find` makes each path absolute, so that a later change of the
@@ -241,6 +245,16 @@ still found and loads.
 
 - *A text file named like a library is refused by its export table,* before Polars sees it.
   #example("library/refused.rs", "a_text_file_named_like_a_library_is_refused_by_its_export_table")
+- *The other refusals of finding a library are pinned on copies of the library of `utils`:* one
+  that does not export `_polars_plugin_get_version`, renamed in its bytes as for `zip_binary`
+  below; one whose table of symbol names is overwritten, so that no name reads; and one that
+  cannot be opened.
+  #example("library/refused.rs", "a_library_that_does_not_export_get_version_is_refused_as_no_polars_plugin", "a_library_whose_symbol_names_do_not_read_is_refused_by_its_export_table", "a_library_file_that_cannot_be_read_is_refused")
+- *The refusals of loading are pinned the same way:* a copy that needs a library that is not there
+  does not load, and Polars 0.55.2 does not say which library, only "dlopen failed"; a copy whose
+  description lacks the field `unwinds` does not read; and a copy that describes the kernel
+  `Apply_butterworth` is refused by the rule of a kernel's name.
+  #example("library/load.rs", "a_library_that_needs_a_missing_library_does_not_load_and_polars_does_not_say_which", "a_library_whose_description_lacks_a_field_is_refused_as_built_with_another_polaroid_plugin", "a_library_that_describes_a_kernel_with_no_kernel_name_is_refused_when_loaded")
 - *A library of another Polars is refused when it is loaded,* naming both versions. Only its
   description says which Polars it was built with; the example library `another_polars` says
   0.54.0 through the same boundary a real one would.

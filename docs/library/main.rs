@@ -182,3 +182,35 @@ fn seen(found: &Found) -> (Vec<PathBuf>, Vec<PathBuf>) {
         .map(|refused| refused.path.clone());
     (directories.collect(), refused.collect())
 }
+
+/// Returns the bytes of the library of `utils` with each `from` in them written as `to`, as long.
+fn patched(
+    from: &str,
+    to: &str,
+) -> Result<Vec<u8>> {
+    if from.is_empty() || from.len() != to.len() {
+        return Err(format!("`{from}` and `{to}` are not two texts of one length").into());
+    }
+    let mut bytes = fs::read(built("deps", "polaroid_utils")?)?;
+    let starts = bytes
+        .windows(from.len())
+        .enumerate()
+        .filter(|(_, window)| *window == from.as_bytes())
+        .map(|(start, _)| start)
+        .collect::<Vec<_>>();
+    if starts.is_empty() {
+        return Err(format!("the library of `utils` has no `{from}`").into());
+    }
+    for start in starts {
+        if let Some(window) = bytes.get_mut(start..start + to.len()) {
+            window.copy_from_slice(to.as_bytes());
+        }
+    }
+    Ok(bytes)
+}
+
+/// Returns the bytes of the library of `utils` with `symbol` renamed, so that it is not exported.
+fn without(symbol: &str) -> Result<Vec<u8>> {
+    let renamed = symbol.replacen('_', "X", 1);
+    patched(&format!("{symbol}\0"), &format!("{renamed}\0"))
+}

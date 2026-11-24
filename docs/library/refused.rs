@@ -5,8 +5,8 @@ use std::fs;
 
 use polaroid_library::Refused;
 
-use crate::shared::queries::library_file;
-use crate::{PANICKING, Result, Scratch, TEXT, UTILS, refused};
+use crate::shared::queries::{built, library_file};
+use crate::{PANICKING, Result, Scratch, TEXT, UTILS, refused, without};
 
 #[test]
 fn a_plugin_directory_with_neither_a_library_nor_groups_is_refused() -> Result {
@@ -135,6 +135,71 @@ fn a_library_whose_path_is_not_utf8_is_refused() -> Result {
         Some("odd"),
         "has a library whose path is not UTF-8",
     )
+}
+
+#[test]
+fn a_library_that_does_not_export_get_version_is_refused_as_no_polars_plugin() -> Result {
+    let scratch = Scratch::new()?;
+    let file = library_file("polaroid_utils");
+    scratch.write(
+        &format!("first/plugins/stranger/{file}"),
+        without("_polars_plugin_get_version")?,
+    )?;
+    let reason =
+        format!("`{file}` is not a Polars plugin: it does not export `_polars_plugin_get_version`");
+    refused_when_found(
+        &scratch,
+        "first/plugins/stranger",
+        Some("stranger"),
+        &reason,
+    )
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_library_whose_symbol_names_do_not_read_is_refused_by_its_export_table() -> Result {
+    use object::{Object, ObjectSection};
+    let scratch = Scratch::new()?;
+    let mut bytes = fs::read(built("deps", "polaroid_utils")?)?;
+    let (start, size) = object::File::parse(bytes.as_slice())?
+        .section_by_name(".dynstr")
+        .and_then(|names| names.file_range())
+        .ok_or("the library has a table of symbol names")?;
+    let names = bytes
+        .get_mut(usize::try_from(start)?..usize::try_from(start + size)?)
+        .ok_or("the table is inside the file")?;
+    names.fill(b'X');
+    let file = library_file("polaroid_utils");
+    scratch.write(&format!("first/plugins/stranger/{file}"), bytes)?;
+    let found = scratch.find();
+    let reason = found
+        .refused
+        .first()
+        .map(|refused| {
+            refused
+                .reason
+                .clone()
+        })
+        .unwrap_or_default();
+    assert!(
+        reason.starts_with(&format!("`{file}` has no export table that reads: ")),
+        "{reason}"
+    );
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn a_library_file_that_cannot_be_read_is_refused() -> Result {
+    use std::os::unix::fs::PermissionsExt;
+    let scratch = Scratch::new()?;
+    let locked = scratch.install("first/plugins/locked", UTILS)?;
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000))?;
+    let file = library_file("polaroid_utils");
+    let reason = format!("`{file}` cannot be read: Permission denied (os error 13)");
+    let result = refused_when_found(&scratch, "first/plugins/locked", Some("locked"), &reason);
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o644))?;
+    result
 }
 
 /// Checks that finding refuses `relative`, as `plugin`, alone for `reason`; `utils` still loads.
