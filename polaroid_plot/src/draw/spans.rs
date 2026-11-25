@@ -15,6 +15,7 @@ use super::names::name;
 use crate::spec::{Layer, Mark};
 
 /// The colour of one mark: of its key, the layer's own, or the theme's.
+#[derive(Clone)]
 pub(super) enum Fill {
     Keyed(Keys, String),
     Fixed(Rgb),

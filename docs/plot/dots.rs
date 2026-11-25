@@ -140,7 +140,7 @@ fn each_refusal_of_a_dot_is_at_its_field() -> Result {
             json!({ "figures": "row", "layers": [rect] }),
             Stage::Plan,
             "/layers/0/hue",
-            "a hue of numbers is for dots, lines and cells",
+            "a hue of numbers is for dots, lines, segments and cells",
         ),
     ];
     for (args, stage, at, why) in cases {

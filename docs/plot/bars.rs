@@ -99,7 +99,7 @@ fn a_bar_refuses_a_hue_of_numbers() -> Result {
         (at.as_str(), why.as_str()),
         (
             "/layers/0/hue",
-            "a hue of numbers is for dots, lines and cells"
+            "a hue of numbers is for dots, lines, segments and cells"
         )
     );
     Ok(())

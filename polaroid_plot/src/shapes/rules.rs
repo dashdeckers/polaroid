@@ -107,11 +107,14 @@ pub(super) fn layered(
         return Err(Refusal::at(&place(name), why));
     }
     if let Some(hue) = named.get("hue") {
-        let ramped = matches!(mark.mark, Mark::Dots | Mark::Line | Mark::Cells);
+        let ramped = matches!(
+            mark.mark,
+            Mark::Dots | Mark::Line | Mark::Cells | Mark::Segment
+        );
         if hue.numbers != cells && !(hue.numbers && ramped) {
             let why = match cells {
                 true => "the hue of cells is a number, along the ramp",
-                false => "a hue of numbers is for dots, lines and cells",
+                false => "a hue of numbers is for dots, lines, segments and cells",
             };
             return Err(Refusal::at(&place("hue"), why));
         }

@@ -19,6 +19,7 @@ mod names;
 mod own;
 mod panels;
 mod pictures;
+mod segments;
 mod share;
 mod spans;
 mod split;

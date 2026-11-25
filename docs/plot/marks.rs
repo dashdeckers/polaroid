@@ -12,7 +12,7 @@ use super::pictures::svg_of;
 use super::{Result, column, faults, figures, registry};
 
 /// The fields each mark requires, then those it takes besides, as the handbook's table says.
-const TABLE: [(&str, &str, &str); 7] = [
+const TABLE: [(&str, &str, &str); 8] = [
     (
         "line",
         "x y",
@@ -28,6 +28,11 @@ const TABLE: [(&str, &str, &str); 7] = [
     ("rule_y", "y", "x x2 colour opacity linewidth dash"),
     ("cells", "x y hue", "tip"),
     ("bar", "x y", "hue tip dodge x_group"),
+    (
+        "segment",
+        "x x2 y y2",
+        "hue tip colour opacity linewidth dash",
+    ),
 ];
 
 /// Returns the rows every layer is drawn of: a grid of four points, each with two ends and a kind.
@@ -72,6 +77,12 @@ fn base(mark: &str) -> Option<Vec<(&'static str, Value)>> {
             place("y2"),
         ],
         "bar" => vec![place("x"), place("y")],
+        "segment" => vec![
+            place("x"),
+            place("x2"),
+            place("y"),
+            place("y2"),
+        ],
         "rule_x" => vec![place("x")],
         "rule_y" => vec![place("y")],
         "cells" => vec![
@@ -196,7 +207,11 @@ fn every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says(
                 Ok(after) if after != before => takes.push(field),
                 Ok(_) => return Err(format!("`{field}` of `{mark}` changes nothing").into()),
                 Err(why) => {
-                    assert_eq!(why, wanted, "`{field}` of `{mark}`");
+                    let other = partner(field).map(|other| {
+                        format!("/layers/0: the mark `{mark}` takes `{other}`, which is not given")
+                    });
+                    let either = given && other.as_ref() == Some(&why);
+                    assert!(why == wanted || either, "`{field}` of `{mark}`: {why}");
                     if given {
                         requires.push(field);
                     }

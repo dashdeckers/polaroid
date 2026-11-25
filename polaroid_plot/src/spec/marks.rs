@@ -83,6 +83,8 @@ pub enum Mark {
     Cells,
     /// A bar from 0 to `y` at each `x`, a name or a number, as matplotlib's `bar`.
     Bar,
+    /// A straight line from (`x`, `y`) to (`x2`, `y2`) at each item.
+    Segment,
 }
 
 /// A field of a layer besides its mark, by which the table names it.
@@ -176,6 +178,12 @@ impl Mark {
             ),
             Mark::Cells => (&[X, Y, Hue, Tip], &[X, Y, Hue]),
             Mark::Bar => (&[X, Y, Hue, Tip, Dodge, XGroup], &[X, Y]),
+            Mark::Segment => (
+                &[
+                    X, Y, X2, Y2, Hue, Tip, Colour, Opacity, Linewidth, Dash,
+                ],
+                &[X, Y, X2, Y2],
+            ),
         };
         Row { takes, requires }
     }

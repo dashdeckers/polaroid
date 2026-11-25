@@ -92,7 +92,7 @@ fn each_refusal_of_the_columns_is_at_its_channel() -> Result {
         (
             json!({ "figures": "row", "layers": [{ "mark": "rect", "x": column("x"), "x2": column("x"), "hue": column("y") }] }),
             "/layers/0/hue",
-            "a hue of numbers is for dots, lines and cells",
+            "a hue of numbers is for dots, lines, segments and cells",
         ),
         (
             json!({ "figures": "row", "layers": [{ "mark": "cells", "x": column("x"), "y": column("y"), "hue": column("curve") }] }),

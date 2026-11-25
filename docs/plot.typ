@@ -42,8 +42,8 @@ engine, as a run does.
 A spec is its figures, its layers of marks, a title, two axes, the colours, a theme and the size
 and format of each picture. A layer is a mark and the channels it is drawn of: `line`, `dots`,
 `rect` from `x` to `x2` and `y` to `y2`, `rule_x` down the plot at each `x`, `rule_y` across it
-at each `y`, `cells` of an even grid, and a `bar` from 0 to `y` at each `x`. A line of `x` over
-`y`, a figure for each row:
+at each `y`, `cells` of an even grid, a `bar` from 0 to `y` at each `x`, and a `segment` from
+(`x`, `y`) to (`x2`, `y2`). A line of `x` over `y`, a figure for each row:
 
 ```json
 {"figures": "row",
@@ -63,7 +63,8 @@ at each `y`, `cells` of an even grid, and a `bar` from 0 to `y` at each `x`. A l
     [`rule_x`], [`x`], [`y y2 colour opacity linewidth dash`],
     [`rule_y`], [`y`], [`x x2 colour opacity linewidth dash`],
     [`cells`], [`x y hue`], [`tip`],
-    [`bar`], [`x y`], [`hue tip dodge x_group`])
+    [`bar`], [`x y`], [`hue tip dodge x_group`],
+    [`segment`], [`x x2 y y2`], [`hue tip colour opacity linewidth dash`])
   #example("plot/marks.rs", "every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says")
   #example("plot/marks.rs", "draw_refuses_what_the_check_refuses_before_it_reads_a_row")
 - *The compiler keeps the table whole:* `Mark::row` matches every mark with no wildcard, and
@@ -234,6 +235,23 @@ a histogram's bins too.
 #figure(image("plot/pictures/faults.svg", width: 85%), caption: [`faults`: the faults found on
   each component in three weeks, dodged by week, the components grouped])
 
+== Segments
+
+A `segment` draws a straight line from (`x`, `y`) to (`x2`, `y2`) at each item, both ends
+required, and both enter the fitting of their axes; it is drawn as a line of two points, so it
+takes a line's `colour`, `opacity`, `linewidth` and `dash`, and its tip says the item's tip
+channels at both ends. A `hue` of text colours it with a legend, and a hue of numbers along the
+ramp, each segment in the colour of its own number, so earlier rows as data draw a trail.
+
+#example("plot/segments.rs", "a_segment_runs_from_x_y_to_x2_y2_and_both_ends_enter_the_fitting")
+#example("plot/segments.rs", "a_segment_takes_both_ends")
+
+- *A segment has no arrow head yet:* rustd3 has no head at the end of a line, so the layer has
+  no field for it.
+
+#figure(image("plot/pictures/trails.svg", width: 80%), caption: [`trails`: the moves of three
+  wheels over four runs, a segment each coloured by its run, a dot where it ends])
+
 == The pictures
 
 Each row is drawn alone, inside Polars, as an elementwise map from the row's channels to its
@@ -333,7 +351,7 @@ colour: a value a figure lacks leaves its panel in place and empty.
   #example("plot/share.rs", "cells_under_own_axes_lie_on_the_positions_of_their_own_panel_under_one_colour_bar")
 - *A grid is the product of its distinct x and y values,* not of the rows: a fine or sparse even
   grid, such as milliseconds over a long time, takes memory for every cell it could have.
-- *A hue of numbers is for dots, lines and cells,* and the axes of cells are numbers: a case is
+- *A hue of numbers is for dots, lines, segments and cells,* and the axes of cells are numbers: a case is
   written as its rank, as Polars' `rank` gives it.
 
 #figure(image("plot/pictures/wrapped.svg", width: 95%), caption: [`wrapped`: seven cases, four

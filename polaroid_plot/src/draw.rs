@@ -11,6 +11,7 @@ mod layers;
 mod names;
 mod ramp;
 mod row;
+mod segments;
 mod spans;
 mod tracks;
 

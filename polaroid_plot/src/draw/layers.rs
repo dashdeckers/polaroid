@@ -17,6 +17,7 @@ use super::facets::Facets;
 use super::groups::{Group, groups};
 use super::items::{Items, items};
 use super::names::X;
+use super::segments::segments;
 use super::spans::{Fill, rects, rules};
 use crate::shapes::Channels;
 use crate::spec::{Layer, Mark};
@@ -151,6 +152,7 @@ fn marks(
             dotted(&drawn, fill, scales, panel)?;
         }
         Mark::Rect => rects(layer, items, group, scales, fill, panel)?,
+        Mark::Segment => segments(layer, items, group, (fill, ramp), scales, panel)?,
         Mark::RuleX | Mark::RuleY => rules(layer, items, group, scales, fixed, panel)?,
         Mark::Bar => bars(layer, items, group, fill, scales, panel)?,
         Mark::Cells => {
