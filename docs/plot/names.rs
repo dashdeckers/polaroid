@@ -166,7 +166,7 @@ fn each_refusal_of_names_on_x_is_at_its_field() -> Result {
             ] }),
             Stage::Plan,
             "/layers/0/x",
-            "a position is a number: names on `x` are for dots and `rule_x`",
+            "a position is a number: names on `x` are for dots, bars and `rule_x`",
         ),
         (
             layer("dots", json!({ "dodge": true })),

@@ -81,6 +81,8 @@ pub enum Mark {
     RuleY,
     /// A cell of an even grid at each point, coloured along the ramp by its number.
     Cells,
+    /// A bar from 0 to `y` at each `x`, a name or a number, as matplotlib's `bar`.
+    Bar,
 }
 
 /// A field of a layer besides its mark, by which the table names it.
@@ -117,7 +119,7 @@ pub(crate) struct Row {
 impl Mark {
     /// Returns whether the mark's `x` may be names, which stand at even places with their ticks.
     pub(crate) fn names(self) -> bool {
-        matches!(self, Mark::Dots | Mark::RuleX)
+        matches!(self, Mark::Dots | Mark::RuleX | Mark::Bar)
     }
 
     /// Returns the mark's row of the table, the one place that says which fields a mark has.
@@ -173,6 +175,7 @@ impl Mark {
                 &[Y],
             ),
             Mark::Cells => (&[X, Y, Hue, Tip], &[X, Y, Hue]),
+            Mark::Bar => (&[X, Y, Hue, Tip, Dodge, XGroup], &[X, Y]),
         };
         Row { takes, requires }
     }

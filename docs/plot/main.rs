@@ -1,6 +1,7 @@
 //! The plot's tests: each one pins a rule of the handbook, and its name says the rule.
 
 mod args;
+mod bars;
 mod between;
 mod block;
 mod cells;

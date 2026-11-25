@@ -1,5 +1,6 @@
 //! One figure of rustd3 drawn from one row of the gathered frame.
 
+mod bars;
 mod cells;
 mod colours;
 mod dots;

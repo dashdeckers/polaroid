@@ -12,7 +12,7 @@ use super::pictures::svg_of;
 use super::{Result, column, faults, figures, registry};
 
 /// The fields each mark requires, then those it takes besides, as the handbook's table says.
-const TABLE: [(&str, &str, &str); 6] = [
+const TABLE: [(&str, &str, &str); 7] = [
     (
         "line",
         "x y",
@@ -27,6 +27,7 @@ const TABLE: [(&str, &str, &str); 6] = [
     ("rule_x", "x", "y y2 colour opacity linewidth dash"),
     ("rule_y", "y", "x x2 colour opacity linewidth dash"),
     ("cells", "x y hue", "tip"),
+    ("bar", "x y", "hue tip dodge x_group"),
 ];
 
 /// Returns the rows every layer is drawn of: a grid of four points, each with two ends and a kind.
@@ -70,6 +71,7 @@ fn base(mark: &str) -> Option<Vec<(&'static str, Value)>> {
             place("y"),
             place("y2"),
         ],
+        "bar" => vec![place("x"), place("y")],
         "rule_x" => vec![place("x")],
         "rule_y" => vec![place("y")],
         "cells" => vec![

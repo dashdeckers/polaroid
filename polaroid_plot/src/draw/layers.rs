@@ -9,6 +9,7 @@ use rustd3_figure::scale::ScaleRef;
 use rustd3_figure::{Figure, Panel};
 
 use super::Row;
+use super::bars::bars;
 use super::cells::cells;
 use super::colours::Colours;
 use super::dots::{Dotted, dotted};
@@ -151,6 +152,7 @@ fn marks(
         }
         Mark::Rect => rects(layer, items, group, scales, fill, panel)?,
         Mark::RuleX | Mark::RuleY => rules(layer, items, group, scales, fixed, panel)?,
+        Mark::Bar => bars(layer, items, group, fill, scales, panel)?,
         Mark::Cells => {
             if let Some(ramp) = ramp {
                 cells(items, &group.paths, ramp, (x.numbers(items)?, y), panel)?;

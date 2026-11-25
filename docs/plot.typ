@@ -42,7 +42,8 @@ engine, as a run does.
 A spec is its figures, its layers of marks, a title, two axes, the colours, a theme and the size
 and format of each picture. A layer is a mark and the channels it is drawn of: `line`, `dots`,
 `rect` from `x` to `x2` and `y` to `y2`, `rule_x` down the plot at each `x`, `rule_y` across it
-at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure for each row:
+at each `y`, `cells` of an even grid, and a `bar` from 0 to `y` at each `x`. A line of `x` over
+`y`, a figure for each row:
 
 ```json
 {"figures": "row",
@@ -61,7 +62,8 @@ at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure for e
     [`rect`], [], [`x x2 y y2 hue tip colour opacity`],
     [`rule_x`], [`x`], [`y y2 colour opacity linewidth dash`],
     [`rule_y`], [`y`], [`x x2 colour opacity linewidth dash`],
-    [`cells`], [`x y hue`], [`tip`])
+    [`cells`], [`x y hue`], [`tip`],
+    [`bar`], [`x y`], [`hue tip dodge x_group`])
   #example("plot/marks.rs", "every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says")
   #example("plot/marks.rs", "draw_refuses_what_the_check_refuses_before_it_reads_a_row")
 - *The compiler keeps the table whole:* `Mark::row` matches every mark with no wildcard, and
@@ -187,8 +189,8 @@ the outline of each marker alone, as matplotlib's `fillstyle`.
 
 == Names on x
 
-An `x` of texts on `dots` or a `rule_x` stands each name at an even place, with the names as the
-ticks, in the order they first come in the figure's layers, as seaborn places a categorical
+An `x` of texts on `dots`, a `bar` or a `rule_x` stands each name at an even place, with the
+names as ticks, in the order they first come in the figure's layers, as seaborn places a categorical
 axis; a `sort` above the plot orders them. The places are rustd3's band scale with matplotlib's
 bar width, 0.8 of each step, and a dot or a rule stands at the middle of its name. One scale
 holds the names of every layer and panel that shares it.
@@ -212,6 +214,25 @@ holds the names of every layer and panel that shares it.
 
 #figure(image("plot/pictures/board.svg", width: 85%), caption: [`board`: the damage of each
   wheel of three axles in three runs, dodged by run, the wheels grouped by axle, a limit across])
+
+== Bars
+
+A `bar` rises from 0 to `y` at each `x`, as matplotlib's `bar`: at a name, across 0.8 of its
+place, or at a number, 0.8 of the smallest gap between the numbers wide. Its axis holds 0, so
+the bars stand on it. A `hue` of text colours the bars with a legend, and `dodge` sets the bars
+of its values beside each other at each name, as seaborn's `barplot` draws them; `x_group` labels
+the names in groups. A bar computes nothing: a count or a mean is worked out above the plot, and
+a histogram's bins too.
+
+#example("plot/bars.rs", "a_bar_rises_from_0_to_y_at_each_name_or_number_and_its_axis_holds_0")
+#example("plot/bars.rs", "bars_of_the_values_of_a_hue_stand_beside_each_other_when_dodged")
+
+- *A bar takes no `colour` and no `opacity`:* rustd3's bar is filled in a colour of the theme or
+  of a palette's key alone. It refuses a hue of numbers.
+  #example("plot/bars.rs", "a_bar_refuses_a_hue_of_numbers")
+
+#figure(image("plot/pictures/faults.svg", width: 85%), caption: [`faults`: the faults found on
+  each component in three weeks, dodged by week, the components grouped])
 
 == The pictures
 

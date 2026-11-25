@@ -101,7 +101,7 @@ pub(super) fn layered(
         .find(|(name, shape)| !shape.numbers && !names(name))
     {
         let why = match *name {
-            "x" => "a position is a number: names on `x` are for dots and `rule_x`",
+            "x" => "a position is a number: names on `x` are for dots, bars and `rule_x`",
             _ => "a position is a number",
         };
         return Err(Refusal::at(&place(name), why));
