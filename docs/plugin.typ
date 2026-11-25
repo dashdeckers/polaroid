@@ -55,7 +55,7 @@ every reader alike, a collect, a CSV sink and a Parquet sink, and no step is add
   included. Two categorical types are equal only with the same categories, so a kernel that passes
   an input's categories on keeps them; one that makes its own must name the same in `field`.
 - *The name is not compared,* since Polars names the output after its first input (@plugin-flags).
-- *A batch of no rows is held to the promise too,* since Polars calls a kernel on one: a truthful
+- *A batch of no rows is checked against the promise too,* since Polars calls a kernel on one: a truthful
   kernel passes, and a lie fails there as well.
   #example("utils/plugin/promise.rs", "a_kernel_that_tells_the_truth_passes_over_a_batch_of_no_rows", "a_kernel_whose_result_is_not_of_its_fields_type_fails_naming_both_types_also_over_no_rows")
 - *It costs one more call of `field` for each call of the kernel,* about 0.1 µs for `agg_lists`
@@ -101,7 +101,7 @@ These are the two of `apply_fft`:
 )
 
 - *A forwarder is written by hand,* with no macro: two plain functions per kernel can be read and
-  searched for. The compiler checks the types it passes on, and the test through Polars checks
+  searched for. The compiler checks the types it forwards, and the test through Polars checks
   their order, which two `usize`s side by side do not show.
 - *A kernel library is also a Rust library:* `polaroid_utils` is built as an `rlib` and as a
   `cdylib`, and its forwarders sit in a private module, so no Rust caller can reach them.
@@ -236,8 +236,8 @@ returns a scalar is `RETURNS_SCALAR`: Polars calls it once on all rows of a grou
 
 *A wrong flag is silently wrong.* A reducing kernel flagged elementwise is split per morsel in the
 streaming engine and gives one result per morsel, with no error; in the in-memory engine it
-errors or happens to work. Nothing in the library can see the flags it was called with, so the one
-source of them is `Kind`.
+errors or happens to work. Nothing in the library can see the flags it was called with, so `Kind`
+is the one place that sets them.
 
 - *Every kernel gives through the library what it gives directly,* the type planned and the rows,
   in both engines.

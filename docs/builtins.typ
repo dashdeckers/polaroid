@@ -22,8 +22,8 @@ other library of blocks does, and it holds the built-in blocks to four rules.
   chapter lists where a block differs from Python, and why.
 
 Each rule below is pinned by a test in `docs/builtins`, named after the rule, but those said to be
-measured once or read in Polars' source. The tests that go through `check` use the core's test
-blocks `rows`, a source of literal columns, and `scan`, a source of a CSV file that tells Polars its
+measured once or read in Polars' source code. The tests that go through `check` use the core's test
+blocks `rows`, a block of literal columns, and `scan`, which scans a CSV file and tells Polars its
 columns. *The tests collect their rows with the streaming engine, as a run does* (@run), and a test
 whose rows come in no promised order sorts them before it compares.
 
@@ -44,13 +44,13 @@ of them at once.*
   computes. The test reads a `table` of whole numbers, texts and flags with nulls, and two cases
   where Polars disagrees with itself, both of list columns, are not in it.
 - *A check reads no rows, so every block checks over a file whose rows cannot be read.* A block
-  that reads a frame reads it from a CSV file that is not there. Each source gets a file whose
-  rows cannot be read. For `scan_parquet` it is a Parquet file with a sound footer, since a check
-  of a Parquet scan reads the footer, and rows of bytes of 255, alone and as two such files of
-  other columns under `each_file`. For `scan_csv` it is a CSV file with a sound header and a typed
+  that reads a frame reads it from a CSV file that is not there. Each block with no input gets a
+  file whose rows cannot be read. For `scan_parquet` it is a Parquet file with a sound footer,
+  since a check of a Parquet scan reads the footer, and rows of bytes of 255, alone and as two
+  such files of other columns under `each_file`. For `scan_csv` it is a CSV file with a sound header and a typed
   value that does not fit its type; the check must also find its untyped column as text, though
   its one value is a number. For `read_excel` it is a workbook with a text in a column typed as
-  whole numbers. The test then streams each source to see it fail. So *a value that fails only on
+  whole numbers. The test then streams each of them to see it fail. So *a value that fails only on
   the rows passes the check and fails at the run.* A `table` reads no file at all, and checks as
   every other fixture does.
 
@@ -132,12 +132,12 @@ These are not every block a pipeline file can name: the core adds `input` and `o
 registry (@core), the binary adds `plot` (@plot), and a plugin adds its groups, such as
 `utils.sample` (@utils, "Groups").
 
-== Sources <builtins-sources>
+== Blocks with no input <builtins-sources>
 
-A source makes a frame and has no input: `scan_parquet` and `scan_csv` read files on this
-machine, and `table` is written in the pipeline file.
-*A source names the files it reads in `reads`: the path as written, a glob included, and whether
-Polars reads it as a glob,* and the core compares it with every target of the pipeline (@core,
+A block with no input makes a frame: `scan_parquet` and `scan_csv` read files on this machine,
+and `table` is written in the pipeline file.
+*A block names the files it reads in `reads`, its sources: the path as written, a glob
+included, and whether Polars reads it as a glob,* and the core compares it with every target of the pipeline (@core,
 "Files written and read"), as the runner does with every target of a run (@run).
 
 #snip("../polaroid_builtins/src/blocks/sources/parquet.rs", item("ScanParquet"))
@@ -149,12 +149,12 @@ Polars reads it as a glob,* and the core compares it with every target of the pi
 - *A relative path starts at the pipeline's directory,* of `scan_parquet` and of `scan_csv`
   alike: the core joins it in `path` before the block plans (@core).
   #example("builtins/blocks/sources.rs", "a_relative_path_starts_at_the_pipelines_directory")
-- *A `[`, `*` or `?` in the name of the pipeline's directory does not change which files a source
+- *A `[`, `*` or `?` in the name of the pipeline's directory does not change which files a scan
   finds,* for a file, a directory, a glob, `each_file`, a CSV glob or a link. The one exception is
   a directory whose own name has such a character, read with `glob` on: Polars reads it literally
   where it exists as written, and as a glob in such a pipeline's directory, where it finds
   nothing. Read it with `"glob": false`. `path` is a glob by its own characters alone, which
-  `ScanPath` notes when the args are read, since the core's join cannot tell it later. A source
+  `ScanPath` notes when the args are read, since the core's join cannot tell it later. A scan
   turns Polars' glob off for a path without one; for a path with one, the core escapes the
   directory's name. A directory still gives the hive columns of its `key=value` directories, which
   Polars would turn off for a path with such a character in it. A directory whose name is no text is
@@ -439,7 +439,7 @@ twice. Data of any size belongs in a file of its own, read by a scan.
 gives its type,* as `scan_csv` does. `{"path": "overview.xlsx", "sheet_name": "Messungen"}` is a
 whole node. It reads with calamine, the reader under Python's default engine, and Polars itself
 reads no workbook. *A check opens the workbook and reads the header row alone,* cell by cell, and
-no row below it; but opening an `.xlsx` file loads its table of shared texts, which is the
+no row below it; but opening an `.xlsx` file loads its list of shared texts, which is the
 reader's cost. *The run reads the sheet whole into memory,* since calamine has no reader of a part
 of a sheet, and the node is not streamed, though the nodes after it are. A later `select` or
 `filter` cannot narrow the read, so a typed column that a later node drops still fails the run.
@@ -582,7 +582,7 @@ incomplete, not faulty, as every node is.
   in Python. Polars' JSON writes the suffix as `null` and the as-of `coalesce` as
   `"JoinSpecific"`, where Python sends `"_right"` and `True`, so this test pins what they do.
   #example("builtins/blocks/joins.rs", "a_column_in_both_frames_gets_the_suffix_right_and_an_asof_join_keeps_one_key")
-- *`build_side` reaches the plan.* It names the frame Polars builds the join's table from, which
+- *`build_side` reaches the plan.* It names the frame Polars builds the join's hash table from, which
   only the streaming engine respects; a left join with it is written
   `{"how": "Left", "build_side": "ForceRight"}`.
   #example("builtins/blocks/joins.rs", "build_side_of_a_join_reaches_the_plan")
@@ -605,8 +605,8 @@ incomplete, not faulty, as every node is.
   lists of groups are no groups, and Polars checks the keys itself. *Within groups the filter
   costs more:* Polars has no streaming step for it, so each side passes an in-memory step, a
   filter after the join on a left column no longer reaches the left frame's scan, and the join
-  took 47.8 ms where it took 22.6 ms over a million sorted rows. Each side was held whole before
-  too, by Polars' in-memory join or by the sort that ordered it; the new step holds it once more,
+  took 47.8 ms where it took 22.6 ms over a million sorted rows. Each side was whole in memory before
+  too, by Polars' in-memory join or by the sort that ordered it; the new step has it once more,
   so at worst a side is in memory twice (read from the physical plans, not measured).
   `check_sortedness: false` takes the filter out for input known to be sorted, and then nothing is
   checked, as the file says.
@@ -900,9 +900,9 @@ default is one step for each, which Polars refuses on a column of datetimes.
   panics on it, dividing by zero), with "'every' argument must be positive" for a negative one,
   makes no rows without a word for a `period` of zero, and panics with "boundary start must be
   smaller than stop" for a negative one; `rolling`'s run stops with "rolling window period should
-  be strictly positive". The stop for an `every` of zero holds for `start_by` `WindowBound`; with
+  be strictly positive". The error for an `every` of zero holds for `start_by` `WindowBound`; with
   `DataPoint`, Polars' streaming windows never move on, and the run would not end [read in
-  Polars' source, not run]. A negative `offset` moves the windows back, and is taken.
+  Polars' source code, not run]. A negative `offset` moves the windows back, and is taken.
   #example("builtins/blocks/lengths.rs", "a_length_polars_cannot_read_is_refused_at_its_field_and_an_empty_one_is_no_length")
   #example("builtins/blocks/lengths.rs", "a_window_of_nothing_or_less_is_refused_at_its_field_and_a_negative_offset_is_taken")
 - *A length that does not fit the index is refused when the block plans (stage `Plan`),* with
@@ -1564,7 +1564,7 @@ of an upgrade have to show. The defaults of a block's own fields, such as `n` of
   Python 1.44 refuses with an error and Python 1.43 with an error unless `on` is empty.
 + *A float of a pivot's `on_columns` over 32-bit floats is read in that width,* where Python
   compares it as a 64-bit float and misses the rows of `0.1`.
-+ *Stops Python does not have:* a window block without keys over an index that goes down stops
++ *Errors Python does not give:* a window block without keys over an index that goes down stops
   the run, where Python's streaming engine gives wrong rows without a word; an as-of join with
   groups over keys that go down stops it, where Python warns and gives wrong rows in both engines
   (@builtins-windows).

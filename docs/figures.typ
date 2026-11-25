@@ -4,7 +4,7 @@
 
 // The state of each piece; a piece not listed is planned. Update it when a piece lands.
 #let state = (
-  polaroid: "building",
+  polaroid: "built",
   polaroid_core: "built",
   polaroid_run: "built",
   polaroid_builtins: "built",
@@ -33,7 +33,6 @@
   "pipeline/walk": "built",
   "polaroid/cli": "built",
   methods: "built",
-  sessions: "open",
   "plot-frames": "open",
   "plot-in-editor": "open",
 )
@@ -100,34 +99,40 @@
   ..args,
 )
 
-// The crates, and what each uses besides the core, which all of them use.
+// The crates, and what each uses besides the core, which nearly all of them use.
 #let crates = drawing(
-  spacing: (6mm, 9mm),
-  piece((2.25, 0), "polaroid", named(`polaroid`, [the binary: the command line \ and the editor's window]), name: <bin>),
-  piece((1.5, 1), "polaroid_gui", named(`polaroid_gui`, [the editor: canvas, cards]), name: <gui>),
-  piece((3, 1), "polaroid_plot", named(`polaroid_plot`, [the block `plot`: a column \ of pictures, drawn by rustd3]), name: <plot>),
-  piece((4.5, 1), "polaroid_builtins", named(`polaroid_builtins`, [the built-in blocks \ and methods]), name: <blocks>),
-  piece((0, 2), "polaroid_edit", named(`polaroid_edit`, [edits of a document]), name: <edit>),
-  piece((1, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ directory, kept frames]), name: <runner>),
-  piece((2, 2), "polaroid_card", named(`polaroid_card`, [`trait Card: Block`: \ forms and tiles]), name: <card>),
-  piece((4.5, 2), "polaroid_utils", named(`polaroid_utils`, [kernels over list \ columns, for Polars]), name: <utils>),
-  piece((1.75, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry, kernels, pipeline_directory)`; \ every crate above uses it but `polaroid_utils` \ and `polaroid_trust`]),
-    enclose: ((0, 3), (3.5, 3)), name: <core>),
-  piece((3, 2), "polaroid_library", named(`polaroid_library`, [finds plugins, loads \ one, calls its kernels]), name: <library>),
-  piece((0, 1), "polaroid_trust", named(`polaroid_trust`, [the user directory, \ plugins directories, \ the libraries allowed]), name: <trust>),
+  spacing: (5mm, 9mm),
+  piece((0.5, 0), "polaroid_gui", named(`polaroid-gui`, [the editor's program, \ in `polaroid_gui`]), name: <prog>),
+  piece((3.5, 0), "polaroid", named(`polaroid`, [the command line, \ a program]), name: <bin>),
+  piece((0.5, 1), "polaroid_gui", named(`polaroid_gui`, [the editor: window, \ canvas, cards]), name: <gui>),
+  piece((2, 1), "polaroid_plot", named(`polaroid_plot`, [the block `plot`, \ drawn by rustd3]), name: <plot>),
+  piece((3, 1), "polaroid_builtins", named(`polaroid_builtins`, [the built-in blocks \ and methods]), name: <blocks>),
+  piece((4.5, 1), "polaroid_trust", named(`polaroid_trust`, [the user directory, \ plugins directories, \ the libraries allowed]), name: <trust>),
+  piece((0, 2), "polaroid_iced", named(`polaroid_iced`, [widgets of iced: \ theme, surface, table]), name: <iced>),
+  piece((1, 2), "polaroid_edit", named(`polaroid_edit`, [edits of \ a document]), name: <edit>),
+  piece((2, 2), "polaroid_session", named(`polaroid_session`, [kept frames between \ edits; later a worker]), name: <session>),
+  piece((3, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ directory, kept frames]), name: <runner>),
+  piece((4.5, 2), "polaroid_library", named(`polaroid_library`, [finds plugins, loads \ one, calls its kernels]), name: <library>),
+  piece((1.5, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry, kernels, pipeline_directory)`; every crate \ above uses it but `polaroid_iced`, `polaroid_trust` and `polaroid_utils`]),
+    enclose: ((0, 3), (3, 3)), name: <core>),
   piece((4.5, 3), "polaroid_plugin", named(`polaroid_plugin`, [`Kernel`, `Library`, and the \ boundary Polars calls them through]), name: <plugin>),
+  piece((4.5, 4), "polaroid_utils", named(`polaroid_utils`, [kernels over list \ columns, for Polars]), name: <utils>),
   edge(<utils>, <plugin>, "-|>"),
   edge(<library>, <plugin>, "-|>"),
-  edge(<bin>, <gui>, "-|>"),
-  edge(<bin>, <trust>, "-|>"),
-  edge(<gui>, <trust>, "-|>"),
+  edge(<prog>, <gui>, "-|>"),
+  edge(<prog>, <plot>, "-|>"),
+  edge(<prog>, <blocks>, "-|>"),
   edge(<bin>, <plot>, "-|>"),
   edge(<bin>, <blocks>, "-|>"),
-  edge(<bin>, <runner>, "-|>"),
-  edge(<bin>, <library>, "-|>"),
+  edge(<bin>, <trust>, "-|>"),
+  edge(<bin>, (3.75, 0.5), (3.75, 2), <runner>, "-|>"),
+  edge(<bin>, (3.75, 0.5), (3.75, 2), <library>, "-|>"),
+  edge(<gui>, <iced>, "-|>"),
   edge(<gui>, <edit>, "-|>"),
-  edge(<gui>, <runner>, "-|>"),
-  edge(<gui>, <card>, "-|>"),
+  edge(<gui>, <session>, "-|>"),
+  edge(<gui>, (0.5, 1.5), (3, 1.5), <runner>, "-|>"),
+  edge(<gui>, (0.5, 1.5), (4.5, 1.5), <library>, "-|>"),
+  edge(<session>, <runner>, "-|>"),
 )
 
 // The modules of the core in order; each uses only those above it.
@@ -142,7 +147,7 @@
   (key: "registry", says: [`Registry`: blocks by name, one erased type, their schemas]),
   (key: "pipeline", says: [`Pipeline` as a type: what `check` gives]),
   (key: "check", says: [`check`: file, unfold, read, graph, targets, columns]),
-  (key: "pipeline/plan", says: [the columns `check` found; the real plans, built when asked, also from rows held; the writes]),
+  (key: "pipeline/plan", says: [the columns `check` found; the real plans, built when asked, also from kept rows; the writes]),
   (key: "pipeline/walk", says: [what is up stream and down stream of nodes; the levels of kept frames]),
 )
 
@@ -167,8 +172,8 @@
 
 // The crates as the table of concerns lists them, left to right.
 #let crate-columns = (
-  ("polaroid_core", "core"), ("polaroid_builtins", "builtins"), ("polaroid_edit", "edit"), ("polaroid_run", "run"),
-  ("polaroid_card", "card"), ("polaroid_plot", "plot"), ("polaroid_gui", "gui"),
+  ("polaroid_core", "core"), ("polaroid_builtins", "builtins"), ("polaroid_run", "run"), ("polaroid_plot", "plot"),
+  ("polaroid_session", "session"), ("polaroid_edit", "edit"), ("polaroid_iced", "iced"), ("polaroid_gui", "gui"),
   ("polaroid", "polaroid"),
 )
 
@@ -347,7 +352,7 @@
   }, name: <asks>),
   piece((4.6, 1.3), "pipeline/plan", {
     set par(leading: 0.5em)
-    code[columns(frame)\ plans(frames)\ plans_with(frames, held)\ writes()]
+    code[columns(frame)\ plans(frames)\ plans_with(frames, kept)\ writes()]
   }, name: <later>),
   piece((4.6, 2), "pipeline/walk", {
     set par(leading: 0.5em)
@@ -368,7 +373,7 @@
   edge(<pipe>, <run>, "-|>"),
 )
 
-// The steps of `check`, what each passes on, and the stages of the faults each can make.
+// The steps of `check`, what each gives the next, and the stages of the faults each can make.
 #let steps = {
   let names = ("file", "unfold", "read", "graph", "targets", "columns")
   let says = ([version, ids, `keep`, names, groups, libraries, output directory, expressions], [groups become nodes with paths], [args become blocks; holes typed], [wires, loops; the order], [one file written twice, or read and written], [faults spread; one step at a time, no rows])
@@ -400,15 +405,15 @@
   ([the plans of Polars], ("polaroid_core",), "pipeline/plan"),
   ([running: targets, kept frames level by level, then the rest], ("polaroid_run",), "polaroid_run"),
   ([the blocks themselves], ("polaroid_builtins", "polaroid_plot"), "polaroid_builtins"),
-  ([remembering frames, caching, signatures], ("polaroid_run",), "sessions"),
-  ([a child process and Stop], ("polaroid_run",), "child"),
-  ([the frames a plot card draws from], ("polaroid_run", "polaroid_gui"), "plot-frames"),
-  ([forms and tiles], ("polaroid_card",), "polaroid_card"),
+  ([kept frames between edits, while nothing above them changed], ("polaroid_session",), "sessions"),
+  ([a worker process that can end a running collect], ("polaroid_session",), "child"),
+  ([the frames a plot card draws from], ("polaroid_session", "polaroid_gui"), "plot-frames"),
   ([drawing a plot into a column of pictures], ("polaroid_plot",), "polaroid_plot"),
-  ([which crate of the editor draws a plot], ("polaroid_card", "polaroid_gui"), "plot-in-editor"),
+  ([which crate of the editor draws a plot], ("polaroid_iced", "polaroid_gui"), "plot-in-editor"),
   ([edits of a document], ("polaroid_edit",), "polaroid_edit"),
+  ([the widgets: theme, surface, table], ("polaroid_iced",), "polaroid_iced"),
   ([the methods of expressions], ("polaroid_builtins",), "methods"),
-  ([the canvas, the cards, the window], ("polaroid_gui",), "polaroid_gui"),
+  ([the canvas, the cards and their forms, the window], ("polaroid_gui",), "polaroid_gui"),
   ([the command line], ("polaroid",), "polaroid/cli"),
 ))
 
@@ -506,7 +511,7 @@
   piece((0, 1.7), "polaroid_edit", named([an edit], [rename, wire, group, paste]), name: <edit>),
   piece((1.3, 0.5), "check", named(`check`, [after every edit]), name: <check>),
   piece((2.6, 0), "polaroid_gui", named([faults, columns], [on the cards]), name: <shown>),
-  piece((2.6, 1), "child", named([the runner], [a child process, Stop]), name: <runner>),
+  piece((2.6, 1), "sessions", named([the session], [kept frames, the runner]), name: <runner>),
   piece((3.9, 1), "polaroid_gui", named([frames], [on the cards]), name: <frames>),
   edge(<doc>, <edit>, "-|>", bend: 30deg),
   edge(<edit>, <doc>, "-|>", bend: 30deg, text(size: 7pt)[a new document], label-side: left),

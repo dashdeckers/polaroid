@@ -8,8 +8,8 @@ and returns a `Pipeline`: a Polars plan for each frame, and a fault for each thi
 
 - *`check` is total.* Every document gives a `Pipeline`, and anything wrong in it is a fault in
   the pipeline. `check` never panics, and the same input always gives the same result.
-- *The core is only that function.* It has no process, thread, lock, cache, clock, logging or
-  interface words. The only files it touches itself are the documents it loads and saves.
+- *The core is only that function.* It has no process, thread, lock, clock, logging or interface
+  words, and it keeps no rows. The only files it touches itself are the documents it loads and saves.
   Polars reads the data lazily, when a plan is collected, and *a check reads no rows*: see
   "Columns" for the headers a block may read.
 - *What a caller builds on top stays out.* The editor's forms and its edits of a document,
@@ -38,7 +38,7 @@ handbook shows the test that explains it, cut down to the lines that matter.
 == Ids
 
 - *A node and a frame have different names.* A node is `split`. A frame is one output of a node:
-  `split/train`. A wire and an entry of `collect` name a frame, and a fault names a node.
+  `split/train`. A wire and an entry of `keep` name a frame, and a fault names a node.
 - *A frame is always written in full,* also for a node with one output: `filter/frame`. So giving
   a block a second output changes no existing wire. A text without a `/` is not a frame, and is
   refused with "a frame is written `node/output`, not `split`".
@@ -79,7 +79,7 @@ handbook shows the test that explains it, cut down to the lines that matter.
     [`Args`], [the args of one node: an unknown block, args that do not read, a name or a hole,
       a refusal of `valid`, a target],
     [`Plan`], [a refusal of `plan`],
-    [`Columns`], [Polars cannot tell the columns of a plan, or rows held or collected have other
+    [`Columns`], [Polars cannot tell the columns of a plan, or kept or collected rows have other
       columns than the check found],
     [`Output`], [the output directory of a run, about no node: it is refused, cannot be made,
       locked or cleared, another run holds it, or old targets in it wait for a person],
@@ -152,11 +152,11 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     [`directory`], [the output directory, a relative path inside the file's own directory: see
       "Blocks that write"], [read as `out`. Never written as `out`],
     [`nodes`], [a list of nodes], [never. It may be empty],
-    [`collect`], [the frames a run collects whole into memory before anything reads them, each as
-      `node/output`. Their readers start from those rows instead of the plan above, and nothing of
-      them is written to disk. In Python it is `df = lf.collect()` followed by `df.lazy()`. A
-      caller collects them level by level and plans the rest from their rows: see "Kept
-      frames"],
+    [`keep`], [the kept frames, each as `node/output`: each is collected whole into memory
+      before anything reads it, and its readers start from those rows instead of the plan above.
+      Nothing of them is written to disk. In Python it is `df = lf.collect()` followed by
+      `df.lazy()`. A caller collects them level by level and plans the rest from their rows: see
+      "Kept frames"],
       [when there are none],
     [`expressions`], [expressions by name, each as Polars writes an expression in JSON], [when
       there are none],
@@ -219,8 +219,8 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     refused at its first byte and not read whole;
     #example("core/document/file.rs", "a_megabyte_that_is_not_json_is_refused_at_its_first_byte")
   - *an unknown field,* in the file, in a node and in a group, so that a typo is not read as
-    nothing. An older file's `outputs` is refused so too: its key is renamed `collect` by hand,
-    and no other spelling is read;
+    nothing. An older file's `outputs` or `collect` is refused so too: its key is renamed
+    `keep` by hand, and no other spelling is read;
     #example("core/document.rs", "a_file_with_an_old_name_of_keep_is_refused_as_an_unknown_field")
   - *a frame without its output,* wherever a frame is expected;
   - *a key repeated in one object,* at any depth and in `ui` too, with "the key `far` is there
@@ -309,7 +309,7 @@ could be.
     [a value], [`{"$value": "far"}`], [`at`: a part of it. `part`: its keys or its values],
     [a hole], [`{"$arg": "x"}`], [`at`: a part of what is given],
     [a kernel's call], [`{"$kernel": "utils.agg_lists"}`], [`inputs`: a list of expressions.
-      `kwargs`: what resolves to a table],
+      `kwargs`: what resolves to an object],
   )
 }
 
@@ -450,11 +450,12 @@ expression from the inputs and the kwargs.
   is. So a kernel's call may stand in the args, in a named expression, in a function, in a value,
   in a `with`, and as the input of another.
   #example("core/kernels/calls.rs", "a_kernel_call_may_take_another_as_an_input_and_the_inner_is_made_first")
-- *An input is an expression, and the kwargs are a table of plain JSON.* Both may be left out.
+- *An input is an expression, and the kwargs are an object of plain JSON.* Both may be left out.
   An input that is no expression is refused: "`t.scale`: input 1 is the number 5, where an
   expression is taken". The kwargs may be written whole as a name or a hole, and what they resolve
-  to must be a table, however they are written: "`t.scale`: `kwargs` is the number 5, where a
-  table is taken", or "… is an expression, …" for a table that Polars reads as one.
+  to must be an object, however they are written: "`t.scale`: `kwargs` is the number 5, where a
+  table is taken", or "… is an expression, …" for an object that Polars reads as one. The
+  refusal calls an object a table.
   #example("core/kernels/kwargs.rs", "kwargs_that_are_no_table_are_refused_alike_however_they_are_written")
 - *The kwargs are checked as what a call gives a function,* in the same words, against the
   kernel's schema, at its top level only: a kwarg it requires that is not given,
@@ -638,7 +639,7 @@ traits. The first is the block itself:
 #snip("../polaroid_core/src/block.rs", item("Block"), item("Input"))
 
 The tests of this section and the next use small blocks of their own, in `docs/core/blocks.rs` and
-its directory: a source of literal columns, a source that reads a CSV file, a source that makes a
+its directory: a block of literal columns, a block that reads a CSV file, a block that makes a
 row of the path it was handed, a filter, a join, a split, a sink, a write of one file, a write of
 many files, and a block that panics. Later pieces use them too.
 
@@ -925,10 +926,10 @@ looked at.
   the reason starts with the group: "group `g`: the id `x/y` holds a `/`". One id may be used in
   the file and in a group.
   #example("core/check/file.rs", "an_id_is_refused_in_the_file_and_in_each_group")
-+ *A frame in `collect` that names no node of the file is refused:* "'b/frame' in `collect` names
-  no node of the file". A path such as `a/keep/frame` names a node of the pipeline, not of the
++ *A frame in `keep` that names no node of the file is refused:* "'b/frame' in `keep` names no
+  node of the file". A path such as `a/keep/frame` names a node of the pipeline, not of the
   file, and is refused too.
-+ *A frame in `collect` twice is refused:* "'a/frame' is in `keep` twice".
++ *A frame in `keep` twice is refused:* "'a/frame' is in `keep` twice".
 + *A name is refused when it is empty or shared,* by the rules of a name, over the expressions,
   the values and the groups together.
 + *A group with the name of a block is refused,* `input` and `output` included: "the group
@@ -1474,8 +1475,8 @@ question to the next.
   writer is not there: a runner reads `faults` for the faulty ones, and an incomplete one is
   waiting for a wire. One that is not enabled writes nothing.
   #example("core/pipeline/plan.rs", "the_writes_are_the_sound_nodes_that_write_in_order")
-- *`plans_with` is `plans` with rows a caller holds:* see "Kept frames" below. `plans` is
-  `plans_with` with nothing held, so both take one path.
+- *`plans_with` is `plans` with the rows a caller kept:* see "Kept frames" below. `plans` is
+  `plans_with` with no kept rows, so both take one path.
 - *A node reads only what the graph reads.* `inputs` has `None` for an input that is not wired,
   and for a wire that leads to no node, whose fault says which. So the walks follow only real
   reads.
@@ -1487,41 +1488,50 @@ question to the next.
 
 === Kept frames
 
-A kept frame is a frame of the file's `collect`. A caller collects it whole, holds its rows, and
-plans what reads it from those rows. The core collects nothing and holds nothing: it plans from
-rows it is given. A *held frame* is a frame whose rows a caller passes to `plans_with` in `held`;
-a run holds only the kept frames above its frames wanted and its writers, level by level.
+A *kept frame* is a frame the file names in its field `keep`. Its rows are computed once, whole,
+and everything that reads it is planned from those rows. That is the one concept of its kind: the
+file names the kept frames, a run keeps them while it runs, and the editor's session, which is
+not built, will keep the same frames between edits while nothing above them changes. Nothing else
+stands in for a plan, not the frames of open cards either. The core collects nothing and keeps
+nothing, so *its interface is the whole model: "plan these frames, from these kept rows"*, which
+is `plans_with` with the rows a caller passes in `kept`. A run keeps only the kept frames above
+its frames wanted and its writers, level by level (@run, "Kept frames first").
+
+A *stop*, which the editor will have and which is not built, leaves parts out: nothing that reads
+a stopped frame is asked for, previewed or written. It adds nothing to the core, which already
+plans only what lies above the frames it is asked for.
 
 #snip("../polaroid_core/src/pipeline/plan.rs", item("plans_with", body: false))
 #snip("../polaroid_core/src/pipeline/walk.rs", item("levels", body: false))
 
-- *`plans_with` reads each frame of `held` from its rows, and plans nothing above it.* The rows
-  are the plan, as `DataFrame::lazy` makes it, so a block above a held frame is not asked for its
-  plan, and a source that lists its files lists none. Only the held frame is read so: another
-  output of its node is planned as before. A held frame that is asked is returned as its rows.
-  The keys of `held` are frames as the pipeline names them, as `led` returns them and `levels`
+- *`plans_with` reads each frame of `kept` from its rows, and plans nothing above it.* The rows
+  are the plan, as `DataFrame::lazy` makes it, so a block above a kept frame is not asked for its
+  plan, and a scan that lists its files lists none. Only the kept frame is read so: another
+  output of its node is planned as before. A kept frame that is asked is returned as its rows.
+  The keys of `kept` are frames as the pipeline names them, as `led` returns them and `levels`
   gives them: a use's output written `left/written` matches nothing.
   #example("core/pipeline/kept.rs", "a_kept_frame_is_read_from_its_rows_and_nothing_above_it_is_planned")
-- *A held frame that nothing asked reads is ignored,* and so is one that names no frame.
+- *A kept frame that nothing asked reads is ignored,* and so is one that names no frame.
   #example("core/pipeline/kept.rs", "a_kept_frame_that_nothing_asked_reads_is_ignored")
-- *Held rows whose columns are not those `check` found are refused,* at stage `Columns` with the
+- *Kept rows whose columns are not those `check` found are refused,* at stage `Columns` with the
   node of the frame, as the result of every frame asked that reads them. The names, their order
   and their types must be the same, as Polars' own `ensure_matching_schema` compares them, and
-  its words, the held rows first, end the reason: "the rows kept for 'rows/frame' differ from the
-  check's, held first: schema names differ at index 0: n != a". A reader below would otherwise compute on other columns without a word: a type
+  its words, the kept rows first, end the reason: "the rows kept for 'rows/frame' differ from the
+  check's, kept first: schema names differ at index 0: n != a". A reader below would otherwise compute on other columns without a word: a type
   changes what an expression computes, and the order changes what `all()` and a position select.
   #example("core/pipeline/kept.rs", "kept_rows_whose_columns_are_not_those_check_found_are_refused")
 - *`levels` returns the kept frames above the frames asked, in the order to collect them:* each in
-  a later level than every kept frame above it, and as early as that allows. A caller collects
-  one level at a time, holds its rows, and plans the next level and at last the frames asked with
+  a later level than every kept frame above it, and as early as that allows. A level is one
+  collect of the kept frames whose inputs are ready. A caller collects one level at a time, keeps
+  its rows, and plans the next level and at last the frames asked with
   `plans_with`. Within a level the frames come in the order of the pipeline, and the outputs of
-  one node in the order of `collect`.
+  one node in the order of `keep`.
   #example("core/pipeline/levels.rs", "a_chain_of_three_kept_frames_is_three_levels", "two_kept_frames_side_by_side_are_one_level", "a_frame_read_by_two_kept_frames_on_different_levels_comes_before_both")
 - *A kept frame is in a level only when it is asked or something above a frame asked reads it.*
   The unread second output of a node above is not collected, and a file with no kept frame
   above the frames asked gives no level, so a caller runs as it would without them.
   #example("core/pipeline/levels.rs", "a_kept_frame_above_no_frame_asked_is_in_no_level", "a_kept_output_that_nothing_reads_is_in_no_level_though_its_node_is_above", "a_kept_frame_that_is_asked_is_in_a_level")
-- *Only the file's own `collect` counts,* led as wires are, so an output of a use is the frame of
+- *Only the file's own `keep` counts,* led as wires are, so an output of a use is the frame of
   its `output` node. A frame inside a group is kept only by making it an output of the group.
   `levels` leads the frames asked as `plans_with` does, so `left/written` is asked as
   `left/written/frame`.

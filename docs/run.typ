@@ -311,9 +311,9 @@ that can be known is known:
   through the same step.
 + The door opens: it takes the lock, checks the way to every target with nothing made, refuses an
   `old` that is not empty, and makes `new` anew.
-+ `held` collects the kept frames above the frames wanted and the writers' frames, level by
-  level, and holds their rows. With none, the plans of the step before are the ones collected;
-  with some, `plans` asks once more, with the held frames read from their rows.
++ `kept` collects the kept frames above the frames wanted and the writers' frames, level by
+  level, and keeps their rows. With none, the plans of the step before are the ones collected;
+  with some, `plans` asks once more, with the kept frames read from their rows.
 + `sinks` hands each sink's plan to Polars' `sink`, with the file the door creates. A fault of
   that call names the sink.
 + `collected` collects every plan in one call, with the streaming engine, so a part that several
@@ -394,16 +394,17 @@ that can be known is known:
 
 === Kept frames first
 
-A kept frame is a frame of the file's `collect` (@core, "Kept frames"). The run asks the pipeline
-for the `levels` of the kept frames above the frames wanted and the writers' frames. Each level is
+A kept frame is a frame the file names in `keep`, and the model of kept frames and stops is
+stated once, in @core, "Kept frames". The run keeps nothing by itself: it asks the pipeline for
+the `levels` of the kept frames above the frames wanted and the writers' frames. Each level is
 collected by `checked`, as `collect` collects its frames: planned with `plans_with` on the rows
-held so far, one streaming collect, and the check of the columns; its rows are then held. The last
-collect is the run as before, planned with `plans_with` on every held frame.
+kept so far, one streaming collect, and the check of the columns; its rows are then kept. The
+last collect is the run as before, planned with `plans_with` on every kept frame.
 
 #snip("../polaroid_run/src/run/kept.rs", item("kept"))
 
 *A file with kept frames plans each node twice:* once to find every fault before anything is
-collected, and once from the rows held, in its level or in the last step. A node above a kept
+collected, and once from the kept rows, in its level or in the last step. A node above a kept
 frame that a reader below it also reads is planned three times, and computed twice (@core, "Kept
 frames"). A block whose `plan` reads a file pays each time: `read_excel` opens the workbook and
 reads its header, and `each_file` lists its files. A part read around a kept frame reads its files
@@ -436,7 +437,7 @@ again, so a file changed during the run can be read as it is then.
 - *The rules of a kept frame hold here as in the core:* its readers share one sample, and nothing
   below it is pushed above it, so a step above it computes every row.
   #example("run/run/kept.rs", "an_unseeded_sample_above_a_kept_frame_is_one_draw_for_its_readers", "a_filter_below_a_kept_frame_is_not_pushed_above_it")
-- *Kept frames are held until the run ends.* Their rows are in memory together with what the last
+- *Kept rows stay until the run ends,* in memory together with what the last
   collect needs; a frame too large for memory ends the process, with no fault to give.
 - *Polars' panic while planning is met in each level alone:* a level that panics is collected
   again without common-subplan elimination, and the other levels keep their shared parts.
@@ -470,9 +471,9 @@ node. A caller who wants to know asks `locate` afterwards, with the same frames 
 - *`locate` writes nothing, and keeps no rows but those of kept frames:* each other frame runs to
   its end into `sink_batches` with a callback that drops every batch. A frame of a sink's node is
   collected, not sunk, and no `write` is called. It does not open the output directory.
-- *`locate` holds the kept frames it passes, as a run does:* a kept frame is collected at its
-  node's turn by `checked`, as a run collects a level, and its rows are held until `locate`
-  returns. Each node is planned at its turn with `plans_with` on the rows held so far, so nothing
+- *`locate` keeps the kept frames it passes, as a run does:* a kept frame is collected at its
+  node's turn by `checked`, as a run collects a level, and its rows are kept until `locate`
+  returns. Each node is planned at its turn with `plans_with` on the rows kept so far, so nothing
   above a kept frame is computed again. A fault while a kept frame is collected, or rows whose
   columns differ from the check's, name its node.
   #example("run/locate.rs", "locating_below_a_kept_frame_computes_its_node_once", "locate_names_a_kept_frame_whose_rows_differ_from_the_check", "locate_names_a_fault_below_a_kept_frame_from_its_kept_rows")

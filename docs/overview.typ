@@ -9,11 +9,12 @@ rule, said in the paragraph before it.
 
 #note(kind: "Read this first")[
   The pictures show the shape polaroid is meant to have. Its crates that check, run and draw are
-  built, and the editor's are planned. Today the core's modules `id`, `fault`, `document`, `schema`,
+  built, and the editor's are planned: `polaroid_iced`, `polaroid_edit`, `polaroid_session` and
+  `polaroid_gui`. Today the core's modules `id`, `fault`, `document`, `schema`,
   `kernels`, `names`, `block`, `registry`, `pipeline` and `check` are built, with every step of
   `check` from the file to the columns, and a pipeline builds the plans of the frames asked. The
   crate `polaroid_run` is built too: it runs a checked pipeline into its output directory. The crate
-  `polaroid_builtins` is built: its sources, `table`, its blocks of expressions, of two frames, of
+  `polaroid_builtins` is built: its scans and `table`, its blocks of expressions, of two frames, of
   order and rows, of columns and of windows, `pivot`, `note`, the blocks that write a CSV or a
   Parquet file or a file for each row, and the methods of an expression (@builtins). The crate
   `polaroid_utils` is built: it has all seven kernels of polars-list-utils 2.0.0, and it is also a
@@ -21,14 +22,12 @@ rule, said in the paragraph before it.
   `polaroid_plugin`, which is built too. So is the crate `polaroid_library`, which finds such
   plugins, loads one, calls its kernels and gives the core the table of them that a pipeline file
   calls, and so is `polaroid_trust`, which knows the user directory, the plugins directories of a
-  pipeline file and the libraries a person allowed. The command line of the binary `polaroid` is
+  pipeline file and the libraries a person allowed. The command line, the program `polaroid`, is
   built: it checks and runs pipeline files, hands an output directory over, and lists and allows
-  plugins (@cli). The binary's other half, the editor's window, is not, so the binary is drawn as
-  being built. The crate `polaroid_plot` is built: its block `plot` adds a column of pictures
-  (@plot). Everything else is drawn as planned, and so is a program of its own. Three things are not
-  decided at all: which crate of the editor draws a plot with Zink's widget, which
-  frames a plot card draws from, and where the frames of one run are remembered for the next. They
-  are drawn dotted. Every picture takes what is built from one list in `docs/figures.typ`, so a
+  plugins (@cli). The editor is a program of its own, `polaroid-gui`, and is not built. The crate `polaroid_plot` is built: its block `plot` adds a column of pictures
+  (@plot). Everything else is drawn as planned, and so is a program of its own. Two things are not
+  decided at all: which crate of the editor draws a plot with Zink's widget, and
+  which frames a plot card draws from. They are drawn dotted. Every picture takes what is built from one list in `docs/figures.typ`, so a
   piece changes its look in every picture at once when it lands. ]
 
 #legend
@@ -36,13 +35,19 @@ rule, said in the paragraph before it.
 == The crates
 
 polaroid is a handful of crates. The core has the pure function `check`, and every other crate
-uses it, but `polaroid_utils`, `polaroid_plugin` and `polaroid_trust`: the kernels over list
-columns and the boundary Polars calls them through know Polars and nothing of the core, and
-`polaroid_trust`, which has the rules by which the command line lets a plugin load by itself,
-knows neither. `polaroid_library`, which finds and loads plugins, uses the core to read group
-files and to hand it the table of kernels. The arrows show what each crate uses besides the core. *A
-crate uses only what it points at*: the editor knows edits, the runner and the cards, and nothing of
-the built-in blocks and methods, which the binary hands it.
+uses it, but `polaroid_utils`, `polaroid_plugin`, `polaroid_trust` and `polaroid_iced`: the
+kernels over list columns and the boundary Polars calls them through know Polars and nothing of
+the core, `polaroid_trust`, which has the rules by which a program lets a plugin load by itself,
+knows neither, and nor do the editor's widgets in `polaroid_iced`. `polaroid_library`, which
+finds and loads plugins, uses the core to read group files and to hand it the table of kernels.
+The command line and the editor are two programs, `polaroid` and `polaroid-gui`, each a thin
+`main` over a function that takes a person's own blocks. The editor's crates are planned:
+`polaroid_edit` has the edits of a document, `polaroid_session` the kept frames between edits,
+and `polaroid_gui` the window, the cards with their forms, and the program; there is no crate for
+cards. The arrows show what each crate uses besides the core. *A crate uses only what it points
+at*: the session knows the runner, and the editor knows its widgets, edits, the session, the
+runner and the plugins; the built-in blocks and the plots reach it through its program,
+`polaroid-gui` in the same crate, which hands them in.
 
 #figured(crates)
 
@@ -60,8 +65,8 @@ running is a crate of its own, `polaroid_run`.
 Each concern of polaroid has one home. The core knows the file, names, checking and plans.
 `polaroid_run` runs: it owns the output directory, creates every target itself, collects each
 level of kept frames and then the rest in one call, and moves the results into the output
-directory when the whole run succeeded. What lasts between two calls, such as frames from an
-earlier run, caches and signatures, the child process and Stop, is planned and not built. *The
+directory when the whole run succeeded. What lasts between two calls, the kept frames between
+edits and a worker that can end a running collect, is the session's, planned and not built. *The
 core checks and gives plans, and it never runs.* A `?` marks a concern whose home is not decided.
 
 #block(breakable: false, {
@@ -150,7 +155,7 @@ wants in one call, and for the writes that can run.
 
 == The steps of `check`
 
-`check` runs its steps in one order. Each step passes the next what the arrow says, and may make
+`check` runs its steps in one order. Each step gives the next what the arrow says, and may make
 faults at the stages beside it. *A step never stops the ones after it*, except a fault of the
 whole file, which gives a `Pipeline` with no nodes. The registry is asked twice: for the block and
 its schema when the args are read, and for the ports of each block when the wires are checked.

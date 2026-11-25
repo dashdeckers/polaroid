@@ -395,10 +395,10 @@ log. A run logs:
 - with `--verbose`, the plan of each writer's frame alone as Polars optimizes it, from `explain`,
   or the text of the fault or panic that stopped it; the run hands Polars all writers at once.
   These are the plans without kept frames: above a kept frame they show the whole plan, not the
-  rows the run holds;
+  rows the run keeps;
 - each level of kept frames as it is collected: "collected the kept frames `rows/frame`: 9663.7 MB
-  held, in 41.250 s", in millions of bytes with one decimal. The size is Polars' estimate of the
-  rows held (`DataFrame::estimated_size`), and it counts twice the buffers that two kept frames
+  kept, in 41.250 s", in millions of bytes with one decimal. The size is Polars' estimate of the
+  rows kept (`DataFrame::estimated_size`), and it counts twice the buffers that two kept frames
   share;
 - after a level or the last collect that Polars could not plan with its shared parts (@run, the
   note on Polars 0.55.2), a line that names it: "Polars could not plan the shared parts of the
@@ -412,7 +412,7 @@ log. A run logs:
 
 - *The log is made anew by each run, and has the plans only when `--verbose` asks.*
   #example("cli/run/log.rs", "the_log_is_made_anew_by_each_run_and_has_the_plans_only_when_verbose")
-- *The log has a line for each level of kept frames,* with its frames, the megabytes held and the
+- *The log has a line for each level of kept frames,* with its frames, the megabytes kept and the
   seconds it took.
   #example("cli/run/log.rs", "the_log_has_a_line_for_each_level_of_kept_frames_with_its_size_and_seconds")
 - *The log says when Polars ran the last collect or a level without sharing,* naming which, and
