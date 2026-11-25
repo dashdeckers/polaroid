@@ -72,6 +72,10 @@ pub(super) fn valid_layer(
         let why = "a layer with a `shape` takes its markers from it";
         return Err(Refusal::at(&format!("{at}/marker"), why));
     }
+    if layer.dodge && layer.hue.is_none() {
+        let why = "`dodge` sets the values of a `hue` beside each other, and this layer has none";
+        return Err(Refusal::at(&format!("{at}/dodge"), why));
+    }
     valid_ends(layer, row.takes, at)
 }
 

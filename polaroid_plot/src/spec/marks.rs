@@ -56,6 +56,12 @@ pub struct Layer {
     /// `none` draws the outline of each dot alone, as matplotlib's `fillstyle`; `full` if left out.
     #[serde(default)]
     pub fillstyle: Option<Fillstyle>,
+    /// Sets the marks of the values of a `hue` beside each other at each name on x, as seaborn's.
+    #[serde(default)]
+    pub dodge: bool,
+    /// A group for each name on x, labelled once under its run of names.
+    #[serde(default)]
+    pub x_group: Option<Expr>,
 }
 
 /// The mark a layer draws.
@@ -96,6 +102,8 @@ pub(crate) enum Field {
     Shape,
     Marker,
     Fillstyle,
+    Dodge,
+    XGroup,
 }
 
 /// A mark's row of the table: the fields it takes, its own position first, and those it requires.
@@ -107,11 +115,17 @@ pub(crate) struct Row {
 }
 
 impl Mark {
+    /// Returns whether the mark's `x` may be names, which stand at even places with their ticks.
+    pub(crate) fn names(self) -> bool {
+        matches!(self, Mark::Dots | Mark::RuleX)
+    }
+
     /// Returns the mark's row of the table, the one place that says which fields a mark has.
     pub(crate) fn row(self) -> Row {
         use Field::{
             Colour,
             Dash,
+            Dodge,
             Fillstyle,
             Hue,
             Linewidth,
@@ -123,6 +137,7 @@ impl Mark {
             Tip,
             X,
             X2,
+            XGroup,
             Y,
             Y2,
         };
@@ -135,7 +150,7 @@ impl Mark {
             ),
             Mark::Dots => (
                 &[
-                    X, Y, Hue, Tip, Colour, Opacity, Size, Shape, Marker, Fillstyle,
+                    X, Y, Hue, Tip, Colour, Opacity, Size, Shape, Marker, Fillstyle, Dodge, XGroup,
                 ],
                 &[X, Y],
             ),
@@ -165,7 +180,7 @@ impl Mark {
 
 impl Layer {
     /// Returns every field besides the mark and whether it is given; a new field breaks this.
-    pub(crate) fn given(&self) -> [(Field, bool); 15] {
+    pub(crate) fn given(&self) -> [(Field, bool); 17] {
         let Layer {
             mark: _,
             x,
@@ -183,6 +198,8 @@ impl Layer {
             shape,
             marker,
             fillstyle,
+            dodge,
+            x_group,
         } = self;
         [
             (Field::X, x.is_some()),
@@ -200,6 +217,8 @@ impl Layer {
             (Field::Shape, shape.is_some()),
             (Field::Marker, marker.is_some()),
             (Field::Fillstyle, fillstyle.is_some()),
+            (Field::Dodge, *dodge),
+            (Field::XGroup, x_group.is_some()),
         ]
     }
 }

@@ -2,10 +2,12 @@
 
 mod cells;
 mod colours;
+mod dots;
 mod facets;
 mod groups;
 mod items;
 mod layers;
+mod names;
 mod ramp;
 mod row;
 mod spans;
@@ -24,6 +26,7 @@ use rustd3_figure::{Figure, Theme as Themed, axis};
 use self::colours::Colours;
 use self::facets::Facets;
 use self::layers::Scene;
+use self::names::X;
 pub(crate) use self::row::Row;
 use self::tracks::Tracks;
 use crate::shapes::{Channels, Shapes, kept, shapes};
@@ -86,6 +89,7 @@ pub(crate) fn figure(
         .collect();
     let tracks = Tracks::new(plot, &all)?;
     figure.layout(tracks.grid(plot));
+    let names = names::names(plot, shapes, row, &all)?;
     let (mut xs, mut ys) = (BTreeMap::new(), BTreeMap::new());
     for ((place, cell, panel), facets) in plot
         .grid()
@@ -119,9 +123,15 @@ pub(crate) fn figure(
         for at in facets.cells([None, None]) {
             let kx = (key(plot.sharex, false, cell), key(panel.sharex, true, at));
             let ky = (key(plot.sharey, false, cell), key(panel.sharey, true, at));
+            let named = names
+                .get(&kx)
+                .cloned();
             let x = *xs
                 .entry(kx)
-                .or_insert_with(|| fitted(&panel.x_axis, x_limits, &mut figure));
+                .or_insert_with(|| match named {
+                    Some(named) => names::scale(named, &mut figure),
+                    None => X::Numbers(fitted(&panel.x_axis, x_limits, &mut figure)),
+                });
             let y = *ys
                 .entry(ky)
                 .or_insert_with(|| fitted(&panel.y_axis, y_limits, &mut figure));
@@ -153,10 +163,24 @@ pub(crate) fn figure(
         };
         let (x_label, y_label) = (label(&panel.x_axis, "x"), label(&panel.y_axis, "y"));
         for (_, drawn, (x, y)) in &scales {
-            figure
-                .panel_at(drawn.clone())
-                .axis(numbers(&panel.x_axis, axis::bottom(*x), shared).label(x_label.clone()))
-                .axis(numbers(&panel.y_axis, axis::left(*y), shared).label(y_label.clone()));
+            let drawn = figure.panel_at(drawn.clone());
+            match x {
+                X::Numbers(x) => drawn
+                    .axis(numbers(&panel.x_axis, axis::bottom(*x), shared).label(x_label.clone())),
+                X::Names(x) => drawn.axis(
+                    names::axis(*x)
+                        .share_label(shared)
+                        .keep_label(
+                            !shared
+                                && panel
+                                    .x_axis
+                                    .label
+                                    .is_some(),
+                        )
+                        .label(x_label.clone()),
+                ),
+            }
+            .axis(numbers(&panel.y_axis, axis::left(*y), shared).label(y_label.clone()));
         }
     }
     colours.legends(plot, &tracks, &mut figure);

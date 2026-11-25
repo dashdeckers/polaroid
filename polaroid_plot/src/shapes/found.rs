@@ -81,6 +81,12 @@ impl<'p> Found<'p> {
                     .as_ref()
                     .map(|shape| ("shape", shape)),
             )
+            .chain(
+                layer
+                    .x_group
+                    .as_ref()
+                    .map(|group| ("x_group", group)),
+            )
         {
             named.insert(name, self.shape(expr, &format!("{at}/{name}"))?);
         }

@@ -57,7 +57,7 @@ at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure for e
 
   #table(columns: 3, [*mark*], [*requires*], [*takes besides*],
     [`line`], [`x y`], [`hue series tip colour opacity linewidth dash`],
-    [`dots`], [`x y`], [`hue tip colour opacity size shape marker fillstyle`],
+    [`dots`], [`x y`], [`hue tip colour opacity size shape marker fillstyle dodge x_group`],
     [`rect`], [], [`x x2 y y2 hue tip colour opacity`],
     [`rule_x`], [`x`], [`y y2 colour opacity linewidth dash`],
     [`rule_y`], [`y`], [`x x2 colour opacity linewidth dash`],
@@ -184,6 +184,34 @@ the outline of each marker alone, as matplotlib's `fillstyle`.
 
 #figure(image("plot/pictures/runs.svg", width: 85%), caption: [`runs`: a spectrum at each of
   five speeds, coloured by speed along the ramp, the peaks as hollow markers by sensor])
+
+== Names on x
+
+An `x` of texts on `dots` or a `rule_x` stands each name at an even place, with the names as the
+ticks, in the order they first come in the figure's layers, as seaborn places a categorical
+axis; a `sort` above the plot orders them. The places are rustd3's band scale with matplotlib's
+bar width, 0.8 of each step, and a dot or a rule stands at the middle of its name. One scale
+holds the names of every layer and panel that shares it.
+
+#example("plot/names.rs", "names_on_x_stand_at_even_places_in_the_order_they_first_come_with_their_names_as_ticks")
+#example("plot/names.rs", "a_rule_x_stands_at_the_middle_of_its_name")
+
+- *`dodge` sets the values of a `hue` beside each other at each name,* as seaborn's `dodge`:
+  each value takes its slot of the name's place, in the order of the hue's values.
+  #example("plot/names.rs", "dodge_sets_the_values_of_a_hue_beside_each_other_at_each_name")
+- *`x_group` labels the names in groups under the axis,* once under each run of neighbouring
+  names of one group, with a line under the run, as rustd3's `axis::bottom(..).group(..)` draws
+  them. A name is its group and its text together, so `left` under `axle 1` and `left` under
+  `axle 2` are two places; a layer without `x_group` stands its names apart from grouped ones.
+  #example("plot/names.rs", "group_labels_stand_once_under_each_run_of_names_and_a_name_may_repeat_in_another")
+- *Refused, each at its field:* names on the `x` of another mark, `dodge` without a `hue`, and
+  `dodge` or `x_group` beside an `x` of numbers or a `hue` of numbers; as the row draws, an axis
+  of names with `limits`, `scale`, `fit` or `format`, and an `x` of numbers on an axis another
+  layer puts names on.
+  #example("plot/names.rs", "each_refusal_of_names_on_x_is_at_its_field")
+
+#figure(image("plot/pictures/board.svg", width: 85%), caption: [`board`: the damage of each
+  wheel of three axles in three runs, dodged by run, the wheels grouped by axle, a limit across])
 
 == The pictures
 

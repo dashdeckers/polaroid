@@ -3,26 +3,29 @@
 use polaroid_core::Refusal;
 use rustd3_core::color::Rgb;
 use rustd3_core::scale::AnyContinuous;
-use rustd3_core::shape::Symbol;
 use rustd3_figure::layout::Cell;
-use rustd3_figure::mark::{dots, line};
+use rustd3_figure::mark::line;
 use rustd3_figure::scale::ScaleRef;
 use rustd3_figure::{Figure, Panel};
 
 use super::Row;
 use super::cells::cells;
 use super::colours::Colours;
+use super::dots::{Dotted, dotted};
 use super::facets::Facets;
 use super::groups::{Group, groups};
 use super::items::{Items, items};
+use super::names::X;
 use super::spans::{Fill, rects, rules};
 use crate::shapes::Channels;
-use crate::spec::{Fillstyle, Layer, Mark, Marker};
+use crate::spec::{Layer, Mark};
 use crate::valid::colour_of;
-use crate::value::Value;
 
 /// The x and y scales of a panel.
-pub(super) type Scales = (ScaleRef<AnyContinuous>, ScaleRef<AnyContinuous>);
+pub(super) type Scales = (X, ScaleRef<AnyContinuous>);
+
+/// The x and y scales of a panel of numbers on both axes.
+pub(super) type Numbers = (ScaleRef<AnyContinuous>, ScaleRef<AnyContinuous>);
 
 /// The row, colours, facets and each facet's cell and scales that a panel's layers are drawn with.
 pub(super) struct Scene<'r> {
@@ -98,20 +101,14 @@ fn marks(
         (_, _, Some(colour)) => Fill::Fixed(colour),
         _ => Fill::Theme,
     };
-    let paths = group
-        .paths
-        .iter()
-        .copied()
-        .map(Some)
-        .collect();
-    let tip = items.tip(paths);
-    let points: Vec<(f64, f64)> = group
-        .paths
-        .iter()
-        .map(|path| (items.number("x", path), items.number("y", path)))
-        .collect();
     match layer.mark {
         Mark::Line => {
+            let x = x.numbers(items)?;
+            let points: Vec<(f64, f64)> = group
+                .paths
+                .iter()
+                .map(|path| (items.number("x", path), items.number("y", path)))
+                .collect();
             let hue = group
                 .paths
                 .first()
@@ -131,84 +128,34 @@ fn marks(
             if let Some(linewidth) = layer.linewidth {
                 mark = mark.width(linewidth);
             }
-            if let Some(tip) = tip {
+            let paths = group
+                .paths
+                .iter()
+                .copied()
+                .map(Some)
+                .collect();
+            if let Some(tip) = items.tip(paths) {
                 mark = mark.tip(tip);
             }
             panel.mark(mark);
         }
         Mark::Dots => {
-            let mut mark = match fill {
-                Fill::Keyed(keys, key) => dots(points, x, y).fill(keys, key),
-                Fill::Fixed(colour) => dots(points, x, y).color(colour),
-                Fill::Theme => dots(points, x, y),
-            }
-            .symbol(symbol(scene, items, layer, group))
-            .hollow(layer.fillstyle == Some(Fillstyle::None));
-            if let Some(ramp) = ramp {
-                let hues: Vec<f64> = group
-                    .paths
-                    .iter()
-                    .map(|path| items.number("hue", path))
-                    .collect();
-                mark = mark.fill_by(ramp, hues);
-            }
-            if let Some(size) = layer.size {
-                mark = mark.r(size / 2.0);
-            }
-            if let Some(opacity) = layer.opacity {
-                mark = mark.opacity(opacity);
-            }
-            if let Some(tip) = tip {
-                mark = mark.tip(tip);
-            }
-            panel.mark(mark);
+            let drawn = Dotted {
+                scene,
+                layer,
+                items,
+                group,
+                ramp,
+            };
+            dotted(&drawn, fill, scales, panel)?;
         }
-        Mark::Rect => rects(layer, items, group, scales, fill, panel),
-        Mark::RuleX | Mark::RuleY => rules(layer, items, group, scales, fixed, panel),
+        Mark::Rect => rects(layer, items, group, scales, fill, panel)?,
+        Mark::RuleX | Mark::RuleY => rules(layer, items, group, scales, fixed, panel)?,
         Mark::Cells => {
             if let Some(ramp) = ramp {
-                cells(items, &group.paths, ramp, scales, panel)?;
+                cells(items, &group.paths, ramp, (x.numbers(items)?, y), panel)?;
             }
         }
     }
     Ok(())
-}
-
-/// Returns the marker of `group`: of its `shape` by the place of its value, else the layer's.
-fn symbol(
-    scene: &Scene,
-    items: &Items,
-    layer: &Layer,
-    group: &Group,
-) -> Symbol {
-    let shape = items
-        .channels
-        .named
-        .get("shape");
-    let (Some(shape), Some(value)) = (shape, &group.shape) else {
-        return match layer.marker {
-            None | Some(Marker::Circle) => Symbol::Circle,
-            Some(Marker::Cross) => Symbol::Cross,
-            Some(Marker::Diamond) => Symbol::Diamond,
-            Some(Marker::Square) => Symbol::Square,
-            Some(Marker::Star) => Symbol::Star,
-            Some(Marker::Triangle) => Symbol::Triangle,
-            Some(Marker::Wye) => Symbol::Wye,
-            Some(Marker::Plus) => Symbol::Plus,
-            Some(Marker::Times) => Symbol::Times,
-        };
-    };
-    let place = scene
-        .row
-        .key(shape, false)
-        .into_iter()
-        .flat_map(Value::leaves)
-        .position(|known| known.text() == *value)
-        .unwrap_or_default();
-    Symbol::FILL
-        .iter()
-        .cycle()
-        .nth(place)
-        .copied()
-        .unwrap_or(Symbol::Circle)
 }

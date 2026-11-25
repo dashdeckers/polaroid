@@ -21,7 +21,7 @@ const TABLE: [(&str, &str, &str); 6] = [
     (
         "dots",
         "x y",
-        "hue tip colour opacity size shape marker fillstyle",
+        "hue tip colour opacity size shape marker fillstyle dodge x_group",
     ),
     ("rect", "", "x x2 y y2 hue tip colour opacity"),
     ("rule_x", "x", "y y2 colour opacity linewidth dash"),
@@ -53,6 +53,8 @@ fn sample(field: &str) -> Option<Value> {
         "shape" => column("kind"),
         "marker" => json!("square"),
         "fillstyle" => json!("none"),
+        "dodge" => json!(true),
+        "x_group" => column("kind"),
         _ => return None,
     })
 }
@@ -87,6 +89,18 @@ fn partner(field: &str) -> Option<&'static str> {
         "y" => Some("y2"),
         "y2" => Some("y"),
         _ => None,
+    }
+}
+
+/// Returns the fields a layer gives beside `field` before it can draw it: names on x, a hue.
+fn needs(field: &str) -> Vec<(&'static str, Value)> {
+    match field {
+        "dodge" => vec![
+            ("x", column("kind")),
+            ("hue", column("kind")),
+        ],
+        "x_group" => vec![("x", column("kind"))],
+        _ => Vec::new(),
     }
 }
 
@@ -152,8 +166,16 @@ fn every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says(
             .or_default();
         for field in &fields {
             let field = field.as_str();
-            let mut changed = layer.clone();
             let given = layer.contains_key(field);
+            let mut ground = layer.clone();
+            for (name, value) in needs(field) {
+                ground.insert(name.to_owned(), value);
+            }
+            let (ground, before) = match shown(&ground)? {
+                Ok(shown) if ground != layer => (ground, shown),
+                _ => (layer.clone(), before.clone()),
+            };
+            let mut changed = ground.clone();
             for end in [Some(field), partner(field)]
                 .into_iter()
                 .flatten()

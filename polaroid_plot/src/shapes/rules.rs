@@ -95,11 +95,16 @@ pub(super) fn layered(
             "a line runs through a list of points, and this is one value per figure",
         ));
     }
+    let names = |name: &str| name == "x" && mark.mark.names();
     if let Some((name, _)) = positions
         .iter()
-        .find(|(_, shape)| !shape.numbers)
+        .find(|(name, shape)| !shape.numbers && !names(name))
     {
-        return Err(Refusal::at(&place(name), "a position is a number"));
+        let why = match *name {
+            "x" => "a position is a number: names on `x` are for dots and `rule_x`",
+            _ => "a position is a number",
+        };
+        return Err(Refusal::at(&place(name), why));
     }
     if let Some(hue) = named.get("hue") {
         let ramped = matches!(mark.mark, Mark::Dots | Mark::Line | Mark::Cells);
@@ -114,6 +119,21 @@ pub(super) fn layered(
     }
     if let Some(shape) = named.get("shape") {
         note(keys, shape, false);
+    }
+    let named_x = named
+        .get("x")
+        .is_some_and(|x| !x.numbers);
+    let ramped = named
+        .get("hue")
+        .is_some_and(|hue| hue.numbers);
+    if mark.dodge && (!named_x || ramped) {
+        let why =
+            "`dodge` sets the values of a `hue` of text beside each other at each name on `x`";
+        return Err(Refusal::at(&place("dodge"), why));
+    }
+    if named.contains_key("x_group") && !named_x {
+        let why = "group labels name runs of names on `x`, and this `x` is numbers";
+        return Err(Refusal::at(&place("x_group"), why));
     }
     let channels = Channels {
         at,

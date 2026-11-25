@@ -59,21 +59,23 @@ impl Items<'_> {
             .map_or(f64::NAN, Value::number)
     }
 
-    /// Returns whether the item at `path` is drawn: each of its positions a number.
+    /// Returns whether the item at `path` is drawn: each of its positions a number or a name.
     pub(super) fn placed(
         &self,
         path: &[usize; 2],
     ) -> bool {
         ["x", "x2", "y", "y2"]
             .into_iter()
-            .filter(|position| {
+            .filter_map(|position| {
                 self.channels
                     .named
-                    .contains_key(position)
+                    .get_key_value(position)
             })
-            .all(|position| {
-                self.number(position, path)
-                    .is_finite()
+            .all(|(position, shape)| {
+                !shape.numbers
+                    || self
+                        .number(position, path)
+                        .is_finite()
             })
     }
 

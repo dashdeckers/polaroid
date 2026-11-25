@@ -255,7 +255,7 @@ fn corner(place: Legend) -> Option<Inset> {
     }
 }
 
-/// Returns the values of the hue `name` at the items its layers draw: each position a number.
+/// Returns the values of the hue `name` at the items its layers draw, at numbers or names.
 fn drawn(
     shapes: &Shapes,
     name: &str,

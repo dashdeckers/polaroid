@@ -5,7 +5,7 @@ use rustd3_figure::Panel;
 use rustd3_figure::mark::{Grid, image};
 
 use super::items::Items;
-use super::layers::Scales;
+use super::layers::Numbers;
 use super::ramp::Ramped;
 
 /// One axis of an even grid: its first value, the step between values, and how many there are.
@@ -23,7 +23,7 @@ pub(super) fn cells(
     items: &Items,
     paths: &[[usize; 2]],
     ramp: Ramped,
-    (x, y): Scales,
+    (x, y): Numbers,
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
     if let Some((grid, places)) = grid(items, paths)? {

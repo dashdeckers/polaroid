@@ -14,6 +14,7 @@ mod figures;
 mod legends;
 mod limits;
 mod marks;
+mod names;
 mod own;
 mod panels;
 mod pictures;
