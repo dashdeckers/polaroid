@@ -55,6 +55,11 @@ impl<'r> Facets<'r> {
         Facets { split, keys, wrap }
     }
 
+    /// Returns whether the facets wrap after a count, so that they split a row too.
+    pub(super) fn wraps(&self) -> bool {
+        self.wrap.is_some()
+    }
+
     /// Returns how many columns and rows of facets the panel splits into, none where it does not.
     pub(super) fn counts(&self) -> [Option<usize>; 2] {
         let counts = self

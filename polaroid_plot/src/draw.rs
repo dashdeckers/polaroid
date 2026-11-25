@@ -109,13 +109,13 @@ pub(crate) fn figure(
             &format!("{place}/x_axis/limits"),
             shapes,
             row,
-        )?;
+        );
         let y_limits = limits(
             &panel.y_axis,
             &format!("{place}/y_axis/limits"),
             shapes,
             row,
-        )?;
+        );
         for at in facets.cells([None, None]) {
             let kx = (key(plot.sharex, false, cell), key(panel.sharex, true, at));
             let ky = (key(plot.sharey, false, cell), key(panel.sharey, true, at));
@@ -175,16 +175,17 @@ fn theme(plot: &Plot) -> Themed {
     Themed::seaborn(style, Context::Notebook).palette(colours::palette(plot.palette))
 }
 
-/// Returns the limits of `axis` at `at` in `row`, each a number or read from it, refused if wrong.
+/// Returns the limits of `axis` at `at` in `row`, each a number or read; none, so it fits, where a
+/// read end is null or the ends do not rise.
 fn limits(
     axis: &Axis,
     at: &str,
     shapes: &Shapes,
     row: &Row,
-) -> Result<Option<[f64; 2]>, Refusal> {
-    let Some(limits) = &axis.limits else {
-        return Ok(None);
-    };
+) -> Option<[f64; 2]> {
+    let limits = axis
+        .limits
+        .as_ref()?;
     let mut ends = [f64::NAN; 2];
     for (i, (end, limit)) in ends
         .iter_mut()
@@ -193,23 +194,15 @@ fn limits(
     {
         *end = match limit {
             Limit::Number(number) => *number,
-            Limit::Expr(_) => {
-                let read = shapes
-                    .ones
-                    .get(&format!("{at}/{i}"))
-                    .and_then(|shape| row.value(shape))
-                    .map_or(f64::NAN, |value| value.number());
-                if read.is_nan() {
-                    let why =
-                        "a limit is a number, and this figure's is null: fill it above the plot";
-                    return Err(Refusal::at(&format!("{at}/{i}"), why));
-                }
-                read
-            }
+            Limit::Expr(_) => shapes
+                .ones
+                .get(&format!("{at}/{i}"))
+                .and_then(|shape| row.value(shape))
+                .map_or(f64::NAN, |value| value.number()),
         };
     }
-    valid_limits(ends, axis.scale, at)?;
-    Ok(Some(ends))
+    valid_limits(ends, axis.scale, at).ok()?;
+    Some(ends)
 }
 
 /// Returns the scale of `axis` over `limits` in `figure`, or fitted as the axis says.

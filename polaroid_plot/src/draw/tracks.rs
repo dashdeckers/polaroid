@@ -44,6 +44,13 @@ impl Tracks {
                     continue;
                 };
                 if let Some((first, other)) = (*kept).filter(|(_, other)| *other != count) {
+                    if facets.wraps() {
+                        let why = format!(
+                            "this wraps into {count} {track}s and {first} into {other}: give the \
+                             panels of a {track} the same `col_wrap`"
+                        );
+                        return Err(Refusal::at(&format!("{place}/col_wrap"), why));
+                    }
                     let why = format!(
                         "this splits its {track} into {count} and {first} into {other}: facet \
                          both by one key"

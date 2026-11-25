@@ -84,24 +84,19 @@ fn each_refusal_of_a_limit_read_from_the_row_is_at_its_end() -> Result {
         };
         assert_eq!((at.as_str(), found_why.as_str()), ("/y_axis/limits/1", why));
     }
-    let drawing = [
-        (
-            tops([json!(10), Value::Null]),
-            "a limit is a number, and this figure's is null: fill it above the plot",
-        ),
-        (
-            tops([json!(10), json!(-1)]),
-            "limits rise from the first to the second, not 0 to -1",
-        ),
-    ];
-    for (rows, why) in drawing {
-        let refused = figures(rows, line(json!([0, column("top")]))).err();
-        assert_eq!(
-            refused
-                .map(|refused| refused.to_string())
-                .as_deref(),
-            Some(why)
-        );
+    Ok(())
+}
+
+#[test]
+fn a_null_or_falling_limit_read_for_one_figure_fits_that_axis_in_that_figure() -> Result {
+    let fitted = drawn(tops([json!(10), json!(500)]), line(json!(null)))?;
+    for top in [Value::Null, json!(-1)] {
+        let svgs = drawn(tops([json!(10), top]), line(json!([0, column("top")])))?;
+        let [one, two] = &svgs[..] else {
+            return Err("not two figures".into());
+        };
+        assert!(words(one).contains(&"10"));
+        assert_eq!(two, &fitted[1]);
     }
     Ok(())
 }

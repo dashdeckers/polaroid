@@ -25,8 +25,13 @@ editor uses `blocks` and reads the column `plot` as bytes.
 - *A value of a `hue` keeps its colour in every figure,* since its place is among the values
   of the whole frame.
 - *A legend lists the values its figure draws,* in those colours: a value whose items all have
-  a null position, such as a hill's span in a case without a hill, is left out of the legend.
+  a null position, such as a hill's span in a case without a hill, is left out of the legend,
+  and a mark that draws no item is not made, so each entry shows the mark that draws it. Under
+  `auto` the legend shows when the figure's rows have two values or more, even if it draws one;
+  a legend with nothing drawn is left out.
   #example("plot/legends.rs", "a_legend_lists_the_values_its_figure_draws_in_the_colours_of_the_whole_frame")
+  #example("plot/legends.rs", "under_auto_a_figure_that_draws_one_of_several_values_keeps_its_legend")
+  #example("plot/legends.rs", "a_legend_with_nothing_drawn_is_left_out")
 
 Each rule below is pinned by a test in `docs/plot`, named after the rule. The tests check a file of
 a built-in `table` and a `plot` with the core's `check`, and collect the rows with the streaming
@@ -87,10 +92,12 @@ at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure for e
   #example("plot/choices.rs", "a_robust_axis_spans_the_values_from_2_to_98_percent_as_seaborns_robust")
 - *An end of `limits` is a number or an expression of one value a figure,* worked out for each
   figure as `title` is: `"limits": [0, {"Column": "ceiling"}]` draws each case up to its own
-  ceiling. Read ends are checked as each figure draws, so a null, ends that do not rise, or a log
-  axis from 0 is refused at the end then; a list (in groups, take one, such as with `max()`) or a
-  text is refused by the check. An integer reads as the same float.
+  ceiling. Where a read end is null, or the ends of a figure do not rise or start a log axis at
+  0, that axis of that figure fits what is drawn, as if `limits` were left out, as matplotlib's
+  `set_ylim(None)` does; a list (in groups, take one, such as with `max()`) or a text is refused by
+  the check. An integer reads as the same float.
   #example("plot/limits.rs", "a_limit_read_from_the_row_is_worked_out_for_each_figure")
+  #example("plot/limits.rs", "a_null_or_falling_limit_read_for_one_figure_fits_that_axis_in_that_figure")
   #example("plot/limits.rs", "integer_limits_draw_as_the_same_floats_and_a_number_stays_a_number")
   #example("plot/limits.rs", "each_refusal_of_a_limit_read_from_the_row_is_at_its_end")
   #example("plot/limits.rs", "a_hole_at_a_limit_takes_a_number_or_a_polars_expression")
@@ -101,8 +108,7 @@ at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure for e
 - *A `rule_y` from `x` to `x2`, or a `rule_x` from `y` to `y2`, runs along a part of the plot,* and
   its two ends enter the fitting of that other axis, as rustd3's rule has it.
   #example("plot/spans.rs", "a_rule_from_x_to_x2_runs_along_part_of_the_plot_and_its_ends_enter_the_fitting_of_x")
-- *An `opacity` fades a line, the dots, a rect or a rule, also beside a `hue`,* and the legend
-  repeats it.
+- *An `opacity` fades a line, the dots, a rect or a rule;* beside a `hue` the legend repeats it.
   #example("plot/spans.rs", "an_opacity_beside_a_hue_fades_the_marks_and_the_legend_repeats_it")
   #example("plot/own.rs", "a_rule_fades_by_its_opacity")
 - *`valid` refuses what cannot be drawn, at its field:* a size of 0 or less, no layer, a `colour`
@@ -206,7 +212,9 @@ colour: a value a figure lacks leaves its panel in place and empty.
   is titled `key = value`, the cells after the last value stay empty, and a facet over an empty
   cell keeps its x tick labels. In a panel of `panels` it splits the panel's column into the
   count and its row into the rows it needs, and the panels beside are drawn down them. It is
-  refused without a `facet`, beside `facet_rows`, at 0, and at the top level beside `panels`.
+  refused without a `facet`, beside `facet_rows`, at 0, and at the top level beside `panels`;
+  two wrapped panels of one row that wrap into different counts of rows are refused at the later
+  `col_wrap` as the figure draws.
   #example("plot/wrap.rs", "col_wrap_lays_seven_facets_in_rows_of_three_each_titled_and_leaves_the_rest_empty")
   #example("plot/wrap.rs", "a_wrap_wider_than_the_values_is_one_row_as_without_it")
   #example("plot/wrap.rs", "a_wrapped_facet_in_a_panel_splits_its_row_too_and_the_panel_beside_is_drawn_down_it")
@@ -342,7 +350,8 @@ and only facets join the equal titles of neighbours, also the facets of two face
   read from the row as the figure's `title` is; a faceted panel is titled by its facets, so a
   `title` beside its `facet` is refused. A panel's `colour_axis` gives the hues of numbers in its
   layers their own ramp, ends, kind and colour bar; the other panels keep the top-level one. The
-  ramp's ends are still those of the whole frame, the least above 0 for a log axis.
+  ramp's ends are still those of the whole frame, the least above 0 for a log axis. Its bar is
+  titled by its `label`, else by the panel's `title`, else by the hue's column.
   #example("plot/own.rs", "a_panel_is_titled_by_its_own_title_read_from_the_row")
   #example("plot/own.rs", "a_panel_with_its_own_colour_axis_draws_its_own_ramp_and_bar")
   #example("plot/own.rs", "each_refusal_of_a_panels_title_or_colour_axis_is_at_its_field")

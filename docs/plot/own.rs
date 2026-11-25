@@ -71,6 +71,23 @@ fn a_panel_with_its_own_colour_axis_draws_its_own_ramp_and_bar() -> Result {
     let svg = picture((grid(), args(json!([[cells(json!({})), cells(own)]]))))?;
     let words = words(&svg);
     assert!(words.contains(&"level") && words.contains(&"own") && words.contains(&"20"));
+    let first = |name: &str| json!({ "Alias": [{ "Agg": { "First": column(name) } }, name] });
+    let titled = |name: &str| cells(json!({ "title": first(name), "colour_axis": {} }));
+    let svg = picture((
+        grid(),
+        args(json!([[
+            titled("left"),
+            titled("right")
+        ]])),
+    ))?;
+    let words = super::spans::words(&svg);
+    for title in ["first", "second"] {
+        let count = words
+            .iter()
+            .filter(|word| **word == title)
+            .count();
+        assert_eq!(count, 2, "{title}: the panel's title and its bar's");
+    }
     let log = json!({ "colour_axis": { "scale": "log" } });
     picture((grid(), args(json!([[cells(json!({})), cells(log)]]))))?;
     Ok(())

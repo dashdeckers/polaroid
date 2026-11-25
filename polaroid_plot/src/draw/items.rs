@@ -59,6 +59,24 @@ impl Items<'_> {
             .map_or(f64::NAN, Value::number)
     }
 
+    /// Returns whether the item at `path` is drawn: each of its positions a number.
+    pub(super) fn placed(
+        &self,
+        path: &[usize; 2],
+    ) -> bool {
+        ["x", "x2", "y", "y2"]
+            .into_iter()
+            .filter(|position| {
+                self.channels
+                    .named
+                    .contains_key(position)
+            })
+            .all(|position| {
+                self.number(position, path)
+                    .is_finite()
+            })
+    }
+
     /// Returns the text of the channel `name` at `path`, if the layer has that channel.
     pub(super) fn text(
         &self,

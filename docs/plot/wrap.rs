@@ -125,6 +125,22 @@ fn each_refusal_of_col_wrap_is_at_its_field() -> Result {
             "a facet goes into the panel it splits, beside its `layers`",
         ),
     ];
+    let wrapped = |wrap: usize| {
+        json!({ "facet": column("kind"), "col_wrap": wrap,
+                "layers": [{ "mark": "dots", "x": column("x"), "y": column("y") }] })
+    };
+    let two = json!({ "figures": { "by": [] }, "panels": [[wrapped(2), wrapped(3)]],
+                      "width": 900, "height": 600 });
+    let refused = figures(kinds(5), two)
+        .err()
+        .map(|refused| refused.to_string());
+    assert_eq!(
+        refused.as_deref(),
+        Some(
+            "this wraps into 2 rows and /panels/0/0 into 3: give the panels of a row the same \
+             `col_wrap`"
+        )
+    );
     for (args, at, why) in cases {
         let found = faults(kinds(3), args)?;
         let [(_, Some(found_at), found_why)] = found.as_slice() else {

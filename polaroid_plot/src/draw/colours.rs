@@ -27,11 +27,14 @@ type Cell = (usize, usize);
 /// A colour scale of a figure, from text keys to colours.
 pub(crate) type Keys = ScaleRef<Ordinal<String, Rgb>>;
 
-/// The scale of each `hue` by its column: keys, those the legend lists and their count, or a ramp.
+/// The scale of each `hue` by its column: the drawn keys, how many are present, or a ramp.
 pub(crate) struct Colours {
-    scales: BTreeMap<PlSmallStr, (Keys, Keys, usize, Cell)>,
-    ramps: BTreeMap<(PlSmallStr, Option<Cell>), (Ramped, Cell, ColourAxis)>,
+    scales: BTreeMap<PlSmallStr, (Keys, Vec<String>, usize, Cell)>,
+    ramps: BTreeMap<(PlSmallStr, Option<Cell>), Bar>,
 }
+
+/// A ramp with the panel whose layers first have its hue, its colour axis and its bar's title.
+type Bar = (Ramped, Cell, ColourAxis, String);
 
 /// Returns the colours of `palette`, in order.
 pub(crate) fn palette(palette: Palette) -> &'static [Rgb] {
@@ -87,12 +90,31 @@ impl Colours {
                 if ramps.contains_key(&id) {
                     continue;
                 }
+                let panel_title = grid
+                    .iter()
+                    .find(|(_, at, _)| *at == cell && own.is_some())
+                    .and_then(|(place, ..)| {
+                        shapes
+                            .ones
+                            .get(&format!("{place}/title"))
+                    })
+                    .and_then(|title| row.value(title))
+                    .map(|title| title.text());
                 let axis = own.unwrap_or_else(|| {
                     plot.colour_axis
                         .clone()
                 });
+                let title = axis
+                    .label
+                    .clone()
+                    .or(panel_title)
+                    .unwrap_or_else(|| {
+                        shape
+                            .name
+                            .to_string()
+                    });
                 let ramp = ramp(plot.ramp, &axis, row.key(shape, true), figure);
-                ramps.insert(id, (ramp, cell, axis));
+                ramps.insert(id, (ramp, cell, axis, title));
                 continue;
             }
             if scales.contains_key(&shape.name) {
@@ -132,13 +154,8 @@ impl Colours {
                 .zip(hues.iter().copied())
                 .filter(|(key, _)| drawn.contains(key))
                 .unzip();
-            let count = listed.len();
-            let all = listed == keys;
-            let keys = figure.scale(scale::ordinal(keys, hues));
-            let listed = match all {
-                true => keys,
-                false => figure.scale(scale::ordinal(listed, listed_hues)),
-            };
+            let count = keys.len();
+            let keys = figure.scale(scale::ordinal(listed.clone(), listed_hues));
             scales.insert(shape.name.clone(), (keys, listed, count, cell));
         }
         Colours { scales, ramps }
@@ -177,8 +194,8 @@ impl Colours {
         tracks: &Tracks,
         figure: &mut Figure<'static>,
     ) {
-        for (name, (_, keys, count, cell)) in &self.scales {
-            let shown = plot.legend != Legend::Auto || *count >= 2;
+        for (name, (keys, listed, count, cell)) in &self.scales {
+            let shown = (plot.legend != Legend::Auto || *count >= 2) && !listed.is_empty();
             placed(
                 plot.legend,
                 tracks.cell(*cell, (0, 0)),
@@ -187,12 +204,8 @@ impl Colours {
                 figure,
             );
         }
-        for ((name, _), (ramp, cell, axis)) in &self.ramps {
-            let title = axis
-                .label
-                .clone()
-                .unwrap_or_else(|| name.to_string());
-            let mut bar = colorbar(*ramp).title(title);
+        for (ramp, cell, axis, title) in self.ramps.values() {
+            let mut bar = colorbar(*ramp).title(title.clone());
             if let Some(Ok(written)) = axis
                 .format
                 .as_deref()
@@ -267,19 +280,7 @@ fn drawn(
             continue;
         };
         for path in items.paths() {
-            let placed = ["x", "x2", "y", "y2"]
-                .into_iter()
-                .filter(|position| {
-                    channels
-                        .named
-                        .contains_key(position)
-                })
-                .all(|position| {
-                    items
-                        .number(position, path)
-                        .is_finite()
-                });
-            if let (true, Some(text)) = (placed, items.text("hue", path)) {
+            if let (true, Some(text)) = (items.placed(path), items.text("hue", path)) {
                 drawn.push(text);
             }
         }

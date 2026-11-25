@@ -74,6 +74,13 @@ fn marks(
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
     let (x, y) = scales;
+    if !group
+        .paths
+        .iter()
+        .any(|path| items.placed(path))
+    {
+        return Ok(());
+    }
     let keys = name.and_then(|name| {
         scene
             .colours
