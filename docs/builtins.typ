@@ -73,7 +73,9 @@ A `note` makes no frame, so it has none.
       `each_file`: a flag, off if left out],
     [`scan_csv`], [none], [`frame`], [`path`: a file, a directory or a glob; `glob`: a flag, on if
       left out; `options`: Polars' `CsvParseOptions`; `has_header`: a flag, on if left out;
-      `schema_overrides`: a type for each column named],
+      `schema_overrides`: a type for each column named; `skip_rows`, `skip_lines`,
+      `skip_rows_after_header`: counts, 0 if left out; `ignore_errors`: a flag, off if left out;
+      `raise_if_empty`: a flag, on if left out],
     [`read_excel`], [none], [`frame`], [`path`: an `.xlsx`, `.xlsm` or `.xlsb` file;
       `sheet_name`: the first sheet if left out; `header_row`: counted from 0, the first row with
       a value if left out; `schema_overrides`: a type for each column named],
@@ -354,14 +356,25 @@ the text as that type, as Python's `schema_overrides` does.
   `truncate_ragged_lines` is on, and "could not parse \`x\` as dtype \`i64\` at column 'a'".
   Polars' advice in the second names Python's arguments, some of which a node cannot set.
   #example("builtins/blocks/sources/csv.rs", "a_ragged_row_or_a_value_that_does_not_fit_its_type_fails_at_the_run_alone")
+- *`skip_rows`, `skip_lines` and `skip_rows_after_header` skip rows as Python's do,* each 0 if
+  left out: `skip_rows` before the header, counting a quoted line break as part of its row;
+  `skip_lines` before the header, counting every line break; `skip_rows_after_header` below it.
+  The check reads the header where the skipped rows end.
+  #example("builtins/blocks/sources/csv/rows.rs", "skip_rows_keeps_a_quoted_line_break_in_its_row_where_skip_lines_cuts_at_every_one", "skip_rows_after_header_skips_the_rows_below_the_header")
+- *`ignore_errors` reads a value that does not parse as its column's type as null,* where it
+  would stop the run; off if left out, as in Python. With every column text unless typed, it
+  matters only for a column of `schema_overrides`; a ragged row still stops the run.
+  #example("builtins/blocks/sources/csv/rows.rs", "ignore_errors_reads_a_value_that_does_not_parse_as_its_type_as_null")
+- *`raise_if_empty` off reads an empty file as a frame of no columns,* where on, as it is if left
+  out, the file is a fault at stage `Columns`. A column that a later node names is then a fault
+  there.
+  #example("builtins/blocks/sources/csv/rows.rs", "raise_if_empty_off_reads_an_empty_file_as_a_frame_of_no_columns", "the_fields_of_rows_left_out_read_as_before_and_as_python_does")
 
-*A pipeline cannot set the rest of Polars' CSV args:* `skip_rows`, `skip_lines`,
-`skip_rows_after_header`, `ignore_errors`, `raise_if_empty`, `new_columns` and Python's
+*A pipeline cannot set the rest of Polars' CSV args:* `new_columns` and Python's
 `with_column_names` (the block `rename`), `n_rows` and the row index with its offset (`slice`,
 `with_row_index`), a whole `schema` (`schema_overrides` types by name), the length of inference
 (fixed at 0) and the files of inference (fixed at every file), `low_memory`, `rechunk`, `cache`,
-`missing_columns`, and the cloud options. Two of them are likely to
-be asked for, `skip_rows` and `ignore_errors`.
+`include_file_paths`, `missing_columns`, and the cloud options.
 
 #{
   set par(justify: false)
@@ -386,9 +399,11 @@ be asked for, `skip_rows` and `ignore_errors`.
     [`encoding="utf8-lossy"`], [`"encoding": "LossyUtf8"`; `"Utf8"`],
     [`truncate_ragged_lines`, `decimal_comma`], [the same names, inside `options`],
     [`try_parse_dates=True`], [refused: a type in `schema_overrides`],
-    [`skip_rows`, `ignore_errors`, `new_columns`, `with_column_names`, `schema`, `n_rows`,
-      `row_index_name`, `row_index_offset`, `include_file_paths`, `missing_columns`,
-      `cache`, `storage_options`], [not offered],
+    [`skip_rows`, `skip_lines`, `skip_rows_after_header`, `ignore_errors`, `raise_if_empty`],
+      [the same names and values],
+    [`new_columns`, `with_column_names`, `schema`, `n_rows`, `row_index_name`,
+      `row_index_offset`, `include_file_paths`, `missing_columns`, `low_memory`, `cache`,
+      `storage_options`], [not offered],
   )
 }
 

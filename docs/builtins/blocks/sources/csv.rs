@@ -1,5 +1,6 @@
 //! `scan_csv`: every column text from the header alone, types by name, characters, Polars' faults.
 
+mod rows;
 mod types;
 
 use std::fs;

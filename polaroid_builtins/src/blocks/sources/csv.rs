@@ -39,6 +39,21 @@ pub struct ScanCsv {
     /// A type for each column it names; the reader parses the column's text as that type.
     #[serde(default)]
     pub schema_overrides: BTreeMap<String, DataType>,
+    /// Rows skipped before the header, a quoted line break inside a row kept; none if left out.
+    #[serde(default)]
+    pub skip_rows: usize,
+    /// Lines skipped before the header, cut at every line break, quoted or not; none if left out.
+    #[serde(default)]
+    pub skip_lines: usize,
+    /// Rows skipped after the header; none if left out.
+    #[serde(default)]
+    pub skip_rows_after_header: usize,
+    /// Reads a value that does not parse as its column's type as null; off if left out.
+    #[serde(default)]
+    pub ignore_errors: bool,
+    /// Makes an empty file a fault; off, it is a frame of no columns; on if left out.
+    #[serde(default = "yes")]
+    pub raise_if_empty: bool,
 }
 
 /// The refusal of `try_parse_dates`, with the way to dates that a node has.
@@ -46,7 +61,7 @@ const DATES: &str = "every column is text unless typed, so no date is found: giv
                      the type `Date` or `Datetime` in `schema_overrides`";
 
 impl ScanCsv {
-    /// Returns Polars' reader of the options: every column text, every header of a glob read.
+    /// Returns Polars' reader of the args: every column text, every header of a glob read.
     fn reader(&self) -> Result<LazyCsvReader, Refusal> {
         let options = &self.options.0;
         Ok(
@@ -57,6 +72,11 @@ impl ScanCsv {
                 )
                 .map_parse_options(|_| options.clone())
                 .with_has_header(self.has_header)
+                .with_skip_rows(self.skip_rows)
+                .with_skip_lines(self.skip_lines)
+                .with_skip_rows_after_header(self.skip_rows_after_header)
+                .with_ignore_errors(self.ignore_errors)
+                .with_raise_if_empty(self.raise_if_empty)
                 .with_infer_schema_length(Some(0))
                 .with_infer_schema_files(NonZeroUsize::MAX),
         )
