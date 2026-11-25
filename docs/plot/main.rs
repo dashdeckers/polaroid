@@ -7,6 +7,7 @@ mod cells;
 mod choices;
 mod columns;
 mod demo;
+mod dots;
 mod examples;
 mod facets;
 mod figures;

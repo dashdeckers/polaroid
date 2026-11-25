@@ -3,6 +3,7 @@
 use polaroid_core::Refusal;
 use rustd3_core::color::Rgb;
 use rustd3_core::scale::AnyContinuous;
+use rustd3_core::shape::Symbol;
 use rustd3_figure::layout::Cell;
 use rustd3_figure::mark::{dots, line};
 use rustd3_figure::scale::ScaleRef;
@@ -16,8 +17,9 @@ use super::groups::{Group, groups};
 use super::items::{Items, items};
 use super::spans::{Fill, rects, rules};
 use crate::shapes::Channels;
-use crate::spec::{Layer, Mark};
+use crate::spec::{Fillstyle, Layer, Mark, Marker};
 use crate::valid::colour_of;
+use crate::value::Value;
 
 /// The x and y scales of a panel.
 pub(super) type Scales = (ScaleRef<AnyContinuous>, ScaleRef<AnyContinuous>);
@@ -86,6 +88,11 @@ fn marks(
             .colours
             .get(name)
     });
+    let ramp = name.and_then(|name| {
+        scene
+            .colours
+            .ramp(name, scene.facets.split.1)
+    });
     let fill = match (keys, group.key.clone(), fixed) {
         (Some(keys), Some(key), _) => Fill::Keyed(keys, key),
         (_, _, Some(colour)) => Fill::Fixed(colour),
@@ -105,10 +112,15 @@ fn marks(
         .collect();
     match layer.mark {
         Mark::Line => {
-            let mut mark = match fill {
-                Fill::Keyed(keys, key) => line(points, x, y).stroke(keys, key),
-                Fill::Fixed(colour) => line(points, x, y).color(colour),
-                Fill::Theme => line(points, x, y),
+            let hue = group
+                .paths
+                .first()
+                .map_or(f64::NAN, |path| items.number("hue", path));
+            let mut mark = match (ramp, fill) {
+                (Some(ramp), _) => line(points, x, y).stroke(ramp, hue),
+                (_, Fill::Keyed(keys, key)) => line(points, x, y).stroke(keys, key),
+                (_, Fill::Fixed(colour)) => line(points, x, y).color(colour),
+                (_, Fill::Theme) => line(points, x, y),
             }
             .dash(layer.dash.clone())
             .opacity(
@@ -129,7 +141,20 @@ fn marks(
                 Fill::Keyed(keys, key) => dots(points, x, y).fill(keys, key),
                 Fill::Fixed(colour) => dots(points, x, y).color(colour),
                 Fill::Theme => dots(points, x, y),
-            };
+            }
+            .symbol(symbol(scene, items, layer, group))
+            .hollow(layer.fillstyle == Some(Fillstyle::None));
+            if let Some(ramp) = ramp {
+                let hues: Vec<f64> = group
+                    .paths
+                    .iter()
+                    .map(|path| items.number("hue", path))
+                    .collect();
+                mark = mark.fill_by(ramp, hues);
+            }
+            if let Some(size) = layer.size {
+                mark = mark.r(size / 2.0);
+            }
             if let Some(opacity) = layer.opacity {
                 mark = mark.opacity(opacity);
             }
@@ -141,15 +166,49 @@ fn marks(
         Mark::Rect => rects(layer, items, group, scales, fill, panel),
         Mark::RuleX | Mark::RuleY => rules(layer, items, group, scales, fixed, panel),
         Mark::Cells => {
-            let ramp = name.and_then(|name| {
-                scene
-                    .colours
-                    .ramp(name, scene.facets.split.1)
-            });
             if let Some(ramp) = ramp {
                 cells(items, &group.paths, ramp, scales, panel)?;
             }
         }
     }
     Ok(())
+}
+
+/// Returns the marker of `group`: of its `shape` by the place of its value, else the layer's.
+fn symbol(
+    scene: &Scene,
+    items: &Items,
+    layer: &Layer,
+    group: &Group,
+) -> Symbol {
+    let shape = items
+        .channels
+        .named
+        .get("shape");
+    let (Some(shape), Some(value)) = (shape, &group.shape) else {
+        return match layer.marker {
+            None | Some(Marker::Circle) => Symbol::Circle,
+            Some(Marker::Cross) => Symbol::Cross,
+            Some(Marker::Diamond) => Symbol::Diamond,
+            Some(Marker::Square) => Symbol::Square,
+            Some(Marker::Star) => Symbol::Star,
+            Some(Marker::Triangle) => Symbol::Triangle,
+            Some(Marker::Wye) => Symbol::Wye,
+            Some(Marker::Plus) => Symbol::Plus,
+            Some(Marker::Times) => Symbol::Times,
+        };
+    };
+    let place = scene
+        .row
+        .key(shape, false)
+        .into_iter()
+        .flat_map(Value::leaves)
+        .position(|known| known.text() == *value)
+        .unwrap_or_default();
+    Symbol::FILL
+        .iter()
+        .cycle()
+        .nth(place)
+        .copied()
+        .unwrap_or(Symbol::Circle)
 }

@@ -23,7 +23,7 @@ pub struct Layer {
     /// The other end up of a `rule_x` or a `rect`; without both, they span the whole height.
     #[serde(default)]
     pub y2: Option<Expr>,
-    /// A colour for each value: of text with a legend, or for `cells` a number along the ramp.
+    /// A colour for each value: of text with a legend, or a number along the ramp and a colour bar.
     #[serde(default)]
     pub hue: Option<Expr>,
     /// A line for each value, in one colour.
@@ -44,6 +44,18 @@ pub struct Layer {
     /// The lengths of dash and gap in pixels; solid if left out.
     #[serde(default)]
     pub dash: Vec<f64>,
+    /// The width of each dot in pixels; the theme's if left out.
+    #[serde(default)]
+    pub size: Option<f64>,
+    /// A marker for each value, in the order of d3's symbols, the same in every figure.
+    #[serde(default)]
+    pub shape: Option<Expr>,
+    /// The marker of every dot, a circle if left out; refused beside a `shape`.
+    #[serde(default)]
+    pub marker: Option<Marker>,
+    /// `none` draws the outline of each dot alone, as matplotlib's `fillstyle`; `full` if left out.
+    #[serde(default)]
+    pub fillstyle: Option<Fillstyle>,
 }
 
 /// The mark a layer draws.
@@ -80,6 +92,10 @@ pub(crate) enum Field {
     Opacity,
     Linewidth,
     Dash,
+    Size,
+    Shape,
+    Marker,
+    Fillstyle,
 }
 
 /// A mark's row of the table: the fields it takes, its own position first, and those it requires.
@@ -93,7 +109,23 @@ pub(crate) struct Row {
 impl Mark {
     /// Returns the mark's row of the table, the one place that says which fields a mark has.
     pub(crate) fn row(self) -> Row {
-        use Field::{Colour, Dash, Hue, Linewidth, Opacity, Series, Tip, X, X2, Y, Y2};
+        use Field::{
+            Colour,
+            Dash,
+            Fillstyle,
+            Hue,
+            Linewidth,
+            Marker,
+            Opacity,
+            Series,
+            Shape,
+            Size,
+            Tip,
+            X,
+            X2,
+            Y,
+            Y2,
+        };
         let (takes, requires): (&[Field], &[Field]) = match self {
             Mark::Line => (
                 &[
@@ -103,7 +135,7 @@ impl Mark {
             ),
             Mark::Dots => (
                 &[
-                    X, Y, Hue, Tip, Colour, Opacity,
+                    X, Y, Hue, Tip, Colour, Opacity, Size, Shape, Marker, Fillstyle,
                 ],
                 &[X, Y],
             ),
@@ -133,7 +165,7 @@ impl Mark {
 
 impl Layer {
     /// Returns every field besides the mark and whether it is given; a new field breaks this.
-    pub(crate) fn given(&self) -> [(Field, bool); 11] {
+    pub(crate) fn given(&self) -> [(Field, bool); 15] {
         let Layer {
             mark: _,
             x,
@@ -147,6 +179,10 @@ impl Layer {
             opacity,
             linewidth,
             dash,
+            size,
+            shape,
+            marker,
+            fillstyle,
         } = self;
         [
             (Field::X, x.is_some()),
@@ -160,6 +196,33 @@ impl Layer {
             (Field::Opacity, opacity.is_some()),
             (Field::Linewidth, linewidth.is_some()),
             (Field::Dash, !dash.is_empty()),
+            (Field::Size, size.is_some()),
+            (Field::Shape, shape.is_some()),
+            (Field::Marker, marker.is_some()),
+            (Field::Fillstyle, fillstyle.is_some()),
         ]
     }
+}
+
+/// A marker of a dot, by the name of d3's symbol.
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Marker {
+    Circle,
+    Cross,
+    Diamond,
+    Square,
+    Star,
+    Triangle,
+    Wye,
+    Plus,
+    Times,
+}
+
+/// The inside of a marker, as matplotlib's `fillstyle`: `full` or `none`.
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Fillstyle {
+    Full,
+    None,
 }

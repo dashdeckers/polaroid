@@ -10,7 +10,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 pub(crate) use self::marks::Field;
-pub use self::marks::{Layer, Mark};
+pub use self::marks::{Fillstyle, Layer, Mark, Marker};
 pub(crate) use self::panel::key;
 pub use self::panel::{Axis, Fit, Limit, Panel, Scale, Share};
 

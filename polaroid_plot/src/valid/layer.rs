@@ -56,6 +56,22 @@ pub(super) fn valid_layer(
             format!("an opacity is from 0 to 1, and {opacity} is not"),
         ));
     }
+    if let Some(size) = layer.size
+        && !(size.is_finite() && size > 0.0)
+    {
+        let why = format!("a size is more than 0 pixels, not {size}");
+        return Err(Refusal::at(&format!("{at}/size"), why));
+    }
+    if layer
+        .shape
+        .is_some()
+        && layer
+            .marker
+            .is_some()
+    {
+        let why = "a layer with a `shape` takes its markers from it";
+        return Err(Refusal::at(&format!("{at}/marker"), why));
+    }
     valid_ends(layer, row.takes, at)
 }
 

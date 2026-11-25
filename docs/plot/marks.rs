@@ -18,7 +18,11 @@ const TABLE: [(&str, &str, &str); 6] = [
         "x y",
         "hue series tip colour opacity linewidth dash",
     ),
-    ("dots", "x y", "hue tip colour opacity"),
+    (
+        "dots",
+        "x y",
+        "hue tip colour opacity size shape marker fillstyle",
+    ),
     ("rect", "", "x x2 y y2 hue tip colour opacity"),
     ("rule_x", "x", "y y2 colour opacity linewidth dash"),
     ("rule_y", "y", "x x2 colour opacity linewidth dash"),
@@ -45,6 +49,10 @@ fn sample(field: &str) -> Option<Value> {
         "opacity" => json!(0.5),
         "linewidth" => json!(5.0),
         "dash" => json!([4.0, 2.0]),
+        "size" => json!(12.0),
+        "shape" => column("kind"),
+        "marker" => json!("square"),
+        "fillstyle" => json!("none"),
         _ => return None,
     })
 }

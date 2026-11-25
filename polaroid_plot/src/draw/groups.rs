@@ -6,27 +6,34 @@ use super::facets::Facets;
 use super::items::Items;
 use crate::spec::{Layer, Mark};
 
-/// The items one mark is drawn at, the key of its colour, and its place among the facets.
+/// The items one mark is drawn at, the key of its colour and marker, and its place among facets.
 pub(super) struct Group {
     pub key: Option<String>,
+    pub shape: Option<String>,
     pub place: [Option<usize>; 2],
     pub paths: Vec<[usize; 2]>,
 }
 
-/// Returns the items split into marks: by facet and colour, for a line also by series and list.
+/// Returns the items split into marks: by facet, colour and marker, a line by series and list.
 pub(super) fn groups(
     layer: &Layer,
     items: &Items,
     facets: &Facets,
 ) -> Vec<Group> {
     let line = layer.mark == Mark::Line;
-    let keyed = layer.mark != Mark::Cells;
+    let ramped = items
+        .channels
+        .named
+        .get("hue")
+        .is_some_and(|hue| hue.numbers);
+    let keyed = !matches!(layer.mark, Mark::Cells) && !(ramped && layer.mark == Mark::Dots);
     let mut groups: Vec<Group> = Vec::new();
     let mut places = HashMap::new();
     for &path in items.paths() {
         let key = keyed
             .then(|| items.text("hue", &path))
             .flatten();
+        let shape = items.text("shape", &path);
         let place = facets.place(items.channels.depth, &path);
         let series = line.then(|| {
             let [list, _] = path;
@@ -34,10 +41,11 @@ pub(super) fn groups(
             (outer, items.text("series", &path))
         });
         let at = *places
-            .entry((key.clone(), place, series))
+            .entry((key.clone(), shape.clone(), place, series))
             .or_insert_with(|| {
                 groups.push(Group {
                     key,
+                    shape,
                     place,
                     paths: Vec::new(),
                 });

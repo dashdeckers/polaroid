@@ -54,7 +54,7 @@ pub(crate) struct Channels {
     pub at: String,
     /// The row and the column of the layer's panel.
     pub cell: (usize, usize),
-    /// The column of each position, `hue` and `series` the layer has.
+    /// The column of each position, `hue`, `series` and `shape` the layer has.
     pub named: BTreeMap<&'static str, Shape>,
     /// The column of each tip.
     pub tips: Vec<Shape>,
@@ -176,7 +176,11 @@ fn positions(layer: &Layer) -> Vec<(&'static str, &Expr)> {
                 | Field::Colour
                 | Field::Opacity
                 | Field::Linewidth
-                | Field::Dash => None,
+                | Field::Dash
+                | Field::Size
+                | Field::Shape
+                | Field::Marker
+                | Field::Fillstyle => None,
             }?;
             Some((field.into(), expr))
         })

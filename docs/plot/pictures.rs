@@ -58,7 +58,7 @@ pub(crate) fn svg_of(
 }
 
 /// Checks `drawn` against the picture `name`; with `POLAROID_PICTURES=write` it writes it instead.
-fn same(
+pub(crate) fn same(
     name: &str,
     drawn: &str,
 ) -> Result {

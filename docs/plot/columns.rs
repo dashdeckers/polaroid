@@ -90,9 +90,9 @@ fn each_refusal_of_the_columns_is_at_its_channel() -> Result {
             "a position is a number",
         ),
         (
-            line_of(column("x"), column("y"), column("y")),
+            json!({ "figures": "row", "layers": [{ "mark": "rect", "x": column("x"), "x2": column("x"), "hue": column("y") }] }),
             "/layers/0/hue",
-            "is for cells alone",
+            "a hue of numbers is for dots, lines and cells",
         ),
         (
             json!({ "figures": "row", "layers": [{ "mark": "cells", "x": column("x"), "y": column("y"), "hue": column("curve") }] }),

@@ -57,7 +57,7 @@ at each `y`, and `cells` of an even grid. A line of `x` over `y`, a figure for e
 
   #table(columns: 3, [*mark*], [*requires*], [*takes besides*],
     [`line`], [`x y`], [`hue series tip colour opacity linewidth dash`],
-    [`dots`], [`x y`], [`hue tip colour opacity`],
+    [`dots`], [`x y`], [`hue tip colour opacity size shape marker fillstyle`],
     [`rect`], [], [`x x2 y y2 hue tip colour opacity`],
     [`rule_x`], [`x`], [`y y2 colour opacity linewidth dash`],
     [`rule_y`], [`y`], [`x x2 colour opacity linewidth dash`],
@@ -158,6 +158,33 @@ others follow its lists, so a `rule_y`'s `x` and `x2` of other lengths than its 
   give one name (the same expression twice is one column), a position that is no number.
 - *A frame that has a column `plot` is refused,* and so is a channel named `plot`.
 
+== Dots
+
+A layer of `dots` takes a `size`, the width of each dot in pixels, and draws each dot as a
+marker: one `marker` for every dot (`circle`, `cross`, `diamond`, `square`, `star`, `triangle`,
+`wye`, `plus`, `times`, d3's names), or one for each value of a `shape` channel, in the order of
+d3's seven filled symbols from the circle. A value keeps its marker in every figure, as a value
+of a `hue` keeps its colour; a `marker` beside a `shape` is refused. `fillstyle` `"none"` draws
+the outline of each marker alone, as matplotlib's `fillstyle`.
+
+#example("plot/dots.rs", "a_shape_gives_each_value_a_marker_it_keeps_in_every_figure")
+
+- *A `hue` of numbers colours dots and lines along the `ramp`,* as it colours cells: over
+  `colour_axis.limits`, else over the numbers of the whole frame, with one colour bar. Dots
+  take each its own colour; a line is drawn for each number, each in its colour, as seaborn's
+  `lineplot` draws a hue of numbers. A dot whose number is null is not drawn, and a line of a
+  null number is drawn in the theme's grey, as rustd3 draws a colour it cannot find. A `rect`
+  refuses a hue of numbers.
+  #example("plot/dots.rs", "a_hue_of_numbers_colours_dots_and_lines_along_the_ramp_of_the_whole_frame")
+- *A `shape` has no legend of its own:* rustd3's legends are of colours. Where `hue` and `shape`
+  are one column, the legend of the hue shows each value's marker.
+- *Refused, each at its field:* a `size` of 0 or less, a `marker` beside a `shape`, and a hue of
+  numbers on a `rect`.
+  #example("plot/dots.rs", "each_refusal_of_a_dot_is_at_its_field")
+
+#figure(image("plot/pictures/runs.svg", width: 85%), caption: [`runs`: a spectrum at each of
+  five speeds, coloured by speed along the ramp, the peaks as hollow markers by sensor])
+
 == The pictures
 
 Each row is drawn alone, inside Polars, as an elementwise map from the row's channels to its
@@ -257,7 +284,7 @@ colour: a value a figure lacks leaves its panel in place and empty.
   #example("plot/share.rs", "cells_under_own_axes_lie_on_the_positions_of_their_own_panel_under_one_colour_bar")
 - *A grid is the product of its distinct x and y values,* not of the rows: a fine or sparse even
   grid, such as milliseconds over a long time, takes memory for every cell it could have.
-- *A hue of numbers is for cells alone so far,* and the axes of cells are numbers: a case is
+- *A hue of numbers is for dots, lines and cells,* and the axes of cells are numbers: a case is
   written as its rank, as Polars' `rank` gives it.
 
 #figure(image("plot/pictures/wrapped.svg", width: 95%), caption: [`wrapped`: seven cases, four
