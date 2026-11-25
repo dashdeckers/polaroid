@@ -13,7 +13,7 @@ and returns a `Pipeline`: a Polars plan for each frame, and a fault for each thi
   Polars reads the data lazily, when a plan is collected, and *a check reads no rows*: see
   "Columns" for the headers a block may read.
 - *What a caller builds on top stays out.* The editor's forms and its edits of a document,
-  sessions, a child process, memory and drawing are not in the core. The built-in blocks are a
+  sessions, a worker process, memory and drawing are not in the core. The built-in blocks are a
   crate of their own, which uses only the core's public surface.
 
 The modules form one line. Each uses only the ones above it, so you can read each one knowing
@@ -453,10 +453,9 @@ expression from the inputs and the kwargs.
 - *An input is an expression, and the kwargs are an object of plain JSON.* Both may be left out.
   An input that is no expression is refused: "`t.scale`: input 1 is the number 5, where an
   expression is taken". The kwargs may be written whole as a name or a hole, and what they resolve
-  to must be an object, however they are written: "`t.scale`: `kwargs` is the number 5, where a
-  table is taken", or "… is an expression, …" for an object that Polars reads as one. The
-  refusal calls an object a table.
-  #example("core/kernels/kwargs.rs", "kwargs_that_are_no_table_are_refused_alike_however_they_are_written")
+  to must be an object, however they are written: "`t.scale`: `kwargs` is the number 5, where an
+  object is taken", or "… is an expression, …" for an object that Polars reads as one.
+  #example("core/kernels/kwargs.rs", "kwargs_that_are_no_object_are_refused_alike_however_they_are_written")
 - *The kwargs are checked as what a call gives a function,* in the same words, against the
   kernel's schema, at its top level only: a kwarg it requires that is not given,
   "`utils.agg_lists` takes `empty`, which is not given"; one of the wrong kind; and one it does
@@ -617,7 +616,7 @@ kernel's kwargs starts with the kernel's name.
     [an input that is no expression], [#raw("`t.scale`: input 1 is the number 5, where an expression is taken")],
     [a kwarg required and not given], [#raw("`t.scale` takes `factor`, which is not given")],
     [a kwarg the schema does not list], [#raw("`t.scale` takes no `lenght`")],
-    [kwargs that are no table], [#raw("`t.scale`: `kwargs` is the number 5, where a table is taken")],
+    [kwargs that are no object], [#raw("`t.scale`: `kwargs` is the number 5, where an object is taken")],
     [a kwarg of the wrong kind], [#raw("`t.scale`: `factor` is the text \"two\", where a number is taken")],
     [an expression in a kwarg that is no number], [#raw("`t.scale`: `n` is no number, which `factor` takes")],
     [a fault of a name in a kwarg], [#raw("`t.scale`: no value is called 'gone'")],
@@ -927,7 +926,7 @@ looked at.
   the file and in a group.
   #example("core/check/file.rs", "an_id_is_refused_in_the_file_and_in_each_group")
 + *A frame in `keep` that names no node of the file is refused:* "'b/frame' in `keep` names no
-  node of the file". A path such as `a/keep/frame` names a node of the pipeline, not of the
+  node of the file". A path such as `a/inner/frame` names a node of the pipeline, not of the
   file, and is refused too.
 + *A frame in `keep` twice is refused:* "'a/frame' is in `keep` twice".
 + *A name is refused when it is empty or shared,* by the rules of a name, over the expressions,
@@ -1276,9 +1275,9 @@ sound, incomplete or faulty.
   output directory".
   #example("core/check/targets.rs", "a_target_must_be_a_relative_path_inside_the_output_directory")
 - *A source with a scheme is refused: a block reads files on this machine only.* Polars is built
-  here with its readers over HTTP and of cloud storage, and a source block asks Polars for the
-  columns of its file at the check, so a file someone sent could make the reader's machine send a
-  request to any host it names, and for `s3://` one signed with the reader's credentials. Reading
+  here with its readers over HTTP and of cloud storage, and a block that reads files asks Polars
+  for the columns of its file at the check, so a file someone sent could make the reader's machine
+  send a request to any host it names, and for `s3://` one signed with the reader's credentials. Reading
   from cloud storage is not in scope yet. So a path a block reads that Polars would read as a URL
   is refused when the node is read, at stage `Args` and no arg, before Polars is asked for
   anything, by the path as written: one with a `://` anywhere, or one that begins with `file:`,
@@ -1444,8 +1443,8 @@ question to the next.
   reason of an incomplete one, "there is no node 'nope'", or "`split` gives no output 'third'".
   The last two are at stage `Graph` and name the node of the frame. A faulty or incomplete node
   returns its own fault for any output asked, even one it does not give, on purpose. *A frame in
-  `keep` that no node gives is refused when it is asked for,* such as `left/kept` where the group
-  gives no `kept`.
+  `keep` that no node gives is refused when it is asked for,* such as an output of a use that
+  its group does not give.
   #example("core/pipeline/plan.rs", "a_frame_without_columns_returns_the_fault_that_says_why")
 - *An output of a use is the frame of its `output` node:* asking for `left/written` is asking for
   `left/written/frame`. A node of the group that is no `output` node is no output of the use.
@@ -1488,13 +1487,15 @@ question to the next.
 
 === Kept frames
 
-A *kept frame* is a frame the file names in its field `keep`. Its rows are computed once, whole,
-and everything that reads it is planned from those rows. That is the one concept of its kind: the
-file names the kept frames, a run keeps them while it runs, and the editor's session, which is
-not built, will keep the same frames between edits while nothing above them changes. Nothing else
-stands in for a plan, not the frames of open cards either. The core collects nothing and keeps
-nothing, so *its interface is the whole model: "plan these frames, from these kept rows"*, which
-is `plans_with` with the rows a caller passes in `kept`. A run keeps only the kept frames above
+A *kept frame* is a frame the file names in its field `keep`. Its rows are computed once, whole, and
+everything that reads it is planned from those rows. This is the only kind of keeping: the file
+names the kept frames, a run keeps them while it runs, and the editor's session, which is not built,
+will keep the same frames between edits while nothing above them changes. Nothing else stands in for
+a plan, not the frames of open cards either. The core collects nothing and keeps nothing, so *its
+interface is the whole model: "plan these frames, from these kept rows"*, which is `plans_with`.
+*`plans_with` does not read `keep`:* it plans from the rows it is given in `kept`, whatever frames
+they are for. A run gives it the rows of the file's kept frames and nothing else, and so will the
+session; the tests below give it rows of other frames too. A run keeps only the kept frames above
 its frames wanted and its writers, level by level (@run, "Kept frames first").
 
 A *stop*, which the editor will have and which is not built, leaves parts out: nothing that reads
@@ -1511,14 +1512,16 @@ plans only what lies above the frames it is asked for.
   The keys of `kept` are frames as the pipeline names them, as `led` returns them and `levels`
   gives them: a use's output written `left/written` matches nothing.
   #example("core/pipeline/kept.rs", "a_kept_frame_is_read_from_its_rows_and_nothing_above_it_is_planned")
-- *A kept frame that nothing asked reads is ignored,* and so is one that names no frame.
-  #example("core/pipeline/kept.rs", "a_kept_frame_that_nothing_asked_reads_is_ignored")
+- *Rows given for a frame that nothing asked reads are ignored,* and so are rows under a name that
+  is no frame.
+  #example("core/pipeline/kept.rs", "rows_given_for_a_frame_that_nothing_asked_reads_or_for_no_frame_are_ignored")
 - *Kept rows whose columns are not those `check` found are refused,* at stage `Columns` with the
   node of the frame, as the result of every frame asked that reads them. The names, their order
   and their types must be the same, as Polars' own `ensure_matching_schema` compares them, and
   its words, the kept rows first, end the reason: "the rows kept for 'rows/frame' differ from the
-  check's, kept first: schema names differ at index 0: n != a". A reader below would otherwise compute on other columns without a word: a type
-  changes what an expression computes, and the order changes what `all()` and a position select.
+  check's, the kept rows first: schema names differ at index 0: n != a". A reader below would
+  otherwise compute on other columns without a word: a type changes what an expression computes,
+  and the order changes what `all()` and a position select.
   #example("core/pipeline/kept.rs", "kept_rows_whose_columns_are_not_those_check_found_are_refused")
 - *`levels` returns the kept frames above the frames asked, in the order to collect them:* each in
   a later level than every kept frame above it, and as early as that allows. A level is one

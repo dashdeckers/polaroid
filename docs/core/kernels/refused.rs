@@ -34,7 +34,7 @@ fn each_way_a_kernel_call_is_refused_with_its_reason_at_its_place() -> Result<()
         (lenght, "`t.scale` takes no `lenght`"),
         (
             json!({ "$kernel": "t.scale", "inputs": [n()], "kwargs": 5 }),
-            "`t.scale`: `kwargs` is the number 5, where a table is taken",
+            "`t.scale`: `kwargs` is the number 5, where an object is taken",
         ),
         (
             scale(n(), json!("two")),

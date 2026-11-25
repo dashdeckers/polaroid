@@ -10,25 +10,27 @@ rule, said in the paragraph before it.
 #note(kind: "Read this first")[
   The pictures show the shape polaroid is meant to have. Its crates that check, run and draw are
   built, and the editor's are planned: `polaroid_iced`, `polaroid_edit`, `polaroid_session` and
-  `polaroid_gui`. Today the core's modules `id`, `fault`, `document`, `schema`,
-  `kernels`, `names`, `block`, `registry`, `pipeline` and `check` are built, with every step of
-  `check` from the file to the columns, and a pipeline builds the plans of the frames asked. The
-  crate `polaroid_run` is built too: it runs a checked pipeline into its output directory. The crate
-  `polaroid_builtins` is built: its scans and `table`, its blocks of expressions, of two frames, of
-  order and rows, of columns and of windows, `pivot`, `note`, the blocks that write a CSV or a
-  Parquet file or a file for each row, and the methods of an expression (@builtins). The crate
-  `polaroid_utils` is built: it has all seven kernels of polars-list-utils 2.0.0, and it is also a
-  library that Polars loads as a plugin and that describes itself, through the crate
-  `polaroid_plugin`, which is built too. So is the crate `polaroid_library`, which finds such
-  plugins, loads one, calls its kernels and gives the core the table of them that a pipeline file
-  calls, and so is `polaroid_trust`, which knows the user directory, the plugins directories of a
-  pipeline file and the libraries a person allowed. The command line, the program `polaroid`, is
-  built: it checks and runs pipeline files, hands an output directory over, and lists and allows
-  plugins (@cli). The editor is a program of its own, `polaroid-gui`, and is not built. The crate `polaroid_plot` is built: its block `plot` adds a column of pictures
-  (@plot). Everything else is drawn as planned, and so is a program of its own. Two things are not
-  decided at all: which crate of the editor draws a plot with Zink's widget, and
-  which frames a plot card draws from. They are drawn dotted. Every picture takes what is built from one list in `docs/figures.typ`, so a
-  piece changes its look in every picture at once when it lands. ]
+  `polaroid_gui`. Today the
+  core's modules `id`, `fault`, `document`, `schema`, `kernels`, `names`, `block`, `registry`,
+  `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
+  pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
+  checked pipeline into its output directory. The crate `polaroid_builtins` is built: its scans and
+  `table`, its blocks of expressions, of two frames, of order and rows, of columns and of windows,
+  `pivot`, `note`, the blocks that write a CSV or a Parquet file or a file for each row, and the
+  methods of an expression (@builtins). The crate `polaroid_utils` is built: it has all seven
+  kernels of polars-list-utils 2.0.0, and it is also a library that Polars loads as a plugin and
+  that describes itself, through the crate `polaroid_plugin`, which is built too. So is the crate
+  `polaroid_library`, which finds such plugins, loads one, calls its kernels and gives the core the
+  table of them that a pipeline file calls, and so is `polaroid_trust`, which knows the user
+  directory, the plugins directories of a pipeline file and the libraries a person allowed. The
+  command line, the program `polaroid`, is built: it checks and runs pipeline files, hands an output
+  directory over, and lists and allows plugins (@cli). The editor is a second program,
+  `polaroid-gui`, and is not built. The crate `polaroid_plot` is built: its block `plot` adds a
+  column of pictures (@plot). Everything else is drawn as planned, and so is a program of its own, a
+  person's program with more blocks. Two things are not decided at all: which crate of the editor
+  draws a plot with Zink's widget, and which frames a plot card draws from. They are
+  drawn dotted. Every picture takes what is built from one list in `docs/figures.typ`, so a piece
+  changes its look in every picture at once when it lands. ]
 
 #legend
 
@@ -40,8 +42,8 @@ kernels over list columns and the boundary Polars calls them through know Polars
 the core, `polaroid_trust`, which has the rules by which a program lets a plugin load by itself,
 knows neither, and nor do the editor's widgets in `polaroid_iced`. `polaroid_library`, which
 finds and loads plugins, uses the core to read group files and to hand it the table of kernels.
-The command line and the editor are two programs, `polaroid` and `polaroid-gui`, each a thin
-`main` over a function that takes a person's own blocks. The editor's crates are planned:
+The command line and the editor are two programs, `polaroid` and `polaroid-gui`. It is decided,
+and not built, that each becomes a thin `main` over a function that takes a person's own blocks. The editor's crates are planned:
 `polaroid_edit` has the edits of a document, `polaroid_session` the kept frames between edits,
 and `polaroid_gui` the window, the cards with their forms, and the program; there is no crate for
 cards. The arrows show what each crate uses besides the core. *A crate uses only what it points

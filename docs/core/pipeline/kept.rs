@@ -1,4 +1,4 @@
-//! Kept rows: the rows of kept frames a caller collected, read in place of the plans above them.
+//! Kept rows: the rows a caller gives `plans_with`, read in place of the plans above them.
 
 use std::collections::HashMap;
 
@@ -16,7 +16,7 @@ fn a_kept_frame_is_read_from_its_rows_and_nothing_above_it_is_planned() -> Resul
         rows("rows"),
         set(top, "args", json!({ "name": "above a kept frame" })),
         node("after", "filter", json!(["top/left"])),
-    ] }))?;
+    ], "keep": ["top/left"] }))?;
     let kept = HashMap::from([(frame("top/left"), df!("n" => [7_i64, 8])?)]);
     let asked = ["after/frame", "top/left"];
     assert_eq!(
@@ -33,7 +33,7 @@ fn a_kept_frame_is_read_from_its_rows_and_nothing_above_it_is_planned() -> Resul
 }
 
 #[test]
-fn a_kept_frame_that_nothing_asked_reads_is_ignored() -> Result {
+fn rows_given_for_a_frame_that_nothing_asked_reads_or_for_no_frame_are_ignored() -> Result {
     let pipeline = checked(json!({ "nodes": [rows("rows"), rows("other")] }))?;
     let kept: HashMap<_, DataFrame> = HashMap::from([
         (frame("other/frame"), df!("n" => [9_i64])?),
@@ -71,7 +71,7 @@ fn kept_rows_whose_columns_are_not_those_check_found_are_refused() -> Result {
     ] {
         let kept = HashMap::from([(frame("rows/frame"), rows)]);
         let refused = format!(
-            "rows: the rows kept for 'rows/frame' differ from the check's, kept first: {why}"
+            "rows: the rows kept for 'rows/frame' differ from the check's, the kept rows first: {why}"
         );
         assert_eq!(
             collected_with(&pipeline, &["after/frame", "rows/frame"], &kept),

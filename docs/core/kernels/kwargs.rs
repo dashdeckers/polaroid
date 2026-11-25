@@ -1,4 +1,4 @@
-//! The kwargs of a call judged by the kernel's schema: a table, null where it is taken, and more.
+//! The kwargs of a call judged by the kernel's schema: an object, null where it is taken, and more.
 
 use std::path::Path;
 
@@ -27,10 +27,10 @@ fn call(
 }
 
 #[test]
-fn kwargs_that_are_no_table_are_refused_alike_however_they_are_written() -> Result<()> {
+fn kwargs_that_are_no_object_are_refused_alike_however_they_are_written() -> Result<()> {
     let at = Some("/predicates/0/BinaryExpr/left".to_owned());
     let refused = |said: &str| {
-        let why = format!("`t.scale`: `kwargs` is {said}, where a table is taken");
+        let why = format!("`t.scale`: `kwargs` is {said}, where an object is taken");
         Some((Stage::Args, at.clone(), why))
     };
     let file = |node: Value| {

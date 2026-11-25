@@ -52,13 +52,13 @@ fn a_frame_without_columns_returns_the_fault_that_says_why() -> Result {
         ]
     );
     // a frame in `keep` that no node gives is refused when it is asked for
-    let collects: Vec<Option<String>> = pipeline
+    let faults: Vec<Option<String>> = pipeline
         .kept()
         .iter()
         .map(why)
         .collect();
     let kept = "left: `export` gives no output 'kept'".to_owned();
-    assert_eq!(collects, [None, Some(kept)]);
+    assert_eq!(faults, [None, Some(kept)]);
     Ok(())
 }
 

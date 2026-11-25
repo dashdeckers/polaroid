@@ -345,7 +345,7 @@ that can be known is known:
 - *Shared work is computed once where Polars shares it, and planned once, in a file with no kept
   frame above what is run.* The plans come from one call of `plans`, so Polars sees the shared
   parts, and the collect is one call. The test counts the rows that pass through a block, and the
-  calls of its `plan`. Polars keeps only the topmost shared part, so writers at three depths below
+  calls of its `plan`. Polars caches only the topmost shared part, so writers at three depths below
   one step compute the step twice; a kept frame on the step computes it once. Kept frames
   plan each node twice ("Kept frames first").
   #example("run/run.rs", "a_part_that_several_frames_share_is_computed_once_and_planned_once")
@@ -440,7 +440,7 @@ again, so a file changed during the run can be read as it is then.
 - *Kept rows stay until the run ends,* in memory together with what the last
   collect needs; a frame too large for memory ends the process, with no fault to give.
 - *Polars' panic while planning is met in each level alone:* a level that panics is collected
-  again without common-subplan elimination, and the other levels keep their shared parts.
+  again without common-subplan elimination, and the other levels still share their common parts.
   #example("run/run/kept/failed.rs", "polars_panicking_while_it_plans_a_level_collects_that_level_again_and_says_so")
 
 #note(kind: "Polars 0.55.2")[
@@ -471,7 +471,7 @@ node. A caller who wants to know asks `locate` afterwards, with the same frames 
 - *`locate` writes nothing, and keeps no rows but those of kept frames:* each other frame runs to
   its end into `sink_batches` with a callback that drops every batch. A frame of a sink's node is
   collected, not sunk, and no `write` is called. It does not open the output directory.
-- *`locate` keeps the kept frames it passes, as a run does:* a kept frame is collected at its
+- *`locate` collects the kept frames it passes, as a run does:* a kept frame is collected at its
   node's turn by `checked`, as a run collects a level, and its rows are kept until `locate`
   returns. Each node is planned at its turn with `plans_with` on the rows kept so far, so nothing
   above a kept frame is computed again. A fault while a kept frame is collected, or rows whose
@@ -480,12 +480,12 @@ node. A caller who wants to know asks `locate` afterwards, with the same frames 
 - *When no node fails alone, `locate` returns nothing,* as after a run that failed in a `write` or
   in polaroid's own file work, whose fault already names its node.
   #example("run/locate.rs", "locate_returns_nothing_when_no_node_fails_alone")
-- *It costs a run for each node.* Polars keeps nothing between two collects, so each node's frames
-  compute everything above them again, up to a kept frame: a chain of `n` nodes is computed about
-  `n` times. Every block's `plan` above a node, up to a kept frame, runs again at that node's
-  turn: about `n²/2` calls for a chain, cheap next to the collects, unless a `plan` reads a file
-  as `read_excel` does. The callback costs one hop to a blocking thread for each batch, and has
-  one batch at a time.
+- *It costs a run for each node.* Polars remembers nothing between two collects, so each node's
+  frames compute everything above them again, up to a kept frame: a chain of `n` nodes is computed
+  about `n` times. Every block's `plan` above a node, up to a kept frame, runs again at that node's
+  turn: about `n²/2` calls for a chain, cheap next to the collects, unless a `plan` reads a file as
+  `read_excel` does. The callback costs one hop to a blocking thread for each batch, and has one
+  batch at a time.
 - *It keeps its search in order.* A search that halves the order was measured and not taken: it
   was faster when the failure is late, up to eight times slower when it is early in a wide
   pipeline, and it could name the wrong node.

@@ -92,14 +92,14 @@ fn the_frames_the_file_keeps_are_led_as_wires_are() -> Result<()> {
         "left/kept"
     ]);
     let pipeline = checked(file)?;
-    let collects: Vec<String> = pipeline
+    let kept: Vec<String> = pipeline
         .kept()
         .iter()
         .map(ToString::to_string)
         .collect();
     // a frame that the group does not give stays a frame of the use
     assert_eq!(
-        collects,
+        kept,
         [
             "left/written/frame",
             "a/frame",

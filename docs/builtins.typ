@@ -44,8 +44,8 @@ of them at once.*
   computes. The test reads a `table` of whole numbers, texts and flags with nulls, and two cases
   where Polars disagrees with itself, both of list columns, are not in it.
 - *A check reads no rows, so every block checks over a file whose rows cannot be read.* A block
-  that reads a frame reads it from a CSV file that is not there. Each block with no input gets a
-  file whose rows cannot be read. For `scan_parquet` it is a Parquet file with a sound footer,
+  that reads a frame reads it from a CSV file that is not there. Each block that reads a file gets
+  one whose rows cannot be read. For `scan_parquet` it is a Parquet file with a sound footer,
   since a check of a Parquet scan reads the footer, and rows of bytes of 255, alone and as two
   such files of other columns under `each_file`. For `scan_csv` it is a CSV file with a sound header and a typed
   value that does not fit its type; the check must also find its untyped column as text, though
@@ -620,10 +620,10 @@ incomplete, not faulty, as every node is.
   lists of groups are no groups, and Polars checks the keys itself. *Within groups the filter
   costs more:* Polars has no streaming step for it, so each side passes an in-memory step, a
   filter after the join on a left column no longer reaches the left frame's scan, and the join
-  took 47.8 ms where it took 22.6 ms over a million sorted rows. Each side was whole in memory before
-  too, by Polars' in-memory join or by the sort that ordered it; the new step has it once more,
-  so at worst a side is in memory twice (read from the physical plans, not measured).
-  `check_sortedness: false` takes the filter out for input known to be sorted, and then nothing is
+  took 47.8 ms where it took 22.6 ms over a million sorted rows. Without the filter each side was
+  already whole in memory, in Polars' in-memory join or in the sort that ordered it; the new step
+  has it once more, so at worst a side is in memory twice (read from the physical plans, not
+  measured). `check_sortedness: false` takes the filter out for input known to be sorted, and then nothing is
   checked, as the file says.
   #example("builtins/blocks/joins.rs", "an_asof_join_with_left_by_and_right_by_over_unsorted_keys_stops_unless_check_sortedness_is_off", "an_asof_join_with_groups_sorted_within_each_and_not_overall_passes_unchanged")
   #example("builtins/blocks/joins.rs", "an_asof_join_with_empty_groups_has_no_groups_and_polars_checks_its_keys", "an_asof_join_with_groups_over_a_missing_key_is_a_fault_of_polars_at_the_check")

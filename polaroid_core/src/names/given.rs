@@ -193,13 +193,13 @@ pub(super) fn fits(
     }
 }
 
-/// Says `value` in words: the number 5, the text "x", a list, a table, or its JSON.
+/// Says `value` in words: the number 5, the text "x", a list, an object, or its JSON.
 pub(crate) fn said(value: &Value) -> String {
     match value {
         Value::Number(number) => format!("the number {number}"),
         Value::String(text) => format!("the text {text:?}"),
         Value::Array(_) => "a list".to_owned(),
-        Value::Object(_) => "a table".to_owned(),
+        Value::Object(_) => "an object".to_owned(),
         plain => plain.to_string(),
     }
 }

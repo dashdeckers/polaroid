@@ -5,7 +5,7 @@ use std::fs;
 use polars::prelude::{col, df};
 use serde_json::json;
 
-use super::{collecting, out, planted, ran, untimed};
+use super::{keeping, out, planted, ran, untimed};
 use crate::{Result, Scratch, binary, node};
 
 /// Returns the lines of the log in `scratch`'s output directory, each without its seconds.
@@ -75,7 +75,7 @@ fn the_log_has_a_line_for_each_level_of_kept_frames_with_its_size_and_seconds() 
         .iter()
         .map(|n| format!("{n}\n"))
         .collect();
-    collecting(&scratch, &format!("n\n{rows}"), &[], &["rows/frame"])?;
+    keeping(&scratch, &format!("n\n{rows}"), &[], &["rows/frame"])?;
     assert_eq!(ran(&scratch, &[])?.status, Some(0));
     let megabytes = df!("n" => numbers)?.estimated_size() as f64 / 1e6;
     assert_eq!(format!("{megabytes:.1}"), "0.8");

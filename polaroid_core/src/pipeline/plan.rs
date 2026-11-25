@@ -145,8 +145,9 @@ impl Pipeline {
     ) -> Result<LazyFrame, Fault> {
         if let Some(rows) = kept.get(frame) {
             ensure_matching_schema(&**rows.schema(), &*self.columns(frame)?).map_err(|e| {
-                let why =
-                    format!("the rows kept for '{frame}' differ from the check's, kept first: {e}");
+                let why = format!(
+                    "the rows kept for '{frame}' differ from the check's, the kept rows first: {e}"
+                );
                 Fault {
                     node: Some(frame.node.clone()),
                     ..Fault::new(Stage::Columns, why)

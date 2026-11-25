@@ -16,11 +16,11 @@ fn planted(
     rows: &str,
     more: &[Value],
 ) -> Result<PathBuf> {
-    collecting(scratch, rows, more, &[])
+    keeping(scratch, rows, more, &[])
 }
 
 /// Writes the files of `planted`, keeping the frames `keep`.
-fn collecting(
+fn keeping(
     scratch: &Scratch,
     rows: &str,
     more: &[Value],

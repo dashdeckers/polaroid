@@ -52,7 +52,7 @@ pub(super) fn made(
                 said(&kwargs)
             };
             return Err(format!(
-                "`{name}`: `kwargs` is {said}, where a table is taken"
+                "`{name}`: `kwargs` is {said}, where an object is taken"
             ));
         };
         fits(name, schema, defs, given)?;
