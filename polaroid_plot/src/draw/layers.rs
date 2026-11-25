@@ -16,7 +16,7 @@ use super::dots::{Dotted, dotted};
 use super::facets::Facets;
 use super::groups::{Group, groups};
 use super::items::{Items, items};
-use super::names::X;
+use super::names::{Ranks, X};
 use super::segments::segments;
 use super::spans::{Fill, rects, rules};
 use crate::shapes::Channels;
@@ -33,7 +33,7 @@ pub(super) type Numbers = (ScaleRef<AnyContinuous>, ScaleRef<AnyContinuous>);
 pub(super) struct Scene<'r> {
     pub row: &'r Row,
     pub colours: &'r Colours,
-    pub scales: &'r [((usize, usize), Cell, Scales)],
+    pub scales: &'r [((usize, usize), Cell, Scales, Ranks)],
     pub facets: &'r Facets<'r>,
 }
 
@@ -59,13 +59,20 @@ pub(super) fn layer(
         let cells = scene
             .facets
             .cells(group.place);
-        for (_, cell, scales) in scene
+        for (_, cell, scales, ranks) in scene
             .scales
             .iter()
             .filter(|(at, ..)| cells.contains(at))
         {
             let panel = figure.panel_at(cell.clone());
-            marks(scene, layer, &items, &group, (name, fixed, *scales), panel)?;
+            marks(
+                scene,
+                layer,
+                &items,
+                &group,
+                (name, fixed, *scales, ranks),
+                panel,
+            )?;
         }
     }
     Ok(())
@@ -77,7 +84,7 @@ fn marks(
     layer: &Layer,
     items: &Items,
     group: &Group,
-    (name, fixed, scales): (Option<&str>, Option<Rgb>, Scales),
+    (name, fixed, scales, ranks): (Option<&str>, Option<Rgb>, Scales, &Ranks),
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
     let (x, y) = scales;
@@ -157,7 +164,13 @@ fn marks(
         Mark::Bar => bars(layer, items, group, fill, scales, panel)?,
         Mark::Cells => {
             if let Some(ramp) = ramp {
-                cells(items, &group.paths, ramp, (x.numbers(items)?, y), panel)?;
+                cells(
+                    items,
+                    &group.paths,
+                    (ramp, ranks),
+                    (x.numbers(items)?, y),
+                    panel,
+                )?;
             }
         }
     }

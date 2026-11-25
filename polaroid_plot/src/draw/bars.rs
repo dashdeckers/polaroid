@@ -31,7 +31,7 @@ pub(super) fn bars(
             let xs = group
                 .paths
                 .iter()
-                .map(|path| name(items, path));
+                .map(|path| name(items, "x", path));
             let bars = bar_y(xs.zip(ys), names, y);
             panel.mark(styled(bars, layer, items, group, fill));
         }

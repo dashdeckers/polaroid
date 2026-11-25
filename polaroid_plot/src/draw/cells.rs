@@ -6,6 +6,7 @@ use rustd3_figure::mark::{Grid, image};
 
 use super::items::Items;
 use super::layers::Numbers;
+use super::names::{Ranks, rank};
 use super::ramp::Ramped;
 
 /// One axis of an even grid: its first value, the step between values, and how many there are.
@@ -22,11 +23,11 @@ type Places = Vec<Option<[usize; 2]>>;
 pub(super) fn cells(
     items: &Items,
     paths: &[[usize; 2]],
-    ramp: Ramped,
+    (ramp, ranks): (Ramped, &Ranks),
     (x, y): Numbers,
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
-    if let Some((grid, places)) = grid(items, paths)? {
+    if let Some((grid, places)) = grid(items, paths, ranks)? {
         let mut mark = image(grid, x, y, ramp);
         if let Some(tip) = items.tip(places) {
             mark = mark.tip(tip);
@@ -40,10 +41,17 @@ pub(super) fn cells(
 fn grid(
     items: &Items,
     paths: &[[usize; 2]],
+    [x_ranks, y_ranks]: &Ranks,
 ) -> Result<Option<(Grid, Places)>, Refusal> {
     let placed: Vec<(f64, f64, [usize; 2])> = paths
         .iter()
-        .map(|path| (items.number("x", path), items.number("y", path), *path))
+        .map(|path| {
+            (
+                rank(items, "x", x_ranks.as_deref(), path),
+                rank(items, "y", y_ranks.as_deref(), path),
+                *path,
+            )
+        })
         .filter(|(x, y, _)| x.is_finite() && y.is_finite())
         .collect();
     if placed.is_empty() {

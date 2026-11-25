@@ -119,9 +119,9 @@ pub(crate) struct Row {
 }
 
 impl Mark {
-    /// Returns whether the mark's `x` may be names, which stand at even places with their ticks.
+    /// Returns whether the mark's `x` may be names, each at a place of its own under its name.
     pub(crate) fn names(self) -> bool {
-        matches!(self, Mark::Dots | Mark::RuleX | Mark::Bar)
+        matches!(self, Mark::Dots | Mark::RuleX | Mark::Bar | Mark::Cells)
     }
 
     /// Returns the mark's row of the table, the one place that says which fields a mark has.

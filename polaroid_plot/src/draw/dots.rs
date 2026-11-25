@@ -42,7 +42,7 @@ pub(super) fn dotted(
             let xs = group
                 .paths
                 .iter()
-                .map(|path| name(items, path));
+                .map(|path| name(items, "x", path));
             let points: Vec<_> = xs.zip(ys).collect();
             panel.mark(styled(drawn, fill, dots(points, names, y)));
         }

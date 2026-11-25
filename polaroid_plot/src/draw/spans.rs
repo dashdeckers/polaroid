@@ -109,7 +109,7 @@ pub(super) fn rules(
                     .map(|_| (y, ends("y", "y2")));
                 match x.names(items)? {
                     Some(names) => {
-                        let rule = rule_x(name(items, path), names);
+                        let rule = rule_x(name(items, "x", path), names);
                         panel.mark(styled(rule, span, layer, colour));
                     }
                     None => {

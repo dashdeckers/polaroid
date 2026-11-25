@@ -16,6 +16,7 @@ mod spans;
 mod tracks;
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, IntoLazy, PolarsResult, Schema};
@@ -91,7 +92,11 @@ pub(crate) fn figure(
         .collect();
     let tracks = Tracks::new(plot, &all)?;
     figure.layout(tracks.grid(plot));
-    let names = names::names(plot, shapes, row, &all)?;
+    let names = names::names(plot, shapes, (row, &all), ("x", false))?;
+    let ranks = [
+        names::names(plot, shapes, (row, &all), ("x", true))?,
+        names::names(plot, shapes, (row, &all), ("y", true))?,
+    ];
     let (mut xs, mut ys) = (BTreeMap::new(), BTreeMap::new());
     for ((place, cell, panel), facets) in plot
         .grid()
@@ -125,9 +130,19 @@ pub(crate) fn figure(
         for at in facets.cells([None, None]) {
             let kx = (key(plot.sharex, false, cell), key(panel.sharex, true, at));
             let ky = (key(plot.sharey, false, cell), key(panel.sharey, true, at));
+            let ranked = [
+                ranks[0].get(&kx),
+                ranks[1].get(&ky),
+            ]
+            .map(|names| names.map(|names| Rc::from(names.as_slice())));
             let named = names
                 .get(&kx)
                 .cloned();
+            if named.is_some() && ranked[0].is_some() {
+                let why = "cells stand names at their ranks, other marks at even places: give the \
+                           cells an x of their own";
+                return Err(Refusal::at(&format!("{place}/x_axis"), why));
+            }
             let x = *xs
                 .entry(kx)
                 .or_insert_with(|| match named {
@@ -137,7 +152,7 @@ pub(crate) fn figure(
             let y = *ys
                 .entry(ky)
                 .or_insert_with(|| fitted(&panel.y_axis, y_limits, &mut figure));
-            scales.push((at, tracks.cell(cell, at), (x, y)));
+            scales.push((at, tracks.cell(cell, at), (x, y), ranked));
         }
         let own: Vec<&Channels> = shapes
             .layers
@@ -164,25 +179,35 @@ pub(crate) fn figure(
                 .unwrap_or_default()
         };
         let (x_label, y_label) = (label(&panel.x_axis, "x"), label(&panel.y_axis, "y"));
-        for (_, drawn, (x, y)) in &scales {
+        let written = |axis: &Axis| !shared && axis.label.is_some();
+        for (_, drawn, (x, y), [x_ranks, y_ranks]) in &scales {
             let drawn = figure.panel_at(drawn.clone());
-            match x {
-                X::Numbers(x) => drawn
-                    .axis(numbers(&panel.x_axis, axis::bottom(*x), shared).label(x_label.clone())),
-                X::Names(x) => drawn.axis(
-                    names::axis(*x)
+            match (x, x_ranks) {
+                (X::Numbers(x), Some(ranks)) => drawn.axis(
+                    names::ranked(axis::bottom(*x), Rc::clone(ranks))
                         .share_label(shared)
-                        .keep_label(
-                            !shared
-                                && panel
-                                    .x_axis
-                                    .label
-                                    .is_some(),
-                        )
+                        .keep_label(written(&panel.x_axis))
                         .label(x_label.clone()),
                 ),
-            }
-            .axis(numbers(&panel.y_axis, axis::left(*y), shared).label(y_label.clone()));
+                (X::Numbers(x), None) => drawn
+                    .axis(numbers(&panel.x_axis, axis::bottom(*x), shared).label(x_label.clone())),
+                (X::Names(x), _) => drawn.axis(
+                    names::axis(*x)
+                        .share_label(shared)
+                        .keep_label(written(&panel.x_axis))
+                        .label(x_label.clone()),
+                ),
+            };
+            match y_ranks {
+                Some(ranks) => drawn.axis(
+                    names::ranked(axis::left(*y), Rc::clone(ranks))
+                        .share_label(shared)
+                        .keep_label(written(&panel.y_axis))
+                        .label(y_label.clone()),
+                ),
+                None => drawn
+                    .axis(numbers(&panel.y_axis, axis::left(*y), shared).label(y_label.clone())),
+            };
         }
     }
     colours.legends(plot, &tracks, &mut figure);

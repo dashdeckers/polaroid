@@ -95,13 +95,13 @@ pub(super) fn layered(
             "a line runs through a list of points, and this is one value per figure",
         ));
     }
-    let names = |name: &str| name == "x" && mark.mark.names();
+    let names = |name: &str| (name == "x" && mark.mark.names()) || (cells && name == "y");
     if let Some((name, _)) = positions
         .iter()
         .find(|(name, shape)| !shape.numbers && !names(name))
     {
         let why = match *name {
-            "x" => "a position is a number: names on `x` are for dots, bars and `rule_x`",
+            "x" => "a position is a number: names on `x` are for dots, bars, cells and `rule_x`",
             _ => "a position is a number",
         };
         return Err(Refusal::at(&place(name), why));

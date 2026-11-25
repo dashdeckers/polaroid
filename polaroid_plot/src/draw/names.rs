@@ -1,6 +1,7 @@
 //! An axis of names: the names on x of each scale at even places, with their groups under them.
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use polaroid_core::Refusal;
 use rustd3_core::scale::{self, AnyContinuous, Band};
@@ -12,7 +13,7 @@ use super::Row;
 use super::facets::Facets;
 use super::items::{Items, items};
 use crate::shapes::Shapes;
-use crate::spec::{Axis, Fit, Plot, Scale, key};
+use crate::spec::{Axis, Fit, Mark, Plot, Scale, key};
 
 /// A name on x after its group, which is empty where the layer has no `x_group`.
 pub(super) type Name = Nested<String, String>;
@@ -22,6 +23,9 @@ pub(super) type Key = (
     (Option<usize>, Option<usize>),
     (Option<usize>, Option<usize>),
 );
+
+/// The names of cells at their ranks on x and on y of a facet, where its cells have names.
+pub(super) type Ranks = [Option<Rc<[Name]>>; 2];
 
 /// The scale of a panel's x: of numbers, or of names at even places.
 #[derive(Clone, Copy)]
@@ -66,27 +70,28 @@ fn mixed(items: &Items) -> Refusal {
     Refusal::at(&items.place("x"), why)
 }
 
-/// Returns the name of the item at `path`, after its group.
+/// Returns the name on `axis` of the item at `path`, after its group.
 pub(super) fn name(
     items: &Items,
+    axis: &str,
     path: &[usize; 2],
 ) -> Name {
     Nested(
         items
-            .text("x_group", path)
+            .text(&format!("{axis}_group"), path)
             .unwrap_or_default(),
         items
-            .text("x", path)
+            .text(axis, path)
             .unwrap_or_default(),
     )
 }
 
-/// Returns the names on x of each x scale in `row`, in the order they first come in its layers.
+/// Returns the names on `axis` of each scale in `row`, of `cells` or of the other marks, in order.
 pub(super) fn names(
     plot: &Plot,
     shapes: &Shapes,
-    row: &Row,
-    all: &[Facets],
+    (row, all): (&Row, &[Facets]),
+    (axis, cells): (&str, bool),
 ) -> Result<BTreeMap<Key, Vec<Name>>, Refusal> {
     let mut names: BTreeMap<Key, Vec<Name>> = BTreeMap::new();
     for ((place, cell, panel), facets) in plot
@@ -94,23 +99,28 @@ pub(super) fn names(
         .into_iter()
         .zip(all)
     {
-        let mut own: Vec<Name> = Vec::new();
-        for channels in shapes
+        let own_layers = shapes
             .layers
             .iter()
-            .filter(|channels| channels.cell == cell)
-            .filter(|channels| {
+            .filter(|channels| channels.cell == cell);
+        let mut own: Vec<Name> = Vec::new();
+        for (_, channels) in panel
+            .layers
+            .iter()
+            .zip(own_layers)
+            .filter(|(layer, _)| (layer.mark == Mark::Cells) == cells)
+            .filter(|(_, channels)| {
                 channels
                     .named
-                    .get("x")
-                    .is_some_and(|x| !x.numbers)
+                    .get(axis)
+                    .is_some_and(|shape| !shape.numbers)
             })
         {
             let Some(items) = items(facets.split, channels, row)? else {
                 continue;
             };
             for path in items.paths() {
-                let name = name(&items, path);
+                let name = name(&items, axis, path);
                 if !own.contains(&name) {
                     own.push(name);
                 }
@@ -119,10 +129,14 @@ pub(super) fn names(
         if own.is_empty() {
             continue;
         }
-        valid_names(&panel.x_axis, &format!("{place}/x_axis"))?;
+        let (drawn, share, own_share) = match axis {
+            "x" => (&panel.x_axis, plot.sharex, panel.sharex),
+            _ => (&panel.y_axis, plot.sharey, panel.sharey),
+        };
+        valid_names(drawn, &format!("{place}/{axis}_axis"))?;
         for at in facets.cells([None, None]) {
             let kept = names
-                .entry((key(plot.sharex, false, cell), key(panel.sharex, true, at)))
+                .entry((key(share, false, cell), key(own_share, true, at)))
                 .or_default();
             for name in &own {
                 if !kept.contains(name) {
@@ -132,6 +146,23 @@ pub(super) fn names(
         }
     }
     Ok(names)
+}
+
+/// Returns the rank of the item at `path` among `names` on `axis`, else its number there.
+pub(super) fn rank(
+    items: &Items,
+    axis: &str,
+    names: Option<&[Name]>,
+    path: &[usize; 2],
+) -> f64 {
+    let Some(names) = names else {
+        return items.number(axis, path);
+    };
+    let name = name(items, axis, path);
+    names
+        .iter()
+        .position(|known| *known == name)
+        .map_or(f64::NAN, |rank| rank as f64)
 }
 
 /// Refuses on an axis of names the fields of an axis of numbers.
@@ -169,4 +200,29 @@ pub(super) fn scale(
 /// Returns the axis of `x` below its panel, each run of names of one group labelled under it.
 pub(super) fn axis(x: ScaleRef<Band<Name>>) -> axis::Axis<'static, Band<Name>> {
     axis::bottom(x).group(|name: &Name| name.0.clone())
+}
+
+/// Returns `drawn` with a tick at each rank, written with its name, and its groups under them.
+pub(super) fn ranked(
+    drawn: axis::Axis<'static, AnyContinuous>,
+    names: Rc<[Name]>,
+) -> axis::Axis<'static, AnyContinuous> {
+    let grouped = Rc::clone(&names);
+    let at = |names: &[Name], rank: &f64| {
+        names
+            .get(rank.round() as usize)
+            .cloned()
+    };
+    drawn
+        .values((0..names.len()).map(|rank| rank as f64))
+        .format(move |rank| {
+            at(&names, rank)
+                .map(|name| name.1)
+                .unwrap_or_default()
+        })
+        .group(move |rank| {
+            at(&grouped, rank)
+                .map(|name| name.0)
+                .unwrap_or_default()
+        })
 }

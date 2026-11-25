@@ -351,8 +351,17 @@ colour: a value a figure lacks leaves its panel in place and empty.
   #example("plot/share.rs", "cells_under_own_axes_lie_on_the_positions_of_their_own_panel_under_one_colour_bar")
 - *A grid is the product of its distinct x and y values,* not of the rows: a fine or sparse even
   grid, such as milliseconds over a long time, takes memory for every cell it could have.
-- *A hue of numbers is for dots, lines, segments and cells,* and the axes of cells are numbers: a case is
-  written as its rank, as Polars' `rank` gives it.
+- *A hue of numbers is for dots, lines, segments and cells.*
+- *Names on an axis of cells stand at their ranks,* 0 for the first name as it first comes, 1
+  for the next, the names written as the ticks: rustd3's image takes numbers only, so the cells
+  take the names of the axis of names at their ranks rather than its band. Names on y count up
+  from the bottom. Cells and another mark with names on one x are refused, since the one stands
+  them at ranks and the other at even places.
+  #example("plot/ranked.rs", "cells_of_names_stand_at_their_ranks_with_the_names_as_ticks")
+  #example("plot/ranked.rs", "cells_and_other_marks_of_names_on_one_x_are_refused")
+
+#figure(image("plot/pictures/wear.svg", width: 75%), caption: [`wear`: the wear of five
+  components in four cases, as cells, both axes of names])
 
 #figure(image("plot/pictures/wrapped.svg", width: 95%), caption: [`wrapped`: seven cases, four
   facets to a row with `col_wrap`])
