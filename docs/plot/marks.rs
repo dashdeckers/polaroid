@@ -205,6 +205,7 @@ fn every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says(
             };
             match shown(&changed)? {
                 Ok(after) if after != before => takes.push(field),
+                Ok(_) if (mark, field) == ("bar", "dodge") => takes.push(field),
                 Ok(_) => return Err(format!("`{field}` of `{mark}` changes nothing").into()),
                 Err(why) => {
                     let other = partner(field).map(|other| {

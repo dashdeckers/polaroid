@@ -109,8 +109,9 @@ pub(super) fn rules(
                     .map(|_| (y, ends("y", "y2")));
                 match x.names(items)? {
                     Some(names) => {
-                        let rule = rule_x(name(items, "x", path), names);
-                        panel.mark(styled(rule, span, layer, colour));
+                        if let Some(name) = name(items, "x", path) {
+                            panel.mark(styled(rule_x(name, names), span, layer, colour));
+                        }
                     }
                     None => {
                         let rule = rule_x(items.number("x", path), x.numbers(items)?);

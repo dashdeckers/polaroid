@@ -96,11 +96,14 @@ pub(super) fn layered(
         ));
     }
     let names = |name: &str| (name == "x" && mark.mark.names()) || (cells && name == "y");
-    if let Some((name, _)) = positions
+    if let Some((name, shape)) = positions
         .iter()
-        .find(|(name, shape)| !shape.numbers && !names(name))
+        .find(|(name, shape)| !shape.numbers && !(shape.names && names(name)))
     {
         let why = match *name {
+            _ if !shape.names && names(name) => {
+                "a date or a time is no position yet: cast it to a number, or write it as text"
+            }
             "x" => "a position is a number: names on `x` are for dots, bars, cells and `rule_x`",
             _ => "a position is a number",
         };
@@ -120,8 +123,13 @@ pub(super) fn layered(
         }
         note(keys, hue, hue.numbers);
     }
-    if let Some(shape) = named.get("shape") {
-        note(keys, shape, false);
+    for name in ["shape", "x", "x_group", "y"] {
+        if let Some(shape) = named
+            .get(name)
+            .filter(|shape| name == "shape" || name == "x_group" || !shape.numbers)
+        {
+            note(keys, shape, false);
+        }
     }
     let named_x = named
         .get("x")
@@ -129,9 +137,9 @@ pub(super) fn layered(
     let ramped = named
         .get("hue")
         .is_some_and(|hue| hue.numbers);
-    if mark.dodge && (!named_x || ramped) {
-        let why =
-            "`dodge` sets the values of a `hue` of text beside each other at each name on `x`";
+    if mark.dodge == Some(true) && ((!named_x && mark.mark != Mark::Bar) || ramped) {
+        let why = "`dodge` sets the values of a `hue` of text beside each other at each name on \
+                   `x`, or at each number for bars";
         return Err(Refusal::at(&place("dodge"), why));
     }
     if named.contains_key("x_group") && !named_x {

@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::pictures::{picture, same, size, svg_of};
 use super::spans::words;
-use super::{Result, column, figures};
+use super::{Result, column, figures, refused};
 
 /// Returns the wear of each component in each case as cells, both axes of names.
 pub(crate) fn wear() -> (Value, Value) {
@@ -83,5 +83,71 @@ fn cells_and_other_marks_of_names_on_one_x_are_refused() -> Result {
     let wanted = "cells stand names at their ranks, other marks at even places: give the cells an x \
                   of their own";
     assert_eq!(why.as_deref(), Some(wanted));
+    Ok(())
+}
+
+#[test]
+fn cells_of_names_in_a_facet_without_a_middle_name_stay_one_rank_wide() -> Result {
+    let mut rows = Vec::new();
+    for (case, names) in [
+        ("u", ["a", "b", "c", "d"].as_slice()),
+        ("v", &["a", "c"]),
+        ("w", &["a", "b", "d"]),
+    ] {
+        for (i, name) in names
+            .iter()
+            .enumerate()
+        {
+            rows.push(json!({ "case": case, "name": name, "level": 0.0, "n": i as f64 }));
+        }
+    }
+    let cells = json!({ "mark": "cells", "x": column("name"), "y": column("level"),
+                        "hue": column("n") });
+    let args = json!({ "figures": { "by": [] }, "facet": column("case"), "layers": [cells],
+                       "width": 600, "height": 240 });
+    let figure = figures(json!(rows), args.clone())?
+        .into_iter()
+        .next()
+        .ok_or("no figure")?;
+    assert_eq!(figure.check(size(&args)?), []);
+    let svg = svg_of(&figure, size(&args)?)?;
+    let widths: Vec<&str> = svg
+        .split("<image ")
+        .skip(1)
+        .filter_map(|image| {
+            image
+                .split("width='")
+                .nth(1)?
+                .split('\'')
+                .next()
+        })
+        .collect();
+    assert_eq!(widths.len(), 4, "three panels and a colour bar");
+    assert!(
+        widths[..3]
+            .iter()
+            .all(|width| *width == widths[0]),
+        "{widths:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_number_on_an_axis_of_ranked_names_is_refused_at_its_channel() -> Result {
+    let rows = json!([
+        { "x": "a", "y": 0.0, "n": 1.0, "at": 7.0 },
+        { "x": "b", "y": 0.0, "n": 2.0, "at": 7.0 },
+    ]);
+    let layers = json!([
+        { "mark": "cells", "x": column("x"), "y": column("y"), "hue": column("n") },
+        { "mark": "rule_x", "x": column("at") },
+    ]);
+    let args = json!({ "figures": { "by": [] }, "layers": layers });
+    let why = "cells put names at their ranks on this axis, so a number here would read as a rank: \
+               give the cells an axis of their own";
+    assert_eq!(
+        refused(rows, args)?,
+        Some(("/layers/1/x".to_owned(), why.to_owned()))
+    );
     Ok(())
 }

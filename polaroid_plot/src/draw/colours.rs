@@ -8,7 +8,7 @@ use rustd3_core::scale::{self, Ordinal};
 use rustd3_core::{format, scheme};
 use rustd3_figure::colorbar::colorbar;
 use rustd3_figure::layout::Cell as Drawn;
-use rustd3_figure::legend::{Guide, Inset, Slot, legend};
+use rustd3_figure::legend::{Guide, Inset, Slot, Swatch, legend};
 use rustd3_figure::scale::ScaleRef;
 use rustd3_figure::{Figure, theme};
 
@@ -16,7 +16,7 @@ use super::Row;
 use super::items::items;
 use super::ramp::{Ramped, ramp};
 use super::tracks::Tracks;
-use crate::shapes::Shapes;
+use crate::shapes::{Shape, Shapes};
 use crate::spec::{ColourAxis, Legend, Palette, Plot};
 use crate::valid::colour_of;
 use crate::value::Value;
@@ -191,16 +191,21 @@ impl Colours {
     pub(super) fn legends(
         &self,
         plot: &Plot,
+        shapes: &Shapes,
         tracks: &Tracks,
         figure: &mut Figure<'static>,
     ) {
         for (name, (keys, listed, count, cell)) in &self.scales {
             let shown = (plot.legend != Legend::Auto || *count >= 2) && !listed.is_empty();
+            let mut guide = legend(*keys).title(name.to_string());
+            if marked(shapes, name) {
+                guide = guide.glyph(Swatch::Dot);
+            }
             placed(
                 plot.legend,
                 tracks.cell(*cell, (0, 0)),
                 shown,
-                legend(*keys).title(name.to_string()),
+                guide,
                 figure,
             );
         }
@@ -216,6 +221,25 @@ impl Colours {
             placed(plot.legend, tracks.cell(*cell, (0, 0)), true, bar, figure);
         }
     }
+}
+
+/// Returns whether a layer of the hue `name` takes its markers from another column's `shape`.
+fn marked(
+    shapes: &Shapes,
+    name: &str,
+) -> bool {
+    shapes
+        .layers
+        .iter()
+        .any(|channels| {
+            let column = |channel| {
+                channels
+                    .named
+                    .get(channel)
+                    .map(|shape: &Shape| shape.name.as_str())
+            };
+            column("hue") == Some(name) && column("shape").is_some_and(|shape| shape != name)
+        })
 }
 
 /// Places `guide` where `place` says, an inset in the facet at `cell`, if `shown` and not `none`.

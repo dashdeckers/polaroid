@@ -166,6 +166,14 @@ impl<'p> Found<'p> {
         Ok(Shape {
             depth: depth(&dtype),
             numbers: leaf(&dtype).is_primitive_numeric(),
+            names: matches!(
+                leaf(&dtype),
+                DataType::String
+                    | DataType::Categorical(..)
+                    | DataType::Enum(..)
+                    | DataType::Boolean
+                    | DataType::Null
+            ),
             name,
         })
     }

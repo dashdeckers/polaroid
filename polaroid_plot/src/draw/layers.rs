@@ -88,6 +88,23 @@ fn marks(
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
     let (x, y) = scales;
+    if let Some(axis) = ["x", "y"]
+        .into_iter()
+        .zip(ranks)
+        .find(|(axis, ranked)| {
+            ranked.is_some()
+                && layer.mark != Mark::Cells
+                && items
+                    .channels
+                    .named
+                    .contains_key(axis)
+        })
+        .map(|(axis, _)| axis)
+    {
+        let why = "cells put names at their ranks on this axis, so a number here would read as a \
+                   rank: give the cells an axis of their own";
+        return Err(Refusal::at(&items.place(axis), why));
+    }
     if !group
         .paths
         .iter()

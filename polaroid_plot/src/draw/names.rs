@@ -11,9 +11,11 @@ use rustd3_figure::scale::ScaleRef;
 
 use super::Row;
 use super::facets::Facets;
+use super::groups::Group;
 use super::items::{Items, items};
 use crate::shapes::Shapes;
 use crate::spec::{Axis, Fit, Mark, Plot, Scale, key};
+use crate::value::Value;
 
 /// A name on x after its group, which is empty where the layer has no `x_group`.
 pub(super) type Name = Nested<String, String>;
@@ -70,23 +72,39 @@ fn mixed(items: &Items) -> Refusal {
     Refusal::at(&items.place("x"), why)
 }
 
-/// Returns the name on `axis` of the item at `path`, after its group.
+/// Returns the name on `axis` of the item at `path`, after its group; none where it is null.
 pub(super) fn name(
     items: &Items,
     axis: &str,
     path: &[usize; 2],
-) -> Name {
-    Nested(
-        items
-            .text(&format!("{axis}_group"), path)
-            .unwrap_or_default(),
-        items
-            .text(axis, path)
-            .unwrap_or_default(),
-    )
+) -> Option<Name> {
+    let group = items
+        .named(&format!("{axis}_group"), path)
+        .unwrap_or_default();
+    Some(Nested(group, items.named(axis, path)?))
 }
 
-/// Returns the names on `axis` of each scale in `row`, of `cells` or of the other marks, in order.
+/// Returns `group` with only its items that have a name on x, and their names.
+pub(super) fn named(
+    items: &Items,
+    group: &Group,
+) -> (Group, Vec<Name>) {
+    let (paths, names): (Vec<[usize; 2]>, Vec<Name>) = group
+        .paths
+        .iter()
+        .filter_map(|path| Some((*path, name(items, "x", path)?)))
+        .unzip();
+    let group = Group {
+        key: group.key.clone(),
+        shape: group.shape.clone(),
+        place: group.place,
+        paths,
+    };
+    (group, names)
+}
+
+/// Returns the names on `axis` of each scale in `row`, of `cells` or of the other marks, in the
+/// order they first come in the frame.
 pub(super) fn names(
     plot: &Plot,
     shapes: &Shapes,
@@ -119,8 +137,11 @@ pub(super) fn names(
             let Some(items) = items(facets.split, channels, row)? else {
                 continue;
             };
-            for path in items.paths() {
-                let name = name(&items, axis, path);
+            for name in items
+                .paths()
+                .iter()
+                .filter_map(|path| name(&items, axis, path))
+            {
                 if !own.contains(&name) {
                     own.push(name);
                 }
@@ -145,7 +166,46 @@ pub(super) fn names(
             }
         }
     }
+    let (groups, texts) = (
+        order(shapes, row, &format!("{axis}_group")),
+        order(shapes, row, axis),
+    );
+    let at = |order: &[String], text: &String| {
+        order
+            .iter()
+            .position(|known| known == text)
+    };
+    for kept in names.values_mut() {
+        kept.sort_by_key(|name| (at(&groups, &name.0), at(&texts, &name.1)));
+    }
     Ok(names)
+}
+
+/// Returns the texts of the channel `name` over the whole frame, in the order they first come.
+fn order(
+    shapes: &Shapes,
+    row: &Row,
+    name: &str,
+) -> Vec<String> {
+    let mut order: Vec<String> = Vec::new();
+    for value in shapes
+        .layers
+        .iter()
+        .filter_map(|channels| {
+            channels
+                .named
+                .get(name)
+        })
+        .filter_map(|shape| row.key(shape, false))
+        .flat_map(Value::leaves)
+        .filter(|value| **value != Value::Null)
+    {
+        let text = value.text();
+        if !order.contains(&text) {
+            order.push(text);
+        }
+    }
+    order
 }
 
 /// Returns the rank of the item at `path` among `names` on `axis`, else its number there.
@@ -158,10 +218,12 @@ pub(super) fn rank(
     let Some(names) = names else {
         return items.number(axis, path);
     };
-    let name = name(items, axis, path);
-    names
-        .iter()
-        .position(|known| *known == name)
+    name(items, axis, path)
+        .and_then(|name| {
+            names
+                .iter()
+                .position(|known| *known == name)
+        })
         .map_or(f64::NAN, |rank| rank as f64)
 }
 

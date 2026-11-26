@@ -179,8 +179,10 @@ the outline of each marker alone, as matplotlib's `fillstyle`.
   null number is drawn in the theme's grey, as rustd3 draws a colour it cannot find. A `rect`
   refuses a hue of numbers.
   #example("plot/dots.rs", "a_hue_of_numbers_colours_dots_and_lines_along_the_ramp_of_the_whole_frame")
-- *A `shape` has no legend of its own:* rustd3's legends are of colours. Where `hue` and `shape`
-  are one column, the legend of the hue shows each value's marker.
+- *The markers have no legend yet:* rustd3's legends are of colours. Where `hue` and `shape`
+  are one column, the legend of the hue shows each value's marker; where they are two, it shows
+  plain dots, since its values are drawn in every marker.
+  #example("plot/dots.rs", "a_hue_beside_the_markers_of_another_column_shows_plain_dots_in_its_legend")
 - *Refused, each at its field:* a `size` of 0 or less, a `marker` beside a `shape`, and a hue of
   numbers on a `rect`.
   #example("plot/dots.rs", "each_refusal_of_a_dot_is_at_its_field")
@@ -190,14 +192,22 @@ the outline of each marker alone, as matplotlib's `fillstyle`.
 
 == Names on x
 
-An `x` of texts on `dots`, a `bar` or a `rule_x` stands each name at an even place, with the
-names as ticks, in the order they first come in the figure's layers, as seaborn places a categorical
-axis; a `sort` above the plot orders them. The places are rustd3's band scale with matplotlib's
+An `x` of texts, categories or booleans on `dots`, a `bar` or a `rule_x` stands each name at an
+even place, with the names as ticks, in the order they first come in the frame, the same in every
+figure and panel, as seaborn places a categorical axis; a `sort` above the plot orders them. The places are rustd3's band scale with matplotlib's
 bar width, 0.8 of each step, and a dot or a rule stands at the middle of its name. One scale
 holds the names of every layer and panel that shares it.
 
 #example("plot/names.rs", "names_on_x_stand_at_even_places_in_the_order_they_first_come_with_their_names_as_ticks")
 #example("plot/names.rs", "a_rule_x_stands_at_the_middle_of_its_name")
+#example("plot/names.rs", "names_keep_one_order_in_every_figure_of_the_frame")
+
+- *A null name, or a null `x_group`, is an item not drawn:* it gets no tick, and a null group
+  no label.
+  #example("plot/names.rs", "a_null_name_or_group_is_an_item_not_drawn_and_gets_no_tick")
+- *A date or a time is no position yet,* neither a number nor a name: it is refused at its `x`
+  until the plot has a time axis.
+  #example("plot/names.rs", "a_date_on_x_is_no_position_yet_and_is_refused_at_x")
 
 - *`dodge` sets the values of a `hue` beside each other at each name,* as seaborn's `dodge`:
   each value takes its slot of the name's place, in the order of the hue's values.
@@ -207,11 +217,13 @@ holds the names of every layer and panel that shares it.
   them. A name is its group and its text together, so `left` under `axle 1` and `left` under
   `axle 2` are two places; a layer without `x_group` stands its names apart from grouped ones.
   #example("plot/names.rs", "group_labels_stand_once_under_each_run_of_names_and_a_name_may_repeat_in_another")
-- *Refused, each at its field:* names on the `x` of another mark, `dodge` without a `hue`, and
-  `dodge` or `x_group` beside an `x` of numbers or a `hue` of numbers; as the row draws, an axis
+- *Refused, each at its field:* names on the `x` of another mark, `dodge` without a `hue`,
+  `dodge` or `x_group` beside an `x` of numbers (bars dodge there too), and `dodge` beside a `hue`
+  of numbers; an `x_group` beside a hue of numbers is drawn. As the row draws, an axis
   of names with `limits`, `scale`, `fit` or `format`, and an `x` of numbers on an axis another
   layer puts names on.
   #example("plot/names.rs", "each_refusal_of_names_on_x_is_at_its_field")
+  #example("plot/names.rs", "a_group_label_beside_a_hue_of_numbers_is_drawn")
 
 #figure(image("plot/pictures/board.svg", width: 85%), caption: [`board`: the damage of each
   wheel of three axles in three runs, dodged by run, the wheels grouped by axle, a limit across])
@@ -219,14 +231,21 @@ holds the names of every layer and panel that shares it.
 == Bars
 
 A `bar` rises from 0 to `y` at each `x`, as matplotlib's `bar`: at a name, across 0.8 of its
-place, or at a number, 0.8 of the smallest gap between the numbers wide. Its axis holds 0, so
-the bars stand on it. A `hue` of text colours the bars with a legend, and `dodge` sets the bars
-of its values beside each other at each name, as seaborn's `barplot` draws them; `x_group` labels
-the names in groups. A bar computes nothing: a count or a mean is worked out above the plot, and
+place, or at a number, 0.8 of the smallest gap between the layer's numbers in the figure wide,
+one width for every value of its hue. Its axis holds 0, so the bars stand on it. A `hue` of text
+colours the bars with a legend, and the bars of its values stand beside each other at each `x`,
+as seaborn's `barplot` dodges them by default; `x_group` labels the names in groups. A bar computes nothing: a count or a mean is worked out above the plot, and
 a histogram's bins too.
 
 #example("plot/bars.rs", "a_bar_rises_from_0_to_y_at_each_name_or_number_and_its_axis_holds_0")
-#example("plot/bars.rs", "bars_of_the_values_of_a_hue_stand_beside_each_other_when_dodged")
+#example("plot/bars.rs", "bars_of_the_values_of_a_hue_stand_beside_each_other_and_dodge_false_is_refused")
+#example("plot/bars.rs", "bars_at_numbers_take_one_width_in_the_figure_whatever_their_hue")
+
+- *`dodge: false` beside a hue on bars is refused:* the bars would hide each other, and stacking
+  them is not built.
+- *A bar on a log y axis is refused at its `scale`,* since a log axis does not hold 0; `limits`
+  that leave out 0 cut the bars at the edge of the plot, as matplotlib does.
+  #example("plot/bars.rs", "a_bar_on_a_log_axis_is_refused_at_its_scale")
 
 - *A bar takes no `colour` and no `opacity`:* rustd3's bar is filled in a colour of the theme or
   of a palette's key alone. It refuses a hue of numbers.
@@ -359,6 +378,11 @@ colour: a value a figure lacks leaves its panel in place and empty.
   them at ranks and the other at even places.
   #example("plot/ranked.rs", "cells_of_names_stand_at_their_ranks_with_the_names_as_ticks")
   #example("plot/ranked.rs", "cells_and_other_marks_of_names_on_one_x_are_refused")
+- *Each cell is one rank wide,* and a name without a cell in a facet or figure leaves its place
+  empty. A number on an axis of ranked names, as a `rule_x` beside cells of names, is refused at
+  its channel, since it would read as a rank.
+  #example("plot/ranked.rs", "cells_of_names_in_a_facet_without_a_middle_name_stay_one_rank_wide")
+  #example("plot/ranked.rs", "a_number_on_an_axis_of_ranked_names_is_refused_at_its_channel")
 
 #figure(image("plot/pictures/wear.svg", width: 75%), caption: [`wear`: the wear of five
   components in four cases, as cells, both axes of names])

@@ -32,12 +32,13 @@ pub(crate) struct Shapes {
 /// The columns of a panel's `facet` and `facet_rows`, after its place and its row and column.
 pub(crate) type Split = (String, (usize, usize), [Option<Shape>; 2]);
 
-/// A channel's column: its name, how many lists deep it is, and whether its values are numbers.
+/// A channel's column: its name, how many lists deep it is, and whether it is numbers or names.
 #[derive(Clone)]
 pub(crate) struct Shape {
     pub name: PlSmallStr,
     pub depth: usize,
     pub numbers: bool,
+    pub names: bool,
 }
 
 /// A key kept over the whole frame: the values of a hue or facet, or the two ends of a ramp.

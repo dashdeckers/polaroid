@@ -1,6 +1,7 @@
 //! Names on x: texts at even places with their names as ticks, `dodge`, and groups under them.
 
-use polaroid_core::Stage;
+use polaroid_core::{Pointer, Stage};
+use polars::prelude::{DataType, col};
 use serde_json::{Value, json};
 
 use super::pictures::{picture, same, size, svg_of};
@@ -107,6 +108,76 @@ fn a_legend_lists_the_values_drawn_at_names_and_leaves_out_one_without_a_y() -> 
 }
 
 #[test]
+fn a_null_name_or_group_is_an_item_not_drawn_and_gets_no_tick() -> Result {
+    let kept = json!([{ "side": "a", "damage": 1.0 }, { "side": "b", "damage": 3.0 }]);
+    let with = json!([
+        { "side": "a", "damage": 1.0 },
+        { "side": null, "damage": 2.0 },
+        { "side": "b", "damage": 3.0 },
+    ]);
+    assert_eq!(drawn(with, json!({}))?, drawn(kept, json!({}))?);
+    let grouped = json!([
+        { "side": "a", "damage": 1.0, "axle": "front" },
+        { "side": "b", "damage": 3.0, "axle": null },
+    ]);
+    let svg = drawn(grouped, json!({ "x_group": column("axle") }))?;
+    assert!(words(&svg).contains(&"front") && !words(&svg).contains(&"null"));
+    Ok(())
+}
+
+#[test]
+fn names_keep_one_order_in_every_figure_of_the_frame() -> Result {
+    let rows = json!([
+        { "side": ["a", "b"], "damage": [1.0, 2.0] },
+        { "side": ["b", "a"], "damage": [3.0, 4.0] },
+    ]);
+    let dots = json!({ "mark": "dots", "x": column("side"), "y": column("damage") });
+    let args = json!({ "figures": "row", "layers": [dots], "width": 400, "height": 300 });
+    for figure in figures(rows, args.clone())? {
+        let svg = svg_of(&figure, size(&args)?)?;
+        let ticks: Vec<&str> = words(&svg)
+            .into_iter()
+            .filter(|word| ["a", "b"].contains(word))
+            .collect();
+        assert_eq!(ticks, ["a", "b"]);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_date_on_x_is_no_position_yet_and_is_refused_at_x() -> Result {
+    let day = serde_json::to_value(col("day").cast(DataType::Date))?;
+    let rows = json!([{ "day": 19000, "damage": 1.0 }]);
+    for mark in ["dots", "bar"] {
+        let layer = json!({ "mark": mark, "x": day, "y": column("damage") });
+        let found = faults(rows.clone(), json!({ "figures": "row", "layers": [layer] }))?;
+        let wanted =
+            "a date or a time is no position yet: cast it to a number, or write it as text";
+        assert_eq!(
+            found,
+            [(
+                Stage::Plan,
+                Some(Pointer::from("/layers/0/x")),
+                wanted.to_owned()
+            )]
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_group_label_beside_a_hue_of_numbers_is_drawn() -> Result {
+    let rows = json!([
+        { "side": "a", "damage": 1.0, "axle": "front", "run": 1.0 },
+        { "side": "b", "damage": 3.0, "axle": "rear", "run": 2.0 },
+    ]);
+    let more = json!({ "x_group": column("axle"), "hue": column("run") });
+    let said = drawn(rows, more)?;
+    assert!(words(&said).contains(&"front") && words(&said).contains(&"rear"));
+    Ok(())
+}
+
+#[test]
 fn group_labels_stand_once_under_each_run_of_names_and_a_name_may_repeat_in_another() -> Result {
     let (rows, _) = board();
     let svg = drawn(rows, json!({ "x_group": column("axle") }))?;
@@ -181,7 +252,7 @@ fn each_refusal_of_names_on_x_is_at_its_field() -> Result {
             ),
             Stage::Plan,
             "/layers/0/dodge",
-            "`dodge` sets the values of a `hue` of text beside each other at each name on `x`",
+            "`dodge` sets the values of a `hue` of text beside each other at each name on `x`, or at each number for bars",
         ),
         (
             layer(

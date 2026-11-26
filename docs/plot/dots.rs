@@ -155,3 +155,34 @@ fn each_refusal_of_a_dot_is_at_its_field() -> Result {
     }
     Ok(())
 }
+
+#[test]
+fn a_hue_beside_the_markers_of_another_column_shows_plain_dots_in_its_legend() -> Result {
+    let rows = json!([
+        { "case": "c", "x": 0.0, "y": 0.0, "h": "p", "s": "u" },
+        { "case": "c", "x": 1.0, "y": 1.0, "h": "q", "s": "v" },
+    ]);
+    let dots = |more: Value| {
+        let mut dots = json!({ "mark": "dots", "x": column("x"), "y": column("y"),
+                               "hue": column("h") });
+        if let (Some(dots), Some(more)) = (dots.as_object_mut(), more.as_object()) {
+            dots.extend(more.clone());
+        }
+        dots
+    };
+    let marked = drawn(&rows, dots(json!({ "shape": column("s") })), 0)?;
+    let plain = drawn(&rows, dots(json!({})), 0)?;
+    let q = "fill='#ff7f0e'";
+    let paths = |svg: &str| -> Vec<String> {
+        svg.split("<path ")
+            .filter(|path| path.contains(q))
+            .map(str::to_owned)
+            .collect()
+    };
+    let common: Vec<String> = paths(&marked)
+        .into_iter()
+        .filter(|path| paths(&plain).contains(path))
+        .collect();
+    assert_eq!(common.len(), 1, "the legend's dot of q, and not its cross");
+    Ok(())
+}

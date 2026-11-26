@@ -10,13 +10,14 @@ use rustd3_figure::scale::Position;
 use super::groups::Group;
 use super::items::Items;
 use super::layers::{Scales, Scene};
-use super::names::name;
+use super::names::named;
 use super::ramp::Ramped;
 use super::spans::Fill;
 use crate::spec::{Fillstyle, Layer, Marker};
 use crate::value::Value;
 
 /// The layer, its items and one group of them, with the group's colour or ramp.
+#[derive(Clone, Copy)]
 pub(super) struct Dotted<'d> {
     pub scene: &'d Scene<'d>,
     pub layer: &'d Layer,
@@ -33,25 +34,34 @@ pub(super) fn dotted(
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
     let Dotted { items, group, .. } = drawn;
-    let ys = group
-        .paths
-        .iter()
-        .map(|path| items.number("y", path));
+    let ys = |group: &Group| -> Vec<f64> {
+        group
+            .paths
+            .iter()
+            .map(|path| items.number("y", path))
+            .collect()
+    };
     match x.names(items)? {
         Some(names) => {
-            let xs = group
-                .paths
-                .iter()
-                .map(|path| name(items, "x", path));
-            let points: Vec<_> = xs.zip(ys).collect();
-            panel.mark(styled(drawn, fill, dots(points, names, y)));
+            let (group, xs) = named(items, group);
+            let points: Vec<_> = xs
+                .into_iter()
+                .zip(ys(&group))
+                .collect();
+            let drawn = Dotted {
+                group: &group,
+                ..*drawn
+            };
+            panel.mark(styled(&drawn, fill, dots(points, names, y)));
         }
         None => {
             let xs = group
                 .paths
                 .iter()
                 .map(|path| items.number("x", path));
-            let points: Vec<_> = xs.zip(ys).collect();
+            let points: Vec<_> = xs
+                .zip(ys(group))
+                .collect();
             panel.mark(styled(drawn, fill, dots(points, x.numbers(items)?, y)));
         }
     }
@@ -91,7 +101,7 @@ fn styled<P: Position>(
     if let Some(opacity) = layer.opacity {
         mark = mark.opacity(opacity);
     }
-    if layer.dodge {
+    if layer.dodge == Some(true) {
         mark = mark.dodge();
     }
     let paths = group

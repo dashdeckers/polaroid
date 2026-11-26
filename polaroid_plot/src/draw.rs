@@ -210,7 +210,7 @@ pub(crate) fn figure(
             };
         }
     }
-    colours.legends(plot, &tracks, &mut figure);
+    colours.legends(plot, shapes, &tracks, &mut figure);
     Ok(figure)
 }
 

@@ -72,7 +72,11 @@ pub(super) fn valid_layer(
         let why = "a layer with a `shape` takes its markers from it";
         return Err(Refusal::at(&format!("{at}/marker"), why));
     }
-    if layer.dodge && layer.hue.is_none() {
+    if layer.mark == Mark::Bar && layer.hue.is_some() && layer.dodge == Some(false) {
+        let why = "bars of a `hue` stand beside each other: stacking them is not built yet";
+        return Err(Refusal::at(&format!("{at}/dodge"), why));
+    }
+    if layer.dodge == Some(true) && layer.hue.is_none() {
         let why = "`dodge` sets the values of a `hue` beside each other, and this layer has none";
         return Err(Refusal::at(&format!("{at}/dodge"), why));
     }

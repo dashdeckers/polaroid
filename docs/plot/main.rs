@@ -142,6 +142,29 @@ fn figures(
     draw(&plot, &input, &gathered).map_err(|refusal| refusal.why.into())
 }
 
+/// Returns the place and the reason of the refusal of drawing the plot over `table`, if refused.
+fn refused(
+    table: Value,
+    args: Value,
+) -> Result<Option<(String, String)>> {
+    let pipeline = checked(table.clone(), args.clone())?;
+    let input = pipeline.columns(&frame("rows"))?;
+    let gathered = rows(table, args.clone(), false)?;
+    let plot: Plot = serde_json::from_value(args)?;
+    Ok(draw(&plot, &input, &gathered)
+        .err()
+        .map(|refusal| {
+            let at = refusal
+                .at
+                .map(|at| {
+                    at.as_str()
+                        .to_owned()
+                })
+                .unwrap_or_default();
+            (at, refusal.why)
+        }))
+}
+
 /// Returns the column `name` as a Polars expression in JSON.
 fn column(name: &str) -> Value {
     json!({ "Column": name })

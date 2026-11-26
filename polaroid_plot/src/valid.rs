@@ -11,7 +11,7 @@ use rustd3_core::format;
 pub(crate) use self::layer::colour_of;
 use self::layer::valid_layer;
 use self::shares::valid_shares;
-use crate::spec::{Axis, Plot, Scale, key};
+use crate::spec::{Axis, Mark, Plot, Scale, key};
 
 /// Refuses a field outside its mark's row, a size, colour, axis, opacity or grid it cannot draw.
 pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
@@ -44,6 +44,15 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             .enumerate()
         {
             valid_layer(layer, &format!("{at}/layers/{i}"))?;
+        }
+        if panel.y_axis.scale == Scale::Log
+            && panel
+                .layers
+                .iter()
+                .any(|layer| layer.mark == Mark::Bar)
+        {
+            let why = "a bar stands on 0, which a log axis does not hold";
+            return Err(Refusal::at(&format!("{at}/y_axis/scale"), why));
         }
         for (axis, name, share) in [
             (&panel.x_axis, "x_axis", plot.sharex),

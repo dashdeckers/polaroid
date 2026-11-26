@@ -71,12 +71,25 @@ impl Items<'_> {
                     .named
                     .get_key_value(position)
             })
-            .all(|(position, shape)| {
-                !shape.numbers
-                    || self
-                        .number(position, path)
-                        .is_finite()
+            .all(|(position, shape)| match shape.numbers {
+                true => self
+                    .number(position, path)
+                    .is_finite(),
+                false => self
+                    .named(position, path)
+                    .is_some(),
             })
+    }
+
+    /// Returns the text of the channel `name` at `path`, none where it is null or missing.
+    pub(super) fn named(
+        &self,
+        name: &str,
+        path: &[usize; 2],
+    ) -> Option<String> {
+        self.at(name, path)
+            .filter(|value| **value != Value::Null)
+            .map(Value::text)
     }
 
     /// Returns the text of the channel `name` at `path`, if the layer has that channel.

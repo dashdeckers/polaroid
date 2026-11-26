@@ -2,11 +2,12 @@
 
 use polars::prelude::{Column, DataType, PolarsResult, Series};
 
-/// A channel's value in one figure; a null number is NaN, a null text is `null`.
+/// A channel's value in one figure; a null number is NaN, a null text is `Null`.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Value {
     Number(f64),
     Text(String),
+    Null,
     List(Vec<Value>),
 }
 
@@ -55,7 +56,7 @@ impl Value {
     pub(crate) fn number(&self) -> f64 {
         match self {
             Value::Number(number) => *number,
-            Value::Text(_) | Value::List(_) => f64::NAN,
+            Value::Text(_) | Value::Null | Value::List(_) => f64::NAN,
         }
     }
 
@@ -64,6 +65,7 @@ impl Value {
         match self {
             Value::Number(number) => number.to_string(),
             Value::Text(text) => text.clone(),
+            Value::Null => "null".to_owned(),
             Value::List(_) => String::new(),
         }
     }
@@ -134,12 +136,7 @@ fn values(series: &Series) -> PolarsResult<Vec<Value>> {
             .cast(&DataType::String)?
             .str()?
             .iter()
-            .map(|text| {
-                Value::Text(
-                    text.unwrap_or("null")
-                        .to_owned(),
-                )
-            })
+            .map(|text| text.map_or(Value::Null, |text| Value::Text(text.to_owned())))
             .collect()),
     }
 }

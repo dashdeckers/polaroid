@@ -6,7 +6,7 @@ use rustd3_figure::mark::{Grid, image};
 
 use super::items::Items;
 use super::layers::Numbers;
-use super::names::{Ranks, rank};
+use super::names::{Name, Ranks, rank};
 use super::ramp::Ramped;
 
 /// One axis of an even grid: its first value, the step between values, and how many there are.
@@ -57,18 +57,24 @@ fn grid(
     if placed.is_empty() {
         return Ok(None);
     }
-    let columns = even(
-        placed
-            .iter()
-            .map(|(x, _, _)| *x),
-        &items.place("x"),
-    )?;
-    let rows = even(
-        placed
-            .iter()
-            .map(|(_, y, _)| *y),
-        &items.place("y"),
-    )?;
+    let columns = match x_ranks {
+        Some(names) => ranked(names),
+        None => even(
+            placed
+                .iter()
+                .map(|(x, _, _)| *x),
+            &items.place("x"),
+        )?,
+    };
+    let rows = match y_ranks {
+        Some(names) => ranked(names),
+        None => even(
+            placed
+                .iter()
+                .map(|(_, y, _)| *y),
+            &items.place("y"),
+        )?,
+    };
     let mut values = vec![f64::NAN; columns.count * rows.count];
     let mut places: Places = vec![None; values.len()];
     for (x, y, path) in placed {
@@ -87,6 +93,15 @@ fn grid(
         .map_err(|wrong| Refusal::of(wrong.to_string()))?
         .extent(columns.ends(), rows.ends());
     Ok(Some((grid, places)))
+}
+
+/// Returns the axis of a cell at each rank of `names`, those without a cell left empty.
+fn ranked(names: &[Name]) -> Even {
+    Even {
+        first: 0.0,
+        step: 1.0,
+        count: names.len().max(1),
+    }
 }
 
 /// Returns the even axis of `values`, refused at `at` where one is off its step.

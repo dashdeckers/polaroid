@@ -56,9 +56,10 @@ pub struct Layer {
     /// `none` draws the outline of each dot alone, as matplotlib's `fillstyle`; `full` if left out.
     #[serde(default)]
     pub fillstyle: Option<Fillstyle>,
-    /// Sets the marks of the values of a `hue` beside each other at each name on x, as seaborn's.
+    /// Sets the marks of the values of a `hue` beside each other at each x, as seaborn's; bars of a
+    /// hue are dodged unless this says `false`, which is refused, since stacking is not built.
     #[serde(default)]
-    pub dodge: bool,
+    pub dodge: Option<bool>,
     /// A group for each name on x, labelled once under its run of names.
     #[serde(default)]
     pub x_group: Option<Expr>,
@@ -228,7 +229,7 @@ impl Layer {
             (Field::Shape, shape.is_some()),
             (Field::Marker, marker.is_some()),
             (Field::Fillstyle, fillstyle.is_some()),
-            (Field::Dodge, *dodge),
+            (Field::Dodge, dodge.is_some()),
             (Field::XGroup, x_group.is_some()),
         ]
     }
