@@ -1,5 +1,6 @@
 //! `run`: every writer of a sound file run into its output directory, and what it did logged.
 
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fmt::Display;
 use std::path::Path;
@@ -122,7 +123,15 @@ fn ran(
             ));
         }
     };
-    let ran = polaroid_run::run_with(pipeline, &[], &writers, &output, Mode::Swap, level);
+    let ran = polaroid_run::run_with(
+        pipeline,
+        &[],
+        &writers,
+        &output,
+        Mode::Swap,
+        &HashMap::new(),
+        level,
+    );
     if let Ok((_, true)) = ran {
         log.line(&format!(
             "Polars could not plan the shared parts of the last collect {UNSHARED}"

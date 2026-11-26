@@ -12,4 +12,4 @@ mod way;
 pub use door::Mode;
 pub use locate::locate;
 pub use output::Output;
-pub use run::{collect, run, run_with};
+pub use run::{collect, collect_with, run, run_with};

@@ -284,15 +284,18 @@ cover these:
 
 `run` is for writing. It is given the pipeline, the frames wanted, the nodes whose targets are
 written, the output directory (`Output`) and the mode, and it returns the frames in the order asked,
-or one fault. `run_with` is `run` that also calls a function with each level of kept frames, its
-rows, the time it took and whether Polars ran it without sharing; it returns the frames, and the
-same answer for the last collect. `polaroid run` logs them, and gives it every enabled writer, no
-frame and swap mode (@cli). `collect` is for frames alone, as a preview asks: it takes no output
-directory and no lock, and touches nothing on disk. It collects the kept frames above its frames as
-a run does, then its frames with `checked`, the step each level of kept frames is collected with.
-`collect` and `locate` drop the answer whether Polars shared, as `run` does.
+or one fault. `run_with` is `run` that starts from the rows of kept frames a caller already has,
+and calls a function with each level of kept frames it collected, its rows, the time it took and
+whether Polars ran it without sharing; it returns the frames, and the same answer for the last
+collect. `polaroid run` logs them, and gives it every enabled writer, no frame, no kept rows and
+swap mode (@cli). `collect` is for frames alone, as a preview asks: it takes no output directory
+and no lock, and touches nothing on disk. It collects the kept frames above its frames as a run
+does, then its frames with `checked`, the step each level of kept frames is collected with.
+`collect_with` is to `collect` what `run_with` is to `run`, with the same two answers, so a caller
+learns in the same way from both whether Polars shared; the editor's session uses it.
+`collect` and `locate` drop that answer, as `run` does.
 
-#snip("../polaroid_run/src/run.rs", item("run_with"), item("collect"), item("checked"))
+#snip("../polaroid_run/src/run.rs", item("run_with"), item("collect"), item("collect_with"), item("checked"))
 
 Each step is a function, and the first fault ends the run. Nothing is touched before everything
 that can be known is known:
@@ -303,7 +306,7 @@ that can be known is known:
 + `led` names each frame wanted as the pipeline does.
 + `clashes` compares the files read with the targets, as the section before says.
 + `plans` asks the pipeline, in one call, for the plans of the frames wanted and of the frame
-  each writer writes, so every fault is found before anything is collected. `planned` compares
+  each writer writes, with the kept rows given read from their rows, so every fault is found before anything is collected. `planned` compares
   the columns Polars plans for each (`collect_schema`) with those the check found, so a source
   whose header, first footer or listing changed since the check is refused here, before the door
   opens: nothing is created and nothing deleted, in either mode. A panic of Polars while it
@@ -312,8 +315,9 @@ that can be known is known:
 + The door opens: it takes the lock, checks the way to every target with nothing made, refuses an
   `old` that is not empty, and makes `new` anew.
 + `kept` collects the kept frames above the frames wanted and the writers' frames, level by
-  level, and keeps their rows. With none, the plans of the step before are the ones collected;
-  with some, `plans` asks once more, with the kept frames read from their rows.
+  level, below the kept rows given, and keeps their rows. When it collects none, the plans of the
+  step before are the ones collected; when it collects some, `plans` asks once more, with every
+  kept frame read from its rows.
 + `sinks` hands each sink's plan to Polars' `sink`, with the file the door creates. A fault of
   that call names the sink.
 + `collected` collects every plan in one call, with the streaming engine, so a part that several
@@ -396,9 +400,9 @@ that can be known is known:
 
 A kept frame is a frame the file names in `keep`, and the model of kept frames and stops is
 stated once, in @core, "Kept frames". The run keeps nothing by itself: it asks the pipeline for
-the `levels` of the kept frames above the frames wanted and the writers' frames. Each level is
-collected by `checked`, as `collect` collects its frames: planned with `plans_with` on the rows
-kept so far, one streaming collect, and the check of the columns; its rows are then kept. The
+the `levels` of the kept frames above the frames wanted and the writers' frames, below the kept
+rows it was given. Each level is collected by `checked`, as `collect` collects its frames:
+planned with `plans_with` on the rows kept so far, one streaming collect, and the check of the columns; its rows are then kept. The
 last collect is the run as before, planned with `plans_with` on every kept frame.
 
 #snip("../polaroid_run/src/run/kept.rs", item("kept"))
@@ -422,6 +426,13 @@ again, so a file changed during the run can be read as it is then.
 - *`collect` collects the kept frames above its frames first, as a run does,* so a kept frame that
   two frames asked read is computed once.
   #example("run/run/kept.rs", "collect_computes_a_kept_frame_above_two_frames_asked_once")
+- *Kept rows a caller gives `run_with` or `collect_with` are read and not computed:* nothing
+  above them is planned or collected, in the first plan before the door opens too, and the
+  function is called only for the levels collected. A run given the rows of an earlier run writes
+  what it writes without them. The keys are frames as the pipeline names them, and rows whose
+  columns are not the check's are refused, as `plans_with` refuses them (@core, "Kept frames").
+  The command line gives none.
+  #example("run/run/kept/given.rs", "a_collect_given_kept_rows_computes_and_plans_nothing_above_them", "a_run_given_kept_rows_writes_what_it_writes_without_them_and_computes_nothing_above", "each_is_called_only_for_the_levels_collected")
 - *The lock is taken before the first level and released only at the end,* so a second run into the
   same output directory, started while a level is collected, is refused.
   #example("run/run/kept/failed.rs", "a_second_run_into_the_output_directory_is_refused_while_a_level_is_collected")
@@ -437,6 +448,11 @@ again, so a file changed during the run can be read as it is then.
 - *The rules of a kept frame hold here as in the core:* its readers share one sample, and nothing
   below it is pushed above it, so a step above it computes every row.
   #example("run/run/kept.rs", "an_unseeded_sample_above_a_kept_frame_is_one_draw_for_its_readers", "a_filter_below_a_kept_frame_is_not_pushed_above_it")
+- *Kept frames that read one part above them that is not kept are promised no common draw of
+  it:* kept frames in two levels compute it once in each, and both outputs of a split kept in one
+  level below an unseeded draw got two draws from one collect, since Polars computed the draw for
+  each output.
+  #example("run/run/kept.rs", "kept_frames_in_two_levels_compute_a_part_above_them_that_is_not_kept_twice", "kept_frames_in_one_level_can_see_two_draws_of_a_part_above_them_that_is_not_kept")
 - *Kept rows stay until the run ends,* in memory together with what the last
   collect needs; a frame too large for memory ends the process, with no fault to give.
 - *Polars' panic while planning is met in each level alone:* a level that panics is collected
@@ -451,7 +467,7 @@ again, so a file changed during the run can be read as it is then.
   that reads them. Nothing ran before the planning panicked, so no sink had taken its file yet.
   `streamed` returns `true` beside the rows when it collected again, so that a run that computed
   more than it would have is said; the rows are the same.
-  #example("run/run/optimizer.rs", "polars_panics_while_it_plans_a_split_read_three_times_and_the_run_collects_again", "a_collect_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not")
+  #example("run/run/optimizer.rs", "polars_panics_while_it_plans_a_split_read_three_times_and_the_run_collects_again", "a_collect_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not", "collect_with_says_when_polars_ran_without_sharing_as_run_with_does")
 ]
 
 == Finding the node that failed

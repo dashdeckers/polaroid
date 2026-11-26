@@ -8,15 +8,16 @@ use polars::prelude::DataFrame;
 
 use super::{asked, checked};
 
-/// Collects the kept frames above `frames` and the writers' level by level, and returns their rows.
+/// Returns `given` and the kept frames above `frames` and the writers', collected level by level.
 pub(super) fn kept(
     pipeline: &Pipeline,
     frames: &[FrameId],
     writings: &[Writing],
+    given: &HashMap<FrameId, DataFrame>,
     mut each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
 ) -> Result<HashMap<FrameId, DataFrame>, Fault> {
-    let mut kept = HashMap::new();
-    for level in pipeline.levels(&asked(frames, writings)) {
+    let mut kept = given.clone();
+    for level in pipeline.levels(&asked(frames, writings), given) {
         let started = Instant::now();
         let (rows, unshared) = checked(pipeline, &level, &kept).map_err(|fault| Fault {
             why: format!(

@@ -175,8 +175,8 @@ that fails ending it:
   `Output::open`, then its log. A refusal of either ends with 3 and its fault's line: a directory
   with files that is not polaroid's, or another run of the command line that holds the log,
   "another run is writing into `/data/plant/out`".
-+ `polaroid_run::run_with` with every writer and no frame. The runner finds the kept frames above
-  the writers itself (@run), and each level it collects is a line of the log.
++ `polaroid_run::run_with` with every writer, no frame and no kept rows. The runner finds the
+  kept frames above the writers itself (@run), and each level it collects is a line of the log.
 + Done: "wrote `rows.csv`, `sub/rows.parquet` into `/data/plant/out` in 0.41 s", the targets as
   the file writes them, the output directory's real path, and the seconds since the command
   started. Status 0.

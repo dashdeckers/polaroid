@@ -1,7 +1,9 @@
 //! Polars 0.55.2's optimizer panics on some shared plans, and the run collects them again.
 
+use std::collections::HashMap;
+
 use polaroid_core::{Pipeline, caught};
-use polaroid_run::{Mode, run, run_with};
+use polaroid_run::{Mode, collect_with, run, run_with};
 use polars::prelude::*;
 use serde_json::json;
 
@@ -88,11 +90,29 @@ fn a_collect_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_no
             &["save".into()],
             &output,
             Mode::Swap,
+            &HashMap::new(),
             |_, _, _, _| (),
         )
         .map(|(_, unshared)| unshared)
     };
     assert!(ran(&[dropped, kept])?);
     assert!(!ran(&[])?);
+    Ok(())
+}
+
+#[test]
+fn collect_with_says_when_polars_ran_without_sharing_as_run_with_does() -> Result {
+    let pipeline = split_saved()?;
+    let (dropped, kept) = (frame("split/dropped")?, frame("split/kept")?);
+    let unshared = |frames: &[_]| {
+        collect_with(&pipeline, frames, &HashMap::new(), |_, _, _, _| ())
+            .map(|(_, unshared)| unshared)
+    };
+    assert!(unshared(&[
+        dropped,
+        kept.clone(),
+        kept.clone()
+    ])?);
+    assert!(!unshared(&[kept])?);
     Ok(())
 }

@@ -2,6 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use polars::prelude::DataFrame;
+
 use super::Pipeline;
 use crate::id::{FrameId, NodeId};
 
@@ -44,30 +46,29 @@ impl Pipeline {
         })
     }
 
-    /// Returns the kept frames above `frames` in levels, each after every kept frame above it.
+    /// Returns the kept frames above `frames` in levels, none at or above a frame of `kept`.
     pub fn levels(
         &self,
         frames: &[FrameId],
+        kept: &HashMap<FrameId, DataFrame>,
     ) -> Vec<Vec<FrameId>> {
         let frames: Vec<FrameId> = frames
             .iter()
             .filter_map(|frame| self.led(frame).ok())
             .collect();
-        let ids: Vec<NodeId> = frames
-            .iter()
-            .map(|frame| frame.node.clone())
-            .collect();
-        let upstream = self.upstream(&ids);
-        let read: Vec<&FrameId> = upstream
+        let needed = self.needed(&frames, kept);
+        let read: Vec<&FrameId> = needed
             .iter()
             .flat_map(|id| self.inputs(id))
             .chain(&frames)
+            .filter(|frame| !kept.contains_key(*frame))
             .collect();
         let mut depth: HashMap<&NodeId, usize> = HashMap::new();
         let mut levels: BTreeMap<usize, Vec<FrameId>> = BTreeMap::new();
         for id in &self.order {
             let deepest = self
                 .inputs(id)
+                .filter(|frame| !kept.contains_key(*frame))
                 .map(|frame| {
                     depth
                         .get(&frame.node)
@@ -95,6 +96,25 @@ impl Pipeline {
         levels
             .into_values()
             .collect()
+    }
+
+    /// Returns the nodes of `frames` not in `kept`, and all they read up to the frames of `kept`.
+    pub(super) fn needed<'a>(
+        &self,
+        frames: impl IntoIterator<Item = &'a FrameId>,
+        kept: &HashMap<FrameId, DataFrame>,
+    ) -> BTreeSet<NodeId> {
+        let ids: Vec<NodeId> = frames
+            .into_iter()
+            .filter(|frame| !kept.contains_key(*frame))
+            .map(|frame| frame.node.clone())
+            .collect();
+        self.reach(&ids, |id| {
+            self.inputs(id)
+                .filter(|frame| !kept.contains_key(*frame))
+                .map(|frame| &frame.node)
+                .collect()
+        })
     }
 
     /// Returns the frames the node `id` reads; none for an id that is no node.

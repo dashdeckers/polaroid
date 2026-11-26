@@ -1530,6 +1530,12 @@ plans only what lies above the frames it is asked for.
   `plans_with`. Within a level the frames come in the order of the pipeline, and the outputs of
   one node in the order of `keep`.
   #example("core/pipeline/levels.rs", "a_chain_of_three_kept_frames_is_three_levels", "two_kept_frames_side_by_side_are_one_level", "a_frame_read_by_two_kept_frames_on_different_levels_comes_before_both")
+- *`levels` leaves out the frames of `kept` and every kept frame above them,* as `plans_with`
+  plans nothing above a kept frame: it walks up from the frames asked that `kept` has no rows
+  for, and stops at those it has. A kept frame below the rows given is collected as early as
+  though nothing above it were kept. A caller that already holds some kept rows collects only
+  the levels below them.
+  #example("core/pipeline/levels.rs", "a_kept_frame_given_as_rows_and_every_kept_frame_above_it_are_in_no_level", "a_kept_frame_below_rows_given_is_collected_as_early_as_one_below_nothing_kept")
 - *A kept frame is in a level only when it is asked or something above a frame asked reads it.*
   The unread second output of a node above is not collected, and a file with no kept frame
   above the frames asked gives no level, so a caller runs as it would without them.
@@ -1546,11 +1552,14 @@ plans only what lies above the frames it is asked for.
 A kept frame is computed whole, as `collect()` computes it, and that is true for every caller:
 - *It is one sample for its readers.* An unseeded `sample` or shuffle above it is taken once, and
   every reader of the kept frame sees the same rows. Without it, two readers of one `sample` can
-  see two different samples in one run. Only its readers share the sample: a node that also reads
-  above it, and another output of its node or of its use that is not kept, are computed again,
-  from another sample. Keep those too. So keeping `split/train` of `utils.split` alone, below a
-  part whose order Polars does not fix, computes `test` from another order, and a row can be in
-  both or in neither.
+  see two different samples in one run. *Only the readers of one kept frame are promised one
+  draw.* A node that also reads above it, another output of its node or of its use, and another
+  kept frame that reads the same part above them are computed from that part again whenever
+  Polars computes it again: always for kept frames in two levels, which are two collects, and in
+  one collect wherever Polars does not find the part common, as it did not for both outputs of a
+  split kept below an unseeded draw (@run, "Kept frames first"). Keep the part they share. So
+  keeping `split/train` and `split/test` of `utils.split`, below a part whose order Polars does not
+  fix, can still put a row in both or in neither; keeping the part above the split cannot.
 - *Nothing is pushed past it.* A filter, a slice or a choice of columns below it no longer
   reaches above it, so it computes every row and every column even where its readers take a few.
   A `select` above it is the way to keep fewer columns.

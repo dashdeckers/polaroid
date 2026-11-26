@@ -1,6 +1,9 @@
 //! The levels of kept frames: the order in which a caller collects them.
 
+use std::collections::HashMap;
+
 use polaroid_core::FrameId;
+use polars::prelude::DataFrame;
 use serde_json::{Value, json};
 
 use super::{Result, frame, rows};
@@ -11,11 +14,24 @@ fn levels(
     fields: Value,
     frames: &[&str],
 ) -> serde_json::Result<Vec<Vec<String>>> {
+    levels_from(fields, frames, &[])
+}
+
+/// Returns the levels as `levels` does, with rows given for each frame of `kept`.
+fn levels_from(
+    fields: Value,
+    frames: &[&str],
+    kept: &[&str],
+) -> serde_json::Result<Vec<Vec<String>>> {
     let frames: Vec<FrameId> = frames
         .iter()
         .map(|text| frame(text))
         .collect();
-    let levels = checked(fields)?.levels(&frames);
+    let kept: HashMap<FrameId, DataFrame> = kept
+        .iter()
+        .map(|text| (frame(text), DataFrame::empty()))
+        .collect();
+    let levels = checked(fields)?.levels(&frames, &kept);
     Ok(levels
         .iter()
         .map(|level| {
@@ -175,6 +191,44 @@ fn a_node_that_is_not_enabled_reads_all_its_wires_as_it_does_for_plans() -> Resu
             vec!["a/frame", "side/frame"],
             vec!["b/frame"]
         ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_kept_frame_given_as_rows_and_every_kept_frame_above_it_are_in_no_level() -> Result {
+    let nodes = [
+        rows("rows"),
+        filter("a", "rows/frame"),
+        filter("b", "a/frame"),
+        filter("c", "b/frame"),
+        filter("d", "c/frame"),
+    ];
+    let file = json!({ "nodes": nodes, "keep": ["a/frame", "b/frame", "c/frame"] });
+    assert_eq!(
+        levels_from(file.clone(), &["d/frame"], &["b/frame"])?,
+        [["c/frame"]]
+    );
+    assert_eq!(
+        levels_from(file, &["b/frame"], &["b/frame"])?,
+        Vec::<Vec<String>>::new()
+    );
+    Ok(())
+}
+
+#[test]
+fn a_kept_frame_below_rows_given_is_collected_as_early_as_one_below_nothing_kept() -> Result {
+    let nodes = [
+        rows("rows"),
+        filter("a", "rows/frame"),
+        filter("b", "a/frame"),
+        filter("side", "rows/frame"),
+        node("j", "join", json!(["b/frame", "side/frame"])),
+    ];
+    let file = json!({ "nodes": nodes, "keep": ["a/frame", "b/frame", "side/frame"] });
+    assert_eq!(
+        levels_from(file, &["j/frame"], &["a/frame"])?,
+        [["b/frame", "side/frame"]]
     );
     Ok(())
 }

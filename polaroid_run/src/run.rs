@@ -12,7 +12,6 @@ use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Writing};
 use polars::prelude::*;
 
 use self::columns::{columns, planned};
-use self::kept::kept;
 use self::writings::writings;
 use crate::door::{Door, Mode};
 use crate::output::Output;
@@ -27,27 +26,37 @@ pub fn run(
     output: &Output,
     mode: Mode,
 ) -> Result<Vec<DataFrame>, Fault> {
-    run_with(pipeline, frames, writers, output, mode, |_, _, _, _| ()).map(|(rows, _)| rows)
+    run_with(
+        pipeline,
+        frames,
+        writers,
+        output,
+        mode,
+        &HashMap::new(),
+        |_, _, _, _| (),
+    )
+    .map(|(rows, _)| rows)
 }
 
-/// Runs as `run` does, calls `each` after every level, and says if the last collect was unshared.
+/// Runs as `run` does from `kept`, calls `each` per level, says if the last is unshared.
 pub fn run_with(
     pipeline: &Pipeline,
     frames: &[FrameId],
     writers: &[NodeId],
     output: &Output,
     mode: Mode,
+    kept: &HashMap<FrameId, DataFrame>,
     each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
 ) -> Result<(Vec<DataFrame>, bool), Fault> {
     let writings = writings(pipeline, writers)?;
     let frames = led(pipeline, frames)?;
     clashes(pipeline, &frames, &writings, output)?;
-    let (plans, written) = plans(pipeline, &frames, &writings, &HashMap::new())?;
+    let (plans, written) = plans(pipeline, &frames, &writings, kept)?;
     let door = Door::open(output, mode, &writings)?;
-    let kept = kept(pipeline, &frames, &writings, each)?;
-    let (plans, written) = match kept.is_empty() {
+    let all = self::kept::kept(pipeline, &frames, &writings, kept, each)?;
+    let (plans, written) = match all.len() == kept.len() {
         true => (plans, written),
-        false => self::plans(pipeline, &frames, &writings, &kept)?,
+        false => self::plans(pipeline, &frames, &writings, &all)?,
     };
     let written = sinks(written, &writings, &door)?;
     let (rows, written, unshared) = collected(plans, written)?;
@@ -62,9 +71,19 @@ pub fn collect(
     pipeline: &Pipeline,
     frames: &[FrameId],
 ) -> Result<Vec<DataFrame>, Fault> {
+    collect_with(pipeline, frames, &HashMap::new(), |_, _, _, _| ()).map(|(rows, _)| rows)
+}
+
+/// Collects as `collect` does from `kept`, calls `each` per level, says if the last is unshared.
+pub fn collect_with(
+    pipeline: &Pipeline,
+    frames: &[FrameId],
+    kept: &HashMap<FrameId, DataFrame>,
+    each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
+) -> Result<(Vec<DataFrame>, bool), Fault> {
     let frames = led(pipeline, frames)?;
-    let kept = kept(pipeline, &frames, &[], |_, _, _, _| ())?;
-    checked(pipeline, &frames, &kept).map(|(rows, _)| rows)
+    let all = self::kept::kept(pipeline, &frames, &[], kept, each)?;
+    checked(pipeline, &frames, &all)
 }
 
 /// Collects `frames` in one call with `kept` read: the checked rows, and if it shared nothing.

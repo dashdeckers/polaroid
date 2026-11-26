@@ -1,6 +1,9 @@
 //! Kept frames: collected level by level before the rest, each once, and kept until the run ends.
 
 mod failed;
+mod given;
+
+use std::collections::HashMap;
 
 use polaroid_core::{NodeId, Pipeline};
 use polaroid_run::{Mode, Output, collect, run_with};
@@ -22,14 +25,22 @@ fn levels(
         .map(|&id| id.into())
         .collect();
     let mut levels = Vec::new();
-    run_with(pipeline, &[], &writers, output, mode, |level, _, _, _| {
-        levels.push(
-            level
-                .iter()
-                .map(ToString::to_string)
-                .collect(),
-        );
-    })?;
+    run_with(
+        pipeline,
+        &[],
+        &writers,
+        output,
+        mode,
+        &HashMap::new(),
+        |level, _, _, _| {
+            levels.push(
+                level
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect(),
+            );
+        },
+    )?;
     Ok(levels)
 }
 
@@ -285,5 +296,105 @@ fn collect_computes_a_kept_frame_above_two_frames_asked_once() -> Result {
             .collect::<Result<Vec<Vec<i64>>>>()?,
         [[2, 3], [1, 2]]
     );
+    Ok(())
+}
+
+/// Returns the numbers of each frame of `rows`, sorted.
+fn drawn(rows: &[DataFrame]) -> Result<Vec<Vec<i64>>> {
+    rows.iter()
+        .map(|rows| {
+            let mut numbers = numbers(rows)?;
+            numbers.sort_unstable();
+            Ok(numbers)
+        })
+        .collect()
+}
+
+/// Returns 1 to 1000, `draw`, an unseeded half of them, and `nodes` below, with `keep`.
+fn draw(
+    nodes: Vec<Value>,
+    keep: Value,
+) -> Result<Pipeline> {
+    let half = int_range(lit(0), len(), 1, IDX_DTYPE)
+        .shuffle(None)
+        .lt(len() / lit(2));
+    let numbers: Vec<i64> = (1..=1000).collect();
+    let mut all = vec![
+        rows("rows", &numbers),
+        on(
+            "draw",
+            "filter",
+            "rows/frame",
+            json!({ "predicates": [serde_json::to_value(half)?] }),
+        ),
+    ];
+    all.extend(nodes);
+    checked_file(json!({ "nodes": all, "keep": keep }))
+}
+
+#[test]
+fn kept_frames_in_one_level_can_see_two_draws_of_a_part_above_them_that_is_not_kept() -> Result {
+    let odd = serde_json::to_value((col("n") % lit(2)).eq(lit(1)))?;
+    let pipeline = draw(
+        vec![on(
+            "split",
+            "split",
+            "draw/frame",
+            json!({ "predicate": odd }),
+        )],
+        json!(["split/kept", "split/dropped"]),
+    )?;
+    let both = [
+        frame("split/kept")?,
+        frame("split/dropped")?,
+    ];
+    let totals = (0..5)
+        .map(|_| {
+            Ok(drawn(&collect(&pipeline, &both)?)?
+                .iter()
+                .map(Vec::len)
+                .sum())
+        })
+        .collect::<Result<Vec<usize>>>()?;
+    assert!(
+        totals
+            .iter()
+            .any(|total| *total != 500),
+        "{totals:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn kept_frames_in_two_levels_compute_a_part_above_them_that_is_not_kept_twice() -> Result {
+    let pipeline = draw(
+        vec![
+            tally("first", "draw/frame", "two levels, first"),
+            tally("side", "rows/frame", "two levels, side"),
+            node(
+                "second",
+                "join",
+                json!(["draw/frame", "side/frame"]),
+                json!({ "on": "n" }),
+            ),
+        ],
+        json!([
+            "first/frame",
+            "side/frame",
+            "second/frame"
+        ]),
+    )?;
+    let rows = collect(
+        &pipeline,
+        &[
+            frame("first/frame")?,
+            frame("second/frame")?,
+        ],
+    )?;
+    let [first, second] = drawn(&rows)?
+        .try_into()
+        .map_err(|_| "two frames")?;
+    assert_eq!((first.len(), second.len()), (500, 500));
+    assert_ne!(first, second);
     Ok(())
 }

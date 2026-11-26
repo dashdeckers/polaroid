@@ -1,5 +1,7 @@
 //! Kept frames that fail: a level refused or failed, a panic while Polars plans, the lock held.
 
+use std::collections::HashMap;
+
 use polaroid_core::{NodeId, Stage, caught};
 use polaroid_run::{Mode, run, run_with};
 use polars::prelude::*;
@@ -89,6 +91,7 @@ fn a_second_run_into_the_output_directory_is_refused_while_a_level_is_collected(
         &["write".into()],
         &output,
         Mode::Swap,
+        &HashMap::new(),
         |_, _, _, _| {
             refused.push(
                 run(&other, &[], &[NodeId::from("other")], &output, Mode::Swap)
@@ -152,6 +155,7 @@ fn polars_panicking_while_it_plans_a_level_collects_that_level_again_and_says_so
         &writers,
         &output,
         Mode::Swap,
+        &HashMap::new(),
         |frames, _, _, unshared| {
             said.push((frames.to_vec(), unshared));
         },

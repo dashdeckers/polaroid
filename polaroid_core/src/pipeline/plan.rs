@@ -48,18 +48,12 @@ impl Pipeline {
                 Ok(frame)
             })
             .collect();
-        let ids: Vec<NodeId> = wanted
-            .iter()
-            .flatten()
-            .filter(|frame| !kept.contains_key(*frame))
-            .map(|frame| frame.node.clone())
-            .collect();
-        let needed = self.reach(&ids, |id| {
-            self.inputs(id)
-                .filter(|frame| !kept.contains_key(*frame))
-                .map(|frame| &frame.node)
-                .collect()
-        });
+        let needed = self.needed(
+            wanted
+                .iter()
+                .flatten(),
+            kept,
+        );
         let mut plans = Plans::new();
         for id in self
             .order
