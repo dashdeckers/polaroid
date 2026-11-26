@@ -431,6 +431,6 @@ log. A run logs:
   chain of five thousand nodes is pinned on a test thread's smaller stack (@run).
 - *`--direct`,* a run in direct mode: no caller of the command line needs a run that leaves cut
   targets, and swap needs only the room of the old targets and the new.
-- *`forget`,* a permission taken back: its only caller would be the editor; until then a person
-  edits `allowed.json`.
+- *`forget`,* a permission taken back: `User::forget` does it (@trust), and its only caller is
+  the editor, so the command line has no command for it.
 - *A signal handler:* a run stopped by Ctrl-C leaves what the runner says of a run killed (@run).

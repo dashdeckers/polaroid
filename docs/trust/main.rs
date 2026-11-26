@@ -1,6 +1,7 @@
 //! The tests of trust: each one pins a rule of the handbook, and its name says the rule.
 
 mod allowed;
+mod forget;
 mod save;
 mod user;
 

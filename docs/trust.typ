@@ -132,6 +132,35 @@ Allowing is one call: it takes the lock of `allowed.lock` in the user directory,
   wait, so a program that hangs while it holds the lock cannot hang another.
   #example("trust/save.rs", "while_another_program_allows_allowing_is_refused_and_writes_nothing")
 
+== Forgetting
+
+Forgetting takes a library's permission back, and is the editor's, for a plugin a person unloads
+(@cli). It is one call: it reads `allowed.json`, and where the library's real path has an entry
+it takes the lock of allowing, reads again, takes the entry out and saves as allowing does. It
+returns that real path, or none when the library was not allowed, and then it writes nothing.
+
+#snip("../polaroid_trust/src/user.rs", item("forget", body: false))
+
+- *A library forgotten is not allowed by the next read,* so its plugin beside a pipeline file
+  waits for a person again.
+  #example("trust/forget.rs", "a_library_forgotten_is_not_allowed_by_the_next_read")
+- *Forgetting one library keeps the others,* since it reads the file under the lock.
+  #example("trust/forget.rs", "forgetting_one_library_keeps_the_others")
+- *While another program allows, forgetting is refused at once and writes nothing,* with the
+  refusal of allowing.
+  #example("trust/forget.rs", "while_another_program_allows_forgetting_is_refused_and_writes_nothing")
+- *An `allowed.json` that does not read is left as it is,* and forgetting says why, as allowing
+  does.
+  #example("trust/forget.rs", "an_allowed_json_that_does_not_read_is_left_as_it_is_and_forgetting_says_so")
+- *Forgetting what was never allowed is no fault and writes nothing:* not the user directory, not
+  `allowed.lock`, and not `allowed.json`. The lock is taken only for a library that is allowed.
+  #example("trust/forget.rs", "forgetting_what_was_never_allowed_is_no_fault_and_writes_nothing")
+- *A library that is gone cannot be forgotten,* "\`…/libtools.so\` cannot be forgotten: No such
+  file or directory (os error 2)", since its real path is what names its permission; that entry
+  allows nothing while the file is gone, allows again if the same bytes come back at that path,
+  and a person may delete it from `allowed.json`.
+  #example("trust/forget.rs", "a_library_that_is_gone_cannot_be_forgotten_and_its_entry_allows_nothing")
+
 The hash notices any change of a library's bytes. It says nothing of whether the library a person
 allowed is safe: a permission covers the bytes the person chose, whatever they do. It does not
 protect against these two cases, each said once here:

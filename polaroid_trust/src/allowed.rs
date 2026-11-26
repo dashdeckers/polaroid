@@ -11,7 +11,7 @@ const FILE: &str = "allowed.json";
 /// The file a save writes first, and renames over `FILE` once it is whole.
 const NEW: &str = "allowed.json.new";
 
-/// The file locked by one `allow` at a time, from its read to its save.
+/// The file locked by one `allow` or `forget` at a time, from its read to its save.
 const LOCK: &str = "allowed.lock";
 
 /// The libraries a person allowed: the hash of each one's bytes, by its real path.
@@ -64,6 +64,30 @@ pub(crate) fn allow(
     libraries.insert(real.clone(), hash);
     save(directory, &libraries)?;
     Ok(PathBuf::from(real))
+}
+
+/// Takes `library` out of `allowed.json` in `directory` under its lock; its real path, if it was.
+pub(crate) fn forget(
+    directory: &Path,
+    library: &Path,
+) -> Result<Option<PathBuf>, String> {
+    let refused = |why: String| format!("`{}` cannot be forgotten: {why}", library.display());
+    let real = real(library).map_err(refused)?;
+    if !read(directory)?
+        .libraries
+        .contains_key(&real)
+    {
+        return Ok(None);
+    }
+    let _lock = lock(directory)?;
+    let mut libraries = read(directory)?.libraries;
+    if libraries
+        .remove(&real)
+        .is_some()
+    {
+        save(directory, &libraries)?;
+    }
+    Ok(Some(PathBuf::from(real)))
 }
 
 /// Opens or creates `allowed.lock` in `directory`, and locks it while no other program has it.

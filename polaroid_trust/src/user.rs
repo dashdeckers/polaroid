@@ -78,4 +78,12 @@ impl User {
     ) -> Result<PathBuf, String> {
         allowed::allow(&self.directory, library)
     }
+
+    /// Forgets the permission of `library`, and returns its real path, none if it was not allowed.
+    pub fn forget(
+        &self,
+        library: &Path,
+    ) -> Result<Option<PathBuf>, String> {
+        allowed::forget(&self.directory, library)
+    }
 }
