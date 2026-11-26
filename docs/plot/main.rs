@@ -18,6 +18,7 @@ mod marks;
 mod names;
 mod own;
 mod panels;
+mod picture;
 mod pictures;
 mod ranked;
 mod segments;

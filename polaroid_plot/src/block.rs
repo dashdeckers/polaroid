@@ -1,6 +1,6 @@
 //! The block `plot`: the rows of each figure gathered, and a column `plot` of their images.
 
-use polaroid_core::{Block, Input, Refusal, caught};
+use polaroid_core::{Block, Input, Refusal};
 use polars::prelude::{
     BinaryChunkedBuilder,
     Column,
@@ -17,8 +17,7 @@ use polars::prelude::{
 };
 
 use crate::PLOT;
-use crate::draw::{Row, figure};
-use crate::image::image;
+use crate::draw::{Row, pictured};
 use crate::shapes::{Shapes, kept, shapes};
 use crate::spec::{Figures, Plot};
 use crate::valid::valid;
@@ -113,10 +112,7 @@ fn drawn(
             let row = Row::read(&shapes, column, i, values)?;
             let number = number.map_or(i, |number| usize::try_from(number).unwrap_or(i));
             let picture =
-                caught(|| figure(&plot, &shapes, &row).and_then(|figure| image(&plot, &figure)))
-                    .map_err(|panic| Refusal::of(format!("a panic while drawing: {}", panic.why)))
-                    .and_then(|drawn| drawn)
-                    .map_err(|refusal| fault(refusal, number))?;
+                pictured(&plot, &shapes, &row).map_err(|refusal| fault(refusal, number))?;
             pictures.append_value(picture);
         }
         Ok(pictures

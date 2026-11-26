@@ -30,9 +30,11 @@ git = "https://github.com/dashdeckers/rustd3"
 rev = "c9f7cb9f3e99c3cdf12ba91a4d1ed084b5814f93"
 features = ["png"]
 
-# the tests check files of nodes with the built-in `table` as their source of rows
+# the tests check files of nodes with the built-in `table` as their source of rows, and collect
+# them through the runner as the editor does
 [dev-dependencies]
 polaroid_builtins = { path = "../polaroid_builtins" }
+polaroid_run = { path = "../polaroid_run" }
 
 [lints]
 workspace = true

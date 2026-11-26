@@ -10,8 +10,10 @@ built-ins, in one call of `Registry::new`.
 
 #snip("../polaroid_plot/src/lib.rs", item("blocks"))
 
-Beside `blocks` the crate shows only `Plot`, the spec, and `draw`, the figure of each row; the
-editor uses `blocks` and reads the column `plot` as bytes.
+Beside `blocks` the crate shows only `Plot`, the spec, `draw`, the figure of each row, and
+`picture`, the bytes of one row's picture; the editor uses `blocks`, reads the column `plot` as
+bytes where a frame carries it, and draws the figure shown with `picture` where it asks a plot's
+frame without `plot`.
 
 - *A channel is a Polars expression,* so a computation such as a filter needs no node of its own,
   and an aggregation such as `first()` says "one value per figure".
@@ -286,6 +288,21 @@ test pins it, since no input found makes rustd3 panic.
 - *`draw` returns the figure of each row,* given the plot, the columns of its input and the rows
   without pictures, working out the keys once; the tests read it through rustd3's own readers, as the editor will show it.
   #example("plot/figures.rs", "a_point_says_its_tip_channels_under_the_cursor")
+- *`picture` returns the bytes of one row's picture by the code the block runs for each row,* so a
+  preview and a Run share every line from a read row to its bytes. It works out the keys over
+  every row it is given, so the one picture keeps the colours, panels and legends of the whole
+  frame; given that row alone it would not. A row that cannot be drawn is refused at its channel,
+  and the other rows draw. The runner collects a plot's frame without `plot` and draws no picture;
+  a frame below the plot asked in the same collect draws every picture, and one that cannot be
+  drawn fails that collect.
+  #example("plot/picture.rs", "the_picture_of_a_row_is_the_bytes_a_run_writes_for_it", "the_picture_of_one_row_keeps_the_colours_and_panels_of_the_whole_frame", "a_row_that_cannot_be_drawn_is_refused_at_its_channel_and_the_others_draw", "the_runner_collects_a_plot_frame_without_plot_and_draws_no_picture", "a_frame_below_the_plot_asked_beside_it_draws_its_pictures_and_fails_the_collect")
+- *Measured* (test profile, this machine, 2026-12-08): over 100,000 rows in 200 figures of a line
+  of 500 points with a hue of five sensors, as PNG at 600 by 400, the picture of one figure takes
+  about 16 ms, and 15 ms when given that figure's row alone; working out the keys over all 200
+  rows is so about a tenth of a picture, and `picture` stays a function, with no holder made once
+  per rows. The test bounds it at twice the time of the row alone. A panic anywhere in `picture`
+  is refused with its text, so a caller needs no guard of its own.
+  #example("plot/picture.rs", "the_picture_of_one_of_200_figures_takes_under_twice_the_time_of_its_row_alone")
 - *What a picture leaves out, it leaves out in silence:* a log axis drops 0 and the negatives as
   if they were not there, a null in `x` or `y` is a gap in a line and a dot not drawn, while the
   other axis still fits to it.

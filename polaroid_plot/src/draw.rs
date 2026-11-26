@@ -18,7 +18,7 @@ mod tracks;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use polaroid_core::Refusal;
+use polaroid_core::{Refusal, caught};
 use polars::prelude::{DataFrame, IntoLazy, PolarsResult, Schema};
 use rustd3_core::format;
 use rustd3_core::scale::{self, AnyContinuous};
@@ -32,6 +32,7 @@ use self::layers::Scene;
 use self::names::X;
 pub(crate) use self::row::Row;
 use self::tracks::Tracks;
+use crate::image::image;
 use crate::shapes::{Channels, Shapes, kept, shapes};
 use crate::spec::{Axis, Fit, Limit, Plot, Scale, Theme, key};
 use crate::valid::{valid, valid_limits};
@@ -46,6 +47,41 @@ pub fn draw(
     columns: &Schema,
     rows: &DataFrame,
 ) -> Result<Vec<Figure<'static>>, Refusal> {
+    let (shapes, keys) = prepared(plot, columns, rows)?;
+    (0..rows.height())
+        .map(|row| {
+            let read = Row::read(&shapes, |name| rows.column(name), row, keys.clone())?;
+            figure(plot, &shapes, &read)
+        })
+        .collect()
+}
+
+/// Returns the picture of `row` of `rows` over `columns` as the block draws it, a panic refused.
+pub fn picture(
+    plot: &Plot,
+    columns: &Schema,
+    rows: &DataFrame,
+    row: usize,
+) -> Result<Vec<u8>, Refusal> {
+    if row >= rows.height() {
+        return Err(Refusal::of(format!(
+            "there is no row {row} of {}",
+            rows.height()
+        )));
+    }
+    guarded(|| {
+        let (shapes, keys) = prepared(plot, columns, rows)?;
+        let read = Row::read(&shapes, |name| rows.column(name), row, keys)?;
+        pictured(plot, &shapes, &read)
+    })
+}
+
+/// Returns the shapes of `plot` over `columns` and its keys over every row, its args judged first.
+fn prepared(
+    plot: &Plot,
+    columns: &Schema,
+    rows: &DataFrame,
+) -> Result<(Shapes, Vec<Value>), Refusal> {
     valid(plot)?;
     let shapes = shapes(plot, columns)?;
     let kept = rows
@@ -58,12 +94,23 @@ pub fn draw(
         .iter()
         .map(|column| Value::of(column, 0))
         .collect::<PolarsResult<Vec<_>>>()?;
-    (0..rows.height())
-        .map(|row| {
-            let read = Row::read(&shapes, |name| rows.column(name), row, keys.clone())?;
-            figure(plot, &shapes, &read)
-        })
-        .collect()
+    Ok((shapes, keys))
+}
+
+/// Returns the image of the figure of `row`, a panic while drawing refused with its text.
+pub(crate) fn pictured(
+    plot: &Plot,
+    shapes: &Shapes,
+    row: &Row,
+) -> Result<Vec<u8>, Refusal> {
+    guarded(|| figure(plot, shapes, row).and_then(|figure| image(plot, &figure)))
+}
+
+/// Returns what `draw` gives, a panic in it refused with its text.
+fn guarded(draw: impl FnOnce() -> Result<Vec<u8>, Refusal>) -> Result<Vec<u8>, Refusal> {
+    caught(draw)
+        .map_err(|panic| Refusal::of(format!("a panic while drawing: {}", panic.why)))
+        .and_then(|drawn| drawn)
 }
 
 /// Returns the figure of `row`: its scales, panels, layers, axes, title and legends.

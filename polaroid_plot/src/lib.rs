@@ -10,7 +10,7 @@ mod value;
 
 use polaroid_core::registry::{Entry, block};
 
-pub use self::draw::draw;
+pub use self::draw::{draw, picture};
 pub use self::spec::Plot;
 
 /// The name of the column of pictures, which no channel may take.
