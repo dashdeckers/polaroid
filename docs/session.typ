@@ -14,8 +14,15 @@ window: it has no thread, no worker and no Run yet.
 *What it promises.* A preview answers each frame asked, in the order asked, as `collect` would
 answer it with the same kept frames: a kept frame that is current is answered from its rows, and
 the rest are collected by the runner's `collect_with` from the current kept rows, so nothing above
-them is planned or computed. The second answer says whether Polars ran a collect without sharing,
-which the editor says under its toolbar as `polaroid run` logs it. Losing the session, by `clear`
+them is planned or computed. *A fault stays with the frames it belongs to:* when the collect of
+more than one frame fails, each of those frames is collected again alone from the kept rows, so
+every frame that can be computed gets its rows and each fault lands on the frames it comes from.
+That costs one collect per frame, and only after a failure; a kept frame that fails is collected
+again for each frame asked below it, since the runner does not say which level failed. The kept frames
+of the levels that passed before the fault stay, since their records were taken as for any
+collect, and a level that failed keeps nothing. The second answer says whether Polars ran any of
+the collects whose levels or frames came back without sharing, which the editor says under its
+toolbar as `polaroid run` logs it; a collect that failed tells nothing. Losing the session, by `clear`
 or a new one, costs time and never a wrong answer.
 
 *"Current", exactly.* A kept frame's rows are kept with a record taken *before* they were
@@ -64,6 +71,11 @@ stops the stamp as it stops Polars. The contents are never read.
 - *A failed preview keeps the kept frames of the levels that passed,* and a frame without columns
   is answered with its fault and stops no other.
   #example("session/preview.rs", "a_failed_preview_keeps_the_kept_frames_of_the_levels_that_passed", "a_frame_without_columns_is_answered_with_its_fault_and_stops_no_other")
+- *A fault of one frame asked stays with it, and the others get their rows;* a fault of a kept
+  frame lands on every frame below it and nothing of it is kept; a kept frame collected before a
+  fault stays current and serves the frames collected alone; and frames are collected alone only
+  after a fault of a collect of more than one.
+  #example("session/faults.rs", "a_fault_of_one_frame_asked_stays_with_it_and_the_others_get_their_rows", "a_fault_of_a_kept_frame_lands_on_every_frame_below_it_and_nothing_of_it_is_kept", "a_kept_frame_collected_before_a_fault_stays_current_and_serves_the_frames_collected_alone", "frames_are_collected_alone_only_after_a_fault_of_more_than_one")
 - *`clear` drops every kept frame, and `size` sums what Polars estimates of each,* for the Clear
   button. Two kept frames that share buffers may be counted twice.
   #example("session/preview.rs", "clear_drops_every_kept_frame", "size_is_the_sum_of_what_polars_estimates", "a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not")

@@ -4,6 +4,7 @@ mod above;
 mod stamp;
 
 use std::collections::HashMap;
+use std::slice;
 
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage};
 use polaroid_run::collect_with;
@@ -113,7 +114,7 @@ impl Session {
         stamps
     }
 
-    /// Collects `rest` from the kept rows, keeping each level: answers, and if one was unshared.
+    /// Collects `rest` from the kept rows, after a fault each alone: answers, if one ran unshared.
     fn collect(
         &mut self,
         pipeline: &Pipeline,
@@ -141,23 +142,29 @@ impl Session {
                     .insert(frame.clone(), Kept { rows, above });
             }
         });
-        let fresh = match collected {
-            Ok((rows, last)) => {
-                unshared |= last;
-                rest.iter()
+        match (collected, rest) {
+            (Ok((rows, last)), _) => {
+                let fresh = rest
+                    .iter()
                     .cloned()
                     .zip(
                         rows.into_iter()
                             .map(Ok),
                     )
-                    .collect()
+                    .collect();
+                (fresh, unshared | last)
             }
-            Err(fault) => rest
-                .iter()
-                .map(|frame| (frame.clone(), Err(fault.clone())))
-                .collect(),
-        };
-        (fresh, unshared)
+            (Err(fault), [frame]) => (HashMap::from([(frame.clone(), Err(fault))]), unshared),
+            (Err(_), _) => {
+                let mut fresh = HashMap::new();
+                for frame in rest {
+                    let (one, alone) = self.collect(pipeline, slice::from_ref(frame), stamps);
+                    fresh.extend(one);
+                    unshared |= alone;
+                }
+                (fresh, unshared)
+            }
+        }
     }
 }
 

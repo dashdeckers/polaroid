@@ -2,6 +2,7 @@
 
 mod changes;
 mod draws;
+mod faults;
 mod measured;
 mod preview;
 
