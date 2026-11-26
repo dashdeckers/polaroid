@@ -19,18 +19,19 @@ pub(super) fn kept(
     let mut kept = given.clone();
     for level in pipeline.levels(&asked(frames, writings), given) {
         let started = Instant::now();
-        let (rows, unshared) = checked(pipeline, &level, &kept).map_err(|fault| Fault {
-            why: format!(
-                "collecting the kept frames {}: {}",
-                level
-                    .iter()
-                    .map(|frame| format!("'{frame}'"))
-                    .collect::<Vec<String>>()
-                    .join(", "),
-                fault.why
-            ),
-            ..fault
-        })?;
+        let (rows, unshared) =
+            checked(pipeline, &level, &HashMap::new(), &kept).map_err(|fault| Fault {
+                why: format!(
+                    "collecting the kept frames {}: {}",
+                    level
+                        .iter()
+                        .map(|frame| format!("'{frame}'"))
+                        .collect::<Vec<String>>()
+                        .join(", "),
+                    fault.why
+                ),
+                ..fault
+            })?;
         each(&level, &rows, started.elapsed(), unshared);
         kept.extend(
             level

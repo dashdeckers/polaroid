@@ -8,7 +8,7 @@ use std::slice;
 
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage};
 use polaroid_run::collect_with;
-use polars::prelude::{DataFrame, ensure_matching_schema};
+use polars::prelude::{DataFrame, PlSmallStr, ensure_matching_schema};
 
 use self::above::{Above, Stamps, stamps};
 
@@ -25,11 +25,12 @@ struct Kept {
 }
 
 impl Session {
-    /// Returns each frame asked from the current kept rows, and if Polars ran a collect unshared.
+    /// Returns each frame asked, less the columns `without` names, and if a collect ran unshared.
     pub fn preview(
         &mut self,
         pipeline: &Pipeline,
         frames: &[FrameId],
+        without: &HashMap<FrameId, Vec<PlSmallStr>>,
     ) -> (Vec<Result<DataFrame, Fault>>, bool) {
         let asked: Vec<Result<FrameId, Fault>> = frames
             .iter()
@@ -51,7 +52,7 @@ impl Session {
             })
             .cloned()
             .collect();
-        let (fresh, unshared) = self.collect(pipeline, &rest, &stamps);
+        let (fresh, unshared) = self.collect(pipeline, &rest, without, &stamps);
         let answers = asked
             .into_iter()
             .map(|frame| {
@@ -119,6 +120,7 @@ impl Session {
         &mut self,
         pipeline: &Pipeline,
         rest: &[FrameId],
+        without: &HashMap<FrameId, Vec<PlSmallStr>>,
         stamps: &Stamps,
     ) -> (HashMap<FrameId, Result<DataFrame, Fault>>, bool) {
         if rest.is_empty() {
@@ -130,7 +132,7 @@ impl Session {
             .map(|(frame, kept)| (frame.clone(), kept.rows.clone()))
             .collect();
         let mut unshared = false;
-        let collected = collect_with(pipeline, rest, &kept, |level, rows, _, alone| {
+        let collected = collect_with(pipeline, rest, without, &kept, |level, rows, _, alone| {
             unshared |= alone;
             for (frame, rows) in level
                 .iter()
@@ -158,7 +160,8 @@ impl Session {
             (Err(_), _) => {
                 let mut fresh = HashMap::new();
                 for frame in rest {
-                    let (one, alone) = self.collect(pipeline, slice::from_ref(frame), stamps);
+                    let (one, alone) =
+                        self.collect(pipeline, slice::from_ref(frame), without, stamps);
                     fresh.extend(one);
                     unshared |= alone;
                 }

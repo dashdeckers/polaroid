@@ -1,5 +1,6 @@
 //! Measured, not pinned: a preview over many files, and one after an edit below a heavy kept step.
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -50,9 +51,9 @@ fn a_preview_with_nothing_changed_over_five_hundred_files_and_a_glob_over_them_i
         )?;
         let mut session = Session::default();
         let asked = [frame("heavy/frame")?];
-        session.preview(&pipeline, &asked);
+        session.preview(&pipeline, &asked, &HashMap::new());
         times.push(fastest(|| {
-            let (rows, _) = session.preview(&pipeline, &asked);
+            let (rows, _) = session.preview(&pipeline, &asked, &HashMap::new());
             assert!(
                 rows.iter()
                     .all(|rows| rows
@@ -103,10 +104,10 @@ fn a_preview_after_an_edit_below_a_heavy_kept_step_over_100000_rows_is_measured(
     )?;
     let few = [frame("few/frame")?];
     let mut session = Session::default();
-    session.preview(&heavy(50_000, &scratch.0)?, &few);
+    session.preview(&heavy(50_000, &scratch.0)?, &few, &HashMap::new());
     let edited = heavy(10, &scratch.0)?;
     let started = Instant::now();
-    let (answers, _) = session.preview(&edited, &few);
+    let (answers, _) = session.preview(&edited, &few, &HashMap::new());
     let with = started.elapsed();
     let started = Instant::now();
     let without = polaroid_run::collect(&edited, &few)?;

@@ -22,8 +22,14 @@ again for each frame asked below it, since the runner does not say which level f
 of the levels that passed before the fault stay, since their records were taken as for any
 collect, and a level that failed keeps nothing. The second answer says whether Polars ran any of
 the collects whose levels or frames came back without sharing, which the editor says under its
-toolbar as `polaroid run` logs it; a collect that failed tells nothing. Losing the session, by `clear`
-or a new one, costs time and never a wrong answer.
+toolbar as `polaroid run` logs it; a collect that failed tells nothing. Losing the session, by
+`clear` or a new one, costs time and never a wrong answer.
+
+*Columns left out.* `preview` takes, by frame as the pipeline names it, names of columns that the
+runner's `collect_with` leaves out (@run): an open plot card asks its frame without `plot`, so
+Polars draws no picture for it; a caller that leaves nothing out gives an empty map. A kept frame is answered whole from its rows. When a frame below
+the plot, asked in the same preview, needs the pictures and one cannot be drawn, the collect fails
+and each frame is collected alone, so the plot's frame still gets its rows.
 
 *"Current", exactly.* A kept frame's rows are kept with a record taken *before* they were
 collected: for every node `upstream` returns for the frame's node, its id, its whole `Checked`
@@ -76,6 +82,9 @@ stops the stamp as it stops Polars. The contents are never read.
   fault stays current and serves the frames collected alone; and frames are collected alone only
   after a fault of a collect of more than one.
   #example("session/faults.rs", "a_fault_of_one_frame_asked_stays_with_it_and_the_others_get_their_rows", "a_fault_of_a_kept_frame_lands_on_every_frame_below_it_and_nothing_of_it_is_kept", "a_kept_frame_collected_before_a_fault_stays_current_and_serves_the_frames_collected_alone", "frames_are_collected_alone_only_after_a_fault_of_more_than_one")
+- *A preview without a column leaves it out and answers a kept frame whole;* a frame left out of
+  its column gets its rows where a frame beside it that needs the column fails.
+  #example("session/without.rs", "a_preview_without_a_column_leaves_it_out_and_answers_a_kept_frame_whole", "a_frame_left_out_of_its_column_gets_its_rows_where_a_frame_beside_it_that_needs_it_fails")
 - *`clear` drops every kept frame, and `size` sums what Polars estimates of each,* for the Clear
   button. Two kept frames that share buffers may be counted twice.
   #example("session/preview.rs", "clear_drops_every_kept_frame", "size_is_the_sum_of_what_polars_estimates", "a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not")

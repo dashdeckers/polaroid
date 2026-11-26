@@ -105,8 +105,14 @@ fn collect_with_says_when_polars_ran_without_sharing_as_run_with_does() -> Resul
     let pipeline = split_saved()?;
     let (dropped, kept) = (frame("split/dropped")?, frame("split/kept")?);
     let unshared = |frames: &[_]| {
-        collect_with(&pipeline, frames, &HashMap::new(), |_, _, _, _| ())
-            .map(|(_, unshared)| unshared)
+        collect_with(
+            &pipeline,
+            frames,
+            &HashMap::new(),
+            &HashMap::new(),
+            |_, _, _, _| (),
+        )
+        .map(|(_, unshared)| unshared)
     };
     assert!(unshared(&[
         dropped,

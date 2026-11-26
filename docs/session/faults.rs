@@ -1,5 +1,7 @@
 //! A fault of a preview stays with the frames it belongs to.
 
+use std::collections::HashMap;
+
 use polaroid_core::Pipeline;
 use polaroid_session::Session;
 use serde_json::{Value, json};
@@ -31,7 +33,7 @@ fn answered(
         .iter()
         .map(|name| frame(name))
         .collect::<Result<Vec<_>>>()?;
-    let (answers, _) = session.preview(pipeline, &frames);
+    let (answers, _) = session.preview(pipeline, &frames, &HashMap::new());
     answers
         .into_iter()
         .map(|answer| {

@@ -1,0 +1,105 @@
+//! A preview with named columns left out of the frames it collects, and kept frames whole.
+
+use std::collections::HashMap;
+
+use polaroid_core::Pipeline;
+use polaroid_session::Session;
+use polars::prelude::{DataFrame, PlSmallStr};
+use serde_json::json;
+
+use crate::{Result, checked, frame, node};
+
+/// Returns the rows `m` and `n`, a tally `kept` kept, and `step` below it, which panics.
+fn two() -> Result<Pipeline> {
+    let columns = json!({ "columns": { "m": [1, 2, 3], "n": [1, 2, 3] } });
+    let step = json!({ "name": "left out", "panics": true });
+    checked(
+        json!({ "nodes": [
+            node("rows", "rows", json!([]), columns),
+            node("kept", "tally", json!(["rows/frame"]), json!({ "name": "left out, kept" })),
+            node("step", "tally", json!(["kept/frame"]), step),
+            node("below", "tally", json!(["step/frame"]), json!({ "name": "left out, below" })),
+        ], "keep": ["kept/frame"] }),
+        std::path::Path::new(""),
+    )
+}
+
+/// Returns the names of the columns of each answer of a preview of `frames`, `n` left out of each.
+fn previewed(
+    session: &mut Session,
+    pipeline: &Pipeline,
+    frames: &[&str],
+    without: &[&str],
+) -> Result<Vec<std::result::Result<Vec<String>, String>>> {
+    let n: Vec<PlSmallStr> = vec!["n".into()];
+    let left = without
+        .iter()
+        .map(|name| Ok((frame(name)?, n.clone())))
+        .collect::<Result<HashMap<_, _>>>()?;
+    let frames = frames
+        .iter()
+        .map(|name| frame(name))
+        .collect::<Result<Vec<_>>>()?;
+    let (answers, _) = session.preview(pipeline, &frames, &left);
+    Ok(answers
+        .into_iter()
+        .map(|answer| {
+            answer
+                .map(|rows: DataFrame| {
+                    rows.get_column_names()
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect()
+                })
+                .map_err(|fault| fault.to_string())
+        })
+        .collect())
+}
+
+#[test]
+fn a_preview_without_a_column_leaves_it_out_and_answers_a_kept_frame_whole() -> Result {
+    let pipeline = two()?;
+    let mut session = Session::default();
+    let answers = previewed(
+        &mut session,
+        &pipeline,
+        &["step/frame", "kept/frame"],
+        &["step/frame", "kept/frame"],
+    )?;
+    assert_eq!(
+        answers,
+        [
+            Ok(vec!["m".to_owned()]),
+            Ok(vec!["m".to_owned(), "n".to_owned()])
+        ]
+    );
+    let answers = previewed(&mut session, &pipeline, &["kept/frame"], &["kept/frame"])?;
+    assert_eq!(
+        answers,
+        [Ok(vec![
+            "m".to_owned(),
+            "n".to_owned()
+        ])]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_frame_left_out_of_its_column_gets_its_rows_where_a_frame_beside_it_that_needs_it_fails()
+-> Result {
+    let pipeline = two()?;
+    let mut session = Session::default();
+    let answers = previewed(
+        &mut session,
+        &pipeline,
+        &["step/frame", "below/frame"],
+        &["step/frame"],
+    )?;
+    assert_eq!(answers[0], Ok(vec!["m".to_owned()]));
+    assert!(
+        answers[1]
+            .as_ref()
+            .is_err_and(|fault| fault.contains("tally broke"))
+    );
+    Ok(())
+}

@@ -1,5 +1,7 @@
 //! The columns a run gave, compared with the columns the check found.
 
+use std::collections::HashMap;
+
 use polaroid_core::registry::Writes;
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage, Writing, caught};
 use polars::prelude::*;
@@ -7,13 +9,14 @@ use polars::prelude::*;
 use super::of;
 use crate::stream::polars;
 
-/// Refuses the first frame collected, wanted or for a `write`, whose columns are not as checked.
+/// Refuses the first frame, wanted or written, whose columns are not the check's less `without`.
 pub(super) fn columns(
     pipeline: &Pipeline,
     frames: &[FrameId],
     rows: &[DataFrame],
     writings: &[Writing],
     written: &[DataFrame],
+    without: &HashMap<FrameId, Vec<PlSmallStr>>,
 ) -> Result<(), Fault> {
     let writes = writings
         .iter()
@@ -25,7 +28,15 @@ pub(super) fn columns(
         .zip(rows)
         .chain(writes)
     {
-        compared(&frame.node, rows.schema(), &*pipeline.columns(frame)?)?;
+        let mut found = (*pipeline.columns(frame)?).clone();
+        for name in without
+            .get(frame)
+            .into_iter()
+            .flatten()
+        {
+            found.shift_remove(name);
+        }
+        compared(&frame.node, rows.schema(), &found)?;
     }
     Ok(())
 }

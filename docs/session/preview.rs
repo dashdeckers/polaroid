@@ -1,5 +1,6 @@
 //! A preview: the frames asked, from the kept rows that are current, and the rest collected.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use polaroid_core::Pipeline;
@@ -118,9 +119,9 @@ fn a_frame_both_kept_and_asked_is_answered_from_its_rows_with_no_collect() -> Re
     let scratch = place()?;
     let pipeline = chain("kept and asked", 3, &scratch.0)?;
     let mut session = Session::default();
-    let (first, _) = session.preview(&pipeline, &[frame("heavy/frame")?]);
+    let (first, _) = session.preview(&pipeline, &[frame("heavy/frame")?], &HashMap::new());
     let planned = seen("kept and asked plans");
-    let (again, unshared) = session.preview(&pipeline, &[frame("heavy/frame")?]);
+    let (again, unshared) = session.preview(&pipeline, &[frame("heavy/frame")?], &HashMap::new());
     assert_eq!(seen("kept and asked plans"), planned);
     assert_eq!(passed("kept and asked"), 3);
     assert!(!unshared);
@@ -139,6 +140,7 @@ fn only_the_frames_the_file_keeps_are_kept() -> Result {
             frame("few/frame")?,
             frame("heavy/frame")?,
         ],
+        &HashMap::new(),
     );
     let heavy = answers
         .last()
@@ -181,7 +183,7 @@ fn a_preview_gives_what_collect_gives_with_the_same_kept_frames() -> Result {
             frame("few/frame")?,
             frame("heavy/frame")?,
         ];
-        let (answers, _) = session.preview(&pipeline, &asked);
+        let (answers, _) = session.preview(&pipeline, &asked, &HashMap::new());
         let answers: Vec<DataFrame> = answers
             .into_iter()
             .collect::<std::result::Result<_, _>>()?;
@@ -232,7 +234,7 @@ fn a_failed_preview_keeps_the_kept_frames_of_the_levels_that_passed() -> Result 
         )
     };
     let mut session = Session::default();
-    let (answers, _) = session.preview(&broken(true)?, &[frame("after/frame")?]);
+    let (answers, _) = session.preview(&broken(true)?, &[frame("after/frame")?], &HashMap::new());
     assert!(
         answers
             .iter()
@@ -258,6 +260,7 @@ fn a_frame_without_columns_is_answered_with_its_fault_and_stops_no_other() -> Re
             frame("nope/frame")?,
             frame("few/frame")?,
         ],
+        &HashMap::new(),
     );
     let said: Vec<std::result::Result<usize, String>> = answers
         .into_iter()
@@ -308,6 +311,7 @@ fn size_is_the_sum_of_what_polars_estimates() -> Result {
             frame("a/frame")?,
             frame("b/frame")?,
         ],
+        &HashMap::new(),
     );
     let estimated = answers
         .into_iter()
@@ -342,9 +346,10 @@ fn a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_no
             kept.clone(),
             kept.clone(),
         ],
+        &HashMap::new(),
     );
     assert!(unshared);
-    let (_, unshared) = session.preview(&pipeline, &[kept]);
+    let (_, unshared) = session.preview(&pipeline, &[kept], &HashMap::new());
     assert!(!unshared);
     Ok(())
 }

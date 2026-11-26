@@ -60,7 +60,8 @@ pub fn run_with(
     };
     let written = sinks(written, &writings, &door)?;
     let (rows, written, unshared) = collected(plans, written)?;
-    columns(pipeline, &frames, &rows, &writings, &written)?;
+    let whole = HashMap::new();
+    columns(pipeline, &frames, &rows, &writings, &written, &whole)?;
     write(&writings, written, &door)?;
     door.finish()?;
     Ok((rows, unshared))
@@ -71,30 +72,45 @@ pub fn collect(
     pipeline: &Pipeline,
     frames: &[FrameId],
 ) -> Result<Vec<DataFrame>, Fault> {
-    collect_with(pipeline, frames, &HashMap::new(), |_, _, _, _| ()).map(|(rows, _)| rows)
+    collect_with(
+        pipeline,
+        frames,
+        &HashMap::new(),
+        &HashMap::new(),
+        |_, _, _, _| (),
+    )
+    .map(|(rows, _)| rows)
 }
 
-/// Collects as `collect` does from `kept`, calls `each` per level, says if the last is unshared.
+/// Collects as `collect` does from `kept`, less the columns of `without`, answering as `run_with`.
 pub fn collect_with(
     pipeline: &Pipeline,
     frames: &[FrameId],
+    without: &HashMap<FrameId, Vec<PlSmallStr>>,
     kept: &HashMap<FrameId, DataFrame>,
     each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
 ) -> Result<(Vec<DataFrame>, bool), Fault> {
     let frames = led(pipeline, frames)?;
     let all = self::kept::kept(pipeline, &frames, &[], kept, each)?;
-    checked(pipeline, &frames, &all)
+    checked(pipeline, &frames, without, &all)
 }
 
-/// Collects `frames` in one call with `kept` read: the checked rows, and if it shared nothing.
+/// Collects `frames` less the columns of `without` in one call from `kept`: rows, and if unshared.
 pub(crate) fn checked(
     pipeline: &Pipeline,
     frames: &[FrameId],
+    without: &HashMap<FrameId, Vec<PlSmallStr>>,
     kept: &HashMap<FrameId, DataFrame>,
 ) -> Result<(Vec<DataFrame>, bool), Fault> {
     let (plans, _) = plans(pipeline, frames, &[], kept)?;
+    let plans = std::iter::zip(frames, plans)
+        .map(|(frame, plan)| match without.get(frame) {
+            Some(names) => plan.drop(by_name(names.clone(), false, false)),
+            None => plan,
+        })
+        .collect();
     let (rows, _, unshared) = collected(plans, Vec::new())?;
-    columns(pipeline, frames, &rows, &[], &[])?;
+    columns(pipeline, frames, &rows, &[], &[], without)?;
     Ok((rows, unshared))
 }
 

@@ -5,7 +5,9 @@ mod draws;
 mod faults;
 mod measured;
 mod preview;
+mod without;
 
+use std::collections::HashMap;
 use std::error::Error;
 use std::fs::{self, File};
 use std::io;
@@ -298,7 +300,7 @@ fn previewed(
         .iter()
         .map(|text| frame(text))
         .collect::<Result<Vec<FrameId>>>()?;
-    let (answers, _) = session.preview(pipeline, &frames);
+    let (answers, _) = session.preview(pipeline, &frames, &HashMap::new());
     answers
         .into_iter()
         .map(|answer| numbers(&answer?))

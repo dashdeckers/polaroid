@@ -292,7 +292,13 @@ swap mode (@cli). `collect` is for frames alone, as a preview asks: it takes no 
 and no lock, and touches nothing on disk. It collects the kept frames above its frames as a run
 does, then its frames with `checked`, the step each level of kept frames is collected with.
 `collect_with` is to `collect` what `run_with` is to `run`, with the same two answers, so a caller
-learns in the same way from both whether Polars shared; the editor's session uses it.
+learns in the same way from both whether Polars shared; the editor's session uses it. It also
+takes, by frame as the pipeline names it, names of columns to leave out of a frame asked:
+`checked` drops them by name, so Polars never computes them, and checks what comes back against
+the rest of the check's columns. A name the frame lacks is ignored, since a disabled plot hands
+its input on, and each name is taken as written, never as a pattern. Kept frames
+are always collected whole, and a kept frame asked loses only the columns of its answer. It is an
+argument and not a third function, so that one path leads from `collect` to `checked`.
 `collect` and `locate` drop that answer, as `run` does.
 
 #snip("../polaroid_run/src/run.rs", item("run_with"), item("collect"), item("collect_with"), item("checked"))
@@ -433,6 +439,12 @@ again, so a file changed during the run can be read as it is then.
   columns are not the check's are refused, as `plans_with` refuses them (@core, "Kept frames").
   The command line gives none.
   #example("run/run/kept/given.rs", "a_collect_given_kept_rows_computes_and_plans_nothing_above_them", "a_run_given_kept_rows_writes_what_it_writes_without_them_and_computes_nothing_above", "each_is_called_only_for_the_levels_collected")
+- *A frame asked with a column left out is collected without it, and Polars never computes it,*
+  so a step that would panic over it does not run; a name the frame lacks is ignored; what comes
+  back is checked against the rest of the check's columns; kept frames are collected whole. When
+  another frame of the same collect needs the column, Polars computes it for that frame, and its
+  fault fails the collect; asked alone, the frame gets its rows.
+  #example("run/run/without.rs", "a_frame_asked_without_a_column_is_collected_without_it_and_never_computes_it", "a_column_left_out_that_the_frame_lacks_is_ignored", "the_columns_of_a_frame_asked_without_some_are_checked_against_the_rest", "kept_frames_are_collected_whole_whatever_is_left_out_below", "a_frame_asked_without_a_column_fails_with_another_frame_of_the_same_collect_that_needs_it")
 - *The lock is taken before the first level and released only at the end,* so a second run into the
   same output directory, started while a level is collected, is refused.
   #example("run/run/kept/failed.rs", "a_second_run_into_the_output_directory_is_refused_while_a_level_is_collected")
