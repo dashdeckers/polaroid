@@ -245,13 +245,13 @@ else".
 == Plugins <cli-plugins>
 
 The rules of trust are `polaroid_trust`'s (@trust), and `polaroid_library` finds, loads and
-refuses plugins (@library). The command line adds `--allow`, a permission for one command, and
-asks one function whether a plugin may load, right before that plugin's load, so the window
-between the hash and the load that @trust names is one plugin's and is not closed. The plugins
+refuses plugins, and decides by those rules which plugins of a pipeline file load, each right
+before its load, in one function that the editor calls too (@library-plugins). The command line
+gives it `--allow`, a permission for one command, and prints what it returns. The plugins
 directories are searched in the order of @trust; `plugins` without a file has the user's and the
 program's.
 
-#snip("../polaroid/src/plugins.rs", item("may_load"))
+#snip("../polaroid/src/plugins.rs", item("said"))
 
 - *A plugin in the user's or the program's plugins directory loads by itself.*
   #example("cli/plugins.rs", "a_plugin_in_the_user_directory_loads_by_itself")
@@ -262,9 +262,9 @@ program's.
   fault of its node with that reason, "`utils.zip_binary`: the plugin `utils` is beside the
   pipeline file and not allowed: …". The reason has no command to paste: the JSON of `check` is
   for scripts and LLM tools, and a tool that read a command could run it, so the person's
-  decision would be gone; nor does a path need quoting for a shell. The command line puts a
-  `Refused` of its own among the loads, and `kernels` gives a load's reason before "is found and
-  not loaded".
+  decision would be gone; nor does a path need quoting for a shell. `polaroid_library::plugins`
+  puts a `Refused` of its own among the loads, and `kernels` gives a load's reason before "is
+  found and not loaded".
   #example("cli/plugins.rs", "a_plugin_beside_the_pipeline_is_found_and_not_loaded_until_allowed_and_its_calls_say_so")
 - *No command loads a plugin beside the file that is not allowed,* and `plugins` loads what `check`
   would load, and nothing more; `allow` and `hand-over` load none. A test reads what glibc's loader
@@ -283,10 +283,9 @@ program's.
   kernel is called 'utils.zip_binary'".
   #example("cli/plugins/taken.rs", "plugins_beside_the_file_that_links_to_nothing_hides_the_users_so_check_and_run_stop")
 - *`--allow <plugin>` loads a plugin beside the file for one command and remembers nothing.* A name
-  that is no plugin beside the file is a mistake, status 2, without the usage: "no plugin `tools`
-  is beside `plant.json`; found: `utils`", the part after `;` only when one is found. A plugin
-  beside the file that `find` refused is told with its own line and status 3, by `--allow` and
-  `allow` alike.
+  that no plugin beside the file with a library has is a mistake, said as @library-plugins words
+  it, status 2, without the usage. A plugin beside the file that `find` refused is told with its
+  own line and status 3, by `--allow` and `allow` alike.
   #example("cli/plugins.rs", "the_allow_flag_loads_a_plugin_for_one_command_and_remembers_nothing")
   #example("cli/plugins/allowing.rs", "a_plugin_beside_the_file_that_find_refused_is_told_with_its_reason_by_allow_and_the_flag")
 - *The groups of every plugin found are used, and need no permission,* beside the file too, and
@@ -353,10 +352,9 @@ real path and the hash of its bytes (@trust), and never loads it. It says on the
 real path that `User::allow` returns, and what is true of it: "the library
 `/data/build/libpolaroid_utils.so` is allowed for every pipeline file that reaches it, until it
 changes", and ends with 0. A plugin in the user's or the program's plugins directory needs
-nothing: "`utils` loads by itself from `/home/ann/.polaroid/plugins`", 0. No such plugin is the
-mistake of `--allow`, 2, and one `find` refused is its line, 3. A plugin of groups alone beside
-the file is a mistake too, of `allow` and `--allow`, 2: "the plugin \`kit\` has no library to
-allow: its groups are used without one". Each refusal of `polaroid_trust`
+nothing: "`utils` loads by itself from `/home/ann/.polaroid/plugins`", 0. No such plugin, and a
+plugin of groups alone beside the file, are the mistakes of `--allow`, 2 (@library-plugins), and
+one `find` refused is its line, 3. Each refusal of `polaroid_trust`
 is said as it gives it, with 3: an `allowed.json` that does not read, which it never writes over;
 another program that allows, "another program is allowing a plugin in `…`: try again when it is
 done"; a user directory it cannot write, "cannot write `…/allowed.lock`: …".

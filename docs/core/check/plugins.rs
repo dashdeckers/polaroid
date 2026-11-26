@@ -188,5 +188,10 @@ fn adding_a_plugin_again_replaces_its_groups() -> Result<()> {
         faults(&pipeline),
         ["gone: the plugin `kit` has no group `keep`"]
     );
+    let names: Vec<&str> = registry
+        .groups()
+        .map(|(name, _)| name.as_str())
+        .collect();
+    assert_eq!(names, ["kit.other"]);
     Ok(())
 }

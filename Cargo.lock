@@ -2693,6 +2693,7 @@ dependencies = [
  "polaroid_core",
  "polaroid_plugin",
  "polaroid_run",
+ "polaroid_trust",
  "polaroid_utils",
  "polars",
  "polars-plan",

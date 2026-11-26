@@ -773,8 +773,8 @@ The tests of this section register the tests' blocks with `registry()` from
 - *`plugin` adds a plugin and its groups,* each used as `<plugin>.<group>` (see "Groups of
   plugins"). Groups are data that a program finds on disk, not code, so they never make it panic:
   a mistake in one is a fault at each use. The registry keeps the groups by plugin, so adding a
-  plugin again replaces it.
-  #snip("../polaroid_core/src/registry/plugins.rs", item("plugin", body: false))
+  plugin again replaces it. `groups` lists them by their full names, for an editor to show.
+  #snip("../polaroid_core/src/registry/plugins.rs", item("plugin", body: false), item("groups", body: false))
   #example("core/check/plugins.rs", "adding_a_plugin_again_replaces_its_groups")
 
 - *A file never wires an `input` node, and a use has no ports of its own.* `check` gives an

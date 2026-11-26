@@ -112,7 +112,7 @@
   piece((1, 2), "polaroid_edit", named(`polaroid_edit`, [edits of \ a document]), name: <edit>),
   piece((2, 2), "polaroid_session", named(`polaroid_session`, [kept frames between \ edits; later a worker]), name: <session>),
   piece((3, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ directory, kept frames]), name: <runner>),
-  piece((4.5, 2), "polaroid_library", named(`polaroid_library`, [finds plugins, loads \ one, calls its kernels]), name: <library>),
+  piece((4.5, 2), "polaroid_library", named(`polaroid_library`, [finds plugins, decides \ which load, calls kernels]), name: <library>),
   piece((1.5, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry, kernels, pipeline_directory)`; every crate \ above uses it but `polaroid_iced`, `polaroid_trust` and `polaroid_utils`]),
     enclose: ((0, 3), (3, 3)), name: <core>),
   piece((4.5, 3), "polaroid_plugin", named(`polaroid_plugin`, [`Kernel`, `Library`, and the \ boundary Polars calls them through]), name: <plugin>),
@@ -133,6 +133,7 @@
   edge(<gui>, (0.5, 1.5), (3, 1.5), <runner>, "-|>"),
   edge(<gui>, (0.5, 1.5), (4.5, 1.5), <library>, "-|>"),
   edge(<session>, <runner>, "-|>"),
+  edge(<library>, <trust>, "-|>", shift: -6mm),
 )
 
 // The modules of the core in order; each uses only those above it.

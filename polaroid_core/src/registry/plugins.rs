@@ -37,7 +37,7 @@ impl Registry {
     }
 
     /// Returns every group of every plugin, by its name, in the order they were added.
-    pub(crate) fn groups(&self) -> impl Iterator<Item = (&Name, &Group)> {
+    pub fn groups(&self) -> impl Iterator<Item = (&Name, &Group)> {
         self.groups
             .values()
             .flat_map(IndexMap::iter)

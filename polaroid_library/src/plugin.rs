@@ -1,5 +1,6 @@
 //! The plugins found and the entries refused, and the rule of a plugin's and a kernel's name.
 
+use std::fmt::{self, Display, Formatter};
 use std::path::{Path, PathBuf};
 
 use polaroid_core::{Group, Name};
@@ -59,6 +60,16 @@ impl Plugin {
     /// Returns the plugin's groups, in name order, each by the name of its file.
     pub fn groups(&self) -> &[(Name, Group)] {
         &self.groups
+    }
+}
+
+impl Display for Refused {
+    /// Writes the line of an entry refused: its path, then the reason.
+    fn fmt(
+        &self,
+        f: &mut Formatter,
+    ) -> fmt::Result {
+        write!(f, "`{}`: {}", self.path.display(), self.reason)
     }
 }
 

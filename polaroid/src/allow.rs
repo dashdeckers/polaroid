@@ -2,11 +2,11 @@
 
 use std::path::Path;
 
-use polaroid_library::find;
+use polaroid_library::{beside, find, trusted};
 use polaroid_trust::User;
 
-use crate::beside::{beside, trusted};
 use crate::opened::{directory, loaded};
+use crate::plugins::said;
 use crate::print::{self, Status};
 
 /// Remembers the library of the plugin `plugin` beside `file`, without loading it.
@@ -36,7 +36,7 @@ pub fn allow(
     }
     let library = match beside(user, &found, plugin, file) {
         Ok(library) => library,
-        Err(status) => return status,
+        Err(unallowable) => return said(unallowable),
     };
     match user.allow(library) {
         Ok(real) => {

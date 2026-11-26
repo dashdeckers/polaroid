@@ -12,6 +12,8 @@ path = "../docs/library/main.rs"
 object = { version = "0.39", default-features = false, features = ["read", "std"] }
 polaroid_core = { path = "../polaroid_core" }
 polaroid_plugin = { path = "../polaroid_plugin" }
+# the rule of trust, by which a plugin of a pipeline file may load
+polaroid_trust = { path = "../polaroid_trust" }
 serde = { version = "1", features = ["derive"] }
 serde-pickle = "1.2"
 serde_json = { version = "1", features = ["preserve_order"] }

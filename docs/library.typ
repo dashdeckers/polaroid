@@ -7,9 +7,10 @@ The crate `polaroid_library` is how polaroid meets kernel libraries (@plugin) at
 finds them in the directories a caller names, loads one when asked, builds calls of its kernels,
 and hands them to the core as its table of kernels. Polars is the only loader in the process, so
 the crate asks Polars to load a library, as any query that calls a plugin would, and has no
-`unsafe` at all. Of the core it uses only the reading of group files and the table of kernels
-it builds, and it knows nothing of the user directory or of trust: the caller decides which
-directories to name, and in which order.
+`unsafe` at all. Of the core it uses only the reading of group files, the table of kernels it
+builds and the registry it adds groups to. `find` takes the directories a caller names, in the
+caller's order, and knows nothing of trust; `plugins` names them for a pipeline file and decides
+by the rules of `polaroid_trust` which plugins load (@library-plugins).
 
 One word for each thing:
 
@@ -22,11 +23,11 @@ One word for each thing:
 - the *description* is what a library says of itself through its kernel `describe`
   (@plugin-describe).
 
-A plugin goes from the disk to a call in five steps, and the command line takes each
-(@cli-plugins): `User::plugins` names the plugins directories (@trust); `find` lists them; the
-command line's `may_load` says for each plugin whether it may load; `Plugin::load` loads it; and
-`kernels` makes the core's table from what was found and loaded, while `Registry::plugin` adds
-the groups of every plugin found, before `check` (@core).
+A plugin goes from the disk to a call in five steps, and `plugins` takes each for the command
+line and the editor alike (@library-plugins): `User::plugins` names the plugins directories
+(@trust); `find` lists them; `may_load` says for each plugin whether it may load; `Plugin::load`
+loads it; and `kernels` makes the core's table from what was found and loaded, while
+`Registry::plugin` adds the groups of every plugin found, before `check` (@core).
 
 The crate's surface is this, and nothing else:
 
@@ -300,8 +301,8 @@ writes both for `returns_scalar`, and polaroid writes `RETURNS_SCALAR` alone.
 == Kernels in a pipeline file
 
 A pipeline file calls a kernel with `$kernel` (@core, "Kernels"). `kernels` builds the core's
-table from what `find` found and what each load gave, so the command line feeds it what it
-already has, and an editor's sidebar will feed it the same (@cli-plugins). Its entries come in the order of precedence, and the core
+table from what `find` found and what each load gave, and `plugins` feeds it what it already
+has (@library-plugins). Its entries come in the order of precedence, and the core
 keeps the first entry of a name: each kernel of a loaded plugin, then each plugin with no library,
 then, for each other plugin, why it is not loaded: a reason from loading first, then "is found
 and not loaded", then a reason from finding. Reasons from finding come in the order of the
@@ -370,3 +371,36 @@ directories.
   libraries that cargo built into them at run time. Each copy has a path no other test uses, so
   Polars loads it afresh, and no test depends on what another loaded.
 ]
+
+== The plugins of a pipeline file <library-plugins>
+
+`plugins` is the one rule by which the plugins of a pipeline file load, and the command line and
+the editor both call it. It takes the five steps above with the rules of @trust: it names the
+plugins directories of the file, finds them, checks each name to allow, decides each plugin
+right before its load, adds every plugin found to the registry with its groups, and makes the
+table of kernels. A caller gives the pipeline file, or none for the user's and the program's plugins
+alone, the names a person allows for one call, such as the command line's `--allow`, and its
+registry; it says what comes back in its own way (@cli-plugins).
+
+#snip("../polaroid_library/src/plugins.rs", item("Plugins"), item("plugins", body: false), item("may_load"))
+
+- *A plugin in the user's or the program's plugins directory loads by itself, and one beside the
+  pipeline file only if it is allowed,* remembered in `allowed.json` or named to allow. Else it
+  waits for a person, as `waits` says, and its load is a `Refused` whose reason says how to allow
+  it, which `kernels` gives at each call of it before "is found and not loaded". A caller tells a
+  plugin that waits from one refused by `waits`, never by the reason's words. A plugin of groups
+  alone has no library to allow, and loads.
+  #example("library/decided.rs", "a_plugin_beside_the_file_loads_only_when_allowed_and_one_in_the_user_directory_by_itself")
+- *Each plugin is decided right before its load,* so the window between the hash and the load
+  that @trust names is one plugin's and is not closed.
+- *A name to allow is a plugin beside the file with a library, or `plugins` is `Unallowable` and
+  loads and adds nothing:* a mistake of the person, "no plugin \`tools\` is beside
+  \`plant.json\`; found: \`utils\`", the part after `;` only when one is found, or "the plugin
+  \`kit\` has no library to allow: its groups are used without one"; else the entry of that name
+  beside the file that `find` refused. `beside` gives the command `allow` the same answer.
+  #example("library/decided.rs", "allowing_a_name_no_plugin_beside_the_file_has_is_a_mistake_that_names_those_found")
+- *An `allowed.json` that does not read allows nothing,* and `unread` says so; `lines` gives that
+  line first, then the line of each plugin not loaded and each entry refused, its path and then
+  its reason, as a `Refused` writes itself.
+
+The rest of the rule is pinned through the command line, which prints all of it (@cli-plugins).

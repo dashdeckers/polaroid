@@ -7,7 +7,7 @@ use polaroid_trust::User;
 use serde_json::{Map, Value, json};
 
 use crate::opened::{incomplete, opened};
-use crate::plugins::Plugins;
+use crate::plugins::said;
 use crate::print::{self, Status};
 
 /// Checks `file` with the plugins that may load, prints the JSON and the lines, returns the status.
@@ -21,12 +21,11 @@ pub fn check(
         Ok(document) => document,
         Err(fault) => return found(&[&fault], &[], Map::new(), &[]),
     };
-    let plugins = match Plugins::loaded(user, Some(file), allow) {
+    let plugins = match polaroid_library::plugins(user, Some(file), allow, registry) {
         Ok(plugins) => plugins,
-        Err(status) => return status,
+        Err(unallowable) => return said(unallowable),
     };
-    plugins.register(registry);
-    let pipeline = opened(&document, file, registry, &plugins.kernels());
+    let pipeline = opened(&document, file, registry, &plugins.kernels);
     found(
         &pipeline
             .faults()

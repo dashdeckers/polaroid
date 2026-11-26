@@ -1,15 +1,38 @@
-//! The plugins beside a pipeline file: which load by themselves, and the one a command names.
+//! The plugins beside a pipeline file: which load by themselves, and the one a person names.
 
+use std::fmt::{self, Display, Formatter};
 use std::path::Path;
 
-use polaroid_library::{Found, Plugin, Refused};
 use polaroid_trust::User;
 
-use crate::print::{self, Status};
+use crate::plugin::{Found, Plugin, Refused};
 
 /// The reason of a plugin beside the pipeline file that may not load.
-pub const NOT_ALLOWED: &str = "is beside the pipeline file and not allowed: a person allows it \
-                               with `polaroid allow`, or for one command with `--allow`";
+pub(crate) const NOT_ALLOWED: &str = "is beside the pipeline file and not allowed: a person \
+                                      allows it with `polaroid allow`, or for one command with \
+                                      `--allow`";
+
+/// Why a name to allow is no plugin beside the pipeline file whose library can be allowed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Unallowable {
+    /// A mistake of the person: no plugin of that name is beside the file, or it has no library.
+    Mistake(String),
+    /// The entry of that name beside the file, which `find` refused.
+    Refused(Refused),
+}
+
+impl Display for Unallowable {
+    /// Writes the line of the mistake, or of the entry refused.
+    fn fmt(
+        &self,
+        f: &mut Formatter,
+    ) -> fmt::Result {
+        match self {
+            Unallowable::Mistake(line) => f.write_str(line),
+            Unallowable::Refused(refused) => refused.fmt(f),
+        }
+    }
+}
 
 /// Checks whether the plugin in `directory` loads by itself: it is the user's or the program's.
 pub fn trusted(
@@ -21,13 +44,13 @@ pub fn trusted(
         .is_some_and(|plugins| user.trusted(plugins))
 }
 
-/// Returns the library of the plugin `name` beside `file`, or prints why there is none: the status.
+/// Returns the library of the plugin `name` beside the pipeline file `file`, or why there is none.
 pub fn beside<'a>(
     user: &User,
     found: &'a Found,
     name: &str,
     file: &Path,
-) -> Result<&'a Path, Status> {
+) -> Result<&'a Path, Unallowable> {
     let beside: Vec<&Plugin> = found
         .plugins
         .iter()
@@ -40,10 +63,9 @@ pub fn beside<'a>(
         return plugin
             .library()
             .ok_or_else(|| {
-                print::err(&format!(
+                Unallowable::Mistake(format!(
                     "the plugin `{name}` has no library to allow: its groups are used without one"
-                ));
-                Status::Wrong
+                ))
             });
     }
     if let Some(refused) = found
@@ -56,23 +78,21 @@ pub fn beside<'a>(
                 && !trusted(user, &refused.path)
         })
     {
-        print::err(&line(refused));
-        return Err(Status::Failed);
+        return Err(Unallowable::Refused(refused.clone()));
     }
     let names: Vec<String> = beside
         .iter()
         .map(|plugin| format!("`{}`", plugin.name()))
         .collect();
     let missing = format!("no plugin `{name}` is beside `{}`", file.display());
-    print::err(&match names.is_empty() {
+    Err(Unallowable::Mistake(match names.is_empty() {
         true => missing,
         false => format!("{missing}; found: {}", names.join(", ")),
-    });
-    Err(Status::Wrong)
+    }))
 }
 
 /// Returns the refusal of `plugin`, which is beside the pipeline file and may not load.
-pub fn not_allowed(plugin: &Plugin) -> Refused {
+pub(crate) fn not_allowed(plugin: &Plugin) -> Refused {
     Refused {
         path: plugin
             .directory()
@@ -84,15 +104,4 @@ pub fn not_allowed(plugin: &Plugin) -> Refused {
                 .to_owned(),
         ),
     }
-}
-
-/// Returns the line of an entry refused: its path, then the reason.
-pub fn line(refused: &Refused) -> String {
-    format!(
-        "`{}`: {}",
-        refused
-            .path
-            .display(),
-        refused.reason
-    )
 }

@@ -12,7 +12,7 @@ use polars::prelude::DataFrame;
 
 use crate::log::Log;
 use crate::opened::{incomplete, loaded, opened, sound};
-use crate::plugins::Plugins;
+use crate::plugins::said;
 use crate::print::{self, Status};
 
 /// The end of the line about a collect that Polars ran again without common-subplan elimination.
@@ -37,12 +37,11 @@ pub fn run(
     log.line(&given.join(" "));
     log.line(&print::version());
     let ran = loaded(file).and_then(|document| {
-        let plugins = Plugins::loaded(user, Some(file), allow)?;
+        let plugins = polaroid_library::plugins(user, Some(file), allow, registry).map_err(said)?;
         for line in plugins.lines() {
             log.tell(&line);
         }
-        plugins.register(registry);
-        let pipeline = sound(opened(&document, file, registry, &plugins.kernels()))?;
+        let pipeline = sound(opened(&document, file, registry, &plugins.kernels))?;
         ran(file, &pipeline, locate, verbose, &mut log)
     });
     match ran {

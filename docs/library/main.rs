@@ -1,6 +1,7 @@
 //! The library's tests: each one pins a rule of the handbook, and its name says the rule.
 
 mod call;
+mod decided;
 mod find;
 mod groups;
 mod load;

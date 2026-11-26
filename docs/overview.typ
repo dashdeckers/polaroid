@@ -20,9 +20,10 @@ rule, said in the paragraph before it.
   methods of an expression (@builtins). The crate `polaroid_utils` is built: it has all seven
   kernels of polars-list-utils 2.0.0, and it is also a library that Polars loads as a plugin and
   that describes itself, through the crate `polaroid_plugin`, which is built too. So is the crate
-  `polaroid_library`, which finds such plugins, loads one, calls its kernels and gives the core the
-  table of them that a pipeline file calls, and so is `polaroid_trust`, which knows the user
-  directory, the plugins directories of a pipeline file and the libraries a person allowed. The
+  `polaroid_library`, which finds such plugins, decides which load, loads them, calls their kernels
+  and gives the core the table of them that a pipeline file calls, and so is `polaroid_trust`,
+  which knows the user directory, the plugins directories of a pipeline file and the libraries a
+  person allowed. The
   command line, the program `polaroid`, is built: it checks and runs pipeline files, hands an output
   directory over, and lists and allows plugins (@cli). The editor is a second program,
   `polaroid-gui`, and is not built. The crate `polaroid_plot` is built: its block `plot` adds a
@@ -41,7 +42,8 @@ uses it, but `polaroid_utils`, `polaroid_plugin`, `polaroid_trust` and `polaroid
 kernels over list columns and the boundary Polars calls them through know Polars and nothing of
 the core, `polaroid_trust`, which has the rules by which a program lets a plugin load by itself,
 knows neither, and nor do the editor's widgets in `polaroid_iced`. `polaroid_library`, which
-finds and loads plugins, uses the core to read group files and to hand it the table of kernels.
+finds and loads plugins, uses the core to read group files and to hand it the table of kernels,
+and `polaroid_trust` to decide which plugins of a pipeline file load.
 The command line and the editor are two programs, `polaroid` and `polaroid-gui`. It is decided,
 and not built, that each becomes a thin `main` over a function that takes a person's own blocks. The editor's crates are planned:
 `polaroid_edit` has the edits of a document, `polaroid_session` the kept frames between edits,
