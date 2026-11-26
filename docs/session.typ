@@ -1,0 +1,96 @@
+// The chapter of the session: the rows of the file's kept frames, kept between edits while current.
+#import "figures.typ": *
+
+= The session <session>
+
+The crate `polaroid_session` is the editor's memory of rows. It keeps the rows of the frames the
+file names in `keep`, the one kind of keeping (@core, "Kept frames"), from one preview to the
+next, while nothing they were computed from changed. So an edit costs only what lies below the
+nearest kept frame that is still current. It uses the core and the runner, and nothing of the
+window: it has no thread, no worker and no Run yet.
+
+#snip("../polaroid_session/src/lib.rs", item("Session"), item("preview", body: false), item("clear", body: false), item("size", body: false))
+
+*What it promises.* A preview answers each frame asked, in the order asked, as `collect` would
+answer it with the same kept frames: a kept frame that is current is answered from its rows, and
+the rest are collected by the runner's `collect_with` from the current kept rows, so nothing above
+them is planned or computed. The second answer says whether Polars ran a collect without sharing,
+which the editor says under its toolbar as `polaroid run` logs it. Losing the session, by `clear`
+or a new one, costs time and never a wrong answer.
+
+*"Current", exactly.* A kept frame's rows are kept with a record taken *before* they were
+collected: for every node `upstream` returns for the frame's node, its id, its whole `Checked`
+(its block, inputs, args with every name, hole and kernel resolved, `enabled` and state), its args
+once more as written text, since a block may read the order of an object's keys, which JSON
+equality ignores, and the stamps of the files its block reads; and the frames the file keeps among
+those nodes. At the start of each preview the session stamps the files above every kept frame
+once, shared by every record, and keeps a frame only when the file still keeps it, its record
+holds in place, and its rows have the columns the check finds now. Everything else is dropped, and
+its rows are freed then, at the next preview, not at the edit. Nothing is hashed or signed: a rename above, a node changed and
+changed back, or a file touched without a change costs one computation, never a stale answer.
+
+*One draw is promised only to the readers of one kept frame,* as a run promises it (@core, "Kept
+frames"). A kept frame is computed when it is asked and not current, alone with whatever else
+that preview needs, so two kept frames below one unseeded draw that is not kept can come from two
+draws, as they can in one run. The remedy is to keep the part they share.
+
+*A stamp* is, for each read of a block, the files Polars reads: for a glob, every file it matches
+by the same `glob` crate Polars lists them with, after the pipeline's directory joined as the core
+joins it; for a plain path, the file, or every file below a directory. On Unix each file is its
+path, its size, its modified time, its device and inode, and its change time, which a write, a
+rename over it or a link retargeted always moves and no program can set; elsewhere it is its path,
+its size and its modified time alone. A missing path is its error. *A file modified less than two
+seconds before the stamp gives a stamp equal to no other,* so a file written twice within one tick
+of the clock that stamps modified times, or the two seconds of FAT, is never taken as unchanged; a
+modified time in the future is an ordinary stamp. That costs a computation at every preview within
+two seconds of a write, so a source that is written continuously is never kept. A link that loops
+stops the stamp as it stops Polars. The contents are never read.
+
+#snip("../polaroid_session/src/stamp.rs", item("Stamp"), item("stamp", body: false))
+
+- *A second preview with no edit computes nothing above its kept frames,* and an edit below a
+  kept frame computes only below it; an edit above computes it again.
+  #example("session/preview.rs", "a_second_preview_with_no_edit_computes_nothing_above_its_kept_frames", "an_edit_below_a_kept_frame_computes_only_below_it", "an_edit_above_a_kept_frame_computes_it_again")
+- *A frame both kept and asked is answered from its rows with no collect,* as the same
+  `DataFrame`, whose buffers the window shares.
+  #example("session/preview.rs", "a_frame_both_kept_and_asked_is_answered_from_its_rows_with_no_collect")
+- *Only the frames the file keeps are kept.* A frame asked and not kept is collected again at every
+  preview, from the kept rows above it; a frame taken out of `keep` is dropped, and computed again
+  when it is put back.
+  #example("session/preview.rs", "only_the_frames_the_file_keeps_are_kept", "a_frame_taken_out_of_keep_is_dropped_and_computed_again_when_put_back")
+- *A preview gives what `collect` gives with the same kept frames,* and a kept frame keeps one
+  draw of an unseeded sample until something above it changes.
+  #example("session/preview.rs", "a_preview_gives_what_collect_gives_with_the_same_kept_frames", "a_kept_frame_keeps_one_draw_until_something_above_it_changes")
+- *A failed preview keeps the kept frames of the levels that passed,* and a frame without columns
+  is answered with its fault and stops no other.
+  #example("session/preview.rs", "a_failed_preview_keeps_the_kept_frames_of_the_levels_that_passed", "a_frame_without_columns_is_answered_with_its_fault_and_stops_no_other")
+- *`clear` drops every kept frame, and `size` sums what Polars estimates of each,* for the Clear
+  button. Two kept frames that share buffers may be counted twice.
+  #example("session/preview.rs", "clear_drops_every_kept_frame", "size_is_the_sum_of_what_polars_estimates", "a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not")
+- *Each thing a kept frame's rows could go stale behind makes it not current:* a file changed,
+  replaced by one of the same size, touched, or written just now; a node above changed and changed
+  back; a group, or a kernel that now makes another expression under its name; a block with other
+  columns under the same name; one of two sources; a frame put into `keep` above it; the same file
+  name read from another pipeline directory; a file a glob matches that comes or goes, and not
+  another; a file added below a directory; a table whose columns are only reordered; and, on Unix,
+  a file renamed over, or a link retargeted, to one of the same size and modified time. A file
+  modified in the future stays current.
+  #example("session/changes.rs", "a_changed_file_makes_every_frame_below_it_not_current", "a_file_replaced_by_one_of_the_same_size_is_not_current", "a_file_touched_without_a_change_is_computed_again", "a_file_modified_within_two_seconds_is_never_current", "a_node_above_changed_and_changed_back_gives_the_rows_of_each_state", "a_changed_group_makes_the_frames_below_its_uses_not_current", "a_kernel_that_makes_another_expression_under_its_name_makes_its_readers_not_current", "a_block_with_other_columns_under_the_same_name_is_computed_again", "of_two_sources_one_changed_computes_again_only_what_reads_it", "a_frame_put_into_keep_above_a_kept_frame_makes_it_computed_again", "the_same_file_read_from_another_pipeline_directory_is_not_current", "a_glob_source_is_current_until_a_file_it_matches_comes_or_goes", "a_file_added_below_a_directory_source_makes_its_readers_not_current", "a_table_whose_columns_are_reordered_above_a_kept_frame_that_takes_the_first_is_computed_again", "a_file_renamed_over_by_one_of_the_same_size_and_modified_time_is_not_current", "a_link_retargeted_to_a_file_or_directory_of_the_same_sizes_and_times_is_not_current", "a_file_modified_in_the_future_is_current_like_any_other")
+- *The readers of a kept frame see one draw while it is current;* two kept frames below one draw,
+  asked in two previews, are promised no common draw.
+  #example("session/draws.rs", "the_readers_of_a_kept_frame_see_one_draw_while_it_is_current", "two_kept_frames_below_one_draw_asked_in_two_previews_are_promised_no_common_draw")
+
+*Measured* (debug profile, Polars at full optimisation, this machine, 2026-12-08): a preview with
+nothing changed, of a kept frame over a directory of 500 small files, takes about 1.0 ms, nearly
+all of it the stamp, and over a glob of them about 1.1 ms; over a CSV of 100,000 rows with a kept
+heavy step, a preview after an edit below the step takes about 0.5 ms with the session and 38 ms
+without.
+#example("session/measured.rs", "a_preview_with_nothing_changed_over_five_hundred_files_and_a_glob_over_them_is_measured", "a_preview_after_an_edit_below_a_heavy_kept_step_over_100000_rows_is_measured")
+
+*What it does not see, and does not do yet.*
+- A block's code under the same name and with the same columns, such as a plugin replaced while
+  the editor runs: the editor clears the session when its plugins change.
+- A file a block reads and does not name in `reads`; and, off Unix only, a file rewritten in place
+  with the same size and the same modified time more than two seconds after its last change.
+- No thread or worker, no Run through the session, no Cancel, no stops, no `locate` from kept
+  rows; the window does not use it yet.

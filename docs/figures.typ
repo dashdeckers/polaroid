@@ -13,6 +13,8 @@
   polaroid_library: "built",
   polaroid_trust: "built",
   polaroid_plot: "built",
+  polaroid_session: "built",
+  sessions: "built",
   id: "built",
   fault: "built",
   document: "built",

@@ -1,0 +1,167 @@
+//! The editor's session: the rows of the file's kept frames, kept between edits while current.
+
+mod above;
+mod stamp;
+
+use std::collections::HashMap;
+
+use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage};
+use polaroid_run::collect_with;
+use polars::prelude::{DataFrame, ensure_matching_schema};
+
+use self::above::{Above, Stamps, stamps};
+
+/// The rows of the file's kept frames, each with what it was computed from.
+#[derive(Default)]
+pub struct Session {
+    kept: HashMap<FrameId, Kept>,
+}
+
+/// A kept frame's rows, and the nodes and files above it as they were before it was collected.
+struct Kept {
+    rows: DataFrame,
+    above: Above,
+}
+
+impl Session {
+    /// Returns each frame asked from the current kept rows, and if Polars ran a collect unshared.
+    pub fn preview(
+        &mut self,
+        pipeline: &Pipeline,
+        frames: &[FrameId],
+    ) -> (Vec<Result<DataFrame, Fault>>, bool) {
+        let asked: Vec<Result<FrameId, Fault>> = frames
+            .iter()
+            .map(|frame| {
+                let frame = pipeline.led(frame)?;
+                pipeline
+                    .columns(&frame)
+                    .map(|_| frame)
+            })
+            .collect();
+        let stamps = self.current(pipeline);
+        let rest: Vec<FrameId> = asked
+            .iter()
+            .flatten()
+            .filter(|frame| {
+                !self
+                    .kept
+                    .contains_key(*frame)
+            })
+            .cloned()
+            .collect();
+        let (fresh, unshared) = self.collect(pipeline, &rest, &stamps);
+        let answers = asked
+            .into_iter()
+            .map(|frame| {
+                let frame = frame?;
+                match self
+                    .kept
+                    .get(&frame)
+                {
+                    Some(kept) => Ok(kept.rows.clone()),
+                    None => fresh
+                        .get(&frame)
+                        .cloned()
+                        .unwrap_or_else(|| Err(lost(&frame))),
+                }
+            })
+            .collect();
+        (answers, unshared)
+    }
+
+    /// Drops the rows of every kept frame.
+    pub fn clear(&mut self) {
+        self.kept.clear();
+    }
+
+    /// Returns the bytes of the kept rows, as Polars estimates each frame.
+    pub fn size(&self) -> usize {
+        self.kept
+            .values()
+            .map(|kept| {
+                kept.rows
+                    .estimated_size()
+            })
+            .sum()
+    }
+
+    /// Stamps the files above every kept frame, and drops each kept frame that is not current.
+    fn current(
+        &mut self,
+        pipeline: &Pipeline,
+    ) -> Stamps {
+        let ids: Vec<NodeId> = pipeline
+            .kept()
+            .iter()
+            .map(|frame| frame.node.clone())
+            .collect();
+        let stamps = stamps(pipeline, &pipeline.upstream(&ids));
+        self.kept
+            .retain(|frame, kept| {
+                let columns = pipeline.columns(frame);
+                pipeline
+                    .kept()
+                    .contains(frame)
+                    && kept
+                        .above
+                        .holds(pipeline, frame, &stamps)
+                    && columns.is_ok_and(|columns| {
+                        ensure_matching_schema(&**kept.rows.schema(), &*columns).is_ok()
+                    })
+            });
+        stamps
+    }
+
+    /// Collects `rest` from the kept rows, keeping each level: answers, and if one was unshared.
+    fn collect(
+        &mut self,
+        pipeline: &Pipeline,
+        rest: &[FrameId],
+        stamps: &Stamps,
+    ) -> (HashMap<FrameId, Result<DataFrame, Fault>>, bool) {
+        if rest.is_empty() {
+            return (HashMap::new(), false);
+        }
+        let kept: HashMap<FrameId, DataFrame> = self
+            .kept
+            .iter()
+            .map(|(frame, kept)| (frame.clone(), kept.rows.clone()))
+            .collect();
+        let mut unshared = false;
+        let collected = collect_with(pipeline, rest, &kept, |level, rows, _, alone| {
+            unshared |= alone;
+            for (frame, rows) in level
+                .iter()
+                .zip(rows)
+            {
+                let above = Above::of(pipeline, frame, stamps);
+                let rows = rows.clone();
+                self.kept
+                    .insert(frame.clone(), Kept { rows, above });
+            }
+        });
+        let fresh = match collected {
+            Ok((rows, last)) => {
+                unshared |= last;
+                rest.iter()
+                    .cloned()
+                    .zip(
+                        rows.into_iter()
+                            .map(Ok),
+                    )
+                    .collect()
+            }
+            Err(fault) => rest
+                .iter()
+                .map(|frame| (frame.clone(), Err(fault.clone())))
+                .collect(),
+        };
+        (fresh, unshared)
+    }
+}
+
+/// Returns the fault of a frame asked whose rows did not come back, which is the session's error.
+fn lost(frame: &FrameId) -> Fault {
+    Fault::new(Stage::Run, format!("no rows came back for '{frame}'"))
+}

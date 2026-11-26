@@ -9,8 +9,8 @@ rule, said in the paragraph before it.
 
 #note(kind: "Read this first")[
   The pictures show the shape polaroid is meant to have. Its crates that check, run and draw are
-  built, and the editor's are planned: `polaroid_iced`, `polaroid_edit`, `polaroid_session` and
-  `polaroid_gui`. Today the
+  built, and so is `polaroid_session` without its worker (@session); the editor's other crates
+  are planned: `polaroid_iced`, `polaroid_edit` and `polaroid_gui`. Today the
   core's modules `id`, `fault`, `document`, `schema`, `kernels`, `names`, `block`, `registry`,
   `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
@@ -45,13 +45,13 @@ knows neither, and nor do the editor's widgets in `polaroid_iced`. `polaroid_lib
 finds and loads plugins, uses the core to read group files and to hand it the table of kernels,
 and `polaroid_trust` to decide which plugins of a pipeline file load.
 The command line and the editor are two programs, `polaroid` and `polaroid-gui`. It is decided,
-and not built, that each becomes a thin `main` over a function that takes a person's own blocks. The editor's crates are planned:
-`polaroid_edit` has the edits of a document, `polaroid_session` the kept frames between edits,
-and `polaroid_gui` the window, the cards with their forms, and the program; there is no crate for
-cards. The arrows show what each crate uses besides the core. *A crate uses only what it points
-at*: the session knows the runner, and the editor knows its widgets, edits, the session, the
-runner and the plugins; the built-in blocks and the plots reach it through its program,
-`polaroid-gui` in the same crate, which hands them in.
+and not built, that each becomes a thin `main` over a function that takes a person's own blocks. Of the editor's crates `polaroid_session` is built, for the kept
+frames between edits (@session); the others are planned: `polaroid_edit` has the edits of a
+document, and `polaroid_gui` the window, the cards with their forms, and the program; there is no
+crate for cards. The arrows show what each crate uses besides the core. *A crate uses only what
+it points at*: the session knows the runner, and the editor knows its widgets, edits, the
+session, the runner and the plugins; the built-in blocks and the plots reach it through its
+program, `polaroid-gui` in the same crate, which hands them in.
 
 #figured(crates)
 
@@ -70,7 +70,8 @@ Each concern of polaroid has one home. The core knows the file, names, checking 
 `polaroid_run` runs: it owns the output directory, creates every target itself, collects each
 level of kept frames and then the rest in one call, and moves the results into the output
 directory when the whole run succeeded. What lasts between two calls, the kept frames between
-edits and a worker that can end a running collect, is the session's, planned and not built. *The
+edits and a worker that can end a running collect, is the session's: the kept frames are built
+(@session), the worker is planned. *The
 core checks and gives plans, and it never runs.* A `?` marks a concern whose home is not decided.
 
 #block(breakable: false, {
@@ -94,6 +95,7 @@ list of trees is the one part written by hand: a crate's tree is added when the 
 #tree("../polaroid_library/src/", modules("../polaroid_library/src/", "lib.rs"))
 #tree("../polaroid_trust/src/", modules("../polaroid_trust/src/", "lib.rs"))
 #tree("../polaroid_plot/src/", modules("../polaroid_plot/src/", "lib.rs"))
+#tree("../polaroid_session/src/", modules("../polaroid_session/src/", "lib.rs"))
 #tree("../polaroid/src/", modules("../polaroid/src/", "main.rs"))
 
 The tests and the handbook live together in `docs/`. The tests in `docs/core/` are one test
@@ -101,7 +103,8 @@ binary of the core, those in `docs/run/` one of the runner, those in `docs/built
 built-ins, which both share the core's test blocks, those in `docs/utils/` one of the utils,
 which also tests `polaroid_plugin` through the utils' library, those in `docs/library/` one of
 the library, those in `docs/trust/` one of trust, those in `docs/plot/` one of the plots, which
-also keeps the example pictures in `docs/plot/pictures/`, and those in `docs/cli/` one of the
+also keeps the example pictures in `docs/plot/pictures/`, those in `docs/session/` one of the
+session, which shares the core's and the runner's test blocks, and those in `docs/cli/` one of the
 command line, which runs the binary itself. `docs/plugin/panicking.rs`,
 `docs/plugin/another_polars.rs` and `docs/plugin/no_rows.rs` are no tests but small kernel libraries
 that those tests load, and `docs/plugin/queries.rs` has what the tests of utils and of the library
@@ -114,7 +117,7 @@ Polars a second time. The handbook compiles with
 `typst compile --root . docs/handbook.typ docs/handbook.pdf`; the PDF is not in the
 repository, and an example whose test is gone stops the handbook from compiling.
 
-#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs") + modules("", "trust/main.rs") + modules("", "plot/main.rs") + modules("", "cli/main.rs"))
+#tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs") + modules("", "trust/main.rs") + modules("", "plot/main.rs") + modules("", "session/main.rs") + modules("", "cli/main.rs"))
 
 == The surface of the core
 

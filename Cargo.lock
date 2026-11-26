@@ -2745,6 +2745,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "polaroid_session"
+version = "0.1.0"
+dependencies = [
+ "glob",
+ "polaroid_core",
+ "polaroid_run",
+ "polars",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "polaroid_trust"
 version = "0.1.0"
 dependencies = [

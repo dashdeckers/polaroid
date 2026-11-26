@@ -10,6 +10,7 @@
 #include "core.typ"
 #include "run.typ"
 #include "cli.typ"
+#include "session.typ"
 #include "builtins.typ"
 #include "plugin.typ"
 #include "utils.typ"

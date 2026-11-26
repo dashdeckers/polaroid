@@ -1489,12 +1489,12 @@ question to the next.
 
 A *kept frame* is a frame the file names in its field `keep`. Its rows are computed once, whole, and
 everything that reads it is planned from those rows. This is the only kind of keeping: the file
-names the kept frames, a run keeps them while it runs, and the editor's session, which is not built,
-will keep the same frames between edits while nothing above them changes. Nothing else stands in for
+names the kept frames, a run keeps them while it runs, and the editor's session keeps the same
+frames between edits while nothing above them changes (@session). Nothing else stands in for
 a plan, not the frames of open cards either. The core collects nothing and keeps nothing, so *its
 interface is the whole model: "plan these frames, from these kept rows"*, which is `plans_with`.
 *`plans_with` does not read `keep`:* it plans from the rows it is given in `kept`, whatever frames
-they are for. A run gives it the rows of the file's kept frames and nothing else, and so will the
+they are for. A run gives it the rows of the file's kept frames and nothing else, and so does the
 session; the tests below give it rows of other frames too. A run keeps only the kept frames above
 its frames wanted and its writers, level by level (@run, "Kept frames first").
 
