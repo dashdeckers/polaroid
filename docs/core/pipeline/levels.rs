@@ -233,7 +233,7 @@ fn a_kept_frame_read_past_the_rows_given_is_still_in_a_level() -> Result {
 }
 
 #[test]
-fn a_kept_frame_below_rows_given_is_collected_as_early_as_one_below_nothing_kept() -> Result {
+fn a_kept_frame_that_reads_only_rows_given_is_in_the_first_level() -> Result {
     let nodes = [
         rows("rows"),
         filter("a", "rows/frame"),
