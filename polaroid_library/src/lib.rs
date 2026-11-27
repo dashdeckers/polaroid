@@ -10,7 +10,7 @@ mod load;
 mod plugin;
 mod plugins;
 
-pub use beside::{Unallowable, beside, trusted};
+pub use beside::{Unallowable, beside, directory, trusted};
 pub use find::find;
 pub use kernel::Kernel;
 pub use kernels::kernels;

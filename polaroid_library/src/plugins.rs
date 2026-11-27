@@ -5,7 +5,7 @@ use std::path::Path;
 use polaroid_core::{Kernels, Registry};
 use polaroid_trust::{Allowed, User};
 
-use crate::beside::{Unallowable, beside, not_allowed, trusted};
+use crate::beside::{Unallowable, beside, directory, not_allowed, trusted};
 use crate::find::find;
 use crate::kernels::kernels;
 use crate::load::Loaded;
@@ -49,11 +49,7 @@ pub fn plugins(
     allow: &[String],
     registry: &mut Registry,
 ) -> Result<Plugins, Unallowable> {
-    let directory = file.map(|file| {
-        file.parent()
-            .unwrap_or(Path::new(""))
-    });
-    let found = find(&user.plugins(directory));
+    let found = find(&user.plugins(file.map(directory)));
     for name in allow {
         beside(user, &found, name, file.unwrap_or(Path::new("")))?;
     }

@@ -393,6 +393,8 @@ registry; it says what comes back in its own way (@cli-plugins).
   #example("library/decided.rs", "a_plugin_beside_the_file_loads_only_when_allowed_and_one_in_the_user_directory_by_itself")
 - *Each plugin is decided right before its load,* so the window between the hash and the load
   that @trust names is one plugin's and is not closed.
+- *A registry only gains plugins:* `Registry::plugin` adds one or replaces it and takes none
+  out, so a program that stops using a plugin makes a new registry and calls `plugins` again.
 - *A name to allow is a plugin beside the file with a library, or `plugins` is `Unallowable` and
   loads and adds nothing:* a mistake of the person, "no plugin \`tools\` is beside
   \`plant.json\`; found: \`utils\`", the part after `;` only when one is found, or "the plugin

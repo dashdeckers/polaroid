@@ -3,14 +3,9 @@
 use std::path::Path;
 
 use polaroid_core::{Document, Fault, Kernels, Pipeline, Registry, State, check};
+use polaroid_library::directory;
 
 use crate::print::{self, Status};
-
-/// Returns the directory of the pipeline file `file`, the empty one for a bare name.
-pub fn directory(file: &Path) -> &Path {
-    file.parent()
-        .unwrap_or(Path::new(""))
-}
 
 /// Loads the pipeline file `file`, or prints its fault and returns 1.
 pub fn loaded(file: &Path) -> Result<Document, Status> {

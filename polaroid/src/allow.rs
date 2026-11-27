@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use polaroid_library::{beside, find, trusted};
+use polaroid_library::{beside, directory, find, trusted};
 use polaroid_trust::User;
 
-use crate::opened::{directory, loaded};
+use crate::opened::loaded;
 use crate::plugins::said;
 use crate::print::{self, Status};
 

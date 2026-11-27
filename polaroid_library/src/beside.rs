@@ -34,6 +34,12 @@ impl Display for Unallowable {
     }
 }
 
+/// Returns the directory of the pipeline file `file`, the empty one for a bare name.
+pub fn directory(file: &Path) -> &Path {
+    file.parent()
+        .unwrap_or(Path::new(""))
+}
+
 /// Checks whether the plugin in `directory` loads by itself: it is the user's or the program's.
 pub fn trusted(
     user: &User,
