@@ -3,21 +3,20 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use polaroid_core::{Fault, FrameId, Pipeline, Writing};
+use polaroid_core::{Fault, FrameId, Pipeline};
 use polars::prelude::DataFrame;
 
-use super::{asked, checked};
+use super::checked;
 
-/// Returns `given` and the kept frames above `frames` and the writers', collected level by level.
+/// Returns `kept` and the rows of each level of `levels`, collected in order from those before.
 pub(super) fn kept(
     pipeline: &Pipeline,
-    frames: &[FrameId],
-    writings: &[Writing],
-    given: &HashMap<FrameId, DataFrame>,
+    levels: Vec<Vec<FrameId>>,
+    kept: &HashMap<FrameId, DataFrame>,
     mut each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
 ) -> Result<HashMap<FrameId, DataFrame>, Fault> {
-    let mut kept = given.clone();
-    for level in pipeline.levels(&asked(frames, writings), given) {
+    let mut kept = kept.clone();
+    for level in levels {
         let started = Instant::now();
         let (rows, unshared) =
             checked(pipeline, &level, &HashMap::new(), &kept).map_err(|fault| Fault {

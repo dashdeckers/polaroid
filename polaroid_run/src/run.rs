@@ -7,16 +7,15 @@ mod writings;
 use std::collections::HashMap;
 use std::time::Duration;
 
-use polaroid_core::registry::Writes;
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Writing};
 use polars::prelude::*;
 
 use self::columns::{columns, planned};
-use self::writings::writings;
+use self::writings::{sinks, write, writings};
 use crate::door::{Door, Mode};
 use crate::output::Output;
 use crate::sources::clashes;
-use crate::stream::{polars, streamed, sunk};
+use crate::stream::streamed;
 
 /// Runs `pipeline` into `output`: writes the targets of `writers`, and returns `frames` in order.
 pub fn run(
@@ -53,15 +52,24 @@ pub fn run_with(
     clashes(pipeline, &frames, &writings, output)?;
     let (plans, written) = plans(pipeline, &frames, &writings, kept)?;
     let door = Door::open(output, mode, &writings)?;
-    let all = self::kept::kept(pipeline, &frames, &writings, kept, each)?;
-    let (plans, written) = match all.len() == kept.len() {
+    let levels = pipeline.levels(&asked(&frames, &writings), kept);
+    let (plans, written) = match levels.is_empty() {
         true => (plans, written),
-        false => self::plans(pipeline, &frames, &writings, &all)?,
+        false => {
+            let kept = self::kept::kept(pipeline, levels, kept, each)?;
+            self::plans(pipeline, &frames, &writings, &kept)?
+        }
     };
     let written = sinks(written, &writings, &door)?;
     let (rows, written, unshared) = collected(plans, written)?;
-    let whole = HashMap::new();
-    columns(pipeline, &frames, &rows, &writings, &written, &whole)?;
+    columns(
+        pipeline,
+        &frames,
+        &rows,
+        &writings,
+        &written,
+        &HashMap::new(),
+    )?;
     write(&writings, written, &door)?;
     door.finish()?;
     Ok((rows, unshared))
@@ -91,8 +99,8 @@ pub fn collect_with(
     each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
 ) -> Result<(Vec<DataFrame>, bool), Fault> {
     let frames = led(pipeline, frames)?;
-    let all = self::kept::kept(pipeline, &frames, &[], kept, each)?;
-    checked(pipeline, &frames, without, &all)
+    let kept = self::kept::kept(pipeline, pipeline.levels(&frames, kept), kept, each)?;
+    checked(pipeline, &frames, without, &kept)
 }
 
 /// Collects `frames` less the columns of `without` in one call from `kept`: rows, and if unshared.
@@ -157,27 +165,6 @@ fn plans(
     Ok((wanted, plans.collect()))
 }
 
-/// Returns the writers' plans, each sink's handed to Polars' `sink` with the file the door creates.
-fn sinks(
-    plans: Vec<LazyFrame>,
-    writings: &[Writing],
-    door: &Door,
-) -> Result<Vec<LazyFrame>, Fault> {
-    writings
-        .iter()
-        .zip(plans)
-        .map(|(writing, plan)| {
-            let node = &writing.frame.node;
-            match writing.writes {
-                Writes::Sink(format) => {
-                    sunk(plan, format, door.create_file(node)?).map_err(|e| of(node, polars(e)))
-                }
-                _ => Ok(plan),
-            }
-        })
-        .collect()
-}
-
 /// Collects the frames' and writers' plans in one call: rows apart, and whether it shared nothing.
 fn collected(
     plans: Vec<LazyFrame>,
@@ -196,31 +183,6 @@ fn collected(
         .take(wanted)
         .collect();
     Ok((frames, rows.collect(), unshared))
-}
-
-/// Calls the `write` of each writer that is no sink with its rows, in the order the writers came.
-fn write(
-    writings: &[Writing],
-    written: Vec<DataFrame>,
-    door: &Door,
-) -> Result<(), Fault> {
-    for (writing, rows) in writings
-        .iter()
-        .zip(written)
-    {
-        let node = &writing.frame.node;
-        match writing.writes {
-            Writes::Sink(_) => Ok(()),
-            Writes::Write(write) => write(rows, door.create_file(node)?),
-            Writes::WriteFiles(write) => write(
-                rows,
-                door.create_directory(node)?
-                    .as_ref(),
-            ),
-        }
-        .map_err(|fault| of(node, fault))?;
-    }
-    Ok(())
 }
 
 /// Returns `fault` as a fault of the node `id`.

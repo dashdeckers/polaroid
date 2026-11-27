@@ -312,7 +312,8 @@ that can be known is known:
 + `led` names each frame wanted as the pipeline does.
 + `clashes` compares the files read with the targets, as the section before says.
 + `plans` asks the pipeline, in one call, for the plans of the frames wanted and of the frame
-  each writer writes, with the kept rows given read from their rows, so every fault is found before anything is collected. `planned` compares
+  each writer writes, with the kept rows given read from their rows, so every fault is found
+  before anything is collected. `planned` compares
   the columns Polars plans for each (`collect_schema`) with those the check found, so a source
   whose header, first footer or listing changed since the check is refused here, before the door
   opens: nothing is created and nothing deleted, in either mode. A panic of Polars while it
@@ -320,10 +321,10 @@ that can be known is known:
   through the same step.
 + The door opens: it takes the lock, checks the way to every target with nothing made, refuses an
   `old` that is not empty, and makes `new` anew.
-+ `kept` collects the kept frames above the frames wanted and the writers' frames, level by
-  level, below the kept rows given, and keeps their rows. When it collects none, the plans of the
-  step before are the ones collected; when it collects some, `plans` asks once more, with every
-  kept frame read from its rows.
++ `kept` collects the levels of kept frames above the frames wanted and the writers' frames,
+  below the kept rows given, one level after another, and keeps their rows. When there is no
+  level, the plans of the step before are the ones collected; when there is one, `plans` asks
+  once more, with every kept frame read from its rows.
 + `sinks` hands each sink's plan to Polars' `sink`, with the file the door creates. A fault of
   that call names the sink.
 + `collected` collects every plan in one call, with the streaming engine, so a part that several

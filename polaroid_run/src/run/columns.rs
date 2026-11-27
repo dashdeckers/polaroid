@@ -1,6 +1,7 @@
 //! The columns a run gave, compared with the columns the check found.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use polaroid_core::registry::Writes;
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage, Writing, caught};
@@ -28,13 +29,13 @@ pub(super) fn columns(
         .zip(rows)
         .chain(writes)
     {
-        let mut found = (*pipeline.columns(frame)?).clone();
+        let mut found = pipeline.columns(frame)?;
         for name in without
             .get(frame)
             .into_iter()
             .flatten()
         {
-            found.shift_remove(name);
+            Arc::make_mut(&mut found).shift_remove(name);
         }
         compared(&frame.node, rows.schema(), &found)?;
     }
