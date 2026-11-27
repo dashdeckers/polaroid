@@ -330,10 +330,13 @@ fn a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_no
             .cast(DataType::Float64)
             .lt(lit(0.5) * len().cast(DataType::Float64)),
     )?;
+    let mut again = filter("again", "split/kept", col("n").gt(lit(0)))?;
+    again["enabled"] = json!(false);
     let pipeline = crate::checked(
         json!({ "nodes": [
             node("rows", "rows", json!([]), json!({ "columns": { "n": numbers } })),
             node("split", "split", json!(["rows/frame"]), json!({ "predicate": half })),
+            again,
         ] }),
         Path::new(""),
     )?;
@@ -344,7 +347,7 @@ fn a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_no
         &[
             dropped,
             kept.clone(),
-            kept.clone(),
+            frame("again/frame")?,
         ],
         &HashMap::new(),
     );

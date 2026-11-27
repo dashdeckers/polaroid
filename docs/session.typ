@@ -23,24 +23,29 @@ of the levels that passed before the fault stay, since their records were taken 
 collect, and a level that failed keeps nothing. The second answer says whether Polars ran any of
 the collects whose levels or frames came back without sharing, which the editor says under its
 toolbar as `polaroid run` logs it; a collect that failed tells nothing. Losing the session, by
-`clear` or a new one, costs time and never a wrong answer.
+`clear` or a new one, costs time and never a wrong answer. A frame asked twice is answered twice
+and collected once.
 
 *Columns left out.* `preview` takes, by frame as the pipeline names it, names of columns that the
 runner's `collect_with` leaves out (@run): an open plot card asks its frame without `plot`, so
-Polars draws no picture for it; a caller that leaves nothing out gives an empty map. A kept frame is answered whole from its rows. When a frame below
-the plot, asked in the same preview, needs the pictures and one cannot be drawn, the collect fails
-and each frame is collected alone, so the plot's frame still gets its rows.
+Polars draws no picture for it; a caller that leaves nothing out gives an empty map. A kept frame
+is answered whole from its rows. When a frame below the plot, asked in the same preview, needs the
+pictures and one cannot be drawn, the collect fails and each frame is collected alone, so the
+plot's frame still gets its rows.
 
 *"Current", exactly.* A kept frame's rows are kept with a record taken *before* they were
-collected: for every node `upstream` returns for the frame's node, its id, its whole `Checked`
-(its block, inputs, args with every name, hole and kernel resolved, `enabled` and state), its args
-once more as written text, since a block may read the order of an object's keys, which JSON
-equality ignores, and the stamps of the files its block reads; and the frames the file keeps among
-those nodes. At the start of each preview the session stamps the files above every kept frame
-once, shared by every record, and keeps a frame only when the file still keeps it, its record
-holds in place, and its rows have the columns the check finds now. Everything else is dropped, and
-its rows are freed then, at the next preview, not at the edit. Nothing is hashed or signed: a rename above, a node changed and
-changed back, or a file touched without a change costs one computation, never a stale answer.
+collected: every node `upstream` returns for the frame's node, each with its id, its whole
+`Checked` (its block, inputs, args with every name, hole and kernel resolved, `enabled` and
+state), the args as written text, since a block may read the order of an object's keys, which
+JSON equality ignores, and the stamps of the files its block reads; and the frames the file keeps
+among those nodes. At the start of each preview the session sees every node above the kept frames
+it has and above the frames asked, each once: its args are written and its files stamped one
+time, and every record of that preview shares the result. It keeps a frame only when the file
+still keeps it, its record equals the one taken now, and its rows have the columns the check
+finds now. Everything else is dropped, and its rows are freed then, at the next preview, not at
+the edit. A frame the file keeps that the session has no rows of, and that no frame asked reads,
+is not looked at. Nothing is hashed or signed: a rename above, a node changed and changed back, or a file touched without a
+change costs one computation, never a stale answer.
 
 *One draw is promised only to the readers of one kept frame,* as a run promises it (@core, "Kept
 frames"). A kept frame is computed when it is asked and not current, alone with whatever else
@@ -53,11 +58,12 @@ joins it; for a plain path, the file, or every file below a directory. On Unix e
 path, its size, its modified time, its device and inode, and its change time, which a write, a
 rename over it or a link retargeted always moves and no program can set; elsewhere it is its path,
 its size and its modified time alone. A missing path is its error. *A file modified less than two
-seconds before the stamp gives a stamp equal to no other,* so a file written twice within one tick
-of the clock that stamps modified times, or the two seconds of FAT, is never taken as unchanged; a
-modified time in the future is an ordinary stamp. That costs a computation at every preview within
-two seconds of a write, so a source that is written continuously is never kept. A link that loops
-stops the stamp as it stops Polars. The contents are never read.
+seconds before the stamp has no stamp, and a kept frame below it is not kept,* so a file written
+twice within one tick of the clock that stamps modified times, or the two seconds of FAT, is never
+taken as unchanged; a modified time in the future is an ordinary stamp. That costs a computation
+at every preview within two seconds of a write, so a source that is written continuously is never
+kept. Links are followed, and a link that loops is not guarded against. The contents are never
+read.
 
 #snip("../polaroid_session/src/stamp.rs", item("Stamp"), item("stamp", body: false))
 
@@ -80,8 +86,8 @@ stops the stamp as it stops Polars. The contents are never read.
 - *A fault of one frame asked stays with it, and the others get their rows;* a fault of a kept
   frame lands on every frame below it and nothing of it is kept; a kept frame collected before a
   fault stays current and serves the frames collected alone; and frames are collected alone only
-  after a fault of a collect of more than one.
-  #example("session/faults.rs", "a_fault_of_one_frame_asked_stays_with_it_and_the_others_get_their_rows", "a_fault_of_a_kept_frame_lands_on_every_frame_below_it_and_nothing_of_it_is_kept", "a_kept_frame_collected_before_a_fault_stays_current_and_serves_the_frames_collected_alone", "frames_are_collected_alone_only_after_a_fault_of_more_than_one")
+  after a fault of a collect of more than one, a frame asked twice once.
+  #example("session/faults.rs", "a_fault_of_one_frame_asked_stays_with_it_and_the_others_get_their_rows", "a_fault_of_a_kept_frame_lands_on_every_frame_below_it_and_nothing_of_it_is_kept", "a_kept_frame_collected_before_a_fault_stays_current_and_serves_the_frames_collected_alone", "frames_are_collected_alone_only_after_a_fault_of_more_than_one", "a_frame_asked_twice_is_answered_twice_and_collected_alone_once_after_a_fault")
 - *A preview without a column leaves it out and answers a kept frame whole;* a frame left out of
   its column gets its rows where a frame beside it that needs the column fails.
   #example("session/without.rs", "a_preview_without_a_column_leaves_it_out_and_answers_a_kept_frame_whole", "a_frame_left_out_of_its_column_gets_its_rows_where_a_frame_beside_it_that_needs_it_fails")
@@ -98,15 +104,14 @@ stops the stamp as it stops Polars. The contents are never read.
   modified in the future stays current.
   #example("session/changes.rs", "a_changed_file_makes_every_frame_below_it_not_current", "a_file_replaced_by_one_of_the_same_size_is_not_current", "a_file_touched_without_a_change_is_computed_again", "a_file_modified_within_two_seconds_is_never_current", "a_node_above_changed_and_changed_back_gives_the_rows_of_each_state", "a_changed_group_makes_the_frames_below_its_uses_not_current", "a_kernel_that_makes_another_expression_under_its_name_makes_its_readers_not_current", "a_block_with_other_columns_under_the_same_name_is_computed_again", "of_two_sources_one_changed_computes_again_only_what_reads_it", "a_frame_put_into_keep_above_a_kept_frame_makes_it_computed_again", "the_same_file_read_from_another_pipeline_directory_is_not_current", "a_glob_source_is_current_until_a_file_it_matches_comes_or_goes", "a_file_added_below_a_directory_source_makes_its_readers_not_current", "a_table_whose_columns_are_reordered_above_a_kept_frame_that_takes_the_first_is_computed_again", "a_file_renamed_over_by_one_of_the_same_size_and_modified_time_is_not_current", "a_link_retargeted_to_a_file_or_directory_of_the_same_sizes_and_times_is_not_current", "a_file_modified_in_the_future_is_current_like_any_other")
 - *The readers of a kept frame see one draw while it is current;* two kept frames below one draw,
-  asked in two previews, are promised no common draw.
-  #example("session/draws.rs", "the_readers_of_a_kept_frame_see_one_draw_while_it_is_current", "two_kept_frames_below_one_draw_asked_in_two_previews_are_promised_no_common_draw")
+  asked in two previews, come from two draws.
+  #example("session/draws.rs", "the_readers_of_a_kept_frame_see_one_draw_while_it_is_current", "two_kept_frames_below_one_draw_asked_in_two_previews_come_from_two_draws")
 
-*Measured* (debug profile, Polars at full optimisation, this machine, 2026-12-08): a preview with
-nothing changed, of a kept frame over a directory of 500 small files, takes about 1.0 ms, nearly
-all of it the stamp, and over a glob of them about 1.1 ms; over a CSV of 100,000 rows with a kept
-heavy step, a preview after an edit below the step takes about 0.5 ms with the session and 38 ms
-without.
-#example("session/measured.rs", "a_preview_with_nothing_changed_over_five_hundred_files_and_a_glob_over_them_is_measured", "a_preview_after_an_edit_below_a_heavy_kept_step_over_100000_rows_is_measured")
+*Measured once* (2026-12-08, debug profile, Polars at full optimisation, this machine), before
+the record was shared by a preview: a preview with nothing changed, of a kept frame over a
+directory of 500 small files, took about 1.0 ms, nearly all of it the stamp, and over a glob of
+them about 1.1 ms; over a CSV of 100,000 rows with a kept heavy step, a preview after an edit
+below the step took about 0.5 ms with the session and 38 ms without.
 
 *What it does not see, and does not do yet.*
 - A block's code under the same name and with the same columns, such as a plugin replaced while

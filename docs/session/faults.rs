@@ -7,6 +7,7 @@ use polaroid_session::Session;
 use serde_json::{Value, json};
 
 use crate::preview::place;
+use crate::run_tests::blocks::seen;
 use crate::{Result, checked, frame, node, numbers, passed, scan, tally};
 
 /// Returns a tally `id` called `name` of `input` that panics as the rows pass.
@@ -134,5 +135,30 @@ fn frames_are_collected_alone_only_after_a_fault_of_more_than_one() -> Result {
     assert_eq!((passed("once, first"), passed("once, second")), (3, 3));
     answered(&mut session, &pipeline, &["bad/frame"])?;
     assert_eq!(passed("once, first"), 6);
+    Ok(())
+}
+
+#[test]
+fn a_frame_asked_twice_is_answered_twice_and_collected_alone_once_after_a_fault() -> Result {
+    let scratch = place()?;
+    let pipeline = checked(
+        json!({ "nodes": [
+            scan("source", "n.csv"),
+            broken("bad", "source/frame", "twice, bad"),
+            tally("good", "source/frame", "twice, good"),
+        ] }),
+        &scratch.0,
+    )?;
+    let mut session = Session::default();
+    let planned = seen("twice, good plans").len();
+    let asked = [
+        "bad/frame",
+        "good/frame",
+        "good/frame",
+    ];
+    let answers = answered(&mut session, &pipeline, &asked)?;
+    assert_eq!(answers[1], Ok(vec![1, 2, 3]));
+    assert_eq!(answers[2], answers[1]);
+    assert_eq!(seen("twice, good plans").len(), planned + 2);
     Ok(())
 }

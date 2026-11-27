@@ -3,14 +3,14 @@
 mod above;
 mod stamp;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::slice;
 
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage};
 use polaroid_run::collect_with;
 use polars::prelude::{DataFrame, PlSmallStr, ensure_matching_schema};
 
-use self::above::{Above, Stamps, stamps};
+use self::above::{Above, Now, seen};
 
 /// The rows of the file's kept frames, each with what it was computed from.
 #[derive(Default)]
@@ -41,7 +41,8 @@ impl Session {
                     .map(|_| frame)
             })
             .collect();
-        let stamps = self.current(pipeline);
+        let now = self.current(pipeline, &asked);
+        let mut once = HashSet::new();
         let rest: Vec<FrameId> = asked
             .iter()
             .flatten()
@@ -49,10 +50,11 @@ impl Session {
                 !self
                     .kept
                     .contains_key(*frame)
+                    && once.insert(*frame)
             })
             .cloned()
             .collect();
-        let (fresh, unshared) = self.collect(pipeline, &rest, without, &stamps);
+        let (fresh, unshared) = self.collect(pipeline, &rest, without, &now);
         let answers = asked
             .into_iter()
             .map(|frame| {
@@ -88,31 +90,35 @@ impl Session {
             .sum()
     }
 
-    /// Stamps the files above every kept frame, and drops each kept frame that is not current.
+    /// Sees the nodes above the kept frames and `asked`, and drops each kept frame not current.
     fn current(
         &mut self,
         pipeline: &Pipeline,
-    ) -> Stamps {
-        let ids: Vec<NodeId> = pipeline
-            .kept()
-            .iter()
+        asked: &[Result<FrameId, Fault>],
+    ) -> Now {
+        let ids: Vec<NodeId> = self
+            .kept
+            .keys()
+            .chain(
+                asked
+                    .iter()
+                    .flatten(),
+            )
             .map(|frame| frame.node.clone())
             .collect();
-        let stamps = stamps(pipeline, &pipeline.upstream(&ids));
+        let now = seen(pipeline, &pipeline.upstream(&ids));
         self.kept
             .retain(|frame, kept| {
                 let columns = pipeline.columns(frame);
                 pipeline
                     .kept()
                     .contains(frame)
-                    && kept
-                        .above
-                        .holds(pipeline, frame, &stamps)
+                    && Above::of(pipeline, frame, &now).is_some_and(|above| above == kept.above)
                     && columns.is_ok_and(|columns| {
                         ensure_matching_schema(&**kept.rows.schema(), &*columns).is_ok()
                     })
             });
-        stamps
+        now
     }
 
     /// Collects `rest` from the kept rows, after a fault each alone: answers, if one ran unshared.
@@ -121,7 +127,7 @@ impl Session {
         pipeline: &Pipeline,
         rest: &[FrameId],
         without: &HashMap<FrameId, Vec<PlSmallStr>>,
-        stamps: &Stamps,
+        now: &Now,
     ) -> (HashMap<FrameId, Result<DataFrame, Fault>>, bool) {
         if rest.is_empty() {
             return (HashMap::new(), false);
@@ -138,10 +144,11 @@ impl Session {
                 .iter()
                 .zip(rows)
             {
-                let above = Above::of(pipeline, frame, stamps);
-                let rows = rows.clone();
-                self.kept
-                    .insert(frame.clone(), Kept { rows, above });
+                if let Some(above) = Above::of(pipeline, frame, now) {
+                    let rows = rows.clone();
+                    self.kept
+                        .insert(frame.clone(), Kept { rows, above });
+                }
             }
         });
         match (collected, rest) {
@@ -160,8 +167,7 @@ impl Session {
             (Err(_), _) => {
                 let mut fresh = HashMap::new();
                 for frame in rest {
-                    let (one, alone) =
-                        self.collect(pipeline, slice::from_ref(frame), without, stamps);
+                    let (one, alone) = self.collect(pipeline, slice::from_ref(frame), without, now);
                     fresh.extend(one);
                     unshared |= alone;
                 }

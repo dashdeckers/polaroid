@@ -1,4 +1,4 @@
-//! What a kept frame promises of a draw above it: one draw to its readers, none shared with others.
+//! A draw above kept frames: one for the readers of one kept frame, another for each kept frame.
 
 use polaroid_core::Pipeline;
 use polaroid_session::Session;
@@ -37,7 +37,7 @@ fn draws(frames: &[Vec<i64>]) -> Vec<i64> {
 }
 
 #[test]
-fn two_kept_frames_below_one_draw_asked_in_two_previews_are_promised_no_common_draw() -> Result {
+fn two_kept_frames_below_one_draw_asked_in_two_previews_come_from_two_draws() -> Result {
     let pipeline = split()?;
     let mut session = Session::default();
     previewed(&mut session, &pipeline, &["train/frame"])?;

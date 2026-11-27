@@ -105,6 +105,7 @@ fn a_file_modified_within_two_seconds_is_never_current() -> Result {
     let pipeline = chain("just written", 9, &scratch.0)?;
     let mut session = Session::default();
     previewed(&mut session, &pipeline, &["few/frame"])?;
+    assert_eq!(session.size(), 0);
     previewed(&mut session, &pipeline, &["few/frame"])?;
     assert_eq!(passed("just written"), 6);
     touch(&path, 1)?;

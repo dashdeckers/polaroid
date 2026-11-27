@@ -9,8 +9,11 @@ use std::time::{Duration, SystemTime};
 
 use glob::Pattern;
 
-/// The files a read names, each with what tells it apart, or why they cannot be listed.
-pub(crate) type Stamp = Result<Vec<(PathBuf, u64, SystemTime, Identity)>, String>;
+/// The files a read names, or why they cannot be listed.
+pub(crate) type Stamp = Result<Vec<File>, String>;
+
+/// A file with what tells it apart: its path, its size, its modified time and its identity.
+type File = (PathBuf, u64, SystemTime, Identity);
 
 /// On Unix a file's device, inode and change time, which a rename over it or a new link changes.
 #[cfg(unix)]
@@ -23,12 +26,12 @@ type Identity = ();
 /// How long before a stamp a file's modified time leaves its contents uncertain.
 const UNSETTLED: Duration = Duration::from_secs(2);
 
-/// Returns the stamp of `source` in `directory`; one with a file modified just now equals no other.
+/// Returns the files of `source` in `directory`, none while one of them was modified just now.
 pub(crate) fn stamp(
     directory: &Path,
     source: &Path,
     glob: bool,
-) -> Stamp {
+) -> Result<Option<Vec<File>>, String> {
     let now = SystemTime::now();
     let mut todo = match glob {
         true => matched(directory, source)?,
@@ -56,15 +59,12 @@ pub(crate) fn stamp(
             .duration_since(modified)
             .is_ok_and(|age| age < UNSETTLED)
         {
-            return Err(format!(
-                "{}: modified within {UNSETTLED:?} of {now:?}",
-                path.display()
-            ));
+            return Ok(None);
         }
         found.push((path, meta.len(), modified, identity(&meta)));
     }
     found.sort();
-    Ok(found)
+    Ok(Some(found))
 }
 
 /// Returns the device, the inode and the change time of the file of `meta`.
