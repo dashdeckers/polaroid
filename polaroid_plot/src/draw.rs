@@ -72,7 +72,7 @@ pub fn picture(
     guarded(|| {
         let (shapes, keys) = prepared(plot, columns, rows)?;
         let read = Row::read(&shapes, |name| rows.column(name), row, keys)?;
-        pictured(plot, &shapes, &read)
+        drawn(plot, &shapes, &read)
     })
 }
 
@@ -103,12 +103,21 @@ pub(crate) fn pictured(
     shapes: &Shapes,
     row: &Row,
 ) -> Result<Vec<u8>, Refusal> {
-    guarded(|| figure(plot, shapes, row).and_then(|figure| image(plot, &figure)))
+    guarded(|| drawn(plot, shapes, row))
 }
 
-/// Returns what `draw` gives, a panic in it refused with its text.
-fn guarded(draw: impl FnOnce() -> Result<Vec<u8>, Refusal>) -> Result<Vec<u8>, Refusal> {
-    caught(draw)
+/// Returns the image of the figure of `row`.
+fn drawn(
+    plot: &Plot,
+    shapes: &Shapes,
+    row: &Row,
+) -> Result<Vec<u8>, Refusal> {
+    figure(plot, shapes, row).and_then(|figure| image(plot, &figure))
+}
+
+/// Returns what `work` gives, a panic in it refused with its text.
+fn guarded(work: impl FnOnce() -> Result<Vec<u8>, Refusal>) -> Result<Vec<u8>, Refusal> {
+    caught(work)
         .map_err(|panic| Refusal::of(format!("a panic while drawing: {}", panic.why)))
         .and_then(|drawn| drawn)
 }

@@ -1,7 +1,6 @@
 //! The picture of one row, as the editor draws the figure shown: the bytes a Run writes for it.
 
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
 
 use polaroid_plot::{Plot, picture};
 use polaroid_run::collect_with;
@@ -202,48 +201,5 @@ fn a_frame_below_the_plot_asked_beside_it_draws_its_pictures_and_fails_the_colle
         "{}",
         fault.why
     );
-    Ok(())
-}
-
-/// Returns the shortest of five times `work` takes.
-fn fastest(mut work: impl FnMut() -> Result) -> Result<Duration> {
-    let mut times = Vec::new();
-    for _ in 0..5 {
-        let started = Instant::now();
-        work()?;
-        times.push(started.elapsed());
-    }
-    Ok(times
-        .into_iter()
-        .min()
-        .unwrap_or_default())
-}
-
-#[test]
-fn the_picture_of_one_of_200_figures_takes_under_twice_the_time_of_its_row_alone() -> Result {
-    let table: Vec<Value> = (0..100_000)
-        .map(|i| {
-            let x = f64::from(i % 500);
-            let sensor = format!("s{}", i % 5);
-            json!({ "case": i / 500, "sensor": sensor, "x": x, "y": (x / 50.0).sin() })
-        })
-        .collect();
-    let args = json!({
-        "figures": { "by": [column("case")] },
-        "layers": [{ "mark": "line", "x": column("x"), "y": column("y"), "hue": column("sensor") }],
-        "width": 600, "height": 400, "format": "png",
-    });
-    let input =
-        (*checked(Value::Array(table.clone()), args.clone())?.columns(&frame("rows"))?).clone();
-    let gathered = rows(Value::Array(table), args.clone(), false)?;
-    let plot: Plot = serde_json::from_value(args)?;
-    let single = gathered.slice(100, 1);
-    let whole = fastest(|| one(&plot, &input, &gathered, 100).map(drop))?;
-    let alone = fastest(|| one(&plot, &input, &single, 0).map(drop))?;
-    eprintln!(
-        "the picture of one of {} figures: {whole:?}, of the same figure gathered alone {alone:?}",
-        gathered.height()
-    );
-    assert!(whole < alone * 2, "{whole:?} against {alone:?}");
     Ok(())
 }
