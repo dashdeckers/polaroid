@@ -8,7 +8,7 @@ use std::slice;
 
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Stage};
 use polaroid_run::collect_with;
-use polars::prelude::{DataFrame, PlSmallStr, ensure_matching_schema};
+use polars::prelude::{DataFrame, PlSmallStr};
 
 use self::above::{Above, Now, seen};
 
@@ -22,6 +22,24 @@ pub struct Session {
 struct Kept {
     rows: DataFrame,
     above: Above,
+}
+
+impl Kept {
+    /// Checks that the file keeps `frame`, its record is that of `now`, its columns the check's.
+    fn is_current(
+        &self,
+        pipeline: &Pipeline,
+        frame: &FrameId,
+        now: &Now,
+    ) -> bool {
+        pipeline
+            .kept()
+            .contains(frame)
+            && Above::of(pipeline, frame, now).is_some_and(|above| above == self.above)
+            && pipeline
+                .columns(frame)
+                .is_ok_and(|columns| *self.rows.schema() == columns)
+    }
 }
 
 impl Session {
@@ -41,7 +59,9 @@ impl Session {
                     .map(|_| frame)
             })
             .collect();
-        let now = self.current(pipeline, &asked);
+        let now = self.now(pipeline, &asked);
+        self.kept
+            .retain(|frame, kept| kept.is_current(pipeline, frame, &now));
         let mut once = HashSet::new();
         let rest: Vec<FrameId> = asked
             .iter()
@@ -54,7 +74,7 @@ impl Session {
             })
             .cloned()
             .collect();
-        let (fresh, unshared) = self.collect(pipeline, &rest, without, &now);
+        let (fresh, unshared) = self.computed(pipeline, &rest, without, &now);
         let answers = asked
             .into_iter()
             .map(|frame| {
@@ -63,7 +83,13 @@ impl Session {
                     .kept
                     .get(&frame)
                 {
-                    Some(kept) => Ok(kept.rows.clone()),
+                    Some(kept) => Ok(kept.rows.drop_many(
+                        without
+                            .get(&frame)
+                            .into_iter()
+                            .flatten()
+                            .cloned(),
+                    )),
                     None => fresh
                         .get(&frame)
                         .cloned()
@@ -90,9 +116,9 @@ impl Session {
             .sum()
     }
 
-    /// Sees the nodes above the kept frames and `asked`, and drops each kept frame not current.
-    fn current(
-        &mut self,
+    /// Returns each node above the kept frames and the frames `asked` as it is now.
+    fn now(
+        &self,
         pipeline: &Pipeline,
         asked: &[Result<FrameId, Fault>],
     ) -> Now {
@@ -106,23 +132,11 @@ impl Session {
             )
             .map(|frame| frame.node.clone())
             .collect();
-        let now = seen(pipeline, &pipeline.upstream(&ids));
-        self.kept
-            .retain(|frame, kept| {
-                let columns = pipeline.columns(frame);
-                pipeline
-                    .kept()
-                    .contains(frame)
-                    && Above::of(pipeline, frame, &now).is_some_and(|above| above == kept.above)
-                    && columns.is_ok_and(|columns| {
-                        ensure_matching_schema(&**kept.rows.schema(), &*columns).is_ok()
-                    })
-            });
-        now
+        seen(pipeline, &pipeline.upstream(&ids))
     }
 
     /// Collects `rest` from the kept rows, after a fault each alone: answers, if one ran unshared.
-    fn collect(
+    fn computed(
         &mut self,
         pipeline: &Pipeline,
         rest: &[FrameId],
@@ -167,7 +181,8 @@ impl Session {
             (Err(_), _) => {
                 let mut fresh = HashMap::new();
                 for frame in rest {
-                    let (one, alone) = self.collect(pipeline, slice::from_ref(frame), without, now);
+                    let (one, alone) =
+                        self.computed(pipeline, slice::from_ref(frame), without, now);
                     fresh.extend(one);
                     unshared |= alone;
                 }

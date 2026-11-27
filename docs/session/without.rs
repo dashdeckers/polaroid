@@ -1,4 +1,4 @@
-//! A preview with named columns left out of the frames it collects, and kept frames whole.
+//! A preview with named columns left out of its answers, and kept frames kept whole.
 
 use std::collections::HashMap;
 
@@ -7,16 +7,16 @@ use polaroid_session::Session;
 use polars::prelude::{DataFrame, PlSmallStr};
 use serde_json::json;
 
-use crate::{Result, checked, frame, node};
+use crate::{Result, checked, frame, node, passed};
 
-/// Returns the rows `m` and `n`, a tally `kept` kept, and `step` below it, which panics.
-fn two() -> Result<Pipeline> {
+/// Returns the rows `m` and `n`, a tally `kept` kept as `name`, and `step` below it, which panics.
+fn two(name: &str) -> Result<Pipeline> {
     let columns = json!({ "columns": { "m": [1, 2, 3], "n": [1, 2, 3] } });
     let step = json!({ "name": "left out", "panics": true });
     checked(
         json!({ "nodes": [
             node("rows", "rows", json!([]), columns),
-            node("kept", "tally", json!(["rows/frame"]), json!({ "name": "left out, kept" })),
+            node("kept", "tally", json!(["rows/frame"]), json!({ "name": name })),
             node("step", "tally", json!(["kept/frame"]), step),
             node("below", "tally", json!(["step/frame"]), json!({ "name": "left out, below" })),
         ], "keep": ["kept/frame"] }),
@@ -57,23 +57,22 @@ fn previewed(
 }
 
 #[test]
-fn a_preview_without_a_column_leaves_it_out_and_answers_a_kept_frame_whole() -> Result {
-    let pipeline = two()?;
+fn a_preview_without_a_column_leaves_it_out_of_each_answer_and_keeps_a_kept_frame_whole() -> Result
+{
+    let pipeline = two("left out, whole")?;
     let mut session = Session::default();
-    let answers = previewed(
-        &mut session,
-        &pipeline,
-        &["step/frame", "kept/frame"],
-        &["step/frame", "kept/frame"],
-    )?;
+    let both = ["step/frame", "kept/frame"];
+    let answers = previewed(&mut session, &pipeline, &both, &both)?;
     assert_eq!(
         answers,
         [
             Ok(vec!["m".to_owned()]),
-            Ok(vec!["m".to_owned(), "n".to_owned()])
+            Ok(vec!["m".to_owned()])
         ]
     );
     let answers = previewed(&mut session, &pipeline, &["kept/frame"], &["kept/frame"])?;
+    assert_eq!(answers, [Ok(vec!["m".to_owned()])]);
+    let answers = previewed(&mut session, &pipeline, &["kept/frame"], &[])?;
     assert_eq!(
         answers,
         [Ok(vec![
@@ -81,13 +80,14 @@ fn a_preview_without_a_column_leaves_it_out_and_answers_a_kept_frame_whole() -> 
             "n".to_owned()
         ])]
     );
+    assert_eq!(passed("left out, whole"), 3);
     Ok(())
 }
 
 #[test]
 fn a_frame_left_out_of_its_column_gets_its_rows_where_a_frame_beside_it_that_needs_it_fails()
 -> Result {
-    let pipeline = two()?;
+    let pipeline = two("left out, beside")?;
     let mut session = Session::default();
     let answers = previewed(
         &mut session,

@@ -29,15 +29,16 @@ and collected once.
 *Columns left out.* `preview` takes, by frame as the pipeline names it, names of columns that the
 runner's `collect_with` leaves out (@run): an open plot card asks its frame without `plot`, so
 Polars draws no picture for it; a caller that leaves nothing out gives an empty map. A kept frame
-is answered whole from its rows. When a frame below the plot, asked in the same preview, needs the
-pictures and one cannot be drawn, the collect fails and each frame is collected alone, so the
-plot's frame still gets its rows.
+is kept whole and answered less those columns, as the runner answers it (@run), so an answer is
+the same whether its frame is kept or not. When a frame below the plot, asked in the same preview,
+needs the pictures and one cannot be drawn, the collect fails and each frame is collected alone,
+so the plot's frame still gets its rows.
 
 *"Current", exactly.* A kept frame's rows are kept with a record taken *before* they were
-collected: every node `upstream` returns for the frame's node, each with its id, its whole
-`Checked` (its block, inputs, args with every name, hole and kernel resolved, `enabled` and
-state), the args as written text, since a block may read the order of an object's keys, which
-JSON equality ignores, and the stamps of the files its block reads; and the frames the file keeps
+collected: every node `upstream` returns for the frame's node, each with its id, its `Checked`
+(its block, inputs, `enabled` and state), its args with every name, hole and kernel resolved, as
+written text and not as JSON, since a block may read the order of an object's keys, which JSON
+equality ignores, and the stamps of the files its block reads; and the frames the file keeps
 among those nodes. At the start of each preview the session sees every node above the kept frames
 it has and above the frames asked, each once: its args are written and its files stamped one
 time, and every record of that preview shares the result. It keeps a frame only when the file
@@ -57,13 +58,14 @@ by the same `glob` crate Polars lists them with, after the pipeline's directory 
 joins it; for a plain path, the file, or every file below a directory. On Unix each file is its
 path, its size, its modified time, its device and inode, and its change time, which a write, a
 rename over it or a link retargeted always moves and no program can set; elsewhere it is its path,
-its size and its modified time alone. A missing path is its error. *A file modified less than two
-seconds before the stamp has no stamp, and a kept frame below it is not kept,* so a file written
-twice within one tick of the clock that stamps modified times, or the two seconds of FAT, is never
-taken as unchanged; a modified time in the future is an ordinary stamp. That costs a computation
-at every preview within two seconds of a write, so a source that is written continuously is never
-kept. Links are followed, and a link that loops is not guarded against. The contents are never
-read.
+its size and its modified time alone. A missing path is its error. *A file not modified at least
+two seconds before the stamp has no stamp, and a kept frame below it is not kept,* so a file
+written twice within one tick of the clock that stamps modified times, or the two seconds of FAT,
+is never taken as unchanged. A modified time later than the stamp counts as just now, so a file
+written while the stamp is taken, or dated ahead by the clock of a server, is not kept either
+until that time has passed. That costs a computation at every preview within two seconds of a
+write, so a source that is written continuously is never kept. Links are followed, and a link that
+loops is not guarded against. The contents are never read.
 
 #snip("../polaroid_session/src/stamp.rs", item("Stamp"), item("stamp", body: false))
 
@@ -88,9 +90,9 @@ read.
   fault stays current and serves the frames collected alone; and frames are collected alone only
   after a fault of a collect of more than one, a frame asked twice once.
   #example("session/faults.rs", "a_fault_of_one_frame_asked_stays_with_it_and_the_others_get_their_rows", "a_fault_of_a_kept_frame_lands_on_every_frame_below_it_and_nothing_of_it_is_kept", "a_kept_frame_collected_before_a_fault_stays_current_and_serves_the_frames_collected_alone", "frames_are_collected_alone_only_after_a_fault_of_more_than_one", "a_frame_asked_twice_is_answered_twice_and_collected_alone_once_after_a_fault")
-- *A preview without a column leaves it out and answers a kept frame whole;* a frame left out of
-  its column gets its rows where a frame beside it that needs the column fails.
-  #example("session/without.rs", "a_preview_without_a_column_leaves_it_out_and_answers_a_kept_frame_whole", "a_frame_left_out_of_its_column_gets_its_rows_where_a_frame_beside_it_that_needs_it_fails")
+- *A preview without a column leaves it out of each answer and keeps a kept frame whole;* a frame
+  left out of its column gets its rows where a frame beside it that needs the column fails.
+  #example("session/without.rs", "a_preview_without_a_column_leaves_it_out_of_each_answer_and_keeps_a_kept_frame_whole", "a_frame_left_out_of_its_column_gets_its_rows_where_a_frame_beside_it_that_needs_it_fails")
 - *`clear` drops every kept frame, and `size` sums what Polars estimates of each,* for the Clear
   button. Two kept frames that share buffers may be counted twice.
   #example("session/preview.rs", "clear_drops_every_kept_frame", "size_is_the_sum_of_what_polars_estimates", "a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not")
@@ -99,10 +101,11 @@ read.
   back; a group, or a kernel that now makes another expression under its name; a block with other
   columns under the same name; one of two sources; a frame put into `keep` above it; the same file
   name read from another pipeline directory; a file a glob matches that comes or goes, and not
-  another; a file added below a directory; a table whose columns are only reordered; and, on Unix,
-  a file renamed over, or a link retargeted, to one of the same size and modified time. A file
-  modified in the future stays current.
-  #example("session/changes.rs", "a_changed_file_makes_every_frame_below_it_not_current", "a_file_replaced_by_one_of_the_same_size_is_not_current", "a_file_touched_without_a_change_is_computed_again", "a_file_modified_within_two_seconds_is_never_current", "a_node_above_changed_and_changed_back_gives_the_rows_of_each_state", "a_changed_group_makes_the_frames_below_its_uses_not_current", "a_kernel_that_makes_another_expression_under_its_name_makes_its_readers_not_current", "a_block_with_other_columns_under_the_same_name_is_computed_again", "of_two_sources_one_changed_computes_again_only_what_reads_it", "a_frame_put_into_keep_above_a_kept_frame_makes_it_computed_again", "the_same_file_read_from_another_pipeline_directory_is_not_current", "a_glob_source_is_current_until_a_file_it_matches_comes_or_goes", "a_file_added_below_a_directory_source_makes_its_readers_not_current", "a_table_whose_columns_are_reordered_above_a_kept_frame_that_takes_the_first_is_computed_again", "a_file_renamed_over_by_one_of_the_same_size_and_modified_time_is_not_current", "a_link_retargeted_to_a_file_or_directory_of_the_same_sizes_and_times_is_not_current", "a_file_modified_in_the_future_is_current_like_any_other")
+  another; a file added below a directory, which is current until then; a table whose columns
+  are only reordered; and, on Unix, a file renamed over, or a link retargeted, to one of the same
+  size and modified time. A file modified in the future is never current.
+  #example("session/files.rs", "a_changed_file_makes_every_frame_below_it_not_current", "a_file_replaced_by_one_of_the_same_size_is_not_current", "a_file_touched_without_a_change_is_computed_again", "a_file_modified_within_two_seconds_is_never_current", "of_two_sources_one_changed_computes_again_only_what_reads_it", "the_same_file_read_from_another_pipeline_directory_is_not_current", "a_glob_source_is_current_until_a_file_it_matches_comes_or_goes", "a_directory_source_is_current_until_a_file_is_added_below_it", "a_file_renamed_over_by_one_of_the_same_size_and_modified_time_is_not_current", "a_link_retargeted_to_a_file_or_directory_of_the_same_sizes_and_times_is_not_current", "a_file_modified_in_the_future_is_never_current")
+  #example("session/changes.rs", "a_node_above_changed_and_changed_back_gives_the_rows_of_each_state", "a_changed_group_makes_the_frames_below_its_uses_not_current", "a_kernel_that_makes_another_expression_under_its_name_makes_its_readers_not_current", "a_block_with_other_columns_under_the_same_name_is_computed_again", "a_frame_put_into_keep_above_a_kept_frame_makes_it_computed_again", "a_table_whose_columns_are_reordered_above_a_kept_frame_that_takes_the_first_is_computed_again")
 - *The readers of a kept frame see one draw while it is current;* two kept frames below one draw,
   asked in two previews, come from two draws.
   #example("session/draws.rs", "the_readers_of_a_kept_frame_see_one_draw_while_it_is_current", "two_kept_frames_below_one_draw_asked_in_two_previews_come_from_two_draws")
@@ -115,7 +118,7 @@ below the step took about 0.5 ms with the session and 38 ms without.
 
 *What it does not see, and does not do yet.*
 - A block's code under the same name and with the same columns, such as a plugin replaced while
-  the editor runs: the editor clears the session when its plugins change.
+  an editor runs: an editor must clear the session when its plugins change.
 - A file a block reads and does not name in `reads`; and, off Unix only, a file rewritten in place
   with the same size and the same modified time more than two seconds after its last change.
 - No thread or worker, no Run through the session, no Cancel, no stops, no `locate` from kept

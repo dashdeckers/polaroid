@@ -3,6 +3,7 @@
 mod changes;
 mod draws;
 mod faults;
+mod files;
 mod preview;
 mod without;
 

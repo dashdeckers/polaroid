@@ -12,8 +12,14 @@ use glob::Pattern;
 /// The files a read names, or why they cannot be listed.
 pub(crate) type Stamp = Result<Vec<File>, String>;
 
-/// A file with what tells it apart: its path, its size, its modified time and its identity.
-type File = (PathBuf, u64, SystemTime, Identity);
+/// A file with what tells it apart from another, or from itself after a change.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct File {
+    path: PathBuf,
+    size: u64,
+    modified: SystemTime,
+    identity: Identity,
+}
 
 /// On Unix a file's device, inode and change time, which a rename over it or a new link changes.
 #[cfg(unix)]
@@ -23,10 +29,10 @@ type Identity = (u64, u64, i64, i64);
 #[cfg(not(unix))]
 type Identity = ();
 
-/// How long before a stamp a file's modified time leaves its contents uncertain.
-const UNSETTLED: Duration = Duration::from_secs(2);
+/// How long before a stamp a file must have been modified for its contents to be certain.
+const SETTLED: Duration = Duration::from_secs(2);
 
-/// Returns the files of `source` in `directory`, none while one of them was modified just now.
+/// Returns the files of `source` in `directory`, none while one is not settled before now.
 pub(crate) fn stamp(
     directory: &Path,
     source: &Path,
@@ -55,13 +61,18 @@ pub(crate) fn stamp(
         let modified = meta
             .modified()
             .map_err(said(&path))?;
-        if now
+        if !now
             .duration_since(modified)
-            .is_ok_and(|age| age < UNSETTLED)
+            .is_ok_and(|age| age >= SETTLED)
         {
             return Ok(None);
         }
-        found.push((path, meta.len(), modified, identity(&meta)));
+        found.push(File {
+            path,
+            size: meta.len(),
+            modified,
+            identity: identity(&meta),
+        });
     }
     found.sort();
     Ok(Some(found))

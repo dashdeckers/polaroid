@@ -8,10 +8,10 @@ use polaroid_core::{Checked, FrameId, NodeId, Pipeline};
 
 use crate::stamp::{Stamp, stamp};
 
-/// Each node a preview reads as it is now, by node; one with a file modified just now is left out.
+/// Each node a preview reads as it is now, by node; one with a file not yet settled is left out.
 pub(crate) type Now = HashMap<NodeId, Arc<Seen>>;
 
-/// A node as a record holds it: its check, its args as written text, and its files' stamps.
+/// A node as a record holds it: its check less its args, the args as text, its files' stamps.
 #[derive(PartialEq)]
 pub(crate) struct Seen {
     checked: Checked,
@@ -53,7 +53,7 @@ impl Above {
     }
 }
 
-/// Returns each node of `ids` as `pipeline` has it, its args written once and its files stamped.
+/// Returns each node of `ids` with its args written and its files stamped, less one unsettled.
 pub(crate) fn seen(
     pipeline: &Pipeline,
     ids: &BTreeSet<NodeId>,
