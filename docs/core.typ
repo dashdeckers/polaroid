@@ -1530,12 +1530,13 @@ plans only what lies above the frames it is asked for.
   `plans_with`. Within a level the frames come in the order of the pipeline, and the outputs of
   one node in the order of `keep`.
   #example("core/pipeline/levels.rs", "a_chain_of_three_kept_frames_is_three_levels", "two_kept_frames_side_by_side_are_one_level", "a_frame_read_by_two_kept_frames_on_different_levels_comes_before_both")
-- *`levels` leaves out the frames of `kept` and every kept frame above them,* as `plans_with`
-  plans nothing above a kept frame: it walks up from the frames asked that `kept` has no rows
-  for, and stops at those it has. A kept frame below the rows given is collected as early as
-  though nothing above it were kept. A caller that already holds some kept rows collects only
-  the levels below them.
-  #example("core/pipeline/levels.rs", "a_kept_frame_given_as_rows_and_every_kept_frame_above_it_are_in_no_level", "a_kept_frame_below_rows_given_is_collected_as_early_as_one_below_nothing_kept")
+- *`levels` leaves out the frames of `kept` and every kept frame read only through them,* as
+  `plans_with` plans nothing above a kept frame: it walks up from the frames asked that `kept`
+  has no rows for, and stops at those it has. A kept frame that something below reads past the
+  rows given is still in a level. A kept frame below the rows given is collected as early as
+  though nothing above it were kept. A caller that already has some kept rows collects only the
+  levels below them.
+  #example("core/pipeline/levels.rs", "a_kept_frame_given_as_rows_and_those_read_only_through_it_are_in_no_level", "a_kept_frame_read_past_the_rows_given_is_still_in_a_level", "a_kept_frame_below_rows_given_is_collected_as_early_as_one_below_nothing_kept")
 - *A kept frame is in a level only when it is asked or something above a frame asked reads it.*
   The unread second output of a node above is not collected, and a file with no kept frame
   above the frames asked gives no level, so a caller runs as it would without them.

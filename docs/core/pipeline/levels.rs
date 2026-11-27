@@ -196,7 +196,7 @@ fn a_node_that_is_not_enabled_reads_all_its_wires_as_it_does_for_plans() -> Resu
 }
 
 #[test]
-fn a_kept_frame_given_as_rows_and_every_kept_frame_above_it_are_in_no_level() -> Result {
+fn a_kept_frame_given_as_rows_and_those_read_only_through_it_are_in_no_level() -> Result {
     let nodes = [
         rows("rows"),
         filter("a", "rows/frame"),
@@ -212,6 +212,22 @@ fn a_kept_frame_given_as_rows_and_every_kept_frame_above_it_are_in_no_level() ->
     assert_eq!(
         levels_from(file, &["b/frame"], &["b/frame"])?,
         Vec::<Vec<String>>::new()
+    );
+    Ok(())
+}
+
+#[test]
+fn a_kept_frame_read_past_the_rows_given_is_still_in_a_level() -> Result {
+    let nodes = [
+        rows("rows"),
+        filter("a", "rows/frame"),
+        filter("b", "a/frame"),
+        node("d", "join", json!(["a/frame", "b/frame"])),
+    ];
+    let file = json!({ "nodes": nodes, "keep": ["a/frame", "b/frame"] });
+    assert_eq!(
+        levels_from(file, &["d/frame"], &["b/frame"])?,
+        [["a/frame"]]
     );
     Ok(())
 }

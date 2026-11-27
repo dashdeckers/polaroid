@@ -46,7 +46,7 @@ impl Pipeline {
         })
     }
 
-    /// Returns the kept frames above `frames` in levels, none at or above a frame of `kept`.
+    /// Returns the kept frames above `frames` in levels, none read only through rows of `kept`.
     pub fn levels(
         &self,
         frames: &[FrameId],
