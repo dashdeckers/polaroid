@@ -137,7 +137,8 @@ Allowing is one call: it takes the lock of `allowed.lock` in the user directory,
 Forgetting takes a library's permission back, and is the editor's, for a plugin a person unloads
 (@cli). It is one call: it reads `allowed.json`, and where the library's real path has an entry
 it takes the lock of allowing, reads again, takes the entry out and saves as allowing does. It
-returns that real path, or none when the library was not allowed, and then it writes nothing.
+returns that real path, or none when the library was not allowed, also when another program took
+the entry out before the lock was taken, and then it writes nothing.
 
 #snip("../polaroid_trust/src/user.rs", item("forget", body: false))
 

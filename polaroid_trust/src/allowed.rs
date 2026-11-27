@@ -83,10 +83,11 @@ pub(crate) fn forget(
     let mut libraries = read(directory)?.libraries;
     if libraries
         .remove(&real)
-        .is_some()
+        .is_none()
     {
-        save(directory, &libraries)?;
+        return Ok(None);
     }
+    save(directory, &libraries)?;
     Ok(Some(PathBuf::from(real)))
 }
 
