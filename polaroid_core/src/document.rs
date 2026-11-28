@@ -22,7 +22,7 @@ pub struct Document {
     #[serde(default = "out", skip_serializing_if = "is_out")]
     pub directory: PathBuf,
     pub nodes: Vec<Node>,
-    /// The frames a run keeps: each collected whole into memory before anything reads it.
+    /// The frames a run keeps, each collected whole first; only its readers share a random draw.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keep: Vec<FrameId>,
     /// Expressions by name, each in Polars' JSON.
