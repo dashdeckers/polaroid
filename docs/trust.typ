@@ -127,9 +127,9 @@ Allowing is one call: it takes the lock of `allowed.lock` in the user directory,
 - *A permission saved by another program in the meantime is never lost,* since each allowing
   reads the file under the lock. An `Allowed` read before is not changed by it.
   #example("trust/save.rs", "allowing_keeps_every_permission_saved_since_another_read")
-- *While another program allows, allowing is refused at once and writes nothing:* "another
-  program is allowing a plugin in `/home/ann/.polaroid`: try again when it is done". It does not
-  wait, so a program that hangs while it holds the lock cannot hang another.
+- *While another program allows or forgets, allowing is refused at once and writes nothing:*
+  "another program is changing what is allowed in `/home/ann/.polaroid`: try again when it is
+  done". It does not wait, so a program that hangs while it holds the lock cannot hang another.
   #example("trust/save.rs", "while_another_program_allows_allowing_is_refused_and_writes_nothing")
 
 == Forgetting

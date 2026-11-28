@@ -356,8 +356,8 @@ nothing: "`utils` loads by itself from `/home/ann/.polaroid/plugins`", 0. No suc
 plugin of groups alone beside the file, are the mistakes of `--allow`, 2 (@library-plugins), and
 one `find` refused is its line, 3. Each refusal of `polaroid_trust`
 is said as it gives it, with 3: an `allowed.json` that does not read, which it never writes over;
-another program that allows, "another program is allowing a plugin in `…`: try again when it is
-done"; a user directory it cannot write, "cannot write `…/allowed.lock`: …".
+another program that allows or forgets, "another program is changing what is allowed in `…`: try
+again when it is done"; a user directory it cannot write, "cannot write `…/allowed.lock`: …".
 
 - *`allow` remembers the library by its real path, for every file that reaches it, and later
   commands load it.* The test allows through a link, so the real path is another than the one

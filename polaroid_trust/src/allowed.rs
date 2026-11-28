@@ -106,7 +106,7 @@ fn lock(directory: &Path) -> Result<File, String> {
     match file.try_lock() {
         Ok(()) => Ok(file),
         Err(TryLockError::WouldBlock) => Err(format!(
-            "another program is allowing a plugin in `{}`: try again when it is done",
+            "another program is changing what is allowed in `{}`: try again when it is done",
             directory.display()
         )),
         Err(TryLockError::Error(e)) => Err(failed(&path, e)),

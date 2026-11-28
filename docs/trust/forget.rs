@@ -45,7 +45,7 @@ fn while_another_program_allows_forgetting_is_refused_and_writes_nothing() -> Re
     let lock = File::create(scratch.path("user/allowed.lock"))?;
     lock.try_lock()?;
     let why = format!(
-        "another program is allowing a plugin in `{}`: try again when it is done",
+        "another program is changing what is allowed in `{}`: try again when it is done",
         user.directory()
             .display()
     );

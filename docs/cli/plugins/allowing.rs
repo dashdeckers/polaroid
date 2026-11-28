@@ -59,7 +59,7 @@ fn allow_ends_with_3_while_another_program_allows_and_when_the_user_directory_is
     lock.try_lock()?;
     let locked = polaroid(&scratch, &["allow", "plant.json", "utils"])?;
     let busy = format!(
-        "another program is allowing a plugin in `{}`: try again when it is done\n",
+        "another program is changing what is allowed in `{}`: try again when it is done\n",
         user.display()
     );
     assert_eq!((locked.status, locked.err), (Some(3), busy));
