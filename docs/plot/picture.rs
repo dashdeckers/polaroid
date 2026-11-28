@@ -82,7 +82,7 @@ fn uneven() -> (Value, Value) {
 }
 
 #[test]
-fn the_picture_of_a_row_is_the_bytes_a_run_writes_for_it() -> Result {
+fn the_picture_of_a_row_is_the_bytes_the_block_puts_in_its_column() -> Result {
     for format in ["svg", "png"] {
         let (table, args) = kinds(format);
         let (input, gathered, pictures) = drawn(table, &args)?;

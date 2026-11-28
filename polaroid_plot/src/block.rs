@@ -17,7 +17,7 @@ use polars::prelude::{
 };
 
 use crate::PLOT;
-use crate::draw::{Row, pictured};
+use crate::draw::{Row, guarded, pictured};
 use crate::shapes::{Shapes, kept, shapes};
 use crate::spec::{Figures, Plot};
 use crate::valid::valid;
@@ -111,8 +111,8 @@ fn drawn(
                 .collect::<PolarsResult<Vec<_>>>()?;
             let row = Row::read(&shapes, column, i, values)?;
             let number = number.map_or(i, |number| usize::try_from(number).unwrap_or(i));
-            let picture =
-                pictured(&plot, &shapes, &row).map_err(|refusal| fault(refusal, number))?;
+            let picture = guarded(|| pictured(&plot, &shapes, &row))
+                .map_err(|refusal| fault(refusal, number))?;
             pictures.append_value(picture);
         }
         Ok(pictures

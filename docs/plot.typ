@@ -295,14 +295,14 @@ test pins it, since no input found makes rustd3 panic.
   frame; given that row alone it would not. A row that cannot be drawn is refused at its channel,
   and the other rows draw. The runner collects a plot's frame without `plot` and draws no picture;
   a frame below the plot asked in the same collect draws every picture, and one that cannot be
-  drawn fails that collect.
-  #example("plot/picture.rs", "the_picture_of_a_row_is_the_bytes_a_run_writes_for_it", "the_picture_of_one_row_keeps_the_colours_and_panels_of_the_whole_frame", "a_row_that_cannot_be_drawn_is_refused_at_its_channel_and_the_others_draw", "the_runner_collects_a_plot_frame_without_plot_and_draws_no_picture", "a_frame_below_the_plot_asked_beside_it_draws_its_pictures_and_fails_the_collect")
+  drawn fails that collect. A row past the last is refused, and a panic anywhere in `picture` is
+  refused with its text, so a caller needs no guard of its own.
+  #example("plot/picture.rs", "the_picture_of_a_row_is_the_bytes_the_block_puts_in_its_column", "the_picture_of_one_row_keeps_the_colours_and_panels_of_the_whole_frame", "a_row_that_cannot_be_drawn_is_refused_at_its_channel_and_the_others_draw", "the_runner_collects_a_plot_frame_without_plot_and_draws_no_picture", "a_frame_below_the_plot_asked_beside_it_draws_its_pictures_and_fails_the_collect")
 - *Measured once* (test profile, this machine, 2026-12-08): over 100,000 rows in 200 figures of
   a line of 500 points with a hue of five sensors, as PNG at 600 by 400, the picture of one figure
   took about 16 ms, and 15 ms when given that figure's row alone; working out the keys over all
   200 rows is so about a tenth of a picture, and `picture` stays a function, with no holder made
-  once per rows. A panic anywhere in `picture` is refused with its text, so a caller needs no
-  guard of its own.
+  once per rows.
 - *What a picture leaves out, it leaves out in silence:* a log axis drops 0 and the negatives as
   if they were not there, a null in `x` or `y` is a gap in a line and a dot not drawn, while the
   other axis still fits to it.
