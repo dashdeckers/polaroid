@@ -15,7 +15,7 @@ use crate::plugin::{Found, Plugin, Refused};
 pub struct Plugins {
     /// The plugins found, in name order, and the entries refused.
     pub found: Found,
-    /// Whether each plugin found waits for a person to allow it, in its order.
+    /// True for each plugin found that waits for a person to allow it, in its order.
     pub waits: Vec<bool>,
     /// The load of each plugin found, in its order; one that waits is refused with why.
     pub loads: Vec<Result<Loaded, Refused>>,

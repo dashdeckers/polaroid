@@ -12,7 +12,7 @@ pub(crate) const NOT_ALLOWED: &str = "is beside the pipeline file and not allowe
                                       allows it with `polaroid allow`, or for one command with \
                                       `--allow`";
 
-/// Why a name to allow is no plugin beside the pipeline file whose library can be allowed.
+/// The reason a name to allow is no plugin beside the pipeline file whose library can be allowed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Unallowable {
     /// A mistake of the person: no plugin of that name is beside the file, or it has no library.
