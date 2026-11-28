@@ -1,0 +1,20 @@
+[package]
+name = "zink_series"
+description = "Recordings of samples over a clock, and their min/max reduction for drawing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+autoexamples = false
+
+[dependencies]
+jiff.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+zink_d3.workspace = true
+zink_testkit.workspace = true
+
+[lints]
+workspace = true

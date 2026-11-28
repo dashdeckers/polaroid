@@ -11,7 +11,60 @@ members = [
     "polaroid_trust",
     "polaroid_utils",
     "polaroid_plot",
+    "zink_fonts",
+    "zink_d3",
+    "zink_palette",
+    "zink_series",
+    "zink_list",
+    "zink_text",
+    "zink_svg",
+    "zink_raster",
+    "zink_pdf",
+    "zink_figure",
+    "zink_iced",
+    "docs_zink/testkit",
 ]
+
+# what the zink crates take from here; polaroid's crates state their own
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+license = "MIT OR Apache-2.0"
+
+# the zink crates, and one version of each crate they share
+[workspace.dependencies]
+zink_fonts = { path = "zink_fonts", version = "0.1.0" }
+zink_d3 = { path = "zink_d3", version = "0.1.0" }
+zink_palette = { path = "zink_palette", version = "0.1.0" }
+zink_series = { path = "zink_series", version = "0.1.0" }
+zink_list = { path = "zink_list", version = "0.1.0" }
+zink_text = { path = "zink_text", version = "0.1.0", default-features = false }
+zink_svg = { path = "zink_svg", version = "0.1.0" }
+zink_raster = { path = "zink_raster", version = "0.1.0" }
+zink_pdf = { path = "zink_pdf", version = "0.1.0" }
+zink_figure = { path = "zink_figure", version = "0.1.0", default-features = false }
+zink_iced = { path = "zink_iced" }
+zink_testkit = { path = "docs_zink/testkit" }
+jiff = "0.2.38"
+thiserror = "2"
+typst = "0.15.1"
+typst-layout = "0.15.1"
+ttf-parser = "0.25"
+kurbo = "0.13.1"
+peniko = "0.6.1"
+png = "0.18"
+gif = "0.14"
+krilla = "0.8.2"
+vello_cpu = { version = "0.4.0", default-features = false, features = ["std", "text", "u8_pipeline", "multithreading"] }
+serde_json = "1"
+resvg = "0.48.1"
+web-time = "1.1.0"
+iced_core = { git = "https://github.com/iced-rs/iced", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11" }
+iced_widget = { git = "https://github.com/iced-rs/iced", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11" }
+iced = { git = "https://github.com/iced-rs/iced", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11" }
+iced_test = { git = "https://github.com/iced-rs/iced", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11" }
+iced_runtime = { git = "https://github.com/iced-rs/iced", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11" }
 
 # one table of lints for every crate; the plugin boundary states its exception where it is
 [workspace.lints.rust]

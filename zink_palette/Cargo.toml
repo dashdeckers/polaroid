@@ -1,0 +1,19 @@
+[package]
+name = "zink_palette"
+description = "d3's color schemes: categorical palettes and sequential, diverging and cyclical ramps"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+autoexamples = false
+
+[dependencies]
+zink_d3.workspace = true
+
+[dev-dependencies]
+zink_testkit.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

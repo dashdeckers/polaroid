@@ -1,0 +1,23 @@
+[package]
+name = "zink_d3"
+description = "d3's scales, ticks, shapes, formats, time, color and interaction as plain Rust values"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+autoexamples = false
+
+[dependencies]
+jiff.workspace = true
+thiserror.workspace = true
+web-time.workspace = true
+
+[dev-dependencies]
+zink_palette.workspace = true
+zink_series.workspace = true
+zink_testkit.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

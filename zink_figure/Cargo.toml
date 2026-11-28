@@ -1,0 +1,45 @@
+[package]
+name = "zink_figure"
+description = "Figures: panels, marks, axes, legends and layout, drawn into Zink's drawing lists"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+autoexamples = false
+
+[features]
+default = ["fonts"]
+fonts = ["zink_text/fonts"]
+png = ["dep:zink_raster"]
+helpers = []
+gif = ["png", "dep:gif"]
+pdf = ["dep:zink_pdf"]
+
+[dependencies]
+zink_d3.workspace = true
+zink_palette.workspace = true
+zink_series.workspace = true
+zink_list.workspace = true
+zink_text.workspace = true
+zink_svg.workspace = true
+zink_raster = { workspace = true, optional = true }
+zink_pdf = { workspace = true, optional = true }
+gif = { workspace = true, optional = true }
+typst.workspace = true
+ttf-parser.workspace = true
+kurbo.workspace = true
+peniko.workspace = true
+png.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+# The tests and examples draw with every feature on, whichever the caller selected.
+zink_figure = { workspace = true, features = ["fonts", "png", "pdf", "gif", "helpers"] }
+zink_fonts.workspace = true
+zink_testkit.workspace = true
+resvg.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

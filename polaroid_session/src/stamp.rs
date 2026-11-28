@@ -33,6 +33,10 @@ type Identity = ();
 const SETTLED: Duration = Duration::from_secs(2);
 
 /// Returns the files of `source` in `directory`, none while one is not settled before now.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a file is settled only against the time now"
+)]
 pub(crate) fn stamp(
     directory: &Path,
     source: &Path,

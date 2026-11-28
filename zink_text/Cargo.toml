@@ -1,0 +1,27 @@
+[package]
+name = "zink_text"
+description = "Text for Zink's figures, laid out by typst into drawing lists"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+autoexamples = false
+
+[features]
+default = ["fonts"]
+fonts = ["dep:zink_fonts"]
+
+[dependencies]
+zink_d3.workspace = true
+zink_list.workspace = true
+zink_fonts = { workspace = true, optional = true }
+typst.workspace = true
+typst-layout.workspace = true
+ttf-parser.workspace = true
+kurbo.workspace = true
+peniko.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

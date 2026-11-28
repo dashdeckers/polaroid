@@ -9,6 +9,10 @@ use polars::prelude::DataFrame;
 use super::checked;
 
 /// Returns `kept` and the rows of each level of `levels`, collected in order from those before.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a run times each level for its log"
+)]
 pub(super) fn kept(
     pipeline: &Pipeline,
     levels: Vec<Vec<FrameId>>,

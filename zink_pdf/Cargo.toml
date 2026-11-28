@@ -1,0 +1,19 @@
+[package]
+name = "zink_pdf"
+description = "PDF output for Zink's drawing lists, with selectable text"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+autoexamples = false
+
+[dependencies]
+zink_list.workspace = true
+krilla.workspace = true
+kurbo.workspace = true
+peniko.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

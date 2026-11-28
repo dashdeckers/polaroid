@@ -1,0 +1,40 @@
+[package]
+name = "zink_iced"
+description = "iced integration for Zink: IcedPath, pointer input and the Plot widget"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+autoexamples = false
+publish = false
+
+[features]
+default = ["fonts"]
+fonts = ["dep:zink_fonts", "zink_figure?/fonts"]
+figure = ["dep:zink_figure", "zink_figure/png", "dep:zink_list", "dep:zink_text", "dep:zink_raster"]
+
+[dependencies]
+zink_d3.workspace = true
+zink_series.workspace = true
+zink_list = { workspace = true, optional = true }
+zink_text = { workspace = true, optional = true }
+zink_raster = { workspace = true, optional = true }
+zink_figure = { workspace = true, optional = true }
+zink_fonts = { workspace = true, optional = true }
+thiserror.workspace = true
+iced_core.workspace = true
+iced_widget = { workspace = true, features = ["advanced", "canvas", "image"] }
+
+[dev-dependencies]
+# The tests and examples draw with every feature on, whichever the caller selected.
+zink_iced = { workspace = true, features = ["fonts", "figure"] }
+iced = { workspace = true, features = ["advanced", "canvas"] }
+iced_test.workspace = true
+iced_runtime.workspace = true
+zink_palette.workspace = true
+zink_testkit.workspace = true
+png.workspace = true
+
+[lints]
+workspace = true

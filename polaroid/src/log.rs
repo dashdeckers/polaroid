@@ -26,6 +26,10 @@ enum To {
 
 impl Log {
     /// Starts a log with no file yet, whose seconds count from now.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a log counts its seconds from its start"
+    )]
     pub fn new() -> Log {
         Log {
             start: Instant::now(),

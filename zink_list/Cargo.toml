@@ -1,0 +1,19 @@
+[package]
+name = "zink_list"
+description = "The drawing list every Zink backend renders, and its lowering to what a backend draws"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+autoexamples = false
+
+[dependencies]
+zink_d3.workspace = true
+kurbo.workspace = true
+peniko.workspace = true
+ttf-parser.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

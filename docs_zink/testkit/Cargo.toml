@@ -1,0 +1,18 @@
+[package]
+name = "zink_testkit"
+description = "Zink's test kit: tolerant comparison, pixel statistics, text snapshots and zones"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+autoexamples = false
+publish = false
+
+[dependencies]
+jiff = { workspace = true, features = ["tzdb-bundle-always"] }
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

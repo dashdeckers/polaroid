@@ -1,0 +1,19 @@
+[package]
+name = "zink_svg"
+description = "SVG output for Zink's drawing lists"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+autoexamples = false
+
+[dependencies]
+zink_list.workspace = true
+kurbo.workspace = true
+peniko.workspace = true
+png.workspace = true
+ttf-parser.workspace = true
+
+[lints]
+workspace = true

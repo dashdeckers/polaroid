@@ -215,6 +215,10 @@ fn a_directory_source_is_current_until_a_file_is_added_below_it() -> Result {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the test dates a file an hour from now"
+)]
 fn a_file_modified_in_the_future_is_never_current() -> Result {
     let scratch = place()?;
     modified(
