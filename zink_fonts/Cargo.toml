@@ -8,6 +8,10 @@ license-file = "LICENSE"
 autotests = false
 autoexamples = false
 
+[[test]]
+name = "zink_fonts"
+path = "../docs_zink/zink_fonts/main.rs"
+
 [dev-dependencies]
 ttf-parser.workspace = true
 
