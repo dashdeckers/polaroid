@@ -21,7 +21,7 @@ other library of blocks does, and it holds the built-in blocks to four rules.
   Polars' own, and each block's table gives Python's names beside them. The last part of this
   chapter lists where a block differs from Python, and why.
 
-Each rule below is pinned by a test in `docs/builtins`, named after the rule, but those said to be
+Each rule below is pinned by a test in `docs_polaroid/builtins`, named after the rule, but those said to be
 measured once or read in Polars' source code. The tests that go through `check` use the core's test
 blocks `rows`, a block of literal columns, and `scan`, which scans a CSV file and tells Polars its
 columns. *The tests collect their rows with the streaming engine, as a run does* (@run), and a test

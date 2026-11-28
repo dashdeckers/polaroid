@@ -10,7 +10,7 @@ crate-type = ["rlib", "cdylib"]
 # the tests are the handbook's examples, so they live beside it
 [[test]]
 name = "utils"
-path = "../docs/utils/main.rs"
+path = "../docs_polaroid/utils/main.rs"
 
 [dependencies]
 butterworth = "0.1.0"

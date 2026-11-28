@@ -6,7 +6,7 @@ edition = "2024"
 # the tests are the handbook's examples, so they live beside it
 [[test]]
 name = "trust"
-path = "../docs/trust/main.rs"
+path = "../docs_polaroid/trust/main.rs"
 
 # blake3 with the features Polars already turns on, so nothing is built twice
 [dependencies]

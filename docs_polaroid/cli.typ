@@ -6,7 +6,7 @@
 The crate `polaroid` is a binary, and only a binary: it has no `lib.rs`. It is for a person at a
 terminal, and for a script or an LLM tool that wants the result of a check as data. It checks and
 runs pipeline files, hands an output directory over, and lists and allows plugins. Each rule
-below is pinned by a test in `docs/cli`, which runs the real binary as a child process, started in
+below is pinned by a test in `docs_polaroid/cli`, which runs the real binary as a child process, started in
 a directory of its own in the temporary directory.
 
 #snip("../polaroid/src/main.rs", item("main"))

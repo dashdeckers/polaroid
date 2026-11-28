@@ -6,7 +6,7 @@ edition = "2024"
 # the tests are the handbook's examples, so they live beside it
 [[test]]
 name = "plot"
-path = "../docs/plot/main.rs"
+path = "../docs_polaroid/plot/main.rs"
 
 [dependencies]
 polaroid_core = { path = "../polaroid_core" }

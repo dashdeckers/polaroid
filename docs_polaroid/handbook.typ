@@ -1,4 +1,4 @@
-// The handbook. Compile it from the repository: typst compile --root . docs/handbook.typ docs/handbook.pdf
+// The handbook. Compile it from the repository: typst compile --root . docs_polaroid/handbook.typ docs_polaroid/handbook.pdf
 #import "lib.typ": *
 
 #show: handbook.with(

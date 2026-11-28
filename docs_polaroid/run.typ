@@ -32,7 +32,7 @@ It does not hold against these, each said once here:
   so in direct mode such a file is cut short before Polars reads it.
 - *Another program that changes the output directory at the same moment* is not guarded against.
 
-Each rule below is pinned by a test in `docs/run`, named after the rule. The tests make their
+Each rule below is pinned by a test in `docs_polaroid/run`, named after the rule. The tests make their
 directories in the temporary directory and remove them after.
 
 == The output directory

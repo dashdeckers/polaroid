@@ -6,31 +6,31 @@ edition = "2024"
 # a kernel library of one kernel that panics, which the utils' tests load to see a panic caught
 [[example]]
 name = "panicking"
-path = "../docs/plugin/panicking.rs"
+path = "../docs_polaroid/plugin/panicking.rs"
 crate-type = ["cdylib"]
 
 # a kernel library that describes itself as built with another Polars
 [[example]]
 name = "another_polars"
-path = "../docs/plugin/another_polars.rs"
+path = "../docs_polaroid/plugin/another_polars.rs"
 crate-type = ["cdylib"]
 
 # a kernel library whose description has no rows, which the loader must refuse
 [[example]]
 name = "no_rows"
-path = "../docs/plugin/no_rows.rs"
+path = "../docs_polaroid/plugin/no_rows.rs"
 crate-type = ["cdylib"]
 
 # a kernel library that says it was built to abort on a panic, which the loader must refuse
 [[example]]
 name = "aborting"
-path = "../docs/plugin/aborting.rs"
+path = "../docs_polaroid/plugin/aborting.rs"
 crate-type = ["cdylib"]
 
 # a kernel library of one kernel whose result is not of the type its field says
 [[example]]
 name = "lying"
-path = "../docs/plugin/lying.rs"
+path = "../docs_polaroid/plugin/lying.rs"
 crate-type = ["cdylib"]
 
 [dependencies]

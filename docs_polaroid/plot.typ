@@ -35,7 +35,7 @@ frame without `plot`.
   #example("plot/legends.rs", "under_auto_a_figure_that_draws_one_of_several_values_keeps_its_legend")
   #example("plot/legends.rs", "a_legend_with_nothing_drawn_is_left_out")
 
-Each rule below is pinned by a test in `docs/plot`, named after the rule. The tests check a file of
+Each rule below is pinned by a test in `docs_polaroid/plot`, named after the rule. The tests check a file of
 a built-in `table` and a `plot` with the core's `check`, and collect the rows with the streaming
 engine, as a run does.
 
@@ -310,7 +310,7 @@ test pins it, since no input found makes rustd3 panic.
 - *A key of more values than the palette has colours reuses them,* from the first again; a null
   key is the text `null`, so it is one key with a text `null`.
 
-The example plots, each its first figure, are stored as SVG files in `docs/plot/pictures`
+The example plots, each its first figure, are stored as SVG files in `docs_polaroid/plot/pictures`
 and compared byte for byte. A missing picture fails its test; `POLAROID_PICTURES=write` writes
 them all again, on purpose, when rustd3 moves.
 

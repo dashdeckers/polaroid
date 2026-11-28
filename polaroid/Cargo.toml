@@ -6,7 +6,7 @@ edition = "2024"
 # the tests run the binary itself, and are the handbook's examples
 [[test]]
 name = "cli"
-path = "../docs/cli/main.rs"
+path = "../docs_polaroid/cli/main.rs"
 
 [dependencies]
 polaroid_builtins = { path = "../polaroid_builtins" }

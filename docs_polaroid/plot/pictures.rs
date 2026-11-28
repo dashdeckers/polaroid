@@ -62,7 +62,7 @@ pub(crate) fn same(
     name: &str,
     drawn: &str,
 ) -> Result {
-    let kept = PathBuf::from(format!("../docs/plot/pictures/{name}.svg"));
+    let kept = PathBuf::from(format!("../docs_polaroid/plot/pictures/{name}.svg"));
     if env::var("POLAROID_PICTURES").is_ok_and(|asked| asked == "write") {
         return Ok(fs::write(&kept, drawn)?);
     }

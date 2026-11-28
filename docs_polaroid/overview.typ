@@ -30,7 +30,7 @@ rule, said in the paragraph before it.
   column of pictures (@plot). Everything else is drawn as planned, and so is a program of its own, a
   person's program with more blocks. Two things are not decided at all: which crate of the editor
   draws a plot with Zink's widget, and which frames a plot card draws from. They are
-  drawn dotted. Every picture takes what is built from one list in `docs/figures.typ`, so a piece
+  drawn dotted. Every picture takes what is built from one list in `docs_polaroid/figures.typ`, so a piece
   changes its look in every picture at once when it lands. ]
 
 #legend
@@ -98,23 +98,23 @@ list of trees is the one part written by hand: a crate's tree is added when the 
 #tree("../polaroid_session/src/", modules("../polaroid_session/src/", "lib.rs"))
 #tree("../polaroid/src/", modules("../polaroid/src/", "main.rs"))
 
-The tests and the handbook live together in `docs/`. The tests in `docs/core/` are one test
-binary of the core, those in `docs/run/` one of the runner, those in `docs/builtins/` one of the
-built-ins, which both share the core's test blocks, those in `docs/utils/` one of the utils,
-which also tests `polaroid_plugin` through the utils' library, those in `docs/library/` one of
-the library, those in `docs/trust/` one of trust, those in `docs/plot/` one of the plots, which
-also keeps the example pictures in `docs/plot/pictures/`, those in `docs/session/` one of the
-session, which shares the core's and the runner's test blocks, and those in `docs/cli/` one of the
-command line, which runs the binary itself. `docs/plugin/panicking.rs`,
-`docs/plugin/another_polars.rs` and `docs/plugin/no_rows.rs` are no tests but small kernel libraries
-that those tests load, and `docs/plugin/queries.rs` has what the tests of utils and of the library
+The tests and the handbook live together in `docs_polaroid/`. The tests in `docs_polaroid/core/` are one test
+binary of the core, those in `docs_polaroid/run/` one of the runner, those in `docs_polaroid/builtins/` one of the
+built-ins, which both share the core's test blocks, those in `docs_polaroid/utils/` one of the utils,
+which also tests `polaroid_plugin` through the utils' library, those in `docs_polaroid/library/` one of
+the library, those in `docs_polaroid/trust/` one of trust, those in `docs_polaroid/plot/` one of the plots, which
+also keeps the example pictures in `docs_polaroid/plot/pictures/`, those in `docs_polaroid/session/` one of the
+session, which shares the core's and the runner's test blocks, and those in `docs_polaroid/cli/` one of the
+command line, which runs the binary itself. `docs_polaroid/plugin/panicking.rs`,
+`docs_polaroid/plugin/another_polars.rs` and `docs_polaroid/plugin/no_rows.rs` are no tests but small kernel libraries
+that those tests load, and `docs_polaroid/plugin/queries.rs` has what the tests of utils and of the library
 share: the built libraries, a frame, and both engines. The handbook shows the tests as its examples.
 
 *Everything runs from the top of the repository.* `cargo test --workspace` runs every test binary,
 and `cargo test --workspace --test core keep` runs the binary of the core and its tests whose
 names hold `keep`. Every build names `--workspace`, since a build of one crate alone can build
 Polars a second time. The handbook compiles with
-`typst compile --root . docs/handbook.typ docs/handbook.pdf`; the PDF is not in the
+`typst compile --root . docs_polaroid/handbook.typ docs_polaroid/handbook.pdf`; the PDF is not in the
 repository, and an example whose test is gone stops the handbook from compiling.
 
 #tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs") + modules("", "trust/main.rs") + modules("", "plot/main.rs") + modules("", "session/main.rs") + modules("", "cli/main.rs"))

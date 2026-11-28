@@ -32,7 +32,7 @@ pipeline          Pipeline: what check returns, and what a caller may ask of it
 check             check(): file, unfold, read, graph, targets, columns
 ```
 
-Each rule below is pinned by a test in `docs/core`, named after the rule. Beside some rules the
+Each rule below is pinned by a test in `docs_polaroid/core`, named after the rule. Beside some rules the
 handbook shows the test that explains it, cut down to the lines that matter.
 
 == Ids
@@ -290,7 +290,7 @@ look at the file as a whole, as "The file as a whole" says `check` does first.
   item("holes", body: false),
 )
 
-The tests of this section share a few helpers in `docs/core/names.rs`. They write expressions as
+The tests of this section share a few helpers in `docs_polaroid/core/names.rs`. They write expressions as
 Polars writes them, give a few blocks a schema as a registry would, and give the names of a shop.
 
 === How a name is written
@@ -584,8 +584,8 @@ it, or else the `with` of the use of the group the node is in.
 
 A fault of a name is a fault of the node that uses it, at stage `Args`, and its pointer is the
 arg that has the reference. The test `each_row_of_the_table_is_refused_with_its_reason_at_its_arg`
-in `docs/core/names/refused.rs` goes through every row of names, and
-`each_way_a_kernel_call_is_refused_with_its_reason_at_its_place` in `docs/core/kernels/refused.rs`
+in `docs_polaroid/core/names/refused.rs` goes through every row of names, and
+`each_way_a_kernel_call_is_refused_with_its_reason_at_its_place` in `docs_polaroid/core/kernels/refused.rs`
 every row of kernels' calls but the last, which has a test of its own beside it. A fault inside a
 kernel's kwargs starts with the kernel's name.
 
@@ -637,7 +637,7 @@ traits. The first is the block itself:
 
 #snip("../polaroid_core/src/block.rs", item("Block"), item("Input"))
 
-The tests of this section and the next use small blocks of their own, in `docs/core/blocks.rs` and
+The tests of this section and the next use small blocks of their own, in `docs_polaroid/core/blocks.rs` and
 its directory: a block of literal columns, a block that reads a CSV file, a block that makes a
 row of the path it was handed, a filter, a join, a split, a sink, a write of one file, a write of
 many files, and a block that panics. Later pieces use them too.
@@ -746,7 +746,7 @@ of the crate names only `Registry`.
 )
 
 The tests of this section register the tests' blocks with `registry()` from
-`docs/core/blocks/registry.rs`.
+`docs_polaroid/core/blocks/registry.rs`.
 
 - *A block is registered by its type, under the name a node gives in `block`.* The numbers of its
   inputs and outputs are read off its one `impl` of `Block`: the two `_` ask the compiler for
@@ -876,7 +876,7 @@ args, the graph, the targets and the columns. The pipeline has what they find.
   item("holes", body: false),
 )
 
-The tests of this section build a file from JSON with the helpers in `docs/core/check.rs`, and
+The tests of this section build a file from JSON with the helpers in `docs_polaroid/core/check.rs`, and
 check it with the tests' registry and an empty table of kernels.
 
 - *Every document gives a `Pipeline`,* and `check` returns no `Result` and never panics.

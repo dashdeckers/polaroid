@@ -6,7 +6,7 @@ edition = "2024"
 # the tests are the handbook's examples, so they live beside it
 [[test]]
 name = "library"
-path = "../docs/library/main.rs"
+path = "../docs_polaroid/library/main.rs"
 
 [dependencies]
 object = { version = "0.39", default-features = false, features = ["read", "std"] }

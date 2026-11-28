@@ -23,9 +23,9 @@ per kernel and two for `describe`.
   forwarders in each kernel library.
 
 This chapter is about Polars 0.55.2, whose plugin ABI is version 0.1. Each rule shown with an
-example is pinned by a test in `docs/utils/plugin/`, which loads the library that cargo built and
+example is pinned by a test in `docs_polaroid/utils/plugin/`, which loads the library that cargo built and
 calls it through Polars, as py-polars does, but the two of the last section, which are tests of
-the command line in `docs/cli/`.
+the command line in `docs_polaroid/cli/`.
 
 == The kernel
 
@@ -174,7 +174,7 @@ one text, the description as JSON. For `utils`, shortened:
   #example("utils/plugin/describe.rs", "the_description_through_polars_is_the_one_the_library_makes_in_process")
 - *The Polars version is written by `polaroid_plugin`,* from Polars' own `polars::VERSION`, in a
   library that exports `Describe<L>`, and never by its author. A library that writes `describe`
-  by hand can claim any version: the example library `docs/plugin/another_polars.rs` describes
+  by hand can claim any version: the example library `docs_polaroid/plugin/another_polars.rs` describes
   itself as one built with 0.54.0, through the same boundary.
   #example("utils/plugin/describe.rs", "a_library_built_with_another_polars_describes_that_version")
 - *Whether the library unwinds is written by `polaroid_plugin` too,* as `cfg!(panic = "unwind")`
@@ -182,7 +182,7 @@ one text, the description as JSON. For `utils`, shortened:
   `panic`, and `RUSTFLAGS`, to every crate it builds, and refuses `panic` for one package alone.
   Only a flag given to the library's crate alone, as `cargo rustc -- -C panic=abort` does, is not
   seen; the other way round, `polaroid_plugin` built to abort in a library that unwinds, does not
-  build. The example library `docs/plugin/aborting.rs` writes its `describe` by hand to say it does
+  build. The example library `docs_polaroid/plugin/aborting.rs` writes its `describe` by hand to say it does
   not unwind, since no library of this workspace can be built to abort without building Polars a
   second time.
 - *Each schema is derived from the struct that reads a kernel's kwargs,* whole on its own with
@@ -267,7 +267,7 @@ whole process. So every call runs under `catch_unwind`, and a panic becomes the 
 error output, which helps a developer find it. It prints once for each call that panics, so a
 query in the streaming engine may print it once per morsel; the library leaves the hook alone,
 since a library does not change its caller's. The tests load a small kernel library of their own,
-`docs/plugin/panicking.rs`, whose one kernel panics as a kernel with a bug would; none of the
+`docs_polaroid/plugin/panicking.rs`, whose one kernel panics as a kernel with a bug would; none of the
 seven kernels was found to panic on any input.
 
 #example("utils/plugin/panics.rs", "a_panic_when_a_kernel_runs_is_an_error_that_names_the_kernel_in_both_engines")

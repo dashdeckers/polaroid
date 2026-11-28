@@ -6,7 +6,7 @@ edition = "2024"
 # the tests are the handbook's examples, so they live beside it
 [[test]]
 name = "builtins"
-path = "../docs/builtins/main.rs"
+path = "../docs_polaroid/builtins/main.rs"
 
 [dependencies]
 # the reader of Excel sheets

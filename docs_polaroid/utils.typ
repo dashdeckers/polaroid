@@ -22,8 +22,8 @@ core.
 - *What can be refused from the types alone is refused at plan time,* before a row is read.
 
 The crate has all seven kernels of 2.0.0, and each gives through the library what it gives
-directly, in both engines of Polars. Each rule below is pinned by a test in `docs/utils`, named
-after the rule, but those of the groups, whose tests are in `docs/library/rebuilt/`, and the
+directly, in both engines of Polars. Each rule below is pinned by a test in `docs_polaroid/utils`, named
+after the rule, but those of the groups, whose tests are in `docs_polaroid/library/rebuilt/`, and the
 timings, which were measured once. Many of them are the Python package's own tests, carried over.
 
 == Kernels
@@ -35,7 +35,7 @@ planned; `call` returns the output column from the input columns when it runs.
 
 - *`field` and `call` agree:* the type planned is the type of the rows, in either engine of
   Polars. Most tests run a kernel inside a query through a small adapter that calls `field` and
-  `call` as Polars calls a plugin; those in `docs/utils/plugin/` call the library itself.
+  `call` as Polars calls a plugin; those in `docs_polaroid/utils/plugin/` call the library itself.
 - *A kernel takes exactly its inputs,* and refuses another number with the kernel's name.
 - *An input of one row is a literal and is broadcast* over the rows of the others; any other
   length that differs is refused.
@@ -455,13 +455,13 @@ wants to change it. A node uses one by its name, `utils.sample`, and gives its h
 { "id": "few", "block": "utils.sample", "inputs": ["trips/frame"], "with": { "n": 5 } }
 ```
 
-*The tests are the old blocks' tests, carried over,* in `docs/library/rebuilt/`. Each finds `utils`
+*The tests are the old blocks' tests, carried over,* in `docs_polaroid/library/rebuilt/`. Each finds `utils`
 with its library and its group files in a plugins directory made for the test, hands the groups to
 the registry with `Registry::plugin`, checks a pipeline file of a `table` and one use, and runs it
 with `polaroid_run`'s `collect`, comparing the rows with those of the plan collected in memory.
 Where an old test pinned what an old block refused, the test now pins what Polars does.
 
-#snip("../docs/library/rebuilt.rs", item("utils", body: true))
+#snip("../docs_polaroid/library/rebuilt.rs", item("utils", body: true))
 
 *Where the files are.* A plugin directory `utils` has the library and a directory `groups` beside
 it (@library, "Groups"). Nothing builds that directory: no build script copies the files.

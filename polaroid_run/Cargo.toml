@@ -6,7 +6,7 @@ edition = "2024"
 # the tests are the handbook's examples, so they live beside it
 [[test]]
 name = "run"
-path = "../docs/run/main.rs"
+path = "../docs_polaroid/run/main.rs"
 
 [dependencies]
 glob = "0.3"

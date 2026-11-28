@@ -223,8 +223,8 @@
   found
 }
 
-// Returns a path relative to docs/ as seen from the top of the repository.
-#let shown(path) = if path.starts-with("../") { path.slice(3) } else { "docs/" + path }
+// Returns a path relative to docs_polaroid/ as seen from the top of the repository.
+#let shown(path) = if path.starts-with("../") { path.slice(3) } else { "docs_polaroid/" + path }
 
 // Sets a line of text, with each part between backticks as code.
 #let quoted(line) = line.split("`").enumerate().map(((i, t)) => if calc.odd(i) { raw(t) } else { t }).join()
