@@ -8,6 +8,10 @@ license.workspace = true
 autotests = false
 autoexamples = false
 
+[[test]]
+name = "zink_d3"
+path = "../docs_zink/zink_d3/main.rs"
+
 [dependencies]
 jiff.workspace = true
 thiserror.workspace = true
