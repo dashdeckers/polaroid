@@ -8,6 +8,10 @@ license.workspace = true
 autotests = false
 autoexamples = false
 
+[[test]]
+name = "zink_palette"
+path = "../docs_zink/zink_palette/main.rs"
+
 [dependencies]
 zink_d3.workspace = true
 
