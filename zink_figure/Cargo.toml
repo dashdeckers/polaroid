@@ -16,6 +16,30 @@ helpers = []
 gif = ["png", "dep:gif"]
 pdf = ["dep:zink_pdf"]
 
+[[test]]
+name = "zink_figure"
+path = "../docs_zink/zink_figure/main.rs"
+
+[[example]]
+name = "trace"
+path = "../docs_zink/zink_figure/examples/trace.rs"
+required-features = ["png", "fonts"]
+
+[[example]]
+name = "scatter"
+path = "../docs_zink/zink_figure/examples/scatter.rs"
+required-features = ["png", "fonts"]
+
+[[example]]
+name = "wheels"
+path = "../docs_zink/zink_figure/examples/wheels.rs"
+required-features = ["png", "fonts"]
+
+[[example]]
+name = "presets"
+path = "../docs_zink/zink_figure/examples/presets.rs"
+required-features = ["png", "fonts", "helpers"]
+
 [dependencies]
 zink_d3.workspace = true
 zink_palette.workspace = true
