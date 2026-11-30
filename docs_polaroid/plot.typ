@@ -4,8 +4,8 @@
 = Plots <plot>
 
 The crate `polaroid_plot` has one block, `plot`, whose args are a plot spec and which adds a
-column `plot` of pictures to its frame, one picture for each figure. It draws with rustd3 at the
-revision polaroid pins, and uses only the core's public surface. The binary registers it beside the
+column `plot` of pictures to its frame, one picture for each figure. It draws with the Zink crates
+of this workspace, and uses only the core's public surface. The binary registers it beside the
 built-ins, in one call of `Registry::new`.
 
 #snip("../polaroid_plot/src/lib.rs", item("blocks"))
@@ -108,10 +108,10 @@ at each `y`, `cells` of an even grid, a `bar` from 0 to `y` at each `x`, and a `
   #example("plot/limits.rs", "a_hole_at_a_limit_takes_a_number_or_a_polars_expression")
 - *A rect without `y` and `y2` spans the whole height, and without `x` and `x2` the whole width;*
   its ends enter the fitting of their own axis only. One end without the other is refused, and so
-  is a tip on such a span, which rustd3 does not read.
+  is a tip on such a span, which Zink does not read.
   #example("plot/spans.rs", "a_rect_without_y_spans_the_whole_height_and_enters_only_the_fitting_of_x")
 - *A `rule_y` from `x` to `x2`, or a `rule_x` from `y` to `y2`, runs along a part of the plot,* and
-  its two ends enter the fitting of that other axis, as rustd3's rule has it.
+  its two ends enter the fitting of that other axis, as Zink's rule has it.
   #example("plot/spans.rs", "a_rule_from_x_to_x2_runs_along_part_of_the_plot_and_its_ends_enter_the_fitting_of_x")
 - *An `opacity` fades a line, the dots, a rect or a rule;* beside a `hue` the legend repeats it.
   #example("plot/spans.rs", "an_opacity_beside_a_hue_fades_the_marks_and_the_legend_repeats_it")
@@ -178,10 +178,10 @@ the outline of each marker alone, as matplotlib's `fillstyle`.
   `colour_axis.limits`, else over the numbers of the whole frame, with one colour bar. Dots
   take each its own colour; a line is drawn for each number, each in its colour, as seaborn's
   `lineplot` draws a hue of numbers. A dot whose number is null is not drawn, and a line of a
-  null number is drawn in the theme's grey, as rustd3 draws a colour it cannot find. A `rect`
+  null number is drawn in the theme's grey, as Zink draws a colour it cannot find. A `rect`
   refuses a hue of numbers.
   #example("plot/dots.rs", "a_hue_of_numbers_colours_dots_and_lines_along_the_ramp_of_the_whole_frame")
-- *The markers have no legend yet:* rustd3's legends are of colours. Where `hue` and `shape`
+- *The markers have no legend yet:* Zink's legends are of colours. Where `hue` and `shape`
   are one column, the legend of the hue shows each value's marker; where they are two, it shows
   plain dots, since its values are drawn in every marker.
   #example("plot/dots.rs", "a_hue_beside_the_markers_of_another_column_shows_plain_dots_in_its_legend")
@@ -196,7 +196,7 @@ the outline of each marker alone, as matplotlib's `fillstyle`.
 
 An `x` of texts, categories or booleans on `dots`, a `bar` or a `rule_x` stands each name at an
 even place, with the names as ticks, in the order they first come in the frame, the same in every
-figure and panel, as seaborn places a categorical axis; a `sort` above the plot orders them. The places are rustd3's band scale with matplotlib's
+figure and panel, as seaborn places a categorical axis; a `sort` above the plot orders them. The places are Zink's band scale with matplotlib's
 bar width, 0.8 of each step, and a dot or a rule stands at the middle of its name. One scale
 holds the names of every layer and panel that shares it.
 
@@ -215,7 +215,7 @@ holds the names of every layer and panel that shares it.
   each value takes its slot of the name's place, in the order of the hue's values.
   #example("plot/names.rs", "dodge_sets_the_values_of_a_hue_beside_each_other_at_each_name")
 - *`x_group` labels the names in groups under the axis,* once under each run of neighbouring
-  names of one group, with a line under the run, as rustd3's `axis::bottom(..).group(..)` draws
+  names of one group, with a line under the run, as Zink's `axis::bottom(..).group(..)` draws
   them. A name is its group and its text together, so `left` under `axle 1` and `left` under
   `axle 2` are two places; a layer without `x_group` stands its names apart from grouped ones.
   #example("plot/names.rs", "group_labels_stand_once_under_each_run_of_names_and_a_name_may_repeat_in_another")
@@ -249,7 +249,7 @@ a histogram's bins too.
   that leave out 0 cut the bars at the edge of the plot, as matplotlib does.
   #example("plot/bars.rs", "a_bar_on_a_log_axis_is_refused_at_its_scale")
 
-- *A bar takes no `colour` and no `opacity`:* rustd3's bar is filled in a colour of the theme or
+- *A bar takes no `colour` and no `opacity`:* Zink's bar is filled in a colour of the theme or
   of a palette's key alone. It refuses a hue of numbers.
   #example("plot/bars.rs", "a_bar_refuses_a_hue_of_numbers")
 
@@ -267,7 +267,7 @@ ramp, each segment in the colour of its own number, so earlier rows as data draw
 #example("plot/segments.rs", "a_segment_runs_from_x_y_to_x2_y2_and_both_ends_enter_the_fitting")
 #example("plot/segments.rs", "a_segment_takes_both_ends")
 
-- *A segment has no arrow head yet:* rustd3 has no head at the end of a line, so the layer has
+- *A segment has no arrow head yet:* Zink has no head at the end of a line, so the layer has
   no field for it.
 
 #figure(image("plot/pictures/trails.svg", width: 80%), caption: [`trails`: the moves of three
@@ -279,14 +279,14 @@ Each row is drawn alone, inside Polars, as an elementwise map from the row's cha
 picture: a PNG of two pixels to each of the figure, or an SVG's text as bytes. A row that cannot
 be drawn fails the run, and Polars' text names the row and the channel, for now, since a fault
 only crosses Polars as text. A panic while drawing is caught and named the same way; no
-test pins it, since no input found makes rustd3 panic.
+test pins it, since no input found makes Zink panic.
 
 #example("plot/block.rs", "a_row_that_cannot_be_drawn_fails_the_run_with_its_row_and_its_channel")
 
 - *Rows without their pictures draw none:* Polars leaves the map out of a plan that drops
   `plot`, so the editor can ask for the rows alone.
 - *`draw` returns the figure of each row,* given the plot, the columns of its input and the rows
-  without pictures, working out the keys once; the tests read it through rustd3's own readers, as
+  without pictures, working out the keys once; the tests read it through Zink's own readers, as
   the editor will show it.
   #example("plot/figures.rs", "a_point_says_its_tip_channels_under_the_cursor")
 - *`picture` returns the bytes of one row's picture by the code the block runs for each row,* so a
@@ -312,7 +312,7 @@ test pins it, since no input found makes rustd3 panic.
 
 The example plots, each its first figure, are stored as SVG files in `docs_polaroid/plot/pictures`
 and compared byte for byte. A missing picture fails its test; `POLAROID_PICTURES=write` writes
-them all again, on purpose, when rustd3 moves.
+them all again, on purpose, when Zink draws differently.
 
 #figure(image("plot/pictures/peak.svg", width: 85%), caption: [`peak`: two spectra for each case,
   coloured by curve, the window shaded and the order marked])
@@ -367,7 +367,7 @@ colour: a value a figure lacks leaves its panel in place and empty.
   #example("plot/cells.rs", "a_log_colour_axis_leaves_out_a_cell_at_0_or_below_as_if_it_were_null")
 - *An axis not shared is fitted for each panel as the shared one is fitted for all,* by its
   `fit` and `scale`; `limits` hold in every panel. Each panel draws its tick labels, and the
-  row or column keeps one axis title, as matplotlib's: rustd3 joins the equal titles of
+  row or column keeps one axis title, as matplotlib's: Zink joins the equal titles of
   neighbours whatever their scales. Spans and rules over the whole height or width cover each
   panel and enter only the fitting of their own axis.
   #example("plot/share.rs", "an_axis_not_shared_fits_each_panel_to_its_own_rows_under_one_title")
@@ -378,7 +378,7 @@ colour: a value a figure lacks leaves its panel in place and empty.
   with one panel there is nothing to share, and seaborn takes the fields there too; the `panels`
   have their own axes when the fields are left out, so false says what is drawn there.
   #example("plot/share.rs", "sharing_left_out_true_or_false_where_nothing_is_shared_draws_the_same_bytes")
-- *A panel without rows under its own axes is drawn empty from 0 to 1,* as rustd3 draws a scale
+- *A panel without rows under its own axes is drawn empty from 0 to 1,* as Zink draws a scale
   with nothing to fit.
   #example("plot/share.rs", "a_panel_without_rows_under_own_axes_is_drawn_empty_from_0_to_1")
 - *Cells under own axes lie on the positions of their own panel,* since the even grid is judged
@@ -389,7 +389,7 @@ colour: a value a figure lacks leaves its panel in place and empty.
   grid, such as milliseconds over a long time, takes memory for every cell it could have.
 - *A hue of numbers is for dots, lines, segments and cells.*
 - *Names on an axis of cells stand at their ranks,* 0 for the first name as it first comes, 1
-  for the next, the names written as the ticks: rustd3's image takes numbers only, so the cells
+  for the next, the names written as the ticks: Zink's image takes numbers only, so the cells
   take the names of the axis of names at their ranks rather than its band. Names on y count up
   from the bottom. Cells and another mark with names on one x are refused, since the one stands
   them at ranks and the other at even places.
@@ -444,7 +444,7 @@ which of its facets. In a panel without a facet they speak of nothing and are re
 
 A shared scale is fitted over the rows of every panel that shares it, by the rule one panel is
 fitted by, so cells and a margin beside them line up. An axis whose scale a panel further out
-on its side also shows is inner: rustd3 leaves out its tick labels, and its title unless a
+on its side also shows is inner: Zink leaves out its tick labels, and its title unless a
 person wrote it in `label`, as matplotlib draws a label set on a shared axis; a title taken from
 the layers is left to the outer panel. Inner is judged by the panels, not by the grid's edge: a
 panel over a `null` cell keeps its tick labels. Panels that share nothing keep their own titles,
@@ -478,7 +478,7 @@ and only facets join the equal titles of neighbours, also the facets of two face
   #example("plot/split.rs", "the_facet_titles_stand_over_their_panel_and_faceted_panels_join_their_equal_axis_titles")
   #example("plot/split.rs", "no_two_panels_overlap_in_any_grid_of_facets_and_nulls")
 - *A facet in a panel is refused where the grid cannot draw it:* two panels of one column (row)
-  split into different counts, at the later panel's `facet` as the figure draws, since rustd3
+  split into different counts, at the later panel's `facet` as the figure draws, since Zink
   has one grid of tracks; a top-level `sharex` (`sharey`) that joins a panel drawn across a
   split with the facets of that split, since one scale cannot line up under several; and facets
   with their own scale on an axis their panel shares with another panel. A panel's `sharex`
@@ -532,9 +532,11 @@ and only facets join the equal titles of neighbours, also the facets of two face
   four cases as cells, each case's `level` over the orders above with `sharex` `"col"`, and its
   mean beside with `sharey` `"row"`])
 
-== rustd3's revision
+== Where Zink came from
 
-polaroid pins rustd3 at revision `c9f7cb9` of its branch `polaroid`, which added the four things
-the plots asked of it: the span over the whole height or width, an opacity beside a palette's
-colour, a rule from one end to another, and one title for the shared axes of facets whose scales
-are their own.
+The Zink crates were Zink until 2026-12-09, and came into this workspace from its revision
+`c9f7cb9`, which polaroid had pinned and which had added the four things the plots asked of it:
+the span over the whole height or width, an opacity beside a palette's colour, a rule from one
+end to another, and one title for the shared axes of facets whose scales are their own. The
+pictures above stayed the same bytes through the move. Zink has a handbook of its own,
+`docs_zink/handbook.typ`.

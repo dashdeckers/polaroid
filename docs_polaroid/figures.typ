@@ -107,7 +107,7 @@
   piece((0.5, 0), "polaroid_gui", named(`polaroid-gui`, [the editor's program, \ in `polaroid_gui`]), name: <prog>),
   piece((3.5, 0), "polaroid", named(`polaroid`, [the command line, \ a program]), name: <bin>),
   piece((0.5, 1), "polaroid_gui", named(`polaroid_gui`, [the editor: window, \ canvas, cards]), name: <gui>),
-  piece((2, 1), "polaroid_plot", named(`polaroid_plot`, [the block `plot`, \ drawn by rustd3]), name: <plot>),
+  piece((2, 1), "polaroid_plot", named(`polaroid_plot`, [the block `plot`, \ drawn by Zink]), name: <plot>),
   piece((3, 1), "polaroid_builtins", named(`polaroid_builtins`, [the built-in blocks \ and methods]), name: <blocks>),
   piece((4.5, 1), "polaroid_trust", named(`polaroid_trust`, [the user directory, \ plugins directories, \ the libraries allowed]), name: <trust>),
   piece((0, 2), "polaroid_iced", named(`polaroid_iced`, [widgets of iced: \ theme, surface, table]), name: <iced>),

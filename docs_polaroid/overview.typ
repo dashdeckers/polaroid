@@ -110,12 +110,17 @@ command line, which runs the binary itself. `docs_polaroid/plugin/panicking.rs`,
 that those tests load, and `docs_polaroid/plugin/queries.rs` has what the tests of utils and of the library
 share: the built libraries, a frame, and both engines. The handbook shows the tests as its examples.
 
+The drawing crates, Zink, are in the same workspace: eleven crates `zink_*` at its top, with their
+tests, their examples and a handbook of their own in `docs_zink/`. `polaroid_plot`
+is the only crate of polaroid's that uses them.
+
 *Everything runs from the top of the repository.* `cargo test --workspace` runs every test binary,
 and `cargo test --workspace --test core keep` runs the binary of the core and its tests whose
 names hold `keep`. Every build names `--workspace`, since a build of one crate alone can build
 Polars a second time. The handbook compiles with
-`typst compile --root . docs_polaroid/handbook.typ docs_polaroid/handbook.pdf`; the PDF is not in the
-repository, and an example whose test is gone stops the handbook from compiling.
+`typst compile --root . docs_polaroid/handbook.typ docs_polaroid/handbook.pdf`, and Zink's with the
+same line for `docs_zink`; the PDFs are not in the repository, and an example whose test is gone
+stops its handbook from compiling.
 
 #tree("", chapters("", "handbook.typ") + modules("", "core/main.rs") + modules("", "run/main.rs") + modules("", "builtins/main.rs") + modules("", "utils/main.rs") + modules("", "library/main.rs") + modules("", "trust/main.rs") + modules("", "plot/main.rs") + modules("", "session/main.rs") + modules("", "cli/main.rs"))
 
