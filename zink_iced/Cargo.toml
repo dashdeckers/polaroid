@@ -14,6 +14,18 @@ default = ["fonts"]
 fonts = ["dep:zink_fonts", "zink_figure?/fonts"]
 figure = ["dep:zink_figure", "zink_figure/png", "dep:zink_list", "dep:zink_text", "dep:zink_raster"]
 
+[[test]]
+name = "zink_iced"
+path = "../docs_zink/zink_iced/main.rs"
+
+[[example]]
+name = "canvas"
+path = "../docs_zink/zink_iced/examples/canvas.rs"
+
+[[example]]
+name = "focus_context"
+path = "../docs_zink/zink_iced/examples/focus_context/main.rs"
+
 [dependencies]
 zink_d3.workspace = true
 zink_series.workspace = true

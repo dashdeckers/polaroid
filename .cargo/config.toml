@@ -1,0 +1,3 @@
+[env]
+# the widget's tests draw in software: started together on a GPU, they have crashed their binary
+ICED_TEST_BACKEND = "vello-cpu"
