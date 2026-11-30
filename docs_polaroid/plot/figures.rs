@@ -1,4 +1,4 @@
-//! The figures drawn of the example rows, read through rustd3's own readers.
+//! The figures drawn of the example rows, read through Zink's own readers.
 
 use serde_json::json;
 

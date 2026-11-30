@@ -1,4 +1,4 @@
-//! One figure of rustd3 drawn from one row of the gathered frame.
+//! One figure of Zink drawn from one row of the gathered frame.
 
 mod bars;
 mod cells;
@@ -21,11 +21,11 @@ use std::rc::Rc;
 
 use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, IntoLazy, PolarsResult, Schema};
-use rustd3_core::format;
-use rustd3_core::scale::{self, AnyContinuous};
-use rustd3_figure::scale::{Fit as Fitted, ScaleRef};
-use rustd3_figure::theme::{Context, Style};
-use rustd3_figure::{Figure, Theme as Themed, axis};
+use zink_d3::format;
+use zink_d3::scale::{self, AnyContinuous};
+use zink_figure::scale::{Fit as Fitted, ScaleRef};
+use zink_figure::theme::{Context, Style};
+use zink_figure::{Figure, Theme as Themed, axis};
 
 use self::colours::Colours;
 use self::facets::Facets;
@@ -227,7 +227,7 @@ pub(crate) fn figure(
     Ok(figure)
 }
 
-/// Returns rustd3's theme of the plot's style at a notebook's size, its palette the plot's.
+/// Returns Zink's theme of the plot's style at a notebook's size, its palette the plot's.
 fn theme(plot: &Plot) -> Themed {
     let style = match plot.theme {
         Theme::Ticks => Style::Ticks,

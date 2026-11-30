@@ -2,8 +2,8 @@
 
 use polaroid_core::Pointer;
 use polaroid_core::schema::field;
-use rustd3_figure::kurbo::Rect;
 use serde_json::{Value, json};
+use zink_list::kurbo::Rect;
 
 use super::panels::{areas, with};
 use super::pictures::{picture, size};

@@ -1,6 +1,6 @@
 //! The facets of a panel: a column for each value of `facet`, a row for each of `facet_rows`.
 
-use rustd3_figure::Figure;
+use zink_figure::Figure;
 
 use super::Row;
 use super::tracks::Tracks;

@@ -3,9 +3,10 @@
 use std::path::PathBuf;
 use std::{env, fs};
 
-use rustd3_figure::kurbo::Size;
-use rustd3_figure::{Figure, lower, svg};
 use serde_json::Value;
+use zink_figure::Figure;
+use zink_list::kurbo::Size;
+use zink_list::lower;
 
 use super::examples::{
     axles,
@@ -24,7 +25,7 @@ use super::examples::{
 };
 use super::{Result, figures};
 
-/// Returns the SVG of the first figure of `example`, clean by rustd3's check, with `<text>`.
+/// Returns the SVG of the first figure of `example`, clean by Zink's check, with `<text>`.
 pub(crate) fn picture((rows, args): (Value, Value)) -> Result<String> {
     let size = size(&args)?;
     let figure = figures(rows, args)?
@@ -52,9 +53,9 @@ pub(crate) fn svg_of(
     figure: &Figure<'static>,
     size: Size,
 ) -> Result<String> {
-    let lowered = lower::lower(&figure.draw(size), svg::CAPS)?;
-    let options = svg::Options::default().text(svg::Text::Elements);
-    Ok(svg::write(&lowered.list, &options)?)
+    let lowered = lower::lower(&figure.draw(size), zink_svg::CAPS, zink_raster::SWEEP)?;
+    let options = zink_svg::Options::default().text(zink_svg::Text::Elements);
+    Ok(zink_svg::write(&lowered.list, &options)?)
 }
 
 /// Checks `drawn` against the picture `name`; with `POLAROID_PICTURES=write` it writes it instead.

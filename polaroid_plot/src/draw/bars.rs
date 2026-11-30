@@ -1,10 +1,10 @@
 //! A mark of bars from 0 to `y`, at names or at numbers on x.
 
 use polaroid_core::Refusal;
-use rustd3_core::scale::AnyContinuous;
-use rustd3_figure::Panel;
-use rustd3_figure::mark::{BarY, bar_y};
-use rustd3_figure::scale::Position;
+use zink_d3::scale::AnyContinuous;
+use zink_figure::Panel;
+use zink_figure::mark::{BarY, bar_y};
+use zink_figure::scale::Position;
 
 use super::groups::Group;
 use super::items::Items;

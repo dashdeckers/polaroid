@@ -4,10 +4,10 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use polaroid_core::Refusal;
-use rustd3_core::scale::{self, AnyContinuous, Band};
-use rustd3_figure::Figure;
-use rustd3_figure::axis::{self, Nested};
-use rustd3_figure::scale::ScaleRef;
+use zink_d3::scale::{self, AnyContinuous, Band};
+use zink_figure::Figure;
+use zink_figure::axis::{self, Nested};
+use zink_figure::scale::ScaleRef;
 
 use super::Row;
 use super::facets::Facets;

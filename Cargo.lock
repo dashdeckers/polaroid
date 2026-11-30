@@ -4218,12 +4218,16 @@ dependencies = [
  "polaroid_core",
  "polaroid_run",
  "polars",
- "rustd3-core",
- "rustd3-figure",
  "schemars",
  "serde",
  "serde_json",
  "strum",
+ "zink_d3",
+ "zink_figure",
+ "zink_list",
+ "zink_palette",
+ "zink_raster",
+ "zink_svg",
 ]
 
 [[package]]
@@ -5640,38 +5644,6 @@ checksum = "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92"
 dependencies = [
  "semver",
 ]
-
-[[package]]
-name = "rustd3-core"
-version = "0.1.0"
-source = "git+https://github.com/dashdeckers/rustd3?rev=c9f7cb9f3e99c3cdf12ba91a4d1ed084b5814f93#c9f7cb9f3e99c3cdf12ba91a4d1ed084b5814f93"
-dependencies = [
- "jiff",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "rustd3-figure"
-version = "0.1.0"
-source = "git+https://github.com/dashdeckers/rustd3?rev=c9f7cb9f3e99c3cdf12ba91a4d1ed084b5814f93#c9f7cb9f3e99c3cdf12ba91a4d1ed084b5814f93"
-dependencies = [
- "kurbo",
- "peniko",
- "png",
- "rustd3-core",
- "rustd3-fonts",
- "thiserror 2.0.21",
- "ttf-parser",
- "typst",
- "typst-layout",
- "vello_cpu 0.4.0",
-]
-
-[[package]]
-name = "rustd3-fonts"
-version = "0.1.0"
-source = "git+https://github.com/dashdeckers/rustd3?rev=c9f7cb9f3e99c3cdf12ba91a4d1ed084b5814f93#c9f7cb9f3e99c3cdf12ba91a4d1ed084b5814f93"
 
 [[package]]
 name = "rustfft"

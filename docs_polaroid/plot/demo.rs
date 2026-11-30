@@ -1,7 +1,7 @@
 //! The methods demo's first three plots, on made-up long rows of the shape its frames have.
 
-use rustd3_figure::Figure;
 use serde_json::{Value, json};
+use zink_figure::Figure;
 
 use super::{Result, column, faults, figures, first, set};
 

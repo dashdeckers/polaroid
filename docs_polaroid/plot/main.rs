@@ -43,8 +43,8 @@ use polaroid_core::{
 };
 use polaroid_plot::{Plot, draw};
 use polars::prelude::{DataFrame, Engine, LazyFrame, OptFlags, cols};
-use rustd3_figure::Figure;
 use serde_json::{Value, json};
+use zink_figure::Figure;
 
 /// The result of a test: any error fails it.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;

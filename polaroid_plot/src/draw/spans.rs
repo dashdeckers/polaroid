@@ -1,11 +1,11 @@
 //! The marks with two ends: rects, the spans of a rect over the whole plot, and rules.
 
 use polaroid_core::Refusal;
-use rustd3_core::color::Rgb;
-use rustd3_core::scale::AnyContinuous;
-use rustd3_figure::Panel;
-use rustd3_figure::mark::{Rule, rect, rule_x, rule_y, span_x, span_y};
-use rustd3_figure::scale::{Position, ScaleRef};
+use zink_d3::color::Rgb;
+use zink_d3::scale::AnyContinuous;
+use zink_figure::Panel;
+use zink_figure::mark::{Rule, rect, rule_x, rule_y, span_x, span_y};
+use zink_figure::scale::{Position, ScaleRef};
 
 use super::colours::Keys;
 use super::groups::Group;

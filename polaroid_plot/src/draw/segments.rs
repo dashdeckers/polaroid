@@ -1,8 +1,8 @@
 //! A mark of segments: a straight line from (`x`, `y`) to (`x2`, `y2`) at each item.
 
 use polaroid_core::Refusal;
-use rustd3_figure::Panel;
-use rustd3_figure::mark::line;
+use zink_figure::Panel;
+use zink_figure::mark::line;
 
 use super::groups::Group;
 use super::items::Items;

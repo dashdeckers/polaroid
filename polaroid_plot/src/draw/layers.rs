@@ -1,12 +1,12 @@
 //! Each layer drawn into its facets: a mark for each hue and series, at the layer's items.
 
 use polaroid_core::Refusal;
-use rustd3_core::color::Rgb;
-use rustd3_core::scale::AnyContinuous;
-use rustd3_figure::layout::Cell;
-use rustd3_figure::mark::line;
-use rustd3_figure::scale::ScaleRef;
-use rustd3_figure::{Figure, Panel};
+use zink_d3::color::Rgb;
+use zink_d3::scale::AnyContinuous;
+use zink_figure::layout::Cell;
+use zink_figure::mark::line;
+use zink_figure::scale::ScaleRef;
+use zink_figure::{Figure, Panel};
 
 use super::Row;
 use super::bars::bars;

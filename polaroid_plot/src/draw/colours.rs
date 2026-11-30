@@ -3,14 +3,14 @@
 use std::collections::BTreeMap;
 
 use polars::prelude::PlSmallStr;
-use rustd3_core::color::Rgb;
-use rustd3_core::scale::{self, Ordinal};
-use rustd3_core::{format, scheme};
-use rustd3_figure::colorbar::colorbar;
-use rustd3_figure::layout::Cell as Drawn;
-use rustd3_figure::legend::{Guide, Inset, Slot, Swatch, legend};
-use rustd3_figure::scale::ScaleRef;
-use rustd3_figure::{Figure, theme};
+use zink_d3::color::Rgb;
+use zink_d3::format;
+use zink_d3::scale::{self, Ordinal};
+use zink_figure::colorbar::colorbar;
+use zink_figure::layout::Cell as Drawn;
+use zink_figure::legend::{Guide, Inset, Slot, Swatch, legend};
+use zink_figure::scale::ScaleRef;
+use zink_figure::{Figure, theme};
 
 use super::Row;
 use super::items::items;
@@ -39,9 +39,9 @@ type Bar = (Ramped, Cell, ColourAxis, String);
 /// Returns the colours of `palette`, in order.
 pub(crate) fn palette(palette: Palette) -> &'static [Rgb] {
     match palette {
-        Palette::Tab10 => &scheme::CATEGORY10,
-        Palette::Colorblind => &scheme::COLORBLIND,
-        Palette::Deep => &scheme::DEEP,
+        Palette::Tab10 => &zink_palette::CATEGORY10,
+        Palette::Colorblind => &zink_palette::COLORBLIND,
+        Palette::Deep => &zink_palette::DEEP,
         Palette::Muted => &theme::palette::MUTED,
         Palette::Pastel => &theme::palette::PASTEL,
         Palette::Bright => &theme::palette::BRIGHT,

@@ -6,7 +6,7 @@ mod shares;
 use std::collections::BTreeMap;
 
 use polaroid_core::{Pointer, Refusal};
-use rustd3_core::format;
+use zink_d3::format;
 
 pub(crate) use self::layer::colour_of;
 use self::layer::valid_layer;

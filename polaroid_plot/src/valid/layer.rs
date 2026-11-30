@@ -1,7 +1,7 @@
 //! The rules of one layer's args: the fields of its mark, its colour, opacity and pairs of ends.
 
 use polaroid_core::Refusal;
-use rustd3_core::color::Rgb;
+use zink_d3::color::Rgb;
 
 use crate::spec::{Field, Layer, Mark};
 

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use polaroid_core::Refusal;
-use rustd3_figure::layout::{Cell, Grid};
+use zink_figure::layout::{Cell, Grid};
 
 use super::facets::Facets;
 use crate::spec::Plot;

@@ -1,8 +1,8 @@
 //! Dots: a size, a marker for each value of `shape` or one `marker`, hollow ones, a hue of numbers.
 
 use polaroid_core::Stage;
-use rustd3_figure::kurbo::Size;
 use serde_json::{Value, json};
+use zink_list::kurbo::Size;
 
 use super::pictures::{picture, same, svg_of};
 use super::{Result, column, faults, figures};

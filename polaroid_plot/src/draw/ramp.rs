@@ -1,11 +1,10 @@
 //! The ramp of a colour of numbers: its colours, its kind, and its ends over the whole frame.
 
-use rustd3_core::color::Rgb;
-use rustd3_core::scale::transform::{Any, Identity, Log, Pow, Symlog};
-use rustd3_core::scale::{self, Sequential};
-use rustd3_core::scheme;
-use rustd3_figure::Figure;
-use rustd3_figure::scale::ScaleRef;
+use zink_d3::color::Rgb;
+use zink_d3::scale::transform::{Any, Identity, Log, Pow, Symlog};
+use zink_d3::scale::{self, Sequential};
+use zink_figure::Figure;
+use zink_figure::scale::ScaleRef;
 
 use crate::spec::{ColourAxis, Ramp, Scale};
 use crate::value::Value;
@@ -21,10 +20,10 @@ pub(super) fn ramp(
     figure: &mut Figure<'static>,
 ) -> Ramped {
     let colours: fn(f64) -> Rgb = match colours {
-        Ramp::Viridis => scheme::viridis,
-        Ramp::Magma => scheme::magma,
-        Ramp::Inferno => scheme::inferno,
-        Ramp::Plasma => scheme::plasma,
+        Ramp::Viridis => zink_palette::viridis,
+        Ramp::Magma => zink_palette::magma,
+        Ramp::Inferno => zink_palette::inferno,
+        Ramp::Plasma => zink_palette::plasma,
     };
     let transform = match axis.scale {
         Scale::Linear => Any::Identity(Identity),

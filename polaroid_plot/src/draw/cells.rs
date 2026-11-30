@@ -1,8 +1,8 @@
 //! The even grid of a layer of cells in one panel: where each cell is, and its number.
 
 use polaroid_core::Refusal;
-use rustd3_figure::Panel;
-use rustd3_figure::mark::{Grid, image};
+use zink_figure::Panel;
+use zink_figure::mark::{Grid, image};
 
 use super::items::Items;
 use super::layers::Numbers;

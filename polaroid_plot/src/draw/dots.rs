@@ -1,11 +1,11 @@
 //! A mark of dots: its marker, size and colours, at numbers or at names on x.
 
 use polaroid_core::Refusal;
-use rustd3_core::scale::AnyContinuous;
-use rustd3_core::shape::Symbol;
-use rustd3_figure::Panel;
-use rustd3_figure::mark::{Dots, dots};
-use rustd3_figure::scale::Position;
+use zink_d3::scale::AnyContinuous;
+use zink_d3::shape::Symbol;
+use zink_figure::Panel;
+use zink_figure::mark::{Dots, dots};
+use zink_figure::scale::Position;
 
 use super::groups::Group;
 use super::items::Items;

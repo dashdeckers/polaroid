@@ -2,10 +2,10 @@
 
 use polaroid_core::Pointer;
 use polaroid_core::schema::field;
-use rustd3_figure::cache::Cache;
-use rustd3_figure::kurbo::{Rect, Size};
-use rustd3_figure::{Figure, Held, Target};
 use serde_json::{Value, json};
+use zink_figure::cache::Cache;
+use zink_figure::{Figure, Held, Target};
+use zink_list::kurbo::{Rect, Size};
 
 use super::pictures::{size, svg_of};
 use super::spans::words;

@@ -1,7 +1,7 @@
 //! `col_wrap`: the facets of a `facet` in rows of a count, as seaborn's `col_wrap`.
 
-use rustd3_figure::kurbo::Rect;
 use serde_json::{Value, json};
+use zink_list::kurbo::Rect;
 
 use super::panels::{areas, with};
 use super::pictures::{picture, size};

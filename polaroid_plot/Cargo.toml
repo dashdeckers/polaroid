@@ -14,21 +14,21 @@ schemars = "1.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 strum = { version = "0.27.2", features = ["derive"] }
+zink_d3.workspace = true
+zink_list.workspace = true
+zink_palette.workspace = true
+zink_raster.workspace = true
+zink_svg.workspace = true
 
 [dependencies.polars]
 version = "=0.55.2"
 default-features = false
 features = ["dtype-struct", "lazy"]
 
-# the drawing library, at the revision polaroid pins; `png` writes the images
-[dependencies.rustd3-core]
-git = "https://github.com/dashdeckers/rustd3"
-rev = "c9f7cb9f3e99c3cdf12ba91a4d1ed084b5814f93"
-
-[dependencies.rustd3-figure]
-git = "https://github.com/dashdeckers/rustd3"
-rev = "c9f7cb9f3e99c3cdf12ba91a4d1ed084b5814f93"
-features = ["png"]
+# the drawing crates of this workspace; `png` writes the images
+[dependencies.zink_figure]
+workspace = true
+features = ["fonts", "png"]
 
 # the tests check files of nodes with the built-in `table` as their source of rows, and collect
 # them through the runner as the editor does
