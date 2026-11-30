@@ -1,5 +1,6 @@
 //! The rules of a plot's args, judged on the args alone.
 
+mod grid;
 mod layer;
 mod shares;
 
@@ -8,10 +9,11 @@ use std::collections::BTreeMap;
 use polaroid_core::{Pointer, Refusal};
 use zink_d3::format;
 
+use self::grid::{valid_grid, valid_wraps};
 pub(crate) use self::layer::colour_of;
 use self::layer::valid_layer;
 use self::shares::valid_shares;
-use crate::spec::{Axis, Mark, Plot, Scale, key};
+use crate::spec::{ColourAxis, Mark, Plot, Scale, key};
 
 /// Refuses a field outside its mark's row, a size, colour, axis, opacity or grid it cannot draw.
 pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
@@ -26,11 +28,12 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             ));
         }
     }
+    let grid = plot.grid();
     valid_grid(plot)?;
-    valid_wraps(plot)?;
-    valid_shares(plot)?;
+    valid_wraps(&grid)?;
+    valid_shares(plot, &grid)?;
     let mut firsts = BTreeMap::new();
-    for (at, cell, panel) in plot.grid() {
+    for (at, cell, panel) in &grid {
         if panel
             .layers
             .is_empty()
@@ -71,7 +74,7 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             valid_axis(numbers, axis.scale, &axis.format, &place)?;
             let made = (axis.scale, axis.limits.clone(), axis.fit);
             let (first, kept) = firsts
-                .entry((name, key(share, false, cell)))
+                .entry((name, key(share, false, *cell)))
                 .or_insert_with(|| (place.clone(), made.clone()));
             if *kept != made {
                 let why = format!(
@@ -79,6 +82,9 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
                 );
                 return Err(Refusal::at(&place, why));
             }
+        }
+        if let Some(colour) = &panel.colour_axis {
+            valid_colour(colour, at)?;
         }
     }
     for (value, colour) in &plot.colours {
@@ -88,141 +94,7 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             ..Refusal::of(why)
         })?;
     }
-    for (at, colour) in std::iter::once((String::new(), &plot.colour_axis)).chain(
-        plot.grid()
-            .iter()
-            .filter_map(|(at, _, panel)| {
-                Some((
-                    at.clone(),
-                    panel
-                        .colour_axis
-                        .as_ref()?,
-                ))
-            })
-            .collect::<Vec<_>>(),
-    ) {
-        valid_axis(
-            colour.limits,
-            colour.scale,
-            &colour.format,
-            &format!("{at}/colour_axis"),
-        )?;
-    }
-    Ok(())
-}
-
-/// Refuses ratios that do not fit `panels`, and beside `panels` a short row or a one-panel field.
-fn valid_grid(plot: &Plot) -> Result<(), Refusal> {
-    let (rows, widest) = (plot.panels.len(), plot.widest());
-    for (at, ratios, count, track) in [
-        ("/height_ratios", &plot.height_ratios, rows, "row"),
-        ("/width_ratios", &plot.width_ratios, widest, "column"),
-    ] {
-        let Some(ratios) = ratios else {
-            continue;
-        };
-        if rows == 0 {
-            return Err(Refusal::at(at, "ratios go with `panels`"));
-        }
-        if ratios.len() != count {
-            let given = ratios.len();
-            let why =
-                format!("one ratio a {track} of `panels`, which has {count}; this has {given}");
-            return Err(Refusal::at(at, why));
-        }
-        if let Some((i, ratio)) = ratios
-            .iter()
-            .enumerate()
-            .find(|(_, ratio)| !(ratio.is_finite() && **ratio > 0.0))
-        {
-            let why = format!("a ratio is more than 0, not {ratio}");
-            return Err(Refusal::at(&format!("{at}/{i}"), why));
-        }
-    }
-    if rows == 0 {
-        return Ok(());
-    }
-    let own = "each of the `panels` has its own `layers`, `x_axis` and `y_axis`";
-    let facet = "a facet goes into the panel it splits, beside its `layers`";
-    let beside = [
-        (
-            "/layers",
-            !plot
-                .layers
-                .is_empty(),
-            own,
-        ),
-        ("/x_axis", plot.x_axis != Axis::default(), own),
-        ("/y_axis", plot.y_axis != Axis::default(), own),
-        ("/facet", plot.facet.is_some(), facet),
-        (
-            "/col_wrap",
-            plot.col_wrap
-                .is_some(),
-            facet,
-        ),
-        (
-            "/facet_rows",
-            plot.facet_rows
-                .is_some(),
-            facet,
-        ),
-    ];
-    if let Some((at, _, why)) = beside
-        .into_iter()
-        .find(|(_, given, _)| *given)
-    {
-        return Err(Refusal::at(at, why));
-    }
-    if let Some(r) = plot
-        .panels
-        .iter()
-        .position(|row| row.len() < widest)
-    {
-        let why =
-            format!("a row has a cell for each of the {widest} columns: `null` leaves one empty");
-        return Err(Refusal::at(&format!("/panels/{r}"), why));
-    }
-    if !plot
-        .panels
-        .iter()
-        .flatten()
-        .any(Option::is_some)
-    {
-        let why = "a plot has a panel or more: `null` leaves a cell empty";
-        return Err(Refusal::at("/panels", why));
-    }
-    Ok(())
-}
-
-/// Refuses a title on a faceted panel, and a `col_wrap` without `facet`, beside `facet_rows`, or 0.
-fn valid_wraps(plot: &Plot) -> Result<(), Refusal> {
-    for (at, _, panel) in plot.grid() {
-        if panel
-            .title
-            .is_some()
-            && (panel
-                .facet
-                .is_some()
-                || panel
-                    .facet_rows
-                    .is_some())
-        {
-            let why = "a faceted panel is titled by its facets: leave out `title`";
-            return Err(Refusal::at(&format!("{at}/title"), why));
-        }
-        let Some(wrap) = panel.col_wrap else {
-            continue;
-        };
-        let why = match (&panel.facet, &panel.facet_rows, wrap) {
-            (None, ..) => "`col_wrap` wraps the facets of a `facet`, and there is none",
-            (_, Some(_), _) => "a wrapped `facet` makes its own rows: leave out `facet_rows`",
-            (.., 0) => "`col_wrap` is a count of facets in a row, 1 or more",
-            _ => continue,
-        };
-        return Err(Refusal::at(&format!("{at}/col_wrap"), why));
-    }
-    Ok(())
+    valid_colour(&plot.colour_axis, "")
 }
 
 /// Refuses limits at `at` that do not rise, or that start a log axis at 0 or less.
@@ -241,6 +113,15 @@ pub(crate) fn valid_limits(
         return Err(Refusal::at(at, "a log axis starts above 0"));
     }
     Ok(())
+}
+
+/// Refuses the limits and the format of the colour axis of the panel at `at`.
+fn valid_colour(
+    colour: &ColourAxis,
+    at: &str,
+) -> Result<(), Refusal> {
+    let place = format!("{at}/colour_axis");
+    valid_axis(colour.limits, colour.scale, &colour.format, &place)
 }
 
 /// Refuses limits that do not rise, log limits from 0 or less, and a format d3 cannot read.

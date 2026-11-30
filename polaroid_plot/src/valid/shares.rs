@@ -2,11 +2,13 @@
 
 use polaroid_core::Refusal;
 
-use crate::spec::{Panel, Plot, Share, key};
+use crate::spec::{Panel, Placed, Plot, Share, key};
 
 /// Refuses joining a panel across a split with its facets, or facets of their own scale with any.
-pub(super) fn valid_shares(plot: &Plot) -> Result<(), Refusal> {
-    let grid = plot.grid();
+pub(super) fn valid_shares(
+    plot: &Plot,
+    grid: &[Placed],
+) -> Result<(), Refusal> {
     let splits = |panel: &Panel| {
         [
             &panel.facet,
@@ -23,7 +25,7 @@ pub(super) fn valid_shares(plot: &Plot) -> Result<(), Refusal> {
     let panels = !plot
         .panels
         .is_empty();
-    for (at, (r, c), panel) in &grid {
+    for (at, (r, c), panel) in grid {
         let [split_x, split_y] = splits(panel);
         let fields = [
             ("sharex", plot.sharex, panel.sharex),

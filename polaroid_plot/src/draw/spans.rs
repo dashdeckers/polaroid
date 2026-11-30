@@ -11,8 +11,7 @@ use super::colours::Keys;
 use super::groups::Group;
 use super::items::Items;
 use super::layers::Scales;
-use super::names::name;
-use crate::spec::{Layer, Mark};
+use crate::spec::{Field, Layer};
 
 /// The colour of one mark: of its key, the layer's own, or the theme's.
 #[derive(Clone)]
@@ -31,16 +30,11 @@ pub(super) fn rects(
     fill: Fill,
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
-    let ends = |a, b| -> Vec<[f64; 2]> {
+    let ends = |fields| -> Vec<[f64; 2]> {
         group
             .paths
             .iter()
-            .map(|path| {
-                [
-                    items.number(a, path),
-                    items.number(b, path),
-                ]
-            })
+            .map(|path| ends(items, fields, path))
             .collect()
     };
     let opacity = layer
@@ -48,8 +42,8 @@ pub(super) fn rects(
         .unwrap_or(1.0);
     if layer.x.is_none() || layer.y.is_none() {
         let mark = match layer.x {
-            Some(_) => span_x(ends("x", "x2"), x.numbers(items)?),
-            None => span_y(ends("y", "y2"), y),
+            Some(_) => span_x(ends([Field::X, Field::X2]), x.numbers(items)?),
+            None => span_y(ends([Field::Y, Field::Y2]), y),
         };
         panel.mark(
             match fill {
@@ -62,9 +56,9 @@ pub(super) fn rects(
         return Ok(());
     }
     let x = x.numbers(items)?;
-    let rows = ends("x", "x2")
+    let rows = ends([Field::X, Field::X2])
         .into_iter()
-        .zip(ends("y", "y2"))
+        .zip(ends([Field::Y, Field::Y2]))
         .collect::<Vec<_>>();
     let mut mark = match fill {
         Fill::Keyed(keys, key) => rect(rows, x, y).fill(keys, key),
@@ -72,21 +66,15 @@ pub(super) fn rects(
         Fill::Theme => rect(rows, x, y),
     }
     .opacity(opacity);
-    let paths = group
-        .paths
-        .iter()
-        .copied()
-        .map(Some)
-        .collect();
-    if let Some(tip) = items.tip(paths) {
+    if let Some(tip) = items.tip(&group.paths) {
         mark = mark.tip(tip);
     }
     panel.mark(mark);
     Ok(())
 }
 
-/// Draws a rule at each item of `group`, from one end to the other where the layer has them.
-pub(super) fn rules(
+/// Draws a rule at the `x` of each item of `group`, from `y` to `y2` where the layer has them.
+pub(super) fn rules_x(
     layer: &Layer,
     items: &Items,
     group: &Group,
@@ -95,42 +83,52 @@ pub(super) fn rules(
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
     for path in &group.paths {
-        let ends = |a, b| {
-            [
-                items.number(a, path),
-                items.number(b, path),
-            ]
-        };
-        match layer.mark {
-            Mark::RuleX => {
-                let span = layer
-                    .y
-                    .as_ref()
-                    .map(|_| (y, ends("y", "y2")));
-                match x.names(items)? {
-                    Some(names) => {
-                        if let Some(name) = name(items, "x", path) {
-                            panel.mark(styled(rule_x(name, names), span, layer, colour));
-                        }
-                    }
-                    None => {
-                        let rule = rule_x(items.number("x", path), x.numbers(items)?);
-                        panel.mark(styled(rule, span, layer, colour));
-                    }
+        let span = layer
+            .y
+            .as_ref()
+            .map(|_| (y, ends(items, [Field::Y, Field::Y2], path)));
+        match x.names(items)? {
+            Some(names) => {
+                if let Some(name) = items.name(Field::X, path) {
+                    panel.mark(styled(rule_x(name, names), span, layer, colour));
                 }
             }
-            Mark::RuleY => {
-                let span = match layer.x {
-                    Some(_) => Some((x.numbers(items)?, ends("x", "x2"))),
-                    None => None,
-                };
-                let rule = rule_y(items.number("y", path), y);
+            None => {
+                let rule = rule_x(items.number(Field::X, path), x.numbers(items)?);
                 panel.mark(styled(rule, span, layer, colour));
             }
-            _ => return Ok(()),
         }
     }
     Ok(())
+}
+
+/// Draws a rule at the `y` of each item of `group`, from `x` to `x2` where the layer has them.
+pub(super) fn rules_y(
+    layer: &Layer,
+    items: &Items,
+    group: &Group,
+    (x, y): Scales,
+    colour: Option<Rgb>,
+    panel: &mut Panel<'static>,
+) -> Result<(), Refusal> {
+    for path in &group.paths {
+        let span = match layer.x {
+            Some(_) => Some((x.numbers(items)?, ends(items, [Field::X, Field::X2], path))),
+            None => None,
+        };
+        let rule = rule_y(items.number(Field::Y, path), y);
+        panel.mark(styled(rule, span, layer, colour));
+    }
+    Ok(())
+}
+
+/// Returns the numbers of the two channels `fields` of the item at `path`.
+fn ends(
+    items: &Items,
+    fields: [Field; 2],
+    path: &[usize; 2],
+) -> [f64; 2] {
+    fields.map(|field| items.number(field, path))
 }
 
 /// Returns `rule` along its `span`, in the layer's dash, colour, width and opacity.

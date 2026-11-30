@@ -1,24 +1,24 @@
 //! The columns of a plot's rows, found from the input's columns alone.
 
 mod found;
+mod kept;
 mod rules;
 
 use std::collections::BTreeMap;
 
 use polaroid_core::Refusal;
-use polars::prelude::{ExplodeOptions, Expr, PlSmallStr, Schema, col, lit};
+use polars::prelude::{Expr, PlSmallStr, Schema};
 
 use self::found::Found;
-use crate::spec::{Field, Layer, Limit, Plot};
+pub(crate) use self::kept::kept;
+use crate::spec::{Field, Limit, Panel, Plot};
 
 /// The column of each channel of a plot, and what is gathered into them.
 pub(crate) struct Shapes {
     /// The column of the title.
     pub title: Option<Shape>,
-    /// The column of each value read from the row by its place: a limit or a panel's title.
-    pub ones: BTreeMap<String, Shape>,
-    /// The columns of `facet` and of `facet_rows` of each panel.
-    pub facets: Vec<Split>,
+    /// Each panel of the grid, row by row, with the columns read for it.
+    pub grid: Vec<GridPanel>,
     /// The columns of each layer's channels, panel by panel in the order of the layers.
     pub layers: Vec<Channels>,
     /// The expressions of the columns, each once.
@@ -29,8 +29,30 @@ pub(crate) struct Shapes {
     pub keys: Vec<Key>,
 }
 
-/// The columns of a panel's `facet` and `facet_rows`, after its place and its row and column.
-pub(crate) type Split = (String, (usize, usize), [Option<Shape>; 2]);
+/// A panel of the grid, its place and cell, and the columns of its facets, title and limits.
+pub(crate) struct GridPanel {
+    /// The place of the panel in the args, such as `/panels/1/0`.
+    pub at: String,
+    /// The row and the column of the panel in the grid.
+    pub cell: (usize, usize),
+    /// The panel as the args write it.
+    pub args: Panel,
+    /// The columns of `facet` and `facet_rows`.
+    pub facets: [Option<Shape>; 2],
+    /// The column of the title.
+    pub title: Option<Shape>,
+    /// The column of each end of the limits of x and of y that is read from the row.
+    pub limits: [[Option<Shape>; 2]; 2],
+}
+
+/// The refusal of a title of more than one value a figure.
+const TITLE: &str = "a title is one value per figure: in groups, take one, such as with `first()`";
+
+/// The refusal of a limit of more than one value a figure.
+const LIMIT: &str = "a limit is one value a figure: in groups, take one, such as with `max()`";
+
+/// The column of each channel of a layer, by its field.
+pub(crate) type Fields = BTreeMap<Field, Shape>;
 
 /// A channel's column: its name, how many lists deep it is, and whether it is numbers or names.
 #[derive(Clone)]
@@ -56,13 +78,13 @@ pub(crate) struct Channels {
     /// The row and the column of the layer's panel.
     pub cell: (usize, usize),
     /// The column of each position, `hue`, `series`, `shape` and `x_group` the layer has.
-    pub named: BTreeMap<&'static str, Shape>,
+    pub named: Fields,
     /// The column of each tip.
     pub tips: Vec<Shape>,
     /// The depth of the deepest position, which every item is at.
     pub depth: usize,
-    /// The name of the first of the deepest positions, whose lists the others follow.
-    pub deepest: &'static str,
+    /// The first of the deepest positions, whose lists the others follow.
+    pub deepest: Field,
 }
 
 impl Channels {
@@ -71,7 +93,7 @@ impl Channels {
         let named = self
             .named
             .iter()
-            .map(|(name, shape)| (format!("{}/{name}", self.at), shape));
+            .map(|(field, shape)| (format!("{}/{field}", self.at), shape));
         let tips = self
             .tips
             .iter()
@@ -87,144 +109,85 @@ pub(crate) fn shapes(
     columns: &Schema,
 ) -> Result<Shapes, Refusal> {
     let mut found = Found::new(plot, columns)?;
-    let title = found.optional(plot.title.as_ref(), "/title")?;
-    let mut facets = Vec::new();
-    let mut ones = BTreeMap::new();
+    let title = plot
+        .title
+        .as_ref()
+        .map(|title| found.one(title, "/title", TITLE))
+        .transpose()?;
+    let mut grid = Vec::new();
     let mut keys = Vec::new();
     let mut layers = Vec::new();
-    for (place, cell, panel) in plot.grid() {
+    for (at, cell, panel) in plot.grid() {
         let [columns, rows] = [
             (&panel.facet, "facet"),
             (&panel.facet_rows, "facet_rows"),
         ]
-        .map(|(expr, name)| found.optional(expr.as_ref(), &format!("{place}/{name}")));
-        facets.push((place.clone(), cell, [columns?, rows?]));
-        let at = format!("{place}/title");
-        if let Some(title) = found.optional(panel.title.as_ref(), &at)? {
-            if title.depth > 0 {
-                let why =
-                    "a title is one value per figure: in groups, take one, such as with `first()`";
-                return Err(Refusal::at(&at, why));
-            }
-            ones.insert(at, title);
-        }
-        for (axis, name) in [
-            (&panel.x_axis, "x_axis"),
-            (&panel.y_axis, "y_axis"),
-        ] {
-            for (i, limit) in axis
-                .limits
-                .iter()
-                .flatten()
+        .map(|(expr, name)| found.optional(expr.as_ref(), &format!("{at}/{name}")));
+        let facets = [columns?, rows?];
+        let title = panel
+            .title
+            .as_ref()
+            .map(|title| found.one(title, &format!("{at}/title"), TITLE))
+            .transpose()?;
+        let mut limits = [[None, None], [None, None]];
+        for (ends, (axis, name)) in limits
+            .iter_mut()
+            .zip([
+                (&panel.x_axis, "x_axis"),
+                (&panel.y_axis, "y_axis"),
+            ])
+        {
+            for (i, (end, limit)) in ends
+                .iter_mut()
+                .zip(
+                    axis.limits
+                        .iter()
+                        .flatten(),
+                )
                 .enumerate()
             {
                 let Limit::Expr(expr) = limit else {
                     continue;
                 };
-                let at = format!("{place}/{name}/limits/{i}");
-                let Some(shape) = found.optional(Some(expr), &at)? else {
-                    continue;
-                };
-                if shape.depth > 0 {
-                    let why =
-                        "a limit is one value a figure: in groups, take one, such as with `max()`";
-                    return Err(Refusal::at(&at, why));
-                }
+                let place = format!("{at}/{name}/limits/{i}");
+                let shape = found.one(expr, &place, LIMIT)?;
                 if !shape.numbers {
-                    return Err(Refusal::at(&at, "a limit is a number"));
+                    return Err(Refusal::at(&place, "a limit is a number"));
                 }
-                ones.insert(at, shape);
+                *end = Some(shape);
             }
         }
-        for (i, mark) in panel
+        for (i, layer) in panel
             .layers
             .iter()
             .enumerate()
         {
-            let at = format!("{place}/layers/{i}");
-            let (named, tips) = found.layer(mark, &at)?;
-            layers.push(rules::layered(mark, (at, cell), named, tips, &mut keys)?);
+            let place = format!("{at}/layers/{i}");
+            let (named, tips) = found.layer(layer, &place)?;
+            layers.push(rules::layered(
+                layer,
+                (place, cell),
+                named,
+                tips,
+                &mut keys,
+            )?);
         }
+        grid.push(GridPanel {
+            at,
+            cell,
+            args: panel,
+            facets,
+            title,
+            limits,
+        });
     }
     let (exprs, columns) = found.columns();
     rules::follows(Shapes {
         title,
-        ones,
-        facets,
+        grid,
         layers,
         exprs,
         columns,
         keys,
     })
-}
-
-/// Returns the positions `layer` gives, by name, in the order of its mark's row.
-fn positions(layer: &Layer) -> Vec<(&'static str, &Expr)> {
-    layer
-        .mark
-        .row()
-        .takes
-        .iter()
-        .filter_map(|&field| {
-            let expr = match field {
-                Field::X => layer.x.as_ref(),
-                Field::X2 => layer.x2.as_ref(),
-                Field::Y => layer.y.as_ref(),
-                Field::Y2 => layer.y2.as_ref(),
-                Field::Hue
-                | Field::Series
-                | Field::Tip
-                | Field::Colour
-                | Field::Opacity
-                | Field::Linewidth
-                | Field::Dash
-                | Field::Size
-                | Field::Shape
-                | Field::Marker
-                | Field::Fillstyle
-                | Field::Dodge
-                | Field::XGroup => None,
-            }?;
-            Some((field.into(), expr))
-        })
-        .collect()
-}
-
-/// Returns each key over the whole frame, named by its place: texts each once, numbers' two ends.
-pub(crate) fn kept(keys: &[Key]) -> Vec<Expr> {
-    let flat = ExplodeOptions {
-        empty_as_null: false,
-        keep_nulls: false,
-    };
-    keys.iter()
-        .enumerate()
-        .map(|(i, key)| {
-            let values =
-                (0..key.depth).fold(col(key.name.clone()), |values, _| values.explode(flat));
-            let values = match key.ends {
-                false => values.unique_stable(),
-                true => ends(values),
-            };
-            values
-                .implode(true)
-                .alias(i.to_string())
-        })
-        .collect()
-}
-
-/// Returns the least of `values`, the least above 0, for a log ramp, and the greatest.
-fn ends(values: Expr) -> Expr {
-    let positive = values
-        .clone()
-        .filter(
-            values
-                .clone()
-                .gt(lit(0.0)),
-        )
-        .min();
-    values
-        .clone()
-        .min()
-        .append(positive, false)
-        .append(values.max(), false)
 }

@@ -3,11 +3,12 @@
 use std::sync::Arc;
 
 use polaroid_core::Refusal;
+use zink_figure::axis::Nested;
 
 use super::Row;
-use super::names::name;
-use crate::shapes::{Channels, Split};
-use crate::spec::{Layer, Mark};
+use super::names::Name;
+use crate::shapes::{Channels, GridPanel};
+use crate::spec::Field;
 use crate::value::Value;
 
 /// The column and the value in one figure of each tip of a layer, read once for all its marks.
@@ -27,36 +28,36 @@ impl Items<'_> {
         &self.paths
     }
 
-    /// Returns the place in the args of the channel `name` of the layer.
+    /// Returns the place in the args of the channel `field` of the layer.
     pub(super) fn place(
         &self,
-        name: &str,
+        field: Field,
     ) -> String {
-        format!("{}/{name}", self.channels.at)
+        format!("{}/{field}", self.channels.at)
     }
 
-    /// Returns the value of the channel `name` at `path`, if the layer has that channel.
+    /// Returns the value of the channel `field` at `path`, if the layer has that channel.
     fn at(
         &self,
-        name: &str,
+        field: Field,
         path: &[usize; 2],
     ) -> Option<&Value> {
         let shape = self
             .channels
             .named
-            .get(name)?;
+            .get(&field)?;
         self.row
             .value(shape)?
             .at(path.get(..self.channels.depth)?)
     }
 
-    /// Returns the number of the channel `name` at `path`, NaN where there is none.
+    /// Returns the number of the channel `field` at `path`, NaN where there is none.
     pub(super) fn number(
         &self,
-        name: &str,
+        field: Field,
         path: &[usize; 2],
     ) -> f64 {
-        self.at(name, path)
+        self.at(field, path)
             .map_or(f64::NAN, Value::number)
     }
 
@@ -65,47 +66,69 @@ impl Items<'_> {
         &self,
         path: &[usize; 2],
     ) -> bool {
-        ["x", "x2", "y", "y2"]
-            .into_iter()
-            .filter_map(|position| {
-                self.channels
-                    .named
-                    .get_key_value(position)
-            })
-            .all(|(position, shape)| match shape.numbers {
+        self.channels
+            .named
+            .iter()
+            .filter(|(field, _)| field.position())
+            .all(|(field, shape)| match shape.numbers {
                 true => self
-                    .number(position, path)
+                    .number(*field, path)
                     .is_finite(),
-                false => name(self, position, path).is_some(),
+                false => self
+                    .name(*field, path)
+                    .is_some(),
             })
     }
 
-    /// Returns the text of the channel `name` at `path`, none where it is null or missing.
+    /// Returns the name on `axis` of the item at `path` after its group; none where either is null.
+    pub(super) fn name(
+        &self,
+        axis: Field,
+        path: &[usize; 2],
+    ) -> Option<Name> {
+        let group = match axis
+            .group()
+            .filter(|group| {
+                self.channels
+                    .named
+                    .contains_key(group)
+            }) {
+            Some(group) => self.named(group, path)?,
+            None => String::new(),
+        };
+        Some(Nested(group, self.named(axis, path)?))
+    }
+
+    /// Returns the text of the channel `field` at `path`, none where it is null or missing.
     pub(super) fn named(
         &self,
-        name: &str,
+        field: Field,
         path: &[usize; 2],
     ) -> Option<String> {
-        self.at(name, path)
+        self.at(field, path)
             .filter(|value| **value != Value::Null)
             .map(Value::text)
     }
 
-    /// Returns the text of the channel `name` at `path`, if the layer has that channel.
+    /// Returns the text of the channel `field` at `path`, if the layer has that channel.
     pub(super) fn text(
         &self,
-        name: &str,
+        field: Field,
         path: &[usize; 2],
     ) -> Option<String> {
-        self.at(name, path)
+        self.at(field, path)
             .map(Value::text)
     }
 
     /// Returns what the item at `paths[i]` says under the cursor: each tip's column and value.
     pub(super) fn tip(
         &self,
-        paths: Vec<Option<[usize; 2]>>,
+        paths: &[impl Into<Option<[usize; 2]>> + Copy],
     ) -> Option<impl Fn(usize) -> Vec<(String, String)> + 'static> {
+        let paths: Vec<Option<[usize; 2]>> = paths
+            .iter()
+            .map(|&path| path.into())
+            .collect();
         let tips = Arc::clone(&self.tips);
         let depth = self.channels.depth;
         (!tips.is_empty()).then_some(move |i: usize| {
@@ -131,14 +154,14 @@ impl Items<'_> {
 
 /// Returns the items of `channels` in `row`, refusing its or its panel's facet's other lengths.
 pub(super) fn items<'r>(
-    (at, _, facets): &Split,
+    GridPanel { at, facets, .. }: &GridPanel,
     channels: &'r Channels,
     row: &'r Row,
 ) -> Result<Option<Items<'r>>, Refusal> {
     let deepest = format!("{}/{}", channels.at, channels.deepest);
     let Some(shaped) = channels
         .named
-        .get(channels.deepest)
+        .get(&channels.deepest)
         .and_then(|shape| row.value(shape))
     else {
         return Ok(None);
@@ -185,29 +208,4 @@ pub(super) fn items<'r>(
         paths: shaped.paths(channels.depth),
         tips,
     }))
-}
-
-/// Returns the column of `name` of a panel's first line or dots, else of any layer, for its axis.
-pub(super) fn first(
-    layers: &[Layer],
-    channels: &[&Channels],
-    name: &str,
-) -> Option<String> {
-    let data = |(layer, _): &(&Layer, &&Channels)| matches!(layer.mark, Mark::Line | Mark::Dots);
-    let (data, other): (Vec<_>, Vec<_>) = layers
-        .iter()
-        .zip(channels)
-        .partition(data);
-    data.into_iter()
-        .chain(other)
-        .find_map(|(_, channels)| {
-            channels
-                .named
-                .get(name)
-        })
-        .map(|shape| {
-            shape
-                .name
-                .to_string()
-        })
 }

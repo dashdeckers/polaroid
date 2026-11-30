@@ -6,8 +6,9 @@ use zink_figure::mark::{Grid, image};
 
 use super::items::Items;
 use super::layers::Numbers;
-use super::names::{Name, Ranks, rank};
+use super::names::{Name, Ranks};
 use super::ramp::Ramped;
+use crate::spec::Field;
 
 /// One axis of an even grid: its first value, the step between values, and how many there are.
 struct Even {
@@ -29,7 +30,7 @@ pub(super) fn cells(
 ) -> Result<(), Refusal> {
     if let Some((grid, places)) = grid(items, paths, ranks)? {
         let mut mark = image(grid, x, y, ramp);
-        if let Some(tip) = items.tip(places) {
+        if let Some(tip) = items.tip(&places) {
             mark = mark.tip(tip);
         }
         panel.mark(mark);
@@ -47,8 +48,8 @@ fn grid(
         .iter()
         .map(|path| {
             (
-                rank(items, "x", x_ranks.as_deref(), path),
-                rank(items, "y", y_ranks.as_deref(), path),
+                rank(items, Field::X, x_ranks.as_deref(), path),
+                rank(items, Field::Y, y_ranks.as_deref(), path),
                 *path,
             )
         })
@@ -63,7 +64,7 @@ fn grid(
             placed
                 .iter()
                 .map(|(x, _, _)| *x),
-            &items.place("x"),
+            &items.place(Field::X),
         )?,
     };
     let rows = match y_ranks {
@@ -72,7 +73,7 @@ fn grid(
             placed
                 .iter()
                 .map(|(_, y, _)| *y),
-            &items.place("y"),
+            &items.place(Field::Y),
         )?,
     };
     let mut values = vec![f64::NAN; columns.count * rows.count];
@@ -80,17 +81,17 @@ fn grid(
     for (x, y, path) in placed {
         let cell = rows.of(y) * columns.count + columns.of(x);
         if let (Some(value), Some(place @ None)) = (values.get_mut(cell), places.get_mut(cell)) {
-            *value = items.number("hue", &path);
+            *value = items.number(Field::Hue, &path);
             *place = Some(path);
         } else {
-            let [x, y] = ["x", "y"].map(|axis| {
+            let [at_x, at_y] = [Field::X, Field::Y].map(|axis| {
                 items
                     .text(axis, &path)
                     .unwrap_or_default()
             });
             return Err(Refusal::at(
-                &items.place("x"),
-                format!("two cells are at x {x} and y {y}: take one of them above the plot"),
+                &items.place(Field::X),
+                format!("two cells are at x {at_x} and y {at_y}: take one of them above the plot"),
             ));
         }
     }
@@ -157,4 +158,24 @@ impl Even {
             self.first + (self.count - 1) as f64 * self.step + half,
         ]
     }
+}
+
+/// Returns the rank of the item at `path` among `names` on `axis`, else its number there.
+fn rank(
+    items: &Items,
+    axis: Field,
+    names: Option<&[Name]>,
+    path: &[usize; 2],
+) -> f64 {
+    let Some(names) = names else {
+        return items.number(axis, path);
+    };
+    items
+        .name(axis, path)
+        .and_then(|name| {
+            names
+                .iter()
+                .position(|known| *known == name)
+        })
+        .map_or(f64::NAN, |rank| rank as f64)
 }

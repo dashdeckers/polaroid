@@ -1,7 +1,9 @@
 //! The plot spec: what a `plot` node draws, as data in its args.
 
+mod limit;
 mod marks;
 mod panel;
+mod table;
 
 use std::collections::BTreeMap;
 
@@ -9,10 +11,11 @@ use polars::prelude::Expr;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-pub(crate) use self::marks::Field;
+pub use self::limit::Limit;
 pub use self::marks::{Fillstyle, Layer, Mark, Marker};
-pub(crate) use self::panel::key;
-pub use self::panel::{Axis, Fit, Limit, Panel, Scale, Share};
+pub use self::panel::{Axis, Fit, Panel, Scale, Share};
+pub(crate) use self::panel::{Placed, key};
+pub(crate) use self::table::Field;
 
 /// Draws layers of marks from the rows of each figure, into a column `plot` of images.
 #[derive(Clone, Deserialize, JsonSchema)]

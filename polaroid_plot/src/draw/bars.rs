@@ -11,11 +11,12 @@ use super::items::Items;
 use super::layers::{Scales, Scene};
 use super::names::{X, named};
 use super::spans::Fill;
-use crate::spec::Layer;
+use crate::spec::{Field, Layer};
 
 /// Draws a bar at each item of `group` into `panel`, in its colour, beside the others if dodged.
 pub(super) fn bars(
-    (scene, layer): (&Scene, &Layer),
+    scene: &Scene,
+    layer: &Layer,
     items: &Items,
     group: &Group,
     fill: Fill,
@@ -26,7 +27,7 @@ pub(super) fn bars(
         group
             .paths
             .iter()
-            .map(|path| items.number("y", path))
+            .map(|path| items.number(Field::Y, path))
             .collect()
     };
     match x.names(items)? {
@@ -44,7 +45,7 @@ pub(super) fn bars(
             let xs = group
                 .paths
                 .iter()
-                .map(|path| items.number("x", path));
+                .map(|path| items.number(Field::X, path));
             let x = x.numbers(items)?;
             let rows = xs
                 .zip(ys(group))
@@ -62,24 +63,27 @@ fn spacers(
     items: &Items,
     x: ScaleRef<AnyContinuous>,
 ) -> Vec<(f64, f64)> {
-    let on = |path: &[usize; 2]| {
-        let cells = scene.facets.cells(
-            scene
-                .facets
-                .place(items.channels.depth, path),
-        );
-        scene
-            .scales
-            .iter()
-            .any(|(at, _, (other, _), _)| {
-                cells.contains(at) && matches!(other, X::Numbers(other) if *other == x)
-            })
-    };
+    let on: Vec<(usize, usize)> = scene
+        .scales
+        .iter()
+        .filter(|(.., (other, _), _)| matches!(other, X::Numbers(other) if *other == x))
+        .map(|(at, ..)| *at)
+        .collect();
     let mut xs: Vec<f64> = items
         .paths()
         .iter()
-        .filter(|path| on(path))
-        .map(|path| items.number("x", path))
+        .filter(|path| {
+            scene
+                .facets
+                .cells(
+                    scene
+                        .facets
+                        .place(items.channels.depth, path),
+                )
+                .iter()
+                .any(|cell| on.contains(cell))
+        })
+        .map(|path| items.number(Field::X, path))
         .filter(|x| x.is_finite())
         .collect();
     xs.sort_by(f64::total_cmp);
@@ -107,13 +111,7 @@ fn styled<P: Position>(
     {
         bars = bars.dodge();
     }
-    let paths = group
-        .paths
-        .iter()
-        .copied()
-        .map(Some)
-        .collect();
-    if let Some(tip) = items.tip(paths) {
+    if let Some(tip) = items.tip(&group.paths) {
         bars = bars.tip(tip);
     }
     bars

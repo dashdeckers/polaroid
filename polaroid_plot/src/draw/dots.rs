@@ -13,7 +13,7 @@ use super::layers::{Scales, Scene};
 use super::names::named;
 use super::ramp::Ramped;
 use super::spans::Fill;
-use crate::spec::{Fillstyle, Layer, Marker};
+use crate::spec::{Field, Fillstyle, Layer, Marker};
 use crate::value::Value;
 
 /// The layer, its items and one group of them, with the group's colour or ramp.
@@ -38,7 +38,7 @@ pub(super) fn dotted(
         group
             .paths
             .iter()
-            .map(|path| items.number("y", path))
+            .map(|path| items.number(Field::Y, path))
             .collect()
     };
     match x.names(items)? {
@@ -58,7 +58,7 @@ pub(super) fn dotted(
             let xs = group
                 .paths
                 .iter()
-                .map(|path| items.number("x", path));
+                .map(|path| items.number(Field::X, path));
             let points: Vec<_> = xs
                 .zip(ys(group))
                 .collect();
@@ -91,7 +91,7 @@ fn styled<P: Position>(
         let hues: Vec<f64> = group
             .paths
             .iter()
-            .map(|path| items.number("hue", path))
+            .map(|path| items.number(Field::Hue, path))
             .collect();
         mark = mark.fill_by(*ramp, hues);
     }
@@ -104,13 +104,7 @@ fn styled<P: Position>(
     if layer.dodge == Some(true) {
         mark = mark.dodge();
     }
-    let paths = group
-        .paths
-        .iter()
-        .copied()
-        .map(Some)
-        .collect();
-    if let Some(tip) = items.tip(paths) {
+    if let Some(tip) = items.tip(&group.paths) {
         mark = mark.tip(tip);
     }
     mark
@@ -126,7 +120,7 @@ fn symbol(
     let shape = items
         .channels
         .named
-        .get("shape");
+        .get(&Field::Shape);
     let (Some(shape), Some(value)) = (shape, &group.shape) else {
         return match layer.marker {
             None | Some(Marker::Circle) => Symbol::Circle,

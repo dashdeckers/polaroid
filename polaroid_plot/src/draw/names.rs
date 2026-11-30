@@ -13,8 +13,9 @@ use super::Row;
 use super::facets::Facets;
 use super::groups::Group;
 use super::items::{Items, items};
+use super::scales::scale_key;
 use crate::shapes::Shapes;
-use crate::spec::{Axis, Fit, Mark, Plot, Scale, key};
+use crate::spec::{Axis, Field, Fit, Mark, Plot, Scale};
 use crate::value::Value;
 
 /// A name on x after its group, which is empty where the layer has no `x_group`.
@@ -56,7 +57,7 @@ impl X {
         let numbers = items
             .channels
             .named
-            .get("x")
+            .get(&Field::X)
             .is_some_and(|x| x.numbers);
         match self {
             X::Numbers(_) => Ok(None),
@@ -69,25 +70,7 @@ impl X {
 /// Returns the refusal of an `x` of numbers on an axis another layer puts names on.
 fn mixed(items: &Items) -> Refusal {
     let why = "another layer puts names on this axis, and this `x` is numbers";
-    Refusal::at(&items.place("x"), why)
-}
-
-/// Returns the name on `axis` of the item at `path`, after its group; none where either is null.
-pub(super) fn name(
-    items: &Items,
-    axis: &str,
-    path: &[usize; 2],
-) -> Option<Name> {
-    let field = format!("{axis}_group");
-    let group = match items
-        .channels
-        .named
-        .contains_key(field.as_str())
-    {
-        true => items.named(&field, path)?,
-        false => String::new(),
-    };
-    Some(Nested(group, items.named(axis, path)?))
+    Refusal::at(&items.place(Field::X), why)
 }
 
 /// Returns `group` with only its items that have a name on x, and their names.
@@ -98,7 +81,7 @@ pub(super) fn named(
     let (paths, names): (Vec<[usize; 2]>, Vec<Name>) = group
         .paths
         .iter()
-        .filter_map(|path| Some((*path, name(items, "x", path)?)))
+        .filter_map(|path| Some((*path, items.name(Field::X, path)?)))
         .unzip();
     let group = Group {
         key: group.key.clone(),
@@ -115,20 +98,18 @@ pub(super) fn names(
     plot: &Plot,
     shapes: &Shapes,
     (row, all): (&Row, &[Facets]),
-    (axis, cells): (&str, bool),
+    (axis, cells): (Field, bool),
 ) -> Result<BTreeMap<Key, Vec<Name>>, Refusal> {
     let mut names: BTreeMap<Key, Vec<Name>> = BTreeMap::new();
-    for ((place, cell, panel), facets) in plot
-        .grid()
-        .into_iter()
-        .zip(all)
-    {
+    for facets in all {
+        let panel = facets.panel;
         let own_layers = shapes
             .layers
             .iter()
-            .filter(|channels| channels.cell == cell);
+            .filter(|channels| channels.cell == panel.cell);
         let mut own: Vec<Name> = Vec::new();
         for (_, channels) in panel
+            .args
             .layers
             .iter()
             .zip(own_layers)
@@ -136,17 +117,17 @@ pub(super) fn names(
             .filter(|(_, channels)| {
                 channels
                     .named
-                    .get(axis)
+                    .get(&axis)
                     .is_some_and(|shape| !shape.numbers)
             })
         {
-            let Some(items) = items(facets.split, channels, row)? else {
+            let Some(items) = items(panel, channels, row)? else {
                 continue;
             };
             for name in items
                 .paths()
                 .iter()
-                .filter_map(|path| name(&items, axis, path))
+                .filter_map(|path| items.name(axis, path))
             {
                 if !own.contains(&name) {
                     own.push(name);
@@ -156,14 +137,14 @@ pub(super) fn names(
         if own.is_empty() {
             continue;
         }
-        let (drawn, share, own_share) = match axis {
-            "x" => (&panel.x_axis, plot.sharex, panel.sharex),
-            _ => (&panel.y_axis, plot.sharey, panel.sharey),
+        let drawn = match axis {
+            Field::X => &panel.args.x_axis,
+            _ => &panel.args.y_axis,
         };
-        valid_names(drawn, &format!("{place}/{axis}_axis"))?;
+        valid_names(drawn, &format!("{}/{axis}_axis", panel.at))?;
         for at in facets.cells([None, None]) {
             let kept = names
-                .entry((key(share, false, cell), key(own_share, true, at)))
+                .entry(scale_key(plot, panel, axis, at))
                 .or_default();
             for name in &own {
                 if !kept.contains(name) {
@@ -172,10 +153,11 @@ pub(super) fn names(
             }
         }
     }
-    let (groups, texts) = (
-        order(shapes, row, &format!("{axis}_group")),
-        order(shapes, row, axis),
-    );
+    let groups = axis
+        .group()
+        .map(|group| order(shapes, row, group))
+        .unwrap_or_default();
+    let texts = order(shapes, row, axis);
     let at = |order: &[String], text: &String| {
         order
             .iter()
@@ -187,11 +169,11 @@ pub(super) fn names(
     Ok(names)
 }
 
-/// Returns the texts of the channel `name` over the whole frame, in the order they first come.
+/// Returns the texts of the channel `field` over the whole frame, in the order they first come.
 fn order(
     shapes: &Shapes,
     row: &Row,
-    name: &str,
+    field: Field,
 ) -> Vec<String> {
     let mut order: Vec<String> = Vec::new();
     for value in shapes
@@ -200,7 +182,7 @@ fn order(
         .filter_map(|channels| {
             channels
                 .named
-                .get(name)
+                .get(&field)
         })
         .filter_map(|shape| row.key(shape, false))
         .flat_map(Value::leaves)
@@ -212,25 +194,6 @@ fn order(
         }
     }
     order
-}
-
-/// Returns the rank of the item at `path` among `names` on `axis`, else its number there.
-pub(super) fn rank(
-    items: &Items,
-    axis: &str,
-    names: Option<&[Name]>,
-    path: &[usize; 2],
-) -> f64 {
-    let Some(names) = names else {
-        return items.number(axis, path);
-    };
-    name(items, axis, path)
-        .and_then(|name| {
-            names
-                .iter()
-                .position(|known| *known == name)
-        })
-        .map_or(f64::NAN, |rank| rank as f64)
 }
 
 /// Refuses on an axis of names the fields of an axis of numbers.
@@ -268,29 +231,4 @@ pub(super) fn scale(
 /// Returns the axis of `x` below its panel, each run of names of one group labelled under it.
 pub(super) fn axis(x: ScaleRef<Band<Name>>) -> axis::Axis<'static, Band<Name>> {
     axis::bottom(x).group(|name: &Name| name.0.clone())
-}
-
-/// Returns `drawn` with a tick at each rank, written with its name, and its groups under them.
-pub(super) fn ranked(
-    drawn: axis::Axis<'static, AnyContinuous>,
-    names: Rc<[Name]>,
-) -> axis::Axis<'static, AnyContinuous> {
-    let grouped = Rc::clone(&names);
-    let at = |names: &[Name], rank: &f64| {
-        names
-            .get(rank.round() as usize)
-            .cloned()
-    };
-    drawn
-        .values((0..names.len()).map(|rank| rank as f64))
-        .format(move |rank| {
-            at(&names, rank)
-                .map(|name| name.1)
-                .unwrap_or_default()
-        })
-        .group(move |rank| {
-            at(&grouped, rank)
-                .map(|name| name.0)
-                .unwrap_or_default()
-        })
 }

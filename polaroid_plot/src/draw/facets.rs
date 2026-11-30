@@ -4,12 +4,12 @@ use zink_figure::Figure;
 
 use super::Row;
 use super::tracks::Tracks;
-use crate::shapes::{Shape, Split};
+use crate::shapes::{GridPanel, Shape};
 use crate::value::Value;
 
 /// The facet keys of a panel, the columns first and then the rows, and their columns.
 pub(super) struct Facets<'r> {
-    pub split: &'r Split,
+    pub panel: &'r GridPanel,
     keys: [Key<'r>; 2],
     wrap: Option<usize>,
 }
@@ -21,10 +21,9 @@ struct Key<'r> {
 }
 
 impl<'r> Facets<'r> {
-    /// Reads the facet keys of `split` in `row`, its columns wrapped after `wrap`; else one facet.
+    /// Reads the facet keys of `panel` in `row`, its columns wrapped by `col_wrap`; else one facet.
     pub(super) fn new(
-        split: &'r Split,
-        wrap: Option<usize>,
+        panel: &'r GridPanel,
         row: &'r Row,
     ) -> Facets<'r> {
         let key = |shape: &'r Option<Shape>| {
@@ -45,14 +44,17 @@ impl<'r> Facets<'r> {
                 .unwrap_or_default();
             Key { values, channel }
         };
-        let [columns, rows] = &split.2;
+        let [columns, rows] = &panel.facets;
         let keys = [key(columns), key(rows)];
-        let wrap = wrap.filter(|_| {
-            keys[0]
-                .channel
-                .is_some()
-        });
-        Facets { split, keys, wrap }
+        let wrap = panel
+            .args
+            .col_wrap
+            .filter(|_| {
+                keys[0]
+                    .channel
+                    .is_some()
+            });
+        Facets { panel, keys, wrap }
     }
 
     /// Returns whether the facets wrap after a count, so that they split a row too.
@@ -110,18 +112,14 @@ impl<'r> Facets<'r> {
         &self,
         [column, row]: [Option<usize>; 2],
     ) -> Vec<(usize, usize)> {
-        let [values, rows] = self
-            .keys
-            .each_ref()
-            .map(|key| {
-                key.values
-                    .len()
-                    .max(1)
-            });
-        let (columns, rows) = match self.wrap {
-            Some(wrap) => (wrap.min(values), values.div_ceil(wrap)),
-            None => (values, rows),
-        };
+        let [columns, rows] = self
+            .counts()
+            .map(|count| count.unwrap_or(1));
+        let [first, _] = &self.keys;
+        let values = first
+            .values
+            .len()
+            .max(1);
         let wrap = self.wrap;
         (0..rows)
             .filter(|r| row.is_none_or(|row| row == *r))
@@ -146,7 +144,7 @@ impl<'r> Facets<'r> {
             .len()
             .saturating_sub(1);
         for (r, c) in self.cells([None, None]) {
-            let panel = figure.panel_at(tracks.cell(self.split.1, (r, c)));
+            let panel = figure.panel_at(tracks.cell(self.panel.cell, (r, c)));
             if let Some(wrap) = self.wrap {
                 if let Some(title) = columns.title(r * wrap + c) {
                     panel.title(title);

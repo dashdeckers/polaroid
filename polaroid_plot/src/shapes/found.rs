@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, DataType, Expr, Field, IntoLazy, LazyFrame, PlSmallStr, Schema};
 
-use super::{Shape, positions};
+use super::{Fields, Shape};
 use crate::PLOT;
 use crate::spec::{Figures, Layer, Plot};
 
@@ -59,36 +59,10 @@ impl<'p> Found<'p> {
         &mut self,
         layer: &Layer,
         at: &str,
-    ) -> Result<(BTreeMap<&'static str, Shape>, Vec<Shape>), Refusal> {
-        let mut named = BTreeMap::new();
-        for (name, expr) in positions(layer)
-            .into_iter()
-            .chain(
-                layer
-                    .hue
-                    .as_ref()
-                    .map(|hue| ("hue", hue)),
-            )
-            .chain(
-                layer
-                    .series
-                    .as_ref()
-                    .map(|series| ("series", series)),
-            )
-            .chain(
-                layer
-                    .shape
-                    .as_ref()
-                    .map(|shape| ("shape", shape)),
-            )
-            .chain(
-                layer
-                    .x_group
-                    .as_ref()
-                    .map(|group| ("x_group", group)),
-            )
-        {
-            named.insert(name, self.shape(expr, &format!("{at}/{name}"))?);
+    ) -> Result<(Fields, Vec<Shape>), Refusal> {
+        let mut named = Fields::new();
+        for (field, expr) in layer.channels() {
+            named.insert(field, self.shape(expr, &format!("{at}/{field}"))?);
         }
         let tips = layer
             .tip
@@ -107,6 +81,20 @@ impl<'p> Found<'p> {
     ) -> Result<Option<Shape>, Refusal> {
         expr.map(|expr| self.shape(expr, at))
             .transpose()
+    }
+
+    /// Returns the column of `expr` at `at`, refused with `why` where it is more than one value.
+    pub(super) fn one(
+        &mut self,
+        expr: &Expr,
+        at: &str,
+        why: &str,
+    ) -> Result<Shape, Refusal> {
+        let shape = self.shape(expr, at)?;
+        if shape.depth > 0 {
+            return Err(Refusal::at(at, why));
+        }
+        Ok(shape)
     }
 
     /// Returns the column of `expr` at `at`, noted once, refusing a name another channel has.

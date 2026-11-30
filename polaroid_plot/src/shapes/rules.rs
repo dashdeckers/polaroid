@@ -1,11 +1,9 @@
 //! The rule of depth and the kinds of values each channel takes, judged on the columns alone.
 
-use std::collections::BTreeMap;
-
 use polaroid_core::Refusal;
 
-use super::{Channels, Key, Shape, Shapes};
-use crate::spec::{Layer, Mark};
+use super::{Channels, Fields, Key, Shape, Shapes};
+use crate::spec::{Field, Layer, Mark};
 
 /// The words for a value of each depth, as a refusal writes them.
 const DEPTHS: [&str; 3] = [
@@ -14,36 +12,26 @@ const DEPTHS: [&str; 3] = [
     "a list of lists",
 ];
 
-/// Refuses a title of more than one value and a facet deeper than its panel's layers; notes facets.
+/// Refuses a facet deeper than its panel's layers, and notes the facets.
 pub(super) fn follows(mut shapes: Shapes) -> Result<Shapes, Refusal> {
-    if shapes
-        .title
-        .as_ref()
-        .is_some_and(|title| title.depth > 0)
-    {
-        return Err(Refusal::at(
-            "/title",
-            "a title is one value per figure: in groups, take one, such as with `first()`",
-        ));
-    }
-    for (place, cell, split) in &shapes.facets {
+    for panel in &shapes.grid {
         let deepest = shapes
             .layers
             .iter()
-            .filter(|layer| layer.cell == *cell)
+            .filter(|layer| layer.cell == panel.cell)
             .map(|layer| layer.depth)
             .max()
             .unwrap_or_default();
         for (name, facet) in ["facet", "facet_rows"]
             .into_iter()
-            .zip(split)
+            .zip(&panel.facets)
         {
             let Some(facet) = facet else {
                 continue;
             };
             if facet.depth > deepest {
                 return Err(Refusal::at(
-                    &format!("{place}/{name}"),
+                    &format!("{}/{name}", panel.at),
                     "this is deeper than the positions of every layer, so no mark is in one panel",
                 ));
             }
@@ -57,20 +45,22 @@ pub(super) fn follows(mut shapes: Shapes) -> Result<Shapes, Refusal> {
 pub(super) fn layered(
     mark: &Layer,
     (at, cell): (String, (usize, usize)),
-    named: BTreeMap<&'static str, Shape>,
+    named: Fields,
     tips: Vec<Shape>,
     keys: &mut Vec<Key>,
 ) -> Result<Channels, Refusal> {
-    let place = |name: &str| format!("{at}/{name}");
-    let positions: Vec<(&'static str, &Shape)> = super::positions(mark)
+    let place = |field: Field| format!("{at}/{field}");
+    let positions: Vec<(Field, &Shape)> = mark
+        .channels()
         .into_iter()
-        .filter_map(|(name, _)| Some((name, named.get(name)?)))
+        .filter(|(field, _)| field.position())
+        .filter_map(|(field, _)| Some((field, named.get(&field)?)))
         .collect();
     let Some((deepest, depth)) = positions
         .iter()
         .rev()
         .max_by_key(|(_, shape)| shape.depth)
-        .map(|(name, shape)| (*name, shape.depth))
+        .map(|(field, shape)| (*field, shape.depth))
     else {
         return Err(Refusal::at(&at, "a layer has a position"));
     };
@@ -95,21 +85,24 @@ pub(super) fn layered(
             "a line runs through a list of points, and this is one value per figure",
         ));
     }
-    let names = |name: &str| (name == "x" && mark.mark.names()) || (cells && name == "y");
-    if let Some((name, shape)) = positions
+    let names =
+        |field: Field| (field == Field::X && mark.mark.names()) || (cells && field == Field::Y);
+    if let Some((field, shape)) = positions
         .iter()
-        .find(|(name, shape)| !shape.numbers && !(shape.names && names(name)))
+        .find(|(field, shape)| !shape.numbers && !(shape.names && names(*field)))
     {
-        let why = match *name {
+        let why = match *field {
             _ if !shape.names => {
                 "a date or a time is no position yet: cast it to a number, or write it as text"
             }
-            "x" => "a position is a number: names on `x` are for dots, bars, cells and `rule_x`",
+            Field::X => {
+                "a position is a number: names on `x` are for dots, bars, cells and `rule_x`"
+            }
             _ => "a position is a number",
         };
-        return Err(Refusal::at(&place(name), why));
+        return Err(Refusal::at(&place(*field), why));
     }
-    if let Some(hue) = named.get("hue") {
+    if let Some(hue) = named.get(&Field::Hue) {
         let ramped = matches!(
             mark.mark,
             Mark::Dots | Mark::Line | Mark::Cells | Mark::Segment
@@ -119,32 +112,37 @@ pub(super) fn layered(
                 true => "the hue of cells is a number, along the ramp",
                 false => "a hue of numbers is for dots, lines, segments and cells",
             };
-            return Err(Refusal::at(&place("hue"), why));
+            return Err(Refusal::at(&place(Field::Hue), why));
         }
         note(keys, hue, hue.numbers);
     }
-    for name in ["shape", "x", "x_group", "y"] {
+    for field in [
+        Field::Shape,
+        Field::X,
+        Field::XGroup,
+        Field::Y,
+    ] {
         if let Some(shape) = named
-            .get(name)
-            .filter(|shape| name == "shape" || name == "x_group" || !shape.numbers)
+            .get(&field)
+            .filter(|shape| matches!(field, Field::Shape | Field::XGroup) || !shape.numbers)
         {
             note(keys, shape, false);
         }
     }
     let named_x = named
-        .get("x")
+        .get(&Field::X)
         .is_some_and(|x| !x.numbers);
     let ramped = named
-        .get("hue")
+        .get(&Field::Hue)
         .is_some_and(|hue| hue.numbers);
     if mark.dodge == Some(true) && ((!named_x && mark.mark != Mark::Bar) || ramped) {
         let why = "`dodge` sets the values of a `hue` of text beside each other at each name on \
                    `x`, or at each number for bars";
-        return Err(Refusal::at(&place("dodge"), why));
+        return Err(Refusal::at(&place(Field::Dodge), why));
     }
-    if named.contains_key("x_group") && !named_x {
+    if named.contains_key(&Field::XGroup) && !named_x {
         let why = "group labels name runs of names on `x`, and this `x` is numbers";
-        return Err(Refusal::at(&place("x_group"), why));
+        return Err(Refusal::at(&place(Field::XGroup), why));
     }
     let channels = Channels {
         at,

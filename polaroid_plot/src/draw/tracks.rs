@@ -6,6 +6,7 @@ use polaroid_core::Refusal;
 use zink_figure::layout::{Cell, Grid};
 
 use super::facets::Facets;
+use crate::shapes::GridPanel;
 use crate::spec::Plot;
 
 /// The first track and the count of tracks of each column and row, and what each panel splits.
@@ -28,7 +29,11 @@ impl Tracks {
         .map(|count| vec![None; count.max(1)]);
         let mut splits = BTreeMap::new();
         for facets in all {
-            let (place, (r, c), _) = facets.split;
+            let GridPanel {
+                at: place,
+                cell: (r, c),
+                ..
+            } = facets.panel;
             let found = facets.counts();
             splits.insert((*r, *c), found.map(|count| count.is_some()));
             let names = [

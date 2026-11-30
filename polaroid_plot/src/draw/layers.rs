@@ -3,8 +3,6 @@
 use polaroid_core::Refusal;
 use zink_d3::color::Rgb;
 use zink_d3::scale::AnyContinuous;
-use zink_figure::layout::Cell;
-use zink_figure::mark::line;
 use zink_figure::scale::ScaleRef;
 use zink_figure::{Figure, Panel};
 
@@ -17,10 +15,11 @@ use super::facets::Facets;
 use super::groups::{Group, groups};
 use super::items::{Items, items};
 use super::names::{Ranks, X};
-use super::segments::segments;
-use super::spans::{Fill, rects, rules};
+use super::scales::Facet;
+use super::segments::{lines, segments};
+use super::spans::{Fill, rects, rules_x, rules_y};
 use crate::shapes::Channels;
-use crate::spec::{Layer, Mark};
+use crate::spec::{Field, Layer, Mark};
 use crate::valid::colour_of;
 
 /// The x and y scales of a panel.
@@ -33,7 +32,7 @@ pub(super) type Numbers = (ScaleRef<AnyContinuous>, ScaleRef<AnyContinuous>);
 pub(super) struct Scene<'r> {
     pub row: &'r Row,
     pub colours: &'r Colours,
-    pub scales: &'r [((usize, usize), Cell, Scales, Ranks)],
+    pub scales: &'r [Facet],
     pub facets: &'r Facets<'r>,
 }
 
@@ -44,12 +43,12 @@ pub(super) fn layer(
     channels: &Channels,
     figure: &mut Figure<'static>,
 ) -> Result<(), Refusal> {
-    let Some(items) = items(scene.facets.split, channels, scene.row)? else {
+    let Some(items) = items(scene.facets.panel, channels, scene.row)? else {
         return Ok(());
     };
     let name = channels
         .named
-        .get("hue")
+        .get(&Field::Hue)
         .map(|shape| shape.name.as_str());
     let fixed = layer
         .colour
@@ -88,7 +87,7 @@ fn marks(
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
     let (x, y) = scales;
-    if let Some(axis) = ["x", "y"]
+    if let Some(axis) = [Field::X, Field::Y]
         .into_iter()
         .zip(ranks)
         .find(|(axis, ranked)| {
@@ -118,9 +117,13 @@ fn marks(
             .get(name)
     });
     let ramp = name.and_then(|name| {
-        scene
-            .colours
-            .ramp(name, scene.facets.split.1)
+        scene.colours.ramp(
+            name,
+            scene
+                .facets
+                .panel
+                .cell,
+        )
     });
     let fill = match (keys, group.key.clone(), fixed) {
         (Some(keys), Some(key), _) => Fill::Keyed(keys, key),
@@ -128,43 +131,7 @@ fn marks(
         _ => Fill::Theme,
     };
     match layer.mark {
-        Mark::Line => {
-            let x = x.numbers(items)?;
-            let points: Vec<(f64, f64)> = group
-                .paths
-                .iter()
-                .map(|path| (items.number("x", path), items.number("y", path)))
-                .collect();
-            let hue = group
-                .paths
-                .first()
-                .map_or(f64::NAN, |path| items.number("hue", path));
-            let mut mark = match (ramp, fill) {
-                (Some(ramp), _) => line(points, x, y).stroke(ramp, hue),
-                (_, Fill::Keyed(keys, key)) => line(points, x, y).stroke(keys, key),
-                (_, Fill::Fixed(colour)) => line(points, x, y).color(colour),
-                (_, Fill::Theme) => line(points, x, y),
-            }
-            .dash(layer.dash.clone())
-            .opacity(
-                layer
-                    .opacity
-                    .unwrap_or(1.0),
-            );
-            if let Some(linewidth) = layer.linewidth {
-                mark = mark.width(linewidth);
-            }
-            let paths = group
-                .paths
-                .iter()
-                .copied()
-                .map(Some)
-                .collect();
-            if let Some(tip) = items.tip(paths) {
-                mark = mark.tip(tip);
-            }
-            panel.mark(mark);
-        }
+        Mark::Line => lines(layer, items, group, (fill, ramp), scales, panel)?,
         Mark::Dots => {
             let drawn = Dotted {
                 scene,
@@ -177,8 +144,9 @@ fn marks(
         }
         Mark::Rect => rects(layer, items, group, scales, fill, panel)?,
         Mark::Segment => segments(layer, items, group, (fill, ramp), scales, panel)?,
-        Mark::RuleX | Mark::RuleY => rules(layer, items, group, scales, fixed, panel)?,
-        Mark::Bar => bars((scene, layer), items, group, fill, scales, panel)?,
+        Mark::RuleX => rules_x(layer, items, group, scales, fixed, panel)?,
+        Mark::RuleY => rules_y(layer, items, group, scales, fixed, panel)?,
+        Mark::Bar => bars(scene, layer, items, group, fill, scales, panel)?,
         Mark::Cells => {
             if let Some(ramp) = ramp {
                 cells(

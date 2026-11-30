@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use super::facets::Facets;
 use super::items::Items;
-use crate::spec::{Layer, Mark};
+use crate::spec::{Field, Layer, Mark};
 
 /// The items one mark is drawn at, the key of its colour and marker, and its place among facets.
 pub(super) struct Group {
@@ -24,21 +24,21 @@ pub(super) fn groups(
     let ramped = items
         .channels
         .named
-        .get("hue")
+        .get(&Field::Hue)
         .is_some_and(|hue| hue.numbers);
     let keyed = !matches!(layer.mark, Mark::Cells) && !(ramped && layer.mark == Mark::Dots);
     let mut groups: Vec<Group> = Vec::new();
     let mut places = HashMap::new();
     for &path in items.paths() {
         let key = keyed
-            .then(|| items.text("hue", &path))
+            .then(|| items.text(Field::Hue, &path))
             .flatten();
-        let shape = items.text("shape", &path);
+        let shape = items.text(Field::Shape, &path);
         let place = facets.place(items.channels.depth, &path);
         let series = line.then(|| {
             let [list, _] = path;
             let outer = (items.channels.depth == 2).then_some(list);
-            (outer, items.text("series", &path))
+            (outer, items.text(Field::Series, &path))
         });
         let at = *places
             .entry((key.clone(), shape.clone(), place, series))
