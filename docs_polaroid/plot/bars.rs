@@ -70,6 +70,22 @@ fn a_bar_rises_from_0_to_y_at_each_name_or_number_and_its_axis_holds_0() -> Resu
         let bars = json!({ "mark": "bar", "x": column(x), "y": column("y") });
         let svg = drawn(rows.clone(), bars)?;
         assert!(words(&svg).contains(&"0"), "{x}: the axis holds 0");
+        let [
+            [left, three, right, base],
+            [next, five, _, other],
+        ] = rects(&svg)[..]
+        else {
+            return Err(format!("{x}: not two bars").into());
+        };
+        assert!(
+            ((right - left) / (next - left) - 0.8).abs() < 1e-3,
+            "{x}: 0.8 of the place"
+        );
+        assert!((base - other).abs() < 1e-6, "{x}: one base");
+        assert!(
+            ((base - three) / (base - five) - 0.6).abs() < 1e-3,
+            "{x}: the base is 0"
+        );
     }
     Ok(())
 }
@@ -103,8 +119,8 @@ fn bars_of_the_values_of_a_hue_stand_beside_each_other_and_dodge_false_is_refuse
     Ok(())
 }
 
-/// Returns the width of each path of `svg` filled in the first two colours: the bars, no legend.
-fn widths(svg: &str) -> Vec<f64> {
+/// Returns the left, top, right and bottom of each path of `svg` in the first two colours: the bars.
+fn rects(svg: &str) -> Vec<[f64; 4]> {
     svg.split("<path d='M")
         .skip(1)
         .filter(|path| {
@@ -116,25 +132,36 @@ fn widths(svg: &str) -> Vec<f64> {
             .any(|fill| path.contains(fill))
         })
         .filter_map(|path| {
-            let points: Vec<f64> = path
+            let points: Vec<(f64, f64)> = path
                 .split('\'')
                 .next()?
                 .split(['L', 'Z'])
                 .filter_map(|point| {
-                    point
-                        .split(',')
-                        .next()?
-                        .parse()
-                        .ok()
+                    let (x, y) = point.split_once(',')?;
+                    Some((x.parse().ok()?, y.parse().ok()?))
                 })
                 .collect();
-            Some(points.get(1)? - points.first()?)
+            let ((x0, y0), (x1, y1)) = (*points.first()?, *points.get(2)?);
+            Some([
+                x0.min(x1),
+                y0.min(y1),
+                x0.max(x1),
+                y0.max(y1),
+            ])
         })
         .collect()
 }
 
+/// Returns the width of each bar of `svg`, no legend.
+fn widths(svg: &str) -> Vec<f64> {
+    rects(svg)
+        .into_iter()
+        .map(|[left, _, right, _]| right - left)
+        .collect()
+}
+
 #[test]
-fn bars_at_numbers_take_one_width_in_the_figure_whatever_their_hue() -> Result {
+fn bars_at_numbers_take_one_width_whatever_their_hue() -> Result {
     let rows = json!([
         { "kind": "a", "at": 1.0, "y": 1.0 },
         { "kind": "a", "at": 2.0, "y": 2.0 },
@@ -150,11 +177,50 @@ fn bars_at_numbers_take_one_width_in_the_figure_whatever_their_hue() -> Result {
         .ok_or("no figure")?;
     let widths = widths(&svg_of(&figure, size(&args)?)?);
     assert_eq!(widths.len(), 4, "{widths:?}");
+    let first = widths
+        .first()
+        .ok_or("no bar")?;
     assert!(
         widths
             .iter()
-            .all(|width| (width - widths[0]).abs() < 0.02 && *width < 20.0),
+            .all(|width| (width - first).abs() < 0.02 && *width < 20.0),
         "{widths:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn bars_at_numbers_take_one_width_on_each_x_scale() -> Result {
+    let mut rows = Vec::new();
+    for (panel, ats) in [
+        ("a", [0.0, 1.0, 2.0].as_slice()),
+        ("b", &[0.0, 10.0]),
+    ] {
+        for at in ats {
+            rows.push(json!({ "panel": panel, "at": at, "y": 1.0 }));
+        }
+    }
+    let widths = |sharex: bool| -> Result<Vec<f64>> {
+        let bars = json!({ "mark": "bar", "x": column("at"), "y": column("y") });
+        let args = json!({ "figures": { "by": [] }, "facet": column("panel"), "layers": [bars],
+                           "sharex": sharex, "width": 600, "height": 300 });
+        let figure = figures(json!(rows), args.clone())?
+            .into_iter()
+            .next()
+            .ok_or("no figure")?;
+        Ok(widths(&svg_of(&figure, size(&args)?)?))
+    };
+    let (shared, own) = (widths(true)?, widths(false)?);
+    let ([first, .., last], [own_first, .., own_last]) = (&shared[..], &own[..]) else {
+        return Err(format!("not five bars: {shared:?} {own:?}").into());
+    };
+    assert!(
+        shared.len() == 5 && (first - last).abs() < 0.02,
+        "one width on the shared x: {shared:?}"
+    );
+    assert!(
+        own.len() == 5 && (own_first - own_last).abs() > 1.0,
+        "a width for each panel's own x: {own:?}"
     );
     Ok(())
 }

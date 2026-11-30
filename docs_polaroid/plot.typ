@@ -132,7 +132,7 @@ names it. A channel may not take the name of a key of `by`, so a title of the ke
 an `alias`: `agg` would give the key's column twice, which Polars refuses as a duplicate, so a
 tip that shows the key under the cursor is written with an `alias` too.
 
-The frame gains no column but `plot`. A hue or a facet needs the values of its key over the
+The keys of a hue or a facet add no column. A hue or a facet needs the values of its key over the
 whole frame, so that a value keeps its colour and its panel in every figure; these travel inside
 `plot` itself until each row is drawn: before the map, `plot` is a struct of the row's number and
 of each key, which the picture then replaces. A key of text keeps its values in the order they
@@ -141,6 +141,12 @@ its least and its greatest number. Polars works out both, from one definition of
 the block and for `draw`.
 
 #example("plot/columns.rs", "a_figure_for_each_group_has_its_keys_and_a_list_of_each_channel")
+
+In `"row"` a channel that computes becomes a column named as Polars names it, and the nodes below
+the plot read that column: a channel such as `y * 2` replaces the column `y` for them, and an
+`alias` gives it a column of its own.
+
+#example("plot/columns.rs", "in_row_a_channel_that_computes_replaces_its_column_and_an_alias_gives_it_its_own")
 
 *The rule of depth.* In one figure a channel is one value, a list, or a list of lists. The
 deepest position of a layer says what is drawn: one value is one item, a list is an item each,
@@ -181,9 +187,11 @@ the outline of each marker alone, as matplotlib's `fillstyle`.
   null number is drawn in the theme's grey, as Zink draws a colour it cannot find. A `rect`
   refuses a hue of numbers.
   #example("plot/dots.rs", "a_hue_of_numbers_colours_dots_and_lines_along_the_ramp_of_the_whole_frame")
+  #example("plot/dots.rs", "a_dot_of_a_null_number_is_not_drawn_and_a_line_of_one_is_drawn_in_the_themes_grey")
 - *The markers have no legend yet:* Zink's legends are of colours. Where `hue` and `shape`
   are one column, the legend of the hue shows each value's marker; where they are two, it shows
   plain dots, since its values are drawn in every marker.
+  #example("plot/dots.rs", "where_hue_and_shape_are_one_column_the_legend_shows_each_values_marker")
   #example("plot/dots.rs", "a_hue_beside_the_markers_of_another_column_shows_plain_dots_in_its_legend")
 - *Refused, each at its field:* a `size` of 0 or less, a `marker` beside a `shape`, and a hue of
   numbers on a `rect`.
@@ -207,8 +215,8 @@ holds the names of every layer and panel that shares it.
 - *A null name, or a null `x_group`, is an item not drawn:* it gets no tick, and a null group
   no label.
   #example("plot/names.rs", "a_null_name_or_group_is_an_item_not_drawn_and_gets_no_tick")
-- *A date or a time is no position yet,* neither a number nor a name: it is refused at its `x`
-  until the plot has a time axis.
+- *A date or a time is no position yet,* neither a number nor a name: it is refused at its `x`,
+  or at any other position of any mark, until the plot has a time axis.
   #example("plot/names.rs", "a_date_on_x_is_no_position_yet_and_is_refused_at_x")
 
 - *`dodge` sets the values of a `hue` beside each other at each name,* as seaborn's `dodge`:
@@ -218,7 +226,11 @@ holds the names of every layer and panel that shares it.
   names of one group, with a line under the run, as Zink's `axis::bottom(..).group(..)` draws
   them. A name is its group and its text together, so `left` under `axle 1` and `left` under
   `axle 2` are two places; a layer without `x_group` stands its names apart from grouped ones.
+  The groups stand in the order they first come in the frame, and inside each group the names
+  stand in the order their texts first come in the frame, so a text keeps its place in every
+  group.
   #example("plot/names.rs", "group_labels_stand_once_under_each_run_of_names_and_a_name_may_repeat_in_another")
+  #example("plot/names.rs", "inside_each_group_the_names_stand_in_the_order_their_texts_first_come_in_the_frame")
 - *Refused, each at its field:* names on the `x` of another mark, `dodge` without a `hue`,
   `dodge` or `x_group` beside an `x` of numbers (bars dodge there too), and `dodge` beside a `hue`
   of numbers; an `x_group` beside a hue of numbers is drawn. As the row draws, an axis
@@ -233,15 +245,17 @@ holds the names of every layer and panel that shares it.
 == Bars
 
 A `bar` rises from 0 to `y` at each `x`, as matplotlib's `bar`: at a name, across 0.8 of its
-place, or at a number, 0.8 of the smallest gap between the layer's numbers in the figure wide,
-one width for every value of its hue. Its axis holds 0, so the bars stand on it. A `hue` of text
+place, or at a number, 0.8 of the smallest gap between the layer's numbers on its x scale wide,
+one width for every value of its hue; the facets of a panel that share their x share that width,
+and a facet of its own x has its own. Its axis holds 0, so the bars stand on it. A `hue` of text
 colours the bars with a legend, and the bars of its values stand beside each other at each `x`,
 as seaborn's `barplot` dodges them by default; `x_group` labels the names in groups. A bar computes nothing: a count or a mean is worked out above the plot, and
 a histogram's bins too.
 
 #example("plot/bars.rs", "a_bar_rises_from_0_to_y_at_each_name_or_number_and_its_axis_holds_0")
 #example("plot/bars.rs", "bars_of_the_values_of_a_hue_stand_beside_each_other_and_dodge_false_is_refused")
-#example("plot/bars.rs", "bars_at_numbers_take_one_width_in_the_figure_whatever_their_hue")
+#example("plot/bars.rs", "bars_at_numbers_take_one_width_whatever_their_hue")
+#example("plot/bars.rs", "bars_at_numbers_take_one_width_on_each_x_scale")
 
 - *`dodge: false` beside a hue on bars is refused:* the bars would hide each other, and stacking
   them is not built.
@@ -358,19 +372,22 @@ colour: a value a figure lacks leaves its panel in place and empty.
   #example("plot/facets.rs", "on_long_rows_a_line_runs_for_each_colour_in_each_panel_with_no_group_by_above")
 - *`cells` fills a cell of an even grid at each point,* coloured along `ramp` (`viridis`,
   `magma`, `inferno`, `plasma`) by a `hue` of numbers. A value off the steps of its axis is
-  refused as the row draws; a cell without a row is empty. The ramp spans `colour_axis.limits`,
-  else the numbers of the whole frame, so a colour means one number in every figure; its colour
-  bar takes the axis' label, kind and format.
+  refused as the row draws, and so are two rows at one cell, at `x`, in a text that names the cell
+  by its names or numbers; a cell without a row is empty. The ramp spans `colour_axis.limits`, else the numbers of the whole
+  frame, so a colour means one number in every figure; its colour bar takes the axis' label, kind
+  and format.
   #example("plot/cells.rs", "the_colours_of_every_figure_span_the_numbers_of_the_whole_frame")
+  #example("plot/cells.rs", "two_rows_at_one_cell_are_refused_as_the_row_draws_naming_the_cell")
 - *A log `colour_axis` leaves out a cell at 0 or below, and a null position its cell,* as if
   the row were not there.
   #example("plot/cells.rs", "a_log_colour_axis_leaves_out_a_cell_at_0_or_below_as_if_it_were_null")
-- *An axis not shared is fitted for each panel as the shared one is fitted for all,* by its
-  `fit` and `scale`; `limits` hold in every panel. Each panel draws its tick labels, and the
-  row or column keeps one axis title, as matplotlib's: Zink joins the equal titles of
-  neighbours whatever their scales. Spans and rules over the whole height or width cover each
-  panel and enter only the fitting of their own axis.
+- *An axis not shared is fitted for each panel alone, as the shared one is fitted for all,* by
+  its `fit` and `scale`, also under bars at numbers; `limits` hold in every panel. Each panel
+  draws its tick labels, and the row or column keeps one axis title, as matplotlib's: Zink joins
+  the equal titles of neighbours whatever their scales. Spans and rules over the whole height or
+  width cover each panel and enter only the fitting of their own axis.
   #example("plot/share.rs", "an_axis_not_shared_fits_each_panel_to_its_own_rows_under_one_title")
+  #example("plot/share.rs", "an_axis_not_shared_is_fitted_for_each_panel_alone_also_for_bars_at_numbers")
   #example("plot/share.rs", "limits_hold_in_every_panel_of_own_axes")
   #example("plot/share.rs", "a_rect_over_the_whole_height_spans_each_panel_and_leaves_its_own_y_to_its_rows")
   #example("plot/share.rs", "rules_over_the_whole_height_or_width_cross_each_panel_on_its_own_scale")
@@ -394,6 +411,7 @@ colour: a value a figure lacks leaves its panel in place and empty.
   from the bottom. Cells and another mark with names on one x are refused, since the one stands
   them at ranks and the other at even places.
   #example("plot/ranked.rs", "cells_of_names_stand_at_their_ranks_with_the_names_as_ticks")
+  #example("plot/ranked.rs", "names_on_y_count_up_from_the_bottom")
   #example("plot/ranked.rs", "cells_and_other_marks_of_names_on_one_x_are_refused")
 - *Each cell is one rank wide,* and a name without a cell in a facet or figure leaves its place
   empty. A number on an axis of ranked names, as a `rule_x` beside cells of names, is refused at

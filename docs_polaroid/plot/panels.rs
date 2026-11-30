@@ -4,12 +4,13 @@ use polaroid_core::Pointer;
 use polaroid_core::schema::field;
 use serde_json::{Value, json};
 use zink_figure::cache::Cache;
+use zink_figure::hit::Index;
 use zink_figure::{Figure, Held, Target};
 use zink_list::kurbo::{Rect, Size};
 
 use super::pictures::{size, svg_of};
 use super::spans::words;
-use super::{Result, column, faults, figures, registry};
+use super::{Result, column, faults, figures, registry, with};
 
 /// Returns rows of two points, each with a position in the first panel and one in the second.
 fn points() -> Value {
@@ -17,17 +18,6 @@ fn points() -> Value {
         { "x": 0.0, "y": 0.0, "t": 0.0, "s": 100.0, "kind": "a" },
         { "x": 0.5, "y": 1.0, "t": 50.0, "s": 300.0, "kind": "b" },
     ])
-}
-
-/// Returns the object `value` with the fields of `more` put in it.
-pub(crate) fn with(
-    mut value: Value,
-    more: Value,
-) -> Value {
-    if let (Some(value), Some(more)) = (value.as_object_mut(), more.as_object()) {
-        value.extend(more.clone());
-    }
-    value
 }
 
 /// Returns a panel of the layer `mark` of `x` over `y`, with `more` put in the layer.
@@ -65,11 +55,23 @@ pub(crate) fn areas(
     figure: &Figure<'static>,
     size: Size,
 ) -> Vec<Rect> {
+    hits(figure, size).1
+}
+
+/// Returns the points the marks of `figure` draw at `size`, and the plot area of each panel.
+pub(crate) fn hits(
+    figure: &Figure<'static>,
+    size: Size,
+) -> (Index, Vec<Rect>) {
     let mut cache = Cache::default();
-    figure
-        .resolve(size, &mut cache, &Held::default(), Target::Vector)
-        .get_plot_areas()
-        .to_vec()
+    let resolved = figure.resolve(size, &mut cache, &Held::default(), Target::Vector);
+    let index = figure.hits(&resolved, &mut cache);
+    (
+        index,
+        resolved
+            .get_plot_areas()
+            .to_vec(),
+    )
 }
 
 #[test]

@@ -176,6 +176,17 @@ fn first(name: &str) -> Value {
     json!({ "Agg": { "First": column(name) } })
 }
 
+/// Returns the object `value` with the fields of `more` put in it.
+fn with(
+    mut value: Value,
+    more: Value,
+) -> Value {
+    if let (Some(value), Some(more)) = (value.as_object_mut(), more.as_object()) {
+        value.extend(more.clone());
+    }
+    value
+}
+
 /// Sets `key` of the object at `at` in `args` to `value`, failing where there is no object.
 fn set(
     args: &mut Value,

@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::examples::heat;
 use super::pictures::{size, svg_of};
-use super::{Result, column, figures};
+use super::{Result, column, figures, refused, with};
 
 /// Returns cells of `x` and `y` coloured by `heat`, a figure for each `part`, with a colour bar.
 fn cells() -> Value {
@@ -40,6 +40,27 @@ fn a_cell_off_the_even_grid_is_refused_at_its_axis_as_it_draws() -> Result {
         .map(|refused| refused.to_string());
     let off = "cells lie on an even grid, and 1 is off the steps of 1.5 from 0";
     assert_eq!(why.as_deref(), Some(off));
+    Ok(())
+}
+
+#[test]
+fn two_rows_at_one_cell_are_refused_as_the_row_draws_naming_the_cell() -> Result {
+    let mut rows = grid("a", &[0.0, 1.0], &[0.0], 1.0);
+    rows.extend(grid("a", &[1.0], &[0.0], 2.0));
+    let why = "two cells are at x 1 and y 0: take one of them above the plot";
+    assert_eq!(
+        refused(json!(rows), cells())?,
+        Some(("/layers/0/x".to_owned(), why.to_owned()))
+    );
+    let named = json!([
+        { "part": "a", "x": "left", "y": "low", "heat": 1.0 },
+        { "part": "a", "x": "left", "y": "low", "heat": 2.0 },
+    ]);
+    let why = "two cells are at x left and y low: take one of them above the plot";
+    assert_eq!(
+        refused(named, cells())?,
+        Some(("/layers/0/x".to_owned(), why.to_owned()))
+    );
     Ok(())
 }
 
@@ -87,10 +108,7 @@ fn drawn(
     rows: Value,
     more: Value,
 ) -> Result<String> {
-    let mut args = cells();
-    if let (Some(args), Some(more)) = (args.as_object_mut(), more.as_object()) {
-        args.extend(more.clone());
-    }
+    let args = with(cells(), more);
     let drawn = figures(rows, args.clone())?;
     let figure = drawn
         .first()

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use polaroid_core::Refusal;
 
 use super::Row;
+use super::names::name;
 use crate::shapes::{Channels, Split};
 use crate::spec::{Layer, Mark};
 use crate::value::Value;
@@ -75,9 +76,7 @@ impl Items<'_> {
                 true => self
                     .number(position, path)
                     .is_finite(),
-                false => self
-                    .named(position, path)
-                    .is_some(),
+                false => name(self, position, path).is_some(),
             })
     }
 

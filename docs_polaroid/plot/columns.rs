@@ -1,7 +1,7 @@
 //! The plot's columns at check: a figure per row or per group, the rule of depth, the names.
 
 use polaroid_core::Stage;
-use polars::prelude::DataType;
+use polars::prelude::{DataType, col, lit};
 use serde_json::{Value, json};
 
 use super::{Result, checked, column, columns, faults, first, frame};
@@ -34,6 +34,30 @@ fn a_figure_for_each_row_keeps_every_column_and_adds_only_the_pictures() -> Resu
         "case", "curve", "title", "x", "y", "plot",
     ];
     assert_eq!(found, all);
+    Ok(())
+}
+
+#[test]
+fn in_row_a_channel_that_computes_replaces_its_column_and_an_alias_gives_it_its_own() -> Result {
+    let rows = json!([{ "x": 0.0, "y": 1.0 }, { "x": 1.0, "y": 2.0 }]);
+    let dots = |y: Value| {
+        let layer = json!({ "mark": "dots", "x": column("x"), "y": y });
+        json!({ "figures": "row", "layers": [layer] })
+    };
+    let doubled = serde_json::to_value(col("y") * lit(2.0))?;
+    let named = serde_json::to_value((col("y") * lit(2.0)).alias("twice"))?;
+    assert_eq!(
+        columns(rows.clone(), dots(doubled.clone()))?,
+        ["x", "y", "plot"]
+    );
+    let below = super::rows(rows.clone(), dots(doubled), false)?;
+    let ys: Vec<Option<f64>> = below
+        .column("y")?
+        .f64()?
+        .iter()
+        .collect();
+    assert_eq!(ys, [Some(2.0), Some(4.0)]);
+    assert_eq!(columns(rows, dots(named))?, ["x", "y", "twice", "plot"]);
     Ok(())
 }
 

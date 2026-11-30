@@ -5,11 +5,11 @@ use polaroid_core::schema::field;
 use serde_json::{Value, json};
 use zink_list::kurbo::Rect;
 
-use super::panels::{areas, with};
+use super::panels::areas;
 use super::pictures::{picture, size};
 use super::share::{dots, points};
 use super::spans::words;
-use super::{Result, column, faults, figures, registry};
+use super::{Result, column, faults, figures, registry, set, with};
 
 /// Returns two points of each of three kinds, each a tone, an x and y, and a t and s.
 fn kinds() -> Value {
@@ -257,7 +257,7 @@ fn the_facet_titles_stand_over_their_panel_and_faceted_panels_join_their_equal_a
 #[test]
 fn an_inset_legend_sits_in_the_first_facet_of_the_first_panel_with_its_hue() -> Result {
     let mut lower = faceted(json!({}));
-    lower["layers"][0]["hue"] = column("tone");
+    set(&mut lower, "/layers/0", "hue", column("tone"))?;
     let args = grid(json!([[plain()], [lower]]), json!({ "legend": "top_left" }));
     let svg = picture((kinds(), args.clone()))?;
     let (_, areas) = laid(kinds(), &args)?;

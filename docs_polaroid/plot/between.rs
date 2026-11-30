@@ -2,9 +2,8 @@
 
 use serde_json::{Value, json};
 
-use super::panels::with;
 use super::share::{self, points as facets, read};
-use super::{Result, column, faults};
+use super::{Result, column, faults, set, with};
 
 /// Returns rows of three points, each at a small and at a large number.
 fn points() -> Value {
@@ -95,8 +94,8 @@ fn a_written_label_on_an_inner_shared_axis_is_drawn_and_a_taken_one_left_out() -
         grid(json!([[top], [bottom]]), json!({ "sharex": true })),
     )?;
     assert_eq!(taken, format!("{y} 0 20 40 60 80 100 large {y}"));
-    top["x_axis"] = json!({ "label": "upper" });
-    bottom["x_axis"] = json!({ "label": "lower" });
+    set(&mut top, "", "x_axis", json!({ "label": "upper" }))?;
+    set(&mut bottom, "", "x_axis", json!({ "label": "lower" }))?;
     let written = read(
         points(),
         grid(json!([[top], [bottom]]), json!({ "sharex": true })),
@@ -170,7 +169,7 @@ fn panels_that_share_a_scale_and_differ_on_it_are_refused_at_the_later_axis() ->
         json!({ "fit": "robust" }),
     ] {
         let mut other = dots("small", "large");
-        other["x_axis"] = axis;
+        set(&mut other, "", "x_axis", axis)?;
         let panels = json!([
             [dots("small", "small")],
             [other]

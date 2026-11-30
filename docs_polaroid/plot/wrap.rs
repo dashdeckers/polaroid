@@ -3,10 +3,10 @@
 use serde_json::{Value, json};
 use zink_list::kurbo::Rect;
 
-use super::panels::{areas, with};
+use super::panels::areas;
 use super::pictures::{picture, size};
 use super::spans::words;
-use super::{Result, column, faults, figures};
+use super::{Result, column, faults, figures, with};
 
 /// Returns a point of each of `count` kinds, named from `a`.
 fn kinds(count: u8) -> Value {

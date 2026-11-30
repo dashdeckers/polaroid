@@ -83,6 +83,11 @@ fn grid(
             *value = items.number("hue", &path);
             *place = Some(path);
         } else {
+            let [x, y] = ["x", "y"].map(|axis| {
+                items
+                    .text(axis, &path)
+                    .unwrap_or_default()
+            });
             return Err(Refusal::at(
                 &items.place("x"),
                 format!("two cells are at x {x} and y {y}: take one of them above the plot"),

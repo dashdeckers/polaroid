@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use zink_figure::Figure;
 
-use super::{Result, column, faults, figures, first, set};
+use super::{Result, column, faults, figures, first, set, with};
 
 /// The seven made-up wheels: case, samples, speed at the start and at the end, unbalance.
 const CASES: [(&str, usize, f64, f64, f64); 7] = [
@@ -142,20 +142,22 @@ pub(crate) fn overlaid() -> Value {
 
 /// Returns sketch 3, the zoom on the bearing's peak with its window and valley shaded.
 pub(crate) fn zoom() -> Value {
-    let mut args = overlaid();
+    let args = overlaid();
     let band = |from: f64, to: f64, name: &str, colour: &str, opacity: f64| {
         json!({ "mark": "rect", "x": at(from, &format!("{name}_from")), "x2": at(to, &format!("{name}_to")),
                 "colour": colour, "opacity": opacity })
     };
-    args["layers"] = json!([
-        band(7.15, 7.85, "valley", "#ff7f0e", 0.12),
-        band(7.29, 7.39, "window", "#2ca02c", 0.18),
-        args["layers"][0],
-        args["layers"][1],
-    ]);
-    args["x_axis"]["limits"] = json!([7.1, 7.9]);
-    args["y_axis"]["fit"] = json!("visible");
-    args
+    let zoomed = json!({
+        "layers": [
+            band(7.15, 7.85, "valley", "#ff7f0e", 0.12),
+            band(7.29, 7.39, "window", "#2ca02c", 0.18),
+            args["layers"][0],
+            args["layers"][1],
+        ],
+        "x_axis": with(args["x_axis"].clone(), json!({ "limits": [7.1, 7.9] })),
+        "y_axis": with(args["y_axis"].clone(), json!({ "fit": "visible" })),
+    });
+    with(args, zoomed)
 }
 
 /// Returns the one figure of `args` over `rows`.
@@ -183,9 +185,12 @@ fn the_demos_first_three_plots_draw_a_panel_for_each_of_the_seven_cases() -> Res
 
 #[test]
 fn a_row_of_panels_for_each_case_gives_the_spectra_the_whole_width() -> Result {
-    let mut args = overlaid();
-    args["facet_rows"] = args["facet"].take();
-    let drawn = figure(spectra(), args)?;
+    let args = overlaid();
+    let stacked = with(
+        args.clone(),
+        json!({ "facet": null, "facet_rows": args["facet"] }),
+    );
+    let drawn = figure(spectra(), stacked)?;
     assert_eq!(drawn.get_extent(), (7, 1));
     Ok(())
 }

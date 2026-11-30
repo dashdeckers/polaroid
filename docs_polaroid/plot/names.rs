@@ -3,10 +3,13 @@
 use polaroid_core::{Pointer, Stage};
 use polars::prelude::{DataType, col};
 use serde_json::{Value, json};
+use zink_figure::Figure;
+use zink_list::kurbo::{Point, Size};
 
+use super::panels::hits;
 use super::pictures::{picture, same, size, svg_of};
 use super::spans::{at, words};
-use super::{Result, column, faults, figures};
+use super::{Result, column, faults, figures, refused, set, with};
 
 /// Returns the damage of each wheel of three axles over three runs, dodged by run, by axle.
 pub(crate) fn board() -> (Value, Value) {
@@ -41,22 +44,62 @@ pub(crate) fn board() -> (Value, Value) {
     (json!(rows), args)
 }
 
+/// Returns the one figure of the layers `layers` over all `rows`, checked clean, and its size.
+fn figure(
+    rows: Value,
+    layers: Value,
+) -> Result<(Figure<'static>, Size)> {
+    let args = json!({ "figures": { "by": [] }, "layers": layers, "width": 400, "height": 300 });
+    let size = size(&args)?;
+    let figure = figures(rows, args)?
+        .into_iter()
+        .next()
+        .ok_or("no figure")?;
+    assert_eq!(figure.check(size), []);
+    Ok((figure, size))
+}
+
 /// Returns the SVG of one figure of a layer of dots of `more` over all `rows`.
 fn drawn(
     rows: Value,
     more: Value,
 ) -> Result<String> {
-    let mut layer = json!({ "mark": "dots", "x": column("side"), "y": column("damage") });
-    if let (Some(layer), Some(more)) = (layer.as_object_mut(), more.as_object()) {
-        layer.extend(more.clone());
+    let layer = json!({ "mark": "dots", "x": column("side"), "y": column("damage") });
+    let (figure, size) = figure(rows, json!([with(layer, more)]))?;
+    svg_of(&figure, size)
+}
+
+/// Returns the words of the tips of the dots along the middle of the plot, from the left.
+fn along(
+    figure: &Figure<'static>,
+    size: Size,
+) -> Result<Vec<String>> {
+    let (index, areas) = hits(figure, size);
+    let area = areas
+        .first()
+        .ok_or("no plot area")?;
+    let mut found: Vec<(f64, String)> = Vec::new();
+    for step in 0..area.width().ceil() as u32 {
+        let at = Point::new(area.x0 + f64::from(step), area.center().y);
+        let Some(hit) = index.nearest(at, 2.0) else {
+            continue;
+        };
+        if found
+            .iter()
+            .all(|(x, _)| *x != hit.at.x)
+        {
+            let said: Vec<String> = figure
+                .tip(hit.panel, hit.mark, hit.index)
+                .into_iter()
+                .map(|(_, value)| value)
+                .collect();
+            found.push((hit.at.x, said.join(" ")));
+        }
     }
-    let args = json!({ "figures": { "by": [] }, "layers": [layer], "width": 400, "height": 300 });
-    let figure = figures(rows, args.clone())?
+    Ok(found
         .into_iter()
-        .next()
-        .ok_or("no figure")?;
-    assert_eq!(figure.check(size(&args)?), []);
-    svg_of(&figure, size(&args)?)
+        .map(|(_, said)| said)
+        .collect())
 }
 
 #[test]
@@ -83,13 +126,36 @@ fn names_on_x_stand_at_even_places_in_the_order_they_first_come_with_their_names
 
 #[test]
 fn dodge_sets_the_values_of_a_hue_beside_each_other_at_each_name() -> Result {
-    let (rows, _) = board();
-    let hue = json!({ "hue": column("run") });
-    let dodged = json!({ "hue": column("run"), "dodge": true });
-    let [over, beside] = [hue, dodged].map(|more| drawn(rows.clone(), more));
-    let (over, beside) = (over?, beside?);
-    assert_ne!(over, beside);
-    assert_eq!(words(&over), words(&beside));
+    let mut rows = Vec::new();
+    for side in ["left", "right"] {
+        for run in ["c", "a", "b"] {
+            rows.push(json!({ "side": side, "run": run, "damage": 1.0 }));
+        }
+    }
+    let dots = json!({ "mark": "dots", "x": column("side"), "y": column("damage"),
+                       "hue": column("run"), "tip": [column("side"), column("run")] });
+    let (low, high) = (
+        json!({ "mark": "rule_y", "y": at(0.0, "low") }),
+        json!({ "mark": "rule_y", "y": at(2.0, "high") }),
+    );
+    let placed = |more: Value| {
+        let layers = json!([
+            with(dots.clone(), more),
+            low,
+            high
+        ]);
+        let (figure, size) = figure(json!(rows), layers)?;
+        along(&figure, size)
+    };
+    assert_eq!(
+        placed(json!({}))?.len(),
+        2,
+        "undodged, at the middle of each name"
+    );
+    let beside = [
+        "left c", "left a", "left b", "right c", "right a", "right b",
+    ];
+    assert_eq!(placed(json!({ "dodge": true }))?, beside);
     Ok(())
 }
 
@@ -120,8 +186,17 @@ fn a_null_name_or_group_is_an_item_not_drawn_and_gets_no_tick() -> Result {
         { "side": "a", "damage": 1.0, "axle": "front" },
         { "side": "b", "damage": 3.0, "axle": null },
     ]);
-    let svg = drawn(grouped, json!({ "x_group": column("axle") }))?;
-    assert!(words(&svg).contains(&"front") && !words(&svg).contains(&"null"));
+    let layer = json!({ "mark": "dots", "x": column("side"), "y": column("damage"),
+                        "x_group": column("axle") });
+    let (figure, size) = figure(grouped, json!([layer]))?;
+    let svg = svg_of(&figure, size)?;
+    let said: Vec<&str> = words(&svg)
+        .into_iter()
+        .filter(|word| ["a", "b", "front", "null"].contains(word))
+        .collect();
+    assert_eq!(said, ["a", "front"]);
+    let (drawn, _) = hits(&figure, size);
+    assert_eq!(drawn.len(), 1, "the dot of the null group is not drawn");
     Ok(())
 }
 
@@ -148,9 +223,12 @@ fn names_keep_one_order_in_every_figure_of_the_frame() -> Result {
 fn a_date_on_x_is_no_position_yet_and_is_refused_at_x() -> Result {
     let day = serde_json::to_value(col("day").cast(DataType::Date))?;
     let rows = json!([{ "day": 19000, "damage": 1.0 }]);
-    for mark in ["dots", "bar"] {
+    for mark in ["dots", "bar", "line"] {
         let layer = json!({ "mark": mark, "x": day, "y": column("damage") });
-        let found = faults(rows.clone(), json!({ "figures": "row", "layers": [layer] }))?;
+        let found = faults(
+            rows.clone(),
+            json!({ "figures": { "by": [] }, "layers": [layer] }),
+        )?;
         let wanted =
             "a date or a time is no position yet: cast it to a number, or write it as text";
         assert_eq!(
@@ -224,11 +302,8 @@ fn a_rule_x_stands_at_the_middle_of_its_name() -> Result {
 fn each_refusal_of_names_on_x_is_at_its_field() -> Result {
     let rows = json!([{ "side": "left", "run": "a", "damage": 1.0, "n": 2.0 }]);
     let layer = |mark: &str, more: Value| {
-        let mut layer = json!({ "mark": mark, "x": column("side"), "y": column("damage") });
-        if let (Some(layer), Some(more)) = (layer.as_object_mut(), more.as_object()) {
-            layer.extend(more.clone());
-        }
-        json!({ "figures": "row", "layers": [layer] })
+        let layer = json!({ "mark": mark, "x": column("side"), "y": column("damage") });
+        json!({ "figures": "row", "layers": [with(layer, more)] })
     };
     let cases = [
         (
@@ -263,6 +338,12 @@ fn each_refusal_of_names_on_x_is_at_its_field() -> Result {
             "/layers/0/x_group",
             "group labels name runs of names on `x`, and this `x` is numbers",
         ),
+        (
+            layer("dots", json!({ "hue": column("n"), "dodge": true })),
+            Stage::Plan,
+            "/layers/0/dodge",
+            "`dodge` sets the values of a `hue` of text beside each other at each name on `x`, or at each number for bars",
+        ),
     ];
     for (args, stage, at, why) in cases {
         let found = faults(rows.clone(), args)?;
@@ -274,20 +355,41 @@ fn each_refusal_of_names_on_x_is_at_its_field() -> Result {
             (stage, at, why)
         );
     }
-    let drawn = |args: Value| {
-        figures(rows.clone(), args)
-            .err()
-            .map(|why| why.to_string())
-    };
     let mut limited = layer("dots", json!({}));
-    limited["x_axis"] = json!({ "limits": [0, 1] });
+    set(&mut limited, "", "x_axis", json!({ "limits": [0, 1] }))?;
     let why = "names stand at even places: `limits`, `scale`, `fit` and `format` are for numbers";
-    assert_eq!(drawn(limited).as_deref(), Some(why));
-    let mixed = json!({ "figures": "row", "layers": [
+    assert_eq!(
+        refused(rows.clone(), limited)?,
+        Some(("/x_axis".to_owned(), why.to_owned()))
+    );
+    let mixed = json!({ "figures": { "by": [] }, "layers": [
         { "mark": "dots", "x": column("side"), "y": column("damage") },
-        { "mark": "dots", "x": column("n"), "y": column("damage") },
+        { "mark": "line", "x": column("n"), "y": column("damage") },
     ] });
-    let why = "another layer puts names on this axis, so this `x` is names too";
-    assert_eq!(drawn(mixed).as_deref(), Some(why));
+    let why = "another layer puts names on this axis, and this `x` is numbers";
+    assert_eq!(
+        refused(rows, mixed)?,
+        Some(("/layers/1/x".to_owned(), why.to_owned()))
+    );
+    Ok(())
+}
+
+#[test]
+fn inside_each_group_the_names_stand_in_the_order_their_texts_first_come_in_the_frame() -> Result {
+    let rows = json!([
+        { "group": "g2", "side": "a", "damage": 1.0 },
+        { "group": "g1", "side": "b", "damage": 2.0 },
+        { "group": "g1", "side": "a", "damage": 3.0 },
+    ]);
+    let svg = drawn(rows, json!({ "x_group": column("group") }))?;
+    let said = |kept: [&str; 2]| -> Vec<String> {
+        words(&svg)
+            .into_iter()
+            .filter(|word| kept.contains(word))
+            .map(str::to_owned)
+            .collect()
+    };
+    assert_eq!(said(["g1", "g2"]), ["g2", "g1"]);
+    assert_eq!(said(["a", "b"]), ["a", "a", "b"]);
     Ok(())
 }

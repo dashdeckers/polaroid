@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use super::pictures::{picture, size, svg_of};
 use super::spans::words;
-use super::{Result, column, faults, figures, first, registry};
+use super::{Result, column, faults, figures, first, registry, set};
 
 /// Returns two figures of a line from 0 to 1, each with its own `top`.
 fn tops(top: [Value; 2]) -> Value {
@@ -67,9 +67,14 @@ fn integer_limits_draw_as_the_same_floats_and_a_number_stays_a_number() -> Resul
 #[test]
 fn each_refusal_of_a_limit_read_from_the_row_is_at_its_end() -> Result {
     let mut grouped = line(json!([0, column("top")]));
-    grouped["figures"] = json!({ "by": [column("kind")] });
-    grouped["layers"][0]["x"] = first("x");
-    grouped["layers"][0]["y"] = first("y");
+    set(
+        &mut grouped,
+        "",
+        "figures",
+        json!({ "by": [column("kind")] }),
+    )?;
+    set(&mut grouped, "/layers/0", "x", first("x"))?;
+    set(&mut grouped, "/layers/0", "y", first("y"))?;
     let planned = [
         (
             grouped,
@@ -96,7 +101,7 @@ fn a_null_or_falling_limit_read_for_one_figure_fits_that_axis_in_that_figure() -
             return Err("not two figures".into());
         };
         assert!(words(one).contains(&"10"));
-        assert_eq!(two, &fitted[1]);
+        assert_eq!(Some(two), fitted.get(1));
     }
     Ok(())
 }

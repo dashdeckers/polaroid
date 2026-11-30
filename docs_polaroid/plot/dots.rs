@@ -2,10 +2,12 @@
 
 use polaroid_core::Stage;
 use serde_json::{Value, json};
+use zink_figure::Figure;
 use zink_list::kurbo::Size;
 
+use super::panels::hits;
 use super::pictures::{picture, same, svg_of};
-use super::{Result, column, faults, figures};
+use super::{Result, column, faults, figures, with};
 
 /// Returns spectra at five speeds, a line each coloured by speed, their peaks hollow by sensor.
 pub(crate) fn runs() -> (Value, Value) {
@@ -43,19 +45,27 @@ pub(crate) fn runs() -> (Value, Value) {
     (json!(rows), args)
 }
 
-/// Returns the SVG of the figure `i` of a layer of dots over `rows`, a figure for each `case`.
+/// Returns the figure `i` of a layer over `rows`, a figure for each `case`, drawn at 300 by 200.
+fn figure(
+    rows: &Value,
+    layer: Value,
+    i: usize,
+) -> Result<Figure<'static>> {
+    let args = json!({ "figures": { "by": [column("case")] }, "layers": [layer],
+                       "width": 300, "height": 200 });
+    Ok(figures(rows.clone(), args)?
+        .into_iter()
+        .nth(i)
+        .ok_or("no such figure")?)
+}
+
+/// Returns the SVG of the figure `i` of a layer over `rows`, a figure for each `case`.
 fn drawn(
     rows: &Value,
     layer: Value,
     i: usize,
 ) -> Result<String> {
-    let args = json!({ "figures": { "by": [column("case")] }, "layers": [layer],
-                       "width": 300, "height": 200 });
-    let figure = figures(rows.clone(), args)?
-        .into_iter()
-        .nth(i)
-        .ok_or("no such figure")?;
-    svg_of(&figure, Size::new(300.0, 200.0))
+    svg_of(&figure(rows, layer, i)?, Size::new(300.0, 200.0))
 }
 
 #[test]
@@ -70,11 +80,10 @@ fn a_shape_gives_each_value_a_marker_it_keeps_in_every_figure() -> Result {
         { "case": "b", "x": 1.0, "y": 1.0, "kind": "nut" },
     ]);
     let dots = |more: Value| {
-        let mut layer = json!({ "mark": "dots", "x": column("x"), "y": column("y") });
-        if let (Some(layer), Some(more)) = (layer.as_object_mut(), more.as_object()) {
-            layer.extend(more.clone());
-        }
-        layer
+        with(
+            json!({ "mark": "dots", "x": column("x"), "y": column("y") }),
+            more,
+        )
     };
     let shaped = drawn(&rows, dots(json!({ "shape": column("kind") })), 1)?;
     assert_eq!(shaped, drawn(&rows, dots(json!({ "marker": "cross" })), 1)?);
@@ -115,23 +124,17 @@ fn a_hue_of_numbers_colours_dots_and_lines_along_the_ramp_of_the_whole_frame() -
 fn each_refusal_of_a_dot_is_at_its_field() -> Result {
     let rows = json!([{ "x": 0.0, "y": 1.0, "kind": "a" }]);
     let dots = json!({ "mark": "dots", "x": column("x"), "y": column("y") });
-    let with = |more: Value| {
-        let mut layer = dots.clone();
-        if let (Some(layer), Some(more)) = (layer.as_object_mut(), more.as_object()) {
-            layer.extend(more.clone());
-        }
-        json!({ "figures": "row", "layers": [layer] })
-    };
+    let dotted = |more: Value| json!({ "figures": "row", "layers": [with(dots.clone(), more)] });
     let rect = json!({ "mark": "rect", "x": column("x"), "x2": column("x"), "hue": column("y") });
     let cases = [
         (
-            with(json!({ "size": 0 })),
+            dotted(json!({ "size": 0 })),
             Stage::Args,
             "/layers/0/size",
             "a size is more than 0 pixels, not 0",
         ),
         (
-            with(json!({ "shape": column("kind"), "marker": "star" })),
+            dotted(json!({ "shape": column("kind"), "marker": "star" })),
             Stage::Args,
             "/layers/0/marker",
             "a layer with a `shape` takes its markers from it",
@@ -163,12 +166,9 @@ fn a_hue_beside_the_markers_of_another_column_shows_plain_dots_in_its_legend() -
         { "case": "c", "x": 1.0, "y": 1.0, "h": "q", "s": "v" },
     ]);
     let dots = |more: Value| {
-        let mut dots = json!({ "mark": "dots", "x": column("x"), "y": column("y"),
-                               "hue": column("h") });
-        if let (Some(dots), Some(more)) = (dots.as_object_mut(), more.as_object()) {
-            dots.extend(more.clone());
-        }
-        dots
+        let dots =
+            json!({ "mark": "dots", "x": column("x"), "y": column("y"), "hue": column("h") });
+        with(dots, more)
     };
     let marked = drawn(&rows, dots(json!({ "shape": column("s") })), 0)?;
     let plain = drawn(&rows, dots(json!({})), 0)?;
@@ -184,5 +184,63 @@ fn a_hue_beside_the_markers_of_another_column_shows_plain_dots_in_its_legend() -
         .filter(|path| paths(&plain).contains(path))
         .collect();
     assert_eq!(common.len(), 1, "the legend's dot of q, and not its cross");
+    Ok(())
+}
+
+#[test]
+fn a_dot_of_a_null_number_is_not_drawn_and_a_line_of_one_is_drawn_in_the_themes_grey() -> Result {
+    let rows = json!([
+        { "case": "a", "x": [0.0, 1.0], "y": [0.0, 1.0], "n": 0.0 },
+        { "case": "a", "x": [0.0, 1.0], "y": [1.0, 0.0], "n": null },
+        { "case": "a", "x": [0.0, 1.0], "y": [0.5, 0.5], "n": 1.0 },
+    ]);
+    let layer = |mark: &str| json!({ "mark": mark, "x": column("x"), "y": column("y"), "hue": column("n") });
+    let (dots, _) = hits(&figure(&rows, layer("dots"), 0)?, Size::new(300.0, 200.0));
+    assert_eq!(
+        dots.len(),
+        4,
+        "the two dots of the null number are not drawn"
+    );
+    let line = figure(&rows, layer("line"), 0)?;
+    let grey = format!(
+        "stroke='{}'",
+        line.get_theme()
+            .get_gray()
+            .format_hex()
+    );
+    let svg = svg_of(&line, Size::new(300.0, 200.0))?;
+    let greys = svg
+        .matches(&grey)
+        .count();
+    assert_eq!(greys, 1, "the line of the null number");
+    Ok(())
+}
+
+#[test]
+fn where_hue_and_shape_are_one_column_the_legend_shows_each_values_marker() -> Result {
+    let rows = json!([
+        { "case": "c", "x": 0.0, "y": 0.0, "h": "p" },
+        { "case": "c", "x": 1.0, "y": 1.0, "h": "q" },
+    ]);
+    let dots = |more: Value| {
+        let dots =
+            json!({ "mark": "dots", "x": column("x"), "y": column("y"), "hue": column("h") });
+        with(dots, more)
+    };
+    let marked = drawn(&rows, dots(json!({ "shape": column("h") })), 0)?;
+    let plain = drawn(&rows, dots(json!({})), 0)?;
+    let q = "fill='#ff7f0e'";
+    let paths = |svg: &str| -> Vec<String> {
+        svg.split("<path ")
+            .filter(|path| path.contains(q))
+            .map(str::to_owned)
+            .collect()
+    };
+    let common = paths(&marked)
+        .into_iter()
+        .filter(|path| paths(&plain).contains(path))
+        .count();
+    assert_eq!(paths(&marked).len(), paths(&plain).len());
+    assert_eq!(common, 0, "the dot of q and its legend's are its cross");
     Ok(())
 }

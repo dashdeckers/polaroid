@@ -3,10 +3,9 @@
 use serde_json::{Value, json};
 
 use super::examples::{sparkline, speeds};
-use super::panels::with;
 use super::pictures::picture;
 use super::spans::{at, words};
-use super::{Result, column};
+use super::{Result, column, with};
 
 /// Returns a row for each point of each row and panel of `panels`, from 0 to its size.
 pub(crate) fn points(panels: &[(&str, &str, f64)]) -> Value {
@@ -67,21 +66,16 @@ pub(crate) fn dots(more: Value) -> Value {
 #[test]
 fn sharing_left_out_true_or_false_where_nothing_is_shared_draws_the_same_bytes() -> Result {
     let (rows, args) = speeds();
-    let mut shared = args.clone();
-    shared["sharex"] = json!(true);
-    shared["sharey"] = json!(true);
+    let shared = with(args.clone(), json!({ "sharex": true, "sharey": true }));
     assert!(picture((rows.clone(), args))? == picture((rows, shared))?);
     let mut alone = dots(json!({}));
     if let Some(args) = alone.as_object_mut() {
         args.remove("facet");
     }
-    let mut own = alone.clone();
-    own["sharey"] = json!(false);
+    let own = with(alone.clone(), json!({ "sharey": false }));
     assert!(picture((apart(), alone))? == picture((apart(), own))?);
     let (rows, args) = sparkline();
-    let mut own = args.clone();
-    own["sharex"] = json!(false);
-    own["sharey"] = json!(false);
+    let own = with(args.clone(), json!({ "sharex": false, "sharey": false }));
     assert!(picture((rows.clone(), args))? == picture((rows, own))?);
     Ok(())
 }
@@ -112,12 +106,34 @@ fn an_axis_not_shared_fits_each_panel_to_its_own_rows_under_one_title() -> Resul
 }
 
 #[test]
+fn an_axis_not_shared_is_fitted_for_each_panel_alone_also_for_bars_at_numbers() -> Result {
+    let bars = json!({ "mark": "bar", "x": column("x"), "y": column("y") });
+    let said = read(apart(), dots(json!({ "sharex": false, "layers": [bars] })))?;
+    let (ticks, _) = said
+        .split_once(" x ")
+        .ok_or("no x title")?;
+    let most = ticks
+        .split(' ')
+        .filter_map(|tick| {
+            tick.replace('−', "-")
+                .parse()
+                .ok()
+        })
+        .fold(f64::NEG_INFINITY, f64::max);
+    assert!(
+        most < 2.0,
+        "the first panel's x reaches only its own 0 to 1: {said}"
+    );
+    Ok(())
+}
+
+#[test]
 fn a_rect_over_the_whole_height_spans_each_panel_and_leaves_its_own_y_to_its_rows() -> Result {
-    let mut args = dots(json!({ "sharex": false, "sharey": false }));
-    args["layers"] = json!([
+    let layers = json!([
         { "mark": "rect", "x": at(0.25, "from"), "x2": at(0.75, "to") },
         { "mark": "dots", "x": column("x"), "y": column("y") },
     ]);
+    let args = dots(json!({ "sharex": false, "sharey": false, "layers": layers }));
     let svg = picture((apart(), args))?;
     let own_y = "0.0 0.5 1.0 x 0.0 0.2 0.4 0.6 0.8 1.0 y panel = a";
     assert!(
@@ -144,9 +160,9 @@ fn cells_under_own_axes_lie_on_the_positions_of_their_own_panel_under_one_colour
             rows.push(json!({ "panel": panel, "x": x * size, "y": y * size, "heat": x + y }));
         }
     }
-    let mut args = dots(json!({ "sharex": false, "sharey": false }));
-    args["layers"] =
-        json!([{ "mark": "cells", "x": column("x"), "y": column("y"), "hue": column("heat") }]);
+    let cells =
+        json!({ "mark": "cells", "x": column("x"), "y": column("y"), "hue": column("heat") });
+    let args = dots(json!({ "sharex": false, "sharey": false, "layers": [cells] }));
     let found = read(json!(rows), args)?;
     assert!(found.contains("y panel = a 0 200 −50 0 50 100 150 panel = b"));
     assert_eq!(
@@ -174,12 +190,12 @@ fn a_panel_without_rows_under_own_axes_is_drawn_empty_from_0_to_1() -> Result {
 
 #[test]
 fn rules_over_the_whole_height_or_width_cross_each_panel_on_its_own_scale() -> Result {
-    let mut args = dots(json!({ "sharex": false, "sharey": false }));
-    args["layers"] = json!([
+    let layers = json!([
         { "mark": "rule_x", "x": at(0.5, "middle"), "colour": "#ff0000" },
         { "mark": "rule_y", "y": at(0.5, "level"), "colour": "#00ff00" },
         { "mark": "dots", "x": column("x"), "y": column("y") },
     ]);
+    let args = dots(json!({ "sharex": false, "sharey": false, "layers": layers }));
     let svg = picture((apart(), args))?;
     let (width, height) = area(&svg).ok_or("no plot area")?;
     let paths = |colour: &str| -> Vec<&str> {

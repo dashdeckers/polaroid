@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use super::pictures::{size, svg_of};
-use super::{Result, column, figures};
+use super::{Result, column, figures, set, with};
 
 /// Returns a row for each of three kinds at each of five points, every number above 0.
 fn kinds() -> Value {
@@ -22,7 +22,7 @@ fn kinds() -> Value {
 
 /// Returns the args of a line, dots, a rect and two rules over `kinds`, with `more` put in.
 fn every_mark(more: Value) -> Value {
-    let mut args = json!({
+    let args = json!({
         "figures": { "by": [] },
         "layers": [
             { "mark": "rect", "x": column("x"), "x2": column("x2"), "y": column("y"), "y2": column("y2"),
@@ -37,10 +37,7 @@ fn every_mark(more: Value) -> Value {
         ],
         "width": 640, "height": 400,
     });
-    if let (Some(args), Some(more)) = (args.as_object_mut(), more.as_object()) {
-        args.extend(more.clone());
-    }
-    args
+    with(args, more)
 }
 
 #[test]
@@ -121,8 +118,9 @@ fn every_value_of_every_choice_draws_a_figure_that_fits() -> Result {
 #[test]
 fn a_series_splits_a_line_on_long_rows_without_colouring_it() -> Result {
     let mut args = every_mark(json!({}));
-    args["layers"] = json!([{ "mark": "line", "x": column("x"), "y": column("y"), "series": column("kind"),
-                               "colour": "#9a9a9a", "tip": [column("kind")] }]);
+    let line = json!({ "mark": "line", "x": column("x"), "y": column("y"), "series": column("kind"),
+                       "colour": "#9a9a9a", "tip": [column("kind")] });
+    set(&mut args, "", "layers", json!([line]))?;
     let drawn = figures(kinds(), args)?;
     let figure = drawn
         .first()

@@ -101,7 +101,7 @@ pub(super) fn layered(
         .find(|(name, shape)| !shape.numbers && !(shape.names && names(name)))
     {
         let why = match *name {
-            _ if !shape.names && names(name) => {
+            _ if !shape.names => {
                 "a date or a time is no position yet: cast it to a number, or write it as text"
             }
             "x" => "a position is a number: names on `x` are for dots, bars, cells and `rule_x`",

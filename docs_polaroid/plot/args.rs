@@ -4,18 +4,15 @@ use polaroid_core::schema::field;
 use polaroid_core::{Pointer, Stage};
 use serde_json::{Value, json};
 
-use super::{Result, column, faults, registry};
+use super::{Result, column, faults, registry, with};
 
 /// Returns a line of `x` over `y`, a figure for each row, with `more` put in its args.
 fn line_with(more: Value) -> Value {
-    let mut args = json!({
+    let args = json!({
         "figures": "row",
         "layers": [{ "mark": "line", "x": column("x"), "y": column("y") }],
     });
-    if let (Some(args), Some(more)) = (args.as_object_mut(), more.as_object()) {
-        args.extend(more.clone());
-    }
-    args
+    with(args, more)
 }
 
 /// Returns the place and reason of the one fault of `args` over a row of two lists.
@@ -57,11 +54,8 @@ fn a_plot_names_its_figures() -> Result {
 #[test]
 fn each_refusal_of_the_args_is_at_its_field() -> Result {
     let line = |more: Value| {
-        let mut layer = json!({ "mark": "line", "x": column("x"), "y": column("y") });
-        if let (Some(layer), Some(more)) = (layer.as_object_mut(), more.as_object()) {
-            layer.extend(more.clone());
-        }
-        json!({ "layers": [layer] })
+        let layer = json!({ "mark": "line", "x": column("x"), "y": column("y") });
+        json!({ "layers": [with(layer, more)] })
     };
     let cases = [
         (

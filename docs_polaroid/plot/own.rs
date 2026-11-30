@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::pictures::picture;
 use super::spans::words;
-use super::{Result, column, faults};
+use super::{Result, column, faults, with};
 
 /// Returns a grid of cells, `level` over `x` and `y`, at each of 0 to 2, with a name each side.
 fn grid() -> Value {
@@ -22,12 +22,9 @@ fn grid() -> Value {
 
 /// Returns a panel of cells of `level`, with `more` put in the panel.
 fn cells(more: Value) -> Value {
-    let mut panel = json!({ "layers": [{ "mark": "cells", "x": column("x"), "y": column("y"),
-                                          "hue": column("level") }] });
-    if let (Some(panel), Some(more)) = (panel.as_object_mut(), more.as_object()) {
-        panel.extend(more.clone());
-    }
-    panel
+    let panel = json!({ "layers": [{ "mark": "cells", "x": column("x"), "y": column("y"),
+                                      "hue": column("level") }] });
+    with(panel, more)
 }
 
 /// Returns the args of one figure of all rows of `panels`.
@@ -39,10 +36,7 @@ fn args(panels: Value) -> Value {
 fn a_rule_fades_by_its_opacity() -> Result {
     let rows = json!([{ "x": 0.0, "y": 1.0 }, { "x": 1.0, "y": 2.0 }]);
     let drawn = |more: Value| {
-        let mut rule = json!({ "mark": "rule_y", "y": column("y") });
-        if let (Some(rule), Some(more)) = (rule.as_object_mut(), more.as_object()) {
-            rule.extend(more.clone());
-        }
+        let rule = with(json!({ "mark": "rule_y", "y": column("y") }), more);
         let args =
             json!({ "figures": { "by": [] }, "layers": [rule], "width": 300, "height": 200 });
         picture((rows.clone(), args))

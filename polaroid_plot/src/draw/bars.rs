@@ -4,18 +4,18 @@ use polaroid_core::Refusal;
 use zink_d3::scale::AnyContinuous;
 use zink_figure::Panel;
 use zink_figure::mark::{BarY, bar_y};
-use zink_figure::scale::Position;
+use zink_figure::scale::{Position, ScaleRef};
 
 use super::groups::Group;
 use super::items::Items;
-use super::layers::Scales;
-use super::names::named;
+use super::layers::{Scales, Scene};
+use super::names::{X, named};
 use super::spans::Fill;
 use crate::spec::Layer;
 
 /// Draws a bar at each item of `group` into `panel`, in its colour, beside the others if dodged.
 pub(super) fn bars(
-    layer: &Layer,
+    (scene, layer): (&Scene, &Layer),
     items: &Items,
     group: &Group,
     fill: Fill,
@@ -45,21 +45,40 @@ pub(super) fn bars(
                 .paths
                 .iter()
                 .map(|path| items.number("x", path));
+            let x = x.numbers(items)?;
             let rows = xs
                 .zip(ys(group))
-                .chain(spacers(items));
-            let bars = bar_y(rows, x.numbers(items)?, y);
+                .chain(spacers(scene, items, x));
+            let bars = bar_y(rows, x, y);
             panel.mark(styled(bars, layer, items, group, fill));
         }
     }
     Ok(())
 }
 
-/// Returns a row of no height at each x of the layer, so that every mark of it takes one width.
-fn spacers(items: &Items) -> Vec<(f64, f64)> {
+/// Returns a row of no height at each x of the layer drawn on the scale `x`, for one width on it.
+fn spacers(
+    scene: &Scene,
+    items: &Items,
+    x: ScaleRef<AnyContinuous>,
+) -> Vec<(f64, f64)> {
+    let on = |path: &[usize; 2]| {
+        let cells = scene.facets.cells(
+            scene
+                .facets
+                .place(items.channels.depth, path),
+        );
+        scene
+            .scales
+            .iter()
+            .any(|(at, _, (other, _), _)| {
+                cells.contains(at) && matches!(other, X::Numbers(other) if *other == x)
+            })
+    };
     let mut xs: Vec<f64> = items
         .paths()
         .iter()
+        .filter(|path| on(path))
         .map(|path| items.number("x", path))
         .filter(|x| x.is_finite())
         .collect();

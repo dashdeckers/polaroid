@@ -1,7 +1,9 @@
 //! Cells of names: each name of `x` or `y` at its rank, the names written as the ticks.
 
 use serde_json::{Value, json};
+use zink_list::kurbo::Point;
 
+use super::panels::hits;
 use super::pictures::{picture, same, size, svg_of};
 use super::spans::words;
 use super::{Result, column, figures, refused};
@@ -70,6 +72,34 @@ fn cells_of_names_stand_at_their_ranks_with_the_names_as_ticks() -> Result {
 }
 
 #[test]
+fn names_on_y_count_up_from_the_bottom() -> Result {
+    let rows = json!([
+        { "x": "a", "y": "first", "n": 1.0 },
+        { "x": "a", "y": "second", "n": 2.0 },
+    ]);
+    let cells = json!({ "mark": "cells", "x": column("x"), "y": column("y"), "hue": column("n"),
+                        "tip": [column("y")] });
+    let args = json!({ "figures": { "by": [] }, "layers": [cells], "width": 400, "height": 300 });
+    let figure = figures(rows, args.clone())?
+        .into_iter()
+        .next()
+        .ok_or("no figure")?;
+    let (index, areas) = hits(&figure, size(&args)?);
+    let area = areas
+        .first()
+        .ok_or("no plot area")?;
+    let said = |y: f64| {
+        index
+            .nearest(Point::new(area.center().x, y), area.height())
+            .map(|hit| figure.tip(hit.panel, hit.mark, hit.index))
+    };
+    let named = |name: &str| Some(vec![("y".to_owned(), name.to_owned())]);
+    assert_eq!(said(area.y1), named("first"));
+    assert_eq!(said(area.y0), named("second"));
+    Ok(())
+}
+
+#[test]
 fn cells_and_other_marks_of_names_on_one_x_are_refused() -> Result {
     let rows = json!([{ "x": "a", "y": 0.0, "n": 1.0 }]);
     let layers = json!([
@@ -122,13 +152,10 @@ fn cells_of_names_in_a_facet_without_a_middle_name_stay_one_rank_wide() -> Resul
                 .next()
         })
         .collect();
-    assert_eq!(widths.len(), 4, "three panels and a colour bar");
-    assert!(
-        widths[..3]
-            .iter()
-            .all(|width| *width == widths[0]),
-        "{widths:?}"
-    );
+    let [one, two, three, _] = widths[..] else {
+        return Err(format!("not three panels and a colour bar: {widths:?}").into());
+    };
+    assert!(one == two && two == three, "{widths:?}");
     Ok(())
 }
 

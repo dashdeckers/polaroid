@@ -68,19 +68,25 @@ impl X {
 
 /// Returns the refusal of an `x` of numbers on an axis another layer puts names on.
 fn mixed(items: &Items) -> Refusal {
-    let why = "another layer puts names on this axis, so this `x` is names too";
+    let why = "another layer puts names on this axis, and this `x` is numbers";
     Refusal::at(&items.place("x"), why)
 }
 
-/// Returns the name on `axis` of the item at `path`, after its group; none where it is null.
+/// Returns the name on `axis` of the item at `path`, after its group; none where either is null.
 pub(super) fn name(
     items: &Items,
     axis: &str,
     path: &[usize; 2],
 ) -> Option<Name> {
-    let group = items
-        .named(&format!("{axis}_group"), path)
-        .unwrap_or_default();
+    let field = format!("{axis}_group");
+    let group = match items
+        .channels
+        .named
+        .contains_key(field.as_str())
+    {
+        true => items.named(&field, path)?,
+        false => String::new(),
+    };
     Some(Nested(group, items.named(axis, path)?))
 }
 

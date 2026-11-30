@@ -4,7 +4,7 @@ use polaroid_core::Stage;
 use serde_json::{Value, json};
 
 use super::examples::speeds;
-use super::{Result, column, faults, figures, set};
+use super::{Result, column, faults, figures, set, with};
 
 /// Returns a row per wheel, case and point, with wheel `RR` missing from the case `cold`.
 fn wheels() -> Value {
@@ -24,14 +24,11 @@ fn wheels() -> Value {
 
 /// Returns the args of dots of x and y, a figure of all rows, with the facets of `facets`.
 fn dots(facets: Value) -> Value {
-    let mut args = json!({
+    let args = json!({
         "figures": { "by": [] },
         "layers": [{ "mark": "dots", "x": column("x"), "y": column("y") }],
     });
-    if let (Some(args), Some(facets)) = (args.as_object_mut(), facets.as_object()) {
-        args.extend(facets.clone());
-    }
-    args
+    with(args, facets)
 }
 
 #[test]
@@ -60,7 +57,7 @@ fn facet_rows_draws_a_row_of_panels_for_each_value() -> Result {
 #[test]
 fn a_value_missing_from_a_figure_leaves_its_panel_in_place_and_empty() -> Result {
     let mut args = dots(json!({ "facet": column("wheel") }));
-    args["figures"] = json!({ "by": [column("case")] });
+    set(&mut args, "", "figures", json!({ "by": [column("case")] }))?;
     set(&mut args, "/layers/0", "tip", json!([column("wheel")]))?;
     let drawn = figures(wheels(), args)?;
     let cold = drawn
@@ -115,7 +112,7 @@ fn a_facet_of_other_lengths_than_a_layer_is_refused_at_the_facet_as_it_draws() -
     let kept = json!({ "Filter": { "input": column("wheel"), "by": { "BinaryExpr": {
         "left": column("x"), "op": "Gt", "right": { "Literal": { "Dyn": { "Int": 0 } } } } } } });
     let mut args = dots(json!({ "facet": { "Alias": [kept, "kept"] } }));
-    args["figures"] = json!({ "by": [column("case")] });
+    set(&mut args, "", "figures", json!({ "by": [column("case")] }))?;
     let refused = figures(wheels(), args).err();
     let why = refused.map(|refused| refused.to_string());
     assert_eq!(
