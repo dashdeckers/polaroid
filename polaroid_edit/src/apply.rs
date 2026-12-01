@@ -1,10 +1,13 @@
 //! `apply`: an edit made on a copy of the document, whole or not at all.
 
+mod nodes;
 mod pointer;
 mod put;
+mod wires;
 
 use polaroid_core::Document;
 
+use self::nodes::{add, keep, remove, rename};
 use self::put::put;
 use crate::edit::{Applied, Around, Came, Edit};
 
@@ -37,6 +40,13 @@ fn made(
 ) -> Result<Came, String> {
     match edit {
         Edit::Put(place, value) => put(document, place, value.clone()),
+        Edit::Add(list, nodes) => add(document, list, nodes),
+        Edit::Remove(list, places) => remove(document, list, places),
+        Edit::Keep(frame, is_kept) => {
+            keep(document, frame, *is_kept);
+            Ok(Came::default())
+        }
+        Edit::RenameNode(spot, id) => rename(document, spot, id),
         Edit::All(edits) => edits
             .iter()
             .try_fold(Came::default(), |came, edit| {

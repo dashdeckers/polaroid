@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
-use polaroid_core::{Document, Group, Name};
+use polaroid_core::{Document, FrameId, Group, Name, Node, NodeId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -14,6 +14,14 @@ use crate::place::{List, Place, Spot};
 pub enum Edit {
     /// Puts a value at a place, or takes out what is there.
     Put(Place, Option<Value>),
+    /// Adds nodes to the end of a list; a group of that name is made if there is none.
+    Add(List, Vec<Node>),
+    /// Removes the nodes at these places of a list, and unwires what read them.
+    Remove(List, Vec<usize>),
+    /// Keeps a frame of the file for Runs, or lets it go.
+    Keep(FrameId, bool),
+    /// Gives a node another id, in every wire and kept frame that names it.
+    RenameNode(Spot, NodeId),
     /// Several edits as one, each made on what the one before left: all are made, or none.
     All(Vec<Edit>),
 }
@@ -47,6 +55,7 @@ impl Edit {
             Edit::All(edits) => edits
                 .iter()
                 .find_map(Edit::place),
+            _ => None,
         }
     }
 
@@ -61,11 +70,31 @@ impl Edit {
             Edit::All(edits) => edits
                 .iter()
                 .all(Edit::is_ui_alone),
+            _ => false,
         }
     }
 }
 
 impl Came {
+    /// Returns what an edit made that left `list` with the nodes that stood at `from`, new at none.
+    pub(crate) fn of(
+        list: &List,
+        from: impl IntoIterator<Item = Option<usize>>,
+    ) -> Came {
+        let spot = |at| Spot {
+            list: list.clone(),
+            at,
+        };
+        let came = from
+            .into_iter()
+            .map(|at| at.map(spot))
+            .collect();
+        Came {
+            nodes: HashMap::from([(list.clone(), came)]),
+            names: Vec::new(),
+        }
+    }
+
     /// Returns where the node now at `spot` stood before the edit, or none if the edit made it.
     pub fn before(
         &self,

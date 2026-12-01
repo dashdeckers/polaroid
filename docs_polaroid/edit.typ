@@ -101,4 +101,52 @@ In the file a put reaches `expressions`, `values`, `groups`, `directory` and `ui
 - *Nothing put at a name removes the entry.* A group is put whole or by one of its defaults; its
   nodes are places of their own, in the list of the group. A group put whole, or removed, is a
   list made anew, and `Came` says so.
-  #example("edit/put.rs", "a_put_of_nothing_at_a_name_removes_the_entry_and_a_group_put_whole_is_a_list_made_anew")
+  #example("edit/put.rs", "nothing_put_at_a_name_removes_the_entry_and_a_group_put_whole_is_a_list_made_anew")
+
+== Nodes added, removed, renamed and kept
+
+A node is added, removed and renamed by an edit of its own, since each takes along what follows
+from it: the wires of its list, the kept frames of the file, and the ports of every card of a
+group. A put changes one place; these change the node and its readers together.
+
+- *Nodes are added at the end of their list,* and `Came` says which are new. The caller gives
+  each its id; an id the list already has is refused in the core's words, "two nodes have the id
+  `a`", and in a group the sentence starts with the group.
+  #example("edit/nodes.rs", "nodes_are_added_at_the_end_of_their_list_and_came_says_which_are_new", "a_node_added_under_an_id_of_its_list_is_refused_in_the_cores_words")
+- *Nodes added to a group the file lacks make the group.*
+  #example("edit/nodes.rs", "nodes_added_to_a_group_the_file_lacks_make_the_group")
+- *A card added where its group would hold itself is refused:* "the group `trim` would hold
+  itself, in `again`", whether the card is of that group or of one that leads to it. The core
+  would fault the circle at every card of it; this one refusal is kept because a person never
+  means it.
+  #example("edit/nodes.rs", "a_card_added_where_its_group_would_hold_itself_is_refused")
+- *A removed node takes along the wires and the kept frames that read it.* The inputs that read
+  it are not wired any more, and a frame of it leaves `keep`. Nodes are removed by where they
+  stand, several at once, and `Came` says where each node that stays stood.
+  #example("edit/nodes.rs", "a_removed_node_takes_along_the_wires_and_the_kept_frames_that_read_it", "nodes_are_removed_by_where_they_stand_and_a_place_with_no_node_is_refused")
+- *A renamed node is read under its new id by every wire and kept frame of its list.* A node of
+  the same id in another list is another node. An id the core refuses is refused in its words.
+  #example("edit/nodes.rs", "a_renamed_node_is_read_under_its_new_id_by_every_wire_and_kept_frame_of_its_list", "a_node_renamed_to_an_id_the_core_refuses_is_refused_in_the_cores_words")
+- *Of two nodes with one id, the one that stays keeps the wires and the kept frames.* Such a
+  file is refused by the core, and this is how a person mends it: removing or renaming either
+  node leaves the readers with the other.
+  #example("edit/nodes.rs", "of_two_nodes_with_one_id_the_one_that_stays_keeps_the_wires_and_the_kept_frames")
+
+The `input` and `output` nodes of a group are the ports of each of its cards (@core): a card's
+input is the `input` node of that number, and its output is named by the id of an `output` node.
+
+- *A removed `output` node unwires its output of every card of the group,* in the file and in
+  each group, and a kept frame of it leaves `keep`.
+  #example("edit/nodes.rs", "a_removed_output_node_unwires_its_output_of_every_card_of_the_group")
+- *A removed `input` node takes that input out of every card of the group,* and the later inputs
+  of the card move up with the later `input` nodes.
+  #example("edit/nodes.rs", "a_removed_input_node_takes_that_input_out_of_every_card_of_the_group")
+- *A renamed `output` node renames its output of every card, and a renamed `input` node changes
+  no card.*
+  #example("edit/nodes.rs", "a_renamed_output_node_renames_its_output_of_every_card_and_an_input_node_none")
+- *A frame is kept once, and let go.* A frame that names no node of the file is refused in the
+  core's words: "'z/frame' in `keep` names no node of the file".
+  #example("edit/nodes.rs", "a_frame_is_kept_once_and_let_go_and_one_that_names_no_node_is_refused")
+- *An `All` says where each node stood before the first of its edits,* so the caller follows
+  one answer whatever the edit was.
+  #example("edit/nodes.rs", "an_all_says_where_each_node_stood_before_the_first_of_its_edits")

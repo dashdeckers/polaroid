@@ -1,11 +1,14 @@
 //! `Put`: a value put at a place of a node or of the file, or what is there taken out.
 
+use std::iter::repeat_n;
+
 use polaroid_core::{Document, FrameId, Name, Node};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
 use super::pointer::put_in;
+use super::wires::trim;
 use crate::edit::Came;
 use crate::place::{List, Place, Root};
 
@@ -106,9 +109,7 @@ fn wired(
     if let Some(input) = inputs.get_mut(at) {
         *input = frame;
     }
-    while let Some(None) = inputs.last() {
-        inputs.pop();
-    }
+    trim(inputs);
     Ok(())
 }
 
@@ -118,15 +119,13 @@ fn anew(
     field: &str,
     rest: &[String],
 ) -> Came {
-    let mut came = Came::default();
-    if let ("groups", [name]) = (field, rest) {
-        let name = Name::from(name.as_str());
-        let nodes = document
-            .groups
-            .get(&name)
-            .map_or(0, |group| group.nodes.len());
-        came.nodes
-            .insert(List::Group(name), vec![None; nodes]);
-    }
-    came
+    let ("groups", [name]) = (field, rest) else {
+        return Came::default();
+    };
+    let name = Name::from(name.as_str());
+    let nodes = document
+        .groups
+        .get(&name)
+        .map_or(0, |group| group.nodes.len());
+    Came::of(&List::Group(name), repeat_n(None, nodes))
 }

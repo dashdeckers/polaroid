@@ -214,8 +214,7 @@ fn an_expression_a_value_a_default_of_a_group_and_the_directory_are_put_as_the_f
 }
 
 #[test]
-fn a_put_of_nothing_at_a_name_removes_the_entry_and_a_group_put_whole_is_a_list_made_anew() -> Result
-{
+fn nothing_put_at_a_name_removes_the_entry_and_a_group_put_whole_is_a_list_made_anew() -> Result {
     let file = || {
         json!({
             "nodes": [],

@@ -1,5 +1,6 @@
 //! The tests of edits: each one pins a rule of the handbook, and its name says the rule.
 
+mod nodes;
 mod put;
 
 use std::error::Error;
