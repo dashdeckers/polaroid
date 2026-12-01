@@ -103,11 +103,11 @@ beside its manifest:
   [`zink_d3`, `zink_palette`, `zink_figure`], [`LICENSE-MIT`, `LICENSE-APACHE`, and `LICENSE-d3`:
     d3’s ISC notices for the seventeen modules above, and those of d3-scale-chromatic and
     ColorBrewer for the schemes],
-  [`zink_series`, `zink_list`, `zink_text`, `zink_svg`, `zink_raster`, `zink_pdf`, `zink_iced`],
+  [`zink_series`, `zink_list`, `zink_text`, `zink_svg`, `zink_raster`, `zink_pdf`, `zink_spec`,
+    `zink_iced`],
     [`LICENSE-MIT`, `LICENSE-APACHE`],
   [`zink_fonts`], [`LICENSE` (the crate's code under MIT or Apache-2.0, and the fonts' licences),
     `LICENSE-MIT`, `LICENSE-APACHE`, `LICENSE-DejaVu`, `LICENSE-NewCMMath.txt`],
-  [`zink_spec`], [none yet; its manifest takes the workspace's licence line],
   [`zink_testkit`], [none; it is not published],
 )
 
