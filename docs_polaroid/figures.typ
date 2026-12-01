@@ -36,7 +36,6 @@
   "polaroid/cli": "built",
   methods: "built",
   "plot-frames": "open",
-  "plot-in-editor": "open",
 )
 
 // The stroke, fill and text colour of each state a piece can be in.
@@ -412,7 +411,6 @@
   ([a worker process that can end a running collect], ("polaroid_session",), "child"),
   ([the frames a plot card draws from], ("polaroid_session", "polaroid_gui"), "plot-frames"),
   ([the block `plot`, over Zink's plot spec], ("polaroid_plot",), "polaroid_plot"),
-  ([which crate of the editor draws a plot], ("polaroid_iced", "polaroid_gui"), "plot-in-editor"),
   ([edits of a document], ("polaroid_edit",), "polaroid_edit"),
   ([the widgets: theme, surface, table], ("polaroid_iced",), "polaroid_iced"),
   ([the methods of expressions], ("polaroid_builtins",), "methods"),

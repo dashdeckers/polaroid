@@ -28,9 +28,8 @@ rule, said in the paragraph before it.
   directory over, and lists and allows plugins (@cli). The editor is a second program,
   `polaroid-gui`, and is not built. The crate `polaroid_plot` is built: its block `plot` adds a
   column of pictures (@plot). Everything else is drawn as planned, and so is a program of its own, a
-  person's program with more blocks. Two things are not decided at all: which crate of the editor
-  draws a plot with Zink's widget, and which frames a plot card draws from. They are
-  drawn dotted. Every picture takes what is built from one list in `docs_polaroid/figures.typ`, so a piece
+  person's program with more blocks. One thing is not decided at all: which frames a plot card draws from. It
+  is drawn dotted. No crate of the editor draws a plot: a card shows the picture the runner drew. Every picture takes what is built from one list in `docs_polaroid/figures.typ`, so a piece
   changes its look in every picture at once when it lands. ]
 
 #legend
