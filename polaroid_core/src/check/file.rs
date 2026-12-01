@@ -12,33 +12,27 @@ use crate::document::{Document, Node};
 use crate::fault::{Fault, Stage};
 use crate::id::{Name, NodeId};
 use crate::names::{children, unread};
-use crate::registry::{Registry, plugin_and_group};
+use crate::registry::plugin_and_group;
 
-/// Returns the first fault of the file as a whole, if it has one.
-pub(super) fn refused(
-    document: &Document,
-    registry: &Registry,
-) -> Option<Fault> {
-    let names = document
-        .expressions
-        .keys()
-        .chain(
-            document
-                .values
-                .keys(),
-        )
-        .chain(
-            document
-                .groups
-                .keys(),
-        );
-    version(document)
-        .or_else(|| ids(document))
-        .or_else(|| keep(document))
-        .or_else(|| Name::refused(names))
-        .or_else(|| taken(document, registry))
-        .or_else(|| libraries(document))
-        .map(|why| Fault::new(Stage::File, why))
+impl Document {
+    /// Returns the first fault of the file as a whole, where `is_block` knows a block by its name.
+    pub fn refused(
+        &self,
+        is_block: impl Fn(&str) -> bool,
+    ) -> Option<Fault> {
+        let names = self
+            .expressions
+            .keys()
+            .chain(self.values.keys())
+            .chain(self.groups.keys());
+        version(self)
+            .or_else(|| ids(self))
+            .or_else(|| keep(self))
+            .or_else(|| Name::refused(names))
+            .or_else(|| taken(self, is_block))
+            .or_else(|| libraries(self))
+            .map(|why| Fault::new(Stage::File, why))
+    }
 }
 
 /// Returns the names of the output directory, or its fault, which stops no other step.
@@ -107,7 +101,7 @@ fn keep(document: &Document) -> Option<String> {
 /// Returns why a group is refused for having the name of a block, or a `.` in its name.
 fn taken(
     document: &Document,
-    registry: &Registry,
+    is_block: impl Fn(&str) -> bool,
 ) -> Option<String> {
     document
         .groups
@@ -116,9 +110,8 @@ fn taken(
             let dotted = plugin_and_group(name.as_str()).map(|_| {
                 format!("the group `{name}` has a `.`, which only a group of a plugin has")
             });
-            registry
-                .ports(name.as_str())
-                .map(|_| format!("the group `{name}` has the name of a block"))
+            is_block(name.as_str())
+                .then(|| format!("the group `{name}` has the name of a block"))
                 .or(dotted)
         })
 }

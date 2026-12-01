@@ -33,7 +33,12 @@ pub fn check(
     pipeline_directory: &Path,
 ) -> Pipeline {
     let pipeline_directory = pipeline_directory.to_path_buf();
-    if let Some(fault) = file::refused(document, registry) {
+    let is_block = |name: &str| {
+        registry
+            .ports(name)
+            .is_some()
+    };
+    if let Some(fault) = document.refused(is_block) {
         return Pipeline {
             file: vec![fault],
             pipeline_directory,

@@ -6,7 +6,7 @@ use polaroid_core::Stage;
 use polars::VERSION;
 use serde_json::{Result, Value, json};
 
-use super::{checked, faults, node, set};
+use super::{checked, document, faults, node, set};
 
 /// Returns the reason of each fault of `fields`; each is a fault of the whole file.
 pub(super) fn refused(fields: Value) -> Result<Vec<String>> {
@@ -90,6 +90,20 @@ fn a_group_with_the_name_of_a_block_is_refused() -> Result<()> {
         let why = format!("the group `{block}` has the name of a block");
         assert_eq!(refused(group)?, [why]);
     }
+    Ok(())
+}
+
+#[test]
+fn a_document_says_its_fault_as_a_whole_to_whoever_knows_the_names_of_blocks() -> Result<()> {
+    let group = document(json!({ "nodes": [], "groups": { "mine": { "nodes": [] } } }))?;
+    assert_eq!(group.refused(|_| false), None);
+    let why = group
+        .refused(|name| name == "mine")
+        .map(|fault| fault.why);
+    assert_eq!(
+        why.as_deref(),
+        Some("the group `mine` has the name of a block")
+    );
     Ok(())
 }
 

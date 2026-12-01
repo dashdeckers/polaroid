@@ -1,0 +1,104 @@
+// The chapter of edits: every change of a pipeline file as a value, made whole or not at all.
+#import "figures.typ": *
+
+= Edits <edit>
+
+The crate `polaroid_edit` is how the editor changes a pipeline file. Every change is an *edit*, a
+value of one enum, and one function makes it on a copy of the document: the file after it, or a
+sentence that says why it cannot be made. It uses the core's `Document` and nothing of a window,
+and it does no Polars work, so each of its rules is a test of values. The editor is not built yet; this chapter grows with the crate, one kind of edit at a time.
+
+#snip("../polaroid_edit/src/lib.rs", part("pub use"))
+
+== A place
+
+#snip("../polaroid_edit/src/place.rs", item("List"), item("Spot"), item("Place"), item("Root"))
+
+A *place* is one address for everything in the file a person can point at: what it is in, a node
+or the file, and a JSON pointer into that as the file writes it. `/args/n`, `/with/column`,
+`/inputs/1`, `/enabled` and `/ui/x` are places in a node; `/expressions/clean`,
+`/values/limits/most`, `/groups/trim/defaults/n`, `/directory` and `/ui/tags/clean` are places in
+the file. So a place reads the same in a test, in a fault of the core's and in the file itself.
+
+*A node is named by where it stands,* its list and its number in that list, and not by its id. A
+file with two nodes of one id, which the core refuses as a whole, still has two nodes to point
+at, and either can be changed to mend it. A list is the file's own, a group's, or a group a
+plugin brings; the last is read and never changed.
+
+== An edit, and what `apply` promises
+
+#snip("../polaroid_edit/src/edit.rs", item("Edit"), item("Applied"), item("Came"), item("Around"))
+
+#snip("../polaroid_edit/src/apply.rs", item("apply", body: false))
+
++ *All or nothing.* `apply` works on a copy, so after a refusal the caller has the file as it
+  was. An `All` makes each of its edits on what the one before left, and none of them if one is
+  refused.
+  #example("edit/put.rs", "an_all_makes_each_edit_on_what_the_one_before_left_or_none_of_them")
++ *An edit after which the core would refuse the file as a whole is refused, in the core's
+  words:* "two things are called `clean`". The rules are the core's own (@core, "The file as a
+  whole"), asked of the document after the edit; `Around` tells them the names of blocks, which
+  the window has from its checker and which are none until it answered.
+  #example("edit/put.rs", "an_edit_after_which_the_core_would_refuse_the_file_is_refused_in_the_cores_words")
++ *A file the core already refuses takes every edit,* so that a person can mend it.
+  #example("edit/put.rs", "a_file_the_core_already_refuses_takes_every_edit_so_that_it_can_be_mended")
++ *Nothing else is refused that the core can judge.* A wrong value, a wire to a frame that is not
+  there: the edit is made, and the core's fault shows where it belongs.
+
+`Came` says, for each list an edit changed, where each node now in it stood before, so that
+whatever a window holds for a card stays with the card. An edit that moves no node says nothing,
+and then every node stands where it stood.
+#example("edit/put.rs", "a_put_that_moves_no_node_says_that_every_node_stands_where_it_stood")
+
+*An edit is of `ui` alone when each `Put` of it is into `ui`,* of a node or of the file. No check
+reads `ui`, so such an edit asks for none. The place of an edit is the place of its `Put`, or of
+the first in an `All`; undo joins the steps of one scrub by it.
+#example("edit/put.rs", "an_edit_is_of_ui_alone_when_each_put_of_it_is_into_ui_and_its_place_is_its_first")
+
+== Put
+
+`Put` puts a value at a place, and takes out what is there when it is given none. The first key
+of the pointer names a field, and the rest leads into that field as JSON.
+
+- *A value is written at its pointer as the file writes it.*
+  #example("edit/put.rs", "a_put_writes_a_value_at_a_pointer_into_a_node_as_the_file_writes_it")
+- *Nothing put takes out what is there, and an item taken out of a list moves the later ones
+  up.* What is not there is taken out of nothing: the edit is made and the file is as it was.
+  #example("edit/put.rs", "a_put_of_nothing_takes_out_what_is_there_and_the_later_items_of_a_list_move_up")
+- *A put makes each object its pointer lacks,* so the first `/ui/x` of a node makes its `ui`.
+  #example("edit/put.rs", "a_put_makes_each_object_its_pointer_lacks")
+- *A put at the length of a list adds an item, and one past it is refused:* "nothing is put at
+  `/args/by/3`: a list of 1 has no item `3`". A number or a text holds nothing: "`1` is neither
+  an object nor a list, so it has no `deep`".
+  #example("edit/put.rs", "a_put_at_the_length_of_a_list_adds_an_item_and_past_it_is_refused")
+
+In a node a put reaches `args`, `with`, `inputs`, `enabled` and `ui`:
+
+- *Args taken out whole are empty args, and a node whose `enabled` is taken out is on,* as a
+  node is that the file gives neither.
+  #example("edit/put.rs", "args_taken_out_whole_are_empty_and_a_node_whose_enabled_is_taken_out_is_on")
+- *An input is wired by a put at its number,* `/inputs/1`, of a frame as the file writes it or
+  of null, and the inputs before it that the node lacks are not wired. The inputs end in no
+  null, so a node that reads nothing writes none. A text that is no frame is refused in the
+  core's words: "a frame is written `node/output`, not `b`".
+  #example("edit/put.rs", "an_input_is_wired_by_a_put_at_its_number_and_the_inputs_end_in_no_null")
+- *A put into `with` gives a hole its value, and nothing put takes the entry out.*
+  #example("edit/put.rs", "a_put_into_with_gives_a_hole_its_value_and_nothing_takes_the_entry_out")
+- *The id and the block of a node are no places of a put,* and neither is a pointer that names
+  no field: "nothing is put at `/id`: no edit puts at `id` of a node". An id has an edit of its
+  own, which takes the wires along.
+  #example("edit/put.rs", "a_put_reaches_neither_the_id_nor_the_block_of_a_node_nor_a_place_that_names_no_field")
+- *A node that does not stand there, or stands in a plugin's group, is not changed:* "the file
+  has no node 4", "the group `kit.trim` of a plugin is not the file's to change".
+  #example("edit/put.rs", "a_put_at_a_node_that_does_not_stand_there_or_stands_in_a_plugins_group_is_refused")
+
+In the file a put reaches `expressions`, `values`, `groups`, `directory` and `ui`:
+
+- *An expression, a value, a default of a group and the directory are put as the file writes
+  them.* A new entry stands last in its list. What is read back must be what the file can hold,
+  so a directory that is no text is refused as serde says it.
+  #example("edit/put.rs", "an_expression_a_value_a_default_of_a_group_and_the_directory_are_put_as_the_file_writes_them")
+- *Nothing put at a name removes the entry.* A group is put whole or by one of its defaults; its
+  nodes are places of their own, in the list of the group. A group put whole, or removed, is a
+  list made anew, and `Came` says so.
+  #example("edit/put.rs", "a_put_of_nothing_at_a_name_removes_the_entry_and_a_group_put_whole_is_a_list_made_anew")

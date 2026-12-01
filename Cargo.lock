@@ -4192,6 +4192,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "polaroid_edit"
+version = "0.1.0"
+dependencies = [
+ "indexmap",
+ "polaroid_core",
+ "polars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "polaroid_library"
 version = "0.1.0"
 dependencies = [

@@ -955,6 +955,12 @@ looked at.
   #example("core/check/file/library.rs", "a_kernel_call_cannot_carry_the_call_in_and_what_it_makes_is_not_refused")
   #example("core/check/file/library.rs", "a_value_that_holds_a_kernel_call_gives_only_the_call_of_the_table_whole_or_in_parts")
 
+*The document says this fault itself, to whoever knows the names of blocks.* `Document::refused`
+takes a function that knows a block by its name, and `check` calls it with the registry's. So a
+program with no registry, as the editor's window is, asks the same rules of a file after each
+edit (@edit), and they are written once.
+#example("core/check/file.rs", "a_document_says_its_fault_as_a_whole_to_whoever_knows_the_names_of_blocks")
+
 *A wrong output directory is a fault of the file too, at stage `File`, but it stops nothing.* It
 comes after the fault that refuses the file, which leaves the output directory unlooked at, and
 before the faults of the nodes, which are all checked. Its rule is in "Files written and read".

@@ -4,6 +4,7 @@ members = [
     "polaroid",
     "polaroid_builtins",
     "polaroid_core",
+    "polaroid_edit",
     "polaroid_library",
     "polaroid_plugin",
     "polaroid_run",

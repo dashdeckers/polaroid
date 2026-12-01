@@ -1,0 +1,23 @@
+[package]
+name = "polaroid_edit"
+version = "0.1.0"
+edition = "2024"
+
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "edit"
+path = "../docs_polaroid/edit/main.rs"
+
+[dependencies]
+indexmap = { version = "2", features = ["serde"] }
+polaroid_core = { path = "../polaroid_core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# the tests write a file for the version of Polars the core is built with
+[dev-dependencies.polars]
+version = "=0.55.2"
+default-features = false
+
+[lints]
+workspace = true
