@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use polaroid_core::Refusal;
 use zink_d3::scale::{self, AnyContinuous};
 use zink_figure::Figure;
 use zink_figure::layout::Cell;
@@ -14,6 +13,7 @@ use super::facets::Facets;
 use super::layers::Scales;
 use super::names::{self, Name, Ranks, Sharing, X};
 use super::tracks::Tracks;
+use crate::Error;
 use crate::columns::{Channel, Columns, GridPanel};
 use crate::spec::{Axis, Field, Fit, Limit, Plot, Scale, shared_by};
 use crate::valid::valid_limits;
@@ -36,7 +36,7 @@ impl FigureScales {
         columns: &Columns,
         row: &Row,
         all: &[Facets],
-    ) -> Result<FigureScales, Refusal> {
+    ) -> Result<FigureScales, Error> {
         Ok(FigureScales {
             names: names::gathered(plot, columns, (row, all), (Field::X, false))?,
             ranks: [
@@ -55,7 +55,7 @@ impl FigureScales {
         facets: &Facets,
         (tracks, row): (&Tracks, &Row),
         figure: &mut Figure<'static>,
-    ) -> Result<Vec<Facet>, Refusal> {
+    ) -> Result<Vec<Facet>, Error> {
         let GridPanel {
             at: place,
             grid_at,
@@ -85,7 +85,7 @@ impl FigureScales {
             if let (Some(_), [Some(_), _]) = (&x_names, &ranked) {
                 let why = "cells stand names at their ranks, other marks at even places: give the \
                            cells an x of their own";
-                return Err(Refusal::at(&format!("{place}/x_axis"), why));
+                return Err(Error::at(&format!("{place}/x_axis"), why));
             }
             let x = *self
                 .xs

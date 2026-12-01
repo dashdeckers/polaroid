@@ -3,10 +3,10 @@
 use std::collections::BTreeMap;
 
 use polaroid_core::{Pointer, Stage};
-use polaroid_plot::{Plot, draw};
 use polars::prelude::{DataFrame, Schema};
 use serde_json::{Map, Value, json};
 use zink_list::kurbo::Size;
+use zink_spec::{Plot, draw};
 
 use super::pictures::svg_of;
 use super::{Result, column, faults, figures, registry};

@@ -41,10 +41,10 @@ use polaroid_core::{
     caught,
     check,
 };
-use polaroid_plot::{Plot, draw};
 use polars::prelude::{DataFrame, Engine, LazyFrame, OptFlags, cols};
 use serde_json::{Value, json};
 use zink_figure::Figure;
+use zink_spec::{Plot, draw};
 
 /// The result of a test: any error fails it.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
@@ -157,10 +157,6 @@ fn refused(
         .map(|refusal| {
             let at = refusal
                 .at
-                .map(|at| {
-                    at.as_str()
-                        .to_owned()
-                })
                 .unwrap_or_default();
             (at, refusal.why)
         }))

@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use polaroid_core::Refusal;
 use zink_d3::scale::{self, AnyContinuous, Band};
 use zink_figure::Figure;
 use zink_figure::axis::{self, Nested};
@@ -14,6 +13,7 @@ use super::facets::Facets;
 use super::groups::Group;
 use super::items::{Items, items};
 use super::scales::sharing;
+use crate::Error;
 use crate::columns::Columns;
 use crate::spec::{Axis, Field, Fit, Mark, Plot, Scale};
 use crate::value::Value;
@@ -42,7 +42,7 @@ impl X {
     pub(super) fn numbers_scale(
         self,
         items: &Items,
-    ) -> Result<ScaleRef<AnyContinuous>, Refusal> {
+    ) -> Result<ScaleRef<AnyContinuous>, Error> {
         match self {
             X::Numbers(x) => Ok(x),
             X::Names(_) => Err(mixed(items)),
@@ -53,7 +53,7 @@ impl X {
     pub(super) fn names_scale(
         self,
         items: &Items,
-    ) -> Result<Option<ScaleRef<Band<Name>>>, Refusal> {
+    ) -> Result<Option<ScaleRef<Band<Name>>>, Error> {
         let numbers = items
             .channels
             .fields
@@ -67,10 +67,10 @@ impl X {
     }
 }
 
-/// Returns the refusal of an `x` of numbers on an axis another layer puts names on.
-fn mixed(items: &Items) -> Refusal {
+/// Returns the error of an `x` of numbers on an axis another layer puts names on.
+fn mixed(items: &Items) -> Error {
     let why = "another layer puts names on this axis, and this `x` is numbers";
-    Refusal::at(&items.place(Field::X), why)
+    Error::at(&items.place(Field::X), why)
 }
 
 /// Returns `group` with only its items that have a name on x, and their names.
@@ -98,7 +98,7 @@ pub(super) fn gathered(
     columns: &Columns,
     (row, all): (&Row, &[Facets]),
     (axis, cells): (Field, bool),
-) -> Result<BTreeMap<Sharing, Vec<Name>>, Refusal> {
+) -> Result<BTreeMap<Sharing, Vec<Name>>, Error> {
     let mut names: BTreeMap<Sharing, Vec<Name>> = BTreeMap::new();
     for facets in all {
         let panel = facets.panel;
@@ -199,7 +199,7 @@ fn order(
 fn valid_names(
     axis: &Axis,
     at: &str,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     let numbers = axis
         .limits
         .is_some()
@@ -211,7 +211,7 @@ fn valid_names(
     if numbers {
         let why =
             "names stand at even places: `limits`, `scale`, `fit` and `format` are for numbers";
-        return Err(Refusal::at(at, why));
+        return Err(Error::at(at, why));
     }
     Ok(())
 }

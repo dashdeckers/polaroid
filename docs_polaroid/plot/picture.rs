@@ -2,10 +2,10 @@
 
 use std::collections::HashMap;
 
-use polaroid_plot::{Plot, picture};
 use polaroid_run::collect_with;
 use polars::prelude::{DataFrame, PlSmallStr, Schema};
 use serde_json::{Value, json};
+use zink_spec::{Plot, picture};
 
 use super::{Result, checked, column, frame, rows};
 
@@ -125,14 +125,7 @@ fn a_row_that_cannot_be_drawn_is_refused_at_its_channel_and_the_others_draw() ->
     let refused = picture(&plot, &input, &gathered, 1)
         .err()
         .ok_or("row 1 was drawn")?;
-    assert_eq!(
-        refused
-            .at
-            .map(|at| at
-                .as_str()
-                .to_owned()),
-        Some("/layers/0/y".to_owned())
-    );
+    assert_eq!(refused.at, Some("/layers/0/y".to_owned()));
     assert!(picture(&plot, &input, &gathered, 2).is_err());
     Ok(())
 }

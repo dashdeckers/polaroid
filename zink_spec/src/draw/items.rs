@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
-use polaroid_core::Refusal;
 use zink_figure::axis::Nested;
 
 use super::Row;
 use super::names::Name;
+use crate::Error;
 use crate::columns::{Channels, GridPanel};
 use crate::spec::Field;
 use crate::value::Value;
@@ -157,7 +157,7 @@ pub(super) fn items<'r>(
     GridPanel { at, keys, .. }: &GridPanel,
     channels: &'r Channels,
     row: &'r Row,
-) -> Result<Option<Items<'r>>, Refusal> {
+) -> Result<Option<Items<'r>>, Error> {
     let deepest = format!("{}/{}", channels.at, channels.deepest);
     let Some(deepest_value) = channels
         .fields
@@ -181,7 +181,7 @@ pub(super) fn items<'r>(
             .value(channel)
             .map(|value| value.outline(channel.depth));
         if channel.depth > 0 && outline != Some(deepest_value.outline(channel.depth)) {
-            return Err(Refusal::at(
+            return Err(Error::at(
                 &place,
                 format!("this has lists of other lengths than `{deepest}`"),
             ));

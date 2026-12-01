@@ -2,12 +2,11 @@
 
 use std::collections::BTreeMap;
 
-use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, DataType, Expr, Field, IntoLazy, LazyFrame, PlSmallStr, Schema};
 
 use super::{Channel, Fields};
-use crate::PLOT;
 use crate::spec::{Figures, Layer, Plot};
+use crate::{Error, PLOT};
 
 /// The columns found so far, by name, with the place in the args and the expression of each.
 pub(super) struct Found<'p> {
@@ -23,7 +22,7 @@ impl<'p> Found<'p> {
     pub(super) fn new(
         plot: &'p Plot,
         schema: &Schema,
-    ) -> Result<Found<'p>, Refusal> {
+    ) -> Result<Found<'p>, Error> {
         let mut found = Found {
             plot,
             empty: DataFrame::empty_with_schema(schema).lazy(),
@@ -59,7 +58,7 @@ impl<'p> Found<'p> {
         &mut self,
         layer: &Layer,
         at: &str,
-    ) -> Result<(Fields, Vec<Channel>), Refusal> {
+    ) -> Result<(Fields, Vec<Channel>), Error> {
         let mut fields = Fields::new();
         for (field, expr) in layer.channels() {
             fields.insert(field, self.channel(expr, &format!("{at}/{field}"))?);
@@ -78,7 +77,7 @@ impl<'p> Found<'p> {
         &mut self,
         expr: Option<&Expr>,
         at: &str,
-    ) -> Result<Option<Channel>, Refusal> {
+    ) -> Result<Option<Channel>, Error> {
         expr.map(|expr| self.channel(expr, at))
             .transpose()
     }
@@ -89,10 +88,10 @@ impl<'p> Found<'p> {
         expr: &Expr,
         at: &str,
         why: &str,
-    ) -> Result<Channel, Refusal> {
+    ) -> Result<Channel, Error> {
         let channel = self.channel(expr, at)?;
         if channel.depth > 0 {
-            return Err(Refusal::at(at, why));
+            return Err(Error::at(at, why));
         }
         Ok(channel)
     }
@@ -102,7 +101,7 @@ impl<'p> Found<'p> {
         &mut self,
         expr: &Expr,
         at: &str,
-    ) -> Result<Channel, Refusal> {
+    ) -> Result<Channel, Error> {
         let selected = field(
             self.empty
                 .clone()
@@ -124,7 +123,7 @@ impl<'p> Found<'p> {
         };
         let name = selected.name;
         if name == PLOT {
-            return Err(Refusal::at(
+            return Err(Error::at(
                 at,
                 "the column `plot` is the pictures: name this one with `alias`",
             ));
@@ -135,7 +134,7 @@ impl<'p> Found<'p> {
         {
             Some((_, Some(before))) if before == expr => {}
             Some((before, _)) => {
-                return Err(Refusal::at(
+                return Err(Error::at(
                     at,
                     format!(
                         "this gives a column `{name}`, as `{before}` does: name one with `alias`"
@@ -167,19 +166,19 @@ impl<'p> Found<'p> {
     }
 }
 
-/// Returns the field of the last column of `frame`, or Polars' refusal of it at `at`.
+/// Returns the field of the last column of `frame`, or Polars' error of it at `at`.
 fn field(
     mut frame: LazyFrame,
     at: &str,
-) -> Result<Field, Refusal> {
+) -> Result<Field, Error> {
     let schema = frame
         .collect_schema()
-        .map_err(|wrong| Refusal::at(at, wrong.to_string()))?;
+        .map_err(|wrong| Error::at(at, wrong.to_string()))?;
     schema
         .iter()
         .last()
         .map(|(name, dtype)| Field::new(name.clone(), dtype.clone()))
-        .ok_or_else(|| Refusal::at(at, "this gives no column"))
+        .ok_or_else(|| Error::at(at, "this gives no column"))
 }
 
 /// Returns how many lists deep `dtype` is.

@@ -19,7 +19,6 @@ mod segments;
 mod spans;
 mod tracks;
 
-use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, IntoLazy, PolarsResult, Schema};
 use zink_figure::theme::{Context, Style};
 use zink_figure::{Figure, Theme as Themed};
@@ -33,6 +32,7 @@ pub(crate) use self::picture::{guarded, pictured};
 pub(crate) use self::row::Row;
 use self::scales::FigureScales;
 use self::tracks::Tracks;
+use crate::Error;
 use crate::columns::{Channels, Columns, columns, kept};
 use crate::spec::{Plot, Theme};
 use crate::valid::valid;
@@ -46,7 +46,7 @@ pub fn draw(
     plot: &Plot,
     schema: &Schema,
     rows: &DataFrame,
-) -> Result<Vec<Figure<'static>>, Refusal> {
+) -> Result<Vec<Figure<'static>>, Error> {
     let (columns, kept) = prepared(plot, schema, rows)?;
     (0..rows.height())
         .map(|row| {
@@ -61,7 +61,7 @@ pub(super) fn prepared(
     plot: &Plot,
     schema: &Schema,
     rows: &DataFrame,
-) -> Result<(Columns, Vec<Value>), Refusal> {
+) -> Result<(Columns, Vec<Value>), Error> {
     valid(plot)?;
     let plot_columns = columns(plot, schema)?;
     let frame = rows
@@ -82,7 +82,7 @@ pub(crate) fn figure(
     plot: &Plot,
     columns: &Columns,
     row: &Row,
-) -> Result<Figure<'static>, Refusal> {
+) -> Result<Figure<'static>, Error> {
     let mut figure = Figure::new();
     figure
         .theme(theme(plot))

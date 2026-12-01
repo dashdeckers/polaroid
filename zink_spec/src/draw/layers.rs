@@ -1,6 +1,5 @@
 //! Each layer drawn into its facets: a mark for each hue and series, at the layer's items.
 
-use polaroid_core::Refusal;
 use zink_d3::color::Rgb;
 use zink_d3::scale::AnyContinuous;
 use zink_figure::scale::ScaleRef;
@@ -18,6 +17,7 @@ use super::names::{Ranks, X};
 use super::scales::Facet;
 use super::segments::{lines, segments};
 use super::spans::{Fill, rects, rules_x, rules_y};
+use crate::Error;
 use crate::columns::Channels;
 use crate::spec::{Field, Layer, Mark};
 use crate::valid::colour_of;
@@ -42,7 +42,7 @@ pub(super) fn layer(
     layer: &Layer,
     channels: &Channels,
     figure: &mut Figure<'static>,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     let Some(items) = items(scene.facets.panel, channels, scene.row)? else {
         return Ok(());
     };
@@ -89,7 +89,7 @@ fn marks(
     group: &Group,
     (name, fixed, scales, ranks): (Option<&str>, Option<Rgb>, Scales, &Ranks),
     panel: &mut Panel<'static>,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     let (x, y) = scales;
     if let Some(axis) = [Field::X, Field::Y]
         .into_iter()
@@ -106,7 +106,7 @@ fn marks(
     {
         let why = "cells put names at their ranks on this axis, so a number here would read as a \
                    rank: give the cells an axis of their own";
-        return Err(Refusal::at(&items.place(axis), why));
+        return Err(Error::at(&items.place(axis), why));
     }
     if !group
         .paths

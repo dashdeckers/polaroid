@@ -1,6 +1,5 @@
-//! The block `plot`: the rows of each figure gathered, and a column `plot` of their pictures.
+//! The plan of a plot: the rows of each figure gathered, and a column `plot` of their pictures.
 
-use polaroid_core::{Block, Input, Refusal};
 use polars::prelude::{
     BinaryChunkedBuilder,
     Column,
@@ -11,56 +10,39 @@ use polars::prelude::{
     LazyFrame,
     PolarsError,
     PolarsResult,
+    Schema,
     all,
     as_struct,
     col,
 };
 
-use crate::PLOT;
 use crate::columns::{Columns, columns, kept};
 use crate::draw::{Row, guarded, pictured};
 use crate::spec::{Figures, Plot};
 use crate::valid::valid;
 use crate::value::Value;
+use crate::{Error, PLOT};
 
-impl Block for Plot {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
-    /// Refuses, at its field, what of the args alone cannot be drawn.
-    fn valid(&self) -> Result<(), Refusal> {
-        valid(self)
+/// Returns the rows of each figure of `frame`, whose columns are `schema`, with their pictures.
+pub fn plan(
+    plot: &Plot,
+    frame: LazyFrame,
+    schema: &Schema,
+) -> Result<LazyFrame, Error> {
+    valid(plot)?;
+    if schema.contains(PLOT) {
+        return Err(Error::of(
+            "the frame has a column `plot` already: drop or rename it above the plot",
+        ));
     }
-
-    /// Gathers the rows of each figure and adds the column `plot`, refused if the frame has one.
-    fn plan(
-        &self,
-        [input]: [Input; 1],
-    ) -> Result<[LazyFrame; 1], Refusal> {
-        if input
-            .columns
-            .contains(PLOT)
-        {
-            return Err(Refusal::of(
-                "the frame has a column `plot` already: drop or rename it above the plot",
-            ));
-        }
-        let plot_columns = columns(self, &input.columns)?;
-        let rows = match &self.figures {
-            Figures::Row => input
-                .frame
-                .with_columns(&plot_columns.exprs),
-            Figures::By(by) => input
-                .frame
-                .group_by_stable(by)
-                .agg(&plot_columns.exprs),
-        };
-        Ok([with_pictures(
-            rows,
-            self.clone(),
-            plot_columns,
-        )])
-    }
+    let plot_columns = columns(plot, schema)?;
+    let rows = match &plot.figures {
+        Figures::Row => frame.with_columns(&plot_columns.exprs),
+        Figures::By(by) => frame
+            .group_by_stable(by)
+            .agg(&plot_columns.exprs),
+    };
+    Ok(with_pictures(rows, plot.clone(), plot_columns))
 }
 
 /// Returns `rows` with `plot`: a struct of row number and kept values, then that row's picture.
@@ -112,7 +94,7 @@ fn with_pictures(
             let row = Row::read(&columns, column, i, values)?;
             let number = number.map_or(i, |number| usize::try_from(number).unwrap_or(i));
             let picture = guarded(|| pictured(&plot, &columns, &row))
-                .map_err(|refusal| fault(refusal, number))?;
+                .map_err(|error| fault(error, number))?;
             built.append_value(picture);
         }
         Ok(built
@@ -137,12 +119,12 @@ fn with_pictures(
 
 /// Returns Polars' error for a refused row, its text naming the row and the arg.
 fn fault(
-    refusal: Refusal,
+    error: Error,
     row: usize,
 ) -> PolarsError {
-    let text = match refusal.at {
-        Some(at) => format!("row {row}, `{}`: {}", at.as_str(), refusal.why),
-        None => format!("row {row}: {}", refusal.why),
+    let text = match error.at {
+        Some(at) => format!("row {row}, `{at}`: {}", error.why),
+        None => format!("row {row}: {}", error.why),
     };
     PolarsError::ComputeError(text.into())
 }

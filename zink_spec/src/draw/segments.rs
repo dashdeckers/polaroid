@@ -1,6 +1,5 @@
 //! The marks of straight lines: a line through the items of a group, or a segment at each item.
 
-use polaroid_core::Refusal;
 use zink_d3::scale::AnyContinuous;
 use zink_figure::Panel;
 use zink_figure::mark::{Line, line};
@@ -10,6 +9,7 @@ use super::items::Items;
 use super::layers::Scales;
 use super::ramp::RampScale;
 use super::spans::Fill;
+use crate::Error;
 use crate::spec::{Field, Layer};
 
 /// Draws a line through the items of `group` into `panel`, coloured by the hue of its first.
@@ -20,7 +20,7 @@ pub(super) fn lines(
     colour: (Fill, Option<RampScale>),
     (x, y): Scales,
     panel: &mut Panel<'static>,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     let points: Vec<(f64, f64)> = group
         .paths
         .iter()
@@ -43,7 +43,7 @@ pub(super) fn segments(
     colour: (Fill, Option<RampScale>),
     (x, y): Scales,
     panel: &mut Panel<'static>,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     let x = x.numbers_scale(items)?;
     for path in &group.paths {
         let at = |a, b| (items.number(a, path), items.number(b, path));

@@ -1,8 +1,8 @@
 //! The rules of one layer's args: the fields of its mark, its colour, opacity and pairs of ends.
 
-use polaroid_core::Refusal;
 use zink_d3::color::Rgb;
 
+use crate::Error;
 use crate::spec::{Field, Layer, Mark};
 
 /// Returns the colour CSS writes as `text`, or why it is none.
@@ -15,7 +15,7 @@ pub(crate) fn colour_of(text: &str) -> Result<Rgb, String> {
 pub(super) fn valid_layer(
     layer: &Layer,
     at: &str,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     let row = layer.mark.row();
     let mark: &str = layer.mark.into();
     for (field, given) in layer.given() {
@@ -25,7 +25,7 @@ pub(super) fn valid_layer(
                 .contains(&field)
         {
             let why = format!("the mark `{mark}` takes no `{field}`");
-            return Err(Refusal::at(&format!("{at}/{field}"), why));
+            return Err(Error::at(&format!("{at}/{field}"), why));
         }
         if !given
             && row
@@ -33,7 +33,7 @@ pub(super) fn valid_layer(
                 .contains(&field)
         {
             let why = format!("the mark `{mark}` takes `{field}`, which is not given");
-            return Err(Refusal::at(at, why));
+            return Err(Error::at(at, why));
         }
     }
     if layer.hue.is_some()
@@ -42,15 +42,15 @@ pub(super) fn valid_layer(
             .is_some()
     {
         let why = "a layer with a `hue` takes its colours from it: `colours` names one for a value";
-        return Err(Refusal::at(&format!("{at}/colour"), why));
+        return Err(Error::at(&format!("{at}/colour"), why));
     }
     if let Some(colour) = &layer.colour {
-        colour_of(colour).map_err(|why| Refusal::at(&format!("{at}/colour"), why))?;
+        colour_of(colour).map_err(|why| Error::at(&format!("{at}/colour"), why))?;
     }
     if let Some(opacity) = layer.opacity
         && !(0.0..=1.0).contains(&opacity)
     {
-        return Err(Refusal::at(
+        return Err(Error::at(
             &format!("{at}/opacity"),
             format!("an opacity is from 0 to 1, and {opacity} is not"),
         ));
@@ -59,7 +59,7 @@ pub(super) fn valid_layer(
         && !(size.is_finite() && size > 0.0)
     {
         let why = format!("a size is more than 0 pixels, not {size}");
-        return Err(Refusal::at(&format!("{at}/size"), why));
+        return Err(Error::at(&format!("{at}/size"), why));
     }
     if layer
         .shape
@@ -69,15 +69,15 @@ pub(super) fn valid_layer(
             .is_some()
     {
         let why = "a layer with a `shape` takes its markers from it";
-        return Err(Refusal::at(&format!("{at}/marker"), why));
+        return Err(Error::at(&format!("{at}/marker"), why));
     }
     if layer.mark == Mark::Bar && layer.hue.is_some() && layer.dodge == Some(false) {
         let why = "bars of a `hue` stand beside each other: stacking them is not built yet";
-        return Err(Refusal::at(&format!("{at}/dodge"), why));
+        return Err(Error::at(&format!("{at}/dodge"), why));
     }
     if layer.dodge == Some(true) && layer.hue.is_none() {
         let why = "`dodge` sets the values of a `hue` beside each other, and this layer has none";
-        return Err(Refusal::at(&format!("{at}/dodge"), why));
+        return Err(Error::at(&format!("{at}/dodge"), why));
     }
     valid_ends(layer, row.takes, at)
 }
@@ -87,7 +87,7 @@ fn valid_ends(
     layer: &Layer,
     takes: &[Field],
     at: &str,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     let pairs = [
         (Field::X, &layer.x, Field::X2, &layer.x2),
         (Field::Y, &layer.y, Field::Y2, &layer.y2),
@@ -99,21 +99,21 @@ fn valid_ends(
                 None => (other, one),
             };
             let why = format!("`{given}` comes with `{missing}`, or neither is given");
-            return Err(Refusal::at(&format!("{at}/{given}"), why));
+            return Err(Error::at(&format!("{at}/{given}"), why));
         }
     }
     if layer.mark != Mark::Rect {
         return Ok(());
     }
     if layer.x.is_none() && layer.y.is_none() {
-        return Err(Refusal::at(
+        return Err(Error::at(
             at,
             "a rect has `x` and `x2`, `y` and `y2`, or both",
         ));
     }
     if (layer.x.is_none() || layer.y.is_none()) && !layer.tip.is_empty() {
         let why = "a rect over the whole width or height shows no tip";
-        return Err(Refusal::at(&format!("{at}/tip"), why));
+        return Err(Error::at(&format!("{at}/tip"), why));
     }
     Ok(())
 }

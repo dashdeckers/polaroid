@@ -6,11 +6,11 @@ mod rules;
 
 use std::collections::BTreeMap;
 
-use polaroid_core::Refusal;
 use polars::prelude::{Expr, PlSmallStr, Schema};
 
 use self::found::Found;
 pub(crate) use self::kept::kept;
+use crate::Error;
 use crate::spec::{Field, GridAt, Limit, Panel, Plot};
 
 /// The column of each channel of a plot, and what is gathered into them.
@@ -45,10 +45,10 @@ pub(crate) struct GridPanel {
     pub limits: [[Option<Channel>; 2]; 2],
 }
 
-/// The refusal of a title of more than one value a figure.
+/// The error of a title of more than one value a figure.
 const TITLE: &str = "a title is one value per figure: in groups, take one, such as with `first()`";
 
-/// The refusal of a limit of more than one value a figure.
+/// The error of a limit of more than one value a figure.
 const LIMIT: &str = "a limit is one value a figure: in groups, take one, such as with `max()`";
 
 /// The column of each channel of a layer, by its field.
@@ -103,11 +103,11 @@ impl Channels {
     }
 }
 
-/// Returns the columns of `plot` over `schema`; a refusal is at the channel it is about.
+/// Returns the columns of `plot` over `schema`; an error is at the channel it is about.
 pub(crate) fn columns(
     plot: &Plot,
     schema: &Schema,
-) -> Result<Columns, Refusal> {
+) -> Result<Columns, Error> {
     let mut found = Found::new(plot, schema)?;
     let title = plot
         .title
@@ -152,7 +152,7 @@ pub(crate) fn columns(
                 let place = format!("{at}/{name}/limits/{i}");
                 let channel = found.one(expr, &place, LIMIT)?;
                 if !channel.of_numbers {
-                    return Err(Refusal::at(&place, "a limit is a number"));
+                    return Err(Error::at(&place, "a limit is a number"));
                 }
                 *end = Some(channel);
             }

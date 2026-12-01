@@ -1,6 +1,5 @@
 //! The even grid of a layer of cells in one panel: where each cell is, and its number.
 
-use polaroid_core::Refusal;
 use zink_figure::Panel;
 use zink_figure::mark::{Grid, image};
 
@@ -8,6 +7,7 @@ use super::items::Items;
 use super::layers::NumberScales;
 use super::names::{Name, Ranks};
 use super::ramp::RampScale;
+use crate::Error;
 use crate::spec::Field;
 
 /// One axis of an even grid: its first value, the step between values, and how many there are.
@@ -27,7 +27,7 @@ pub(super) fn cells(
     (ramp, ranks): (RampScale, &Ranks),
     (x, y): NumberScales,
     panel: &mut Panel<'static>,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     if let Some((grid, places)) = grid(items, paths, ranks)? {
         let mut mark = image(grid, x, y, ramp);
         if let Some(tip) = items.tip(&places) {
@@ -43,7 +43,7 @@ fn grid(
     items: &Items,
     paths: &[[usize; 2]],
     [x_ranks, y_ranks]: &Ranks,
-) -> Result<Option<(Grid, Places)>, Refusal> {
+) -> Result<Option<(Grid, Places)>, Error> {
     let placed: Vec<(f64, f64, [usize; 2])> = paths
         .iter()
         .map(|path| {
@@ -89,14 +89,14 @@ fn grid(
                     .written(axis, &path)
                     .unwrap_or_default()
             });
-            return Err(Refusal::at(
+            return Err(Error::at(
                 &items.place(Field::X),
                 format!("two cells are at x {at_x} and y {at_y}: take one of them above the plot"),
             ));
         }
     }
     let grid = Grid::new(xs.count, ys.count, values)
-        .map_err(|wrong| Refusal::of(wrong.to_string()))?
+        .map_err(|wrong| Error::of(wrong.to_string()))?
         .extent(xs.ends(), ys.ends());
     Ok(Some((grid, places)))
 }
@@ -114,7 +114,7 @@ fn ranked(names: &[Name]) -> Even {
 fn even(
     values: impl Iterator<Item = f64>,
     at: &str,
-) -> Result<Even, Refusal> {
+) -> Result<Even, Error> {
     let mut sorted: Vec<f64> = values.collect();
     sorted.sort_by(f64::total_cmp);
     sorted.dedup();
@@ -131,7 +131,7 @@ fn even(
         .enumerate()
         .find(|(i, value)| ((*value - first) / step - *i as f64).abs() > 1e-6);
     if let Some((_, value)) = off {
-        return Err(Refusal::at(
+        return Err(Error::at(
             at,
             format!(
                 "cells lie on an even grid, and {value} is off the steps of {step} from {first}"

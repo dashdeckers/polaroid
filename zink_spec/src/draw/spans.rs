@@ -1,6 +1,5 @@
 //! The marks with two ends: rects, the spans of a rect over the whole plot, and rules.
 
-use polaroid_core::Refusal;
 use zink_d3::color::Rgb;
 use zink_d3::scale::AnyContinuous;
 use zink_figure::Panel;
@@ -11,6 +10,7 @@ use super::colours::Hues;
 use super::groups::Group;
 use super::items::Items;
 use super::layers::Scales;
+use crate::Error;
 use crate::spec::{Field, Layer};
 
 /// The colour of one mark: of its hue, the layer's own, or the theme's.
@@ -29,7 +29,7 @@ pub(super) fn rects(
     (x, y): Scales,
     fill: Fill,
     panel: &mut Panel<'static>,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     let ends = |fields| -> Vec<[f64; 2]> {
         group
             .paths
@@ -81,7 +81,7 @@ pub(super) fn rules_x(
     (x, y): Scales,
     colour: Option<Rgb>,
     panel: &mut Panel<'static>,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     for path in &group.paths {
         let span = layer
             .y
@@ -110,7 +110,7 @@ pub(super) fn rules_y(
     (x, y): Scales,
     colour: Option<Rgb>,
     panel: &mut Panel<'static>,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     for path in &group.paths {
         let span = match layer.x {
             Some(_) => Some((

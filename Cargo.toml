@@ -21,6 +21,7 @@ members = [
     "zink_raster",
     "zink_pdf",
     "zink_figure",
+    "zink_spec",
     "zink_iced",
     "docs_zink/testkit",
 ]
@@ -44,6 +45,7 @@ zink_svg = { path = "zink_svg", version = "0.1.0" }
 zink_raster = { path = "zink_raster", version = "0.1.0" }
 zink_pdf = { path = "zink_pdf", version = "0.1.0" }
 zink_figure = { path = "zink_figure", version = "0.1.0", default-features = false }
+zink_spec = { path = "zink_spec", version = "0.1.0" }
 zink_iced = { path = "zink_iced" }
 zink_testkit = { path = "docs_zink/testkit" }
 jiff = "0.2.38"

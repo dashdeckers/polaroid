@@ -52,7 +52,7 @@ at each `y`, `cells` of an even grid, a `bar` from 0 to `y` at each `x`, and a `
  "layers": [{"mark": "line", "x": {"Column": "x"}, "y": {"Column": "y"}}]}
 ```
 
-#snip("../polaroid_plot/src/spec.rs", item("Plot", body: false))
+#snip("../zink_spec/src/spec.rs", item("Plot", body: false))
 
 - *A layer is one object: its `mark` and the fields that mark takes,* as its row of this table
   says. A field the mark does not take is refused at that field, and one it requires at the

@@ -1,11 +1,10 @@
 //! The rule of depth and the kinds of values each channel takes, judged on the columns alone.
 
-use polaroid_core::Refusal;
-
 use super::{Channel, Channels, Columns, Fields, Kept};
+use crate::Error;
 use crate::spec::{Field, GridAt, Layer, Mark};
 
-/// The words for a value of each depth, as a refusal writes them.
+/// The words for a value of each depth, as an error writes them.
 const DEPTHS: [&str; 3] = [
     "one value",
     "a list",
@@ -13,7 +12,7 @@ const DEPTHS: [&str; 3] = [
 ];
 
 /// Refuses a facet deeper than its panel's layers, and notes the facets.
-pub(super) fn follows(mut columns: Columns) -> Result<Columns, Refusal> {
+pub(super) fn follows(mut columns: Columns) -> Result<Columns, Error> {
     for panel in &columns.grid {
         let deepest = columns
             .layers
@@ -30,7 +29,7 @@ pub(super) fn follows(mut columns: Columns) -> Result<Columns, Refusal> {
                 continue;
             };
             if facet.depth > deepest {
-                return Err(Refusal::at(
+                return Err(Error::at(
                     &format!("{}/{name}", panel.at),
                     "this is deeper than the positions of every layer, so no mark is in one panel",
                 ));
@@ -48,7 +47,7 @@ pub(super) fn layered(
     fields: Fields,
     tips: Vec<Channel>,
     kept: &mut Vec<Kept>,
-) -> Result<Channels, Refusal> {
+) -> Result<Channels, Error> {
     let place = |field: Field| format!("{at}/{field}");
     let positions: Vec<(Field, &Channel)> = layer
         .channels()
@@ -62,25 +61,25 @@ pub(super) fn layered(
         .max_by_key(|(_, channel)| channel.depth)
         .map(|(field, channel)| (*field, channel.depth))
     else {
-        return Err(Refusal::at(&at, "a layer has a position"));
+        return Err(Error::at(&at, "a layer has a position"));
     };
     let words = DEPTHS
         .get(depth)
         .ok_or_else(|| {
-            Refusal::at(
+            Error::at(
                 &place(deepest),
                 "a mark takes one value, a list, or a list of lists",
             )
         })?;
     let cells = layer.mark == Mark::Cells;
     if cells && depth != 1 {
-        return Err(Refusal::at(
+        return Err(Error::at(
             &place(deepest),
             format!("cells are a list of points, a grid to a figure, and this gives {words}"),
         ));
     }
     if layer.mark == Mark::Line && depth == 0 {
-        return Err(Refusal::at(
+        return Err(Error::at(
             &place(deepest),
             "a line runs through a list of points, and this is one value per figure",
         ));
@@ -105,7 +104,7 @@ pub(super) fn layered(
             }
             _ => "a position is a number",
         };
-        return Err(Refusal::at(&place(*field), why));
+        return Err(Error::at(&place(*field), why));
     }
     if let Some(hue) = fields.get(&Field::Hue) {
         let takes_ramp = matches!(
@@ -117,7 +116,7 @@ pub(super) fn layered(
                 true => "the hue of cells is a number, along the ramp",
                 false => "a hue of numbers is for dots, lines, segments and cells",
             };
-            return Err(Refusal::at(&place(Field::Hue), why));
+            return Err(Error::at(&place(Field::Hue), why));
         }
         note(kept, hue, hue.of_numbers);
     }
@@ -143,11 +142,11 @@ pub(super) fn layered(
     if layer.dodge == Some(true) && ((!x_names && layer.mark != Mark::Bar) || hue_numbers) {
         let why = "`dodge` sets the values of a `hue` of text beside each other at each name on \
                    `x`, or at each number for bars";
-        return Err(Refusal::at(&place(Field::Dodge), why));
+        return Err(Error::at(&place(Field::Dodge), why));
     }
     if fields.contains_key(&Field::XGroup) && !x_names {
         let why = "group labels name runs of names on `x`, and this `x` is numbers";
-        return Err(Refusal::at(&place(Field::XGroup), why));
+        return Err(Error::at(&place(Field::XGroup), why));
     }
     let channels = Channels {
         at,
@@ -164,7 +163,7 @@ pub(super) fn layered(
         let deeper = DEPTHS
             .get(channel.depth)
             .unwrap_or(&"lists of lists");
-        return Err(Refusal::at(
+        return Err(Error::at(
             &place,
             format!("this gives {deeper}, deeper than the positions, which give {words}"),
         ));

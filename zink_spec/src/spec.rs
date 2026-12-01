@@ -1,4 +1,4 @@
-//! The plot spec: what a `plot` node draws, as data in its args.
+//! The fields of the plot spec: what a plot draws, as data.
 
 mod limit;
 mod marks;

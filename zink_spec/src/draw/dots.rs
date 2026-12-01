@@ -1,6 +1,5 @@
 //! A mark of dots: its marker, size and colours, at numbers or at names on x.
 
-use polaroid_core::Refusal;
 use zink_d3::scale::AnyContinuous;
 use zink_d3::shape::Symbol;
 use zink_figure::Panel;
@@ -13,6 +12,7 @@ use super::layers::{Scales, Scene};
 use super::names::with_names;
 use super::ramp::RampScale;
 use super::spans::Fill;
+use crate::Error;
 use crate::spec::{Field, Fillstyle, Layer, Marker};
 use crate::value::Value;
 
@@ -32,7 +32,7 @@ pub(super) fn dotted(
     fill: Fill,
     (x, y): Scales,
     panel: &mut Panel<'static>,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     let DotGroup { items, group, .. } = dotted;
     let ys = |group: &Group| -> Vec<f64> {
         group

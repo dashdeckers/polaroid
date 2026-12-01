@@ -1,0 +1,38 @@
+[package]
+name = "zink_spec"
+description = "The plot spec: figures of Zink drawn from the rows of a Polars frame"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+autotests = false
+autoexamples = false
+
+[dependencies]
+zink_d3.workspace = true
+zink_list.workspace = true
+zink_palette.workspace = true
+zink_raster.workspace = true
+zink_svg.workspace = true
+thiserror.workspace = true
+schemars = "1.2"
+serde = { version = "1", features = ["derive"] }
+strum = { version = "0.27.2", features = ["derive"] }
+
+[dependencies.zink_figure]
+workspace = true
+features = ["fonts", "png"]
+
+[dependencies.polars]
+version = "=0.55.2"
+default-features = false
+features = ["dtype-array", "dtype-categorical", "dtype-struct", "lazy", "serde-lazy"]
+
+# the schema of an expression, which the polars facade does not pass on
+[dependencies.polars-plan]
+version = "=0.55.2"
+default-features = false
+features = ["dsl-schema"]
+
+[lints]
+workspace = true

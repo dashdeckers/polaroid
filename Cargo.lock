@@ -4221,12 +4221,10 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
- "strum",
- "zink_d3",
  "zink_figure",
  "zink_list",
- "zink_palette",
  "zink_raster",
+ "zink_spec",
  "zink_svg",
 ]
 
@@ -8825,6 +8823,24 @@ dependencies = [
  "thiserror 2.0.21",
  "zink_d3",
  "zink_testkit",
+]
+
+[[package]]
+name = "zink_spec"
+version = "0.1.0"
+dependencies = [
+ "polars",
+ "polars-plan",
+ "schemars",
+ "serde",
+ "strum",
+ "thiserror 2.0.21",
+ "zink_d3",
+ "zink_figure",
+ "zink_list",
+ "zink_palette",
+ "zink_raster",
+ "zink_svg",
 ]
 
 [[package]]

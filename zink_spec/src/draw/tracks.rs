@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use polaroid_core::Refusal;
 use zink_figure::layout::{Cell, Grid};
 
 use super::facets::Facets;
+use crate::Error;
 use crate::columns::GridPanel;
 use crate::spec::Plot;
 
@@ -21,7 +21,7 @@ impl Tracks {
     pub(super) fn new(
         plot: &Plot,
         all: &[Facets],
-    ) -> Result<Tracks, Refusal> {
+    ) -> Result<Tracks, Error> {
         let mut counts: [Vec<Option<(&str, usize)>>; 2] = [
             plot.widest(),
             plot.panels.len(),
@@ -54,13 +54,13 @@ impl Tracks {
                             "this wraps into {count} {track}s and {first} into {other}: give the \
                              panels of a {track} the same `col_wrap`"
                         );
-                        return Err(Refusal::at(&format!("{place}/col_wrap"), why));
+                        return Err(Error::at(&format!("{place}/col_wrap"), why));
                     }
                     let why = format!(
                         "this splits its {track} into {count} and {first} into {other}: facet \
                          both by one key"
                     );
-                    return Err(Refusal::at(&format!("{place}/{name}"), why));
+                    return Err(Error::at(&format!("{place}/{name}"), why));
                 }
                 *kept = Some((place.as_str(), count));
             }

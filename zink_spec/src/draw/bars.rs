@@ -1,6 +1,5 @@
 //! A mark of bars from 0 to `y`, at names or at numbers on x.
 
-use polaroid_core::Refusal;
 use zink_d3::scale::AnyContinuous;
 use zink_figure::Panel;
 use zink_figure::mark::{BarY, bar_y};
@@ -11,6 +10,7 @@ use super::items::Items;
 use super::layers::{Scales, Scene};
 use super::names::{X, with_names};
 use super::spans::Fill;
+use crate::Error;
 use crate::spec::{Field, Layer};
 
 /// Draws a bar at each item of `group` into `panel`, in its colour, beside the others if dodged.
@@ -22,7 +22,7 @@ pub(super) fn bars(
     fill: Fill,
     (x, y): Scales,
     panel: &mut Panel<'static>,
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     let ys = |group: &Group| -> Vec<f64> {
         group
             .paths

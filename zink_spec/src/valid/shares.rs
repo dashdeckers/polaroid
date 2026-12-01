@@ -1,14 +1,13 @@
 //! The sharing of a scale where a facet splits a column or a row of `panels`.
 
-use polaroid_core::Refusal;
-
+use crate::Error;
 use crate::spec::{Panel, Placed, Plot, Share, shared_by};
 
 /// Refuses sharing in a panel without facets, and a scale joining another panel to split facets.
 pub(super) fn valid_shares(
     plot: &Plot,
     grid: &[Placed],
-) -> Result<(), Refusal> {
+) -> Result<(), Error> {
     let splits = |panel: &Panel| {
         [
             &panel.facet,
@@ -35,7 +34,7 @@ pub(super) fn valid_shares(
             if panels && !split_x && !split_y && own.is_some() {
                 let why =
                     format!("`{name}` in a panel speaks of its facets, and this panel has none");
-                return Err(Refusal::at(&format!("{at}/{name}"), why));
+                return Err(Error::at(&format!("{at}/{name}"), why));
             }
         }
         for (other, (r2, c2), beside) in grid
@@ -58,11 +57,11 @@ pub(super) fn valid_shares(
                         "this joins {other}, drawn across the facets of {at}: `\"row\"` in \
                          `sharex`, `\"col\"` in `sharey` or `false` keeps them apart"
                     );
-                    return Err(Refusal::at(&format!("/{name}"), why));
+                    return Err(Error::at(&format!("/{name}"), why));
                 }
                 if joined && !matches!(own, None | Some(Share::All(true))) {
                     let why = format!("facets of their own scale share it with no panel: {other}");
-                    return Err(Refusal::at(&format!("{at}/{name}"), why));
+                    return Err(Error::at(&format!("{at}/{name}"), why));
                 }
             }
         }
