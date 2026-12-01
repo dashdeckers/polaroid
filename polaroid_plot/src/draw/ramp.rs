@@ -1,4 +1,4 @@
-//! The ramp of a colour of numbers: its colours, its kind, and its ends over the whole frame.
+//! The ramp of a hue of numbers: its colours, its kind, and its ends over the whole frame.
 
 use zink_d3::color::Rgb;
 use zink_d3::scale::transform::{Any, Identity, Log, Pow, Symlog};
@@ -10,7 +10,7 @@ use crate::spec::{ColourAxis, Ramp, Scale};
 use crate::value::Value;
 
 /// A colour scale of a figure, from numbers to colours along the ramp.
-pub(crate) type Ramped = ScaleRef<Sequential<Rgb, Any>>;
+pub(crate) type RampScale = ScaleRef<Sequential<Rgb, Any>>;
 
 /// Returns a ramp of `colours` in `figure` over the limits of `axis`, else the frame's `ends`.
 pub(super) fn ramp(
@@ -18,7 +18,7 @@ pub(super) fn ramp(
     axis: &ColourAxis,
     ends: Option<&Value>,
     figure: &mut Figure<'static>,
-) -> Ramped {
+) -> RampScale {
     let colours: fn(f64) -> Rgb = match colours {
         Ramp::Viridis => zink_palette::viridis,
         Ramp::Magma => zink_palette::magma,

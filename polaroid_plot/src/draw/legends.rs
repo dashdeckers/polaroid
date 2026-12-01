@@ -1,79 +1,89 @@
-//! The legend of each key of a hue and the colour bar of each ramp, and where they are placed.
+//! The legend of each hue of text and the colour bar of each ramp, and where they are placed.
 
 use zink_d3::format;
 use zink_figure::Figure;
 use zink_figure::colorbar::colorbar;
-use zink_figure::layout::Cell as Drawn;
+use zink_figure::layout::Cell;
 use zink_figure::legend::{Guide, Inset, Slot, Swatch, legend};
 
 use super::Row;
 use super::colours::Colours;
 use super::items::items;
 use super::tracks::Tracks;
-use crate::shapes::{Shape, Shapes};
+use crate::columns::{Channel, Columns};
 use crate::spec::{Field, Legend, Plot};
 
 impl Colours {
-    /// Places a legend of each key and a colour bar of each ramp, an inset in its first facet.
+    /// Places a legend of each hue of text and a bar of each ramp, an inset in its first facet.
     pub(super) fn legends(
         &self,
         plot: &Plot,
-        shapes: &Shapes,
+        columns: &Columns,
         tracks: &Tracks,
         figure: &mut Figure<'static>,
     ) {
-        for (name, (keys, listed, count, cell)) in &self.scales {
+        for (name, (hues, listed, count, grid_at)) in &self.scales {
             let shown = (plot.legend != Legend::Auto || *count >= 2) && !listed.is_empty();
-            let mut guide = legend(*keys).title(name.to_string());
-            if marked(shapes, name) {
+            let mut guide = legend(*hues).title(name.to_string());
+            if marked(columns, name) {
                 guide = guide.glyph(Swatch::Dot);
             }
             placed(
                 plot.legend,
-                tracks.cell(*cell, (0, 0)),
+                tracks.cell(*grid_at, (0, 0)),
                 shown,
                 guide,
                 figure,
             );
         }
-        for (ramp, cell, axis, title) in self.ramps.values() {
+        for (ramp, grid_at, axis, title) in self.ramps.values() {
             let mut bar = colorbar(*ramp).title(title.clone());
-            if let Some(Ok(written)) = axis
+            if let Some(Ok(format)) = axis
                 .format
                 .as_deref()
                 .map(format::format)
             {
-                bar = bar.format(move |number| written.format(number));
+                bar = bar.format(move |number| format.format(number));
             }
-            placed(plot.legend, tracks.cell(*cell, (0, 0)), true, bar, figure);
+            placed(
+                plot.legend,
+                tracks.cell(*grid_at, (0, 0)),
+                true,
+                bar,
+                figure,
+            );
         }
     }
 }
 
 /// Returns whether a layer of the hue `name` takes its markers from another column's `shape`.
 fn marked(
-    shapes: &Shapes,
+    columns: &Columns,
     name: &str,
 ) -> bool {
-    shapes
+    columns
         .layers
         .iter()
         .any(|channels| {
             let column = |channel| {
                 channels
-                    .named
+                    .fields
                     .get(&channel)
-                    .map(|shape: &Shape| shape.name.as_str())
+                    .map(|channel: &Channel| {
+                        channel
+                            .name
+                            .as_str()
+                    })
             };
             column(Field::Hue) == Some(name)
-                && column(Field::Shape).is_some_and(|shape| shape != name)
+                && column(Field::Shape).is_some_and(|channel| channel != name)
         })
 }
 
 /// Places `guide` where `place` says, an inset in the facet at `cell`, if `shown` and not `none`.
 fn placed(
     place: Legend,
-    cell: Drawn,
+    cell: Cell,
     shown: bool,
     guide: impl Guide<'static>,
     figure: &mut Figure<'static>,
@@ -107,35 +117,35 @@ fn corner(place: Legend) -> Option<Inset> {
     }
 }
 
-/// Returns the values of the hue `name` at the items its layers draw, at numbers or names.
-pub(super) fn drawn(
-    shapes: &Shapes,
+/// Returns the texts of the hue `name` at the items its layers draw.
+pub(super) fn drawn_hues(
+    columns: &Columns,
     name: &str,
     row: &Row,
 ) -> Vec<String> {
-    let mut drawn = Vec::new();
-    for channels in shapes
+    let mut texts = Vec::new();
+    for channels in columns
         .layers
         .iter()
         .filter(|channels| {
             channels
-                .named
+                .fields
                 .get(&Field::Hue)
                 .is_some_and(|hue| hue.name == name)
         })
     {
-        let panel = shapes
+        let panel = columns
             .grid
             .iter()
-            .find(|panel| panel.cell == channels.cell);
+            .find(|panel| panel.grid_at == channels.grid_at);
         let Some(Ok(Some(items))) = panel.map(|panel| items(panel, channels, row)) else {
             continue;
         };
         for path in items.paths() {
-            if let (true, Some(text)) = (items.placed(path), items.text(Field::Hue, path)) {
-                drawn.push(text);
+            if let (true, Some(text)) = (items.placed(path), items.written(Field::Hue, path)) {
+                texts.push(text);
             }
         }
     }
-    drawn
+    texts
 }

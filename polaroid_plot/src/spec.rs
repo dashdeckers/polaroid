@@ -14,10 +14,10 @@ use serde::Deserialize;
 pub use self::limit::Limit;
 pub use self::marks::{Fillstyle, Layer, Mark, Marker};
 pub use self::panel::{Axis, Fit, Panel, Scale, Share};
-pub(crate) use self::panel::{Placed, key};
+pub(crate) use self::panel::{GridAt, Placed, shared_by};
 pub(crate) use self::table::Field;
 
-/// Draws layers of marks from the rows of each figure, into a column `plot` of images.
+/// Draws layers of marks from the rows of each figure into a column `plot` of pictures.
 #[derive(Clone, Deserialize, JsonSchema)]
 pub struct Plot {
     /// The rows of each figure: each row alone, or each group of rows.
@@ -58,7 +58,7 @@ pub struct Plot {
     /// The vertical axis of a figure of one panel.
     #[serde(default)]
     pub y_axis: Axis,
-    /// The colour bar of a hue of numbers: its label, limits, kind and format; it fits all.
+    /// The colour bar of a hue of numbers in every panel without a `colour_axis` of its own.
     #[serde(default)]
     pub colour_axis: ColourAxis,
     /// The colours of the values of a `hue` of text, by the place of each value.
@@ -76,13 +76,13 @@ pub struct Plot {
     /// The style of the figure, seaborn's `ticks` if left out.
     #[serde(default)]
     pub theme: Theme,
-    /// The width of each image in pixels of the figure; a PNG has two pixels to each.
+    /// The width of each picture in pixels of the figure; a PNG has two pixels to each.
     #[serde(default = "width")]
     pub width: f64,
-    /// The height of each image in pixels of the figure.
+    /// The height of each picture in pixels of the figure.
     #[serde(default = "height")]
     pub height: f64,
-    /// The format of each image, `png` if left out.
+    /// The format of each picture, `png` if left out.
     #[serde(default)]
     pub format: Format,
 }
@@ -115,7 +115,7 @@ pub struct ColourAxis {
     pub format: Option<String>,
 }
 
-/// A palette of colours for the values of a key.
+/// A palette of colours for the values of a `hue` of text.
 #[derive(Clone, Copy, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Palette {
@@ -167,7 +167,7 @@ pub enum Theme {
     DarkGrid,
 }
 
-/// The format of each image in the column `plot`.
+/// The format of each picture in the column `plot`.
 #[derive(Clone, Copy, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Format {

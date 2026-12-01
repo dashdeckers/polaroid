@@ -1,56 +1,56 @@
-//! The values of one figure, read from its row, beside the keys kept over the whole frame.
+//! The values of one figure, read from its row, beside the values kept over the whole frame.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use polars::prelude::{Column, PlSmallStr, PolarsResult};
 
-use crate::shapes::{Shape, Shapes};
+use crate::columns::{Channel, Columns};
 use crate::value::Value;
 
-/// The values of one figure's columns, and each key's values or ends over the whole frame.
+/// The values of one figure's columns, and the values or ends kept of each over the whole frame.
 pub(crate) struct Row {
-    columns: BTreeMap<PlSmallStr, Arc<Value>>,
-    keys: BTreeMap<(PlSmallStr, bool), Value>,
+    values: BTreeMap<PlSmallStr, Arc<Value>>,
+    kept: BTreeMap<(PlSmallStr, bool), Value>,
 }
 
 impl Row {
-    /// Reads row `row` of the columns of `shapes`, each found by `column`, beside its `keys`.
+    /// Reads row `row` of the outputs of `columns`, each found by `column`, beside `kept`.
     pub(crate) fn read<'c>(
-        shapes: &Shapes,
+        columns: &Columns,
         column: impl Fn(&str) -> PolarsResult<&'c Column>,
         row: usize,
-        keys: Vec<Value>,
+        kept: Vec<Value>,
     ) -> PolarsResult<Row> {
-        let mut columns = BTreeMap::new();
-        for name in &shapes.columns {
-            columns.insert(name.clone(), Arc::new(Value::of(column(name)?, row)?));
+        let mut values = BTreeMap::new();
+        for name in &columns.outputs {
+            values.insert(name.clone(), Arc::new(Value::of(column(name)?, row)?));
         }
-        let keys = shapes
-            .keys
+        let kept = columns
+            .kept
             .iter()
-            .map(|key| (key.name.clone(), key.ends))
-            .zip(keys)
+            .map(|kept| (kept.name.clone(), kept.ends))
+            .zip(kept)
             .collect();
-        Ok(Row { columns, keys })
+        Ok(Row { values, kept })
     }
 
-    /// Returns the value of the column of `shape` in this figure.
+    /// Returns the value of the column of `channel` in this figure.
     pub(crate) fn value(
         &self,
-        shape: &Shape,
+        channel: &Channel,
     ) -> Option<&Arc<Value>> {
-        self.columns
-            .get(&shape.name)
+        self.values
+            .get(&channel.name)
     }
 
-    /// Returns the key `shape` over the frame: its values as they first come, or its two `ends`.
-    pub(crate) fn key(
+    /// Returns the values of `channel` kept over the frame, as they first come, or its two `ends`.
+    pub(crate) fn kept(
         &self,
-        shape: &Shape,
+        channel: &Channel,
         ends: bool,
     ) -> Option<&Value> {
-        self.keys
-            .get(&(shape.name.clone(), ends))
+        self.kept
+            .get(&(channel.name.clone(), ends))
     }
 }

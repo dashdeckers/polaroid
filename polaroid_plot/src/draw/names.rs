@@ -13,16 +13,16 @@ use super::Row;
 use super::facets::Facets;
 use super::groups::Group;
 use super::items::{Items, items};
-use super::scales::scale_key;
-use crate::shapes::Shapes;
+use super::scales::sharing;
+use crate::columns::Columns;
 use crate::spec::{Axis, Field, Fit, Mark, Plot, Scale};
 use crate::value::Value;
 
 /// A name on x after its group, which is empty where the layer has no `x_group`.
 pub(super) type Name = Nested<String, String>;
 
-/// The x scale of a facet, by the top-level sharing of its panel and the panel's of its facets.
-pub(super) type Key = (
+/// The panels and facets one scale on an axis is shared by, as `sharex` or `sharey` says.
+pub(super) type Sharing = (
     (Option<usize>, Option<usize>),
     (Option<usize>, Option<usize>),
 );
@@ -39,7 +39,7 @@ pub(super) enum X {
 
 impl X {
     /// Returns the scale of numbers, refused at the layer's `x` where the axis has names.
-    pub(super) fn numbers(
+    pub(super) fn numbers_scale(
         self,
         items: &Items,
     ) -> Result<ScaleRef<AnyContinuous>, Refusal> {
@@ -50,15 +50,15 @@ impl X {
     }
 
     /// Returns the scale of names, none for numbers; refused at an `x` of numbers among names.
-    pub(super) fn names(
+    pub(super) fn names_scale(
         self,
         items: &Items,
     ) -> Result<Option<ScaleRef<Band<Name>>>, Refusal> {
         let numbers = items
             .channels
-            .named
+            .fields
             .get(&Field::X)
-            .is_some_and(|x| x.numbers);
+            .is_some_and(|x| x.of_numbers);
         match self {
             X::Numbers(_) => Ok(None),
             X::Names(_) if numbers => Err(mixed(items)),
@@ -74,7 +74,7 @@ fn mixed(items: &Items) -> Refusal {
 }
 
 /// Returns `group` with only its items that have a name on x, and their names.
-pub(super) fn named(
+pub(super) fn with_names(
     items: &Items,
     group: &Group,
 ) -> (Group, Vec<Name>) {
@@ -84,7 +84,7 @@ pub(super) fn named(
         .filter_map(|path| Some((*path, items.name(Field::X, path)?)))
         .unzip();
     let group = Group {
-        key: group.key.clone(),
+        hue: group.hue.clone(),
         shape: group.shape.clone(),
         place: group.place,
         paths,
@@ -92,21 +92,20 @@ pub(super) fn named(
     (group, names)
 }
 
-/// Returns the names on `axis` of each scale in `row`, of `cells` or of the other marks, in the
-/// order they first come in the frame.
-pub(super) fn names(
+/// Returns the names on `axis` of each scale, of `cells` or of other marks, in the frame's order.
+pub(super) fn gathered(
     plot: &Plot,
-    shapes: &Shapes,
+    columns: &Columns,
     (row, all): (&Row, &[Facets]),
     (axis, cells): (Field, bool),
-) -> Result<BTreeMap<Key, Vec<Name>>, Refusal> {
-    let mut names: BTreeMap<Key, Vec<Name>> = BTreeMap::new();
+) -> Result<BTreeMap<Sharing, Vec<Name>>, Refusal> {
+    let mut names: BTreeMap<Sharing, Vec<Name>> = BTreeMap::new();
     for facets in all {
         let panel = facets.panel;
-        let own_layers = shapes
+        let own_layers = columns
             .layers
             .iter()
-            .filter(|channels| channels.cell == panel.cell);
+            .filter(|channels| channels.grid_at == panel.grid_at);
         let mut own: Vec<Name> = Vec::new();
         for (_, channels) in panel
             .args
@@ -116,9 +115,9 @@ pub(super) fn names(
             .filter(|(layer, _)| (layer.mark == Mark::Cells) == cells)
             .filter(|(_, channels)| {
                 channels
-                    .named
+                    .fields
                     .get(&axis)
-                    .is_some_and(|shape| !shape.numbers)
+                    .is_some_and(|channel| !channel.of_numbers)
             })
         {
             let Some(items) = items(panel, channels, row)? else {
@@ -137,54 +136,54 @@ pub(super) fn names(
         if own.is_empty() {
             continue;
         }
-        let drawn = match axis {
+        let args = match axis {
             Field::X => &panel.args.x_axis,
             _ => &panel.args.y_axis,
         };
-        valid_names(drawn, &format!("{}/{axis}_axis", panel.at))?;
-        for at in facets.cells([None, None]) {
-            let kept = names
-                .entry(scale_key(plot, panel, axis, at))
+        valid_names(args, &format!("{}/{axis}_axis", panel.at))?;
+        for facet in facets.holding([None, None]) {
+            let shared = names
+                .entry(sharing(plot, panel, axis, facet))
                 .or_default();
             for name in &own {
-                if !kept.contains(name) {
-                    kept.push(name.clone());
+                if !shared.contains(name) {
+                    shared.push(name.clone());
                 }
             }
         }
     }
     let groups = axis
         .group()
-        .map(|group| order(shapes, row, group))
+        .map(|group| order(columns, row, group))
         .unwrap_or_default();
-    let texts = order(shapes, row, axis);
+    let texts = order(columns, row, axis);
     let at = |order: &[String], text: &String| {
         order
             .iter()
             .position(|known| known == text)
     };
-    for kept in names.values_mut() {
-        kept.sort_by_key(|name| (at(&groups, &name.0), at(&texts, &name.1)));
+    for shared in names.values_mut() {
+        shared.sort_by_key(|name| (at(&groups, &name.0), at(&texts, &name.1)));
     }
     Ok(names)
 }
 
 /// Returns the texts of the channel `field` over the whole frame, in the order they first come.
 fn order(
-    shapes: &Shapes,
+    columns: &Columns,
     row: &Row,
     field: Field,
 ) -> Vec<String> {
     let mut order: Vec<String> = Vec::new();
-    for value in shapes
+    for value in columns
         .layers
         .iter()
         .filter_map(|channels| {
             channels
-                .named
+                .fields
                 .get(&field)
         })
-        .filter_map(|shape| row.key(shape, false))
+        .filter_map(|channel| row.kept(channel, false))
         .flat_map(Value::leaves)
         .filter(|value| **value != Value::Null)
     {

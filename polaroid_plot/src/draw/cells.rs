@@ -5,9 +5,9 @@ use zink_figure::Panel;
 use zink_figure::mark::{Grid, image};
 
 use super::items::Items;
-use super::layers::Numbers;
+use super::layers::NumberScales;
 use super::names::{Name, Ranks};
-use super::ramp::Ramped;
+use super::ramp::RampScale;
 use crate::spec::Field;
 
 /// One axis of an even grid: its first value, the step between values, and how many there are.
@@ -24,8 +24,8 @@ type Places = Vec<Option<[usize; 2]>>;
 pub(super) fn cells(
     items: &Items,
     paths: &[[usize; 2]],
-    (ramp, ranks): (Ramped, &Ranks),
-    (x, y): Numbers,
+    (ramp, ranks): (RampScale, &Ranks),
+    (x, y): NumberScales,
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
     if let Some((grid, places)) = grid(items, paths, ranks)? {
@@ -58,7 +58,7 @@ fn grid(
     if placed.is_empty() {
         return Ok(None);
     }
-    let columns = match x_ranks {
+    let xs = match x_ranks {
         Some(names) => ranked(names),
         None => even(
             placed
@@ -67,7 +67,7 @@ fn grid(
             &items.place(Field::X),
         )?,
     };
-    let rows = match y_ranks {
+    let ys = match y_ranks {
         Some(names) => ranked(names),
         None => even(
             placed
@@ -76,17 +76,17 @@ fn grid(
             &items.place(Field::Y),
         )?,
     };
-    let mut values = vec![f64::NAN; columns.count * rows.count];
+    let mut values = vec![f64::NAN; xs.count * ys.count];
     let mut places: Places = vec![None; values.len()];
     for (x, y, path) in placed {
-        let cell = rows.of(y) * columns.count + columns.of(x);
+        let cell = ys.of(y) * xs.count + xs.of(x);
         if let (Some(value), Some(place @ None)) = (values.get_mut(cell), places.get_mut(cell)) {
             *value = items.number(Field::Hue, &path);
             *place = Some(path);
         } else {
             let [at_x, at_y] = [Field::X, Field::Y].map(|axis| {
                 items
-                    .text(axis, &path)
+                    .written(axis, &path)
                     .unwrap_or_default()
             });
             return Err(Refusal::at(
@@ -95,9 +95,9 @@ fn grid(
             ));
         }
     }
-    let grid = Grid::new(columns.count, rows.count, values)
+    let grid = Grid::new(xs.count, ys.count, values)
         .map_err(|wrong| Refusal::of(wrong.to_string()))?
-        .extent(columns.ends(), rows.ends());
+        .extent(xs.ends(), ys.ends());
     Ok(Some((grid, places)))
 }
 

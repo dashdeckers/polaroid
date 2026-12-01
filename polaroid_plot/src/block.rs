@@ -1,4 +1,4 @@
-//! The block `plot`: the rows of each figure gathered, and a column `plot` of their images.
+//! The block `plot`: the rows of each figure gathered, and a column `plot` of their pictures.
 
 use polaroid_core::{Block, Input, Refusal};
 use polars::prelude::{
@@ -17,8 +17,8 @@ use polars::prelude::{
 };
 
 use crate::PLOT;
+use crate::columns::{Columns, columns, kept};
 use crate::draw::{Row, guarded, pictured};
-use crate::shapes::{Shapes, kept, shapes};
 use crate::spec::{Figures, Plot};
 use crate::valid::valid;
 use crate::value::Value;
@@ -45,49 +45,49 @@ impl Block for Plot {
                 "the frame has a column `plot` already: drop or rename it above the plot",
             ));
         }
-        let shapes = shapes(self, &input.columns)?;
+        let plot_columns = columns(self, &input.columns)?;
         let rows = match &self.figures {
             Figures::Row => input
                 .frame
-                .with_columns(&shapes.exprs),
+                .with_columns(&plot_columns.exprs),
             Figures::By(by) => input
                 .frame
                 .group_by_stable(by)
-                .agg(&shapes.exprs),
+                .agg(&plot_columns.exprs),
         };
-        Ok([drawn(
+        Ok([with_pictures(
             rows,
             self.clone(),
-            shapes,
+            plot_columns,
         )])
     }
 }
 
-/// Returns `rows` with `plot`: a struct of row number and kept keys, then that row's picture.
-fn drawn(
+/// Returns `rows` with `plot`: a struct of row number and kept values, then that row's picture.
+fn with_pictures(
     rows: LazyFrame,
     plot: Plot,
-    shapes: Shapes,
+    columns: Columns,
 ) -> LazyFrame {
     let packed: Vec<Expr> = std::iter::once(col(PLOT))
-        .chain(kept(&shapes.keys))
+        .chain(kept(&columns.kept))
         .collect();
-    let inputs: Vec<Expr> = shapes
-        .columns
+    let inputs: Vec<Expr> = columns
+        .outputs
         .iter()
         .map(|name| col(name.clone()))
         .collect();
-    let images = move |columns: &mut [Column]| -> PolarsResult<Column> {
-        let Some((packed, read)) = columns.split_first() else {
+    let pictures = move |given: &mut [Column]| -> PolarsResult<Column> {
+        let Some((packed, read)) = given.split_first() else {
             return Err(PolarsError::NoData("no rows to draw".into()));
         };
         let packed = packed.struct_()?;
-        let keys = (0..shapes.keys.len())
+        let kept = (0..columns.kept.len())
             .map(|i| Ok(Column::from(packed.field_by_name(&i.to_string())?)))
             .collect::<PolarsResult<Vec<_>>>()?;
         let column = |name: &str| {
-            shapes
-                .columns
+            columns
+                .outputs
                 .iter()
                 .position(|known| known == name)
                 .and_then(|i| read.get(i))
@@ -99,23 +99,23 @@ fn drawn(
                 })
         };
         let index = packed.field_by_name(PLOT)?;
-        let mut pictures = BinaryChunkedBuilder::new(PLOT.into(), index.len());
+        let mut built = BinaryChunkedBuilder::new(PLOT.into(), index.len());
         for (i, number) in index
             .idx()?
             .iter()
             .enumerate()
         {
-            let values = keys
+            let values = kept
                 .iter()
                 .map(|values| Value::of(values, i))
                 .collect::<PolarsResult<Vec<_>>>()?;
-            let row = Row::read(&shapes, column, i, values)?;
+            let row = Row::read(&columns, column, i, values)?;
             let number = number.map_or(i, |number| usize::try_from(number).unwrap_or(i));
-            let picture = guarded(|| pictured(&plot, &shapes, &row))
+            let picture = guarded(|| pictured(&plot, &columns, &row))
                 .map_err(|refusal| fault(refusal, number))?;
-            pictures.append_value(picture);
+            built.append_value(picture);
         }
-        Ok(pictures
+        Ok(built
             .finish()
             .into_column())
     };
@@ -124,7 +124,7 @@ fn drawn(
         .with_column(as_struct(packed).alias(PLOT))
         .with_column(
             col(PLOT)
-                .map_many(images, &inputs, binary)
+                .map_many(pictures, &inputs, binary)
                 .alias(PLOT),
         )
         .select([

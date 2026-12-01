@@ -11,16 +11,16 @@ use strum::IntoStaticStr;
 pub struct Layer {
     /// The mark drawn at each item, which decides the fields the layer takes.
     pub mark: Mark,
-    /// The place across of each item; where a `rule_y` or a `rect` starts across, with `x2`.
+    /// The place across of each item.
     #[serde(default)]
     pub x: Option<Expr>,
-    /// The other end across of a `rule_y` or a `rect`; without both, they span the whole width.
+    /// The other end across of each item, after `x`.
     #[serde(default)]
     pub x2: Option<Expr>,
-    /// The place up of each item; where a `rule_x` or a `rect` starts up, with `y2`.
+    /// The place up of each item.
     #[serde(default)]
     pub y: Option<Expr>,
-    /// The other end up of a `rule_x` or a `rect`; without both, they span the whole height.
+    /// The other end up of each item, after `y`.
     #[serde(default)]
     pub y2: Option<Expr>,
     /// A colour for each value: of text with a legend, or a number along the ramp and a colour bar.
@@ -56,8 +56,7 @@ pub struct Layer {
     /// `none` draws the outline of each dot alone, as matplotlib's `fillstyle`; `full` if left out.
     #[serde(default)]
     pub fillstyle: Option<Fillstyle>,
-    /// Sets the marks of the values of a `hue` beside each other at each x, as seaborn's; bars of a
-    /// hue are dodged unless this says `false`, which is refused, since stacking is not built.
+    /// Marks of the values of a `hue` side by side at each x, as seaborn's `dodge`; on for bars.
     #[serde(default)]
     pub dodge: Option<bool>,
     /// A group for each name on x, labelled once under its run of names.

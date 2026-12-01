@@ -1,12 +1,12 @@
 //! The table of the fields each mark takes and requires, the one place that says them.
 
 use polars::prelude::Expr;
-use strum::{Display, IntoStaticStr};
+use strum::Display;
 
 use super::{Layer, Mark};
 
 /// A field of a layer besides its mark, by which the table names it.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Display, IntoStaticStr)]
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Display)]
 #[strum(serialize_all = "snake_case")]
 pub(crate) enum Field {
     X,
@@ -50,7 +50,7 @@ pub(crate) struct Row {
 
 impl Mark {
     /// Returns whether the mark's `x` may be names, each at a place of its own under its name.
-    pub(crate) fn names(self) -> bool {
+    pub(crate) fn takes_names(self) -> bool {
         matches!(self, Mark::Dots | Mark::RuleX | Mark::Bar | Mark::Cells)
     }
 
@@ -120,7 +120,7 @@ impl Mark {
 }
 
 impl Layer {
-    /// Returns each channel the layer gives, a column of the frame, in the order of its mark's row.
+    /// Returns each channel the layer has with its expression, in the order of its mark's row.
     pub(crate) fn channels(&self) -> Vec<(Field, &Expr)> {
         let given = [
             (Field::X, &self.x),

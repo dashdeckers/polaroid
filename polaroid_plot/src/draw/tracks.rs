@@ -6,7 +6,7 @@ use polaroid_core::Refusal;
 use zink_figure::layout::{Cell, Grid};
 
 use super::facets::Facets;
-use crate::shapes::GridPanel;
+use crate::columns::GridPanel;
 use crate::spec::Plot;
 
 /// The first track and the count of tracks of each column and row, and what each panel splits.
@@ -31,7 +31,7 @@ impl Tracks {
         for facets in all {
             let GridPanel {
                 at: place,
-                cell: (r, c),
+                grid_at: (r, c),
                 ..
             } = facets.panel;
             let found = facets.counts();
@@ -82,7 +82,7 @@ impl Tracks {
         })
     }
 
-    /// Returns the cell of the facet at `row`, `column` of the panel at `r`, `c`; unsplit, a line.
+    /// Returns the cell of facet (`row`, `column`) of the panel at (`r`, `c`), whole if unsplit.
     pub(super) fn cell(
         &self,
         (r, c): (usize, usize),

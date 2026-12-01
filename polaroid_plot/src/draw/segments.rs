@@ -8,7 +8,7 @@ use zink_figure::mark::{Line, line};
 use super::groups::Group;
 use super::items::Items;
 use super::layers::Scales;
-use super::ramp::Ramped;
+use super::ramp::RampScale;
 use super::spans::Fill;
 use crate::spec::{Field, Layer};
 
@@ -17,7 +17,7 @@ pub(super) fn lines(
     layer: &Layer,
     items: &Items,
     group: &Group,
-    colour: (Fill, Option<Ramped>),
+    colour: (Fill, Option<RampScale>),
     (x, y): Scales,
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
@@ -30,7 +30,7 @@ pub(super) fn lines(
         .paths
         .first()
         .map_or(f64::NAN, |path| items.number(Field::Hue, path));
-    let mark = line(points, x.numbers(items)?, y);
+    let mark = line(points, x.numbers_scale(items)?, y);
     panel.mark(stroked(mark, layer, items, (colour, hue), &group.paths));
     Ok(())
 }
@@ -40,11 +40,11 @@ pub(super) fn segments(
     layer: &Layer,
     items: &Items,
     group: &Group,
-    colour: (Fill, Option<Ramped>),
+    colour: (Fill, Option<RampScale>),
     (x, y): Scales,
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
-    let x = x.numbers(items)?;
+    let x = x.numbers_scale(items)?;
     for path in &group.paths {
         let at = |a, b| (items.number(a, path), items.number(b, path));
         let ends = [
@@ -69,12 +69,12 @@ fn stroked(
     mark: Line<'static, AnyContinuous, AnyContinuous>,
     layer: &Layer,
     items: &Items,
-    ((fill, ramp), hue): ((Fill, Option<Ramped>), f64),
+    ((fill, ramp), hue): ((Fill, Option<RampScale>), f64),
     paths: &[[usize; 2]],
 ) -> Line<'static, AnyContinuous, AnyContinuous> {
     let mut mark = match (ramp, fill) {
         (Some(ramp), _) => mark.stroke(ramp, hue),
-        (_, Fill::Keyed(keys, key)) => mark.stroke(keys, key),
+        (_, Fill::Hue(hues, text)) => mark.stroke(hues, text),
         (_, Fill::Fixed(colour)) => mark.color(colour),
         (_, Fill::Theme) => mark,
     }

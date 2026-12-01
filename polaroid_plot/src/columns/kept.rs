@@ -1,21 +1,21 @@
-//! The keys kept over the whole frame: the values of a hue or facet, or the two ends of a ramp.
+//! What is kept over the whole frame: the values of a hue or facet, or the two ends of a ramp.
 
 use polars::prelude::{ExplodeOptions, Expr, col, lit};
 
-use super::Key;
+use super::Kept;
 
-/// Returns each key over the whole frame, named by its place: texts each once, numbers' two ends.
-pub(crate) fn kept(keys: &[Key]) -> Vec<Expr> {
+/// Returns the expression of each of `kept`, named by its index: its texts once each, or two ends.
+pub(crate) fn kept(kept: &[Kept]) -> Vec<Expr> {
     let flat = ExplodeOptions {
         empty_as_null: false,
         keep_nulls: false,
     };
-    keys.iter()
+    kept.iter()
         .enumerate()
-        .map(|(i, key)| {
+        .map(|(i, one)| {
             let values =
-                (0..key.depth).fold(col(key.name.clone()), |values, _| values.explode(flat));
-            let values = match key.ends {
+                (0..one.depth).fold(col(one.name.clone()), |values, _| values.explode(flat));
+            let values = match one.ends {
                 false => values.unique_stable(),
                 true => ends(values),
             };

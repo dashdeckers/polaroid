@@ -7,16 +7,16 @@ use zink_figure::Panel;
 use zink_figure::mark::{Rule, rect, rule_x, rule_y, span_x, span_y};
 use zink_figure::scale::{Position, ScaleRef};
 
-use super::colours::Keys;
+use super::colours::Hues;
 use super::groups::Group;
 use super::items::Items;
 use super::layers::Scales;
 use crate::spec::{Field, Layer};
 
-/// The colour of one mark: of its key, the layer's own, or the theme's.
+/// The colour of one mark: of its hue, the layer's own, or the theme's.
 #[derive(Clone)]
 pub(super) enum Fill {
-    Keyed(Keys, String),
+    Hue(Hues, String),
     Fixed(Rgb),
     Theme,
 }
@@ -42,12 +42,12 @@ pub(super) fn rects(
         .unwrap_or(1.0);
     if layer.x.is_none() || layer.y.is_none() {
         let mark = match layer.x {
-            Some(_) => span_x(ends([Field::X, Field::X2]), x.numbers(items)?),
+            Some(_) => span_x(ends([Field::X, Field::X2]), x.numbers_scale(items)?),
             None => span_y(ends([Field::Y, Field::Y2]), y),
         };
         panel.mark(
             match fill {
-                Fill::Keyed(keys, key) => mark.fill(keys, key),
+                Fill::Hue(hues, text) => mark.fill(hues, text),
                 Fill::Fixed(colour) => mark.fill_color(colour),
                 Fill::Theme => mark,
             }
@@ -55,13 +55,13 @@ pub(super) fn rects(
         );
         return Ok(());
     }
-    let x = x.numbers(items)?;
+    let x = x.numbers_scale(items)?;
     let rows = ends([Field::X, Field::X2])
         .into_iter()
         .zip(ends([Field::Y, Field::Y2]))
         .collect::<Vec<_>>();
     let mut mark = match fill {
-        Fill::Keyed(keys, key) => rect(rows, x, y).fill(keys, key),
+        Fill::Hue(hues, text) => rect(rows, x, y).fill(hues, text),
         Fill::Fixed(colour) => rect(rows, x, y).fill_color(colour),
         Fill::Theme => rect(rows, x, y),
     }
@@ -87,14 +87,14 @@ pub(super) fn rules_x(
             .y
             .as_ref()
             .map(|_| (y, ends(items, [Field::Y, Field::Y2], path)));
-        match x.names(items)? {
+        match x.names_scale(items)? {
             Some(names) => {
                 if let Some(name) = items.name(Field::X, path) {
                     panel.mark(styled(rule_x(name, names), span, layer, colour));
                 }
             }
             None => {
-                let rule = rule_x(items.number(Field::X, path), x.numbers(items)?);
+                let rule = rule_x(items.number(Field::X, path), x.numbers_scale(items)?);
                 panel.mark(styled(rule, span, layer, colour));
             }
         }
@@ -113,7 +113,10 @@ pub(super) fn rules_y(
 ) -> Result<(), Refusal> {
     for path in &group.paths {
         let span = match layer.x {
-            Some(_) => Some((x.numbers(items)?, ends(items, [Field::X, Field::X2], path))),
+            Some(_) => Some((
+                x.numbers_scale(items)?,
+                ends(items, [Field::X, Field::X2], path),
+            )),
             None => None,
         };
         let rule = rule_y(items.number(Field::Y, path), y);

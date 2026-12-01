@@ -10,30 +10,30 @@ use zink_figure::scale::Position;
 use super::groups::Group;
 use super::items::Items;
 use super::layers::{Scales, Scene};
-use super::names::named;
-use super::ramp::Ramped;
+use super::names::with_names;
+use super::ramp::RampScale;
 use super::spans::Fill;
 use crate::spec::{Field, Fillstyle, Layer, Marker};
 use crate::value::Value;
 
-/// The layer, its items and one group of them, with the group's colour or ramp.
+/// The dots of one group: the scene, the layer, its items, the group and its ramp.
 #[derive(Clone, Copy)]
-pub(super) struct Dotted<'d> {
+pub(super) struct DotGroup<'d> {
     pub scene: &'d Scene<'d>,
     pub layer: &'d Layer,
     pub items: &'d Items<'d>,
     pub group: &'d Group,
-    pub ramp: Option<Ramped>,
+    pub ramp: Option<RampScale>,
 }
 
 /// Draws the dots of the group into `panel`, at its names on x or at its numbers.
 pub(super) fn dotted(
-    drawn: &Dotted,
+    dotted: &DotGroup,
     fill: Fill,
     (x, y): Scales,
     panel: &mut Panel<'static>,
 ) -> Result<(), Refusal> {
-    let Dotted { items, group, .. } = drawn;
+    let DotGroup { items, group, .. } = dotted;
     let ys = |group: &Group| -> Vec<f64> {
         group
             .paths
@@ -41,18 +41,18 @@ pub(super) fn dotted(
             .map(|path| items.number(Field::Y, path))
             .collect()
     };
-    match x.names(items)? {
+    match x.names_scale(items)? {
         Some(names) => {
-            let (group, xs) = named(items, group);
+            let (group, xs) = with_names(items, group);
             let points: Vec<_> = xs
                 .into_iter()
                 .zip(ys(&group))
                 .collect();
-            let drawn = Dotted {
+            let dotted = DotGroup {
                 group: &group,
-                ..*drawn
+                ..*dotted
             };
-            panel.mark(styled(&drawn, fill, dots(points, names, y)));
+            panel.mark(styled(&dotted, fill, dots(points, names, y)));
         }
         None => {
             let xs = group
@@ -62,7 +62,11 @@ pub(super) fn dotted(
             let points: Vec<_> = xs
                 .zip(ys(group))
                 .collect();
-            panel.mark(styled(drawn, fill, dots(points, x.numbers(items)?, y)));
+            panel.mark(styled(
+                dotted,
+                fill,
+                dots(points, x.numbers_scale(items)?, y),
+            ));
         }
     }
     Ok(())
@@ -70,30 +74,30 @@ pub(super) fn dotted(
 
 /// Returns `mark` in the group's colour, marker, size, opacity, tips and slot beside the others.
 fn styled<P: Position>(
-    Dotted {
+    DotGroup {
         scene,
         layer,
         items,
         group,
         ramp,
-    }: &Dotted,
+    }: &DotGroup,
     fill: Fill,
     mark: Dots<'static, P, AnyContinuous>,
 ) -> Dots<'static, P, AnyContinuous> {
     let mut mark = match fill {
-        Fill::Keyed(keys, key) => mark.fill(keys, key),
+        Fill::Hue(hues, text) => mark.fill(hues, text),
         Fill::Fixed(colour) => mark.color(colour),
         Fill::Theme => mark,
     }
     .symbol(symbol(scene, items, layer, group))
     .hollow(layer.fillstyle == Some(Fillstyle::None));
     if let Some(ramp) = ramp {
-        let hues: Vec<f64> = group
+        let numbers: Vec<f64> = group
             .paths
             .iter()
             .map(|path| items.number(Field::Hue, path))
             .collect();
-        mark = mark.fill_by(*ramp, hues);
+        mark = mark.fill_by(*ramp, numbers);
     }
     if let Some(size) = layer.size {
         mark = mark.r(size / 2.0);
@@ -119,7 +123,7 @@ fn symbol(
 ) -> Symbol {
     let shape = items
         .channels
-        .named
+        .fields
         .get(&Field::Shape);
     let (Some(shape), Some(value)) = (shape, &group.shape) else {
         return match layer.marker {
@@ -136,7 +140,7 @@ fn symbol(
     };
     let place = scene
         .row
-        .key(shape, false)
+        .kept(shape, false)
         .into_iter()
         .flat_map(Value::leaves)
         .position(|known| known.text() == *value)

@@ -11,12 +11,12 @@ use polars::prelude::{Expr, PlSmallStr, Schema};
 
 use self::found::Found;
 pub(crate) use self::kept::kept;
-use crate::spec::{Field, Limit, Panel, Plot};
+use crate::spec::{Field, GridAt, Limit, Panel, Plot};
 
 /// The column of each channel of a plot, and what is gathered into them.
-pub(crate) struct Shapes {
+pub(crate) struct Columns {
     /// The column of the title.
-    pub title: Option<Shape>,
+    pub title: Option<Channel>,
     /// Each panel of the grid, row by row, with the columns read for it.
     pub grid: Vec<GridPanel>,
     /// The columns of each layer's channels, panel by panel in the order of the layers.
@@ -24,25 +24,25 @@ pub(crate) struct Shapes {
     /// The expressions of the columns, each once.
     pub exprs: Vec<Expr>,
     /// The name of the column of each expression.
-    pub columns: Vec<PlSmallStr>,
-    /// The keys whose values over the whole frame every figure is drawn with.
-    pub keys: Vec<Key>,
+    pub outputs: Vec<PlSmallStr>,
+    /// The columns whose values or ends over the whole frame every figure is drawn with.
+    pub kept: Vec<Kept>,
 }
 
-/// A panel of the grid, its place and cell, and the columns of its facets, title and limits.
+/// A panel of the grid with its place, and the columns of its facet keys, title and limits.
 pub(crate) struct GridPanel {
     /// The place of the panel in the args, such as `/panels/1/0`.
     pub at: String,
-    /// The row and the column of the panel in the grid.
-    pub cell: (usize, usize),
+    /// The row and the column of the panel in `panels`.
+    pub grid_at: GridAt,
     /// The panel as the args write it.
     pub args: Panel,
-    /// The columns of `facet` and `facet_rows`.
-    pub facets: [Option<Shape>; 2],
+    /// The channels of the facet keys `facet` and `facet_rows`.
+    pub keys: [Option<Channel>; 2],
     /// The column of the title.
-    pub title: Option<Shape>,
+    pub title: Option<Channel>,
     /// The column of each end of the limits of x and of y that is read from the row.
-    pub limits: [[Option<Shape>; 2]; 2],
+    pub limits: [[Option<Channel>; 2]; 2],
 }
 
 /// The refusal of a title of more than one value a figure.
@@ -52,35 +52,35 @@ const TITLE: &str = "a title is one value per figure: in groups, take one, such 
 const LIMIT: &str = "a limit is one value a figure: in groups, take one, such as with `max()`";
 
 /// The column of each channel of a layer, by its field.
-pub(crate) type Fields = BTreeMap<Field, Shape>;
+pub(crate) type Fields = BTreeMap<Field, Channel>;
 
 /// A channel's column: its name, how many lists deep it is, and whether it is numbers or names.
 #[derive(Clone)]
-pub(crate) struct Shape {
+pub(crate) struct Channel {
     pub name: PlSmallStr,
     pub depth: usize,
-    pub numbers: bool,
-    pub names: bool,
+    pub of_numbers: bool,
+    pub of_names: bool,
 }
 
-/// A key kept over the whole frame: the values of a hue or facet, or the two ends of a ramp.
+/// A column kept over the whole frame: the values of a hue or facet, or the two ends of a ramp.
 #[derive(Clone, PartialEq)]
-pub(crate) struct Key {
+pub(crate) struct Kept {
     pub name: PlSmallStr,
     pub depth: usize,
     pub ends: bool,
 }
 
-/// The columns of one layer's channels by their names in the mark, and how deep its items are.
+/// The columns of one layer's channels by field, and how deep its items are.
 pub(crate) struct Channels {
     /// The place of the layer in the args, such as `/layers/0`.
     pub at: String,
     /// The row and the column of the layer's panel.
-    pub cell: (usize, usize),
+    pub grid_at: GridAt,
     /// The column of each position, `hue`, `series`, `shape` and `x_group` the layer has.
-    pub named: Fields,
+    pub fields: Fields,
     /// The column of each tip.
-    pub tips: Vec<Shape>,
+    pub tips: Vec<Channel>,
     /// The depth of the deepest position, which every item is at.
     pub depth: usize,
     /// The first of the deepest positions, whose lists the others follow.
@@ -88,42 +88,42 @@ pub(crate) struct Channels {
 }
 
 impl Channels {
-    /// Returns each channel with its place in the args: the named ones, then the tips.
-    pub(crate) fn places(&self) -> impl Iterator<Item = (String, &Shape)> {
-        let named = self
-            .named
+    /// Returns each channel with its place in the args: the fields, then the tips.
+    pub(crate) fn places(&self) -> impl Iterator<Item = (String, &Channel)> {
+        let fields = self
+            .fields
             .iter()
-            .map(|(field, shape)| (format!("{}/{field}", self.at), shape));
+            .map(|(field, channel)| (format!("{}/{field}", self.at), channel));
         let tips = self
             .tips
             .iter()
             .enumerate()
-            .map(|(j, shape)| (format!("{}/tip/{j}", self.at), shape));
-        named.chain(tips)
+            .map(|(j, channel)| (format!("{}/tip/{j}", self.at), channel));
+        fields.chain(tips)
     }
 }
 
-/// Returns the shapes of `plot` over `columns`; a refusal is at the channel it is about.
-pub(crate) fn shapes(
+/// Returns the columns of `plot` over `schema`; a refusal is at the channel it is about.
+pub(crate) fn columns(
     plot: &Plot,
-    columns: &Schema,
-) -> Result<Shapes, Refusal> {
-    let mut found = Found::new(plot, columns)?;
+    schema: &Schema,
+) -> Result<Columns, Refusal> {
+    let mut found = Found::new(plot, schema)?;
     let title = plot
         .title
         .as_ref()
         .map(|title| found.one(title, "/title", TITLE))
         .transpose()?;
     let mut grid = Vec::new();
-    let mut keys = Vec::new();
+    let mut kept = Vec::new();
     let mut layers = Vec::new();
-    for (at, cell, panel) in plot.grid() {
-        let [columns, rows] = [
+    for (at, grid_at, panel) in plot.grid() {
+        let [across, down] = [
             (&panel.facet, "facet"),
             (&panel.facet_rows, "facet_rows"),
         ]
         .map(|(expr, name)| found.optional(expr.as_ref(), &format!("{at}/{name}")));
-        let facets = [columns?, rows?];
+        let keys = [across?, down?];
         let title = panel
             .title
             .as_ref()
@@ -150,11 +150,11 @@ pub(crate) fn shapes(
                     continue;
                 };
                 let place = format!("{at}/{name}/limits/{i}");
-                let shape = found.one(expr, &place, LIMIT)?;
-                if !shape.numbers {
+                let channel = found.one(expr, &place, LIMIT)?;
+                if !channel.of_numbers {
                     return Err(Refusal::at(&place, "a limit is a number"));
                 }
-                *end = Some(shape);
+                *end = Some(channel);
             }
         }
         for (i, layer) in panel
@@ -163,31 +163,31 @@ pub(crate) fn shapes(
             .enumerate()
         {
             let place = format!("{at}/layers/{i}");
-            let (named, tips) = found.layer(layer, &place)?;
+            let (fields, tips) = found.layer(layer, &place)?;
             layers.push(rules::layered(
                 layer,
-                (place, cell),
-                named,
+                (place, grid_at),
+                fields,
                 tips,
-                &mut keys,
+                &mut kept,
             )?);
         }
         grid.push(GridPanel {
             at,
-            cell,
+            grid_at,
             args: panel,
-            facets,
+            keys,
             title,
             limits,
         });
     }
-    let (exprs, columns) = found.columns();
-    rules::follows(Shapes {
+    let (exprs, outputs) = found.outputs();
+    rules::follows(Columns {
         title,
         grid,
         layers,
         exprs,
-        columns,
-        keys,
+        outputs,
+        kept,
     })
 }

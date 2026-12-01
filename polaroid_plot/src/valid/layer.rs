@@ -19,21 +19,20 @@ pub(super) fn valid_layer(
     let row = layer.mark.row();
     let mark: &str = layer.mark.into();
     for (field, given) in layer.given() {
-        let name: &str = field.into();
         if given
             && !row
                 .takes
                 .contains(&field)
         {
-            let why = format!("the mark `{mark}` takes no `{name}`");
-            return Err(Refusal::at(&format!("{at}/{name}"), why));
+            let why = format!("the mark `{mark}` takes no `{field}`");
+            return Err(Refusal::at(&format!("{at}/{field}"), why));
         }
         if !given
             && row
                 .requires
                 .contains(&field)
         {
-            let why = format!("the mark `{mark}` takes `{name}`, which is not given");
+            let why = format!("the mark `{mark}` takes `{field}`, which is not given");
             return Err(Refusal::at(at, why));
         }
     }
@@ -95,9 +94,9 @@ fn valid_ends(
     ];
     for (one, first, other, second) in pairs {
         if takes.contains(&other) && first.is_some() != second.is_some() {
-            let (given, missing): (&str, &str) = match first {
-                Some(_) => (one.into(), other.into()),
-                None => (other.into(), one.into()),
+            let (given, missing) = match first {
+                Some(_) => (one, other),
+                None => (other, one),
             };
             let why = format!("`{given}` comes with `{missing}`, or neither is given");
             return Err(Refusal::at(&format!("{at}/{given}"), why));

@@ -1,4 +1,4 @@
-//! The items of a layer in one figure: the path of each, and the marks they are split into.
+//! The items of a layer in one figure: the path of each, and the values of its channels.
 
 use std::sync::Arc;
 
@@ -7,7 +7,7 @@ use zink_figure::axis::Nested;
 
 use super::Row;
 use super::names::Name;
-use crate::shapes::{Channels, GridPanel};
+use crate::columns::{Channels, GridPanel};
 use crate::spec::Field;
 use crate::value::Value;
 
@@ -42,12 +42,12 @@ impl Items<'_> {
         field: Field,
         path: &[usize; 2],
     ) -> Option<&Value> {
-        let shape = self
+        let channel = self
             .channels
-            .named
+            .fields
             .get(&field)?;
         self.row
-            .value(shape)?
+            .value(channel)?
             .at(path.get(..self.channels.depth)?)
     }
 
@@ -67,10 +67,10 @@ impl Items<'_> {
         path: &[usize; 2],
     ) -> bool {
         self.channels
-            .named
+            .fields
             .iter()
             .filter(|(field, _)| field.position())
-            .all(|(field, shape)| match shape.numbers {
+            .all(|(field, channel)| match channel.of_numbers {
                 true => self
                     .number(*field, path)
                     .is_finite(),
@@ -90,17 +90,17 @@ impl Items<'_> {
             .group()
             .filter(|group| {
                 self.channels
-                    .named
+                    .fields
                     .contains_key(group)
             }) {
-            Some(group) => self.named(group, path)?,
+            Some(group) => self.text(group, path)?,
             None => String::new(),
         };
-        Some(Nested(group, self.named(axis, path)?))
+        Some(Nested(group, self.text(axis, path)?))
     }
 
     /// Returns the text of the channel `field` at `path`, none where it is null or missing.
-    pub(super) fn named(
+    pub(super) fn text(
         &self,
         field: Field,
         path: &[usize; 2],
@@ -110,8 +110,8 @@ impl Items<'_> {
             .map(Value::text)
     }
 
-    /// Returns the text of the channel `field` at `path`, if the layer has that channel.
-    pub(super) fn text(
+    /// Returns the text of the channel `field` at `path`, a null written out; none if missing.
+    pub(super) fn written(
         &self,
         field: Field,
         path: &[usize; 2],
@@ -152,35 +152,35 @@ impl Items<'_> {
     }
 }
 
-/// Returns the items of `channels` in `row`, refusing its or its panel's facet's other lengths.
+/// Returns the items of `channels` in `row`; refuses lists of other lengths than the deepest's.
 pub(super) fn items<'r>(
-    GridPanel { at, facets, .. }: &GridPanel,
+    GridPanel { at, keys, .. }: &GridPanel,
     channels: &'r Channels,
     row: &'r Row,
 ) -> Result<Option<Items<'r>>, Refusal> {
     let deepest = format!("{}/{}", channels.at, channels.deepest);
-    let Some(shaped) = channels
-        .named
+    let Some(deepest_value) = channels
+        .fields
         .get(&channels.deepest)
-        .and_then(|shape| row.value(shape))
+        .and_then(|channel| row.value(channel))
     else {
         return Ok(None);
     };
     let own = channels.places();
     let facets = ["facet", "facet_rows"]
         .into_iter()
-        .zip(facets)
+        .zip(keys)
         .filter_map(|(name, facet)| {
             facet
                 .as_ref()
                 .map(|facet| (format!("{at}/{name}"), facet))
         })
         .filter(|(_, facet)| facet.depth <= channels.depth);
-    for (place, shape) in own.chain(facets) {
+    for (place, channel) in own.chain(facets) {
         let outline = row
-            .value(shape)
-            .map(|value| value.outline(shape.depth));
-        if shape.depth > 0 && outline != Some(shaped.outline(shape.depth)) {
+            .value(channel)
+            .map(|value| value.outline(channel.depth));
+        if channel.depth > 0 && outline != Some(deepest_value.outline(channel.depth)) {
             return Err(Refusal::at(
                 &place,
                 format!("this has lists of other lengths than `{deepest}`"),
@@ -190,11 +190,11 @@ pub(super) fn items<'r>(
     let tips = channels
         .tips
         .iter()
-        .filter_map(|shape| {
-            row.value(shape)
+        .filter_map(|channel| {
+            row.value(channel)
                 .map(|value| {
                     (
-                        shape
+                        channel
                             .name
                             .to_string(),
                         Arc::clone(value),
@@ -205,7 +205,7 @@ pub(super) fn items<'r>(
     Ok(Some(Items {
         row,
         channels,
-        paths: shaped.paths(channels.depth),
+        paths: deepest_value.paths(channels.depth),
         tips,
     }))
 }

@@ -12,36 +12,36 @@ use zink_figure::scale::{Fit as Fitted, ScaleRef};
 use super::Row;
 use super::facets::Facets;
 use super::layers::Scales;
-use super::names::{self, Key, Name, Ranks, X};
+use super::names::{self, Name, Ranks, Sharing, X};
 use super::tracks::Tracks;
-use crate::shapes::{GridPanel, Shape, Shapes};
-use crate::spec::{Axis, Field, Fit, Limit, Plot, Scale, key};
+use crate::columns::{Channel, Columns, GridPanel};
+use crate::spec::{Axis, Field, Fit, Limit, Plot, Scale, shared_by};
 use crate::valid::valid_limits;
 
-/// A facet by its row and column in its panel, with its cell, its scales and its cells' ranks.
+/// A facet: its row and column in the panel, its place in the layout, its scales and ranks.
 pub(super) type Facet = ((usize, usize), Cell, Scales, Ranks);
 
-/// The names and the ranks of each scale of a figure, and the scales made so far, by key.
+/// The names and the ranks of each scale of a figure, and the scales made so far, by sharing.
 pub(super) struct FigureScales {
-    names: BTreeMap<Key, Vec<Name>>,
-    ranks: [BTreeMap<Key, Vec<Name>>; 2],
-    xs: BTreeMap<Key, X>,
-    ys: BTreeMap<Key, ScaleRef<AnyContinuous>>,
+    names: BTreeMap<Sharing, Vec<Name>>,
+    ranks: [BTreeMap<Sharing, Vec<Name>>; 2],
+    xs: BTreeMap<Sharing, X>,
+    ys: BTreeMap<Sharing, ScaleRef<AnyContinuous>>,
 }
 
 impl FigureScales {
     /// Gathers the names on x of each scale in `row`, and the ranks of cells on x and on y.
     pub(super) fn new(
         plot: &Plot,
-        shapes: &Shapes,
+        columns: &Columns,
         row: &Row,
         all: &[Facets],
     ) -> Result<FigureScales, Refusal> {
         Ok(FigureScales {
-            names: names::names(plot, shapes, (row, all), (Field::X, false))?,
+            names: names::gathered(plot, columns, (row, all), (Field::X, false))?,
             ranks: [
-                names::names(plot, shapes, (row, all), (Field::X, true))?,
-                names::names(plot, shapes, (row, all), (Field::Y, true))?,
+                names::gathered(plot, columns, (row, all), (Field::X, true))?,
+                names::gathered(plot, columns, (row, all), (Field::Y, true))?,
             ],
             xs: BTreeMap::new(),
             ys: BTreeMap::new(),
@@ -49,7 +49,7 @@ impl FigureScales {
     }
 
     /// Returns each facet of `facets` with its scales, each made in `figure` the first time.
-    pub(super) fn facets(
+    pub(super) fn scaled(
         &mut self,
         plot: &Plot,
         facets: &Facets,
@@ -58,7 +58,7 @@ impl FigureScales {
     ) -> Result<Vec<Facet>, Refusal> {
         let GridPanel {
             at: place,
-            cell,
+            grid_at,
             args: panel,
             limits: [x_read, y_read],
             ..
@@ -70,19 +70,19 @@ impl FigureScales {
         .map(|(axis, read)| limits(axis, read, row));
         let [x_ranks, y_ranks] = &self.ranks;
         let mut scales = Vec::new();
-        for at in facets.cells([None, None]) {
-            let kx = scale_key(plot, facets.panel, Field::X, at);
-            let ky = scale_key(plot, facets.panel, Field::Y, at);
+        for facet in facets.holding([None, None]) {
+            let kx = sharing(plot, facets.panel, Field::X, facet);
+            let ky = sharing(plot, facets.panel, Field::Y, facet);
             let ranked = [
                 x_ranks.get(&kx),
                 y_ranks.get(&ky),
             ]
             .map(|names| names.map(|names| Rc::from(names.as_slice())));
-            let named = self
+            let x_names = self
                 .names
                 .get(&kx)
                 .cloned();
-            if let (Some(_), [Some(_), _]) = (&named, &ranked) {
+            if let (Some(_), [Some(_), _]) = (&x_names, &ranked) {
                 let why = "cells stand names at their ranks, other marks at even places: give the \
                            cells an x of their own";
                 return Err(Refusal::at(&format!("{place}/x_axis"), why));
@@ -90,54 +90,57 @@ impl FigureScales {
             let x = *self
                 .xs
                 .entry(kx)
-                .or_insert_with(|| match named {
-                    Some(named) => names::scale(named, figure),
+                .or_insert_with(|| match x_names {
+                    Some(x_names) => names::scale(x_names, figure),
                     None => X::Numbers(fitted(&panel.x_axis, x_limits, figure)),
                 });
             let y = *self
                 .ys
                 .entry(ky)
                 .or_insert_with(|| fitted(&panel.y_axis, y_limits, figure));
-            scales.push((at, tracks.cell(*cell, at), (x, y), ranked));
+            scales.push((facet, tracks.cell(*grid_at, facet), (x, y), ranked));
         }
         Ok(scales)
     }
 }
 
-/// Returns the key of the scale on `axis` of the facet at `at` of `panel`, by both sharings.
-pub(super) fn scale_key(
+/// Returns the sharing of the scale on `axis` of the facet at `at` of `panel`.
+pub(super) fn sharing(
     plot: &Plot,
     panel: &GridPanel,
     axis: Field,
-    at: (usize, usize),
-) -> Key {
+    facet: (usize, usize),
+) -> Sharing {
     let (top, own) = match axis {
         Field::X => (plot.sharex, panel.args.sharex),
         _ => (plot.sharey, panel.args.sharey),
     };
-    (key(top, false, panel.cell), key(own, true, at))
+    (
+        shared_by(top, false, panel.grid_at),
+        shared_by(own, true, facet),
+    )
 }
 
 /// Returns the limits of `axis`, each a number or `read` in `row`; none where they do not rise.
 fn limits(
     axis: &Axis,
-    read: &[Option<Shape>; 2],
+    read: &[Option<Channel>; 2],
     row: &Row,
 ) -> Option<[f64; 2]> {
     let limits = axis
         .limits
         .as_ref()?;
     let mut ends = [f64::NAN; 2];
-    for ((end, limit), shape) in ends
+    for ((end, limit), channel) in ends
         .iter_mut()
         .zip(limits)
         .zip(read)
     {
         *end = match limit {
             Limit::Number(number) => *number,
-            Limit::Expr(_) => shape
+            Limit::Expr(_) => channel
                 .as_ref()
-                .and_then(|shape| row.value(shape))
+                .and_then(|channel| row.value(channel))
                 .map_or(f64::NAN, |value| value.number()),
         };
     }

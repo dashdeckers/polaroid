@@ -52,7 +52,7 @@ impl Value {
         }
     }
 
-    /// Returns the number, NaN for a value that is none.
+    /// Returns the number, NaN for a text, a null or a list.
     pub(crate) fn number(&self) -> f64 {
         match self {
             Value::Number(number) => *number,
@@ -60,7 +60,7 @@ impl Value {
         }
     }
 
-    /// Returns the value as text, as a tip or a key writes it.
+    /// Returns the value as text, as a tip or a legend writes it.
     pub(crate) fn text(&self) -> String {
         match self {
             Value::Number(number) => number.to_string(),

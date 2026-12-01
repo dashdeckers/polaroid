@@ -13,7 +13,7 @@ use self::grid::{valid_grid, valid_wraps};
 pub(crate) use self::layer::colour_of;
 use self::layer::valid_layer;
 use self::shares::valid_shares;
-use crate::spec::{ColourAxis, Mark, Plot, Scale, key};
+use crate::spec::{Mark, Plot, Scale, shared_by};
 
 /// Refuses a field outside its mark's row, a size, colour, axis, opacity or grid it cannot draw.
 pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
@@ -33,7 +33,7 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
     valid_wraps(&grid)?;
     valid_shares(plot, &grid)?;
     let mut firsts = BTreeMap::new();
-    for (at, cell, panel) in &grid {
+    for (at, grid_at, panel) in &grid {
         if panel
             .layers
             .is_empty()
@@ -73,10 +73,10 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
                 });
             valid_axis(numbers, axis.scale, &axis.format, &place)?;
             let made = (axis.scale, axis.limits.clone(), axis.fit);
-            let (first, kept) = firsts
-                .entry((name, key(share, false, *cell)))
+            let (first, made_first) = firsts
+                .entry((name, shared_by(share, false, *grid_at)))
                 .or_insert_with(|| (place.clone(), made.clone()));
-            if *kept != made {
+            if *made_first != made {
                 let why = format!(
                     "panels sharing a scale agree on `scale`, `limits` and `fit`, as at {first}"
                 );
@@ -84,7 +84,8 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             }
         }
         if let Some(colour) = &panel.colour_axis {
-            valid_colour(colour, at)?;
+            let place = format!("{at}/colour_axis");
+            valid_axis(colour.limits, colour.scale, &colour.format, &place)?;
         }
     }
     for (value, colour) in &plot.colours {
@@ -94,7 +95,8 @@ pub(crate) fn valid(plot: &Plot) -> Result<(), Refusal> {
             ..Refusal::of(why)
         })?;
     }
-    valid_colour(&plot.colour_axis, "")
+    let colour = &plot.colour_axis;
+    valid_axis(colour.limits, colour.scale, &colour.format, "/colour_axis")
 }
 
 /// Refuses limits at `at` that do not rise, or that start a log axis at 0 or less.
@@ -115,26 +117,17 @@ pub(crate) fn valid_limits(
     Ok(())
 }
 
-/// Refuses the limits and the format of the colour axis of the panel at `at`.
-fn valid_colour(
-    colour: &ColourAxis,
-    at: &str,
-) -> Result<(), Refusal> {
-    let place = format!("{at}/colour_axis");
-    valid_axis(colour.limits, colour.scale, &colour.format, &place)
-}
-
 /// Refuses limits that do not rise, log limits from 0 or less, and a format d3 cannot read.
 fn valid_axis(
     limits: Option<[f64; 2]>,
     scale: Scale,
-    written: &Option<String>,
+    format: &Option<String>,
     at: &str,
 ) -> Result<(), Refusal> {
     if let Some(limits) = limits {
         valid_limits(limits, scale, &format!("{at}/limits"))?;
     }
-    if let Some(Err(wrong)) = written
+    if let Some(Err(wrong)) = format
         .as_deref()
         .map(format::format)
     {

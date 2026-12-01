@@ -4,20 +4,20 @@ use zink_figure::Figure;
 
 use super::Row;
 use super::tracks::Tracks;
-use crate::shapes::{GridPanel, Shape};
+use crate::columns::{Channel, GridPanel};
 use crate::value::Value;
 
-/// The facet keys of a panel, the columns first and then the rows, and their columns.
+/// The facets of a panel in one figure: the keys `facet` and `facet_rows`, and the wrap.
 pub(super) struct Facets<'r> {
     pub panel: &'r GridPanel,
     keys: [Key<'r>; 2],
     wrap: Option<usize>,
 }
 
-/// One facet key: its values over the whole frame in order, and its column and value here.
+/// One facet key: its values over the whole frame in order, and its channel and value here.
 struct Key<'r> {
     values: Vec<String>,
-    channel: Option<(&'r Shape, &'r Value)>,
+    channel: Option<(&'r Channel, &'r Value)>,
 }
 
 impl<'r> Facets<'r> {
@@ -26,16 +26,16 @@ impl<'r> Facets<'r> {
         panel: &'r GridPanel,
         row: &'r Row,
     ) -> Facets<'r> {
-        let key = |shape: &'r Option<Shape>| {
-            let channel = shape
+        let key = |facet: &'r Option<Channel>| {
+            let channel = facet
                 .as_ref()
-                .and_then(|shape| {
-                    row.value(shape)
-                        .map(|value| (shape, value.as_ref()))
+                .and_then(|channel| {
+                    row.value(channel)
+                        .map(|value| (channel, value.as_ref()))
                 });
-            let values = shape
+            let values = facet
                 .as_ref()
-                .and_then(|shape| row.key(shape, false))
+                .and_then(|channel| row.kept(channel, false))
                 .map(|all| {
                     all.leaves()
                         .map(Value::text)
@@ -44,16 +44,17 @@ impl<'r> Facets<'r> {
                 .unwrap_or_default();
             Key { values, channel }
         };
-        let [columns, rows] = &panel.facets;
-        let keys = [key(columns), key(rows)];
+        let [across, down] = &panel.keys;
+        let [across, down] = [key(across), key(down)];
         let wrap = panel
             .args
             .col_wrap
             .filter(|_| {
-                keys[0]
+                across
                     .channel
                     .is_some()
             });
+        let keys = [across, down];
         Facets { panel, keys, wrap }
     }
 
@@ -62,15 +63,19 @@ impl<'r> Facets<'r> {
         self.wrap.is_some()
     }
 
-    /// Returns how many columns and rows of facets the panel splits into, none where it does not.
-    pub(super) fn counts(&self) -> [Option<usize>; 2] {
-        let counts = self
-            .keys
+    /// Returns how many values each facet key has, none where the panel has no such key.
+    fn sizes(&self) -> [Option<usize>; 2] {
+        self.keys
             .each_ref()
             .map(|key| {
                 key.channel
                     .map(|_| usize::max(key.values.len(), 1))
-            });
+            })
+    }
+
+    /// Returns how many columns and rows of facets the panel splits into, none where it does not.
+    pub(super) fn counts(&self) -> [Option<usize>; 2] {
+        let counts = self.sizes();
         match (self.wrap, counts) {
             (Some(wrap), [Some(count), _]) => [
                 Some(wrap.min(count)),
@@ -90,10 +95,10 @@ impl<'r> Facets<'r> {
             .keys
             .each_ref()
             .map(|key| {
-                let (shape, value) = key.channel?;
+                let (channel, value) = key.channel?;
                 let path = path
-                    .get(..shape.depth)
-                    .filter(|_| shape.depth <= depth)?;
+                    .get(..channel.depth)
+                    .filter(|_| channel.depth <= depth)?;
                 let text = value
                     .at(path)?
                     .text();
@@ -107,19 +112,16 @@ impl<'r> Facets<'r> {
         }
     }
 
-    /// Returns the facets of an item at `place`, all if unknown, by their row and column.
-    pub(super) fn cells(
+    /// Returns the facets an item at `place` is in, by their row and column; all where unknown.
+    pub(super) fn holding(
         &self,
         [column, row]: [Option<usize>; 2],
     ) -> Vec<(usize, usize)> {
         let [columns, rows] = self
             .counts()
             .map(|count| count.unwrap_or(1));
-        let [first, _] = &self.keys;
-        let values = first
-            .values
-            .len()
-            .max(1);
+        let [values, _] = self.sizes();
+        let values = values.unwrap_or(1);
         let wrap = self.wrap;
         (0..rows)
             .filter(|r| row.is_none_or(|row| row == *r))
@@ -143,8 +145,8 @@ impl<'r> Facets<'r> {
             .values
             .len()
             .saturating_sub(1);
-        for (r, c) in self.cells([None, None]) {
-            let panel = figure.panel_at(tracks.cell(self.panel.cell, (r, c)));
+        for (r, c) in self.holding([None, None]) {
+            let panel = figure.panel_at(tracks.cell(self.panel.grid_at, (r, c)));
             if let Some(wrap) = self.wrap {
                 if let Some(title) = columns.title(r * wrap + c) {
                     panel.title(title);
@@ -167,10 +169,10 @@ impl Key<'_> {
         &self,
         place: usize,
     ) -> Option<String> {
-        let (shape, _) = self.channel?;
+        let (channel, _) = self.channel?;
         let value = self
             .values
             .get(place)?;
-        Some(format!("{} = {value}", shape.name))
+        Some(format!("{} = {value}", channel.name))
     }
 }

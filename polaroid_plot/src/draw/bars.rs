@@ -9,7 +9,7 @@ use zink_figure::scale::{Position, ScaleRef};
 use super::groups::Group;
 use super::items::Items;
 use super::layers::{Scales, Scene};
-use super::names::{X, named};
+use super::names::{X, with_names};
 use super::spans::Fill;
 use crate::spec::{Field, Layer};
 
@@ -30,9 +30,9 @@ pub(super) fn bars(
             .map(|path| items.number(Field::Y, path))
             .collect()
     };
-    match x.names(items)? {
+    match x.names_scale(items)? {
         Some(names) => {
-            let (group, xs) = named(items, group);
+            let (group, xs) = with_names(items, group);
             let bars = bar_y(
                 xs.into_iter()
                     .zip(ys(&group)),
@@ -46,7 +46,7 @@ pub(super) fn bars(
                 .paths
                 .iter()
                 .map(|path| items.number(Field::X, path));
-            let x = x.numbers(items)?;
+            let x = x.numbers_scale(items)?;
             let rows = xs
                 .zip(ys(group))
                 .chain(spacers(scene, items, x));
@@ -64,10 +64,10 @@ fn spacers(
     x: ScaleRef<AnyContinuous>,
 ) -> Vec<(f64, f64)> {
     let on: Vec<(usize, usize)> = scene
-        .scales
+        .scaled
         .iter()
         .filter(|(.., (other, _), _)| matches!(other, X::Numbers(other) if *other == x))
-        .map(|(at, ..)| *at)
+        .map(|(facet, ..)| *facet)
         .collect();
     let mut xs: Vec<f64> = items
         .paths()
@@ -75,13 +75,13 @@ fn spacers(
         .filter(|path| {
             scene
                 .facets
-                .cells(
+                .holding(
                     scene
                         .facets
                         .place(items.channels.depth, path),
                 )
                 .iter()
-                .any(|cell| on.contains(cell))
+                .any(|facet| on.contains(facet))
         })
         .map(|path| items.number(Field::X, path))
         .filter(|x| x.is_finite())
@@ -93,7 +93,7 @@ fn spacers(
         .collect()
 }
 
-/// Returns `bars` in the colour of the group's key, its tips, and its slot beside the others.
+/// Returns `bars` in the colour of the group's hue, its tips, and its slot beside the others.
 fn styled<P: Position>(
     bars: BarY<P, AnyContinuous>,
     layer: &Layer,
@@ -102,7 +102,7 @@ fn styled<P: Position>(
     fill: Fill,
 ) -> BarY<P, AnyContinuous> {
     let mut bars = match fill {
-        Fill::Keyed(keys, key) => bars.fill(keys, key),
+        Fill::Hue(hues, text) => bars.fill(hues, text),
         Fill::Fixed(_) | Fill::Theme => bars,
     };
     if layer

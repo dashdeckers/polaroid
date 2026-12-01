@@ -33,7 +33,7 @@ pub(crate) use self::picture::{guarded, pictured};
 pub(crate) use self::row::Row;
 use self::scales::FigureScales;
 use self::tracks::Tracks;
-use crate::shapes::{Channels, Shapes, kept, shapes};
+use crate::columns::{Channels, Columns, columns, kept};
 use crate::spec::{Plot, Theme};
 use crate::valid::valid;
 use crate::value::Value;
@@ -41,68 +41,68 @@ use crate::value::Value;
 /// The room for vertical tick labels, in widths of the digit 0, the same on a screen and in a file.
 const ROOM: f64 = 2.0;
 
-/// Returns the figure of each row of `rows` over an input of `columns`, its args judged first.
+/// Returns the figure of each row of `rows` over an input of `schema`, its args judged first.
 pub fn draw(
     plot: &Plot,
-    columns: &Schema,
+    schema: &Schema,
     rows: &DataFrame,
 ) -> Result<Vec<Figure<'static>>, Refusal> {
-    let (shapes, keys) = prepared(plot, columns, rows)?;
+    let (columns, kept) = prepared(plot, schema, rows)?;
     (0..rows.height())
         .map(|row| {
-            let read = Row::read(&shapes, |name| rows.column(name), row, keys.clone())?;
-            figure(plot, &shapes, &read)
+            let read = Row::read(&columns, |name| rows.column(name), row, kept.clone())?;
+            figure(plot, &columns, &read)
         })
         .collect()
 }
 
-/// Returns the shapes of `plot` over `columns` and its keys over every row, its args judged first.
+/// Returns the columns of `plot` over `schema` and what is kept over `rows`, its args judged first.
 pub(super) fn prepared(
     plot: &Plot,
-    columns: &Schema,
+    schema: &Schema,
     rows: &DataFrame,
-) -> Result<(Shapes, Vec<Value>), Refusal> {
+) -> Result<(Columns, Vec<Value>), Refusal> {
     valid(plot)?;
-    let shapes = shapes(plot, columns)?;
-    let kept = rows
+    let plot_columns = columns(plot, schema)?;
+    let frame = rows
         .clone()
         .lazy()
-        .select(kept(&shapes.keys))
+        .select(kept(&plot_columns.kept))
         .collect()?;
-    let keys = kept
+    let kept = frame
         .columns()
         .iter()
         .map(|column| Value::of(column, 0))
         .collect::<PolarsResult<Vec<_>>>()?;
-    Ok((shapes, keys))
+    Ok((plot_columns, kept))
 }
 
 /// Returns the figure of `row`: its scales, panels, layers, axes, title and legends.
 pub(crate) fn figure(
     plot: &Plot,
-    shapes: &Shapes,
+    columns: &Columns,
     row: &Row,
 ) -> Result<Figure<'static>, Refusal> {
     let mut figure = Figure::new();
     figure
         .theme(theme(plot))
         .axis_room(ROOM);
-    if let Some(title) = shapes
+    if let Some(title) = columns
         .title
         .as_ref()
         .and_then(|title| row.value(title))
     {
         figure.title(title.text());
     }
-    let colours = Colours::new(plot, shapes, row, &mut figure);
-    let all: Vec<Facets> = shapes
+    let colours = Colours::new(plot, columns, row, &mut figure);
+    let all: Vec<Facets> = columns
         .grid
         .iter()
         .map(|panel| Facets::new(panel, row))
         .collect();
     let tracks = Tracks::new(plot, &all)?;
     figure.layout(tracks.grid(plot));
-    let mut scales = FigureScales::new(plot, shapes, row, &all)?;
+    let mut scales = FigureScales::new(plot, columns, row, &all)?;
     for facets in &all {
         let panel = facets.panel;
         let faceted = facets.counts() != [None, None];
@@ -113,19 +113,19 @@ pub(crate) fn figure(
             .and_then(|title| row.value(title))
         {
             figure
-                .panel_at(tracks.cell(panel.cell, (0, 0)))
+                .panel_at(tracks.cell(panel.grid_at, (0, 0)))
                 .title(title.text());
         }
-        let drawn = scales.facets(plot, facets, (&tracks, row), &mut figure)?;
-        let own: Vec<&Channels> = shapes
+        let scaled = scales.scaled(plot, facets, (&tracks, row), &mut figure)?;
+        let own: Vec<&Channels> = columns
             .layers
             .iter()
-            .filter(|channels| channels.cell == panel.cell)
+            .filter(|channels| channels.grid_at == panel.grid_at)
             .collect();
         let scene = Scene {
             row,
             colours: &colours,
-            scales: &drawn,
+            scaled: &scaled,
             facets,
         };
         for (layer, channels) in panel
@@ -136,9 +136,9 @@ pub(crate) fn figure(
         {
             layers::layer(&scene, layer, channels, &mut figure)?;
         }
-        axes(panel, &own, &drawn, faceted, &mut figure);
+        axes(&panel.args, &own, &scaled, faceted, &mut figure);
     }
-    colours.legends(plot, shapes, &tracks, &mut figure);
+    colours.legends(plot, columns, &tracks, &mut figure);
     Ok(figure)
 }
 

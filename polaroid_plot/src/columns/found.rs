@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use polaroid_core::Refusal;
 use polars::prelude::{DataFrame, DataType, Expr, Field, IntoLazy, LazyFrame, PlSmallStr, Schema};
 
-use super::{Fields, Shape};
+use super::{Channel, Fields};
 use crate::PLOT;
 use crate::spec::{Figures, Layer, Plot};
 
@@ -13,23 +13,23 @@ use crate::spec::{Figures, Layer, Plot};
 pub(super) struct Found<'p> {
     plot: &'p Plot,
     empty: LazyFrame,
-    named: BTreeMap<PlSmallStr, (String, Option<Expr>)>,
+    by_name: BTreeMap<PlSmallStr, (String, Option<Expr>)>,
     exprs: Vec<Expr>,
-    columns: Vec<PlSmallStr>,
+    outputs: Vec<PlSmallStr>,
 }
 
 impl<'p> Found<'p> {
-    /// Starts with no column found but the keys of `by` over `columns`, which no channel may take.
+    /// Starts with no column found but the keys of `by` over `schema`, which no channel may take.
     pub(super) fn new(
         plot: &'p Plot,
-        columns: &Schema,
+        schema: &Schema,
     ) -> Result<Found<'p>, Refusal> {
         let mut found = Found {
             plot,
-            empty: DataFrame::empty_with_schema(columns).lazy(),
-            named: BTreeMap::new(),
+            empty: DataFrame::empty_with_schema(schema).lazy(),
+            by_name: BTreeMap::new(),
             exprs: Vec::new(),
-            columns: Vec::new(),
+            outputs: Vec::new(),
         };
         if let Figures::By(by) = &plot.figures {
             for (i, key) in by
@@ -42,7 +42,7 @@ impl<'p> Found<'p> {
                     .clone()
                     .select([key.clone()]);
                 found
-                    .named
+                    .by_name
                     .insert(field(selected, &at)?.name, (at, None));
             }
         }
@@ -50,36 +50,36 @@ impl<'p> Found<'p> {
     }
 
     /// Returns the expressions found, each once, and the name of the column of each.
-    pub(super) fn columns(self) -> (Vec<Expr>, Vec<PlSmallStr>) {
-        (self.exprs, self.columns)
+    pub(super) fn outputs(self) -> (Vec<Expr>, Vec<PlSmallStr>) {
+        (self.exprs, self.outputs)
     }
 
-    /// Returns the column of each channel of `layer` by its name in the mark, and of each tip.
+    /// Returns the column of each channel of `layer` by its field, and of each tip.
     pub(super) fn layer(
         &mut self,
         layer: &Layer,
         at: &str,
-    ) -> Result<(Fields, Vec<Shape>), Refusal> {
-        let mut named = Fields::new();
+    ) -> Result<(Fields, Vec<Channel>), Refusal> {
+        let mut fields = Fields::new();
         for (field, expr) in layer.channels() {
-            named.insert(field, self.shape(expr, &format!("{at}/{field}"))?);
+            fields.insert(field, self.channel(expr, &format!("{at}/{field}"))?);
         }
         let tips = layer
             .tip
             .iter()
             .enumerate()
-            .map(|(j, tip)| self.shape(tip, &format!("{at}/tip/{j}")))
+            .map(|(j, tip)| self.channel(tip, &format!("{at}/tip/{j}")))
             .collect::<Result<_, _>>()?;
-        Ok((named, tips))
+        Ok((fields, tips))
     }
 
-    /// Returns the shape of `expr` at `at`, if there is one.
+    /// Returns the column of `expr` at `at`, if there is an `expr`.
     pub(super) fn optional(
         &mut self,
         expr: Option<&Expr>,
         at: &str,
-    ) -> Result<Option<Shape>, Refusal> {
-        expr.map(|expr| self.shape(expr, at))
+    ) -> Result<Option<Channel>, Refusal> {
+        expr.map(|expr| self.channel(expr, at))
             .transpose()
     }
 
@@ -89,20 +89,20 @@ impl<'p> Found<'p> {
         expr: &Expr,
         at: &str,
         why: &str,
-    ) -> Result<Shape, Refusal> {
-        let shape = self.shape(expr, at)?;
-        if shape.depth > 0 {
+    ) -> Result<Channel, Refusal> {
+        let channel = self.channel(expr, at)?;
+        if channel.depth > 0 {
             return Err(Refusal::at(at, why));
         }
-        Ok(shape)
+        Ok(channel)
     }
 
     /// Returns the column of `expr` at `at`, noted once, refusing a name another channel has.
-    fn shape(
+    fn channel(
         &mut self,
         expr: &Expr,
         at: &str,
-    ) -> Result<Shape, Refusal> {
+    ) -> Result<Channel, Refusal> {
         let selected = field(
             self.empty
                 .clone()
@@ -130,7 +130,7 @@ impl<'p> Found<'p> {
             ));
         }
         match self
-            .named
+            .by_name
             .get(&name)
         {
             Some((_, Some(before))) if before == expr => {}
@@ -143,18 +143,18 @@ impl<'p> Found<'p> {
                 ));
             }
             None => {
-                self.named
+                self.by_name
                     .insert(name.clone(), (at.to_owned(), Some(expr.clone())));
                 self.exprs
                     .push(expr.clone());
-                self.columns
+                self.outputs
                     .push(name.clone());
             }
         }
-        Ok(Shape {
+        Ok(Channel {
             depth: depth(&dtype),
-            numbers: leaf(&dtype).is_primitive_numeric(),
-            names: matches!(
+            of_numbers: leaf(&dtype).is_primitive_numeric(),
+            of_names: matches!(
                 leaf(&dtype),
                 DataType::String
                     | DataType::Categorical(..)

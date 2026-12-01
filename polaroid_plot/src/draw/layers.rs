@@ -10,7 +10,7 @@ use super::Row;
 use super::bars::bars;
 use super::cells::cells;
 use super::colours::Colours;
-use super::dots::{Dotted, dotted};
+use super::dots::{DotGroup, dotted};
 use super::facets::Facets;
 use super::groups::{Group, groups};
 use super::items::{Items, items};
@@ -18,7 +18,7 @@ use super::names::{Ranks, X};
 use super::scales::Facet;
 use super::segments::{lines, segments};
 use super::spans::{Fill, rects, rules_x, rules_y};
-use crate::shapes::Channels;
+use crate::columns::Channels;
 use crate::spec::{Field, Layer, Mark};
 use crate::valid::colour_of;
 
@@ -26,17 +26,17 @@ use crate::valid::colour_of;
 pub(super) type Scales = (X, ScaleRef<AnyContinuous>);
 
 /// The x and y scales of a panel of numbers on both axes.
-pub(super) type Numbers = (ScaleRef<AnyContinuous>, ScaleRef<AnyContinuous>);
+pub(super) type NumberScales = (ScaleRef<AnyContinuous>, ScaleRef<AnyContinuous>);
 
-/// The row, colours, facets and each facet's cell and scales that a panel's layers are drawn with.
+/// The row, colours and facets a panel's layers are drawn in, each facet with its scales.
 pub(super) struct Scene<'r> {
     pub row: &'r Row,
     pub colours: &'r Colours,
-    pub scales: &'r [Facet],
+    pub scaled: &'r [Facet],
     pub facets: &'r Facets<'r>,
 }
 
-/// Draws `layer` of `channels` into the facets of its panel it falls in.
+/// Draws `layer` of `channels` into each facet of its panel that its items fall in.
 pub(super) fn layer(
     scene: &Scene,
     layer: &Layer,
@@ -47,21 +47,25 @@ pub(super) fn layer(
         return Ok(());
     };
     let name = channels
-        .named
+        .fields
         .get(&Field::Hue)
-        .map(|shape| shape.name.as_str());
+        .map(|channel| {
+            channel
+                .name
+                .as_str()
+        });
     let fixed = layer
         .colour
         .as_deref()
         .and_then(|colour| colour_of(colour).ok());
     for group in groups(layer, &items, scene.facets) {
-        let cells = scene
+        let holding = scene
             .facets
-            .cells(group.place);
+            .holding(group.place);
         for (_, cell, scales, ranks) in scene
-            .scales
+            .scaled
             .iter()
-            .filter(|(at, ..)| cells.contains(at))
+            .filter(|(facet, ..)| holding.contains(facet))
         {
             let panel = figure.panel_at(cell.clone());
             marks(
@@ -95,7 +99,7 @@ fn marks(
                 && layer.mark != Mark::Cells
                 && items
                     .channels
-                    .named
+                    .fields
                     .contains_key(axis)
         })
         .map(|(axis, _)| axis)
@@ -111,7 +115,7 @@ fn marks(
     {
         return Ok(());
     }
-    let keys = name.and_then(|name| {
+    let hues = name.and_then(|name| {
         scene
             .colours
             .get(name)
@@ -122,25 +126,25 @@ fn marks(
             scene
                 .facets
                 .panel
-                .cell,
+                .grid_at,
         )
     });
-    let fill = match (keys, group.key.clone(), fixed) {
-        (Some(keys), Some(key), _) => Fill::Keyed(keys, key),
+    let fill = match (hues, group.hue.clone(), fixed) {
+        (Some(hues), Some(text), _) => Fill::Hue(hues, text),
         (_, _, Some(colour)) => Fill::Fixed(colour),
         _ => Fill::Theme,
     };
     match layer.mark {
         Mark::Line => lines(layer, items, group, (fill, ramp), scales, panel)?,
         Mark::Dots => {
-            let drawn = Dotted {
+            let dots = DotGroup {
                 scene,
                 layer,
                 items,
                 group,
                 ramp,
             };
-            dotted(&drawn, fill, scales, panel)?;
+            dotted(&dots, fill, scales, panel)?;
         }
         Mark::Rect => rects(layer, items, group, scales, fill, panel)?,
         Mark::Segment => segments(layer, items, group, (fill, ramp), scales, panel)?,
@@ -153,7 +157,7 @@ fn marks(
                     items,
                     &group.paths,
                     (ramp, ranks),
-                    (x.numbers(items)?, y),
+                    (x.numbers_scale(items)?, y),
                     panel,
                 )?;
             }

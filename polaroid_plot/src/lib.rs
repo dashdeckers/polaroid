@@ -1,9 +1,8 @@
 //! Plots: the block `plot`, whose args are a plot spec and which adds a column of pictures.
 
 mod block;
+mod columns;
 mod draw;
-mod image;
-mod shapes;
 mod spec;
 mod valid;
 mod value;

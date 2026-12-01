@@ -30,14 +30,14 @@ impl Limit {
 impl<'de> Deserialize<'de> for Limit {
     /// Reads a number as a number and anything else as Polars' expression, buffering nothing.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Limit, D::Error> {
-        deserializer.deserialize_any(Read)
+        deserializer.deserialize_any(LimitVisitor)
     }
 }
 
-/// Reads a limit from the args.
-struct Read;
+/// The reader of a limit in the args: a number, or else Polars' expression.
+struct LimitVisitor;
 
-impl<'de> Visitor<'de> for Read {
+impl<'de> Visitor<'de> for LimitVisitor {
     type Value = Limit;
 
     /// Names what a limit is.

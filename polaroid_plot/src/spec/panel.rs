@@ -95,11 +95,11 @@ pub enum Share {
     All(bool),
 }
 
-/// Returns the scale's key at `r`, `c` by `given`, else shared by `every`, alike where they share.
-pub(crate) fn key(
+/// Returns the row and the column that share the scale at (`r`, `c`); none means every one.
+pub(crate) fn shared_by(
     given: Option<Share>,
     every: bool,
-    (r, c): (usize, usize),
+    (r, c): GridAt,
 ) -> (Option<usize>, Option<usize>) {
     match given.unwrap_or(Share::All(every)) {
         Share::All(true) => (None, None),
@@ -110,7 +110,10 @@ pub(crate) fn key(
 }
 
 /// A panel with its place in the args, such as `/panels/1/0`, and its row and column.
-pub(crate) type Placed = (String, (usize, usize), Panel);
+pub(crate) type Placed = (String, GridAt, Panel);
+
+/// The row and the column of a panel in `panels`.
+pub(crate) type GridAt = (usize, usize);
 
 impl Plot {
     /// Returns each panel row by row; the top-level `layers` and axes are one panel at (0, 0).
