@@ -19,16 +19,12 @@ version = "=0.55.2"
 default-features = false
 features = ["lazy"]
 
-# the tests check files of nodes with the built-in `table` as their source of rows, collect
-# them through the runner as the editor does, and read the figures and pictures Zink draws
+# the tests check files of nodes with the built-in `table` as their source of rows, and collect
+# them through the runner as the editor does
 [dev-dependencies]
 polaroid_builtins = { path = "../polaroid_builtins" }
 polaroid_run = { path = "../polaroid_run" }
 serde_json = { version = "1", features = ["preserve_order"] }
-zink_figure.workspace = true
-zink_list.workspace = true
-zink_raster.workspace = true
-zink_svg.workspace = true
 
 [lints]
 workspace = true

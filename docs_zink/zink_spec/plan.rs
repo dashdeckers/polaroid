@@ -1,4 +1,4 @@
-//! The column `plot` of a Run: an image a row, and the fault of a row that cannot be drawn.
+//! The column `plot` of a plan: a picture of each row, a PNG or an SVG, and none without it.
 
 use serde_json::{Value, json};
 
@@ -49,17 +49,6 @@ fn an_svg_is_its_text_as_bytes() -> Result {
             .clone(),
     )?;
     assert!(svg.starts_with("<svg"), "{svg}");
-    Ok(())
-}
-
-#[test]
-fn a_row_that_cannot_be_drawn_fails_the_run_with_its_row_and_its_channel() -> Result {
-    let failed = rows(uneven(), line("png"), true)
-        .err()
-        .ok_or("the rows were drawn")?
-        .to_string();
-    let why = "row 1, `/layers/0/y`: this has lists of other lengths than `/layers/0/x`";
-    assert!(failed.contains(why), "{failed}");
     Ok(())
 }
 

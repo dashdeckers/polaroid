@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 use zink_figure::Figure;
 
-use super::{Result, column, faults, figures, first, set, with};
+use super::{Result, column, figures, first, refusal, set, with};
 
 /// The seven made-up wheels: case, samples, speed at the start and at the end, unbalance.
 const CASES: [(&str, usize, f64, f64, f64); 7] = [
@@ -216,9 +216,9 @@ fn the_sketches_as_written_are_refused_where_they_differ_from_the_spec() -> Resu
         ),
     ];
     for (rows, args, at, why) in cases {
-        let found = faults(rows, args)?;
-        let [(_, Some(place), text)] = found.as_slice() else {
-            return Err(format!("not one fault: {found:?}").into());
+        let found = refusal(rows, args)?;
+        let Some((_, Some(place), text)) = &found else {
+            return Err(format!("no refusal at a field: {found:?}").into());
         };
         assert_eq!(place.as_str(), at);
         assert!(text.contains(why), "{text}");

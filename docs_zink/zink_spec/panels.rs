@@ -1,7 +1,5 @@
 //! A figure of panels, each with its own layers and axes, in rows split by ratios.
 
-use polaroid_core::Pointer;
-use polaroid_core::schema::field;
 use serde_json::{Value, json};
 use zink_figure::cache::Cache;
 use zink_figure::hit::Index;
@@ -10,7 +8,7 @@ use zink_list::kurbo::{Rect, Size};
 
 use super::pictures::{size, svg_of};
 use super::spans::words;
-use super::{Result, column, faults, figures, registry, with};
+use super::{Result, column, figures, refusal, with};
 
 /// Returns rows of two points, each with a position in the first panel and one in the second.
 fn points() -> Value {
@@ -204,18 +202,6 @@ fn an_inset_legend_sits_in_the_first_panel_whose_layers_have_its_hue() -> Result
 }
 
 #[test]
-fn a_hole_at_a_channel_of_a_panel_takes_the_schema_of_a_polars_expression() -> Result {
-    let registry = registry();
-    let schema = registry
-        .schema("plot")
-        .ok_or("no plot")?;
-    let at = Pointer::from("/panels/0/0/layers/0/y");
-    let y = field(registry.defs(), schema, &at).ok_or("no field")?;
-    assert_eq!(y["anyOf"][0]["$ref"], "#/$defs/Expr");
-    Ok(())
-}
-
-#[test]
 fn each_refusal_of_panels_is_at_its_field() -> Result {
     let line = panel("line", ("x", "y"), json!({}));
     let layers = &line["layers"];
@@ -271,16 +257,11 @@ fn each_refusal_of_panels_is_at_its_field() -> Result {
             "/panels/1/0/layers/0/y",
             "a position is a number",
         ),
-        (
-            json!({ "panels": [[line], [{ "layers": layers, "legend": "below" }]] }),
-            "/panels/1/0/legend",
-            "there is no field `legend`",
-        ),
     ];
     for (more, at, why) in cases {
-        let found = faults(points(), grid(json!([[line], [line]]), more))?;
-        let [(_, Some(found_at), found_why)] = found.as_slice() else {
-            return Err(format!("{at}: not one fault at a field: {found:?}").into());
+        let found = refusal(points(), grid(json!([[line], [line]]), more))?;
+        let Some((_, Some(found_at), found_why)) = &found else {
+            return Err(format!("{at}: no refusal at a field: {found:?}").into());
         };
         assert_eq!((found_at.as_str(), found_why.as_str()), (at, why));
     }

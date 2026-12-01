@@ -1,12 +1,10 @@
 //! The limits of an axis: two numbers, or one value a figure read from its row as `title` is.
 
-use polaroid_core::Pointer;
-use polaroid_core::schema::field;
 use serde_json::{Value, json};
 
 use super::pictures::{picture, size, svg_of};
 use super::spans::words;
-use super::{Result, column, faults, figures, first, registry, set};
+use super::{Result, column, figures, first, refusal, set};
 
 /// Returns two figures of a line from 0 to 1, each with its own `top`.
 fn tops(top: [Value; 2]) -> Value {
@@ -83,9 +81,9 @@ fn each_refusal_of_a_limit_read_from_the_row_is_at_its_end() -> Result {
         (line(json!([0, column("kind")])), "a limit is a number"),
     ];
     for (args, why) in planned {
-        let found = faults(tops([json!(10), json!(500)]), args)?;
-        let [(_, Some(at), found_why)] = found.as_slice() else {
-            return Err(format!("not one fault at a field: {found:?}").into());
+        let found = refusal(tops([json!(10), json!(500)]), args)?;
+        let Some((_, Some(at), found_why)) = &found else {
+            return Err(format!("no refusal at a field: {found:?}").into());
         };
         assert_eq!((at.as_str(), found_why.as_str()), ("/y_axis/limits/1", why));
     }
@@ -103,22 +101,5 @@ fn a_null_or_falling_limit_read_for_one_figure_fits_that_axis_in_that_figure() -
         assert!(words(one).contains(&"10"));
         assert_eq!(Some(two), fitted.get(1));
     }
-    Ok(())
-}
-
-#[test]
-fn a_hole_at_a_limit_takes_a_number_or_a_polars_expression() -> Result {
-    let registry = registry();
-    let schema = registry
-        .schema("plot")
-        .ok_or("no plot")?;
-    let at = Pointer::from("/y_axis/limits/1");
-    let limit = field(registry.defs(), schema, &at).ok_or("no field")?;
-    assert_eq!(limit["$ref"], "#/$defs/AxisLimit");
-    let def = &registry.defs()["AxisLimit"];
-    assert_eq!(
-        (&def["anyOf"][0]["type"], &def["anyOf"][1]["$ref"]),
-        (&json!("number"), &json!("#/$defs/Expr"))
-    );
     Ok(())
 }

@@ -8,6 +8,10 @@ license.workspace = true
 autotests = false
 autoexamples = false
 
+[[test]]
+name = "zink_spec"
+path = "../docs_zink/zink_spec/main.rs"
+
 [dependencies]
 zink_d3.workspace = true
 zink_list.workspace = true
@@ -33,6 +37,16 @@ features = ["dtype-array", "dtype-categorical", "dtype-struct", "lazy", "serde-l
 version = "=0.55.2"
 default-features = false
 features = ["dsl-schema"]
+
+# the tests read rows and args as JSON, the columns in the order they are written
+[dev-dependencies]
+serde_json = { workspace = true, features = ["preserve_order"] }
+
+# the engine the tests collect with, and the expressions their args write
+[dev-dependencies.polars]
+version = "=0.55.2"
+default-features = false
+features = ["log", "rank", "streaming"]
 
 [lints]
 workspace = true

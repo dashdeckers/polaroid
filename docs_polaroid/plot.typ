@@ -21,7 +21,7 @@ frame without `plot`.
   `{"by": [...]}`, each group of rows with the same keys, in the order the groups first come, not
   sorted. A `sort` above the plot orders the figures, so the spec has no order of its own. A spec
   without `figures` is refused with "missing field \`figures\`".
-  #example("plot/args.rs", "a_plot_names_its_figures")
+  #example("../docs_zink/zink_spec/args.rs", "a_plot_names_its_figures")
 - *A check reads no rows and draws nothing:* the column `plot` is Binary whatever the format, and
   the pictures are drawn when a run collects the rows.
 - *A value of a `hue` keeps its colour in every figure,* since its place is among the values
@@ -31,13 +31,15 @@ frame without `plot`.
   and a mark that draws no item is not made, so each entry shows the mark that draws it. Under
   `auto` the legend shows when the figure's rows have two values or more, even if it draws one;
   a legend with nothing drawn is left out.
-  #example("plot/legends.rs", "a_legend_lists_the_values_its_figure_draws_in_the_colours_of_the_whole_frame")
-  #example("plot/legends.rs", "under_auto_a_figure_that_draws_one_of_several_values_keeps_its_legend")
-  #example("plot/legends.rs", "a_legend_with_nothing_drawn_is_left_out")
+  #example("../docs_zink/zink_spec/legends.rs", "a_legend_lists_the_values_its_figure_draws_in_the_colours_of_the_whole_frame")
+  #example("../docs_zink/zink_spec/legends.rs", "under_auto_a_figure_that_draws_one_of_several_values_keeps_its_legend")
+  #example("../docs_zink/zink_spec/legends.rs", "a_legend_with_nothing_drawn_is_left_out")
 
-Each rule below is pinned by a test in `docs_polaroid/plot`, named after the rule. The tests check a file of
-a built-in `table` and a `plot` with the core's `check`, and collect the rows with the streaming
-engine, as a run does.
+Each rule below is pinned by a test in `docs_zink/zink_spec`, named after the rule; the tests of
+the block itself are in `docs_polaroid/plot`. The block's tests check a file of a built-in
+`table` and a `plot` with the core's `check`, and collect the rows with the streaming engine, as
+a run does; the spec's tests read the same rows into a frame of the same types, and collect the
+rows of `plan` with the streaming engine.
 
 == The spec
 
@@ -67,26 +69,26 @@ at each `y`, `cells` of an even grid, a `bar` from 0 to `y` at each `x`, and a `
     [`cells`], [`x y hue`], [`tip`],
     [`bar`], [`x y`], [`hue tip dodge x_group`],
     [`segment`], [`x x2 y y2`], [`hue tip colour opacity linewidth dash`])
-  #example("plot/marks.rs", "every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says")
-  #example("plot/marks.rs", "draw_refuses_what_the_check_refuses_before_it_reads_a_row")
+  #example("../docs_zink/zink_spec/marks.rs", "every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says")
+  #example("../docs_zink/zink_spec/marks.rs", "draw_refuses_what_valid_refuses_before_it_reads_a_row")
 - *The compiler keeps the table whole:* `Mark::row` matches every mark with no wildcard, and
   `Layer::given` destructures every field with no rest, so a new mark or field does not build
   until the table has it.
 - *A `colour` beside a `hue` is refused at the `colour`,* since the hue gives each value its
   colour and `colours` names one for a value.
-  #example("plot/marks.rs", "a_colour_beside_a_hue_is_refused_at_the_colour")
+  #example("../docs_zink/zink_spec/marks.rs", "a_colour_beside_a_hue_is_refused_at_the_colour")
 - *An explicit `null` or an empty list for a field the mark does not take is accepted,* such as
   `"x2": null` on a line: it draws what leaving the field out draws.
 - *A field of another mark is refused without the list of the fields the mark takes,* and a
   misspelt field with the core's "there is no field" without serde's list of spellings. Read
   without the core, as by serde alone, the struct still refuses a field it does not have.
-  #example("plot/marks.rs", "a_misspelt_field_is_refused_where_the_args_are_read_without_the_core")
+  #example("../docs_zink/zink_spec/marks.rs", "a_misspelt_field_is_refused_where_the_args_are_read")
 - *Every channel is Polars' `Expr`, the same field in every mark,* so a hole at `/layers/0/y`
   takes Polars' schema of an expression, optional; the mark's row says whether it is required.
-  #example("plot/args.rs", "a_hole_at_a_channel_takes_the_schema_of_a_polars_expression")
+  #example("plot/schema.rs", "a_hole_at_a_channel_takes_the_schema_of_a_polars_expression")
 - *An integer, of a column or a literal, draws as the same float would:* a layer is read by a
   plain derive with no tag and no `flatten`, so serde never buffers Polars' i128.
-  #example("plot/choices.rs", "integers_of_a_column_or_a_literal_draw_in_every_mark_as_the_same_floats_would")
+  #example("../docs_zink/zink_spec/choices.rs", "integers_of_a_column_or_a_literal_draw_in_every_mark_as_the_same_floats_would")
 - *The channel is `hue` and a constant colour is `colour`,* as seaborn reads them: two names,
   so that no field takes either an expression or a text. A line's or rule's width is
   `linewidth`, matplotlib's word, beside the figure's `width`.
@@ -94,34 +96,35 @@ at each `y`, `cells` of an even grid, a `bar` from 0 to `y` at each `x`, and a `
   d3.* Without limits it fits `all` that is drawn on it, what is `visible` of x, or the `robust`
   values from 2 % to 98 %, as seaborn's `robust`. Without a label it is named after the first
   column on it.
-  #example("plot/choices.rs", "a_robust_axis_spans_the_values_from_2_to_98_percent_as_seaborns_robust")
+  #example("../docs_zink/zink_spec/choices.rs", "a_robust_axis_spans_the_values_from_2_to_98_percent_as_seaborns_robust")
 - *An end of `limits` is a number or an expression of one value a figure,* worked out for each
   figure as `title` is: `"limits": [0, {"Column": "ceiling"}]` draws each case up to its own
   ceiling. Where a read end is null, or the ends of a figure do not rise or start a log axis at
   0, that axis of that figure fits what is drawn, as if `limits` were left out, as matplotlib's
   `set_ylim(None)` does; a list (in groups, take one, such as with `max()`) or a text is refused by
   the check. An integer reads as the same float.
-  #example("plot/limits.rs", "a_limit_read_from_the_row_is_worked_out_for_each_figure")
-  #example("plot/limits.rs", "a_null_or_falling_limit_read_for_one_figure_fits_that_axis_in_that_figure")
-  #example("plot/limits.rs", "integer_limits_draw_as_the_same_floats_and_a_number_stays_a_number")
-  #example("plot/limits.rs", "each_refusal_of_a_limit_read_from_the_row_is_at_its_end")
-  #example("plot/limits.rs", "a_hole_at_a_limit_takes_a_number_or_a_polars_expression")
+  #example("../docs_zink/zink_spec/limits.rs", "a_limit_read_from_the_row_is_worked_out_for_each_figure")
+  #example("../docs_zink/zink_spec/limits.rs", "a_null_or_falling_limit_read_for_one_figure_fits_that_axis_in_that_figure")
+  #example("../docs_zink/zink_spec/limits.rs", "integer_limits_draw_as_the_same_floats_and_a_number_stays_a_number")
+  #example("../docs_zink/zink_spec/limits.rs", "each_refusal_of_a_limit_read_from_the_row_is_at_its_end")
+  #example("plot/schema.rs", "a_hole_at_a_limit_takes_a_number_or_a_polars_expression")
 - *A rect without `y` and `y2` spans the whole height, and without `x` and `x2` the whole width;*
   its ends enter the fitting of their own axis only. One end without the other is refused, and so
   is a tip on such a span, which Zink does not read.
-  #example("plot/spans.rs", "a_rect_without_y_spans_the_whole_height_and_enters_only_the_fitting_of_x")
+  #example("../docs_zink/zink_spec/spans.rs", "a_rect_without_y_spans_the_whole_height_and_enters_only_the_fitting_of_x")
 - *A `rule_y` from `x` to `x2`, or a `rule_x` from `y` to `y2`, runs along a part of the plot,* and
   its two ends enter the fitting of that other axis, as Zink's rule has it.
-  #example("plot/spans.rs", "a_rule_from_x_to_x2_runs_along_part_of_the_plot_and_its_ends_enter_the_fitting_of_x")
+  #example("../docs_zink/zink_spec/spans.rs", "a_rule_from_x_to_x2_runs_along_part_of_the_plot_and_its_ends_enter_the_fitting_of_x")
 - *An `opacity` fades a line, the dots, a rect or a rule;* beside a `hue` the legend repeats it.
-  #example("plot/spans.rs", "an_opacity_beside_a_hue_fades_the_marks_and_the_legend_repeats_it")
-  #example("plot/own.rs", "a_rule_fades_by_its_opacity")
+  #example("../docs_zink/zink_spec/spans.rs", "an_opacity_beside_a_hue_fades_the_marks_and_the_legend_repeats_it")
+  #example("../docs_zink/zink_spec/own.rs", "a_rule_fades_by_its_opacity")
 - *`valid` refuses what cannot be drawn, at its field:* a size of 0 or less, no layer, a `colour`
   or a colour of `colours` CSS cannot read, an opacity out of 0 to 1, an end without its other, a
   rect of neither pair, limits that do not rise or a log axis from 0, and a format d3 cannot
   read. `colour_axis` has no `fit`: it spans every number of the frame. A value of the wrong kind
   inside a layer is refused at its field, such as `/layers/0/opacity`.
-  #example("plot/args.rs", "each_refusal_of_the_args_is_at_its_field")
+  #example("../docs_zink/zink_spec/args.rs", "each_refusal_of_the_args_is_at_its_field")
+  #example("plot/faults.rs", "a_value_the_args_cannot_read_is_refused_at_its_field", "a_field_the_spec_does_not_have_is_refused_at_its_place")
 
 == The rows of the figures
 
@@ -140,13 +143,13 @@ first come in the figures, so in groups they come group by group; the hue of a r
 its least and its greatest number. Polars works out both, from one definition of the keys, for
 the block and for `draw`.
 
-#example("plot/columns.rs", "a_figure_for_each_group_has_its_keys_and_a_list_of_each_channel")
+#example("../docs_zink/zink_spec/columns.rs", "a_figure_for_each_group_has_its_keys_and_a_list_of_each_channel")
 
 In `"row"` a channel that computes becomes a column named as Polars names it, and the nodes below
 the plot read that column: a channel such as `y * 2` replaces the column `y` for them, and an
 `alias` gives it a column of its own.
 
-#example("plot/columns.rs", "in_row_a_channel_that_computes_replaces_its_column_and_an_alias_gives_it_its_own")
+#example("../docs_zink/zink_spec/columns.rs", "in_row_a_channel_that_computes_replaces_its_column_and_an_alias_gives_it_its_own")
 
 *The rule of depth.* In one figure a channel is one value, a list, or a list of lists. The
 deepest position of a layer says what is drawn: one value is one item, a list is an item each,
@@ -156,12 +159,12 @@ channel less deep repeats below it, so a rect from each `x` to one `x2` is writt
 as is a title of more than one value. Of the deepest positions, the mark's own comes first and the
 others follow its lists, so a `rule_y`'s `x` and `x2` of other lengths than its `y` are refused.
 
-#example("plot/columns.rs", "a_line_runs_through_a_list_and_a_key_is_no_deeper_than_the_positions")
-#example("plot/marks.rs", "a_rule_y_follows_the_lists_of_its_own_y_and_refuses_ends_of_other_lengths")
+#example("../docs_zink/zink_spec/columns.rs", "a_line_runs_through_a_list_and_a_key_is_no_deeper_than_the_positions")
+#example("../docs_zink/zink_spec/marks.rs", "a_rule_y_follows_the_lists_of_its_own_y_and_refuses_ends_of_other_lengths")
 
 - *A `series` splits a line without colouring it,* as `hue` splits it in colours with a
   legend: on long rows, one per point, a line runs for each value with no `group_by` above.
-  #example("plot/choices.rs", "a_series_splits_a_line_on_long_rows_without_colouring_it")
+  #example("../docs_zink/zink_spec/choices.rs", "a_series_splits_a_line_on_long_rows_without_colouring_it")
 - *A line joins its points in the order of the rows,* not of x, as Observable Plot does and
   seaborn does not: a `sort` above the plot orders them.
 
@@ -178,7 +181,7 @@ d3's seven filled symbols from the circle. A value keeps its marker in every fig
 of a `hue` keeps its colour; a `marker` beside a `shape` is refused. `fillstyle` `"none"` draws
 the outline of each marker alone, as matplotlib's `fillstyle`.
 
-#example("plot/dots.rs", "a_shape_gives_each_value_a_marker_it_keeps_in_every_figure")
+#example("../docs_zink/zink_spec/dots.rs", "a_shape_gives_each_value_a_marker_it_keeps_in_every_figure")
 
 - *A `hue` of numbers colours dots and lines along the `ramp`,* as it colours cells: over
   `colour_axis.limits`, else over the numbers of the whole frame, with one colour bar. Dots
@@ -186,18 +189,18 @@ the outline of each marker alone, as matplotlib's `fillstyle`.
   `lineplot` draws a hue of numbers. A dot whose number is null is not drawn, and a line of a
   null number is drawn in the theme's grey, as Zink draws a colour it cannot find. A `rect`
   refuses a hue of numbers.
-  #example("plot/dots.rs", "a_hue_of_numbers_colours_dots_and_lines_along_the_ramp_of_the_whole_frame")
-  #example("plot/dots.rs", "a_dot_of_a_null_number_is_not_drawn_and_a_line_of_one_is_drawn_in_the_themes_grey")
+  #example("../docs_zink/zink_spec/dots.rs", "a_hue_of_numbers_colours_dots_and_lines_along_the_ramp_of_the_whole_frame")
+  #example("../docs_zink/zink_spec/dots.rs", "a_dot_of_a_null_number_is_not_drawn_and_a_line_of_one_is_drawn_in_the_themes_grey")
 - *The markers have no legend yet:* Zink's legends are of colours. Where `hue` and `shape`
   are one column, the legend of the hue shows each value's marker; where they are two, it shows
   plain dots, since its values are drawn in every marker.
-  #example("plot/dots.rs", "where_hue_and_shape_are_one_column_the_legend_shows_each_values_marker")
-  #example("plot/dots.rs", "a_hue_beside_the_markers_of_another_column_shows_plain_dots_in_its_legend")
+  #example("../docs_zink/zink_spec/dots.rs", "where_hue_and_shape_are_one_column_the_legend_shows_each_values_marker")
+  #example("../docs_zink/zink_spec/dots.rs", "a_hue_beside_the_markers_of_another_column_shows_plain_dots_in_its_legend")
 - *Refused, each at its field:* a `size` of 0 or less, a `marker` beside a `shape`, and a hue of
   numbers on a `rect`.
-  #example("plot/dots.rs", "each_refusal_of_a_dot_is_at_its_field")
+  #example("../docs_zink/zink_spec/dots.rs", "each_refusal_of_a_dot_is_at_its_field")
 
-#figure(image("plot/pictures/runs.svg", width: 85%), caption: [`runs`: a spectrum at each of
+#figure(image("../docs_zink/zink_spec/pictures/runs.svg", width: 85%), caption: [`runs`: a spectrum at each of
   five speeds, coloured by speed along the ramp, the peaks as hollow markers by sensor])
 
 == Names on x
@@ -208,20 +211,20 @@ figure and panel, as seaborn places a categorical axis; a `sort` above the plot 
 bar width, 0.8 of each step, and a dot or a rule stands at the middle of its name. One scale
 holds the names of every layer and panel that shares it.
 
-#example("plot/names.rs", "names_on_x_stand_at_even_places_in_the_order_they_first_come_with_their_names_as_ticks")
-#example("plot/names.rs", "a_rule_x_stands_at_the_middle_of_its_name")
-#example("plot/names.rs", "names_keep_one_order_in_every_figure_of_the_frame")
+#example("../docs_zink/zink_spec/names.rs", "names_on_x_stand_at_even_places_in_the_order_they_first_come_with_their_names_as_ticks")
+#example("../docs_zink/zink_spec/names.rs", "a_rule_x_stands_at_the_middle_of_its_name")
+#example("../docs_zink/zink_spec/names.rs", "names_keep_one_order_in_every_figure_of_the_frame")
 
 - *A null name, or a null `x_group`, is an item not drawn:* it gets no tick, and a null group
   no label.
-  #example("plot/names.rs", "a_null_name_or_group_is_an_item_not_drawn_and_gets_no_tick")
+  #example("../docs_zink/zink_spec/names.rs", "a_null_name_or_group_is_an_item_not_drawn_and_gets_no_tick")
 - *A date or a time is no position yet,* neither a number nor a name: it is refused at its `x`,
   or at any other position of any mark, until the plot has a time axis.
-  #example("plot/names.rs", "a_date_on_x_is_no_position_yet_and_is_refused_at_x")
+  #example("../docs_zink/zink_spec/names.rs", "a_date_on_x_is_no_position_yet_and_is_refused_at_x")
 
 - *`dodge` sets the values of a `hue` beside each other at each name,* as seaborn's `dodge`:
   each value takes its slot of the name's place, in the order of the hue's values.
-  #example("plot/names.rs", "dodge_sets_the_values_of_a_hue_beside_each_other_at_each_name")
+  #example("../docs_zink/zink_spec/names.rs", "dodge_sets_the_values_of_a_hue_beside_each_other_at_each_name")
 - *`x_group` labels the names in groups under the axis,* once under each run of neighbouring
   names of one group, with a line under the run, as Zink's `axis::bottom(..).group(..)` draws
   them. A name is its group and its text together, so `left` under `axle 1` and `left` under
@@ -229,17 +232,17 @@ holds the names of every layer and panel that shares it.
   The groups stand in the order they first come in the frame, and inside each group the names
   stand in the order their texts first come in the frame, so a text keeps its place in every
   group.
-  #example("plot/names.rs", "group_labels_stand_once_under_each_run_of_names_and_a_name_may_repeat_in_another")
-  #example("plot/names.rs", "inside_each_group_the_names_stand_in_the_order_their_texts_first_come_in_the_frame")
+  #example("../docs_zink/zink_spec/names.rs", "group_labels_stand_once_under_each_run_of_names_and_a_name_may_repeat_in_another")
+  #example("../docs_zink/zink_spec/names.rs", "inside_each_group_the_names_stand_in_the_order_their_texts_first_come_in_the_frame")
 - *Refused, each at its field:* names on the `x` of another mark, `dodge` without a `hue`,
   `dodge` or `x_group` beside an `x` of numbers (bars dodge there too), and `dodge` beside a `hue`
   of numbers; an `x_group` beside a hue of numbers is drawn. As the row draws, an axis
   of names with `limits`, `scale`, `fit` or `format`, and an `x` of numbers on an axis another
   layer puts names on.
-  #example("plot/names.rs", "each_refusal_of_names_on_x_is_at_its_field")
-  #example("plot/names.rs", "a_group_label_beside_a_hue_of_numbers_is_drawn")
+  #example("../docs_zink/zink_spec/names.rs", "each_refusal_of_names_on_x_is_at_its_field")
+  #example("../docs_zink/zink_spec/names.rs", "a_group_label_beside_a_hue_of_numbers_is_drawn")
 
-#figure(image("plot/pictures/board.svg", width: 85%), caption: [`board`: the damage of each
+#figure(image("../docs_zink/zink_spec/pictures/board.svg", width: 85%), caption: [`board`: the damage of each
   wheel of three axles in three runs, dodged by run, the wheels grouped by axle, a limit across])
 
 == Bars
@@ -252,22 +255,22 @@ colours the bars with a legend, and the bars of its values stand beside each oth
 as seaborn's `barplot` dodges them by default; `x_group` labels the names in groups. A bar computes nothing: a count or a mean is worked out above the plot, and
 a histogram's bins too.
 
-#example("plot/bars.rs", "a_bar_rises_from_0_to_y_at_each_name_or_number_and_its_axis_holds_0")
-#example("plot/bars.rs", "bars_of_the_values_of_a_hue_stand_beside_each_other_and_dodge_false_is_refused")
-#example("plot/bars.rs", "bars_at_numbers_take_one_width_whatever_their_hue")
-#example("plot/bars.rs", "bars_at_numbers_take_one_width_on_each_x_scale")
+#example("../docs_zink/zink_spec/bars.rs", "a_bar_rises_from_0_to_y_at_each_name_or_number_and_its_axis_holds_0")
+#example("../docs_zink/zink_spec/bars.rs", "bars_of_the_values_of_a_hue_stand_beside_each_other_and_dodge_false_is_refused")
+#example("../docs_zink/zink_spec/bars.rs", "bars_at_numbers_take_one_width_whatever_their_hue")
+#example("../docs_zink/zink_spec/bars.rs", "bars_at_numbers_take_one_width_on_each_x_scale")
 
 - *`dodge: false` beside a hue on bars is refused:* the bars would hide each other, and stacking
   them is not built.
 - *A bar on a log y axis is refused at its `scale`,* since a log axis does not hold 0; `limits`
   that leave out 0 cut the bars at the edge of the plot, as matplotlib does.
-  #example("plot/bars.rs", "a_bar_on_a_log_axis_is_refused_at_its_scale")
+  #example("../docs_zink/zink_spec/bars.rs", "a_bar_on_a_log_axis_is_refused_at_its_scale")
 
 - *A bar takes no `colour` and no `opacity`:* Zink's bar is filled in a colour of the theme or
   of a palette's key alone. It refuses a hue of numbers.
-  #example("plot/bars.rs", "a_bar_refuses_a_hue_of_numbers")
+  #example("../docs_zink/zink_spec/bars.rs", "a_bar_refuses_a_hue_of_numbers")
 
-#figure(image("plot/pictures/faults.svg", width: 85%), caption: [`faults`: the faults found on
+#figure(image("../docs_zink/zink_spec/pictures/faults.svg", width: 85%), caption: [`faults`: the faults found on
   each component in three weeks, dodged by week, the components grouped])
 
 == Segments
@@ -278,13 +281,13 @@ takes a line's `colour`, `opacity`, `linewidth` and `dash`, and its tip says the
 channels at both ends. A `hue` of text colours it with a legend, and a hue of numbers along the
 ramp, each segment in the colour of its own number, so earlier rows as data draw a trail.
 
-#example("plot/segments.rs", "a_segment_runs_from_x_y_to_x2_y2_and_both_ends_enter_the_fitting")
-#example("plot/segments.rs", "a_segment_takes_both_ends")
+#example("../docs_zink/zink_spec/segments.rs", "a_segment_runs_from_x_y_to_x2_y2_and_both_ends_enter_the_fitting")
+#example("../docs_zink/zink_spec/segments.rs", "a_segment_takes_both_ends")
 
 - *A segment has no arrow head yet:* Zink has no head at the end of a line, so the layer has
   no field for it.
 
-#figure(image("plot/pictures/trails.svg", width: 80%), caption: [`trails`: the moves of three
+#figure(image("../docs_zink/zink_spec/pictures/trails.svg", width: 80%), caption: [`trails`: the moves of three
   wheels over four runs, a segment each coloured by its run, a dot where it ends])
 
 == The pictures
@@ -295,14 +298,14 @@ be drawn fails the run, and Polars' text names the row and the channel, for now,
 only crosses Polars as text. A panic while drawing is caught and named the same way; no
 test pins it, since no input found makes Zink panic.
 
-#example("plot/block.rs", "a_row_that_cannot_be_drawn_fails_the_run_with_its_row_and_its_channel")
+#example("plot/run.rs", "a_row_that_cannot_be_drawn_fails_the_run_with_its_row_and_its_channel")
 
 - *Rows without their pictures draw none:* Polars leaves the map out of a plan that drops
   `plot`, so the editor can ask for the rows alone.
 - *`draw` returns the figure of each row,* given the plot, the columns of its input and the rows
   without pictures, working out the keys once; the tests read it through Zink's own readers, as
   the editor will show it.
-  #example("plot/figures.rs", "a_point_says_its_tip_channels_under_the_cursor")
+  #example("../docs_zink/zink_spec/figures.rs", "a_point_says_its_tip_channels_under_the_cursor")
 - *`picture` returns the bytes of one row's picture by the code the block runs for each row,* so a
   preview and a Run share every line from a read row to its bytes. It works out the keys over
   every row it is given, so the one picture keeps the colours, panels and legends of the whole
@@ -311,7 +314,8 @@ test pins it, since no input found makes Zink panic.
   a frame below the plot asked in the same collect draws every picture, and one that cannot be
   drawn fails that collect. A row past the last is refused, and a panic anywhere in `picture` is
   refused with its text, so a caller needs no guard of its own.
-  #example("plot/picture.rs", "the_picture_of_a_row_is_the_bytes_the_block_puts_in_its_column", "the_picture_of_one_row_keeps_the_colours_and_panels_of_the_whole_frame", "a_row_that_cannot_be_drawn_is_refused_at_its_channel_and_the_others_draw", "the_runner_collects_a_plot_frame_without_plot_and_draws_no_picture", "a_frame_below_the_plot_asked_beside_it_draws_its_pictures_and_fails_the_collect")
+  #example("../docs_zink/zink_spec/picture.rs", "the_picture_of_a_row_is_the_bytes_the_plan_puts_in_its_column", "the_picture_of_one_row_keeps_the_colours_and_panels_of_the_whole_frame", "a_row_that_cannot_be_drawn_is_refused_at_its_channel_and_the_others_draw")
+  #example("plot/run.rs", "the_runner_collects_a_plot_frame_without_plot_and_draws_no_picture", "a_frame_below_the_plot_asked_beside_it_draws_its_pictures_and_fails_the_collect")
 - *Measured once* (test profile, this machine, 2026-12-08): over 100,000 rows in 200 figures of
   a line of 500 points with a hue of five sensors, as PNG at 600 by 400, the picture of one figure
   took about 16 ms, and 15 ms when given that figure's row alone; working out the keys over all
@@ -320,23 +324,23 @@ test pins it, since no input found makes Zink panic.
 - *What a picture leaves out, it leaves out in silence:* a log axis drops 0 and the negatives as
   if they were not there, a null in `x` or `y` is a gap in a line and a dot not drawn, while the
   other axis still fits to it.
-  #example("plot/choices.rs", "a_log_axis_leaves_out_zeros_and_negatives_as_if_they_were_not_there")
+  #example("../docs_zink/zink_spec/choices.rs", "a_log_axis_leaves_out_zeros_and_negatives_as_if_they_were_not_there")
 - *A key of more values than the palette has colours reuses them,* from the first again; a null
   key is the text `null`, so it is one key with a text `null`.
 
-The example plots, each its first figure, are stored as SVG files in `docs_polaroid/plot/pictures`
-and compared byte for byte. A missing picture fails its test; `POLAROID_PICTURES=write` writes
+The example plots, each its first figure, are stored as SVG files in `docs_zink/zink_spec/pictures`
+and compared byte for byte. A missing picture fails its test; `ZINK_SPEC_PICTURES=1` writes
 them all again, on purpose, when Zink draws differently.
 
-#figure(image("plot/pictures/peak.svg", width: 85%), caption: [`peak`: two spectra for each case,
+#figure(image("../docs_zink/zink_spec/pictures/peak.svg", width: 85%), caption: [`peak`: two spectra for each case,
   coloured by curve, the window shaded and the order marked])
-#figure(image("plot/pictures/trips.svg", width: 85%), caption: [`trips`: a line for each snippet,
+#figure(image("../docs_zink/zink_spec/pictures/trips.svg", width: 85%), caption: [`trips`: a line for each snippet,
   green where it passes, shaded behind])
-#figure(image("plot/pictures/scatter.svg", width: 70%), caption: [`scatter`: dots coloured by
+#figure(image("../docs_zink/zink_spec/pictures/scatter.svg", width: 70%), caption: [`scatter`: dots coloured by
   kind, with a dashed rule across at 5])
-#figure(image("plot/pictures/ceilings.svg", width: 55%), caption: [`ceilings`: a spectrum a
+#figure(image("../docs_zink/zink_spec/pictures/ceilings.svg", width: 55%), caption: [`ceilings`: a spectrum a
   case, its y from 0 to the `ceiling` its row gives; the quiet case is shown])
-#figure(image("plot/pictures/hills.svg", width: 60%), caption: [`hills`: a spectrum a case and
+#figure(image("../docs_zink/zink_spec/pictures/hills.svg", width: 60%), caption: [`hills`: a spectrum a case and
   its hill shaded where it has one; the first case has none, so its legend lists no hill])
 
 == Panels and cells
@@ -349,7 +353,7 @@ facet they are true if left out, and false fits each panel's x or y to its own r
 rule. A facet key keeps its panel in every figure, as a colour keeps its
 colour: a value a figure lacks leaves its panel in place and empty.
 
-#example("plot/facets.rs", "a_value_missing_from_a_figure_leaves_its_panel_in_place_and_empty")
+#example("../docs_zink/zink_spec/facets.rs", "a_value_missing_from_a_figure_leaves_its_panel_in_place_and_empty")
 
 - *`col_wrap` lays the facets of `facet` in rows of that count,* as seaborn's `col_wrap`, so seven
   cases need not stand side by side: `{"facet": {"Column": "case"}, "col_wrap": 4}`. Each facet
@@ -359,49 +363,49 @@ colour: a value a figure lacks leaves its panel in place and empty.
   refused without a `facet`, beside `facet_rows`, at 0, and at the top level beside `panels`;
   two wrapped panels of one row that wrap into different counts of rows are refused at the later
   `col_wrap` as the figure draws.
-  #example("plot/wrap.rs", "col_wrap_lays_seven_facets_in_rows_of_three_each_titled_and_leaves_the_rest_empty")
-  #example("plot/wrap.rs", "a_wrap_wider_than_the_values_is_one_row_as_without_it")
-  #example("plot/wrap.rs", "a_wrapped_facet_in_a_panel_splits_its_row_too_and_the_panel_beside_is_drawn_down_it")
-  #example("plot/wrap.rs", "each_refusal_of_col_wrap_is_at_its_field")
+  #example("../docs_zink/zink_spec/wrap.rs", "col_wrap_lays_seven_facets_in_rows_of_three_each_titled_and_leaves_the_rest_empty")
+  #example("../docs_zink/zink_spec/wrap.rs", "a_wrap_wider_than_the_values_is_one_row_as_without_it")
+  #example("../docs_zink/zink_spec/wrap.rs", "a_wrapped_facet_in_a_panel_splits_its_row_too_and_the_panel_beside_is_drawn_down_it")
+  #example("../docs_zink/zink_spec/wrap.rs", "each_refusal_of_col_wrap_is_at_its_field")
 
 - *A facet key follows the rule of depth:* at the depth of a layer's positions it puts each item
   in its panel, so a frame of one row per case, method and point draws a line per method in a
   panel per case with no `group_by` above the plot. A layer less deep, such as a rule at one
   value, is drawn in every panel; a rule at a value of each panel is a rule at the facet's
   depth, one value for each of its values. A facet deeper than every layer is refused.
-  #example("plot/facets.rs", "on_long_rows_a_line_runs_for_each_colour_in_each_panel_with_no_group_by_above")
+  #example("../docs_zink/zink_spec/facets.rs", "on_long_rows_a_line_runs_for_each_colour_in_each_panel_with_no_group_by_above")
 - *`cells` fills a cell of an even grid at each point,* coloured along `ramp` (`viridis`,
   `magma`, `inferno`, `plasma`) by a `hue` of numbers. A value off the steps of its axis is
   refused as the row draws, and so are two rows at one cell, at `x`, in a text that names the cell
   by its names or numbers; a cell without a row is empty. The ramp spans `colour_axis.limits`, else the numbers of the whole
   frame, so a colour means one number in every figure; its colour bar takes the axis' label, kind
   and format.
-  #example("plot/cells.rs", "the_colours_of_every_figure_span_the_numbers_of_the_whole_frame")
-  #example("plot/cells.rs", "two_rows_at_one_cell_are_refused_as_the_row_draws_naming_the_cell")
+  #example("../docs_zink/zink_spec/cells.rs", "the_colours_of_every_figure_span_the_numbers_of_the_whole_frame")
+  #example("../docs_zink/zink_spec/cells.rs", "two_rows_at_one_cell_are_refused_as_the_row_draws_naming_the_cell")
 - *A log `colour_axis` leaves out a cell at 0 or below, and a null position its cell,* as if
   the row were not there.
-  #example("plot/cells.rs", "a_log_colour_axis_leaves_out_a_cell_at_0_or_below_as_if_it_were_null")
+  #example("../docs_zink/zink_spec/cells.rs", "a_log_colour_axis_leaves_out_a_cell_at_0_or_below_as_if_it_were_null")
 - *An axis not shared is fitted for each panel alone, as the shared one is fitted for all,* by
   its `fit` and `scale`, also under bars at numbers; `limits` hold in every panel. Each panel
   draws its tick labels, and the row or column keeps one axis title, as matplotlib's: Zink joins
   the equal titles of neighbours whatever their scales. Spans and rules over the whole height or
   width cover each panel and enter only the fitting of their own axis.
-  #example("plot/share.rs", "an_axis_not_shared_fits_each_panel_to_its_own_rows_under_one_title")
-  #example("plot/share.rs", "an_axis_not_shared_is_fitted_for_each_panel_alone_also_for_bars_at_numbers")
-  #example("plot/share.rs", "limits_hold_in_every_panel_of_own_axes")
-  #example("plot/share.rs", "a_rect_over_the_whole_height_spans_each_panel_and_leaves_its_own_y_to_its_rows")
-  #example("plot/share.rs", "rules_over_the_whole_height_or_width_cross_each_panel_on_its_own_scale")
+  #example("../docs_zink/zink_spec/share.rs", "an_axis_not_shared_fits_each_panel_to_its_own_rows_under_one_title")
+  #example("../docs_zink/zink_spec/share.rs", "an_axis_not_shared_is_fitted_for_each_panel_alone_also_for_bars_at_numbers")
+  #example("../docs_zink/zink_spec/share.rs", "limits_hold_in_every_panel_of_own_axes")
+  #example("../docs_zink/zink_spec/share.rs", "a_rect_over_the_whole_height_spans_each_panel_and_leaves_its_own_y_to_its_rows")
+  #example("../docs_zink/zink_spec/share.rs", "rules_over_the_whole_height_or_width_cross_each_panel_on_its_own_scale")
 - *Left out or true, and false where nothing is shared, draw the same picture,* to the byte:
   with one panel there is nothing to share, and seaborn takes the fields there too; the `panels`
   have their own axes when the fields are left out, so false says what is drawn there.
-  #example("plot/share.rs", "sharing_left_out_true_or_false_where_nothing_is_shared_draws_the_same_bytes")
+  #example("../docs_zink/zink_spec/share.rs", "sharing_left_out_true_or_false_where_nothing_is_shared_draws_the_same_bytes")
 - *A panel without rows under its own axes is drawn empty from 0 to 1,* as Zink draws a scale
   with nothing to fit.
-  #example("plot/share.rs", "a_panel_without_rows_under_own_axes_is_drawn_empty_from_0_to_1")
+  #example("../docs_zink/zink_spec/share.rs", "a_panel_without_rows_under_own_axes_is_drawn_empty_from_0_to_1")
 - *Cells under own axes lie on the positions of their own panel,* since the even grid is judged
   for each panel's own rows already and the scale only follows it; the ramp and its colour bar
   stay one for the figure, as the colours of a `hue` do.
-  #example("plot/share.rs", "cells_under_own_axes_lie_on_the_positions_of_their_own_panel_under_one_colour_bar")
+  #example("../docs_zink/zink_spec/share.rs", "cells_under_own_axes_lie_on_the_positions_of_their_own_panel_under_one_colour_bar")
 - *A grid is the product of its distinct x and y values,* not of the rows: a fine or sparse even
   grid, such as milliseconds over a long time, takes memory for every cell it could have.
 - *A hue of numbers is for dots, lines, segments and cells.*
@@ -410,28 +414,28 @@ colour: a value a figure lacks leaves its panel in place and empty.
   take the names of the axis of names at their ranks rather than its band. Names on y count up
   from the bottom. Cells and another mark with names on one x are refused, since the one stands
   them at ranks and the other at even places.
-  #example("plot/ranked.rs", "cells_of_names_stand_at_their_ranks_with_the_names_as_ticks")
-  #example("plot/ranked.rs", "names_on_y_count_up_from_the_bottom")
-  #example("plot/ranked.rs", "cells_and_other_marks_of_names_on_one_x_are_refused")
+  #example("../docs_zink/zink_spec/ranked.rs", "cells_of_names_stand_at_their_ranks_with_the_names_as_ticks")
+  #example("../docs_zink/zink_spec/ranked.rs", "names_on_y_count_up_from_the_bottom")
+  #example("../docs_zink/zink_spec/ranked.rs", "cells_and_other_marks_of_names_on_one_x_are_refused")
 - *Each cell is one rank wide,* and a name without a cell in a facet or figure leaves its place
   empty. A number on an axis of ranked names, as a `rule_x` beside cells of names, is refused at
   its channel, since it would read as a rank.
-  #example("plot/ranked.rs", "cells_of_names_in_a_facet_without_a_middle_name_stay_one_rank_wide")
-  #example("plot/ranked.rs", "a_number_on_an_axis_of_ranked_names_is_refused_at_its_channel")
+  #example("../docs_zink/zink_spec/ranked.rs", "cells_of_names_in_a_facet_without_a_middle_name_stay_one_rank_wide")
+  #example("../docs_zink/zink_spec/ranked.rs", "a_number_on_an_axis_of_ranked_names_is_refused_at_its_channel")
 
-#figure(image("plot/pictures/wear.svg", width: 75%), caption: [`wear`: the wear of five
+#figure(image("../docs_zink/zink_spec/pictures/wear.svg", width: 75%), caption: [`wear`: the wear of five
   components in four cases, as cells, both axes of names])
 
-#figure(image("plot/pictures/wrapped.svg", width: 95%), caption: [`wrapped`: seven cases, four
+#figure(image("../docs_zink/zink_spec/pictures/wrapped.svg", width: 95%), caption: [`wrapped`: seven cases, four
   facets to a row with `col_wrap`])
-#figure(image("plot/pictures/speeds.svg", width: 95%), caption: [`speeds`: long rows, a panel for
+#figure(image("../docs_zink/zink_spec/pictures/speeds.svg", width: 95%), caption: [`speeds`: long rows, a panel for
   each case and a line for each method, a dashed rule at the starting speed in each panel])
-#figure(image("plot/pictures/heat.svg", width: 70%), caption: [`heat`: the low orders of four
+#figure(image("../docs_zink/zink_spec/pictures/heat.svg", width: 70%), caption: [`heat`: the low orders of four
   cases as cells, a figure for each method and the first shown; the ranks 1 to 4 are braking,
   cruising, starting and stopping])
 #figure(
   grid(columns: 2, gutter: 1em,
-    image("plot/pictures/bearings-shared.svg"), image("plot/pictures/bearings-own.svg")),
+    image("../docs_zink/zink_spec/pictures/bearings-shared.svg"), image("../docs_zink/zink_spec/pictures/bearings-own.svg")),
   caption: [`bearings`: a new and a worn bearing on one y, left, and with `sharey` false, right,
     where the new one's rise shows])
 
@@ -468,16 +472,16 @@ the layers is left to the outer panel. Inner is judged by the panels, not by the
 panel over a `null` cell keeps its tick labels. Panels that share nothing keep their own titles,
 and only facets join the equal titles of neighbours, also the facets of two faceted panels.
 
-#example("plot/between.rs", "col_and_row_share_a_scale_for_each_column_or_row_and_an_inner_axis_leaves_out_its_ticks")
-#example("plot/between.rs", "true_shares_one_scale_fitted_over_every_panel_whichever_comes_first")
-#example("plot/between.rs", "a_shared_robust_or_log_scale_is_fitted_over_the_rows_of_both_panels_by_its_rule")
-#example("plot/between.rs", "a_written_label_on_an_inner_shared_axis_is_drawn_and_a_taken_one_left_out")
-#example("plot/between.rs", "row_and_col_share_a_scale_for_each_row_or_column_of_facets")
-#example("plot/between.rs", "a_null_cell_a_lone_panel_and_a_grid_of_one_draw_clean_under_every_sharing")
+#example("../docs_zink/zink_spec/between.rs", "col_and_row_share_a_scale_for_each_column_or_row_and_an_inner_axis_leaves_out_its_ticks")
+#example("../docs_zink/zink_spec/between.rs", "true_shares_one_scale_fitted_over_every_panel_whichever_comes_first")
+#example("../docs_zink/zink_spec/between.rs", "a_shared_robust_or_log_scale_is_fitted_over_the_rows_of_both_panels_by_its_rule")
+#example("../docs_zink/zink_spec/between.rs", "a_written_label_on_an_inner_shared_axis_is_drawn_and_a_taken_one_left_out")
+#example("../docs_zink/zink_spec/between.rs", "row_and_col_share_a_scale_for_each_row_or_column_of_facets")
+#example("../docs_zink/zink_spec/between.rs", "a_null_cell_a_lone_panel_and_a_grid_of_one_draw_clean_under_every_sharing")
 
-#example("plot/panels.rs", "each_panel_fits_its_own_axes_and_labels_them_with_its_own_columns")
-#example("plot/panels.rs", "one_panel_in_panels_draws_as_the_top_level_layers_do")
-#example("plot/panels.rs", "two_panels_with_equal_axis_titles_each_draw_their_own")
+#example("../docs_zink/zink_spec/panels.rs", "each_panel_fits_its_own_axes_and_labels_them_with_its_own_columns")
+#example("../docs_zink/zink_spec/panels.rs", "one_panel_in_panels_draws_as_the_top_level_layers_do")
+#example("../docs_zink/zink_spec/panels.rs", "two_panels_with_equal_axis_titles_each_draw_their_own")
 
 - *A facet in a panel splits its column of `panels`* into a column for each value, and
   `facet_rows` its row into a row for each value; every other panel of that column (row) is
@@ -488,65 +492,65 @@ and only facets join the equal titles of neighbours, also the facets of two face
   top facets are titled `key = value`. Equal axis titles of facets are one title, across the
   facets of one panel and across faceted panels side by side or stacked; an unfaceted panel
   keeps its own.
-  #example("plot/split.rs", "a_facet_in_a_panel_splits_its_column_and_the_panel_below_is_drawn_across_it")
-  #example("plot/split.rs", "facet_rows_in_a_panel_splits_its_row_and_the_panel_beside_is_drawn_down_it")
-  #example("plot/split.rs", "a_layer_of_another_panel_is_not_split_or_refused_by_a_facet")
-  #example("plot/split.rs", "the_facets_of_a_panel_share_their_axes_unless_its_sharex_or_sharey_says_otherwise")
-  #example("plot/split.rs", "two_panels_faceted_alike_in_one_column_line_up_facet_by_facet")
-  #example("plot/split.rs", "the_facet_titles_stand_over_their_panel_and_faceted_panels_join_their_equal_axis_titles")
-  #example("plot/split.rs", "no_two_panels_overlap_in_any_grid_of_facets_and_nulls")
+  #example("../docs_zink/zink_spec/split.rs", "a_facet_in_a_panel_splits_its_column_and_the_panel_below_is_drawn_across_it")
+  #example("../docs_zink/zink_spec/split.rs", "facet_rows_in_a_panel_splits_its_row_and_the_panel_beside_is_drawn_down_it")
+  #example("../docs_zink/zink_spec/split.rs", "a_layer_of_another_panel_is_not_split_or_refused_by_a_facet")
+  #example("../docs_zink/zink_spec/split.rs", "the_facets_of_a_panel_share_their_axes_unless_its_sharex_or_sharey_says_otherwise")
+  #example("../docs_zink/zink_spec/split.rs", "two_panels_faceted_alike_in_one_column_line_up_facet_by_facet")
+  #example("../docs_zink/zink_spec/split.rs", "the_facet_titles_stand_over_their_panel_and_faceted_panels_join_their_equal_axis_titles")
+  #example("../docs_zink/zink_spec/split.rs", "no_two_panels_overlap_in_any_grid_of_facets_and_nulls")
 - *A facet in a panel is refused where the grid cannot draw it:* two panels of one column (row)
   split into different counts, at the later panel's `facet` as the figure draws, since Zink
   has one grid of tracks; a top-level `sharex` (`sharey`) that joins a panel drawn across a
   split with the facets of that split, since one scale cannot line up under several; and facets
   with their own scale on an axis their panel shares with another panel. A panel's `sharex`
   or `sharey` without a facet in it is refused at the field.
-  #example("plot/split.rs", "each_refusal_of_a_facet_in_a_panel_is_at_its_field")
+  #example("../docs_zink/zink_spec/split.rs", "each_refusal_of_a_facet_in_a_panel_is_at_its_field")
 - *`height_ratios` and `width_ratios` split the plot areas* as matplotlib's do, a number above 0
   for each row or for each column of the widest row. A `null` cell keeps its share, empty, and
   a facet splits its share evenly.
-  #example("plot/panels.rs", "height_ratios_and_width_ratios_split_the_plot_areas_as_matplotlib_does")
-  #example("plot/panels.rs", "a_null_leaves_its_cell_empty_and_keeps_its_share_of_the_grid")
-  #example("plot/split.rs", "ratios_count_panels_and_a_facet_splits_its_share_evenly")
+  #example("../docs_zink/zink_spec/panels.rs", "height_ratios_and_width_ratios_split_the_plot_areas_as_matplotlib_does")
+  #example("../docs_zink/zink_spec/panels.rs", "a_null_leaves_its_cell_empty_and_keeps_its_share_of_the_grid")
+  #example("../docs_zink/zink_spec/split.rs", "ratios_count_panels_and_a_facet_splits_its_share_evenly")
 - *A panel may have a `title` and a `colour_axis` of its own.* The title is one value a figure,
   read from the row as the figure's `title` is; a faceted panel is titled by its facets, so a
   `title` beside its `facet` is refused. A panel's `colour_axis` gives the hues of numbers in its
   layers their own ramp, ends, kind and colour bar; the other panels keep the top-level one. The
   ramp's ends are still those of the whole frame, the least above 0 for a log axis. Its bar is
   titled by its `label`, else by the panel's `title`, else by the hue's column.
-  #example("plot/own.rs", "a_panel_is_titled_by_its_own_title_read_from_the_row")
-  #example("plot/own.rs", "a_panel_with_its_own_colour_axis_draws_its_own_ramp_and_bar")
-  #example("plot/own.rs", "each_refusal_of_a_panels_title_or_colour_axis_is_at_its_field")
+  #example("../docs_zink/zink_spec/own.rs", "a_panel_is_titled_by_its_own_title_read_from_the_row")
+  #example("../docs_zink/zink_spec/own.rs", "a_panel_with_its_own_colour_axis_draws_its_own_ramp_and_bar")
+  #example("../docs_zink/zink_spec/own.rs", "each_refusal_of_a_panels_title_or_colour_axis_is_at_its_field")
 - *What is not a panel's stays the figure's:* `figures`, the colours, the legend, the
   theme, the size and the format. A value of a `hue` has one colour and one legend over all
   panels, and a legend in a corner sits in the first panel whose layers have its `hue`, in its
   first facet.
-  #example("plot/panels.rs", "a_hue_in_two_panels_has_one_colour_a_value_and_one_legend")
-  #example("plot/panels.rs", "an_inset_legend_sits_in_the_first_panel_whose_layers_have_its_hue")
-  #example("plot/split.rs", "an_inset_legend_sits_in_the_first_facet_of_the_first_panel_with_its_hue")
+  #example("../docs_zink/zink_spec/panels.rs", "a_hue_in_two_panels_has_one_colour_a_value_and_one_legend")
+  #example("../docs_zink/zink_spec/panels.rs", "an_inset_legend_sits_in_the_first_panel_whose_layers_have_its_hue")
+  #example("../docs_zink/zink_spec/split.rs", "an_inset_legend_sits_in_the_first_facet_of_the_first_panel_with_its_hue")
 - *A panel is one frame's,* as every layer is: data of two frames is joined above the plot. A
   hole inside a panel takes Polars' expression, as at the top level.
-  #example("plot/panels.rs", "a_hole_at_a_channel_of_a_panel_takes_the_schema_of_a_polars_expression")
-  #example("plot/split.rs", "a_hole_at_a_panels_facet_takes_the_schema_of_a_polars_expression")
+  #example("plot/schema.rs", "a_hole_at_a_channel_of_a_panel_takes_the_schema_of_a_polars_expression")
+  #example("plot/schema.rs", "a_hole_at_a_panels_facet_takes_the_schema_of_a_polars_expression")
 - *Panels that share a scale agree on what makes it,* its `scale`, `limits` and `fit`; a
   difference is refused at the later panel's axis, naming the axis it differs from. Each keeps
   its own label and format, and panels that share nothing may differ in all.
-  #example("plot/between.rs", "panels_that_share_a_scale_and_differ_on_it_are_refused_at_the_later_axis")
+  #example("../docs_zink/zink_spec/between.rs", "panels_that_share_a_scale_and_differ_on_it_are_refused_at_the_later_axis")
 - *Refused, each at its field:* `layers` or an axis at the top level beside `panels`; `facet`
   and `facet_rows` beside `panels`, which go into the panel they split; a row shorter than the
   widest, which could mean empty cells or a panel across; a grid without a panel; ratios
   without `panels`, of another count, or not above 0; and in a panel a field it does not have,
   such as `legend`.
-  #example("plot/panels.rs", "each_refusal_of_panels_is_at_its_field")
+  #example("../docs_zink/zink_spec/panels.rs", "each_refusal_of_panels_is_at_its_field")
 
-#figure(image("plot/pictures/sparkline.svg", width: 85%), caption: [`sparkline`: a spectrum on a
+#figure(image("../docs_zink/zink_spec/pictures/sparkline.svg", width: 85%), caption: [`sparkline`: a spectrum on a
   log axis, the bearing's order ruled, over the speed it was measured at, in rows of 2 to 1])
-#figure(image("plot/pictures/axles.svg", width: 95%), caption: [`axles`: a spectrum of each
+#figure(image("../docs_zink/zink_spec/pictures/axles.svg", width: 95%), caption: [`axles`: a spectrum of each
   axle side by side, a facet in the top panel, over the speed they were measured at, drawn
   across the three; the facets share their axes, so the y tick labels show on the first only])
-#figure(image("plot/pictures/own-ramps.svg", width: 85%), caption: [`own-ramps`: two titled
+#figure(image("../docs_zink/zink_spec/pictures/own-ramps.svg", width: 85%), caption: [`own-ramps`: two titled
   panels of cells, the right on a `colour_axis` of its own, a square-root ramp with its own bar])
-#figure(image("plot/pictures/margins.svg", width: 75%), caption: [`margins`: the low orders of
+#figure(image("../docs_zink/zink_spec/pictures/margins.svg", width: 75%), caption: [`margins`: the low orders of
   four cases as cells, each case's `level` over the orders above with `sharex` `"col"`, and its
   mean beside with `sharey` `"row"`])
 

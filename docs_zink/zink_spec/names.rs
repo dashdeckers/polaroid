@@ -1,6 +1,5 @@
 //! Names on x: texts at even places with their names as ticks, `dodge`, and groups under them.
 
-use polaroid_core::{Pointer, Stage};
 use polars::prelude::{DataType, col};
 use serde_json::{Value, json};
 use zink_figure::Figure;
@@ -9,7 +8,7 @@ use zink_list::kurbo::{Point, Size};
 use super::panels::hits;
 use super::pictures::{picture, same, size, svg_of};
 use super::spans::{at, words};
-use super::{Result, column, faults, figures, refused, set, with};
+use super::{Of, Result, column, figures, refusal, refused, set, with};
 
 /// Returns the damage of each wheel of three axles over three runs, dodged by run, by axle.
 pub(crate) fn board() -> (Value, Value) {
@@ -225,7 +224,7 @@ fn a_date_on_x_is_no_position_yet_and_is_refused_at_x() -> Result {
     let rows = json!([{ "day": 19000, "damage": 1.0 }]);
     for mark in ["dots", "bar", "line"] {
         let layer = json!({ "mark": mark, "x": day, "y": column("damage") });
-        let found = faults(
+        let found = refusal(
             rows.clone(),
             json!({ "figures": { "by": [] }, "layers": [layer] }),
         )?;
@@ -233,11 +232,7 @@ fn a_date_on_x_is_no_position_yet_and_is_refused_at_x() -> Result {
             "a date or a time is no position yet: cast it to a number, or write it as text";
         assert_eq!(
             found,
-            [(
-                Stage::Plan,
-                Some(Pointer::from("/layers/0/x")),
-                wanted.to_owned()
-            )]
+            Some((Of::Plan, Some("/layers/0/x".to_owned()), wanted.to_owned()))
         );
     }
     Ok(())
@@ -310,13 +305,13 @@ fn each_refusal_of_names_on_x_is_at_its_field() -> Result {
             json!({ "figures": { "by": [] }, "layers": [
                 { "mark": "line", "x": column("side"), "y": column("damage") },
             ] }),
-            Stage::Plan,
+            Of::Plan,
             "/layers/0/x",
             "a position is a number: names on `x` are for dots, bars, cells and `rule_x`",
         ),
         (
             layer("dots", json!({ "dodge": true })),
-            Stage::Args,
+            Of::Spec,
             "/layers/0/dodge",
             "`dodge` sets the values of a `hue` beside each other, and this layer has none",
         ),
@@ -325,7 +320,7 @@ fn each_refusal_of_names_on_x_is_at_its_field() -> Result {
                 "dots",
                 json!({ "x": column("n"), "hue": column("run"), "dodge": true }),
             ),
-            Stage::Plan,
+            Of::Plan,
             "/layers/0/dodge",
             "`dodge` sets the values of a `hue` of text beside each other at each name on `x`, or at each number for bars",
         ),
@@ -334,21 +329,21 @@ fn each_refusal_of_names_on_x_is_at_its_field() -> Result {
                 "dots",
                 json!({ "x": column("n"), "x_group": column("run") }),
             ),
-            Stage::Plan,
+            Of::Plan,
             "/layers/0/x_group",
             "group labels name runs of names on `x`, and this `x` is numbers",
         ),
         (
             layer("dots", json!({ "hue": column("n"), "dodge": true })),
-            Stage::Plan,
+            Of::Plan,
             "/layers/0/dodge",
             "`dodge` sets the values of a `hue` of text beside each other at each name on `x`, or at each number for bars",
         ),
     ];
     for (args, stage, at, why) in cases {
-        let found = faults(rows.clone(), args)?;
-        let [(found_stage, Some(found_at), found_why)] = found.as_slice() else {
-            return Err(format!("{at}: not one fault at a field: {found:?}").into());
+        let found = refusal(rows.clone(), args)?;
+        let Some((found_stage, Some(found_at), found_why)) = &found else {
+            return Err(format!("{at}: no refusal at a field: {found:?}").into());
         };
         assert_eq!(
             (*found_stage, found_at.as_str(), found_why.as_str()),

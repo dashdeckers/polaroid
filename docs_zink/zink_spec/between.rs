@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use super::share::{self, points as facets, read};
-use super::{Result, column, faults, set, with};
+use super::{Result, column, refusal, set, with};
 
 /// Returns rows of three points, each at a small and at a large number.
 fn points() -> Value {
@@ -174,9 +174,9 @@ fn panels_that_share_a_scale_and_differ_on_it_are_refused_at_the_later_axis() ->
             [dots("small", "small")],
             [other]
         ]);
-        let found = faults(points(), grid(panels.clone(), json!({ "sharex": "col" })))?;
-        let [(_, Some(at), found_why)] = found.as_slice() else {
-            return Err(format!("not one fault at a field: {found:?}").into());
+        let found = refusal(points(), grid(panels.clone(), json!({ "sharex": "col" })))?;
+        let Some((_, Some(at), found_why)) = &found else {
+            return Err(format!("no refusal at a field: {found:?}").into());
         };
         assert_eq!(
             (at.as_str(), found_why.as_str()),

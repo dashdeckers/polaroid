@@ -1,10 +1,9 @@
 //! The panels of a figure: one for each value of `facet`, a row of them for each of `facet_rows`.
 
-use polaroid_core::Stage;
 use serde_json::{Value, json};
 
 use super::examples::speeds;
-use super::{Result, column, faults, figures, set, with};
+use super::{Of, Result, column, figures, refusal, set, with};
 
 /// Returns a row per wheel, case and point, with wheel `RR` missing from the case `cold`.
 fn wheels() -> Value {
@@ -99,11 +98,11 @@ fn a_facet_deeper_than_every_layer_is_refused_at_the_facet() -> Result {
         "layers": [{ "mark": "dots", "x": column("x"), "y": column("y") }],
     });
     let refused = (
-        Stage::Plan,
+        Of::Plan,
         Some("/facet".into()),
         "this is deeper than the positions of every layer, so no mark is in one panel".to_owned(),
     );
-    assert_eq!(faults(rows, args)?, [refused]);
+    assert_eq!(refusal(rows, args)?, Some(refused));
     Ok(())
 }
 

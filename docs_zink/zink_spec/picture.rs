@@ -1,33 +1,18 @@
-//! The picture of one row, as the editor draws the figure shown: the bytes a Run writes for it.
+//! The picture of one row, as a program that shows a plot draws it: the bytes `plan` gives it.
 
-use std::collections::HashMap;
-
-use polaroid_run::collect_with;
-use polars::prelude::{DataFrame, PlSmallStr, Schema};
+use polars::prelude::{DataFrame, Schema};
 use serde_json::{Value, json};
 use zink_spec::{Plot, picture};
 
-use super::{Result, checked, column, frame, rows};
+use super::{Result, column, input, rows};
 
-/// Returns the input columns, the rows as `collect_with` gives them less `plot`, and the pictures.
+/// Returns the input columns, the rows less `plot`, and the pictures.
 fn drawn(
     table: Value,
     args: &Value,
 ) -> Result<(Schema, DataFrame, Vec<Vec<u8>>)> {
-    let pipeline = checked(table.clone(), args.clone())?;
-    let input = (*pipeline.columns(&frame("rows"))?).clone();
-    let without = HashMap::from([(frame("plot"), vec![PlSmallStr::from("plot")])]);
-    let (gathered, _) = collect_with(
-        &pipeline,
-        &[frame("plot")],
-        &without,
-        &HashMap::new(),
-        |_, _, _, _| (),
-    )?;
-    let gathered = gathered
-        .into_iter()
-        .next()
-        .ok_or("no rows")?;
+    let input = (*input(&table)?.1).clone();
+    let gathered = rows(table.clone(), args.clone(), false)?;
     let pictures = rows(table, args.clone(), true)?
         .column("plot")?
         .binary()?
@@ -82,7 +67,7 @@ fn uneven() -> (Value, Value) {
 }
 
 #[test]
-fn the_picture_of_a_row_is_the_bytes_the_block_puts_in_its_column() -> Result {
+fn the_picture_of_a_row_is_the_bytes_the_plan_puts_in_its_column() -> Result {
     for format in ["svg", "png"] {
         let (table, args) = kinds(format);
         let (input, gathered, pictures) = drawn(table, &args)?;
@@ -117,7 +102,7 @@ fn the_picture_of_one_row_keeps_the_colours_and_panels_of_the_whole_frame() -> R
 fn a_row_that_cannot_be_drawn_is_refused_at_its_channel_and_the_others_draw() -> Result {
     let (table, args) = uneven();
     let (input, gathered) = (
-        (*checked(table.clone(), args.clone())?.columns(&frame("rows"))?).clone(),
+        (*input(&table)?.1).clone(),
         rows(table, args.clone(), false)?,
     );
     let plot: Plot = serde_json::from_value(args)?;
@@ -127,72 +112,5 @@ fn a_row_that_cannot_be_drawn_is_refused_at_its_channel_and_the_others_draw() ->
         .ok_or("row 1 was drawn")?;
     assert_eq!(refused.at, Some("/layers/0/y".to_owned()));
     assert!(picture(&plot, &input, &gathered, 2).is_err());
-    Ok(())
-}
-
-#[test]
-fn the_runner_collects_a_plot_frame_without_plot_and_draws_no_picture() -> Result {
-    let (table, args) = uneven();
-    let pipeline = checked(table, args)?;
-    let without = HashMap::from([(frame("plot"), vec![PlSmallStr::from("plot")])]);
-    let collected = |without: &HashMap<_, _>| {
-        collect_with(
-            &pipeline,
-            &[frame("plot")],
-            without,
-            &HashMap::new(),
-            |_, _, _, _| (),
-        )
-    };
-    let (rows, _) = collected(&without)?;
-    let names: Vec<String> = rows
-        .iter()
-        .flat_map(|rows| {
-            rows.get_column_names()
-                .into_iter()
-                .map(ToString::to_string)
-        })
-        .collect();
-    assert_eq!(names, ["x", "y"]);
-    let fault = collected(&HashMap::new())
-        .err()
-        .ok_or("every picture was drawn")?;
-    assert!(
-        fault
-            .why
-            .contains("row 1"),
-        "{}",
-        fault.why
-    );
-    Ok(())
-}
-
-#[test]
-fn a_frame_below_the_plot_asked_beside_it_draws_its_pictures_and_fails_the_collect() -> Result {
-    let (table, args) = uneven();
-    let nodes = json!([
-        { "id": "rows", "block": "table", "inputs": [], "args": { "rows": table } },
-        { "id": "plot", "block": "plot", "inputs": ["rows/frame"], "args": args },
-        { "id": "below", "block": "slice", "inputs": ["plot/frame"], "args": { "offset": 0 } },
-    ]);
-    let document = serde_json::from_value(json!({ "polars": polars::VERSION, "nodes": nodes }))?;
-    let pipeline = polaroid_core::check(
-        &document,
-        &super::registry(),
-        &polaroid_core::Kernels::default(),
-        std::path::Path::new(""),
-    );
-    let without = HashMap::from([(frame("plot"), vec![PlSmallStr::from("plot")])]);
-    let both = [frame("plot"), frame("below")];
-    let fault = collect_with(&pipeline, &both, &without, &HashMap::new(), |_, _, _, _| ())
-        .err()
-        .ok_or("the pictures were not drawn")?;
-    assert!(
-        fault
-            .why
-            .contains("row 1"),
-        "{}",
-        fault.why
-    );
     Ok(())
 }

@@ -1,11 +1,10 @@
 //! Segments: a straight line from (`x`, `y`) to (`x2`, `y2`) at each item.
 
-use polaroid_core::{Pointer, Stage};
 use serde_json::{Value, json};
 
 use super::pictures::{picture, same, size, svg_of};
 use super::spans::words;
-use super::{Result, column, faults, figures};
+use super::{Of, Result, column, figures, refusal};
 
 /// Returns the moves of three wheels over four runs, a segment for each, coloured by run.
 pub(crate) fn trails() -> (Value, Value) {
@@ -75,11 +74,8 @@ fn a_segment_takes_both_ends() -> Result {
     let rows = json!([{ "x": 1.0, "y": 1.0 }]);
     let segment =
         json!({ "mark": "segment", "x": column("x"), "y": column("y"), "x2": column("x") });
-    let found = faults(rows, json!({ "figures": "row", "layers": [segment] }))?;
+    let found = refusal(rows, json!({ "figures": "row", "layers": [segment] }))?;
     let why = "the mark `segment` takes `y2`, which is not given".to_owned();
-    assert_eq!(
-        found,
-        [(Stage::Args, Some(Pointer::from("/layers/0")), why)]
-    );
+    assert_eq!(found, Some((Of::Spec, Some("/layers/0".to_owned()), why)));
     Ok(())
 }

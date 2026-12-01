@@ -6,7 +6,7 @@ use zink_list::kurbo::Rect;
 use super::panels::areas;
 use super::pictures::{picture, size};
 use super::spans::words;
-use super::{Result, column, faults, figures, with};
+use super::{Result, column, figures, refusal, with};
 
 /// Returns a point of each of `count` kinds, named from `a`.
 fn kinds(count: u8) -> Value {
@@ -142,9 +142,9 @@ fn each_refusal_of_col_wrap_is_at_its_field() -> Result {
         )
     );
     for (args, at, why) in cases {
-        let found = faults(kinds(3), args)?;
-        let [(_, Some(found_at), found_why)] = found.as_slice() else {
-            return Err(format!("{at}: not one fault at a field: {found:?}").into());
+        let found = refusal(kinds(3), args)?;
+        let Some((_, Some(found_at), found_why)) = &found else {
+            return Err(format!("{at}: no refusal at a field: {found:?}").into());
         };
         assert_eq!((found_at.as_str(), found_why.as_str()), (at, why));
     }

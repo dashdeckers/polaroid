@@ -1,11 +1,10 @@
 //! Bars: from 0 to `y` at each name or number on x, coloured and dodged by a `hue`.
 
-use polaroid_core::{Pointer, Stage};
 use serde_json::{Value, json};
 
 use super::pictures::{picture, same, size, svg_of};
 use super::spans::words;
-use super::{Result, column, faults, figures};
+use super::{Of, Result, column, figures, refusal};
 
 /// Returns the faults found on each component in three weeks, a bar each, dodged by week.
 pub(crate) fn faults_by_week() -> (Value, Value) {
@@ -103,23 +102,19 @@ fn bars_of_the_values_of_a_hue_stand_beside_each_other_and_dodge_false_is_refuse
     };
     let beside = drawn(rows.clone(), bars(json!(true)))?;
     assert_eq!(drawn(rows.clone(), bars(Value::Null))?, beside);
-    let found = faults(
+    let found = refusal(
         rows,
         json!({ "figures": "row", "layers": [bars(json!(false))] }),
     )?;
     let why = "bars of a `hue` stand beside each other: stacking them is not built yet";
     assert_eq!(
         found,
-        [(
-            Stage::Args,
-            Some(Pointer::from("/layers/0/dodge")),
-            why.to_owned()
-        )]
+        Some((Of::Spec, Some("/layers/0/dodge".to_owned()), why.to_owned()))
     );
     Ok(())
 }
 
-/// Returns the left, top, right and bottom of each path of `svg` in the first two colours: the bars.
+/// Returns the left, top, right and bottom of each path of `svg` in the first two colours: bars.
 fn rects(svg: &str) -> Vec<[f64; 4]> {
     svg.split("<path d='M")
         .skip(1)
@@ -232,8 +227,8 @@ fn a_bar_on_a_log_axis_is_refused_at_its_scale() -> Result {
     let args = json!({ "figures": "row", "layers": [bars], "y_axis": { "scale": "log" } });
     let why = "a bar stands on 0, which a log axis does not hold".to_owned();
     assert_eq!(
-        faults(rows, args)?,
-        [(Stage::Args, Some(Pointer::from("/y_axis/scale")), why)]
+        refusal(rows, args)?,
+        Some((Of::Spec, Some("/y_axis/scale".to_owned()), why))
     );
     Ok(())
 }
@@ -242,9 +237,9 @@ fn a_bar_on_a_log_axis_is_refused_at_its_scale() -> Result {
 fn a_bar_refuses_a_hue_of_numbers() -> Result {
     let rows = json!([{ "name": "a", "y": 3.0 }]);
     let bars = json!({ "mark": "bar", "x": column("name"), "y": column("y"), "hue": column("y") });
-    let found = faults(rows, json!({ "figures": "row", "layers": [bars] }))?;
-    let [(Stage::Plan, Some(at), why)] = found.as_slice() else {
-        return Err(format!("not one fault of the plan: {found:?}").into());
+    let found = refusal(rows, json!({ "figures": "row", "layers": [bars] }))?;
+    let Some((Of::Plan, Some(at), why)) = &found else {
+        return Err(format!("no refusal of the plan at a field: {found:?}").into());
     };
     assert_eq!(
         (at.as_str(), why.as_str()),

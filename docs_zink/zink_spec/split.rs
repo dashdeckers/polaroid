@@ -1,7 +1,5 @@
 //! A facet in a panel: it splits the panel's column or row, and the others there are drawn across.
 
-use polaroid_core::Pointer;
-use polaroid_core::schema::field;
 use serde_json::{Value, json};
 use zink_list::kurbo::Rect;
 
@@ -9,7 +7,7 @@ use super::panels::areas;
 use super::pictures::{picture, size};
 use super::share::{dots, points};
 use super::spans::words;
-use super::{Result, column, faults, figures, registry, set, with};
+use super::{Result, column, figures, refusal, set, with};
 
 /// Returns two points of each of three kinds, each a tone, an x and y, and a t and s.
 fn kinds() -> Value {
@@ -286,18 +284,6 @@ fn an_inset_legend_sits_in_the_first_facet_of_the_first_panel_with_its_hue() -> 
 }
 
 #[test]
-fn a_hole_at_a_panels_facet_takes_the_schema_of_a_polars_expression() -> Result {
-    let registry = registry();
-    let schema = registry
-        .schema("plot")
-        .ok_or("no plot")?;
-    let at = Pointer::from("/panels/0/0/facet");
-    let facet = field(registry.defs(), schema, &at).ok_or("no field")?;
-    assert_eq!(facet["anyOf"][0]["$ref"], "#/$defs/Expr");
-    Ok(())
-}
-
-#[test]
 fn each_refusal_of_a_facet_in_a_panel_is_at_its_field() -> Result {
     let split = faceted(json!({}));
     let cases = [
@@ -348,17 +334,17 @@ fn each_refusal_of_a_facet_in_a_panel_is_at_its_field() -> Result {
         ),
     ];
     for (args, at, why) in cases {
-        let found = faults(kinds(), args)?;
-        let [(_, Some(found_at), found_why)] = found.as_slice() else {
-            return Err(format!("{at}: not one fault at a field: {found:?}").into());
+        let found = refusal(kinds(), args)?;
+        let Some((_, Some(found_at), found_why)) = &found else {
+            return Err(format!("{at}: no refusal at a field: {found:?}").into());
         };
         assert_eq!((found_at.as_str(), found_why.as_str()), (at, why));
     }
     let deeper = json!([{ "x": 1, "y": 2, "kinds": ["a", "b"], "t": [0, 1], "s": [1, 2] }]);
     let lists = panel("dots", ("x", "y"), json!({ "facet": column("kinds") }));
-    let found = faults(deeper, grid(json!([[lists], [plain()]]), json!({})))?;
-    let [(_, Some(found_at), found_why)] = found.as_slice() else {
-        return Err(format!("deeper: not one fault at a field: {found:?}").into());
+    let found = refusal(deeper, grid(json!([[lists], [plain()]]), json!({})))?;
+    let Some((_, Some(found_at), found_why)) = &found else {
+        return Err(format!("deeper: no refusal at a field: {found:?}").into());
     };
     assert_eq!(
         (found_at.as_str(), found_why.as_str()),

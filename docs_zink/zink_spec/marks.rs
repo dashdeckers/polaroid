@@ -2,14 +2,13 @@
 
 use std::collections::BTreeMap;
 
-use polaroid_core::{Pointer, Stage};
 use polars::prelude::{DataFrame, Schema};
 use serde_json::{Map, Value, json};
 use zink_list::kurbo::Size;
 use zink_spec::{Plot, draw};
 
 use super::pictures::svg_of;
-use super::{Result, column, faults, figures, registry};
+use super::{Of, Result, column, figures, refusal};
 
 /// The fields each mark requires, then those it takes besides, as the handbook's table says.
 const TABLE: [(&str, &str, &str); 8] = [
@@ -120,8 +119,8 @@ fn needs(field: &str) -> Vec<(&'static str, Value)> {
 /// Returns what one figure of a layer shows, its SVG and its first tips, or its one refusal.
 fn shown(layer: &Map<String, Value>) -> Result<std::result::Result<String, String>> {
     let args = json!({ "figures": { "by": [] }, "layers": [layer], "width": 300, "height": 200 });
-    let found = faults(rows(), args.clone())?;
-    if let Some((_, at, why)) = found.first() {
+    let found = refusal(rows(), args.clone())?;
+    if let Some((_, at, why)) = &found {
         let at = at
             .as_ref()
             .map_or("", |at| at.as_str());
@@ -151,8 +150,8 @@ fn sorted(text: &str) -> Vec<&str> {
 
 #[test]
 fn every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says() -> Result {
-    let registry = registry();
-    let defs = registry.defs();
+    let schema = schemars::schema_for!(Plot).to_value();
+    let defs = &schema["$defs"];
     let marks: Vec<&str> = defs["Mark"]["oneOf"]
         .as_array()
         .ok_or("no marks")?
@@ -231,7 +230,7 @@ fn every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says(
 }
 
 #[test]
-fn draw_refuses_what_the_check_refuses_before_it_reads_a_row() -> Result {
+fn draw_refuses_what_valid_refuses_before_it_reads_a_row() -> Result {
     let layer = json!({ "mark": "dots", "x": column("x"), "y": column("y"), "dash": [4.0, 2.0] });
     let plot: Plot = serde_json::from_value(json!({ "figures": "row", "layers": [layer] }))?;
     let refused = draw(&plot, &Schema::default(), &DataFrame::empty()).err();
@@ -241,7 +240,7 @@ fn draw_refuses_what_the_check_refuses_before_it_reads_a_row() -> Result {
 }
 
 #[test]
-fn a_misspelt_field_is_refused_where_the_args_are_read_without_the_core() -> Result {
+fn a_misspelt_field_is_refused_where_the_args_are_read() -> Result {
     let misspelt = json!({ "figures": "row", "layers": [{ "mark": "dots", "color": "red" }] });
     let why = serde_json::from_value::<Plot>(misspelt).err();
     let why = why.map(|wrong| wrong.to_string());
@@ -253,15 +252,15 @@ fn a_misspelt_field_is_refused_where_the_args_are_read_without_the_core() -> Res
 fn a_colour_beside_a_hue_is_refused_at_the_colour() -> Result {
     let layer = json!({ "mark": "dots", "x": column("x"), "y": column("y"), "hue": column("kind"),
                         "colour": "#ff0000" });
-    let found = faults(rows(), json!({ "figures": "row", "layers": [layer] }))?;
+    let found = refusal(rows(), json!({ "figures": "row", "layers": [layer] }))?;
     let why = "a layer with a `hue` takes its colours from it: `colours` names one for a value";
     assert_eq!(
         found,
-        [(
-            Stage::Args,
-            Some(Pointer::from("/layers/0/colour")),
+        Some((
+            Of::Spec,
+            Some("/layers/0/colour".to_owned()),
             why.to_owned()
-        )]
+        ))
     );
     Ok(())
 }

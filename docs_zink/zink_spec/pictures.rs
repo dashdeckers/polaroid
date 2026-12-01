@@ -58,17 +58,17 @@ pub(crate) fn svg_of(
     Ok(zink_svg::write(&lowered.list, &options)?)
 }
 
-/// Checks `drawn` against the picture `name`; with `POLAROID_PICTURES=write` it writes it instead.
+/// Checks `drawn` against the picture `name`; with `ZINK_SPEC_PICTURES=1` it writes it instead.
 pub(crate) fn same(
     name: &str,
     drawn: &str,
 ) -> Result {
-    let kept = PathBuf::from(format!("../docs_polaroid/plot/pictures/{name}.svg"));
-    if env::var("POLAROID_PICTURES").is_ok_and(|asked| asked == "write") {
+    let kept = PathBuf::from(format!("../docs_zink/zink_spec/pictures/{name}.svg"));
+    if env::var("ZINK_SPEC_PICTURES").is_ok_and(|asked| asked == "1") {
         return Ok(fs::write(&kept, drawn)?);
     }
     let text = fs::read_to_string(&kept).map_err(|_| {
-        format!("the picture {name} is missing: write it with POLAROID_PICTURES=write")
+        format!("the picture {name} is missing: write it with ZINK_SPEC_PICTURES=1")
     })?;
     assert!(text == drawn, "the picture {name} changed");
     Ok(())

@@ -1,10 +1,8 @@
-//! The plot's args: the spec's schema, and each refusal of `valid` at its field.
+//! The plot's args: what the spec requires of them alone, each refusal of `valid` at its field.
 
-use polaroid_core::schema::field;
-use polaroid_core::{Pointer, Stage};
 use serde_json::{Value, json};
 
-use super::{Result, column, faults, registry, with};
+use super::{Of, Result, column, refusal, with};
 
 /// Returns a line of `x` over `y`, a figure for each row, with `more` put in its args.
 fn line_with(more: Value) -> Value {
@@ -15,31 +13,14 @@ fn line_with(more: Value) -> Value {
     with(args, more)
 }
 
-/// Returns the place and reason of the one fault of `args` over a row of two lists.
-fn refused(args: Value) -> Result<(Stage, String, String)> {
+/// Returns what the refusal of `args` over a row of two lists is of, its place and its reason.
+fn refused(args: Value) -> Result<(Of, String, String)> {
     let rows = json!([{ "x": [0.0, 1.0], "y": [1.0, 2.0] }]);
-    let found = faults(rows, args)?;
-    let [(stage, Some(at), why)] = found.as_slice() else {
-        return Err(format!("not one fault at a field: {found:?}").into());
+    let found = refusal(rows, args)?;
+    let Some((of, Some(at), why)) = &found else {
+        return Err(format!("no refusal at a field: {found:?}").into());
     };
-    Ok((
-        *stage,
-        at.as_str()
-            .to_owned(),
-        why.clone(),
-    ))
-}
-
-#[test]
-fn a_hole_at_a_channel_takes_the_schema_of_a_polars_expression() -> Result {
-    let registry = registry();
-    let schema = registry
-        .schema("plot")
-        .ok_or("no plot")?;
-    let at = Pointer::from("/layers/0/y");
-    let y = field(registry.defs(), schema, &at).ok_or("no field")?;
-    assert_eq!(y["anyOf"][0]["$ref"], "#/$defs/Expr");
-    Ok(())
+    Ok((*of, at.clone(), why.clone()))
 }
 
 #[test]
@@ -47,7 +28,7 @@ fn a_plot_names_its_figures() -> Result {
     let rows = json!([{ "x": 1.0 }]);
     let args = json!({ "layers": [{ "mark": "rule_x", "x": column("x") }] });
     let why = "missing field `figures`".to_owned();
-    assert_eq!(faults(rows, args)?, [(Stage::Args, None, why)]);
+    assert_eq!(refusal(rows, args)?, Some((Of::Spec, None, why)));
     Ok(())
 }
 
@@ -99,21 +80,6 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
             "a figure is more than 0 pixels, not -1",
         ),
         (
-            json!({ "colour_axis": { "fit": "robust" } }),
-            "/colour_axis/fit",
-            "there is no field `fit`",
-        ),
-        (
-            line(json!({ "opacity": "high" })),
-            "/layers/0/opacity",
-            "invalid type: string \"high\", expected f64",
-        ),
-        (
-            line(json!({ "dash": [4, "two"] })),
-            "/layers/0/dash/1",
-            "invalid type: string \"two\", expected f64",
-        ),
-        (
             json!({ "layers": [{ "mark": "rect", "x": column("x"), "x2": column("x"), "y": column("y") }] }),
             "/layers/0/y",
             "`y` comes with `y2`, or neither is given",
@@ -136,7 +102,7 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
     ];
     for (more, at, why) in cases {
         let found = refused(line_with(more)).map_err(|wrong| format!("{at}: {wrong}"))?;
-        assert_eq!(found, (Stage::Args, at.to_owned(), why.to_owned()));
+        assert_eq!(found, (Of::Spec, at.to_owned(), why.to_owned()));
     }
     let (_, at, _) = refused(line_with(json!({ "x_axis": { "format": "two places" } })))?;
     assert_eq!(at, "/x_axis/format");

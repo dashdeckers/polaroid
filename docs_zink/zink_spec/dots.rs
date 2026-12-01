@@ -1,13 +1,12 @@
 //! Dots: a size, a marker for each value of `shape` or one `marker`, hollow ones, a hue of numbers.
 
-use polaroid_core::Stage;
 use serde_json::{Value, json};
 use zink_figure::Figure;
 use zink_list::kurbo::Size;
 
 use super::panels::hits;
 use super::pictures::{picture, same, svg_of};
-use super::{Result, column, faults, figures, with};
+use super::{Of, Result, column, figures, refusal, with};
 
 /// Returns spectra at five speeds, a line each coloured by speed, their peaks hollow by sensor.
 pub(crate) fn runs() -> (Value, Value) {
@@ -129,27 +128,27 @@ fn each_refusal_of_a_dot_is_at_its_field() -> Result {
     let cases = [
         (
             dotted(json!({ "size": 0 })),
-            Stage::Args,
+            Of::Spec,
             "/layers/0/size",
             "a size is more than 0 pixels, not 0",
         ),
         (
             dotted(json!({ "shape": column("kind"), "marker": "star" })),
-            Stage::Args,
+            Of::Spec,
             "/layers/0/marker",
             "a layer with a `shape` takes its markers from it",
         ),
         (
             json!({ "figures": "row", "layers": [rect] }),
-            Stage::Plan,
+            Of::Plan,
             "/layers/0/hue",
             "a hue of numbers is for dots, lines, segments and cells",
         ),
     ];
     for (args, stage, at, why) in cases {
-        let found = faults(rows.clone(), args)?;
-        let [(found_stage, Some(found_at), found_why)] = found.as_slice() else {
-            return Err(format!("{at}: not one fault at a field: {found:?}").into());
+        let found = refusal(rows.clone(), args)?;
+        let Some((found_stage, Some(found_at), found_why)) = &found else {
+            return Err(format!("{at}: no refusal at a field: {found:?}").into());
         };
         assert_eq!(
             (*found_stage, found_at.as_str(), found_why.as_str()),

@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::pictures::picture;
 use super::spans::words;
-use super::{Result, column, faults, with};
+use super::{Result, column, refusal, with};
 
 /// Returns a grid of cells, `level` over `x` and `y`, at each of 0 to 2, with a name each side.
 fn grid() -> Value {
@@ -112,9 +112,9 @@ fn each_refusal_of_a_panels_title_or_colour_axis_is_at_its_field() -> Result {
         ),
     ];
     for (args, at, why) in cases {
-        let found = faults(grid(), args)?;
-        let [(_, Some(found_at), found_why)] = found.as_slice() else {
-            return Err(format!("{at}: not one fault at a field: {found:?}").into());
+        let found = refusal(grid(), args)?;
+        let Some((_, Some(found_at), found_why)) = &found else {
+            return Err(format!("{at}: no refusal at a field: {found:?}").into());
         };
         assert_eq!((found_at.as_str(), found_why.as_str()), (at, why));
     }

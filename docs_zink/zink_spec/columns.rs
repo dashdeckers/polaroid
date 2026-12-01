@@ -1,10 +1,9 @@
-//! The plot's columns at check: a figure per row or per group, the rule of depth, the names.
+//! The plot's columns in its plan: a figure per row or per group, the rule of depth, the names.
 
-use polaroid_core::Stage;
 use polars::prelude::{DataType, col, lit};
 use serde_json::{Value, json};
 
-use super::{Result, checked, column, columns, faults, first, frame};
+use super::{Of, Result, column, columns, first, refusal, schema};
 
 /// Returns two curves of two cases: a row each, with lists `x` and `y`.
 fn curves() -> Value {
@@ -63,11 +62,10 @@ fn in_row_a_channel_that_computes_replaces_its_column_and_an_alias_gives_it_its_
 
 #[test]
 fn a_figure_for_each_group_has_its_keys_and_a_list_of_each_channel() -> Result {
-    let pipeline = checked(
+    let found = schema(
         curves(),
         line(json!({ "by": [column("case")] }), first("title")),
     )?;
-    let found = pipeline.columns(&frame("plot"))?;
     let names: Vec<&str> = found
         .iter_names()
         .map(|name| name.as_str())
@@ -86,10 +84,11 @@ fn a_figure_for_each_group_has_its_keys_and_a_list_of_each_channel() -> Result {
 }
 
 #[test]
-fn a_check_draws_nothing_so_a_row_that_cannot_be_drawn_checks() -> Result {
+fn a_plan_and_its_columns_draw_nothing_so_a_row_that_cannot_be_drawn_plans() -> Result {
     let rows = json!([{ "x": [0.0, 1.0, 2.0], "y": [1.0] }]);
     let args = json!({ "figures": "row", "layers": [{ "mark": "line", "x": column("x"), "y": column("y") }] });
-    assert_eq!(faults(rows, args)?, []);
+    assert_eq!(refusal(rows.clone(), args.clone())?, None);
+    assert!(schema(rows, args).is_ok());
     Ok(())
 }
 
@@ -134,9 +133,9 @@ fn each_refusal_of_the_columns_is_at_its_channel() -> Result {
         ),
     ];
     for (args, at, why) in cases {
-        let found = faults(curves(), args)?;
-        let [(Stage::Plan, Some(place), text)] = found.as_slice() else {
-            return Err(format!("not one fault of the plan: {found:?}").into());
+        let found = refusal(curves(), args)?;
+        let Some((Of::Plan, Some(place), text)) = &found else {
+            return Err(format!("no refusal of the plan at a field: {found:?}").into());
         };
         assert_eq!(place.as_str(), at);
         assert!(text.contains(why), "{text}");
@@ -148,32 +147,32 @@ fn each_refusal_of_the_columns_is_at_its_channel() -> Result {
 fn a_line_runs_through_a_list_and_a_key_is_no_deeper_than_the_positions() -> Result {
     let rows = json!([{ "x": 1.0, "y": 2.0, "keys": ["a"] }]);
     let one = json!({ "figures": "row", "layers": [{ "mark": "line", "x": column("x"), "y": column("y") }] });
-    let found = faults(rows.clone(), one)?;
+    let found = refusal(rows.clone(), one)?;
     let why = "a line runs through a list of points, and this is one value per figure";
     assert_eq!(
         found,
-        [(Stage::Plan, Some("/layers/0/x".into()), why.to_owned())]
+        Some((Of::Plan, Some("/layers/0/x".into()), why.to_owned()))
     );
     let dots = json!({ "figures": "row", "layers": [{ "mark": "dots", "x": column("x"), "y": column("y"), "hue": column("keys") }] });
-    let found = faults(rows, dots)?;
+    let found = refusal(rows, dots)?;
     let why = "this gives a list, deeper than the positions, which give one value";
     assert_eq!(
         found,
-        [(Stage::Plan, Some("/layers/0/hue".into()), why.to_owned())]
+        Some((Of::Plan, Some("/layers/0/hue".into()), why.to_owned()))
     );
     Ok(())
 }
 
 #[test]
 fn a_title_in_groups_takes_one_value_of_each() -> Result {
-    let found = faults(
+    let found = refusal(
         curves(),
         line(json!({ "by": [column("case")] }), column("title")),
     )?;
     let why = "a title is one value per figure: in groups, take one, such as with `first()`";
     assert_eq!(
         found,
-        [(Stage::Plan, Some("/title".into()), why.to_owned())]
+        Some((Of::Plan, Some("/title".into()), why.to_owned()))
     );
     Ok(())
 }
@@ -181,8 +180,8 @@ fn a_title_in_groups_takes_one_value_of_each() -> Result {
 #[test]
 fn a_frame_with_a_column_plot_is_refused() -> Result {
     let rows = json!([{ "plot": 1, "curve": "a", "x": [0.0], "y": [0.0] }]);
-    let found = faults(rows, line(json!("row"), Value::Null))?;
+    let found = refusal(rows, line(json!("row"), Value::Null))?;
     let why = "the frame has a column `plot` already: drop or rename it above the plot";
-    assert_eq!(found, [(Stage::Plan, None, why.to_owned())]);
+    assert_eq!(found, Some((Of::Plan, None, why.to_owned())));
     Ok(())
 }
