@@ -6,12 +6,14 @@
 
 = How carefully each crate was looked over <zink-care>
 
-Every Zink crate came from rustd3 as it was. The move renamed every path, settled every feature
+Every Zink crate but `zink_spec` came from rustd3 as it was. The move renamed every path,
+settled every feature
 gate and pointed the tests at `docs_zink`; it rewrote nothing else. The crates differ in how they
 were written in rustd3, and that is what this chapter shows, crate by crate.
 
 #note(kind: "Read this first")[
-  *Every crate was checked the same way, and none was reviewed.* Each is formatted with polaroid's
+  *Every crate that came from rustd3 was checked the same way, and none was reviewed.* Each is
+  formatted with polaroid's
   rustfmt and clean under the shared clippy table, with clippy on all targets giving no warning,
   and its tests pass: 3,674 tests, none failing and one ignored, as in rustd3. The 114 example
   pictures, as SVG and PNG, were the same bytes as rustd3’s. No crate was reviewed against
@@ -55,7 +57,8 @@ tests again through the public surface. The lines over 100 characters are all co
 which rustfmt does not wrap. Beside the crate docs, a few comments still give a test command with
 rustd3’s target names.
 
-Every crate root but those of `zink_fonts` and `zink_testkit` sets three lints of its own,
+Every crate root but those of `zink_fonts`, `zink_spec` and `zink_testkit` sets three lints of
+its own,
 `clippy::must_use_candidate`, `clippy::return_self_not_must_use` and
 `missing_debug_implementations`, and `zink_iced`'s also forbids unsafe code. They stay there for the
 move, and go into the shared table later if polaroid's crates pass them. `zink_figure`'s manifest
@@ -64,6 +67,15 @@ still names `typst`, which its code no longer uses since text moved to `zink_tex
 The workspace's table of lints refuses `unwrap`, and its `clippy.toml` allows it in tests
 (`allow-unwrap-in-tests`): Zink's tests unwrap throughout, and a test that panics fails, which is
 what a test is for. The setting holds for polaroid's tests too, which do not use it.
+
+== The one crate that was reviewed
+
+`zink_spec` did not come from rustd3, and it is not in the table above, whose sums are of the
+moved tree. It was all of polaroid's crate `polaroid_plot` but its block. Before it was cut out it was read against polaroid's code standard, and the 33 places where it
+fell short of that were fixed. It has 4,859 lines under `src` in 36 files, the longest of
+233 lines; no unit test in `src`; no line over 100 characters; one doc comment of one line on each
+unit; and no lint of its own at its root. Its 149 tests are in `docs_zink/zink_spec`, each named
+as the rule it pins, beside the 19 stored pictures of its example plots (@zink-spec).
 
 == Which crates are ports
 
@@ -95,6 +107,7 @@ beside its manifest:
     [`LICENSE-MIT`, `LICENSE-APACHE`],
   [`zink_fonts`], [`LICENSE` (the crate's code under MIT or Apache-2.0, and the fonts' licences),
     `LICENSE-MIT`, `LICENSE-APACHE`, `LICENSE-DejaVu`, `LICENSE-NewCMMath.txt`],
+  [`zink_spec`], [none yet; its manifest takes the workspace's licence line],
   [`zink_testkit`], [none; it is not published],
 )
 
@@ -133,9 +146,8 @@ None of these is a copy, so each will be its own commit.
   align: left,
   [*Follow-up*], [*Size*],
   [crate docs that still describe rustd3], [the six crates of the table above, and a few comments],
-  [seaborn's four palettes from `zink_figure::theme::palette` into `zink_palette`], [90 lines; one import changes in `polaroid_plot`],
+  [seaborn's four palettes from `zink_figure::theme::palette` into `zink_palette`], [90 lines; one import changes in `zink_spec`],
   [the three missing licence texts], [seaborn, quickselect, Observable Plot],
   [unit tests out of `src`, files over 400 lines, lines over 100 characters], [measured above; each is a rewrite, not a copy],
   [the three lints of each crate root into the shared table], [if polaroid's crates pass them],
-  [`zink_spec`], [when the spec has settled],
 )

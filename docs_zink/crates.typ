@@ -1,4 +1,4 @@
-// The chapter of the crates: Zink's two levels, its eleven crates and the test kit, and what each uses.
+// The chapter of the crates: Zink's two levels, its twelve crates and the test kit, and what each uses.
 #import "../docs_polaroid/figures.typ": *
 
 #show table: set text(size: 8.5pt)
@@ -14,6 +14,7 @@
 #let zink-crates = drawing(
   spacing: (5mm, 9mm),
   crate-box((2, 0), "zink_iced", [the `Plot` widget, \ `IcedPath`, pointer input], name: <iced>),
+  crate-box((0, 0), "zink_spec", [the plot spec, \ over Polars], name: <spec>),
   crate-box((0, 1), "zink_palette", [colour schemes], name: <palette>),
   crate-box((2, 1), "zink_figure", [figures, marks, axes, \ legends, layout, GIF], name: <figure>),
   crate-box((4, 1), "zink_series", [recordings, M4], name: <series>),
@@ -24,10 +25,12 @@
   crate-box((0, 3), "zink_fonts", [the bundled fonts], name: <fonts>),
   crate-box((2, 3), "zink_list", [the drawing list, \ lowering], name: <list>),
   node((4, 3), named(raw("zink_testkit"), [for tests only]), stroke: (paint: faint, thickness: 0.6pt, dash: "dashed"), corner-radius: 3pt, inset: 5pt),
-  crate-box((2, 4), "zink_d3", [d3 in Rust: scales, shapes, formats, time, colour and interaction; \ used directly by `zink_palette`, `zink_list`, `zink_text`, `zink_figure` and `zink_iced`],
+  crate-box((2, 4), "zink_d3", [d3 in Rust: scales, shapes, formats, time, colour and interaction; \ used directly by `zink_palette`, `zink_list`, `zink_text`, `zink_figure`, `zink_spec` and `zink_iced`],
     enclose: ((0, 4), (4, 4)), name: <d3>),
   edge(<iced>, <figure>, "--|>", [`figure`], label-side: left),
   edge(<iced>, <series>, "-|>"),
+  edge(<spec>, <figure>, "-|>"),
+  edge(<spec>, <palette>, "-|>"),
   edge(<figure>, <palette>, "-|>"),
   edge(<figure>, <series>, "-|>"),
   edge(<figure>, <text>, "-|>"),
@@ -45,7 +48,8 @@
 = How Zink is put together <zink-crates>
 
 Zink is the plotting library of this workspace. It was rustd3, and it was moved here as it was,
-under a new name, as eleven crates and a test kit. This chapter says what each crate holds and
+under a new name, as eleven crates and a test kit. A twelfth crate, `zink_spec`, was cut out of
+polaroid afterwards (@zink-spec). This chapter says what each crate holds and
 which needs which; @zink-care says how carefully each was looked over.
 
 == Two levels
@@ -59,6 +63,9 @@ Zink works at two levels.
 - *The figure level* describes a whole figure (panels, marks, axes, legends, colorbars, a title, a
   theme) and turns it into a drawing list that every output renders: SVG, PNG, PDF, GIF, or the
   iced `Plot` widget.
+
+Above both is the plot spec, `zink_spec`: a figure written as data over a Polars frame
+(@zink-spec). It is the one crate that knows Polars.
 
 Two rules hold everywhere. *Time zones, locales and clocks are parameters:* no library code reads
 the system's clock or zone. The workspace's `clippy.toml` refuses the calls that would, and the one
@@ -93,6 +100,10 @@ submodules are private and re-exported by their parent.
     themes, hit testing, GIF and the one-call charts], [`zink_d3`, `zink_palette`, `zink_series`,
     `zink_list`, `zink_text`, `zink_svg`; `zink_raster` with `png`; `zink_pdf` with `pdf`],
     [`fonts` (default), `png`, `pdf`, `gif` (turns on `png`), `helpers`],
+  [`zink_spec`], [spec], [the plot spec: a plot as data whose channels are Polars expressions,
+    its rules, the plan of one row a figure, and the figures and pictures drawn of the rows],
+    [`zink_d3`, `zink_palette`, `zink_list`, `zink_svg`, `zink_raster`, and `zink_figure` with
+    `fonts` and `png`], [none],
   [`zink_iced`], [both], [`IcedPath` and `pointer::Tracker` for the d3 level, the `Plot` widget for
     the figure level, and the bundled fonts as iced fonts], [`zink_d3`, `zink_series`; `zink_fonts`
     with `fonts`; `zink_figure`, `zink_list`, `zink_text` and `zink_raster` with `figure`],
@@ -117,7 +128,8 @@ caller names them as `zink_list::kurbo` and `zink_list::peniko`. `zink_figure` e
 typst; typst is a dependency of `zink_text`, and a figure reaches it through that crate. The three
 outputs know the list and nothing of figures. Not drawn: with `fonts`, `zink_iced` needs
 `zink_fonts` for its iced fonts, and with `figure` it names `zink_list`, `zink_text` and
-`zink_raster` directly beside `zink_figure`.
+`zink_raster` directly beside `zink_figure`; and `zink_spec` names `zink_list`, `zink_svg` and
+`zink_raster` directly.
 
 #block(breakable: false, align(center, zink-crates))
 

@@ -28,7 +28,7 @@ impl Items<'_> {
         &self.paths
     }
 
-    /// Returns the place in the args of the channel `field` of the layer.
+    /// Returns the place in the spec of the channel `field` of the layer.
     pub(super) fn place(
         &self,
         field: Field,

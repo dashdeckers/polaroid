@@ -102,15 +102,14 @@ The tests and the handbook live together in `docs_polaroid/`. The tests in `docs
 binary of the core, those in `docs_polaroid/run/` one of the runner, those in `docs_polaroid/builtins/` one of the
 built-ins, which both share the core's test blocks, those in `docs_polaroid/utils/` one of the utils,
 which also tests `polaroid_plugin` through the utils' library, those in `docs_polaroid/library/` one of
-the library, those in `docs_polaroid/trust/` one of trust, those in `docs_polaroid/plot/` one of the plots, which
-also keeps the example pictures in `docs_polaroid/plot/pictures/`, those in `docs_polaroid/session/` one of the
+the library, those in `docs_polaroid/trust/` one of trust, those in `docs_polaroid/plot/` one of the block `plot`, those in `docs_polaroid/session/` one of the
 session, which shares the core's and the runner's test blocks, and those in `docs_polaroid/cli/` one of the
 command line, which runs the binary itself. `docs_polaroid/plugin/panicking.rs`,
 `docs_polaroid/plugin/another_polars.rs` and `docs_polaroid/plugin/no_rows.rs` are no tests but small kernel libraries
 that those tests load, and `docs_polaroid/plugin/queries.rs` has what the tests of utils and of the library
 share: the built libraries, a frame, and both engines. The handbook shows the tests as its examples.
 
-The drawing crates, Zink, are in the same workspace: eleven crates `zink_*` at its top, with their
+The drawing crates, Zink, are in the same workspace: twelve crates `zink_*` at its top, with their
 tests, their examples and a handbook of their own in `docs_zink/`. `polaroid_plot`
 is the only crate of polaroid's that uses them.
 

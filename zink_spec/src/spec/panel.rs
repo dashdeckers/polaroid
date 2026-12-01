@@ -109,7 +109,7 @@ pub(crate) fn shared_by(
     }
 }
 
-/// A panel with its place in the args, such as `/panels/1/0`, and its row and column.
+/// A panel with its place in the spec, such as `/panels/1/0`, and its row and column.
 pub(crate) type Placed = (String, GridAt, Panel);
 
 /// The row and the column of a panel in `panels`.

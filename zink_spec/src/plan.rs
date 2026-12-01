@@ -117,7 +117,7 @@ fn with_pictures(
         ])
 }
 
-/// Returns Polars' error for a refused row, its text naming the row and the arg.
+/// Returns `error` of drawing row `row` as Polars' error, naming the row and the field, if one.
 fn fault(
     error: Error,
     row: usize,

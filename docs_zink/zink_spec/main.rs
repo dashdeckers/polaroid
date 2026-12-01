@@ -38,14 +38,14 @@ use zink_spec::{Plot, draw, plan, valid};
 /// The result of a test: any error fails it.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
-/// What a refusal is of: the spec alone, read from its args and judged by `valid`, or `plan`.
+/// What a refusal is of: the spec alone, read from JSON and judged by `valid`, or `plan`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Of {
     Spec,
     Plan,
 }
 
-/// A refusal: what it is of, the place in the args it is at, if one, and why.
+/// A refusal: what it is of, the place in the spec it is at, if one, and why.
 type Refusal = (Of, Option<String>, String);
 
 /// Returns the plot of `args`, read from JSON.

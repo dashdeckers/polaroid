@@ -10,4 +10,5 @@
 #include "care.typ"
 #include "glossary.typ"
 #include "use.typ"
+#include "spec.typ"
 #include "tests.typ"

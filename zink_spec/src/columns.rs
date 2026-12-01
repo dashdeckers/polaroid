@@ -31,11 +31,11 @@ pub(crate) struct Columns {
 
 /// A panel of the grid with its place, and the columns of its facet keys, title and limits.
 pub(crate) struct GridPanel {
-    /// The place of the panel in the args, such as `/panels/1/0`.
+    /// The place of the panel in the spec, such as `/panels/1/0`.
     pub at: String,
     /// The row and the column of the panel in `panels`.
     pub grid_at: GridAt,
-    /// The panel as the args write it.
+    /// The panel as the spec writes it.
     pub args: Panel,
     /// The channels of the facet keys `facet` and `facet_rows`.
     pub keys: [Option<Channel>; 2],
@@ -73,7 +73,7 @@ pub(crate) struct Kept {
 
 /// The columns of one layer's channels by field, and how deep its items are.
 pub(crate) struct Channels {
-    /// The place of the layer in the args, such as `/layers/0`.
+    /// The place of the layer in the spec, such as `/layers/0`.
     pub at: String,
     /// The row and the column of the layer's panel.
     pub grid_at: GridAt,
@@ -88,7 +88,7 @@ pub(crate) struct Channels {
 }
 
 impl Channels {
-    /// Returns each channel with its place in the args: the fields, then the tips.
+    /// Returns each channel with its place in the spec: the fields, then the tips.
     pub(crate) fn places(&self) -> impl Iterator<Item = (String, &Channel)> {
         let fields = self
             .fields

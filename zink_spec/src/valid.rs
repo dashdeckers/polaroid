@@ -1,4 +1,4 @@
-//! The rules of a plot's args, judged on the args alone.
+//! The rules of a plot's spec, judged on the spec alone.
 
 mod grid;
 mod layer;

@@ -8,7 +8,7 @@ use super::{Channel, Fields};
 use crate::spec::{Figures, Layer, Plot};
 use crate::{Error, PLOT};
 
-/// The columns found so far, by name, with the place in the args and the expression of each.
+/// The columns found so far, by name, with the place in the spec and the expression of each.
 pub(super) struct Found<'p> {
     plot: &'p Plot,
     empty: LazyFrame,

@@ -34,7 +34,7 @@ impl<'de> Deserialize<'de> for Limit {
     }
 }
 
-/// The reader of a limit in the args: a number, or else Polars' expression.
+/// The reader of a limit in the spec: a number, or else Polars' expression.
 struct LimitVisitor;
 
 impl<'de> Visitor<'de> for LimitVisitor {

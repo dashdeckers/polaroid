@@ -1,4 +1,4 @@
-//! The rules of one layer's args: the fields of its mark, its colour, opacity and pairs of ends.
+//! The rules of one layer: the fields of its mark, its colour, opacity and pairs of ends.
 
 use zink_d3::color::Rgb;
 

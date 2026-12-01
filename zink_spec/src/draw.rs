@@ -41,7 +41,7 @@ use crate::value::Value;
 /// The room for vertical tick labels, in widths of the digit 0, the same on a screen and in a file.
 const ROOM: f64 = 2.0;
 
-/// Returns the figure of each row of `rows` over an input of `schema`, its args judged first.
+/// Returns the figure of each row of `rows` over an input of `schema`, `plot` judged first.
 pub fn draw(
     plot: &Plot,
     schema: &Schema,
@@ -56,7 +56,7 @@ pub fn draw(
         .collect()
 }
 
-/// Returns the columns of `plot` over `schema` and what is kept over `rows`, its args judged first.
+/// Returns the columns of `plot` over `schema` and what is kept over `rows`, `plot` judged first.
 pub(super) fn prepared(
     plot: &Plot,
     schema: &Schema,

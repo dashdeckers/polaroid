@@ -22,6 +22,17 @@ fn uneven() -> Value {
 }
 
 #[test]
+fn a_row_that_cannot_be_drawn_fails_the_collect_with_its_row_and_its_channel() -> Result {
+    let failed = rows(uneven(), line("png"), true)
+        .err()
+        .ok_or("the rows were drawn")?
+        .to_string();
+    let why = "row 1, `/layers/0/y`: this has lists of other lengths than `/layers/0/x`";
+    assert!(failed.contains(why), "{failed}");
+    Ok(())
+}
+
+#[test]
 fn a_png_has_two_pixels_to_each_of_the_figure() -> Result {
     let rows = json!([{ "x": [0.0, 1.0], "y": [1.0, 2.0] }]);
     let pictures = rows_of(rows, line("png"))?;

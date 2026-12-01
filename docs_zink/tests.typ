@@ -7,9 +7,10 @@
 = Tests <zink-tests>
 
 Zink's integration tests live beside this handbook, in `docs_zink/<crate>/`, as polaroid's live
-in `docs_polaroid/`; its unit tests are still inside `src` (@zink-care). All came from rustd3 with
-the code: 397 unit tests, 2,930 integration tests and 347 doc examples pass, and one integration
-test is ignored, as in rustd3.
+in `docs_polaroid/`; its unit tests are still inside `src` (@zink-care). All but those of
+`zink_spec` came from rustd3 with the code: 397 unit tests, 2,930 integration tests and 347 doc
+examples pass, and one integration test is ignored, as in rustd3. `zink_spec` has 149
+integration tests, which came from polaroid with it.
 
 == One test binary per crate
 
@@ -31,6 +32,9 @@ test is ignored, as in rustd3.
     plain scans of the same samples],
   [`zink_figure`], [the figure model, fitting and layout; marks and thinning; drawing; the drawing
     list, its checks and its outputs; text],
+  [`zink_spec`], [the rules of the plot spec, each on rows written as JSON: what `valid` and
+    `plan` refuse, the rows of a plan collected with the streaming engine, the figures `draw`
+    returns, and the example plots against their stored pictures],
   [`zink_iced`], [the `Plot` widget and the d3 level in iced, driven through `iced_test`'s
     simulator, and the apps of its examples],
 )
@@ -73,7 +77,7 @@ build with fewer features.
   that names poppler-utils.
   #snip("../docs_zink/zink_figure/poppler.rs", part("//! poppler's tools", end: "poppler-utils."))
 
-Three more variables change what the tests do, and none is needed for a normal run:
+Four more variables change what the tests do, and none is needed for a normal run:
 
 #table(
   columns: (32mm, 1fr),
@@ -81,6 +85,8 @@ Three more variables change what the tests do, and none is needed for a normal r
   [*Variable*], [*What it does*],
   [`ZINK_BLESS=1`], [writes the text snapshots that differ or are missing, in
     `docs_zink/zink_figure/snapshots`, instead of failing],
+  [`ZINK_SPEC_PICTURES=1`], [writes the stored pictures of the example plots anew, in
+    `docs_zink/zink_spec/pictures`, instead of comparing them byte for byte],
   [`ZINK_FUZZ=1`], [runs more cases in the property and fuzz tests, ten times as many through
     the test kit; meant for a release build],
   [`ZINK_TRACE=1`], [prints each case of the test kit's property tests before it runs, for a case

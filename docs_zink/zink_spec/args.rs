@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::{Of, Result, column, refusal, with};
+use super::{Of, Result, column, refusal, spec_refusal, with};
 
 /// Returns a line of `x` over `y`, a figure for each row, with `more` put in its args.
 fn line_with(more: Value) -> Value {
@@ -21,6 +21,13 @@ fn refused(args: Value) -> Result<(Of, String, String)> {
         return Err(format!("no refusal at a field: {found:?}").into());
     };
     Ok((*of, at.clone(), why.clone()))
+}
+
+#[test]
+fn a_value_of_the_wrong_kind_is_refused_where_the_spec_is_read_at_no_place() {
+    let found = spec_refusal(&line_with(json!({ "width": "wide" })));
+    let read = found.map(|(of, at, why)| (of, at, why.starts_with("invalid type: string")));
+    assert_eq!(read, Some((Of::Spec, None, true)));
 }
 
 #[test]
