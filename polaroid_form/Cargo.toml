@@ -1,0 +1,15 @@
+[package]
+name = "polaroid_form"
+version = "0.1.0"
+edition = "2024"
+
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "form"
+path = "../docs_polaroid/form/main.rs"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[lints]
+workspace = true

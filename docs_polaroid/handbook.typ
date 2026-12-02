@@ -18,3 +18,4 @@
 #include "trust.typ"
 #include "plot.typ"
 #include "edit.typ"
+#include "form.typ"
