@@ -14,7 +14,7 @@ use crate::schema::{EXPR, expr_defs};
 pub(crate) type Places = Vec<(String, Vec<Value>)>;
 
 /// Returns the name of each hole in `value`, including those in a call's `with`, once per place.
-pub(super) fn holes_in(value: &Value) -> impl Iterator<Item = &str> {
+pub fn holes_in(value: &Value) -> impl Iterator<Item = &str> {
     references(value)
         .filter(|reference| reference.kind == Kind::Hole)
         .map(|hole| hole.name)

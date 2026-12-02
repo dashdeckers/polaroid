@@ -1,6 +1,6 @@
 //! A name as it is written: a reference, what it may have, and how it reads as text.
 
-use polaroid_core::names::{Kind, reference};
+use polaroid_core::names::{Kind, holes_in, reference};
 use serde_json::{Value, json};
 
 use super::{alias, call, document, expr, hole, node, resolved, why};
@@ -136,4 +136,24 @@ fn a_kernel_call_is_a_reference_with_inputs_and_kwargs_and_reads_as_its_name() {
     ] {
         assert_eq!(reference(&plain), None, "{plain}");
     }
+}
+
+#[test]
+fn a_kind_says_its_key_and_the_holes_in_a_value_are_named_once_for_each_place() {
+    let keys = [
+        Kind::Expression,
+        Kind::Value,
+        Kind::Hole,
+        Kind::Kernel,
+    ]
+    .map(Kind::key);
+    assert_eq!(
+        keys,
+        [
+            "$expr", "$value", "$arg", "$kernel"
+        ]
+    );
+    let call = json!({ "$expr": "clean", "with": { "most": { "$arg": "y" } } });
+    let value = json!({ "a": { "$arg": "x" }, "b": [call, { "$arg": "x" }] });
+    assert_eq!(holes_in(&value).collect::<Vec<_>>(), ["x", "y", "x"]);
 }

@@ -22,6 +22,10 @@ pub enum Edit {
     Keep(FrameId, bool),
     /// Gives a node another id, in every wire and kept frame that names it.
     RenameNode(Spot, NodeId),
+    /// Gives an expression, a value or a group another name, everywhere it is named.
+    RenameName(Name, Name),
+    /// Moves an expression, a value or a group to another place in its list of the file.
+    Order(Name, usize),
     /// Several edits as one, each made on what the one before left: all are made, or none.
     All(Vec<Edit>),
 }

@@ -1,8 +1,10 @@
 //! `apply`: an edit made on a copy of the document, whole or not at all.
 
+mod names;
 mod nodes;
 mod pointer;
 mod put;
+mod ui;
 mod wires;
 
 use polaroid_core::Document;
@@ -47,6 +49,8 @@ fn made(
             Ok(Came::default())
         }
         Edit::RenameNode(spot, id) => rename(document, spot, id),
+        Edit::RenameName(from, to) => names::rename(document, from, to),
+        Edit::Order(name, to) => names::order(document, name, *to),
         Edit::All(edits) => edits
             .iter()
             .try_fold(Came::default(), |came, edit| {

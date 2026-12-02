@@ -150,3 +150,50 @@ input is the `input` node of that number, and its output is named by the id of a
 - *An `All` says where each node stood before the first of its edits,* so the caller follows
   one answer whatever the edit was.
   #example("edit/nodes.rs", "an_all_says_where_each_node_stood_before_the_first_of_its_edits")
+
+== Names renamed and moved
+
+An expression, a value and a group share one set of names (@core). A name is given by a put at
+its place; these two edits change a name that is there.
+
+- *A renamed value or expression is named anew by every reference to it,* in the args, the
+  `enabled` and the `with` of every node, in every named thing and in every default of a group,
+  and it stands where it stood in its list. What a reference is, is the core's to say: an
+  object the core reads as no reference keeps its text.
+  #example("edit/names.rs", "a_renamed_value_or_expression_is_named_anew_by_every_reference_and_stands_where_it_stood")
+- *A renamed group renames every card of it,* and `Came` says that the nodes of the list under
+  the new name stood in the list under the old one, and gives the two names.
+  #example("edit/names.rs", "a_renamed_group_renames_every_card_of_it_and_came_says_where_its_nodes_stood")
+- *What `ui` keeps under a name moves with it:* its tags, where its chip lies on the canvas of
+  the file and of each group, and what `ui` keeps of a group. A renamed entry has a name of a
+  person's from then on, so it leaves `ui.unnamed`.
+  #example("edit/names.rs", "what_ui_keeps_under_a_name_moves_with_it_and_the_name_is_a_persons_from_then_on")
+- *A name the core refuses is refused in its words,* "two things are called `clean`", "a name
+  is empty", and a name the file lacks is none to rename: "the file has nothing called `nope`".
+  A thing renamed to its own name is as it was.
+  #example("edit/names.rs", "a_name_the_core_refuses_is_refused_in_its_words_and_a_name_the_file_lacks_is_none")
+- *An entry is moved to a place of its list, the last at most.* The order of a list of the file
+  is the order of its sidebar, so no order is kept twice.
+  #example("edit/names.rs", "an_entry_is_moved_to_a_place_of_its_list_the_last_at_most")
+
+== What a window asks of the file
+
+#snip(
+  "../polaroid_edit/src/questions.rs",
+  item("users", body: false),
+  item("holes", body: false),
+  item("free_id", body: false),
+  item("free_name", body: false),
+)
+
+- *The users of a name are the places of its references and the cards of a group,* nodes first,
+  list by list, then the named things and the defaults. A card names its group at `/block`.
+  #example("edit/questions.rs", "the_users_of_a_name_are_the_places_of_its_references_and_the_cards_of_a_group")
+- *The holes of a node are named in the order they first stand in its args and `enabled`,* each
+  once, those a call is given among them.
+  #example("edit/questions.rs", "the_holes_of_a_node_are_named_in_the_order_they_first_stand_in_its_args_and_enabled")
+- *A free id is the stem with the first number no node of the list has:* `limit_1`, `limit_2`.
+  #example("edit/questions.rs", "a_free_id_is_the_stem_with_the_first_number_no_node_of_the_list_has")
+- *A free name is the stem, or the stem numbered from two, that nothing has:* no expression,
+  value or group of the file, no block and no group of a plugin.
+  #example("edit/questions.rs", "a_free_name_is_the_stem_or_the_stem_numbered_from_two_that_nothing_has")

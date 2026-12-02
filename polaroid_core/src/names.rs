@@ -16,6 +16,7 @@ use serde_json::{Map, Value};
 
 pub use self::given::{Given, gives};
 pub(crate) use self::given::{defaults, said};
+pub use self::holes::holes_in;
 pub(crate) use self::holes::{Places, blanked, defaulted, hole_names, object, stand, typed};
 pub use self::literal::series;
 pub(crate) use self::named::unread;
@@ -61,7 +62,7 @@ pub struct Reference<'a> {
 
 impl Kind {
     /// Returns the key a reference of this kind keeps its name under.
-    fn key(self) -> &'static str {
+    pub fn key(self) -> &'static str {
         match self {
             Kind::Expression => "$expr",
             Kind::Value => "$value",

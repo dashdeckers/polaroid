@@ -5,7 +5,7 @@ use std::mem;
 
 use polaroid_core::{Document, FrameId, Name, Node, NodeId};
 
-use crate::place::List;
+use crate::place::{List, lists};
 
 /// Leads what read the frames of `node`, which stood in `list`, to the id `to`, or to nothing.
 pub(super) fn follow(
@@ -30,14 +30,8 @@ pub(super) fn follow(
     let (List::Group(group), "output") = (list, node.block.as_str()) else {
         return;
     };
-    let lists: Vec<List> = once(List::File)
-        .chain(
-            document
-                .groups
-                .keys()
-                .cloned()
-                .map(List::Group),
-        )
+    let lists: Vec<List> = lists(document)
+        .map(|(list, _)| list)
         .collect();
     for list in lists {
         let cards: Vec<NodeId> = list
