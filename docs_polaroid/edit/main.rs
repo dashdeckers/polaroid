@@ -4,6 +4,7 @@ mod names;
 mod nodes;
 mod put;
 mod questions;
+mod tidy;
 
 use std::error::Error;
 

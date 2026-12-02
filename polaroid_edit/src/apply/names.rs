@@ -5,7 +5,8 @@ use polaroid_core::names::reference;
 use polaroid_core::{Document, Name};
 use serde_json::Value;
 
-use super::ui::renamed as kept;
+use super::ui::kept;
+use super::walk::{each, nodes, parts};
 use crate::edit::Came;
 use crate::place::List;
 use crate::questions::names;
@@ -36,7 +37,7 @@ pub(super) fn rename(
     if let Some(why) = Name::refused(others.chain([to])) {
         return Err(why);
     }
-    let nodes = document
+    let inner = document
         .groups
         .get(from)
         .map(|group| group.nodes.len());
@@ -46,22 +47,24 @@ pub(super) fn rename(
     if !is_found {
         return Err(nothing(from));
     }
-    parts(document).for_each(|part| named(part, from.as_str(), to.as_str()));
-    cards(document)
-        .filter(|card| *card == from.as_str())
-        .for_each(|card| *card = to.to_string());
-    kept(&mut document.ui, from.as_str(), to.as_str());
+    let mut name = |value: &mut Value| named(value, from.as_str(), to.as_str());
+    parts(document).for_each(|part| each(part, &mut name));
+    nodes(document)
+        .filter(|card| card.block == from.as_str())
+        .for_each(|card| card.block = to.to_string());
+    kept(&mut document.ui, from.as_str(), Some(to.as_str()));
     let mut came = Came::default();
-    if let Some(nodes) = nodes {
-        came = Came::of(&List::Group(from.clone()), (0..nodes).map(Some));
-        let stood = came
-            .nodes
-            .remove(&List::Group(from.clone()))
-            .unwrap_or_default();
-        came.nodes.extend([
-            (List::Group(from.clone()), Vec::new()),
-            (List::Group(to.clone()), stood),
-        ]);
+    if let Some(inner) = inner {
+        let (from, to) = (List::Group(from.clone()), List::Group(to.clone()));
+        let stood = Came::of(&from, (0..inner).map(Some));
+        came.nodes.extend(
+            stood
+                .nodes
+                .into_values()
+                .map(|stood| (to.clone(), stood)),
+        );
+        came.nodes
+            .insert(from, Vec::new());
     }
     came.names
         .push((from.clone(), to.clone()));
@@ -121,68 +124,7 @@ fn placed<T>(
     true
 }
 
-/// Returns each part of the file a reference may stand in: of nodes, named things and defaults.
-fn parts(document: &mut Document) -> impl Iterator<Item = &mut Value> {
-    let Document {
-        nodes,
-        expressions,
-        values,
-        groups,
-        ..
-    } = document;
-    let (defaults, inner): (Vec<_>, Vec<_>) = groups
-        .values_mut()
-        .map(|group| {
-            (
-                group
-                    .defaults
-                    .values_mut(),
-                &mut group.nodes,
-            )
-        })
-        .unzip();
-    let written = nodes
-        .iter_mut()
-        .chain(
-            inner
-                .into_iter()
-                .flatten(),
-        )
-        .flat_map(|node| {
-            [
-                &mut node.args,
-                &mut node.enabled,
-            ]
-            .into_iter()
-            .chain(
-                node.with
-                    .values_mut(),
-            )
-        });
-    written
-        .chain(expressions.values_mut())
-        .chain(values.values_mut())
-        .chain(
-            defaults
-                .into_iter()
-                .flatten(),
-        )
-}
-
-/// Returns the block of each node of the file and of its groups, which may name a group.
-fn cards(document: &mut Document) -> impl Iterator<Item = &mut String> {
-    let inner = document
-        .groups
-        .values_mut()
-        .flat_map(|group| &mut group.nodes);
-    document
-        .nodes
-        .iter_mut()
-        .chain(inner)
-        .map(|node| &mut node.block)
-}
-
-/// Names `to` wherever `value` names `from`, at any depth.
+/// Names `to` where `value` is a reference to `from`.
 fn named(
     value: &mut Value,
     from: &str,
@@ -193,14 +135,5 @@ fn named(
         .map(|reference| reference.kind.key());
     if let Some(key) = key {
         value[key] = to.into();
-    }
-    match value {
-        Value::Array(items) => items
-            .iter_mut()
-            .for_each(|item| named(item, from, to)),
-        Value::Object(fields) => fields
-            .values_mut()
-            .for_each(|field| named(field, from, to)),
-        _ => {}
     }
 }

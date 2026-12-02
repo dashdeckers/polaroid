@@ -68,20 +68,36 @@ impl List {
         document: &'a Document,
         around: &'a Around,
     ) -> Option<&'a [Node]> {
-        let group = match self {
-            List::File => return Some(&document.nodes),
-            List::Group(name) => document
-                .groups
-                .get(name),
+        match self {
             List::Library(name) => around
                 .groups
-                .get(name),
-        };
-        group.map(|group| {
-            group
-                .nodes
-                .as_slice()
-        })
+                .get(name)
+                .map(|group| {
+                    group
+                        .nodes
+                        .as_slice()
+                }),
+            own => own.own(document),
+        }
+    }
+
+    /// Returns the nodes of the list where the file has it; a plugin's group is none of its own.
+    pub(crate) fn own<'a>(
+        &self,
+        document: &'a Document,
+    ) -> Option<&'a [Node]> {
+        match self {
+            List::File => Some(&document.nodes),
+            List::Group(name) => document
+                .groups
+                .get(name)
+                .map(|group| {
+                    group
+                        .nodes
+                        .as_slice()
+                }),
+            List::Library(_) => None,
+        }
     }
 
     /// Returns the nodes of the list to change, or why no edit changes them.

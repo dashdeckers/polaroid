@@ -91,9 +91,9 @@ pub fn free_id(
     list: &List,
     stem: &str,
 ) -> NodeId {
-    let nodes = lists(document)
-        .find(|(own, _)| own == list)
-        .map_or(&[][..], |(_, nodes)| nodes);
+    let nodes = list
+        .own(document)
+        .unwrap_or_default();
     let is_taken = |id: &str| {
         nodes
             .iter()

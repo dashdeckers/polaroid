@@ -2,11 +2,11 @@
 
 use serde_json::Value;
 
-/// Moves what `ui` keeps under the name `from` to `to`, which is a name of a person's now.
-pub(super) fn renamed(
+/// Moves what `ui` keeps under the name `from` to `to`, or drops it where the name is gone.
+pub(super) fn kept(
     ui: &mut Value,
     from: &str,
-    to: &str,
+    to: Option<&str>,
 ) {
     for by_name in ["tags", "chips", "groups"] {
         rekeyed(ui.get_mut(by_name), from, to);
@@ -27,14 +27,15 @@ pub(super) fn renamed(
     }
 }
 
-/// Gives the entry `from` of the object `by_name` the key `to`, if there is one.
+/// Gives the entry `from` of the object `by_name` the key `to`, or takes it out with none.
 fn rekeyed(
     by_name: Option<&mut Value>,
     from: &str,
-    to: &str,
+    to: Option<&str>,
 ) {
     if let Some(Value::Object(by_name)) = by_name
         && let Some(kept) = by_name.shift_remove(from)
+        && let Some(to) = to
     {
         by_name.insert(to.to_owned(), kept);
     }

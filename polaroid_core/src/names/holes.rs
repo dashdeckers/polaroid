@@ -77,7 +77,7 @@ pub(super) fn holes_of(
 }
 
 /// Returns the holes of a group in first-seen order: those its nodes leave open or use in a `with`.
-pub(crate) fn hole_names(group: &Group) -> Vec<&str> {
+pub fn hole_names(group: &Group) -> Vec<&str> {
     let mut found = Vec::new();
     for node in &group.nodes {
         let read = holes_in(&node.args)

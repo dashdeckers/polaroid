@@ -16,8 +16,8 @@ use serde_json::{Map, Value};
 
 pub use self::given::{Given, gives};
 pub(crate) use self::given::{defaults, said};
-pub use self::holes::holes_in;
-pub(crate) use self::holes::{Places, blanked, defaulted, hole_names, object, stand, typed};
+pub(crate) use self::holes::{Places, blanked, defaulted, object, stand, typed};
+pub use self::holes::{hole_names, holes_in};
 pub use self::literal::series;
 pub(crate) use self::named::unread;
 use self::part::is_pointer;

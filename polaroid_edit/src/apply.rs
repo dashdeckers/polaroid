@@ -4,13 +4,16 @@ mod names;
 mod nodes;
 mod pointer;
 mod put;
+mod tidy;
 mod ui;
+mod walk;
 mod wires;
 
 use polaroid_core::Document;
 
 use self::nodes::{add, keep, remove, rename};
 use self::put::put;
+use self::tidy::tidy;
 use crate::edit::{Applied, Around, Came, Edit};
 
 /// Applies `edit` to a copy of `document`: the file after it, or why it cannot be made.
@@ -21,6 +24,7 @@ pub fn apply(
 ) -> Result<Applied, String> {
     let mut after = document.clone();
     let came = made(&mut after, edit)?;
+    tidy(document, &mut after, &came);
     let is_block = |name: &str| {
         around
             .blocks

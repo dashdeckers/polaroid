@@ -116,6 +116,21 @@ impl Came {
         }
     }
 
+    /// Returns the name that the thing now called `name` had before the edit.
+    pub fn was(
+        &self,
+        name: &Name,
+    ) -> Name {
+        let before = |now: Name, (from, to): &(Name, Name)| match now == *to {
+            true => from.clone(),
+            false => now,
+        };
+        self.names
+            .iter()
+            .rev()
+            .fold(name.clone(), before)
+    }
+
     /// Returns what this and then `next` made together, as one edit would say it.
     pub(crate) fn then(
         mut self,

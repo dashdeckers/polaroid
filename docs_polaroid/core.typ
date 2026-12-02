@@ -329,7 +329,8 @@ could be.
   `utils.agg_lists`. Reasons use this text, and the file has the object.
   #example("core/names/reference.rs", "a_reference_reads_as_text_by_its_name_and_the_part_it_reads")
 - *`reference` reads one, a kind says its key, and `holes_in` names each hole of a value,* once
-  for each place it stands in, those a call is given among them. An editor renames a name and
+  for each place it stands in, those a call is given among them. `hole_names` names the holes of a
+  group, each once. An editor renames a name and
   lists the holes of a node with these (@edit), so it never decides on its own what a reference
   is.
   #example("core/names/reference.rs", "a_kind_says_its_key_and_the_holes_in_a_value_are_named_once_for_each_place")

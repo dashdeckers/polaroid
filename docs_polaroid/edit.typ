@@ -176,6 +176,29 @@ its place; these two edits change a name that is there.
   is the order of its sidebar, so no order is kept twice.
   #example("edit/names.rs", "an_entry_is_moved_to_a_place_of_its_list_the_last_at_most")
 
+== What an edit takes along
+
+After an edit is made, `apply` compares the file before it and after it, and drops what the edit
+left with nothing to belong to. It is the third promise: *an edit takes along what follows from
+it, and nothing else.* What was stray before the edit, in a file a person wrote by hand, is left
+alone and shown as the fault it is.
+
+- *A `with` entry goes with the hole an edit takes out of the args,* since the core faults an
+  entry that no hole reads. An entry that gave no hole before the edit stays.
+  #example("edit/tidy.rs", "a_with_entry_goes_with_the_hole_an_edit_takes_out_of_the_args_and_a_stray_one_stays")
+- *A hole that leaves a group leaves the `with` of every card of it,* in the file and in each
+  group.
+  #example("edit/tidy.rs", "a_hole_that_leaves_a_group_leaves_the_with_of_every_card_of_it")
+- *A hole that leaves a function leaves the `with` of every call of it.*
+  #example("edit/tidy.rs", "a_hole_that_leaves_a_function_leaves_the_with_of_every_call_of_it")
+- *What `ui` keeps under a name goes with the name:* its tags and where its chip lies.
+  #example("edit/tidy.rs", "what_ui_keeps_under_a_name_goes_with_the_name")
+- *An entry with no name of a person's goes once nothing names or places it,* and then each
+  such entry that it alone named. It is one of `ui.unnamed`, made where content was pulled or
+  pushed out of a slot; it is placed while a chip of it lies on a canvas or anything names it.
+  An entry with a name of a person's stays, used or not.
+  #example("edit/tidy.rs", "an_entry_with_no_name_of_a_persons_goes_once_nothing_names_or_places_it_then_what_it_named")
+
 == What a window asks of the file
 
 #snip(
