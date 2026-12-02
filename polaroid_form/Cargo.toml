@@ -9,7 +9,12 @@ name = "form"
 path = "../docs_polaroid/form/main.rs"
 
 [dependencies]
+polaroid_core = { path = "../polaroid_core" }
 serde_json = { version = "1", features = ["preserve_order"] }
+
+# the tests draw the form of every built-in block
+[dev-dependencies]
+polaroid_builtins = { path = "../polaroid_builtins" }
 
 [lints]
 workspace = true

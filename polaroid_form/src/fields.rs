@@ -1,0 +1,164 @@
+//! The walk: the fields of a form, from a schema and the value under it.
+
+use polaroid_core::Pointer;
+use polaroid_core::schema::{open, step, takes_null};
+use serde_json::Value;
+
+use crate::control::control;
+use crate::field::{Control, Field, Stands};
+use crate::schema::keyword;
+
+/// The fields found so far, and the defs every `$ref` of the schema points into.
+struct Walk<'a> {
+    defs: &'a Value,
+    found: Vec<Field>,
+}
+
+/// A place the walk is at: its schema, and the value there, if any.
+struct At<'a> {
+    schema: &'a Value,
+    value: Option<&'a Value>,
+    is_required: bool,
+    /// Whether what it stands in is written in the file, and not shown for a default.
+    is_in_file: bool,
+}
+
+/// Returns the fields of a form: what to draw for `value` under `schema`, the value itself first.
+pub fn fields(
+    defs: &Value,
+    schema: &Value,
+    value: &Value,
+) -> Vec<Field> {
+    let mut walk = Walk {
+        defs,
+        found: Vec::new(),
+    };
+    let root = At {
+        schema,
+        value: Some(value),
+        is_required: true,
+        is_in_file: true,
+    };
+    walk.field(&root, &"".into(), "");
+    walk.found
+}
+
+impl Walk<'_> {
+    /// Adds the field of `place`, whose value is at `at` under `key`, then the fields of its parts.
+    fn field(
+        &mut self,
+        place: &At,
+        at: &Pointer,
+        key: &str,
+    ) {
+        let defs = self.defs;
+        let default = keyword(defs, place.schema, "default");
+        let held = place
+            .value
+            .or(default)
+            .unwrap_or(&Value::Null);
+        let control = control(defs, place.schema, held);
+        let may_be_null = takes_null(defs, place.schema);
+        // an object left out is drawn open only where the file wrote what it stands in
+        let is_left_open = place
+            .value
+            .is_none()
+            && place.is_in_file
+            && !may_be_null;
+        let is_shut = control == Control::Object && !held.is_object() && !is_left_open;
+        let schema = open(defs, place.schema);
+        let parts = match is_shut {
+            true => Vec::new(),
+            false => keys(&control, schema, held),
+        };
+        let text = |keyword: Option<&Value>| {
+            keyword
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        };
+        self.found
+            .push(Field {
+                at: at.clone(),
+                label: text(keyword(defs, place.schema, "title")).unwrap_or_else(|| key.to_owned()),
+                help: text(keyword(defs, place.schema, "description")),
+                control,
+                stands: place.stands(default),
+                may_be_null,
+            });
+        for key in parts {
+            let Some(part) = step(defs, schema, &key) else {
+                continue;
+            };
+            let inner = At {
+                schema: part,
+                value: match held {
+                    Value::Array(items) => key
+                        .parse()
+                        .ok()
+                        .and_then(|row: usize| items.get(row)),
+                    held => held.get(&key),
+                },
+                is_required: schema["required"]
+                    .as_array()
+                    .is_some_and(|required| required.contains(&key.as_str().into())),
+                is_in_file: place.is_in_file
+                    && place
+                        .value
+                        .is_some(),
+            };
+            self.field(&inner, &at.join(&key), &key);
+        }
+    }
+}
+
+impl At<'_> {
+    /// Returns how the value stands, `default` being what its schema gives the place left out.
+    fn stands(
+        &self,
+        default: Option<&Value>,
+    ) -> Stands {
+        match (self.value, default) {
+            (Some(shown), _) if !self.is_in_file => Stands::Default(shown.clone()),
+            (Some(Value::Null), _) => Stands::Null,
+            (Some(_), _) => Stands::Given,
+            (None, None) if self.is_required => Stands::Missing,
+            (None, default) => Stands::Default(
+                default
+                    .cloned()
+                    .unwrap_or_default(),
+            ),
+        }
+    }
+}
+
+/// Returns the key of each part drawn under a control: those an object's schema has, else its own.
+fn keys(
+    control: &Control,
+    schema: &Value,
+    held: &Value,
+) -> Vec<String> {
+    match (control, held) {
+        (Control::Object, _) => schema["properties"]
+            .as_object()
+            .into_iter()
+            .flat_map(|properties| {
+                properties
+                    .keys()
+                    .cloned()
+            })
+            .collect(),
+        (Control::Variant(_), Value::Object(tagged)) => tagged
+            .keys()
+            .take(1)
+            .cloned()
+            .collect(),
+        (Control::Map(_), Value::Object(entries)) => entries
+            .keys()
+            .cloned()
+            .collect(),
+        (Control::List(_) | Control::Tuple, Value::Array(items)) => (0..items.len())
+            .map(|row| row.to_string())
+            .collect(),
+        _ => Vec::new(),
+    }
+}

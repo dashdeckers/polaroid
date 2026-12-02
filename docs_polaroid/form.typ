@@ -6,17 +6,77 @@
 The crate `polaroid_form` is how the editor knows what to draw for a value: one walk over a
 JSON Schema and the value under it gives the lines of a form as plain data. It has no window and
 does no Polars work, so each of its rules is a test of values. This chapter grows with the crate;
-so far it has the numbers.
+so far it has the walk over plain schemas, and the numbers.
 
 #snip("../polaroid_form/src/lib.rs", part("pub use"))
 
+== The walk
+
+#snip("../polaroid_form/src/fields.rs", item("fields", body: false))
+#snip(
+  "../polaroid_form/src/field.rs",
+  item("Field"),
+  item("Stands"),
+  item("Control"),
+  item("Format"),
+  item("Choice"),
+)
+
+A form is a list of fields in the order they are drawn, and nothing in it is a widget: it can be
+compared, kept and tested. Each field has the pointer of its value under the form's root, so a
+field is a place (@edit), and a fault of the core's at that pointer is a fault of that field. A
+control with fields of its own, such as an object or a list, has them after it. The walk reads
+the schema with the core's reader (@core) and decides nothing about validity: *a control offers
+and never refuses.*
+
+The walk follows the value, and not the schema. A schema that refers to itself, as Polars'
+`Expr` and `DataType` do, costs only what the value holds.
+
+- *A form is the value itself, then a field for each part,* with the label, the help and the
+  default its schema gives it: the key, the doc comment of the block's field, and `default`.
+  #example("form/fields.rs", "a_form_is_the_value_itself_then_a_field_for_each_part_with_its_label_help_and_default")
+- *A part stands given, null, left out for its default, or missing though required.* A part
+  that is not required and has no default is left out for nothing. A place that may be null
+  says so, since such a place is cleared by a cross.
+  #example("form/fields.rs", "a_part_stands_given_null_left_out_for_its_default_or_missing_though_required")
+- *Every argument of every built-in block is drawn from its schema alone.* No block brings a
+  control, and the walk knows no block. The rows of a `table`, which are any JSON, are the one
+  place it does not read yet.
+  #example("form/fields.rs", "every_argument_of_every_built_in_block_is_drawn_from_its_schema_alone")
+- *A list has a field for each item it holds; an expression is one field; a name is a name.*
+  An expression is drawn as its chain, which is not this crate's, so the walk stops there. A
+  place that holds a reference is a name whatever its schema takes.
+  #example("form/fields.rs", "a_list_has_a_field_for_each_item_it_holds_an_expression_is_one_field_and_a_name_is_a_name")
+- *A choice offers each value with its help, and a variant with fields has them once picked.*
+  A choice is an `enum` or a `oneOf` of `const`s; a variant is a `oneOf` in which a case is an
+  object of one required key, the tag. What a pick writes is in the choice: a tag is written
+  with what each of its required fields starts from.
+  #example("form/fields.rs", "a_choice_offers_each_value_with_its_help_and_a_variant_with_fields_has_them_once_picked")
+- *A held value picks the choice of the same value, and a number by what it is worth,* so `5`
+  picks a choice `5.0`; a tagged value picks its tag, and `Abc` is not `abc`.
+  #example("form/fields.rs", "a_held_value_picks_the_choice_of_the_same_value_and_a_number_by_what_it_is_worth")
+- *An object left out shows its parts with their defaults,* while what it stands in is written,
+  and no deeper: what a part's default holds is drawn too and stands as left out. A part that
+  may be null and is left out is one line.
+  #example("form/fields.rs", "an_object_left_out_shows_its_parts_with_their_defaults_and_what_a_default_holds_is_no_ones")
+- *A map has a field for each entry, and a tuple one for each part.*
+  #example("form/fields.rs", "a_map_has_a_field_for_each_entry_and_a_tuple_one_for_each_part")
+- *A list of a few values is ticks, and a string says what it is for by its `format`:* `path`,
+  `directory`, `color` and `lines`. Any other format is a line of text.
+  #example("form/fields.rs", "a_list_of_a_few_values_is_ticks_and_a_string_says_what_it_is_for_by_its_format")
+- *A new item starts from its default, else null where it may be, else the least it can hold:*
+  nought or the least number its bounds allow, empty text, the first choice, an object of its
+  required parts. A list and a map carry that value for their `+`.
+  #example("form/fields.rs", "a_new_item_starts_from_its_default_else_null_where_it_may_be_else_the_least_it_can_hold")
+- *A definition that holds itself starts as null inside itself,* so no start goes round.
+  #example("form/fields.rs", "a_definition_that_holds_itself_starts_as_null_inside_itself")
+
 == Numbers
 
+#snip("../polaroid_form/src/number.rs", item("Bound"), item("Number"))
+#snip("../polaroid_form/src/number/typed.rs", item("read", body: false))
 #snip(
-  "../polaroid_form/src/number.rs",
-  item("Bound"),
-  item("Number"),
-  item("read", body: false),
+  "../polaroid_form/src/number/handle.rs",
   item("nudged", body: false),
   item("slid", body: false),
 )

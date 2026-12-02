@@ -1,7 +1,7 @@
 //! Schemas: a JSON schema walked one key at a time, and Polars' own schema of an expression.
 
 use polaroid_core::Pointer;
-use polaroid_core::schema::{expr_defs, field};
+use polaroid_core::schema::{expr_defs, field, is_expr, json_type, takes_null};
 use serde_json::{Value, json};
 
 /// Returns the schema at `at` in Polars' schema of an expression.
@@ -59,4 +59,19 @@ fn a_ref_and_a_nullable_are_followed_and_a_field_keeps_what_is_beside_its_ref() 
         at("/n"),
         Some(json!({ "$ref": "#/$defs/Count", "minimum": 0 }))
     );
+}
+
+#[test]
+fn a_schema_says_whether_it_takes_an_expression_or_null_and_its_type_but_for_null() {
+    let defs = expr_defs();
+    let expr = json!({ "$ref": "#/$defs/Expr" });
+    let maybe = json!({ "anyOf": [expr, { "type": "null" }] });
+    assert!(is_expr(defs, &expr) && is_expr(defs, &maybe));
+    assert!(!is_expr(defs, &json!({ "type": "string" })));
+    assert!(takes_null(defs, &maybe) && !takes_null(defs, &expr));
+    let whole = json!({ "type": ["integer", "null"] });
+    assert!(takes_null(defs, &whole));
+    assert_eq!(json_type(&whole), "integer");
+    assert_eq!(json_type(&json!({ "type": "array" })), "array");
+    assert_eq!(json_type(&json!({})), "");
 }

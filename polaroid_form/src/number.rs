@@ -1,6 +1,13 @@
 //! A number field: how what a person types, drags or slides is read and written.
 
+use polaroid_core::schema::json_type;
 use serde_json::{Number as Json, Value};
+
+mod handle;
+mod typed;
+
+pub use self::handle::{nudged, slid};
+pub use self::typed::read;
 
 /// A bound of a number field: the number, and whether the number itself is out.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -29,7 +36,7 @@ impl Number {
             at(open, true).or_else(|| at(closed, false))
         };
         Number {
-            is_whole: schema["type"] == "integer",
+            is_whole: json_type(schema) == "integer",
             least: bound("minimum", "exclusiveMinimum"),
             most: bound("maximum", "exclusiveMaximum"),
             step: schema["multipleOf"]
@@ -56,6 +63,22 @@ impl Number {
             .filter(|most| value > most.at || (most.is_out && value == most.at))
             .map(|most| said(most, "at most", "less than"));
         low.or(high)
+    }
+
+    /// Returns nought as the field writes it, or the least its bounds allow where nought is out.
+    pub fn start(&self) -> Json {
+        self.writes(self.moved(0.0, 0.0, self.step_from(1.0)), 0.into())
+    }
+
+    /// Returns `at` as the field writes it, never `-0`, or `otherwise` where `at` is no number.
+    fn writes(
+        &self,
+        at: f64,
+        otherwise: Json,
+    ) -> Json {
+        Json::from_f64(at + 0.0)
+            .and_then(|float| written(float, self))
+            .unwrap_or(otherwise)
     }
 
     /// Returns the step of a handle that starts at `began`: the field's, or a tenth of its size.
@@ -106,100 +129,6 @@ impl Number {
             None => moved,
         }
     }
-}
-
-/// Reads what a person typed: the number to write, or why it is none yet.
-pub fn read(
-    text: &str,
-    number: &Number,
-) -> Result<Json, String> {
-    let typed = text.trim();
-    let none = || format!("`{typed}` is no number");
-    if let Ok(whole) = typed.parse::<u64>() {
-        return written(whole.into(), number).ok_or_else(none);
-    }
-    if let Ok(whole) = typed.parse::<i64>() {
-        return written(whole.into(), number).ok_or_else(none);
-    }
-    // a comma is the point of a number that is not whole and has no point
-    let pointed = match number.is_whole || typed.contains('.') {
-        true => typed.to_owned(),
-        false => typed.replacen(',', ".", 1),
-    };
-    let read = pointed
-        .parse::<f64>()
-        .ok()
-        .filter(|read| read.is_finite())
-        .ok_or_else(none)?;
-    let is_lost = read == 0.0 && pointed.contains(|digit: char| ('1'..='9').contains(&digit));
-    if is_lost {
-        return Err(format!("`{typed}` is too small to write"));
-    }
-    match number.is_whole {
-        true if read.fract() != 0.0 => Err(format!("`{typed}` is no whole number")),
-        true if read.abs() >= 2f64.powi(53) => Err(format!("`{typed}` is too large to write so")),
-        true => Ok((read as i64).into()),
-        false => Json::from_f64(read + 0.0).ok_or_else(none),
-    }
-}
-
-/// Returns the number `steps` handle steps from where the drag began.
-pub fn nudged(
-    began: &Json,
-    steps: i64,
-    number: &Number,
-) -> Json {
-    if steps == 0 {
-        return began.clone();
-    }
-    let from = began
-        .as_f64()
-        .unwrap_or_default();
-    // a number that is not whole starts on the whole number of the side it moves to
-    let from = match (number.is_whole, steps < 0) {
-        (true, true) => from.ceil(),
-        (true, false) => from.floor(),
-        (false, _) => from,
-    };
-    let moved = number.moved(from, steps as f64, number.step_from(from));
-    written(
-        Json::from_f64(moved + 0.0).unwrap_or_else(|| began.clone()),
-        number,
-    )
-    .unwrap_or_else(|| began.clone())
-}
-
-/// Returns the number a slider stands for at `share` of its way between the field's bounds.
-pub fn slid(
-    share: f64,
-    number: &Number,
-) -> Json {
-    let (Some(least), Some(most)) = (number.least, number.most) else {
-        return 0.into();
-    };
-    let step = number
-        .step
-        .unwrap_or_else(|| match number.is_whole {
-            true => 1.0,
-            false => 10f64.powf(
-                (most.at - least.at)
-                    .abs()
-                    .log10()
-                    .floor()
-                    - 2.0,
-            ),
-        });
-    let steps = (share.clamp(0.0, 1.0) * (most.at - least.at) / step).round();
-    let moved = number.moved(least.at, steps, step);
-    let moved = match number.refuses(moved) {
-        Some(_) => number.moved(least.at, 1.0, step),
-        None => moved,
-    };
-    written(
-        Json::from_f64(moved + 0.0).unwrap_or_else(|| 0.into()),
-        number,
-    )
-    .unwrap_or_else(|| 0.into())
 }
 
 /// Returns `read` as the field writes it: whole in a whole field, a float in any other.

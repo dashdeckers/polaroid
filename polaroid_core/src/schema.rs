@@ -76,7 +76,7 @@ pub fn open<'a>(
 }
 
 /// Checks whether `schema` is a `$ref` to Polars' `Expr`, nullable or not.
-pub(crate) fn is_expr(
+pub fn is_expr(
     defs: &Value,
     schema: &Value,
 ) -> bool {
@@ -85,7 +85,7 @@ pub(crate) fn is_expr(
 }
 
 /// Returns the JSON type of `schema`, leaving out `null`.
-pub(crate) fn json_type(schema: &Value) -> &str {
+pub fn json_type(schema: &Value) -> &str {
     match &schema["type"] {
         Value::String(kind) => kind,
         Value::Array(kinds) => kinds
@@ -98,7 +98,7 @@ pub(crate) fn json_type(schema: &Value) -> &str {
 }
 
 /// Checks whether `schema` takes null: as a type, as an option, or in every part of an `allOf`.
-pub(crate) fn takes_null(
+pub fn takes_null(
     defs: &Value,
     schema: &Value,
 ) -> bool {
