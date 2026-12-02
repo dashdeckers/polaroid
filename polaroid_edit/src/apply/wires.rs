@@ -5,7 +5,8 @@ use std::mem;
 
 use polaroid_core::{Document, FrameId, Name, Node, NodeId};
 
-use crate::place::{List, lists};
+use crate::file::lists;
+use crate::place::List;
 
 /// Leads what read the frames of `node`, which stood in `list`, to the id `to`, or to nothing.
 pub(super) fn follow(
@@ -104,7 +105,7 @@ pub(super) fn unplug(
 }
 
 /// Takes the nulls off the end of `inputs`, so that a node that reads nothing writes none.
-pub(super) fn trim(inputs: &mut Vec<Option<FrameId>>) {
+pub(crate) fn trim(inputs: &mut Vec<Option<FrameId>>) {
     while let Some(None) = inputs.last() {
         inputs.pop();
     }

@@ -1,0 +1,106 @@
+//! A fragment: nodes with the names they need, which a copy takes and a paste brings.
+
+mod paste;
+
+use indexmap::IndexMap;
+use polaroid_core::{Document, Group, Name, Node};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+pub use self::paste::pasted;
+use crate::file::names;
+use crate::place::List;
+use crate::questions::users;
+use crate::ui::{corner, moved};
+
+/// Nodes and the entries they name: what a copy takes and a paste brings.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Fragment {
+    pub nodes: Vec<Node>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub expressions: IndexMap<Name, Value>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub values: IndexMap<Name, Value>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub groups: IndexMap<Name, Group>,
+}
+
+impl Fragment {
+    /// Returns the fragment with its nodes moved so that their top left lies at `x` and `y`.
+    pub fn moved_to(
+        mut self,
+        x: f64,
+        y: f64,
+    ) -> Fragment {
+        if let Some((left, top)) = corner(&self.nodes) {
+            for node in &mut self.nodes {
+                moved(node, (x - left, y - top));
+            }
+        }
+        self
+    }
+
+    /// Returns the fragment as a file like `document`, so that what reads a file reads it.
+    pub(crate) fn file(
+        &self,
+        document: &Document,
+    ) -> Document {
+        Document {
+            polars: document
+                .polars
+                .clone(),
+            directory: document
+                .directory
+                .clone(),
+            nodes: self.nodes.clone(),
+            keep: Vec::new(),
+            expressions: self
+                .expressions
+                .clone(),
+            values: self.values.clone(),
+            groups: self.groups.clone(),
+            ui: Value::Null,
+        }
+    }
+}
+
+/// Returns the nodes at these places with the names they need, to keep on the clipboard.
+pub fn copied(
+    document: &Document,
+    list: &List,
+    at: &[usize],
+) -> Fragment {
+    let nodes = list
+        .own(document)
+        .unwrap_or_default()
+        .iter()
+        .enumerate()
+        .filter(|(place, _)| at.contains(place))
+        .map(|(_, node)| node.clone())
+        .collect();
+    let mut part = Document {
+        nodes,
+        keep: Vec::new(),
+        ui: Value::Null,
+        ..document.clone()
+    };
+    let unused = |part: &Document| {
+        names(part)
+            .find(|name| users(part, name).is_empty())
+            .cloned()
+    };
+    while let Some(name) = unused(&part) {
+        part.expressions
+            .shift_remove(&name);
+        part.values
+            .shift_remove(&name);
+        part.groups
+            .shift_remove(&name);
+    }
+    Fragment {
+        nodes: part.nodes,
+        expressions: part.expressions,
+        values: part.values,
+        groups: part.groups,
+    }
+}

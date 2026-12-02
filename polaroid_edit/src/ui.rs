@@ -4,7 +4,7 @@ use polaroid_core::Node;
 use serde_json::Value;
 
 /// Moves what `ui` keeps under the name `from` to `to`, or drops it where the name is gone.
-pub(super) fn kept(
+pub(crate) fn kept(
     ui: &mut Value,
     from: &str,
     to: Option<&str>,
@@ -43,7 +43,7 @@ fn rekeyed(
 }
 
 /// Returns the least `ui.x` and the least `ui.y` of `nodes`, where any of them has a place.
-pub(super) fn corner<'a>(nodes: impl IntoIterator<Item = &'a Node> + Clone) -> Option<(f64, f64)> {
+pub(crate) fn corner<'a>(nodes: impl IntoIterator<Item = &'a Node> + Clone) -> Option<(f64, f64)> {
     let least = |key: &str| {
         nodes
             .clone()
@@ -52,4 +52,16 @@ pub(super) fn corner<'a>(nodes: impl IntoIterator<Item = &'a Node> + Clone) -> O
             .min_by(f64::total_cmp)
     };
     least("x").zip(least("y"))
+}
+
+/// Moves the place of `node` by `by`, where it has one.
+pub(crate) fn moved(
+    node: &mut Node,
+    (right, down): (f64, f64),
+) {
+    for (key, by) in [("x", right), ("y", down)] {
+        if let Some(at) = node.ui[key].as_f64() {
+            node.ui[key] = (at + by).into();
+        }
+    }
 }

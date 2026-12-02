@@ -5,14 +5,15 @@ use polaroid_core::names::reference;
 use polaroid_core::{Document, Name};
 use serde_json::Value;
 
-use super::ui::kept;
-use super::walk::{each, names, nodes, parts};
+use super::walk::{each, nodes, parts};
 use crate::edit::Came;
+use crate::file::names;
 use crate::place::List;
 use crate::questions::is_to;
+use crate::ui::kept;
 
 /// Gives the expression, value or group `from` the name `to`, everywhere it is named.
-pub(super) fn rename(
+pub(crate) fn rename(
     document: &mut Document,
     from: &Name,
     to: &Name,
@@ -37,7 +38,7 @@ pub(super) fn rename(
     let mut name = |value: &mut Value| named(value, from.as_str(), to.as_str());
     parts(document).for_each(|part| each(part, &mut name));
     nodes(document)
-        .filter(|card| card.block == from.as_str())
+        .filter(|card| inner.is_some() && card.block == from.as_str())
         .for_each(|card| card.block = to.to_string());
     kept(&mut document.ui, from.as_str(), Some(to.as_str()));
     let mut came = Came::default();

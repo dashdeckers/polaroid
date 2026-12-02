@@ -1,17 +1,17 @@
 //! The nodes of a group put where a card of it stood, meaning alone what they meant under it.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::iter::repeat_n;
 
 use polaroid_core::names::fill;
 use polaroid_core::{Document, FrameId, Name, Node, NodeId};
 use serde_json::{Map, Value};
 
-use super::ui::corner;
 use super::wires::{is_port, led, trim};
 use crate::edit::{Around, Came};
+use crate::free::fresh;
 use crate::place::Spot;
-use crate::questions::numbered;
+use crate::ui::{corner, moved};
 
 /// What a wire inside a group reads once its nodes stand in the list of a card of it.
 struct Leads<'a> {
@@ -90,7 +90,12 @@ pub(super) fn ungroup(
             .filter(|node| node.block == "input")
             .map(|node| &node.id)
             .collect(),
-        ids: fresh(&inner, nodes),
+        ids: fresh(
+            inner
+                .iter()
+                .copied(),
+            nodes,
+        ),
     };
     let mut given = group
         .defaults
@@ -102,12 +107,7 @@ pub(super) fn ungroup(
             .copied(),
     )
     .zip(corner([&card]))
-    .map(|((x, y), (to_x, to_y))| {
-        [
-            ("x", to_x - x),
-            ("y", to_y - y),
-        ]
-    });
+    .map(|((x, y), (to_x, to_y))| (to_x - x, to_y - y));
     let alone = inner
         .iter()
         .map(|node| alone(node, &given, &leads, shift))
@@ -134,35 +134,12 @@ pub(super) fn ungroup(
     Ok(came)
 }
 
-/// Returns the id each of `inner` takes among `nodes`: its own, or a fresh one where it is taken.
-fn fresh<'a>(
-    inner: &[&'a Node],
-    nodes: &[Node],
-) -> HashMap<&'a NodeId, NodeId> {
-    let mut taken: HashSet<String> = nodes
-        .iter()
-        .map(|node| node.id.to_string())
-        .collect();
-    let mut id = |node: &'a Node| {
-        let id = match taken.contains(node.id.as_str()) {
-            true => numbered(&node.block, 1, |id| taken.contains(id)),
-            false => node.id.to_string(),
-        };
-        taken.insert(id.clone());
-        (&node.id, NodeId::from(id.as_str()))
-    };
-    inner
-        .iter()
-        .map(|node| id(node))
-        .collect()
-}
-
 /// Returns `node` as it stands alone: its holes filled by `given`, its wires led, moved by `shift`.
 fn alone(
     node: &Node,
     given: &Map<String, Value>,
     leads: &Leads,
-    shift: Option<[(&str, f64); 2]>,
+    shift: Option<(f64, f64)>,
 ) -> Result<Node, String> {
     let mut node = node.clone();
     let mut open = given.clone();
@@ -188,13 +165,8 @@ fn alone(
     {
         node.id = id.clone();
     }
-    for (key, by) in shift
-        .into_iter()
-        .flatten()
-    {
-        if let Some(at) = node.ui[key].as_f64() {
-            node.ui[key] = (at + by).into();
-        }
+    if let Some(by) = shift {
+        moved(&mut node, by);
     }
     Ok(node)
 }

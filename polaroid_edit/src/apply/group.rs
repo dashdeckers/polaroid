@@ -10,12 +10,12 @@ use polaroid_core::{Document, FrameId, Group, Name, Node, NodeId};
 use serde_json::{Map, Value, json};
 
 use self::ports::{Port, Stood, has, plain, port, ports, wires};
-use super::ui::corner;
-use super::walk::names;
 use super::wires::{is_port, led};
 use crate::edit::Came;
+use crate::file::names;
+use crate::free::numbered;
 use crate::place::List;
-use crate::questions::numbered;
+use crate::ui::corner;
 
 /// Moves the nodes at `places` of `list` into a new group `name`, and puts a card of it there.
 pub(super) fn group(

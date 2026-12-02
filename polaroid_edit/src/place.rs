@@ -1,7 +1,6 @@
 //! Where a node stands, and a place in a node or in the file.
 
 use std::fmt;
-use std::iter::once;
 
 use polaroid_core::{Document, Name, Node, Pointer};
 use serde::{Deserialize, Serialize};
@@ -37,28 +36,6 @@ pub enum Root {
     Node(Spot),
     /// The file: an expression, a value, a group, the directory, or its `ui`.
     File,
-}
-
-/// Returns each list of the file with its nodes: the file's own, then each group's.
-pub(crate) fn lists(document: &Document) -> impl Iterator<Item = (List, &[Node])> {
-    let groups = document
-        .groups
-        .iter()
-        .map(|(name, group)| {
-            (
-                List::Group(name.clone()),
-                group
-                    .nodes
-                    .as_slice(),
-            )
-        });
-    once((
-        List::File,
-        document
-            .nodes
-            .as_slice(),
-    ))
-    .chain(groups)
 }
 
 impl List {

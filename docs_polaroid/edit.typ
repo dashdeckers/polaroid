@@ -172,6 +172,9 @@ its place; these two edits change a name that is there.
   is empty", and a name the file lacks is none to rename: "the file has nothing called `nope`".
   A thing renamed to its own name is as it was.
   #example("edit/names.rs", "a_name_the_core_refuses_is_refused_in_its_words_and_a_name_the_file_lacks_is_none")
+- *A value with the name of a block is no group, so no node of that block follows it.* Only a
+  group is the block of a card; an expression or a value may share its name with a block.
+  #example("edit/names.rs", "a_value_with_the_name_of_a_block_is_no_group_so_no_node_of_that_block_follows_it")
 - *An entry is moved to a place of its list, the last at most.* The order of a list of the file
   is the order of its sidebar, so no order is kept twice.
   #example("edit/names.rs", "an_entry_is_moved_to_a_place_of_its_list_the_last_at_most")
@@ -242,6 +245,9 @@ alone and shown as the fault it is.
   "../polaroid_edit/src/questions.rs",
   item("users", body: false),
   item("holes", body: false),
+)
+#snip(
+  "../polaroid_edit/src/free.rs",
   item("free_id", body: false),
   item("free_name", body: false),
 )
@@ -257,3 +263,31 @@ alone and shown as the fault it is.
 - *A free name is the stem, or the stem numbered from two, that nothing has:* no expression,
   value or group of the file, no block and no group of a plugin.
   #example("edit/questions.rs", "a_free_name_is_the_stem_or_the_stem_numbered_from_two_that_nothing_has")
+
+== Copy and paste
+
+#snip(
+  "../polaroid_edit/src/fragment.rs",
+  item("Fragment"),
+  item("copied", body: false),
+)
+#snip("../polaroid_edit/src/fragment/paste.rs", item("pasted", body: false))
+
+A fragment is what a clipboard keeps: it is written as JSON and read again. `pasted` makes no
+change itself: it returns the edit, several as one, that `apply` makes or refuses like any other.
+
+- *A copy takes the nodes with every name they need, and nothing else:* the expressions and
+  values they name, the groups of their cards, and what those name in turn.
+  #example("edit/fragment.rs", "a_copy_takes_the_nodes_with_every_name_they_need_and_nothing_else")
+- *A paste puts the names the file lacks, then adds the nodes under fresh ids.*
+  #example("edit/fragment.rs", "a_paste_puts_the_names_the_file_lacks_then_adds_the_nodes_under_fresh_ids")
+- *A pasted name the file has is used where it is the same, and comes in under a free name
+  otherwise,* `clean_2`, with everything pasted naming the new one. What named it is then no
+  longer the same as the file's, and comes in anew as well.
+  #example("edit/fragment.rs", "a_pasted_name_the_file_has_is_used_where_it_is_the_same_and_comes_in_under_a_free_name_else")
+- *A pasted wire follows a pasted node, stays on a node of the list, and is unwired otherwise,*
+  so a paste brings no wire to a node that is not there.
+  #example("edit/fragment.rs", "a_pasted_wire_follows_a_pasted_node_stays_on_a_node_of_the_list_and_is_unwired_otherwise")
+- *A fragment is moved so that its top left lies where it is pasted,* its nodes as far from
+  each other as they were. A node without a place gets none.
+  #example("edit/fragment.rs", "a_fragment_is_moved_so_that_its_top_left_lies_where_it_is_pasted")

@@ -1,17 +1,24 @@
-//! Questions a window asks of the file: who names a name, the holes of a node, a free id or name.
+//! Questions a window asks of the file: who names a name, and the holes of a node.
 
 use polaroid_core::names::{Kind, Reference, holes_in, reference};
-use polaroid_core::{Document, Name, NodeId, Pointer};
+use polaroid_core::{Document, Name, Pointer};
 use serde_json::Value;
 
 use crate::edit::Around;
-use crate::place::{List, Place, Root, Spot, lists};
+use crate::file::lists;
+use crate::place::{Place, Root, Spot};
 
 /// Returns every place that names `name`: a reference to it, or the block of a card of it.
 pub fn users(
     document: &Document,
     name: &Name,
 ) -> Vec<Place> {
+    let is_entry = document
+        .expressions
+        .contains_key(name)
+        || document
+            .values
+            .contains_key(name);
     let name = name.as_str();
     let mut found = Vec::new();
     for (list, nodes) in lists(document) {
@@ -23,7 +30,7 @@ pub fn users(
                 list: list.clone(),
                 at,
             });
-            if node.block == name {
+            if !is_entry && node.block == name {
                 found.push(Place {
                     root: root.clone(),
                     at: "/block".into(),
@@ -85,56 +92,6 @@ pub fn holes(
     found
 }
 
-/// Returns an id no node of `list` has: `limit_1`, `limit_2`, …
-pub fn free_id(
-    document: &Document,
-    list: &List,
-    stem: &str,
-) -> NodeId {
-    let nodes = list
-        .own(document)
-        .unwrap_or_default();
-    let is_taken = |id: &str| {
-        nodes
-            .iter()
-            .any(|node| node.id.as_str() == id)
-    };
-    numbered(stem, 1, is_taken)
-        .as_str()
-        .into()
-}
-
-/// Returns a name no expression, value, group or block has: `clean`, `clean_2`, …
-pub fn free_name(
-    document: &Document,
-    around: &Around,
-    stem: &str,
-) -> Name {
-    let is_taken = |name: &str| {
-        document
-            .expressions
-            .contains_key(name)
-            || document
-                .values
-                .contains_key(name)
-            || document
-                .groups
-                .contains_key(name)
-            || around
-                .groups
-                .contains_key(name)
-            || around
-                .blocks
-                .contains(name)
-    };
-    match is_taken(stem) {
-        true => numbered(stem, 2, is_taken)
-            .as_str()
-            .into(),
-        false => stem.into(),
-    }
-}
-
 /// Checks whether `reference` names the expression or the value `name`.
 pub(crate) fn is_to(
     reference: &Reference,
@@ -171,21 +128,5 @@ fn named(
             root: root.clone(),
             at,
         });
-    }
-}
-
-/// Returns the first of `stem_n`, with `n` from `from` on, that `is_taken` does not know.
-pub(crate) fn numbered(
-    stem: &str,
-    from: usize,
-    is_taken: impl Fn(&str) -> bool,
-) -> String {
-    let mut n = from;
-    loop {
-        let name = format!("{stem}_{n}");
-        if !is_taken(&name) {
-            return name;
-        }
-        n += 1;
     }
 }

@@ -1,10 +1,10 @@
 //! Expressions, values and groups renamed and moved, and what follows a name.
 
 use polaroid_core::Name;
-use polaroid_edit::{Edit, List, Spot};
+use polaroid_edit::{Edit, List, Spot, users};
 use serde_json::{Value, json};
 
-use super::{Result, after, applied, refused};
+use super::{Result, after, applied, document, in_node, refused};
 
 /// Returns a file whose nodes, named things and defaults name `clean`, `limits` and `trim`.
 pub(super) fn file() -> Value {
@@ -147,5 +147,25 @@ fn an_entry_is_moved_to_a_place_of_its_list_the_last_at_most() -> Result {
     assert_eq!(keys(&file_after["groups"]), ["outer", "trim"]);
     let why = refused(file(), Edit::Order("nope".into(), 0))?;
     assert_eq!(why, "the file has nothing called `nope`");
+    Ok(())
+}
+
+#[test]
+fn a_value_with_the_name_of_a_block_is_no_group_so_no_node_of_that_block_follows_it() -> Result {
+    let args = json!({ "n": { "$value": "limit" } });
+    let file = json!({
+        "nodes": [{ "id": "a", "block": "limit", "args": args }],
+        "values": { "limit": 5 },
+    });
+    assert_eq!(
+        users(&document(file.clone())?, &Name::from("limit")),
+        [in_node(0, "/args/n")]
+    );
+    let file_after = after(file, rename("limit", "cap"))?;
+    assert_eq!(file_after["nodes"][0]["block"], "limit");
+    assert_eq!(
+        file_after["nodes"][0]["args"]["n"],
+        json!({ "$value": "cap" })
+    );
     Ok(())
 }

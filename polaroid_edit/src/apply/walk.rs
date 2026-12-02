@@ -1,6 +1,6 @@
 //! Every part of the file a reference may stand in, and every value in such a part.
 
-use polaroid_core::{Document, Name, Node};
+use polaroid_core::{Document, Node};
 use serde_json::Value;
 
 /// Returns each node of the file and of its groups.
@@ -78,21 +78,4 @@ pub(super) fn each(
             .for_each(|field| each(field, visit)),
         _ => {}
     }
-}
-
-/// Returns the names of the expressions, the values and the groups of `document`.
-pub(super) fn names(document: &Document) -> impl Iterator<Item = &Name> {
-    document
-        .expressions
-        .keys()
-        .chain(
-            document
-                .values
-                .keys(),
-        )
-        .chain(
-            document
-                .groups
-                .keys(),
-        )
 }

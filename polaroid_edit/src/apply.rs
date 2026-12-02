@@ -1,15 +1,14 @@
 //! `apply`: an edit made on a copy of the document, whole or not at all.
 
 mod group;
-mod names;
+pub(crate) mod names;
 mod nodes;
 mod pointer;
 mod put;
 mod tidy;
-mod ui;
 mod ungroup;
 mod walk;
-mod wires;
+pub(crate) mod wires;
 
 use polaroid_core::Document;
 

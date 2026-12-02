@@ -6,11 +6,12 @@ use polaroid_core::names::{Kind, hole_names, holes_in, reference};
 use polaroid_core::{Document, Name, Node};
 use serde_json::{Map, Value};
 
-use super::ui::kept;
-use super::walk::{each, names, nodes, parts};
+use super::walk::{each, nodes, parts};
 use crate::edit::Came;
-use crate::place::{Spot, lists};
+use crate::file::{lists, names};
+use crate::place::Spot;
 use crate::questions::users;
+use crate::ui::kept;
 
 /// Drops from `after` what the edit that made it of `before` left with nothing to belong to.
 pub(super) fn tidy(
