@@ -1,5 +1,6 @@
 //! What `ui` keeps under the name of an expression, a value or a group.
 
+use polaroid_core::Node;
 use serde_json::Value;
 
 /// Moves what `ui` keeps under the name `from` to `to`, or drops it where the name is gone.
@@ -39,4 +40,16 @@ fn rekeyed(
     {
         by_name.insert(to.to_owned(), kept);
     }
+}
+
+/// Returns the least `ui.x` and the least `ui.y` of `nodes`, where any of them has a place.
+pub(super) fn corner<'a>(nodes: impl IntoIterator<Item = &'a Node> + Clone) -> Option<(f64, f64)> {
+    let least = |key: &str| {
+        nodes
+            .clone()
+            .into_iter()
+            .filter_map(|node| node.ui[key].as_f64())
+            .min_by(f64::total_cmp)
+    };
+    least("x").zip(least("y"))
 }

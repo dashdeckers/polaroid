@@ -1,19 +1,23 @@
 //! `apply`: an edit made on a copy of the document, whole or not at all.
 
+mod group;
 mod names;
 mod nodes;
 mod pointer;
 mod put;
 mod tidy;
 mod ui;
+mod ungroup;
 mod walk;
 mod wires;
 
 use polaroid_core::Document;
 
+use self::group::group;
 use self::nodes::{add, keep, remove, rename};
 use self::put::put;
 use self::tidy::tidy;
+use self::ungroup::ungroup;
 use crate::edit::{Applied, Around, Came, Edit};
 
 /// Applies `edit` to a copy of `document`: the file after it, or why it cannot be made.
@@ -23,7 +27,7 @@ pub fn apply(
     edit: &Edit,
 ) -> Result<Applied, String> {
     let mut after = document.clone();
-    let came = made(&mut after, edit)?;
+    let came = made(&mut after, around, edit)?;
     tidy(document, &mut after, &came);
     let is_block = |name: &str| {
         around
@@ -42,6 +46,7 @@ pub fn apply(
 /// Makes `edit` in `document`, which the caller drops if it fails halfway.
 fn made(
     document: &mut Document,
+    around: &Around,
     edit: &Edit,
 ) -> Result<Came, String> {
     match edit {
@@ -55,10 +60,12 @@ fn made(
         Edit::RenameNode(spot, id) => rename(document, spot, id),
         Edit::RenameName(from, to) => names::rename(document, from, to),
         Edit::Order(name, to) => names::order(document, name, *to),
+        Edit::Group(list, places, name) => group(document, list, places, name),
+        Edit::Ungroup(spot) => ungroup(document, around, spot),
         Edit::All(edits) => edits
             .iter()
             .try_fold(Came::default(), |came, edit| {
-                Ok(came.then(made(document, edit)?))
+                Ok(came.then(made(document, around, edit)?))
             }),
     }
 }

@@ -49,7 +49,7 @@ pub(super) fn follow(
 }
 
 /// Leads each wire of `list`, and each kept frame if it is the file's, where `turned` says.
-fn led(
+pub(super) fn led(
     document: &mut Document,
     list: &List,
     turned: impl Fn(&FrameId) -> Option<Option<FrameId>>,
@@ -108,4 +108,9 @@ pub(super) fn trim(inputs: &mut Vec<Option<FrameId>>) {
     while let Some(None) = inputs.last() {
         inputs.pop();
     }
+}
+
+/// Checks whether `node` is a port of a group: an `input` or an `output`.
+pub(super) fn is_port(node: &Node) -> bool {
+    matches!(node.block.as_str(), "input" | "output")
 }

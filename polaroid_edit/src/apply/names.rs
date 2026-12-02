@@ -6,10 +6,10 @@ use polaroid_core::{Document, Name};
 use serde_json::Value;
 
 use super::ui::kept;
-use super::walk::{each, nodes, parts};
+use super::walk::{each, names, nodes, parts};
 use crate::edit::Came;
 use crate::place::List;
-use crate::questions::names;
+use crate::questions::is_to;
 
 /// Gives the expression, value or group `from` the name `to`, everywhere it is named.
 pub(super) fn rename(
@@ -20,20 +20,7 @@ pub(super) fn rename(
     if from == to {
         return Ok(Came::default());
     }
-    let others = document
-        .expressions
-        .keys()
-        .chain(
-            document
-                .values
-                .keys(),
-        )
-        .chain(
-            document
-                .groups
-                .keys(),
-        )
-        .filter(|name| *name != from);
+    let others = names(document).filter(|name| *name != from);
     if let Some(why) = Name::refused(others.chain([to])) {
         return Err(why);
     }
@@ -56,13 +43,7 @@ pub(super) fn rename(
     let mut came = Came::default();
     if let Some(inner) = inner {
         let (from, to) = (List::Group(from.clone()), List::Group(to.clone()));
-        let stood = Came::of(&from, (0..inner).map(Some));
-        came.nodes.extend(
-            stood
-                .nodes
-                .into_values()
-                .map(|stood| (to.clone(), stood)),
-        );
+        came = Came::from(&to, &from, (0..inner).map(Some));
         came.nodes
             .insert(from, Vec::new());
     }
@@ -131,7 +112,7 @@ fn named(
     to: &str,
 ) {
     let key = reference(value)
-        .filter(|reference| names(reference, from))
+        .filter(|reference| is_to(reference, from))
         .map(|reference| reference.kind.key());
     if let Some(key) = key {
         value[key] = to.into();

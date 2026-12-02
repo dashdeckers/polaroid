@@ -7,7 +7,7 @@ use polaroid_core::{Document, Name, Node};
 use serde_json::{Map, Value};
 
 use super::ui::kept;
-use super::walk::{each, nodes, parts};
+use super::walk::{each, names, nodes, parts};
 use crate::edit::Came;
 use crate::place::{Spot, lists};
 use crate::questions::users;
@@ -148,23 +148,6 @@ fn is_placed(
         .flat_map(Map::values)
         .any(|group| lies(&group["chips"]));
     lies(&ui["chips"]) || in_group || !users(document, name).is_empty()
-}
-
-/// Returns the names of the expressions, the values and the groups of `document`.
-fn names(document: &Document) -> impl Iterator<Item = &Name> {
-    document
-        .expressions
-        .keys()
-        .chain(
-            document
-                .values
-                .keys(),
-        )
-        .chain(
-            document
-                .groups
-                .keys(),
-        )
 }
 
 /// Returns each hole of `node`, as it stands in its args and its `enabled`.

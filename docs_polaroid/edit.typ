@@ -176,6 +176,43 @@ its place; these two edits change a name that is there.
   is the order of its sidebar, so no order is kept twice.
   #example("edit/names.rs", "an_entry_is_moved_to_a_place_of_its_list_the_last_at_most")
 
+== A group made, and a card ungrouped
+
+`Group` moves nodes of a list into a new group and leaves one card of it. `Ungroup` is its
+reverse for one card: the group stays in the file, used or not.
+
+- *A group takes the nodes, and a card of it stands where the first of them stood,* at the top
+  left of what it took. The card is `part_1` for a group `part`. `Came` says which nodes of the
+  group stood where in the list. What a node gave itself in its `with` stays its own.
+  #example("edit/group.rs", "a_group_takes_the_nodes_and_a_card_of_it_stands_where_the_first_of_them_stood")
+- *A frame read from outside is an input of the group, and one read outside or kept is an
+  output.* Each such frame is one port, `in_1`, `out_1`, however many nodes read it; the card
+  is wired to what the inputs stand for, and what read a node now reads the card.
+  #example("edit/group.rs", "a_frame_read_from_outside_is_an_input_of_the_group_and_one_read_outside_or_kept_an_output")
+- *A hole the nodes of a group leave open is given by its card from above,* as `{"$arg": "n"}`,
+  so nodes grouped inside a group read its holes as before. The ports of a group are not
+  grouped.
+  #example("edit/group.rs", "a_hole_the_nodes_of_a_group_leave_open_is_given_by_its_card_from_above")
+- *A group of no node, of a node the list lacks, or under a name that is taken is refused.*
+  #example("edit/group.rs", "a_group_of_no_node_of_a_node_the_list_lacks_or_under_a_name_that_is_taken_is_refused")
+- *A card ungrouped right after its group was made leaves the nodes as they were:* their ids,
+  wires, kept frames and places.
+  #example("edit/group.rs", "a_card_ungrouped_right_after_its_group_was_made_leaves_the_nodes_as_they_were")
+- *A hole of an ungrouped node is filled with what the card gave, or the group's default,* by
+  the core's `fill` (@core), so the node means alone what it meant under the card. A hole the
+  node gives itself stays. Where the file cannot write what a hole was given, the card is not
+  ungrouped, and the reason says why.
+  #example("edit/group.rs", "a_hole_of_an_ungrouped_node_is_filled_with_what_the_card_gave_or_the_groups_default")
+- *An ungrouped node takes a fresh id where its own is taken, and lies where the card lay,*
+  the nodes as far from each other as in the group.
+  #example("edit/group.rs", "an_ungrouped_node_takes_a_fresh_id_where_its_own_is_taken_and_lies_where_the_card_lay")
+- *What read an ungrouped card reads what its output read, and an unwired end unwires.* A kept
+  frame follows, or is let go where nothing is left to keep.
+  #example("edit/group.rs", "what_read_an_ungrouped_card_reads_what_its_output_read_and_an_unwired_end_unwires")
+- *A card of a plugin's group is ungrouped too,* which is how a person takes a copy of such a
+  group to change. A card of no group is refused.
+  #example("edit/group.rs", "a_card_of_a_plugins_group_is_ungrouped_too_and_a_card_of_no_group_is_refused")
+
 == What an edit takes along
 
 After an edit is made, `apply` compares the file before it and after it, and drops what the edit

@@ -136,7 +136,7 @@ pub fn free_name(
 }
 
 /// Checks whether `reference` names the expression or the value `name`.
-pub(crate) fn names(
+pub(crate) fn is_to(
     reference: &Reference,
     name: &str,
 ) -> bool {
@@ -166,7 +166,7 @@ fn named(
     for (key, part) in below {
         named(part, name, root, at.join(&key), found);
     }
-    if reference(value).is_some_and(|reference| names(&reference, name)) {
+    if reference(value).is_some_and(|reference| is_to(&reference, name)) {
         found.push(Place {
             root: root.clone(),
             at,
@@ -175,7 +175,7 @@ fn named(
 }
 
 /// Returns the first of `stem_n`, with `n` from `from` on, that `is_taken` does not know.
-fn numbered(
+pub(crate) fn numbered(
     stem: &str,
     from: usize,
     is_taken: impl Fn(&str) -> bool,

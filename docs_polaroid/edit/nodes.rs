@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use super::{Result, after, applied, refused};
 
 /// Returns a node `id` of `block` that reads `inputs`.
-fn node(
+pub(super) fn node(
     id: &str,
     block: &str,
     inputs: Value,
@@ -21,7 +21,7 @@ fn trim() -> List {
 }
 
 /// Returns the spot `at` of `list`.
-fn spot(
+pub(super) fn spot(
     list: List,
     at: usize,
 ) -> Spot {
@@ -37,7 +37,7 @@ fn add(
 }
 
 /// Returns each of `nodes` as its id and the frames it reads.
-fn wires(nodes: &Value) -> Value {
+pub(super) fn wires(nodes: &Value) -> Value {
     let inputs = |node: &Value| {
         node.get("inputs")
             .cloned()

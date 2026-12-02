@@ -334,6 +334,15 @@ could be.
   lists the holes of a node with these (@edit), so it never decides on its own what a reference
   is.
   #example("core/names/reference.rs", "a_kind_says_its_key_and_the_holes_in_a_value_are_named_once_for_each_place")
+- *`fill` writes into a value what its holes are given,* and leaves every other name: a hole
+  becomes what it is given or the part of it that it reads; given a name, it becomes that name
+  reading the same part; under a literal, a value becomes the literal it is. A node filled so
+  resolves to what its `with` gave, which is how an editor ungroups a card (@edit). A part of
+  the keys of a value, or of an expression, is refused, since no name writes it.
+  #example("core/names/fill.rs", "a_filled_hole_is_what_it_is_given_or_the_part_of_it_that_it_reads")
+  #example("core/names/fill.rs", "a_hole_given_a_name_becomes_that_name_reading_the_same_part")
+  #example("core/names/fill.rs", "a_hole_under_a_literal_is_filled_with_the_literal_of_a_value_or_the_name_it_is_given")
+  #example("core/names/fill.rs", "a_node_with_its_holes_filled_resolves_to_what_its_with_gave")
   #example("core/names/reference.rs", "a_kernel_call_is_a_reference_with_inputs_and_kwargs_and_reads_as_its_name")
 
 === How a name resolves

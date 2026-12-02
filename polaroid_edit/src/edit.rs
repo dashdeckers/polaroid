@@ -26,6 +26,10 @@ pub enum Edit {
     RenameName(Name, Name),
     /// Moves an expression, a value or a group to another place in its list of the file.
     Order(Name, usize),
+    /// Makes a group of nodes and puts a card of that group where they were.
+    Group(List, Vec<usize>, Name),
+    /// Puts the nodes of a group card's group where the card was, their holes filled in.
+    Ungroup(Spot),
     /// Several edits as one, each made on what the one before left: all are made, or none.
     All(Vec<Edit>),
 }
@@ -85,8 +89,17 @@ impl Came {
         list: &List,
         from: impl IntoIterator<Item = Option<usize>>,
     ) -> Came {
+        Came::from(list, list, from)
+    }
+
+    /// Returns what an edit made that left `list` with the nodes that stood at `from` of `stood`.
+    pub(crate) fn from(
+        list: &List,
+        stood: &List,
+        from: impl IntoIterator<Item = Option<usize>>,
+    ) -> Came {
         let spot = |at| Spot {
-            list: list.clone(),
+            list: stood.clone(),
             at,
         };
         let came = from

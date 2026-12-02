@@ -1,6 +1,7 @@
 //! Names in args: what `{"$expr": ..}`, `{"$value": ..}`, a hole `{"$arg": ..}` and `$kernel` mean.
 
 mod cast;
+mod fill;
 mod given;
 mod holes;
 mod kernel;
@@ -14,6 +15,7 @@ use std::fmt;
 
 use serde_json::{Map, Value};
 
+pub use self::fill::fill;
 pub use self::given::{Given, gives};
 pub(crate) use self::given::{defaults, said};
 pub(crate) use self::holes::{Places, blanked, defaulted, object, stand, typed};
