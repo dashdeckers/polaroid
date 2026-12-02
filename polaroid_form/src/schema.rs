@@ -1,9 +1,10 @@
 //! Reading a schema for a form: what is written beside a `$ref` or behind it, and where to start.
 
-use polaroid_core::schema::{is_expr, json_type, open, takes_null};
+use polaroid_core::schema::{follow, is_expr, json_type, takes_null};
 use serde_json::{Map, Value};
 
 use crate::choice::first;
+use crate::kind::arms;
 use crate::number::Number;
 
 /// Returns the keyword `key` of `schema`, as written beside its `$ref` or else behind it.
@@ -14,7 +15,22 @@ pub(crate) fn keyword<'a>(
 ) -> Option<&'a Value> {
     schema
         .get(key)
-        .or_else(|| open(defs, schema).get(key))
+        .or_else(|| drawn(defs, schema).get(key))
+}
+
+/// Returns the schema a place is drawn by: behind its `$ref`, its one arm, the first of an `allOf`.
+pub(crate) fn drawn<'a>(
+    defs: &'a Value,
+    schema: &'a Value,
+) -> &'a Value {
+    let schema = follow(defs, schema);
+    let first = schema["allOf"]
+        .as_array()
+        .and_then(|parts| parts.first());
+    match (first, &arms(schema)[..]) {
+        (Some(part), _) | (None, &[part]) => drawn(defs, part),
+        _ => schema,
+    }
 }
 
 /// Returns a value to start a place of `schema` from: its default, null where it may be, a blank.
@@ -40,7 +56,7 @@ pub(crate) fn started<'a>(
         return Value::Null;
     }
     inside.extend(def);
-    let blank = blank(defs, open(defs, schema), inside);
+    let blank = blank(defs, drawn(defs, schema), inside);
     inside.truncate(inside.len() - def.iter().len());
     blank
 }

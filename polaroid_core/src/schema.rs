@@ -129,7 +129,7 @@ pub fn takes_null(
 }
 
 /// Follows a `$ref` into `defs`.
-fn follow<'a>(
+pub fn follow<'a>(
     defs: &'a Value,
     schema: &'a Value,
 ) -> &'a Value {

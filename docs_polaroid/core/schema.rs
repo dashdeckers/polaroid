@@ -1,7 +1,7 @@
 //! Schemas: a JSON schema walked one key at a time, and Polars' own schema of an expression.
 
 use polaroid_core::Pointer;
-use polaroid_core::schema::{expr_defs, field, is_expr, json_type, takes_null};
+use polaroid_core::schema::{expr_defs, field, follow, is_expr, json_type, takes_null};
 use serde_json::{Value, json};
 
 /// Returns the schema at `at` in Polars' schema of an expression.
@@ -74,4 +74,7 @@ fn a_schema_says_whether_it_takes_an_expression_or_null_and_its_type_but_for_nul
     assert_eq!(json_type(&whole), "integer");
     assert_eq!(json_type(&json!({ "type": "array" })), "array");
     assert_eq!(json_type(&json!({})), "");
+    // a `$ref` is followed one step, and a schema without one is itself
+    assert!(follow(defs, &expr)["oneOf"].is_array());
+    assert_eq!(follow(defs, &whole), &whole);
 }

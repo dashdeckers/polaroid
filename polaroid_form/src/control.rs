@@ -1,43 +1,75 @@
 //! The control of a place: what its schema and the value it holds say is drawn there.
 
 use polaroid_core::names::reference;
-use polaroid_core::schema::{is_expr, json_type, open};
+use polaroid_core::schema::{is_expr, json_type};
 use serde_json::Value;
 
 use crate::choice::{choices, is_tagged};
 use crate::field::{Control, Format};
+use crate::kind::{arms, columns, fits, kind, says_nothing};
 use crate::number::Number;
-use crate::schema::start;
+use crate::pair::pair;
+use crate::schema::{drawn, start};
 
-/// Returns the control of a place of the schema `site` that holds `held`.
-pub(crate) fn control(
-    defs: &Value,
-    site: &Value,
+/// Returns the control of a place of the schema `site` that holds `held`, and its parts' schema.
+pub(crate) fn control<'a>(
+    defs: &'a Value,
+    site: &'a Value,
     held: &Value,
-) -> Control {
+) -> (Control, &'a Value) {
+    let schema = drawn(defs, site);
     if reference(held).is_some() {
-        return Control::Name;
+        return (Control::Name, schema);
     }
     if is_expr(defs, site) {
-        return Control::Expression;
+        return (Control::Expression, schema);
     }
-    let schema = open(defs, site);
+    match &arms(schema)[..] {
+        [] => (plain(defs, schema, held), schema),
+        arms => {
+            let kinds = arms
+                .iter()
+                .map(|arm| kind(defs, arm))
+                .collect();
+            let Some((at, arm)) = arms
+                .iter()
+                .enumerate()
+                .find(|(_, arm)| fits(defs, arm, held))
+            else {
+                return (Control::Kind(kinds, None), schema);
+            };
+            let (held, schema) = control(defs, arm, held);
+            (Control::Kind(kinds, Some((at, Box::new(held)))), schema)
+        }
+    }
+}
+
+/// Returns the control of a place whose schema is of one kind.
+fn plain(
+    defs: &Value,
+    schema: &Value,
+    held: &Value,
+) -> Control {
     match choices(defs, schema) {
         offered if offered.is_empty() => {}
         offered if is_tagged(&offered) => return Control::Variant(offered),
         offered => return Control::Choice(offered),
     }
     let items = &schema["items"];
-    let ticks = choices(defs, open(defs, items));
-    match json_type(schema) {
-        "boolean" => Control::Flag,
-        "integer" | "number" => Control::Number(Number::of(schema)),
-        "string" => Control::Text(Format::of(schema)),
-        "array" if schema["prefixItems"].is_array() => Control::Tuple,
-        "array" if !ticks.is_empty() && !is_tagged(&ticks) => Control::Ticks(ticks),
-        "array" => Control::List(start(defs, items)),
-        "object" if schema["properties"].is_object() => Control::Object,
-        "object" => Control::Map(start(defs, &schema["additionalProperties"])),
+    let ticks = choices(defs, drawn(defs, items));
+    let columns = columns(held).filter(|_| says_nothing(items));
+    match (json_type(schema), columns) {
+        ("boolean", _) => Control::Flag,
+        ("integer" | "number", _) => Control::Number(Number::of(schema)),
+        ("string", _) => Control::Text(Format::of(schema)),
+        ("array", _) if schema["prefixItems"].is_array() => {
+            pair(defs, schema).unwrap_or(Control::Tuple)
+        }
+        ("array", _) if !ticks.is_empty() && !is_tagged(&ticks) => Control::Ticks(ticks),
+        ("array", Some(columns)) => Control::Grid(columns),
+        ("array", None) => Control::List(start(defs, items)),
+        ("object", _) if schema["properties"].is_object() => Control::Object,
+        ("object", _) => Control::Map(start(defs, &schema["additionalProperties"])),
         _ => Control::Json,
     }
 }

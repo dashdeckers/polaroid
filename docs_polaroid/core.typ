@@ -261,7 +261,8 @@ place it is in.
   beside its `$ref`, such as a `minimum`.
 - *Polars' own schema of an expression is in its defs as `Expr`,* and `expr_defs()` returns them.
 - *A schema says whether it takes an expression or null, and its type but for null:* `is_expr`,
-  `takes_null` and `json_type`. A form asks these first of every place it draws (@form).
+  `takes_null` and `json_type`; `follow` returns what is behind its `$ref`. A form asks these
+  first of every place it draws (@form).
   #example("core/schema.rs", "a_schema_says_whether_it_takes_an_expression_or_null_and_its_type_but_for_null")
 - *A schema may bring its own `$defs`,* as the schema of a kernel's kwargs does. It stays so,
   and each `$ref` in it is followed into its own defs when a place is asked, so a schema whose

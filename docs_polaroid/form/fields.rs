@@ -59,7 +59,10 @@ fn places(form: &[Field]) -> Vec<&str> {
 /// Returns the labels of the choices a control offers.
 fn offered(control: &Control) -> Vec<&str> {
     match control {
-        Control::Choice(choices) | Control::Variant(choices) | Control::Ticks(choices) => choices
+        Control::Choice(choices)
+        | Control::Variant(choices)
+        | Control::Ticks(choices)
+        | Control::Kind(choices, _) => choices
             .iter()
             .map(|choice| {
                 choice
@@ -132,12 +135,7 @@ fn every_argument_of_every_built_in_block_is_drawn_from_its_schema_alone() {
             .filter(|field| field.control == Control::Json)
             .map(|field| field.at.as_str())
             .collect();
-        // the rows of a table are any JSON, which has a control of its own later
-        let any = match name {
-            "table" => vec!["/rows"],
-            _ => Vec::new(),
-        };
-        assert_eq!(unread, any, "{name}");
+        assert_eq!(unread, [""; 0], "{name}");
     }
 }
 

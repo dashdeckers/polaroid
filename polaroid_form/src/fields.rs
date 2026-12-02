@@ -1,7 +1,7 @@
 //! The walk: the fields of a form, from a schema and the value under it.
 
 use polaroid_core::Pointer;
-use polaroid_core::schema::{open, step, takes_null};
+use polaroid_core::schema::{step, takes_null};
 use serde_json::Value;
 
 use crate::control::control;
@@ -57,7 +57,7 @@ impl Walk<'_> {
             .value
             .or(default)
             .unwrap_or(&Value::Null);
-        let control = control(defs, place.schema, held);
+        let (control, schema) = control(defs, place.schema, held);
         let may_be_null = takes_null(defs, place.schema);
         // an object left out is drawn open only where the file wrote what it stands in
         let is_left_open = place
@@ -65,11 +65,10 @@ impl Walk<'_> {
             .is_none()
             && place.is_in_file
             && !may_be_null;
-        let is_shut = control == Control::Object && !held.is_object() && !is_left_open;
-        let schema = open(defs, place.schema);
+        let is_shut = control.held() == &Control::Object && !held.is_object() && !is_left_open;
         let parts = match is_shut {
             true => Vec::new(),
-            false => keys(&control, schema, held),
+            false => keys(control.held(), schema, held),
         };
         let text = |keyword: Option<&Value>| {
             keyword

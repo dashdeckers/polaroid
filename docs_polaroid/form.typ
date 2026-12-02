@@ -6,7 +6,7 @@
 The crate `polaroid_form` is how the editor knows what to draw for a value: one walk over a
 JSON Schema and the value under it gives the lines of a form as plain data. It has no window and
 does no Polars work, so each of its rules is a test of values. This chapter grows with the crate;
-so far it has the walk over plain schemas, and the numbers.
+so far it has the walk and the numbers; what a block's own marks and the data add comes next.
 
 #snip("../polaroid_form/src/lib.rs", part("pub use"))
 
@@ -40,8 +40,7 @@ The walk follows the value, and not the schema. A schema that refers to itself, 
   says so, since such a place is cleared by a cross.
   #example("form/fields.rs", "a_part_stands_given_null_left_out_for_its_default_or_missing_though_required")
 - *Every argument of every built-in block is drawn from its schema alone.* No block brings a
-  control, and the walk knows no block. The rows of a `table`, which are any JSON, are the one
-  place it does not read yet.
+  control, the walk knows no block, and no place of any of them is left as JSON in text.
   #example("form/fields.rs", "every_argument_of_every_built_in_block_is_drawn_from_its_schema_alone")
 - *A list has a field for each item it holds; an expression is one field; a name is a name.*
   An expression is drawn as its chain, which is not this crate's, so the walk stops there. A
@@ -70,6 +69,43 @@ The walk follows the value, and not the schema. A schema that refers to itself, 
   #example("form/fields.rs", "a_new_item_starts_from_its_default_else_null_where_it_may_be_else_the_least_it_can_hold")
 - *A definition that holds itself starts as null inside itself,* so no start goes round.
   #example("form/fields.rs", "a_definition_that_holds_itself_starts_as_null_inside_itself")
+
+== Several kinds, grids and pairs
+
+- *A place that takes anything offers each kind, and is laid out as what it holds:* text, a
+  whole number, a number, a flag, a list, a table. A named value has no schema, so its form is
+  this one, and so are the rows of a `table`. A list and a table of anything hold anything again.
+  `Control::held` returns the control of what the place holds, under the kinds.
+  #example("form/kinds.rs", "a_place_that_takes_anything_offers_each_kind_and_is_laid_out_as_what_it_holds")
+- *A place that holds nothing has no kind yet,* and a `$ref` that leads nowhere is the one
+  schema drawn as JSON in text.
+  #example("form/kinds.rs", "a_place_that_holds_nothing_has_no_kind_yet_and_a_schema_that_leads_nowhere_is_json")
+- *An `anyOf` offers each arm, and the value held picks the arm whose fields follow.* An arm is
+  offered under its `title`, else the name of its def, else the word for its type, with the
+  value it starts from. The first arm that takes the value holds it. Null is no arm: it is the
+  cross every place that may be null has. The core reads a place by its first arm, which is
+  enough to say what kind of thing a hole takes; a form must not, since it would write a value
+  of the wrong arm.
+  #example("form/kinds.rs", "an_any_of_offers_each_arm_and_the_value_held_picks_the_arm_whose_fields_follow")
+- *Two or more rows of the same keys and plain cells are a grid,* where the schema says
+  nothing of an item. A grid has no field for a cell: the window draws the cells from the value.
+  #example("form/kinds.rs", "two_or_more_rows_of_the_same_keys_and_plain_cells_are_a_grid_with_no_field_for_a_cell")
+- *A schema in several parts is drawn by its first.* A hole that stands in two places has both
+  schemas as an `allOf`; the core judges the rest.
+  #example("form/kinds.rs", "a_schema_in_several_parts_is_drawn_by_its_first")
+- *Two numbers alike with both bounds are a pair on one slider,* with no field for a part.
+  #example("form/pair.rs", "two_numbers_alike_with_both_bounds_are_a_pair_on_one_slider_with_no_field_for_a_part")
+- *Two parts that allow the same few numbers are a pair that stops only at those.*
+  #example("form/pair.rs", "two_parts_that_allow_the_same_few_numbers_are_a_pair_that_stops_only_at_those")
+
+== Where a fault is said
+
+#snip("../polaroid_form/src/fault.rs", item("nearest", body: false))
+
+- *A fault is said at its place, else at the nearest place drawn above it, else at the top,*
+  so that none is dropped. The form's first field is the value itself, which is above every
+  place.
+  #example("form/fault.rs", "a_fault_is_said_at_its_place_else_at_the_nearest_place_drawn_above_it_else_at_the_top")
 
 == Numbers
 

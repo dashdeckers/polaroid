@@ -1,7 +1,7 @@
 //! A form as data: its lines, the control of each, and how its value stands.
 
 use polaroid_core::Pointer;
-use serde_json::Value;
+use serde_json::{Number as Json, Value};
 
 use crate::number::Number;
 
@@ -47,16 +47,30 @@ pub enum Control {
     /// A list, with the value that `+` adds.
     List(Value),
     Tuple,
+    /// Two numbers on one slider: its track, and the numbers it stops at where only some may be.
+    Pair(Number, Vec<Json>),
     /// A map, with the value a new key gets.
     Map(Value),
     /// Polars' expression, drawn as a chain.
     Expression,
     /// A reference: a named expression or value, a hole, a call, a kernel's call.
     Name,
-    /// Any of several kinds; the fields of the kind it holds follow.
-    Kind(Vec<Choice>),
+    /// Rows of the same keys and plain cells, under any JSON: a grid of these columns.
+    Grid(Vec<String>),
+    /// Any of several kinds: those offered, and the one held with the control of what it holds.
+    Kind(Vec<Choice>, Option<(usize, Box<Control>)>),
     /// A schema the walk does not understand: the JSON as text.
     Json,
+}
+
+impl Control {
+    /// Returns the control of what the place holds: itself, or that of the kind it holds.
+    pub fn held(&self) -> &Control {
+        match self {
+            Control::Kind(_, Some((_, held))) => held.held(),
+            control => control,
+        }
+    }
 }
 
 /// What a string is for, by the `format` of its schema.
