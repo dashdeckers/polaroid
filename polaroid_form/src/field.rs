@@ -1,6 +1,7 @@
 //! A form as data: its lines, the control of each, and how its value stands.
 
 use polaroid_core::Pointer;
+use serde::Deserialize;
 use serde_json::{Number as Json, Value};
 
 use crate::number::Number;
@@ -18,6 +19,25 @@ pub struct Field {
     pub stands: Stands,
     /// Whether the place may hold null, so that it has a cross that clears it.
     pub may_be_null: bool,
+    pub look: Look,
+}
+
+/// Where a field stands in its form, as its schema marks it under `x-form`.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Look {
+    /// Whether it stays on a card whose form is folded.
+    #[serde(rename = "pinned")]
+    pub is_pinned: bool,
+    /// The word its group stands under and folds under.
+    pub group: Option<String>,
+    /// Whether it stands on the line of the field before it.
+    #[serde(rename = "beside")]
+    pub is_beside: bool,
+    /// How many parts of its line it is wide.
+    pub span: Option<u32>,
+    /// A line of fine print under it.
+    pub note: Option<String>,
 }
 
 /// How the value of a field stands in the file.
@@ -51,6 +71,10 @@ pub enum Control {
     Pair(Number, Vec<Json>),
     /// A map, with the value a new key gets.
     Map(Value),
+    /// A map with a line for each of these keys, held or not, and no `+`.
+    Keyed(Vec<String>),
+    /// Nothing to offer until the field at this pointer holds a column.
+    Waits(Pointer),
     /// Polars' expression, drawn as a chain.
     Expression,
     /// A reference: a named expression or value, a hole, a call, a kernel's call.
@@ -103,4 +127,6 @@ pub struct Choice {
     pub value: Value,
     pub label: String,
     pub help: Option<String>,
+    /// Whether it is offered greyed: a column of another kind, or one another field holds.
+    pub is_greyed: bool,
 }

@@ -70,6 +70,7 @@ pub(crate) fn kind(
             .unwrap_or(word)
             .to_owned(),
         help: text("description").map(str::to_owned),
+        is_greyed: false,
     }
 }
 

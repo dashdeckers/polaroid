@@ -4,13 +4,19 @@ use polaroid_core::Pointer;
 use polaroid_core::schema::{step, takes_null};
 use serde_json::Value;
 
+mod hinted;
+
 use crate::control::control;
 use crate::field::{Control, Field, Stands};
+use crate::hint::{Facts, Hint};
 use crate::schema::keyword;
 
-/// The fields found so far, and the defs every `$ref` of the schema points into.
+/// The form walked, what it is told about data, and the fields found so far.
 struct Walk<'a> {
     defs: &'a Value,
+    schema: &'a Value,
+    value: &'a Value,
+    facts: &'a Facts,
     found: Vec<Field>,
 }
 
@@ -28,9 +34,13 @@ pub fn fields(
     defs: &Value,
     schema: &Value,
     value: &Value,
+    facts: &Facts,
 ) -> Vec<Field> {
     let mut walk = Walk {
         defs,
+        schema,
+        value,
+        facts,
         found: Vec::new(),
     };
     let root = At {
@@ -58,6 +68,8 @@ impl Walk<'_> {
             .or(default)
             .unwrap_or(&Value::Null);
         let (control, schema) = control(defs, place.schema, held);
+        let hint = Hint::of(defs, place.schema);
+        let control = self.hinted(control, schema, &hint, at);
         let may_be_null = takes_null(defs, place.schema);
         // an object left out is drawn open only where the file wrote what it stands in
         let is_left_open = place
@@ -83,6 +95,7 @@ impl Walk<'_> {
                 control,
                 stands: place.stands(default),
                 may_be_null,
+                look: hint.look,
             });
         for key in parts {
             let Some(part) = step(defs, schema, &key) else {
@@ -146,6 +159,17 @@ fn keys(
                     .cloned()
             })
             .collect(),
+        (Control::Keyed(columns), _) => {
+            let held = held
+                .as_object()
+                .into_iter()
+                .flat_map(|entries| entries.keys());
+            columns
+                .iter()
+                .chain(held.filter(|key| !columns.contains(key)))
+                .cloned()
+                .collect()
+        }
         (Control::Variant(_), Value::Object(tagged)) => tagged
             .keys()
             .take(1)

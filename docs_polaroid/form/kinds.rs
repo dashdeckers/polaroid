@@ -1,6 +1,6 @@
 //! A place of several kinds: any JSON, the arms of an `anyOf`, rows as a grid, an `allOf`.
 
-use polaroid_form::{Control, Field, Format, Stands, fields};
+use polaroid_form::{Control, Facts, Field, Format, Stands, fields};
 use serde_json::{Value, json};
 
 /// Returns the form of `value` under `schema`, whose defs hold a `Band`.
@@ -13,7 +13,7 @@ fn form(
         "properties": { "lo": { "type": "number" } },
         "required": ["lo"],
     });
-    fields(&json!({ "Band": band }), &schema, &value)
+    fields(&json!({ "Band": band }), &schema, &value, &Facts::default())
 }
 
 /// Returns the control of what each field of `form` holds, by its pointer.

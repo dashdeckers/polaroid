@@ -1,6 +1,6 @@
 //! The row of a form a fault is said on.
 
-use polaroid_form::{fields, nearest};
+use polaroid_form::{Facts, fields, nearest};
 use serde_json::json;
 
 #[test]
@@ -10,7 +10,7 @@ fn a_fault_is_said_at_its_place_else_at_the_nearest_place_drawn_above_it_else_at
         "byte": { "type": "integer" },
     } });
     let value = json!({ "by": [{ "a": 1 }, { "b": 2 }], "byte": 3 });
-    let form = fields(&json!({}), &schema, &value);
+    let form = fields(&json!({}), &schema, &value, &Facts::default());
     let said = |at: &str| {
         form[nearest(&form, &at.into())]
             .at

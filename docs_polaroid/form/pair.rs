@@ -1,6 +1,6 @@
 //! A pair of numbers on one slider.
 
-use polaroid_form::{Control, fields};
+use polaroid_form::{Control, Facts, fields};
 use serde_json::{Value, json};
 
 /// Returns the control of a tuple of the parts `low` and `high`, and how many fields its form has.
@@ -9,7 +9,7 @@ fn tuple(
     high: Value,
 ) -> (Control, usize) {
     let schema = json!({ "type": "array", "prefixItems": [low, high] });
-    let form = fields(&json!({}), &schema, &json!([1, 2]));
+    let form = fields(&json!({}), &schema, &json!([1, 2]), &Facts::default());
     (
         form[0]
             .control

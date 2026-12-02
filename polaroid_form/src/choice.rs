@@ -89,6 +89,7 @@ fn offered<'a>(
             .as_str()
             .map_or(label, str::to_owned),
         help: help.clone(),
+        is_greyed: false,
     };
     if let Some(value) = case.get("const") {
         return Some(vec![choice(
@@ -114,7 +115,7 @@ fn offered<'a>(
 }
 
 /// Returns a value as a choice shows it: text as it is, anything else as JSON.
-fn text(value: &Value) -> String {
+pub(crate) fn text(value: &Value) -> String {
     match value.as_str() {
         Some(text) => text.to_owned(),
         None => value.to_string(),
