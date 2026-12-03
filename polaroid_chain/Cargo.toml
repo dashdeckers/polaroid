@@ -1,0 +1,22 @@
+[package]
+name = "polaroid_chain"
+version = "0.1.0"
+edition = "2024"
+
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "chain"
+path = "../docs_polaroid/chain/main.rs"
+
+[dependencies]
+polaroid_builtins = { path = "../polaroid_builtins" }
+polaroid_core = { path = "../polaroid_core" }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# the tests write expressions with Polars and read them as chains
+[dev-dependencies.polars]
+version = "=0.55.2"
+default-features = false
+
+[lints]
+workspace = true

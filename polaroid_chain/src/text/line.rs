@@ -1,0 +1,45 @@
+//! The arguments a call shows on its line.
+
+use polaroid_builtins::{Arg, Method};
+use serde_json::Value;
+
+use super::literal::plain;
+use super::part;
+
+/// Returns the arguments a call shows on its line, and whether it leaves any out.
+pub fn on_line<'a>(
+    method: &'a Method,
+    node: &Value,
+    is_kept: impl Fn(&Arg) -> bool,
+) -> (Vec<&'a Arg>, bool) {
+    let defaults = method.call(Value::Null);
+    // an input is shown up to the last that is kept, variadic, null or off its default
+    let is_set = |input: &Arg| {
+        let value = node.pointer(input.at.as_str());
+        let is_off = |value: &Value| value.is_null() || value != part(&defaults, &input.at);
+        is_kept(input) || value.is_some_and(|value| input.is_variadic || is_off(value))
+    };
+    let shown = method
+        .inputs
+        .iter()
+        .rposition(is_set)
+        .map_or(0, |last| last + 1);
+    // a method of no inputs shows its first option where that is plain
+    let first = method
+        .options
+        .first()
+        .filter(|_| {
+            method
+                .inputs
+                .is_empty()
+        })
+        .filter(|option| !plain(part(node, &option.at)).starts_with(['{', '[']));
+    let args: Vec<&Arg> = method
+        .inputs
+        .iter()
+        .take(shown)
+        .chain(first)
+        .collect();
+    let leaves = args.len() < method.inputs.len() + method.options.len();
+    (args, leaves)
+}

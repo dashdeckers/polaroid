@@ -1,0 +1,142 @@
+//! An expression on one line, as Python writes it.
+
+use polaroid_builtins::Methods;
+use polaroid_chain::{on_line, text};
+use polaroid_core::Kernels;
+use polaroid_core::kernels::kernel;
+use polars::prelude::*;
+use serde_json::{Value, json};
+
+use crate::{Result, json_of, method};
+
+/// Returns `expr` on one line.
+fn line(expr: Expr) -> Result<String> {
+    Ok(text(&Methods::default(), &json_of(expr)?))
+}
+
+/// Returns the expression `json` on one line.
+fn read(json: Value) -> String {
+    text(&Methods::default(), &json)
+}
+
+#[test]
+fn a_chain_is_written_from_what_it_starts_from_with_each_call_after_a_dot_in_its_namespace()
+-> Result {
+    let big = col("a")
+        .gt(lit(1))
+        .alias("big");
+    assert_eq!(line(big)?, r#"pl.col("a").gt(1).alias("big")"#);
+    let first = col("names")
+        .list()
+        .sort(SortOptions::default())
+        .list()
+        .first();
+    assert_eq!(
+        line(first)?,
+        r#"pl.col("names").list.sort(False, …).list.get(0, …)"#
+    );
+    assert_eq!(line(len())?, "pl.len()");
+    let both = concat_list([col("a"), col("b")])?;
+    assert_eq!(line(both)?, r#"pl.concat_list(pl.col("a"), pl.col("b"))"#);
+    // an operator is the method Python has for it
+    assert_eq!(line(col("a") + lit(2))?, r#"pl.col("a").add(2)"#);
+    Ok(())
+}
+
+#[test]
+fn a_literal_is_its_bare_value_as_python_writes_it() -> Result {
+    let flagged = lit(true).and(col("b"));
+    assert_eq!(line(flagged)?, r#"pl.lit(True).and_(pl.col("b"))"#);
+    let said = when(col("a").gt(lit(1.5)))
+        .then(lit("hi"))
+        .otherwise(lit(false));
+    assert_eq!(line(said)?, r#"pl.when(pl.col("a").gt(1.5), "hi", False)"#);
+    let filled = col("a").fill_null(lit(NULL));
+    assert_eq!(line(filled)?, r#"pl.col("a").fill_null(None)"#);
+    Ok(())
+}
+
+#[test]
+fn an_input_at_its_default_is_left_off_the_end_and_an_option_left_out_is_three_dots() -> Result {
+    let from = |length: Expr| col("a").slice(lit(1), length);
+    assert_eq!(line(from(lit(NULL)))?, r#"pl.col("a").slice(1)"#);
+    assert_eq!(line(from(lit(3)))?, r#"pl.col("a").slice(1, 3)"#);
+    let found = col("s")
+        .str()
+        .contains(lit("x"), true);
+    assert_eq!(line(found)?, r#"pl.col("s").str.contains("x", …)"#);
+    // a call of no inputs shows its first option where that is plain
+    let cast = col("a").cast(DataType::String);
+    assert_eq!(line(cast)?, r#"pl.col("a").cast(pl.String, …)"#);
+    let sorted = col("a").sort_by([col("b")], SortMultipleOptions::default());
+    assert_eq!(line(sorted)?, r#"pl.col("a").sort_by(pl.col("b"), …)"#);
+    Ok(())
+}
+
+#[test]
+fn the_arguments_on_a_line_are_the_inputs_that_are_set_or_kept_and_it_says_if_any_is_left_out()
+-> Result {
+    let methods = Methods::default();
+    let slice = method(&methods, "", "slice")?;
+    let node = json_of(col("a").slice(lit(1), lit(NULL)))?;
+    let names = |is_kept: bool| {
+        let (shown, leaves) = on_line(slice, &node, |arg| is_kept && arg.name == "length");
+        let names: Vec<&str> = shown
+            .iter()
+            .map(|arg| arg.name.as_str())
+            .collect();
+        (names, leaves)
+    };
+    assert_eq!(names(false), (vec!["offset"], true));
+    // an argument a person edits on the line stays on it, at its default or not
+    assert_eq!(names(true), (vec!["offset", "length"], false));
+    Ok(())
+}
+
+#[test]
+fn a_name_is_written_with_its_sign_and_a_call_of_one_with_what_it_gives_each_hole() -> Result {
+    assert_eq!(read(json!({ "$expr": "clean" })), "@clean");
+    assert_eq!(read(json!({ "$arg": "x" })), "$x");
+    let with = json!({
+        "by": { "Column": "a" },
+        "n": 3,
+        "t": { "Literal": { "Dyn": { "Int": 5 } } },
+        "v": { "$value": "top" },
+    });
+    let call = json!({ "$expr": "rate", "with": with });
+    assert_eq!(read(call), r#"@rate(by=pl.col("a"), n=3, t=5, v=@top)"#);
+    // a value under a literal is the value's name, with the part it reads
+    assert_eq!(
+        read(json!({ "Literal": { "$value": "top", "at": "/lo" } })),
+        "pl.lit(@top.lo)"
+    );
+    let methods = Methods::default();
+    let sum = method(&methods, "", "sum")?.call(json!({ "$arg": "x" }));
+    assert_eq!(text(&methods, &sum), "$x.sum()");
+    Ok(())
+}
+
+#[test]
+fn nothing_is_an_underscore_and_a_node_of_no_method_is_its_variant_in_brackets() -> Result {
+    assert_eq!(read(Value::Null), "_");
+    assert_eq!(read(json!({ "Nope": 1 })), "<Nope>");
+    let methods = Methods::default();
+    let above = method(&methods, "", "gt")?.call(json!({ "Column": "a" }));
+    assert_eq!(text(&methods, &above), r#"pl.col("a").gt(_)"#);
+    Ok(())
+}
+
+#[test]
+fn a_kernel_is_written_as_a_function_of_its_plugin() {
+    let kwargs = json!({ "type": "object", "properties": { "n": { "type": "integer" } } });
+    let kernels = Kernels::new([kernel(
+        "t.mean",
+        &kwargs,
+        |_, _| Ok(lit(0)),
+    )]);
+    let call = json!({ "$kernel": "t.mean", "inputs": [{ "Column": "a" }], "kwargs": { "n": 2 } });
+    assert_eq!(
+        text(&Methods::new(&kernels), &call),
+        r#"t.mean(pl.col("a"), …)"#
+    );
+}

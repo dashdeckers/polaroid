@@ -1,0 +1,91 @@
+// The chapter of chains: an expression read as its calls, written on one line, changed by a call.
+#import "figures.typ": *
+
+= Chains <chain>
+
+An expression is Polars' own JSON, and nothing else is ever kept of it: no text is parsed. The
+crate `polaroid_chain` reads that JSON against the methods table of the built-ins (@builtins),
+where every kind of node is a call as Python writes it. It has no window and does no Polars
+work, so each of its rules is a test of values.
+
+#snip("../polaroid_chain/src/lib.rs", part("pub use"))
+
+== A chain is its calls
+
+#snip("../polaroid_chain/src/links.rs", item("Link"), item("links", body: false))
+
+- *A chain is its calls, from what it starts from to its last, each with its places.* A place is
+  a pointer under the whole expression, so an argument of a call is a place of the file as any
+  field of a form is (@edit, @form), and is drawn by the same walk from the schema the table has
+  for it. The walk goes down by receivers and not by recursion, so a long chain costs no stack.
+  #example("chain/links.rs", "a_chain_is_its_calls_from_what_it_starts_from_to_its_last_each_with_its_places")
+- *A name, a hole or nothing that a chain starts from is no call.* It stands at the receiver of
+  the first call, or is the whole expression.
+  #example("chain/links.rs", "a_name_a_hole_or_nothing_that_a_chain_starts_from_is_no_call")
+
+== One line, as Python writes it
+
+#snip("../polaroid_chain/src/text.rs", item("text", body: false))
+
+The text is what a chip, a closed rail, the search and a hover show. It is for reading: nothing
+reads it back.
+
+- *A chain is written from what it starts from, with each call after a dot in its namespace.* A
+  function is under `pl`, or under its own namespace. An operator is the method Python has for
+  it, as it is a call in the chain: `.add(2)`, `.gt(1)`, `.and_(..)`.
+  #example("chain/text.rs", "a_chain_is_written_from_what_it_starts_from_with_each_call_after_a_dot_in_its_namespace")
+- *A literal is its bare value as Python writes it:* `1.5`, `"hi"`, `True`, `None`.
+  #example("chain/text.rs", "a_literal_is_its_bare_value_as_python_writes_it")
+- *An input at its default is left off the end, and an option left out is three dots.* A call of
+  no inputs shows its first option where that is plain; a named data type is `pl.String`.
+  #example("chain/text.rs", "an_input_at_its_default_is_left_off_the_end_and_an_option_left_out_is_three_dots")
+- *The arguments on a line are the inputs that are set or kept, and it says if any is left out.*
+  `on_line` is that rule alone, for the window: a folded call shows these, and an argument a
+  person edits on the line is kept on it.
+  #snip("../polaroid_chain/src/text/line.rs", item("on_line", body: false))
+  #example("chain/text.rs", "the_arguments_on_a_line_are_the_inputs_that_are_set_or_kept_and_it_says_if_any_is_left_out")
+- *A name is written with its sign, and a call of one with what it gives each hole:* `@name`
+  for an expression or a value, `$name` for a hole, as the core writes a reference (@core).
+  #example("chain/text.rs", "a_name_is_written_with_its_sign_and_a_call_of_one_with_what_it_gives_each_hole")
+- *Nothing is an underscore, and a node of no method is its variant in brackets.*
+  #example("chain/text.rs", "nothing_is_an_underscore_and_a_node_of_no_method_is_its_variant_in_brackets")
+- *A kernel is written as a function of its plugin.*
+  #example("chain/text.rs", "a_kernel_is_written_as_a_function_of_its_plugin")
+
+== A call put on, replaced, taken away
+
+#snip(
+  "../polaroid_chain/src/call.rs",
+  item("called", body: false),
+  item("removed", body: false),
+  item("replaced", body: false),
+)
+
+Each returns the whole expression anew, which is one `Put` at the place of the expression
+(@edit). None refuses: a pointer that leads nowhere changes nothing, and what the core makes of
+the result is the core's to say.
+
+- *A call is put on what stands at a place, with its arguments at Python's defaults.* What stood
+  there is its receiver. A function takes none, so it stands in place of what was there.
+  #example("chain/call.rs", "a_call_is_put_on_what_stands_at_a_place_with_its_arguments_at_python_s_defaults")
+- *A call taken away leaves what it was called on, or nothing.*
+  #example("chain/call.rs", "a_call_taken_away_leaves_what_it_was_called_on_or_nothing")
+- *Another call in its place is called on what the old one was, with its own defaults.* The
+  arguments of the old call go with it.
+  #example("chain/call.rs", "another_call_in_its_place_is_called_on_what_the_old_one_was_with_its_own_defaults")
+
+== The methods offered at a place
+
+#snip(
+  "../polaroid_chain/src/fits.rs",
+  item("fits", body: false),
+  item("namespaces", body: false),
+  item("label", body: false),
+)
+
+- *The methods called on an expression are offered by namespace, the most picked first,* then
+  by name. The expression's own namespace comes first, then each as the table meets it.
+  #example("chain/fits.rs", "the_methods_called_on_an_expression_are_offered_by_namespace_the_most_picked_first")
+- *Where nothing stands, the functions are offered under their full names:* `pl.col`, `pl.lit`,
+  then the rest by name.
+  #example("chain/fits.rs", "where_nothing_stands_the_functions_are_offered_under_their_full_names")
