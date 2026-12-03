@@ -35,6 +35,7 @@ pub struct Registry {
 }
 
 /// A block type registered under a name, by `block`, `sink`, `write` or `write_files`.
+#[derive(Clone)]
 pub struct Entry {
     name: &'static str,
     inputs: &'static [&'static str],

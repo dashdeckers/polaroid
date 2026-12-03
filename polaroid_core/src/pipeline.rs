@@ -91,6 +91,11 @@ impl Pipeline {
             .chain(nodes)
     }
 
+    /// Returns the faults of the file as a whole, apart from the fault of each node.
+    pub fn file(&self) -> &[Fault] {
+        &self.file
+    }
+
     /// Returns the path of every node, each after the nodes it reads.
     pub fn order(&self) -> &[NodeId] {
         &self.order

@@ -1,7 +1,7 @@
 //! What a worker can offer once a file's plugins are decided: blocks, groups, kernels, plugins.
 
 use indexmap::IndexMap;
-use polaroid_core::Group;
+use polaroid_core::{Group, Kernels, Registry};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -18,6 +18,64 @@ pub struct Known {
     pub kernels: Vec<(String, Result<Value, String>)>,
     /// Every plugin found beside the file or in the user's directory.
     pub libraries: Vec<Library>,
+    /// A line for a person for each thing found that is no plugin, or why no plugin is looked for.
+    pub unused: Vec<String>,
+}
+
+impl Known {
+    /// Returns what `registry` and `kernels` offer, with how each plugin stands.
+    pub(crate) fn new(
+        registry: &Registry,
+        kernels: &Kernels,
+        libraries: Vec<Library>,
+        unused: Vec<String>,
+    ) -> Known {
+        let offer = |name: &str| {
+            let (inputs, outputs) = registry.ports(name)?;
+            let offer = Offer {
+                inputs: texts(inputs),
+                outputs: texts(outputs),
+                schema: registry
+                    .schema(name)?
+                    .clone(),
+            };
+            Some((name.to_owned(), offer))
+        };
+        Known {
+            blocks: registry
+                .names()
+                .filter_map(offer)
+                .collect(),
+            defs: registry
+                .defs()
+                .clone(),
+            groups: registry
+                .groups()
+                .map(|(name, group)| (name.to_string(), group.clone()))
+                .collect(),
+            kernels: kernels
+                .list()
+                .map(|(name, options)| {
+                    (
+                        name.to_owned(),
+                        options
+                            .cloned()
+                            .map_err(str::to_owned),
+                    )
+                })
+                .collect(),
+            libraries,
+            unused,
+        }
+    }
+}
+
+/// Returns `names` as owned texts.
+fn texts(names: &[&str]) -> Vec<String> {
+    names
+        .iter()
+        .map(|name| (*name).to_owned())
+        .collect()
 }
 
 /// A block as a menu and a form need it.

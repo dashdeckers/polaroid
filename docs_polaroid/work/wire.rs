@@ -35,7 +35,7 @@ fn a_question_crosses_the_wire_as_it_was_asked_with_the_file_it_holds() -> Resul
     let file = document(json!({ "nodes": [{ "id": "n1", "block": "table" }] }))?;
     let asks = [
         Ask::Open {
-            file: "/work/pipeline.json".into(),
+            file: Some("/work/pipeline.json".into()),
             allow: vec!["utils".to_owned()],
         },
         Ask::Check {
@@ -88,7 +88,6 @@ fn an_answer_is_plain_data_and_a_check_crosses_with_each_node_s_state() -> Resul
     let found = |state: State| Found {
         block: "limit".to_owned(),
         inputs: vec![None],
-        outputs: vec!["frame".to_owned()],
         is_enabled: true,
         state,
     };

@@ -12,7 +12,8 @@ use serde::{Deserialize, Serialize};
 pub enum Ask {
     /// Opens a pipeline file's surroundings: its plugins, and with them the blocks and kernels.
     Open {
-        file: PathBuf,
+        /// None for a file never saved, which has the plugins of the user and the program alone.
+        file: Option<PathBuf>,
         /// Plugins beside the file allowed for this session alone, as `--allow` names them.
         allow: Vec<String>,
     },

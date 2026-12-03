@@ -11,6 +11,8 @@ path = "../docs_polaroid/work/main.rs"
 [dependencies]
 indexmap = { version = "2", features = ["serde"] }
 polaroid_core = { path = "../polaroid_core" }
+polaroid_library = { path = "../polaroid_library" }
+polaroid_trust = { path = "../polaroid_trust" }
 # a question holds the file by pointer, so making one copies nothing
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
@@ -20,6 +22,11 @@ serde_json = { version = "1", features = ["preserve_order"] }
 version = "=0.55.2"
 default-features = false
 features = ["ipc", "serde-lazy"]
+
+# the tests open files with the built-in blocks and the library of `polaroid_utils` as a plugin
+[dev-dependencies]
+polaroid_builtins = { path = "../polaroid_builtins" }
+polaroid_utils = { path = "../polaroid_utils" }
 
 [lints]
 workspace = true

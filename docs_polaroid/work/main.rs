@@ -1,16 +1,111 @@
 //! The worker's tests: each one pins a rule of the handbook, and its name says the rule.
 
+mod check;
+mod open;
 mod wire;
 
+use std::env::consts::{DLL_PREFIX, DLL_SUFFIX};
 use std::error::Error;
+use std::fs;
+use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use polaroid_core::Document;
+use polaroid_trust::User;
+use polaroid_work::{Answer, Ask, Check, Known, Worker};
 use polars::VERSION;
 use serde_json::{Value, json};
 
 /// The result of a test: any error fails it.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
+
+/// A new directory in the temporary directory, removed when dropped.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    /// Makes a new empty directory in the temporary directory, a different one on every call.
+    fn new() -> Result<Scratch> {
+        static CALLS: AtomicUsize = AtomicUsize::new(0);
+        let call = CALLS.fetch_add(1, Ordering::Relaxed);
+        let name = format!("polaroid-work-{}-{call}", std::process::id());
+        let path = std::env::temp_dir().join(name);
+        fs::create_dir(&path)?;
+        Ok(Scratch(path))
+    }
+
+    /// Returns the path of `relative` in the directory.
+    fn path(
+        &self,
+        relative: &str,
+    ) -> PathBuf {
+        self.0
+            .join(relative)
+    }
+
+    /// Writes `contents` into the file `relative`, making its directories.
+    fn write(
+        &self,
+        relative: &str,
+        contents: impl AsRef<[u8]>,
+    ) -> Result {
+        let path = self.path(relative);
+        fs::create_dir_all(
+            path.parent()
+                .ok_or("a file has a directory")?,
+        )?;
+        Ok(fs::write(path, contents)?)
+    }
+
+    /// Puts the library of `polaroid_utils` that cargo built beside the pipeline file in `work`.
+    fn install(&self) -> Result {
+        let name = format!("{DLL_PREFIX}polaroid_utils{DLL_SUFFIX}");
+        let exe = std::env::current_exe()?;
+        let built = exe
+            .parent()
+            .ok_or("the test runs in cargo's target directory")?
+            .join(&name);
+        self.write(&format!("work/plugins/utils/{name}"), fs::read(built)?)
+    }
+
+    /// Returns a worker over the built-in blocks, whose user directory is `user` in here.
+    fn worker(&self) -> Result<Worker> {
+        let user = User::new(
+            Some(
+                self.path("user")
+                    .into(),
+            ),
+            None,
+            None,
+        );
+        Ok(Worker::new(polaroid_builtins::blocks(), Ok(user?)))
+    }
+
+    /// Returns what a new worker knows once it opened the pipeline file in `work`, `allow` allowed.
+    fn opened(
+        &self,
+        allow: &[&str],
+    ) -> Result<(Worker, Known)> {
+        let mut worker = self.worker()?;
+        let open = Ask::Open {
+            file: Some(self.path("work/pipeline.json")),
+            allow: allow
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect(),
+        };
+        match answer(&mut worker, open)? {
+            Answer::Known(known) => Ok((worker, known)),
+            other => Err(format!("the file is not opened: {other:?}").into()),
+        }
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).ok();
+    }
+}
 
 /// Returns the document of `fields`, for this version of Polars, as a question holds it.
 fn document(mut fields: Value) -> Result<Arc<Document>> {
@@ -19,4 +114,53 @@ fn document(mut fields: Value) -> Result<Arc<Document>> {
         .ok_or("a file is an object")?
         .insert("polars".to_owned(), json!(VERSION));
     Ok(Arc::new(serde_json::from_value(fields)?))
+}
+
+/// Returns the one answer `worker` has to `ask`.
+fn answer(
+    worker: &mut Worker,
+    ask: Ask,
+) -> Result<Answer> {
+    let mut answers = Vec::new();
+    worker.answer(ask, &mut |answer| answers.push(answer));
+    match <[Answer; 1]>::try_from(answers) {
+        Ok([answer]) => Ok(answer),
+        Err(answers) => Err(format!("one answer is expected, and {} came", answers.len()).into()),
+    }
+}
+
+/// Returns what `worker` finds of the file `fields` at revision 4, in detail for `shown`.
+fn checked(
+    worker: &mut Worker,
+    fields: Value,
+    shown: &[&str],
+) -> Result<Check> {
+    let check = Ask::Check {
+        revision: 4,
+        document: document(fields)?,
+        shown: shown
+            .iter()
+            .map(|id| (*id).into())
+            .collect(),
+    };
+    match answer(worker, check)? {
+        Answer::Checked(check) => Ok(check),
+        other => Err(format!("the file is not checked: {other:?}").into()),
+    }
+}
+
+/// Returns a group whose filter keeps the rows where its hole `keep` is true.
+fn keep() -> Value {
+    json!({ "nodes": [
+        { "id": "rows", "block": "input" },
+        { "id": "kept", "block": "filter", "inputs": ["rows/frame"],
+          "args": { "predicates": [{ "$arg": "keep" }] } },
+        { "id": "frame", "block": "output", "inputs": ["kept/frame"] },
+    ] })
+}
+
+/// Returns a table of three rows as the node `rows`.
+fn rows() -> Value {
+    let rows = json!({ "n": [3, 1, 2], "s": ["a", "b", "c"] });
+    json!({ "id": "rows", "block": "table", "args": { "rows": rows } })
 }

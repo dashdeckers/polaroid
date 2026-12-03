@@ -138,6 +138,12 @@ fn a_wrong_named_expression_is_a_fault_of_the_file_that_stops_nothing() -> Resul
         found[1].starts_with(&format!("uses, at /predicates/0: {why}")),
         "{found:?}"
     );
+    // the faults of the file are told apart from those of its nodes
+    let whole = pipeline.file();
+    assert!(
+        matches!(whole, [fault] if fault.why.starts_with(why)),
+        "{whole:?}"
+    );
     Ok(())
 }
 

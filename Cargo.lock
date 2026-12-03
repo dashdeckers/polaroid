@@ -4327,7 +4327,11 @@ name = "polaroid_work"
 version = "0.1.0"
 dependencies = [
  "indexmap",
+ "polaroid_builtins",
  "polaroid_core",
+ "polaroid_library",
+ "polaroid_trust",
+ "polaroid_utils",
  "polars",
  "serde",
  "serde_json",

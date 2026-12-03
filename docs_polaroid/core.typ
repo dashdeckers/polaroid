@@ -990,7 +990,8 @@ file too, and it stops nothing,* whether a node uses it or not: "`three` is no e
 stage `File`, since it belongs to the file and to no node. These faults come after the output
 directory's, in the order of `expressions`. A node that uses such an expression still has its own
 fault, at stage `Args`. A value with no reference in it is never wrong on its own: it is put bare
-where it is named, and only the place it is put can refuse it.
+where it is named, and only the place it is put can refuse it. `Pipeline::file` gives the faults of
+the file alone, apart from those of its nodes, for a caller that says them in another place.
 #example("core/check/file.rs", "a_wrong_named_expression_is_a_fault_of_the_file_that_stops_nothing")
 
 === Groups unfolded
