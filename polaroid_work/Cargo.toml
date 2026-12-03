@@ -8,6 +8,11 @@ edition = "2024"
 name = "work"
 path = "../docs_polaroid/work/main.rs"
 
+# a program that is its own worker, which the tests of a child process start
+[[example]]
+name = "worker"
+path = "../docs_polaroid/work/worker.rs"
+
 [dependencies]
 indexmap = { version = "2", features = ["serde"] }
 polaroid_core = { path = "../polaroid_core" }
@@ -29,6 +34,7 @@ features = ["ipc", "json", "lazy", "serde-lazy"]
 [dev-dependencies]
 polaroid_builtins = { path = "../polaroid_builtins" }
 polaroid_utils = { path = "../polaroid_utils" }
+schemars = "1.2"
 
 [lints]
 workspace = true

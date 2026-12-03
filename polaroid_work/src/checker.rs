@@ -1,5 +1,6 @@
 //! What a checker answers: a file's surroundings opened, and a document checked from there.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use polaroid_core::names::Names;
@@ -34,6 +35,8 @@ impl Worker {
         // rows collected with other blocks and kernels are of no use to these
         self.session.clear();
         self.collected = Collected::default();
+        self.reader
+            .hold(0, HashMap::new());
         Answer::Known(known)
     }
 

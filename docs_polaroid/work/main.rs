@@ -1,6 +1,8 @@
 //! The worker's tests: each one pins a rule of the handbook, and its name says the rule.
 
+mod blocks;
 mod check;
+mod child;
 mod collect;
 mod open;
 mod rows;

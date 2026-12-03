@@ -11,14 +11,12 @@ use crate::ask::{Fact, Want};
 use crate::facts::holds;
 use crate::worker::Worker;
 
-/// The newest collect: what was asked of which pipeline, and the rows of each frame that came.
+/// The newest collect, for `Locate`: what was asked of which pipeline.
 #[derive(Default)]
 pub(crate) struct Collected {
-    pub(crate) revision: u64,
     pipeline: Pipeline,
     frames: Vec<FrameId>,
     writers: Vec<NodeId>,
-    pub(crate) rows: HashMap<FrameId, DataFrame>,
 }
 
 impl Worker {
@@ -84,12 +82,12 @@ impl Worker {
             .zip(collected)
             .filter_map(|(frame, rows)| Some((frame, rows.ok()?)))
             .collect();
+        self.reader
+            .hold(revision, rows);
         self.collected = Collected {
-            revision,
             pipeline,
             frames,
             writers,
-            rows,
         };
         answer
     }

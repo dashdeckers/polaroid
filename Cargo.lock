@@ -4335,6 +4335,7 @@ dependencies = [
  "polaroid_trust",
  "polaroid_utils",
  "polars",
+ "schemars",
  "serde",
  "serde_json",
 ]

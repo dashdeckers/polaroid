@@ -15,6 +15,9 @@
   polaroid_plot: "built",
   polaroid_session: "built",
   sessions: "built",
+  child: "built",
+  polaroid_work: "built",
+  polaroid_edit: "building",
   id: "built",
   fault: "built",
   document: "built",
@@ -111,7 +114,7 @@
   piece((4.5, 1), "polaroid_trust", named(`polaroid_trust`, [the user directory, \ plugins directories, \ the libraries allowed]), name: <trust>),
   piece((0, 2), "polaroid_iced", named(`polaroid_iced`, [widgets of iced: \ theme, surface, table]), name: <iced>),
   piece((1, 2), "polaroid_edit", named(`polaroid_edit`, [edits of \ a document]), name: <edit>),
-  piece((2, 2), "polaroid_session", named(`polaroid_session`, [kept frames between \ edits; later a worker]), name: <session>),
+  piece((2, 2), "polaroid_session", named(`polaroid_session`, [kept frames \ between edits]), name: <session>),
   piece((3, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ directory, kept frames]), name: <runner>),
   piece((4.5, 2), "polaroid_library", named(`polaroid_library`, [finds plugins, decides \ which load, calls kernels]), name: <library>),
   piece((1.5, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry, kernels, pipeline_directory)`; every crate \ above uses it but `polaroid_iced`, `polaroid_trust` and `polaroid_utils`]),
@@ -175,7 +178,8 @@
 // The crates as the table of concerns lists them, left to right.
 #let crate-columns = (
   ("polaroid_core", "core"), ("polaroid_builtins", "builtins"), ("polaroid_run", "run"), ("polaroid_plot", "plot"),
-  ("polaroid_session", "session"), ("polaroid_edit", "edit"), ("polaroid_iced", "iced"), ("polaroid_gui", "gui"),
+  ("polaroid_session", "session"), ("polaroid_work", "work"), ("polaroid_edit", "edit"), ("polaroid_iced", "iced"),
+  ("polaroid_gui", "gui"),
   ("polaroid", "polaroid"),
 )
 
@@ -408,7 +412,7 @@
   ([running: targets, kept frames level by level, then the rest], ("polaroid_run",), "polaroid_run"),
   ([the blocks themselves], ("polaroid_builtins", "polaroid_plot"), "polaroid_builtins"),
   ([kept frames between edits, while nothing above them changed], ("polaroid_session",), "sessions"),
-  ([a worker process that can end a running collect], ("polaroid_session",), "child"),
+  ([a worker process that can end a running collect], ("polaroid_work",), "child"),
   ([the frames a plot card draws from], ("polaroid_session", "polaroid_gui"), "plot-frames"),
   ([the block `plot`, over Zink's plot spec], ("polaroid_plot",), "polaroid_plot"),
   ([edits of a document], ("polaroid_edit",), "polaroid_edit"),

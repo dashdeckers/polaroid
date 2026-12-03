@@ -5,9 +5,8 @@
 
 A window works nothing out of data. It asks, and a worker answers: what a file's plugins bring,
 what a check finds, the rows of a frame, a picture. The crate `polaroid_work` is those questions
-and answers as plain data, the bytes they travel as, and the worker itself. This chapter grows
-with the crate; so far a worker answers every question on the thread that calls it but
-`Picture`, which is refused until the gallery is built.
+and answers as plain data, the bytes they travel as, the worker itself, and the child process a
+window keeps it in. A worker answers every question but `Picture`, which is refused until the gallery is built.
 
 #snip("../polaroid_work/src/lib.rs", part("pub use"))
 
@@ -160,3 +159,55 @@ against another run. They read the kept rows of the collect before them.
 - *A copy is the cells as lines of tabs, headed by their names unless it is one cell,* which is
   what the old table put on the clipboard. A null is an empty cell.
   #example("work/rows.rs", "a_copy_is_the_cells_as_lines_of_tabs_headed_by_their_names_unless_it_is_one_cell")
+
+== Served over a pipe
+
+#snip("../polaroid_work/src/serve.rs", item("serve"))
+
+`serve` is the body of a worker's process. Two threads share the work: one reads the questions
+and answers the pages and copies itself, from the rows the newest collect left, and the other is
+the worker. So a table scrolls while a Run is out. The worker stays on the thread that called
+`serve`: where it panics the process ends, its pipes end with it, and whoever reads them knows.
+
+- *A page of rows is answered while another question is out.*
+  #example("work/child.rs", "a_page_of_rows_is_answered_while_another_question_is_out")
+- *Serving ends when the questions end, and with what is wrong of one that is not read.* What
+  was asked before the end is still answered.
+  #example("work/child.rs", "serving_ends_when_the_questions_end_and_with_what_is_wrong_of_one_that_is_not_read")
+
+== A child process
+
+#snip(
+  "../polaroid_work/src/child.rs",
+  item("Child"),
+  item("Answers"),
+  item("start", body: false),
+  item("ask", body: false),
+  item("as_child"),
+)
+
+A window keeps a worker in a child process, so that a collect can be ended whatever Polars is
+doing: by ending the process. The child is the program's own executable, started again with
+`POLAROID_CHILD` set, so a person's own program with more blocks has them in its workers too, and
+the command line gets no command for the editor's sake. A program makes itself one with a single
+call at its start, `as_child`, as the example program of the tests does:
+
+#snip("work/worker.rs", item("main"))
+
+A question is written on a thread of the child's own, so a large file never holds the thread that
+asks. The answers are the other half, to be read wherever a window waits for them. Nothing is
+said when a child ends: its answers end, for whatever reason it did.
+
+- *A child answers what a worker on a thread answers, and rows cross its pipe.*
+  #example("work/child.rs", "a_child_answers_what_a_worker_on_a_thread_answers_and_rows_cross_its_pipe")
+- *Dropping a child ends its process, whatever it is doing, and its answers end.* This is Stop
+  and Clear: there is no question that stops.
+  #example("work/child.rs", "dropping_a_child_ends_its_process_whatever_it_is_doing_and_its_answers_end")
+- *A child that dies ends its answers, and another is started in its place.* A question to one
+  that has ended is not asked, and the end of the answers is what says so.
+  #example("work/child.rs", "a_child_that_dies_ends_its_answers_and_another_is_started_in_its_place")
+
+Measured on 2026-12-09 with the test `a_check_through_a_child_is_measured`, in the debug profile:
+a check of 300 nodes takes 1.5 ms on a thread and 2.1 ms asked of a child and read back, and a
+child is started and has answered its first check in 11 ms. So the checker is a child too, as
+decided, and the two a window starts are the same `Worker`.

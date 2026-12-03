@@ -10,6 +10,7 @@ use polaroid_trust::User;
 use crate::answer::Answer;
 use crate::ask::Ask;
 use crate::collector::Collected;
+use crate::reader::Reader;
 
 /// A worker: the blocks and the plugins of the file opened, and the rows it collected.
 pub struct Worker {
@@ -21,6 +22,7 @@ pub struct Worker {
     pub(crate) file: Option<PathBuf>,
     pub(crate) session: Session,
     pub(crate) collected: Collected,
+    pub(crate) reader: Reader,
 }
 
 impl Worker {
@@ -35,6 +37,7 @@ impl Worker {
             file: None,
             session: Session::default(),
             collected: Collected::default(),
+            reader: Reader::default(),
             blocks,
             user,
         }
@@ -69,12 +72,16 @@ impl Worker {
                 writers,
                 is_handed_over,
             } => self.collect(revision, &document, &frames, facts, writers, is_handed_over),
-            Ask::Rows { frame, from, len } => self.rows(frame, from, len),
+            Ask::Rows { frame, from, len } => self
+                .reader
+                .rows(frame, from, len),
             Ask::Copy {
                 frame,
                 rows,
                 columns,
-            } => self.copy(&frame, rows, &columns),
+            } => self
+                .reader
+                .copy(&frame, rows, &columns),
             Ask::Locate => self.located(),
             Ask::Picture { .. } => Answer::Refused("no picture is drawn yet".to_owned()),
         });

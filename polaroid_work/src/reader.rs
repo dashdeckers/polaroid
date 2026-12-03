@@ -1,14 +1,35 @@
-//! What a runner answers from the rows it holds: a page of a frame, and cells as text.
+//! The rows of the newest collect, and what is answered from them: a page, and cells as text.
 
+use std::collections::HashMap;
 use std::ops::Range;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use polaroid_core::FrameId;
 use polars::prelude::{AnyValue, DataFrame, PolarsResult};
 
 use crate::answer::{Answer, Rows};
-use crate::worker::Worker;
 
-impl Worker {
+/// The rows of the newest collect, shared so that a page is answered while the next one runs.
+#[derive(Clone, Default)]
+pub(crate) struct Reader(Arc<Mutex<Held>>);
+
+/// The revision of a collect, and the rows of each frame that came of it.
+#[derive(Default)]
+struct Held {
+    revision: u64,
+    rows: HashMap<FrameId, DataFrame>,
+}
+
+impl Reader {
+    /// Holds the rows that came of the collect at `revision`, in place of those before.
+    pub(crate) fn hold(
+        &self,
+        revision: u64,
+        rows: HashMap<FrameId, DataFrame>,
+    ) {
+        *self.held() = Held { revision, rows };
+    }
+
     /// Returns the rows of `frame` from `from`, at most `len` of them, of the newest collect.
     pub(crate) fn rows(
         &self,
@@ -16,11 +37,10 @@ impl Worker {
         from: usize,
         len: usize,
     ) -> Answer {
-        match self.held(&frame) {
+        let held = self.held();
+        match held.of(&frame) {
             Ok(rows) => Answer::Rows(Rows {
-                revision: self
-                    .collected
-                    .revision,
+                revision: held.revision,
                 rows: rows.slice(from as i64, len),
                 frame,
                 from,
@@ -37,7 +57,8 @@ impl Worker {
         columns: &[String],
     ) -> Answer {
         let cells = self
-            .held(frame)
+            .held()
+            .of(frame)
             .and_then(|held| {
                 held.select(columns)
                     .map_err(|e| e.to_string())
@@ -64,13 +85,21 @@ impl Worker {
         Answer::Copied(lines.join("\n"))
     }
 
+    /// Returns what is held, also after a thread panicked while it held it.
+    fn held(&self) -> std::sync::MutexGuard<'_, Held> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl Held {
     /// Returns the rows the newest collect gave of `frame`, or that it gave none.
-    fn held(
+    fn of(
         &self,
         frame: &FrameId,
     ) -> Result<&DataFrame, String> {
-        self.collected
-            .rows
+        self.rows
             .get(frame)
             .ok_or_else(|| format!("'{frame}' has no rows: the newest collect gave none of it"))
     }
