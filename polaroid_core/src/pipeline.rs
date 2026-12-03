@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
 use polars::prelude::{LazyFrame, SchemaRef};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::block::Input;
@@ -60,7 +61,7 @@ pub struct Writing<'a> {
 }
 
 /// A node's state: ready to plan, waiting for a wire here or above, or faulty.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum State {
     Sound,
     /// An input of it or of a node above it is not wired; it is no fault.

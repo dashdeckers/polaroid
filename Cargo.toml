@@ -13,6 +13,7 @@ members = [
     "polaroid_session",
     "polaroid_trust",
     "polaroid_utils",
+    "polaroid_work",
     "polaroid_plot",
     "zink_fonts",
     "zink_d3",

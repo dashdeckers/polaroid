@@ -1,0 +1,85 @@
+//! The answers of a worker, as plain data; rows travel beside them as Arrow.
+
+use polaroid_core::{Fault, FrameId};
+use polars::prelude::{DataFrame, Schema};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::ask::Fact;
+use crate::check::Check;
+use crate::known::Known;
+
+/// An answer of a worker; rows travel beside it as Arrow, not inside the JSON.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Answer {
+    Known(Known),
+    Checked(Check),
+    Tried {
+        ticket: u64,
+        faults: Vec<Fault>,
+    },
+    /// What a collect gave, frame by frame, and whether the writers wrote.
+    Collected {
+        revision: u64,
+        frames: Vec<(FrameId, Result<Head, Fault>)>,
+        facts: Vec<Column>,
+        written: Result<(), Fault>,
+        /// The bytes held in kept frames now.
+        size: u64,
+    },
+    Rows(Rows),
+    Copied(String),
+    Picture(Picture),
+    Located(Option<Fault>),
+    /// A question that has no answer, and why: rows of a frame that has none yet.
+    Refused(String),
+}
+
+/// A collected frame: how many rows, and what columns.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Head {
+    pub height: usize,
+    pub columns: Schema,
+}
+
+/// Some rows of a frame, and the collect they are of.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Rows {
+    pub revision: u64,
+    pub frame: FrameId,
+    pub from: usize,
+    /// The rows, which travel beside the answer as Arrow.
+    #[serde(skip)]
+    pub rows: DataFrame,
+}
+
+/// One picture of a plot, and what to say under the cursor on it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Picture {
+    pub revision: u64,
+    pub frame: FrameId,
+    pub row: usize,
+    /// PNG or SVG, the bytes a Run writes; or why this row cannot be drawn.
+    pub bytes: Result<Vec<u8>, String>,
+    pub hover: Option<Hover>,
+}
+
+/// What to say under the cursor on a picture: each drawn point's place and its words.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Hover {
+    pub points: Vec<(f32, f32, String)>,
+}
+
+/// What a column holds, for a form that offers it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Column {
+    pub fact: Fact,
+    pub holds: Holds,
+}
+
+/// A column's distinct values, or its least and its most.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Holds {
+    Values(Vec<Value>),
+    Range { least: Value, most: Value },
+}

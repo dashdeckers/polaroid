@@ -1,0 +1,25 @@
+[package]
+name = "polaroid_work"
+version = "0.1.0"
+edition = "2024"
+
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "work"
+path = "../docs_polaroid/work/main.rs"
+
+[dependencies]
+indexmap = { version = "2", features = ["serde"] }
+polaroid_core = { path = "../polaroid_core" }
+# a question holds the file by pointer, so making one copies nothing
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# rows travel as Arrow and columns as JSON; both are features the core already has
+[dependencies.polars]
+version = "=0.55.2"
+default-features = false
+features = ["ipc", "serde-lazy"]
+
+[lints]
+workspace = true
