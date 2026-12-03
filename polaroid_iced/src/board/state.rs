@@ -3,18 +3,21 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
+use iced::advanced::layout::Layout;
 use iced::advanced::widget::Tree;
 use iced::keyboard::Modifiers;
 use iced::time::Instant;
 use iced::{Point, Rectangle, Vector};
 
-use super::View;
+use super::{Card, View};
 
 /// What a board keeps between views: its view, the state and order of its cards, a gesture.
 pub(super) struct State<Key> {
     pub view: View,
     /// Each card that is given, by its key.
     pub slots: HashMap<Key, Slot>,
+    /// The keys of the cards in view, in the order of the widget tree's children: their states.
+    pub shown: Vec<Key>,
     /// The place in the order of the card on top, which the next one raised goes over.
     pub top: u64,
     pub gesture: Option<Gesture<Key>>,
@@ -23,7 +26,7 @@ pub(super) struct State<Key> {
     pub modifiers: Modifiers,
 }
 
-/// What a board keeps of a card: its place in the order, and its state once it was in view.
+/// What a board keeps of a card: its place in the order, and its state while it is out of view.
 pub(super) struct Slot {
     pub z: u64,
     pub tree: Option<Tree>,
@@ -47,6 +50,7 @@ impl<Key> Default for State<Key> {
         Self {
             view: View::default(),
             slots: HashMap::new(),
+            shown: Vec::new(),
             top: 0,
             gesture: None,
             unsettled: None,
@@ -67,52 +71,50 @@ impl<Key: Eq + Hash> State<Key> {
         }
     }
 
-    /// Returns where a card given at `bounds` lies now: a drag takes it along.
+    /// Returns where `card` lies now: a drag takes it along from where it was given.
     pub fn place(
         &self,
-        key: &Key,
-        bounds: Rectangle,
+        card: &Card<Key>,
     ) -> Rectangle {
-        bounds
+        card.bounds
             + self
-                .dragged(key)
+                .dragged(&card.key)
                 .unwrap_or_default()
     }
 
-    /// Brings the card of `key` over all others, and returns its new place in the order.
+    /// Returns where a card in view is laid out among the cards, its state being `tree`.
+    pub fn laid(
+        &self,
+        card: &Card<Key>,
+        tree: &Tree,
+    ) -> Layout {
+        Layout::new(tree.size).move_to(
+            self.place(card)
+                .position(),
+        )
+    }
+
+    /// Brings the card at `index` of those in view over all others.
     pub fn raise(
         &mut self,
-        key: &Key,
-    ) -> u64 {
+        index: usize,
+    ) {
         self.top += 1;
         if let Some(slot) = self
-            .slots
-            .get_mut(key)
+            .shown
+            .get(index)
+            .and_then(|key| {
+                self.slots
+                    .get_mut(key)
+            })
         {
             slot.z = self.top;
         }
-        self.top
-    }
-
-    /// Returns the state of the card of `key`, if it was ever in view.
-    pub fn tree(
-        &self,
-        key: &Key,
-    ) -> Option<&Tree> {
-        self.slots
-            .get(key)?
-            .tree
-            .as_ref()
-    }
-
-    /// Returns the state of the card of `key` to change, if it was ever in view.
-    pub fn tree_mut(
-        &mut self,
-        key: &Key,
-    ) -> Option<&mut Tree> {
-        self.slots
-            .get_mut(key)?
-            .tree
-            .as_mut()
+        if let Some(above) = self
+            .shown
+            .get_mut(index..)
+        {
+            above.rotate_left(1);
+        }
     }
 }

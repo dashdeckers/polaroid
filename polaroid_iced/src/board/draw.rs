@@ -7,8 +7,8 @@ use iced::advanced::widget::Tree;
 use iced::advanced::{Renderer as _, Widget, mouse, renderer};
 use iced::{Rectangle, Renderer, Theme};
 
+use super::Board;
 use super::state::{Gesture, State};
-use super::{Board, Built};
 
 impl<Key, Message> Board<'_, Key, Message>
 where
@@ -50,14 +50,13 @@ where
             });
         renderer.with_layer(clip, |renderer| {
             renderer.with_transformation(onto, |renderer| {
-                for (index, built) in self
+                for (index, (built, tree)) in self
                     .built
                     .iter()
+                    .zip(&tree.children)
                     .enumerate()
                 {
-                    let Some((tree, layout)) = self.laid(state, built) else {
-                        continue;
-                    };
+                    let layout = state.laid(&built.card, tree);
                     let cursor = match over == Some(index) {
                         true => local,
                         false => local.obstruct(),
@@ -96,30 +95,19 @@ where
             .and_then(|index| {
                 self.built
                     .get(index)
-            })
-            .and_then(|built| {
-                self.laid(state, built)
-                    .zip(Some(built))
+                    .zip(
+                        tree.children
+                            .get(index),
+                    )
             });
         match (&state.gesture, over) {
             (Some(Gesture::Pan(_) | Gesture::Drag { by: Some(_), .. }), _) => {
                 mouse::Interaction::Grabbing
             }
-            (_, Some(((tree, layout), built))) => built
+            (_, Some((built, tree))) => built
                 .content
-                .mouse_interaction(tree, layout, local, &seen, renderer),
+                .mouse_interaction(tree, state.laid(&built.card, tree), local, &seen, renderer),
             (_, None) => mouse::Interaction::None,
         }
-    }
-
-    /// Returns the state of a card in view and where it is laid out among the cards.
-    fn laid<'a>(
-        &self,
-        state: &'a State<Key>,
-        built: &Built<'_, Key, Message>,
-    ) -> Option<(&'a Tree, Layout)> {
-        let tree = state.tree(&built.key)?;
-        let place = state.place(&built.key, built.bounds);
-        Some((tree, Layout::new(tree.size).move_to(place.position())))
     }
 }

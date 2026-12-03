@@ -8,7 +8,7 @@ use iced::advanced::widget::Tree;
 use iced::{Fill, Renderer, Size};
 
 use super::state::{Slot, State};
-use super::{Board, Built};
+use super::{Board, Built, Card};
 
 impl<Key, Message> Board<'_, Key, Message>
 where
@@ -25,6 +25,22 @@ where
         let state = tree
             .state
             .downcast_mut::<State<Key>>();
+        // the state of each card that was in view goes back to its key
+        for (key, child) in state
+            .shown
+            .drain(..)
+            .zip(
+                tree.children
+                    .drain(..),
+            )
+        {
+            if let Some(slot) = state
+                .slots
+                .get_mut(&key)
+            {
+                slot.tree = Some(child);
+            }
+        }
         for slot in state
             .slots
             .values_mut()
@@ -53,34 +69,44 @@ where
         let seen = state
             .view
             .seen(tree.size);
-        self.built = self
+        let mut built: Vec<_> = self
             .cards
             .iter()
             .filter_map(|card| {
-                let is_seen = state
-                    .place(&card.key, card.bounds)
-                    .intersects(&seen);
+                let place = state.place(card);
                 let slot = state
                     .slots
                     .get_mut(&card.key)
-                    .filter(|_| is_seen)?;
+                    .filter(|_| place.intersects(&seen))?;
                 let mut content = (self.content)(&card.key);
-                let tree = slot
+                let mut child = slot
                     .tree
-                    .get_or_insert_with(|| Tree::new(&content));
-                tree.diff(&mut content);
-                let size = card.bounds.size();
-                content.layout(tree, renderer, &Limits::new(size, size));
-                Some(Built {
-                    key: card.key.clone(),
-                    bounds: card.bounds,
-                    z: slot.z,
-                    content,
-                })
+                    .take()
+                    .unwrap_or_else(|| Tree::new(&content));
+                child.diff(&mut content);
+                content.layout(
+                    &mut child,
+                    renderer,
+                    &Limits::new(place.size(), place.size()),
+                );
+                let card = card.clone();
+                Some((slot.z, Built { card, content }, child))
             })
             .collect();
-        self.built
-            .sort_by_key(|built| built.z);
+        built.sort_by_key(|(z, ..)| *z);
+        state.shown = built
+            .iter()
+            .map(|(_, built, _)| {
+                built
+                    .card
+                    .key
+                    .clone()
+            })
+            .collect();
+        (self.built, tree.children) = built
+            .into_iter()
+            .map(|(_, built, child)| (built, child))
+            .unzip();
     }
 
     /// Returns whether a card came into view or left it since the cards in view were built.
@@ -92,20 +118,20 @@ where
         let seen = state
             .view
             .seen(size);
-        let is_seen = |key: &Key, bounds| {
+        let is_seen = |card: &Card<Key>| {
             state
-                .place(key, bounds)
+                .place(card)
                 .intersects(&seen)
         };
         let shown = self
             .cards
             .iter()
-            .filter(|card| is_seen(&card.key, card.bounds))
+            .filter(|card| is_seen(card))
             .count();
         shown != self.built.len()
             || !self
                 .built
                 .iter()
-                .all(|built| is_seen(&built.key, built.bounds))
+                .all(|built| is_seen(&built.card))
     }
 }

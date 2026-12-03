@@ -78,7 +78,9 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
   board makes a drag or a pan only of a press that none of them took.
   #example("iced/board.rs", "a_press_that_a_card_takes_drags_nothing")
 - *A card keeps its state when one before it goes.* The state of a card, such as the field that
-  is typed in, is kept by its key, and stays while the card is out of view.
+  is typed in, is kept by its key, and stays while the card is out of view. The states of the
+  cards in view are the children of the board in iced's widget tree, in the order drawn, so a
+  frame looks no card up by its key.
   #example("iced/board.rs", "a_card_keeps_its_state_when_one_before_it_goes")
 - *Only the top card under the cursor takes a press.* The others see a cursor that something
   lies over.
@@ -97,3 +99,12 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
 - *A card is drawn where the view puts it, as large as it is zoomed.* The test reads the pixels
   of the software renderer, which every test of the toolkit draws with.
   #example("iced/board.rs", "a_card_is_drawn_where_the_view_puts_it_as_large_as_it_is_zoomed")
+- *What a card opens is panned and zoomed with it.* A list to pick from opens over the window,
+  outside its card; the board hands it on drawn at the card's zoom, and taking a press where it
+  is drawn.
+  #example("iced/board.rs", "what_a_card_opens_is_panned_and_zoomed_with_it")
+- *A board asked to fit shows all its cards in its middle.* The window changes the view by an
+  operation, as it scrolls a scrollable by one, and holds no view of its own to set. The cards
+  are never drawn larger than they are for it.
+  #snip("../polaroid_iced/src/board/operate.rs", item("fit", body: false))
+  #example("iced/board.rs", "a_board_asked_to_fit_shows_all_its_cards_in_its_middle")

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use iced::keyboard::{self, Modifiers};
 use iced::mouse::ScrollDelta;
-use iced::widget::{button, container, text, text_input};
+use iced::widget::{button, container, pick_list, text, text_input};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget};
 use iced_test::selector::id;
 use polaroid_iced::theme::{self, Scheme};
@@ -19,6 +19,7 @@ enum Message {
     Viewed(View),
     Named(u32, String),
     Pressed(u32),
+    Picked(&'static str),
 }
 
 /// The side of a card of a scene, and how far its corner is from the next one's.
@@ -49,6 +50,7 @@ fn scene<'a>(
             .height(Fill)
             .boxed()
     })
+    .id("board")
     .on_move(Message::Moved)
     .on_view(Message::Viewed)
 }
@@ -400,4 +402,78 @@ fn a_card_is_drawn_where_the_view_puts_it_as_large_as_it_is_zoomed() -> Result {
     assert!(is_alike(drawn.at(220.0, 250.0), window) && is_alike(drawn.at(240.0, 250.0), paper));
     assert!(is_alike(drawn.at(240.0, 170.0), window) && is_alike(drawn.at(240.0, 190.0), paper));
     Ok(())
+}
+
+#[test]
+fn what_a_card_opens_is_panned_and_zoomed_with_it() {
+    let bounds = Rectangle::new(Point::new(100.0, 100.0), Size::new(2.0 * SIDE, SIDE));
+    let picking = board([card(0, bounds)], |_| {
+        pick_list(None::<&str>, ["filter", "select"], |kind| kind.to_string())
+            .on_select(Message::Picked)
+            .placeholder("kind")
+            .boxed()
+    });
+    let mut simulator = simulator(picking);
+    // panned by a drag of the background, then zoomed about the window's corner
+    drag(&mut simulator, (20.0, 20.0), &[(70.0, 50.0)], true);
+    simulator.point_at(Point::ORIGIN);
+    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 3.0 });
+    let zoom = 1.1_f32.powi(3);
+
+    // the list is found among the cards, and pressed where the view draws it
+    let list = simulator
+        .find("kind")
+        .expect("the card has a list")
+        .bounds()
+        .center();
+    simulator.point_at(Point::new(
+        list.x * zoom + 50.0 * zoom,
+        list.y * zoom + 30.0 * zoom,
+    ));
+    simulator.simulate(iced_test::simulator::click());
+    // what it opens lies as far from the window's corner as the pan has moved its card
+    let option = simulator
+        .find("select")
+        .expect("the list is open")
+        .bounds();
+    // below its list, the first option and then this one
+    let below = bounds.y + bounds.height + option.height;
+    assert_eq!((option.x, option.y), (bounds.x + 50.0, below + 30.0));
+    simulator.point_at(Point::new(
+        option.center_x() * zoom,
+        option.center_y() * zoom,
+    ));
+    simulator.simulate(iced_test::simulator::click());
+
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Message::Picked("select")]);
+}
+
+#[test]
+fn a_board_asked_to_fit_shows_all_its_cards_in_its_middle() {
+    let built = Cell::new(0);
+    let mut simulator = simulator(scene(0..300, &built));
+    built.set(0);
+    simulator.operate(&mut polaroid_iced::board::fit("board"));
+    // every card is in view now, and built
+    assert_eq!(built.get(), 300);
+
+    let start = now();
+    simulator.simulate([
+        frame(start),
+        frame(start + Duration::from_secs(1)),
+    ]);
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    let [Message::Viewed(view)] = told[..] else {
+        panic!("the view is told once");
+    };
+    // twenty columns and fifteen rows, with room around them: the height decides
+    let all = Size::new(19.0 * APART + SIDE, 14.0 * APART + SIDE);
+    assert_eq!(view.zoom, 520.0 / all.height);
+    let middle = view.at(Point::new(400.0, 300.0));
+    assert!(middle.distance(Point::new(all.width / 2.0, all.height / 2.0)) < 0.01);
 }

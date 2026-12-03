@@ -9,6 +9,7 @@ use iced::mouse::ScrollDelta;
 use iced::{Event, Rectangle, Renderer, Vector, keyboard, window};
 
 use super::Board;
+use super::scaled::seen;
 use super::state::{Gesture, State};
 use crate::theme::board::PAGE;
 use crate::theme::{DRAG, motion};
@@ -60,17 +61,11 @@ where
                     .modifiers
                     .command()
         {
-            let moved = match event {
-                Event::Mouse(mouse::Event::CursorMoved { position }) => {
-                    let position = *position * onto.inverse();
-                    Some(Event::Mouse(mouse::Event::CursorMoved { position }))
-                }
-                _ => None,
-            };
-            let viewport = *viewport * onto.inverse();
-            for (index, built) in self
+            let (event, viewport) = (seen(event, onto.inverse()), *viewport * onto.inverse());
+            for (index, (built, tree)) in self
                 .built
                 .iter_mut()
+                .zip(&mut tree.children)
                 .enumerate()
             {
                 // the top card under the cursor alone sees it, and none during a gesture
@@ -78,16 +73,10 @@ where
                     true => local,
                     false => local.obstruct(),
                 };
-                let place = state.place(&built.key, built.bounds);
-                if let Some(tree) = state.tree_mut(&built.key) {
-                    let layout = Layout::new(tree.size).move_to(place.position());
-                    let event = moved
-                        .as_ref()
-                        .unwrap_or(event);
-                    built
-                        .content
-                        .update(tree, event, layout, cursor, renderer, shell, &viewport);
-                }
+                let layout = state.laid(&built.card, tree);
+                built
+                    .content
+                    .update(tree, &event, layout, cursor, renderer, shell, &viewport);
             }
         }
         let is_taken = shell.is_event_captured() || !cursor.is_over(bounds);
@@ -96,23 +85,28 @@ where
                 let Some(pressed) = cursor.position() else {
                     return;
                 };
-                let pressed_card = over.and_then(|index| {
-                    self.built
-                        .get_mut(index)
-                });
-                state.gesture = Some(match pressed_card {
-                    Some(built) => {
-                        built.z = state.raise(&built.key);
-                        Gesture::Drag {
-                            key: built.key.clone(),
+                state.gesture = Some(
+                    match over.and_then(|index| {
+                        self.built
+                            .get(index)
+                    }) {
+                        Some(built) => Gesture::Drag {
+                            key: built
+                                .card
+                                .key
+                                .clone(),
                             pressed,
                             by: None,
-                        }
-                    }
-                    None => Gesture::Pan(pressed),
-                });
-                self.built
-                    .sort_by_key(|built| built.z);
+                        },
+                        None => Gesture::Pan(pressed),
+                    },
+                );
+                // a card that is pressed comes to the top
+                if let Some(index) = over {
+                    state.raise(index);
+                    rotate(&mut self.built, index);
+                    rotate(&mut tree.children, index);
+                }
                 shell.capture_event();
             }
             (Event::Mouse(mouse::Event::CursorMoved { position }), Some(Gesture::Pan(from))) => {
@@ -194,8 +188,18 @@ where
             .iter()
             .rposition(|built| {
                 state
-                    .place(&built.key, built.bounds)
+                    .place(&built.card)
                     .contains(at)
             })
+    }
+}
+
+/// Moves what is at `index` of `list` to its end, keeping the order of the rest.
+fn rotate<T>(
+    list: &mut [T],
+    index: usize,
+) {
+    if let Some(above) = list.get_mut(index..) {
+        above.rotate_left(1);
     }
 }

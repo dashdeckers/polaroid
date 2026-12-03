@@ -2,6 +2,8 @@
 
 mod arrange;
 mod draw;
+mod operate;
+mod scaled;
 mod state;
 mod update;
 mod view;
@@ -9,13 +11,15 @@ mod view;
 use std::hash::Hash;
 
 use iced::advanced::layout::{Layout, Limits};
-use iced::advanced::widget::{Meta, Operation, Tree, tree};
-use iced::advanced::{Shell, Widget, mouse, renderer};
+use iced::advanced::widget::{Id, Meta, Operation, Tree, tree};
+use iced::advanced::{Shell, Widget, mouse, overlay, renderer};
 use iced::{Element, Event, Fill, Length, Rectangle, Renderer, Size, Theme, Vector};
+pub use operate::fit;
 use state::State;
 pub use view::View;
 
 /// A card of a board: its key, which no other card of the board has, and where it lies.
+#[derive(Clone)]
 pub struct Card<Key> {
     key: Key,
     bounds: Rectangle,
@@ -35,6 +39,7 @@ pub fn board<'a, Key, Message>(
     content: impl Fn(&Key) -> Element<'a, Message> + 'a,
 ) -> Board<'a, Key, Message> {
     Board {
+        id: None,
         cards: cards
             .into_iter()
             .collect(),
@@ -47,9 +52,10 @@ pub fn board<'a, Key, Message>(
 
 /// Cards to pan and zoom, of which the ones in view are built; it keeps its view and a drag.
 pub struct Board<'a, Key, Message> {
+    id: Option<Id>,
     cards: Vec<Card<Key>>,
     content: Content<'a, Key, Message>,
-    /// The cards in view, from the lowest to the one on top.
+    /// The cards in view, from the lowest to the one on top, as the widget tree has their states.
     built: Vec<Built<'a, Key, Message>>,
     on_move: Option<Box<dyn Fn(Key, Vector) -> Message + 'a>>,
     on_view: Option<Box<dyn Fn(View) -> Message + 'a>>,
@@ -58,15 +64,22 @@ pub struct Board<'a, Key, Message> {
 /// What builds the content of the card of a key.
 type Content<'a, Key, Message> = Box<dyn Fn(&Key) -> Element<'a, Message> + 'a>;
 
-/// A card in view: where it was given, its place in the order, and what it holds.
+/// A card in view, and what it holds.
 struct Built<'a, Key, Message> {
-    key: Key,
-    bounds: Rectangle,
-    z: u64,
+    card: Card<Key>,
     content: Element<'a, Message>,
 }
 
 impl<'a, Key, Message> Board<'a, Key, Message> {
+    /// Names it, for an operation such as [`fit`] to find it by.
+    pub fn id(
+        mut self,
+        id: impl Into<Id>,
+    ) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
     /// Tells at its release which card was dragged and how far, among the cards.
     pub fn on_move(
         mut self,
@@ -104,6 +117,13 @@ where
         tree::State::new(State::<Key>::default())
     }
 
+    fn diff(
+        &mut self,
+        _tree: &mut Tree,
+    ) {
+        // the states of the cards are matched to their keys when they are laid out
+    }
+
     fn layout(
         &mut self,
         tree: &mut Tree,
@@ -121,21 +141,7 @@ where
         renderer: &Renderer,
         operation: &mut dyn Operation,
     ) {
-        let state = tree
-            .state
-            .downcast_mut::<State<Key>>();
-        operation.container(None, layout.bounds(), viewport);
-        operation.traverse(&mut |operation| {
-            for built in &mut self.built {
-                let place = state.place(&built.key, built.bounds);
-                if let Some(tree) = state.tree_mut(&built.key) {
-                    let layout = Layout::new(tree.size).move_to(place.position());
-                    built
-                        .content
-                        .operate(tree, layout, viewport, renderer, operation);
-                }
-            }
-        });
+        self.pass(tree, layout, viewport, renderer, operation);
     }
 
     fn update(
@@ -173,5 +179,17 @@ where
         viewport: &Rectangle,
     ) {
         self.paint(tree, renderer, theme, style, layout, cursor, viewport);
+    }
+
+    fn overlay<'a>(
+        &'a mut self,
+        tree: &'a mut Tree,
+        layout: Layout,
+        renderer: &Renderer,
+        viewport: &Rectangle,
+        translation: Vector,
+        window: Size,
+    ) -> Vec<overlay::Element<'a, Message, Theme, Renderer>> {
+        self.opened(tree, layout, renderer, viewport, translation, window)
     }
 }

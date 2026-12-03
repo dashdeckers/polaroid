@@ -2,7 +2,7 @@
 
 use iced::{Point, Rectangle, Size, Transformation, Vector};
 
-use crate::theme::board::{ZOOM, ZOOM_STEP};
+use crate::theme::board::{MARGIN, ZOOM, ZOOM_STEP};
 
 /// Where a board is panned and zoomed to: a point among the cards lies `zoom` times as far
 /// from the board's corner, and `pan` further.
@@ -31,6 +31,22 @@ impl View {
             * self
                 .onto(Point::ORIGIN)
                 .inverse()
+    }
+
+    /// Returns the view that shows `all` whole in the middle of a board of `size`, no larger
+    /// than it is.
+    pub(super) fn showing(
+        all: Rectangle,
+        size: Size,
+    ) -> Self {
+        let room = Size::new(size.width - 2.0 * MARGIN, size.height - 2.0 * MARGIN);
+        let fits = (room.width / all.width).min(room.height / all.height);
+        let zoom = fits.clamp(ZOOM.0, 1.0);
+        let middle = Point::new(size.width / 2.0, size.height / 2.0);
+        Self {
+            pan: middle - Point::new(all.center_x() * zoom, all.center_y() * zoom),
+            zoom,
+        }
     }
 
     /// Returns what takes a point among the cards to the screen, for a board with this corner.
