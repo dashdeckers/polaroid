@@ -4224,6 +4224,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "polaroid_iced"
+version = "0.1.0"
+dependencies = [
+ "iced",
+ "zink_fonts",
+]
+
+[[package]]
 name = "polaroid_library"
 version = "0.1.0"
 dependencies = [

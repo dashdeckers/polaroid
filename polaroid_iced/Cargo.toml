@@ -1,0 +1,17 @@
+[package]
+name = "polaroid_iced"
+version = "0.1.0"
+edition = "2024"
+
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "iced"
+path = "../docs_polaroid/iced/main.rs"
+
+[dependencies]
+iced = { workspace = true, features = ["advanced", "canvas"] }
+# the faces the plots are drawn in, so a window and its pictures are set alike
+zink_fonts = { workspace = true }
+
+[lints]
+workspace = true
