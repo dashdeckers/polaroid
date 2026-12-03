@@ -4,19 +4,23 @@ use std::path::PathBuf;
 
 use polaroid_core::registry::Entry;
 use polaroid_core::{Kernels, Registry};
+use polaroid_session::Session;
 use polaroid_trust::User;
 
 use crate::answer::Answer;
 use crate::ask::Ask;
+use crate::collector::Collected;
 
-/// A worker: the blocks and the plugins of the file opened, and where its sources start.
+/// A worker: the blocks and the plugins of the file opened, and the rows it collected.
 pub struct Worker {
     pub(crate) blocks: Vec<Entry>,
     pub(crate) user: Result<User, String>,
     pub(crate) registry: Registry,
     pub(crate) kernels: Kernels,
-    /// The directory a relative source starts at: that of the file opened.
-    pub(crate) directory: PathBuf,
+    /// The file opened: a relative source starts beside it, and a Run takes its output directory.
+    pub(crate) file: Option<PathBuf>,
+    pub(crate) session: Session,
+    pub(crate) collected: Collected,
 }
 
 impl Worker {
@@ -28,7 +32,9 @@ impl Worker {
         Worker {
             registry: Registry::new(blocks.clone()),
             kernels: Kernels::default(),
-            directory: PathBuf::new(),
+            file: None,
+            session: Session::default(),
+            collected: Collected::default(),
             blocks,
             user,
         }
@@ -41,7 +47,7 @@ impl Worker {
         tell: &mut dyn FnMut(Answer),
     ) {
         tell(match ask {
-            Ask::Open { file, allow } => self.open(file.as_deref(), &allow),
+            Ask::Open { file, allow } => self.open(file, &allow),
             Ask::Check {
                 revision,
                 document,
@@ -55,7 +61,22 @@ impl Worker {
                     .cloned()
                     .collect(),
             },
-            _ => Answer::Refused("this worker collects nothing yet".to_owned()),
+            Ask::Collect {
+                revision,
+                document,
+                frames,
+                facts,
+                writers,
+                is_handed_over,
+            } => self.collect(revision, &document, &frames, facts, writers, is_handed_over),
+            Ask::Rows { frame, from, len } => self.rows(frame, from, len),
+            Ask::Copy {
+                frame,
+                rows,
+                columns,
+            } => self.copy(&frame, rows, &columns),
+            Ask::Locate => self.located(),
+            Ask::Picture { .. } => Answer::Refused("no picture is drawn yet".to_owned()),
         });
     }
 }

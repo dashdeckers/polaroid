@@ -1,6 +1,6 @@
 //! What a checker answers: a file's surroundings opened, and a document checked from there.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use polaroid_core::names::Names;
 use polaroid_core::{Document, Kernels, NodeId, Pipeline, Registry, check};
@@ -8,6 +8,7 @@ use polaroid_library::{Plugins, Refused, directory, plugins};
 
 use crate::answer::Answer;
 use crate::check::Check;
+use crate::collector::Collected;
 use crate::known::{Known, Library, Standing};
 use crate::worker::Worker;
 
@@ -15,12 +16,12 @@ impl Worker {
     /// Opens the surroundings of `file`: decides its plugins as the command line does.
     pub(crate) fn open(
         &mut self,
-        file: Option<&Path>,
+        file: Option<PathBuf>,
         allow: &[String],
     ) -> Answer {
         let mut registry = Registry::new(self.blocks.clone());
         let (libraries, unused, kernels) = match &self.user {
-            Ok(user) => match plugins(user, file, allow, &mut registry) {
+            Ok(user) => match plugins(user, file.as_deref(), allow, &mut registry) {
                 Ok(found) => (libraries(&found), unused(&found), found.kernels),
                 Err(unallowable) => return Answer::Refused(unallowable.to_string()),
             },
@@ -29,10 +30,10 @@ impl Worker {
         let known = Known::new(&registry, &kernels, libraries, unused);
         self.registry = registry;
         self.kernels = kernels;
-        self.directory = file
-            .map(directory)
-            .unwrap_or(Path::new(""))
-            .to_path_buf();
+        self.file = file;
+        // rows collected with other blocks and kernels are of no use to these
+        self.session.clear();
+        self.collected = Collected::default();
         Answer::Known(known)
     }
 
@@ -41,7 +42,12 @@ impl Worker {
         &self,
         document: &Document,
     ) -> Pipeline {
-        check(document, &self.registry, &self.kernels, &self.directory)
+        let beside = self
+            .file
+            .as_deref()
+            .map(directory)
+            .unwrap_or(Path::new(""));
+        check(document, &self.registry, &self.kernels, beside)
     }
 
     /// Checks `document` and returns what was found as data, in detail for the nodes `shown`.

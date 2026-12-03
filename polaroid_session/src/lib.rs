@@ -100,6 +100,14 @@ impl Session {
         (answers, unshared)
     }
 
+    /// Returns the rows of each kept frame, as the newest preview left them.
+    pub fn kept(&self) -> HashMap<FrameId, DataFrame> {
+        self.kept
+            .iter()
+            .map(|(frame, kept)| (frame.clone(), kept.rows.clone()))
+            .collect()
+    }
+
     /// Drops the rows of every kept frame.
     pub fn clear(&mut self) {
         self.kept.clear();
@@ -146,11 +154,7 @@ impl Session {
         if rest.is_empty() {
             return (HashMap::new(), false);
         }
-        let kept: HashMap<FrameId, DataFrame> = self
-            .kept
-            .iter()
-            .map(|(frame, kept)| (frame.clone(), kept.rows.clone()))
-            .collect();
+        let kept = self.kept();
         let mut unshared = false;
         let collected = collect_with(pipeline, rest, without, &kept, |level, rows, _, alone| {
             unshared |= alone;

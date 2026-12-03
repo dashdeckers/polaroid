@@ -9,7 +9,7 @@ next, while nothing they were computed from changed. So an edit costs only what 
 nearest kept frame that is still current. It uses the core and the runner, and nothing of the
 window: it has no thread, no worker and no Run yet.
 
-#snip("../polaroid_session/src/lib.rs", item("Session"), item("preview", body: false), item("clear", body: false), item("size", body: false))
+#snip("../polaroid_session/src/lib.rs", item("Session"), item("preview", body: false), item("kept", body: false), item("clear", body: false), item("size", body: false))
 
 *What it promises.* A preview answers each frame asked, in the order asked, as `collect` would
 answer it with the same kept frames: a kept frame that is current is answered from its rows, and
@@ -93,6 +93,10 @@ loops is not guarded against. The contents are never read.
 - *A preview without a column leaves it out of each answer and keeps a kept frame whole;* a frame
   left out of its column gets its rows where a frame beside it that needs the column fails.
   #example("session/without.rs", "a_preview_without_a_column_leaves_it_out_of_each_answer_and_keeps_a_kept_frame_whole", "a_frame_left_out_of_its_column_gets_its_rows_where_a_frame_beside_it_that_needs_it_fails")
+- *`kept` gives the rows of each kept frame, as the newest preview left them,* for a caller that
+  plans from them itself: the writers of a Run, and the small queries that tell a form what a
+  column holds (@work).
+  #example("session/preview.rs", "kept_gives_the_rows_of_each_kept_frame_as_the_newest_preview_left_them")
 - *`clear` drops every kept frame, and `size` sums what Polars estimates of each,* for the Clear
   button. Two kept frames that share buffers may be counted twice.
   #example("session/preview.rs", "clear_drops_every_kept_frame", "size_is_the_sum_of_what_polars_estimates", "a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not")

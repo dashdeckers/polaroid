@@ -74,6 +74,8 @@ pub struct Want {
 pub struct Fact {
     pub frame: FrameId,
     pub column: String,
+    /// True where its least and its most are asked, false where its distinct values are.
+    pub is_range: bool,
 }
 
 /// The part of a plot's data to draw: the least and the most on each axis a person zoomed.

@@ -6,8 +6,8 @@
 A window works nothing out of data. It asks, and a worker answers: what a file's plugins bring,
 what a check finds, the rows of a frame, a picture. The crate `polaroid_work` is those questions
 and answers as plain data, the bytes they travel as, and the worker itself. This chapter grows
-with the crate; so far a worker opens a file's surroundings, checks and tries, and collects
-nothing yet.
+with the crate; so far a worker answers every question on the thread that calls it but
+`Picture`, which is refused until the gallery is built.
 
 #snip("../polaroid_work/src/lib.rs", part("pub use"))
 
@@ -103,3 +103,60 @@ must before the first check has come.
   #example("work/check.rs", "a_try_answers_with_its_ticket_and_every_fault_of_the_document_tried")
 - *A relative source starts at the directory of the file opened,* as it does for `polaroid run`.
   #example("work/check.rs", "a_relative_source_starts_at_the_directory_of_the_file_opened")
+
+== A collect
+
+#snip("../polaroid_work/src/collector.rs", item("Collected"), item("collect"), item("written"))
+
+A collect carries the file, and the worker checks it itself: a check is a few milliseconds beside
+a collect, and so the worker that collects waits for no other. The frames are asked of the
+session (@session), which keeps the rows of the frames the file keeps between collects, so an
+edit below a kept frame costs what lies below it. What came is held until the next collect, for
+the pages and copies asked after it.
+
+- *A collect answers frame by frame, with its rows counted or the fault that came instead.* The
+  rows stay with the worker; the answer is a `Head` for each frame.
+  #example("work/collect.rs", "a_collect_answers_frame_by_frame_with_its_rows_counted_or_the_fault_that_came_instead")
+- *A frame comes without the columns its want leaves out.* A card of a plot asks its frame
+  without the column of pictures, so showing its rows draws no picture.
+  #example("work/collect.rs", "a_frame_comes_without_the_columns_its_want_leaves_out")
+- *A collect says the bytes the kept frames hold,* which is the number on the Clear button.
+  #example("work/collect.rs", "a_collect_says_the_bytes_the_kept_frames_hold")
+
+#snip("../polaroid_work/src/facts.rs", item("holds"))
+
+- *A fact tells a column's distinct values in order, or its least and its most.* It is a small
+  query of its own, read from the kept rows where it can be, and nothing of it is kept; the frame
+  it is of needs not be among the frames asked. At most 200 values are told, sorted and without
+  null, as in the old editor. A fact that cannot be told, of a column that is gone, is left out.
+  #example("work/collect.rs", "a_fact_tells_a_column_s_distinct_values_in_order_or_its_least_and_its_most")
+
+The writers named are run as `polaroid run` runs them (@run, @cli): into the directory the file
+names, opened for the file, with the targets swapped in at the end and the log held as the lock
+against another run. They read the kept rows of the collect before them.
+
+- *The writers named write into the output directory of the file opened.*
+  #example("work/collect.rs", "the_writers_named_write_into_the_output_directory_of_the_file_opened")
+- *A file never saved collects its frames, and says why it writes nothing.*
+  #example("work/collect.rs", "a_file_never_saved_collects_its_frames_and_says_why_it_writes_nothing")
+- *A directory that holds other files is written into only once it is handed over:* the fault
+  comes back as `written`, a window asks its person, and asks the Run again with
+  `is_handed_over`.
+  #example("work/collect.rs", "a_directory_that_holds_other_files_is_written_into_only_once_it_is_handed_over")
+- *`Locate` finds the node that made the newest collect fail,* by the search of the run crate,
+  each node alone on the kept rows; it is asked by a person, since it may take as long as the
+  collect did.
+  #example("work/collect.rs", "locate_finds_the_node_that_made_the_newest_collect_fail")
+
+== Rows and copies
+
+#snip("../polaroid_work/src/reader.rs", item("rows"), item("copy"))
+
+- *Rows are a page of the newest collect, and carry its revision,* so a page never lands under
+  the head of another collect.
+  #example("work/rows.rs", "rows_are_a_page_of_the_newest_collect_and_carry_its_revision")
+- *Rows of a frame the newest collect gave none of are refused.*
+  #example("work/rows.rs", "rows_of_a_frame_the_newest_collect_gave_none_of_are_refused")
+- *A copy is the cells as lines of tabs, headed by their names unless it is one cell,* which is
+  what the old table put on the clipboard. A null is an empty cell.
+  #example("work/rows.rs", "a_copy_is_the_cells_as_lines_of_tabs_headed_by_their_names_unless_it_is_one_cell")

@@ -42,6 +42,16 @@ pub struct Head {
     pub columns: Schema,
 }
 
+impl Head {
+    /// Returns the head of `rows`.
+    pub(crate) fn of(rows: &DataFrame) -> Head {
+        Head {
+            height: rows.height(),
+            columns: Schema::clone(rows.schema()),
+        }
+    }
+}
+
 /// Some rows of a frame, and the collect they are of.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Rows {

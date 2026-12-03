@@ -281,6 +281,27 @@ fn a_frame_without_columns_is_answered_with_its_fault_and_stops_no_other() -> Re
 }
 
 #[test]
+fn kept_gives_the_rows_of_each_kept_frame_as_the_newest_preview_left_them() -> Result {
+    let scratch = place()?;
+    let pipeline = chain("given", 3, &scratch.0)?;
+    let mut session = Session::default();
+    assert!(
+        session
+            .kept()
+            .is_empty()
+    );
+    previewed(&mut session, &pipeline, &["few/frame"])?;
+    let kept = session.kept();
+    let heights: Vec<usize> = kept
+        .get(&frame("heavy/frame")?)
+        .into_iter()
+        .map(DataFrame::height)
+        .collect();
+    assert_eq!((kept.len(), heights), (1, vec![3]));
+    Ok(())
+}
+
+#[test]
 fn clear_drops_every_kept_frame() -> Result {
     let scratch = place()?;
     let pipeline = chain("cleared", 3, &scratch.0)?;

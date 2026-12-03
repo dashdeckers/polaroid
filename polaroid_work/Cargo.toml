@@ -12,16 +12,18 @@ path = "../docs_polaroid/work/main.rs"
 indexmap = { version = "2", features = ["serde"] }
 polaroid_core = { path = "../polaroid_core" }
 polaroid_library = { path = "../polaroid_library" }
+polaroid_run = { path = "../polaroid_run" }
+polaroid_session = { path = "../polaroid_session" }
 polaroid_trust = { path = "../polaroid_trust" }
 # a question holds the file by pointer, so making one copies nothing
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 
-# rows travel as Arrow and columns as JSON; both are features the core already has
+# rows travel as Arrow, columns and what a column holds as JSON; all features the core already has
 [dependencies.polars]
 version = "=0.55.2"
 default-features = false
-features = ["ipc", "serde-lazy"]
+features = ["ipc", "json", "lazy", "serde-lazy"]
 
 # the tests open files with the built-in blocks and the library of `polaroid_utils` as a plugin
 [dev-dependencies]

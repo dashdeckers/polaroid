@@ -4,7 +4,10 @@ mod answer;
 mod ask;
 mod check;
 mod checker;
+mod collector;
+mod facts;
 mod known;
+mod reader;
 mod wire;
 mod worker;
 

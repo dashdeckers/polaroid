@@ -4330,6 +4330,8 @@ dependencies = [
  "polaroid_builtins",
  "polaroid_core",
  "polaroid_library",
+ "polaroid_run",
+ "polaroid_session",
  "polaroid_trust",
  "polaroid_utils",
  "polars",

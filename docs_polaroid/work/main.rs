@@ -1,7 +1,9 @@
 //! The worker's tests: each one pins a rule of the handbook, and its name says the rule.
 
 mod check;
+mod collect;
 mod open;
+mod rows;
 mod wire;
 
 use std::env::consts::{DLL_PREFIX, DLL_SUFFIX};
@@ -11,9 +13,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use polaroid_core::Document;
+use polaroid_core::{Document, Fault, FrameId};
 use polaroid_trust::User;
-use polaroid_work::{Answer, Ask, Check, Known, Worker};
+use polaroid_work::{Answer, Ask, Check, Column, Head, Known, Want, Worker};
 use polars::VERSION;
 use serde_json::{Value, json};
 
@@ -163,4 +165,72 @@ fn keep() -> Value {
 fn rows() -> Value {
     let rows = json!({ "n": [3, 1, 2], "s": ["a", "b", "c"] });
     json!({ "id": "rows", "block": "table", "args": { "rows": rows } })
+}
+
+/// Returns the frame written `text`, such as `rows/frame`.
+fn frame(text: &str) -> Result<FrameId> {
+    Ok(FrameId::try_from(text.to_owned())?)
+}
+
+/// What a collect answered: the head or the fault of each frame, the facts, and what was written.
+struct Collected {
+    frames: Vec<std::result::Result<Head, Fault>>,
+    facts: Vec<Column>,
+    written: std::result::Result<(), Fault>,
+    size: u64,
+}
+
+/// Returns what `worker` answers a collect of the file `fields` at revision 7, as `ask` changes it.
+fn collected(
+    worker: &mut Worker,
+    fields: Value,
+    frames: &[&str],
+    change: impl FnOnce(&mut Ask),
+) -> Result<Collected> {
+    let wants = frames
+        .iter()
+        .map(|text| {
+            Ok(Want {
+                frame: frame(text)?,
+                without: Vec::new(),
+            })
+        })
+        .collect::<Result<_>>()?;
+    let mut ask = Ask::Collect {
+        revision: 7,
+        document: document(fields)?,
+        frames: wants,
+        facts: Vec::new(),
+        writers: Vec::new(),
+        is_handed_over: false,
+    };
+    change(&mut ask);
+    match answer(worker, ask)? {
+        Answer::Collected {
+            revision: 7,
+            frames,
+            facts,
+            written,
+            size,
+        } => Ok(Collected {
+            frames: frames
+                .into_iter()
+                .map(|(_, head)| head)
+                .collect(),
+            facts,
+            written,
+            size,
+        }),
+        other => Err(format!("the file is not collected: {other:?}").into()),
+    }
+}
+
+/// Returns a file of a table, its first two rows, and a writer of them into `top.csv`.
+fn file() -> Value {
+    json!({ "nodes": [
+        rows(),
+        { "id": "top", "block": "limit", "inputs": ["rows/frame"], "args": { "n": 2 } },
+        { "id": "save", "block": "write_csv", "inputs": ["top/frame"],
+          "args": { "path": "top.csv" } },
+    ] })
 }
