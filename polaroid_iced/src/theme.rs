@@ -4,6 +4,7 @@
 //! (github.com/ColdMaterial/iced_md3, MIT, © 2026 tpaau) brings them to iced.
 
 mod baseline;
+pub mod board;
 mod color;
 pub mod container;
 mod elevation;

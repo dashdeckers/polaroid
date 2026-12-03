@@ -13,5 +13,10 @@ iced = { workspace = true, features = ["advanced", "canvas"] }
 # the faces the plots are drawn in, so a window and its pictures are set alike
 zink_fonts = { workspace = true }
 
+[dev-dependencies]
+iced_test = { workspace = true }
+# the tests read back the pictures a simulator writes
+png = { workspace = true }
+
 [lints]
 workspace = true

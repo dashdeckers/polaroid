@@ -1,0 +1,403 @@
+//! The board under a simulator: which cards are built, who takes a press, drags, pans and zooms.
+
+use std::cell::Cell;
+use std::time::Duration;
+
+use iced::keyboard::{self, Modifiers};
+use iced::mouse::ScrollDelta;
+use iced::widget::{button, container, text, text_input};
+use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget};
+use iced_test::selector::id;
+use polaroid_iced::theme::{self, Scheme};
+use polaroid_iced::{View, board, card};
+
+use super::{Result, drag, frame, is_alike, left, now, shot, simulator};
+
+#[derive(Debug, Clone, PartialEq)]
+enum Message {
+    Moved(u32, Vector),
+    Viewed(View),
+    Named(u32, String),
+    Pressed(u32),
+}
+
+/// The side of a card of a scene, and how far its corner is from the next one's.
+const SIDE: f32 = 100.0;
+const APART: f32 = 150.0;
+
+/// Returns the corner of the card of `key` in a grid twenty wide.
+fn corner(key: u32) -> Point {
+    Point::new((key % 20) as f32 * APART, (key / 20) as f32 * APART)
+}
+
+/// Returns a board of `keys` in a grid: each a button and a name to type, counted as it is built.
+fn scene<'a>(
+    keys: impl IntoIterator<Item = u32>,
+    built: &'a Cell<usize>,
+) -> impl Widget<Message> + 'a {
+    let cards = keys
+        .into_iter()
+        .map(|key| card(key, Rectangle::new(corner(key), Size::new(SIDE, SIDE))));
+    board(cards, move |&key| {
+        built.set(built.get() + 1);
+        let name = text_input("name", "")
+            .id(format!("name {key}"))
+            .on_input(move |name| Message::Named(key, name));
+        let press = button(text!("press {key}")).on_press(Message::Pressed(key));
+        container(iced::widget::column![press, name])
+            .width(Fill)
+            .height(Fill)
+            .boxed()
+    })
+    .on_move(Message::Moved)
+    .on_view(Message::Viewed)
+}
+
+#[test]
+fn only_the_cards_in_view_are_built_and_one_more_when_a_pan_brings_it_in() {
+    let built = Cell::new(0);
+    let mut simulator = simulator(scene(0..300, &built));
+    // six columns and four rows of the grid reach into a window of 800 by 600
+    assert_eq!(built.get(), 24);
+
+    // a pan that brings nothing in builds nothing
+    built.set(0);
+    drag(&mut simulator, (120.0, 120.0), &[(110.0, 120.0)], true);
+    assert_eq!(built.get(), 0);
+
+    // one that brings a row in builds the cards in view again, the new ones among them
+    drag(&mut simulator, (120.0, 120.0), &[(120.0, 60.0)], true);
+    assert_eq!(built.get(), 30);
+    let mut is_built = |label: &str| {
+        simulator
+            .find(label)
+            .is_ok()
+    };
+    assert!(is_built("press 80") && !is_built("press 100"));
+}
+
+#[test]
+fn a_card_dragged_is_told_once_at_its_release_how_far() {
+    let built = Cell::new(0);
+    let mut simulator = simulator(scene(0..2, &built));
+    drag(
+        &mut simulator,
+        (50.0, 80.0),
+        &[(60.0, 80.0), (90.0, 100.0)],
+        false,
+    );
+    assert_eq!(
+        simulator
+            .drain()
+            .count(),
+        0
+    );
+    simulator.simulate([left(false)]);
+
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(
+        told,
+        [Message::Moved(
+            0,
+            Vector::new(40.0, 20.0)
+        )]
+    );
+}
+
+#[test]
+fn a_press_let_go_where_it_was_made_moves_nothing() {
+    let built = Cell::new(0);
+    let mut simulator = simulator(scene(0..2, &built));
+    drag(&mut simulator, (50.0, 80.0), &[(52.0, 81.0)], true);
+
+    assert_eq!(
+        simulator
+            .into_messages()
+            .count(),
+        0
+    );
+}
+
+#[test]
+fn a_drag_goes_on_through_a_view_built_in_its_middle() {
+    let built = Cell::new(0);
+    let mut simulator = simulator(scene(0..2, &built));
+    let label = |simulator: &mut iced_test::Simulator<'_, Message>| {
+        simulator
+            .find("press 0")
+            .expect("the card is built")
+            .bounds()
+            .x
+    };
+    let given = label(&mut simulator);
+    drag(&mut simulator, (50.0, 80.0), &[(90.0, 80.0)], false);
+
+    // an answer arrives: the window builds its view again, with the card where the file has it
+    let mut simulator = simulator.rebuild(scene(0..2, &built));
+    // and the card is still under the cursor, where it was dragged to
+    assert_eq!(label(&mut simulator), given + 40.0);
+    let position = Point::new(120.0, 90.0);
+    simulator.point_at(position);
+    simulator.simulate([
+        Event::Mouse(iced::mouse::Event::CursorMoved { position }),
+        left(false),
+    ]);
+
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(
+        told,
+        [Message::Moved(
+            0,
+            Vector::new(70.0, 10.0)
+        )]
+    );
+}
+
+#[test]
+fn a_press_that_a_card_takes_drags_nothing() {
+    let built = Cell::new(0);
+    let mut simulator = simulator(scene(0..2, &built));
+    let Point { x, y } = simulator
+        .find("press 1")
+        .expect("the card has a button")
+        .bounds()
+        .center();
+    drag(&mut simulator, (x, y), &[(x + 60.0, y)], true);
+
+    assert_eq!(
+        simulator
+            .into_messages()
+            .count(),
+        0
+    );
+}
+
+#[test]
+fn a_card_keeps_its_state_when_one_before_it_goes() {
+    let built = Cell::new(0);
+    let mut simulator = simulator(scene(0..2, &built));
+    simulator
+        .click(id("name 1"))
+        .expect("the second card has a name");
+
+    let mut simulator = simulator.rebuild(scene(1..2, &built));
+    simulator.typewrite("x");
+
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(
+        told,
+        [Message::Named(
+            1,
+            "x".to_owned()
+        )]
+    );
+}
+
+/// Returns a board of two cards that lie on each other, each all a button.
+fn pile() -> impl Widget<Message> {
+    let bounds = Rectangle::new(Point::ORIGIN, Size::new(SIDE, SIDE));
+    let cards = [
+        card(1, bounds),
+        card(2, bounds + Vector::new(SIDE / 2.0, 0.0)),
+    ];
+    board(cards, |&key| {
+        button(text!("press {key}"))
+            .on_press(Message::Pressed(key))
+            .width(Fill)
+            .height(Fill)
+            .boxed()
+    })
+}
+
+#[test]
+fn only_the_top_card_under_the_cursor_takes_a_press() {
+    let mut simulator = simulator(pile());
+    // where the two lie on each other, the later one is on top
+    simulator.point_at(Point::new(75.0, 50.0));
+    simulator.simulate(iced_test::simulator::click());
+    simulator.point_at(Point::new(25.0, 50.0));
+    simulator.simulate(iced_test::simulator::click());
+
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(
+        told,
+        [
+            Message::Pressed(2),
+            Message::Pressed(1)
+        ]
+    );
+}
+
+#[test]
+fn a_card_that_is_pressed_comes_to_the_top_and_stays_there() {
+    let bounds = Rectangle::new(Point::ORIGIN, Size::new(SIDE, SIDE));
+    let pile = || {
+        let cards = [
+            card(1, bounds),
+            card(2, bounds + Vector::new(SIDE / 2.0, 0.0)),
+        ];
+        board(cards, |&key| {
+            let press = button(text!("press {key}")).on_press(Message::Pressed(key));
+            container(press)
+                .width(Fill)
+                .height(Fill)
+                .align_bottom(Fill)
+                .boxed()
+        })
+    };
+    let mut simulator = simulator(pile());
+    // a press on the first card where it holds nothing, left of the second
+    drag(&mut simulator, (25.0, 20.0), &[], true);
+    // the window builds its view again, and the first is still on top where the two buttons overlap
+    let mut simulator = simulator.rebuild(pile());
+    simulator.point_at(Point::new(55.0, 90.0));
+    simulator.simulate(iced_test::simulator::click());
+
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Message::Pressed(1)]);
+}
+
+#[test]
+fn the_wheel_zooms_about_the_cursor_and_pans_while_ctrl_is_held() {
+    let built = Cell::new(0);
+    let mut simulator = simulator(scene(0..2, &built));
+    let start = now();
+    let settle = |simulator: &mut iced_test::Simulator<'_, Message>| {
+        simulator.simulate([
+            frame(start),
+            frame(start + Duration::from_secs(1)),
+        ]);
+        simulator
+            .drain()
+            .collect::<Vec<_>>()
+    };
+
+    // what is under the cursor stays under it
+    let held = Point::new(200.0, 100.0);
+    simulator.point_at(held);
+    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 1.0 });
+    let [Message::Viewed(zoomed)] = settle(&mut simulator)[..] else {
+        panic!("the view is told once");
+    };
+    assert_eq!(zoomed.zoom, 1.1);
+    assert_eq!(zoomed.at(held), held);
+    assert!(
+        zoomed
+            .at(Point::ORIGIN)
+            .distance(Point::new(18.18, 9.09))
+            < 0.01
+    );
+
+    // with Ctrl the wheel pans down, and across with Shift too
+    for (held, pan) in [
+        (Modifiers::CTRL, Vector::new(0.0, 40.0)),
+        (Modifiers::CTRL | Modifiers::SHIFT, Vector::new(40.0, 0.0)),
+    ] {
+        simulator.simulate([Event::Keyboard(
+            keyboard::Event::ModifiersChanged(held),
+        )]);
+        simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 1.0 });
+        let [Message::Viewed(panned)] = settle(&mut simulator)[..] else {
+            panic!("the view is told once");
+        };
+        assert_eq!((panned.zoom, panned.pan - zoomed.pan), (1.1, pan));
+        simulator.scroll(ScrollDelta::Lines { x: 0.0, y: -1.0 });
+        settle(&mut simulator);
+    }
+}
+
+#[test]
+fn the_view_is_told_once_it_has_lain_still_with_no_hand_on_it() {
+    let built = Cell::new(0);
+    let mut simulator = simulator(scene(0..2, &built));
+    let start = now();
+    let short = Duration::from_millis(100);
+
+    // while the background is held, however long, nothing is told
+    drag(&mut simulator, (120.0, 120.0), &[(150.0, 160.0)], false);
+    simulator.simulate([
+        frame(start),
+        frame(start + 10 * short),
+    ]);
+    assert_eq!(
+        simulator
+            .drain()
+            .count(),
+        0
+    );
+
+    // let go, it is told after a rest, and a step of the wheel before then starts the rest anew
+    simulator.simulate([
+        left(false),
+        frame(start + 10 * short),
+        frame(start + 11 * short),
+    ]);
+    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 0.0 });
+    simulator.simulate([
+        frame(start + 12 * short),
+        frame(start + 13 * short),
+    ]);
+    assert_eq!(
+        simulator
+            .drain()
+            .count(),
+        0
+    );
+    simulator.simulate([
+        frame(start + 14 * short),
+        frame(start + 15 * short),
+    ]);
+
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    let view = View {
+        pan: Vector::new(30.0, 40.0),
+        zoom: 1.0,
+    };
+    assert_eq!(told, [Message::Viewed(view)]);
+}
+
+#[test]
+fn a_card_is_drawn_where_the_view_puts_it_as_large_as_it_is_zoomed() -> Result {
+    let bounds = Rectangle::new(Point::new(100.0, 100.0), Size::new(SIDE, SIDE));
+    let plain = board([card(0, bounds)], |_| {
+        container(text(""))
+            .width(Fill)
+            .height(Fill)
+            .style(theme::container::card)
+            .boxed()
+    });
+    let mut simulator = simulator::<Message>(plain);
+    let theme = theme::light();
+    let scheme = Scheme::of(&theme);
+    let (paper, window) = (scheme.surface_container_low, scheme.surface);
+
+    let drawn = shot(&mut simulator, &theme, "board-given")?;
+    assert!(is_alike(drawn.at(150.0, 150.0), paper));
+    assert!(is_alike(drawn.at(90.0, 150.0), window) && is_alike(drawn.at(210.0, 150.0), window));
+
+    // zoomed about the window's corner by three steps, it lies and is 1.331 times as far
+    simulator.point_at(Point::ORIGIN);
+    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 3.0 });
+    let drawn = shot(&mut simulator, &theme, "board-zoomed")?;
+    assert!(is_alike(drawn.at(120.0, 200.0), window) && is_alike(drawn.at(140.0, 200.0), paper));
+    assert!(is_alike(drawn.at(260.0, 200.0), paper) && is_alike(drawn.at(275.0, 200.0), window));
+
+    // and panned, it is that much further
+    drag(&mut simulator, (20.0, 20.0), &[(120.0, 70.0)], true);
+    let drawn = shot(&mut simulator, &theme, "board-panned")?;
+    assert!(is_alike(drawn.at(220.0, 250.0), window) && is_alike(drawn.at(240.0, 250.0), paper));
+    assert!(is_alike(drawn.at(240.0, 170.0), window) && is_alike(drawn.at(240.0, 190.0), paper));
+    Ok(())
+}

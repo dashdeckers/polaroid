@@ -43,3 +43,57 @@ for what warns.
   `Elevation`: the container it is filled with and the shadow it casts.
   #snip("../polaroid_iced/src/theme/elevation.rs", item("Elevation"))
   #example("iced/theme.rs", "a_card_is_filled_a_step_above_the_window_and_outlined_quietly")
+
+== The board
+
+#snip("../polaroid_iced/src/board.rs", item("card", body: false), item("board", body: false))
+
+The board is the canvas the cards of a pipeline lie on: cards with a key, a place and a size,
+drawn in order, panned and zoomed. It is given each card as plain data and one function that
+builds the content of a card from its key, and it calls that function for the cards in view
+alone. What costs is then what is seen and not what the file holds: a file of five thousand
+nodes builds the two dozen cards of its window.
+
+#snip("../polaroid_iced/src/board/state.rs", item("State"), item("Gesture"))
+
+*The view and a gesture are the board's own,* kept in iced's widget tree as a scroll position
+is a scrollable's, so they outlive the view being built again. The window gives each card's
+place as the file has it; while a card is dragged the board draws it at that place and the
+drag, and tells the drag at its release. The window never holds a copy of a drag.
+
+- *Only the cards in view are built, and one more when a pan brings it in.* A place is known
+  before anything is laid out, so what is in view is found by comparing rectangles. A pan that
+  brings no card in and takes none out builds nothing; one that does builds the cards in view
+  again.
+  #example("iced/board.rs", "only_the_cards_in_view_are_built_and_one_more_when_a_pan_brings_it_in")
+- *A card dragged is told once at its release, how far.* How far is a distance among the cards,
+  whatever the zoom; the window adds it to the place of every card that goes along.
+  #example("iced/board.rs", "a_card_dragged_is_told_once_at_its_release_how_far")
+- *A press let go where it was made moves nothing,* #example("iced/board.rs", "a_press_let_go_where_it_was_made_moves_nothing")
+- *A drag goes on through a view built in its middle.* An answer of a worker has the window
+  build its view while a card is held; the card stays under the cursor and is told as if nothing
+  had come.
+  #example("iced/board.rs", "a_drag_goes_on_through_a_view_built_in_its_middle")
+- *A press that a card takes drags nothing.* A card's own widgets see an event first, and the
+  board makes a drag or a pan only of a press that none of them took.
+  #example("iced/board.rs", "a_press_that_a_card_takes_drags_nothing")
+- *A card keeps its state when one before it goes.* The state of a card, such as the field that
+  is typed in, is kept by its key, and stays while the card is out of view.
+  #example("iced/board.rs", "a_card_keeps_its_state_when_one_before_it_goes")
+- *Only the top card under the cursor takes a press.* The others see a cursor that something
+  lies over.
+  #example("iced/board.rs", "only_the_top_card_under_the_cursor_takes_a_press")
+- *A card that is pressed comes to the top and stays there.* The order is the board's own too:
+  later cards lie over earlier ones, a new card over all that were there, and a pressed one over
+  all.
+  #example("iced/board.rs", "a_card_that_is_pressed_comes_to_the_top_and_stays_there")
+- *The wheel zooms about the cursor, and pans while Ctrl is held,* across with Shift too.
+  #snip("../polaroid_iced/src/board/view.rs", item("View"), item("at", body: false))
+  #example("iced/board.rs", "the_wheel_zooms_about_the_cursor_and_pans_while_ctrl_is_held")
+- *The view is told once it has lain still with no hand on it.* A window needs the view to put a
+  new card under the cursor, and nothing of it while it changes. No clock is read: the time is
+  that of the frames iced draws.
+  #example("iced/board.rs", "the_view_is_told_once_it_has_lain_still_with_no_hand_on_it")
+- *A card is drawn where the view puts it, as large as it is zoomed.* The test reads the pixels
+  of the software renderer, which every test of the toolkit draws with.
+  #example("iced/board.rs", "a_card_is_drawn_where_the_view_puts_it_as_large_as_it_is_zoomed")

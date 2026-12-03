@@ -12,7 +12,7 @@ rule, said in the paragraph before it.
   built, and so are the editor's crates that need no window: `polaroid_session` (@session),
   `polaroid_edit` but for drops (@edit), `polaroid_form` (@form), `polaroid_chain` (@chain) and
   `polaroid_work` (@work). Of the window's two, the toolkit `polaroid_iced` is being built, its
-  theme first (@iced), and `polaroid_gui` is planned. Today the
+  theme and its board first (@iced), and `polaroid_gui` is planned. Today the
   core's modules `id`, `fault`, `document`, `schema`, `kernels`, `names`, `block`, `registry`,
   `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
   pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
