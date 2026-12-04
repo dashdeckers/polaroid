@@ -234,3 +234,26 @@ and columns, since the text of rows it does not hold is the worker's to give. An
 
 The numbers of the rows are measured once for a count of rows and kept with the view, where the
 old table measured them at every event.
+
+== What an event costs
+
+The design promises what each event costs on the window's thread, and the toolkit keeps its
+part of that promise by tests that count. They are of a board of 300 boxes, each wired to the
+next, of which 24 reach into the window: a test counts the boxes built and the messages told.
+
+- *A view builds the boxes in view and not the 300.*
+  #example("iced/cost.rs", "a_view_builds_the_boxes_in_view_and_not_the_300")
+- *A move of the cursor tells nothing and builds no box,* over boxes, their ports and grips, and
+  the room between them. What it costs is one search of the boxes in view for the one under it.
+  #example("iced/cost.rs", "a_move_of_the_cursor_tells_nothing_and_builds_no_box")
+- *A box dragged is one message at its release, and builds no box.*
+  #example("iced/cost.rs", "a_box_dragged_is_one_message_at_its_release_and_builds_no_box")
+- *A corner dragged is one message at its release, and builds no box while it is held.* The one
+  box is laid out again at each step, and at the release the boxes in view once.
+  #example("iced/cost.rs", "a_corner_dragged_is_one_message_at_its_release_and_builds_no_box_while_it_is_held")
+- *A pan or a zoom builds boxes when it brings some in, and is one message once it settles.*
+  #example("iced/cost.rs", "a_pan_or_a_zoom_builds_boxes_when_it_brings_some_in_and_is_one_message_once_it_settles")
+
+That a drag goes on through a view built in its middle is pinned with the board's own rules
+above. The same board is a window to try by hand, with a table of a million rows in its first
+box: `cargo run --example boxes`.
