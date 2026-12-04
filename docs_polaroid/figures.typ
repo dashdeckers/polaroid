@@ -107,8 +107,7 @@
 // The crates, and what each uses besides the core, which nearly all of them use.
 #let crates = drawing(
   spacing: (5mm, 9mm),
-  piece((0.5, 0), "polaroid_gui", named(`polaroid-gui`, [the editor's program, \ in `polaroid_gui`]), name: <prog>),
-  piece((3.5, 0), "polaroid", named(`polaroid`, [the command line, \ a program]), name: <bin>),
+  piece((3.5, 0), "polaroid", named(`polaroid`, [the command line and \ the editor, one program]), name: <bin>),
   piece((0.5, 1), "polaroid_gui", named(`polaroid_gui`, [the editor: window, \ canvas, cards]), name: <gui>),
   piece((2, 1), "polaroid_plot", named(`polaroid_plot`, [the block `plot`, over \ Zink's plot spec]), name: <plot>),
   piece((3, 1), "polaroid_builtins", named(`polaroid_builtins`, [the built-in blocks \ and methods]), name: <blocks>),
@@ -124,9 +123,7 @@
   piece((4.5, 4), "polaroid_utils", named(`polaroid_utils`, [kernels over list \ columns, for Polars]), name: <utils>),
   edge(<utils>, <plugin>, "-|>"),
   edge(<library>, <plugin>, "-|>"),
-  edge(<prog>, <gui>, "-|>"),
-  edge(<prog>, <plot>, "-|>"),
-  edge(<prog>, <blocks>, "-|>"),
+  edge(<bin>, <gui>, "-|>"),
   edge(<bin>, <plot>, "-|>"),
   edge(<bin>, <blocks>, "-|>"),
   edge(<bin>, <trust>, "-|>"),

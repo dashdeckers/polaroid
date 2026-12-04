@@ -27,8 +27,8 @@ rule, said in the paragraph before it.
   which knows the user directory, the plugins directories of a pipeline file and the libraries a
   person allowed. The
   command line, the program `polaroid`, is built: it checks and runs pipeline files, hands an output
-  directory over, and lists and allows plugins (@cli). The editor is a second program,
-  `polaroid-gui`, and is not built. The crate `polaroid_plot` is built: its block `plot` adds a
+  directory over, and lists and allows plugins (@cli). The editor is the same program,
+  opened as `polaroid gui <file>`, and is not built. The crate `polaroid_plot` is built: its block `plot` adds a
   column of pictures (@plot). Everything else is drawn as planned, and so is a program of its own, a
   person's program with more blocks. One thing is not decided at all: which frames a plot card draws from. It
   is drawn dotted. No crate of the editor draws a plot: a card shows the picture the runner drew. Every picture takes what is built from one list in `docs_polaroid/figures.typ`, so a piece
@@ -45,8 +45,9 @@ the core, `polaroid_trust`, which has the rules by which a program lets a plugin
 knows neither, and nor do the editor's widgets in `polaroid_iced`. `polaroid_library`, which
 finds and loads plugins, uses the core to read group files and to hand it the table of kernels,
 and `polaroid_trust` to decide which plugins of a pipeline file load.
-The command line and the editor are two programs, `polaroid` and `polaroid-gui`. It is decided,
-and not built, that each becomes a thin `main` over a function that takes a person's own blocks. Of the editor's crates those with no window are built:
+The command line and the editor are one program, `polaroid`: `polaroid gui <file>` opens the
+window, and each worker of a window is the same program started again. It is decided, and not built, that it becomes a thin `main` over a function that takes a
+person's own blocks. Of the editor's crates those with no window are built:
 `polaroid_session` keeps frames between edits (@session), `polaroid_edit` has the edits of a
 document (@edit), `polaroid_form` walks a schema and a value into the fields of a form (@form),
 `polaroid_chain` reads an expression as its calls (@chain), and `polaroid_work` answers what a
@@ -57,8 +58,8 @@ the chain and the worker yet; the worker stands between the
 editor and the session, the runner and the plugins. The arrows show what each crate uses besides
 the core. *A crate uses only what
 it points at*: the session knows the runner, and the editor knows its widgets, edits, the
-session, the runner and the plugins; the built-in blocks and the plots reach it through its
-program, `polaroid-gui` in the same crate, which hands them in.
+session, the runner and the plugins; the built-in blocks and the plots reach it through the
+program `polaroid`, which hands them in.
 
 #figured(crates)
 

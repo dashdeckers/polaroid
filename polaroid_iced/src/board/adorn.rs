@@ -1,4 +1,10 @@
 //! What a board draws itself: on a card its ring, ports and grip, around it a halo, and a box.
+//!
+//! WORKAROUND, to look at whenever iced is updated: at the pinned revision `98bd48f` its software
+//! renderer (`draw_quad` in `vello_cpu/src/layer.rs`) scales the bounds of a quad under a
+//! transformation but not its border, radius or shadow, which `wgpu` scales. So `adorn` and `halo`
+//! draw under `onto.inverse()`, in the window's own measure, and scale by hand. This stays right
+//! once iced scales them; it is then needless, and they are drawn under `onto` as the cards are.
 
 use iced::advanced::{Renderer as _, renderer};
 use iced::{Color, Point, Rectangle, Renderer, Shadow, Size, Transformation, Vector, border};
@@ -21,7 +27,6 @@ pub(super) fn adorn<Key>(
         border: border::rounded(radius * zoom),
         ..renderer::Quad::default()
     };
-    // in the window's own measure: the software renderer scales no border or radius under a zoom
     renderer.with_transformation(onto.inverse(), |renderer| {
         if let Some(color) = card.ring {
             // as wide as it is zoomed, and on the screen no thinner however far out
