@@ -1,5 +1,6 @@
 //! A board to pan and zoom: keyed cards at their places, built only while they are in view.
 
+mod adorn;
 mod arrange;
 mod card;
 mod draw;
@@ -7,6 +8,7 @@ mod gesture;
 mod operate;
 mod scaled;
 mod state;
+mod tell;
 mod update;
 mod view;
 mod wire;
@@ -38,6 +40,7 @@ pub fn board<'a, Key, Message>(
         built: Vec::new(),
         on_move: None,
         on_view: None,
+        on_resize: None,
         on_wire: None,
         on_unwire: None,
     }
@@ -53,6 +56,7 @@ pub struct Board<'a, Key, Message> {
     built: Vec<Built<'a, Key, Message>>,
     on_move: Option<Box<dyn Fn(Key, Vector) -> Message + 'a>>,
     on_view: Option<Box<dyn Fn(View) -> Message + 'a>>,
+    on_resize: Option<Box<dyn Fn(Key, Size) -> Message + 'a>>,
     on_wire: Option<Box<dyn Fn(Wire<Key>) -> Message + 'a>>,
     on_unwire: Option<Box<dyn Fn(Key, usize) -> Message + 'a>>,
 }
@@ -82,44 +86,6 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
         wires: impl IntoIterator<Item = Wire<Key>>,
     ) -> Self {
         self.wires = Vec::from_iter(wires);
-        self
-    }
-
-    /// Tells at its release which card was dragged and how far, among the cards.
-    pub fn on_move(
-        mut self,
-        on_move: impl Fn(Key, Vector) -> Message + 'a,
-    ) -> Self {
-        self.on_move = Some(Box::new(on_move));
-        self
-    }
-
-    /// Tells the view once a pan or a zoom has settled.
-    pub fn on_view(
-        mut self,
-        on_view: impl Fn(View) -> Message + 'a,
-    ) -> Self {
-        self.on_view = Some(Box::new(on_view));
-        self
-    }
-}
-
-impl<'a, Key, Message> Board<'a, Key, Message> {
-    /// Tells the wire that was dragged from an output and let go on an input of another card.
-    pub fn on_wire(
-        mut self,
-        on_wire: impl Fn(Wire<Key>) -> Message + 'a,
-    ) -> Self {
-        self.on_wire = Some(Box::new(on_wire));
-        self
-    }
-
-    /// Tells the card and which of its inputs took a right press, to have it unwired.
-    pub fn on_unwire(
-        mut self,
-        on_unwire: impl Fn(Key, usize) -> Message + 'a,
-    ) -> Self {
-        self.on_unwire = Some(Box::new(on_unwire));
         self
     }
 }

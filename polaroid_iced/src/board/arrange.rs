@@ -7,7 +7,7 @@ use iced::advanced::layout::Limits;
 use iced::advanced::widget::Tree;
 use iced::{Fill, Renderer, Size};
 
-use super::state::{Slot, State};
+use super::state::{Gesture, Slot, State};
 use super::{Board, Built, Card};
 
 impl<Key, Message> Board<'_, Key, Message>
@@ -111,6 +111,30 @@ where
             .into_iter()
             .map(|(_, built, child)| (built, child))
             .unzip();
+    }
+
+    /// Lays out again, at the size it has now, the card whose grip is dragged.
+    pub(super) fn resize(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &Renderer,
+    ) {
+        let state = tree
+            .state
+            .downcast_ref::<State<Key>>();
+        let Some(Gesture::Resize { key, size, .. }) = &state.gesture else {
+            return;
+        };
+        let resized = self
+            .built
+            .iter_mut()
+            .zip(&mut tree.children)
+            .find(|(built, _)| built.card.key == *key);
+        if let Some((built, child)) = resized {
+            built
+                .content
+                .layout(child, renderer, &Limits::new(*size, *size));
+        }
     }
 
     /// Returns whether a card came into view or left it since the cards in view were built.

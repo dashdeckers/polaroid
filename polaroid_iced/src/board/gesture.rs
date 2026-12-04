@@ -7,7 +7,7 @@ use iced::advanced::{Shell, mouse, shell};
 use iced::mouse::ScrollDelta;
 use iced::{Event, Rectangle, Vector, window};
 
-use super::card::{Hit, Port};
+use super::card::{Hit, Port, Spot};
 use super::state::{Gesture, State};
 use super::{Board, Wire};
 use crate::theme::board::PAGE;
@@ -35,11 +35,11 @@ where
             .view
             .onto(bounds.position())
             .inverse();
-        let on = hit.and_then(|(index, port)| {
+        let on = hit.and_then(|(index, spot)| {
             let built = self
                 .built
                 .get(index)?;
-            Some((&built.card.key, port))
+            Some((&built.card, spot))
         });
         match (event, &mut state.gesture) {
             (Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)), _) if !is_taken => {
@@ -47,12 +47,17 @@ where
                     return;
                 };
                 state.gesture = Some(match on {
-                    Some((key, Some(Port::Output(output)))) => Gesture::Wire {
-                        from: (key.clone(), output),
+                    Some((card, Spot::Port(Port::Output(output)))) => Gesture::Wire {
+                        from: (card.key.clone(), output),
                         to: pressed * inverse,
                     },
-                    Some((key, _)) => Gesture::Drag {
-                        key: key.clone(),
+                    Some((card, Spot::Grip)) => Gesture::Resize {
+                        key: card.key.clone(),
+                        pressed,
+                        size: card.bounds.size(),
+                    },
+                    Some((card, _)) => Gesture::Drag {
+                        key: card.key.clone(),
                         pressed,
                         by: None,
                     },
@@ -69,12 +74,12 @@ where
             (Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)), None)
                 if !is_taken =>
             {
-                let (Some((key, Some(Port::Input(input)))), Some(on_unwire)) =
+                let (Some((card, Spot::Port(Port::Input(input)))), Some(on_unwire)) =
                     (on, &self.on_unwire)
                 else {
                     return;
                 };
-                shell.publish(on_unwire(key.clone(), input));
+                shell.publish(on_unwire(card.key.clone(), input));
                 shell.capture_event();
                 return;
             }
@@ -96,28 +101,54 @@ where
                 Event::Mouse(mouse::Event::CursorMoved { position }),
                 Some(Gesture::Wire { to, .. }),
             ) => *to = *position * inverse,
+            (
+                Event::Mouse(mouse::Event::CursorMoved { position }),
+                Some(Gesture::Resize { key, pressed, size }),
+            ) => {
+                let by = (*position - *pressed) * (1.0 / state.view.zoom);
+                let card = state
+                    .slots
+                    .get(key)
+                    .and_then(|slot| {
+                        self.cards
+                            .get(slot.at)
+                    });
+                if let Some(card) = card {
+                    *size = card.resized(by);
+                }
+                self.string(state);
+            }
             (Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)), Some(_)) => {
-                match (state.gesture.take(), on, &self.on_move, &self.on_wire) {
+                let told = match (state.gesture.take(), on) {
                     (
                         Some(Gesture::Drag {
                             key, by: Some(by), ..
                         }),
                         _,
-                        Some(on_move),
-                        _,
-                    ) => {
-                        shell.publish(on_move(key, by));
+                    ) => self
+                        .on_move
+                        .as_ref()
+                        .map(|on_move| on_move(key, by)),
+                    (Some(Gesture::Resize { key, size, .. }), _) => {
+                        // the card is laid out as it is given once more
+                        shell.invalidate_layout_with(shell::Diff::Skip);
+                        self.on_resize
+                            .as_ref()
+                            .map(|on_resize| on_resize(key, size))
                     }
                     (
                         Some(Gesture::Wire { from, .. }),
-                        Some((key, Some(Port::Input(input)))),
-                        _,
-                        Some(on_wire),
-                    ) if from.0 != *key => {
-                        let to = (key.clone(), input);
-                        shell.publish(on_wire(Wire { from, to }));
+                        Some((card, Spot::Port(Port::Input(input)))),
+                    ) if from.0 != card.key => {
+                        let to = (card.key.clone(), input);
+                        self.on_wire
+                            .as_ref()
+                            .map(|on_wire| on_wire(Wire { from, to }))
                     }
-                    _ => {}
+                    _ => None,
+                };
+                if let Some(told) = told {
+                    shell.publish(told);
                 }
                 self.string(state);
             }

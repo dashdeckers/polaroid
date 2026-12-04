@@ -9,7 +9,7 @@ use iced::advanced::widget::Tree;
 use iced::keyboard::Modifiers;
 use iced::time::Instant;
 use iced::widget::canvas::Cache;
-use iced::{Color, Point, Rectangle, Vector};
+use iced::{Color, Point, Rectangle, Size, Vector};
 
 use super::{Card, View};
 
@@ -50,6 +50,12 @@ pub(super) enum Gesture<Key> {
         pressed: Point,
         by: Option<Vector>,
     },
+    /// The grip of a card was pressed here, and dragged since to make the card this size.
+    Resize {
+        key: Key,
+        pressed: Point,
+        size: Size,
+    },
     /// A wire is dragged from this card and output to this point among the cards.
     Wire { from: (Key, usize), to: Point },
 }
@@ -78,26 +84,35 @@ impl<Key: Eq + Hash> State<Key> {
         self.unsettled = Some(None);
     }
 
-    /// Returns how far the card of `key` is dragged from where it was given, if it is.
-    pub fn dragged(
+    /// Returns the card of `key` among `cards`, the ones the board is given.
+    pub fn find<'a>(
         &self,
+        cards: &'a [Card<Key>],
         key: &Key,
-    ) -> Option<Vector> {
-        match &self.gesture {
-            Some(Gesture::Drag { key: held, by, .. }) if held == key => *by,
-            _ => None,
-        }
+    ) -> Option<&'a Card<Key>> {
+        cards.get(
+            self.slots
+                .get(key)?
+                .at,
+        )
     }
 
-    /// Returns where `card` lies now: a drag takes it along from where it was given.
+    /// Returns where `card` lies now: a drag takes it along, and a dragged grip gives its size.
     pub fn place(
         &self,
         card: &Card<Key>,
     ) -> Rectangle {
-        card.bounds
-            + self
-                .dragged(&card.key)
-                .unwrap_or_default()
+        match &self.gesture {
+            Some(Gesture::Drag {
+                key, by: Some(by), ..
+            }) if *key == card.key => card.bounds + *by,
+            Some(Gesture::Resize { key, size, .. }) if *key == card.key => Rectangle::new(
+                card.bounds
+                    .position(),
+                *size,
+            ),
+            _ => card.bounds,
+        }
     }
 
     /// Returns where a card in view is laid out among the cards, its state being `tree`.

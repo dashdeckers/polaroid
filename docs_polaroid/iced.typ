@@ -137,3 +137,24 @@ cards there are, and it is drawn also when a card it ends at is out of view.
   built and compared with what was drawn, and only the wires in view are drawn.
   #snip("../polaroid_iced/src/board/wire.rs", item("string"))
   #example("iced/wires.rs", "the_wires_are_drawn_anew_when_the_view_moves_and_when_the_theme_is_another")
+
+=== The edge of a card
+
+#snip("../polaroid_iced/src/board/card.rs", item("resizable", body: false), item("ring", body: false))
+
+- *A grip dragged resizes its card to no less than its least, and is told at its release.* The
+  lower right corner of a card that is resizable is its grip. While it is held the board lays
+  that one card out at the size the grip makes it, and no other; the window is told the size once,
+  when the grip is let go.
+  #example("iced/edges.rs", "a_grip_dragged_resizes_its_card_to_no_less_than_its_least_and_is_told_at_its_release")
+- *The ring of a card is no thinner on the screen when it is zoomed far out.* A ring is the
+  status of what the card stands for, in a colour the window gives, and is to be told apart on
+  a card a few pixels wide.
+  #example("iced/edges.rs", "the_ring_of_a_card_is_no_thinner_on_the_screen_when_it_is_zoomed_far_out")
+
+What the board draws on a card itself, the ring, the ports and the grip, it draws in the
+window's own measure and not under its zoom. iced's software renderer, which draws where there
+is no graphics card and in every test, scales the place of a shape under a zoom and not the
+width of its border or the roundness of its corners; the other renderer scales all three.
+
+#snip("../polaroid_iced/src/board/adorn.rs", item("adorn"))

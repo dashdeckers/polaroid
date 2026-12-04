@@ -1,6 +1,8 @@
-//! A card of a board: its key, where it lies, and the ports on its edges that wires end at.
+//! A card of a board: its key, where it lies, its ports, its grip and its ring.
 
-use iced::{Point, Rectangle};
+use iced::{Color, Point, Rectangle, Size, Vector};
+
+use crate::theme::board::{GRIP, PORT};
 
 /// A card of a board: its key, which no other card of the board has, and where it lies.
 #[derive(Clone)]
@@ -9,6 +11,8 @@ pub struct Card<Key> {
     pub(super) bounds: Rectangle,
     inputs: Vec<f32>,
     outputs: Vec<f32>,
+    pub(super) least: Option<Size>,
+    pub(super) ring: Option<Color>,
 }
 
 /// A port of a card, counted from the top of its edge: inputs on the left, outputs on the right.
@@ -18,8 +22,16 @@ pub(super) enum Port {
     Output(usize),
 }
 
-/// Which of the cards in view the cursor is over, and its port if the cursor is on one.
-pub(super) type Hit = (usize, Option<Port>);
+/// Where on a card the cursor is: on what it holds, on a port or on its grip.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Spot {
+    Held,
+    Port(Port),
+    Grip,
+}
+
+/// Which of the cards in view the cursor is over, and where on it.
+pub(super) type Hit = (usize, Spot);
 
 /// Returns a card of `key` that lies at `bounds` among the cards.
 pub fn card<Key>(
@@ -31,6 +43,8 @@ pub fn card<Key>(
         bounds,
         inputs: Vec::new(),
         outputs: Vec::new(),
+        least: None,
+        ring: None,
     }
 }
 
@@ -51,6 +65,56 @@ impl<Key> Card<Key> {
     ) -> Self {
         self.outputs = Vec::from_iter(outputs);
         self
+    }
+
+    /// Makes its lower right corner a grip that resizes it, to no smaller than `least`.
+    pub fn resizable(
+        mut self,
+        least: Size,
+    ) -> Self {
+        self.least = Some(least);
+        self
+    }
+
+    /// Draws a ring of this colour on its edge, no thinner on the screen however far out it is.
+    pub fn ring(
+        mut self,
+        ring: Option<Color>,
+    ) -> Self {
+        self.ring = ring;
+        self
+    }
+
+    /// Returns the size its grip dragged `by` makes it: no smaller than its least.
+    pub(super) fn resized(
+        &self,
+        by: Vector,
+    ) -> Size {
+        let least = self
+            .least
+            .unwrap_or_default();
+        Size::new(
+            (self.bounds.width + by.x).max(least.width),
+            (self.bounds.height + by.y).max(least.height),
+        )
+    }
+
+    /// Returns where on it `at` is while it lies at `place`, if on it at all.
+    pub(super) fn spot(
+        &self,
+        place: Rectangle,
+        at: Point,
+    ) -> Option<Spot> {
+        let port = self
+            .ports(place)
+            .find_map(|(port, lies)| (lies.distance(at) <= 2.0 * PORT).then_some(Spot::Port(port)));
+        let corner = Point::new(place.x + place.width - GRIP, place.y + place.height - GRIP);
+        let is_grip =
+            self.least.is_some() && Rectangle::new(corner, Size::new(GRIP, GRIP)).contains(at);
+        port.or(is_grip.then_some(Spot::Grip))
+            .or(place
+                .contains(at)
+                .then_some(Spot::Held))
     }
 
     /// Returns each of its ports and where that lies while the card lies at `place`.

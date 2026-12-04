@@ -31,12 +31,7 @@ where
         key: &Key,
         port: Port,
     ) -> Option<Point> {
-        let slot = state
-            .slots
-            .get(key)?;
-        let card = self
-            .cards
-            .get(slot.at)?;
+        let card = state.find(&self.cards, key)?;
         card.ports(state.place(card))
             .find_map(|(found, at)| (found == port).then_some(at))
     }

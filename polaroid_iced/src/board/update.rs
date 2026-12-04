@@ -8,10 +8,9 @@ use iced::advanced::{Shell, Widget, mouse};
 use iced::{Event, Rectangle, Renderer, keyboard};
 
 use super::Board;
-use super::card::Hit;
+use super::card::{Hit, Spot};
 use super::scaled::seen;
 use super::state::State;
-use crate::theme::board::PORT;
 
 impl<Key, Message> Board<'_, Key, Message>
 where
@@ -67,8 +66,8 @@ where
                 .zip(&mut tree.children)
                 .enumerate()
             {
-                // the top card under the cursor alone sees it, off its ports and in no gesture
-                let cursor = match is_free && hit == Some((index, None)) {
+                // the top card under the cursor alone sees it, on what it holds and in no gesture
+                let cursor = match is_free && hit == Some((index, Spot::Held)) {
                     true => local,
                     false => local.obstruct(),
                 };
@@ -79,9 +78,10 @@ where
             }
         }
         self.act(tree, event, bounds, cursor, hit, shell);
+        self.resize(tree, renderer);
     }
 
-    /// Returns which of the cards in view is the top one under the cursor, and on which port.
+    /// Returns which of the cards in view is the top one under the cursor, and where on it.
     pub(super) fn hit(
         &self,
         state: &State<Key>,
@@ -93,12 +93,10 @@ where
             .enumerate()
             .rev()
             .find_map(|(index, built)| {
-                let place = state.place(&built.card);
-                let port = built
+                let spot = built
                     .card
-                    .ports(place)
-                    .find_map(|(port, lies)| (lies.distance(at) <= 2.0 * PORT).then_some(port));
-                (port.is_some() || place.contains(at)).then_some((index, port))
+                    .spot(state.place(&built.card), at)?;
+                Some((index, spot))
             })
     }
 }

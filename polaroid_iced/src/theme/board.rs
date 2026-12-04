@@ -11,3 +11,8 @@ pub const MARGIN: f32 = 40.0;
 pub const PORT: f32 = 5.0;
 /// How far, at the least, a wire runs level out of a port before it turns.
 pub const BEND: f32 = 40.0;
+/// The side of the corner of a card that resizes it, and the radius of each dot drawn there.
+pub const GRIP: f32 = 14.0;
+pub const SPECK: f32 = 1.5;
+/// How wide the ring on a card's edge is among the cards, and on the screen at the least.
+pub const RING: (f32, f32) = (super::stroke::THICK, super::stroke::MEDIUM);

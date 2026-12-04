@@ -5,12 +5,13 @@ use std::hash::Hash;
 use iced::advanced::layout::Layout;
 use iced::advanced::widget::Tree;
 use iced::advanced::{Renderer as _, Widget, mouse, renderer};
-use iced::{Point, Rectangle, Renderer, Size, Theme, border};
+use iced::{Rectangle, Renderer, Theme};
 
 use super::Board;
+use super::adorn::adorn;
+use super::card::Spot;
 use super::state::{Gesture, State};
 use crate::theme::Scheme;
-use crate::theme::board::PORT;
 
 impl<Key, Message> Board<'_, Key, Message>
 where
@@ -50,12 +51,7 @@ where
                     .is_none()
                     && cursor.is_over(bounds)
             });
-        let port = |at: Point| renderer::Quad {
-            bounds: Rectangle::new(at, Size::ZERO).expand(PORT),
-            border: border::rounded(PORT),
-            ..renderer::Quad::default()
-        };
-        let ink = Scheme::of(theme).outline;
+        let scheme = Scheme::of(theme);
         renderer.with_layer(clip, |renderer| {
             self.strung(state, renderer, theme, bounds);
             renderer.with_transformation(onto, |renderer| {
@@ -66,7 +62,7 @@ where
                     .enumerate()
                 {
                     let layout = state.laid(&built.card, tree);
-                    let cursor = match hit == Some((index, None)) {
+                    let cursor = match hit == Some((index, Spot::Held)) {
                         true => local,
                         false => local.obstruct(),
                     };
@@ -75,12 +71,7 @@ where
                         built
                             .content
                             .draw(tree, renderer, theme, style, layout, cursor, &seen);
-                        for (_, at) in built
-                            .card
-                            .ports(layout.bounds())
-                        {
-                            renderer.fill_quad(port(at), ink);
-                        }
+                        adorn(renderer, scheme, &built.card, layout.bounds(), onto);
                     });
                 }
             });
@@ -119,8 +110,11 @@ where
             (Some(Gesture::Pan(_) | Gesture::Drag { by: Some(_), .. }), ..) => {
                 mouse::Interaction::Grabbing
             }
-            (Some(Gesture::Wire { .. }), ..) | (None, Some((_, Some(_))), _) => {
+            (Some(Gesture::Wire { .. }), ..) | (None, Some((_, Spot::Port(_))), _) => {
                 mouse::Interaction::Crosshair
+            }
+            (Some(Gesture::Resize { .. }), ..) | (None, Some((_, Spot::Grip)), _) => {
+                mouse::Interaction::ResizingDiagonallyDown
             }
             (_, _, Some((built, tree))) => built
                 .content
