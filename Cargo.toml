@@ -7,6 +7,7 @@ members = [
     "polaroid_core",
     "polaroid_edit",
     "polaroid_form",
+    "polaroid_gui",
     "polaroid_iced",
     "polaroid_library",
     "polaroid_plugin",

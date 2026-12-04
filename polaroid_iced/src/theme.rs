@@ -19,7 +19,19 @@ pub use color::{contrast, opacity, over};
 pub use elevation::Elevation;
 use iced::theme::palette::Seed;
 use iced::{Settings, Theme};
-pub use scale::{DRAG, LINE_HEIGHT, extent, font, line, motion, radius, size, spacing, stroke};
+pub use scale::{
+    DRAG,
+    LINE_HEIGHT,
+    control,
+    extent,
+    font,
+    line,
+    motion,
+    radius,
+    size,
+    spacing,
+    stroke,
+};
 pub use scheme::{Role, Scheme};
 
 /// Returns the theme of a window while the system is light.

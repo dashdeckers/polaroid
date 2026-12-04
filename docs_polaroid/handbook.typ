@@ -22,3 +22,4 @@
 #include "chain.typ"
 #include "work.typ"
 #include "iced.typ"
+#include "gui.typ"

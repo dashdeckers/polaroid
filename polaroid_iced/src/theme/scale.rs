@@ -58,6 +58,13 @@ pub mod stroke {
     pub const THICK: f32 = 3.0;
 }
 
+/// The side of a control that is pressed: a small one in a column, a button, a large one.
+pub mod control {
+    pub const S: f32 = 24.0;
+    pub const M: f32 = 36.0;
+    pub const L: f32 = 40.0;
+}
+
 /// How wide or tall what has no size of its own is, from the least of a field to an open card.
 pub mod extent {
     /// The least of a field.

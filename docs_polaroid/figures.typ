@@ -19,6 +19,7 @@
   polaroid_work: "built",
   polaroid_edit: "building",
   polaroid_iced: "building",
+  polaroid_gui: "building",
   id: "built",
   fault: "built",
   document: "built",

@@ -1,0 +1,242 @@
+//! What a file shows: its cards, their ports and wires, and how each node stands.
+
+use iced::{Point, Rectangle};
+use polaroid_core::NodeId;
+use polaroid_edit::List;
+use polaroid_gui::theme::tile;
+use polaroid_gui::{Card, Keys, Shown, Status};
+use polaroid_iced::Wire;
+use serde_json::{Value, json};
+
+use crate::{Result, document, limit, rows, shown};
+
+/// Returns the card of the node `id` in `shown`.
+fn card<'a>(
+    shown: &'a Shown,
+    id: &str,
+) -> Result<&'a Card> {
+    let id = NodeId::from(id);
+    Ok(shown
+        .cards
+        .values()
+        .find(|card| card.id == id)
+        .ok_or("the node has a card")?)
+}
+
+/// Returns where the card of the node `id` lies in `shown`.
+fn place(
+    shown: &Shown,
+    id: &str,
+) -> Result<(f32, f32)> {
+    let Rectangle { x, y, .. } = card(shown, id)?.bounds;
+    Ok((x, y))
+}
+
+/// Returns the wires of `shown` as the ids of the nodes and the ports they join.
+fn wires(shown: &Shown) -> Vec<(String, usize, String, usize)> {
+    let id = |key| {
+        shown
+            .cards
+            .get(key)
+            .map(|card| card.id.to_string())
+            .unwrap_or_default()
+    };
+    shown
+        .wires
+        .iter()
+        .map(|Wire { from, to }| (id(&from.0), from.1, id(&to.0), to.1))
+        .collect()
+}
+
+#[test]
+fn a_card_is_a_tile_where_its_node_says_and_stands_where_its_node_stands() -> Result {
+    let shown = shown(json!({ "nodes": [
+        rows("a", json!({ "x": 300, "y": -40.5 })),
+        limit("b", json!("a/frame"), json!({ "x": 0, "y": 0, "open": true })),
+    ] }))?;
+    let a = card(&shown, "a")?;
+    assert_eq!(
+        a.bounds,
+        Rectangle::new(Point::new(300.0, -40.5), tile::SIZE)
+    );
+    assert_eq!(
+        (a.block.as_str(), a.spot.at, &a.spot.list),
+        ("table", 0, &List::File)
+    );
+    assert_eq!(
+        card(&shown, "b")?
+            .spot
+            .at,
+        1
+    );
+    Ok(())
+}
+
+#[test]
+fn a_node_with_no_place_lies_a_column_right_of_what_it_reads_under_the_last_there() -> Result {
+    let none = || json!({});
+    let shown = shown(json!({ "nodes": [
+        limit("last", json!("first/frame"), none()),
+        limit("first", json!("a/frame"), none()),
+        rows("a", none()),
+        rows("b", json!({ "x": 7 })),
+        limit("other", json!("a/frame"), json!(null)),
+        limit("placed", json!("a/frame"), json!({ "x": 900, "y": 900 })),
+    ] }))?;
+    let (step, below) = (
+        tile::SIZE.width + tile::BESIDE,
+        tile::SIZE.height + tile::BELOW,
+    );
+    let edge = tile::EDGE;
+    // a source in the first column, under the source before it, whatever the order in the file
+    assert_eq!(place(&shown, "a")?, (edge, edge));
+    assert_eq!(place(&shown, "b")?, (edge, edge + below));
+    assert_eq!(place(&shown, "first")?, (edge + step, edge));
+    assert_eq!(place(&shown, "other")?, (edge + step, edge + below));
+    assert_eq!(place(&shown, "last")?, (edge + 2.0 * step, edge));
+    assert_eq!(place(&shown, "placed")?, (900.0, 900.0));
+    Ok(())
+}
+
+#[test]
+fn nodes_that_read_each_other_in_a_ring_are_placed_all_the_same() -> Result {
+    let shown = shown(json!({ "nodes": [
+        limit("a", json!("b/frame"), json!({})),
+        limit("b", json!("a/frame"), json!({})),
+    ] }))?;
+    assert_eq!(shown.cards.len(), 2);
+    Ok(())
+}
+
+#[test]
+fn a_card_has_the_ports_of_its_block_and_a_card_of_a_group_those_of_the_group() -> Result {
+    let group = json!({ "nodes": [
+        { "id": "left", "block": "input" },
+        { "id": "right", "block": "input" },
+        { "id": "both", "block": "concat", "inputs": ["left/frame", "right/frame"] },
+        { "id": "all", "block": "output", "inputs": ["both/frame"] },
+        { "id": "one", "block": "output", "inputs": ["left/frame"] },
+    ] });
+    let shown = shown(json!({
+        "groups": { "pair": group },
+        "nodes": [
+            rows("a", json!({})),
+            { "id": "joined", "block": "join", "inputs": ["a/frame"] },
+            { "id": "card", "block": "pair" },
+        ],
+    }))?;
+    let ports = |id| {
+        let card = card(&shown, id)?;
+        Ok::<_, Box<dyn std::error::Error>>((card.inputs, card.outputs.clone()))
+    };
+    assert_eq!(ports("a")?, (0, vec!["frame".to_owned()]));
+    // a join has two inputs, though the file wires one
+    assert_eq!(ports("joined")?, (2, vec!["frame".to_owned()]));
+    assert_eq!(
+        ports("card")?,
+        (
+            2,
+            vec![
+                "all".to_owned(),
+                "one".to_owned()
+            ]
+        )
+    );
+    Ok(())
+}
+
+#[test]
+fn a_card_of_what_is_not_known_has_the_inputs_wired_and_the_outputs_read_of_it() -> Result {
+    let shown = shown(json!({ "nodes": [
+        { "id": "odd", "block": "no_such_block", "inputs": [null, null, "odd/b"] },
+        limit("x", json!("odd/b"), json!({})),
+        limit("y", json!("odd/a"), json!({})),
+        limit("z", json!("odd/b"), json!({})),
+    ] }))?;
+    let odd = card(&shown, "odd")?;
+    assert_eq!(
+        (odd.inputs, odd.outputs.clone()),
+        (3, vec!["b".to_owned(), "a".to_owned()])
+    );
+    Ok(())
+}
+
+#[test]
+fn a_wire_runs_from_the_output_read_to_the_input_that_reads_it() -> Result {
+    let shown = shown(json!({ "nodes": [
+        rows("a", json!({})),
+        { "id": "halves", "block": "split", "inputs": ["a/frame"] },
+        { "id": "joined", "block": "join", "inputs": [null, "halves/rest"] },
+        // neither a node that is not there nor an output its node has not gives a wire
+        limit("lost", json!("gone/frame"), json!({})),
+        limit("wrong", json!("a/other"), json!({})),
+    ] }))?;
+    let outputs = &card(&shown, "halves")?.outputs;
+    let rest = outputs
+        .iter()
+        .position(|output| output == "rest")
+        .ok_or("a split gives the rest")?;
+    let wire =
+        |from: &str, output, to: &str, input| (from.to_owned(), output, to.to_owned(), input);
+    assert_eq!(
+        wires(&shown),
+        [
+            wire("a", 0, "halves", 0),
+            wire("halves", rest, "joined", 1)
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_card_is_checked_or_faulty_as_its_node_was_found_and_one_that_waits_is_neither() -> Result {
+    let shown = shown(json!({ "nodes": [
+        rows("sound", json!({})),
+        { "id": "bad", "block": "limit", "inputs": ["sound/frame"], "args": { "n": "many" } },
+        limit("loose", json!(null), json!({})),
+    ] }))?;
+    let stands = |id| {
+        let card = card(&shown, id)?;
+        Ok::<_, Box<dyn std::error::Error>>((card.status, card.wrong.is_some()))
+    };
+    assert_eq!(stands("sound")?, (Status::Checked, false));
+    assert_eq!(stands("bad")?, (Status::Faulty, true));
+    // it says what it waits for, and that is no fault
+    assert_eq!(stands("loose")?, (Status::Unknown, true));
+    Ok(())
+}
+
+#[test]
+fn a_file_refused_as_a_whole_still_shows_a_card_for_each_node_and_its_fault_at_the_foot() -> Result
+{
+    let twice: Value = json!({ "nodes": [rows("a", json!({})), rows("a", json!({ "x": 500 }))] });
+    let shown = shown(twice)?;
+    let statuses: Vec<_> = shown
+        .cards
+        .values()
+        .map(|card| card.status)
+        .collect();
+    assert_eq!(
+        statuses,
+        [
+            Status::Unknown,
+            Status::Unknown
+        ]
+    );
+    assert!(shown.foot.is_some());
+    Ok(())
+}
+
+#[test]
+fn before_a_worker_told_anything_the_cards_are_drawn_with_the_ports_the_file_wires() -> Result {
+    let document = document(json!({ "nodes": [
+        rows("a", json!({})),
+        limit("b", json!("a/frame"), json!({})),
+    ] }))?;
+    let keys = Keys::new(&document);
+    let shown = Shown::new(&document, keys.of(&List::File), None, None);
+    assert_eq!(wires(&shown), [("a".to_owned(), 0, "b".to_owned(), 0)]);
+    assert_eq!(card(&shown, "b")?.status, Status::Unknown);
+    assert_eq!(shown.foot, None);
+    Ok(())
+}
