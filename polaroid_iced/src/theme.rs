@@ -10,6 +10,7 @@ pub mod container;
 mod elevation;
 mod scale;
 mod scheme;
+pub mod table;
 
 use std::borrow::Cow;
 

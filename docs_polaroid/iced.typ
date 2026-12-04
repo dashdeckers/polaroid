@@ -191,3 +191,46 @@ the board tells the keys of all that are selected after a gesture changed them.
   window's message in place of the move.
   #snip("../polaroid_iced/src/board/rest.rs", item("under"))
   #example("iced/stack.rs", "a_card_let_go_on_one_it_rested_on_and_stacks_with_is_stacked_and_else_it_is_moved")
+
+== The table
+
+#snip("../polaroid_iced/src/table.rs", item("Asked"), item("Heading"), item("table", body: false), item("rows", body: false))
+
+The table shows a frame of any size on a card: columns under their names and kinds, rows
+numbered on the left. It is a program for iced's canvas, and draws the cells in view and no
+others, so a frame of a million rows costs what a screen of them does. It is the old editor's
+table with three things mended. It holds a part of its rows and asks for the rest as they come
+into view, where the old one was given every cell. It asks for cells to be copied by their rows
+and columns, since the text of rows it does not hold is the worker's to give. And it takes a key.
+
+- *It is as tall as its header and up to five rows at the least.*
+  #example("iced/table.rs", "it_is_as_tall_as_its_header_and_up_to_five_rows_at_the_least")
+- *The rows in view that it does not hold are asked for once.* The window gives the count of all
+  rows and which of them it holds; the rest are drawn as their numbers alone. When rows that are
+  not held come into view the table asks for the rows in view, once for each such view, at the
+  frame after the scroll.
+  #snip("../polaroid_iced/src/table/update.rs", item("lacks"))
+  #example("iced/table.rs", "the_rows_in_view_that_it_does_not_hold_are_asked_for_once")
+- *The wheel scrolls three rows a notch, and sideways with Shift.*
+  #example("iced/table.rs", "the_wheel_scrolls_three_rows_a_notch_and_sideways_with_shift")
+- *A table that is all in view leaves the wheel to what it lies on,* which on a board zooms.
+  #example("iced/table.rs", "a_table_that_is_all_in_view_leaves_the_wheel_to_what_it_lies_on")
+- *The cells selected are asked to be copied, as their rows and columns.* A drag selects from the
+  cell pressed to the one reached, and Ctrl+C asks for them while the latest press was on the
+  table.
+  #example("iced/table.rs", "the_cells_selected_are_asked_to_be_copied_as_their_rows_and_columns")
+- *A press on a cell asks for its row, and on the header for none.*
+  #example("iced/table.rs", "a_press_on_a_cell_asks_for_its_row_and_on_the_header_for_none")
+- *A dimmed table still scrolls and asks for a pressed row.* A table is dimmed while its rows are
+  of a run that is out of date.
+  #example("iced/table.rs", "a_dimmed_table_still_scrolls_and_asks_for_a_pressed_row")
+- *A table of another key starts unscrolled, with nothing selected.* Where a table is scrolled to
+  is kept in iced's widget tree by its place there, so the table of another frame that comes to
+  the same place would be scrolled as the one before it: the key says which frame it is of.
+  #snip("../polaroid_iced/src/table/view.rs", item("View"))
+  #example("iced/table.rs", "a_table_of_another_key_starts_unscrolled_with_nothing_selected")
+- *A cell of several lines is drawn on one,* as a row is one line high.
+  #example("iced/table.rs", "a_cell_of_several_lines_is_drawn_on_one")
+
+The numbers of the rows are measured once for a count of rows and kept with the view, where the
+old table measured them at every event.
