@@ -3,8 +3,8 @@
 
 = The window <gui>
 
-The crate `polaroid_gui` is the editor's window. It is built in the order of the plan, and so far it is a viewer's first half: what a file shows, as plain data
-that a view only draws. No widget is in it yet.
+The crate `polaroid_gui` is the editor's window. It is built in the order of the plan, and so far it is a viewer: it shows the nodes of a file as tiles, wired
+and ringed as a check found them, on a board that is panned and zoomed. Nothing is edited yet.
 
 #snip("../polaroid_gui/src/lib.rs", part("pub use"))
 
@@ -62,3 +62,47 @@ is of the file's own nodes, each a tile.
   #example("gui/shown.rs", "a_file_refused_as_a_whole_still_shows_a_card_for_each_node_and_its_fault_at_the_foot")
 - *Before a worker told anything, the cards are drawn with the ports the file wires.*
   #example("gui/shown.rs", "before_a_worker_told_anything_the_cards_are_drawn_with_the_ports_the_file_wires")
+
+== The editor
+
+#snip("../polaroid_gui/src/editor.rs", item("Editor"), item("Told"), item("Message"))
+
+All that the window holds is in `Editor`. The file is one `Document` behind a pointer, so a
+question holds it and copies nothing. `told` is what the workers answered, and `shown` follows
+from the two. The editor starts no process and reads no file: `open` returns what it asks, and
+`update` takes an answer in, so every rule of it is tested with a worker on the test's own
+thread, or with none.
+
+#snip("../polaroid_gui/src/editor.rs", item("open", body: false), item("update"))
+
+- *An editor first asks what surrounds the file, and then for a check of it.* Both are asked at
+  once, and a worker answers them in turn.
+  #example("gui/editor.rs", "an_editor_first_asks_what_surrounds_the_file_and_then_for_a_check_of_it")
+- *Before a check came, and after one of another revision, no card is ringed.* A check brings
+  back the revision of the file it is of, and the editor keeps one only of the file as it
+  stands.
+  #example("gui/editor.rs", "before_a_check_came_and_after_one_of_another_revision_no_card_is_ringed")
+- *The fault of a file refused as a whole is said at the foot of the window.*
+  #example("gui/editor.rs", "the_fault_of_a_file_refused_as_a_whole_is_said_at_the_foot_of_the_window")
+
+== A tile
+
+#snip("../polaroid_gui/src/card/tile.rs", item("tile"))
+#snip("../polaroid_gui/src/canvas.rs", item("view"))
+
+A closed card is a tile: a plate, under it the name of its block and its id. Beside the plate
+is room for a column of three controls, which come with the cards that open. The plate is
+empty until icons are drawn. The canvas hands the board a card for each tile, with its ports
+spread evenly down its edges and a ring in the colour of how its node stands; what the look of
+the window knows of a pipeline, such as that colour, is in the window's own `theme`.
+
+#snip("../polaroid_gui/src/theme.rs", item("ring"))
+
+- *A tile says the block and the id of its node.* A long id is cut in its middle, since an id is
+  told from the next by how it ends as much as by how it starts.
+  #example("gui/editor.rs", "a_tile_says_the_block_and_the_id_of_its_node")
+- *A card is ringed pale green where its node is checked, and pale red where it is faulty.* A
+  node that waits for a wire has no ring. The full colours are for a node that ran or failed.
+  #example("gui/editor.rs", "a_card_is_ringed_pale_green_where_its_node_is_checked_and_pale_red_where_it_is_faulty")
+- *What is wrong with a node is said while the cursor rests on its tile.*
+  #example("gui/editor.rs", "what_is_wrong_with_a_node_is_said_while_the_cursor_rests_on_its_tile")

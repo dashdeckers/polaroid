@@ -1,5 +1,6 @@
 //! The window's tests: each one pins a rule of the handbook, and its name says the rule.
 
+mod editor;
 mod keys;
 mod shown;
 
@@ -12,6 +13,13 @@ use polaroid_gui::{Keys, Shown};
 use polaroid_work::{Answer, Ask, Check, Known, Worker};
 use polars::VERSION;
 use serde_json::{Value, json};
+
+/// What the toolkit's tests share, read from its own file; these tests use only some of it.
+#[path = "../iced"]
+#[allow(dead_code, reason = "the tests here use only some of it")]
+mod iced_tests {
+    pub mod kit;
+}
 
 /// The result of a test: any error fails it.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;

@@ -78,6 +78,10 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
 - *A press that a card takes drags nothing.* A card's own widgets see an event first, and the
   board makes a drag or a pan only of a press that none of them took.
   #example("iced/board.rs", "a_press_that_a_card_takes_drags_nothing")
+- *A press on a card pans where no move is told, and one on a port where no wire is.* A gesture
+  whose end would be told to no one is not begun, so a board that only shows is panned by a
+  drag from anywhere on it.
+  #example("iced/board.rs", "a_press_on_a_card_pans_where_no_move_is_told_and_one_on_a_port_where_no_wire_is")
 - *A card keeps its state when one before it goes.* The state of a card, such as the field that
   is typed in, is kept by its key, and stays while the card is out of view. The states of the
   cards in view are the children of the board in iced's widget tree, in the order drawn, so a
@@ -191,6 +195,14 @@ the board tells the keys of all that are selected after a gesture changed them.
   window's message in place of the move.
   #snip("../polaroid_iced/src/board/rest.rs", item("under"))
   #example("iced/stack.rs", "a_card_let_go_on_one_it_rested_on_and_stacks_with_is_stacked_and_else_it_is_moved")
+
+== What is said under the cursor
+
+#snip("../polaroid_iced/src/hint.rs", item("told"))
+
+`told` wraps a widget so that it says a line over itself while the cursor rests on it, and is
+the widget alone where there is nothing to say. A tile says so what is wrong with its node
+(@gui).
 
 == The table
 

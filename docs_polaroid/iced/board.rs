@@ -477,3 +477,26 @@ fn a_board_asked_to_fit_shows_all_its_cards_in_its_middle() {
     let middle = view.at(Point::new(400.0, 300.0));
     assert!(middle.distance(Point::new(all.width / 2.0, all.height / 2.0)) < 0.01);
 }
+
+#[test]
+fn a_press_on_a_card_pans_where_no_move_is_told_and_one_on_a_port_where_no_wire_is() {
+    let cards = [card(0, Rectangle::new(Point::ORIGIN, Size::new(SIDE, SIDE))).outputs([50.0])];
+    let told = board(cards, |_| text("still").boxed()).on_view(Message::Viewed);
+    let mut simulator = simulator(told);
+    drag(&mut simulator, (50.0, 80.0), &[(80.0, 120.0)], true);
+    drag(&mut simulator, (128.0, 90.0), &[(138.0, 90.0)], true);
+    let start = now();
+    simulator.simulate([
+        frame(start),
+        frame(start + Duration::from_secs(1)),
+    ]);
+
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    let view = View {
+        pan: Vector::new(40.0, 40.0),
+        zoom: 1.0,
+    };
+    assert_eq!(told, [Message::Viewed(view)]);
+}

@@ -1,7 +1,7 @@
 //! The styles of what holds other things.
 
-use iced::Theme;
 use iced::widget::container::Style;
+use iced::{Theme, border};
 
 use super::elevation::outlined;
 use super::{Elevation, Scheme, radius};
@@ -13,4 +13,22 @@ pub fn card(theme: &Theme) -> Style {
         .background(Elevation::Raised.surface(scheme))
         .border(outlined(scheme, radius::M))
         .shadow(Elevation::Raised.shadow(scheme))
+}
+
+/// Returns the style of a part of a card that shows what it is, as its plate: an outlined well.
+pub fn section(theme: &Theme) -> Style {
+    let scheme = Scheme::of(theme);
+    Style::default()
+        .background(scheme.surface_container_lowest)
+        .border(outlined(scheme, radius::S))
+}
+
+/// Returns the style of what is said of a thing under the cursor, which stands out over all.
+pub fn tooltip(theme: &Theme) -> Style {
+    let scheme = Scheme::of(theme);
+    Style::default()
+        .background(scheme.inverse_surface)
+        .color(scheme.inverse_on_surface)
+        .border(border::rounded(radius::XS))
+        .shadow(Elevation::Floating.shadow(scheme))
 }

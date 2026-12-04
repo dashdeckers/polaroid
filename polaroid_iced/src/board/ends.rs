@@ -23,16 +23,24 @@ where
         (pressed, at): (Point, Point),
         shell: &mut Shell<'_, Message>,
     ) {
+        let (is_wired, is_moved) = (
+            self.on_wire
+                .is_some(),
+            self.on_move
+                .is_some(),
+        );
         state.gesture = match (
             self.on(hit),
             state
                 .modifiers
                 .shift(),
         ) {
-            (Some((card, Spot::Port(Port::Output(output)))), _) => Some(Gesture::Wire {
-                from: (card.key.clone(), output),
-                to: at,
-            }),
+            (Some((card, Spot::Port(Port::Output(output)))), _) if is_wired => {
+                Some(Gesture::Wire {
+                    from: (card.key.clone(), output),
+                    to: at,
+                })
+            }
             (Some((card, Spot::Grip)), _) => Some(Gesture::Resize {
                 key: card.key.clone(),
                 pressed,
@@ -43,14 +51,15 @@ where
                 self.select(shell, |other| other.is_selected != (other.key == card.key));
                 None
             }
-            (Some((card, _)), false) => Some(Gesture::Drag {
+            (Some((card, _)), false) if is_moved => Some(Gesture::Drag {
                 key: card.key.clone(),
                 pressed,
                 by: None,
                 is_selected: card.is_selected,
             }),
             (None, true) => Some(Gesture::Select { from: at, to: at }),
-            (None, false) => Some(Gesture::Pan {
+            // what would be told to no one is not begun: the press pans
+            _ => Some(Gesture::Pan {
                 last: pressed,
                 is_moved: false,
             }),

@@ -4228,7 +4228,9 @@ name = "polaroid_gui"
 version = "0.1.0"
 dependencies = [
  "iced",
+ "iced_test",
  "indexmap",
+ "png",
  "polaroid_builtins",
  "polaroid_core",
  "polaroid_edit",

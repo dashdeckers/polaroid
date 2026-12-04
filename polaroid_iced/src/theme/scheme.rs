@@ -55,6 +55,14 @@ impl Scheme {
         }
     }
 
+    /// Returns `color` halfway to the window, as the ring of what is found and not yet done.
+    pub fn pale(
+        &self,
+        color: Color,
+    ) -> Color {
+        over(self.surface, color, opacity::FADED)
+    }
+
     /// Returns its roles as the palette of iced, which the styles of iced itself are drawn with.
     pub(super) fn palette(&self) -> Palette {
         let pair = |color, text| Pair { color, text };

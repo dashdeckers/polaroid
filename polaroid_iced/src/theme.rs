@@ -11,6 +11,7 @@ mod elevation;
 mod scale;
 mod scheme;
 pub mod table;
+pub mod text;
 
 use std::borrow::Cow;
 
