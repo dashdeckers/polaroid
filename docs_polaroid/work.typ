@@ -189,8 +189,8 @@ the worker. So a table scrolls while a Run is out. The worker stays on the threa
 A window keeps a worker in a child process, so that a collect can be ended whatever Polars is
 doing: by ending the process. The child is the program's own executable, started again with
 `POLAROID_CHILD` set, so a person's own program with more blocks has them in its workers too, and
-the command line gets no command for the editor's sake. A program makes itself one with a single
-call at its start, `as_child`, as the example program of the tests does:
+no command of the command line is a worker's. A program makes itself one with a single
+call at its start, `as_child`, as `polaroid` does (@cli) and the example program of the tests:
 
 #snip("work/worker.rs", item("main"))
 

@@ -4148,10 +4148,12 @@ version = "0.1.0"
 dependencies = [
  "polaroid_builtins",
  "polaroid_core",
+ "polaroid_gui",
  "polaroid_library",
  "polaroid_plot",
  "polaroid_run",
  "polaroid_trust",
+ "polaroid_work",
  "polars",
  "serde_json",
 ]

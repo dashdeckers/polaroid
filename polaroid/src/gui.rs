@@ -1,0 +1,24 @@
+//! The command `gui`: the editor's window on a pipeline file.
+
+use std::path::PathBuf;
+
+use crate::opened::loaded;
+use crate::print::{self, Status};
+
+/// Opens the window on the pipeline file `file`, and returns once it is closed.
+pub fn gui(
+    file: PathBuf,
+    allow: Vec<String>,
+) -> Status {
+    let document = match loaded(&file) {
+        Ok(document) => document,
+        Err(status) => return status,
+    };
+    match polaroid_gui::run(document, file, allow) {
+        Ok(()) => Status::Done,
+        Err(why) => {
+            print::err(&why);
+            Status::Failed
+        }
+    }
+}

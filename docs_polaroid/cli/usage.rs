@@ -14,6 +14,8 @@ usage: polaroid <command> [flags]
       --allow <plugin>    allows the plugin beside the file for this command only
   check <file>            checks the file and prints its faults and the columns of every frame
       --allow <plugin>    as for run
+  gui <file>              opens the file in the editor's window
+      --allow <plugin>    allows the plugin beside the file while the window is open
   hand-over <file>        hands the file's output directory over to polaroid, whatever is in it;
                           a run replaces only its own targets there
   plugins [<file>]        lists the plugins found, for the file or for the user and the program,
@@ -62,7 +64,7 @@ fn version_names_the_polars_that_pipeline_files_are_for() -> Result {
 #[test]
 fn a_mistake_in_the_arguments_says_what_is_wrong_prints_the_usage_and_ends_with_2() -> Result {
     let scratch = Scratch::new()?;
-    let mistakes: [(&[&str], &str); 16] = [
+    let mistakes: [(&[&str], &str); 18] = [
         (&[], "no command is given"),
         (&["frob"], "`frob` is not a command"),
         (
@@ -120,6 +122,11 @@ fn a_mistake_in_the_arguments_says_what_is_wrong_prints_the_usage_and_ends_with_
             "`allow` takes a pipeline file and a plugin, and `c` is one more",
         ),
         (&["check"], "`check` takes a pipeline file"),
+        (&["gui"], "`gui` takes a pipeline file"),
+        (
+            &["gui", "--locate", "a.json"],
+            "`--locate` is not a flag of `gui`",
+        ),
         (
             &[
                 "hand-over",

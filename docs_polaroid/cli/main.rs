@@ -2,6 +2,7 @@
 
 mod chain;
 mod check;
+mod gui;
 mod hand_over;
 mod plugins;
 mod run;

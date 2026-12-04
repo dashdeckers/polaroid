@@ -22,6 +22,8 @@ pub struct Editor {
     told: Told,
     /// What follows from the file and the answers; made again when either changes.
     shown: Shown,
+    /// The latest thing to tell at the foot of the window: so far, that a worker is lost.
+    said: Option<String>,
     scheme: &'static Scheme,
 }
 
@@ -35,15 +37,16 @@ struct Told {
 /// What happens to the editor.
 #[derive(Clone, Debug)]
 pub enum Message {
-    /// A worker answered.
-    Told(Answer),
+    /// A worker answered, or is lost and why: it could not be started, or its answers ended.
+    Told(Result<Answer, String>),
 }
 
 impl Editor {
-    /// Opens `document`, the file at `path`: returns the editor, and what it asks a worker first.
+    /// Opens `document` of the file at `path`, `allow` allowed: returns it and what it asks first.
     pub fn open(
         document: Arc<Document>,
         path: Option<PathBuf>,
+        allow: Vec<String>,
     ) -> (Editor, Vec<Ask>) {
         let mut editor = Editor {
             keys: Keys::new(&document),
@@ -51,13 +54,11 @@ impl Editor {
             revision: 0,
             told: Told::default(),
             shown: Shown::default(),
+            said: None,
             scheme: &LIGHT,
         };
         editor.show();
-        let open = Ask::Open {
-            file: path,
-            allow: Vec::new(),
-        };
+        let open = Ask::Open { file: path, allow };
         let check = Ask::Check {
             revision: editor.revision,
             document: Arc::clone(&editor.document),
@@ -72,26 +73,29 @@ impl Editor {
         message: Message,
     ) {
         match message {
-            Message::Told(Answer::Known(known)) => self.told.known = Some(known),
+            Message::Told(Ok(Answer::Known(known))) => self.told.known = Some(known),
             // a check of the file as it was says nothing of the file as it is
-            Message::Told(Answer::Checked(check)) if check.revision == self.revision => {
+            Message::Told(Ok(Answer::Checked(check))) if check.revision == self.revision => {
                 self.told.check = Some(check);
             }
-            Message::Told(_) => return,
+            Message::Told(Ok(_)) => return,
+            Message::Told(Err(why)) => self.said = Some(why),
         }
         self.show();
     }
 
-    /// Returns the window: the canvas, over a line that says the fault of the file as a whole.
+    /// Returns the window: the canvas, over a line for a lost worker or the fault of the file.
     pub fn view(&self) -> Element<'_, Message> {
-        let foot = text(
-            self.shown
+        let foot = self
+            .said
+            .as_deref()
+            .or(self
+                .shown
                 .foot
-                .as_deref()
-                .unwrap_or_default(),
-        )
-        .size(size::NOTE)
-        .style(theme::text::error);
+                .as_deref());
+        let foot = text(foot.unwrap_or_default())
+            .size(size::NOTE)
+            .style(theme::text::error);
         let foot = container(foot)
             .padding(spacing::S)
             .width(Fill);

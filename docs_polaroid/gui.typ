@@ -106,3 +106,20 @@ the window knows of a pipeline, such as that colour, is in the window's own `the
   #example("gui/editor.rs", "a_card_is_ringed_pale_green_where_its_node_is_checked_and_pale_red_where_it_is_faulty")
 - *What is wrong with a node is said while the cursor rests on its tile.*
   #example("gui/editor.rs", "what_is_wrong_with_a_node_is_said_while_the_cursor_rests_on_its_tile")
+
+== The program
+
+#snip("../polaroid_gui/src/run.rs", item("Window"), item("run"), item("told"))
+
+`run` is the program around the editor, and all of the window that is not tested by a
+simulator: it starts the worker, hands it what the editor asks, hands the editor what it
+answers, and opens the window with every card in view, since the cards of a file may lie
+anywhere. The worker is this very program started again (@work), kept beside the editor so
+that it ends with the window. Its answers are read on a thread of their own and come to the
+window as messages. The title of the window is the name of the file, and nothing of the
+program. The command line starts it as `polaroid gui <file>` (@cli).
+
+- *A worker that is lost is said at the foot of the window, and the cards stay.* A worker is
+  lost where it cannot be started, where an answer of it does not read, and where its answers
+  end; each is told as the reason in place of an answer.
+  #example("gui/editor.rs", "a_worker_that_is_lost_is_said_at_the_foot_of_the_window_and_the_cards_stay")

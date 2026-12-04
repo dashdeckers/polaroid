@@ -15,10 +15,10 @@ use crate::{Result, document, limit, rows, shown, told};
 
 /// Returns the editor of the file `fields`, told what a worker over the built-in blocks answers.
 fn opened(fields: Value) -> Result<Editor> {
-    let (mut editor, asks) = Editor::open(document(fields)?, None);
+    let (mut editor, asks) = Editor::open(document(fields)?, None, Vec::new());
     let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
     for ask in asks {
-        worker.answer(ask, &mut |answer| editor.update(Message::Told(answer)));
+        worker.answer(ask, &mut |answer| editor.update(Message::Told(Ok(answer))));
     }
     Ok(editor)
 }
@@ -45,10 +45,11 @@ fn edge(
 fn an_editor_first_asks_what_surrounds_the_file_and_then_for_a_check_of_it() -> Result {
     let document = document(file())?;
     let path = PathBuf::from("/data/pipeline.json");
-    let (_, asks) = Editor::open(Arc::clone(&document), Some(path.clone()));
+    let allow = vec!["utils".to_owned()];
+    let (_, asks) = Editor::open(Arc::clone(&document), Some(path.clone()), allow.clone());
     let open = Ask::Open {
         file: Some(path),
-        allow: Vec::new(),
+        allow,
     };
     let check = Ask::Check {
         revision: 0,
@@ -102,10 +103,10 @@ fn a_card_is_ringed_pale_green_where_its_node_is_checked_and_pale_red_where_it_i
 #[test]
 fn before_a_check_came_and_after_one_of_another_revision_no_card_is_ringed() -> Result {
     let document = document(file())?;
-    let (mut editor, _) = Editor::open(Arc::clone(&document), None);
+    let (mut editor, _) = Editor::open(Arc::clone(&document), None, Vec::new());
     let (_, mut check) = told(&document)?;
     check.revision = 3;
-    editor.update(Message::Told(Answer::Checked(check)));
+    editor.update(Message::Told(Ok(Answer::Checked(check))));
 
     let mut simulator = simulator(editor.view());
     let shot = shot(&mut simulator, &light(), "gui-unchecked")?;
@@ -152,5 +153,15 @@ fn the_fault_of_a_file_refused_as_a_whole_is_said_at_the_foot_of_the_window() ->
         .ok_or("the file has a fault")?;
     let mut simulator = simulator(editor.view());
     simulator.find(foot.as_str())?;
+    Ok(())
+}
+
+#[test]
+fn a_worker_that_is_lost_is_said_at_the_foot_of_the_window_and_the_cards_stay() -> Result {
+    let mut editor = opened(file())?;
+    editor.update(Message::Told(Err("the worker has ended".to_owned())));
+    let mut simulator = simulator(editor.view());
+    simulator.find("the worker has ended")?;
+    simulator.find("sound")?;
     Ok(())
 }

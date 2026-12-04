@@ -3,6 +3,7 @@
 mod allow;
 mod args;
 mod check;
+mod gui;
 mod hand_over;
 mod log;
 mod opened;
@@ -16,17 +17,17 @@ use std::process::ExitCode;
 
 use polaroid_core::Registry;
 use polaroid_trust::User;
+use polaroid_work::{Worker, as_child};
 
 use crate::args::{Command, USAGE};
 use crate::print::Status;
 
 /// Reads the environment and makes the registry once, and does what the arguments ask with them.
 fn main() -> ExitCode {
-    let mut registry = Registry::new(
-        polaroid_builtins::blocks()
-            .into_iter()
-            .chain(polaroid_plot::blocks()),
-    );
+    let blocks: Vec<_> = polaroid_builtins::blocks()
+        .into_iter()
+        .chain(polaroid_plot::blocks())
+        .collect();
     let arguments: Vec<_> = env::args_os().collect();
     let program = env::current_exe()
         .ok()
@@ -40,6 +41,18 @@ fn main() -> ExitCode {
         env::home_dir(),
         program,
     );
+    // started as the worker of a window, the program serves its blocks and takes no command
+    if let Some(served) = as_child(|| Worker::new(blocks.clone(), user.clone())) {
+        let status = served.map_or_else(
+            |why| {
+                print::err(&why);
+                Status::Failed
+            },
+            |()| Status::Done,
+        );
+        return status.into();
+    }
+    let mut registry = Registry::new(blocks);
     let status = match (
         args::parse(
             arguments
@@ -56,6 +69,8 @@ fn main() -> ExitCode {
         (Ok(Command::Help), _) => print::out(USAGE),
         (Ok(Command::Version), _) => print::out(&print::version()),
         (Ok(Command::HandOver { file }), _) => hand_over::hand_over(&file, &registry),
+        // the window's worker finds the user directory itself, and says so if there is none
+        (Ok(Command::Gui { file, allow }), _) => gui::gui(file, allow),
         (Ok(_), Err(why)) => {
             print::err(why);
             Status::Failed

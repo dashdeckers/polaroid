@@ -65,7 +65,7 @@ a reason of Polars runs over several lines there. The status tells the cases apa
     inset: (x: 6pt, y: 4pt),
     table.header[*Status*][*Means*][*When*],
     [0], [done], [`--help`, `--version`; `check` found no fault; `run` wrote every target;
-      `hand-over` handed the directory over],
+      `hand-over` handed the directory over; the window of `gui` was closed],
     [1], [the file has faults], [it does not read, it is for another Polars, or a node is
       faulty; for `hand-over`, the file names no output directory that can be used],
     [2], [polaroid was used wrongly], [a mistake in the arguments; `--allow` or `allow` names no
@@ -241,6 +241,24 @@ else".
   #example("cli/hand_over.rs", "a_refused_file_ends_hand_over_with_1_and_a_directory_it_cannot_take_with_3")
 - *Faults of nodes do not stop `hand-over`.*
   #example("cli/hand_over.rs", "hand_over_needs_only_the_output_directory_so_faults_of_nodes_do_not_stop_it")
+
+== `gui`
+
+`gui <file>` opens the file in the editor's window (@gui) and ends when the window is closed.
+The file is loaded first, so one that does not read ends with 1 and its fault, with no window;
+a window that cannot be opened ends with 3. `--allow` allows a plugin beside the file while the
+window is open. The command needs no user directory itself: the window's worker finds it, and
+the window says so where there is none.
+
+#snip("../polaroid/src/gui.rs", item("gui"))
+
+- *`gui` of a file that does not read says its fault and ends with 1, with no window.*
+  #example("cli/gui.rs", "gui_of_a_file_that_does_not_read_says_its_fault_and_ends_with_1_with_no_window")
+- *Started as a worker, the program serves its blocks and takes no command.* The window's worker
+  is `polaroid` itself, started again with `POLAROID_CHILD` set (@work): it then reads no
+  argument, and answers the questions on its standard input until they end.
+  #snip("../polaroid/src/main.rs", part("started as the worker", end: "Registry::new(blocks)"))
+  #example("cli/gui.rs", "started_as_a_worker_the_program_serves_its_blocks_and_takes_no_command")
 
 == Plugins <cli-plugins>
 

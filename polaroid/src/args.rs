@@ -15,6 +15,8 @@ usage: polaroid <command> [flags]
       --allow <plugin>    allows the plugin beside the file for this command only
   check <file>            checks the file and prints its faults and the columns of every frame
       --allow <plugin>    as for run
+  gui <file>              opens the file in the editor's window
+      --allow <plugin>    allows the plugin beside the file while the window is open
   hand-over <file>        hands the file's output directory over to polaroid, whatever is in it;
                           a run replaces only its own targets there
   plugins [<file>]        lists the plugins found, for the file or for the user and the program,
@@ -37,6 +39,10 @@ pub enum Command {
         allow: Vec<String>,
     },
     Check {
+        file: PathBuf,
+        allow: Vec<String>,
+    },
+    Gui {
         file: PathBuf,
         allow: Vec<String>,
     },
@@ -87,6 +93,13 @@ pub fn parse(arguments: &[OsString]) -> Result<Command, String> {
             let given = given("check", rest, &["--allow"])?;
             Ok(Command::Check {
                 file: one("check", &given.words)?,
+                allow: given.allow,
+            })
+        }
+        Some("gui") => {
+            let given = given("gui", rest, &["--allow"])?;
+            Ok(Command::Gui {
+                file: one("gui", &given.words)?,
                 allow: given.allow,
             })
         }

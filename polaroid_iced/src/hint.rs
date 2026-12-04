@@ -18,6 +18,7 @@ pub fn told<'a, Message: 'a>(
         .padding(spacing::S)
         .style(theme::container::tooltip);
     tooltip(content, says)
+        .position(tooltip::Position::Top)
         .gap(spacing::XS)
         .boxed()
 }
