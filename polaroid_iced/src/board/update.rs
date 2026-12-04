@@ -1,18 +1,17 @@
-//! What a board makes of an event: its cards see it first, then a press drags or pans.
+//! What a board makes of an event: its cards see it first, then what none took is a gesture.
 
 use std::hash::Hash;
 
 use iced::advanced::layout::Layout;
 use iced::advanced::widget::Tree;
-use iced::advanced::{Shell, Widget, mouse, shell};
-use iced::mouse::ScrollDelta;
-use iced::{Event, Rectangle, Renderer, Vector, keyboard, window};
+use iced::advanced::{Shell, Widget, mouse};
+use iced::{Event, Rectangle, Renderer, keyboard};
 
 use super::Board;
+use super::card::Hit;
 use super::scaled::seen;
-use super::state::{Gesture, State};
-use crate::theme::board::PAGE;
-use crate::theme::{DRAG, motion};
+use super::state::State;
+use crate::theme::board::PORT;
 
 impl<Key, Message> Board<'_, Key, Message>
 where
@@ -51,8 +50,8 @@ where
             .view
             .onto(bounds.position());
         let local = cursor * onto.inverse();
-        let over = self
-            .over(state, local)
+        let hit = self
+            .hit(state, local)
             .filter(|_| cursor.is_over(bounds));
         // with Ctrl the wheel pans whatever is under the cursor, and during a gesture it zooms
         if !is_wheel
@@ -68,8 +67,8 @@ where
                 .zip(&mut tree.children)
                 .enumerate()
             {
-                // the top card under the cursor alone sees it, and none during a gesture
-                let cursor = match is_free && over == Some(index) {
+                // the top card under the cursor alone sees it, off its ports and in no gesture
+                let cursor = match is_free && hit == Some((index, None)) {
                     true => local,
                     false => local.obstruct(),
                 };
@@ -79,127 +78,27 @@ where
                     .update(tree, &event, layout, cursor, renderer, shell, &viewport);
             }
         }
-        let is_taken = shell.is_event_captured() || !cursor.is_over(bounds);
-        match (event, &mut state.gesture) {
-            (Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)), _) if !is_taken => {
-                let Some(pressed) = cursor.position() else {
-                    return;
-                };
-                state.gesture = Some(
-                    match over.and_then(|index| {
-                        self.built
-                            .get(index)
-                    }) {
-                        Some(built) => Gesture::Drag {
-                            key: built
-                                .card
-                                .key
-                                .clone(),
-                            pressed,
-                            by: None,
-                        },
-                        None => Gesture::Pan(pressed),
-                    },
-                );
-                // a card that is pressed comes to the top
-                if let Some(index) = over {
-                    state.raise(index);
-                    rotate(&mut self.built, index);
-                    rotate(&mut tree.children, index);
-                }
-                shell.capture_event();
-            }
-            (Event::Mouse(mouse::Event::CursorMoved { position }), Some(Gesture::Pan(from))) => {
-                state.view.pan += *position - *from;
-                *from = *position;
-                state.unsettled = Some(None);
-            }
-            (
-                Event::Mouse(mouse::Event::CursorMoved { position }),
-                Some(Gesture::Drag { pressed, by, .. }),
-            ) => {
-                if by.is_some() || pressed.distance(*position) >= DRAG {
-                    *by = Some((*position - *pressed) * (1.0 / state.view.zoom));
-                }
-            }
-            (Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)), Some(_)) => {
-                let moved = match state.gesture.take() {
-                    Some(Gesture::Drag { key, by, .. }) => Some(key).zip(by),
-                    _ => None,
-                };
-                if let (Some((key, by)), Some(on_move)) = (moved, &self.on_move) {
-                    shell.publish(on_move(key, by));
-                }
-            }
-            (Event::Mouse(mouse::Event::WheelScrolled { delta }), _) if !is_taken => {
-                let (Vector { x, y }, steps) = match *delta {
-                    ScrollDelta::Lines { x, y } => (Vector::new(x, y) * PAGE, y),
-                    ScrollDelta::Pixels { x, y } => (Vector::new(x, y), y / PAGE),
-                };
-                let held = state.modifiers;
-                match (cursor.position_in(bounds), held.command(), held.shift()) {
-                    (_, true, true) => state.view.pan += Vector::new(x + y, 0.0),
-                    (_, true, false) => state.view.pan += Vector::new(x, y),
-                    (Some(at), false, _) => {
-                        state.view = state
-                            .view
-                            .zoomed(at, steps);
-                    }
-                    (None, false, _) => return,
-                }
-                state.unsettled = Some(None);
-                shell.capture_event();
-            }
-            // the view is told once it has lain still a while with no hand on it
-            (Event::Window(window::Event::RedrawRequested(now)), None) => {
-                match state.unsettled {
-                    Some(Some(until)) if *now >= until => {
-                        state.unsettled = None;
-                        if let Some(on_view) = &self.on_view {
-                            shell.publish(on_view(state.view));
-                        }
-                    }
-                    Some(Some(until)) => shell.request_redraw_at(until),
-                    Some(None) => {
-                        let until = *now + motion::SHORT;
-                        state.unsettled = Some(Some(until));
-                        shell.request_redraw_at(until);
-                    }
-                    None => {}
-                }
-                return;
-            }
-            _ => return,
-        }
-        if self.is_stale(state, bounds.size()) {
-            shell.invalidate_layout_with(shell::Diff::Skip);
-        }
-        shell.request_redraw();
+        self.act(tree, event, bounds, cursor, hit, shell);
     }
 
-    /// Returns the place among the cards in view of the top one under the cursor.
-    pub(super) fn over(
+    /// Returns which of the cards in view is the top one under the cursor, and on which port.
+    pub(super) fn hit(
         &self,
         state: &State<Key>,
         local: mouse::Cursor,
-    ) -> Option<usize> {
+    ) -> Option<Hit> {
         let at = local.position()?;
         self.built
             .iter()
-            .rposition(|built| {
-                state
-                    .place(&built.card)
-                    .contains(at)
+            .enumerate()
+            .rev()
+            .find_map(|(index, built)| {
+                let place = state.place(&built.card);
+                let port = built
+                    .card
+                    .ports(place)
+                    .find_map(|(port, lies)| (lies.distance(at) <= 2.0 * PORT).then_some(port));
+                (port.is_some() || place.contains(at)).then_some((index, port))
             })
-    }
-}
-
-/// Moves what is at `index` of `list` to its end, keeping the order of the rest.
-fn rotate<T>(
-    list: &mut [T],
-    index: usize,
-) {
-    if let Some(above) = list.get_mut(index..) {
-        above.rotate_left(1);
     }
 }

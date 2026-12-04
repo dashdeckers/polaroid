@@ -1,5 +1,6 @@
 //! What a board keeps between views: its view, the state and order of its cards, a gesture.
 
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::hash::Hash;
 
@@ -7,7 +8,8 @@ use iced::advanced::layout::Layout;
 use iced::advanced::widget::Tree;
 use iced::keyboard::Modifiers;
 use iced::time::Instant;
-use iced::{Point, Rectangle, Vector};
+use iced::widget::canvas::Cache;
+use iced::{Color, Point, Rectangle, Vector};
 
 use super::{Card, View};
 
@@ -21,16 +23,21 @@ pub(super) struct State<Key> {
     /// The place in the order of the card on top, which the next one raised goes over.
     pub top: u64,
     pub gesture: Option<Gesture<Key>>,
+    /// Where each wire starts and ends among the cards, the drawing of those, and its colour.
+    pub ends: Vec<(Point, Point)>,
+    pub wires: Cache,
+    pub ink: Cell<Color>,
     /// The view changed and is not told yet: when it is settled, once a redraw gave the time.
     pub unsettled: Option<Option<Instant>>,
     pub modifiers: Modifiers,
 }
 
-/// What a board keeps of a card: its place in the order, and its state while it is out of view.
+/// What a board keeps of a card: where it is among those given, its place in the order, and its
+/// state while it is out of view.
 pub(super) struct Slot {
+    pub at: usize,
     pub z: u64,
     pub tree: Option<Tree>,
-    pub is_given: bool,
 }
 
 /// What a press that no card took has begun.
@@ -43,6 +50,8 @@ pub(super) enum Gesture<Key> {
         pressed: Point,
         by: Option<Vector>,
     },
+    /// A wire is dragged from this card and output to this point among the cards.
+    Wire { from: (Key, usize), to: Point },
 }
 
 impl<Key> Default for State<Key> {
@@ -53,6 +62,9 @@ impl<Key> Default for State<Key> {
             shown: Vec::new(),
             top: 0,
             gesture: None,
+            ends: Vec::new(),
+            wires: Cache::new(),
+            ink: Cell::new(Color::TRANSPARENT),
             unsettled: None,
             modifiers: Modifiers::empty(),
         }
@@ -60,6 +72,12 @@ impl<Key> Default for State<Key> {
 }
 
 impl<Key: Eq + Hash> State<Key> {
+    /// Notes that the view changed: the wires are drawn anew, and the view told once it settled.
+    pub fn stir(&mut self) {
+        self.wires.clear();
+        self.unsettled = Some(None);
+    }
+
     /// Returns how far the card of `key` is dragged from where it was given, if it is.
     pub fn dragged(
         &self,

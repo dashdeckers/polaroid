@@ -41,13 +41,11 @@ where
                 slot.tree = Some(child);
             }
         }
-        for slot in state
-            .slots
-            .values_mut()
+        for (at, card) in self
+            .cards
+            .iter()
+            .enumerate()
         {
-            slot.is_given = false;
-        }
-        for card in &self.cards {
             // a card that is new lies over all that were there
             let slot = state
                 .slots
@@ -55,16 +53,22 @@ where
                 .or_insert_with(|| {
                     state.top += 1;
                     Slot {
+                        at,
                         z: state.top,
                         tree: None,
-                        is_given: true,
                     }
                 });
-            slot.is_given = true;
+            slot.at = at;
         }
+        // a card that is no longer given is forgotten
         state
             .slots
-            .retain(|_, slot| slot.is_given);
+            .retain(|key, slot| {
+                self.cards
+                    .get(slot.at)
+                    .is_some_and(|card| card.key == *key)
+            });
+        self.string(state);
 
         let seen = state
             .view

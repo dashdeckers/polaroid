@@ -1,14 +1,16 @@
-//! How a board is drawn: its cards in view under its pan and zoom, and the cursor over them.
+//! How a board is drawn: its wires, over them its cards in view, and the cursor over those.
 
 use std::hash::Hash;
 
 use iced::advanced::layout::Layout;
 use iced::advanced::widget::Tree;
 use iced::advanced::{Renderer as _, Widget, mouse, renderer};
-use iced::{Rectangle, Renderer, Theme};
+use iced::{Point, Rectangle, Renderer, Size, Theme, border};
 
 use super::Board;
 use super::state::{Gesture, State};
+use crate::theme::Scheme;
+use crate::theme::board::PORT;
 
 impl<Key, Message> Board<'_, Key, Message>
 where
@@ -40,15 +42,22 @@ where
             .view
             .onto(bounds.position());
         let (local, seen) = (cursor * onto.inverse(), clip * onto.inverse());
-        let over = self
-            .over(state, local)
+        let hit = self
+            .hit(state, local)
             .filter(|_| {
                 state
                     .gesture
                     .is_none()
                     && cursor.is_over(bounds)
             });
+        let port = |at: Point| renderer::Quad {
+            bounds: Rectangle::new(at, Size::ZERO).expand(PORT),
+            border: border::rounded(PORT),
+            ..renderer::Quad::default()
+        };
+        let ink = Scheme::of(theme).outline;
         renderer.with_layer(clip, |renderer| {
+            self.strung(state, renderer, theme, bounds);
             renderer.with_transformation(onto, |renderer| {
                 for (index, (built, tree)) in self
                     .built
@@ -57,7 +66,7 @@ where
                     .enumerate()
                 {
                     let layout = state.laid(&built.card, tree);
-                    let cursor = match over == Some(index) {
+                    let cursor = match hit == Some((index, None)) {
                         true => local,
                         false => local.obstruct(),
                     };
@@ -66,6 +75,12 @@ where
                         built
                             .content
                             .draw(tree, renderer, theme, style, layout, cursor, &seen);
+                        for (_, at) in built
+                            .card
+                            .ports(layout.bounds())
+                        {
+                            renderer.fill_quad(port(at), ink);
+                        }
                     });
                 }
             });
@@ -89,25 +104,28 @@ where
             .view
             .onto(bounds.position());
         let (local, seen) = (cursor * onto.inverse(), *viewport * onto.inverse());
-        let over = self
-            .over(state, local)
-            .filter(|_| cursor.is_over(bounds))
-            .and_then(|index| {
-                self.built
-                    .get(index)
-                    .zip(
-                        tree.children
-                            .get(index),
-                    )
-            });
-        match (&state.gesture, over) {
-            (Some(Gesture::Pan(_) | Gesture::Drag { by: Some(_), .. }), _) => {
+        let hit = self
+            .hit(state, local)
+            .filter(|_| cursor.is_over(bounds));
+        let over = hit.and_then(|(index, _)| {
+            self.built
+                .get(index)
+                .zip(
+                    tree.children
+                        .get(index),
+                )
+        });
+        match (&state.gesture, hit, over) {
+            (Some(Gesture::Pan(_) | Gesture::Drag { by: Some(_), .. }), ..) => {
                 mouse::Interaction::Grabbing
             }
-            (_, Some((built, tree))) => built
+            (Some(Gesture::Wire { .. }), ..) | (None, Some((_, Some(_))), _) => {
+                mouse::Interaction::Crosshair
+            }
+            (_, _, Some((built, tree))) => built
                 .content
                 .mouse_interaction(tree, state.laid(&built.card, tree), local, &seen, renderer),
-            (_, None) => mouse::Interaction::None,
+            _ => mouse::Interaction::None,
         }
     }
 }

@@ -2,6 +2,7 @@
 
 mod board;
 mod theme;
+mod wires;
 
 use std::error::Error;
 use std::fs::{self, File};

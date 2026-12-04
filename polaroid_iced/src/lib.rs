@@ -3,4 +3,4 @@
 pub mod board;
 pub mod theme;
 
-pub use board::{Board, Card, View, board, card};
+pub use board::{Board, Card, View, Wire, board, card};

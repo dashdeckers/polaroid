@@ -68,7 +68,7 @@ where
                 .state
                 .downcast_mut::<State<Key>>();
             state.view = View::showing(all, bounds.size());
-            state.unsettled = Some(None);
+            state.stir();
             self.arrange(tree, renderer, &Limits::new(bounds.size(), bounds.size()));
         }
         let state = tree

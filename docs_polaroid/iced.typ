@@ -46,7 +46,8 @@ for what warns.
 
 == The board
 
-#snip("../polaroid_iced/src/board.rs", item("card", body: false), item("board", body: false))
+#snip("../polaroid_iced/src/board/card.rs", item("card", body: false))
+#snip("../polaroid_iced/src/board.rs", item("board", body: false))
 
 The board is the canvas the cards of a pipeline lie on: cards with a key, a place and a size,
 drawn in order, panned and zoomed. It is given each card as plain data and one function that
@@ -108,3 +109,31 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
   are never drawn larger than they are for it.
   #snip("../polaroid_iced/src/board/operate.rs", item("fit", body: false))
   #example("iced/board.rs", "a_board_asked_to_fit_shows_all_its_cards_in_its_middle")
+
+=== Wires and ports
+
+#snip("../polaroid_iced/src/board/card.rs", item("inputs", body: false), item("outputs", body: false))
+#snip("../polaroid_iced/src/board/wire.rs", item("Wire"))
+
+A card is given its ports as plain data too: how far below its top each input lies on its left
+edge and each output on its right. A wire names two cards by their keys and a port of each, and
+its ends are found by those keys in the board's map, so a wire costs two lookups however many
+cards there are, and it is drawn also when a card it ends at is out of view.
+
+- *A wire is dragged from an output to an input of another card, and a right press unwires.* The
+  board tells the wire that was let go on an input and the input that took a right press, and
+  changes nothing itself: the wires it draws are the ones it is given. A press within a port's
+  width of its edge is on the port.
+  #example("iced/wires.rs", "a_wire_is_dragged_from_an_output_to_an_input_of_another_card_and_a_right_press_unwires")
+- *A press on a port is not given to what the card holds,* so a port that lies on a field or a
+  button of its card still starts a wire.
+  #example("iced/wires.rs", "a_press_on_a_port_is_not_given_to_what_the_card_holds")
+- *A wire is drawn between its ports, under the cards, and follows a card that is dragged.* A
+  wire leaves its output and enters its input level.
+  #example("iced/wires.rs", "a_wire_is_drawn_between_its_ports_under_the_cards_and_follows_a_card_that_is_dragged")
+- *The wires are drawn anew when the view moves, and when the theme is another.* Between those
+  the board keeps their drawing: a frame in which only the cursor moved, or in which a field of a
+  card was typed in, draws the wires it has. Where each wire ends is worked out when the view is
+  built and compared with what was drawn, and only the wires in view are drawn.
+  #snip("../polaroid_iced/src/board/wire.rs", item("string"))
+  #example("iced/wires.rs", "the_wires_are_drawn_anew_when_the_view_moves_and_when_the_theme_is_another")
