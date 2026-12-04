@@ -1,4 +1,4 @@
-//! The gestures of a board: a press that no card took drags a card, a wire or the view.
+//! The gestures of a board: what it makes of a press, a move, the wheel or a frame no card took.
 
 use std::hash::Hash;
 
@@ -7,11 +7,11 @@ use iced::advanced::{Shell, mouse, shell};
 use iced::mouse::ScrollDelta;
 use iced::{Event, Rectangle, Vector, window};
 
-use super::card::{Hit, Port, Spot};
-use super::state::{Gesture, State};
-use super::{Board, Wire};
+use super::Board;
+use super::card::{Card, Hit, Port, Spot};
+use super::state::{Gesture, Stack, State};
+use crate::theme::DRAG;
 use crate::theme::board::PAGE;
-use crate::theme::{DRAG, motion};
 
 impl<Key, Message> Board<'_, Key, Message>
 where
@@ -35,47 +35,24 @@ where
             .view
             .onto(bounds.position())
             .inverse();
-        let on = hit.and_then(|(index, spot)| {
-            let built = self
-                .built
-                .get(index)?;
-            Some((&built.card, spot))
-        });
         match (event, &mut state.gesture) {
             (Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)), _) if !is_taken => {
                 let Some(pressed) = cursor.position() else {
                     return;
                 };
-                state.gesture = Some(match on {
-                    Some((card, Spot::Port(Port::Output(output)))) => Gesture::Wire {
-                        from: (card.key.clone(), output),
-                        to: pressed * inverse,
-                    },
-                    Some((card, Spot::Grip)) => Gesture::Resize {
-                        key: card.key.clone(),
-                        pressed,
-                        size: card.bounds.size(),
-                    },
-                    Some((card, _)) => Gesture::Drag {
-                        key: card.key.clone(),
-                        pressed,
-                        by: None,
-                    },
-                    None => Gesture::Pan(pressed),
-                });
-                // a card that is pressed comes to the top
-                if let Some((index, _)) = hit {
-                    state.raise(index);
-                    rotate(&mut self.built, index);
-                    rotate(&mut tree.children, index);
-                }
-                shell.capture_event();
+                self.begin(
+                    state,
+                    &mut tree.children,
+                    hit,
+                    (pressed, pressed * inverse),
+                    shell,
+                );
             }
             (Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)), None)
                 if !is_taken =>
             {
                 let (Some((card, Spot::Port(Port::Input(input)))), Some(on_unwire)) =
-                    (on, &self.on_unwire)
+                    (self.on(hit), &self.on_unwire)
                 else {
                     return;
                 };
@@ -83,24 +60,41 @@ where
                 shell.capture_event();
                 return;
             }
-            (Event::Mouse(mouse::Event::CursorMoved { position }), Some(Gesture::Pan(from))) => {
-                state.view.pan += *position - *from;
-                *from = *position;
+            (
+                Event::Mouse(mouse::Event::CursorMoved { position }),
+                Some(Gesture::Pan { last, is_moved }),
+            ) => {
+                state.view.pan += *position - *last;
+                (*last, *is_moved) = (*position, true);
                 state.stir();
             }
             (
                 Event::Mouse(mouse::Event::CursorMoved { position }),
-                Some(Gesture::Drag { pressed, by, .. }),
+                Some(Gesture::Drag {
+                    key, pressed, by, ..
+                }),
             ) => {
-                if by.is_some() || pressed.distance(*position) >= DRAG {
-                    *by = Some((*position - *pressed) * (1.0 / state.view.zoom));
-                    self.string(state);
+                if by.is_none() && pressed.distance(*position) < DRAG {
+                    return;
                 }
+                *by = Some((*position - *pressed) * (1.0 / state.view.zoom));
+                let key = key.clone();
+                let on = self.under(state, &key);
+                // a card it comes to lie on arms a stack once it has lain there a while
+                if on.as_ref()
+                    != state
+                        .stack
+                        .as_ref()
+                        .map(|stack| &stack.on)
+                {
+                    state.stack = on.map(|on| Stack {
+                        on,
+                        until: None,
+                        is_armed: false,
+                    });
+                }
+                self.string(state);
             }
-            (
-                Event::Mouse(mouse::Event::CursorMoved { position }),
-                Some(Gesture::Wire { to, .. }),
-            ) => *to = *position * inverse,
             (
                 Event::Mouse(mouse::Event::CursorMoved { position }),
                 Some(Gesture::Resize { key, pressed, size }),
@@ -118,39 +112,12 @@ where
                 }
                 self.string(state);
             }
+            (
+                Event::Mouse(mouse::Event::CursorMoved { position }),
+                Some(Gesture::Wire { to, .. } | Gesture::Select { to, .. }),
+            ) => *to = *position * inverse,
             (Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)), Some(_)) => {
-                let told = match (state.gesture.take(), on) {
-                    (
-                        Some(Gesture::Drag {
-                            key, by: Some(by), ..
-                        }),
-                        _,
-                    ) => self
-                        .on_move
-                        .as_ref()
-                        .map(|on_move| on_move(key, by)),
-                    (Some(Gesture::Resize { key, size, .. }), _) => {
-                        // the card is laid out as it is given once more
-                        shell.invalidate_layout_with(shell::Diff::Skip);
-                        self.on_resize
-                            .as_ref()
-                            .map(|on_resize| on_resize(key, size))
-                    }
-                    (
-                        Some(Gesture::Wire { from, .. }),
-                        Some((card, Spot::Port(Port::Input(input)))),
-                    ) if from.0 != card.key => {
-                        let to = (card.key.clone(), input);
-                        self.on_wire
-                            .as_ref()
-                            .map(|on_wire| on_wire(Wire { from, to }))
-                    }
-                    _ => None,
-                };
-                if let Some(told) = told {
-                    shell.publish(told);
-                }
-                self.string(state);
+                self.finish(state, hit, shell);
             }
             (Event::Mouse(mouse::Event::WheelScrolled { delta }), _) if !is_taken => {
                 let (Vector { x, y }, steps) = match *delta {
@@ -171,24 +138,8 @@ where
                 state.stir();
                 shell.capture_event();
             }
-            // the view is told once it has lain still a while with no hand on it
-            (Event::Window(window::Event::RedrawRequested(now)), None) => {
-                match state.unsettled {
-                    Some(Some(until)) if *now >= until => {
-                        state.unsettled = None;
-                        if let Some(on_view) = &self.on_view {
-                            shell.publish(on_view(state.view));
-                        }
-                    }
-                    Some(Some(until)) => shell.request_redraw_at(until),
-                    Some(None) => {
-                        let until = *now + motion::SHORT;
-                        state.unsettled = Some(Some(until));
-                        shell.request_redraw_at(until);
-                    }
-                    None => {}
-                }
-                return;
+            (Event::Window(window::Event::RedrawRequested(now)), _) => {
+                return self.frame(state, *now, shell);
             }
             _ => return,
         }
@@ -197,14 +148,16 @@ where
         }
         shell.request_redraw();
     }
-}
 
-/// Moves what is at `index` of `list` to its end, keeping the order of the rest.
-fn rotate<T>(
-    list: &mut [T],
-    index: usize,
-) {
-    if let Some(above) = list.get_mut(index..) {
-        above.rotate_left(1);
+    /// Returns the card that `hit` is on, and where on it.
+    pub(super) fn on(
+        &self,
+        hit: Option<Hit>,
+    ) -> Option<(&Card<Key>, Spot)> {
+        let (index, spot) = hit?;
+        let built = self
+            .built
+            .get(index)?;
+        Some((&built.card, spot))
     }
 }

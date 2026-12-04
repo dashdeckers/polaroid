@@ -1,8 +1,9 @@
 //! What a board tells the window: each a message it makes of a gesture, if it was asked to.
 
+use iced::advanced::Shell;
 use iced::{Size, Vector};
 
-use super::{Board, View, Wire};
+use super::{Board, Card, View, Wire};
 
 impl<'a, Key, Message> Board<'a, Key, Message> {
     /// Tells at its release which card was dragged and how far, among the cards.
@@ -41,6 +42,25 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
         self
     }
 
+    /// Tells the keys of the cards that are selected now, whenever a gesture changes which are.
+    pub fn on_select(
+        mut self,
+        on_select: impl Fn(Vec<Key>) -> Message + 'a,
+    ) -> Self {
+        self.on_select = Some(Box::new(on_select));
+        self
+    }
+
+    /// Asks whether a card dragged onto another stacks with it: the message, if it gives one, is
+    /// told in place of the move when the card is let go there after it lay there a while.
+    pub fn on_stack(
+        mut self,
+        on_stack: impl Fn(Key, Key) -> Option<Message> + 'a,
+    ) -> Self {
+        self.on_stack = Some(Box::new(on_stack));
+        self
+    }
+
     /// Tells the card and which of its inputs took a right press, to have it unwired.
     pub fn on_unwire(
         mut self,
@@ -48,5 +68,26 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
     ) -> Self {
         self.on_unwire = Some(Box::new(on_unwire));
         self
+    }
+}
+
+impl<Key: Clone, Message> Board<'_, Key, Message> {
+    /// Tells the cards that `picks` holds for, unless they are as many as are selected now.
+    pub(super) fn select(
+        &self,
+        shell: &mut Shell<'_, Message>,
+        picks: impl Fn(&Card<Key>) -> bool,
+    ) {
+        let keys = |picks: &dyn Fn(&Card<Key>) -> bool| -> Vec<Key> {
+            self.cards
+                .iter()
+                .filter(|card| picks(card))
+                .map(|card| card.key.clone())
+                .collect()
+        };
+        let (picked, was) = (keys(&picks), keys(&|card| card.is_selected));
+        if let (true, Some(on_select)) = (picked.len() != was.len(), &self.on_select) {
+            shell.publish(on_select(picked));
+        }
     }
 }

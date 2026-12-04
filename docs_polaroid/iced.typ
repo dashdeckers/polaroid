@@ -158,3 +158,36 @@ is no graphics card and in every test, scales the place of a shape under a zoom 
 width of its border or the roundness of its corners; the other renderer scales all three.
 
 #snip("../polaroid_iced/src/board/adorn.rs", item("adorn"))
+
+=== The selection
+
+#snip("../polaroid_iced/src/board/card.rs", item("selected", body: false))
+#snip("../polaroid_iced/src/board/tell.rs", item("on_select", body: false))
+
+Which cards are selected is the window's to keep: it gives each card as selected or not, and
+the board tells the keys of all that are selected after a gesture changed them.
+
+- *A press with Shift selects a card, or lets it go.*
+  #example("iced/select.rs", "a_press_with_shift_selects_a_card_or_lets_it_go")
+- *A box dragged with Shift from no card adds the cards it touches.*
+  #example("iced/select.rs", "a_box_dragged_with_shift_from_no_card_adds_the_cards_it_touches")
+- *A click on no card lets all go, and a pan does not.*
+  #example("iced/select.rs", "a_click_on_no_card_lets_all_go_and_a_pan_does_not")
+- *The selected cards go along with one of them that is dragged, and one move is told.* The
+  board draws them all where the drag takes them; the window, which knows which are selected,
+  moves each by the distance it is told for the one.
+  #example("iced/select.rs", "the_selected_cards_go_along_with_one_of_them_that_is_dragged_and_one_move_is_told")
+- *A halo tints what lies around a selected card,* and leaves the ring of its status to be seen.
+  #example("iced/select.rs", "a_halo_tints_what_lies_around_a_selected_card")
+
+=== A card dropped on another
+
+#snip("../polaroid_iced/src/board/tell.rs", item("on_stack", body: false))
+
+- *A card let go on one it rested on and stacks with is stacked, and else it is moved.* The
+  window says of two cards whether they stack, by giving a message for the two or none. The
+  dragged card has to lie with half of itself, or of the other if that is smaller, on a card it
+  stacks with for 400 ms; then a halo shows around that card, and a release there tells the
+  window's message in place of the move.
+  #snip("../polaroid_iced/src/board/rest.rs", item("under"))
+  #example("iced/stack.rs", "a_card_let_go_on_one_it_rested_on_and_stacks_with_is_stacked_and_else_it_is_moved")

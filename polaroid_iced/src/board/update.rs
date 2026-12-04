@@ -38,7 +38,9 @@ where
         match event {
             Event::Keyboard(keyboard::Event::ModifiersChanged(held)) => state.modifiers = *held,
             // a gesture still under way at a press lost its release
-            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => state.gesture = None,
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
+                (state.gesture, state.stack) = (None, None);
+            }
             _ => {}
         }
         let is_wheel = matches!(event, Event::Mouse(mouse::Event::WheelScrolled { .. }));

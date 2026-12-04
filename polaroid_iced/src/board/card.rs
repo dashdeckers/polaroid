@@ -13,6 +13,7 @@ pub struct Card<Key> {
     outputs: Vec<f32>,
     pub(super) least: Option<Size>,
     pub(super) ring: Option<Color>,
+    pub(super) is_selected: bool,
 }
 
 /// A port of a card, counted from the top of its edge: inputs on the left, outputs on the right.
@@ -45,6 +46,7 @@ pub fn card<Key>(
         outputs: Vec::new(),
         least: None,
         ring: None,
+        is_selected: false,
     }
 }
 
@@ -82,6 +84,15 @@ impl<Key> Card<Key> {
         ring: Option<Color>,
     ) -> Self {
         self.ring = ring;
+        self
+    }
+
+    /// Sets whether it is selected: a halo shows it, and it goes along with another dragged.
+    pub fn selected(
+        mut self,
+        is_selected: bool,
+    ) -> Self {
+        self.is_selected = is_selected;
         self
     }
 

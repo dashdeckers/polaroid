@@ -4,8 +4,10 @@ mod adorn;
 mod arrange;
 mod card;
 mod draw;
+mod ends;
 mod gesture;
 mod operate;
+mod rest;
 mod scaled;
 mod state;
 mod tell;
@@ -41,6 +43,8 @@ pub fn board<'a, Key, Message>(
         on_move: None,
         on_view: None,
         on_resize: None,
+        on_select: None,
+        on_stack: None,
         on_wire: None,
         on_unwire: None,
     }
@@ -57,9 +61,14 @@ pub struct Board<'a, Key, Message> {
     on_move: Option<Box<dyn Fn(Key, Vector) -> Message + 'a>>,
     on_view: Option<Box<dyn Fn(View) -> Message + 'a>>,
     on_resize: Option<Box<dyn Fn(Key, Size) -> Message + 'a>>,
+    on_select: Option<Box<dyn Fn(Vec<Key>) -> Message + 'a>>,
+    on_stack: Option<Stacks<'a, Key, Message>>,
     on_wire: Option<Box<dyn Fn(Wire<Key>) -> Message + 'a>>,
     on_unwire: Option<Box<dyn Fn(Key, usize) -> Message + 'a>>,
 }
+
+/// What gives the message for a card stacked on another, if the two stack.
+type Stacks<'a, Key, Message> = Box<dyn Fn(Key, Key) -> Option<Message> + 'a>;
 
 /// What builds the content of the card of a key.
 type Content<'a, Key, Message> = Box<dyn Fn(&Key) -> Element<'a, Message> + 'a>;

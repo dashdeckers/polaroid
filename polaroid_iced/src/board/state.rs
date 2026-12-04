@@ -23,6 +23,7 @@ pub(super) struct State<Key> {
     /// The place in the order of the card on top, which the next one raised goes over.
     pub top: u64,
     pub gesture: Option<Gesture<Key>>,
+    pub stack: Option<Stack<Key>>,
     /// Where each wire starts and ends among the cards, the drawing of those, and its colour.
     pub ends: Vec<(Point, Point)>,
     pub wires: Cache,
@@ -40,15 +41,26 @@ pub(super) struct Slot {
     pub tree: Option<Tree>,
 }
 
+/// The card that a dragged one lies on and stacks with: armed at a time, which a frame gives.
+pub(super) struct Stack<Key> {
+    pub on: Key,
+    pub until: Option<Instant>,
+    pub is_armed: bool,
+}
+
 /// What a press that no card took has begun.
 pub(super) enum Gesture<Key> {
-    /// The view is dragged: where the cursor last was.
-    Pan(Point),
-    /// A card was pressed here, and is dragged this far among the cards once it is past a click.
+    /// The view is dragged: where the cursor last was, and whether it has moved since the press.
+    Pan { last: Point, is_moved: bool },
+    /// A box is dragged between these two points among the cards, to select what it touches.
+    Select { from: Point, to: Point },
+    /// A card was pressed here, and is dragged this far among the cards once it is past a click,
+    /// the other selected cards with it if it is one of them.
     Drag {
         key: Key,
         pressed: Point,
         by: Option<Vector>,
+        is_selected: bool,
     },
     /// The grip of a card was pressed here, and dragged since to make the card this size.
     Resize {
@@ -68,6 +80,7 @@ impl<Key> Default for State<Key> {
             shown: Vec::new(),
             top: 0,
             gesture: None,
+            stack: None,
             ends: Vec::new(),
             wires: Cache::new(),
             ink: Cell::new(Color::TRANSPARENT),
@@ -82,6 +95,16 @@ impl<Key: Eq + Hash> State<Key> {
     pub fn stir(&mut self) {
         self.wires.clear();
         self.unsettled = Some(None);
+    }
+
+    /// Returns whether the dragged card has lain long enough on the card of `key` to stack with it.
+    pub fn joins(
+        &self,
+        key: &Key,
+    ) -> bool {
+        self.stack
+            .as_ref()
+            .is_some_and(|stack| stack.is_armed && stack.on == *key)
     }
 
     /// Returns the card of `key` among `cards`, the ones the board is given.
@@ -104,8 +127,11 @@ impl<Key: Eq + Hash> State<Key> {
     ) -> Rectangle {
         match &self.gesture {
             Some(Gesture::Drag {
-                key, by: Some(by), ..
-            }) if *key == card.key => card.bounds + *by,
+                key,
+                by: Some(by),
+                is_selected,
+                ..
+            }) if *key == card.key || *is_selected && card.is_selected => card.bounds + *by,
             Some(Gesture::Resize { key, size, .. }) if *key == card.key => Rectangle::new(
                 card.bounds
                     .position(),
@@ -150,4 +176,16 @@ impl<Key: Eq + Hash> State<Key> {
             above.rotate_left(1);
         }
     }
+}
+
+/// Returns the rectangle of which two points are opposite corners.
+pub(super) fn between(
+    from: Point,
+    to: Point,
+) -> Rectangle {
+    let corner = Point::new(from.x.min(to.x), from.y.min(to.y));
+    Rectangle::new(
+        corner,
+        Size::new((to.x - from.x).abs(), (to.y - from.y).abs()),
+    )
 }

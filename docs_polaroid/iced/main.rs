@@ -2,6 +2,8 @@
 
 mod board;
 mod edges;
+mod select;
+mod stack;
 mod theme;
 mod wires;
 

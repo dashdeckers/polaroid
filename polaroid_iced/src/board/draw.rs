@@ -8,9 +8,9 @@ use iced::advanced::{Renderer as _, Widget, mouse, renderer};
 use iced::{Rectangle, Renderer, Theme};
 
 use super::Board;
-use super::adorn::adorn;
+use super::adorn::{adorn, halo, sweep};
 use super::card::Spot;
-use super::state::{Gesture, State};
+use super::state::{Gesture, State, between};
 use crate::theme::Scheme;
 
 impl<Key, Message> Board<'_, Key, Message>
@@ -68,6 +68,10 @@ where
                     };
                     // the text of a layer is over all its shapes, so each card is one
                     renderer.with_layer(seen, |renderer| {
+                        let card = &built.card;
+                        if card.is_selected || state.joins(&card.key) {
+                            halo(renderer, scheme, layout.bounds(), onto);
+                        }
                         built
                             .content
                             .draw(tree, renderer, theme, style, layout, cursor, &seen);
@@ -75,6 +79,11 @@ where
                     });
                 }
             });
+            if let Some(Gesture::Select { from, to }) = &state.gesture {
+                // over the cards, so in a layer of its own
+                let swept = between(*from, *to) * onto;
+                renderer.with_layer(clip, |renderer| sweep(renderer, scheme, swept));
+            }
         });
     }
 
@@ -107,7 +116,7 @@ where
                 )
         });
         match (&state.gesture, hit, over) {
-            (Some(Gesture::Pan(_) | Gesture::Drag { by: Some(_), .. }), ..) => {
+            (Some(Gesture::Pan { .. } | Gesture::Drag { by: Some(_), .. }), ..) => {
                 mouse::Interaction::Grabbing
             }
             (Some(Gesture::Wire { .. }), ..) | (None, Some((_, Spot::Port(_))), _) => {

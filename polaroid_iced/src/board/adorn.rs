@@ -1,11 +1,11 @@
-//! What a board draws on a card over what it holds: its ring, its ports and its grip.
+//! What a board draws itself: on a card its ring, ports and grip, around it a halo, and a box.
 
 use iced::advanced::{Renderer as _, renderer};
-use iced::{Color, Point, Rectangle, Renderer, Size, Transformation, border};
+use iced::{Color, Point, Rectangle, Renderer, Shadow, Size, Transformation, Vector, border};
 
 use super::Card;
-use crate::theme::board::{PORT, RING, SPECK};
-use crate::theme::{Scheme, radius, spacing};
+use crate::theme::board::{HALO, PORT, RING, SPECK};
+use crate::theme::{Scheme, opacity, radius, spacing, stroke};
 
 /// Draws on `card`, which lies at `place` among the cards, its ring, its ports and its grip.
 pub(super) fn adorn<Key>(
@@ -51,4 +51,46 @@ pub(super) fn adorn<Key>(
             }
         }
     });
+}
+
+/// Draws around a card at `place` the halo that singles it out, for what it holds to cover.
+pub(super) fn halo(
+    renderer: &mut Renderer,
+    scheme: &Scheme,
+    place: Rectangle,
+    onto: Transformation,
+) {
+    let zoom = onto.scale_factor();
+    // as far as it is zoomed, and on the screen no less however far out
+    let reach = (HALO.0 * zoom).max(HALO.1);
+    let color = scheme
+        .primary
+        .color
+        .scale_alpha(opacity::FAINT);
+    let glow = renderer::Quad {
+        bounds: (place * onto).expand(reach / 2.0),
+        border: border::rounded(radius::M * zoom + reach / 2.0),
+        shadow: Shadow {
+            color,
+            offset: Vector::ZERO,
+            blur_radius: reach,
+        },
+        ..renderer::Quad::default()
+    };
+    renderer.with_transformation(onto.inverse(), |renderer| renderer.fill_quad(glow, color));
+}
+
+/// Draws the box that selects what it touches, which lies at `swept` in the window.
+pub(super) fn sweep(
+    renderer: &mut Renderer,
+    scheme: &Scheme,
+    swept: Rectangle,
+) {
+    let color = scheme.primary.color;
+    let edged = renderer::Quad {
+        bounds: swept,
+        border: border::color(color).width(stroke::THIN),
+        ..renderer::Quad::default()
+    };
+    renderer.fill_quad(edged, color.scale_alpha(opacity::TINT));
 }
