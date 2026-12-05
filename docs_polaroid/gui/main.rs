@@ -4,6 +4,7 @@ mod card;
 mod editor;
 mod form;
 mod keys;
+mod mode;
 mod open;
 mod run;
 mod shown;

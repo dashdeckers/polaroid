@@ -1,0 +1,266 @@
+//! The modes: what Live and Delay collect by themselves, and what Stop and Clear end.
+
+use std::collections::VecDeque;
+use std::time::Duration;
+
+use polaroid_edit::List;
+use polaroid_gui::toolbar::bytes;
+use polaroid_gui::{Editor, Keys, Message};
+use polaroid_iced::theme::light;
+use polaroid_work::{Answer, Ask, Worker};
+use serde_json::json;
+
+use crate::iced_tests::kit::{shot, simulator};
+use crate::run::{file, ran, run};
+use crate::{Result, after, answered, document, opened};
+
+/// Clicks what reads `label` in the window of `editor`, and returns what it asks then.
+fn click(
+    editor: &mut Editor,
+    label: &str,
+) -> Result<Vec<Ask>> {
+    after(editor, |simulator| {
+        simulator.click(label)?;
+        Ok(())
+    })
+}
+
+/// Checks whether the window of `editor` reads `text` somewhere.
+fn says(
+    editor: &Editor,
+    text: &str,
+) -> bool {
+    simulator(editor.view())
+        .find(text)
+        .is_ok()
+}
+
+/// Returns the frames that each collect among `asks` is of; no writer is asked by these files.
+fn collects(asks: &[Ask]) -> Vec<Vec<String>> {
+    let frames = |ask: &Ask| match ask {
+        Ask::Collect { frames, .. } => Some(
+            frames
+                .iter()
+                .map(|want| {
+                    want.frame
+                        .to_string()
+                })
+                .collect(),
+        ),
+        _ => None,
+    };
+    asks.iter()
+        .filter_map(frames)
+        .collect()
+}
+
+/// Makes the edit of the limit of `file()` that takes this many rows, and returns what is asked.
+fn take(
+    editor: &mut Editor,
+    rows: u64,
+) -> Vec<Ask> {
+    let key = Keys::new(editor.document()).of(&List::File)[1];
+    let few = editor.shown().cards[&key].put("/args/n", Some(json!(rows)));
+    editor.update(Message::Edit(few))
+}
+
+/// Has `worker` answer `asks` alone, and returns what `editor` asks on the answers.
+fn then(
+    editor: &mut Editor,
+    worker: &mut Worker,
+    asks: Vec<Ask>,
+) -> Vec<Ask> {
+    let mut next = Vec::new();
+    for ask in asks {
+        worker.answer(ask, &mut |answer| {
+            next.extend(editor.update(Message::Told(Ok(answer))))
+        });
+    }
+    next
+}
+
+#[test]
+fn an_editor_starts_in_manual_and_collects_nothing_by_itself() -> Result {
+    let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+    let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
+    let mut asks = VecDeque::from(asks);
+    while let Some(ask) = asks.pop_front() {
+        assert!(!matches!(ask, Ask::Collect { .. }));
+        asks.extend(then(&mut editor, &mut worker, vec![ask]));
+    }
+    assert_eq!(editor.waits(), None);
+    assert!(says(&editor, "Run"));
+    Ok(())
+}
+
+#[test]
+fn choosing_live_collects_the_kept_frames_that_open_cards_show() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    // the limit is kept too, and is a tile
+    let asks = click(&mut editor, "Live")?;
+    assert_eq!(collects(&asks), [["sound/frame"]]);
+    // in Live the one button is gone, but for Stop while a collect is out
+    assert!(says(&editor, "Stop"));
+    answered(&mut editor, &mut worker, asks);
+    assert!(!says(&editor, "Run") && !says(&editor, "Stop"));
+    Ok(())
+}
+
+#[test]
+fn in_live_an_edit_is_collected_once_its_check_came_and_nothing_twice() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    let asks = click(&mut editor, "Live")?;
+    answered(&mut editor, &mut worker, asks);
+
+    let check = take(&mut editor, 1);
+    assert_eq!(collects(&check), Vec::<Vec<String>>::new());
+    let collect = then(&mut editor, &mut worker, check);
+    assert_eq!(collects(&collect), [["sound/frame"]]);
+    answered(&mut editor, &mut worker, collect);
+    // a card that is moved shows what it showed
+    let key = Keys::new(editor.document()).of(&List::File)[1];
+    let moved = editor.shown().cards[&key].put("/ui/y", Some(json!(400)));
+    assert_eq!(editor.update(Message::Edit(moved)), []);
+    Ok(())
+}
+
+#[test]
+fn in_live_a_card_laid_open_is_collected_though_the_file_is_as_it_was() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    let asks = click(&mut editor, "Live")?;
+    answered(&mut editor, &mut worker, asks);
+    let key = Keys::new(editor.document()).of(&List::File)[1];
+    let open = editor.shown().cards[&key].put("/ui/open", Some(json!(true)));
+    let asks = editor.update(Message::Edit(open));
+    assert_eq!(collects(&asks), [["sound/frame", "few/frame"]]);
+    Ok(())
+}
+
+#[test]
+fn in_delay_a_whole_run_is_asked_once_the_wait_for_the_newest_file_is_over() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    assert_eq!(click(&mut editor, "Every 3.0 s")?, []);
+    let wait = Duration::from_secs(3);
+    assert_eq!(editor.waits(), Some((wait, 0)));
+    // an edit begins the wait again, for the file it made, once that is checked
+    let check = take(&mut editor, 1);
+    assert_eq!(editor.waits(), None);
+    assert_eq!(then(&mut editor, &mut worker, check), []);
+    assert_eq!(editor.waits(), Some((wait, 1)));
+    assert_eq!(editor.update(Message::Waited(0)), []);
+
+    let asks = editor.update(Message::Waited(1));
+    assert_eq!(collects(&asks), [["sound/frame", "few/frame"]]);
+    assert_eq!(editor.waits(), None);
+    answered(&mut editor, &mut worker, asks);
+    // a file that was run is not waited for again
+    assert_eq!(editor.waits(), None);
+    Ok(())
+}
+
+#[test]
+fn stop_ends_the_collect_and_the_mode_becomes_manual_and_the_window_says_what_is_gone() -> Result {
+    let (mut editor, _) = opened(file())?;
+    click(&mut editor, "Live")?;
+    assert_eq!(click(&mut editor, "Stop")?, []);
+    // Manual's button is back, and nothing is collected by itself
+    assert!(says(&editor, "Run"));
+    assert!(says(
+        &editor,
+        "The Run was stopped, and what the runner held is gone."
+    ));
+
+    // the runner that was ended says so, which is no loss; a worker that ends by itself is one
+    let ended = || Message::Told(Err("the worker has ended".to_owned()));
+    editor.update(ended());
+    assert!(!says(&editor, "the worker has ended"));
+    take(&mut editor, 1);
+    editor.update(ended());
+    assert!(says(&editor, "the worker has ended"));
+    Ok(())
+}
+
+#[test]
+fn clear_says_the_bytes_held_and_gives_them_back_and_nothing_is_asked_until_an_edit() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    // greyed while nothing is held
+    assert!(says(&editor, "Clear") && !says(&editor, "40 B"));
+    let asks = click(&mut editor, "Live")?;
+    let mut size = 0;
+    for ask in asks {
+        worker.answer(ask, &mut |answer| {
+            if let Answer::Collected { size: held, .. } = &answer {
+                size = *held;
+            }
+            editor.update(Message::Told(Ok(answer)));
+        });
+    }
+    assert!(size > 0 && says(&editor, &bytes(size)));
+
+    assert_eq!(click(&mut editor, "Clear")?, []);
+    assert!(!says(&editor, &bytes(size)));
+    assert_eq!(click(&mut editor, "Clear")?, []);
+    // Live asks again for the next file
+    let check = take(&mut editor, 1);
+    assert_eq!(
+        collects(&then(&mut editor, &mut worker, check)),
+        [["sound/frame"]]
+    );
+    Ok(())
+}
+
+#[test]
+fn while_a_collect_is_out_clear_takes_no_press() -> Result {
+    let (mut editor, mut worker) = ran(file())?;
+    let asks = run(&mut editor)?;
+    assert!(says(&editor, "Stop"));
+    assert_eq!(click(&mut editor, "Clear")?, []);
+    // what the Run before it gave is held still
+    answered(&mut editor, &mut worker, asks);
+    assert_eq!(click(&mut editor, "Clear")?, []);
+    assert!(says(&editor, "Run"));
+    Ok(())
+}
+
+#[test]
+fn a_pipeline_that_was_edited_and_run_is_pictured() -> Result {
+    let parts = json!({
+        "part": ["bolt", "nut", "washer", "pin", "clip", "ring", "stud"],
+        "mass": [12.5, 3.1, 0.8, 2.2, 1.4, 0.6, 9.9],
+    });
+    let open = json!({ "x": 190, "y": 20, "open": true, "w": 420, "h": 440 });
+    let fields = json!({
+        "keep": ["numbered/frame", "first/frame"],
+        "nodes": [
+            { "id": "parts", "block": "table", "args": { "rows": parts },
+              "ui": { "x": 20, "y": 20 } },
+            { "id": "numbered", "block": "with_row_index", "inputs": ["parts/frame"],
+              "args": { "name": "nr", "offset": 1 }, "ui": open },
+            { "id": "first", "block": "limit", "inputs": ["numbered/frame"],
+              "args": { "n": 3 }, "ui": { "x": 630, "y": 20 } },
+        ],
+    });
+    let (editor, _) = ran(fields)?;
+    let mut simulator = simulator(editor.view());
+    shot(&mut simulator, &light(), "gui-run")?;
+    simulator.find("with_row_index")?;
+    Ok(())
+}
+
+#[test]
+fn bytes_are_said_in_the_unit_that_keeps_them_short() {
+    let said = [
+        0,
+        999,
+        1_000,
+        1_500_000,
+        2_000_000_000,
+    ]
+    .map(bytes);
+    assert_eq!(
+        said,
+        [
+            "0 B", "999 B", "1.0 kB", "1.5 MB", "2.0 GB"
+        ]
+    );
+}

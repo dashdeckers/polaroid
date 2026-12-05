@@ -1,0 +1,33 @@
+//! The window as the editor draws it: the bar, the canvas, and a line at the foot.
+
+use iced::widget::{column, container, text};
+use iced::{Element, Fill, Widget};
+use polaroid_iced::theme::{self, size, spacing};
+
+use super::{Editor, Message};
+use crate::{canvas, toolbar};
+
+impl Editor {
+    /// Returns the window: the canvas, over a line for the latest thing to tell of the file.
+    pub fn view(&self) -> Element<'_, Message> {
+        let foot = [
+            &self.said,
+            &self.lost,
+            &self.shown.foot,
+        ]
+        .into_iter()
+        .find_map(Option::as_deref);
+        let foot = text(foot.unwrap_or_default())
+            .size(size::NOTE)
+            .style(theme::text::error);
+        let foot = container(foot)
+            .padding(spacing::S)
+            .width(Fill);
+        column![
+            toolbar::view(self.mode, self.delay, self.stage(), self.told.held()),
+            canvas::view(&self.shown, &self.typing, self.scheme),
+            foot
+        ]
+        .boxed()
+    }
+}

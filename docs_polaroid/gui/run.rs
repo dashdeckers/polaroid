@@ -17,7 +17,7 @@ use crate::iced_tests::kit::{is_alike, shot, simulator};
 use crate::{Result, SOUND, answered, document, laid, limit, opened, rows, told};
 
 /// Returns a table that is kept and laid open, and a limit of it that is kept too, beside it.
-fn file() -> Value {
+pub(crate) fn file() -> Value {
     let (open, beside) = laid();
     json!({
         "keep": ["sound/frame", "few/frame"],
@@ -26,7 +26,7 @@ fn file() -> Value {
 }
 
 /// Presses the button of the bar of `editor`, and returns what it asks then.
-fn run(editor: &mut Editor) -> Result<Vec<Ask>> {
+pub(crate) fn run(editor: &mut Editor) -> Result<Vec<Ask>> {
     crate::after(editor, |simulator| {
         simulator.click("Run")?;
         Ok(())
@@ -34,7 +34,7 @@ fn run(editor: &mut Editor) -> Result<Vec<Ask>> {
 }
 
 /// Returns the editor of `fields` after a Run of it was answered, and its worker.
-fn ran(fields: Value) -> Result<(Editor, Worker)> {
+pub(crate) fn ran(fields: Value) -> Result<(Editor, Worker)> {
     let (mut editor, mut worker) = opened(fields)?;
     let asks = run(&mut editor)?;
     answered(&mut editor, &mut worker, asks);

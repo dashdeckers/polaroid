@@ -83,7 +83,8 @@ is of the file's own nodes.
 
 == The editor
 
-#snip("../polaroid_gui/src/editor.rs", item("Editor"), item("Message"))
+#snip("../polaroid_gui/src/editor.rs", item("Editor"))
+#snip("../polaroid_gui/src/editor/message.rs", item("Message"))
 #snip("../polaroid_gui/src/told.rs", item("Told"), item("Collected"), item("take"))
 
 All that the window holds is in `Editor`. The file is one `Document` behind a pointer, so a
@@ -292,11 +293,12 @@ not is kept beside the file, outlined as a warning, until the field is left.
 == A Run <gui-run>
 
 #snip("../polaroid_gui/src/toolbar.rs", item("Stage"), item("view"))
-#snip("../polaroid_gui/src/editor/ask.rs", item("stage"), item("run"), item("pages"), item("stopped"))
+#snip("../polaroid_gui/src/editor/ask.rs", item("stage"), item("pages"))
+#snip("../polaroid_gui/src/editor/collect.rs", item("run"), item("collect"), item("stopped"))
 
-A bar lies over the canvas, and so far it holds one button. A Run collects the frames the
-file keeps and has its writers write, in the second worker, so a check is answered while it
-goes (@work). What a collect gave is held in `Told` beside the check, and a card reads from
+A bar lies over the canvas: the switch of the modes, the one button, and Clear. A Run collects
+the frames the file keeps and has its writers write, in the second worker, so a check is
+answered while it goes (@work). What a collect gave is held in `Told` beside the check, and a card reads from
 both how it stands and what its table shows.
 
 - *The button reads Check until the newest file is checked, and then Run.* A file that is not
@@ -306,7 +308,7 @@ both how it stands and what its table shows.
   the check found are asked with them, less those that are stopped or below a stop.
   #example("gui/run.rs", "a_run_asks_for_every_kept_frame_but_those_of_a_node_stopped_or_reading_one")
 - *While a collect is out the button reads Stop, and then Run again,* so no second Run is
-  asked beside the first. Stop takes no press until the modes are built.
+  asked beside the first.
   #example("gui/run.rs", "while_a_collect_is_out_the_button_reads_stop_and_then_run_again")
 - *When a collect comes, the first rows of each frame it gave are asked.* A collect says of
   each frame how many rows it has and what its columns are; its rows stay in the worker, and
@@ -337,18 +339,59 @@ under its head at the least, and the table has the rest.
   that comes takes the place of the one held.
   #example("gui/run.rs", "the_rows_a_table_asks_for_are_asked_of_the_runner_a_page_from_the_first_of_them")
 
+== The modes <gui-modes>
+
+#snip("../polaroid_gui/src/editor/collect.rs", item("Mode"), item("live"), item("waits"))
+
+In every mode an edit is followed by a check at once. The modes differ in the collect that
+follows: Live collects at once what open cards show and writes nothing, Delay asks a whole Run
+once no edit came for its wait, and Manual asks nothing but by its button. The editor holds
+which file a collect was asked of last and of which frames, so nothing is asked twice.
+
+- *An editor starts in Manual, and collects nothing by itself.*
+  #example("gui/mode.rs", "an_editor_starts_in_manual_and_collects_nothing_by_itself")
+- *Choosing Live collects the kept frames that open cards show,* with no writer, as Live
+  writes nothing anywhere. The one button is Manual's: in the other modes there is only Stop,
+  while a collect is out.
+  #example("gui/mode.rs", "choosing_live_collects_the_kept_frames_that_open_cards_show")
+- *In Live an edit is collected once its check came, and nothing twice.*
+  #example("gui/mode.rs", "in_live_an_edit_is_collected_once_its_check_came_and_nothing_twice")
+- *In Live a card laid open is collected, though the file is as it was.*
+  #example("gui/mode.rs", "in_live_a_card_laid_open_is_collected_though_the_file_is_as_it_was")
+- *In Delay a whole Run is asked once the wait for the newest file is over.* The wait is no
+  state of the editor: it says how long it waits and for which file, the program around it
+  sleeps that long and says which file it waited for, and a wait for a file that an edit has
+  replaced counts for nothing.
+  #example("gui/mode.rs", "in_delay_a_whole_run_is_asked_once_the_wait_for_the_newest_file_is_over")
+- *Stop ends the collect, the mode becomes Manual, and the window says what is gone.* Stop
+  ends the runner's process, which is the one way to stop Polars, so all the runner held goes
+  with it; the mode becomes Manual so that the same collect does not start again by itself.
+  The runner that was ended says so as a lost one does, and that is not said as a loss.
+  #example("gui/mode.rs", "stop_ends_the_collect_and_the_mode_becomes_manual_and_the_window_says_what_is_gone")
+- *Clear says the bytes held and gives them back, and nothing is asked until an edit.*
+  #snip("../polaroid_gui/src/toolbar.rs", item("bytes"))
+  #example("gui/mode.rs", "clear_says_the_bytes_held_and_gives_them_back_and_nothing_is_asked_until_an_edit")
+  #example("gui/mode.rs", "bytes_are_said_in_the_unit_that_keeps_them_short")
+- *While a collect is out, Clear takes no press,* so that it never ends a Run in the middle
+  of writing: Stop comes first.
+  #example("gui/mode.rs", "while_a_collect_is_out_clear_takes_no_press")
+- *A pipeline that was edited and run is pictured,* for the eye.
+  #example("gui/mode.rs", "a_pipeline_that_was_edited_and_run_is_pictured")
+
 == The program
 
-#snip("../polaroid_gui/src/run.rs", item("Window"), item("run"), item("told"))
+#snip("../polaroid_gui/src/run.rs", item("Window"), item("run"), item("start"), item("told"))
 
-#snip("../polaroid_gui/src/run.rs", item("update"), item("hand"))
+#snip("../polaroid_gui/src/run.rs", item("update"), item("hand"), item("waiting"), item("waited"))
 
 `run` is the program around the editor, and all of the window that is not tested by a
 simulator: it starts the two workers, hands each what the editor asks of it, hands the editor
 what they answer, and opens the window with every card in view, since the cards of a file may
 lie anywhere. A worker is this very program started again (@work), kept beside the editor so
 that it ends with the window. The first checks and the second runs, and the file is opened in
-both. Their answers are read on threads of their own and come to the window as messages. The title of the window is the name of the file, and nothing of the
+each as it is started. Their answers are read on threads of their own and come to the window
+as messages. Stop and Clear end the second and start another in its place. Delay's wait is a
+subscription that sleeps on a thread of its own, begun again for each file waited for. The title of the window is the name of the file, and nothing of the
 program. The command line starts it as `polaroid gui <file>` (@cli).
 
 - *A worker that is lost is said at the foot of the window, and the cards stay.* A worker is

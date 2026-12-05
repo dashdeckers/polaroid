@@ -65,6 +65,19 @@ impl Told {
         }
     }
 
+    /// Forgets the newest collect and its rows, as a runner that is ended does.
+    pub fn forget(&mut self) {
+        self.collected = None;
+        self.rows.clear();
+    }
+
+    /// Returns the bytes the runner holds in kept frames.
+    pub fn held(&self) -> u64 {
+        self.collected
+            .as_ref()
+            .map_or(0, |collected| collected.size)
+    }
+
     /// Checks whether `rows` are of the newest collect.
     fn is_of_newest(
         &self,

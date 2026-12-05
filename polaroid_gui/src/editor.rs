@@ -1,20 +1,25 @@
 //! The editor: the file, what its workers told of it, and what is shown of both.
 
 mod ask;
+mod collect;
+mod message;
+mod view;
 
 use std::iter;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
-use iced::widget::{column, container, text};
-use iced::{Element, Fill, Widget};
-use polaroid_core::Document;
+use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Edit, List, apply};
-use polaroid_iced::theme::{self, LIGHT, Scheme, size, spacing};
+use polaroid_iced::theme::{LIGHT, Scheme};
 use polaroid_work::{Answer, Ask};
 
+pub use self::collect::Mode;
+pub use self::message::Message;
+use self::message::{DELAY, STOPPED};
 use crate::card::{self, Instruction, Typing};
-use crate::{Key, Keys, Shown, Told, canvas, toolbar};
+use crate::{Keys, Shown, Told};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -28,28 +33,24 @@ pub struct Editor {
     is_checking: bool,
     /// Whether a collect is out at the runner.
     is_collecting: bool,
+    mode: Mode,
+    /// How long Delay waits after the check of the newest file.
+    delay: Duration,
+    /// The file that a collect was asked of last, and the frames asked of it.
+    ran: Option<(u64, Vec<FrameId>)>,
+    /// How many runners were ended by Stop or Clear and have not said so yet: such an end is
+    /// no loss.
+    ends: usize,
     /// What follows from the file and the answers; made again when either changes.
     shown: Shown,
     /// What is typed into a field of a card and the file does not hold.
     typing: Option<Typing>,
-    /// Why the newest edit was refused, for the foot of the window, until one is made.
+    /// The latest thing to tell at the foot of the window, as why an edit was refused, until
+    /// an edit is made.
     said: Option<String>,
     /// Why the worker is lost, if it is: nothing is checked from then on.
     lost: Option<String>,
     scheme: &'static Scheme,
-}
-
-/// What happens to the editor.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Message {
-    /// A worker answered, or is lost and why: it could not be started, or its answers ended.
-    Told(Result<Answer, String>),
-    /// A person changed the file.
-    Edit(Edit),
-    /// Something happened on the card of this key.
-    Card(Key, card::Message),
-    /// The button of the bar was pressed while it read Run.
-    Run,
 }
 
 impl Editor {
@@ -66,6 +67,10 @@ impl Editor {
             told: Told::default(),
             is_checking: false,
             is_collecting: false,
+            mode: Mode::default(),
+            delay: DELAY,
+            ran: None,
+            ends: 0,
             shown: Shown::default(),
             typing: None,
             said: None,
@@ -107,9 +112,28 @@ impl Editor {
                     asks = self.pages();
                 }
             }
+            // a runner that was ended says so as one that is lost does
+            Message::Told(Err(_)) if self.ends > 0 => self.ends -= 1,
             Message::Told(Err(why)) => self.lost = Some(why),
             Message::Edit(edit) => self.edit(&edit),
+            Message::Mode(mode) => self.mode = mode,
             Message::Run => asks.extend(self.run()),
+            // a wait counts only for the file that stands, in the mode it was begun in
+            Message::Waited(revision) => {
+                let is_awaited = self
+                    .waits()
+                    .is_some_and(|(_, awaited)| awaited == revision);
+                if is_awaited {
+                    asks.extend(self.run());
+                }
+            }
+            Message::Stop => {
+                // so that the same collect does not start again by itself
+                self.mode = Mode::Manual;
+                self.said = Some(STOPPED.to_owned());
+                self.end();
+            }
+            Message::Clear => self.end(),
             Message::Card(key, message) => {
                 // a card that is gone by the time its message comes says nothing
                 let card = self
@@ -126,7 +150,15 @@ impl Editor {
         }
         self.show();
         asks.extend(self.ask());
+        asks.extend(self.live());
         asks
+    }
+
+    /// Forgets what the runner told and held, as its process is ended.
+    fn end(&mut self) {
+        self.is_collecting = false;
+        self.ends += 1;
+        self.told.forget();
     }
 
     /// Makes `edit`, the one way the file changes; one that is refused is said and changes nothing.
@@ -145,29 +177,6 @@ impl Editor {
                 self.revision += u64::from(!edit.is_ui_alone());
             }
         }
-    }
-
-    /// Returns the window: the canvas, over a line for the latest thing to tell of the file.
-    pub fn view(&self) -> Element<'_, Message> {
-        let foot = [
-            &self.said,
-            &self.lost,
-            &self.shown.foot,
-        ]
-        .into_iter()
-        .find_map(Option::as_deref);
-        let foot = text(foot.unwrap_or_default())
-            .size(size::NOTE)
-            .style(theme::text::error);
-        let foot = container(foot)
-            .padding(spacing::S)
-            .width(Fill);
-        column![
-            toolbar::view(self.stage()),
-            canvas::view(&self.shown, &self.typing, self.scheme),
-            foot
-        ]
-        .boxed()
     }
 
     /// Makes what is shown again, from the file and what the workers told.

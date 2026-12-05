@@ -1,10 +1,8 @@
-//! What the editor asks its workers: a check of the newest file, a whole Run, the rows of a frame.
+//! What the editor asks its workers of itself: a check of the newest file, the rows of a frame.
 
-use std::collections::HashSet;
 use std::sync::Arc;
 
-use polaroid_core::{Document, NodeId};
-use polaroid_work::{Ask, Want};
+use polaroid_work::Ask;
 
 use super::Editor;
 use crate::told::PAGE;
@@ -47,42 +45,6 @@ impl Editor {
         })
     }
 
-    /// Returns a whole Run of the file, once it is checked and while none is out: every kept
-    /// frame and every writer, but those of a node that is stopped or reads one that is.
-    pub(super) fn run(&mut self) -> Option<Ask> {
-        let check = self
-            .told
-            .check
-            .as_ref()
-            .filter(|_| self.stage() == Stage::Run)?;
-        let document = &self.document;
-        let stopped = stopped(document);
-        let frames = document
-            .keep
-            .iter()
-            .filter(|frame| !stopped.contains(&frame.node))
-            .map(|frame| Want {
-                frame: frame.clone(),
-                without: Vec::new(),
-            });
-        let writers = check
-            .writers
-            .iter()
-            .filter(|writer| !stopped.contains(writer));
-        let collect = Ask::Collect {
-            revision: self.revision,
-            document: Arc::clone(document),
-            frames: frames.collect(),
-            facts: Vec::new(),
-            writers: writers
-                .cloned()
-                .collect(),
-            is_handed_over: false,
-        };
-        self.is_collecting = true;
-        Some(collect)
-    }
-
     /// Returns the first rows of each frame that the newest collect gave.
     pub(super) fn pages(&self) -> Vec<Ask> {
         let frames = self
@@ -98,35 +60,5 @@ impl Editor {
                 len: PAGE,
             })
             .collect()
-    }
-}
-
-/// Returns the nodes of `document` that a Run leaves out: those stopped, and all that read them.
-fn stopped(document: &Document) -> HashSet<NodeId> {
-    let is_stopped = |node: &&polaroid_core::Node| node.ui["stopped"] == true;
-    let mut stopped: HashSet<NodeId> = document
-        .nodes
-        .iter()
-        .filter(is_stopped)
-        .map(|node| node.id.clone())
-        .collect();
-    // the nodes of a file stand in any order, so this is done until no more is found
-    loop {
-        let below: Vec<NodeId> = document
-            .nodes
-            .iter()
-            .filter(|node| !stopped.contains(&node.id))
-            .filter(|node| {
-                node.inputs
-                    .iter()
-                    .flatten()
-                    .any(|frame| stopped.contains(&frame.node))
-            })
-            .map(|node| node.id.clone())
-            .collect();
-        if below.is_empty() {
-            return stopped;
-        }
-        stopped.extend(below);
     }
 }

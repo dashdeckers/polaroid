@@ -2,11 +2,12 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 use std::{env, thread};
 
 use iced::advanced::widget::operate;
 use iced::futures::channel::mpsc::{self, UnboundedReceiver};
-use iced::{Element, Task};
+use iced::{Element, Subscription, Task};
 use polaroid_core::Document;
 use polaroid_iced::board::fit;
 use polaroid_iced::theme;
@@ -15,9 +16,14 @@ use polaroid_work::{Answers, Ask, Child};
 use crate::canvas::BOARD;
 use crate::{Editor, Message};
 
-/// The editor and its two workers, the one that checks before the one that runs, kept so that
-/// they end with the window; none where they could not be started.
-type Window = (Editor, Vec<Child>);
+/// The editor and what its workers are started with and asked first, and the workers: the one
+/// that checks and then the one that runs, kept so that they end with the window.
+struct Window {
+    editor: Editor,
+    program: PathBuf,
+    open: Vec<Ask>,
+    workers: Vec<Child>,
+}
 
 /// Runs the window on `document`, the pipeline file at `path`, with the plugins `allow` allowed.
 pub fn run(
@@ -35,32 +41,28 @@ pub fn run(
         .to_string_lossy()
         .into_owned();
     let boot = move || {
-        let (mut editor, asks) =
-            Editor::open(Arc::clone(&document), Some(path.clone()), allow.clone());
-        let started: Result<Vec<_>, _> = [(); 2]
-            .iter()
-            .map(|()| Child::start(&program))
-            .collect();
-        let (workers, told) = match started {
-            Ok(started) => {
-                let (workers, answers): (Vec<_>, Vec<_>) = started
-                    .into_iter()
-                    .unzip();
-                hand(&workers, asks);
-                let told = answers
-                    .into_iter()
-                    .map(|answers| Task::stream(told(answers)));
-                (workers, Task::batch(told))
-            }
-            Err(why) => {
-                editor.update(Message::Told(Err(why)));
-                (Vec::new(), Task::none())
-            }
+        let (editor, asks) = Editor::open(Arc::clone(&document), Some(path.clone()), allow.clone());
+        // the file is opened in each worker as it is started, and the rest is asked then
+        let (open, asks) = asks
+            .into_iter()
+            .partition(|ask| matches!(ask, Ask::Open { .. }));
+        let mut window = Window {
+            editor,
+            program: program.clone(),
+            open,
+            workers: Vec::new(),
         };
         // the cards of a file lie anywhere, so the window opens with all of them in view
-        ((editor, workers), Task::batch([told, operate(fit(BOARD))]))
+        let begun = [
+            window.start(),
+            window.start(),
+            operate(fit(BOARD)),
+        ];
+        hand(&window.workers, asks);
+        (window, Task::batch(begun))
     };
     iced::application(boot, update, view)
+        .subscription(waiting)
         .settings(theme::settings())
         .title(move |_: &Window| title.clone())
         .theme(|_: &Window| theme::light())
@@ -68,39 +70,95 @@ pub fn run(
         .map_err(|e| format!("the window could not be opened: {e}"))
 }
 
-/// Takes in what happened to the editor, and hands its workers what it asks then.
-fn update(
-    (editor, workers): &mut Window,
-    message: Message,
-) {
-    hand(workers, editor.update(message));
-}
-
-/// Hands each of `asks` to the worker it is for: the file is opened in both, a check and a try
-/// are the first one's, and all that is of a collect the second one's, so a check never waits.
-fn hand(
-    workers: &[Child],
-    asks: Vec<Ask>,
-) {
-    // what is asked of workers that could not be started is asked of no one
-    let [checker, runner] = workers else {
-        return;
-    };
-    for ask in asks {
-        match ask {
-            Ask::Open { .. } => {
-                checker.ask(ask.clone());
-                runner.ask(ask);
+impl Window {
+    /// Starts one more worker with the file open in it, and returns its answers; one that
+    /// cannot be started is told to the editor as lost.
+    fn start(&mut self) -> Task<Message> {
+        match Child::start(&self.program) {
+            Ok((worker, answers)) => {
+                for open in &self.open {
+                    worker.ask(open.clone());
+                }
+                self.workers
+                    .push(worker);
+                Task::stream(told(answers))
             }
-            Ask::Check { .. } | Ask::Try { .. } => checker.ask(ask),
-            _ => runner.ask(ask),
+            Err(why) => {
+                self.editor
+                    .update(Message::Told(Err(why)));
+                Task::none()
+            }
         }
     }
 }
 
+/// Takes in what happened to the editor, and hands its workers what it asks then.
+fn update(
+    window: &mut Window,
+    message: Message,
+) -> Task<Message> {
+    // Stop and Clear end the runner's process, the one way to stop Polars and to have back all
+    // that it holds; the next one is started at once
+    let told = match message {
+        Message::Stop | Message::Clear => {
+            window
+                .workers
+                .truncate(1);
+            window.start()
+        }
+        _ => Task::none(),
+    };
+    let asks = window
+        .editor
+        .update(message);
+    hand(&window.workers, asks);
+    told
+}
+
+/// Hands each of `asks` to the worker it is for: a check and a try are the first one's, and all
+/// that is of a collect the second one's, so a check never waits for a Run.
+fn hand(
+    workers: &[Child],
+    asks: Vec<Ask>,
+) {
+    for ask in asks {
+        let to = match ask {
+            Ask::Check { .. } | Ask::Try { .. } => 0,
+            _ => 1,
+        };
+        // what is asked of a worker that could not be started is asked of no one
+        if let Some(worker) = workers.get(to) {
+            worker.ask(ask);
+        }
+    }
+}
+
+/// Returns the wait of Delay as a subscription: it is begun again for each file waited for.
+fn waiting(window: &Window) -> Subscription<Message> {
+    match window
+        .editor
+        .waits()
+    {
+        Some(wait) => Subscription::run_with(wait, waited),
+        None => Subscription::none(),
+    }
+}
+
+/// Returns what says, once the wait is over, which file was waited for.
+fn waited(&(wait, revision): &(Duration, u64)) -> UnboundedReceiver<Message> {
+    let (send, waited) = mpsc::unbounded();
+    thread::spawn(move || {
+        thread::sleep(wait);
+        // a wait that another has replaced has no one to tell
+        send.unbounded_send(Message::Waited(revision))
+            .ok();
+    });
+    waited
+}
+
 /// Returns the window as the editor draws it.
-fn view((editor, _): &Window) -> Element<'_, Message> {
-    editor.view()
+fn view(window: &Window) -> Element<'_, Message> {
+    window.editor.view()
 }
 
 /// Returns the answers of a worker as messages, read on a thread of their own until they end.
