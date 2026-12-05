@@ -1,0 +1,66 @@
+//! The signs: small round buttons that are drawn, and filled while what they stand for is on.
+
+use iced::Widget;
+use iced::widget::{column, row};
+use polaroid_iced::theme::{LIGHT, control, light};
+use polaroid_iced::{Sign, signed};
+
+use super::{Result, drag, is_alike, shot, simulator};
+
+/// The signs, in the order a picture shows them.
+const SIGNS: [Sign; 5] = [
+    Sign::Table,
+    Sign::Square,
+    Sign::Left,
+    Sign::Down,
+    Sign::Cross,
+];
+
+#[test]
+fn a_sign_is_a_small_round_button_that_tells_its_message_when_it_is_pressed() {
+    let signs = SIGNS
+        .iter()
+        .map(|&sign| {
+            signed(sign, false)
+                .on_press(sign)
+                .boxed()
+        });
+    let mut simulator = simulator(row(signs));
+    for nth in [0.5, 1.5, 2.5, 3.5, 4.5] {
+        drag(
+            &mut simulator,
+            (nth * control::S, control::S / 2.0),
+            &[],
+            true,
+        );
+    }
+    let told: Vec<Sign> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, SIGNS);
+}
+
+#[test]
+fn a_sign_is_filled_with_the_primary_colour_while_it_is_on_and_a_cross_is_never() -> Result {
+    let line = |is_on: bool| {
+        let signs = SIGNS
+            .iter()
+            .map(move |&sign| {
+                signed(sign, is_on)
+                    .on_press(sign)
+                    .boxed()
+            });
+        row(signs)
+    };
+    let mut simulator = simulator(column![line(false), line(true)]);
+    let shot = shot(&mut simulator, &light(), "signs")?;
+    // a point inside the rim of the button, left of what it shows
+    let rim = |nth: f32, line: f32| shot.at(nth * control::S + 3.0, (line + 0.5) * control::S);
+    let primary = LIGHT.primary.color;
+    for nth in [0.0, 1.0, 2.0, 3.0] {
+        assert!(!is_alike(rim(nth, 0.0), primary));
+        assert!(is_alike(rim(nth, 1.0), primary));
+    }
+    assert!(!is_alike(rim(4.0, 1.0), primary));
+    Ok(())
+}

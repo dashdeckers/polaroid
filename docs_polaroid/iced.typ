@@ -71,6 +71,11 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
   whatever the zoom; the window adds it to the place of every card that goes along.
   #example("iced/board.rs", "a_card_dragged_is_told_once_at_its_release_how_far")
 - *A press let go where it was made moves nothing,* #example("iced/board.rs", "a_press_let_go_where_it_was_made_moves_nothing")
+- *A card pressed twice in a row on what it holds is told, and drags nothing.* What the card
+  holds sees the press first, so a second press on a button of it is the button's. The window
+  lays a tile open so (@gui).
+  #snip("../polaroid_iced/src/board/tell.rs", item("on_double_press", body: false))
+  #example("iced/board.rs", "a_card_pressed_twice_in_a_row_on_what_it_holds_is_told_and_drags_nothing")
 - *A drag goes on through a view built in its middle.* An answer of a worker has the window
   build its view while a card is held; the card stays under the cursor and is told as if nothing
   had come.
@@ -203,6 +208,24 @@ the board tells the keys of all that are selected after a gesture changed them.
 `told` wraps a widget so that it says a line over itself while the cursor rests on it, and is
 the widget alone where there is nothing to say. A tile says so what is wrong with its node
 (@gui).
+
+== Signs
+
+#snip("../polaroid_iced/src/sign.rs", item("Sign"), item("signed"))
+
+A sign is what a small round button shows in place of a word. It is drawn, each as a few
+lines on a canvas, and not set in a face, so no face has to hold it and it is as crisp as a
+line of the board. `signed` gives the button with no message; what a press tells is the
+caller's. The styles of buttons are in `theme::button`, and each is one colour of the scheme
+with the colour of its content laid over it while it is hovered or pressed.
+
+#snip("../polaroid_iced/src/theme/button.rs", item("filled", body: false), item("icon", body: false), item("danger", body: false), item("styled"))
+
+- *A sign is a small round button that tells its message when it is pressed.*
+  #example("iced/sign.rs", "a_sign_is_a_small_round_button_that_tells_its_message_when_it_is_pressed")
+- *A sign is filled with the primary colour while it is on, and a cross is never:* it deletes,
+  and is in the colour of an error whatever it is told.
+  #example("iced/sign.rs", "a_sign_is_filled_with_the_primary_colour_while_it_is_on_and_a_cross_is_never")
 
 == The table
 

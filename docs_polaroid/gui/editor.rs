@@ -1,6 +1,5 @@
 //! The editor: a file opened, what a worker told of it, and the window drawn.
 
-use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -13,29 +12,7 @@ use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, is_alike, shot, simulator};
-use crate::{Result, document, limit, rows, shown};
-
-/// Has `worker` answer `asks` and what `editor` asks on each answer, until it asks no more.
-fn answered(
-    editor: &mut Editor,
-    worker: &mut Worker,
-    asks: Vec<Ask>,
-) {
-    let mut asks = VecDeque::from(asks);
-    while let Some(ask) = asks.pop_front() {
-        worker.answer(ask, &mut |answer| {
-            asks.extend(editor.update(Message::Told(Ok(answer))))
-        });
-    }
-}
-
-/// Returns the editor of the file `fields`, and the worker over the built-in blocks it was told by.
-fn opened(fields: Value) -> Result<(Editor, Worker)> {
-    let (mut editor, asks) = Editor::open(document(fields)?, None, Vec::new());
-    let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
-    answered(&mut editor, &mut worker, asks);
-    Ok((editor, worker))
-}
+use crate::{Result, answered, document, limit, opened, rows, shown};
 
 /// Returns the edit that puts `value` at `at` of the node that stands at `node` of the file.
 fn put(

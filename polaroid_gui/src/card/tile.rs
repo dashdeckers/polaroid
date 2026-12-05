@@ -1,33 +1,20 @@
-//! A tile: its plate over the name of its block and its id.
+//! A tile: its plate and its controls over the name of its block and its id.
 
-use iced::widget::text::{Ellipsis, Wrapping};
-use iced::widget::{column, container, space, text};
+use iced::widget::{column, container, row};
 use iced::{Element, Fill};
-use polaroid_iced::theme::{self, font, size, spacing};
+use polaroid_edit::Edit;
+use polaroid_iced::theme::{self, spacing};
 use polaroid_iced::told;
 
+use super::controls::controls;
+use super::{block, id, plate};
 use crate::Card;
-use crate::theme::tile::{PAD, PLATE};
+use crate::theme::tile::{GAP, PAD};
 
 /// Returns the tile of `card`, which says what is wrong with its node under a resting cursor.
-pub fn tile<'a, Message: 'a>(card: &'a Card) -> Element<'a, Message> {
-    let line = |written: &'a str| {
-        text(written)
-            .width(Fill)
-            .wrapping(Wrapping::None)
-    };
-    let plate = container(space())
-        .width(PLATE.width)
-        .height(PLATE.height)
-        .style(theme::container::section);
-    let block = line(&card.block)
-        .size(size::NOTE)
-        .font(font::MONO)
-        .style(theme::text::muted)
-        .ellipsis(Ellipsis::End);
-    // an id is told from the next by how it ends as much as by how it starts
-    let id = line(card.id.as_str()).ellipsis(Ellipsis::Middle);
-    let tile = container(column![plate, block, id].spacing(spacing::XXS))
+pub fn tile(card: &Card) -> Element<'_, Edit> {
+    let top = row![plate(), controls(card)].spacing(GAP);
+    let tile = container(column![top, block(card), id(card)].spacing(spacing::XXS))
         .padding(PAD)
         .width(Fill)
         .height(Fill)

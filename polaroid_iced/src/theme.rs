@@ -5,6 +5,7 @@
 
 mod baseline;
 pub mod board;
+pub mod button;
 mod color;
 pub mod container;
 mod elevation;

@@ -37,3 +37,15 @@ pub mod tile {
         3.0 * control::S + 2.0 * spacing::XXS,
     );
 }
+
+/// The size of a card laid open.
+pub mod card {
+    use iced::Size;
+    use polaroid_iced::theme::extent;
+
+    use super::tile;
+
+    /// An open card until it is resized, and the least that it is resized to.
+    pub const OPEN: Size = Size::new(extent::XXL, extent::XL);
+    pub const LEAST: Size = Size::new(extent::L, tile::SIZE.height);
+}

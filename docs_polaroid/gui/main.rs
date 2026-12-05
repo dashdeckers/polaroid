@@ -1,15 +1,17 @@
 //! The window's tests: each one pins a rule of the handbook, and its name says the rule.
 
+mod card;
 mod editor;
 mod keys;
 mod shown;
 
+use std::collections::VecDeque;
 use std::error::Error;
 use std::sync::Arc;
 
 use polaroid_core::Document;
 use polaroid_edit::List;
-use polaroid_gui::{Keys, Shown};
+use polaroid_gui::{Editor, Keys, Message, Shown};
 use polaroid_work::{Answer, Ask, Check, Known, Worker};
 use polars::VERSION;
 use serde_json::{Value, json};
@@ -58,6 +60,28 @@ fn told(document: &Arc<Document>) -> Result<(Known, Check)> {
         ) => Ok((known, check)),
         other => Err(format!("the file is not opened and checked: {other:?}").into()),
     }
+}
+
+/// Has `worker` answer `asks` and what `editor` asks on each answer, until it asks no more.
+fn answered(
+    editor: &mut Editor,
+    worker: &mut Worker,
+    asks: Vec<Ask>,
+) {
+    let mut asks = VecDeque::from(asks);
+    while let Some(ask) = asks.pop_front() {
+        worker.answer(ask, &mut |answer| {
+            asks.extend(editor.update(Message::Told(Ok(answer))))
+        });
+    }
+}
+
+/// Returns the editor of the file `fields`, and the worker over the built-in blocks it was told by.
+fn opened(fields: Value) -> Result<(Editor, Worker)> {
+    let (mut editor, asks) = Editor::open(document(fields)?, None, Vec::new());
+    let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
+    answered(&mut editor, &mut worker, asks);
+    Ok((editor, worker))
 }
 
 /// Returns what the file `fields` shows once a worker told what it knows and what it finds.

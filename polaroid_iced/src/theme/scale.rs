@@ -60,6 +60,10 @@ pub mod stroke {
 
 /// The side of a control that is pressed: a small one in a column, a button, a large one.
 pub mod control {
+    use iced::Size;
+
+    /// A sign in a small control, a point under even so that its lines lie on whole pixels.
+    pub const SIGN: Size = Size::new(15.0, 11.0);
     pub const S: f32 = 24.0;
     pub const M: f32 = 36.0;
     pub const L: f32 = 40.0;

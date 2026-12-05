@@ -1,8 +1,9 @@
 //! What a file shows: its cards, their ports and wires, and how each node stands.
 
-use iced::{Point, Rectangle};
+use iced::{Point, Rectangle, Size};
 use polaroid_core::NodeId;
 use polaroid_edit::List;
+use polaroid_gui::theme::card::{LEAST, OPEN};
 use polaroid_gui::theme::tile;
 use polaroid_gui::{Card, Keys, Shown, Status};
 use polaroid_iced::Wire;
@@ -238,5 +239,49 @@ fn before_a_worker_told_anything_the_cards_are_drawn_with_the_ports_the_file_wir
     assert_eq!(wires(&shown), [("a".to_owned(), 0, "b".to_owned(), 0)]);
     assert_eq!(card(&shown, "b")?.status, Status::Unknown);
     assert_eq!(shown.foot, None);
+    Ok(())
+}
+
+#[test]
+fn a_card_laid_open_is_as_large_as_its_node_says_and_no_smaller_than_the_least() -> Result {
+    let shown = shown(json!({ "nodes": [
+        rows("plain", json!({ "open": true })),
+        rows("sized", json!({ "open": true, "w": 500, "h": 400 })),
+        rows("small", json!({ "open": true, "w": 10, "h": 10 })),
+        rows("closed", json!({ "w": 500, "h": 400 })),
+    ] }))?;
+    let size = |id| card(&shown, id).map(|card| (card.is_open, card.bounds.size()));
+    assert_eq!(size("plain")?, (true, OPEN));
+    assert_eq!(size("sized")?, (true, Size::new(500.0, 400.0)));
+    assert_eq!(size("small")?, (true, LEAST));
+    assert_eq!(size("closed")?, (false, tile::SIZE));
+    Ok(())
+}
+
+#[test]
+fn a_card_shows_the_first_frame_its_node_gives_and_says_whether_it_is_kept_and_stopped() -> Result {
+    let shown = shown(json!({
+        "nodes": [
+            rows("kept", json!({})),
+            rows("stopped", json!({ "stopped": true })),
+            { "id": "odd", "block": "no_such_block" },
+        ],
+        "keep": ["kept/frame"],
+    }))?;
+    let says = |id| {
+        card(&shown, id).map(|card| {
+            let shows = card
+                .shows
+                .as_ref()
+                .map(ToString::to_string);
+            (shows, card.is_kept, card.is_stopped)
+        })
+    };
+    assert_eq!(says("kept")?, (Some("kept/frame".to_owned()), true, false));
+    assert_eq!(
+        says("stopped")?,
+        (Some("stopped/frame".to_owned()), false, true)
+    );
+    assert_eq!(says("odd")?, (None, false, false));
     Ok(())
 }

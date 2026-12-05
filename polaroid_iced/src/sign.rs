@@ -1,0 +1,140 @@
+//! Signs: what a small round button shows in place of a word, drawn and not set in a face.
+
+use iced::widget::canvas::{Frame, Geometry, Path, Program, Stroke};
+use iced::widget::{Button, button, canvas, center};
+use iced::{Point, Rectangle, Renderer, Size, Theme, Widget, mouse};
+
+use crate::theme::{self, Scheme, control, stroke};
+
+/// What a sign shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sign {
+    /// A small table: what keeps a frame and shows its rows.
+    Table,
+    /// A square: what stops.
+    Square,
+    /// An arrow to the left: what opens a tile, back beside its plate.
+    Left,
+    /// An arrow down: what closes what lies open under it.
+    Down,
+    /// A cross: what deletes.
+    Cross,
+}
+
+/// A sign, and whether what it stands for is on, which fills it.
+struct Drawn(Sign, bool);
+
+/// Returns a small round button of `sign`, filled while what it stands for `is_on`.
+pub fn signed<'a, Message: Clone + 'a>(
+    sign: Sign,
+    is_on: bool,
+) -> Button<'a, Message> {
+    let style = match (sign, is_on) {
+        (Sign::Cross, _) => theme::button::danger,
+        (_, true) => theme::button::filled,
+        (_, false) => theme::button::icon,
+    };
+    let drawn = canvas(Drawn(sign, is_on))
+        .width(control::SIGN.width)
+        .height(control::SIGN.height);
+    button(center(drawn).boxed())
+        .width(control::S)
+        .height(control::S)
+        .padding(0)
+        .style(style)
+}
+
+impl<Message> Program<Message> for Drawn {
+    type State = ();
+
+    fn draw(
+        &self,
+        _state: &(),
+        renderer: &Renderer,
+        theme: &Theme,
+        bounds: Rectangle,
+        _cursor: mouse::Cursor,
+    ) -> Vec<Geometry> {
+        let scheme = Scheme::of(theme);
+        let Drawn(sign, is_on) = *self;
+        // a sign is drawn in the colour of the text of the button it is in
+        let color = match (sign, is_on) {
+            (Sign::Cross, _) => scheme.error.color,
+            (_, true) => scheme.primary.on,
+            (_, false) => scheme.on_surface_variant,
+        };
+        let Size { width, height } = bounds.size();
+        // half a point in, so that a line of one point lies on whole pixels
+        let (left, top, right, bottom) = (0.5, 0.5, width - 0.5, height - 0.5);
+        let middle = Point::new(width / 2.0, height / 2.0);
+        let side = height - 1.0;
+        let square = Path::rectangle(
+            Point::new(middle.x - side / 2.0, top),
+            Size::new(side, side),
+        );
+        let lines = |ends: &[(Point, Point)]| {
+            Path::new(|path| {
+                for (from, to) in ends {
+                    path.move_to(*from);
+                    path.line_to(*to);
+                }
+            })
+        };
+        let triangle = |corners: [Point; 3]| {
+            Path::new(|path| {
+                path.move_to(corners[0]);
+                path.line_to(corners[1]);
+                path.line_to(corners[2]);
+                path.close();
+            })
+        };
+        let (shape, is_filled) = match sign {
+            Sign::Table => {
+                let table = Path::new(|path| {
+                    path.rectangle(Point::new(left, top), Size::new(width - 1.0, height - 1.0));
+                    path.move_to(Point::new(left, 4.0));
+                    path.line_to(Point::new(right, 4.0));
+                    path.move_to(Point::new(5.0, 4.0));
+                    path.line_to(Point::new(5.0, bottom));
+                });
+                (table, false)
+            }
+            Sign::Square => (square, is_on),
+            Sign::Left => {
+                let corners = [
+                    Point::new(middle.x + side / 4.0, top),
+                    Point::new(middle.x + side / 4.0, bottom),
+                    Point::new(middle.x - side / 4.0, middle.y),
+                ];
+                (triangle(corners), true)
+            }
+            Sign::Down => {
+                let corners = [
+                    Point::new(middle.x - side / 2.0, middle.y - side / 4.0),
+                    Point::new(middle.x + side / 2.0, middle.y - side / 4.0),
+                    Point::new(middle.x, middle.y + side / 4.0),
+                ];
+                (triangle(corners), true)
+            }
+            Sign::Cross => {
+                let (start, end) = (middle.x - side / 2.0, middle.x + side / 2.0);
+                let cross = lines(&[
+                    (Point::new(start, top), Point::new(end, bottom)),
+                    (Point::new(start, bottom), Point::new(end, top)),
+                ]);
+                (cross, false)
+            }
+        };
+        let mut frame = Frame::new(renderer, bounds.size());
+        match is_filled {
+            true => frame.fill(&shape, color),
+            false => frame.stroke(
+                &shape,
+                Stroke::default()
+                    .with_color(color)
+                    .with_width(stroke::THIN),
+            ),
+        }
+        vec![frame.into_geometry()]
+    }
+}

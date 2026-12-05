@@ -3,9 +3,10 @@
 
 = The window <gui>
 
-The crate `polaroid_gui` is the editor's window. It is built in the order of the plan, and so far it shows the nodes of a file as tiles, wired and ringed as a
-check found them, on a board that is panned and zoomed, and a tile is moved by dragging it.
-Every change of the file goes one way, as an edit (@edit).
+The crate `polaroid_gui` is the editor's window. It is built in the order of the plan, and so far it shows the nodes of a file as cards, wired and ringed as a
+check found them, on a board that is panned and zoomed. A card is moved, laid open and closed,
+resized, wired, kept, stopped and removed. Every change of the file goes one way, as an edit
+(@edit).
 
 #snip("../polaroid_gui/src/lib.rs", part("pub use"))
 
@@ -28,12 +29,13 @@ tell apart and mend. A worker never sees a key: it is told of nodes by their ids
 
 == What is shown
 
-#snip("../polaroid_gui/src/shown.rs", item("Shown"), item("Card"), item("Status"))
+#snip("../polaroid_gui/src/shown.rs", item("Shown"))
+#snip("../polaroid_gui/src/shown/card.rs", item("Card"), item("Status"))
 
 `Shown` is what the canvas draws, and it is a result: `Shown::new` makes it again from the file
 and from what the workers told, after each edit and each answer, so a view reads no file and
 asks no question. It grows with the nodes of the list shown and not with their data. So far it
-is of the file's own nodes, each a tile.
+is of the file's own nodes.
 
 #snip("../polaroid_gui/src/shown.rs", item("new", body: false))
 
@@ -62,12 +64,21 @@ is of the file's own nodes, each a tile.
   #example("gui/shown.rs", "a_wire_runs_from_the_output_read_to_the_input_that_reads_it")
 - *A card is checked or faulty as its node was found, and one that waits is neither.* A node
   that waits for a wire is not wrong, and its card says what it waits for.
-  #snip("../polaroid_gui/src/shown.rs", item("stands"))
+  #snip("../polaroid_gui/src/shown/card.rs", item("stands"))
   #example("gui/shown.rs", "a_card_is_checked_or_faulty_as_its_node_was_found_and_one_that_waits_is_neither")
 - *A file refused as a whole still shows a card for each node, and its fault at the foot.*
   #example("gui/shown.rs", "a_file_refused_as_a_whole_still_shows_a_card_for_each_node_and_its_fault_at_the_foot")
 - *Before a worker told anything, the cards are drawn with the ports the file wires.*
   #example("gui/shown.rs", "before_a_worker_told_anything_the_cards_are_drawn_with_the_ports_the_file_wires")
+- *A card laid open is as large as its node says, no smaller than the least, and of one size
+  where it says nothing.* The `ui` of a node says `open`, and `w` and `h` once the card was
+  resized. A size is known before anything is laid out, so the board knows which cards are in
+  view without building one.
+  #snip("../polaroid_gui/src/theme.rs", item("card"))
+  #example("gui/shown.rs", "a_card_laid_open_is_as_large_as_its_node_says_and_no_smaller_than_the_least")
+- *A card shows the first frame its node gives, and says whether the file keeps it and whether
+  its node is stopped.* A node that gives no frame shows none.
+  #example("gui/shown.rs", "a_card_shows_the_first_frame_its_node_gives_and_says_whether_it_is_kept_and_stopped")
 
 == The editor
 
@@ -111,7 +122,7 @@ worker knows; until it told, nothing surrounds it.
 - *A tile dragged is put where it was let go, in whole numbers, and nothing is asked.* The
   board tells the move once, at its release, and the canvas makes the edit of it: the `x` and
   the `y` of the node's `ui`, put as one.
-  #snip("../polaroid_gui/src/canvas.rs", item("moved"))
+  #snip("../polaroid_gui/src/canvas.rs", item("whole"))
   #example("gui/editor.rs", "a_tile_dragged_is_put_where_it_was_let_go_in_whole_numbers_and_nothing_is_asked")
 - *An edit that is refused is said at the foot, and leaves the file as it was:* the very same
   document, not one equal to it.
@@ -122,11 +133,12 @@ worker knows; until it told, nothing surrounds it.
 #snip("../polaroid_gui/src/card/tile.rs", item("tile"))
 #snip("../polaroid_gui/src/canvas.rs", item("view"))
 
-A closed card is a tile: a plate, under it the name of its block and its id. Beside the plate
-is room for a column of three controls, which come with the cards that open. The plate is
-empty until icons are drawn. The canvas hands the board a card for each tile, with its ports
-spread evenly down its edges and a ring in the colour of how its node stands; what the look of
-the window knows of a pipeline, such as that colour, is in the window's own `theme`.
+A closed card is a tile: a plate, under it the name of its block and its id, and beside the
+plate a column of three controls. The plate is empty until icons are drawn. The canvas hands
+the board a card for each node, with its ports spread evenly down the edges of its tile and a
+ring in the colour of how its node stands; what the look of the window knows of a pipeline,
+such as that colour, is in the window's own `theme`. The view of a card tells edits and
+nothing else, so a card has no state and no `update` of its own yet.
 
 #snip("../polaroid_gui/src/theme.rs", item("ring"))
 
@@ -138,6 +150,46 @@ the window knows of a pipeline, such as that colour, is in the window's own `the
   #example("gui/editor.rs", "a_card_is_ringed_pale_green_where_its_node_is_checked_and_pale_red_where_it_is_faulty")
 - *What is wrong with a node is said while the cursor rests on its tile.*
   #example("gui/editor.rs", "what_is_wrong_with_a_node_is_said_while_the_cursor_rests_on_its_tile")
+
+== The controls of a card, and the card laid open
+
+#snip("../polaroid_gui/src/card/controls.rs", item("controls"))
+#snip("../polaroid_gui/src/card/open.rs", item("open"))
+#snip("../polaroid_gui/src/shown/card.rs", item("put", body: false), item("set"))
+
+The three controls are the small table, which keeps the frame the card shows, the square,
+which stops its node, and the arrow, which lays the card open or closes it. They stand at the
+same place on a tile and on the open card, as the plate does, so a card does not jump under
+the cursor when it opens. The open card has its id and the name of its block beside them, a
+cross that removes its node, and under them what is wrong with the node; its form and its
+table come next. What a node's `ui` says with a tick is put as `true` and taken out again, so
+a card that is closed and not stopped says nothing of either.
+
+- *The arrow lays a tile open and closes the open card, and nothing is asked:* it is the `open`
+  of the node's `ui`, which no check reads.
+  #example("gui/card.rs", "the_arrow_lays_a_tile_open_and_closes_the_open_card_and_nothing_is_asked")
+- *A double press lays a tile open and closes the open card,* anywhere on it that takes no
+  press of its own.
+  #example("gui/card.rs", "a_double_press_lays_a_tile_open_and_closes_the_open_card")
+- *The small table keeps the frame its card shows and lets it go, and a check follows,* since
+  `keep` is the file's and a check reads it.
+  #example("gui/card.rs", "the_small_table_keeps_the_frame_its_card_shows_and_lets_it_go_and_a_check_follows")
+- *The square stops its node in its `ui` alone, so nothing is asked.* A stop leaves the node
+  and all below it out of what a Run asks, which comes with the modes.
+  #example("gui/card.rs", "the_square_stops_its_node_in_its_ui_alone_so_nothing_is_asked")
+- *A node that gives no frame has no table and no square, and its arrow keeps its place.*
+  #example("gui/card.rs", "a_node_that_gives_no_frame_has_no_table_and_no_square_and_its_arrow_keeps_its_place")
+- *The cross of an open card removes its node and unwires what read it.*
+  #example("gui/card.rs", "the_cross_of_an_open_card_removes_its_node_and_unwires_what_read_it")
+- *An open card is resized by its grip, in whole numbers, to no less than the least.* The
+  board tells the size once, at the release.
+  #example("gui/card.rs", "an_open_card_is_resized_by_its_grip_in_whole_numbers_to_no_less_than_the_least")
+- *A wire dragged to an input has it read the frame, and a right press on it unwires it.*
+  #snip("../polaroid_gui/src/canvas.rs", item("wired"))
+  #example("gui/card.rs", "a_wire_dragged_to_an_input_has_it_read_the_frame_and_a_right_press_on_it_unwires_it")
+- *A control that is on is filled,* as the picture of a tile with a kept frame and a stopped
+  node, and of an open card, shows.
+  #example("gui/card.rs", "a_tile_with_a_kept_frame_and_a_stopped_one_and_an_open_card_are_pictured")
 
 == The program
 

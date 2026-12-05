@@ -15,6 +15,15 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
         self
     }
 
+    /// Tells the card that was pressed twice in a row on what it holds, which then drags nothing.
+    pub fn on_double_press(
+        mut self,
+        on_double_press: impl Fn(Key) -> Message + 'a,
+    ) -> Self {
+        self.on_double_press = Some(Box::new(on_double_press));
+        self
+    }
+
     /// Tells the view once a pan or a zoom has settled.
     pub fn on_view(
         mut self,

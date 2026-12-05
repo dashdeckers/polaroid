@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 use iced::advanced::layout::Layout;
+use iced::advanced::mouse;
 use iced::advanced::widget::Tree;
 use iced::keyboard::Modifiers;
 use iced::time::Instant;
@@ -24,6 +25,8 @@ pub(super) struct State<Key> {
     pub top: u64,
     pub gesture: Option<Gesture<Key>>,
     pub stack: Option<Stack<Key>>,
+    /// The last press of the left button, by which the next is told to be a second in a row.
+    pub click: Option<mouse::Click>,
     /// Where each wire starts and ends among the cards, the drawing of those, and its colour.
     pub ends: Vec<(Point, Point)>,
     pub wires: Cache,
@@ -81,6 +84,7 @@ impl<Key> Default for State<Key> {
             top: 0,
             gesture: None,
             stack: None,
+            click: None,
             ends: Vec::new(),
             wires: Cache::new(),
             ink: Cell::new(Color::TRANSPARENT),

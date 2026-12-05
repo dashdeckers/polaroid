@@ -41,6 +41,7 @@ pub fn board<'a, Key, Message>(
         wires: Vec::new(),
         built: Vec::new(),
         on_move: None,
+        on_double_press: None,
         on_view: None,
         on_resize: None,
         on_select: None,
@@ -59,6 +60,7 @@ pub struct Board<'a, Key, Message> {
     /// The cards in view, from the lowest to the one on top, as the widget tree has their states.
     built: Vec<Built<'a, Key, Message>>,
     on_move: Option<Box<dyn Fn(Key, Vector) -> Message + 'a>>,
+    on_double_press: Option<Box<dyn Fn(Key) -> Message + 'a>>,
     on_view: Option<Box<dyn Fn(View) -> Message + 'a>>,
     on_resize: Option<Box<dyn Fn(Key, Size) -> Message + 'a>>,
     on_select: Option<Box<dyn Fn(Vec<Key>) -> Message + 'a>>,

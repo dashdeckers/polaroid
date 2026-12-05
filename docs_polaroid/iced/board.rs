@@ -123,6 +123,25 @@ fn a_press_let_go_where_it_was_made_moves_nothing() {
 }
 
 #[test]
+fn a_card_pressed_twice_in_a_row_on_what_it_holds_is_told_and_drags_nothing() {
+    let cards = [card(
+        7,
+        Rectangle::new(Point::ORIGIN, Size::new(SIDE, SIDE)),
+    )];
+    let told = board(cards, |_| text("still").boxed())
+        .on_move(Message::Moved)
+        .on_double_press(Message::Pressed);
+    let mut simulator = simulator(told);
+    drag(&mut simulator, (50.0, 80.0), &[], true);
+    drag(&mut simulator, (50.0, 80.0), &[(90.0, 120.0)], true);
+
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Message::Pressed(7)]);
+}
+
+#[test]
 fn a_drag_goes_on_through_a_view_built_in_its_middle() {
     let built = Cell::new(0);
     let mut simulator = simulator(scene(0..2, &built));

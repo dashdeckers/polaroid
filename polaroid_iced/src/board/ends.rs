@@ -4,7 +4,7 @@ use std::hash::Hash;
 
 use iced::Point;
 use iced::advanced::widget::Tree;
-use iced::advanced::{Shell, shell};
+use iced::advanced::{Shell, mouse, shell};
 
 use super::card::{Hit, Port, Spot};
 use super::state::{Gesture, State, between};
@@ -29,6 +29,12 @@ where
             self.on_move
                 .is_some(),
         );
+        let click = mouse::Click::new(pressed, mouse::Button::Left, state.click);
+        state.click = Some(click);
+        let twice = self
+            .on_double_press
+            .as_ref()
+            .filter(|_| click.kind() == mouse::click::Kind::Double);
         state.gesture = match (
             self.on(hit),
             state
@@ -49,6 +55,10 @@ where
             // with Shift a press selects a card, or lets it go if it was
             (Some((card, _)), true) => {
                 self.select(shell, |other| other.is_selected != (other.key == card.key));
+                None
+            }
+            (Some((card, Spot::Held)), false) if let Some(on_double_press) = twice => {
+                shell.publish(on_double_press(card.key.clone()));
                 None
             }
             (Some((card, _)), false) if is_moved => Some(Gesture::Drag {

@@ -2,15 +2,16 @@
 
 use iced::widget::space;
 use iced::{Vector, Widget};
-use polaroid_edit::{Edit, Place, Root};
+use polaroid_core::FrameId;
+use polaroid_edit::Edit;
 use polaroid_iced::theme::Scheme;
-use polaroid_iced::{Board, board, card};
-use serde_json::json;
+use polaroid_iced::{Board, Wire, board, card};
+use serde_json::{Value, json};
 
-use crate::card::tile;
+use crate::theme::card::LEAST;
 use crate::theme::tile::SIZE;
 use crate::theme::{self};
-use crate::{Key, Shown};
+use crate::{Card, Key, Shown};
 
 /// The id of the canvas's board, by which it is asked to show all its cards.
 pub const BOARD: &str = "canvas";
@@ -20,25 +21,56 @@ pub fn view<'a>(
     shown: &'a Shown,
     scheme: &Scheme,
 ) -> Board<'a, Key, Edit> {
-    // the ports of a tile are spread evenly down its edges
+    // the ports of a card are spread evenly down the edges of its tile, open or not
     let spread =
         |ports: usize| (1..=ports).map(move |port| SIZE.height * port as f32 / (ports + 1) as f32);
     let cards = shown
         .cards
         .iter()
         .map(|(key, facts)| {
-            card(*key, facts.bounds)
+            let card = card(*key, facts.bounds)
                 .inputs(spread(facts.inputs))
                 .outputs(spread(facts.outputs.len()))
-                .ring(theme::ring(facts.status, scheme))
+                .ring(theme::ring(facts.status, scheme));
+            match facts.is_open {
+                true => card.resizable(LEAST),
+                false => card,
+            }
         });
     let content = |key: &Key| match shown.cards.get(key) {
-        Some(facts) => tile(facts),
+        Some(facts) => crate::card::view(facts),
         None => space().boxed(),
+    };
+    // a card that is gone by the time the board tells of it changes nothing
+    let nothing = || Edit::All(Vec::new());
+    let of = move |key: Key, edit: &dyn Fn(&Card) -> Edit| {
+        shown
+            .cards
+            .get(&key)
+            .map_or_else(nothing, edit)
+    };
+    let moved = move |card: &Card, by: Vector| {
+        let at = card
+            .bounds
+            .position()
+            + by;
+        whole(card, ["/ui/x", "/ui/y"], [at.x, at.y])
     };
     board(cards, content)
         .id(BOARD)
-        .on_move(|key, by| moved(shown, key, by))
+        .on_move(move |key, by| of(key, &|card| moved(card, by)))
+        .on_resize(move |key, size| {
+            of(key, &|card| {
+                whole(card, ["/ui/w", "/ui/h"], [size.width, size.height])
+            })
+        })
+        .on_double_press(move |key| of(key, &|card| card.set("/ui/open", !card.is_open)))
+        .on_wire(move |wire| wired(shown, &wire).unwrap_or_else(nothing))
+        .on_unwire(move |key, input| {
+            of(key, &|card| {
+                card.put(&format!("/inputs/{input}"), Some(Value::Null))
+            })
+        })
         .wires(
             shown
                 .wires
@@ -47,32 +79,38 @@ pub fn view<'a>(
         )
 }
 
-/// Returns the edit that puts the card of `key` where a drag `by` left it, in whole numbers.
-fn moved(
-    shown: &Shown,
-    key: Key,
-    by: Vector,
+/// Returns the edit that puts `values` at the places `at` of the node of `card`, in whole numbers.
+fn whole(
+    card: &Card,
+    at: [&str; 2],
+    values: [f32; 2],
 ) -> Edit {
-    let puts = shown
-        .cards
-        .get(&key)
+    let put = |(at, value): (&str, f32)| card.put(at, Some(json!(value.round() as i64)));
+    let puts = at
         .into_iter()
-        .flat_map(|card| {
-            let at = card
-                .bounds
-                .position()
-                + by;
-            [
-                ("/ui/x", at.x),
-                ("/ui/y", at.y),
-            ]
-            .map(|(pointer, value)| {
-                let place = Place {
-                    root: Root::Node(card.spot.clone()),
-                    at: pointer.into(),
-                };
-                Edit::Put(place, Some(json!(value.round() as i64)))
-            })
-        });
+        .zip(values)
+        .map(put);
     Edit::All(puts.collect())
+}
+
+/// Returns the edit that has the input where `wire` ends read the frame it starts from.
+fn wired(
+    shown: &Shown,
+    wire: &Wire<Key>,
+) -> Option<Edit> {
+    let ((from, output), (to, input)) = (&wire.from, &wire.to);
+    let from = shown
+        .cards
+        .get(from)?;
+    let frame = FrameId {
+        node: from.id.clone(),
+        output: from
+            .outputs
+            .get(*output)?
+            .clone(),
+    };
+    let to = shown
+        .cards
+        .get(to)?;
+    Some(to.put(&format!("/inputs/{input}"), Some(json!(frame))))
 }
