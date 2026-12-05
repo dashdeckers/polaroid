@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::iter;
 
 use polaroid_core::Document;
-use polaroid_edit::List;
+use polaroid_edit::{Came, List, Spot};
 
 /// A card's own number: given when its node is first seen, never changed, never used twice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -34,6 +34,41 @@ impl Keys {
             keys.next += nodes.len() as u64;
         }
         keys
+    }
+
+    /// Follows an edit: a node that stayed or moved keeps its key, and a new one gets a fresh key.
+    pub fn follow(
+        &mut self,
+        came: &Came,
+    ) {
+        let mut next = self.next;
+        let mut key = |stood: &Option<Spot>| {
+            let kept = stood
+                .as_ref()
+                .and_then(|spot| {
+                    self.of(&spot.list)
+                        .get(spot.at)
+                });
+            kept.copied()
+                .unwrap_or_else(|| {
+                    next += 1;
+                    Key(next - 1)
+                })
+        };
+        // every list is read as it stood before any is replaced
+        let followed: Vec<(List, Vec<Key>)> = came
+            .nodes
+            .iter()
+            .map(|(list, stood)| {
+                let keys = stood
+                    .iter()
+                    .map(&mut key);
+                (list.clone(), keys.collect())
+            })
+            .collect();
+        self.next = next;
+        self.of
+            .extend(followed);
     }
 
     /// Returns the keys of the nodes of `list`, in the order the nodes stand.

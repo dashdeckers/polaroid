@@ -15,13 +15,13 @@ polaroid_core = { path = "../polaroid_core" }
 polaroid_edit = { path = "../polaroid_edit" }
 polaroid_iced = { path = "../polaroid_iced" }
 polaroid_work = { path = "../polaroid_work" }
+serde_json = { version = "1", features = ["preserve_order"] }
 
 # the tests check files with a worker over the built-in blocks, and read back what a window drew
 [dev-dependencies]
 iced_test = { workspace = true }
 png = { workspace = true }
 polaroid_builtins = { path = "../polaroid_builtins" }
-serde_json = { version = "1", features = ["preserve_order"] }
 
 [dev-dependencies.polars]
 version = "=0.55.2"

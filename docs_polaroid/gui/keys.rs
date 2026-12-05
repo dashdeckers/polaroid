@@ -1,7 +1,7 @@
 //! The keys of cards.
 
 use polaroid_core::Name;
-use polaroid_edit::List;
+use polaroid_edit::{Around, Edit, List, apply};
 use polaroid_gui::Keys;
 use serde_json::json;
 
@@ -33,5 +33,33 @@ fn every_node_has_a_key_of_its_own_in_the_file_and_in_each_group() -> Result {
         keys.of(&List::Library(Name::from("inside")))
             .is_empty()
     );
+    Ok(())
+}
+
+#[test]
+fn through_an_edit_a_node_that_stays_keeps_its_key_and_a_new_one_gets_a_key_never_used() -> Result {
+    let document = document(json!({ "nodes": [
+        rows("a", json!({})), rows("b", json!({})), rows("c", json!({})),
+    ] }))?;
+    let mut keys = Keys::new(&document);
+    let before = keys
+        .of(&List::File)
+        .to_vec();
+    let around = Around::default();
+
+    let removed = apply(&document, &around, &Edit::Remove(List::File, vec![1]))?;
+    keys.follow(&removed.came);
+    assert_eq!(keys.of(&List::File), [before[0], before[2]]);
+
+    let node = serde_json::from_value(rows("d", json!({})))?;
+    let added = apply(
+        &removed.document,
+        &around,
+        &Edit::Add(List::File, vec![node]),
+    )?;
+    keys.follow(&added.came);
+    let after = keys.of(&List::File);
+    assert_eq!(after[..2], [before[0], before[2]]);
+    assert!(!before.contains(&after[2]));
     Ok(())
 }

@@ -58,12 +58,17 @@ pub fn run(
         .map_err(|e| format!("the window could not be opened: {e}"))
 }
 
-/// Takes in what happened to the editor.
+/// Takes in what happened to the editor, and hands its worker what it asks then.
 fn update(
-    (editor, _): &mut Window,
+    (editor, checker): &mut Window,
     message: Message,
 ) {
-    editor.update(message);
+    let asks = editor.update(message);
+    // what is asked of a worker that could not be started is asked of no one
+    if let Some(checker) = checker {
+        asks.into_iter()
+            .for_each(|ask| checker.ask(ask));
+    }
 }
 
 /// Returns the window as the editor draws it.

@@ -3,14 +3,15 @@
 
 = The window <gui>
 
-The crate `polaroid_gui` is the editor's window. It is built in the order of the plan, and so far it is a viewer: it shows the nodes of a file as tiles, wired
-and ringed as a check found them, on a board that is panned and zoomed. Nothing is edited yet.
+The crate `polaroid_gui` is the editor's window. It is built in the order of the plan, and so far it shows the nodes of a file as tiles, wired and ringed as a
+check found them, on a board that is panned and zoomed, and a tile is moved by dragging it.
+Every change of the file goes one way, as an edit (@edit).
 
 #snip("../polaroid_gui/src/lib.rs", part("pub use"))
 
 == Keys
 
-#snip("../polaroid_gui/src/keys.rs", item("Key"), item("Keys"), item("new", body: false), item("of", body: false))
+#snip("../polaroid_gui/src/keys.rs", item("Key"), item("Keys"), item("new", body: false), item("follow", body: false), item("of", body: false))
 
 A card is known by a key, a number given to its node when the file is opened. All that the
 window keeps of a card, and the board that draws it, go by the key, so a node renamed is the same
@@ -19,6 +20,11 @@ tell apart and mend. A worker never sees a key: it is told of nodes by their ids
 
 - *Every node has a key of its own, in the file and in each group.*
   #example("gui/keys.rs", "every_node_has_a_key_of_its_own_in_the_file_and_in_each_group")
+- *Through an edit a node that stays keeps its key, and a new one gets a key never used.* An
+  edit says where each node of a list it changed stood before (@edit), and the keys follow
+  that, so nothing is guessed from ids.
+  #snip("../polaroid_gui/src/keys.rs", item("follow"))
+  #example("gui/keys.rs", "through_an_edit_a_node_that_stays_keeps_its_key_and_a_new_one_gets_a_key_never_used")
 
 == What is shown
 
@@ -69,21 +75,47 @@ is of the file's own nodes, each a tile.
 
 All that the window holds is in `Editor`. The file is one `Document` behind a pointer, so a
 question holds it and copies nothing. `told` is what the workers answered, and `shown` follows
-from the two. The editor starts no process and reads no file: `open` returns what it asks, and
-`update` takes an answer in, so every rule of it is tested with a worker on the test's own
-thread, or with none.
+from the two. The editor starts no process and reads no file: `open` and `update` return what
+is to be asked of a worker, and `update` takes an answer in, so every rule of it is tested with
+a worker on the test's own thread, or with none.
 
-#snip("../polaroid_gui/src/editor.rs", item("open", body: false), item("update"))
+#snip("../polaroid_gui/src/editor.rs", item("open", body: false), item("document", body: false), item("update"))
 
 - *An editor first asks what surrounds the file, and then for a check of it.* Both are asked at
   once, and a worker answers them in turn.
   #example("gui/editor.rs", "an_editor_first_asks_what_surrounds_the_file_and_then_for_a_check_of_it")
-- *Before a check came, and after one of another revision, no card is ringed.* A check brings
-  back the revision of the file it is of, and the editor keeps one only of the file as it
-  stands.
-  #example("gui/editor.rs", "before_a_check_came_and_after_one_of_another_revision_no_card_is_ringed")
+- *No card is ringed before a check came, and a check of an older file rings until the
+  newest.* A check brings back the revision of the file it is of. The newest check held is
+  shown whatever file it is of, so while a number is dragged the rings follow the hand a few
+  milliseconds behind and never go blank.
+  #example("gui/editor.rs", "no_card_is_ringed_before_a_check_came_and_a_check_of_an_older_file_rings_until_the_newest")
 - *The fault of a file refused as a whole is said at the foot of the window.*
   #example("gui/editor.rs", "the_fault_of_a_file_refused_as_a_whole_is_said_at_the_foot_of_the_window")
+
+== An edit
+
+#snip("../polaroid_gui/src/editor.rs", item("edit"), item("ask"), item("around"))
+
+The file changes one way: a part of the window tells an `Edit` (@edit), and `edit` applies it
+to a copy, which replaces the document whole. The keys follow where the nodes went. An edit of
+`ui` alone, such as a move, is read by no check, so it does not count in `revision` and nothing
+is asked for it. What surrounds the file, by which an edit is judged, is made from what the
+worker knows; until it told, nothing surrounds it.
+
+- *An edit that a check reads is followed by a check of the file as it stands.*
+  #example("gui/editor.rs", "an_edit_that_a_check_reads_is_followed_by_a_check_of_the_file_as_it_stands")
+- *While a check is out no other is asked, and its answer is followed by one of the newest
+  file.* So a worker is asked for the newest state only, and all between is skipped, however
+  fast the edits come.
+  #example("gui/editor.rs", "while_a_check_is_out_no_other_is_asked_and_its_answer_is_followed_by_one_of_the_newest_file")
+- *A tile dragged is put where it was let go, in whole numbers, and nothing is asked.* The
+  board tells the move once, at its release, and the canvas makes the edit of it: the `x` and
+  the `y` of the node's `ui`, put as one.
+  #snip("../polaroid_gui/src/canvas.rs", item("moved"))
+  #example("gui/editor.rs", "a_tile_dragged_is_put_where_it_was_let_go_in_whole_numbers_and_nothing_is_asked")
+- *An edit that is refused is said at the foot, and leaves the file as it was:* the very same
+  document, not one equal to it.
+  #example("gui/editor.rs", "an_edit_that_is_refused_is_said_at_the_foot_and_leaves_the_file_as_it_was")
 
 == A tile
 
@@ -110,6 +142,8 @@ the window knows of a pipeline, such as that colour, is in the window's own `the
 == The program
 
 #snip("../polaroid_gui/src/run.rs", item("Window"), item("run"), item("told"))
+
+#snip("../polaroid_gui/src/run.rs", item("update"))
 
 `run` is the program around the editor, and all of the window that is not tested by a
 simulator: it starts the worker, hands it what the editor asks, hands the editor what it

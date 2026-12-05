@@ -1,12 +1,13 @@
 //! The editor: the file, what its workers told of it, and what is shown of both.
 
+use std::iter;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use iced::widget::{column, container, text};
 use iced::{Element, Fill, Widget};
 use polaroid_core::Document;
-use polaroid_edit::List;
+use polaroid_edit::{Around, Edit, List, apply};
 use polaroid_iced::theme::{self, LIGHT, Scheme, size, spacing};
 use polaroid_work::{Answer, Ask, Check, Known};
 
@@ -14,15 +15,17 @@ use crate::{Keys, Shown, canvas};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
-    /// The file as it stands now.
+    /// The file as it stands now; replaced whole by every edit.
     document: Arc<Document>,
     /// The count of edits a check reads; a question carries it, and its answer brings it back.
     revision: u64,
     keys: Keys,
     told: Told,
+    /// Whether a check is out at the worker, so that no second one is asked beside it.
+    is_checking: bool,
     /// What follows from the file and the answers; made again when either changes.
     shown: Shown,
-    /// The latest thing to tell at the foot of the window: so far, that a worker is lost.
+    /// The latest thing to tell at the foot of the window: a lost worker, or an edit refused.
     said: Option<String>,
     scheme: &'static Scheme,
 }
@@ -35,10 +38,34 @@ struct Told {
 }
 
 /// What happens to the editor.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Message {
     /// A worker answered, or is lost and why: it could not be started, or its answers ended.
     Told(Result<Answer, String>),
+    /// A person changed the file.
+    Edit(Edit),
+}
+
+impl Told {
+    /// Returns what surrounds the file, by which an edit is judged: nothing until it is known.
+    fn around(&self) -> Around {
+        let around = |known: &Known| Around {
+            blocks: known
+                .blocks
+                .keys()
+                .cloned()
+                .collect(),
+            groups: known
+                .groups
+                .iter()
+                .map(|(name, group)| (name.as_str().into(), group.clone()))
+                .collect(),
+        };
+        self.known
+            .as_ref()
+            .map(around)
+            .unwrap_or_default()
+    }
 }
 
 impl Editor {
@@ -53,35 +80,78 @@ impl Editor {
             document,
             revision: 0,
             told: Told::default(),
+            is_checking: false,
             shown: Shown::default(),
             said: None,
             scheme: &LIGHT,
         };
         editor.show();
         let open = Ask::Open { file: path, allow };
-        let check = Ask::Check {
-            revision: editor.revision,
-            document: Arc::clone(&editor.document),
-            shown: Vec::new(),
-        };
-        (editor, vec![open, check])
+        let asks = iter::once(open).chain(editor.ask());
+        let asks = asks.collect();
+        (editor, asks)
     }
 
-    /// Takes in what happened: an answer is kept, and what is shown follows it.
+    /// Returns the file as it stands now.
+    pub fn document(&self) -> &Arc<Document> {
+        &self.document
+    }
+
+    /// Takes in what happened, makes what is shown follow it, and returns what to ask a worker.
     pub fn update(
         &mut self,
         message: Message,
-    ) {
+    ) -> Vec<Ask> {
         match message {
             Message::Told(Ok(Answer::Known(known))) => self.told.known = Some(known),
-            // a check of the file as it was says nothing of the file as it is
-            Message::Told(Ok(Answer::Checked(check))) if check.revision == self.revision => {
+            // a check of an older file is shown until that of the newest comes, which is asked now
+            Message::Told(Ok(Answer::Checked(check))) => {
                 self.told.check = Some(check);
+                self.is_checking = false;
             }
-            Message::Told(Ok(_)) => return,
+            Message::Told(Ok(_)) => return Vec::new(),
             Message::Told(Err(why)) => self.said = Some(why),
+            Message::Edit(edit) => self.edit(&edit),
         }
         self.show();
+        self.ask()
+            .into_iter()
+            .collect()
+    }
+
+    /// Makes `edit`, the one way the file changes; one that is refused is said and changes nothing.
+    fn edit(
+        &mut self,
+        edit: &Edit,
+    ) {
+        let around = self.told.around();
+        match apply(&self.document, &around, edit) {
+            Err(why) => self.said = Some(why),
+            Ok(applied) => {
+                self.document = Arc::new(applied.document);
+                self.keys
+                    .follow(&applied.came);
+                self.revision += u64::from(!edit.is_ui_alone());
+            }
+        }
+    }
+
+    /// Returns a check of the file as it stands, unless one is out or the newest held is of it.
+    fn ask(&mut self) -> Option<Ask> {
+        let is_checked = self
+            .told
+            .check
+            .as_ref()
+            .is_some_and(|check| check.revision == self.revision);
+        if is_checked || self.is_checking {
+            return None;
+        }
+        self.is_checking = true;
+        Some(Ask::Check {
+            revision: self.revision,
+            document: Arc::clone(&self.document),
+            shown: Vec::new(),
+        })
     }
 
     /// Returns the window: the canvas, over a line for a lost worker or the fault of the file.
@@ -100,7 +170,7 @@ impl Editor {
             .padding(spacing::S)
             .width(Fill);
         column![
-            canvas::view(&self.shown, self.scheme),
+            canvas::view(&self.shown, self.scheme).map(Message::Edit),
             foot
         ]
         .boxed()

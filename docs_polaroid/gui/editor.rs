@@ -1,26 +1,71 @@
 //! The editor: a file opened, what a worker told of it, and the window drawn.
 
+use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use iced::{Event, Point, mouse};
+use polaroid_edit::{Around, Edit, List, Place, Root, Spot, apply};
 use polaroid_gui::theme::{ring, tile};
 use polaroid_gui::{Editor, Message, Status};
 use polaroid_iced::theme::{LIGHT, light};
-use polaroid_work::{Answer, Ask, Worker};
+use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{is_alike, shot, simulator};
-use crate::{Result, document, limit, rows, shown, told};
+use crate::iced_tests::kit::{drag, is_alike, shot, simulator};
+use crate::{Result, document, limit, rows, shown};
 
-/// Returns the editor of the file `fields`, told what a worker over the built-in blocks answers.
-fn opened(fields: Value) -> Result<Editor> {
+/// Has `worker` answer `asks` and what `editor` asks on each answer, until it asks no more.
+fn answered(
+    editor: &mut Editor,
+    worker: &mut Worker,
+    asks: Vec<Ask>,
+) {
+    let mut asks = VecDeque::from(asks);
+    while let Some(ask) = asks.pop_front() {
+        worker.answer(ask, &mut |answer| {
+            asks.extend(editor.update(Message::Told(Ok(answer))))
+        });
+    }
+}
+
+/// Returns the editor of the file `fields`, and the worker over the built-in blocks it was told by.
+fn opened(fields: Value) -> Result<(Editor, Worker)> {
     let (mut editor, asks) = Editor::open(document(fields)?, None, Vec::new());
     let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
-    for ask in asks {
-        worker.answer(ask, &mut |answer| editor.update(Message::Told(Ok(answer))));
-    }
-    Ok(editor)
+    answered(&mut editor, &mut worker, asks);
+    Ok((editor, worker))
+}
+
+/// Returns the edit that puts `value` at `at` of the node that stands at `node` of the file.
+fn put(
+    node: usize,
+    at: &str,
+    value: Value,
+) -> Message {
+    let spot = Spot {
+        list: List::File,
+        at: node,
+    };
+    let place = Place {
+        root: Root::Node(spot),
+        at: at.into(),
+    };
+    Message::Edit(Edit::Put(place, Some(value)))
+}
+
+/// Returns whether the top edge of the tile at `x` and `y` is ringed as `status` in what is drawn.
+fn is_ringed(
+    editor: &Editor,
+    (x, y): (f32, f32),
+    status: Status,
+    name: &str,
+) -> Result<bool> {
+    let mut simulator = simulator(editor.view());
+    let shot = shot(&mut simulator, &light(), name)?;
+    let ring = ring(status, &LIGHT).ok_or("the status has a ring")?;
+    let (x, y) = edge(x, y);
+    Ok(is_alike(shot.at(x, y), ring))
 }
 
 /// Returns a table at the corner, a limit of it that is faulty, and a limit that waits.
@@ -62,7 +107,7 @@ fn an_editor_first_asks_what_surrounds_the_file_and_then_for_a_check_of_it() -> 
 
 #[test]
 fn a_tile_says_the_block_and_the_id_of_its_node() -> Result {
-    let editor = opened(file())?;
+    let (editor, _) = opened(file())?;
     let mut simulator = simulator(editor.view());
     for said in [
         "table",
@@ -79,7 +124,7 @@ fn a_tile_says_the_block_and_the_id_of_its_node() -> Result {
 #[test]
 fn a_card_is_ringed_pale_green_where_its_node_is_checked_and_pale_red_where_it_is_faulty() -> Result
 {
-    let editor = opened(file())?;
+    let (editor, _) = opened(file())?;
     let mut simulator = simulator(editor.view());
     let shot = shot(&mut simulator, &light(), "gui-rings")?;
     let rings = [
@@ -101,24 +146,125 @@ fn a_card_is_ringed_pale_green_where_its_node_is_checked_and_pale_red_where_it_i
 }
 
 #[test]
-fn before_a_check_came_and_after_one_of_another_revision_no_card_is_ringed() -> Result {
-    let document = document(file())?;
-    let (mut editor, _) = Editor::open(Arc::clone(&document), None, Vec::new());
-    let (_, mut check) = told(&document)?;
-    check.revision = 3;
-    editor.update(Message::Told(Ok(Answer::Checked(check))));
+fn no_card_is_ringed_before_a_check_came_and_a_check_of_an_older_file_rings_until_the_newest()
+-> Result {
+    let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+    assert!(!is_ringed(
+        &editor,
+        (20.0, 20.0),
+        Status::Checked,
+        "gui-unchecked"
+    )?);
 
+    let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
+    answered(&mut editor, &mut worker, asks);
+    // the faulty limit is mended, and stays ringed as faulty until the worker has answered
+    let asks = editor.update(put(1, "/args/n", json!(2)));
+    assert!(is_ringed(
+        &editor,
+        (300.0, 20.0),
+        Status::Faulty,
+        "gui-older"
+    )?);
+    answered(&mut editor, &mut worker, asks);
+    assert!(is_ringed(
+        &editor,
+        (300.0, 20.0),
+        Status::Checked,
+        "gui-newest"
+    )?);
+    Ok(())
+}
+
+#[test]
+fn an_edit_that_a_check_reads_is_followed_by_a_check_of_the_file_as_it_stands() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let asks = editor.update(put(1, "/args/n", json!(2)));
+    let check = Ask::Check {
+        revision: 1,
+        document: Arc::clone(editor.document()),
+        shown: Vec::new(),
+    };
+    assert_eq!(asks, [check]);
+    assert_eq!(
+        editor
+            .document()
+            .nodes[1]
+            .args,
+        json!({ "n": 2 })
+    );
+    Ok(())
+}
+
+#[test]
+fn while_a_check_is_out_no_other_is_asked_and_its_answer_is_followed_by_one_of_the_newest_file()
+-> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    let first = editor.update(put(1, "/args/n", json!(2)));
+    assert_eq!(editor.update(put(1, "/args/n", json!(3))), []);
+    assert_eq!(editor.update(put(1, "/args/n", json!(4))), []);
+
+    let mut asks = Vec::new();
+    for ask in first {
+        worker.answer(ask, &mut |answer| {
+            asks.extend(editor.update(Message::Told(Ok(answer))))
+        });
+    }
+    let newest = Ask::Check {
+        revision: 3,
+        document: Arc::clone(editor.document()),
+        shown: Vec::new(),
+    };
+    assert_eq!(asks, [newest]);
+    Ok(())
+}
+
+#[test]
+fn a_tile_dragged_is_put_where_it_was_let_go_in_whole_numbers_and_nothing_is_asked() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let before = Arc::clone(editor.document());
     let mut simulator = simulator(editor.view());
-    let shot = shot(&mut simulator, &light(), "gui-unchecked")?;
-    let (x, y) = edge(20.0, 20.0);
-    let checked = ring(Status::Checked, &LIGHT).ok_or("a checked node has a ring")?;
-    assert!(!is_alike(shot.at(x, y), checked));
+    drag(
+        &mut simulator,
+        (60.0, 60.0),
+        &[(100.0, 90.0), (160.4, 110.7)],
+        true,
+    );
+    let moved: Vec<Message> = simulator
+        .into_messages()
+        .collect();
+    let [moved] = <[Message; 1]>::try_from(moved).map_err(|_| "a drag tells one edit")?;
+
+    assert_eq!(editor.update(moved), []);
+    let after = editor.document();
+    assert_eq!(after.nodes[0].ui, json!({ "x": 120, "y": 71 }));
+    assert_eq!(after.nodes[1..], before.nodes[1..]);
+    Ok(())
+}
+
+#[test]
+fn an_edit_that_is_refused_is_said_at_the_foot_and_leaves_the_file_as_it_was() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let before = Arc::clone(editor.document());
+    let spot = Spot {
+        list: List::File,
+        at: 0,
+    };
+    let twice = Edit::RenameNode(spot, "bad".into());
+    let why = apply(&before, &Around::default(), &twice)
+        .err()
+        .ok_or("a second node of an id is refused")?;
+
+    assert_eq!(editor.update(Message::Edit(twice)), []);
+    assert!(Arc::ptr_eq(editor.document(), &before));
+    let mut simulator = simulator(editor.view());
+    simulator.find(why.as_str())?;
     Ok(())
 }
 
 #[test]
 fn what_is_wrong_with_a_node_is_said_while_the_cursor_rests_on_its_tile() -> Result {
-    let editor = opened(file())?;
+    let (editor, _) = opened(file())?;
     let shown = shown(file())?;
     let wrong = shown
         .cards
@@ -147,7 +293,7 @@ fn what_is_wrong_with_a_node_is_said_while_the_cursor_rests_on_its_tile() -> Res
 #[test]
 fn the_fault_of_a_file_refused_as_a_whole_is_said_at_the_foot_of_the_window() -> Result {
     let twice = || json!({ "nodes": [rows("a", json!({})), rows("a", json!({ "x": 400 }))] });
-    let editor = opened(twice())?;
+    let (editor, _) = opened(twice())?;
     let foot = shown(twice())?
         .foot
         .ok_or("the file has a fault")?;
@@ -158,7 +304,7 @@ fn the_fault_of_a_file_refused_as_a_whole_is_said_at_the_foot_of_the_window() ->
 
 #[test]
 fn a_worker_that_is_lost_is_said_at_the_foot_of_the_window_and_the_cards_stay() -> Result {
-    let mut editor = opened(file())?;
+    let (mut editor, _) = opened(file())?;
     editor.update(Message::Told(Err("the worker has ended".to_owned())));
     let mut simulator = simulator(editor.view());
     simulator.find("the worker has ended")?;
