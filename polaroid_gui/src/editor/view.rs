@@ -1,13 +1,21 @@
 //! The window as the editor draws it: the bar, the canvas, and a line at the foot.
 
 use iced::widget::{column, container, text};
-use iced::{Element, Fill, Widget};
+use iced::{Element, Fill, Theme, Widget};
 use polaroid_iced::theme::{self, size, spacing};
 
 use super::{Editor, Message};
 use crate::{canvas, toolbar};
 
 impl Editor {
+    /// Returns the theme of the window: the light one, or the dark one once the moon was pressed.
+    pub fn theme(&self) -> Theme {
+        match self.scheme.is_dark {
+            true => theme::dark(),
+            false => theme::light(),
+        }
+    }
+
     /// Returns the window: the canvas, over a line for the latest thing to tell of the file.
     pub fn view(&self) -> Element<'_, Message> {
         let foot = [
@@ -29,7 +37,8 @@ impl Editor {
                 self.mode,
                 self.delay,
                 self.stage(),
-                self.told.held()
+                self.told.held(),
+                self.scheme.is_dark
             ),
             canvas::view(&self.shown, &self.typing, self.scheme, self.help),
             foot

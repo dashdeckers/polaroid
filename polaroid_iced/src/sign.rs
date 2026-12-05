@@ -1,8 +1,11 @@
 //! Signs: what a small round button shows in place of a word, drawn and not set in a face.
 
+use std::f32::consts::{FRAC_PI_3, FRAC_PI_4};
+
+use iced::widget::canvas::path::Arc;
 use iced::widget::canvas::{Frame, Geometry, Path, Program, Stroke};
 use iced::widget::{Button, button, canvas, center};
-use iced::{Point, Rectangle, Renderer, Size, Theme, Widget, mouse};
+use iced::{Point, Radians, Rectangle, Renderer, Size, Theme, Vector, Widget, mouse};
 
 use crate::theme::{self, Scheme, control, stroke};
 
@@ -19,6 +22,9 @@ pub enum Sign {
     Down,
     /// A cross: what deletes.
     Cross,
+    /// A sun and a moon: what turns a window light, and dark.
+    Sun,
+    Moon,
 }
 
 /// A sign, and whether what it stands for is on, which fills it.
@@ -123,6 +129,32 @@ impl<Message> Program<Message> for Drawn {
                     (Point::new(start, bottom), Point::new(end, top)),
                 ]);
                 (cross, false)
+            }
+            Sign::Sun => {
+                let sun = Path::new(|path| {
+                    path.circle(middle, side / 5.0);
+                    for ray in 0..8 {
+                        let (down, across) = (FRAC_PI_4 * ray as f32).sin_cos();
+                        let out = |far: f32| middle + Vector::new(across, down) * far;
+                        path.move_to(out(0.35 * side));
+                        path.line_to(out(side / 2.0));
+                    }
+                });
+                (sun, false)
+            }
+            Sign::Moon => {
+                // most of a circle, and from its one end back to the other a curve that bows in
+                let moon = Path::new(|path| {
+                    path.arc(Arc {
+                        center: middle,
+                        radius: side / 2.0,
+                        start_angle: Radians(FRAC_PI_3),
+                        end_angle: Radians(5.0 * FRAC_PI_3),
+                    });
+                    let horn = Vector::new(side / 4.0, 0.43 * side);
+                    path.quadratic_curve_to(middle - Vector::new(0.3 * side, 0.0), middle + horn);
+                });
+                (moon, true)
             }
         };
         let mut frame = Frame::new(renderer, bounds.size());

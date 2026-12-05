@@ -19,6 +19,8 @@ pub enum Message {
     Card(Key, card::Message),
     /// This mode was chosen on the switch of the bar.
     Mode(Mode),
+    /// The sun or the moon was pressed: the window is light where it was dark, or dark.
+    Scheme,
     /// Help was pressed: everything says what it is for from now on, or no longer.
     Help,
     /// The end of the switch was pressed while it read Check: the check is asked again.

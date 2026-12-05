@@ -5,13 +5,13 @@ use std::time::Duration;
 use iced::{Event, Point, mouse};
 use polaroid_gui::toolbar::bytes;
 use polaroid_gui::{Editor, Message};
-use polaroid_iced::theme::{LIGHT, light, spacing};
+use polaroid_iced::theme::{DARK, LIGHT, Scheme, control, light, spacing};
 use polaroid_work::Ask;
 
 use crate::iced_tests::kit::{WINDOW, drag, frame, is_alike, left, now, shot, simulator};
 use crate::mode::{click, collects, says};
 use crate::run::{file, ran, run};
-use crate::{Result, SOUND, answered, document, opened};
+use crate::{BAR, Result, SOUND, answered, document, opened, press};
 
 /// Checks whether the window of `editor` shows what is said under `at` while the cursor rests
 /// there: a tooltip, in the colour that stands out against all others.
@@ -29,6 +29,12 @@ fn is_said_under(
     let shot = shot(&mut simulator, &light(), name)?;
     // in the room around what is said, a little under what says it
     Ok(is_alike(shot.at(at.0, at.1 + 24.0), LIGHT.inverse_surface))
+}
+
+/// Returns the middle of the sun or moon, given where what Save reads ends.
+fn moon(save: f32) -> (f32, f32) {
+    let middle = save + 2.0 * spacing::S + control::M / 2.0;
+    (middle, BAR / 2.0)
 }
 
 #[test]
@@ -55,8 +61,10 @@ fn the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide() -
         ends.push(bounds.x + bounds.width);
     }
     assert!(ends.is_sorted());
-    // the room in its pill right of what Save reads, and right of the pill
-    assert!(ends[9] + spacing::M + spacing::S <= WINDOW.width);
+    // right of what Save reads: the room in its pill, then the sun or moon with room around it
+    let (x, y) = moon(ends[9]);
+    assert!(x + control::M / 2.0 + spacing::S <= WINDOW.width);
+    assert_eq!(y, BAR / 2.0);
     // all that is not Names and Help stands at the right
     assert!(ends[2] - ends[1] > ends[1] - ends[0]);
     Ok(())
@@ -153,5 +161,23 @@ fn while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for() -> Result {
     assert!(is_said_under(&editor, keep, "gui-help-card")?);
     click(&mut editor, "Help")?;
     assert!(!is_said_under(&editor, reload, "gui-help-off")?);
+    Ok(())
+}
+
+#[test]
+fn the_moon_at_the_end_of_the_bar_turns_the_window_dark_and_the_sun_there_light_again() -> Result {
+    let (mut editor, _) = ran(file())?;
+    let save = simulator(editor.view())
+        .find("Save")?
+        .bounds();
+    let moon = moon(save.x + save.width);
+    assert!(!Scheme::of(&editor.theme()).is_dark);
+    assert_eq!(press(&mut editor, &[moon]), []);
+    assert!(Scheme::of(&editor.theme()).is_dark);
+    // the window is drawn in the dark scheme, down to its background
+    let shot = shot(&mut simulator(editor.view()), &editor.theme(), "gui-dark")?;
+    assert!(is_alike(shot.at(400.0, 590.0), DARK.surface));
+    press(&mut editor, &[moon]);
+    assert!(!Scheme::of(&editor.theme()).is_dark);
     Ok(())
 }

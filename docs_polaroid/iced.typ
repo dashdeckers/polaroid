@@ -222,7 +222,8 @@ sentence. That is said under the thing, where what is said of a fault, over it, 
 
 #snip("../polaroid_iced/src/sign.rs", item("Sign"), item("signed"))
 
-A sign is what a small round button shows in place of a word. It is drawn, each as a few
+A sign is what a small round button shows in place of a word: the three controls of a card,
+its cross, and the sun and moon of a bar. It is drawn, each as a few
 lines on a canvas, and not set in a face, so no face has to hold it and it is as crisp as a
 line of the board. `signed` gives the button with no message; what a press tells is the
 caller's. The styles of buttons are in `theme::button`, and each is one colour of the scheme

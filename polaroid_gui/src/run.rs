@@ -65,7 +65,11 @@ pub fn run(
         .subscription(waiting)
         .settings(theme::settings())
         .title(move |_: &Window| title.clone())
-        .theme(|_: &Window| theme::light())
+        .theme(|window: &Window| {
+            window
+                .editor
+                .theme()
+        })
         .run()
         .map_err(|e| format!("the window could not be opened: {e}"))
 }

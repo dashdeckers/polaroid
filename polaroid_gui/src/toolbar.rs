@@ -7,9 +7,9 @@ use std::time::Duration;
 use iced::widget::text::IntoFragment;
 use iced::widget::{Button, Text, button, column, container, row, rule, space, text};
 use iced::{Center, Element, Fill, Widget};
-use polaroid_iced::Help;
 use polaroid_iced::theme::button::{Segment, filled, segment, selected, tonal};
 use polaroid_iced::theme::{control, size, spacing, stroke};
+use polaroid_iced::{Help, Sign, signed};
 
 use self::mode::modes;
 use crate::theme::bar::HEIGHT;
@@ -37,13 +37,14 @@ pub enum Stage {
     Stop,
 }
 
-/// Returns the bar: Names and Help, then the switch, Reload, Clear of the bytes `held`, the files.
+/// Returns the bar: Names and Help, then the switch, Reload and Clear, the files, the sun or moon.
 pub fn view<'a>(
     help: Help,
     mode: Mode,
     wait: Duration,
     stage: Stage,
     held: u64,
+    is_dark: bool,
 ) -> Element<'a, Message> {
     // Stop comes first, so that neither ends a Run in the middle of writing
     let reload = (stage == Stage::Run).then_some(Message::Reload);
@@ -77,6 +78,24 @@ pub fn view<'a>(
         pill(title("Save")).style(segment(filled, Segment::Last)),
     ]
     .spacing(spacing::XXS);
+    // the other scheme, which a press gives: a moon in the light one, a sun in the dark one
+    let (other, says) = match is_dark {
+        true => (
+            Sign::Sun,
+            "Light mode: switches the editor to its light colours, for this session. The file \
+             is not changed.",
+        ),
+        false => (
+            Sign::Moon,
+            "Dark mode: switches the editor to its dark colours, for this session. The file is \
+             not changed.",
+        ),
+    };
+    let scheme = signed(other, false)
+        .width(control::M)
+        .height(control::M)
+        .style(tonal)
+        .on_press(Message::Scheme);
     let bar = row![
         pill(title("Names")).style(tonal),
         help.of(
@@ -89,6 +108,7 @@ pub fn view<'a>(
         modes(help, mode, wait, stage),
         frames,
         files,
+        help.of(scheme, says),
     ]
     // close enough that the whole row fits a window 800 wide
     .spacing(spacing::S)
@@ -108,7 +128,7 @@ fn pill<'a>(content: impl Widget<Message> + 'a) -> Button<'a, Message> {
     let content = container(content).center_y(Fill);
     button(content.boxed())
         .height(control::M)
-        .padding([0.0, spacing::M])
+        .padding([0.0, spacing::S])
 }
 
 /// Returns what a pill of the bar reads.

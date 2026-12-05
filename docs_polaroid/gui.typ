@@ -384,8 +384,8 @@ which file a collect was asked of last and of which frames, so nothing is asked 
 #snip("../polaroid_gui/src/toolbar/mode.rs", item("modes"))
 
 The bar is the old editor's: Names and Help at its left, and at
-its right the switch of the modes, Reload and Clear in one pill, and New, Load and Save in
-another. The switch is the toolkit's (@iced-switch): its stops glow green for Live, amber for
+its right the switch of the modes, Reload and Clear in one pill, New, Load and Save in
+another, and last the sun or the moon. The switch is the toolkit's (@iced-switch): its stops glow green for Live, amber for
 Delay and in the primary colour for Manual, Delay's stop reads its wait and is dragged to set
 it (@iced-scrub), and its end is a button.
 
@@ -413,6 +413,12 @@ it (@iced-scrub), and its end is a button.
   button itself says what the editor is and what is done in it that no button does. What is
   not built yet says nothing.
   #example("gui/bar.rs", "while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for")
+- *The moon at the end of the bar turns the window dark, and the sun there light again.* The
+  button shows the scheme a press gives. The editor holds the scheme, the rings of the cards
+  are drawn in it, and the program asks the editor for the theme of the window; the file is
+  not changed.
+  #snip("../polaroid_gui/src/editor/view.rs", item("theme"))
+  #example("gui/bar.rs", "the_moon_at_the_end_of_the_bar_turns_the_window_dark_and_the_sun_there_light_again")
 
 == The program
 

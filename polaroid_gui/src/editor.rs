@@ -13,7 +13,7 @@ use std::time::Duration;
 use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Edit, List, apply};
 use polaroid_iced::Help;
-use polaroid_iced::theme::{LIGHT, Scheme};
+use polaroid_iced::theme::{DARK, LIGHT, Scheme};
 use polaroid_work::{Answer, Ask};
 
 pub use self::collect::Mode;
@@ -121,6 +121,12 @@ impl Editor {
             Message::Edit(edit) => self.edit(&edit),
             Message::Mode(mode) => self.mode = mode,
             Message::Help => self.help = Help(!self.help.0),
+            Message::Scheme => {
+                self.scheme = match self.scheme.is_dark {
+                    true => &LIGHT,
+                    false => &DARK,
+                };
+            }
             // a check that is out and never answered is asked again, beside it
             Message::Check => self.is_checking = false,
             Message::Wait(steps) => self.wait(steps),
