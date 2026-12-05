@@ -4,19 +4,22 @@ mod card;
 mod form;
 mod places;
 mod ports;
+mod stands;
+mod table;
 mod wires;
 
 use indexmap::IndexMap;
 use polaroid_core::{Document, Fault, FrameId};
 use polaroid_edit::{List, Spot};
 use polaroid_iced::Wire;
-use polaroid_work::{Check, Known};
 
-pub use self::card::{Card, Input, Output, Status};
+pub use self::card::{Card, Input, Output};
 pub use self::form::Form;
 use self::places::places;
+pub use self::stands::Status;
+pub use self::table::Table;
 use self::wires::wires;
-use crate::Key;
+use crate::{Key, Told};
 
 /// What the canvas shows of the file's own nodes, each a tile.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -26,17 +29,17 @@ pub struct Shown {
     pub wires: Vec<Wire<Key>>,
     /// Every frame the nodes give, which an input of an open card picks from.
     pub frames: Vec<FrameId>,
-    /// The fault of the file as a whole, for the foot of the window.
+    /// Why the writers of the newest Run did not write, or the fault of the file as a whole.
     pub foot: Option<String>,
 }
 
 impl Shown {
-    /// Returns what `document` shows, its nodes keyed by `keys`, by what the workers told so far.
+    /// Returns what `document` shows at `revision`, its nodes keyed by `keys`, by what was `told`.
     pub fn new(
         document: &Document,
         keys: &[Key],
-        known: Option<&Known>,
-        check: Option<&Check>,
+        told: &Told,
+        revision: u64,
     ) -> Shown {
         let nodes = &document.nodes;
         let card = |((at, node), place)| {
@@ -44,7 +47,7 @@ impl Shown {
                 list: List::File,
                 at,
             };
-            Card::new(spot, node, place, document, known, check)
+            Card::new(spot, node, place, document, told, revision)
         };
         let cards = nodes
             .iter()
@@ -64,9 +67,31 @@ impl Shown {
             wires: wires(nodes, &cards),
             frames: frames.collect(),
             cards,
-            foot: check
-                .and_then(|check| check.file.first())
-                .map(Fault::to_string),
+            foot: wrong(told, revision),
         }
     }
+}
+
+/// Returns what is wrong with the file as a whole at `revision`, for the foot of the window.
+fn wrong(
+    told: &Told,
+    revision: u64,
+) -> Option<String> {
+    let unwritten = told
+        .collected
+        .as_ref()
+        .filter(|collected| collected.revision == revision)
+        .and_then(|collected| {
+            collected
+                .written
+                .as_ref()
+                .err()
+        });
+    let refused = told
+        .check
+        .as_ref()
+        .and_then(|check| check.file.first());
+    unwritten
+        .or(refused)
+        .map(Fault::to_string)
 }

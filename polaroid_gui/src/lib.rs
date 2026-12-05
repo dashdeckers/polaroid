@@ -7,8 +7,11 @@ mod keys;
 mod run;
 mod shown;
 pub mod theme;
+mod told;
+pub mod toolbar;
 
 pub use self::editor::{Editor, Message};
 pub use self::keys::{Key, Keys};
 pub use self::run::run;
-pub use self::shown::{Card, Form, Input, Output, Shown, Status};
+pub use self::shown::{Card, Form, Input, Output, Shown, Status, Table};
+pub use self::told::{Collected, PAGE, Told};

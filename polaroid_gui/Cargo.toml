@@ -18,15 +18,16 @@ polaroid_iced = { path = "../polaroid_iced" }
 polaroid_work = { path = "../polaroid_work" }
 serde_json = { version = "1", features = ["preserve_order"] }
 
+# the rows of a frame come as Polars holds them, and a table shows their cells
+[dependencies.polars]
+version = "=0.55.2"
+default-features = false
+
 # the tests check files with a worker over the built-in blocks, and read back what a window drew
 [dev-dependencies]
 iced_test = { workspace = true }
 png = { workspace = true }
 polaroid_builtins = { path = "../polaroid_builtins" }
-
-[dev-dependencies.polars]
-version = "=0.55.2"
-default-features = false
 
 [lints]
 workspace = true

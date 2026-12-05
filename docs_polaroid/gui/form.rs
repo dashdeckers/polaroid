@@ -9,7 +9,7 @@ use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, shot, simulator};
-use crate::{Result, SOUND, after, laid, opened, rows, shown};
+use crate::{BAR, Result, SOUND, after, laid, opened, rows, shown};
 
 /// Returns a file of a table beside the node `block` with `args`, laid open and tall.
 fn file(
@@ -17,7 +17,7 @@ fn file(
     args: Value,
 ) -> Value {
     let (mut open, beside) = laid();
-    open["h"] = json!(500);
+    open["h"] = json!(460);
     json!({ "nodes": [
         rows("sound", beside),
         { "id": "open", "block": block, "inputs": ["sound/frame"], "args": args, "ui": open },
@@ -122,7 +122,7 @@ fn what_is_typed_and_reads_as_no_value_is_not_written_and_is_dropped_when_its_fi
     after(&mut editor, |simulator| {
         drag(simulator, (field.x, field.y), &[], true);
         // a press on the canvas takes the focus from the field
-        drag(simulator, (700.0, 560.0), &[], true);
+        drag(simulator, (700.0, 520.0), &[], true);
         Ok(())
     })?;
     let mut left = simulator(editor.view());
@@ -252,8 +252,8 @@ fn what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field() -> Result {
 #[test]
 fn the_forms_of_two_blocks_are_pictured() -> Result {
     let mut fields = file("unique", json!({}));
-    fields["nodes"][1]["ui"]["h"] = json!(270);
-    let below = json!({ "x": SOUND.0, "y": SOUND.1 + 290.0, "open": true, "h": 270 });
+    fields["nodes"][1]["ui"]["h"] = json!(260);
+    let below = json!({ "x": SOUND.0, "y": SOUND.1 - BAR + 280.0, "open": true, "h": 250 });
     let nodes = fields["nodes"]
         .as_array_mut()
         .ok_or("a file has nodes")?;

@@ -1,0 +1,285 @@
+//! A Run: what the button of the bar asks, how a card stands after it, and the table of a frame.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use polaroid_core::{Document, Fault, FrameId, Stage as Found};
+use polaroid_edit::List;
+use polaroid_gui::card::Message as OnCard;
+use polaroid_gui::theme::ring;
+use polaroid_gui::{Collected, Editor, Keys, Message, PAGE, Shown, Status, Table, Told};
+use polaroid_iced::table::Asked;
+use polaroid_iced::theme::{LIGHT, light};
+use polaroid_work::{Ask, Head, Worker};
+use serde_json::{Value, json};
+
+use crate::iced_tests::kit::{is_alike, shot, simulator};
+use crate::{Result, SOUND, answered, document, laid, limit, opened, rows, told};
+
+/// Returns a table that is kept and laid open, and a limit of it that is kept too, beside it.
+fn file() -> Value {
+    let (open, beside) = laid();
+    json!({
+        "keep": ["sound/frame", "few/frame"],
+        "nodes": [rows("sound", open), limit("few", json!("sound/frame"), beside)],
+    })
+}
+
+/// Presses the button of the bar of `editor`, and returns what it asks then.
+fn run(editor: &mut Editor) -> Result<Vec<Ask>> {
+    crate::after(editor, |simulator| {
+        simulator.click("Run")?;
+        Ok(())
+    })
+}
+
+/// Returns the editor of `fields` after a Run of it was answered, and its worker.
+fn ran(fields: Value) -> Result<(Editor, Worker)> {
+    let (mut editor, mut worker) = opened(fields)?;
+    let asks = run(&mut editor)?;
+    answered(&mut editor, &mut worker, asks);
+    Ok((editor, worker))
+}
+
+/// Returns what the workers told of `document` once a collect of it gave `frames` and `written`.
+fn collected(
+    document: &Arc<Document>,
+    frames: HashMap<FrameId, std::result::Result<Head, Fault>>,
+    written: std::result::Result<(), Fault>,
+) -> Result<Told> {
+    let (known, check) = told(document)?;
+    let collected = Collected {
+        revision: 0,
+        frames,
+        written,
+        size: 0,
+    };
+    Ok(Told {
+        known: Some(known),
+        check: Some(check),
+        collected: Some(collected),
+        ..Told::default()
+    })
+}
+
+/// Returns the table of the first card of `editor`, which these files lay open.
+fn table(editor: &Editor) -> Result<&Table> {
+    let card = editor
+        .shown()
+        .cards
+        .values()
+        .next()
+        .ok_or("the file has a card")?;
+    Ok(card
+        .table
+        .as_ref()
+        .ok_or("the card has a table")?)
+}
+
+#[test]
+fn the_button_reads_check_until_the_newest_file_is_checked_and_then_run() -> Result {
+    let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+    simulator(editor.view()).find("Check")?;
+    let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
+    answered(&mut editor, &mut worker, asks);
+    simulator(editor.view()).find("Run")?;
+    Ok(())
+}
+
+#[test]
+fn a_run_asks_for_every_kept_frame_but_those_of_a_node_stopped_or_reading_one() -> Result {
+    let frames = |fields: Value| {
+        let (mut editor, _) = opened(fields)?;
+        let asks = run(&mut editor)?;
+        let [
+            Ask::Collect {
+                revision: 0,
+                frames,
+                writers,
+                ..
+            },
+        ] = asks.as_slice()
+        else {
+            return Err(format!("a Run asked {asks:?}").into());
+        };
+        assert!(writers.is_empty());
+        let frames: Vec<String> = frames
+            .iter()
+            .map(|want| {
+                want.frame
+                    .to_string()
+            })
+            .collect();
+        Ok::<_, Box<dyn std::error::Error>>(frames)
+    };
+    assert_eq!(frames(file())?, ["sound/frame", "few/frame"]);
+
+    let mut stopped = file();
+    stopped["nodes"][1]["ui"]["stopped"] = json!(true);
+    assert_eq!(frames(stopped)?, ["sound/frame"]);
+    // what reads a stopped node is left out with it
+    let mut above = file();
+    above["nodes"][0]["ui"]["stopped"] = json!(true);
+    assert_eq!(frames(above)?, Vec::<String>::new());
+    Ok(())
+}
+
+#[test]
+fn while_a_collect_is_out_the_button_reads_stop_and_then_run_again() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    let asks = run(&mut editor)?;
+    simulator(editor.view()).find("Stop")?;
+    answered(&mut editor, &mut worker, asks);
+    simulator(editor.view()).find("Run")?;
+    Ok(())
+}
+
+#[test]
+fn when_a_collect_comes_the_first_rows_of_each_frame_it_gave_are_asked() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    let asks = run(&mut editor)?;
+    let mut pages = Vec::new();
+    for ask in asks {
+        worker.answer(ask, &mut |answer| {
+            pages.extend(editor.update(Message::Told(Ok(answer))))
+        });
+    }
+    let mut asked: Vec<String> = pages
+        .iter()
+        .map(|ask| match ask {
+            Ask::Rows {
+                frame,
+                from: 0,
+                len,
+            } if *len >= 3 => frame.to_string(),
+            other => format!("{other:?}"),
+        })
+        .collect();
+    asked.sort();
+    assert_eq!(asked, ["few/frame", "sound/frame"]);
+    Ok(())
+}
+
+#[test]
+fn a_card_whose_frame_ran_is_ringed_green_and_one_that_failed_red_in_the_full_colours() -> Result {
+    let (editor, _) = ran(file())?;
+    let mut simulator = simulator(editor.view());
+    let shot = shot(&mut simulator, &light(), "gui-ran")?;
+    assert!(is_alike(
+        shot.at(SOUND.0, SOUND.1 + 200.0),
+        LIGHT.success.color
+    ));
+    assert_eq!(ring(Status::Failed, &LIGHT), Some(LIGHT.error.color));
+
+    // a frame that could not be collected has its node failed, and the card says why
+    let document = document(file())?;
+    let failed = Fault::new(Found::Plan, "no rows came");
+    let frames = [(FrameId::new("sound".into(), "frame"), Err(failed))];
+    let told = collected(&document, frames.into(), Ok(()))?;
+    let keys = Keys::new(&document);
+    let stands = |revision| {
+        let shown = Shown::new(&document, keys.of(&List::File), &told, revision);
+        let card = shown
+            .cards
+            .values()
+            .next()
+            .ok_or("the file has a card")?;
+        Ok::<_, Box<dyn std::error::Error>>((card.status, card.wrong.clone()))
+    };
+    assert_eq!(
+        stands(0)?,
+        (Status::Failed, Some("no rows came".to_owned()))
+    );
+    // a collect of an older file says nothing of the file shown
+    assert_eq!(stands(1)?, (Status::Checked, None));
+    Ok(())
+}
+
+#[test]
+fn a_kept_frame_that_ran_shows_its_rows_on_its_open_card() -> Result {
+    let (editor, _) = ran(file())?;
+    let table = table(&editor)?;
+    assert_eq!(table.columns, [("n".to_owned(), "i64".to_owned(), true)]);
+    let (count, held) = table
+        .rows
+        .as_ref()
+        .ok_or("the table has rows")?;
+    assert_eq!((*count, held.from, held.rows.height()), (3, 0, 3));
+    assert!(!table.is_old);
+    Ok(())
+}
+
+#[test]
+fn an_open_card_whose_frame_is_not_kept_shows_its_columns_and_no_rows() -> Result {
+    let mut fields = file();
+    fields["keep"] = json!(["few/frame"]);
+    // the columns are the check's, so they are shown before anything ran
+    let (editor, _) = opened(fields.clone())?;
+    assert_eq!(
+        table(&editor)?
+            .columns
+            .len(),
+        1
+    );
+    let (editor, _) = ran(fields)?;
+    let table = table(&editor)?;
+    assert_eq!((table.columns.len(), &table.rows), (1, &None));
+    Ok(())
+}
+
+#[test]
+fn the_rows_of_an_older_file_are_shown_faded_and_its_card_is_ringed_as_checked() -> Result {
+    let (mut editor, mut worker) = ran(file())?;
+    let key = Keys::new(editor.document()).of(&List::File)[1];
+    let few = editor.shown().cards[&key].put("/args/n", Some(json!(1)));
+    let asks = editor.update(Message::Edit(few));
+    answered(&mut editor, &mut worker, asks);
+    let table = table(&editor)?;
+    assert!(table.is_old && table.rows.is_some());
+    let stands: Vec<Status> = editor
+        .shown()
+        .cards
+        .values()
+        .map(|card| card.status)
+        .collect();
+    assert_eq!(
+        stands,
+        [
+            Status::Checked,
+            Status::Checked
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn the_rows_a_table_asks_for_are_asked_of_the_runner_a_page_from_the_first_of_them() -> Result {
+    let (mut editor, _) = ran(file())?;
+    let key = Keys::new(editor.document()).of(&List::File)[0];
+    let asks = editor.update(Message::Card(key, OnCard::Asked(Asked::Rows(250..260))));
+    let page = Ask::Rows {
+        frame: FrameId::new("sound".into(), "frame"),
+        from: 250,
+        len: PAGE,
+    };
+    assert_eq!(asks, [page]);
+    // a copy is not asked yet
+    let copy = Asked::Copy {
+        rows: 0..1,
+        columns: 0..1,
+    };
+    assert_eq!(editor.update(Message::Card(key, OnCard::Asked(copy))), []);
+    Ok(())
+}
+
+#[test]
+fn why_the_writers_of_a_run_did_not_write_is_said_at_the_foot_of_the_window() -> Result {
+    let document = document(file())?;
+    let unwritten = Fault::new(Found::Output, "the disk is full");
+    let told = collected(&document, HashMap::new(), Err(unwritten))?;
+    let keys = Keys::new(&document);
+    let foot = |revision| Shown::new(&document, keys.of(&List::File), &told, revision).foot;
+    assert_eq!(foot(0).as_deref(), Some("the disk is full"));
+    assert_eq!(foot(1), None);
+    Ok(())
+}

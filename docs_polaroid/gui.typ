@@ -30,7 +30,8 @@ tell apart and mend. A worker never sees a key: it is told of nodes by their ids
 == What is shown
 
 #snip("../polaroid_gui/src/shown.rs", item("Shown"))
-#snip("../polaroid_gui/src/shown/card.rs", item("Card"), item("Input"), item("Output"), item("Status"))
+#snip("../polaroid_gui/src/shown/card.rs", item("Card"), item("Input"), item("Output"))
+#snip("../polaroid_gui/src/shown/stands.rs", item("Status"))
 
 `Shown` is what the canvas draws, and it is a result: `Shown::new` makes it again from the file
 and from what the workers told, after each edit and each answer, so a view reads no file and
@@ -64,7 +65,7 @@ is of the file's own nodes.
   #example("gui/shown.rs", "a_wire_runs_from_the_output_read_to_the_input_that_reads_it")
 - *A card is checked or faulty as its node was found, and one that waits is neither.* A node
   that waits for a wire is not wrong, and its card says what it waits for.
-  #snip("../polaroid_gui/src/shown/card.rs", item("stands"))
+  #snip("../polaroid_gui/src/shown/stands.rs", item("stands"))
   #example("gui/shown.rs", "a_card_is_checked_or_faulty_as_its_node_was_found_and_one_that_waits_is_neither")
 - *A file refused as a whole still shows a card for each node, and its fault at the foot.*
   #example("gui/shown.rs", "a_file_refused_as_a_whole_still_shows_a_card_for_each_node_and_its_fault_at_the_foot")
@@ -82,7 +83,8 @@ is of the file's own nodes.
 
 == The editor
 
-#snip("../polaroid_gui/src/editor.rs", item("Editor"), item("Told"), item("Message"))
+#snip("../polaroid_gui/src/editor.rs", item("Editor"), item("Message"))
+#snip("../polaroid_gui/src/told.rs", item("Told"), item("Collected"), item("take"))
 
 All that the window holds is in `Editor`. The file is one `Document` behind a pointer, so a
 question holds it and copies nothing. `told` is what the workers answered, and `shown` follows
@@ -105,7 +107,9 @@ a worker on the test's own thread, or with none.
 
 == An edit
 
-#snip("../polaroid_gui/src/editor.rs", item("edit"), item("ask"), item("around"))
+#snip("../polaroid_gui/src/editor.rs", item("edit"))
+#snip("../polaroid_gui/src/editor/ask.rs", item("ask"))
+#snip("../polaroid_gui/src/told.rs", item("around"))
 
 The file changes one way: a part of the window tells an `Edit` (@edit), and `edit` applies it
 to a copy, which replaces the document whole. The keys follow where the nodes went. An edit of
@@ -285,18 +289,66 @@ not is kept beside the file, outlined as a warning, until the field is left.
 - *The forms of two blocks are pictured,* for the eye.
   #example("gui/form.rs", "the_forms_of_two_blocks_are_pictured")
 
+== A Run <gui-run>
+
+#snip("../polaroid_gui/src/toolbar.rs", item("Stage"), item("view"))
+#snip("../polaroid_gui/src/editor/ask.rs", item("stage"), item("run"), item("pages"), item("stopped"))
+
+A bar lies over the canvas, and so far it holds one button. A Run collects the frames the
+file keeps and has its writers write, in the second worker, so a check is answered while it
+goes (@work). What a collect gave is held in `Told` beside the check, and a card reads from
+both how it stands and what its table shows.
+
+- *The button reads Check until the newest file is checked, and then Run.* A file that is not
+  checked is not run, and the check of it is asked already, so Check takes no press.
+  #example("gui/run.rs", "the_button_reads_check_until_the_newest_file_is_checked_and_then_run")
+- *A Run asks for every kept frame, but those of a node stopped or reading one.* The writers
+  the check found are asked with them, less those that are stopped or below a stop.
+  #example("gui/run.rs", "a_run_asks_for_every_kept_frame_but_those_of_a_node_stopped_or_reading_one")
+- *While a collect is out the button reads Stop, and then Run again,* so no second Run is
+  asked beside the first. Stop takes no press until the modes are built.
+  #example("gui/run.rs", "while_a_collect_is_out_the_button_reads_stop_and_then_run_again")
+- *When a collect comes, the first rows of each frame it gave are asked.* A collect says of
+  each frame how many rows it has and what its columns are; its rows stay in the worker, and
+  the window holds one page of each.
+  #example("gui/run.rs", "when_a_collect_comes_the_first_rows_of_each_frame_it_gave_are_asked")
+- *A card whose frame ran is ringed green and one that failed red, in the full colours,* where
+  a check alone rings in the pale ones. A collect of an older file says nothing of the file
+  shown, so an edit takes the full colours back to the pale ones of its check.
+  #example("gui/run.rs", "a_card_whose_frame_ran_is_ringed_green_and_one_that_failed_red_in_the_full_colours")
+- *Why the writers of a Run did not write is said at the foot of the window.*
+  #example("gui/run.rs", "why_the_writers_of_a_run_did_not_write_is_said_at_the_foot_of_the_window")
+
+#snip("../polaroid_gui/src/shown/table.rs", item("Table"))
+#snip("../polaroid_gui/src/card/table.rs", item("table"), item("cell"))
+
+An open card ends in the table of the frame it shows, which is the toolkit's (@iced). The
+lines over it scroll in what the least of the table leaves them, which is half of the card
+under its head at the least, and the table has the rest.
+
+- *A kept frame that ran shows its rows on its open card.*
+  #example("gui/run.rs", "a_kept_frame_that_ran_shows_its_rows_on_its_open_card")
+- *An open card whose frame is not kept shows its columns and no rows.* The columns are those
+  the check found, so they are there before anything ran, and no line of words says to run.
+  #example("gui/run.rs", "an_open_card_whose_frame_is_not_kept_shows_its_columns_and_no_rows")
+- *The rows of an older file are shown faded, and its card is ringed as checked.*
+  #example("gui/run.rs", "the_rows_of_an_older_file_are_shown_faded_and_its_card_is_ringed_as_checked")
+- *The rows a table asks for are asked of the runner, a page from the first of them.* The page
+  that comes takes the place of the one held.
+  #example("gui/run.rs", "the_rows_a_table_asks_for_are_asked_of_the_runner_a_page_from_the_first_of_them")
+
 == The program
 
 #snip("../polaroid_gui/src/run.rs", item("Window"), item("run"), item("told"))
 
-#snip("../polaroid_gui/src/run.rs", item("update"))
+#snip("../polaroid_gui/src/run.rs", item("update"), item("hand"))
 
 `run` is the program around the editor, and all of the window that is not tested by a
-simulator: it starts the worker, hands it what the editor asks, hands the editor what it
-answers, and opens the window with every card in view, since the cards of a file may lie
-anywhere. The worker is this very program started again (@work), kept beside the editor so
-that it ends with the window. Its answers are read on a thread of their own and come to the
-window as messages. The title of the window is the name of the file, and nothing of the
+simulator: it starts the two workers, hands each what the editor asks of it, hands the editor
+what they answer, and opens the window with every card in view, since the cards of a file may
+lie anywhere. A worker is this very program started again (@work), kept beside the editor so
+that it ends with the window. The first checks and the second runs, and the file is opened in
+both. Their answers are read on threads of their own and come to the window as messages. The title of the window is the name of the file, and nothing of the
 program. The command line starts it as `polaroid gui <file>` (@cli).
 
 - *A worker that is lost is said at the foot of the window, and the cards stay.* A worker is

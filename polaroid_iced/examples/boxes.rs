@@ -1,7 +1,7 @@
 //! A window of 300 plain boxes on a board, wired in a chain: the toolkit to try by hand.
 
 use iced::advanced::widget::operate;
-use iced::widget::{button, canvas, column, container, row, text};
+use iced::widget::{button, column, container, row, text};
 use iced::{Element, Fill, Point, Rectangle, Size, Task, Vector, Widget};
 use polaroid_iced::theme::{self, LIGHT, spacing};
 use polaroid_iced::{Asked, Heading, View, Wire, board, card, table};
@@ -154,10 +154,7 @@ impl Boxes {
                         table(headings.into()).rows(1_000_000, 0..1_000_000, |row, column| {
                             format!("{row}:{column}")
                         });
-                    canvas(rows)
-                        .width(Fill)
-                        .height(Fill)
-                        .map(Message::Table)
+                    rows.map(Message::Table)
                         .boxed()
                 }
                 _ => text!("box {key}").boxed(),

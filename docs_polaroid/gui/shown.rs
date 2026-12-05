@@ -5,7 +5,7 @@ use polaroid_core::{FrameId, NodeId};
 use polaroid_edit::List;
 use polaroid_gui::theme::card::{LEAST, OPEN};
 use polaroid_gui::theme::tile;
-use polaroid_gui::{Card, Keys, Shown, Status};
+use polaroid_gui::{Card, Keys, Shown, Status, Told};
 use polaroid_iced::Wire;
 use serde_json::{Value, json};
 
@@ -248,7 +248,7 @@ fn before_a_worker_told_anything_the_cards_are_drawn_with_the_ports_the_file_wir
         limit("b", json!("a/frame"), json!({})),
     ] }))?;
     let keys = Keys::new(&document);
-    let shown = Shown::new(&document, keys.of(&List::File), None, None);
+    let shown = Shown::new(&document, keys.of(&List::File), &Told::default(), 0);
     assert_eq!(wires(&shown), [("a".to_owned(), 0, "b".to_owned(), 0)]);
     assert_eq!(card(&shown, "b")?.status, Status::Unknown);
     assert_eq!(shown.foot, None);

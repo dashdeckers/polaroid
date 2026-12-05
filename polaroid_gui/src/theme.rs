@@ -14,6 +14,9 @@ pub fn ring(
         Status::Unknown => None,
         Status::Checked => Some(scheme.pale(scheme.success.color)),
         Status::Faulty => Some(scheme.pale(scheme.error.color)),
+        // what ran is ringed in the full colour, and what was only checked in the pale one
+        Status::Ran => Some(scheme.success.color),
+        Status::Failed => Some(scheme.error.color),
     }
 }
 
@@ -36,6 +39,14 @@ pub mod tile {
         SIZE.width - 2.0 * PAD - GAP - control::S,
         3.0 * control::S + 2.0 * spacing::XXS,
     );
+}
+
+/// The bar over the canvas.
+pub mod bar {
+    use polaroid_iced::theme::control;
+
+    /// How tall the bar is, so the canvas begins at a place that is known.
+    pub const HEIGHT: f32 = 2.0 * control::S;
 }
 
 /// The size of a card laid open.

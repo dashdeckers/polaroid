@@ -6,7 +6,7 @@ use std::path::Path;
 use iced::event::Status;
 use iced::keyboard::{self, Key, Modifiers};
 use iced::mouse::ScrollDelta;
-use iced::widget::canvas;
+use iced::widget::container;
 use iced::{Event, Point, Widget, mouse};
 use iced_test::Simulator;
 use iced_test::simulator::press_key;
@@ -36,7 +36,7 @@ fn cells<'a>(
 /// Returns the table at the corner of the window, 400 wide: three of its columns start in view.
 fn scene<'a>(table: Table<'a>) -> impl Widget<Asked> + use<'a> {
     let height = table.least();
-    canvas(table)
+    container(table)
         .width(400)
         .height(height)
 }

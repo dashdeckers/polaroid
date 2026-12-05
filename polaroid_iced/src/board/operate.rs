@@ -8,6 +8,7 @@ use iced::advanced::layout::{Layout, Limits};
 use iced::advanced::widget::{Id, Operation, Tree};
 use iced::{Rectangle, Renderer};
 
+use super::placed::Placed;
 use super::state::State;
 use super::{Board, View};
 
@@ -75,7 +76,13 @@ where
             .state
             .downcast_ref::<State<Key>>();
         operation.container(self.id.as_ref(), bounds, viewport);
+        // the cards are laid out among themselves, and an operation asks where on the screen
+        let onto = state
+            .view
+            .onto(bounds.position());
+        let seen = *viewport * onto.inverse();
         operation.traverse(&mut |operation| {
+            let mut placed = Placed { operation, onto };
             for (built, tree) in self
                 .built
                 .iter_mut()
@@ -84,7 +91,7 @@ where
                 let layout = state.laid(&built.card, tree);
                 built
                     .content
-                    .operate(tree, layout, viewport, renderer, operation);
+                    .operate(tree, layout, &seen, renderer, &mut placed);
             }
         });
     }

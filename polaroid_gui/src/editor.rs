@@ -1,5 +1,7 @@
 //! The editor: the file, what its workers told of it, and what is shown of both.
 
+mod ask;
+
 use std::iter;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -7,12 +9,12 @@ use std::sync::Arc;
 use iced::widget::{column, container, text};
 use iced::{Element, Fill, Widget};
 use polaroid_core::Document;
-use polaroid_edit::{Around, Edit, List, apply};
+use polaroid_edit::{Edit, List, apply};
 use polaroid_iced::theme::{self, LIGHT, Scheme, size, spacing};
-use polaroid_work::{Answer, Ask, Check, Known};
+use polaroid_work::{Answer, Ask};
 
-use crate::card::{self, Typing};
-use crate::{Key, Keys, Shown, canvas};
+use crate::card::{self, Instruction, Typing};
+use crate::{Key, Keys, Shown, Told, canvas, toolbar};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -24,6 +26,8 @@ pub struct Editor {
     told: Told,
     /// Whether a check is out at the worker, so that no second one is asked beside it.
     is_checking: bool,
+    /// Whether a collect is out at the runner.
+    is_collecting: bool,
     /// What follows from the file and the answers; made again when either changes.
     shown: Shown,
     /// What is typed into a field of a card and the file does not hold.
@@ -35,13 +39,6 @@ pub struct Editor {
     scheme: &'static Scheme,
 }
 
-/// The answers the editor holds: what the file's surroundings offer, and the newest check.
-#[derive(Default)]
-struct Told {
-    known: Option<Known>,
-    check: Option<Check>,
-}
-
 /// What happens to the editor.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Message {
@@ -51,28 +48,8 @@ pub enum Message {
     Edit(Edit),
     /// Something happened on the card of this key.
     Card(Key, card::Message),
-}
-
-impl Told {
-    /// Returns what surrounds the file, by which an edit is judged: nothing until it is known.
-    fn around(&self) -> Around {
-        let around = |known: &Known| Around {
-            blocks: known
-                .blocks
-                .keys()
-                .cloned()
-                .collect(),
-            groups: known
-                .groups
-                .iter()
-                .map(|(name, group)| (name.as_str().into(), group.clone()))
-                .collect(),
-        };
-        self.known
-            .as_ref()
-            .map(around)
-            .unwrap_or_default()
-    }
+    /// The button of the bar was pressed while it read Run.
+    Run,
 }
 
 impl Editor {
@@ -88,6 +65,7 @@ impl Editor {
             revision: 0,
             told: Told::default(),
             is_checking: false,
+            is_collecting: false,
             shown: Shown::default(),
             typing: None,
             said: None,
@@ -106,37 +84,49 @@ impl Editor {
         &self.document
     }
 
+    /// Returns what it shows now of the file and of what the workers told.
+    pub fn shown(&self) -> &Shown {
+        &self.shown
+    }
+
     /// Takes in what happened, makes what is shown follow it, and returns what to ask a worker.
     pub fn update(
         &mut self,
         message: Message,
     ) -> Vec<Ask> {
+        let mut asks = Vec::new();
         match message {
-            Message::Told(Ok(Answer::Known(known))) => self.told.known = Some(known),
-            // a check of an older file is shown until that of the newest comes, which is asked now
-            Message::Told(Ok(Answer::Checked(check))) => {
-                self.told.check = Some(check);
-                self.is_checking = false;
+            Message::Told(Ok(answer)) => {
+                let is_collected = matches!(answer, Answer::Collected { .. });
+                self.is_checking &= !matches!(answer, Answer::Checked(_));
+                self.is_collecting &= !is_collected;
+                self.told
+                    .take(answer);
+                // a collect says what each frame is, and its rows are asked for a page at a time
+                if is_collected {
+                    asks = self.pages();
+                }
             }
-            Message::Told(Ok(_)) => return Vec::new(),
             Message::Told(Err(why)) => self.lost = Some(why),
             Message::Edit(edit) => self.edit(&edit),
+            Message::Run => asks.extend(self.run()),
             Message::Card(key, message) => {
                 // a card that is gone by the time its message comes says nothing
                 let card = self
                     .shown
                     .cards
                     .get(&key);
-                let edit = card.and_then(|card| card::update(&mut self.typing, key, card, message));
-                if let Some(edit) = edit {
-                    self.edit(&edit);
+                let told = card.and_then(|card| card::update(&mut self.typing, key, card, message));
+                match told {
+                    Some(Instruction::Edit(edit)) => self.edit(&edit),
+                    Some(Instruction::Ask(ask)) => asks.push(ask),
+                    None => {}
                 }
             }
         }
         self.show();
-        self.ask()
-            .into_iter()
-            .collect()
+        asks.extend(self.ask());
+        asks
     }
 
     /// Makes `edit`, the one way the file changes; one that is refused is said and changes nothing.
@@ -157,30 +147,6 @@ impl Editor {
         }
     }
 
-    /// Returns a check of the file as it stands, unless one is out or the newest held is of it.
-    fn ask(&mut self) -> Option<Ask> {
-        let is_checked = self
-            .told
-            .check
-            .as_ref()
-            .is_some_and(|check| check.revision == self.revision);
-        if is_checked || self.is_checking {
-            return None;
-        }
-        self.is_checking = true;
-        Some(Ask::Check {
-            revision: self.revision,
-            document: Arc::clone(&self.document),
-            // an open card shows what its node reads and gives, and any card may be laid open
-            shown: self
-                .document
-                .nodes
-                .iter()
-                .map(|node| node.id.clone())
-                .collect(),
-        })
-    }
-
     /// Returns the window: the canvas, over a line for the latest thing to tell of the file.
     pub fn view(&self) -> Element<'_, Message> {
         let foot = [
@@ -197,6 +163,7 @@ impl Editor {
             .padding(spacing::S)
             .width(Fill);
         column![
+            toolbar::view(self.stage()),
             canvas::view(&self.shown, &self.typing, self.scheme),
             foot
         ]
@@ -205,16 +172,9 @@ impl Editor {
 
     /// Makes what is shown again, from the file and what the workers told.
     fn show(&mut self) {
-        self.shown = Shown::new(
-            &self.document,
-            self.keys
-                .of(&List::File),
-            self.told
-                .known
-                .as_ref(),
-            self.told
-                .check
-                .as_ref(),
-        );
+        let keys = self
+            .keys
+            .of(&List::File);
+        self.shown = Shown::new(&self.document, keys, &self.told, self.revision);
     }
 }

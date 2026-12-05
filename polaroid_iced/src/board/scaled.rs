@@ -9,6 +9,7 @@ use iced::advanced::{Renderer as _, Shell, Widget, mouse, renderer};
 use iced::{Event, Point, Rectangle, Renderer, Size, Theme, Transformation, Vector};
 
 use super::Board;
+use super::placed::Placed;
 use super::state::State;
 
 impl<Key, Message> Board<'_, Key, Message>
@@ -81,9 +82,10 @@ impl<Message> Overlay<Message, Theme, Renderer> for Scaled<'_, Message> {
         renderer: &Renderer,
         operation: &mut dyn Operation,
     ) {
+        let onto = self.scale;
         self.opened
             .as_overlay_mut()
-            .operate(renderer, operation);
+            .operate(renderer, &mut Placed { operation, onto });
     }
 
     fn update(

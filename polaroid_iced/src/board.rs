@@ -7,6 +7,7 @@ mod draw;
 mod ends;
 mod gesture;
 mod operate;
+mod placed;
 mod rest;
 mod scaled;
 mod state;

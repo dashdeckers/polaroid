@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use iced::keyboard::{self, Modifiers};
 use iced::mouse::ScrollDelta;
-use iced::widget::{button, container, pick_list, text, text_input};
+use iced::widget::{button, container, pick_list, space, text, text_input};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget};
 use iced_test::selector::id;
 use polaroid_iced::theme::{self, Scheme};
@@ -439,35 +439,56 @@ fn what_a_card_opens_is_panned_and_zoomed_with_it() {
     simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 3.0 });
     let zoom = 1.1_f32.powi(3);
 
-    // the list is found among the cards, and pressed where the view draws it
-    let list = simulator
-        .find("kind")
-        .expect("the card has a list")
-        .bounds()
-        .center();
-    simulator.point_at(Point::new(
-        list.x * zoom + 50.0 * zoom,
-        list.y * zoom + 30.0 * zoom,
-    ));
-    simulator.simulate(iced_test::simulator::click());
-    // what it opens lies as far from the window's corner as the pan has moved its card
+    // the list is found where the view draws it, and so is what it opens
+    simulator
+        .click("kind")
+        .expect("the card has a list");
     let option = simulator
         .find("select")
         .expect("the list is open")
         .bounds();
-    // below its list, the first option and then this one
-    let below = bounds.y + bounds.height + option.height;
-    assert_eq!((option.x, option.y), (bounds.x + 50.0, below + 30.0));
-    simulator.point_at(Point::new(
-        option.center_x() * zoom,
-        option.center_y() * zoom,
-    ));
-    simulator.simulate(iced_test::simulator::click());
+    // as far from the window's corner as the pan has moved its card: below its list, the first
+    // option and then this one
+    let list = Point::new(bounds.x + 50.0, bounds.y + bounds.height + 30.0);
+    let below = Point::new(list.x * zoom, list.y * zoom + option.height);
+    assert!(
+        option
+            .position()
+            .distance(below)
+            < 0.01,
+        "{option:?}"
+    );
+    simulator
+        .click("select")
+        .expect("the option is in view");
 
     let told: Vec<_> = simulator
         .into_messages()
         .collect();
     assert_eq!(told, [Message::Picked("select")]);
+}
+
+#[test]
+fn what_a_card_holds_is_found_where_it_is_drawn_on_a_board_away_from_the_corner() -> Result {
+    let built = Cell::new(0);
+    let under = iced::widget::column![
+        space().height(SIDE),
+        scene(0..2, &built)
+    ];
+    let mut simulator = simulator(under);
+    let found = simulator
+        .find("press 1")?
+        .bounds();
+    assert!(
+        Rectangle::new(corner(1) + Vector::new(0.0, SIDE), Size::new(SIDE, SIDE))
+            .contains(found.center())
+    );
+    simulator.click("press 1")?;
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Message::Pressed(1)]);
+    Ok(())
 }
 
 #[test]

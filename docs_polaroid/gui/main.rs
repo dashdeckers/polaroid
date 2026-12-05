@@ -5,6 +5,7 @@ mod editor;
 mod form;
 mod keys;
 mod open;
+mod run;
 mod shown;
 
 use std::collections::VecDeque;
@@ -16,7 +17,7 @@ use polaroid_core::Document;
 use polaroid_edit::List;
 use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::GAP;
-use polaroid_gui::{Editor, Keys, Message, Shown};
+use polaroid_gui::{Editor, Keys, Message, Shown, Told};
 use polaroid_work::{Answer, Ask, Check, Known, Worker};
 use polars::VERSION;
 use serde_json::{Value, json};
@@ -96,12 +97,12 @@ fn shown(fields: Value) -> Result<Shown> {
     let document = document(fields)?;
     let (known, check) = told(&document)?;
     let keys = Keys::new(&document);
-    Ok(Shown::new(
-        &document,
-        keys.of(&List::File),
-        Some(&known),
-        Some(&check),
-    ))
+    let told = Told {
+        known: Some(known),
+        check: Some(check),
+        ..Told::default()
+    };
+    Ok(Shown::new(&document, keys.of(&List::File), &told, 0))
 }
 
 /// Returns a table of three rows as the node `id`, with what `ui` says of it.
@@ -123,11 +124,15 @@ fn limit(
 }
 
 /// Where the card that these tests lay open stands, and the first card of most files.
-const SOUND: (f32, f32) = (20.0, 20.0);
+const SOUND: (f32, f32) = (20.0, 20.0 + BAR);
+
+/// How far under the top of the window the canvas begins: a place of the window is that far
+/// below the place a node's `ui` says.
+const BAR: f32 = polaroid_gui::theme::bar::HEIGHT;
 
 /// Returns the `ui` of a card at `SOUND` with `more` in it.
 fn at_sound(more: Value) -> Value {
-    let mut ui = json!({ "x": SOUND.0, "y": SOUND.1 });
+    let mut ui = json!({ "x": SOUND.0, "y": SOUND.1 - BAR });
     ui.as_object_mut()
         .into_iter()
         .zip(more.as_object())
@@ -140,7 +145,7 @@ fn laid() -> (Value, Value) {
     let beside = SOUND.0 + OPEN.width + GAP;
     (
         at_sound(json!({ "open": true })),
-        json!({ "x": beside, "y": SOUND.1 }),
+        json!({ "x": beside, "y": SOUND.1 - BAR }),
     )
 }
 

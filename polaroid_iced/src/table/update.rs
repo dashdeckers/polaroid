@@ -1,14 +1,14 @@
 //! What a table makes of an event: the wheel scrolls it, a drag selects cells, Ctrl+C copies.
 
 use iced::keyboard::{self, Key};
-use iced::widget::canvas::{Action, Event};
-use iced::{Point, Rectangle, mouse};
+use iced::widget::Action;
+use iced::{Event, Point, Rectangle, mouse};
 
 use super::{Asked, Table, View};
 use crate::theme::table::{COLUMN, NOTCH, ROW};
 
 impl Table<'_> {
-    /// Scrolls or selects as `event` has it, and returns what that asks of the canvas.
+    /// Scrolls or selects as `event` has it, and returns what that asks for.
     pub(super) fn react(
         &self,
         view: &mut View,

@@ -3,12 +3,11 @@
 mod draw;
 mod update;
 mod view;
+mod widget;
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 
-use iced::widget::canvas;
-use iced::{Rectangle, Renderer, Theme, mouse};
 pub use view::View;
 
 use crate::theme::table::{HEADER, ROW};
@@ -34,7 +33,7 @@ pub struct Heading<'a> {
     pub is_numeric: bool,
 }
 
-/// Returns a table of these columns and no rows, to draw on a canvas.
+/// Returns a table of these columns and no rows, which fills what it is given.
 pub fn table(columns: Vec<Heading<'_>>) -> Table<'_> {
     Table {
         key: 0,
@@ -117,60 +116,5 @@ impl<'a> Table<'a> {
         self.rows
             .as_ref()
             .map_or(0, |rows| rows.count)
-    }
-}
-
-impl canvas::Program<Asked> for Table<'_> {
-    type State = View;
-
-    fn update(
-        &self,
-        view: &mut View,
-        event: &canvas::Event,
-        bounds: Rectangle,
-        cursor: mouse::Cursor,
-    ) -> Option<canvas::Action<Asked>> {
-        if view.of != self.of() {
-            *view = View {
-                of: self.of(),
-                modifiers: view.modifiers,
-                ..View::default()
-            };
-        }
-        let body = self.body(view, bounds.size());
-        self.react(view, event, bounds, body, cursor)
-            .or_else(|| {
-                self.lacks(view, body)
-                    .map(canvas::Action::publish)
-            })
-    }
-
-    fn draw(
-        &self,
-        view: &View,
-        renderer: &Renderer,
-        theme: &Theme,
-        bounds: Rectangle,
-        _cursor: mouse::Cursor,
-    ) -> Vec<canvas::Geometry> {
-        // a view of another table, which no event has made this one's yet, is not drawn from
-        let fresh = View::default();
-        let view = match view.of == self.of() {
-            true => view,
-            false => &fresh,
-        };
-        vec![self.paint(view, renderer, theme, bounds.size())]
-    }
-
-    fn mouse_interaction(
-        &self,
-        _view: &View,
-        bounds: Rectangle,
-        cursor: mouse::Cursor,
-    ) -> mouse::Interaction {
-        match cursor.is_over(bounds) {
-            true => mouse::Interaction::Cell,
-            false => mouse::Interaction::None,
-        }
     }
 }

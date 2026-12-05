@@ -113,6 +113,13 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
   outside its card; the board hands it on drawn at the card's zoom, and taking a press where it
   is drawn.
   #example("iced/board.rs", "what_a_card_opens_is_panned_and_zoomed_with_it")
+- *What a card holds is found where it is drawn, on a board away from the window's corner too.*
+  An operation asks each widget where it is, and a test finds a text to press by one. The cards
+  are laid out among themselves, so the board tells an operation each place as the view puts
+  it on the screen, and so does what a card opens. Until the window had a bar over its board
+  the two were the same, and a press of a test landed above its mark once they were not.
+  #snip("../polaroid_iced/src/board/placed.rs", item("Placed"))
+  #example("iced/board.rs", "what_a_card_holds_is_found_where_it_is_drawn_on_a_board_away_from_the_corner")
 - *A board asked to fit shows all its cards in its middle.* The window changes the view by an
   operation, as it scrolls a scrollable by one, and holds no view of its own to set. The cards
   are never drawn larger than they are for it.
@@ -257,8 +264,10 @@ tree, and asks the field before and after each event whether it has the focus.
 #snip("../polaroid_iced/src/table.rs", item("Asked"), item("Heading"), item("table", body: false), item("rows", body: false))
 
 The table shows a frame of any size on a card: columns under their names and kinds, rows
-numbered on the left. It is a program for iced's canvas, and draws the cells in view and no
-others, so a frame of a million rows costs what a screen of them does. It is the old editor's
+numbered on the left. It is a widget that fills what it is given, and draws the cells in view
+and no others, so a frame of a million rows costs what a screen of them does. It draws its
+stripes and its lines of text itself and not on iced's canvas, whose text the software renderer
+cuts off on a board that is not in the window's corner. It is the old editor's
 table with three things mended. It holds a part of its rows and asks for the rest as they come
 into view, where the old one was given every cell. It asks for cells to be copied by their rows
 and columns, since the text of rows it does not hold is the worker's to give. And it takes a key.

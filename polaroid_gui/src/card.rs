@@ -5,6 +5,7 @@ mod form;
 mod head;
 mod open;
 mod ports;
+mod table;
 mod tile;
 
 use iced::widget::text::{Ellipsis, Wrapping};
@@ -12,13 +13,16 @@ use iced::widget::{Button, Container, Space, Text, container, row, space, text};
 use iced::{Center, Element, Fill, FillPortion, Widget, padding};
 use polaroid_core::{FrameId, Pointer};
 use polaroid_edit::Edit;
+use polaroid_iced::table::Asked;
 use polaroid_iced::theme::{self, font, size, spacing};
+use polaroid_work::Ask;
 
 use self::controls::kept;
 use self::open::open;
 use self::tile::tile;
 use crate::theme::card::{CONTROL, LABEL};
 use crate::theme::tile::{GAP, PLATE};
+use crate::told::PAGE;
 use crate::{Card, Key};
 
 /// What happens on a card.
@@ -34,6 +38,15 @@ pub enum Message {
     Wrote(Pointer, String, Option<Edit>),
     /// The field that was typed into lost the focus.
     Left,
+    /// Its table asked for this.
+    Asked(Asked),
+}
+
+/// What a card has the editor do.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Instruction {
+    Edit(Edit),
+    Ask(Ask),
 }
 
 /// What is typed into a field of a card and the file does not hold: of its id, or of an arg.
@@ -45,20 +58,35 @@ pub struct Typing {
     pub text: String,
 }
 
-/// Takes in what happened on `card`, which is that of `key`: returns the edit it makes, if any.
+/// Takes in what happened on `card`, which is that of `key`: returns what the editor is to do.
 pub fn update(
     typing: &mut Option<Typing>,
     key: Key,
     card: &Card,
     message: Message,
-) -> Option<Edit> {
+) -> Option<Instruction> {
     let typed = |at, text| Some(Typing { key, at, text });
     match message {
-        Message::Edit(edit) => return Some(edit),
+        Message::Edit(edit) => return Some(Instruction::Edit(edit)),
+        // the rows in view that are not held are asked for, a page from the first of them
+        Message::Asked(Asked::Rows(rows)) => {
+            let frame = card
+                .table
+                .as_ref()?
+                .frame
+                .clone();
+            return Some(Instruction::Ask(Ask::Rows {
+                frame,
+                from: rows.start,
+                len: PAGE.max(rows.len()),
+            }));
+        }
+        // a copy and the row of a plot come with later steps
+        Message::Asked(_) => {}
         Message::Typed(text) => *typing = typed(None, text),
         Message::Wrote(at, text, edit) => {
             *typing = typed(Some(at), text);
-            return edit;
+            return edit.map(Instruction::Edit);
         }
         Message::Left => {
             *typing = typing
@@ -71,12 +99,8 @@ pub fn update(
                 .as_ref()
                 .filter(|typing| typing.key == key && typing.at.is_none())?;
             let spot = card.spot.clone();
-            return Some(Edit::RenameNode(
-                spot,
-                id.text
-                    .as_str()
-                    .into(),
-            ));
+            let id = id.text.as_str();
+            return Some(Instruction::Edit(Edit::RenameNode(spot, id.into())));
         }
     }
     None

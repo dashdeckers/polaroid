@@ -46,9 +46,18 @@ fn styled(
         Status::Pressed => opacity::PRESSED,
         Status::Active | Status::Disabled => 0.0,
     };
+    // a button that takes no press is drawn faded
+    let fade = match status {
+        Status::Disabled => opacity::DISABLED,
+        _ => 1.0,
+    };
     Style {
-        background: Some(over(container, content, layer).into()),
-        text_color: content,
+        background: Some(
+            over(container, content, layer)
+                .scale_alpha(fade)
+                .into(),
+        ),
+        text_color: content.scale_alpha(fade),
         border: border::rounded(radius::FULL),
         ..Style::default()
     }

@@ -10,7 +10,7 @@ use polaroid_work::Ask;
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, shot, simulator};
-use crate::{Result, SOUND, after, laid, limit, opened, press, rows};
+use crate::{BAR, Result, SOUND, after, laid, limit, opened, press, rows};
 
 /// Returns a group of two inputs that gives the two outputs `all` and `one`.
 fn pair() -> Value {
@@ -215,7 +215,7 @@ fn an_open_card_says_what_its_block_says_of_itself_and_is_pictured() -> Result {
     let (open, beside) = laid();
     let mut open = open;
     open["h"] = json!(200);
-    let below = json!({ "x": SOUND.0, "y": SOUND.1 + 220.0, "open": true, "h": 240 });
+    let below = json!({ "x": SOUND.0, "y": SOUND.1 - BAR + 220.0, "open": true, "h": 240 });
     let fields = json!({
         "groups": { "pair": pair() },
         "keep": ["both/one"],

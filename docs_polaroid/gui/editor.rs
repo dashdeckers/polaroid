@@ -13,7 +13,7 @@ use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, is_alike, shot, simulator};
-use crate::{Result, answered, document, limit, opened, rows, shown};
+use crate::{BAR, Result, answered, document, limit, opened, rows, shown};
 
 /// Returns the edit that puts `value` at `at` of the node that stands at `node` of the file.
 fn put(
@@ -56,12 +56,13 @@ fn file() -> Value {
     ] })
 }
 
-/// Returns the point in the middle of the top edge of a tile whose corner is at `x` and `y`.
+/// Returns the point of the window in the middle of the top edge of a tile that its node's `ui`
+/// puts at `x` and `y`.
 fn edge(
     x: f32,
     y: f32,
 ) -> (f32, f32) {
-    (x + tile::SIZE.width / 2.0, y + 1.0)
+    (x + tile::SIZE.width / 2.0, y + BAR + 1.0)
 }
 
 /// Returns the check of `document` at `revision` as an editor asks it: with every node in detail.
@@ -208,8 +209,11 @@ fn a_tile_dragged_is_put_where_it_was_let_go_in_whole_numbers_and_nothing_is_ask
     let mut simulator = simulator(editor.view());
     drag(
         &mut simulator,
-        (60.0, 60.0),
-        &[(100.0, 90.0), (160.4, 110.7)],
+        (60.0, 60.0 + BAR),
+        &[
+            (100.0, 90.0 + BAR),
+            (160.4, 110.7 + BAR),
+        ],
         true,
     );
     let moved: Vec<Message> = simulator
@@ -263,7 +267,7 @@ fn what_is_wrong_with_a_node_is_said_while_the_cursor_rests_on_its_tile() -> Res
             .find(wrong)
             .is_err()
     );
-    let position = Point::new(350.0, 80.0);
+    let position = Point::new(350.0, 80.0 + BAR);
     simulator.point_at(position);
     simulator.simulate([Event::Mouse(
         mouse::Event::CursorMoved { position },

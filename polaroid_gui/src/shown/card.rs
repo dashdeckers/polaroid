@@ -1,22 +1,16 @@
 //! One card's facts: all that its view needs of its node, and the edits that are made of it.
 
 use iced::{Point, Rectangle, Size};
-use polaroid_core::{Document, Fault, FrameId, Node, NodeId, State};
+use polaroid_core::{Document, FrameId, Node, NodeId};
 use polaroid_edit::{Edit, Place, Root, Spot};
-use polaroid_work::{Check, Found, Known};
+use polaroid_work::Known;
 use serde_json::{Value, json};
 
-use super::Form;
 use super::ports::ports;
+use super::stands::stands;
+use super::{Form, Status, Table};
+use crate::Told;
 use crate::theme::{card, tile};
-
-/// How a node stands: not known or waiting for a wire, checked, or faulty.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Status {
-    Unknown,
-    Checked,
-    Faulty,
-}
 
 /// An input of a card: its name, and the frame it reads where it is wired.
 #[derive(Clone, Debug, PartialEq)]
@@ -54,6 +48,8 @@ pub struct Card {
     pub is_stopped: bool,
     /// Its form where it is open; a tile has none.
     pub form: Form,
+    /// The table of the output it shows, where it is open and the columns are told.
+    pub table: Option<Table>,
 }
 
 impl Card {
@@ -63,16 +59,16 @@ impl Card {
         node: &Node,
         place: Point,
         document: &Document,
-        known: Option<&Known>,
-        check: Option<&Check>,
+        told: &Told,
+        revision: u64,
     ) -> Card {
+        let (known, check) = (told.known.as_ref(), told.check.as_ref());
         let (inputs, outputs) = ports(node, document, known);
         let found = check.and_then(|check| {
             check
                 .nodes
                 .get(&node.id)
         });
-        let (status, wrong) = stands(found);
         let ui = |key: &str| node.ui.get(key);
         let is_set = |key: &str| ui(key).and_then(Value::as_bool) == Some(true);
         let side = |key: &str, open: f32, least: f32| {
@@ -118,6 +114,16 @@ impl Card {
                 frame,
             }
         };
+        let outputs: Vec<Output> = outputs
+            .into_iter()
+            .map(output)
+            .collect();
+        let shows = shows.unwrap_or_default();
+        let (status, wrong) = stands(found, &outputs, told, revision);
+        let table = outputs
+            .get(shows)
+            .filter(|_| is_open)
+            .and_then(|output| Table::new(output, told, revision));
         Card {
             spot,
             id: node.id.clone(),
@@ -134,13 +140,11 @@ impl Card {
                 .enumerate()
                 .map(input)
                 .collect(),
-            outputs: outputs
-                .into_iter()
-                .map(output)
-                .collect(),
-            shows: shows.unwrap_or_default(),
+            outputs,
+            shows,
             is_stopped: is_set("stopped"),
             form,
+            table,
         }
     }
 
@@ -189,16 +193,4 @@ fn help(
     referred["description"]
         .as_str()
         .map(str::to_owned)
-}
-
-/// Returns how a node stands as a check `found` it, and why it is faulty or what it waits for.
-fn stands(found: Option<&Found>) -> (Status, Option<String>) {
-    let why = |fault: &Fault| Some(fault.why.clone());
-    match found.map(|found| &found.state) {
-        Some(State::Sound) => (Status::Checked, None),
-        Some(State::Faulty(fault)) => (Status::Faulty, why(fault)),
-        // a node that waits for a wire is not wrong
-        Some(State::Incomplete(fault)) => (Status::Unknown, why(fault)),
-        None => (Status::Unknown, None),
-    }
 }

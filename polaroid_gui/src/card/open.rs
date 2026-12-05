@@ -1,7 +1,7 @@
 //! A card laid open: its plate and controls where its tile has them, its head, and its lines.
 
 use iced::widget::{column, container, opaque, row, scrollable, text};
-use iced::{Element, Fill, Theme, Widget};
+use iced::{Element, Fill, Shrink, Theme, Widget};
 use polaroid_core::FrameId;
 use polaroid_iced::theme::{self, size, spacing};
 
@@ -9,9 +9,10 @@ use super::controls::controls;
 use super::form::form;
 use super::head::head;
 use super::ports::{inputs, outputs};
+use super::table::table;
 use super::{Message, Typing, block, plate};
 use crate::Card;
-use crate::theme::tile::{GAP, PAD};
+use crate::theme::tile::{GAP, PAD, PLATE};
 
 /// Returns `card` laid open: its head, what its block says, its ports, and what is wrong with it.
 pub fn open<'a>(
@@ -50,12 +51,15 @@ pub fn open<'a>(
     )
     .spacing(GAP);
     // a press on what lies under the head is the card's own, so the card is dragged by its head
-    let lines = opaque(
-        scrollable(lines)
-            .spacing(spacing::XS)
-            .height(Fill),
-    );
-    container(column![top, lines].spacing(GAP))
+    let lines = opaque(scrollable(lines).spacing(spacing::XS));
+    // the lines scroll in what the table's least leaves them, which is half at the least
+    let under = card.bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;
+    let (table, most) = match table(card) {
+        Some((table, least)) => (Some(table), Shrink.max(under - least.min(under / 2.0))),
+        None => (None, Fill),
+    };
+    let lines = container(lines).height(most);
+    container(column![top, lines, table].spacing(GAP))
         .padding(PAD)
         .width(Fill)
         .height(Fill)

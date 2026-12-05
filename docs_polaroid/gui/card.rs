@@ -9,18 +9,18 @@ use polaroid_work::Ask;
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{is_alike, shot, simulator};
-use crate::{Result, SOUND, at_sound, dragged, limit, opened, press, rows};
+use crate::{BAR, Result, SOUND, at_sound, dragged, limit, opened, press, rows};
 
 /// Where the other cards of `file` lie: a limit that waits, and what no block is.
-const LOOSE: (f32, f32) = (300.0, 20.0);
-const ODD: (f32, f32) = (20.0, 300.0);
+const LOOSE: (f32, f32) = (300.0, 20.0 + BAR);
+const ODD: (f32, f32) = (20.0, 300.0 + BAR);
 
 /// Returns a table, a limit that waits for a wire, and a node of what is no block.
 fn file(sound: Value) -> Value {
     json!({ "nodes": [
         rows("sound", sound),
-        limit("loose", json!(null), json!({ "x": LOOSE.0, "y": LOOSE.1 })),
-        { "id": "odd", "block": "no_such_block", "ui": { "x": ODD.0, "y": ODD.1 } },
+        limit("loose", json!(null), json!({ "x": LOOSE.0, "y": LOOSE.1 - BAR })),
+        { "id": "odd", "block": "no_such_block", "ui": { "x": ODD.0, "y": ODD.1 - BAR } },
     ] })
 }
 

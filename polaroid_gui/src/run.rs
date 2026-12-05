@@ -1,4 +1,4 @@
-//! The program around the editor: its window, and the worker it keeps in a child process.
+//! The program around the editor: its window, and the two workers it keeps in child processes.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -10,13 +10,14 @@ use iced::{Element, Task};
 use polaroid_core::Document;
 use polaroid_iced::board::fit;
 use polaroid_iced::theme;
-use polaroid_work::{Answers, Child};
+use polaroid_work::{Answers, Ask, Child};
 
 use crate::canvas::BOARD;
 use crate::{Editor, Message};
 
-/// The editor, and the worker that checks its file, kept so that it ends with the window.
-type Window = (Editor, Option<Child>);
+/// The editor and its two workers, the one that checks before the one that runs, kept so that
+/// they end with the window; none where they could not be started.
+type Window = (Editor, Vec<Child>);
 
 /// Runs the window on `document`, the pipeline file at `path`, with the plugins `allow` allowed.
 pub fn run(
@@ -36,19 +37,28 @@ pub fn run(
     let boot = move || {
         let (mut editor, asks) =
             Editor::open(Arc::clone(&document), Some(path.clone()), allow.clone());
-        let (checker, told) = match Child::start(&program) {
-            Ok((checker, answers)) => {
-                asks.into_iter()
-                    .for_each(|ask| checker.ask(ask));
-                (Some(checker), Task::stream(told(answers)))
+        let started: Result<Vec<_>, _> = [(); 2]
+            .iter()
+            .map(|()| Child::start(&program))
+            .collect();
+        let (workers, told) = match started {
+            Ok(started) => {
+                let (workers, answers): (Vec<_>, Vec<_>) = started
+                    .into_iter()
+                    .unzip();
+                hand(&workers, asks);
+                let told = answers
+                    .into_iter()
+                    .map(|answers| Task::stream(told(answers)));
+                (workers, Task::batch(told))
             }
             Err(why) => {
                 editor.update(Message::Told(Err(why)));
-                (None, Task::none())
+                (Vec::new(), Task::none())
             }
         };
         // the cards of a file lie anywhere, so the window opens with all of them in view
-        ((editor, checker), Task::batch([told, operate(fit(BOARD))]))
+        ((editor, workers), Task::batch([told, operate(fit(BOARD))]))
     };
     iced::application(boot, update, view)
         .settings(theme::settings())
@@ -58,16 +68,33 @@ pub fn run(
         .map_err(|e| format!("the window could not be opened: {e}"))
 }
 
-/// Takes in what happened to the editor, and hands its worker what it asks then.
+/// Takes in what happened to the editor, and hands its workers what it asks then.
 fn update(
-    (editor, checker): &mut Window,
+    (editor, workers): &mut Window,
     message: Message,
 ) {
-    let asks = editor.update(message);
-    // what is asked of a worker that could not be started is asked of no one
-    if let Some(checker) = checker {
-        asks.into_iter()
-            .for_each(|ask| checker.ask(ask));
+    hand(workers, editor.update(message));
+}
+
+/// Hands each of `asks` to the worker it is for: the file is opened in both, a check and a try
+/// are the first one's, and all that is of a collect the second one's, so a check never waits.
+fn hand(
+    workers: &[Child],
+    asks: Vec<Ask>,
+) {
+    // what is asked of workers that could not be started is asked of no one
+    let [checker, runner] = workers else {
+        return;
+    };
+    for ask in asks {
+        match ask {
+            Ask::Open { .. } => {
+                checker.ask(ask.clone());
+                runner.ask(ask);
+            }
+            Ask::Check { .. } | Ask::Try { .. } => checker.ask(ask),
+            _ => runner.ask(ask),
+        }
     }
 }
 
