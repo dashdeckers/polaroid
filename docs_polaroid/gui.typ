@@ -30,7 +30,7 @@ tell apart and mend. A worker never sees a key: it is told of nodes by their ids
 == What is shown
 
 #snip("../polaroid_gui/src/shown.rs", item("Shown"))
-#snip("../polaroid_gui/src/shown/card.rs", item("Card"), item("Status"))
+#snip("../polaroid_gui/src/shown/card.rs", item("Card"), item("Input"), item("Output"), item("Status"))
 
 `Shown` is what the canvas draws, and it is a result: `Shown::new` makes it again from the file
 and from what the workers told, after each edit and each answer, so a view reads no file and
@@ -151,6 +151,13 @@ nothing else, so a card has no state and no `update` of its own yet.
 - *What is wrong with a node is said while the cursor rests on its tile.*
   #example("gui/editor.rs", "what_is_wrong_with_a_node_is_said_while_the_cursor_rests_on_its_tile")
 
+- *A card shows the output its `ui` names, and says its block's help and whether it is on.*
+  The `frame` of a node's `ui` names the output shown, and one the node has not is the first.
+  The help is the doc comment of the block, which its schema carries. A node is off by a plain
+  `false`, or by a name that a check resolved to it.
+  #snip("../polaroid_gui/src/shown/card.rs", item("help"), item("shown"))
+  #example("gui/shown.rs", "a_card_shows_the_output_its_ui_names_and_says_its_blocks_help_and_whether_it_is_on")
+
 == The controls of a card, and the card laid open
 
 #snip("../polaroid_gui/src/card/controls.rs", item("controls"))
@@ -161,8 +168,8 @@ The three controls are the small table, which keeps the frame the card shows, th
 which stops its node, and the arrow, which lays the card open or closes it. They stand at the
 same place on a tile and on the open card, as the plate does, so a card does not jump under
 the cursor when it opens. The open card has its id and the name of its block beside them, a
-cross that removes its node, and under them what is wrong with the node; its form and its
-table come next. What a node's `ui` says with a tick is put as `true` and taken out again, so
+cross that removes its node, and under them its lines (@gui-head); its form and its table
+come next. What a node's `ui` says with a tick is put as `true` and taken out again, so
 a card that is closed and not stopped says nothing of either.
 
 - *The arrow lays a tile open and closes the open card, and nothing is asked:* it is the `open`
@@ -190,6 +197,43 @@ a card that is closed and not stopped says nothing of either.
 - *A control that is on is filled,* as the picture of a tile with a kept frame and a stopped
   node, and of an open card, shows.
   #example("gui/card.rs", "a_tile_with_a_kept_frame_and_a_stopped_one_and_an_open_card_are_pictured")
+
+== The head and the lines of an open card <gui-head>
+
+#snip("../polaroid_gui/src/card.rs", item("Message"), item("Typing"), item("update"))
+#snip("../polaroid_gui/src/card/head.rs", item("head"))
+
+A card tells what happens on it as a message of its own, which the canvas hands on with the
+key of the card. Most of them are an edit. The others are of the field of its id, the one
+thing of a card that the file does not hold: what is typed there. Only one field has the
+focus, so the editor keeps one text and the key of its card, and no state for each card.
+
+- *An id typed is given with Enter, and what read its node reads it still.* The field is
+  outlined as a warning while it holds another id than the node's.
+  #example("gui/card.rs", "an_id_typed_is_given_with_enter_and_what_read_its_node_reads_it_still")
+- *What is typed for an id stays in its field, and is dropped when the field is left,* so the
+  field shows the id again. An id that the core refuses stays too, and the foot says why.
+  #example("gui/card.rs", "what_is_typed_for_an_id_stays_in_its_field_and_is_dropped_when_the_field_is_left")
+- *The switch of an open card switches its node off and on again.* Off is a plain `false`,
+  and on takes `enabled` out of the node, since a node is on where its file says nothing.
+  #example("gui/card.rs", "the_switch_of_an_open_card_switches_its_node_off_and_on_again")
+
+#snip("../polaroid_gui/src/card/ports.rs", item("inputs"), item("outputs"))
+
+Under the head an open card says what its block says of itself, and has a line for each
+input and, where its node gives several frames, for each output. These lines scroll where the
+card is too small for them, and a press among them is the card's own: the card is dragged by
+its head and its plate.
+
+- *An input of an open card picks the frame it reads from those of the other nodes.* An input
+  that reads nothing is outlined as an error.
+  #example("gui/card.rs", "an_input_of_an_open_card_picks_the_frame_it_reads_from_those_of_the_other_nodes")
+- *Each of several outputs has a line whose name shows it and whose table keeps it.* The name
+  of the output shown is filled, and the small table beside the plate is left out, since each
+  line has its own.
+  #example("gui/card.rs", "each_of_several_outputs_has_a_line_whose_name_shows_it_and_whose_table_keeps_it")
+- *An open card says what its block says of itself,* as the picture of two open cards shows.
+  #example("gui/card.rs", "an_open_card_says_what_its_block_says_of_itself_and_is_pictured")
 
 == The program
 

@@ -227,6 +227,31 @@ with the colour of its content laid over it while it is hovered or pressed.
   and is in the colour of an error whatever it is told.
   #example("iced/sign.rs", "a_sign_is_filled_with_the_primary_colour_while_it_is_on_and_a_cross_is_never")
 
+== Fields
+
+#snip("../polaroid_iced/src/field.rs", item("field"), item("pick"))
+#snip("../polaroid_iced/src/theme/field.rs", item("Tone"), item("field"))
+
+A field to type in and a list to pick from are iced's own, drawn alike: a well with an
+outline. The outline says how the value stands before it says what the field is doing, so a
+value that is refused stays outlined as an error while it is typed in.
+
+- *A field is outlined as its value stands, and a default is written quietly.*
+  #example("iced/field.rs", "a_field_is_outlined_as_its_value_stands_and_a_default_is_written_quietly")
+- *A pick shows its placeholder until it holds one of what it offers, and tells a pick.*
+  #example("iced/field.rs", "a_pick_shows_its_placeholder_until_it_holds_one_of_what_it_offers_and_tells_a_pick")
+
+#snip("../polaroid_iced/src/leave.rs", item("leave"), item("is_focused"), item("update"))
+
+iced's field tells what is typed into it and that Enter was pressed, and not that it was
+left. `leave` wraps a field and tells that: it is the field to all else, with the field's own
+tree, and asks the field before and after each event whether it has the focus.
+
+- *A field tells what is typed into it, and that it is left when it loses the focus.*
+  #example("iced/field.rs", "a_field_tells_what_is_typed_into_it_and_that_it_is_left_when_it_loses_the_focus")
+- *A field that never had the focus is not left.*
+  #example("iced/field.rs", "a_field_that_never_had_the_focus_is_not_left")
+
 == The table
 
 #snip("../polaroid_iced/src/table.rs", item("Asked"), item("Heading"), item("table", body: false), item("rows", body: false))

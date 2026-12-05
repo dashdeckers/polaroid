@@ -1,40 +1,54 @@
-//! A card laid open: its plate and controls where its tile has them, and its head beside them.
+//! A card laid open: its plate and controls where its tile has them, its head, and its lines.
 
-use iced::widget::{column, container, row, text};
-use iced::{Center, Element, Fill, Widget};
-use polaroid_edit::Edit;
+use iced::widget::{column, container, opaque, row, scrollable, text};
+use iced::{Element, Fill, Theme, Widget};
+use polaroid_core::FrameId;
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{Sign, signed};
 
 use super::controls::controls;
-use super::{block, id, plate};
+use super::head::head;
+use super::ports::{inputs, outputs};
+use super::{Message, block, plate};
 use crate::Card;
 use crate::theme::tile::{GAP, PAD};
 
-/// Returns `card` laid open: its id and the cross that removes its node, and what is wrong.
-pub fn open(card: &Card) -> Element<'_, Edit> {
-    let list = card
-        .spot
-        .list
-        .clone();
-    let cross = signed(Sign::Cross, false).on_press(Edit::Remove(list, vec![card.spot.at]));
-    let head = row![id(card), cross]
-        .spacing(GAP)
-        .align_y(Center);
+/// Returns `card` laid open: its head, what its block says, its ports, and what is wrong with it.
+pub fn open<'a>(
+    card: &'a Card,
+    typed: Option<&'a str>,
+    frames: &'a [FrameId],
+) -> Element<'a, Message> {
+    let fine = |said: &'a Option<String>, style: fn(&Theme) -> text::Style| {
+        let said = text(said.as_deref()?)
+            .size(size::NOTE)
+            .style(style);
+        Some(said.boxed())
+    };
     let top = row![
         plate(),
         controls(card),
-        column![head, block(card)].spacing(spacing::XXS)
+        column![head(card, typed), block(card)].spacing(spacing::XXS)
     ]
     .spacing(GAP);
-    let wrong = card
-        .wrong
-        .as_deref()
-        .unwrap_or_default();
-    let wrong = text(wrong)
-        .size(size::NOTE)
-        .style(theme::text::error);
-    container(column![top, wrong].spacing(GAP))
+    let lines = [
+        fine(&card.help, theme::text::muted),
+        Some(inputs(card, frames).boxed()),
+        Some(outputs(card).boxed()),
+        fine(&card.wrong, theme::text::error),
+    ];
+    let lines = column(
+        lines
+            .into_iter()
+            .flatten(),
+    )
+    .spacing(GAP);
+    // a press on what lies under the head is the card's own, so the card is dragged by its head
+    let lines = opaque(
+        scrollable(lines)
+            .spacing(spacing::XS)
+            .height(Fill),
+    );
+    container(column![top, lines].spacing(GAP))
         .padding(PAD)
         .width(Fill)
         .height(Fill)

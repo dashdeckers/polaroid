@@ -11,7 +11,8 @@ use polaroid_edit::{Around, Edit, List, apply};
 use polaroid_iced::theme::{self, LIGHT, Scheme, size, spacing};
 use polaroid_work::{Answer, Ask, Check, Known};
 
-use crate::{Keys, Shown, canvas};
+use crate::card::{self, Typing};
+use crate::{Key, Keys, Shown, canvas};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -25,8 +26,12 @@ pub struct Editor {
     is_checking: bool,
     /// What follows from the file and the answers; made again when either changes.
     shown: Shown,
-    /// The latest thing to tell at the foot of the window: a lost worker, or an edit refused.
+    /// What is typed into the field of an id, which the file does not hold until Enter.
+    typing: Typing,
+    /// Why the newest edit was refused, for the foot of the window, until one is made.
     said: Option<String>,
+    /// Why the worker is lost, if it is: nothing is checked from then on.
+    lost: Option<String>,
     scheme: &'static Scheme,
 }
 
@@ -44,6 +49,8 @@ pub enum Message {
     Told(Result<Answer, String>),
     /// A person changed the file.
     Edit(Edit),
+    /// Something happened on the card of this key.
+    Card(Key, card::Message),
 }
 
 impl Told {
@@ -82,7 +89,9 @@ impl Editor {
             told: Told::default(),
             is_checking: false,
             shown: Shown::default(),
+            typing: None,
             said: None,
+            lost: None,
             scheme: &LIGHT,
         };
         editor.show();
@@ -110,8 +119,19 @@ impl Editor {
                 self.is_checking = false;
             }
             Message::Told(Ok(_)) => return Vec::new(),
-            Message::Told(Err(why)) => self.said = Some(why),
+            Message::Told(Err(why)) => self.lost = Some(why),
             Message::Edit(edit) => self.edit(&edit),
+            Message::Card(key, message) => {
+                // a card that is gone by the time its message comes says nothing
+                let card = self
+                    .shown
+                    .cards
+                    .get(&key);
+                let edit = card.and_then(|card| card::update(&mut self.typing, key, card, message));
+                if let Some(edit) = edit {
+                    self.edit(&edit);
+                }
+            }
         }
         self.show();
         self.ask()
@@ -128,6 +148,7 @@ impl Editor {
         match apply(&self.document, &around, edit) {
             Err(why) => self.said = Some(why),
             Ok(applied) => {
+                self.said = None;
                 self.document = Arc::new(applied.document);
                 self.keys
                     .follow(&applied.came);
@@ -154,15 +175,15 @@ impl Editor {
         })
     }
 
-    /// Returns the window: the canvas, over a line for a lost worker or the fault of the file.
+    /// Returns the window: the canvas, over a line for the latest thing to tell of the file.
     pub fn view(&self) -> Element<'_, Message> {
-        let foot = self
-            .said
-            .as_deref()
-            .or(self
-                .shown
-                .foot
-                .as_deref());
+        let foot = [
+            &self.said,
+            &self.lost,
+            &self.shown.foot,
+        ]
+        .into_iter()
+        .find_map(Option::as_deref);
         let foot = text(foot.unwrap_or_default())
             .size(size::NOTE)
             .style(theme::text::error);
@@ -170,7 +191,7 @@ impl Editor {
             .padding(spacing::S)
             .width(Fill);
         column![
-            canvas::view(&self.shown, self.scheme).map(Message::Edit),
+            canvas::view(&self.shown, &self.typing, self.scheme),
             foot
         ]
         .boxed()

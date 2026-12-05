@@ -3,6 +3,7 @@
 mod board;
 mod cost;
 mod edges;
+mod field;
 mod kit;
 mod select;
 mod sign;

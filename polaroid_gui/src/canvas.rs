@@ -2,25 +2,26 @@
 
 use iced::widget::space;
 use iced::{Vector, Widget};
-use polaroid_core::FrameId;
 use polaroid_edit::Edit;
 use polaroid_iced::theme::Scheme;
 use polaroid_iced::{Board, Wire, board, card};
 use serde_json::{Value, json};
 
+use crate::card::{self, Typing};
 use crate::theme::card::LEAST;
 use crate::theme::tile::SIZE;
 use crate::theme::{self};
-use crate::{Card, Key, Shown};
+use crate::{Card, Key, Message, Shown};
 
 /// The id of the canvas's board, by which it is asked to show all its cards.
 pub const BOARD: &str = "canvas";
 
-/// Returns the board of what is `shown`, its rings in the colours of `scheme`: it tells edits.
+/// Returns the board of what is `shown`, its rings in the colours of `scheme`, with what is typed.
 pub fn view<'a>(
     shown: &'a Shown,
+    typing: &'a Typing,
     scheme: &Scheme,
-) -> Board<'a, Key, Edit> {
+) -> Board<'a, Key, Message> {
     // the ports of a card are spread evenly down the edges of its tile, open or not
     let spread =
         |ports: usize| (1..=ports).map(move |port| SIZE.height * port as f32 / (ports + 1) as f32);
@@ -29,7 +30,7 @@ pub fn view<'a>(
         .iter()
         .map(|(key, facts)| {
             let card = card(*key, facts.bounds)
-                .inputs(spread(facts.inputs))
+                .inputs(spread(facts.inputs.len()))
                 .outputs(spread(facts.outputs.len()))
                 .ring(theme::ring(facts.status, scheme));
             match facts.is_open {
@@ -37,17 +38,30 @@ pub fn view<'a>(
                 false => card,
             }
         });
-    let content = |key: &Key| match shown.cards.get(key) {
-        Some(facts) => crate::card::view(facts),
-        None => space().boxed(),
+    let content = move |key: &Key| {
+        let key = *key;
+        let typed = typing
+            .as_ref()
+            .filter(|(typed, _)| *typed == key)
+            .map(|(_, text)| text.as_str());
+        match shown
+            .cards
+            .get(&key)
+        {
+            Some(facts) => card::view(facts, typed, &shown.frames)
+                .map(move |message| Message::Card(key, message))
+                .boxed(),
+            None => space().boxed(),
+        }
     };
     // a card that is gone by the time the board tells of it changes nothing
     let nothing = || Edit::All(Vec::new());
     let of = move |key: Key, edit: &dyn Fn(&Card) -> Edit| {
-        shown
+        let edit = shown
             .cards
             .get(&key)
-            .map_or_else(nothing, edit)
+            .map_or_else(nothing, edit);
+        Message::Edit(edit)
     };
     let moved = move |card: &Card, by: Vector| {
         let at = card
@@ -65,7 +79,7 @@ pub fn view<'a>(
             })
         })
         .on_double_press(move |key| of(key, &|card| card.set("/ui/open", !card.is_open)))
-        .on_wire(move |wire| wired(shown, &wire).unwrap_or_else(nothing))
+        .on_wire(move |wire| Message::Edit(wired(shown, &wire).unwrap_or_else(nothing)))
         .on_unwire(move |key, input| {
             of(key, &|card| {
                 card.put(&format!("/inputs/{input}"), Some(Value::Null))
@@ -99,16 +113,12 @@ fn wired(
     wire: &Wire<Key>,
 ) -> Option<Edit> {
     let ((from, output), (to, input)) = (&wire.from, &wire.to);
-    let from = shown
+    let frame = &shown
         .cards
-        .get(from)?;
-    let frame = FrameId {
-        node: from.id.clone(),
-        output: from
-            .outputs
-            .get(*output)?
-            .clone(),
-    };
+        .get(from)?
+        .outputs
+        .get(*output)?
+        .frame;
     let to = shown
         .cards
         .get(to)?;

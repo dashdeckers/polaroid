@@ -6,32 +6,43 @@ use polaroid_edit::Edit;
 use polaroid_iced::theme::{control, spacing};
 use polaroid_iced::{Sign, signed};
 
+use super::Message;
 use crate::Card;
+use crate::shown::Output;
 
 /// Returns the three controls of `card`, where one it has no use for leaves its place empty.
-pub fn controls(card: &Card) -> impl Widget<Edit> + '_ {
-    let keep = |frame| signed(Sign::Table, card.is_kept).on_press(Edit::Keep(frame, !card.is_kept));
-    let keep = card
-        .shows
-        .clone()
-        .map(keep);
+pub fn controls(card: &Card) -> impl Widget<Message> + '_ {
+    // on an open card of several outputs each has a line with a small table of its own
+    let shown = card
+        .shown()
+        .filter(|_| !card.is_open || card.outputs.len() < 2);
     // a node that gives no frame has nothing to stop
-    let stop =
-        signed(Sign::Square, card.is_stopped).on_press(card.set("/ui/stopped", !card.is_stopped));
+    let stop = signed(Sign::Square, card.is_stopped)
+        .on_press(Message::Edit(card.set("/ui/stopped", !card.is_stopped)));
     let stop = card
-        .shows
-        .as_ref()
+        .shown()
         .map(|_| stop);
     let arrow = match card.is_open {
         true => Sign::Down,
         false => Sign::Left,
     };
-    let arrow = signed(arrow, false).on_press(card.set("/ui/open", !card.is_open));
-    column![kept(keep), kept(stop), arrow].spacing(spacing::XXS)
+    let arrow = signed(arrow, false).on_press(Message::Edit(card.set("/ui/open", !card.is_open)));
+    column![
+        kept(shown.map(keep)),
+        kept(stop),
+        arrow
+    ]
+    .spacing(spacing::XXS)
+}
+
+/// Returns the small table of `output`: it keeps the frame, or lets it go where it is kept.
+pub fn keep<'a>(output: &Output) -> Button<'a, Message> {
+    let frame = output.frame.clone();
+    signed(Sign::Table, output.is_kept).on_press(Message::Edit(Edit::Keep(frame, !output.is_kept)))
 }
 
 /// Returns `control`, or the room of one where there is none.
-fn kept<'a>(control: Option<Button<'a, Edit>>) -> Element<'a, Edit> {
+fn kept<'a>(control: Option<Button<'a, Message>>) -> Element<'a, Message> {
     match control {
         Some(control) => control.boxed(),
         None => space()

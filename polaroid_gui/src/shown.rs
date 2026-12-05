@@ -6,12 +6,12 @@ mod ports;
 mod wires;
 
 use indexmap::IndexMap;
-use polaroid_core::{Document, Fault};
+use polaroid_core::{Document, Fault, FrameId};
 use polaroid_edit::{List, Spot};
 use polaroid_iced::Wire;
 use polaroid_work::{Check, Known};
 
-pub use self::card::{Card, Status};
+pub use self::card::{Card, Input, Output, Status};
 use self::places::places;
 use self::wires::wires;
 use crate::Key;
@@ -22,6 +22,8 @@ pub struct Shown {
     /// The cards in the order their nodes stand.
     pub cards: IndexMap<Key, Card>,
     pub wires: Vec<Wire<Key>>,
+    /// Every frame the nodes give, which an input of an open card picks from.
+    pub frames: Vec<FrameId>,
     /// The fault of the file as a whole, for the foot of the window.
     pub foot: Option<String>,
 }
@@ -52,8 +54,13 @@ impl Shown {
             .copied()
             .zip(cards)
             .collect();
+        let frames = cards
+            .values()
+            .flat_map(|card| &card.outputs)
+            .map(|output| output.frame.clone());
         Shown {
             wires: wires(nodes, &cards),
+            frames: frames.collect(),
             cards,
             foot: check
                 .and_then(|check| check.file.first())

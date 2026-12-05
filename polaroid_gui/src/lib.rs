@@ -1,7 +1,7 @@
 //! The window of the editor: what it holds of a pipeline file, and what it shows of it.
 
 mod canvas;
-mod card;
+pub mod card;
 mod editor;
 mod keys;
 mod run;
@@ -11,4 +11,4 @@ pub mod theme;
 pub use self::editor::{Editor, Message};
 pub use self::keys::{Key, Keys};
 pub use self::run::run;
-pub use self::shown::{Card, Shown, Status};
+pub use self::shown::{Card, Input, Output, Shown, Status};

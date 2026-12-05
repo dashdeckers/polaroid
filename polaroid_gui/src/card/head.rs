@@ -1,0 +1,46 @@
+//! The head of an open card: its id in a field, the switch of its node, and its cross.
+
+use iced::widget::{row, toggler};
+use iced::{Center, Fill, Widget};
+use polaroid_edit::Edit;
+use polaroid_iced::theme::field::Tone;
+use polaroid_iced::{Sign, field, leave, signed};
+use serde_json::json;
+
+use super::Message;
+use crate::Card;
+use crate::theme::tile::GAP;
+
+/// Returns the head of `card`: `typed` in the field of its id, outlined while it is another id.
+pub fn head<'a>(
+    card: &'a Card,
+    typed: Option<&'a str>,
+) -> impl Widget<Message> + 'a {
+    let id = card.id.as_str();
+    let typed = typed.unwrap_or(id);
+    let tone = match typed == id {
+        true => Tone::Given,
+        false => Tone::Unsaved,
+    };
+    let id = field("id", typed, tone)
+        .on_input(Message::Typed)
+        .on_submit(Message::Entered)
+        .width(Fill);
+    // a node is on where its file says nothing, so switching it on takes `enabled` out
+    let off = |is_on: bool| (!is_on).then(|| json!(false));
+    let switch = toggler(card.is_enabled)
+        .on_toggle(move |is_on| Message::Edit(card.put("/enabled", off(is_on))));
+    let list = card
+        .spot
+        .list
+        .clone();
+    let cross =
+        signed(Sign::Cross, false).on_press(Message::Edit(Edit::Remove(list, vec![card.spot.at])));
+    row![
+        leave(id, Message::Left),
+        switch,
+        cross
+    ]
+    .spacing(GAP)
+    .align_y(Center)
+}

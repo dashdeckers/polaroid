@@ -1,7 +1,7 @@
 //! What a file shows: its cards, their ports and wires, and how each node stands.
 
 use iced::{Point, Rectangle, Size};
-use polaroid_core::NodeId;
+use polaroid_core::{FrameId, NodeId};
 use polaroid_edit::List;
 use polaroid_gui::theme::card::{LEAST, OPEN};
 use polaroid_gui::theme::tile;
@@ -22,6 +22,27 @@ fn card<'a>(
         .values()
         .find(|card| card.id == id)
         .ok_or("the node has a card")?)
+}
+
+/// Returns the names of the inputs of `card`.
+fn inputs(card: &Card) -> Vec<&str> {
+    card.inputs
+        .iter()
+        .map(|input| input.name.as_str())
+        .collect()
+}
+
+/// Returns the names of the outputs of `card`.
+fn outputs(card: &Card) -> Vec<&str> {
+    card.outputs
+        .iter()
+        .map(|output| {
+            output
+                .frame
+                .output
+                .as_str()
+        })
+        .collect()
 }
 
 /// Returns where the card of the node `id` lies in `shown`.
@@ -128,21 +149,12 @@ fn a_card_has_the_ports_of_its_block_and_a_card_of_a_group_those_of_the_group() 
     }))?;
     let ports = |id| {
         let card = card(&shown, id)?;
-        Ok::<_, Box<dyn std::error::Error>>((card.inputs, card.outputs.clone()))
+        Ok::<_, Box<dyn std::error::Error>>((inputs(card), outputs(card)))
     };
-    assert_eq!(ports("a")?, (0, vec!["frame".to_owned()]));
+    assert_eq!(ports("a")?, (vec![], vec!["frame"]));
     // a join has two inputs, though the file wires one
-    assert_eq!(ports("joined")?, (2, vec!["frame".to_owned()]));
-    assert_eq!(
-        ports("card")?,
-        (
-            2,
-            vec![
-                "all".to_owned(),
-                "one".to_owned()
-            ]
-        )
-    );
+    assert_eq!(ports("joined")?, (vec!["left", "right"], vec!["frame"]));
+    assert_eq!(ports("card")?, (vec!["left", "right"], vec!["all", "one"]));
     Ok(())
 }
 
@@ -155,10 +167,12 @@ fn a_card_of_what_is_not_known_has_the_inputs_wired_and_the_outputs_read_of_it()
         limit("z", json!("odd/b"), json!({})),
     ] }))?;
     let odd = card(&shown, "odd")?;
+    // an input with no name is named by its number
     assert_eq!(
-        (odd.inputs, odd.outputs.clone()),
-        (3, vec!["b".to_owned(), "a".to_owned()])
+        (inputs(odd), outputs(odd)),
+        (vec!["0", "1", "2"], vec!["b", "a"])
     );
+    assert_eq!(odd.inputs[2].reads, Some(FrameId::new("odd".into(), "b")));
     Ok(())
 }
 
@@ -172,10 +186,9 @@ fn a_wire_runs_from_the_output_read_to_the_input_that_reads_it() -> Result {
         limit("lost", json!("gone/frame"), json!({})),
         limit("wrong", json!("a/other"), json!({})),
     ] }))?;
-    let outputs = &card(&shown, "halves")?.outputs;
-    let rest = outputs
+    let rest = outputs(card(&shown, "halves")?)
         .iter()
-        .position(|output| output == "rest")
+        .position(|output| *output == "rest")
         .ok_or("a split gives the rest")?;
     let wire =
         |from: &str, output, to: &str, input| (from.to_owned(), output, to.to_owned(), input);
@@ -270,11 +283,17 @@ fn a_card_shows_the_first_frame_its_node_gives_and_says_whether_it_is_kept_and_s
     }))?;
     let says = |id| {
         card(&shown, id).map(|card| {
-            let shows = card
-                .shows
-                .as_ref()
-                .map(ToString::to_string);
-            (shows, card.is_kept, card.is_stopped)
+            let shown = card.shown();
+            let shows = shown.map(|output| {
+                output
+                    .frame
+                    .to_string()
+            });
+            (
+                shows,
+                shown.is_some_and(|output| output.is_kept),
+                card.is_stopped,
+            )
         })
     };
     assert_eq!(says("kept")?, (Some("kept/frame".to_owned()), true, false));
@@ -283,5 +302,43 @@ fn a_card_shows_the_first_frame_its_node_gives_and_says_whether_it_is_kept_and_s
         (Some("stopped/frame".to_owned()), false, true)
     );
     assert_eq!(says("odd")?, (None, false, false));
+    Ok(())
+}
+
+#[test]
+fn a_card_shows_the_output_its_ui_names_and_says_its_blocks_help_and_whether_it_is_on() -> Result {
+    let group = json!({ "nodes": [
+        { "id": "in", "block": "input" },
+        { "id": "all", "block": "output", "inputs": ["in/frame"] },
+        { "id": "one", "block": "output", "inputs": ["in/frame"] },
+    ] });
+    let document = document(json!({
+        "groups": { "pair": group },
+        "nodes": [
+            rows("a", json!({})),
+            { "id": "named", "block": "pair", "inputs": ["a/frame"], "ui": { "frame": "one" } },
+            { "id": "lost", "block": "pair", "inputs": ["a/frame"], "ui": { "frame": "none" } },
+            { "id": "off", "block": "limit", "inputs": ["a/frame"], "enabled": false },
+        ],
+    }))?;
+    let shown = shown(serde_json::to_value(&*document)?)?;
+    let shows = |id| {
+        let frame = card(&shown, id)?
+            .shown()
+            .map(|output| {
+                output
+                    .frame
+                    .to_string()
+            });
+        Ok::<_, Box<dyn std::error::Error>>(frame)
+    };
+    assert_eq!(shows("named")?, Some("named/one".to_owned()));
+    // an output that its node has not is not shown: the first is
+    assert_eq!(shows("lost")?, Some("lost/all".to_owned()));
+
+    let off = card(&shown, "off")?;
+    assert!(card(&shown, "a")?.is_enabled && !off.is_enabled);
+    // what the doc comment of the block says
+    assert_eq!(off.help.as_deref(), Some("Keeps the first `n` rows."));
     Ok(())
 }

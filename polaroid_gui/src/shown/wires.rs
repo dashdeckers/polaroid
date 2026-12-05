@@ -26,7 +26,7 @@ pub(super) fn wires(
         let output = card
             .outputs
             .iter()
-            .position(|output| *output == frame.output)?;
+            .position(|output| output.frame == *frame)?;
         Some(Wire {
             from: (*from, output),
             to,
