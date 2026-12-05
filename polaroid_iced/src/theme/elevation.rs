@@ -1,8 +1,8 @@
-//! How high a surface lies over the window, and the line around one that is set apart.
+//! How high a surface lies over the window, its glow, and the line around one that is set apart.
 
 use iced::{Border, Color, Shadow, Vector, border};
 
-use super::{Scheme, stroke};
+use super::{Scheme, opacity, spacing, stroke};
 
 /// How high a surface lies over the window: the container it is filled with, and its shadow.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -41,6 +41,15 @@ impl Elevation {
             offset: Vector::new(0.0, down),
             blur_radius: blur,
         }
+    }
+}
+
+/// Returns a glow of `color` around what is lit: a shadow that falls nowhere.
+pub fn halo(color: Color) -> Shadow {
+    Shadow {
+        color: color.scale_alpha(opacity::VEIL),
+        offset: Vector::ZERO,
+        blur_radius: spacing::S,
     }
 }
 

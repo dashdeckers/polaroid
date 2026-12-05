@@ -97,10 +97,10 @@ fn update(
     window: &mut Window,
     message: Message,
 ) -> Task<Message> {
-    // Stop and Clear end the runner's process, the one way to stop Polars and to have back all
-    // that it holds; the next one is started at once
+    // Stop, Clear and Reload end the runner's process, the one way to stop Polars and to have
+    // back all that it holds; the next one is started at once
     let told = match message {
-        Message::Stop | Message::Clear => {
+        Message::Stop | Message::Clear | Message::Reload => {
             window
                 .workers
                 .truncate(1);

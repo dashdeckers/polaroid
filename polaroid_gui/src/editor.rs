@@ -12,12 +12,13 @@ use std::time::Duration;
 
 use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Edit, List, apply};
+use polaroid_iced::Help;
 use polaroid_iced::theme::{LIGHT, Scheme};
 use polaroid_work::{Answer, Ask};
 
 pub use self::collect::Mode;
 pub use self::message::Message;
-use self::message::{DELAY, STOPPED};
+use self::message::{DELAY, LEAST, STEP, STOPPED};
 use crate::card::{self, Instruction, Typing};
 use crate::{Keys, Shown, Told};
 
@@ -51,6 +52,7 @@ pub struct Editor {
     /// Why the worker is lost, if it is: nothing is checked from then on.
     lost: Option<String>,
     scheme: &'static Scheme,
+    help: Help,
 }
 
 impl Editor {
@@ -76,6 +78,7 @@ impl Editor {
             said: None,
             lost: None,
             scheme: &LIGHT,
+            help: Help::default(),
         };
         editor.show();
         let open = Ask::Open { file: path, allow };
@@ -117,6 +120,10 @@ impl Editor {
             Message::Told(Err(why)) => self.lost = Some(why),
             Message::Edit(edit) => self.edit(&edit),
             Message::Mode(mode) => self.mode = mode,
+            Message::Help => self.help = Help(!self.help.0),
+            // a check that is out and never answered is asked again, beside it
+            Message::Check => self.is_checking = false,
+            Message::Wait(steps) => self.wait(steps),
             Message::Run => asks.extend(self.run()),
             // a wait counts only for the file that stands, in the mode it was begun in
             Message::Waited(revision) => {
@@ -134,6 +141,10 @@ impl Editor {
                 self.end();
             }
             Message::Clear => self.end(),
+            Message::Reload => {
+                self.end();
+                asks.extend(self.run());
+            }
             Message::Card(key, message) => {
                 // a card that is gone by the time its message comes says nothing
                 let card = self

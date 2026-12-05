@@ -210,11 +210,13 @@ the board tells the keys of all that are selected after a gesture changed them.
 
 == What is said under the cursor
 
-#snip("../polaroid_iced/src/hint.rs", item("told"))
+#snip("../polaroid_iced/src/hint.rs", item("told"), item("Help"), item("of"), item("said"))
 
 `told` wraps a widget so that it says a line over itself while the cursor rests on it, and is
 the widget alone where there is nothing to say. A tile says so what is wrong with its node
-(@gui).
+(@gui). `Help` is the one place that decides whether what a thing is for is said: a window
+holds one, hands it to all it draws, and each thing wraps itself with `Help::of` and its
+sentence. That is said under the thing, where what is said of a fault, over it, is not hidden.
 
 == Signs
 
@@ -228,11 +230,71 @@ with the colour of its content laid over it while it is hovered or pressed.
 
 #snip("../polaroid_iced/src/theme/button.rs", item("filled", body: false), item("icon", body: false), item("danger", body: false), item("styled"))
 
+A button beside the one that matters most is tonal, a toggle is filled while it is on, and
+buttons that belong together lie in one pill, whose sides that meet are barely round.
+
+#snip("../polaroid_iced/src/theme/button.rs", item("tonal", body: false), item("selected"), item("Segment"), item("segment"))
+
 - *A sign is a small round button that tells its message when it is pressed.*
   #example("iced/sign.rs", "a_sign_is_a_small_round_button_that_tells_its_message_when_it_is_pressed")
 - *A sign is filled with the primary colour while it is on, and a cross is never:* it deletes,
   and is in the colour of an error whatever it is told.
   #example("iced/sign.rs", "a_sign_is_filled_with_the_primary_colour_while_it_is_on_and_a_cross_is_never")
+
+== The switch <iced-switch>
+
+#snip("../polaroid_iced/src/switch.rs", item("switch"), item("Switch"), item("Stop"), item("State"))
+
+A switch is stops side by side in a track, and a thumb at the one that is chosen. Which is
+chosen is the window's to keep: the switch is given the index and tells what the window gave
+the stop that is pressed. The thumb slides to its stop in 200 ms, is filled in the colour of
+the role its stop was given, and glows in it; between two stops it is of both their colours.
+The old editor's switch is taken over as it was, but for the clock: a widget of the toolkit
+reads none, so the thumb stands at its stop until the first frame says what time it is.
+
+#snip("../polaroid_iced/src/switch/update.rs", item("react"), item("released"))
+
+- *A press on another stop chooses it.*
+  #example("iced/switch.rs", "a_press_on_another_stop_chooses_it")
+- *A press on the chosen stop tells nothing, unless it is a button.* A stop may be given a
+  second message: once the thumb is there it is a button that tells it, and while the thumb
+  is elsewhere the stop is outlined as one.
+  #example("iced/switch.rs", "a_press_on_the_chosen_stop_tells_nothing_unless_it_is_a_button")
+- *A press let go off its stop tells nothing.*
+  #example("iced/switch.rs", "a_press_let_go_off_its_stop_tells_nothing")
+- *The thumb dragged across goes to the stop it is let go nearest.*
+  #example("iced/switch.rs", "the_thumb_dragged_across_goes_to_the_stop_it_is_let_go_nearest")
+- *What a stop shows takes a drag up, and the thumb does not follow.* What a stop shows is
+  any widget and sees every event first; a drag it takes is not the thumb's, and one the thumb
+  took is not shown to it.
+  #example("iced/switch.rs", "what_a_stop_shows_takes_a_drag_up_and_the_thumb_does_not_follow")
+- *Every stop is as wide as the widest.*
+  #example("iced/switch.rs", "every_stop_is_as_wide_as_the_widest")
+- *The thumb is filled in the colour of its stop, and the other stops lie in the track.*
+  #snip("../polaroid_iced/src/switch/draw.rs", item("thumb"), item("paint"))
+  #example("iced/switch.rs", "the_thumb_is_filled_in_the_colour_of_its_stop_and_the_other_stops_lie_in_the_track")
+
+== What is dragged to adjust it <iced-scrub>
+
+#snip("../polaroid_iced/src/scrub.rs", item("scrub"), item("Scrub"), item("on_scrub"), item("steps"))
+
+`scrub` wraps a widget so that a drag up from it steps more and one down less, as a slider is
+dragged; a press alone is left to what it holds. It tells how many steps a drag went since the
+frame before, and what a step is worth is the window's to say. The drag is across the old
+editor's too; here it is up and down alone until something is dragged across.
+
+- *A slow drag up tells a step every few pixels, and one down takes them back.* A step is six
+  pixels, and the part of one that a drag ends on is kept for the next.
+  #example("iced/scrub.rs", "a_slow_drag_up_tells_a_step_every_few_pixels_and_one_down_takes_them_back")
+- *A faster drag tells more steps of the same pixels:* evenly up to 200 pixels a second, so a
+  value is set exactly, and beyond that more by the power of one and a half, to forty times at
+  the most, so that a far value is not many drags away.
+  #example("iced/scrub.rs", "a_faster_drag_tells_more_steps_of_the_same_pixels")
+- *A drag tells once a frame, however often it is moved,* so that what the window builds of
+  the answer is there to see before the next is told.
+  #example("iced/scrub.rs", "a_drag_tells_once_a_frame_however_often_it_is_moved")
+- *A press that hardly moves is left to what it holds.*
+  #example("iced/scrub.rs", "a_press_that_hardly_moves_is_left_to_what_it_holds")
 
 == Fields
 

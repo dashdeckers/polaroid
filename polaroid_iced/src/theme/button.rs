@@ -14,6 +14,57 @@ pub fn filled(
     styled(primary.color, primary.on, status)
 }
 
+/// Returns the style of a button beside the one that matters most, in the secondary container.
+pub fn tonal(
+    theme: &Theme,
+    status: Status,
+) -> Style {
+    let secondary = Scheme::of(theme).secondary;
+    styled(secondary.container, secondary.on_container, status)
+}
+
+/// Returns the style of a toggle: filled while it is on, and tonal while it is off.
+pub fn selected(is_on: bool) -> fn(&Theme, Status) -> Style {
+    match is_on {
+        true => filled,
+        false => tonal,
+    }
+}
+
+/// Where a button lies in a pill of buttons: at its round start or end, or between them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Segment {
+    First,
+    Inner,
+    Last,
+}
+
+/// Returns `style` for a button at `at` in a pill of buttons: barely round where two meet.
+pub fn segment(
+    style: fn(&Theme, Status) -> Style,
+    at: Segment,
+) -> impl Fn(&Theme, Status) -> Style {
+    let (left, right) = match at {
+        Segment::First => (radius::FULL, radius::XS),
+        Segment::Inner => (radius::XS, radius::XS),
+        Segment::Last => (radius::XS, radius::FULL),
+    };
+    move |theme, status| {
+        let style = style(theme, status);
+        Style {
+            border: style
+                .border
+                .rounded(border::Radius {
+                    top_left: left,
+                    bottom_left: left,
+                    top_right: right,
+                    bottom_right: right,
+                }),
+            ..style
+        }
+    }
+}
+
 /// Returns the style of a button that is a sign, in the quieter colour of what is on a surface.
 pub fn icon(
     theme: &Theme,

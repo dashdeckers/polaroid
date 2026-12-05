@@ -4,14 +4,17 @@ use iced::widget::{Button, column, space};
 use iced::{Element, Widget};
 use polaroid_edit::Edit;
 use polaroid_iced::theme::{control, spacing};
-use polaroid_iced::{Sign, signed};
+use polaroid_iced::{Help, Sign, signed};
 
 use super::Message;
 use crate::Card;
 use crate::shown::Output;
 
 /// Returns the three controls of `card`, where one it has no use for leaves its place empty.
-pub fn controls(card: &Card) -> impl Widget<Message> + '_ {
+pub fn controls(
+    card: &Card,
+    help: Help,
+) -> impl Widget<Message> + '_ {
     // on an open card of several outputs each has a line with a small table of its own
     let shown = card
         .shown()
@@ -28,9 +31,17 @@ pub fn controls(card: &Card) -> impl Widget<Message> + '_ {
     };
     let arrow = signed(arrow, false).on_press(Message::Edit(card.set("/ui/open", !card.is_open)));
     column![
-        kept(shown.map(keep)),
-        kept(stop),
-        arrow
+        help.of(
+            kept(shown.map(keep)),
+            "Keep: this frame is computed once, whole, and everything below it reads those rows. \
+             Two kept frames below one random step without a seed can come from two draws; to \
+             give them one, keep that step or seed it."
+        ),
+        help.of(
+            kept(stop),
+            "Stop here: a Run leaves this node out, and every node that reads it."
+        ),
+        help.of(arrow, "Lays the card open, or closes it to its tile.")
     ]
     .spacing(spacing::XXS)
 }

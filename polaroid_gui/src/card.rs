@@ -13,6 +13,7 @@ use iced::widget::{Button, Container, Space, Text, container, row, space, text};
 use iced::{Center, Element, Fill, FillPortion, Widget, padding};
 use polaroid_core::{FrameId, Pointer};
 use polaroid_edit::Edit;
+use polaroid_iced::Help;
 use polaroid_iced::table::Asked;
 use polaroid_iced::theme::{self, font, size, spacing};
 use polaroid_work::Ask;
@@ -111,10 +112,11 @@ pub fn view<'a>(
     card: &'a Card,
     typed: Option<&'a Typing>,
     frames: &'a [FrameId],
+    help: Help,
 ) -> Element<'a, Message> {
     match card.is_open {
-        true => open(card, typed, frames),
-        false => tile(card),
+        true => open(card, typed, frames, help),
+        false => tile(card, help),
     }
 }
 

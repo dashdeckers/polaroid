@@ -292,17 +292,17 @@ not is kept beside the file, outlined as a warning, until the field is left.
 
 == A Run <gui-run>
 
-#snip("../polaroid_gui/src/toolbar.rs", item("Stage"), item("view"))
+#snip("../polaroid_gui/src/toolbar.rs", item("Stage"))
 #snip("../polaroid_gui/src/editor/ask.rs", item("stage"), item("pages"))
 #snip("../polaroid_gui/src/editor/collect.rs", item("run"), item("collect"), item("stopped"))
 
-A bar lies over the canvas: the switch of the modes, the one button, and Clear. A Run collects
-the frames the file keeps and has its writers write, in the second worker, so a check is
-answered while it goes (@work). What a collect gave is held in `Told` beside the check, and a card reads from
+A bar lies over the canvas (@gui-bar), and the end of its switch is the one button. A Run
+collects the frames the file keeps and has its writers write, in the second worker, so a check
+is answered while it goes (@work). What a collect gave is held in `Told` beside the check, and a card reads from
 both how it stands and what its table shows.
 
 - *The button reads Check until the newest file is checked, and then Run.* A file that is not
-  checked is not run, and the check of it is asked already, so Check takes no press.
+  checked is not run, and the check of it is asked already.
   #example("gui/run.rs", "the_button_reads_check_until_the_newest_file_is_checked_and_then_run")
 - *A Run asks for every kept frame, but those of a node stopped or reading one.* The writers
   the check found are asked with them, less those that are stopped or below a stop.
@@ -351,8 +351,8 @@ which file a collect was asked of last and of which frames, so nothing is asked 
 - *An editor starts in Manual, and collects nothing by itself.*
   #example("gui/mode.rs", "an_editor_starts_in_manual_and_collects_nothing_by_itself")
 - *Choosing Live collects the kept frames that open cards show,* with no writer, as Live
-  writes nothing anywhere. The one button is Manual's: in the other modes there is only Stop,
-  while a collect is out.
+  writes nothing anywhere. The one button is Manual's: in the other modes the end of the
+  switch reads Manual, and Stop while a collect is out.
   #example("gui/mode.rs", "choosing_live_collects_the_kept_frames_that_open_cards_show")
 - *In Live an edit is collected once its check came, and nothing twice.*
   #example("gui/mode.rs", "in_live_an_edit_is_collected_once_its_check_came_and_nothing_twice")
@@ -378,6 +378,42 @@ which file a collect was asked of last and of which frames, so nothing is asked 
 - *A pipeline that was edited and run is pictured,* for the eye.
   #example("gui/mode.rs", "a_pipeline_that_was_edited_and_run_is_pictured")
 
+== The bar <gui-bar>
+
+#snip("../polaroid_gui/src/toolbar.rs", item("view"), item("pill"), item("title"))
+#snip("../polaroid_gui/src/toolbar/mode.rs", item("modes"))
+
+The bar is the old editor's: Names and Help at its left, and at
+its right the switch of the modes, Reload and Clear in one pill, and New, Load and Save in
+another. The switch is the toolkit's (@iced-switch): its stops glow green for Live, amber for
+Delay and in the primary colour for Manual, Delay's stop reads its wait and is dragged to set
+it (@iced-scrub), and its end is a button.
+
+- *The bar reads from Names and Help to the files, and fits a window 800 wide.*
+  #example("gui/bar.rs", "the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide")
+- *Choosing Manual runs nothing, and the end of the switch is its button then.* The end reads
+  Manual while another mode is chosen and nothing is out; chosen, it reads what a press of it
+  does. While a collect is out it reads Stop in every mode, and stopping makes the mode Manual,
+  so the thumb goes where the press was.
+  #example("gui/bar.rs", "choosing_manual_runs_nothing_and_the_end_of_the_switch_is_its_button_then")
+- *Check asks for the check again,* beside one that may be out and never answered.
+  #example("gui/bar.rs", "check_asks_for_the_check_again")
+- *Delay's wait is dragged up for longer, and down to no less than half a second,* a tenth of
+  a second a step.
+  #snip("../polaroid_gui/src/editor/collect.rs", item("wait"))
+  #example("gui/bar.rs", "delays_wait_is_dragged_up_for_longer_and_down_to_no_less_than_half_a_second")
+- *Reload ends the runner and asks a whole Run of the next one,* so everything is read again
+  from the files on disk, whatever was held. Like Clear it takes no press while a collect is
+  out, and it takes none until the newest file is checked.
+  #example("gui/bar.rs", "reload_ends_the_runner_and_asks_a_whole_run_of_the_next_one")
+- *While Help is on, what the cursor rests on says what it is for.* The editor holds the one
+  `Help` (@iced) and hands it to the bar and to every card: the buttons of the bar, the three
+  controls of a card, its id, its switch and its cross say a sentence written where they are
+  drawn, and the label of a field says what its block's schema says of it (@form). The Help
+  button itself says what the editor is and what is done in it that no button does. What is
+  not built yet says nothing.
+  #example("gui/bar.rs", "while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for")
+
 == The program
 
 #snip("../polaroid_gui/src/run.rs", item("Window"), item("run"), item("start"), item("told"))
@@ -390,7 +426,7 @@ what they answer, and opens the window with every card in view, since the cards 
 lie anywhere. A worker is this very program started again (@work), kept beside the editor so
 that it ends with the window. The first checks and the second runs, and the file is opened in
 each as it is started. Their answers are read on threads of their own and come to the window
-as messages. Stop and Clear end the second and start another in its place. Delay's wait is a
+as messages. Stop, Clear and Reload end the second and start another in its place. Delay's wait is a
 subscription that sleeps on a thread of its own, begun again for each file waited for. The title of the window is the name of the file, and nothing of the
 program. The command line starts it as `polaroid gui <file>` (@cli).
 

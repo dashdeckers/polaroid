@@ -15,7 +15,7 @@ use crate::run::{file, ran, run};
 use crate::{Result, after, answered, document, opened};
 
 /// Clicks what reads `label` in the window of `editor`, and returns what it asks then.
-fn click(
+pub(crate) fn click(
     editor: &mut Editor,
     label: &str,
 ) -> Result<Vec<Ask>> {
@@ -26,7 +26,7 @@ fn click(
 }
 
 /// Checks whether the window of `editor` reads `text` somewhere.
-fn says(
+pub(crate) fn says(
     editor: &Editor,
     text: &str,
 ) -> bool {
@@ -36,7 +36,7 @@ fn says(
 }
 
 /// Returns the frames that each collect among `asks` is of; no writer is asked by these files.
-fn collects(asks: &[Ask]) -> Vec<Vec<String>> {
+pub(crate) fn collects(asks: &[Ask]) -> Vec<Vec<String>> {
     let frames = |ask: &Ask| match ask {
         Ask::Collect { frames, .. } => Some(
             frames
@@ -99,7 +99,7 @@ fn choosing_live_collects_the_kept_frames_that_open_cards_show() -> Result {
     // the limit is kept too, and is a tile
     let asks = click(&mut editor, "Live")?;
     assert_eq!(collects(&asks), [["sound/frame"]]);
-    // in Live the one button is gone, but for Stop while a collect is out
+    // in Live the end of the switch stops while a collect is out, and is Manual otherwise
     assert!(says(&editor, "Stop"));
     answered(&mut editor, &mut worker, asks);
     assert!(!says(&editor, "Run") && !says(&editor, "Stop"));

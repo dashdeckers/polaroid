@@ -8,7 +8,7 @@ use iced::widget::{column, text};
 use iced::{Element, Widget};
 use polaroid_form::{Control, Field, Stands};
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{Sign, signed, told};
+use polaroid_iced::{Help, Sign, signed};
 use serde_json::Value;
 
 use self::control::control;
@@ -19,6 +19,7 @@ use crate::Card;
 pub fn form<'a>(
     card: &'a Card,
     typed: Option<&'a Typing>,
+    help: Help,
 ) -> impl Widget<Message> + 'a {
     let form = &card.form;
     let lists: HashSet<&str> = form
@@ -45,7 +46,8 @@ pub fn form<'a>(
                 .as_str()
                 .rsplit_once('/')
                 .map_or("", |(above, _)| above);
-            let line = line(card, field, lists.contains(above), typed, wrong.is_some());
+            let is_item = lists.contains(above);
+            let line = line(card, field, is_item, typed, wrong.is_some(), help);
             match wrong {
                 Some(wrong) => column![
                     line,
@@ -68,6 +70,7 @@ fn line<'a>(
     is_item: bool,
     typed: Option<&'a str>,
     is_wrong: bool,
+    help: Help,
 ) -> Element<'a, Message> {
     let depth = field
         .at
@@ -75,7 +78,7 @@ fn line<'a>(
         .count()
         .saturating_sub(1);
     let label = text(&field.label).size(size::NOTE);
-    let label = told(
+    let label = help.of(
         label,
         field
             .help

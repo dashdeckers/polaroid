@@ -43,10 +43,27 @@ pub mod tile {
 
 /// The bar over the canvas.
 pub mod bar {
-    use polaroid_iced::theme::control;
+    use polaroid_iced::theme::{control, spacing};
 
     /// How tall the bar is, so the canvas begins at a place that is known.
-    pub const HEIGHT: f32 = 2.0 * control::S;
+    pub const HEIGHT: f32 = control::M + 2.0 * spacing::S;
+}
+
+/// The roles that the modes glow in on their switch: live, delayed, and by hand.
+pub mod mode {
+    use polaroid_iced::theme::{Role, Scheme};
+
+    pub fn live(scheme: &Scheme) -> Role {
+        scheme.success
+    }
+
+    pub fn delay(scheme: &Scheme) -> Role {
+        scheme.warning
+    }
+
+    pub fn manual(scheme: &Scheme) -> Role {
+        scheme.primary
+    }
 }
 
 /// The size of a card laid open.

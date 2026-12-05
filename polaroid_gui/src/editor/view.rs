@@ -24,8 +24,14 @@ impl Editor {
             .padding(spacing::S)
             .width(Fill);
         column![
-            toolbar::view(self.mode, self.delay, self.stage(), self.told.held()),
-            canvas::view(&self.shown, &self.typing, self.scheme),
+            toolbar::view(
+                self.help,
+                self.mode,
+                self.delay,
+                self.stage(),
+                self.told.held()
+            ),
+            canvas::view(&self.shown, &self.typing, self.scheme, self.help),
             foot
         ]
         .boxed()

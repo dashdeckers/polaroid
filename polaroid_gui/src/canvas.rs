@@ -4,7 +4,7 @@ use iced::widget::space;
 use iced::{Vector, Widget};
 use polaroid_edit::Edit;
 use polaroid_iced::theme::Scheme;
-use polaroid_iced::{Board, Wire, board, card};
+use polaroid_iced::{Board, Help, Wire, board, card};
 use serde_json::{Value, json};
 
 use crate::card::{self, Typing};
@@ -21,6 +21,7 @@ pub fn view<'a>(
     shown: &'a Shown,
     typing: &'a Option<Typing>,
     scheme: &Scheme,
+    help: Help,
 ) -> Board<'a, Key, Message> {
     // the ports of a card are spread evenly down the edges of its tile, open or not
     let spread =
@@ -47,7 +48,7 @@ pub fn view<'a>(
             .cards
             .get(&key)
         {
-            Some(facts) => card::view(facts, typed, &shown.frames)
+            Some(facts) => card::view(facts, typed, &shown.frames, help)
                 .map(move |message| Message::Card(key, message))
                 .boxed(),
             None => space().boxed(),

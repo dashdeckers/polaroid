@@ -7,7 +7,7 @@ use std::time::Duration;
 use polaroid_core::{Document, FrameId, Node, NodeId};
 use polaroid_work::{Ask, Want};
 
-use super::Editor;
+use super::{Editor, LEAST, STEP};
 use crate::Card;
 use crate::toolbar::Stage;
 
@@ -24,6 +24,21 @@ pub enum Mode {
 }
 
 impl Editor {
+    /// Makes Delay wait `steps` longer, or shorter where they are under none, and never too short.
+    pub(super) fn wait(
+        &mut self,
+        steps: i32,
+    ) {
+        let longer = STEP * steps.unsigned_abs();
+        self.delay = match steps > 0 {
+            true => self.delay + longer,
+            false => self
+                .delay
+                .saturating_sub(longer)
+                .max(LEAST),
+        };
+    }
+
     /// Returns a whole Run of the file, once it is checked and while no collect is out: every
     /// kept frame and every writer, but those of a node that is stopped or reads one that is.
     pub(super) fn run(&mut self) -> Option<Ask> {

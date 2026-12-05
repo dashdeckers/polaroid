@@ -19,18 +19,28 @@ pub enum Message {
     Card(Key, card::Message),
     /// This mode was chosen on the switch of the bar.
     Mode(Mode),
-    /// The button of the bar was pressed while it read Run.
+    /// Help was pressed: everything says what it is for from now on, or no longer.
+    Help,
+    /// The end of the switch was pressed while it read Check: the check is asked again.
+    Check,
+    /// The end of the switch was pressed while it read Run.
     Run,
+    /// Delay's wait was dragged this many steps longer, or shorter where they are under none.
+    Wait(i32),
     /// Delay waited for the file of this revision.
     Waited(u64),
     /// Stop was pressed: the runner is ended with its collect.
     Stop,
     /// Clear was pressed: the runner is ended with all it holds.
     Clear,
+    /// Reload was pressed: the runner is ended, and the next one runs the file whole.
+    Reload,
 }
 
-/// The wait of Delay at every start.
+/// The wait of Delay at every start, the least it is dragged to, and a step of the drag.
 pub(super) const DELAY: Duration = Duration::from_secs(3);
+pub(super) const LEAST: Duration = Duration::from_millis(500);
+pub(super) const STEP: Duration = Duration::from_millis(100);
 
 /// What is said at the foot once a Run was stopped.
 pub(super) const STOPPED: &str = "The Run was stopped, and what the runner held is gone.";

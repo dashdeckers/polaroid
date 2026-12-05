@@ -1,13 +1,31 @@
-//! The bar over the canvas: the switch of the modes, the button that runs or stops, and Clear.
+//! The bar over the canvas: Names and Help, then the modes, Reload and Clear, and the files.
+
+mod mode;
 
 use std::time::Duration;
 
-use iced::widget::{button, container, row, space, text};
+use iced::widget::text::IntoFragment;
+use iced::widget::{Button, Text, button, column, container, row, rule, space, text};
 use iced::{Center, Element, Fill, Widget};
-use polaroid_iced::theme::{self, size, spacing};
+use polaroid_iced::Help;
+use polaroid_iced::theme::button::{Segment, filled, segment, selected, tonal};
+use polaroid_iced::theme::{control, size, spacing, stroke};
 
+use self::mode::modes;
 use crate::theme::bar::HEIGHT;
 use crate::{Message, Mode};
+
+/// What the editor is, and what is done in it that no button does: what the Help button says.
+const INTRO: &str = "\
+A pipeline is a chain of nodes, each a card: it reads the frames of the cards wired into it, and \
+gives one on, or several by name. Drag from a dot on the right of a card to a dot on the left of \
+another to wire them, and right-click that dot to unwire it. Drag the background to pan, and \
+scroll to zoom; scroll with Ctrl to pan down, and with Shift too to pan across. A card is its \
+tile until a double-click on it, or its arrow, lays it open, and the same closes it. Drag a card \
+to move it, and an open one by its corner to resize it.
+
+While Help is on, everything says what it is for when the cursor rests on it. Press Help again \
+to turn that off.";
 
 /// What the button of the bar reads: what a press of it would do, or what is awaited.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -19,67 +37,85 @@ pub enum Stage {
     Stop,
 }
 
-/// Returns the bar: the switch with `mode` chosen and the `wait` of Delay on it, the button
-/// that reads the `stage`, and Clear with the bytes `held`.
+/// Returns the bar: Names and Help, then the switch, Reload, Clear of the bytes `held`, the files.
 pub fn view<'a>(
+    help: Help,
     mode: Mode,
     wait: Duration,
     stage: Stage,
     held: u64,
 ) -> Element<'a, Message> {
-    let said = |label: String| text(label).size(size::TEXT);
-    let stop = |to: Mode, label: String| {
-        let style = match to == mode {
-            true => theme::button::filled,
-            false => theme::button::icon,
-        };
-        pill(said(label), Some(Message::Mode(to))).style(style)
-    };
-    let switch = row![
-        stop(Mode::Live, "Live".to_owned()),
-        stop(Mode::Delay, format!("Every {:.1} s", wait.as_secs_f32())),
-        stop(Mode::Manual, "Manual".to_owned()),
-    ];
-    let (label, on_press) = match stage {
-        Stage::Check => ("Check", None),
-        Stage::Run => ("Run", Some(Message::Run)),
-        Stage::Stop => ("Stop", Some(Message::Stop)),
-    };
-    // Manual has the one button, and the other modes collect by themselves and only stop
-    let run = (mode == Mode::Manual || stage == Stage::Stop)
-        .then(|| pill(said(label.to_owned()), on_press).style(theme::button::filled));
-    // Stop comes first, so that Clear never ends a Run in the middle of writing
-    let is_clearable = held > 0 && stage != Stage::Stop;
-    // the bytes the runner holds, in fine print
-    let held = (held > 0).then(|| text(bytes(held)).size(size::FINE));
-    let clear = row![said("Clear".to_owned()), held]
-        .spacing(spacing::XS)
-        .align_y(Center);
-    let clear = pill(clear, is_clearable.then_some(Message::Clear)).style(theme::button::icon);
-    container(
-        row![
-            switch,
-            run,
-            space::horizontal(),
-            clear
-        ]
-        .spacing(spacing::M),
-    )
+    // Stop comes first, so that neither ends a Run in the middle of writing
+    let reload = (stage == Stage::Run).then_some(Message::Reload);
+    let clear = (held > 0 && stage != Stage::Stop).then_some(Message::Clear);
+    // under Clear in fine print, how much memory what it lets go of takes
+    let cleared = column![
+        title("Clear"),
+        text(bytes(held)).size(size::FINE)
+    ]
+    .align_x(Center);
+    let frames = row![
+        help.of(
+            pill(title("Reload"))
+                .style(segment(tonal, Segment::First))
+                .on_press_maybe(reload),
+            "Runs everything again from the files on disk, whatever the runner held before.",
+        ),
+        help.of(
+            pill(cleared)
+                .style(segment(tonal, Segment::Last))
+                .on_press_maybe(clear),
+            "Lets go of all that the runner holds, which takes this much memory. Nothing is \
+             computed again until the mode next asks.",
+        ),
+    ]
+    .spacing(spacing::XXS);
+    // the files take no press until they are read and written from here, nor Names with no sidebar
+    let files = row![
+        pill(title("New")).style(segment(tonal, Segment::First)),
+        pill(title("Load")).style(segment(tonal, Segment::Inner)),
+        pill(title("Save")).style(segment(filled, Segment::Last)),
+    ]
+    .spacing(spacing::XXS);
+    let bar = row![
+        pill(title("Names")).style(tonal),
+        help.of(
+            pill(title("Help"))
+                .style(selected(help.0))
+                .on_press(Message::Help),
+            INTRO,
+        ),
+        space::horizontal(),
+        modes(help, mode, wait, stage),
+        frames,
+        files,
+    ]
+    // close enough that the whole row fits a window 800 wide
+    .spacing(spacing::S)
     .padding([0.0, spacing::S])
     .align_y(Center)
-    .width(Fill)
+    .height(Fill);
+    container(column![
+        bar,
+        rule::horizontal(stroke::THIN)
+    ])
     .height(HEIGHT)
     .boxed()
 }
 
-/// Returns a button of the bar around `label`, which takes a press where it tells something.
-fn pill<'a>(
-    label: impl Widget<Message> + 'a,
-    on_press: Option<Message>,
-) -> button::Button<'a, Message> {
-    button(label._boxed())
-        .padding([spacing::XS, spacing::M])
-        .on_press_maybe(on_press)
+/// Returns a button of the bar around `content`, as tall as a pill.
+fn pill<'a>(content: impl Widget<Message> + 'a) -> Button<'a, Message> {
+    let content = container(content).center_y(Fill);
+    button(content.boxed())
+        .height(control::M)
+        .padding([0.0, spacing::M])
+}
+
+/// Returns what a pill of the bar reads.
+fn title<'a>(label: impl IntoFragment<'a>) -> Text<'a> {
+    text(label)
+        .size(size::TITLE)
+        .center()
 }
 
 /// Returns a count of bytes in the unit that keeps it short, as `1.5 MB`.

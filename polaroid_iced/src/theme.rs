@@ -19,7 +19,7 @@ use std::borrow::Cow;
 
 pub use baseline::{DARK, LIGHT};
 pub use color::{contrast, opacity, over};
-pub use elevation::Elevation;
+pub use elevation::{Elevation, halo};
 use iced::theme::palette::Seed;
 use iced::{Settings, Theme};
 pub use scale::{

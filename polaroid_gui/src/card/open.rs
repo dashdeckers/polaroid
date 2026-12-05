@@ -3,6 +3,7 @@
 use iced::widget::{column, container, opaque, row, scrollable, text};
 use iced::{Element, Fill, Shrink, Theme, Widget};
 use polaroid_core::FrameId;
+use polaroid_iced::Help;
 use polaroid_iced::theme::{self, size, spacing};
 
 use super::controls::controls;
@@ -19,6 +20,7 @@ pub fn open<'a>(
     card: &'a Card,
     typed: Option<&'a Typing>,
     frames: &'a [FrameId],
+    help: Help,
 ) -> Element<'a, Message> {
     let fine = |said: &'a Option<String>, style: fn(&Theme) -> text::Style| {
         let said = text(said.as_deref()?)
@@ -28,15 +30,19 @@ pub fn open<'a>(
     };
     let top = row![
         plate(),
-        controls(card),
-        column![head(card, typed), block(card)].spacing(spacing::XXS)
+        controls(card, help),
+        column![
+            head(card, typed, help),
+            block(card)
+        ]
+        .spacing(spacing::XXS)
     ]
     .spacing(GAP);
     let lines = [
         fine(&card.help, theme::text::muted),
         Some(inputs(card, frames).boxed()),
         outputs(card),
-        Some(form(card, typed).boxed()),
+        Some(form(card, typed, help).boxed()),
         // what is wrong with an arg is said on its line of the form
         fine(&card.wrong, theme::text::error).filter(|_| {
             card.form

@@ -63,6 +63,17 @@ impl Scheme {
         over(self.surface, color, opacity::FADED)
     }
 
+    /// Returns the colour `role` glows in: its own on a dark window, its container on a light one.
+    pub fn glow(
+        &self,
+        role: Role,
+    ) -> Color {
+        match self.is_dark {
+            true => role.color,
+            false => role.container,
+        }
+    }
+
     /// Returns its roles as the palette of iced, which the styles of iced itself are drawn with.
     pub(super) fn palette(&self) -> Palette {
         let pair = |color, text| Pair { color, text };

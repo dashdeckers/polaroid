@@ -4,7 +4,7 @@ use iced::widget::{row, toggler};
 use iced::{Center, Fill, Widget};
 use polaroid_edit::Edit;
 use polaroid_iced::theme::field::Tone;
-use polaroid_iced::{Sign, field, leave, signed};
+use polaroid_iced::{Help, Sign, field, leave, signed};
 use serde_json::json;
 
 use super::{Message, Typing};
@@ -15,6 +15,7 @@ use crate::theme::tile::GAP;
 pub fn head<'a>(
     card: &'a Card,
     typed: Option<&'a Typing>,
+    help: Help,
 ) -> impl Widget<Message> + 'a {
     let id = card.id.as_str();
     let typed = typed
@@ -39,9 +40,16 @@ pub fn head<'a>(
     let cross =
         signed(Sign::Cross, false).on_press(Message::Edit(Edit::Remove(list, vec![card.spot.at])));
     row![
-        leave(id, Message::Left),
-        switch,
-        cross
+        help.of(
+            leave(id, Message::Left),
+            "The id of the node, by which others read its frame. A new one is given with Enter."
+        ),
+        help.of(
+            switch,
+            "Switches the node off, or on again: one that is off hands its first input on as it \
+             is, and writes nothing."
+        ),
+        help.of(cross, "Removes the node from the file.")
     ]
     .spacing(GAP)
     .align_y(Center)
