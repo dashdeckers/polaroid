@@ -1,21 +1,24 @@
 //! A card of a node: its tile, or the card laid open, and what happens on it.
 
 mod controls;
+mod form;
 mod head;
 mod open;
 mod ports;
 mod tile;
 
 use iced::widget::text::{Ellipsis, Wrapping};
-use iced::widget::{Container, Space, Text, container, space, text};
-use iced::{Element, Fill};
-use polaroid_core::FrameId;
+use iced::widget::{Button, Container, Space, Text, container, row, space, text};
+use iced::{Center, Element, Fill, FillPortion, Widget, padding};
+use polaroid_core::{FrameId, Pointer};
 use polaroid_edit::Edit;
-use polaroid_iced::theme::{self, font, size};
+use polaroid_iced::theme::{self, font, size, spacing};
 
+use self::controls::kept;
 use self::open::open;
 use self::tile::tile;
-use crate::theme::tile::PLATE;
+use crate::theme::card::{CONTROL, LABEL};
+use crate::theme::tile::{GAP, PLATE};
 use crate::{Card, Key};
 
 /// What happens on a card.
@@ -27,45 +30,62 @@ pub enum Message {
     Typed(String),
     /// Enter was pressed in the field of its id.
     Entered,
-    /// The field of its id lost the focus.
+    /// This was typed into the field of the arg at the pointer, and makes the edit where it reads.
+    Wrote(Pointer, String, Option<Edit>),
+    /// The field that was typed into lost the focus.
     Left,
 }
 
-/// What is typed into the field of an id, and the card it is of, until the field is left.
-pub type Typing = Option<(Key, String)>;
+/// What is typed into a field of a card and the file does not hold: of its id, or of an arg.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Typing {
+    pub key: Key,
+    /// The arg the field is of; none for the field of the id.
+    pub at: Option<Pointer>,
+    pub text: String,
+}
 
 /// Takes in what happened on `card`, which is that of `key`: returns the edit it makes, if any.
 pub fn update(
-    typing: &mut Typing,
+    typing: &mut Option<Typing>,
     key: Key,
     card: &Card,
     message: Message,
 ) -> Option<Edit> {
-    let is_typed = |(typed, _): &(Key, String)| *typed == key;
+    let typed = |at, text| Some(Typing { key, at, text });
     match message {
         Message::Edit(edit) => return Some(edit),
-        Message::Typed(text) => *typing = Some((key, text)),
+        Message::Typed(text) => *typing = typed(None, text),
+        Message::Wrote(at, text, edit) => {
+            *typing = typed(Some(at), text);
+            return edit;
+        }
         Message::Left => {
             *typing = typing
                 .take()
-                .filter(|typing| !is_typed(typing))
+                .filter(|typing| typing.key != key)
         }
         // what is typed stays in the field until it is left, also where the core refuses the id
         Message::Entered => {
-            let (_, id) = typing
+            let id = typing
                 .as_ref()
-                .filter(|typing| is_typed(typing))?;
+                .filter(|typing| typing.key == key && typing.at.is_none())?;
             let spot = card.spot.clone();
-            return Some(Edit::RenameNode(spot, id.as_str().into()));
+            return Some(Edit::RenameNode(
+                spot,
+                id.text
+                    .as_str()
+                    .into(),
+            ));
         }
     }
     None
 }
 
-/// Returns the view of `card`: laid open, with what is `typed` for its id, or as its tile.
+/// Returns the view of `card`: laid open, with what is `typed` into a field of it, or as its tile.
 pub fn view<'a>(
     card: &'a Card,
-    typed: Option<&'a str>,
+    typed: Option<&'a Typing>,
     frames: &'a [FrameId],
 ) -> Element<'a, Message> {
     match card.is_open {
@@ -87,6 +107,24 @@ fn line(written: &str) -> Text<'_> {
     text(written)
         .width(Fill)
         .wrapping(Wrapping::None)
+}
+
+/// Returns a line of an open card: `label` set in by `depth`, `control`, and `sign` or its room.
+fn labelled<'a>(
+    depth: usize,
+    label: Element<'a, Message>,
+    control: Element<'a, Message>,
+    sign: Option<Button<'a, Message>>,
+) -> Element<'a, Message> {
+    row![
+        container(label).width(FillPortion(LABEL)),
+        container(control).width(FillPortion(CONTROL)),
+        kept(sign),
+    ]
+    .padding(padding::left(depth as f32 * spacing::M))
+    .spacing(GAP)
+    .align_y(Center)
+    .boxed()
 }
 
 /// Returns the name of the block of `card`, quietly, cut at its end.

@@ -1,15 +1,15 @@
 //! The lines of an open card for its ports: a pick for each input, and each of several outputs.
 
 use iced::widget::{button, column, row, space, text};
-use iced::{Center, Fill, Widget};
+use iced::{Center, Element, Fill, Widget};
 use polaroid_core::FrameId;
 use polaroid_iced::pick;
 use polaroid_iced::theme::field::{PAD, Tone};
-use polaroid_iced::theme::{self, extent, size, spacing};
+use polaroid_iced::theme::{self, size, spacing};
 use serde_json::json;
 
-use super::Message;
 use super::controls::keep;
+use super::{Message, labelled};
 use crate::Card;
 use crate::theme::tile::GAP;
 
@@ -39,27 +39,19 @@ pub fn inputs<'a>(
             let wire = move |frame: FrameId| {
                 Message::Edit(card.put(&format!("/inputs/{nth}"), Some(json!(frame))))
             };
-            let name = text(&input.name)
-                .size(size::NOTE)
-                .width(extent::XXS);
-            row![
-                name,
-                pick("unwired", reads, offered(), tone, wire)
-            ]
-            .spacing(GAP)
-            .align_y(Center)
-            .boxed()
+            let name = text(&input.name).size(size::NOTE);
+            let reads = pick("unwired", reads, offered(), tone, wire);
+            labelled(0, name.boxed(), reads.boxed(), None)
         });
     column(lines).spacing(spacing::XS)
 }
 
 /// Returns a line for each output of a `card` of several: its name, which shows it, and its table.
-pub fn outputs(card: &Card) -> impl Widget<Message> + '_ {
+pub fn outputs(card: &Card) -> Option<Element<'_, Message>> {
     let lines = card
         .outputs
         .iter()
         .enumerate()
-        .filter(|_| card.outputs.len() > 1)
         .map(|(nth, output)| {
             let name = &output.frame.output;
             let style = match nth == card.shows {
@@ -79,5 +71,6 @@ pub fn outputs(card: &Card) -> impl Widget<Message> + '_ {
             .align_y(Center)
             .boxed()
         });
-    column(lines).spacing(spacing::XS)
+    let lines = column(lines).spacing(spacing::XS);
+    (card.outputs.len() > 1).then(|| lines.boxed())
 }

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use iced::{Event, Point, mouse};
+use polaroid_core::Document;
 use polaroid_edit::{Around, Edit, List, Place, Root, Spot, apply};
 use polaroid_gui::theme::{ring, tile};
 use polaroid_gui::{Editor, Message, Status};
@@ -63,6 +64,22 @@ fn edge(
     (x + tile::SIZE.width / 2.0, y + 1.0)
 }
 
+/// Returns the check of `document` at `revision` as an editor asks it: with every node in detail.
+fn checked(
+    revision: u64,
+    document: &Arc<Document>,
+) -> Ask {
+    Ask::Check {
+        revision,
+        document: Arc::clone(document),
+        shown: document
+            .nodes
+            .iter()
+            .map(|node| node.id.clone())
+            .collect(),
+    }
+}
+
 #[test]
 fn an_editor_first_asks_what_surrounds_the_file_and_then_for_a_check_of_it() -> Result {
     let document = document(file())?;
@@ -73,11 +90,7 @@ fn an_editor_first_asks_what_surrounds_the_file_and_then_for_a_check_of_it() -> 
         file: Some(path),
         allow,
     };
-    let check = Ask::Check {
-        revision: 0,
-        document,
-        shown: Vec::new(),
-    };
+    let check = checked(0, &document);
     assert_eq!(asks, [open, check]);
     Ok(())
 }
@@ -157,11 +170,7 @@ fn no_card_is_ringed_before_a_check_came_and_a_check_of_an_older_file_rings_unti
 fn an_edit_that_a_check_reads_is_followed_by_a_check_of_the_file_as_it_stands() -> Result {
     let (mut editor, _) = opened(file())?;
     let asks = editor.update(put(1, "/args/n", json!(2)));
-    let check = Ask::Check {
-        revision: 1,
-        document: Arc::clone(editor.document()),
-        shown: Vec::new(),
-    };
+    let check = checked(1, editor.document());
     assert_eq!(asks, [check]);
     assert_eq!(
         editor
@@ -187,11 +196,7 @@ fn while_a_check_is_out_no_other_is_asked_and_its_answer_is_followed_by_one_of_t
             asks.extend(editor.update(Message::Told(Ok(answer))))
         });
     }
-    let newest = Ask::Check {
-        revision: 3,
-        document: Arc::clone(editor.document()),
-        shown: Vec::new(),
-    };
+    let newest = checked(3, editor.document());
     assert_eq!(asks, [newest]);
     Ok(())
 }

@@ -19,7 +19,7 @@ pub const BOARD: &str = "canvas";
 /// Returns the board of what is `shown`, its rings in the colours of `scheme`, with what is typed.
 pub fn view<'a>(
     shown: &'a Shown,
-    typing: &'a Typing,
+    typing: &'a Option<Typing>,
     scheme: &Scheme,
 ) -> Board<'a, Key, Message> {
     // the ports of a card are spread evenly down the edges of its tile, open or not
@@ -42,8 +42,7 @@ pub fn view<'a>(
         let key = *key;
         let typed = typing
             .as_ref()
-            .filter(|(typed, _)| *typed == key)
-            .map(|(_, text)| text.as_str());
+            .filter(|typing| typing.key == key);
         match shown
             .cards
             .get(&key)

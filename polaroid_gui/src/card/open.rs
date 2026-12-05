@@ -6,16 +6,17 @@ use polaroid_core::FrameId;
 use polaroid_iced::theme::{self, size, spacing};
 
 use super::controls::controls;
+use super::form::form;
 use super::head::head;
 use super::ports::{inputs, outputs};
-use super::{Message, block, plate};
+use super::{Message, Typing, block, plate};
 use crate::Card;
 use crate::theme::tile::{GAP, PAD};
 
 /// Returns `card` laid open: its head, what its block says, its ports, and what is wrong with it.
 pub fn open<'a>(
     card: &'a Card,
-    typed: Option<&'a str>,
+    typed: Option<&'a Typing>,
     frames: &'a [FrameId],
 ) -> Element<'a, Message> {
     let fine = |said: &'a Option<String>, style: fn(&Theme) -> text::Style| {
@@ -33,8 +34,14 @@ pub fn open<'a>(
     let lines = [
         fine(&card.help, theme::text::muted),
         Some(inputs(card, frames).boxed()),
-        Some(outputs(card).boxed()),
-        fine(&card.wrong, theme::text::error),
+        outputs(card),
+        Some(form(card, typed).boxed()),
+        // what is wrong with an arg is said on its line of the form
+        fine(&card.wrong, theme::text::error).filter(|_| {
+            card.form
+                .faulted
+                .is_none()
+        }),
     ];
     let lines = column(
         lines

@@ -6,6 +6,7 @@ use polaroid_edit::{Edit, Place, Root, Spot};
 use polaroid_work::{Check, Found, Known};
 use serde_json::{Value, json};
 
+use super::Form;
 use super::ports::ports;
 use crate::theme::{card, tile};
 
@@ -51,6 +52,8 @@ pub struct Card {
     /// Which of its outputs it shows, as its `ui` names it: the first where it names none.
     pub shows: usize,
     pub is_stopped: bool,
+    /// Its form where it is open; a tile has none.
+    pub form: Form,
 }
 
 impl Card {
@@ -91,6 +94,10 @@ impl Card {
                     .iter()
                     .position(|output| output == shown)
             });
+        let form = match is_open {
+            true => Form::new(node, known, check),
+            false => Form::default(),
+        };
         let input = |(nth, name)| Input {
             name,
             reads: node
@@ -133,6 +140,7 @@ impl Card {
                 .collect(),
             shows: shows.unwrap_or_default(),
             is_stopped: is_set("stopped"),
+            form,
         }
     }
 

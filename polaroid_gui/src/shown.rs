@@ -1,6 +1,7 @@
 //! What the canvas shows: made again from the file and the answers, and never edited.
 
 mod card;
+mod form;
 mod places;
 mod ports;
 mod wires;
@@ -12,6 +13,7 @@ use polaroid_iced::Wire;
 use polaroid_work::{Check, Known};
 
 pub use self::card::{Card, Input, Output, Status};
+pub use self::form::Form;
 use self::places::places;
 use self::wires::wires;
 use crate::Key;

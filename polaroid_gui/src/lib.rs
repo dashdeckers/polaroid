@@ -11,4 +11,4 @@ pub mod theme;
 pub use self::editor::{Editor, Message};
 pub use self::keys::{Key, Keys};
 pub use self::run::run;
-pub use self::shown::{Card, Input, Output, Shown, Status};
+pub use self::shown::{Card, Form, Input, Output, Shown, Status};

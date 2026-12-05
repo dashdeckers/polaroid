@@ -1,0 +1,268 @@
+//! The form of an open card: a line for each field of its node's args, and the edits they make.
+
+use iced::Point;
+use polaroid_gui::Editor;
+use polaroid_gui::theme::card::OPEN;
+use polaroid_gui::theme::tile::PAD;
+use polaroid_iced::theme::{control, light};
+use polaroid_work::{Ask, Worker};
+use serde_json::{Value, json};
+
+use crate::iced_tests::kit::{drag, shot, simulator};
+use crate::{Result, SOUND, after, laid, opened, rows, shown};
+
+/// Returns a file of a table beside the node `block` with `args`, laid open and tall.
+fn file(
+    block: &str,
+    args: Value,
+) -> Value {
+    let (mut open, beside) = laid();
+    open["h"] = json!(500);
+    json!({ "nodes": [
+        rows("sound", beside),
+        { "id": "open", "block": block, "inputs": ["sound/frame"], "args": args, "ui": open },
+    ] })
+}
+
+/// Returns the editor of `file(block, args)`, and the worker it was told by.
+fn laid_open(
+    block: &str,
+    args: Value,
+) -> Result<(Editor, Worker)> {
+    opened(file(block, args))
+}
+
+/// Returns the args of the node laid open.
+fn args(editor: &Editor) -> &Value {
+    &editor
+        .document()
+        .nodes[1]
+        .args
+}
+
+#[test]
+fn an_open_card_has_a_line_for_each_field_of_its_args_and_a_tile_has_no_form() -> Result {
+    let mut fields = file("unique", json!({}));
+    fields["nodes"][0]["block"] = json!("unique");
+    let shown = shown(fields)?;
+    let forms: Vec<Vec<&str>> = shown
+        .cards
+        .values()
+        .map(|card| {
+            let fields = &card.form.fields;
+            fields
+                .iter()
+                .map(|field| field.at.as_str())
+                .collect()
+        })
+        .collect();
+    let lines = [
+        "",
+        "/options",
+        "/options/subset",
+        "/options/maintain_order",
+        "/options/keep_strategy",
+    ];
+    assert_eq!(forms, [vec![], lines.to_vec()]);
+
+    // a field is set in under the object it is of
+    let (editor, _) = laid_open("unique", json!({}))?;
+    let mut simulator = simulator(editor.view());
+    let above = simulator
+        .find("options")?
+        .bounds();
+    let under = simulator
+        .find("subset")?
+        .bounds();
+    assert!(under.x > above.x && under.y > above.y);
+    Ok(())
+}
+
+#[test]
+fn a_number_typed_is_written_with_each_keystroke_that_reads_and_a_check_follows() -> Result {
+    let (mut editor, _) = laid_open("with_row_index", json!({ "offset": 3 }))?;
+    let asks = after(&mut editor, |simulator| {
+        simulator.click("3")?;
+        simulator.typewrite("1");
+        Ok(())
+    })?;
+    // the digit went in where the press put the cursor
+    assert!([json!(13), json!(31)].contains(&args(&editor)["offset"]));
+    assert!(matches!(asks.as_slice(), [Ask::Check { revision: 1, .. }]));
+    Ok(())
+}
+
+#[test]
+fn what_is_typed_and_reads_as_no_value_is_not_written_and_is_dropped_when_its_field_is_left()
+-> Result {
+    let (mut editor, _) = laid_open("with_row_index", json!({ "offset": 3 }))?;
+    let before = editor
+        .document()
+        .clone();
+    let mut field = Point::ORIGIN;
+    let asks = after(&mut editor, |simulator| {
+        field = simulator
+            .click("3")?
+            .bounds()
+            .center();
+        simulator.typewrite("x");
+        Ok(())
+    })?;
+    assert!(asks.is_empty());
+    assert_eq!(editor.document(), &before);
+    // the field holds what was typed, and not what the file holds
+    let mut typed = simulator(editor.view());
+    assert!(
+        typed
+            .find("3")
+            .is_err()
+    );
+    drop(typed);
+
+    after(&mut editor, |simulator| {
+        drag(simulator, (field.x, field.y), &[], true);
+        // a press on the canvas takes the focus from the field
+        drag(simulator, (700.0, 560.0), &[], true);
+        Ok(())
+    })?;
+    let mut left = simulator(editor.view());
+    left.find("3")?;
+    Ok(())
+}
+
+#[test]
+fn a_field_left_out_of_the_file_shows_its_default_and_is_written_once_it_is_typed_in() -> Result {
+    let (mut editor, _) = laid_open("with_row_index", json!({}))?;
+    after(&mut editor, |simulator| {
+        simulator.find("0")?;
+        simulator.click("index")?;
+        simulator.typewrite("s");
+        Ok(())
+    })?;
+    let name = args(&editor)["name"]
+        .as_str()
+        .ok_or("the name is written")?;
+    assert_eq!(
+        (
+            name.len(),
+            name.replace('s', "")
+                .as_str()
+        ),
+        (6, "index")
+    );
+    // what was not typed in stays left out
+    assert_eq!(args(&editor).get("offset"), None);
+    Ok(())
+}
+
+#[test]
+fn a_tick_writes_whether_it_is_set() -> Result {
+    let (mut editor, _) = laid_open("drop", json!({}))?;
+    after(&mut editor, |simulator| {
+        // the controls stand in a column, the tick under the pick of the input
+        let column = simulator
+            .find("sound/frame")?
+            .bounds()
+            .x;
+        let line = simulator
+            .find("strict")?
+            .bounds()
+            .center_y();
+        drag(simulator, (column, line), &[], true);
+        Ok(())
+    })?;
+    // a drop is strict where its file says nothing
+    assert_eq!(args(&editor)["strict"], json!(false));
+    Ok(())
+}
+
+#[test]
+fn a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out() -> Result {
+    let (mut editor, _) = laid_open("unique", json!({}))?;
+    after(&mut editor, |simulator| {
+        simulator.click("Any")?;
+        simulator.click("First")?;
+        Ok(())
+    })?;
+    assert_eq!(
+        args(&editor),
+        &json!({ "options": { "keep_strategy": "First" } })
+    );
+    Ok(())
+}
+
+#[test]
+fn the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out() -> Result {
+    let (mut editor, _) = laid_open("drop", json!({ "columns": [5] }))?;
+    after(&mut editor, |simulator| {
+        simulator.click("+")?;
+        Ok(())
+    })?;
+    assert_eq!(args(&editor)["columns"], json!([5, null]));
+
+    after(&mut editor, |simulator| {
+        let item = simulator
+            .find("5")?
+            .bounds();
+        // the cross stands at the end of the line of its item
+        let cross = SOUND.0 + OPEN.width - PAD - control::S / 2.0;
+        drag(simulator, (cross, item.center_y()), &[], true);
+        Ok(())
+    })?;
+    assert_eq!(args(&editor)["columns"], json!([null]));
+    Ok(())
+}
+
+#[test]
+fn what_has_no_control_of_its_own_yet_is_typed_as_json() -> Result {
+    let (mut editor, _) = laid_open("drop", json!({ "columns": [5] }))?;
+    after(&mut editor, |simulator| {
+        simulator.click("5")?;
+        simulator.typewrite("1");
+        Ok(())
+    })?;
+    assert!([json!([15]), json!([51])].contains(&args(&editor)["columns"]));
+    Ok(())
+}
+
+#[test]
+fn what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field() -> Result {
+    let fields = file("limit", json!({ "n": "many" }));
+    let shown = shown(fields.clone())?;
+    let wrong = shown
+        .cards
+        .values()
+        .find_map(|card| {
+            card.wrong
+                .as_deref()
+        })
+        .ok_or("the limit is faulty")?;
+    let (editor, _) = opened(fields)?;
+    let mut simulator = simulator(editor.view());
+    let field = simulator
+        .find("\"many\"")?
+        .bounds();
+    let said = simulator
+        .find(wrong)?
+        .bounds();
+    assert!(said.y > field.y && said.y < field.y + 2.0 * field.height);
+    Ok(())
+}
+
+#[test]
+fn the_forms_of_two_blocks_are_pictured() -> Result {
+    let mut fields = file("unique", json!({}));
+    fields["nodes"][1]["ui"]["h"] = json!(270);
+    let below = json!({ "x": SOUND.0, "y": SOUND.1 + 290.0, "open": true, "h": 270 });
+    let nodes = fields["nodes"]
+        .as_array_mut()
+        .ok_or("a file has nodes")?;
+    nodes.push(
+        json!({ "id": "dropped", "block": "drop", "inputs": ["sound/frame"],
+        "args": { "columns": [{ "Column": "n" }] }, "ui": below }),
+    );
+    let (editor, _) = opened(fields)?;
+    let mut simulator = simulator(editor.view());
+    shot(&mut simulator, &light(), "gui-forms")?;
+    Ok(())
+}

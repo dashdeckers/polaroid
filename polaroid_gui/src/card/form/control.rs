@@ -1,0 +1,134 @@
+//! The control of a line of a form: what is drawn for its field, and the edit it makes.
+
+use iced::widget::{button, checkbox, space, text};
+use iced::{Element, Widget};
+use polaroid_edit::Edit;
+use polaroid_form::{Choice, Control, Field, Stands, picked, read};
+use polaroid_iced::theme::field::{PAD, Tone};
+use polaroid_iced::theme::{self, font, size};
+use polaroid_iced::{field as typed_in, leave, pick};
+use serde_json::{Value, json};
+
+use super::Message;
+use crate::Card;
+
+/// Returns the control of `field`, whose value is at `place` of the node of `card`.
+pub fn control<'a>(
+    card: &'a Card,
+    field: &'a Field,
+    place: String,
+    typed: Option<&'a str>,
+    is_wrong: bool,
+) -> Element<'a, Message> {
+    let held = card
+        .form
+        .args
+        .pointer(field.at.as_str());
+    let (shown, tone) = match &field.stands {
+        Stands::Default(default) => (default, Tone::Default),
+        Stands::Missing => (&Value::Null, Tone::Refused),
+        Stands::Given | Stands::Null => (held.unwrap_or(&Value::Null), Tone::Given),
+    };
+    let tone = match is_wrong {
+        true => Tone::Refused,
+        false => tone,
+    };
+    let written = match shown {
+        Value::Null => String::new(),
+        shown => shown.to_string(),
+    };
+    let put = move |value: Value| card.put(&place, Some(value));
+    match field.control.held() {
+        Control::Object | Control::Tuple | Control::Map(_) | Control::Keyed(_) => space().boxed(),
+        Control::Flag => checkbox(shown == &json!(true))
+            .on_toggle(move |is_set| Message::Edit(put(json!(is_set))))
+            .boxed(),
+        Control::Text(_) => {
+            let held = shown
+                .as_str()
+                .unwrap_or_default();
+            typed_in("", held, tone)
+                .on_input(move |text| Message::Edit(put(json!(text))))
+                .boxed()
+        }
+        Control::Choice(choices) | Control::Variant(choices) => choice(choices, shown, tone, put),
+        // the list is put whole, so one that stands by its default is written with what is added
+        Control::List(new) => {
+            let mut items = shown
+                .as_array()
+                .cloned()
+                .unwrap_or_default();
+            items.push(new.clone());
+            button(text("+").size(size::NOTE))
+                .padding(PAD)
+                .style(theme::button::icon)
+                .on_press(Message::Edit(put(Value::Array(items))))
+                .boxed()
+        }
+        Control::Number(number) => {
+            let read = move |text: &str| {
+                read(text, number)
+                    .ok()
+                    .map(Value::Number)
+            };
+            typed_as(field, written, tone, typed, put, read)
+        }
+        // what has no control of its own yet is its JSON as text
+        _ => typed_as(field, written, tone, typed, put, |text| {
+            serde_json::from_str(text).ok()
+        }),
+    }
+}
+
+/// Returns a pick of `choices` that holds the one `shown` is, and puts the value of the one picked.
+fn choice<'a>(
+    choices: &'a [Choice],
+    shown: &Value,
+    tone: Tone,
+    put: impl Fn(Value) -> Edit + 'a,
+) -> Element<'a, Message> {
+    let label = |choice: &Choice| choice.label.clone();
+    let held = picked(choices, shown)
+        .and_then(|nth| choices.get(nth))
+        .map(label);
+    let offered = choices
+        .iter()
+        .map(label)
+        .collect();
+    let on_pick = move |picked: String| {
+        let value = choices
+            .iter()
+            .find(|choice| choice.label == picked)
+            .map(|choice| choice.value.clone());
+        Message::Edit(put(value.unwrap_or_default()))
+    };
+    pick("", held, offered, tone, on_pick).boxed()
+}
+
+/// Returns a field of text that is `read` as a value: each text that reads is put, as it is typed.
+fn typed_as<'a>(
+    field: &'a Field,
+    written: String,
+    tone: Tone,
+    typed: Option<&'a str>,
+    put: impl Fn(Value) -> Edit + 'a,
+    read: impl Fn(&str) -> Option<Value> + 'a,
+) -> Element<'a, Message> {
+    // what is typed and does not read is in no file
+    let tone = match typed {
+        Some(typed) if read(typed).is_none() => Tone::Unsaved,
+        _ => tone,
+    };
+    let placeholder = match field.stands {
+        Stands::Null => "null",
+        _ => "",
+    };
+    let wrote = move |text: String| {
+        let edit = read(&text).map(&put);
+        Message::Wrote(field.at.clone(), text, edit)
+    };
+    let input = typed_in(placeholder, typed.map_or(written, str::to_owned), tone)
+        .font(font::MONO)
+        .on_input(wrote);
+    leave(input, Message::Left).boxed()
+}

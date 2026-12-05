@@ -13,6 +13,7 @@ iced = { workspace = true, features = ["advanced"] }
 indexmap = "2"
 polaroid_core = { path = "../polaroid_core" }
 polaroid_edit = { path = "../polaroid_edit" }
+polaroid_form = { path = "../polaroid_form" }
 polaroid_iced = { path = "../polaroid_iced" }
 polaroid_work = { path = "../polaroid_work" }
 serde_json = { version = "1", features = ["preserve_order"] }

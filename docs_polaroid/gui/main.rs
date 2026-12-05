@@ -2,19 +2,26 @@
 
 mod card;
 mod editor;
+mod form;
 mod keys;
+mod open;
 mod shown;
 
 use std::collections::VecDeque;
 use std::error::Error;
 use std::sync::Arc;
 
+use iced_test::Simulator;
 use polaroid_core::Document;
 use polaroid_edit::List;
+use polaroid_gui::theme::card::OPEN;
+use polaroid_gui::theme::tile::GAP;
 use polaroid_gui::{Editor, Keys, Message, Shown};
 use polaroid_work::{Answer, Ask, Check, Known, Worker};
 use polars::VERSION;
 use serde_json::{Value, json};
+
+use self::iced_tests::kit::{drag, simulator};
 
 /// What the toolkit's tests share, read from its own file; these tests use only some of it.
 #[path = "../iced"]
@@ -113,4 +120,69 @@ fn limit(
     ui: Value,
 ) -> Value {
     json!({ "id": id, "block": "limit", "inputs": [input], "args": { "n": 2 }, "ui": ui })
+}
+
+/// Where the card that these tests lay open stands, and the first card of most files.
+const SOUND: (f32, f32) = (20.0, 20.0);
+
+/// Returns the `ui` of a card at `SOUND` with `more` in it.
+fn at_sound(more: Value) -> Value {
+    let mut ui = json!({ "x": SOUND.0, "y": SOUND.1 });
+    ui.as_object_mut()
+        .into_iter()
+        .zip(more.as_object())
+        .for_each(|(ui, more)| ui.extend(more.clone()));
+    ui
+}
+
+/// Returns the `ui` of a card laid open at `SOUND`, and that of a tile right of it.
+fn laid() -> (Value, Value) {
+    let beside = SOUND.0 + OPEN.width + GAP;
+    (
+        at_sound(json!({ "open": true })),
+        json!({ "x": beside, "y": SOUND.1 }),
+    )
+}
+
+/// Does `act` in the window of `editor`, tells it what came of that, and returns what it asks.
+fn after(
+    editor: &mut Editor,
+    act: impl FnOnce(&mut Simulator<'_, Message>) -> Result,
+) -> Result<Vec<Ask>> {
+    let mut simulator = simulator(editor.view());
+    act(&mut simulator)?;
+    let told: Vec<Message> = simulator
+        .into_messages()
+        .collect();
+    Ok(told
+        .into_iter()
+        .flat_map(|message| editor.update(message))
+        .collect())
+}
+
+/// Presses the left button at each of `at` in the window of `editor`, and tells it what came.
+fn press(
+    editor: &mut Editor,
+    at: &[(f32, f32)],
+) -> Vec<Ask> {
+    let pressed = after(editor, |simulator| {
+        for &at in at {
+            drag(simulator, at, &[], true);
+        }
+        Ok(())
+    });
+    pressed.unwrap_or_default()
+}
+
+/// Drags the left button from `from` to `to` in the window of `editor`, and tells it what came.
+fn dragged(
+    editor: &mut Editor,
+    from: (f32, f32),
+    to: (f32, f32),
+) -> Vec<Ask> {
+    let dragged = after(editor, |simulator| {
+        drag(simulator, from, &[to], true);
+        Ok(())
+    });
+    dragged.unwrap_or_default()
 }

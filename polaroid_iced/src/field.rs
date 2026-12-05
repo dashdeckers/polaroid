@@ -1,6 +1,7 @@
 //! Fields: one to type in and one to pick from, drawn alike, each as its value stands.
 
 use iced::Widget;
+use iced::advanced::text::IntoFragment;
 use iced::widget::{TextInput, pick_list, text_input};
 
 use crate::theme::field::{PAD, Tone, picked, typed};
@@ -8,7 +9,7 @@ use crate::theme::field::{PAD, Tone, picked, typed};
 /// Returns a field to type in that holds `value`, or shows `placeholder` while it is empty.
 pub fn field<'a, Message: Clone + 'a>(
     placeholder: &'a str,
-    value: &'a str,
+    value: impl IntoFragment<'a>,
     tone: Tone,
 ) -> TextInput<'a, Message> {
     text_input(placeholder, value)

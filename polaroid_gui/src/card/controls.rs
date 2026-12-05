@@ -42,7 +42,7 @@ pub fn keep<'a>(output: &Output) -> Button<'a, Message> {
 }
 
 /// Returns `control`, or the room of one where there is none.
-fn kept<'a>(control: Option<Button<'a, Message>>) -> Element<'a, Message> {
+pub fn kept<'a>(control: Option<Button<'a, Message>>) -> Element<'a, Message> {
     match control {
         Some(control) => control.boxed(),
         None => space()

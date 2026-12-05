@@ -1,0 +1,53 @@
+//! The form of an open card: the fields of its node's args, by the schema of its block.
+
+use polaroid_core::{Node, State};
+use polaroid_form::{Facts, Field, fields, nearest};
+use polaroid_work::{Check, Known};
+use serde_json::Value;
+
+/// The form of a card: its lines, the args they are of, and where its fault is said.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Form {
+    /// A line for each field, the args as a whole first.
+    pub fields: Vec<Field>,
+    pub args: Value,
+    /// The line that what is wrong with the node is said on, where it is about an arg.
+    pub faulted: Option<usize>,
+}
+
+impl Form {
+    /// Returns the form of `node` by the schema of its block; none until its block is known.
+    pub(super) fn new(
+        node: &Node,
+        known: Option<&Known>,
+        check: Option<&Check>,
+    ) -> Form {
+        let offer = known.and_then(|known| {
+            let offer = known
+                .blocks
+                .get(&node.block)?;
+            Some((&known.defs, &offer.schema))
+        });
+        let Some((defs, schema)) = offer else {
+            return Form::default();
+        };
+        let fields = fields(defs, schema, &node.args, &Facts::default());
+        let found = check.and_then(|check| {
+            check
+                .nodes
+                .get(&node.id)
+        });
+        let fault = found.and_then(|found| match &found.state {
+            State::Faulty(fault) | State::Incomplete(fault) => fault.at.as_ref(),
+            State::Sound => None,
+        });
+        Form {
+            // a fault said at the top is one about no arg that has a line
+            faulted: fault
+                .map(|at| nearest(&fields, at))
+                .filter(|row| *row > 0),
+            fields,
+            args: node.args.clone(),
+        }
+    }
+}

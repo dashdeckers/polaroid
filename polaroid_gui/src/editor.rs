@@ -26,8 +26,8 @@ pub struct Editor {
     is_checking: bool,
     /// What follows from the file and the answers; made again when either changes.
     shown: Shown,
-    /// What is typed into the field of an id, which the file does not hold until Enter.
-    typing: Typing,
+    /// What is typed into a field of a card and the file does not hold.
+    typing: Option<Typing>,
     /// Why the newest edit was refused, for the foot of the window, until one is made.
     said: Option<String>,
     /// Why the worker is lost, if it is: nothing is checked from then on.
@@ -171,7 +171,13 @@ impl Editor {
         Some(Ask::Check {
             revision: self.revision,
             document: Arc::clone(&self.document),
-            shown: Vec::new(),
+            // an open card shows what its node reads and gives, and any card may be laid open
+            shown: self
+                .document
+                .nodes
+                .iter()
+                .map(|node| node.id.clone())
+                .collect(),
         })
     }
 

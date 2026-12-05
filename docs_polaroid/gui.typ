@@ -204,19 +204,20 @@ a card that is closed and not stopped says nothing of either.
 #snip("../polaroid_gui/src/card/head.rs", item("head"))
 
 A card tells what happens on it as a message of its own, which the canvas hands on with the
-key of the card. Most of them are an edit. The others are of the field of its id, the one
-thing of a card that the file does not hold: what is typed there. Only one field has the
-focus, so the editor keeps one text and the key of its card, and no state for each card.
+key of the card. Most of them are an edit. The others are of a field that is typed in, the
+one thing of a card that the file does not hold: what is typed for an id before Enter, or for
+an arg while it reads as no value (@gui-form). Only one field has the focus, so the editor
+keeps one text with the key of its card, and no state for each card.
 
 - *An id typed is given with Enter, and what read its node reads it still.* The field is
   outlined as a warning while it holds another id than the node's.
-  #example("gui/card.rs", "an_id_typed_is_given_with_enter_and_what_read_its_node_reads_it_still")
+  #example("gui/open.rs", "an_id_typed_is_given_with_enter_and_what_read_its_node_reads_it_still")
 - *What is typed for an id stays in its field, and is dropped when the field is left,* so the
   field shows the id again. An id that the core refuses stays too, and the foot says why.
-  #example("gui/card.rs", "what_is_typed_for_an_id_stays_in_its_field_and_is_dropped_when_the_field_is_left")
+  #example("gui/open.rs", "what_is_typed_for_an_id_stays_in_its_field_and_is_dropped_when_the_field_is_left")
 - *The switch of an open card switches its node off and on again.* Off is a plain `false`,
   and on takes `enabled` out of the node, since a node is on where its file says nothing.
-  #example("gui/card.rs", "the_switch_of_an_open_card_switches_its_node_off_and_on_again")
+  #example("gui/open.rs", "the_switch_of_an_open_card_switches_its_node_off_and_on_again")
 
 #snip("../polaroid_gui/src/card/ports.rs", item("inputs"), item("outputs"))
 
@@ -227,13 +228,62 @@ its head and its plate.
 
 - *An input of an open card picks the frame it reads from those of the other nodes.* An input
   that reads nothing is outlined as an error.
-  #example("gui/card.rs", "an_input_of_an_open_card_picks_the_frame_it_reads_from_those_of_the_other_nodes")
+  #example("gui/open.rs", "an_input_of_an_open_card_picks_the_frame_it_reads_from_those_of_the_other_nodes")
 - *Each of several outputs has a line whose name shows it and whose table keeps it.* The name
   of the output shown is filled, and the small table beside the plate is left out, since each
   line has its own.
-  #example("gui/card.rs", "each_of_several_outputs_has_a_line_whose_name_shows_it_and_whose_table_keeps_it")
+  #example("gui/open.rs", "each_of_several_outputs_has_a_line_whose_name_shows_it_and_whose_table_keeps_it")
 - *An open card says what its block says of itself,* as the picture of two open cards shows.
-  #example("gui/card.rs", "an_open_card_says_what_its_block_says_of_itself_and_is_pictured")
+  #example("gui/open.rs", "an_open_card_says_what_its_block_says_of_itself_and_is_pictured")
+
+== The form of an open card <gui-form>
+
+#snip("../polaroid_gui/src/shown/form.rs", item("Form"), item("new"))
+
+The form of a card is data before it is drawn: `polaroid_form` walks the schema of the block
+and the args of the node, and gives a field for each place, the args as a whole first
+(@form). A card has it only while it is open. A fault of the check that is about an arg is
+said on the line of the nearest field, and one about no arg under the form.
+
+#snip("../polaroid_gui/src/card/form.rs", item("form"), item("line"))
+#snip("../polaroid_gui/src/card.rs", item("labelled"))
+
+- *An open card has a line for each field of its args, and a tile has no form.* A field is set
+  in under the object it is of, and the controls of all lines stand in one column.
+  #example("gui/form.rs", "an_open_card_has_a_line_for_each_field_of_its_args_and_a_tile_has_no_form")
+- *A field left out of the file shows its default, and is written once it is typed in.* The
+  default is written quietly, and what was not touched stays left out, so a form that is only
+  looked at changes nothing of its file.
+  #example("gui/form.rs", "a_field_left_out_of_the_file_shows_its_default_and_is_written_once_it_is_typed_in")
+- *What is wrong with an arg is said under the line of its field,* which is outlined as an
+  error.
+  #example("gui/form.rs", "what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field")
+
+#snip("../polaroid_gui/src/card/form/control.rs", item("control"), item("choice"), item("typed_as"))
+
+Each control makes one edit: it puts a value at the place of its field. A text is put as it
+is typed. A number, and what has no control of its own yet, is typed as text that is read:
+each text that reads as a value is put with the keystroke that made it, and a text that does
+not is kept beside the file, outlined as a warning, until the field is left.
+
+- *A number typed is written with each keystroke that reads, and a check follows.*
+  #example("gui/form.rs", "a_number_typed_is_written_with_each_keystroke_that_reads_and_a_check_follows")
+- *What is typed and reads as no value is not written, and is dropped when its field is left.*
+  #example("gui/form.rs", "what_is_typed_and_reads_as_no_value_is_not_written_and_is_dropped_when_its_field_is_left")
+- *A tick writes whether it is set.*
+  #example("gui/form.rs", "a_tick_writes_whether_it_is_set")
+- *A pick writes the value of what is picked, also under an object left out,* which the edit
+  makes on the way.
+  #example("gui/form.rs", "a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out")
+- *The plus of a list adds an item, and the cross of an item takes it out.* The list is put
+  whole when an item is added, so one that stood by its default is written with it. A field
+  that may be null has a cross too, which makes it null.
+  #example("gui/form.rs", "the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out")
+- *What has no control of its own yet is typed as JSON:* an expression, a name, a map, a pair,
+  and what the walk does not understand.
+  #example("gui/form.rs", "what_has_no_control_of_its_own_yet_is_typed_as_json")
+- *The forms of two blocks are pictured,* for the eye.
+  #example("gui/form.rs", "the_forms_of_two_blocks_are_pictured")
 
 == The program
 

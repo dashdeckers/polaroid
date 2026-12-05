@@ -7,17 +7,19 @@ use polaroid_iced::theme::field::Tone;
 use polaroid_iced::{Sign, field, leave, signed};
 use serde_json::json;
 
-use super::Message;
+use super::{Message, Typing};
 use crate::Card;
 use crate::theme::tile::GAP;
 
-/// Returns the head of `card`: `typed` in the field of its id, outlined while it is another id.
+/// Returns the head of `card`: what is `typed` for its id in a field, outlined while another id.
 pub fn head<'a>(
     card: &'a Card,
-    typed: Option<&'a str>,
+    typed: Option<&'a Typing>,
 ) -> impl Widget<Message> + 'a {
     let id = card.id.as_str();
-    let typed = typed.unwrap_or(id);
+    let typed = typed
+        .filter(|typed| typed.at.is_none())
+        .map_or(id, |typed| typed.text.as_str());
     let tone = match typed == id {
         true => Tone::Given,
         false => Tone::Unsaved,
