@@ -1,5 +1,6 @@
 //! The sidebar: what the file names, in four lists, and a search over them.
 
+use polaroid_core::Document;
 use polaroid_gui::sidebar::List;
 use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::theme::{extent, light};
@@ -11,7 +12,7 @@ use crate::run::file;
 use crate::{Result, document};
 
 /// Returns a file that names two expressions, a function, two values and a group.
-fn named() -> Value {
+pub(crate) fn named() -> Value {
     let mut named = file();
     named["expressions"] = json!({
         "wide": { "Column": "n" },
@@ -24,7 +25,7 @@ fn named() -> Value {
 }
 
 /// Returns an editor on `named()` as a window opens with it, the sidebar shown.
-fn listed() -> Result<Editor> {
+pub(crate) fn listed() -> Result<Editor> {
     let (editor, _) = Editor::open(document(named())?, None, Vec::new());
     Ok(editor)
 }
@@ -34,16 +35,22 @@ fn names(
     fields: Value,
     list: List,
 ) -> Result<Vec<String>> {
-    let document = document(fields)?;
-    let names = list
-        .names(&document)
+    Ok(listed_in(&*document(fields)?, list))
+}
+
+/// Returns the names `list` lists of `document`.
+pub(crate) fn listed_in(
+    document: &Document,
+    list: List,
+) -> Vec<String> {
+    list.names(document)
         .into_iter()
-        .map(ToString::to_string);
-    Ok(names.collect())
+        .map(ToString::to_string)
+        .collect()
 }
 
 /// Types `query` into the search of `editor`.
-fn search(
+pub(crate) fn search(
     editor: &mut Editor,
     query: &str,
 ) {

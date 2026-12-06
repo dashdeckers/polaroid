@@ -22,6 +22,8 @@ pub enum Sign {
     Down,
     /// A cross: what deletes.
     Cross,
+    /// Six dots: what a line is gripped by, to drag it.
+    Grip,
     /// A sun and a moon: what turns a window light, and dark.
     Sun,
     Moon,
@@ -129,6 +131,16 @@ impl<Message> Program<Message> for Drawn {
                     (Point::new(start, bottom), Point::new(end, top)),
                 ]);
                 (cross, false)
+            }
+            Sign::Grip => {
+                let grip = Path::new(|path| {
+                    for dot in 0..6_u8 {
+                        let across = f32::from(dot % 2) * 5.0 - 2.5;
+                        let down = (f32::from(dot / 2) - 1.0) * 4.0;
+                        path.circle(middle + Vector::new(across, down), 1.0);
+                    }
+                });
+                (grip, true)
             }
             Sign::Sun => {
                 let sun = Path::new(|path| {

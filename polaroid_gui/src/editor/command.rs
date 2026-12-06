@@ -97,4 +97,15 @@ impl Editor {
         }
         Vec::new()
     }
+
+    /// Goes a step back in the edits, or forward again, and the file it brings is checked anew.
+    fn go(
+        &mut self,
+        is_back: bool,
+    ) {
+        let is_gone = self
+            .undo
+            .go(is_back, &mut self.document, &mut self.keys);
+        self.revision += u64::from(is_gone);
+    }
 }

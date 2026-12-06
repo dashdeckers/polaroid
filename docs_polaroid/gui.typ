@@ -471,7 +471,8 @@ a value of a form, a wire, a card moved, laid open or removed. A Run, a Save and
 are no edits and are not undone.
 
 - *Undo brings back the file before the newest edit, and redo the edit again.*
-  #snip("../polaroid_gui/src/editor.rs", item("edit"), item("go"))
+  #snip("../polaroid_gui/src/editor.rs", item("edit"))
+  #snip("../polaroid_gui/src/editor/command.rs", item("go"))
   #example("gui/undo.rs", "undo_brings_back_the_file_before_the_newest_edit_and_redo_the_edit_again")
 - *The file that undo brings back is checked anew,* as one never seen: what was told of it
   before is not kept.
@@ -529,13 +530,15 @@ those of a selection, of groups and of menus come with them.
 
 #snip("../polaroid_gui/src/sidebar.rs", item("State"), item("Message"), item("view"))
 
-#snip("../polaroid_gui/src/sidebar/list.rs", item("List"), item("names"), item("finds"), item("view", body: false))
+#snip("../polaroid_gui/src/sidebar/list.rs", item("List"), item("line"), item("names"))
+
+#snip("../polaroid_gui/src/sidebar/listed.rs", item("finds"), item("view"))
 
 The sidebar is the pane on the left of the canvas, in the toolkit's split (@iced-split), and
 lists what the file names: its expressions, those of them that have a hole as functions, its
 values and its groups. It is read from the file each time it is drawn, so an edit, an undo or
 another file needs nothing done for it; what the sidebar keeps of its own is whether it is
-shown and what is searched for.
+shown, what is searched for, which entries lie open, and a name or a drag that is not done.
 
 - *The sidebar lists what the file names in four lists, in the order of the file.*
   #example("gui/sidebar.rs", "the_sidebar_lists_what_the_file_names_in_four_lists_in_the_order_of_the_file")
@@ -555,6 +558,48 @@ shown and what is searched for.
   #example("gui/sidebar.rs", "another_file_keeps_the_sidebar_as_it_is_shown_or_hidden")
 - *A file with its names listed is pictured,* for the eye.
   #example("gui/sidebar.rs", "a_file_with_its_names_listed_is_pictured")
+
+=== An entry <gui-entry>
+
+#snip("../polaroid_gui/src/sidebar.rs", item("update"))
+
+#snip("../polaroid_gui/src/sidebar/entry.rs", item("view"), item("named"))
+
+#snip("../polaroid_gui/src/sidebar/list.rs", item("put"), item("place"))
+
+A line of a list is its entry: a grip, an arrow, the name, and a cross. What it does to the
+file is an edit like any other (@edit), so it is undone like any other, and the sidebar
+itself never writes the file: its `update` hands the edit to the editor.
+
+- *The plus of a list adds an empty entry under a free name and lays it open.* It is
+  `expression` or `value`, numbered where that is taken, and holds null.
+  #example("gui/entry.rs", "the_plus_of_a_list_adds_an_empty_entry_under_a_free_name_and_lays_it_open")
+- *The functions and the groups have no plus:* each is made of something else.
+  #example("gui/entry.rs", "the_functions_and_the_groups_have_no_plus")
+- *The arrow of an entry lays it open and closes it, and so does a double press on its
+  name.* Open, its name is in a field.
+  #example("gui/entry.rs", "the_arrow_of_an_entry_lays_it_open_and_closes_it_and_so_does_a_double_press_on_its_name")
+- *A name typed and entered renames the entry wherever it is used.* Until Enter the field is
+  outlined as a warning, and the file is as it was.
+  #example("gui/entry.rs", "a_name_typed_and_entered_renames_the_entry_wherever_it_is_used")
+- *A name that is empty or taken renames nothing, and leaving the field drops what was
+  typed.* Such a name is outlined as an error; taken is what an expression, a value, a group
+  or a block is called.
+  #example("gui/entry.rs", "a_name_that_is_empty_or_taken_renames_nothing_and_leaving_the_field_drops_what_was_typed")
+- *The cross of an entry deletes it, and undo brings it back.* It asks nothing first, and
+  what used the entry is left naming what is not there, which the check says.
+  #example("gui/entry.rs", "the_cross_of_an_entry_deletes_it_and_undo_brings_it_back")
+- *A list is in the order of the file or by name, which the file keeps* in its `ui`, under
+  `sorted` and the title of the list, so the next window lists it the same.
+  #example("gui/entry.rs", "a_list_is_in_the_order_of_the_file_or_by_name_which_the_file_keeps")
+- *An entry dragged by its grip onto another line takes its place in the file.* The line the
+  cursor is on is outlined while the drag lasts.
+  #example("gui/entry.rs", "an_entry_dragged_by_its_grip_onto_another_line_takes_its_place_in_the_file")
+- *No entry is dragged in a list by name, or while something is searched:* neither shows the
+  order of the file, which a drag changes.
+  #example("gui/entry.rs", "no_entry_is_dragged_in_a_list_by_name_or_while_something_is_searched")
+- *An entry laid open and one whose name is typed anew are pictured,* for the eye.
+  #example("gui/entry.rs", "an_entry_laid_open_and_one_whose_name_is_typed_anew_are_pictured")
 
 == The log <gui-log>
 

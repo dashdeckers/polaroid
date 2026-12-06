@@ -1,13 +1,9 @@
-//! A list of the sidebar: what it lists of the file, and how it is drawn.
+//! A list of the sidebar: what it lists of the file, and the edits of its entries.
 
-use iced::widget::{column, container, text};
-use iced::{Element, Fill, Widget};
 use polaroid_core::names::holes_in;
-use polaroid_core::{Document, Name};
-use polaroid_iced::Help;
-use polaroid_iced::theme::{self, size, spacing};
-
-use super::Message;
+use polaroid_core::{Document, Name, Pointer};
+use polaroid_edit::{Edit, Place, Root};
+use serde_json::Value;
 
 /// A list of the sidebar, in the order they stand in it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -27,27 +23,65 @@ impl List {
         List::Groups,
     ];
 
-    /// Returns its title, and what Help says of it.
-    fn says(self) -> (&'static str, &'static str) {
+    /// Returns its title, the field of the file it lists, what its `+` names, and what it says.
+    pub(super) fn line(
+        self
+    ) -> (
+        &'static str,
+        &'static str,
+        Option<&'static str>,
+        &'static str,
+    ) {
         match self {
             List::Expressions => (
                 "Expressions",
+                "expressions",
+                Some("expression"),
                 "The expressions of the file by name, for cards and other expressions to name.",
             ),
             List::Functions => (
                 "Functions",
+                "expressions",
+                None,
                 "The expressions that have a hole, which takes what a call of them gives it.",
             ),
             List::Values => (
                 "Values",
+                "values",
+                Some("value"),
                 "The values of the file by name: a number, a text, a flag, a list or a table, \
                  for expressions and cards to name.",
             ),
             List::Groups => (
                 "Groups",
+                "groups",
+                None,
                 "The groups of nodes of the file, each used by the cards that stand for it.",
             ),
         }
+    }
+
+    /// Returns the stem of the name of what its `+` adds; none where it has no `+`.
+    pub fn adds(self) -> Option<&'static str> {
+        self.line().2
+    }
+
+    /// Returns the edit that puts `value` under `name` in its field of the file, or takes it out.
+    pub fn put(
+        self,
+        name: &Name,
+        value: Option<Value>,
+    ) -> Edit {
+        let at = Pointer::from("")
+            .join(self.line().1)
+            .join(name.as_str());
+        Edit::Put(
+            Place {
+                root: Root::File,
+                at,
+            },
+            value,
+        )
     }
 
     /// Returns what it lists of `document` in the order of the file, but what no person named.
@@ -93,42 +127,25 @@ impl List {
     }
 }
 
-/// Checks whether `name` has every word of `query`, in either case.
-pub fn finds(
-    query: &str,
-    name: &str,
-) -> bool {
-    let name = name.to_lowercase();
-    query
-        .split_whitespace()
-        .all(|word| name.contains(&word.to_lowercase()))
-}
-
-/// Returns `list` of `document`: its title, and under it each name that `query` finds.
-pub fn view<'a>(
-    list: List,
-    document: &'a Document,
-    query: &str,
-    help: Help,
-) -> Element<'a, Message> {
-    let (title, says) = list.says();
-    let title = help.of(text(title).size(size::HEADING), says);
-    let names = list
-        .names(document)
-        .into_iter()
-        .filter(|name| finds(query, name.as_str()))
-        .map(|name| {
-            container(text(name.as_str()).size(size::TEXT))
-                .padding([spacing::XS, spacing::S])
-                .width(Fill)
-                .style(theme::container::section)
-                .boxed()
-        });
-    column![
-        title,
-        column(names).spacing(spacing::XS)
-    ]
-    .spacing(spacing::XS)
-    .width(Fill)
-    .boxed()
+/// Returns where `name` stands among the expressions, the values or the groups of `document`.
+pub fn place(
+    document: &Document,
+    name: &Name,
+) -> Option<usize> {
+    let expression = document
+        .expressions
+        .get_index_of(name);
+    let value = || {
+        document
+            .values
+            .get_index_of(name)
+    };
+    let group = || {
+        document
+            .groups
+            .get_index_of(name)
+    };
+    expression
+        .or_else(value)
+        .or_else(group)
 }

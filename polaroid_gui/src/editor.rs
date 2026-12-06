@@ -125,9 +125,15 @@ impl Editor {
             Message::Named(Some(path)) => asks.push(self.name(path)),
             Message::Loaded(None) | Message::Named(None) => {}
             Message::Mode(mode) => self.mode = mode,
-            Message::Sidebar(message) => self
-                .sidebar
-                .update(message),
+            Message::Sidebar(message) => {
+                let around = self.told.around();
+                let edit = self
+                    .sidebar
+                    .update(message, &self.document, &around);
+                if let Some(edit) = edit {
+                    self.edit(&edit);
+                }
+            }
             Message::Wait(steps) => self.wait(steps),
             // a wait counts only for the file that stands, in the mode it was begun in
             Message::Waited(revision) => {
@@ -182,17 +188,6 @@ impl Editor {
                 self.revision += u64::from(!edit.is_ui_alone());
             }
         }
-    }
-
-    /// Goes a step back in the edits, or forward again, and the file it brings is checked anew.
-    fn go(
-        &mut self,
-        is_back: bool,
-    ) {
-        let is_gone = self
-            .undo
-            .go(is_back, &mut self.document, &mut self.keys);
-        self.revision += u64::from(is_gone);
     }
 
     /// Makes what is shown again, from the file and what the workers told.

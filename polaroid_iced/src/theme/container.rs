@@ -4,7 +4,7 @@ use iced::widget::container::Style;
 use iced::{Theme, border};
 
 use super::elevation::outlined;
-use super::{Elevation, Scheme, radius};
+use super::{Elevation, Scheme, radius, stroke};
 
 /// Returns the style of a card, a little over the window: rounded, outlined, and with a shadow.
 pub fn card(theme: &Theme) -> Style {
@@ -26,6 +26,18 @@ pub fn section(theme: &Theme) -> Style {
 /// Returns the style of a pane beside the cards: a step off the window's ground, and no border.
 pub fn sheet(theme: &Theme) -> Style {
     Style::default().background(Scheme::of(theme).surface_container_low)
+}
+
+/// Returns the style of a line that what is dragged would take the place of: outlined in colour.
+pub fn lit(theme: &Theme) -> Style {
+    let outline = border::rounded(radius::S)
+        .color(
+            Scheme::of(theme)
+                .primary
+                .color,
+        )
+        .width(stroke::THIN);
+    Style::default().border(outline)
 }
 
 /// Returns the style of what is said of a thing under the cursor, which stands out over all.

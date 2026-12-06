@@ -4,6 +4,7 @@ mod bar;
 mod card;
 mod command;
 mod editor;
+mod entry;
 mod file;
 mod form;
 mod keys;
