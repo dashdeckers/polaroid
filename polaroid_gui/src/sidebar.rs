@@ -3,12 +3,14 @@
 mod entry;
 mod list;
 mod listed;
+mod open;
 
 use std::collections::BTreeSet;
 
 use iced::widget::{column, container, mouse_area, row, scrollable};
 use iced::{Center, Element, Fill, Widget};
-use polaroid_core::{Document, Name};
+use indexmap::IndexMap;
+use polaroid_core::{Document, Name, Pointer};
 use polaroid_edit::{Around, Edit, free_name};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, spacing};
@@ -16,6 +18,7 @@ use polaroid_iced::{Help, Sign, field, signed};
 use serde_json::Value;
 
 pub use self::list::List;
+use crate::{Form, card};
 
 /// What the sidebar keeps that the file does not.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,6 +31,17 @@ pub struct State {
     typed: Option<(Name, String, bool)>,
     /// The entry dragged by its grip, and the entry whose line the cursor is on.
     drag: Option<(Name, Name)>,
+    /// The value into whose form this was typed at this pointer, and the file does not hold it.
+    written: Option<(Name, Pointer, String)>,
+}
+
+/// What the sidebar is drawn of: what it keeps, the file, and the forms of the file's values.
+#[derive(Clone, Copy)]
+pub struct Drawn<'a> {
+    pub state: &'a State,
+    pub document: &'a Document,
+    pub values: &'a IndexMap<Name, Form>,
+    pub help: Help,
 }
 
 /// What happens in the sidebar.
@@ -53,6 +67,8 @@ pub enum Message {
     Over(Name),
     /// The button was let go in the sidebar.
     Drop,
+    /// This happened in the form of this value.
+    Form(Name, card::Message),
 }
 
 impl Default for State {
@@ -64,6 +80,7 @@ impl Default for State {
             open: BTreeSet::new(),
             typed: None,
             drag: None,
+            written: None,
         }
     }
 }
@@ -99,7 +116,17 @@ impl State {
                 let is_free = !text.is_empty() && is_free(&text);
                 self.typed = Some((name, text, is_free));
             }
-            Message::Left => self.typed = None,
+            Message::Left | Message::Form(_, card::Message::Left) => {
+                self.typed = None;
+                self.written = None;
+            }
+            Message::Form(_, card::Message::Edit(edit)) => return Some(edit),
+            Message::Form(name, card::Message::Wrote(at, text, edit)) => {
+                self.written = Some((name, at, text));
+                return edit;
+            }
+            // a form tells nothing else
+            Message::Form(..) => {}
             // a name that is empty or another's stays in the field, and renames nothing
             Message::Entered => {
                 let (from, to, _) = self
@@ -131,12 +158,9 @@ impl State {
     }
 }
 
-/// Returns the sidebar of `document`: the search, and under it each list narrowed to what it finds.
-pub fn view<'a>(
-    state: &'a State,
-    document: &'a Document,
-    help: Help,
-) -> Element<'a, Message> {
+/// Returns the sidebar as it is `drawn`: the search, and each list narrowed to what it finds.
+pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
+    let Drawn { state, help, .. } = drawn;
     let search = field("search", &state.query, Tone::Given)
         .on_input(Message::Search)
         .width(Fill);
@@ -153,8 +177,9 @@ pub fn view<'a>(
     ]
     .spacing(spacing::XS)
     .align_y(Center);
-    let lists = List::ALL.map(|list| listed::view(list, state, document, help));
-    let lists = scrollable(column(lists).spacing(spacing::M));
+    let lists = List::ALL.map(|list| listed::view(list, drawn));
+    // the scrollbar beside what is listed, not over it
+    let lists = scrollable(column(lists).spacing(spacing::M)).spacing(spacing::XS);
     let sheet = container(column![search, lists].spacing(spacing::M))
         .padding(spacing::M)
         .style(theme::container::sheet)

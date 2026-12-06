@@ -15,6 +15,7 @@ mod run;
 mod shown;
 mod sidebar;
 mod undo;
+mod value;
 
 use std::collections::VecDeque;
 use std::error::Error;

@@ -66,22 +66,27 @@ impl List {
         self.line().2
     }
 
+    /// Returns where the entry `name` of it lies in the file.
+    pub fn at(
+        self,
+        name: &Name,
+    ) -> Place {
+        let at = Pointer::from("")
+            .join(self.line().1)
+            .join(name.as_str());
+        Place {
+            root: Root::File,
+            at,
+        }
+    }
+
     /// Returns the edit that puts `value` under `name` in its field of the file, or takes it out.
     pub fn put(
         self,
         name: &Name,
         value: Option<Value>,
     ) -> Edit {
-        let at = Pointer::from("")
-            .join(self.line().1)
-            .join(name.as_str());
-        Edit::Put(
-            Place {
-                root: Root::File,
-                at,
-            },
-            value,
-        )
+        Edit::Put(self.at(name), value)
     }
 
     /// Returns what it lists of `document` in the order of the file, but what no person named.

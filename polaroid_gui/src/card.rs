@@ -19,6 +19,7 @@ use polaroid_iced::theme::{self, font, size, spacing};
 use polaroid_work::Ask;
 
 use self::controls::kept;
+pub use self::form::form;
 use self::open::open;
 use self::tile::tile;
 use crate::theme::card::{CONTROL, LABEL};

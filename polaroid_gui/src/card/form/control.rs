@@ -2,7 +2,7 @@
 
 use iced::widget::{button, checkbox, space, text};
 use iced::{Element, Widget};
-use polaroid_edit::Edit;
+use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Stands, picked, read};
 use polaroid_iced::theme::field::{PAD, Tone};
 use polaroid_iced::theme::{self, font, size};
@@ -10,20 +10,16 @@ use polaroid_iced::{field as typed_in, leave, pick};
 use serde_json::{Value, json};
 
 use super::Message;
-use crate::Card;
 
-/// Returns the control of `field`, whose value is at `place` of the node of `card`.
+/// Returns the control of `field` of `args`, whose value lies at `place` in the file.
 pub fn control<'a>(
-    card: &'a Card,
+    args: &'a Value,
     field: &'a Field,
-    place: String,
+    place: Place,
     typed: Option<&'a str>,
     is_wrong: bool,
 ) -> Element<'a, Message> {
-    let held = card
-        .form
-        .args
-        .pointer(field.at.as_str());
+    let held = args.pointer(field.at.as_str());
     let (shown, tone) = match &field.stands {
         Stands::Default(default) => (default, Tone::Default),
         Stands::Missing => (&Value::Null, Tone::Refused),
@@ -37,7 +33,7 @@ pub fn control<'a>(
         Value::Null => String::new(),
         shown => shown.to_string(),
     };
-    let put = move |value: Value| card.put(&place, Some(value));
+    let put = move |value: Value| Edit::Put(place.clone(), Some(value));
     match field.control.held() {
         Control::Object | Control::Tuple | Control::Map(_) | Control::Keyed(_) => space().boxed(),
         Control::Flag => checkbox(shown == &json!(true))

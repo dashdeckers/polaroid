@@ -32,6 +32,12 @@ impl Editor {
         let foot = container(foot)
             .padding(spacing::S)
             .width(Fill);
+        let drawn = sidebar::Drawn {
+            state: &self.sidebar,
+            document: &self.document,
+            values: &self.shown.values,
+            help: self.help,
+        };
         column![
             toolbar::view(
                 self.help,
@@ -43,7 +49,7 @@ impl Editor {
                 |command| self.is_on(command)
             ),
             split(
-                sidebar::view(&self.sidebar, &self.document, self.help).map(Message::Sidebar),
+                sidebar::view(drawn).map(Message::Sidebar),
                 canvas::view(&self.shown, &self.typing, self.scheme, self.help)
             )
             .shown(

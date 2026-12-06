@@ -601,6 +601,30 @@ itself never writes the file: its `update` hands the edit to the editor.
 - *An entry laid open and one whose name is typed anew are pictured,* for the eye.
   #example("gui/entry.rs", "an_entry_laid_open_and_one_whose_name_is_typed_anew_are_pictured")
 
+=== An open entry <gui-open-entry>
+
+#snip("../polaroid_gui/src/sidebar/open.rs", item("view"), item("used"))
+
+#snip("../polaroid_gui/src/shown/form.rs", item("any"))
+
+Under the line of an open entry lies what it holds and who uses it. A value is edited in the
+form of an open card (@gui-form): the form is drawn of a place of the file, which for a card
+is the args of its node and for a value the value itself, and under no schema the walk
+offers what the value's own shape has (@form). The form of each value is made when what is
+shown is made, as a card's is.
+
+- *An open value is a form of what it holds, and what is typed there is written.*
+  #example("gui/value.rs", "an_open_value_is_a_form_of_what_it_holds_and_what_is_typed_there_is_written")
+- *A new value holds null and becomes what is typed into it as JSON.*
+  #example("gui/value.rs", "a_new_value_holds_null_and_becomes_what_is_typed_into_it_as_json")
+- *A value that is a list has a line for each item and a plus that adds one.*
+  #example("gui/value.rs", "a_value_that_is_a_list_has_a_line_for_each_item_and_a_plus_that_adds_one")
+- *An open entry says who uses it, each once:* a node by its id, an expression, a value or a
+  group by its name.
+  #example("gui/value.rs", "an_open_entry_says_who_uses_it_each_once")
+- *An open value and an open expression are pictured,* for the eye.
+  #example("gui/value.rs", "an_open_value_and_an_open_expression_are_pictured")
+
 == The log <gui-log>
 
 #snip("../polaroid_gui/src/log.rs", item("Log"), item("write"), item("opened"))

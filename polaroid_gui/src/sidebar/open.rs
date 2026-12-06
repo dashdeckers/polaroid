@@ -1,0 +1,72 @@
+//! What lies under the head of an open entry: the form of a value, and who uses the entry.
+
+use iced::widget::{column, text};
+use iced::{Element, Widget};
+use indexmap::IndexSet;
+use polaroid_core::{Document, Name};
+use polaroid_edit::{Around, Root, users};
+use polaroid_iced::theme::{self, size, spacing};
+
+use super::{Drawn, List, Message};
+use crate::card;
+
+/// Returns what lies under the head of the open entry `name` of `list`.
+pub fn view<'a>(
+    drawn: Drawn<'a>,
+    list: List,
+    name: &'a Name,
+) -> Element<'a, Message> {
+    let Drawn {
+        state,
+        document,
+        values,
+        help,
+    } = drawn;
+    let written = state
+        .written
+        .as_ref()
+        .filter(|(of, ..)| of == name)
+        .map(|(_, at, text)| (at, text.as_str()));
+    // a value is edited as a form of what it holds; the chain of an expression comes with chips
+    let form = values
+        .get(name)
+        .filter(|_| list == List::Values)
+        .map(|form| {
+            card::form(form, &list.at(name), written, None, help)
+                .boxed()
+                .map(|message| Message::Form(name.clone(), message))
+                .boxed()
+        });
+    let users = text(used(document, name))
+        .size(size::NOTE)
+        .style(theme::text::muted);
+    column![form, users]
+        .spacing(spacing::XS)
+        .boxed()
+}
+
+/// Says who names `name` in `document`: each node by its id and each entry by its name, once.
+fn used(
+    document: &Document,
+    name: &Name,
+) -> String {
+    let around = Around::default();
+    let by: IndexSet<String> = users(document, name)
+        .iter()
+        .filter_map(|place| match &place.root {
+            Root::Node(spot) => Some(
+                spot.node(document, &around)?
+                    .id
+                    .to_string(),
+            ),
+            Root::File => place
+                .at
+                .keys()
+                .nth(1),
+        })
+        .collect();
+    match by.is_empty() {
+        true => "used by nothing".to_owned(),
+        false => format!("used by {}", Vec::from_iter(by).join(", ")),
+    }
+}

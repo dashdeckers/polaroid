@@ -2,14 +2,13 @@
 
 use iced::widget::{button, column, row, space, text};
 use iced::{Center, Element, Fill, Widget};
-use polaroid_core::{Document, Name, Pointer};
+use polaroid_core::{Name, Pointer};
 use polaroid_edit::{Edit, Place, Root};
-use polaroid_iced::Help;
 use polaroid_iced::theme::field::PAD;
 use polaroid_iced::theme::{self, control, size, spacing};
 use serde_json::Value;
 
-use super::{List, Message, State, entry};
+use super::{Drawn, List, Message, entry};
 
 /// Checks whether `name` has every word of `query`, in either case.
 pub fn finds(
@@ -22,13 +21,17 @@ pub fn finds(
         .all(|word| name.contains(&word.to_lowercase()))
 }
 
-/// Returns `list` of `document`: its head, and under it each entry that the search finds.
+/// Returns `list` as it is `drawn`: its head, and under it each entry that the search finds.
 pub fn view<'a>(
     list: List,
-    state: &'a State,
-    document: &'a Document,
-    help: Help,
+    drawn: Drawn<'a>,
 ) -> Element<'a, Message> {
+    let Drawn {
+        state,
+        document,
+        help,
+        ..
+    } = drawn;
     let (title, _, adds, says) = list.line();
     let small = |label: &'static str| {
         button(text(label).size(size::NOTE))
@@ -84,7 +87,7 @@ pub fn view<'a>(
             .is_empty();
     let entries = names
         .into_iter()
-        .map(|name| entry::view(state, list, name, is_ordered, help));
+        .map(|name| entry::view(drawn, list, name, is_ordered));
     column![
         head,
         column(entries).spacing(spacing::XS)

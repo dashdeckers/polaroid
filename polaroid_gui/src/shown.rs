@@ -9,7 +9,7 @@ mod table;
 mod wires;
 
 use indexmap::IndexMap;
-use polaroid_core::{Document, Fault, FrameId};
+use polaroid_core::{Document, Fault, FrameId, Name};
 use polaroid_edit::{List, Spot};
 use polaroid_iced::Wire;
 
@@ -29,6 +29,8 @@ pub struct Shown {
     pub wires: Vec<Wire<Key>>,
     /// Every frame the nodes give, which an input of an open card picks from.
     pub frames: Vec<FrameId>,
+    /// The form of each value of the file, which its entry of the sidebar shows laid open.
+    pub values: IndexMap<Name, Form>,
     /// Why the writers of the newest Run did not write, or the fault of the file as a whole.
     pub foot: Option<String>,
 }
@@ -66,6 +68,11 @@ impl Shown {
         Shown {
             wires: wires(nodes, &cards),
             frames: frames.collect(),
+            values: document
+                .values
+                .iter()
+                .map(|(name, value)| (name.clone(), Form::any(value, told.known.as_ref())))
+                .collect(),
             cards,
             foot: wrong(told, revision),
         }

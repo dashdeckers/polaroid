@@ -1,22 +1,26 @@
 //! An entry of a list of the sidebar: its grip, its arrow, its name, and its cross.
 
-use iced::widget::{container, mouse_area, row, text};
-use iced::{Center, Element, Fill, Widget, mouse};
+use iced::widget::{column, container, mouse_area, row, text};
+use iced::{Center, Element, Fill, Widget, mouse, padding};
 use polaroid_core::Name;
 use polaroid_iced::theme::field::Tone;
-use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{Help, Sign, field, leave, signed};
+use polaroid_iced::theme::{self, control, size, spacing};
+use polaroid_iced::{Sign, field, leave, signed};
 
-use super::{List, Message, State};
+use super::{Drawn, List, Message, State, open};
 
-/// Returns the line of `name` in `list` as `state` has it, gripped where its list `is_ordered`.
+/// How far what lies under the line of an entry is set in for each sign beside its name.
+const INDENT: f32 = control::S + spacing::XS;
+
+/// Returns the entry `name` of `list`: its line, gripped where its list `is_ordered`, and under
+/// it what an open one shows.
 pub fn view<'a>(
-    state: &'a State,
+    drawn: Drawn<'a>,
     list: List,
     name: &'a Name,
     is_ordered: bool,
-    help: Help,
 ) -> Element<'a, Message> {
+    let Drawn { state, help, .. } = drawn;
     let is_open = state
         .open
         .contains(name);
@@ -65,6 +69,10 @@ pub fn view<'a>(
     ]
     .spacing(spacing::XS)
     .align_y(Center);
+    let under = is_open.then(|| {
+        container(open::view(drawn, list, name)).padding(padding::left(2.0 * INDENT).right(INDENT))
+    });
+    let line = column![line, under].spacing(spacing::XS);
     // while one of its list is dragged, the line the cursor is on says so
     match state
         .drag

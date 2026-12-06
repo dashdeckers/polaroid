@@ -16,6 +16,19 @@ pub struct Form {
 }
 
 impl Form {
+    /// Returns the form of `value` under no schema, as a value of the file has none.
+    pub(super) fn any(
+        value: &Value,
+        known: Option<&Known>,
+    ) -> Form {
+        let defs = known.map_or(&Value::Null, |known| &known.defs);
+        Form {
+            fields: fields(defs, &Value::Bool(true), value, &Facts::default()),
+            args: value.clone(),
+            faulted: None,
+        }
+    }
+
     /// Returns the form of `node` by the schema of its block; none until its block is known.
     pub(super) fn new(
         node: &Node,

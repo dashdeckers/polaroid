@@ -3,6 +3,7 @@
 use iced::widget::{column, container, opaque, row, scrollable, text};
 use iced::{Element, Fill, Shrink, Theme, Widget};
 use polaroid_core::FrameId;
+use polaroid_edit::{Place, Root};
 use polaroid_iced::Help;
 use polaroid_iced::theme::{self, size, spacing};
 
@@ -38,11 +39,26 @@ pub fn open<'a>(
         .spacing(spacing::XXS)
     ]
     .spacing(GAP);
+    let args = Place {
+        root: Root::Node(card.spot.clone()),
+        at: "/args".into(),
+    };
+    let written = typed.and_then(|typed| Some((typed.at.as_ref()?, typed.text.as_str())));
     let lines = [
         fine(&card.help, theme::text::muted),
         Some(inputs(card, frames).boxed()),
         outputs(card),
-        Some(form(card, typed, help).boxed()),
+        Some(
+            form(
+                &card.form,
+                &args,
+                written,
+                card.wrong
+                    .as_deref(),
+                help,
+            )
+            .boxed(),
+        ),
         // what is wrong with an arg is said on its line of the form
         fine(&card.wrong, theme::text::error).filter(|_| {
             card.form

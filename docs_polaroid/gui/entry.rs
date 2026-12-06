@@ -18,7 +18,7 @@ const ARROW: f32 = 52.0;
 const CROSS: f32 = 296.0;
 
 /// Returns how high the middle of the line of `name` is in the window of `editor`.
-fn line(
+pub(crate) fn line(
     editor: &Editor,
     name: &str,
 ) -> Result<f32> {
@@ -29,7 +29,7 @@ fn line(
 }
 
 /// Tells `editor` what happened in its sidebar.
-fn tell(
+pub(crate) fn tell(
     editor: &mut Editor,
     message: sidebar::Message,
 ) {
@@ -79,7 +79,7 @@ fn carry(
 }
 
 /// Returns an editor on `named()` with an expression more, which names `wide`.
-fn used() -> Result<Editor> {
+pub(crate) fn used() -> Result<Editor> {
     let mut named = named();
     named["expressions"]["twice"] = json!({ "$expr": "wide" });
     let (editor, _) = Editor::open(document(named)?, None, Vec::new());
