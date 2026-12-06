@@ -9,7 +9,7 @@ use polaroid_iced::theme::{DARK, LIGHT, Scheme, control, light, spacing};
 use polaroid_work::Ask;
 
 use crate::iced_tests::kit::{WINDOW, drag, frame, is_alike, left, now, shot, simulator};
-use crate::mode::{click, collects, says};
+use crate::mode::{click, collects, says, take};
 use crate::run::{file, ran, run};
 use crate::{BAR, Result, SOUND, answered, document, opened, press};
 
@@ -159,6 +159,13 @@ fn while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for() -> Result {
     click(&mut editor, "Help")?;
     assert!(is_said_under(&editor, reload, "gui-help-bar")?);
     assert!(is_said_under(&editor, keep, "gui-help-card")?);
+    // the Help button says what the editor is and lists the shortcuts, over a file not saved
+    take(&mut editor, 1);
+    let help = simulator(editor.view())
+        .find("Help")?
+        .bounds()
+        .center();
+    assert!(is_said_under(&editor, (help.x, help.y), "gui-help-keys")?);
     click(&mut editor, "Help")?;
     assert!(!is_said_under(&editor, reload, "gui-help-off")?);
     Ok(())
