@@ -2,6 +2,7 @@
 
 mod ask;
 mod collect;
+mod command;
 mod file;
 mod message;
 mod view;
@@ -14,12 +15,12 @@ use std::{iter, mem};
 use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Edit, List, apply};
 use polaroid_iced::Help;
-use polaroid_iced::theme::{DARK, LIGHT, Scheme};
+use polaroid_iced::theme::{LIGHT, Scheme};
 use polaroid_work::{Answer, Ask};
 
 pub use self::collect::Mode;
 pub use self::message::Message;
-use self::message::{DELAY, LEAST, STEP, STOPPED};
+use self::message::{DELAY, LEAST, STEP};
 use crate::card::{self, Instruction, Typing};
 use crate::{File, Keys, Shown, Told, Undo};
 
@@ -117,26 +118,12 @@ impl Editor {
             }
             Message::Told(Err(why)) => self.lost = Some(why),
             Message::Edit(edit) => self.edit(&edit),
-            Message::New => asks = self.replace(File::empty(), None),
+            Message::Command(command) => asks = self.command(command),
             Message::Loaded(Some(path)) => asks = self.load(path),
             Message::Named(Some(path)) => asks.push(self.name(path)),
-            // a file with no place is named first, which the program asks for
-            Message::Save => self.save(),
-            Message::Load | Message::Loaded(None) | Message::Named(None) => {}
-            Message::Undo => self.go(true),
-            Message::Redo => self.go(false),
+            Message::Loaded(None) | Message::Named(None) => {}
             Message::Mode(mode) => self.mode = mode,
-            Message::Help => self.help = Help(!self.help.0),
-            Message::Scheme => {
-                self.scheme = match self.scheme.is_dark {
-                    true => &LIGHT,
-                    false => &DARK,
-                };
-            }
-            // a check that is out and never answered is asked again, beside it
-            Message::Check => self.is_checking = false,
             Message::Wait(steps) => self.wait(steps),
-            Message::Run => asks.extend(self.run()),
             // a wait counts only for the file that stands, in the mode it was begun in
             Message::Waited(revision) => {
                 let is_awaited = self
@@ -145,17 +132,6 @@ impl Editor {
                 if is_awaited {
                     asks.extend(self.run());
                 }
-            }
-            Message::Stop => {
-                // so that the same collect does not start again by itself
-                self.mode = Mode::Manual;
-                self.said = Some(STOPPED.to_owned());
-                self.end();
-            }
-            Message::Clear => self.end(),
-            Message::Reload => {
-                self.end();
-                asks.extend(self.run());
             }
             Message::Card(key, message) => {
                 // a card that is gone by the time its message comes says nothing

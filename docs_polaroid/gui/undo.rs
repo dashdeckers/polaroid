@@ -2,13 +2,16 @@
 
 use polaroid_core::Document;
 use polaroid_edit::{Edit, List};
-use polaroid_gui::{Editor, Key, Message, Undo};
+use polaroid_gui::{Command, Editor, Key, Message, Undo};
 use polaroid_work::Ask;
 use serde_json::json;
 
 use crate::mode::take;
 use crate::run::file;
 use crate::{Result, document, opened};
+
+const UNDO: Message = Message::Command(Command::Undo);
+const REDO: Message = Message::Command(Command::Redo);
 
 /// Returns the keys of the cards `editor` shows, in their order.
 fn keys(editor: &Editor) -> Vec<Key> {
@@ -48,7 +51,7 @@ fn undo_brings_back_the_file_before_the_newest_edit_and_redo_the_edit_again() ->
     keep(&mut editor, false)?;
     let last: Document = (**editor.document()).clone();
 
-    editor.update(Message::Undo);
+    editor.update(UNDO);
     assert_eq!(
         editor
             .document()
@@ -57,15 +60,15 @@ fn undo_brings_back_the_file_before_the_newest_edit_and_redo_the_edit_again() ->
         2
     );
     assert_eq!(taken(&editor), 1);
-    editor.update(Message::Undo);
+    editor.update(UNDO);
     assert_eq!(**editor.document(), first);
     // there is nothing before the file as it was opened
-    editor.update(Message::Undo);
+    editor.update(UNDO);
     assert_eq!(**editor.document(), first);
 
-    editor.update(Message::Redo);
-    editor.update(Message::Redo);
-    editor.update(Message::Redo);
+    editor.update(REDO);
+    editor.update(REDO);
+    editor.update(REDO);
     assert_eq!(**editor.document(), last);
     Ok(())
 }
@@ -75,7 +78,7 @@ fn the_file_that_undo_brings_back_is_checked_anew() -> Result {
     let (mut editor, mut worker) = opened(file())?;
     let asks = take(&mut editor, 1);
     crate::answered(&mut editor, &mut worker, asks);
-    let asks = editor.update(Message::Undo);
+    let asks = editor.update(UNDO);
     assert_eq!(
         asks,
         [Ask::Check {
@@ -98,15 +101,15 @@ fn edits_that_put_at_one_place_one_after_the_other_are_one_step() -> Result {
     for rows in 3..9 {
         take(&mut editor, rows);
     }
-    editor.update(Message::Undo);
+    editor.update(UNDO);
     assert_eq!(taken(&editor), 2);
-    editor.update(Message::Redo);
+    editor.update(REDO);
     assert_eq!(taken(&editor), 8);
 
     // an edit elsewhere between them parts the steps
     keep(&mut editor, false)?;
     take(&mut editor, 9);
-    editor.update(Message::Undo);
+    editor.update(UNDO);
     assert_eq!(taken(&editor), 8);
     Ok(())
 }
@@ -115,9 +118,9 @@ fn edits_that_put_at_one_place_one_after_the_other_are_one_step() -> Result {
 fn an_edit_after_an_undo_forgets_what_was_undone() -> Result {
     let (mut editor, _) = opened(file())?;
     take(&mut editor, 1);
-    editor.update(Message::Undo);
+    editor.update(UNDO);
     keep(&mut editor, false)?;
-    editor.update(Message::Redo);
+    editor.update(REDO);
     assert_eq!(taken(&editor), 2);
     assert_eq!(
         editor
@@ -134,9 +137,9 @@ fn undoing_back_to_what_was_saved_makes_the_file_saved_again() -> Result {
     let (mut editor, _) = crate::file::at("undone")?;
     take(&mut editor, 1);
     assert_eq!(editor.title(), "pipeline.json*");
-    editor.update(Message::Undo);
+    editor.update(UNDO);
     assert_eq!(editor.title(), "pipeline.json");
-    editor.update(Message::Redo);
+    editor.update(REDO);
     assert_eq!(editor.title(), "pipeline.json*");
     Ok(())
 }
@@ -147,7 +150,7 @@ fn a_node_that_undo_brings_back_is_the_card_it_was() -> Result {
     let before = keys(&editor);
     editor.update(Message::Edit(Edit::Remove(List::File, vec![0])));
     assert_eq!(keys(&editor), before[1..]);
-    editor.update(Message::Undo);
+    editor.update(UNDO);
     assert_eq!(keys(&editor), before);
 
     // a node added anew is another card, though the one before it is back
@@ -165,7 +168,7 @@ fn the_newest_two_hundred_steps_are_kept() -> Result {
         keep(&mut editor, step % 2 == 1)?;
     }
     for _ in 0..=Undo::MOST {
-        editor.update(Message::Undo);
+        editor.update(UNDO);
     }
     // the first of the edits is the one that is not taken back
     assert_eq!(Undo::MOST, 200);

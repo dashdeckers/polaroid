@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use polaroid_core::Document;
-use polaroid_gui::{Editor, Message, Mode};
+use polaroid_gui::{Command, Editor, Message, Mode};
 use polaroid_work::Ask;
 use serde_json::json;
 
@@ -167,7 +167,7 @@ fn another_file_keeps_the_mode_and_what_else_is_the_windows_own() -> Result {
     let (mut editor, _) = opened(file())?;
     editor.update(Message::Mode(Mode::Delay));
     editor.update(Message::Wait(5));
-    editor.update(Message::Scheme);
+    editor.update(Message::Command(Command::Scheme));
     click(&mut editor, "New")?;
     assert!(says(&editor, "Every 3.5 s"));
     assert!(polaroid_iced::theme::Scheme::of(&editor.theme()).is_dark);

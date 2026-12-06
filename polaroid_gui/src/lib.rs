@@ -2,6 +2,7 @@
 
 mod canvas;
 pub mod card;
+mod command;
 mod editor;
 mod file;
 mod keys;
@@ -12,6 +13,7 @@ mod told;
 pub mod toolbar;
 mod undo;
 
+pub use self::command::Command;
 pub use self::editor::{Editor, Message, Mode};
 pub use self::file::File;
 pub use self::keys::{Key, Keys};

@@ -6,7 +6,7 @@ use polaroid_iced::{Help, Switch, scrub, switch};
 
 use super::{Stage, title};
 use crate::theme::mode::{delay, live, manual};
-use crate::{Message, Mode};
+use crate::{Command, Message, Mode};
 
 /// Returns the switch with `mode` chosen, the `wait` of Delay on it, and its end reading `stage`.
 pub fn modes<'a>(
@@ -16,26 +16,12 @@ pub fn modes<'a>(
     stage: Stage,
 ) -> Switch<'a, Message> {
     // a Check goes before a Run: the button reads Check until the newest file is checked
-    let (action, pressed, says) = match stage {
-        Stage::Stop => (
-            "Stop",
-            Message::Stop,
-            "Stops the Run that is under way, and the mode is Manual then. All that the runner \
-             held goes with it; a Check that is out goes on.",
-        ),
-        Stage::Check => (
-            "Check",
-            Message::Check,
-            "Manual: a Check follows a change, and no Run. Check asks for the Check again; once \
-             the file is checked, this button is Run.",
-        ),
-        Stage::Run => (
-            "Run",
-            Message::Run,
-            "Manual: a Check follows a change, and no Run. Run computes the frames the file \
-             keeps and writes its files.",
-        ),
+    let (action, command) = match stage {
+        Stage::Stop => ("Stop", Command::Stop),
+        Stage::Check => ("Check", Command::Run),
+        Stage::Run => ("Run", Command::Run),
     };
+    let (pressed, says) = (Message::Command(command), command.says());
     // the end is that button once Manual is chosen, and Stop in every mode while a Run is out
     let (end, chosen, says) = match mode == Mode::Manual || stage == Stage::Stop {
         true => (action, pressed.clone(), says),

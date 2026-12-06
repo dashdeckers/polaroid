@@ -2,6 +2,7 @@
 
 mod bar;
 mod card;
+mod command;
 mod editor;
 mod file;
 mod form;

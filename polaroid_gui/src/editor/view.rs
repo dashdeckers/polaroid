@@ -39,7 +39,7 @@ impl Editor {
                 self.stage(),
                 self.told.held(),
                 self.scheme.is_dark,
-                self.is_unsaved()
+                |command| self.takes(command)
             ),
             canvas::view(&self.shown, &self.typing, self.scheme, self.help),
             foot

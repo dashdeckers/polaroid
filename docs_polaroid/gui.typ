@@ -380,7 +380,7 @@ which file a collect was asked of last and of which frames, so nothing is asked 
 
 == The bar <gui-bar>
 
-#snip("../polaroid_gui/src/toolbar.rs", item("view"), item("pill"), item("title"))
+#snip("../polaroid_gui/src/toolbar.rs", item("view"), item("does"), item("pill"), item("title"))
 #snip("../polaroid_gui/src/toolbar/mode.rs", item("modes"))
 
 The bar is the old editor's: Names and Help at its left, and at
@@ -407,11 +407,11 @@ it (@iced-scrub), and its end is a button.
   out, and it takes none until the newest file is checked.
   #example("gui/bar.rs", "reload_ends_the_runner_and_asks_a_whole_run_of_the_next_one")
 - *While Help is on, what the cursor rests on says what it is for.* The editor holds the one
-  `Help` (@iced) and hands it to the bar and to every card: the buttons of the bar, the three
-  controls of a card, its id, its switch and its cross say a sentence written where they are
-  drawn, and the label of a field says what its block's schema says of it (@form). The Help
-  button itself says what the editor is and what is done in it that no button does. What is
-  not built yet says nothing.
+  `Help` (@iced) and hands it to the bar and to every card: a button of the bar says the
+  sentence of its command (@gui-commands), the three controls of a card, its id, its switch
+  and its cross say a sentence written where they are drawn, and the label of a field says what its block's schema says of it (@form). The Help
+  button itself says what the editor is and what is done in it that no button does, and
+  under that the shortcuts. What is not built yet says nothing.
   #example("gui/bar.rs", "while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for")
 - *The moon at the end of the bar turns the window dark, and the sun there light again.* The
   button shows the scheme a press gives. The editor holds the scheme, the rings of the cards
@@ -491,13 +491,48 @@ are no edits and are not undone.
 - *The newest two hundred steps are kept.*
   #example("gui/undo.rs", "the_newest_two_hundred_steps_are_kept")
 
+== The commands <gui-commands>
+
+#snip("../polaroid_gui/src/command.rs", item("Command"), item("line"), item("keys"), item("of"))
+
+#snip("../polaroid_gui/src/editor/command.rs", item("takes"), item("ends"), item("command"))
+
+A command is what a person tells the editor to do, and each is one line of one table: its
+name, its shortcut, and the sentence Help says of it. A button of the bar reads the name and
+says the sentence, a key pressed is matched against the shortcuts, and Help lists them, so
+nothing of a command is written in two places. The table holds the commands that are built;
+those of a selection, of groups and of menus come with them.
+
+- *A shortcut is the key of its command, whichever case the key types.* A key and what is
+  held with it are written as the table writes a shortcut, and looked up there.
+  #example("gui/command.rs", "a_shortcut_is_the_key_of_its_command_whichever_case_the_key_types")
+- *A key that is no shortcut is no command.* The program takes a key for a command only
+  where no widget took it for itself, so a field that is typed into keeps its letters, and
+  its own undo, copy and paste.
+  #example("gui/command.rs", "a_key_that_is_no_shortcut_is_no_command")
+- *Help lists the shortcut of every command that has one,* under what its button says.
+  #example("gui/command.rs", "help_lists_the_shortcut_of_every_command_that_has_one")
+- *Every command has a name of its own and says what it is for.*
+  #example("gui/command.rs", "every_command_has_a_name_of_its_own_and_says_what_it_is_for")
+- *A command that cannot be done now does nothing.* Its button takes no press and its key
+  does nothing: Save of a file that is saved, Stop with no collect out, Clear with nothing
+  held or in the middle of a Run, Reload of a file not checked.
+  #example("gui/command.rs", "a_command_that_cannot_be_done_now_does_nothing")
+- *Run asks the check again until the file is checked, and runs it then.* It is Manual's
+  button, whatever that reads, but for Stop, which is a command of its own: a key pressed
+  twice never ends the Run it began.
+  #example("gui/command.rs", "run_asks_the_check_again_until_the_file_is_checked_and_runs_it_then")
+- *Stop, Clear and Reload end the runner only where they are taken.* The editor says so of
+  a message before it takes it in, and the program ends the runner's process then.
+  #example("gui/command.rs", "stop_clear_and_reload_end_the_runner_only_where_they_are_taken")
+
 == The program
 
-#snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("start"))
+#snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("update"))
 
-#snip("../polaroid_gui/src/run.rs", item("update"), item("hand"), item("told"))
+#snip("../polaroid_gui/src/run/workers.rs", item("start"), item("hand"), item("told"))
 
-#snip("../polaroid_gui/src/run.rs", item("waiting"), item("waited"))
+#snip("../polaroid_gui/src/run.rs", item("waiting"), item("pressed"), item("waited"))
 
 `run` is the program around the editor, and all of the window that is not tested by a
 simulator: it starts the two workers, hands each what the editor asks of it, hands the editor
@@ -510,7 +545,8 @@ as events. Stop, Clear and Reload end the second worker and start another in its
 file that is opened ends both. Each worker has a number, and what comes from a worker that is
 no longer kept is dropped, so an answer on its way from an ended worker never reaches the
 next file. Delay's wait is a subscription that sleeps on a thread of its own, begun again for
-each file waited for. The program asks the editor for the title of the window (@gui-files).
+each file waited for. A key that no widget took for itself is looked up in the table of the
+commands (@gui-commands), and Fit, which is a matter of the board alone, is done here. The program asks the editor for the title of the window (@gui-files).
 The command line starts it as `polaroid gui <file>` (@cli).
 
 - *A worker that is lost is said at the foot of the window, and the cards stay.* A worker is
