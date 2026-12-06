@@ -26,6 +26,22 @@ impl Editor {
         }
     }
 
+    /// Checks whether what `command` switches is on now: the sidebar, Help, the dark scheme.
+    pub fn is_on(
+        &self,
+        command: Command,
+    ) -> bool {
+        match command {
+            Command::Names => {
+                self.sidebar
+                    .is_shown
+            }
+            Command::Help => self.help.0,
+            Command::Scheme => self.scheme.is_dark,
+            _ => false,
+        }
+    }
+
     /// Checks whether `message` ends the runner's process, which the program does as it comes.
     pub fn ends(
         &self,
@@ -66,6 +82,10 @@ impl Editor {
             Command::Reload => {
                 self.end();
                 return Vec::from_iter(self.run());
+            }
+            Command::Names => {
+                self.sidebar
+                    .is_shown ^= true
             }
             Command::Help => self.help = Help(!self.help.0),
             Command::Scheme => {

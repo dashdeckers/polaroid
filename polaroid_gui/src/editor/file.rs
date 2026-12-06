@@ -63,6 +63,7 @@ impl Editor {
             delay: self.delay,
             scheme: self.scheme,
             help: self.help,
+            sidebar: self.sidebar.clone(),
             ..next
         };
         asks

@@ -297,6 +297,23 @@ editor's too; here it is up and down alone until something is dragged across.
 - *A press that hardly moves is left to what it holds.*
   #example("iced/scrub.rs", "a_press_that_hardly_moves_is_left_to_what_it_holds")
 
+== The split <iced-split>
+
+#snip("../polaroid_iced/src/split.rs", item("split"), item("Split"), item("rooms"), item("line"))
+
+`split` lays a side on the left of a main part, with an edge between them. It is the old
+toolkit's, taken over as it was: the edge lights up under the cursor and is dragged, and the
+width it was dragged to is the widget's own to keep, so the window holds nothing of it.
+
+- *The side is as wide as a pane and the main part has the rest.*
+  #example("iced/split.rs", "the_side_is_as_wide_as_a_pane_and_the_main_part_has_the_rest")
+- *The edge is dragged to make the side wider or narrower,* and stays where it was let go.
+  #example("iced/split.rs", "the_edge_is_dragged_to_make_the_side_wider_or_narrower")
+- *Neither part is dragged narrower than the least of a pane.*
+  #example("iced/split.rs", "neither_part_is_dragged_narrower_than_the_least_of_a_pane")
+- *A hidden side gives the main part all the room,* and what the main part keeps stays.
+  #example("iced/split.rs", "a_hidden_side_gives_the_main_part_all_the_room")
+
 == Fields
 
 #snip("../polaroid_iced/src/field.rs", item("field"), item("pick"))

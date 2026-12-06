@@ -7,7 +7,7 @@ use iced::{Event, Point, mouse};
 use polaroid_core::Document;
 use polaroid_edit::{Around, Edit, List, Place, Root, Spot, apply};
 use polaroid_gui::theme::{ring, tile};
-use polaroid_gui::{Editor, Message, Status};
+use polaroid_gui::{Command, Editor, Message, Status};
 use polaroid_iced::theme::{LIGHT, light};
 use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
@@ -140,6 +140,7 @@ fn a_card_is_ringed_pale_green_where_its_node_is_checked_and_pale_red_where_it_i
 fn no_card_is_ringed_before_a_check_came_and_a_check_of_an_older_file_rings_until_the_newest()
 -> Result {
     let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+    editor.update(Message::Command(Command::Names));
     assert!(!is_ringed(
         &editor,
         (20.0, 20.0),

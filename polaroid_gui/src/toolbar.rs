@@ -40,8 +40,8 @@ pub fn view<'a>(
     wait: Duration,
     stage: Stage,
     held: u64,
-    is_dark: bool,
     takes: impl Fn(Command) -> bool,
+    is_on: impl Fn(Command) -> bool,
 ) -> Element<'a, Message> {
     // under Clear in fine print, how much memory what it lets go of takes
     let cleared = column![
@@ -71,7 +71,7 @@ pub fn view<'a>(
     ]
     .spacing(spacing::XXS);
     // the other scheme, which a press gives: a moon in the light one, a sun in the dark one
-    let other = match is_dark {
+    let other = match is_on(Command::Scheme) {
         true => Sign::Sun,
         false => Sign::Moon,
     };
@@ -81,11 +81,16 @@ pub fn view<'a>(
         .style(tonal)
         .on_press(Message::Command(Command::Scheme));
     let bar = row![
-        // Names takes no press while there is no sidebar
-        pill(title("Names")).style(tonal),
+        does(
+            help,
+            Command::Names,
+            title("Names").boxed(),
+            selected(is_on(Command::Names)),
+            true
+        ),
         help.of(
             pill(title("Help"))
-                .style(selected(help.0))
+                .style(selected(is_on(Command::Help)))
                 .on_press(Message::Command(Command::Help)),
             INTRO.as_str(),
         ),

@@ -22,7 +22,7 @@ pub use self::collect::Mode;
 pub use self::message::Message;
 use self::message::{DELAY, LEAST, STEP};
 use crate::card::{self, Instruction, Typing};
-use crate::{File, Keys, Shown, Told, Undo};
+use crate::{File, Keys, Shown, Told, Undo, sidebar};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -54,6 +54,7 @@ pub struct Editor {
     lost: Option<String>,
     scheme: &'static Scheme,
     help: Help,
+    sidebar: sidebar::State,
 }
 
 impl Editor {
@@ -81,6 +82,7 @@ impl Editor {
             lost: None,
             scheme: &LIGHT,
             help: Help::default(),
+            sidebar: sidebar::State::default(),
         };
         editor.show();
         let asks = iter::once(editor.opens()).chain(editor.ask());
@@ -123,6 +125,9 @@ impl Editor {
             Message::Named(Some(path)) => asks.push(self.name(path)),
             Message::Loaded(None) | Message::Named(None) => {}
             Message::Mode(mode) => self.mode = mode,
+            Message::Sidebar(message) => self
+                .sidebar
+                .update(message),
             Message::Wait(steps) => self.wait(steps),
             // a wait counts only for the file that stands, in the mode it was begun in
             Message::Waited(revision) => {

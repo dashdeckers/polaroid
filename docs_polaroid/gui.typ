@@ -525,6 +525,37 @@ those of a selection, of groups and of menus come with them.
   a message before it takes it in, and the program ends the runner's process then.
   #example("gui/command.rs", "stop_clear_and_reload_end_the_runner_only_where_they_are_taken")
 
+== The sidebar <gui-sidebar>
+
+#snip("../polaroid_gui/src/sidebar.rs", item("State"), item("Message"), item("view"))
+
+#snip("../polaroid_gui/src/sidebar/list.rs", item("List"), item("names"), item("finds"), item("view", body: false))
+
+The sidebar is the pane on the left of the canvas, in the toolkit's split (@iced-split), and
+lists what the file names: its expressions, those of them that have a hole as functions, its
+values and its groups. It is read from the file each time it is drawn, so an edit, an undo or
+another file needs nothing done for it; what the sidebar keeps of its own is whether it is
+shown and what is searched for.
+
+- *The sidebar lists what the file names in four lists, in the order of the file.*
+  #example("gui/sidebar.rs", "the_sidebar_lists_what_the_file_names_in_four_lists_in_the_order_of_the_file")
+- *An expression with a hole is listed as a function and not as an expression.*
+  #example("gui/sidebar.rs", "an_expression_with_a_hole_is_listed_as_a_function_and_not_as_an_expression")
+- *What no person named is not listed:* a name the editor made for a chip that was placed
+  without one is in `ui.unnamed` of the file, and stays out of the lists.
+  #example("gui/sidebar.rs", "what_no_person_named_is_not_listed")
+- *The search narrows every list to what has every word, in either case.* The titles of the
+  lists stay.
+  #example("gui/sidebar.rs", "the_search_narrows_every_list_to_what_has_every_word_in_either_case")
+- *Names hides the sidebar and shows it again, and the canvas has its room.* Names is a
+  command (@gui-commands), with Ctrl+B for its key, and its button is lit while the sidebar
+  shows.
+  #example("gui/sidebar.rs", "names_hides_the_sidebar_and_shows_it_again_and_the_canvas_has_its_room")
+- *Another file keeps the sidebar as it is, shown or hidden.*
+  #example("gui/sidebar.rs", "another_file_keeps_the_sidebar_as_it_is_shown_or_hidden")
+- *A file with its names listed is pictured,* for the eye.
+  #example("gui/sidebar.rs", "a_file_with_its_names_listed_is_pictured")
+
 == The log <gui-log>
 
 #snip("../polaroid_gui/src/log.rs", item("Log"), item("write"), item("opened"))

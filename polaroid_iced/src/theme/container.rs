@@ -23,6 +23,11 @@ pub fn section(theme: &Theme) -> Style {
         .border(outlined(scheme, radius::S))
 }
 
+/// Returns the style of a pane beside the cards: a step off the window's ground, and no border.
+pub fn sheet(theme: &Theme) -> Style {
+    Style::default().background(Scheme::of(theme).surface_container_low)
+}
+
 /// Returns the style of what is said of a thing under the cursor, which stands out over all.
 pub fn tooltip(theme: &Theme) -> Style {
     let scheme = Scheme::of(theme);

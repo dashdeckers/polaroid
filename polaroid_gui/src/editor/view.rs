@@ -2,10 +2,11 @@
 
 use iced::widget::{column, container, text};
 use iced::{Element, Fill, Theme, Widget};
+use polaroid_iced::split;
 use polaroid_iced::theme::{self, size, spacing};
 
 use super::{Editor, Message};
-use crate::{canvas, toolbar};
+use crate::{canvas, sidebar, toolbar};
 
 impl Editor {
     /// Returns the theme of the window: the light one, or the dark one once the moon was pressed.
@@ -38,10 +39,17 @@ impl Editor {
                 self.delay,
                 self.stage(),
                 self.told.held(),
-                self.scheme.is_dark,
-                |command| self.takes(command)
+                |command| self.takes(command),
+                |command| self.is_on(command)
             ),
-            canvas::view(&self.shown, &self.typing, self.scheme, self.help),
+            split(
+                sidebar::view(&self.sidebar, &self.document, self.help).map(Message::Sidebar),
+                canvas::view(&self.shown, &self.typing, self.scheme, self.help)
+            )
+            .shown(
+                self.sidebar
+                    .is_shown
+            ),
             foot
         ]
         .boxed()

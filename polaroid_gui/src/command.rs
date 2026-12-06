@@ -17,6 +17,8 @@ pub enum Command {
     Reload,
     /// Every card is brought into view.
     Fit,
+    /// The sidebar is shown, or hidden.
+    Names,
     Help,
     /// The window is light where it was dark, or dark.
     Scheme,
@@ -24,7 +26,7 @@ pub enum Command {
 
 impl Command {
     /// Every command, in the order Help lists the shortcuts.
-    pub const ALL: [Command; 12] = [
+    pub const ALL: [Command; 13] = [
         Command::New,
         Command::Load,
         Command::Save,
@@ -35,6 +37,7 @@ impl Command {
         Command::Clear,
         Command::Reload,
         Command::Fit,
+        Command::Names,
         Command::Help,
         Command::Scheme,
     ];
@@ -97,6 +100,12 @@ impl Command {
                 "Fit",
                 "Home",
                 "Shows every card of the pipeline, wherever they lie.",
+            ),
+            Command::Names => (
+                "Names",
+                "Ctrl+B",
+                "Shows or hides the sidebar on the left, which lists the expressions, functions, \
+                 values and groups of the file. Drag its edge to resize it.",
             ),
             Command::Help => (
                 "Help",

@@ -72,6 +72,7 @@ Ctrl+Shift+Z: Redo
 Ctrl+Enter: Run
 Ctrl+.: Stop
 Home: Fit
+Ctrl+B: Names
 F1: Help";
     assert_eq!(Command::keys(), listed);
 }

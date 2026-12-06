@@ -12,6 +12,7 @@ mod mode;
 mod open;
 mod run;
 mod shown;
+mod sidebar;
 mod undo;
 
 use std::collections::VecDeque;
@@ -23,7 +24,7 @@ use polaroid_core::Document;
 use polaroid_edit::List;
 use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::GAP;
-use polaroid_gui::{Editor, Keys, Message, Shown, Told};
+use polaroid_gui::{Command, Editor, Keys, Message, Shown, Told};
 use polaroid_work::{Answer, Ask, Check, Known, Worker};
 use polars::VERSION;
 use serde_json::{Value, json};
@@ -93,6 +94,8 @@ fn answered(
 /// Returns the editor of the file `fields`, and the worker over the built-in blocks it was told by.
 fn opened(fields: Value) -> Result<(Editor, Worker)> {
     let (mut editor, asks) = Editor::open(document(fields)?, None, Vec::new());
+    // with the sidebar hidden, so that a place on the canvas is that place in the window
+    editor.update(Message::Command(Command::Names));
     let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
     answered(&mut editor, &mut worker, asks);
     Ok((editor, worker))
