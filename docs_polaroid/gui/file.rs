@@ -20,12 +20,13 @@ fn place(name: &str) -> Result<PathBuf> {
     Ok(folder.join("pipeline.json"))
 }
 
-/// Returns an editor on `file()` written at `path`, as the program opens a file.
-fn at(path: &Path) -> Result<Editor> {
+/// Returns an editor on `file()` written in a folder for the test `name`, and where it is.
+pub(crate) fn at(name: &str) -> Result<(Editor, PathBuf)> {
+    let path = place(name)?;
     let document = document(file())?;
-    document.save(path)?;
-    let (editor, _) = Editor::open(document, Some(path.to_owned()), Vec::new());
-    Ok(editor)
+    document.save(&path)?;
+    let (editor, _) = Editor::open(document, Some(path.clone()), Vec::new());
+    Ok((editor, path))
 }
 
 #[test]
@@ -108,8 +109,7 @@ fn a_file_that_does_not_read_is_said_and_what_is_open_stays() -> Result {
 
 #[test]
 fn save_takes_no_press_until_the_file_is_changed_and_writes_it_then() -> Result {
-    let path = place("saved")?;
-    let mut editor = at(&path)?;
+    let (mut editor, path) = at("saved")?;
     assert_eq!(editor.title(), "pipeline.json");
     click(&mut editor, "Save")?;
     assert_eq!(&Document::load(&path)?, &*document(file())?);
@@ -125,8 +125,7 @@ fn save_takes_no_press_until_the_file_is_changed_and_writes_it_then() -> Result 
 
 #[test]
 fn a_file_that_cannot_be_written_says_why_and_stays_unsaved() -> Result {
-    let path = place("unwritten")?;
-    let mut editor = at(&path)?;
+    let (mut editor, path) = at("unwritten")?;
     take(&mut editor, 1);
     // a folder lies where the file was
     fs::remove_file(&path)?;

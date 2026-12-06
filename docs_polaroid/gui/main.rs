@@ -10,6 +10,7 @@ mod mode;
 mod open;
 mod run;
 mod shown;
+mod undo;
 
 use std::collections::VecDeque;
 use std::error::Error;

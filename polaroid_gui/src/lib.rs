@@ -10,6 +10,7 @@ mod shown;
 pub mod theme;
 mod told;
 pub mod toolbar;
+mod undo;
 
 pub use self::editor::{Editor, Message, Mode};
 pub use self::file::File;
@@ -17,3 +18,4 @@ pub use self::keys::{Key, Keys};
 pub use self::run::run;
 pub use self::shown::{Card, Form, Input, Output, Shown, Status, Table};
 pub use self::told::{Collected, PAGE, Told};
+pub use self::undo::Undo;

@@ -1,0 +1,180 @@
+//! Undo and redo: a step back in the edits, and forward again.
+
+use polaroid_core::Document;
+use polaroid_edit::{Edit, List};
+use polaroid_gui::{Editor, Key, Message, Undo};
+use polaroid_work::Ask;
+use serde_json::json;
+
+use crate::mode::take;
+use crate::run::file;
+use crate::{Result, document, opened};
+
+/// Returns the keys of the cards `editor` shows, in their order.
+fn keys(editor: &Editor) -> Vec<Key> {
+    editor
+        .shown()
+        .cards
+        .keys()
+        .copied()
+        .collect()
+}
+
+/// Returns how many rows the limit of `file()` takes in `editor` now.
+fn taken(editor: &Editor) -> &serde_json::Value {
+    &editor
+        .document()
+        .nodes[1]
+        .args["n"]
+}
+
+/// Keeps the frame of the limit of `file()` in `editor`, or lets it go.
+fn keep(
+    editor: &mut Editor,
+    is_kept: bool,
+) -> Result {
+    let frame = "few/frame"
+        .to_owned()
+        .try_into()?;
+    editor.update(Message::Edit(Edit::Keep(frame, is_kept)));
+    Ok(())
+}
+
+#[test]
+fn undo_brings_back_the_file_before_the_newest_edit_and_redo_the_edit_again() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let first: Document = (**editor.document()).clone();
+    take(&mut editor, 1);
+    keep(&mut editor, false)?;
+    let last: Document = (**editor.document()).clone();
+
+    editor.update(Message::Undo);
+    assert_eq!(
+        editor
+            .document()
+            .keep
+            .len(),
+        2
+    );
+    assert_eq!(taken(&editor), 1);
+    editor.update(Message::Undo);
+    assert_eq!(**editor.document(), first);
+    // there is nothing before the file as it was opened
+    editor.update(Message::Undo);
+    assert_eq!(**editor.document(), first);
+
+    editor.update(Message::Redo);
+    editor.update(Message::Redo);
+    editor.update(Message::Redo);
+    assert_eq!(**editor.document(), last);
+    Ok(())
+}
+
+#[test]
+fn the_file_that_undo_brings_back_is_checked_anew() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    let asks = take(&mut editor, 1);
+    crate::answered(&mut editor, &mut worker, asks);
+    let asks = editor.update(Message::Undo);
+    assert_eq!(
+        asks,
+        [Ask::Check {
+            revision: 2,
+            document: document(file())?,
+            shown: editor
+                .document()
+                .nodes
+                .iter()
+                .map(|node| node.id.clone())
+                .collect(),
+        }]
+    );
+    Ok(())
+}
+
+#[test]
+fn edits_that_put_at_one_place_one_after_the_other_are_one_step() -> Result {
+    let (mut editor, _) = opened(file())?;
+    for rows in 3..9 {
+        take(&mut editor, rows);
+    }
+    editor.update(Message::Undo);
+    assert_eq!(taken(&editor), 2);
+    editor.update(Message::Redo);
+    assert_eq!(taken(&editor), 8);
+
+    // an edit elsewhere between them parts the steps
+    keep(&mut editor, false)?;
+    take(&mut editor, 9);
+    editor.update(Message::Undo);
+    assert_eq!(taken(&editor), 8);
+    Ok(())
+}
+
+#[test]
+fn an_edit_after_an_undo_forgets_what_was_undone() -> Result {
+    let (mut editor, _) = opened(file())?;
+    take(&mut editor, 1);
+    editor.update(Message::Undo);
+    keep(&mut editor, false)?;
+    editor.update(Message::Redo);
+    assert_eq!(taken(&editor), 2);
+    assert_eq!(
+        editor
+            .document()
+            .keep
+            .len(),
+        1
+    );
+    Ok(())
+}
+
+#[test]
+fn undoing_back_to_what_was_saved_makes_the_file_saved_again() -> Result {
+    let (mut editor, _) = crate::file::at("undone")?;
+    take(&mut editor, 1);
+    assert_eq!(editor.title(), "pipeline.json*");
+    editor.update(Message::Undo);
+    assert_eq!(editor.title(), "pipeline.json");
+    editor.update(Message::Redo);
+    assert_eq!(editor.title(), "pipeline.json*");
+    Ok(())
+}
+
+#[test]
+fn a_node_that_undo_brings_back_is_the_card_it_was() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let before = keys(&editor);
+    editor.update(Message::Edit(Edit::Remove(List::File, vec![0])));
+    assert_eq!(keys(&editor), before[1..]);
+    editor.update(Message::Undo);
+    assert_eq!(keys(&editor), before);
+
+    // a node added anew is another card, though the one before it is back
+    let again = json!({ "id": "again", "block": "limit" });
+    let added = Edit::Add(List::File, vec![serde_json::from_value(again)?]);
+    editor.update(Message::Edit(added));
+    assert!(!before.contains(&keys(&editor)[2]));
+    Ok(())
+}
+
+#[test]
+fn the_newest_two_hundred_steps_are_kept() -> Result {
+    let (mut editor, _) = opened(file())?;
+    for step in 0..=Undo::MOST {
+        keep(&mut editor, step % 2 == 1)?;
+    }
+    for _ in 0..=Undo::MOST {
+        editor.update(Message::Undo);
+    }
+    // the first of the edits is the one that is not taken back
+    assert_eq!(Undo::MOST, 200);
+    assert_eq!(
+        editor
+            .document()
+            .keep
+            .len(),
+        1
+    );
+    Ok(())
+}

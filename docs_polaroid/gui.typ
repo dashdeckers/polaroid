@@ -461,6 +461,36 @@ dialog. New and Load discard what is not saved without asking, and closing the w
   file.
   #example("gui/file.rs", "another_file_keeps_the_mode_and_what_else_is_the_windows_own")
 
+== Undo <gui-undo>
+
+#snip("../polaroid_gui/src/undo.rs", item("Undo"), item("step"), item("go"))
+
+Every edit replaces the file whole (@edit), so the file before it is kept by keeping its
+pointer, with the keys its nodes had. Undo swaps the file that stands with the newest of
+those, and redo swaps back. All that changes a file is an edit, so every change is undone:
+a value of a form, a wire, a card moved, laid open or removed. A Run, a Save and a Clear
+are no edits and are not undone.
+
+- *Undo brings back the file before the newest edit, and redo the edit again.*
+  #snip("../polaroid_gui/src/editor.rs", item("edit"), item("go"))
+  #example("gui/undo.rs", "undo_brings_back_the_file_before_the_newest_edit_and_redo_the_edit_again")
+- *The file that undo brings back is checked anew,* as one never seen: what was told of it
+  before is not kept.
+  #example("gui/undo.rs", "the_file_that_undo_brings_back_is_checked_anew")
+- *Edits that put at one place, one after the other, are one step,* so a number that is
+  dragged or a text that is typed is undone whole. An edit says the place it puts at (@edit).
+  #example("gui/undo.rs", "edits_that_put_at_one_place_one_after_the_other_are_one_step")
+- *An edit after an undo forgets what was undone.*
+  #example("gui/undo.rs", "an_edit_after_an_undo_forgets_what_was_undone")
+- *Undoing back to what was saved makes the file saved again,* since unsaved is that the
+  file is not the very one last written (@gui-files), and undo brings that very one back.
+  #example("gui/undo.rs", "undoing_back_to_what_was_saved_makes_the_file_saved_again")
+- *A node that undo brings back is the card it was,* with its key, so what the window keeps
+  of a card by its key is its own again.
+  #example("gui/undo.rs", "a_node_that_undo_brings_back_is_the_card_it_was")
+- *The newest two hundred steps are kept.*
+  #example("gui/undo.rs", "the_newest_two_hundred_steps_are_kept")
+
 == The program
 
 #snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("start"))

@@ -6,10 +6,10 @@ mod file;
 mod message;
 mod view;
 
-use std::iter;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
+use std::{iter, mem};
 
 use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Edit, List, apply};
@@ -21,7 +21,7 @@ pub use self::collect::Mode;
 pub use self::message::Message;
 use self::message::{DELAY, LEAST, STEP, STOPPED};
 use crate::card::{self, Instruction, Typing};
-use crate::{File, Keys, Shown, Told};
+use crate::{File, Keys, Shown, Told, Undo};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -31,6 +31,7 @@ pub struct Editor {
     revision: u64,
     file: File,
     keys: Keys,
+    undo: Undo,
     told: Told,
     /// Whether a check is out at the worker, so that no second one is asked beside it.
     is_checking: bool,
@@ -64,6 +65,7 @@ impl Editor {
         let mut editor = Editor {
             keys: Keys::new(&document),
             file: File::new(path, allow, &document),
+            undo: Undo::default(),
             document,
             revision: 0,
             told: Told::default(),
@@ -121,6 +123,8 @@ impl Editor {
             // a file with no place is named first, which the program asks for
             Message::Save => self.save(),
             Message::Load | Message::Loaded(None) | Message::Named(None) => {}
+            Message::Undo => self.go(true),
+            Message::Redo => self.go(false),
             Message::Mode(mode) => self.mode = mode,
             Message::Help => self.help = Help(!self.help.0),
             Message::Scheme => {
@@ -189,12 +193,25 @@ impl Editor {
             Err(why) => self.said = Some(why),
             Ok(applied) => {
                 self.said = None;
-                self.document = Arc::new(applied.document);
+                let before = mem::replace(&mut self.document, Arc::new(applied.document));
+                self.undo
+                    .step(before, &self.keys, edit.place());
                 self.keys
                     .follow(&applied.came);
                 self.revision += u64::from(!edit.is_ui_alone());
             }
         }
+    }
+
+    /// Goes a step back in the edits, or forward again, and the file it brings is checked anew.
+    fn go(
+        &mut self,
+        is_back: bool,
+    ) {
+        let is_gone = self
+            .undo
+            .go(is_back, &mut self.document, &mut self.keys);
+        self.revision += u64::from(is_gone);
     }
 
     /// Makes what is shown again, from the file and what the workers told.

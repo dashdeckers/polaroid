@@ -30,6 +30,10 @@ pub enum Message {
     Save,
     /// Where a file with no place is to be written, or nowhere.
     Named(Option<PathBuf>),
+    /// The newest edit is taken back: the file is as it was before it.
+    Undo,
+    /// The edit taken back last is made again.
+    Redo,
     /// The sun or the moon was pressed: the window is light where it was dark, or dark.
     Scheme,
     /// Help was pressed: everything says what it is for from now on, or no longer.
