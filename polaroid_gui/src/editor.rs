@@ -2,6 +2,7 @@
 
 mod ask;
 mod collect;
+mod file;
 mod message;
 mod view;
 
@@ -20,7 +21,7 @@ pub use self::collect::Mode;
 pub use self::message::Message;
 use self::message::{DELAY, LEAST, STEP, STOPPED};
 use crate::card::{self, Instruction, Typing};
-use crate::{Keys, Shown, Told};
+use crate::{File, Keys, Shown, Told};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -28,6 +29,7 @@ pub struct Editor {
     document: Arc<Document>,
     /// The count of edits a check reads; a question carries it, and its answer brings it back.
     revision: u64,
+    file: File,
     keys: Keys,
     told: Told,
     /// Whether a check is out at the worker, so that no second one is asked beside it.
@@ -39,9 +41,6 @@ pub struct Editor {
     delay: Duration,
     /// The file that a collect was asked of last, and the frames asked of it.
     ran: Option<(u64, Vec<FrameId>)>,
-    /// How many runners were ended by Stop or Clear and have not said so yet: such an end is
-    /// no loss.
-    ends: usize,
     /// What follows from the file and the answers; made again when either changes.
     shown: Shown,
     /// What is typed into a field of a card and the file does not hold.
@@ -64,6 +63,7 @@ impl Editor {
     ) -> (Editor, Vec<Ask>) {
         let mut editor = Editor {
             keys: Keys::new(&document),
+            file: File::new(path, allow, &document),
             document,
             revision: 0,
             told: Told::default(),
@@ -72,7 +72,6 @@ impl Editor {
             mode: Mode::default(),
             delay: DELAY,
             ran: None,
-            ends: 0,
             shown: Shown::default(),
             typing: None,
             said: None,
@@ -81,8 +80,7 @@ impl Editor {
             help: Help::default(),
         };
         editor.show();
-        let open = Ask::Open { file: path, allow };
-        let asks = iter::once(open).chain(editor.ask());
+        let asks = iter::once(editor.opens()).chain(editor.ask());
         let asks = asks.collect();
         (editor, asks)
     }
@@ -115,10 +113,14 @@ impl Editor {
                     asks = self.pages();
                 }
             }
-            // a runner that was ended says so as one that is lost does
-            Message::Told(Err(_)) if self.ends > 0 => self.ends -= 1,
             Message::Told(Err(why)) => self.lost = Some(why),
             Message::Edit(edit) => self.edit(&edit),
+            Message::New => asks = self.replace(File::empty(), None),
+            Message::Loaded(Some(path)) => asks = self.load(path),
+            Message::Named(Some(path)) => asks.push(self.name(path)),
+            // a file with no place is named first, which the program asks for
+            Message::Save => self.save(),
+            Message::Load | Message::Loaded(None) | Message::Named(None) => {}
             Message::Mode(mode) => self.mode = mode,
             Message::Help => self.help = Help(!self.help.0),
             Message::Scheme => {
@@ -174,7 +176,6 @@ impl Editor {
     /// Forgets what the runner told and held, as its process is ended.
     fn end(&mut self) {
         self.is_collecting = false;
-        self.ends += 1;
         self.told.forget();
     }
 

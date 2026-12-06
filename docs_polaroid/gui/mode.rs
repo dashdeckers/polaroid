@@ -55,7 +55,7 @@ pub(crate) fn collects(asks: &[Ask]) -> Vec<Vec<String>> {
 }
 
 /// Makes the edit of the limit of `file()` that takes this many rows, and returns what is asked.
-fn take(
+pub(crate) fn take(
     editor: &mut Editor,
     rows: u64,
 ) -> Vec<Ask> {
@@ -169,14 +169,6 @@ fn stop_ends_the_collect_and_the_mode_becomes_manual_and_the_window_says_what_is
         &editor,
         "The Run was stopped, and what the runner held is gone."
     ));
-
-    // the runner that was ended says so, which is no loss; a worker that ends by itself is one
-    let ended = || Message::Told(Err("the worker has ended".to_owned()));
-    editor.update(ended());
-    assert!(!says(&editor, "the worker has ended"));
-    take(&mut editor, 1);
-    editor.update(ended());
-    assert!(says(&editor, "the worker has ended"));
     Ok(())
 }
 

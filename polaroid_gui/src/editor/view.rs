@@ -38,7 +38,8 @@ impl Editor {
                 self.delay,
                 self.stage(),
                 self.told.held(),
-                self.scheme.is_dark
+                self.scheme.is_dark,
+                self.is_unsaved()
             ),
             canvas::view(&self.shown, &self.typing, self.scheme, self.help),
             foot

@@ -366,7 +366,7 @@ which file a collect was asked of last and of which frames, so nothing is asked 
 - *Stop ends the collect, the mode becomes Manual, and the window says what is gone.* Stop
   ends the runner's process, which is the one way to stop Polars, so all the runner held goes
   with it; the mode becomes Manual so that the same collect does not start again by itself.
-  The runner that was ended says so as a lost one does, and that is not said as a loss.
+  What the runner that was ended still tells is dropped by the program (@gui-files).
   #example("gui/mode.rs", "stop_ends_the_collect_and_the_mode_becomes_manual_and_the_window_says_what_is_gone")
 - *Clear says the bytes held and gives them back, and nothing is asked until an edit.*
   #snip("../polaroid_gui/src/toolbar.rs", item("bytes"))
@@ -420,21 +420,68 @@ it (@iced-scrub), and its end is a button.
   #snip("../polaroid_gui/src/editor/view.rs", item("theme"))
   #example("gui/bar.rs", "the_moon_at_the_end_of_the_bar_turns_the_window_dark_and_the_sun_there_light_again")
 
+== The files <gui-files>
+
+#snip("../polaroid_gui/src/file.rs", item("File"), item("is_unsaved"), item("save"), item("asked"))
+
+#snip("../polaroid_gui/src/editor/file.rs", item("replace"), item("load"), item("name"))
+
+The editor holds the file as the disk has it: where it is written, the plugins allowed with
+it, and the document as it was last read or written. New, Load and Save are the last three
+buttons of the bar. The system's own dialogs ask which file to load and where to save, and
+the program around the editor opens them, so the editor is told a path and nothing of a
+dialog. New and Load discard what is not saved without asking, and closing the window does too.
+
+- *New opens an empty file with no place, and new workers are asked to open it.* The file has
+  no nodes and is for the Polars the editor is built with. Opening is the first thing asked,
+  and the program starts both workers anew for it, so nothing of the old file is told to the
+  new one.
+  #snip("../polaroid_gui/src/file.rs", item("empty"))
+  #example("gui/file.rs", "new_opens_an_empty_file_with_no_place_and_new_workers_are_asked_to_open_it")
+- *A file that is loaded is opened in place of the one shown.* A dialog that is closed with
+  no file picked changes nothing.
+  #example("gui/file.rs", "a_file_that_is_loaded_is_opened_in_place_of_the_one_shown")
+- *A file that does not read is said, and what is open stays,* so a file that did not read is
+  never written over.
+  #example("gui/file.rs", "a_file_that_does_not_read_is_said_and_what_is_open_stays")
+- *Save takes no press until the file is changed, and writes it then.* A file is unsaved
+  while the document of the editor is not the very one last read or written, or while it has
+  no place. The title of the window is the name of the file, a star after it while it is
+  unsaved, and nothing of the program.
+  #snip("../polaroid_gui/src/file.rs", item("title"))
+  #example("gui/file.rs", "save_takes_no_press_until_the_file_is_changed_and_writes_it_then")
+- *A file that cannot be written says why and stays unsaved.*
+  #example("gui/file.rs", "a_file_that_cannot_be_written_says_why_and_stays_unsaved")
+- *A file with no place is named by its first Save, and opened there by new workers.* What a
+  file reads and writes is found from where it lies (@work), so the workers open it again at
+  its place and the file is checked anew.
+  #example("gui/file.rs", "a_file_with_no_place_is_named_by_its_first_save_and_opened_there_by_new_workers")
+- *Another file keeps the mode, and what else is the window's own:* the wait of Delay, the
+  scheme and Help. The cards, what was typed and all that the workers told go with the old
+  file.
+  #example("gui/file.rs", "another_file_keeps_the_mode_and_what_else_is_the_windows_own")
+
 == The program
 
-#snip("../polaroid_gui/src/run.rs", item("Window"), item("run"), item("start"), item("told"))
+#snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("start"))
 
-#snip("../polaroid_gui/src/run.rs", item("update"), item("hand"), item("waiting"), item("waited"))
+#snip("../polaroid_gui/src/run.rs", item("update"), item("hand"), item("told"))
+
+#snip("../polaroid_gui/src/run.rs", item("waiting"), item("waited"))
 
 `run` is the program around the editor, and all of the window that is not tested by a
 simulator: it starts the two workers, hands each what the editor asks of it, hands the editor
-what they answer, and opens the window with every card in view, since the cards of a file may
-lie anywhere. A worker is this very program started again (@work), kept beside the editor so
+what they answer, opens the system's dialogs for a file to load and for where to save, and
+shows a file that is opened with every card in view, since the cards of a file may lie
+anywhere. A worker is this very program started again (@work), kept beside the editor so
 that it ends with the window. The first checks and the second runs, and the file is opened in
 each as it is started. Their answers are read on threads of their own and come to the window
-as messages. Stop, Clear and Reload end the second and start another in its place. Delay's wait is a
-subscription that sleeps on a thread of its own, begun again for each file waited for. The title of the window is the name of the file, and nothing of the
-program. The command line starts it as `polaroid gui <file>` (@cli).
+as events. Stop, Clear and Reload end the second worker and start another in its place, and a
+file that is opened ends both. Each worker has a number, and what comes from a worker that is
+no longer kept is dropped, so an answer on its way from an ended worker never reaches the
+next file. Delay's wait is a subscription that sleeps on a thread of its own, begun again for
+each file waited for. The program asks the editor for the title of the window (@gui-files).
+The command line starts it as `polaroid gui <file>` (@cli).
 
 - *A worker that is lost is said at the foot of the window, and the cards stay.* A worker is
   lost where it cannot be started, where an answer of it does not read, and where its answers

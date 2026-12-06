@@ -1,0 +1,176 @@
+//! The files: New, Load and Save, and the title of the window.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use polaroid_core::Document;
+use polaroid_gui::{Editor, Message, Mode};
+use polaroid_work::Ask;
+use serde_json::json;
+
+use crate::mode::{click, says, take};
+use crate::run::file;
+use crate::{Result, document, opened};
+
+/// Returns a place for the file `name` of a test, in a folder of its own that is empty.
+fn place(name: &str) -> Result<PathBuf> {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("gui-file-{name}"));
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder)?;
+    Ok(folder.join("pipeline.json"))
+}
+
+/// Returns an editor on `file()` written at `path`, as the program opens a file.
+fn at(path: &Path) -> Result<Editor> {
+    let document = document(file())?;
+    document.save(path)?;
+    let (editor, _) = Editor::open(document, Some(path.to_owned()), Vec::new());
+    Ok(editor)
+}
+
+#[test]
+fn new_opens_an_empty_file_with_no_place_and_new_workers_are_asked_to_open_it() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let asks = click(&mut editor, "New")?;
+    let open = Ask::Open {
+        file: None,
+        allow: Vec::new(),
+    };
+    assert_eq!(asks.first(), Some(&open));
+    assert!(matches!(
+        asks[..],
+        [
+            _,
+            Ask::Check { revision: 0, .. }
+        ]
+    ));
+    assert_eq!(
+        editor
+            .shown()
+            .cards
+            .len(),
+        0
+    );
+    assert_eq!(editor.title(), "untitled*");
+    Ok(())
+}
+
+#[test]
+fn a_file_that_is_loaded_is_opened_in_place_of_the_one_shown() -> Result {
+    let path = place("loaded")?;
+    let one = json!({ "nodes": [crate::rows("alone", json!({}))] });
+    document(one)?.save(&path)?;
+    let (mut editor, _) = opened(file())?;
+    take(&mut editor, 1);
+    let asks = editor.update(Message::Loaded(Some(path.clone())));
+    let open = Ask::Open {
+        file: Some(path),
+        allow: Vec::new(),
+    };
+    assert_eq!(asks.first(), Some(&open));
+    assert_eq!(
+        editor
+            .shown()
+            .cards
+            .len(),
+        1
+    );
+    assert_eq!(editor.title(), "pipeline.json");
+    // no file was picked
+    assert_eq!(editor.update(Message::Loaded(None)), []);
+    assert_eq!(
+        editor
+            .shown()
+            .cards
+            .len(),
+        1
+    );
+    Ok(())
+}
+
+#[test]
+fn a_file_that_does_not_read_is_said_and_what_is_open_stays() -> Result {
+    let path = place("unread")?;
+    fs::write(&path, "{ \"nodes\": [")?;
+    let (mut editor, _) = opened(file())?;
+    assert_eq!(editor.update(Message::Loaded(Some(path.clone()))), []);
+    assert_eq!(
+        editor
+            .shown()
+            .cards
+            .len(),
+        2
+    );
+    let why = "line 1, column 12: EOF while parsing a list";
+    assert!(says(&editor, &format!("{}, {why}", path.display())));
+    Ok(())
+}
+
+#[test]
+fn save_takes_no_press_until_the_file_is_changed_and_writes_it_then() -> Result {
+    let path = place("saved")?;
+    let mut editor = at(&path)?;
+    assert_eq!(editor.title(), "pipeline.json");
+    click(&mut editor, "Save")?;
+    assert_eq!(&Document::load(&path)?, &*document(file())?);
+
+    take(&mut editor, 1);
+    assert_eq!(editor.title(), "pipeline.json*");
+    click(&mut editor, "Save")?;
+    assert_eq!(editor.title(), "pipeline.json");
+    assert_eq!(&Document::load(&path)?, &**editor.document());
+    assert_ne!(&Document::load(&path)?, &*document(file())?);
+    Ok(())
+}
+
+#[test]
+fn a_file_that_cannot_be_written_says_why_and_stays_unsaved() -> Result {
+    let path = place("unwritten")?;
+    let mut editor = at(&path)?;
+    take(&mut editor, 1);
+    // a folder lies where the file was
+    fs::remove_file(&path)?;
+    fs::create_dir(&path)?;
+    click(&mut editor, "Save")?;
+    assert_eq!(editor.title(), "pipeline.json*");
+    assert!(says(
+        &editor,
+        &format!("{}: Is a directory (os error 21)", path.display())
+    ));
+    Ok(())
+}
+
+#[test]
+fn a_file_with_no_place_is_named_by_its_first_save_and_opened_there_by_new_workers() -> Result {
+    let path = place("named")?;
+    let (mut editor, _) = opened(file())?;
+    click(&mut editor, "New")?;
+    assert!(!editor.is_named());
+    // the program asks the system where, and nothing is written until it is told
+    assert_eq!(click(&mut editor, "Save")?, []);
+    assert_eq!(editor.update(Message::Named(None)), []);
+    assert!(!editor.is_named());
+
+    let asks = editor.update(Message::Named(Some(path.clone())));
+    let open = Ask::Open {
+        file: Some(path.clone()),
+        allow: Vec::new(),
+    };
+    assert_eq!(asks.first(), Some(&open));
+    assert!(matches!(asks[..], [_, Ask::Check { .. }]));
+    assert_eq!(editor.title(), "pipeline.json");
+    assert_eq!(&Document::load(&path)?, &**editor.document());
+    Ok(())
+}
+
+#[test]
+fn another_file_keeps_the_mode_and_what_else_is_the_windows_own() -> Result {
+    let (mut editor, _) = opened(file())?;
+    editor.update(Message::Mode(Mode::Delay));
+    editor.update(Message::Wait(5));
+    editor.update(Message::Scheme);
+    click(&mut editor, "New")?;
+    assert!(says(&editor, "Every 3.5 s"));
+    assert!(polaroid_iced::theme::Scheme::of(&editor.theme()).is_dark);
+    Ok(())
+}

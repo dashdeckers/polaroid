@@ -1,5 +1,6 @@
 //! What happens to the editor.
 
+use std::path::PathBuf;
 use std::time::Duration;
 
 use polaroid_edit::Edit;
@@ -19,6 +20,16 @@ pub enum Message {
     Card(Key, card::Message),
     /// This mode was chosen on the switch of the bar.
     Mode(Mode),
+    /// New was pressed: an empty file with no place on disk is opened in place of this one.
+    New,
+    /// Load was pressed, which the program asks the system's dialog for a file for.
+    Load,
+    /// The file picked to load, or none: it is opened in place of this one.
+    Loaded(Option<PathBuf>),
+    /// Save was pressed: the file is written, or the program asks where to if it has no place.
+    Save,
+    /// Where a file with no place is to be written, or nowhere.
+    Named(Option<PathBuf>),
     /// The sun or the moon was pressed: the window is light where it was dark, or dark.
     Scheme,
     /// Help was pressed: everything says what it is for from now on, or no longer.

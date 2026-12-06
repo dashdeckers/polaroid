@@ -16,6 +16,8 @@ polaroid_edit = { path = "../polaroid_edit" }
 polaroid_form = { path = "../polaroid_form" }
 polaroid_iced = { path = "../polaroid_iced" }
 polaroid_work = { path = "../polaroid_work" }
+# the system's own dialogs, to pick the file to load and to name the one to save
+rfd = "0.18.0"
 serde_json = { version = "1", features = ["preserve_order"] }
 
 # the rows of a frame come as Polars holds them, and a table shows their cells

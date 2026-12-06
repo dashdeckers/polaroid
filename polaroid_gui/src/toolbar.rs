@@ -45,6 +45,7 @@ pub fn view<'a>(
     stage: Stage,
     held: u64,
     is_dark: bool,
+    is_unsaved: bool,
 ) -> Element<'a, Message> {
     // Stop comes first, so that neither ends a Run in the middle of writing
     let reload = (stage == Stage::Run).then_some(Message::Reload);
@@ -71,11 +72,27 @@ pub fn view<'a>(
         ),
     ]
     .spacing(spacing::XXS);
-    // the files take no press until they are read and written from here, nor Names with no sidebar
     let files = row![
-        pill(title("New")).style(segment(tonal, Segment::First)),
-        pill(title("Load")).style(segment(tonal, Segment::Inner)),
-        pill(title("Save")).style(segment(filled, Segment::Last)),
+        help.of(
+            pill(title("New"))
+                .style(segment(tonal, Segment::First))
+                .on_press(Message::New),
+            "Starts an empty pipeline in place of this one, in a file that its first Save names. \
+             Changes that are not saved are lost.",
+        ),
+        help.of(
+            pill(title("Load"))
+                .style(segment(tonal, Segment::Inner))
+                .on_press(Message::Load),
+            "Opens the pipeline of another file in place of this one. Changes that are not saved \
+             are lost.",
+        ),
+        help.of(
+            pill(title("Save"))
+                .style(segment(filled, Segment::Last))
+                .on_press_maybe(is_unsaved.then_some(Message::Save)),
+            "Writes the pipeline to its file, if it was changed since.",
+        ),
     ]
     .spacing(spacing::XXS);
     // the other scheme, which a press gives: a moon in the light one, a sun in the dark one
@@ -97,6 +114,7 @@ pub fn view<'a>(
         .style(tonal)
         .on_press(Message::Scheme);
     let bar = row![
+        // Names takes no press while there is no sidebar
         pill(title("Names")).style(tonal),
         help.of(
             pill(title("Help"))

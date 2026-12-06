@@ -1,0 +1,89 @@
+//! New, Load and Save: the file is replaced whole, and written where it is.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use polaroid_core::Document;
+use polaroid_work::Ask;
+
+use super::Editor;
+use crate::Told;
+
+impl Editor {
+    /// Returns the title of the window: the name of the file, and a mark while it is unsaved.
+    pub fn title(&self) -> String {
+        self.file
+            .title(&self.document)
+    }
+
+    /// Returns what a worker that is started is asked first: to open the file.
+    pub fn opens(&self) -> Ask {
+        self.file.open()
+    }
+
+    /// Checks whether the file has a place on disk; one that has none is named by its first Save.
+    pub fn is_named(&self) -> bool {
+        self.file
+            .path
+            .is_some()
+    }
+
+    /// Checks whether the file has changes that are not written.
+    pub(super) fn is_unsaved(&self) -> bool {
+        self.file
+            .is_unsaved(&self.document)
+    }
+
+    /// Opens `document` of the file at `path` in place of what is open, and returns what it asks.
+    pub(super) fn replace(
+        &mut self,
+        document: Document,
+        path: Option<PathBuf>,
+    ) -> Vec<Ask> {
+        let (next, asks) = Editor::open(Arc::new(document), path, self.file.allow());
+        // all that is of the old file goes with it, and what is the window's own stays
+        *self = Editor {
+            mode: self.mode,
+            delay: self.delay,
+            scheme: self.scheme,
+            help: self.help,
+            ..next
+        };
+        asks
+    }
+
+    /// Loads the file at `path` in place of what is open; one that does not read is only said.
+    pub(super) fn load(
+        &mut self,
+        path: PathBuf,
+    ) -> Vec<Ask> {
+        match Document::load(&path) {
+            Ok(document) => self.replace(document, Some(path)),
+            Err(fault) => {
+                self.said = Some(fault.to_string());
+                Vec::new()
+            }
+        }
+    }
+
+    /// Writes the file where it is; why it could not be written is said.
+    pub(super) fn save(&mut self) {
+        self.said = self
+            .file
+            .save(&self.document);
+    }
+
+    /// Gives the file its place on disk, writes it there, and returns what new workers are asked.
+    pub(super) fn name(
+        &mut self,
+        path: PathBuf,
+    ) -> Ask {
+        self.file.path = Some(path);
+        self.save();
+        // what a file reads and writes is found from where it lies, so nothing told before holds
+        self.told = Told::default();
+        self.is_checking = false;
+        self.is_collecting = false;
+        self.opens()
+    }
+}
