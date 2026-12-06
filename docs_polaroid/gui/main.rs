@@ -7,6 +7,7 @@ mod editor;
 mod file;
 mod form;
 mod keys;
+mod log;
 mod mode;
 mod open;
 mod run;

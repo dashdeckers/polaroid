@@ -1,23 +1,25 @@
 //! The program around the editor: its window, its dialogs, and its workers in child processes.
 
+mod listen;
 mod workers;
 
+use std::env;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
-use std::{env, thread};
+use std::time::Instant;
 
 use iced::advanced::widget::operate;
-use iced::futures::channel::mpsc::{self, UnboundedReceiver};
-use iced::{Element, Subscription, Task, Widget, event, keyboard, window};
+use iced::{Element, Task, Widget};
+use jiff::Zoned;
 use polaroid_core::Document;
 use polaroid_iced::board::fit;
 use polaroid_iced::theme;
-use polaroid_work::{Answer, Child};
+use polaroid_work::{Answer, Ask, Child};
 
 use crate::canvas::BOARD;
 use crate::file::asked;
-use crate::{Command, Editor, Message};
+use crate::log::{self, told};
+use crate::{Command, Editor, Log, Message};
 
 /// What happens to the window: something of the editor's, or what the worker of a number told.
 #[derive(Clone, Debug)]
@@ -33,6 +35,7 @@ struct Window {
     workers: Vec<(u64, Child)>,
     /// How many workers were started, which numbers the next.
     started: u64,
+    log: Log,
 }
 
 /// Runs the window on `document`, the pipeline file at `path`, with the plugins `allow` allowed.
@@ -51,13 +54,15 @@ pub fn run(
             program: program.clone(),
             workers: Vec::new(),
             started: 0,
+            log: begun(),
         };
         // the cards of a file lie anywhere, so it is opened with all of them in view
+        window.note(Vec::new(), &asks);
         let begun = window.hand(asks);
         (window, begun.chain(operate(fit(BOARD))))
     };
     iced::application(boot, update, view)
-        .subscription(waiting)
+        .subscription(listen::waiting)
         .settings(theme::settings())
         .title(|window: &Window| {
             window
@@ -105,16 +110,22 @@ fn update(
             .workers
             .truncate(1);
     }
-    // another file is opened with all its cards in view, as Fit brings them
-    let shown = match message {
-        Message::Command(Command::New | Command::Fit) | Message::Loaded(Some(_)) => {
-            operate(fit(BOARD))
-        }
-        _ => Task::none(),
-    };
+    let said = told(&message);
+    let is_fit = message == Message::Command(Command::Fit);
+    let is_other = matches!(message, Message::Command(Command::New) | Message::Loaded(_));
     let asks = window
         .editor
         .update(message);
+    // another file is another session with a log of its own, and is shown with all its cards
+    let is_other = is_other && !asks.is_empty();
+    if is_other {
+        window.log = begun();
+    }
+    let shown = match is_other || is_fit {
+        true => operate(fit(BOARD)),
+        false => Task::none(),
+    };
+    window.note(said, &asks);
     Task::batch([
         window
             .hand(asks)
@@ -123,44 +134,40 @@ fn update(
     ])
 }
 
-/// Returns the wait of Delay, begun again for each file waited for, and the keys pressed.
-fn waiting(window: &Window) -> Subscription<Event> {
-    let wait = match window
-        .editor
-        .waits()
-    {
-        Some(wait) => Subscription::run_with(wait, waited).map(Event::Editor),
-        None => Subscription::none(),
-    };
-    Subscription::batch([
-        wait,
-        event::listen_with(pressed),
-    ])
+/// Returns the log of a session that begins now, named after the time the system's clock reads.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the program reads the clock: a log is named after when its session began"
+)]
+fn begun() -> Log {
+    let (stamp, start) = (Zoned::now().strftime("%Y-%m-%d_%H-%M-%S"), Instant::now());
+    let mut log = Log::new(stamp.to_string(), start);
+    let first = format!("the editor of polaroid for Polars {}", polars::VERSION);
+    log.write(start, [first], None);
+    log
 }
 
-/// Returns the command whose shortcut was pressed, unless a widget took the key for itself.
-fn pressed(
-    event: iced::Event,
-    status: event::Status,
-    _: window::Id,
-) -> Option<Event> {
-    let iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) = event else {
-        return None;
-    };
-    let command = Command::of(&key, modifiers).filter(|_| status == event::Status::Ignored)?;
-    Some(Event::Editor(Message::Command(command)))
-}
-
-/// Returns what says, once the wait is over, which file was waited for.
-fn waited(&(wait, revision): &(Duration, u64)) -> UnboundedReceiver<Message> {
-    let (send, waited) = mpsc::unbounded();
-    thread::spawn(move || {
-        thread::sleep(wait);
-        // a wait that another has replaced has no one to tell
-        send.unbounded_send(Message::Waited(revision))
-            .ok();
-    });
-    waited
+impl Window {
+    /// Writes into the log what was `said` of a message, and each question it led to.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the program reads the clock: a line of the log says when it was written"
+    )]
+    fn note(
+        &mut self,
+        said: Vec<String>,
+        asks: &[Ask],
+    ) {
+        let lines = said
+            .into_iter()
+            .chain(
+                asks.iter()
+                    .map(log::asked),
+            );
+        let output = self.editor.output();
+        self.log
+            .write(Instant::now(), lines, output.as_deref());
+    }
 }
 
 /// Returns the window as the editor draws it.

@@ -525,13 +525,52 @@ those of a selection, of groups and of menus come with them.
   a message before it takes it in, and the program ends the runner's process then.
   #example("gui/command.rs", "stop_clear_and_reload_end_the_runner_only_where_they_are_taken")
 
+== The log <gui-log>
+
+#snip("../polaroid_gui/src/log.rs", item("Log"), item("write"), item("opened"))
+
+#snip("../polaroid_gui/src/log/line.rs", item("told", body: false), item("asked", body: false))
+
+A session of the editor with one file has a log: one file
+in `.polaroid_run/logs` of the output directory, named after the time the session began,
+with a line for each command, question and answer, and before each line the seconds since
+the session began. A Run is read in it from its command to its question and to each frame
+its answer gave, between whatever came before and after. Another file that is opened is
+another session.
+
+- *A log waits until a Run has made the output directory, and is written whole then.* Looking
+  at a file makes no directory: the lines wait, and they are written once the output
+  directory is polaroid's (@run), at once where an earlier Run made it so. A file with no
+  place has no output directory, so its lines wait for its first Save and Run.
+  #example("gui/log.rs", "a_log_waits_until_a_run_has_made_the_output_directory_and_is_written_whole_then")
+- *The newest ten logs of an output directory are kept.* The names are times, so the oldest
+  are the first by name, and they are removed as a log is opened.
+  #example("gui/log.rs", "the_newest_ten_logs_of_an_output_directory_are_kept")
+- *Lines that find no place are let go of, but the newest thousand.*
+  #example("gui/log.rs", "lines_that_find_no_place_are_let_go_of_but_the_newest_thousand")
+- *The output directory is the one the file names, beside itself.*
+  #snip("../polaroid_gui/src/editor/file.rs", item("output"))
+  #example("gui/log.rs", "the_output_directory_is_the_one_the_file_names_beside_itself")
+- *A command, a mode and a file are each a line, and what else a person does is none.* An
+  edit is not a line of its own: the check it leads to is.
+  #example("gui/log.rs", "a_command_a_mode_and_a_file_are_each_a_line_and_what_else_a_person_does_is_none")
+- *A question is a line that names what is asked, and holds none of the file.*
+  #example("gui/log.rs", "a_question_is_a_line_that_names_what_is_asked_and_holds_none_of_the_file")
+- *A check is logged with its count of nodes and the faults of the file.*
+  #example("gui/log.rs", "a_check_is_logged_with_its_count_of_nodes_and_the_faults_of_the_file")
+- *A Run is logged from its question to each frame it gave, and no row of it.* The question
+  names the frames and the writers, and the answer each frame with its count of rows or its
+  fault, and why the writers did not write if they did not. The log holds names, counts,
+  sizes and faults, and never data.
+  #example("gui/log.rs", "a_run_is_logged_from_its_question_to_each_frame_it_gave_and_no_row_of_it")
+
 == The program
 
 #snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("update"))
 
 #snip("../polaroid_gui/src/run/workers.rs", item("start"), item("hand"), item("told"))
 
-#snip("../polaroid_gui/src/run.rs", item("waiting"), item("pressed"), item("waited"))
+#snip("../polaroid_gui/src/run/listen.rs", item("waiting"), item("pressed"), item("waited"))
 
 `run` is the program around the editor, and all of the window that is not tested by a
 simulator: it starts the two workers, hands each what the editor asks of it, hands the editor
@@ -545,7 +584,9 @@ file that is opened ends both. Each worker has a number, and what comes from a w
 no longer kept is dropped, so an answer on its way from an ended worker never reaches the
 next file. Delay's wait is a subscription that sleeps on a thread of its own, begun again for
 each file waited for. A key that no widget took for itself is looked up in the table of the
-commands (@gui-commands), and Fit, which is a matter of the board alone, is done here. The program asks the editor for the title of the window (@gui-files).
+commands (@gui-commands), and Fit, which is a matter of the board alone, is done here. The
+program reads the clock, which no other part of the window does: it names the log of a
+session (@gui-log) and says when each line of it is written. The program asks the editor for the title of the window (@gui-files).
 The command line starts it as `polaroid gui <file>` (@cli).
 
 - *A worker that is lost is said at the foot of the window, and the cards stay.* A worker is

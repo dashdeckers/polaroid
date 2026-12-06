@@ -11,6 +11,8 @@ path = "../docs_polaroid/gui/main.rs"
 [dependencies]
 iced = { workspace = true, features = ["advanced"] }
 indexmap = "2"
+# the program names the log of a session after the time it began
+jiff.workspace = true
 polaroid_core = { path = "../polaroid_core" }
 polaroid_edit = { path = "../polaroid_edit" }
 polaroid_form = { path = "../polaroid_form" }

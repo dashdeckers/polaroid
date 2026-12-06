@@ -28,6 +28,22 @@ impl Editor {
             .is_some()
     }
 
+    /// Returns the output directory the file names, beside itself; one with no place has none.
+    pub fn output(&self) -> Option<PathBuf> {
+        let beside = self
+            .file
+            .path
+            .as_ref()?
+            .parent()?;
+        Some(
+            beside.join(
+                &self
+                    .document
+                    .directory,
+            ),
+        )
+    }
+
     /// Checks whether the file has changes that are not written.
     pub(super) fn is_unsaved(&self) -> bool {
         self.file

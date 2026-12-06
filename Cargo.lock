@@ -4243,6 +4243,7 @@ dependencies = [
  "iced",
  "iced_test",
  "indexmap",
+ "jiff",
  "png",
  "polaroid_builtins",
  "polaroid_core",
