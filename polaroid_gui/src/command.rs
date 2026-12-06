@@ -101,16 +101,8 @@ impl Command {
             Command::Help => (
                 "Help",
                 "F1",
-                "\
-A pipeline is a chain of nodes, each a card: it reads the frames of the cards wired into it, and \
-gives one on, or several by name. Drag from a dot on the right of a card to a dot on the left of \
-another to wire them, and right-click that dot to unwire it. Drag the background to pan, and \
-scroll to zoom; scroll with Ctrl to pan down, and with Shift too to pan across. A card is its \
-tile until a double-click on it, or its arrow, lays it open, and the same closes it. Drag a card \
-to move it, and an open one by its corner to resize it.
-
-While Help is on, everything says what it is for when the cursor rests on it. Press Help again \
-to turn that off.",
+                "While Help is on, everything says what it is for when the cursor rests on it. \
+                 Press Help again to turn that off.",
             ),
             Command::Scheme => (
                 "Scheme",

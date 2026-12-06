@@ -17,7 +17,7 @@ use self::mode::modes;
 use crate::theme::bar::HEIGHT;
 use crate::{Command, Message, Mode};
 
-/// What the Help button says: what the editor is, and under it the shortcuts.
+/// What the Help button says: what Help does, and under it the shortcuts.
 static INTRO: LazyLock<String> = LazyLock::new(|| {
     let says = Command::Help.says();
     format!("{says}\n\n{}", Command::keys())

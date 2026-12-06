@@ -159,7 +159,7 @@ fn while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for() -> Result {
     click(&mut editor, "Help")?;
     assert!(is_said_under(&editor, reload, "gui-help-bar")?);
     assert!(is_said_under(&editor, keep, "gui-help-card")?);
-    // the Help button says what the editor is and lists the shortcuts, over a file not saved
+    // the Help button says what Help does and lists the shortcuts, over a file not saved
     take(&mut editor, 1);
     let help = simulator(editor.view())
         .find("Help")?

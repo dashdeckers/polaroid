@@ -410,8 +410,7 @@ it (@iced-scrub), and its end is a button.
   `Help` (@iced) and hands it to the bar and to every card: a button of the bar says the
   sentence of its command (@gui-commands), the three controls of a card, its id, its switch
   and its cross say a sentence written where they are drawn, and the label of a field says what its block's schema says of it (@form). The Help
-  button itself says what the editor is and what is done in it that no button does, and
-  under that the shortcuts. What is not built yet says nothing.
+  button itself says in two short sentences what Help does, and under them the shortcuts. What is not built yet says nothing.
   #example("gui/bar.rs", "while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for")
 - *The moon at the end of the bar turns the window dark, and the sun there light again.* The
   button shows the scheme a press gives. The editor holds the scheme, the rings of the cards
