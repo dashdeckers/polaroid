@@ -4,7 +4,9 @@ use polaroid_core::Document;
 use polaroid_core::names::{Kind, holes_in, reference};
 use serde_json::{Value, json};
 
-use super::entry::{Kept, held, named};
+use super::entry::{held, kept_as, named, part};
+use super::hole::back;
+use super::kept::Kept;
 use super::{Carried, Slot, refer};
 use crate::edit::{Around, Edit};
 use crate::place::{List, Root};
@@ -17,6 +19,12 @@ pub fn slotted(
     slot: &Slot,
     is_copy: bool,
 ) -> Option<Edit> {
+    // what a socket holds goes back where its hole stands, and the hole is gone with it
+    if let Carried::Held(from, _) = carried
+        && let Some(back) = back(document, around, from, slot)
+    {
+        return Some(back);
+    }
     let mut kept = Kept::new(document, around);
     let (kind, put) = match carried {
         Carried::Name(name) => {
@@ -29,6 +37,7 @@ pub fn slotted(
         }
         Carried::Held(from, kind) => {
             let content = held(document, around, from)?;
+            let kind = &kept_as(*kind, content);
             // nothing is let go where it came from, nor inside or around that
             let (one, other) = (
                 from.at.as_str(),
@@ -38,7 +47,11 @@ pub fn slotted(
             );
             let is_near =
                 from.root == slot.place.root && (lies_in(one, other) || lies_in(other, one));
-            if is_near || content.is_null() {
+            // a hole is given by its own node alone, so it is not copied and does not leave it
+            let is_hole = reference(content)
+                .is_some_and(|named| !matches!(named.kind, Kind::Expression | Kind::Value));
+            let is_kept = is_hole && (is_copy || from.root != slot.place.root);
+            if is_near || is_kept || content.is_null() {
                 return None;
             }
             let put = match (reference(content), is_copy) {
@@ -58,13 +71,14 @@ pub fn slotted(
                     content.clone()
                 }
                 (None, true) => copied(*kind, content, slot.takes)?,
-                // what was typed becomes an entry without a name, which both slots name
-                (None, false) => {
+                // a part of a value is named where it lies, and what else was typed becomes an
+                // entry without a name, which both slots name
+                (None, false) => part(from).unwrap_or_else(|| {
                     let name = kept.keep(*kind, content.clone());
                     let named = refer(*kind, &name);
                     kept.put(from, Some(named.clone()));
                     named
-                }
+                }),
             };
             (*kind, put)
         }
@@ -99,7 +113,7 @@ pub fn slotted(
                 Root::Node(spot) => spot.list.clone(),
                 Root::File => List::File,
             };
-            let name = kept.keep(slot.takes, stands.clone());
+            let name = kept.keep(kept_as(slot.takes, stands), stands.clone());
             kept.lay(&list, &name, slot.beside?);
         }
         _ => {}

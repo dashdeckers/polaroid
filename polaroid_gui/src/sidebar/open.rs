@@ -4,7 +4,7 @@ use iced::widget::{column, text};
 use iced::{Element, Widget};
 use indexmap::IndexSet;
 use polaroid_core::{Document, Name};
-use polaroid_edit::{Around, Root, users};
+use polaroid_edit::{Around, Onto, Root, users};
 use polaroid_iced::theme::{self, size, spacing};
 
 use super::{Drawn, List, Message};
@@ -44,8 +44,13 @@ pub fn view<'a>(
     let form = forms
         .and_then(|forms| forms.get(name))
         .map(|form| {
-            card::form(form, &list.at(name), None, looks)
-                .map(|message| Message::Form(name.clone(), message))
+            let form = card::form(form, &list.at(name), None, looks);
+            // a piece of the body of an expression, let go on it, becomes a hole of it
+            let form = match list {
+                List::Values | List::Groups => form,
+                _ => card::form::target(form, Onto::Band(name.clone()), looks),
+            };
+            form.map(|message| Message::Form(name.clone(), message))
                 .boxed()
         });
     let users = text(used(document, name))

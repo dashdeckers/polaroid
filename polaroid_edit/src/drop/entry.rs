@@ -1,12 +1,11 @@
-//! What a drop reads of the file and keeps in it: what stands at a place, an entry by its name,
-//! and the entries without a name that it makes.
+//! What a drop reads of the file: what stands at a place, an entry by its name, a part of a
+//! value, and where a chip lies.
 
 use polaroid_core::names::Kind;
 use polaroid_core::{Document, Name, Pointer};
 use serde_json::{Value, json};
 
 use crate::edit::{Around, Edit};
-use crate::free::free_but;
 use crate::place::{List, Place, Root};
 
 /// Returns what stands at `place`: in the args or the `with` of a node, or in an expression or
@@ -47,6 +46,35 @@ pub fn held<'a>(
     };
     let rest = keys.fold(Pointer::from(""), |at, key| at.join(&key));
     whole.pointer(rest.as_str())
+}
+
+/// Returns the name that reads the part of a value that lies at `place`, where it is one.
+pub fn part(place: &Place) -> Option<Value> {
+    let keys: Vec<String> = place
+        .at
+        .keys()
+        .collect();
+    let [list, name, rest @ ..] = keys.as_slice() else {
+        return None;
+    };
+    let at = rest
+        .iter()
+        .fold(Pointer::from(""), |at, key| at.join(key));
+    let is_part = place.root == Root::File && list == "values" && !rest.is_empty();
+    is_part.then(|| json!({ Kind::Value.key(): name, "at": at.as_str() }))
+}
+
+/// Returns what `content` out of a slot that takes `kind` is kept as. A socket takes whatever
+/// its hole is given, so what it holds is an expression where it is an object, else a value.
+pub fn kept_as(
+    kind: Kind,
+    content: &Value,
+) -> Kind {
+    match (kind, content) {
+        (Kind::Hole, Value::Object(_)) => Kind::Expression,
+        (Kind::Hole, _) => Kind::Value,
+        (kind, _) => kind,
+    }
 }
 
 /// Returns what the entry `name` is and holds: an expression, or a value.
@@ -91,98 +119,4 @@ pub fn laid(
 ) -> Option<Edit> {
     let at = at.map(|(x, y)| json!({ "x": x, "y": y }));
     Some(Edit::Put(chip(list, name)?, at))
-}
-
-/// The entries without a name that a drop makes, and where their chips lie.
-pub struct Kept<'a> {
-    document: &'a Document,
-    around: &'a Around,
-    names: Vec<Name>,
-    edits: Vec<Edit>,
-}
-
-impl<'a> Kept<'a> {
-    /// Returns a drop into `document` that has kept nothing yet.
-    pub fn new(
-        document: &'a Document,
-        around: &'a Around,
-    ) -> Kept<'a> {
-        Kept {
-            document,
-            around,
-            names: Vec::new(),
-            edits: Vec::new(),
-        }
-    }
-
-    /// Keeps `content` as an entry of `kind` that no person named, and returns its name.
-    pub fn keep(
-        &mut self,
-        kind: Kind,
-        content: Value,
-    ) -> Name {
-        let (field, stem) = match kind {
-            Kind::Value => ("values", "value"),
-            _ => ("expressions", "expression"),
-        };
-        // a second one of the same drop takes no name the first has
-        let name = free_but(self.document, self.around, stem, &self.names);
-        let place = Place {
-            root: Root::File,
-            at: Pointer::from("")
-                .join(field)
-                .join(name.as_str()),
-        };
-        self.edits
-            .push(Edit::Put(place, Some(content)));
-        self.names
-            .push(name.clone());
-        name
-    }
-
-    /// Lays the chip of `name` at `at` on the canvas of `list`, where the file keeps such a place.
-    pub fn lay(
-        &mut self,
-        list: &List,
-        name: &Name,
-        at: (i64, i64),
-    ) {
-        self.edits
-            .extend(laid(list, name, Some(at)));
-    }
-
-    /// Puts `value` at `place` as a part of the drop, or takes out what is there.
-    pub fn put(
-        &mut self,
-        place: &Place,
-        value: Option<Value>,
-    ) {
-        self.edits
-            .push(Edit::Put(place.clone(), value));
-    }
-
-    /// Returns the one edit of the drop, the entries it kept listed as those without a name.
-    pub fn whole(mut self) -> Edit {
-        if !self
-            .names
-            .is_empty()
-        {
-            let mut unnamed = self.document.ui["unnamed"]
-                .as_array()
-                .cloned()
-                .unwrap_or_default();
-            unnamed.extend(
-                self.names
-                    .iter()
-                    .map(|name| json!(name.as_str())),
-            );
-            let place = Place {
-                root: Root::File,
-                at: "/ui/unnamed".into(),
-            };
-            self.edits
-                .push(Edit::Put(place, Some(Value::Array(unnamed))));
-        }
-        Edit::All(self.edits)
-    }
 }

@@ -6,6 +6,7 @@ pub(crate) mod form;
 mod head;
 mod open;
 mod ports;
+pub mod rail;
 mod table;
 mod tile;
 

@@ -47,11 +47,11 @@ fn fit(shown: &str) -> f32 {
 /// Returns a field of code as wide as what it shows: `value`, or `placeholder` while it is empty.
 pub fn fitted<'a, Message: Clone + 'a>(
     placeholder: &'a str,
-    value: &'a str,
+    value: &str,
     tone: Tone,
 ) -> TextInput<'a, Message> {
     let shown = [value, placeholder][usize::from(value.is_empty())];
-    field(placeholder, value, tone)
+    field(placeholder, value.to_owned(), tone)
         .font(font::MONO)
         .size(size::TEXT)
         .width(fit(shown))

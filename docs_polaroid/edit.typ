@@ -308,15 +308,33 @@ is carried, and makes the edit of the one the cursor is on.
   is its literal where an expression is taken, and what holds a hole is not copied.
   #example("edit/lift.rs", "a_copy_is_what_was_carried_holds_and_leaves_where_it_came_from_as_it_was")
 
-#snip(
-  "../polaroid_edit/src/drop/entry.rs",
-  item("held"),
-  item("named"),
-  item("laid"),
-  item("Kept"),
-  item("keep"),
-  item("whole"),
-)
+- *A part of a value is named where it lies, and the value keeps it:* what a field of a
+  value's own form holds is carried as the name of that part. On the canvas it goes back.
+  #example("edit/hole.rs", "a_part_of_a_value_is_named_where_it_lies_and_the_value_keeps_it")
+
+#snip("../polaroid_edit/src/drop/hole.rs", item("hole"), item("hollowed"), item("banded"), item("back"))
+
+A node gives itself a hole where one of its args reads `{"$arg": ..}` and its `with` has the
+value. A person makes one by carrying what a field holds to the rail of its card, and takes
+it back by carrying what the rail gives to where the hole stands.
+
+- *What a field holds, let go on the rail of its card, becomes a hole the node gives it.* The
+  rail of another card takes it not, and what holds a hole becomes none.
+  #example("edit/hole.rs", "what_a_field_holds_let_go_on_the_rail_of_its_card_becomes_a_hole_the_node_gives_it")
+- *A hole is named after what its field named, or after the field,* with a number where the
+  node has that hole already.
+  #example("edit/hole.rs", "a_hole_is_named_after_what_its_field_named_or_after_the_field")
+- *What a socket holds, let go where its hole stands, is put back, and the hole is gone.*
+  #example("edit/hole.rs", "what_a_socket_holds_let_go_where_its_hole_stands_is_put_back_and_the_hole_is_gone")
+- *A hole is moved within its node alone, and is not copied.*
+  #example("edit/hole.rs", "a_hole_is_moved_within_its_node_alone_and_is_not_copied")
+- *A piece of a body, let go on its band, becomes a hole that every use is given:* the
+  expression is a function from then on, and each place that names it gives the hole the
+  piece, so nothing reads differently. The band of another expression takes it not.
+  #example("edit/hole.rs", "a_piece_of_a_body_let_go_on_its_band_becomes_a_hole_that_every_use_is_given")
+
+#snip("../polaroid_edit/src/drop/entry.rs", item("held"), item("part"), item("kept_as"), item("named"), item("laid"))
+#snip("../polaroid_edit/src/drop/kept.rs", item("Kept"), item("keep"), item("whole"))
 
 An entry without a name is an expression or a value as any other, listed in `ui.unnamed`: the
 sidebar does not list it, and it goes once nothing names or places it (@edit).

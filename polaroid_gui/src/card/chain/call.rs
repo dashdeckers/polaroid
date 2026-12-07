@@ -3,17 +3,15 @@
 use iced::widget::{button, column, container, mouse_area, row};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{before, literal_of};
-use polaroid_edit::{Edit, Place};
+use polaroid_edit::Place;
 use polaroid_form::Control;
-use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, spacing};
-use polaroid_iced::{fitted, leave};
 use serde_json::{Value, json};
 
 use super::state::Message::Toggle;
 use super::{code, picks};
 use crate::card::Message;
-use crate::card::form::{Looks, control, form, slot, under};
+use crate::card::form::{Looks, control, form, handle, kind, said, slot, typed, under};
 use crate::{Arg, Call, Line};
 
 /// Returns the call `call` on `line` of the expression `expr` at `place`.
@@ -93,29 +91,6 @@ pub fn view<'a>(
     .boxed()
 }
 
-/// Returns a field of code that shows `written` and puts what `read` makes of what is typed in
-/// it at `place`; what is typed stays as it was typed until the field is left.
-fn typed<'a>(
-    written: &'a str,
-    place: Place,
-    looks: Looks<'a>,
-    read: fn(&str) -> Value,
-) -> Element<'a, Message> {
-    let shown = looks
-        .typed
-        .filter(|(at, _)| **at == place.at)
-        .map_or(written, |(_, text)| text);
-    let wrote = move |text: String| {
-        let edit = Edit::Put(place.clone(), Some(read(&text)));
-        Message::Wrote(place.at.clone(), text, Some(edit))
-    };
-    leave(
-        fitted("value", shown, Tone::Given).on_input(wrote),
-        Message::Left,
-    )
-    .boxed()
-}
-
 /// Returns the field of the plain literal at `place`, which reads `typed` as Python writes it.
 fn literal<'a>(
     typed_in: &'a str,
@@ -161,7 +136,7 @@ fn plain<'a>(
         }
         (None, None, _) => control(form, field, place.clone(), looks, false),
     };
-    slot(drawn, &place, field.is_expr, looks)
+    slot(drawn, &place, kind(field.is_expr), looks)
 }
 
 /// Returns the argument `arg`, which lies at `place`, on a line of its own after its name.
@@ -170,7 +145,17 @@ fn laid<'a>(
     place: Place,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let name = code(format!("{}=", arg.name));
+    let name = code(format!("{}=", arg.name)).boxed();
+    // what an argument holds is lifted out of it by its name
+    let name = match (
+        &arg.form.args,
+        arg.form
+            .fields
+            .first(),
+    ) {
+        (Value::Null, _) | (_, None) => name,
+        (held, Some(field)) => handle(name, &place, kind(field.is_expr), said(held, true)),
+    };
     match arg.is_plain() {
         true => row![name, plain(arg, place, looks)]
             .spacing(spacing::XS)

@@ -1,5 +1,6 @@
 //! The window's tests: each one pins a rule of the handbook, and its name says the rule.
 
+mod band;
 mod bar;
 mod card;
 mod carry;
@@ -16,6 +17,7 @@ mod log;
 mod mode;
 mod open;
 mod plugins;
+mod rail;
 mod run;
 mod shown;
 mod sidebar;

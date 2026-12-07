@@ -14,7 +14,7 @@ use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
 pub use self::state::{Message, State};
-use crate::card::form::{slot, token, under};
+use crate::card::form::{self, slot, under};
 use crate::card::{self, Looks};
 use crate::{Chain, Line, METHODS};
 
@@ -49,11 +49,11 @@ fn link<'a>(
         ]
         .spacing(spacing::XS)
         .boxed(),
-        (None, Some(_)) => token(line.text.clone(), &start, true),
+        (None, Some(name)) => form::named(name, &start, Kind::Expression, looks),
         (None, None) => code(&line.text).boxed(),
     };
     // what a chain starts from is a slot of its own, which takes another in its place
-    slot(starts, &start, true, looks)
+    slot(starts, &start, Kind::Expression, looks)
 }
 
 /// Returns the chain of the expression `expr` at `place`: its lines, each after what takes it

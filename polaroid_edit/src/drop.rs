@@ -1,23 +1,28 @@
 //! A drop: what the cursor carries, let go somewhere, as the one edit that makes.
 
 mod entry;
+mod hole;
+mod kept;
 mod slot;
 
 use polaroid_core::Name;
 use polaroid_core::names::{Kind, reference};
 use serde_json::{Value, json};
 
-use self::entry::{Kept, held, laid, named};
+use self::entry::{held, kept_as, laid, named, part};
+use self::hole::{banded, hollowed};
+use self::kept::Kept;
 use self::slot::slotted;
 use crate::edit::{Around, Edit};
-use crate::place::{List, Place};
+use crate::place::{List, Place, Spot};
 
 /// What the cursor carries.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Carried {
     /// An entry of the sidebar or a chip of the canvas, by its name.
     Name(Name),
-    /// What a slot that takes this kind holds, lifted out of it.
+    /// What a slot that takes this kind holds, lifted out of it; a socket takes what its hole
+    /// is given, which is the kind of a hole.
     Held(Place, Kind),
 }
 
@@ -29,6 +34,10 @@ pub enum Onto {
     /// The canvas of a list, at a point among its cards.
     Canvas(List, (i64, i64)),
     Sidebar,
+    /// The rail of the card of a node, where what a field of it holds becomes a hole.
+    Rail(Spot),
+    /// The band of an expression that is laid open, where a piece of its body becomes a hole.
+    Band(Name),
 }
 
 /// A slot: a place that takes an expression or a value.
@@ -55,7 +64,10 @@ pub fn dropped(
         (Carried::Name(name), Onto::Sidebar) => document.ui["chips"]
             .get(name.as_str())
             .and_then(|_| laid(&List::File, name, None)),
+        (Carried::Held(from, _), Onto::Rail(spot)) => hollowed(document, around, from, spot),
+        (Carried::Held(from, _), Onto::Band(name)) => banded(document, around, from, name),
         (Carried::Held(..), Onto::Sidebar) => None,
+        (Carried::Name(_), Onto::Rail(_) | Onto::Band(_)) => None,
         (Carried::Name(name), Onto::Canvas(list, at)) => {
             let (kind, body) = named(document, name)?;
             match is_copy {
@@ -83,10 +95,12 @@ pub fn dropped(
                 )
                 .filter(|_| is_entry);
             }
-            if content.is_null() {
+            // a part of a value goes back, as it is named where it lies
+            if content.is_null() || part(from).is_some() {
                 return None;
             }
             // what was typed becomes a chip without a name, which its slot names from then on
+            let kind = &kept_as(*kind, content);
             let mut kept = Kept::new(document, around);
             let name = kept.keep(*kind, content.clone());
             kept.lay(list, &name, *at);

@@ -1,6 +1,7 @@
 //! The form of an open card: a line for each field of its node's args.
 
 mod control;
+mod filler;
 mod slot;
 
 use std::collections::HashSet;
@@ -15,7 +16,8 @@ use polaroid_iced::{Help, Sign, signed};
 use serde_json::Value;
 
 pub use self::control::control;
-pub use self::slot::{slot, token};
+pub use self::filler::{filler, named, typed};
+pub use self::slot::{handle, is_lit, kind, said, slot, target, token};
 use super::{Message, chain, labelled};
 use crate::{Form, carry};
 
@@ -136,13 +138,9 @@ fn line<'a>(
             | Control::Grid(_)
     );
     // what a slot holds is lifted out of it by its label
+    let takes = slot::kind(field.is_expr);
     let label = match held.filter(|_| is_slot) {
-        Some(held) => slot::handle(
-            label,
-            &place,
-            field.is_expr,
-            slot::said(held, field.is_expr),
-        ),
+        Some(held) => slot::handle(label, &place, takes, slot::said(held, field.is_expr)),
         None => label,
     };
     // an item of a list and a name are taken out; what may be null and is not is made null
@@ -161,7 +159,7 @@ fn line<'a>(
         .contains_key(&field.at);
     let control = control(form, field, place.clone(), looks, is_wrong);
     let control = match is_slot {
-        true => slot(control, &place, field.is_expr, looks),
+        true => slot(control, &place, takes, looks),
         false => control,
     };
     // an expression that is the whole of what is drawn has no line of its own above its chain

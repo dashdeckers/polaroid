@@ -322,7 +322,6 @@ own, so a chain lies in a chain as deep as the expression goes. The methods are 
 #snip(
   "../polaroid_gui/src/card/chain/call.rs",
   item("view"),
-  item("typed"),
   item("plain"),
   item("laid"),
 )
@@ -784,6 +783,51 @@ would take it, which changes nothing.
 #figure(
   image("../target/tmp/iced-gui-carry/shot-vello_cpu.png", width: 80%),
   caption: [A value carried from its chip over a field that takes it.],
+)
+
+=== The rail of a card, and a call <gui-rail>
+
+#snip("../polaroid_gui/src/card/rail.rs", item("rail"))
+
+A node gives itself a hole where one of its args reads a hole and its `with` has what the
+hole is given. The card of such a node has a rail over its form: a line for each
+hole, with the name of the hole and what it is given, which is a slot as a field is. A socket
+takes an expression or a value, whichever its hole is given, so what it holds is drawn by
+what it is: a name as its pill, and anything else as JSON that is typed.
+
+- *A card has a socket for each hole of its node, where what the hole is given is typed.* What
+  the node gives and no hole reads stands last in the tone of a fault, with a cross that
+  takes it out.
+  #example("gui/rail.rs", "a_card_has_a_socket_for_each_hole_of_its_node_where_what_the_hole_is_given_is_typed")
+- *A label let go on the rail of its card makes a hole, and its socket puts it back.* A card
+  without holes shows its rail only while something is carried that would become one: the
+  hole stands where the field's content was, and the rail holds the content. The name of the
+  hole on the rail lifts what its socket holds, and let go where the hole stands, the field
+  holds it again and the hole is gone (@edit-drop).
+  #example("gui/rail.rs", "a_label_let_go_on_the_rail_of_its_card_makes_a_hole_and_its_socket_puts_it_back")
+
+#figure(
+  image("../target/tmp/iced-gui-rail/shot-vello_cpu.png", width: 80%),
+  caption: [A card with a hole it gives a number, and something given that no hole reads.],
+)
+
+#snip("../polaroid_gui/src/card/form/filler.rs", item("named"), item("filler"), item("typed"))
+
+- *A name that is a function is drawn with a socket for each of its holes,* in the order they
+  first stand in its body: its pill, and in brackets what each hole is given, under the
+  name of the hole. Each is a slot, so a name is carried into it as into a field, and the
+  pill lifts the whole call.
+  #example("gui/rail.rs", "a_name_that_is_a_function_is_drawn_with_a_socket_for_each_of_its_holes")
+- *An argument let go on the band of its expression becomes a hole of it.* The band is the
+  open entry of the expression, in the sidebar and on a chip laid open; an argument of a call
+  that is laid out is lifted by its name.
+  #example("gui/band.rs", "an_argument_let_go_on_the_band_of_its_expression_becomes_a_hole_of_it")
+- *A field of an open value is carried as the name of that part,* lifted by its label.
+  #example("gui/band.rs", "a_field_of_an_open_value_is_carried_as_the_name_of_that_part")
+
+#figure(
+  image("../target/tmp/iced-gui-call/shot-vello_cpu.png", width: 80%),
+  caption: [A filter by a function, which is given the column it reads.],
 )
 
 == Tags <gui-tags>

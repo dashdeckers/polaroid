@@ -13,8 +13,8 @@ use crate::card::Message;
 use crate::card::chain::code;
 use crate::carry::{self, Lifted};
 
-/// Returns what a place takes: an expression where its schema is one, else a value.
-fn kind(is_expr: bool) -> Kind {
+/// Returns what a field takes: an expression where its schema is one, else a value.
+pub fn kind(is_expr: bool) -> Kind {
     match is_expr {
         true => Kind::Expression,
         false => Kind::Value,
@@ -32,12 +32,48 @@ pub fn said(
     }
 }
 
-/// Returns `content` as the slot at `place`: outlined while what is carried may be let go on
-/// it, and filled while it would take the drop. The whole of an entry is no slot.
+/// Checks whether what is carried may be let go `onto`.
+pub fn is_lit(
+    onto: &Onto,
+    looks: Looks<'_>,
+) -> bool {
+    let carry = looks.carry;
+    carry
+        .carried()
+        .and_then(|carried| dropped(looks.document, &carry.around, carried, onto, carry.is_copy))
+        .is_some()
+}
+
+/// Returns `content` as the target of a drop `onto` it: outlined while what is carried may be
+/// let go there, and veiled while it would take the drop.
+pub fn target<'a>(
+    content: Element<'a, Message>,
+    onto: Onto,
+    looks: Looks<'a>,
+) -> Element<'a, Message> {
+    let is_lit = is_lit(&onto, looks);
+    let is_taking = looks.carry.target() == Some(&onto);
+    // the outline lies over what fills it, which is as large as it was
+    let mark = container(space())
+        .width(Fill)
+        .height(Fill)
+        .style(theme::container::slot(is_lit, is_taking));
+    let area = mouse_area(stack![content, mark]);
+    let over = |is_over| Message::Carry(carry::Message::Over(onto.clone(), is_over));
+    match is_lit {
+        true => area
+            .on_enter(over(true))
+            .on_exit(over(false))
+            .boxed(),
+        false => area.boxed(),
+    }
+}
+
+/// Returns `content` as the slot at `place` that takes `takes`. The whole of an entry is no slot.
 pub fn slot<'a>(
     content: Element<'a, Message>,
     place: &Place,
-    is_expr: bool,
+    takes: Kind,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
     let is_entry = place.root == Root::File
@@ -51,30 +87,10 @@ pub fn slot<'a>(
     }
     let slot = Slot {
         place: place.clone(),
-        takes: kind(is_expr),
+        takes,
         beside: looks.beside,
     };
-    let carry = looks.carry;
-    let onto = Onto::Slot(slot.clone());
-    let is_lit = carry
-        .carried()
-        .and_then(|carried| dropped(looks.document, &carry.around, carried, &onto, carry.is_copy))
-        .is_some();
-    let is_taking = carry.target() == Some(&slot);
-    // the outline lies over what fills the slot, which is as large as it was
-    let mark = container(space())
-        .width(Fill)
-        .height(Fill)
-        .style(theme::container::slot(is_lit, is_taking));
-    let area = mouse_area(stack![content, mark]);
-    let over = |is_over| Message::Carry(carry::Message::Over(slot.clone(), is_over));
-    match is_lit {
-        true => area
-            .on_enter(over(true))
-            .on_exit(over(false))
-            .boxed(),
-        false => area.boxed(),
-    }
+    target(content, Onto::Slot(slot), looks)
 }
 
 /// Returns `content` as what lifts what the slot at `place` holds, which the cursor shows as
@@ -82,11 +98,11 @@ pub fn slot<'a>(
 pub fn handle<'a>(
     content: Element<'a, Message>,
     place: &Place,
-    is_expr: bool,
+    kind: Kind,
     text: String,
 ) -> Element<'a, Message> {
     let lifted = Lifted {
-        carried: Carried::Held(place.clone(), kind(is_expr)),
+        carried: Carried::Held(place.clone(), kind),
         text,
         is_chip: false,
     };
@@ -100,10 +116,10 @@ pub fn handle<'a>(
 pub fn token<'a>(
     text: String,
     place: &Place,
-    is_expr: bool,
+    kind: Kind,
 ) -> Element<'a, Message> {
     let pill = container(code(text.clone()))
         .padding([0.0, spacing::S])
         .style(theme::container::raised(radius::FULL));
-    handle(pill.boxed(), place, is_expr, text)
+    handle(pill.boxed(), place, kind, text)
 }

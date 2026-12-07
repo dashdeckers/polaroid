@@ -11,6 +11,7 @@ use super::controls::controls;
 use super::form::form;
 use super::head::head;
 use super::ports::{inputs, outputs};
+use super::rail::rail;
 use super::table::table;
 use super::{Looks, Message, Typing, block, chain, plate};
 use crate::tags::Tags;
@@ -65,6 +66,7 @@ pub fn open<'a>(
         fine(&card.help, theme::text::muted),
         Some(inputs(card, frames).boxed()),
         outputs(card),
+        rail(card, looks),
         Some(form(
             &card.form,
             &args,

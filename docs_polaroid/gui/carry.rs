@@ -35,7 +35,7 @@ pub(crate) fn file() -> Value {
 
 /// Presses the button at `from` in the window of `editor` and carries what is there to `to`,
 /// the button still down.
-fn lifted(
+pub(crate) fn lifted(
     editor: &mut Editor,
     from: (f32, f32),
     to: (f32, f32),

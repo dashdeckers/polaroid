@@ -11,7 +11,7 @@ use polaroid_iced::theme::{self, font, size};
 use polaroid_iced::{field as typed_in, leave, pick};
 use serde_json::{Value, json};
 
-use crate::card::form::token;
+use crate::card::form::{kind, named};
 use crate::card::{Looks, Message, chain};
 use crate::{Form, METHODS};
 
@@ -50,9 +50,9 @@ pub fn control<'a>(
     if let Some(chain) = chain {
         return chain::chain(chain, held.unwrap_or(&Value::Null), &place, looks);
     }
-    let is_hole = reference(shown).is_none_or(|named| named.kind == Kind::Hole);
-    if field.control.held() == &Control::Name && !is_hole {
-        return token(polaroid_chain::text(&METHODS, shown), &place, field.is_expr);
+    let name = reference(shown).filter(|named| named.kind != Kind::Hole);
+    if let (Control::Name, Some(name)) = (field.control.held(), name) {
+        return named(name, &place, kind(field.is_expr), looks);
     }
     let put = move |value: Value| Edit::Put(place.clone(), Some(value));
     match field.control.held() {

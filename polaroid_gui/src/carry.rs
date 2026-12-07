@@ -2,7 +2,7 @@
 
 use iced::widget::{container, pin, text};
 use iced::{Element, Point, Vector, Widget};
-use polaroid_edit::{Around, Carried, List, Onto, Slot};
+use polaroid_edit::{Around, Carried, List, Onto};
 use polaroid_iced::View;
 use polaroid_iced::theme::{self, DRAG, font, radius, size, spacing};
 
@@ -29,8 +29,8 @@ pub enum Message {
     Pressed(Lifted),
     /// The cursor moved to this point of the window.
     Moved(Point),
-    /// The cursor came onto this slot, or left it.
-    Over(Slot, bool),
+    /// The cursor came onto this place that takes what is carried, or left it.
+    Over(Onto, bool),
     /// The cursor is at this point of the canvas's board, or off it.
     Canvas(Option<Point>),
     /// The cursor came onto the sidebar, or left it.
@@ -50,8 +50,8 @@ struct Held {
     from: Option<Point>,
     /// Where the cursor is, once it has moved far enough to carry.
     at: Option<Point>,
-    /// The slots the cursor is on that take what is carried.
-    over: Vec<Slot>,
+    /// The places the cursor is on that take what is carried.
+    over: Vec<Onto>,
     canvas: Option<Point>,
     is_on_sidebar: bool,
 }
@@ -78,17 +78,19 @@ impl State {
             .map(|_| &held.lifted.carried)
     }
 
-    /// Returns the slot that takes the drop: the innermost of those the cursor is on.
-    pub fn target(&self) -> Option<&Slot> {
+    /// Returns what takes the drop: the innermost of the places the cursor is on.
+    pub fn target(&self) -> Option<&Onto> {
         self.held
             .as_ref()?
             .over
             .iter()
-            .max_by_key(|slot| {
-                slot.place
+            .max_by_key(|onto| match onto {
+                Onto::Slot(slot) => slot
+                    .place
                     .at
                     .as_str()
-                    .len()
+                    .len(),
+                _ => 0,
             })
     }
 
@@ -121,23 +123,23 @@ impl State {
                     held.at = Some(point);
                 }
             }
-            (Message::Over(slot, is_over), Some(held)) => {
+            (Message::Over(onto, is_over), Some(held)) => {
                 held.over
-                    .retain(|over| over != &slot);
+                    .retain(|over| over != &onto);
                 if is_over {
-                    held.over.push(slot);
+                    held.over.push(onto);
                 }
             }
             (Message::Canvas(point), Some(held)) => held.canvas = point,
             (Message::Sidebar(is_on), Some(held)) => held.is_on_sidebar = is_on,
             (Message::Released, Some(_)) => {
-                let slot = self
+                let onto = self
                     .target()
                     .cloned();
                 let held = self.held.take()?;
                 held.at?;
-                let onto = match (slot, held.canvas, held.is_on_sidebar) {
-                    (Some(slot), ..) => Onto::Slot(slot),
+                let onto = match (onto, held.canvas, held.is_on_sidebar) {
+                    (Some(onto), ..) => onto,
                     // the chip comes to lie where the cursor shows it
                     (None, Some(point), _) => {
                         let at = view.at(point + AWAY);

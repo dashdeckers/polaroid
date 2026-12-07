@@ -3,6 +3,7 @@
 mod drop;
 mod fragment;
 mod group;
+mod hole;
 mod lay;
 mod lift;
 mod names;

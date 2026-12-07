@@ -19,7 +19,7 @@ pub(crate) fn file() -> Value {
             "is_long": { "Column": "a" },
             "rate": { "Column": { "$arg": "by" } },
         },
-        "values": { "far": 7 },
+        "values": { "far": 7, "limits": { "most": 9 } },
         "ui": { "chips": { "far": { "x": 10, "y": 20 } } },
     })
 }

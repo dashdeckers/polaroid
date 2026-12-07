@@ -1,0 +1,100 @@
+//! The rail of a card, a hole made on it and put back, and a call with a socket for each hole.
+
+use polaroid_gui::Editor;
+use polaroid_gui::card::rail::MAKES;
+use polaroid_iced::theme::light;
+use serde_json::{Value, json};
+
+use crate::carry::{args, carried, file, lifted};
+use crate::chain::seen;
+use crate::chip::middle;
+use crate::iced_tests::kit::{left, moved, shot, simulator};
+use crate::{Result, after, opened};
+
+/// Returns what the node `id` of the file of `editor` gives its holes.
+fn given(
+    editor: &Editor,
+    id: &str,
+) -> Result<Value> {
+    let node = editor
+        .document()
+        .nodes
+        .iter()
+        .find(|node| node.id.to_string() == id);
+    Ok(json!(
+        node.ok_or("the file has the node")?
+            .with
+    ))
+}
+
+#[test]
+fn a_card_has_a_socket_for_each_hole_of_its_node_where_what_the_hole_is_given_is_typed() -> Result {
+    let mut holed = file();
+    holed["nodes"][1]["args"]["n"] = json!({ "$arg": "n" });
+    holed["nodes"][1]["with"] = json!({ "n": 2, "gone": 1 });
+    let (mut editor, _) = opened(holed)?;
+    after(&mut editor, |simulator| {
+        // the hole, and what is given and no hole reads
+        simulator.find("$n")?;
+        simulator.find("$gone")?;
+        simulator.click("2")?;
+        simulator.typewrite("1");
+        Ok(())
+    })?;
+    assert!([json!(12), json!(21)].contains(&given(&editor, "few")?["n"]));
+    shot(&mut simulator(editor.view()), &light(), "gui-rail")?;
+    Ok(())
+}
+
+#[test]
+fn a_label_let_go_on_the_rail_of_its_card_makes_a_hole_and_its_socket_puts_it_back() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let label = seen(&editor, "n")?;
+    let column = simulator(editor.view())
+        .find("2")?
+        .bounds()
+        .x
+        + 6.0;
+    lifted(&mut editor, label, (column, label.1))?;
+    // the rail shows only now, to say what a drop on it makes
+    let rail = seen(&editor, MAKES)?;
+    after(&mut editor, |simulator| {
+        moved(simulator, rail);
+        simulator.simulate([left(false)]);
+        Ok(())
+    })?;
+    assert_eq!(args(&editor, "few")?, json!({ "n": { "$arg": "n" } }));
+    assert_eq!(given(&editor, "few")?, json!({ "n": 2 }));
+
+    let (socket, label) = (seen(&editor, "$n")?, seen(&editor, "n")?);
+    carried(&mut editor, socket, (column, label.1))?;
+    assert_eq!(args(&editor, "few")?, json!({ "n": 2 }));
+    assert_eq!(given(&editor, "few")?, json!({}));
+    Ok(())
+}
+
+#[test]
+fn a_name_that_is_a_function_is_drawn_with_a_socket_for_each_of_its_holes() -> Result {
+    let mut called = file();
+    called["expressions"]["rate"] = json!({ "Column": { "$arg": "by" } });
+    called["nodes"][2]["args"]["predicates"] = json!([{ "$expr": "rate", "with": { "by": "n" } }]);
+    let (mut editor, _) = opened(called)?;
+    let (most, by) = (middle(&editor, "most"), seen(&editor, r#""n""#)?);
+    after(&mut editor, |simulator| {
+        simulator.find("@rate")?;
+        simulator.find("by=")?;
+        shot(simulator, &light(), "gui-call")?;
+        Ok(())
+    })?;
+    // a socket takes a name as a field does, and what was typed in it is not lost
+    carried(&mut editor, most, by)?;
+    let call = &args(&editor, "kept")?["predicates"][0];
+    assert_eq!(call["with"]["by"], json!({ "$value": "most" }));
+    assert_eq!(
+        editor
+            .document()
+            .values["value"],
+        json!("n")
+    );
+    Ok(())
+}

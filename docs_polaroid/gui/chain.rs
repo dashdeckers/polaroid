@@ -26,7 +26,7 @@ fn chained(expr: Expr) -> Result<Editor> {
 }
 
 /// Returns an editor on the expression of most tests: the column `n` where it is over three.
-fn over() -> Result<Editor> {
+pub(crate) fn over() -> Result<Editor> {
     chained(col("n").gt(lit(3)))
 }
 
