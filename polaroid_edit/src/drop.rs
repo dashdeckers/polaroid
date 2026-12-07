@@ -1,0 +1,107 @@
+//! A drop: what the cursor carries, let go somewhere, as the one edit that makes.
+
+mod entry;
+mod slot;
+
+use polaroid_core::Name;
+use polaroid_core::names::{Kind, reference};
+use serde_json::{Value, json};
+
+use self::entry::{Kept, held, laid, named};
+use self::slot::slotted;
+use crate::edit::{Around, Edit};
+use crate::place::{List, Place};
+
+/// What the cursor carries.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Carried {
+    /// An entry of the sidebar or a chip of the canvas, by its name.
+    Name(Name),
+    /// What a slot that takes this kind holds, lifted out of it.
+    Held(Place, Kind),
+}
+
+/// Where it is let go.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Onto {
+    /// A field, a socket or an argument of a call.
+    Slot(Slot),
+    /// The canvas of a list, at a point among its cards.
+    Canvas(List, (i64, i64)),
+    Sidebar,
+}
+
+/// A slot: a place that takes an expression or a value.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Slot {
+    pub place: Place,
+    pub takes: Kind,
+    /// Where what it holds comes to lie as a chip when a drop pushes it out; none where there
+    /// is no room for one, so nothing is dropped on what it holds.
+    pub beside: Option<(i64, i64)>,
+}
+
+/// Returns the edit a drop makes, or none where the drop goes back and nothing changes.
+pub fn dropped(
+    document: &polaroid_core::Document,
+    around: &Around,
+    carried: &Carried,
+    onto: &Onto,
+    is_copy: bool,
+) -> Option<Edit> {
+    match (carried, onto) {
+        (_, Onto::Slot(slot)) => slotted(document, around, carried, slot, is_copy),
+        // a chip of the canvas is taken off it, and its entry stays
+        (Carried::Name(name), Onto::Sidebar) => document.ui["chips"]
+            .get(name.as_str())
+            .and_then(|_| laid(&List::File, name, None)),
+        (Carried::Held(..), Onto::Sidebar) => None,
+        (Carried::Name(name), Onto::Canvas(list, at)) => {
+            let (kind, body) = named(document, name)?;
+            match is_copy {
+                false => laid(list, name, Some(*at)),
+                // a copy is a new chip, which no person named
+                true => {
+                    let mut kept = Kept::new(document, around);
+                    let copy = kept.keep(kind, body.clone());
+                    kept.lay(list, &copy, *at);
+                    Some(kept.whole())
+                }
+            }
+        }
+        (Carried::Held(from, kind), Onto::Canvas(list, at)) => {
+            let content = held(document, around, from)?;
+            if let Some(reference) = reference(content) {
+                // a name lifted out of a slot: its chip is laid there, and the slot keeps it
+                let is_entry = matches!(reference.kind, Kind::Expression | Kind::Value);
+                return laid(
+                    list,
+                    &reference
+                        .name
+                        .into(),
+                    Some(*at),
+                )
+                .filter(|_| is_entry);
+            }
+            if content.is_null() {
+                return None;
+            }
+            // what was typed becomes a chip without a name, which its slot names from then on
+            let mut kept = Kept::new(document, around);
+            let name = kept.keep(*kind, content.clone());
+            kept.lay(list, &name, *at);
+            if !is_copy {
+                kept.put(from, Some(refer(*kind, &name)));
+            }
+            Some(kept.whole())
+        }
+    }
+}
+
+/// Returns the reference to the entry `name` of `kind`, as the file writes it.
+fn refer(
+    kind: Kind,
+    name: &Name,
+) -> Value {
+    json!({ kind.key(): name.as_str() })
+}

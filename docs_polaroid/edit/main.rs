@@ -1,7 +1,9 @@
 //! The tests of edits: each one pins a rule of the handbook, and its name says the rule.
 
+mod drop;
 mod fragment;
 mod group;
+mod lay;
 mod names;
 mod nodes;
 mod put;

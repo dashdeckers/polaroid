@@ -1,0 +1,65 @@
+//! Drops on the canvas and on the sidebar: a chip laid, made without a name, or taken off.
+
+use polaroid_core::names::Kind;
+use polaroid_edit::{Around, Carried, Edit, List, Onto, dropped};
+use serde_json::json;
+
+use super::drop::{file, let_go, made, name};
+use super::{Result, document, in_file, in_node};
+
+#[test]
+fn a_name_let_go_on_the_canvas_lays_its_chip_there_and_a_copy_is_a_new_chip_without_a_name()
+-> Result {
+    let canvas = Onto::Canvas(List::File, (40, 50));
+    let after = made(&name("is_long"), &canvas, false)?;
+    assert_eq!(after["ui"]["chips"]["is_long"], json!({ "x": 40, "y": 50 }));
+
+    let after = made(&name("is_long"), &canvas, true)?;
+    assert_eq!(after["expressions"]["expression"], json!({ "Column": "a" }));
+    assert_eq!(
+        after["ui"]["chips"]["expression"],
+        json!({ "x": 40, "y": 50 })
+    );
+    assert_eq!(after["ui"]["unnamed"], json!(["expression"]));
+
+    // the canvas of a group keeps its chips under the group
+    let document = document(file())?;
+    let group = Onto::Canvas(List::Group("trim".into()), (1, 2));
+    let laid = dropped(&document, &Around::default(), &name("far"), &group, false);
+    let place = in_file("/ui/groups/trim/chips/far");
+    assert_eq!(
+        laid,
+        Some(Edit::Put(place, Some(json!({ "x": 1, "y": 2 }))))
+    );
+    Ok(())
+}
+
+#[test]
+fn what_was_typed_and_is_let_go_on_the_canvas_becomes_a_chip_without_a_name_its_slot_names()
+-> Result {
+    let canvas = Onto::Canvas(List::File, (40, 50));
+    let typed = Carried::Held(in_node(0, "/args/n"), Kind::Value);
+    let after = made(&typed, &canvas, false)?;
+    assert_eq!(after["values"]["value"], json!(5));
+    assert_eq!(after["nodes"][0]["args"]["n"], json!({ "$value": "value" }));
+    assert_eq!(after["ui"]["chips"]["value"], json!({ "x": 40, "y": 50 }));
+
+    // a name lifted out of a slot has its chip laid there, and the slot keeps it
+    let named = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
+    let after = made(&named, &canvas, false)?;
+    assert_eq!(after["ui"]["chips"]["is_long"], json!({ "x": 40, "y": 50 }));
+    assert_eq!(after["nodes"], file()["nodes"]);
+    Ok(())
+}
+
+#[test]
+fn a_chip_let_go_on_the_sidebar_is_taken_off_the_canvas_and_its_entry_stays() -> Result {
+    let after = made(&name("far"), &Onto::Sidebar, false)?;
+    assert_eq!(after["ui"]["chips"].get("far"), None);
+    assert_eq!(after["values"], file()["values"]);
+    // an entry that lies nowhere, and what a slot holds, go back
+    assert_eq!(let_go(&name("is_long"), &Onto::Sidebar, false)?, None);
+    let lifted = Carried::Held(in_node(0, "/args/n"), Kind::Value);
+    assert_eq!(let_go(&lifted, &Onto::Sidebar, false)?, None);
+    Ok(())
+}

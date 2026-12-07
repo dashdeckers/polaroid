@@ -264,6 +264,72 @@ alone and shown as the fault it is.
   value or group of the file, no block and no group of a plugin.
   #example("edit/questions.rs", "a_free_name_is_the_stem_or_the_stem_numbered_from_two_that_nothing_has")
 
+== A drop <edit-drop>
+
+#snip(
+  "../polaroid_edit/src/drop.rs",
+  item("Carried"),
+  item("Onto"),
+  item("Slot"),
+  item("dropped"),
+)
+
+A person carries an entry by its name, or what a slot holds, and lets it go on a slot, on the
+canvas or on the sidebar. `dropped` is the whole rule of that: it reads the file and returns
+the one edit the drop makes, or none where the drop goes back and nothing changes. It changes
+nothing itself, so a window asks it for every slot in view to know which of them take what
+is carried, and makes the edit of the one the cursor is on.
+
+#snip("../polaroid_edit/src/drop/slot.rs", item("slotted"), item("lies_in"), item("copied"))
+
+- *A name let go on an empty slot is put there as a reference, and nothing comes out.*
+  #example("edit/drop.rs", "a_name_let_go_on_an_empty_slot_is_put_there_as_a_reference_and_nothing_comes_out")
+- *A name let go on a name takes its place.*
+  #example("edit/drop.rs", "a_name_let_go_on_a_name_takes_its_place")
+- *What was typed in a slot comes out beside its card as a chip without a name,* so a drop
+  loses nothing. The window says where beside the card there is room.
+  #example("edit/drop.rs", "what_was_typed_in_a_slot_comes_out_beside_its_card_as_a_chip_without_a_name")
+- *A drop on what was typed goes back where there is no room beside it,* as in an entry of
+  the sidebar that lies on no canvas.
+  #example("edit/drop.rs", "a_drop_on_what_was_typed_goes_back_where_there_is_no_room_beside_it")
+- *A slot that holds a hole takes nothing,* as a hole pushed out would be a hole of nothing.
+  #example("edit/drop.rs", "a_slot_that_holds_a_hole_takes_nothing")
+- *An expression is no value, and a value stands where an expression is taken.*
+  #example("edit/drop.rs", "an_expression_is_no_value_and_a_value_stands_where_an_expression_is_taken")
+- *A name lifted out of a slot leaves it, and stands where it is let go.*
+  #example("edit/drop.rs", "a_name_lifted_out_of_a_slot_leaves_it_and_stands_where_it_is_let_go")
+- *What was typed and is carried to a slot becomes an entry with no name that both name.*
+  #example("edit/drop.rs", "what_was_typed_and_is_carried_to_a_slot_becomes_an_entry_with_no_name_that_both_name")
+- *Nothing is let go where it came from, nor inside or around it.*
+  #example("edit/drop.rs", "nothing_is_let_go_where_it_came_from_nor_inside_or_around_it")
+- *A copy is what was carried holds, and leaves where it came from as it was.* A plain value
+  is its literal where an expression is taken, and what holds a hole is not copied.
+  #example("edit/drop.rs", "a_copy_is_what_was_carried_holds_and_leaves_where_it_came_from_as_it_was")
+
+#snip(
+  "../polaroid_edit/src/drop/entry.rs",
+  item("held"),
+  item("named"),
+  item("laid"),
+  item("Kept"),
+  item("keep"),
+  item("whole"),
+)
+
+An entry without a name is an expression or a value as any other, listed in `ui.unnamed`: the
+sidebar does not list it, and it goes once nothing names or places it (@edit).
+
+- *Two entries that one drop makes have a name each.*
+  #example("edit/drop.rs", "two_entries_that_one_drop_makes_have_a_name_each")
+- *A name let go on the canvas lays its chip there, and a copy is a new chip without a name.*
+  The canvas of a group keeps its chips under the group.
+  #example("edit/lay.rs", "a_name_let_go_on_the_canvas_lays_its_chip_there_and_a_copy_is_a_new_chip_without_a_name")
+- *What was typed and is let go on the canvas becomes a chip without a name its slot names.*
+  A name lifted out of a slot has its chip laid there, and the slot keeps it.
+  #example("edit/lay.rs", "what_was_typed_and_is_let_go_on_the_canvas_becomes_a_chip_without_a_name_its_slot_names")
+- *A chip let go on the sidebar is taken off the canvas, and its entry stays.*
+  #example("edit/lay.rs", "a_chip_let_go_on_the_sidebar_is_taken_off_the_canvas_and_its_entry_stays")
+
 == Copy and paste
 
 #snip(
