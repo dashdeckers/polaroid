@@ -41,6 +41,19 @@ pub mod tile {
     );
 }
 
+/// A chip of the canvas.
+pub mod chip {
+    use iced::Size;
+    use polaroid_iced::theme::{control, extent, spacing};
+
+    /// How tall a closed chip is, the room beside what it shows, and between its parts.
+    pub const HEIGHT: f32 = control::S + 2.0 * spacing::XS;
+    pub const PAD: f32 = spacing::M;
+    pub const GAP: f32 = spacing::S;
+    /// A chip laid open.
+    pub const OPEN: Size = Size::new(extent::XL, extent::M);
+}
+
 /// The bar over the canvas.
 pub mod bar {
     use polaroid_iced::theme::{control, spacing};

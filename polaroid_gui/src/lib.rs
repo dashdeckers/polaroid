@@ -29,6 +29,7 @@ pub use self::shown::{
     Call,
     Card,
     Chain,
+    Chip,
     Form,
     Input,
     Line,

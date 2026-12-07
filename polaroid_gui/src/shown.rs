@@ -2,6 +2,7 @@
 
 mod card;
 mod chain;
+mod chip;
 mod form;
 mod marks;
 mod places;
@@ -17,6 +18,7 @@ use polaroid_iced::Wire;
 
 pub use self::card::{Card, Input, Output};
 pub use self::chain::{Arg, Call, Chain, Line, METHODS};
+pub use self::chip::Chip;
 pub use self::form::Form;
 use self::places::places;
 pub use self::stands::Status;
@@ -30,6 +32,8 @@ pub struct Shown {
     /// The cards in the order their nodes stand.
     pub cards: IndexMap<Key, Card>,
     pub wires: Vec<Wire<Key>>,
+    /// The expressions and values the file places among the cards.
+    pub chips: IndexMap<Name, Chip>,
     /// Every frame the nodes give, which an input of an open card picks from.
     pub frames: Vec<FrameId>,
     /// The form of each value of the file, which its entry of the sidebar shows laid open.
@@ -77,6 +81,7 @@ impl Shown {
         Shown {
             wires: wires(nodes, &cards),
             frames: frames.collect(),
+            chips: chip::chips(document),
             values: document
                 .values
                 .iter()

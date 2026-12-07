@@ -1,13 +1,17 @@
 //! The canvas: the cards shown on a board, each ringed as its node stands, and their wires.
 
+mod chip;
+
 use iced::widget::space;
 use iced::{Vector, Widget};
+use polaroid_core::Name;
 use polaroid_edit::Edit;
 use polaroid_iced::theme::Scheme;
-use polaroid_iced::{Board, Help, Wire, board, card};
+use polaroid_iced::{Board, Wire, board, card};
 use serde_json::{Value, json};
 
 use crate::card::{self, Typing};
+use crate::sidebar::{self, Drawn};
 use crate::tags::Tags;
 use crate::theme::card::LEAST;
 use crate::theme::tile::SIZE;
@@ -17,16 +21,37 @@ use crate::{Card, Key, Message, Shown, glass};
 /// The id of the canvas's board, by which it is asked to show all its cards.
 pub const BOARD: &str = "canvas";
 
-/// Returns the board of what is `shown`, its rings in the colours of `scheme`, with what is typed.
+/// What lies on the canvas: the card of a node, or the chip of a name.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Lies {
+    Card(Key),
+    Chip(Name),
+}
+
+impl Lies {
+    /// Returns the key of the card it is; none for a chip.
+    fn key(&self) -> Option<Key> {
+        match self {
+            Lies::Card(key) => Some(*key),
+            Lies::Chip(_) => None,
+        }
+    }
+}
+
+/// Returns the board of what is `shown`, its rings in the colours of `scheme`, with what is
+/// typed, and with the chips as the sidebar is `drawn`, which shows the same entries.
 pub fn view<'a>(
     shown: &'a Shown,
     typing: &'a Option<Typing>,
-    tags: Tags<'a>,
     glass: &'a glass::State,
-    chain: &'a card::chain::State,
     scheme: &Scheme,
-    help: Help,
-) -> Board<'a, Key, Message> {
+    drawn: Drawn<'a>,
+) -> Board<'a, Lies, Message> {
+    let (chain, help) = (drawn.chain, drawn.help);
+    let tags = Tags {
+        state: drawn.tags,
+        document: drawn.document,
+    };
     // the ports of a card are spread evenly down the edges of its tile, open or not
     let spread =
         |ports: usize| (1..=ports).map(move |port| SIZE.height * port as f32 / (ports + 1) as f32);
@@ -34,7 +59,7 @@ pub fn view<'a>(
         .cards
         .iter()
         .map(|(key, facts)| {
-            let card = card(*key, facts.bounds)
+            let card = card(Lies::Card(*key), facts.bounds)
                 .inputs(spread(facts.inputs.len()))
                 .outputs(spread(facts.outputs.len()))
                 .ring(theme::ring(facts.status, scheme))
@@ -44,29 +69,57 @@ pub fn view<'a>(
                 false => card,
             }
         });
-    let content = move |key: &Key| {
-        let key = *key;
-        let typed = typing
-            .as_ref()
-            .filter(|typing| typing.key == key);
-        match shown
-            .cards
-            .get(&key)
-        {
-            Some(facts) => card::view(facts, typed, &shown.frames, tags, chain, help)
-                .map(move |message| Message::Card(key, message))
-                .boxed(),
-            None => space().boxed(),
-        }
+    let is_open = move |name: &Name| {
+        drawn
+            .state
+            .is_open(name)
+    };
+    let chips = shown
+        .chips
+        .iter()
+        .map(move |(name, facts)| {
+            card(Lies::Chip(name.clone()), chip::bounds(facts, is_open(name)))
+        });
+    let content = move |lies: &Lies| {
+        let card = lies
+            .key()
+            .and_then(|key| {
+                Some((
+                    key,
+                    shown
+                        .cards
+                        .get(&key)?,
+                ))
+            })
+            .map(|(key, facts)| {
+                let typed = typing
+                    .as_ref()
+                    .filter(|typing| typing.key == key);
+                card::view(facts, typed, &shown.frames, tags, chain, help)
+                    .map(move |message| Message::Card(key, message))
+                    .boxed()
+            });
+        let chip = match lies {
+            Lies::Chip(name) => shown
+                .chips
+                .get_key_value(name),
+            Lies::Card(_) => None,
+        };
+        let chip = chip.map(|(name, facts)| chip::view(name, facts, is_open(name), drawn));
+        card.or(chip)
+            .unwrap_or_else(|| space().boxed())
     };
     // a card that is gone by the time the board tells of it changes nothing
     let nothing = || Edit::All(Vec::new());
-    let of = move |key: Key, edit: &dyn Fn(&Card) -> Edit| {
-        let edit = shown
-            .cards
-            .get(&key)
-            .map_or_else(nothing, edit);
-        Message::Edit(edit)
+    let of = move |lies: Lies, edit: &dyn Fn(&Card) -> Edit| {
+        let card = lies
+            .key()
+            .and_then(|key| {
+                shown
+                    .cards
+                    .get(&key)
+            });
+        Message::Edit(card.map_or_else(nothing, edit))
     };
     let moved = move |card: &Card, by: Vector| {
         let at = card
@@ -75,15 +128,31 @@ pub fn view<'a>(
             + by;
         whole(card, ["/ui/x", "/ui/y"], [at.x, at.y])
     };
-    board(cards, content)
+    let wire = |wire: &Wire<Key>| Wire {
+        from: (Lies::Card(wire.from.0), wire.from.1),
+        to: (Lies::Card(wire.to.0), wire.to.1),
+    };
+    board(cards.chain(chips), content)
         .id(BOARD)
-        .on_move(move |key, by| of(key, &|card| moved(card, by)))
+        .on_move(move |lies, by| match &lies {
+            Lies::Chip(name) => {
+                let chip = shown
+                    .chips
+                    .get(name);
+                Message::Edit(chip.map_or_else(nothing, |chip| chip::moved(name, chip, by)))
+            }
+            Lies::Card(_) => of(lies, &|card| moved(card, by)),
+        })
         .on_resize(move |key, size| {
             of(key, &|card| {
                 whole(card, ["/ui/w", "/ui/h"], [size.width, size.height])
             })
         })
-        .on_double_press(move |key| of(key, &|card| card.set("/ui/open", !card.is_open)))
+        // a chip is laid open where its entry is: on the canvas and in the sidebar at once
+        .on_double_press(move |lies| match lies {
+            Lies::Chip(name) => Message::Sidebar(sidebar::Message::Toggle(name)),
+            lies => of(lies, &|card| card.set("/ui/open", !card.is_open)),
+        })
         .on_wire(move |wire| Message::Edit(wired(shown, &wire).unwrap_or_else(nothing)))
         .on_unwire(move |key, input| {
             of(key, &|card| {
@@ -94,7 +163,7 @@ pub fn view<'a>(
             shown
                 .wires
                 .iter()
-                .cloned(),
+                .map(wire),
         )
 }
 
@@ -115,17 +184,17 @@ fn whole(
 /// Returns the edit that has the input where `wire` ends read the frame it starts from.
 fn wired(
     shown: &Shown,
-    wire: &Wire<Key>,
+    wire: &Wire<Lies>,
 ) -> Option<Edit> {
     let ((from, output), (to, input)) = (&wire.from, &wire.to);
     let frame = &shown
         .cards
-        .get(from)?
+        .get(&from.key()?)?
         .outputs
         .get(*output)?
         .frame;
     let to = shown
         .cards
-        .get(to)?;
+        .get(&to.key()?)?;
     Some(to.put(&format!("/inputs/{input}"), Some(json!(frame))))
 }

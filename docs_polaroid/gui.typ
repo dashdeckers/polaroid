@@ -703,6 +703,33 @@ expression is made when what is shown is made, as a card's is.
 - *An open value and an open expression are pictured,* for the eye.
   #example("gui/value.rs", "an_open_value_and_an_open_expression_are_pictured")
 
+=== A chip on the canvas <gui-chips>
+
+#snip("../polaroid_gui/src/shown/chip.rs", item("Chip"), item("chips"))
+#snip("../polaroid_gui/src/canvas.rs", item("Lies"))
+#snip("../polaroid_gui/src/canvas/chip.rs", item("bounds"), item("moved"), item("view"))
+
+An expression or a value lies on the canvas as a chip where the file says so: under its name
+in `ui.chips`. A chip is a card of the board as the card of a node is, so it is dragged,
+raised and zoomed as one, and the board tells of each by what lies there: the key of a card,
+or the name of a chip.
+
+- *An expression and a value the file places lie on the canvas as chips.* A place under a
+  name the file does not have is no chip.
+  #example("gui/chip.rs", "an_expression_and_a_value_the_file_places_lie_on_the_canvas_as_chips")
+- *A chip is as wide as what it shows, and no wider than a tile.*
+  #example("gui/chip.rs", "a_chip_is_as_wide_as_what_it_shows_and_no_wider_than_a_tile")
+- *A value chip shows its name and what it holds, and an expression its name alone:* a tile
+  and a pill. Each says all it holds while the cursor rests on it, and a right press picks
+  its tags, as on its entry (@gui-tags).
+  #example("gui/chip.rs", "a_value_chip_shows_its_name_and_what_it_holds_and_an_expression_its_name_alone")
+- *A chip is dragged as a card is, and its place is kept with nothing checked.*
+  #example("gui/chip.rs", "a_chip_is_dragged_as_a_card_is_and_its_place_is_kept_with_nothing_checked")
+- *A double press on a chip lays its entry open on the canvas, where it is edited.* Which
+  entries are open is the sidebar's to keep, so an entry is open in both at once, with one
+  form and one text that is typed and not yet written.
+  #example("gui/chip.rs", "a_double_press_on_a_chip_lays_its_entry_open_on_the_canvas_where_it_is_edited")
+
 == Tags <gui-tags>
 
 #snip("../polaroid_gui/src/tags.rs", item("Carrier"), item("place"), item("tags"), item("carriers"), item("all"), item("color"))

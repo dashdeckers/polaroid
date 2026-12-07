@@ -6,13 +6,21 @@ use iced::{Color, Theme, border};
 use super::elevation::outlined;
 use super::{Elevation, Scheme, radius, stroke};
 
-/// Returns the style of a card, a little over the window: rounded, outlined, and with a shadow.
+/// Returns the style of what lies a little over the window, its corners rounded by `radius`:
+/// outlined, and with a shadow.
+pub fn raised(radius: f32) -> impl Fn(&Theme) -> Style {
+    move |theme| {
+        let scheme = Scheme::of(theme);
+        Style::default()
+            .background(Elevation::Raised.surface(scheme))
+            .border(outlined(scheme, radius))
+            .shadow(Elevation::Raised.shadow(scheme))
+    }
+}
+
+/// Returns the style of a card, which lies a little over the window.
 pub fn card(theme: &Theme) -> Style {
-    let scheme = Scheme::of(theme);
-    Style::default()
-        .background(Elevation::Raised.surface(scheme))
-        .border(outlined(scheme, radius::M))
-        .shadow(Elevation::Raised.shadow(scheme))
+    raised(radius::M)(theme)
 }
 
 /// Returns the style of a part of a card that shows what it is, as its plate: an outlined well.

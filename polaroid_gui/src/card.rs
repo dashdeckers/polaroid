@@ -154,7 +154,7 @@ fn plate<'a>(
 }
 
 /// Returns one line of `written` that is cut short, as the name of a block and an id are.
-fn line(written: &str) -> Text<'_> {
+pub(crate) fn line(written: &str) -> Text<'_> {
     text(written)
         .width(Fill)
         .wrapping(Wrapping::None)

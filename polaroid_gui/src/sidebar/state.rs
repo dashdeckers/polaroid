@@ -76,6 +76,15 @@ impl Default for State {
 }
 
 impl State {
+    /// Checks whether the entry `name` is laid open.
+    pub fn is_open(
+        &self,
+        name: &Name,
+    ) -> bool {
+        self.open
+            .contains(name)
+    }
+
     /// Takes in what happened in the sidebar of `document`: returns the edit it makes, if any.
     pub fn update(
         &mut self,

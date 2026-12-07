@@ -18,6 +18,7 @@ use polaroid_work::Known;
 
 pub use self::list::List;
 pub use self::listed::finds;
+pub use self::open::view as opened;
 pub use self::state::{Message, State};
 use crate::tags::{self, Tags};
 use crate::{Form, card};
