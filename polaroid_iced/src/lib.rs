@@ -13,7 +13,7 @@ pub mod table;
 pub mod theme;
 
 pub use board::{Board, Card, View, Wire, board, card};
-pub use field::{field, pick};
+pub use field::{field, fitted, fitted_pick, pick};
 pub use hint::{Help, told};
 pub use leave::{Leave, leave};
 pub use measure::width_of;

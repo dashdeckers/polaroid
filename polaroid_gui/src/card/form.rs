@@ -13,18 +13,40 @@ use polaroid_iced::theme::{self, size, spacing};
 use polaroid_iced::{Help, Sign, signed};
 use serde_json::Value;
 
-use self::control::control;
-use super::{Message, labelled};
+pub use self::control::control;
+use super::{Message, chain, labelled};
 use crate::Form;
 
-/// Returns the lines of `form`, whose value lies at `place` in the file: one for each field.
+/// What a form is drawn with beside what it holds: what is typed into the field at a pointer
+/// and no file holds, how a person chose its chains to be drawn, and whether help shows.
+#[derive(Clone, Copy)]
+pub struct Looks<'a> {
+    pub typed: Option<(&'a Pointer, &'a str)>,
+    pub chain: &'a chain::State,
+    pub help: Help,
+}
+
+/// Returns the place that lies `at` under `place`.
+pub fn under(
+    place: &Place,
+    at: &str,
+) -> Place {
+    Place {
+        root: place.root.clone(),
+        at: format!("{}{at}", place.at.as_str())
+            .as_str()
+            .into(),
+    }
+}
+
+/// Returns the lines of `form`, whose value lies at `place` in the file: one for each field,
+/// and what is `wrong` with it under the line it is about.
 pub fn form<'a>(
     form: &'a Form,
     place: &Place,
-    typed: Option<(&'a Pointer, &'a str)>,
     wrong: Option<&'a str>,
-    help: Help,
-) -> impl Widget<Message> + use<'a> {
+    looks: Looks<'a>,
+) -> Element<'a, Message> {
     let lists: HashSet<&str> = form
         .fields
         .iter()
@@ -42,23 +64,15 @@ pub fn form<'a>(
         // the value as a whole has a line where something is drawn for it
         .skip(usize::from(is_bare))
         .map(|(row, field)| {
-            let typed = typed
-                .filter(|(at, _)| *at == &field.at)
-                .map(|(_, text)| text);
             let wrong = wrong.filter(|_| form.faulted == Some(row));
             let above = field
                 .at
                 .as_str()
                 .rsplit_once('/')
                 .map_or("", |(above, _)| above);
-            let at = format!("{}{}", place.at.as_str(), field.at.as_str());
-            let place = Place {
-                root: place.root.clone(),
-                at: at.as_str().into(),
-            };
+            let place = under(place, field.at.as_str());
             let is_item = lists.contains(above);
-            let held = (&form.args, field);
-            let line = line(held, place, is_item, typed, wrong.is_some(), help);
+            let line = line((form, field), place, is_item, wrong.is_some(), looks);
             match wrong {
                 Some(wrong) => column![
                     line,
@@ -71,18 +85,19 @@ pub fn form<'a>(
                 None => line,
             }
         });
-    column(lines.collect::<Vec<_>>()).spacing(spacing::XS)
+    column(lines.collect::<Vec<_>>())
+        .spacing(spacing::XS)
+        .boxed()
 }
 
-/// Returns the line of a field of these args, whose value lies at `place`: its label, set in
-/// as deep as it lies, its control, and its cross.
+/// Returns the line of a field of `form`, whose value lies at `place`: its label, set in as
+/// deep as it lies, its control, and its cross. A chain lies under its label, as wide as the form.
 fn line<'a>(
-    (args, field): (&'a Value, &'a Field),
+    (form, field): (&'a Form, &'a Field),
     place: Place,
     is_item: bool,
-    typed: Option<&'a str>,
     is_wrong: bool,
-    help: Help,
+    looks: Looks<'a>,
 ) -> Element<'a, Message> {
     let depth = field
         .at
@@ -90,7 +105,7 @@ fn line<'a>(
         .count()
         .saturating_sub(1);
     let label = text(&field.label).size(size::NOTE);
-    let label = help.of(
+    let label = looks.help.of(
         label,
         field
             .help
@@ -105,10 +120,25 @@ fn line<'a>(
     let cross = cleared.map(|value| {
         signed(Sign::Cross, false).on_press(Message::Edit(Edit::Put(place.clone(), value)))
     });
-    labelled(
-        depth,
-        label,
-        control(args, field, place, typed, is_wrong),
-        cross,
-    )
+    let is_chain = form
+        .chains
+        .contains_key(&field.at);
+    let control = control(form, field, place, looks, is_wrong);
+    // an expression that is the whole of what is drawn has no line of its own above its chain
+    match (
+        is_chain,
+        field
+            .label
+            .is_empty()
+            && cross.is_none(),
+    ) {
+        (true, true) => control,
+        (true, false) => column![
+            labelled(depth, label, text("").boxed(), cross),
+            control
+        ]
+        .spacing(spacing::XXS)
+        .boxed(),
+        (false, _) => labelled(depth, label, control, cross),
+    }
 }

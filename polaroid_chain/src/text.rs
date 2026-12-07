@@ -10,6 +10,7 @@ use serde_json::Value;
 
 pub use self::line::on_line;
 use self::literal::{literal, plain};
+pub use self::literal::{literal_of, typed};
 use crate::links::links;
 
 /// Returns an expression on one line as Python writes it, names as `@name`, holes as `$name`.
@@ -104,7 +105,7 @@ fn named(
 }
 
 /// Returns the arguments a call shows on its line, and `…` where it leaves an option out.
-fn arguments(
+pub fn arguments(
     methods: &Methods,
     method: &Method,
     node: &Value,

@@ -108,7 +108,7 @@ a worker on the test's own thread, or with none.
 
 == An edit
 
-#snip("../polaroid_gui/src/editor.rs", item("edit"))
+#snip("../polaroid_gui/src/editor/file.rs", item("edit"))
 #snip("../polaroid_gui/src/editor/ask.rs", item("ask"))
 #snip("../polaroid_gui/src/told.rs", item("around"))
 
@@ -284,11 +284,86 @@ not is kept beside the file, outlined as a warning, until the field is left.
   whole when an item is added, so one that stood by its default is written with it. A field
   that may be null has a cross too, which makes it null.
   #example("gui/form.rs", "the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out")
-- *What has no control of its own yet is typed as JSON:* an expression, a name, a map, a pair,
-  and what the walk does not understand.
+- *What has no control of its own yet is typed as JSON:* a map, a pair, an expression that
+  reads as no call, and what the walk does not understand. An expression that reads is drawn
+  as its chain (@gui-chain), and a name as it is written.
   #example("gui/form.rs", "what_has_no_control_of_its_own_yet_is_typed_as_json")
 - *The forms of two blocks are pictured,* for the eye.
   #example("gui/form.rs", "the_forms_of_two_blocks_are_pictured")
+
+== The chain of an expression <gui-chain>
+
+#snip(
+  "../polaroid_gui/src/shown/chain.rs",
+  item("Chain"),
+  item("Line"),
+  item("Call"),
+  item("Arg"),
+  item("new"),
+)
+#snip("../polaroid_gui/src/shown/form.rs", item("under"))
+
+An expression is drawn as a chain (@chain): a line for what it starts from, and a line for
+each call after it. The chain is data before it is drawn, as the form is. A form has one for
+each of its fields that takes an expression, and each argument of a call has a form of its
+own, so a chain lies in a chain as deep as the expression goes. The methods are Polars' own
+(@builtins-methods), and their table is made once.
+
+- *An expression is a line for each call, from what it starts from to its last.*
+  #example("gui/chain.rs", "an_expression_is_a_line_for_each_call_from_what_it_starts_from_to_its_last")
+- *Where nothing stands, a chain is one line that is no call,* which is drawn as a pick of the
+  functions to start from.
+  #example("gui/chain.rs", "where_nothing_stands_a_chain_is_one_line_that_is_no_call")
+- *A field of a card that takes an expression shows its chain,* under the label of the field.
+  #example("gui/chain.rs", "a_field_of_a_card_that_takes_an_expression_shows_its_chain")
+
+#snip("../polaroid_gui/src/card/chain.rs", item("chain"), item("link"))
+#snip(
+  "../polaroid_gui/src/card/chain/call.rs",
+  item("view"),
+  item("typed"),
+  item("plain"),
+  item("laid"),
+)
+
+A line reads as Python writes it: the dot and the namespace, the method in a pick, and its
+arguments in brackets. Before it stands a cross. Each thing a person does to a chain is one
+`Put`: of the whole expression where a call comes or goes, and of the one argument where a
+value is typed.
+
+- *A call is on one line while each argument it shows is drawn there:* a text, a number, a
+  tick, a choice, or a call that is one such line itself. A literal is typed bare, as Python
+  takes a value where it wants an expression. A call that shows an argument which is more
+  than that starts laid out: each argument on a line of its own after its name, with its form
+  under it.
+  #example("gui/chain.rs", "a_call_is_on_one_line_while_each_argument_it_shows_is_drawn_there")
+- *What is typed into a literal is put as the literal it reads as,* with each keystroke, and
+  the field shows what was typed until it is left.
+  #example("gui/chain.rs", "what_is_typed_into_a_literal_is_put_as_the_literal_it_reads_as")
+- *The cross of a line takes its call out and leaves what it was called on.*
+  #example("gui/chain.rs", "the_cross_of_a_line_takes_its_call_out_and_leaves_what_it_was_called_on")
+
+#snip("../polaroid_gui/src/card/chain/state.rs", item("State"), item("Message"), item("update"))
+
+- *A double press on a bracket lays the arguments of a call out under their names,* and one
+  more folds them onto its line again, where an argument that is not drawn there is written.
+  Three dots after the arguments say that the line leaves some out, and a press on them lays
+  the call out too. The choice is the editor's, by the place of the call, and no file keeps it.
+  #example("gui/chain.rs", "a_double_press_on_a_bracket_lays_the_arguments_of_a_call_out_under_their_names")
+
+#snip(
+  "../polaroid_gui/src/card/chain/picks.rs",
+  item("methods"),
+  item("other"),
+  item("add"),
+)
+
+- *The pick of a call puts another method in its place, on what it was called on.* It offers
+  the methods that are called the same way: those of its namespace, or the functions.
+  #example("gui/chain.rs", "the_pick_of_a_call_puts_another_method_in_its_place_on_what_it_was_called_on")
+- *The plus under a chain asks for a namespace and calls the method picked from it* on the
+  whole expression.
+  #example("gui/chain.rs", "the_plus_under_a_chain_asks_for_a_namespace_and_calls_the_method_picked_from_it")
 
 == A Run <gui-run>
 
@@ -471,7 +546,7 @@ a value of a form, a wire, a card moved, laid open or removed. A Run, a Save and
 are no edits and are not undone.
 
 - *Undo brings back the file before the newest edit, and redo the edit again.*
-  #snip("../polaroid_gui/src/editor.rs", item("edit"))
+  #snip("../polaroid_gui/src/editor/file.rs", item("edit"))
   #snip("../polaroid_gui/src/editor/command.rs", item("go"))
   #example("gui/undo.rs", "undo_brings_back_the_file_before_the_newest_edit_and_redo_the_edit_again")
 - *The file that undo brings back is checked anew,* as one never seen: what was told of it
@@ -607,13 +682,14 @@ itself never writes the file: its `update` hands the edit to the editor.
 
 #snip("../polaroid_gui/src/sidebar/open.rs", item("view"), item("used"))
 
-#snip("../polaroid_gui/src/shown/form.rs", item("any"))
+#snip("../polaroid_gui/src/shown/form.rs", item("any"), item("chained"))
 
 Under the line of an open entry lies what it holds and who uses it. A value is edited in the
 form of an open card (@gui-form): the form is drawn of a place of the file, which for a card
 is the args of its node and for a value the value itself, and under no schema the walk
-offers what the value's own shape has (@form). The form of each value is made when what is
-shown is made, as a card's is.
+offers what the value's own shape has (@form). An expression is that form under the schema
+of an expression, which is its chain alone (@gui-chain). The form of each value and each
+expression is made when what is shown is made, as a card's is.
 
 - *An open value is a form of what it holds, and what is typed there is written.*
   #example("gui/value.rs", "an_open_value_is_a_form_of_what_it_holds_and_what_is_typed_there_is_written")

@@ -1,0 +1,185 @@
+//! A call of a chain: on its line while its arguments are plain, or laid out, one to a line.
+
+use iced::widget::{button, column, container, mouse_area, row};
+use iced::{Center, Element, Widget, padding};
+use polaroid_chain::{before, literal_of};
+use polaroid_edit::{Edit, Place};
+use polaroid_form::Control;
+use polaroid_iced::theme::field::Tone;
+use polaroid_iced::theme::{self, spacing};
+use polaroid_iced::{fitted, leave};
+use serde_json::{Value, json};
+
+use super::state::Message::Toggle;
+use super::{code, picks};
+use crate::card::Message;
+use crate::card::form::{Looks, control, form, under};
+use crate::{Arg, Call, Line};
+
+/// Returns the call `call` on `line` of the expression `expr` at `place`.
+pub fn view<'a>(
+    line: &'a Line,
+    call: &'a Call,
+    expr: &'a Value,
+    place: &Place,
+    looks: Looks<'a>,
+) -> Element<'a, Message> {
+    let at = under(place, line.at.as_str());
+    let toggle = Message::Chain(Toggle(at.clone()));
+    // a double press on what is only read folds the call onto its line, or lays it out
+    let folds = |read: &'a str| {
+        mouse_area(code(read))
+            .on_double_click(toggle.clone())
+            .boxed()
+    };
+    let head = row![
+        code(before(call.method)),
+        picks::other(call.method, expr, place, &line.at),
+        folds("(")
+    ]
+    .spacing(spacing::XXS)
+    .align_y(Center);
+    let is_laid = call.typed.is_none()
+        && !call.args.is_empty()
+        && looks
+            .chain
+            .toggled
+            .contains(&at)
+            == call.is_plain();
+    if is_laid {
+        let args = call
+            .args
+            .iter()
+            .map(|arg| laid(arg, under(place, arg.at.as_str()), looks));
+        return column![
+            head,
+            container(column(args).spacing(spacing::XS)).padding(padding::left(spacing::M)),
+            folds(")")
+        ]
+        .spacing(spacing::XS)
+        .boxed();
+    }
+    let args: Vec<_> = match (&call.typed, call.is_plain()) {
+        (Some(typed), _) => vec![literal(typed, &at, looks)],
+        (None, true) => call
+            .args
+            .iter()
+            .take(call.shown)
+            .map(|arg| plain(arg, under(place, arg.at.as_str()), looks))
+            .collect(),
+        (None, false) => vec![folds(&call.written)],
+    };
+    // what a line leaves out is laid out at a press
+    let more = (call.typed.is_none() && call.leaves).then(|| {
+        let more = button(code("…"))
+            .padding(0)
+            .style(theme::button::icon)
+            .on_press(toggle.clone());
+        looks.help.of(
+            more,
+            "It takes more than its line shows: press to lay all of it out.",
+        )
+    });
+    row![
+        head,
+        row(args)
+            .spacing(spacing::XS)
+            .align_y(Center),
+        more,
+        folds(")")
+    ]
+    .spacing(spacing::XXS)
+    .align_y(Center)
+    .boxed()
+}
+
+/// Returns a field of code that shows `written` and puts what `read` makes of what is typed in
+/// it at `place`; what is typed stays as it was typed until the field is left.
+fn typed<'a>(
+    written: &'a str,
+    place: Place,
+    looks: Looks<'a>,
+    read: fn(&str) -> Value,
+) -> Element<'a, Message> {
+    let shown = looks
+        .typed
+        .filter(|(at, _)| **at == place.at)
+        .map_or(written, |(_, text)| text);
+    let wrote = move |text: String| {
+        let edit = Edit::Put(place.clone(), Some(read(&text)));
+        Message::Wrote(place.at.clone(), text, Some(edit))
+    };
+    leave(
+        fitted("value", shown, Tone::Given).on_input(wrote),
+        Message::Left,
+    )
+    .boxed()
+}
+
+/// Returns the field of the plain literal at `place`, which reads `typed` as Python writes it.
+fn literal<'a>(
+    typed_in: &'a str,
+    place: &Place,
+    looks: Looks<'a>,
+) -> Element<'a, Message> {
+    typed(typed_in, under(place, "/Literal"), looks, literal_of)
+}
+
+/// Returns the argument `arg`, which lies at `place`, as it is drawn on the line of its call.
+fn plain<'a>(
+    arg: &'a Arg,
+    place: Place,
+    looks: Looks<'a>,
+) -> Element<'a, Message> {
+    let form = &arg.form;
+    let Some(field) = form.fields.first() else {
+        return code("").boxed();
+    };
+    let line = form
+        .chains
+        .get(&field.at)
+        .and_then(|chain| chain.lines.first());
+    let call = line.and_then(|line| {
+        Some((
+            line,
+            line.call
+                .as_ref()?
+                .typed
+                .as_ref()?,
+        ))
+    });
+    match (call, line, field.control.held()) {
+        // a literal is typed bare, as Python takes it for an expression
+        (Some((_, typed)), ..) => literal(typed, &place, looks),
+        (None, Some(line), _) => super::link(line, &form.args, &place, looks),
+        (None, None, Control::Text(_)) => {
+            let held = form
+                .args
+                .as_str()
+                .unwrap_or_default();
+            typed(held, place, looks, |text| json!(text))
+        }
+        (None, None, _) => control(form, field, place, looks, false),
+    }
+}
+
+/// Returns the argument `arg`, which lies at `place`, on a line of its own after its name.
+fn laid<'a>(
+    arg: &'a Arg,
+    place: Place,
+    looks: Looks<'a>,
+) -> Element<'a, Message> {
+    let name = code(format!("{}=", arg.name));
+    match arg.is_plain() {
+        true => row![name, plain(arg, place, looks)]
+            .spacing(spacing::XS)
+            .align_y(Center)
+            .boxed(),
+        false => column![
+            name,
+            container(form(&arg.form, &place, None, looks)).padding(padding::left(spacing::M))
+        ]
+        .spacing(spacing::XS)
+        .boxed(),
+    }
+}

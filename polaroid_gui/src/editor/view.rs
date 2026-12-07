@@ -46,6 +46,10 @@ impl Editor {
             state: &self.sidebar,
             document: &self.document,
             values: &self.shown.values,
+            expressions: &self
+                .shown
+                .expressions,
+            chain: &self.chain,
             tags: &self.tags,
             known: self
                 .told
@@ -70,6 +74,7 @@ impl Editor {
                     &self.typing,
                     tags,
                     &self.glass,
+                    &self.chain,
                     self.scheme,
                     self.help
                 )

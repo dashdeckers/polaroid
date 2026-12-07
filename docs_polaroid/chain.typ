@@ -44,6 +44,15 @@ reads it back.
   person edits on the line is kept on it.
   #snip("../polaroid_chain/src/text/line.rs", item("on_line", body: false))
   #example("chain/text.rs", "the_arguments_on_a_line_are_the_inputs_that_are_set_or_kept_and_it_says_if_any_is_left_out")
+- *The arguments of a call are written alone, for its line,* where the window draws the
+  method as a pick and what follows it as text.
+  #snip("../polaroid_chain/src/text.rs", item("arguments", body: false))
+  #example("chain/text.rs", "the_arguments_of_a_call_are_written_alone_for_its_line")
+- *A literal is typed as its bare value, and what is typed is the literal Polars writes:* a
+  number, `True`, `False` and `None` are themselves, and all else is a text, which is in
+  quotes only where it would read as one of those without them.
+  #snip("../polaroid_chain/src/text/literal.rs", item("typed", body: false), item("literal_of", body: false))
+  #example("chain/text.rs", "a_literal_is_typed_as_its_bare_value_and_what_is_typed_is_the_literal_polars_writes")
 - *A name is written with its sign, and a call of one with what it gives each hole:* `@name`
   for an expression or a value, `$name` for a hole, as the core writes a reference (@core).
   #example("chain/text.rs", "a_name_is_written_with_its_sign_and_a_call_of_one_with_what_it_gives_each_hole")
@@ -81,6 +90,7 @@ the result is the core's to say.
   item("fits", body: false),
   item("namespaces", body: false),
   item("label", body: false),
+  item("before", body: false),
 )
 
 - *The methods called on an expression are offered by namespace, the most picked first,* then
@@ -89,3 +99,6 @@ the result is the core's to say.
 - *Where nothing stands, the functions are offered under their full names:* `pl.col`, `pl.lit`,
   then the rest by name.
   #example("chain/fits.rs", "where_nothing_stands_the_functions_are_offered_under_their_full_names")
+- *A method stands after a dot and its namespace, and a function after nothing,* which is what
+  a line of the window writes before the pick of its method.
+  #example("chain/fits.rs", "a_method_stands_after_a_dot_and_its_namespace_and_a_function_after_nothing")

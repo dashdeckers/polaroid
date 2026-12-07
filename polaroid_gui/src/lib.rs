@@ -24,6 +24,19 @@ pub use self::file::File;
 pub use self::keys::{Key, Keys};
 pub use self::log::Log;
 pub use self::run::run;
-pub use self::shown::{Card, Form, Input, Output, Shown, Status, Table};
+pub use self::shown::{
+    Arg,
+    Call,
+    Card,
+    Chain,
+    Form,
+    Input,
+    Line,
+    METHODS,
+    Output,
+    Shown,
+    Status,
+    Table,
+};
 pub use self::told::{Collected, PAGE, Told};
 pub use self::undo::Undo;

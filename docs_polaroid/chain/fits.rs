@@ -1,7 +1,7 @@
 //! The methods offered at a place.
 
 use polaroid_builtins::Methods;
-use polaroid_chain::{fits, label, namespaces};
+use polaroid_chain::{before, fits, label, namespaces};
 
 #[test]
 fn the_methods_called_on_an_expression_are_offered_by_namespace_the_most_picked_first() {
@@ -66,4 +66,18 @@ fn where_nothing_stands_the_functions_are_offered_under_their_full_names() {
     );
     assert!(functions.contains(&"pl.when".to_owned()));
     assert!(!functions.contains(&"alias".to_owned()));
+}
+
+#[test]
+fn a_method_stands_after_a_dot_and_its_namespace_and_a_function_after_nothing() -> crate::Result {
+    let methods = Methods::default();
+    let of = |namespace: &str, name: &str, receiver: bool| {
+        methods
+            .find(namespace, name, receiver)
+            .map(before)
+    };
+    assert_eq!(of("", "gt", true).as_deref(), Some("."));
+    assert_eq!(of("str", "len_chars", true).as_deref(), Some(".str."));
+    assert_eq!(of("", "col", false).as_deref(), Some(""));
+    Ok(())
 }

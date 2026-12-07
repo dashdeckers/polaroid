@@ -1,9 +1,11 @@
-//! New, Load and Save: the file is replaced whole, and written where it is.
+//! New, Load and Save: the file is replaced whole, and written where it is. And an edit of it.
 
+use std::mem;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use polaroid_core::Document;
+use polaroid_edit::{Edit, apply};
 use polaroid_work::Ask;
 
 use super::Editor;
@@ -118,5 +120,25 @@ impl Editor {
         self.is_checking = false;
         self.is_collecting = false;
         self.opens()
+    }
+
+    /// Makes `edit`, the one way the file changes; one that is refused is said and changes nothing.
+    pub(super) fn edit(
+        &mut self,
+        edit: &Edit,
+    ) {
+        let around = self.told.around();
+        match apply(&self.document, &around, edit) {
+            Err(why) => self.said = Some(why),
+            Ok(applied) => {
+                self.said = None;
+                let before = mem::replace(&mut self.document, Arc::new(applied.document));
+                self.undo
+                    .step(before, &self.keys, edit.place());
+                self.keys
+                    .follow(&applied.came);
+                self.revision += u64::from(!edit.is_ui_alone());
+            }
+        }
     }
 }

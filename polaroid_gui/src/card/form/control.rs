@@ -2,6 +2,7 @@
 
 use iced::widget::{button, checkbox, space, text};
 use iced::{Element, Widget};
+use polaroid_core::Pointer;
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Stands, picked, read};
 use polaroid_iced::theme::field::{PAD, Tone};
@@ -9,17 +10,24 @@ use polaroid_iced::theme::{self, font, size};
 use polaroid_iced::{field as typed_in, leave, pick};
 use serde_json::{Value, json};
 
-use super::Message;
+use crate::card::{Looks, Message, chain};
+use crate::{Form, METHODS};
 
-/// Returns the control of `field` of `args`, whose value lies at `place` in the file.
+/// Returns the control of `field` of `form`, whose value lies at `place` in the file.
 pub fn control<'a>(
-    args: &'a Value,
+    form: &'a Form,
     field: &'a Field,
     place: Place,
-    typed: Option<&'a str>,
+    looks: Looks<'a>,
     is_wrong: bool,
 ) -> Element<'a, Message> {
-    let held = args.pointer(field.at.as_str());
+    let held = form
+        .args
+        .pointer(field.at.as_str());
+    let typed = looks
+        .typed
+        .filter(|(at, _)| **at == place.at)
+        .map(|(_, text)| text);
     let (shown, tone) = match &field.stands {
         Stands::Default(default) => (default, Tone::Default),
         Stands::Missing => (&Value::Null, Tone::Refused),
@@ -33,8 +41,20 @@ pub fn control<'a>(
         Value::Null => String::new(),
         shown => shown.to_string(),
     };
+    let at = place.at.clone();
+    let chain = form
+        .chains
+        .get(&field.at);
+    if let Some(chain) = chain {
+        return chain::chain(chain, held.unwrap_or(&Value::Null), &place, looks);
+    }
     let put = move |value: Value| Edit::Put(place.clone(), Some(value));
     match field.control.held() {
+        // a name is read as it is written, until it is a token that is pressed and dragged
+        Control::Name => text(polaroid_chain::text(&METHODS, shown))
+            .font(font::MONO)
+            .size(size::TEXT)
+            .boxed(),
         Control::Object | Control::Tuple | Control::Map(_) | Control::Keyed(_) => space().boxed(),
         Control::Flag => checkbox(shown == &json!(true))
             .on_toggle(move |is_set| Message::Edit(put(json!(is_set))))
@@ -67,10 +87,10 @@ pub fn control<'a>(
                     .ok()
                     .map(Value::Number)
             };
-            typed_as(field, written, tone, typed, put, read)
+            typed_as((field, at), written, tone, typed, put, read)
         }
         // what has no control of its own yet is its JSON as text
-        _ => typed_as(field, written, tone, typed, put, |text| {
+        _ => typed_as((field, at), written, tone, typed, put, |text| {
             serde_json::from_str(text).ok()
         }),
     }
@@ -101,9 +121,10 @@ fn choice<'a>(
     pick("", held, offered, tone, on_pick).boxed()
 }
 
-/// Returns a field of text that is `read` as a value: each text that reads is put, as it is typed.
+/// Returns a field of text, of the field that lies `at` in the file, that is `read` as a value:
+/// each text that reads is put, as it is typed.
 fn typed_as<'a>(
-    field: &'a Field,
+    (field, at): (&'a Field, Pointer),
     written: String,
     tone: Tone,
     typed: Option<&'a str>,
@@ -121,7 +142,7 @@ fn typed_as<'a>(
     };
     let wrote = move |text: String| {
         let edit = read(&text).map(&put);
-        Message::Wrote(field.at.clone(), text, edit)
+        Message::Wrote(at.clone(), text, edit)
     };
     let input = typed_in(placeholder, typed.map_or(written, str::to_owned), tone)
         .font(font::MONO)

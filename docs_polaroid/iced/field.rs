@@ -4,7 +4,7 @@ use iced::Widget;
 use iced::widget::{column, row};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{LIGHT, light};
-use polaroid_iced::{field, leave, pick};
+use polaroid_iced::{field, fitted, fitted_pick, leave, pick};
 
 use super::{Result, is_alike, shot, simulator};
 
@@ -110,5 +110,39 @@ fn a_field_is_outlined_as_its_value_stands_and_a_default_is_written_quietly() ->
     assert!(is_alike(outline(1.0), LIGHT.outline_variant));
     assert!(is_alike(outline(2.0), LIGHT.warning.color));
     assert!(is_alike(outline(3.0), LIGHT.error.color));
+    Ok(())
+}
+
+#[test]
+fn a_field_and_a_pick_of_code_are_as_wide_as_what_they_show() -> Result {
+    let wide = |shown: &'static str| -> Result<f32> {
+        let line = row![
+            fitted("value", shown, Tone::Given).on_input(Message::Typed),
+            fitted_pick(
+                "method",
+                Some(shown),
+                vec![shown, "a_far_longer_one"],
+                Message::Picked
+            )
+        ];
+        let mut simulator = simulator(line);
+        let field = simulator
+            .find(shown)?
+            .bounds();
+        Ok(field.width)
+    };
+    assert!(wide("n")? < wide("many")?);
+    // a pick is as wide as the field of the same text, whatever else it offers
+    let line = row![fitted_pick(
+        "method",
+        Some("many"),
+        vec!["a_far_longer_one"],
+        Message::Picked
+    )];
+    let mut simulator = simulator(line);
+    let pick = simulator
+        .find("many")?
+        .bounds();
+    assert_eq!(pick.width, wide("many")?);
     Ok(())
 }

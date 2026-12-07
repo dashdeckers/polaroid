@@ -23,6 +23,7 @@ pub fn view<'a>(
     typing: &'a Option<Typing>,
     tags: Tags<'a>,
     glass: &'a glass::State,
+    chain: &'a card::chain::State,
     scheme: &Scheme,
     help: Help,
 ) -> Board<'a, Key, Message> {
@@ -52,7 +53,7 @@ pub fn view<'a>(
             .cards
             .get(&key)
         {
-            Some(facts) => card::view(facts, typed, &shown.frames, tags, help)
+            Some(facts) => card::view(facts, typed, &shown.frames, tags, chain, help)
                 .map(move |message| Message::Card(key, message))
                 .boxed(),
             None => space().boxed(),

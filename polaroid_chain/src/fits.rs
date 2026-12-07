@@ -60,3 +60,17 @@ pub fn label(method: &Method) -> String {
         (None, namespace) => format!("{namespace}.{}", method.name),
     }
 }
+
+/// Returns what stands before the name a method is picked by: a dot and its namespace, or nothing.
+pub fn before(method: &Method) -> String {
+    match (
+        &method.receiver,
+        method
+            .namespace
+            .as_str(),
+    ) {
+        (None, _) => String::new(),
+        (Some(_), "") => ".".to_owned(),
+        (Some(_), namespace) => format!(".{namespace}."),
+    }
+}

@@ -19,15 +19,18 @@ use polaroid_work::Known;
 pub use self::list::List;
 pub use self::listed::finds;
 pub use self::state::{Message, State};
-use crate::Form;
 use crate::tags::{self, Tags};
+use crate::{Form, card};
 
-/// What the sidebar is drawn of: what it keeps, the file, and the forms of the file's values.
+/// What the sidebar is drawn of: what it keeps, the file, and the forms of what the file names.
 #[derive(Clone, Copy)]
 pub struct Drawn<'a> {
     pub state: &'a State,
     pub document: &'a Document,
     pub values: &'a IndexMap<Name, Form>,
+    pub expressions: &'a IndexMap<Name, Form>,
+    /// How a person chose the chains of expressions to be drawn.
+    pub chain: &'a card::chain::State,
     pub tags: &'a tags::State,
     /// What the workers know of the file's surroundings, once one told.
     pub known: Option<&'a Known>,

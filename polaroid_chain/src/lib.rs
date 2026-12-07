@@ -6,6 +6,6 @@ mod links;
 mod text;
 
 pub use self::call::{called, removed, replaced};
-pub use self::fits::{fits, label, namespaces};
+pub use self::fits::{before, fits, label, namespaces};
 pub use self::links::{Link, links};
-pub use self::text::{on_line, text};
+pub use self::text::{arguments, literal_of, on_line, text, typed};

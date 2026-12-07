@@ -12,7 +12,7 @@ use super::form::form;
 use super::head::head;
 use super::ports::{inputs, outputs};
 use super::table::table;
-use super::{Message, Typing, block, plate};
+use super::{Looks, Message, Typing, block, chain, plate};
 use crate::Card;
 use crate::tags::Tags;
 use crate::theme::tile::{GAP, PAD, PLATE};
@@ -23,6 +23,7 @@ pub fn open<'a>(
     typed: Option<&'a Typing>,
     frames: &'a [FrameId],
     tags: Tags<'a>,
+    chain: &'a chain::State,
     help: Help,
 ) -> Element<'a, Message> {
     let fine = |said: &'a Option<String>, style: fn(&Theme) -> text::Style| {
@@ -45,22 +46,22 @@ pub fn open<'a>(
         root: Root::Node(card.spot.clone()),
         at: "/args".into(),
     };
-    let written = typed.and_then(|typed| Some((typed.at.as_ref()?, typed.text.as_str())));
+    let looks = Looks {
+        typed: typed.and_then(|typed| Some((typed.at.as_ref()?, typed.text.as_str()))),
+        chain,
+        help,
+    };
     let lines = [
         fine(&card.help, theme::text::muted),
         Some(inputs(card, frames).boxed()),
         outputs(card),
-        Some(
-            form(
-                &card.form,
-                &args,
-                written,
-                card.wrong
-                    .as_deref(),
-                help,
-            )
-            .boxed(),
-        ),
+        Some(form(
+            &card.form,
+            &args,
+            card.wrong
+                .as_deref(),
+            looks,
+        )),
         // what is wrong with an arg is said on its line of the form
         fine(&card.wrong, theme::text::error).filter(|_| {
             card.form

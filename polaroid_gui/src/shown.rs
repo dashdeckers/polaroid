@@ -1,6 +1,7 @@
 //! What the canvas shows: made again from the file and the answers, and never edited.
 
 mod card;
+mod chain;
 mod form;
 mod marks;
 mod places;
@@ -15,6 +16,7 @@ use polaroid_edit::{List, Spot};
 use polaroid_iced::Wire;
 
 pub use self::card::{Card, Input, Output};
+pub use self::chain::{Arg, Call, Chain, Line, METHODS};
 pub use self::form::Form;
 use self::places::places;
 pub use self::stands::Status;
@@ -32,6 +34,8 @@ pub struct Shown {
     pub frames: Vec<FrameId>,
     /// The form of each value of the file, which its entry of the sidebar shows laid open.
     pub values: IndexMap<Name, Form>,
+    /// The chain of each expression of the file, for its entry likewise.
+    pub expressions: IndexMap<Name, Form>,
     /// Why the writers of the newest Run did not write, or the fault of the file as a whole.
     pub foot: Option<String>,
 }
@@ -76,7 +80,12 @@ impl Shown {
             values: document
                 .values
                 .iter()
-                .map(|(name, value)| (name.clone(), Form::any(value, told.known.as_ref())))
+                .map(|(name, value)| (name.clone(), Form::any(value)))
+                .collect(),
+            expressions: document
+                .expressions
+                .iter()
+                .map(|(name, expr)| (name.clone(), Form::chained(expr)))
                 .collect(),
             cards,
             foot: wrong(told, revision),

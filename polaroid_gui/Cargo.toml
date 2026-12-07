@@ -13,6 +13,8 @@ iced = { workspace = true, features = ["advanced"] }
 indexmap = "2"
 # the program names the log of a session after the time it began
 jiff.workspace = true
+polaroid_builtins = { path = "../polaroid_builtins" }
+polaroid_chain = { path = "../polaroid_chain" }
 polaroid_core = { path = "../polaroid_core" }
 polaroid_edit = { path = "../polaroid_edit" }
 polaroid_form = { path = "../polaroid_form" }
@@ -32,7 +34,6 @@ default-features = false
 [dev-dependencies]
 iced_test = { workspace = true }
 png = { workspace = true }
-polaroid_builtins = { path = "../polaroid_builtins" }
 
 [lints]
 workspace = true

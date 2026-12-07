@@ -1,7 +1,7 @@
 //! An expression on one line, as Python writes it.
 
 use polaroid_builtins::Methods;
-use polaroid_chain::{on_line, text};
+use polaroid_chain::{arguments, literal_of, on_line, text, typed};
 use polaroid_core::Kernels;
 use polaroid_core::kernels::kernel;
 use polars::prelude::*;
@@ -139,4 +139,36 @@ fn a_kernel_is_written_as_a_function_of_its_plugin() {
         text(&Methods::new(&kernels), &call),
         r#"t.mean(pl.col("a"), …)"#
     );
+}
+
+#[test]
+fn a_literal_is_typed_as_its_bare_value_and_what_is_typed_is_the_literal_polars_writes() -> Result {
+    let typed_as = |expr: Expr| Ok::<_, Box<dyn std::error::Error>>(typed(&json_of(expr)?));
+    for (written, expr) in [
+        ("3", lit(3)),
+        ("1.5", lit(1.5)),
+        ("True", lit(true)),
+        ("hi", lit("hi")),
+    ] {
+        assert_eq!(typed_as(expr.clone())?.as_deref(), Some(written));
+        assert_eq!(
+            json!({ "Literal": literal_of(written) }),
+            json_of(expr)?,
+            "{written}"
+        );
+    }
+    // a text that would read as something else is typed in quotes, which are no part of it
+    assert_eq!(typed_as(lit("3"))?.as_deref(), Some(r#""3""#));
+    assert_eq!(literal_of(r#""3""#), json!({ "Scalar": { "String": "3" } }));
+    assert_eq!(typed(&json_of(col("a"))?), None);
+    Ok(())
+}
+
+#[test]
+fn the_arguments_of_a_call_are_written_alone_for_its_line() -> Result {
+    let methods = Methods::default();
+    let big = json_of(col("a").gt(lit(1)))?;
+    let gt = method(&methods, "", "gt")?;
+    assert_eq!(arguments(&methods, gt, &big), "1");
+    Ok(())
 }

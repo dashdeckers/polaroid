@@ -2,6 +2,7 @@
 
 mod bar;
 mod card;
+mod chain;
 mod command;
 mod editor;
 mod entry;

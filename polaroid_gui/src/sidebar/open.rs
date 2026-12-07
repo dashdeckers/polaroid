@@ -8,7 +8,7 @@ use polaroid_edit::{Around, Root, users};
 use polaroid_iced::theme::{self, size, spacing};
 
 use super::{Drawn, List, Message};
-use crate::card;
+use crate::card::{self, Looks};
 
 /// Returns what lies under the head of the open entry `name` of `list`.
 pub fn view<'a>(
@@ -19,22 +19,28 @@ pub fn view<'a>(
     let Drawn {
         state,
         document,
-        values,
         help,
         ..
     } = drawn;
-    let written = state
-        .written
-        .as_ref()
-        .filter(|(of, ..)| of == name)
-        .map(|(_, at, text)| (at, text.as_str()));
-    // a value is edited as a form of what it holds; the chain of an expression comes with chips
-    let form = values
-        .get(name)
-        .filter(|_| list == List::Values)
+    let looks = Looks {
+        typed: state
+            .written
+            .as_ref()
+            .filter(|(of, ..)| of == name)
+            .map(|(_, at, text)| (at, text.as_str())),
+        chain: drawn.chain,
+        help,
+    };
+    // a value is edited as a form of what it holds, and an expression as its chain
+    let forms = match list {
+        List::Values => Some(drawn.values),
+        List::Expressions | List::Functions => Some(drawn.expressions),
+        List::Groups => None,
+    };
+    let form = forms
+        .and_then(|forms| forms.get(name))
         .map(|form| {
-            card::form(form, &list.at(name), written, None, help)
-                .boxed()
+            card::form(form, &list.at(name), None, looks)
                 .map(|message| Message::Form(name.clone(), message))
                 .boxed()
         });

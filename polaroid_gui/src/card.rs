@@ -1,7 +1,8 @@
 //! A card of a node: its tile, or the card laid open, and what happens on it.
 
+pub mod chain;
 mod controls;
-mod form;
+pub(crate) mod form;
 mod head;
 mod open;
 mod ports;
@@ -19,7 +20,7 @@ use polaroid_iced::theme::{self, font, size, spacing};
 use polaroid_work::Ask;
 
 use self::controls::kept;
-pub use self::form::form;
+pub use self::form::{Looks, form};
 use self::open::open;
 use self::tile::tile;
 use crate::tags::{self, Carrier, Tags};
@@ -45,6 +46,8 @@ pub enum Message {
     Asked(Asked),
     /// This happened to its tags, which is the editor's to take in.
     Tags(tags::Message),
+    /// This happened to how a chain of it is drawn, which is the editor's to take in too.
+    Chain(chain::Message),
 }
 
 /// What a card has the editor do.
@@ -87,7 +90,7 @@ pub fn update(
             }));
         }
         // a copy and the row of a plot come with later steps, and tags are the editor's
-        Message::Asked(_) | Message::Tags(_) => {}
+        Message::Asked(_) | Message::Tags(_) | Message::Chain(_) => {}
         Message::Typed(text) => *typing = typed(None, text),
         Message::Wrote(at, text, edit) => {
             *typing = typed(Some(at), text);
@@ -117,10 +120,11 @@ pub fn view<'a>(
     typed: Option<&'a Typing>,
     frames: &'a [FrameId],
     tags: Tags<'a>,
+    chain: &'a chain::State,
     help: Help,
 ) -> Element<'a, Message> {
     match card.is_open {
-        true => open(card, typed, frames, tags, help),
+        true => open(card, typed, frames, tags, chain, help),
         false => tile(card, tags, help),
     }
 }

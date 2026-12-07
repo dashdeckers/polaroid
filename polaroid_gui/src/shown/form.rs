@@ -1,9 +1,14 @@
 //! The form of an open card: the fields of its node's args, by the schema of its block.
 
-use polaroid_core::{Node, State};
-use polaroid_form::{Facts, Field, fields, nearest};
+use std::collections::HashMap;
+
+use polaroid_core::schema::expr_defs;
+use polaroid_core::{Node, Pointer, State};
+use polaroid_form::{Control, Facts, Field, fields, nearest};
 use polaroid_work::{Check, Known};
-use serde_json::Value;
+use serde_json::{Value, json};
+
+use super::{Chain, METHODS};
 
 /// The form of a card: its lines, the args they are of, and where its fault is said.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -13,20 +18,48 @@ pub struct Form {
     pub args: Value,
     /// The line that what is wrong with the node is said on, where it is about an arg.
     pub faulted: Option<usize>,
+    /// The chain of each field that holds an expression, by where the field is.
+    pub chains: HashMap<Pointer, Chain>,
 }
 
 impl Form {
-    /// Returns the form of `value` under no schema, as a value of the file has none.
-    pub(super) fn any(
+    /// Returns the form of `value` under `schema`, whose references lead into `defs`.
+    pub fn under(
+        defs: &Value,
+        schema: &Value,
         value: &Value,
-        known: Option<&Known>,
     ) -> Form {
-        let defs = known.map_or(&Value::Null, |known| &known.defs);
+        let fields = fields(defs, schema, value, &Facts::default());
+        // a chain reads nothing, or a call: what is neither stays the JSON it is
+        let chains = fields
+            .iter()
+            .filter(|field| *field.control.held() == Control::Expression)
+            .filter_map(|field| {
+                let held = value
+                    .pointer(field.at.as_str())
+                    .unwrap_or(&Value::Null);
+                let is_read = held.is_null()
+                    || METHODS
+                        .read(held)
+                        .is_some();
+                is_read.then(|| (field.at.clone(), Chain::new(held)))
+            });
         Form {
-            fields: fields(defs, &Value::Bool(true), value, &Facts::default()),
+            chains: chains.collect(),
+            fields,
             args: value.clone(),
             faulted: None,
         }
+    }
+
+    /// Returns the form of `value` under no schema, as a value of the file has none.
+    pub(super) fn any(value: &Value) -> Form {
+        Form::under(&Value::Null, &Value::Bool(true), value)
+    }
+
+    /// Returns the form of the expression `expr`: its chain.
+    pub(super) fn chained(expr: &Value) -> Form {
+        Form::under(expr_defs(), &json!({ "$ref": "#/$defs/Expr" }), expr)
     }
 
     /// Returns the form of `node` by the schema of its block; none until its block is known.
@@ -44,7 +77,7 @@ impl Form {
         let Some((defs, schema)) = offer else {
             return Form::default();
         };
-        let fields = fields(defs, schema, &node.args, &Facts::default());
+        let form = Form::under(defs, schema, &node.args);
         let found = check.and_then(|check| {
             check
                 .nodes
@@ -57,10 +90,9 @@ impl Form {
         Form {
             // a fault said at the top is one about no arg that has a line
             faulted: fault
-                .map(|at| nearest(&fields, at))
+                .map(|at| nearest(&form.fields, at))
                 .filter(|row| *row > 0),
-            fields,
-            args: node.args.clone(),
+            ..form
         }
     }
 }

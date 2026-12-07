@@ -2,9 +2,12 @@
 
 use iced::Widget;
 use iced::advanced::text::IntoFragment;
+use iced::widget::pick_list::Handle;
 use iced::widget::{TextInput, pick_list, text_input};
 
 use crate::theme::field::{PAD, Tone, picked, typed};
+use crate::theme::{font, size, spacing};
+use crate::width_of;
 
 /// Returns a field to type in that holds `value`, or shows `placeholder` while it is empty.
 pub fn field<'a, Message: Clone + 'a>(
@@ -34,4 +37,48 @@ where
         .placeholder(placeholder)
         .padding(PAD)
         .style(picked(tone))
+}
+
+/// Returns how wide a field is that shows `shown` as code, with room for the caret.
+fn fit(shown: &str) -> f32 {
+    width_of(shown, size::TEXT, font::MONO) + PAD.x() + spacing::XS
+}
+
+/// Returns a field of code as wide as what it shows: `value`, or `placeholder` while it is empty.
+pub fn fitted<'a, Message: Clone + 'a>(
+    placeholder: &'a str,
+    value: &'a str,
+    tone: Tone,
+) -> TextInput<'a, Message> {
+    let shown = [value, placeholder][usize::from(value.is_empty())];
+    field(placeholder, value, tone)
+        .font(font::MONO)
+        .size(size::TEXT)
+        .width(fit(shown))
+}
+
+/// Returns a pick of code as wide as what it shows and without an arrow, so that the line it
+/// stands on reads as it is written.
+pub fn fitted_pick<'a, T, Message>(
+    placeholder: &'a str,
+    held: Option<T>,
+    offered: Vec<T>,
+    on_pick: impl Fn(T) -> Message + 'a,
+) -> impl Widget<Message> + 'a
+where
+    T: Clone + PartialEq + ToString + 'a,
+    Message: Clone + 'a,
+{
+    let shown = held
+        .as_ref()
+        .map_or(placeholder.to_owned(), T::to_string);
+    pick_list(held, offered, T::to_string)
+        .on_select(on_pick)
+        .placeholder(placeholder)
+        .padding(PAD)
+        .font(font::MONO)
+        .text_size(size::TEXT)
+        .handle(Handle::None)
+        .width(fit(&shown))
+        .style(picked(Tone::Given))
 }

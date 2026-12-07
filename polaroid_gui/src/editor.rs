@@ -7,13 +7,12 @@ mod file;
 mod message;
 mod view;
 
+use std::iter;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
-use std::{iter, mem};
 
 use polaroid_core::{Document, FrameId};
-use polaroid_edit::{Edit, apply};
 use polaroid_iced::Help;
 use polaroid_iced::theme::{LIGHT, Scheme};
 use polaroid_work::{Answer, Ask};
@@ -57,6 +56,8 @@ pub struct Editor {
     sidebar: sidebar::State,
     tags: tags::State,
     glass: glass::State,
+    /// How a person chose the chains of expressions to be drawn.
+    chain: card::chain::State,
 }
 
 impl Editor {
@@ -87,6 +88,7 @@ impl Editor {
             sidebar: sidebar::State::default(),
             tags: tags::State::default(),
             glass: glass::State::default(),
+            chain: card::chain::State::default(),
         };
         editor.show();
         let asks = iter::once(editor.opens()).chain(editor.ask());
@@ -130,6 +132,11 @@ impl Editor {
             Message::Mode(mode) => self.mode = mode,
             Message::Glass(message) => self
                 .glass
+                .update(message),
+            // a chain is drawn on a card and in the sidebar alike, by one choice of a person
+            Message::Card(_, card::Message::Chain(message))
+            | Message::Sidebar(sidebar::Message::Form(_, card::Message::Chain(message))) => self
+                .chain
                 .update(message),
             // tags are picked on a card and in the sidebar alike, so what happens to them is one
             Message::Tags(message)
@@ -179,25 +186,5 @@ impl Editor {
         asks.extend(self.ask());
         asks.extend(self.live());
         asks
-    }
-
-    /// Makes `edit`, the one way the file changes; one that is refused is said and changes nothing.
-    fn edit(
-        &mut self,
-        edit: &Edit,
-    ) {
-        let around = self.told.around();
-        match apply(&self.document, &around, edit) {
-            Err(why) => self.said = Some(why),
-            Ok(applied) => {
-                self.said = None;
-                let before = mem::replace(&mut self.document, Arc::new(applied.document));
-                self.undo
-                    .step(before, &self.keys, edit.place());
-                self.keys
-                    .follow(&applied.came);
-                self.revision += u64::from(!edit.is_ui_alone());
-            }
-        }
     }
 }

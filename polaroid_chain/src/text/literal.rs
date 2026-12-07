@@ -1,10 +1,10 @@
 //! A literal and a plain value as Python writes them.
 
 use polaroid_core::names::reference;
-use serde_json::Value;
+use serde_json::{Number, Value, json};
 
 /// Returns a plain literal as Python writes it, or the value it names; none for any other node.
-pub(super) fn literal(node: &Value) -> Option<String> {
+pub(crate) fn literal(node: &Value) -> Option<String> {
     let value = &node["Literal"];
     if let Some(named) = reference(value) {
         return Some(named.to_string());
@@ -34,5 +34,34 @@ pub(super) fn plain(value: &Value) -> String {
         (Value::Bool(true), _) => "True".to_owned(),
         (Value::Bool(false), _) => "False".to_owned(),
         _ => value.to_string(),
+    }
+}
+
+/// Returns a plain literal as a person types it: a text in quotes only where it would read as
+/// something else without them.
+pub fn typed(node: &Value) -> Option<String> {
+    let value = &node["Literal"];
+    let text = value["Dyn"]["Str"]
+        .as_str()
+        .or(value["Scalar"]["String"].as_str());
+    match text {
+        Some(text) if literal_of(text)["Scalar"]["String"] == *text => Some(text.to_owned()),
+        Some(text) => Some(format!("\"{text}\"")),
+        None => literal(node),
+    }
+}
+
+/// Returns the literal that `typed` stands for: a number, `True`, `False`, `None`, else a text.
+pub fn literal_of(typed: &str) -> Value {
+    let quoted = typed
+        .strip_prefix('"')
+        .and_then(|rest| rest.strip_suffix('"'));
+    match (typed.parse::<Number>(), typed) {
+        (Ok(number), _) if number.is_f64() => json!({ "Dyn": { "Float": number } }),
+        (Ok(number), _) => json!({ "Dyn": { "Int": number } }),
+        (Err(_), "True") => json!({ "Scalar": { "Boolean": true } }),
+        (Err(_), "False") => json!({ "Scalar": { "Boolean": false } }),
+        (Err(_), "None") => json!({ "Scalar": { "Null": "Null" } }),
+        (Err(_), _) => json!({ "Scalar": { "String": quoted.unwrap_or(typed) } }),
     }
 }
