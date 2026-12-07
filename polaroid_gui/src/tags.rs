@@ -25,7 +25,7 @@ pub const PALETTE: [u32; 9] = [
 ];
 
 /// The colour of a tag whose colour the file does not write.
-const GREY: Color = Color::from_rgb8(0x80, 0x80, 0x80);
+pub const GREY: Color = Color::from_rgb8(0x80, 0x80, 0x80);
 
 /// What carries tags: an expression, a value or a group by its name, or a node where it stands.
 #[derive(Clone, Debug, PartialEq, Eq)]

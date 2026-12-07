@@ -13,6 +13,7 @@ pub struct Card<Key> {
     outputs: Vec<f32>,
     pub(super) least: Option<Size>,
     pub(super) ring: Option<Color>,
+    pub(super) marks: Vec<Color>,
     pub(super) is_selected: bool,
 }
 
@@ -46,6 +47,7 @@ pub fn card<Key>(
         outputs: Vec::new(),
         least: None,
         ring: None,
+        marks: Vec::new(),
         is_selected: false,
     }
 }
@@ -84,6 +86,15 @@ impl<Key> Card<Key> {
         ring: Option<Color>,
     ) -> Self {
         self.ring = ring;
+        self
+    }
+
+    /// Draws a thin ring of each of these colours around it, the next around the last.
+    pub fn marks(
+        mut self,
+        marks: Vec<Color>,
+    ) -> Self {
+        self.marks = marks;
         self
     }
 

@@ -10,7 +10,7 @@ use iced::advanced::{Renderer as _, renderer};
 use iced::{Color, Point, Rectangle, Renderer, Shadow, Size, Transformation, Vector, border};
 
 use super::Card;
-use crate::theme::board::{HALO, PORT, RING, SPECK};
+use crate::theme::board::{HALO, MARK, PORT, RING, SPECK};
 use crate::theme::{Scheme, opacity, radius, spacing, stroke};
 
 /// Draws on `card`, which lies at `place` among the cards, its ring, its ports and its grip.
@@ -39,6 +39,22 @@ pub(super) fn adorn<Key>(
                 ..renderer::Quad::default()
             };
             renderer.fill_quad(ring, Color::TRANSPARENT);
+        }
+        for (nth, color) in card
+            .marks
+            .iter()
+            .enumerate()
+        {
+            // each a little further out than the last, and none over the edge of the card
+            let out = (nth + 1) as f32 * MARK;
+            let mark = renderer::Quad {
+                bounds: place.expand(out) * onto,
+                border: border::rounded((radius::M + out) * zoom)
+                    .color(*color)
+                    .width((stroke::MEDIUM * zoom).max(stroke::THIN)),
+                ..renderer::Quad::default()
+            };
+            renderer.fill_quad(mark, Color::TRANSPARENT);
         }
         for (_, at) in card.ports(place) {
             renderer.fill_quad(dot(at, PORT), scheme.outline);

@@ -2,9 +2,11 @@
 
 mod canvas;
 pub mod card;
+pub mod catalog;
 mod command;
 mod editor;
 mod file;
+pub mod glass;
 mod keys;
 pub mod log;
 mod run;

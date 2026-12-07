@@ -1,0 +1,115 @@
+//! The glass: marks to tick, each of which rings in its colour every card that bears it.
+
+mod mark;
+
+use std::collections::BTreeSet;
+
+use iced::widget::{checkbox, column, container, popover, row, text};
+use iced::{Center, Color, Element, Widget};
+use polaroid_core::Document;
+use polaroid_iced::theme::{self, size, spacing};
+use polaroid_iced::{Help, Sign, signed};
+
+pub use self::mark::{Mark, Role, listed};
+use crate::Card;
+use crate::tags::dot;
+
+/// The marks that are ticked, and whether the menu of the glass is open.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct State {
+    ticked: BTreeSet<Mark>,
+    is_open: bool,
+}
+
+/// What happens to the glass.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Message {
+    /// Its menu is opened, or closed.
+    Open(bool),
+    /// This mark is ticked, or no longer.
+    Tick(Mark),
+}
+
+impl State {
+    /// Takes in what happened to the glass.
+    pub fn update(
+        &mut self,
+        message: Message,
+    ) {
+        match message {
+            Message::Open(is_open) => self.is_open = is_open,
+            Message::Tick(mark) => {
+                if !self
+                    .ticked
+                    .remove(&mark)
+                {
+                    self.ticked
+                        .insert(mark);
+                }
+            }
+        }
+    }
+
+    /// Returns the colour of each ticked mark that `card` of `document` bears.
+    pub fn rings(
+        &self,
+        card: &Card,
+        document: &Document,
+    ) -> Vec<Color> {
+        self.ticked
+            .iter()
+            .filter(|mark| mark.is_on(card, document))
+            .map(|mark| {
+                mark.line(&document.ui)
+                    .1
+            })
+            .collect()
+    }
+}
+
+/// Returns the glass: a round button, lit while a listed mark is ticked, and over it its menu.
+pub fn view<'a>(
+    state: &'a State,
+    document: &'a Document,
+    help: Help,
+) -> Element<'a, Message> {
+    let marks = listed(document);
+    let is_lit = marks
+        .iter()
+        .any(|mark| {
+            state
+                .ticked
+                .contains(mark)
+        });
+    let lines = marks
+        .into_iter()
+        .map(|mark| {
+            let (name, hue) = mark.line(&document.ui);
+            let name = text(name.to_owned()).size(size::TEXT);
+            let is_on = state
+                .ticked
+                .contains(&mark);
+            let tick = checkbox(is_on).on_toggle(move |_| Message::Tick(mark.clone()));
+            row![tick, dot(hue, true), name]
+                .spacing(spacing::XS)
+                .align_y(Center)
+                .boxed()
+        });
+    let menu = state
+        .is_open
+        .then(|| {
+            container(column(lines).spacing(spacing::XS))
+                .padding(spacing::S)
+                .style(theme::container::card)
+        });
+    let button = signed(Sign::Lens, is_lit).on_press(Message::Open(!state.is_open));
+    let button = help.of(
+        button,
+        "The glass: tick a tag, a category of blocks or a role, and every card that bears it is \
+         ringed in its colour.",
+    );
+    popover(button, menu)
+        .position(popover::Position::Top)
+        .on_close(Message::Open(false))
+        .boxed()
+}

@@ -156,7 +156,7 @@ cards there are, and it is drawn also when a card it ends at is out of view.
 
 === The edge of a card
 
-#snip("../polaroid_iced/src/board/card.rs", item("resizable", body: false), item("ring", body: false))
+#snip("../polaroid_iced/src/board/card.rs", item("resizable", body: false), item("ring", body: false), item("marks", body: false))
 
 - *A grip dragged resizes its card to no less than its least, and is told at its release.* The
   lower right corner of a card that is resizable is its grip. While it is held the board lays
@@ -167,6 +167,10 @@ cards there are, and it is drawn also when a card it ends at is out of view.
   status of what the card stands for, in a colour the window gives, and is to be told apart on
   a card a few pixels wide.
   #example("iced/edges.rs", "the_ring_of_a_card_is_no_thinner_on_the_screen_when_it_is_zoomed_far_out")
+- *Each mark of a card is a thin ring around it, and the next is around the last.* A mark is
+  a colour the window gives for something the card bears, and a card has as many as it
+  bears; they lie outside its edge, so they never hide the ring of its status.
+  #example("iced/edges.rs", "each_mark_of_a_card_is_a_thin_ring_around_it_and_the_next_is_around_the_last")
 
 What the board draws on a card itself, the ring, the ports and the grip, it draws in the
 window's own measure and not under its zoom. iced's software renderer, which draws where there

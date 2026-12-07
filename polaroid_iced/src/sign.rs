@@ -1,6 +1,6 @@
 //! Signs: what a small round button shows in place of a word, drawn and not set in a face.
 
-use std::f32::consts::{FRAC_PI_3, FRAC_PI_4};
+use std::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_3, FRAC_PI_4};
 
 use iced::widget::canvas::path::Arc;
 use iced::widget::canvas::{Frame, Geometry, Path, Program, Stroke};
@@ -24,6 +24,8 @@ pub enum Sign {
     Cross,
     /// Six dots: what a line is gripped by, to drag it.
     Grip,
+    /// A lens: the glass, which rings cards by what they bear.
+    Lens,
     /// A sun and a moon: what turns a window light, and dark.
     Sun,
     Moon,
@@ -141,6 +143,16 @@ impl<Message> Program<Message> for Drawn {
                     }
                 });
                 (grip, true)
+            }
+            Sign::Lens => {
+                let lens = Path::new(|path| {
+                    let center = middle - Vector::new(1.5, 1.5);
+                    let reach = Vector::new(1.0, 1.0) * (side / 3.0 * FRAC_1_SQRT_2);
+                    path.circle(center, side / 3.0);
+                    path.move_to(center + reach);
+                    path.line_to(Point::new(middle.x + side / 2.0, bottom));
+                });
+                (lens, false)
             }
             Sign::Sun => {
                 let sun = Path::new(|path| {

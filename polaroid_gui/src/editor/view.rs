@@ -1,13 +1,14 @@
 //! The window as the editor draws it: the bar, the canvas, and a line at the foot.
 
-use iced::widget::{column, container, text};
-use iced::{Element, Fill, Theme, Widget};
+use iced::widget::{column, container, row, text};
+use iced::{Center, Element, Fill, Theme, Widget};
+use polaroid_edit::List;
 use polaroid_iced::split;
 use polaroid_iced::theme::{self, size, spacing};
 
 use super::{Editor, Message};
 use crate::tags::Tags;
-use crate::{canvas, sidebar, toolbar};
+use crate::{Shown, canvas, glass, sidebar, toolbar};
 
 impl Editor {
     /// Returns the theme of the window: the light one, or the dark one once the moon was pressed.
@@ -30,9 +31,13 @@ impl Editor {
         let foot = text(foot.unwrap_or_default())
             .size(size::NOTE)
             .style(theme::text::error);
-        let foot = container(foot)
-            .padding(spacing::S)
-            .width(Fill);
+        let glass = glass::view(&self.glass, &self.document, self.help).map(Message::Glass);
+        let foot = row![
+            container(foot).width(Fill),
+            glass
+        ]
+        .padding(spacing::S)
+        .align_y(Center);
         let tags = Tags {
             state: &self.tags,
             document: &self.document,
@@ -56,7 +61,14 @@ impl Editor {
             ),
             split(
                 sidebar::view(drawn).map(Message::Sidebar),
-                canvas::view(&self.shown, &self.typing, tags, self.scheme, self.help)
+                canvas::view(
+                    &self.shown,
+                    &self.typing,
+                    tags,
+                    &self.glass,
+                    self.scheme,
+                    self.help
+                )
             )
             .shown(
                 self.sidebar
@@ -65,5 +77,23 @@ impl Editor {
             foot
         ]
         .boxed()
+    }
+
+    /// Returns what it shows now of the file and of what the workers told.
+    pub fn shown(&self) -> &Shown {
+        &self.shown
+    }
+
+    /// Returns the glass, which says what it rings each card by.
+    pub fn glass(&self) -> &glass::State {
+        &self.glass
+    }
+
+    /// Makes what is shown again, from the file and what the workers told.
+    pub(super) fn show(&mut self) {
+        let keys = self
+            .keys
+            .of(&List::File);
+        self.shown = Shown::new(&self.document, keys, &self.told, self.revision);
     }
 }

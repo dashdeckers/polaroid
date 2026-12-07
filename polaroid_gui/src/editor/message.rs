@@ -7,7 +7,7 @@ use polaroid_edit::Edit;
 use polaroid_work::Answer;
 
 use super::Mode;
-use crate::{Command, Key, card, sidebar, tags};
+use crate::{Command, Key, card, glass, sidebar, tags};
 
 /// What happens to the editor: an answer, an edit, a command, or what else a person does.
 #[derive(Clone, Debug, PartialEq)]
@@ -20,6 +20,8 @@ pub enum Message {
     Card(Key, card::Message),
     /// Something happened to tags, where no card and no entry of the sidebar tells it.
     Tags(tags::Message),
+    /// Something happened to the glass.
+    Glass(glass::Message),
     /// Something happened in the sidebar.
     Sidebar(sidebar::Message),
     /// This mode was chosen on the switch of the bar.

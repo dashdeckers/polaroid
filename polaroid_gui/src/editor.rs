@@ -13,7 +13,7 @@ use std::time::Duration;
 use std::{iter, mem};
 
 use polaroid_core::{Document, FrameId};
-use polaroid_edit::{Edit, List, apply};
+use polaroid_edit::{Edit, apply};
 use polaroid_iced::Help;
 use polaroid_iced::theme::{LIGHT, Scheme};
 use polaroid_work::{Answer, Ask};
@@ -22,7 +22,7 @@ pub use self::collect::Mode;
 pub use self::message::Message;
 use self::message::{DELAY, LEAST, STEP};
 use crate::card::{self, Instruction, Typing};
-use crate::{File, Keys, Shown, Told, Undo, sidebar, tags};
+use crate::{File, Keys, Shown, Told, Undo, glass, sidebar, tags};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -56,6 +56,7 @@ pub struct Editor {
     help: Help,
     sidebar: sidebar::State,
     tags: tags::State,
+    glass: glass::State,
 }
 
 impl Editor {
@@ -85,6 +86,7 @@ impl Editor {
             help: Help::default(),
             sidebar: sidebar::State::default(),
             tags: tags::State::default(),
+            glass: glass::State::default(),
         };
         editor.show();
         let asks = iter::once(editor.opens()).chain(editor.ask());
@@ -95,11 +97,6 @@ impl Editor {
     /// Returns the file as it stands now.
     pub fn document(&self) -> &Arc<Document> {
         &self.document
-    }
-
-    /// Returns what it shows now of the file and of what the workers told.
-    pub fn shown(&self) -> &Shown {
-        &self.shown
     }
 
     /// Takes in what happened, makes what is shown follow it, and returns what to ask a worker.
@@ -127,6 +124,9 @@ impl Editor {
             Message::Named(Some(path)) => asks.push(self.name(path)),
             Message::Loaded(None) | Message::Named(None) => {}
             Message::Mode(mode) => self.mode = mode,
+            Message::Glass(message) => self
+                .glass
+                .update(message),
             // tags are picked on a card and in the sidebar alike, so what happens to them is one
             Message::Tags(message)
             | Message::Sidebar(sidebar::Message::Tags(message))
@@ -195,13 +195,5 @@ impl Editor {
                 self.revision += u64::from(!edit.is_ui_alone());
             }
         }
-    }
-
-    /// Makes what is shown again, from the file and what the workers told.
-    fn show(&mut self) {
-        let keys = self
-            .keys
-            .of(&List::File);
-        self.shown = Shown::new(&self.document, keys, &self.told, self.revision);
     }
 }

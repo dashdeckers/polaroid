@@ -12,7 +12,7 @@ use crate::tags::Tags;
 use crate::theme::card::LEAST;
 use crate::theme::tile::SIZE;
 use crate::theme::{self};
-use crate::{Card, Key, Message, Shown};
+use crate::{Card, Key, Message, Shown, glass};
 
 /// The id of the canvas's board, by which it is asked to show all its cards.
 pub const BOARD: &str = "canvas";
@@ -22,6 +22,7 @@ pub fn view<'a>(
     shown: &'a Shown,
     typing: &'a Option<Typing>,
     tags: Tags<'a>,
+    glass: &'a glass::State,
     scheme: &Scheme,
     help: Help,
 ) -> Board<'a, Key, Message> {
@@ -35,7 +36,8 @@ pub fn view<'a>(
             let card = card(*key, facts.bounds)
                 .inputs(spread(facts.inputs.len()))
                 .outputs(spread(facts.outputs.len()))
-                .ring(theme::ring(facts.status, scheme));
+                .ring(theme::ring(facts.status, scheme))
+                .marks(glass.rings(facts, tags.document));
             match facts.is_open {
                 true => card.resizable(LEAST),
                 false => card,

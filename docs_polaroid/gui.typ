@@ -685,6 +685,38 @@ many carry it.
 - *The picker of a card and the list of tags are pictured,* for the eye.
   #example("gui/tags.rs", "the_picker_of_a_card_and_the_list_of_tags_are_pictured")
 
+== The glass <gui-glass>
+
+#snip("../polaroid_gui/src/catalog.rs", item("CATEGORIES"), item("category"))
+
+#snip("../polaroid_gui/src/glass/mark.rs", item("Role"), item("Mark"), item("line"), item("is_on"), item("listed"))
+
+#snip("../polaroid_gui/src/glass.rs", item("State"), item("Message"), item("update"), item("rings"), item("view"))
+
+The glass is the round button in the lower right corner of the window. It finds cards by
+what they bear: a tag, the category of their block, or what they are to a Run. A mark that
+is ticked draws a thin ring in its colour around every card that bears it, outside the ring
+of its status, so the two are read together. What is ticked is the window's own and is not
+kept in the file. The category of a block comes from one table in the editor, the catalog,
+and a block the table has no line for, as a plugin's, is in "Other".
+
+- *The glass lists the tags of the file, then the categories of blocks, then the roles.*
+  #example("gui/glass.rs", "the_glass_lists_the_tags_of_the_file_then_the_categories_of_blocks_then_the_roles")
+- *A ticked tag rings the card that carries it, and the one that uses a name that does.*
+  #example("gui/glass.rs", "a_ticked_tag_rings_the_card_that_carries_it_and_the_one_that_uses_a_name_that_does")
+- *A ticked category rings the cards of its blocks.*
+  #example("gui/glass.rs", "a_ticked_category_rings_the_cards_of_its_blocks")
+- *A ticked role rings what is kept, or stopped, or reads no frame, or writes.* Kept is
+  green, stopped red, a source blue and a sink orange, and these are not picked. Whether a
+  node writes is what the newest check found.
+  #example("gui/glass.rs", "a_ticked_role_rings_what_is_kept_or_stopped_or_reads_no_frame_or_writes")
+- *A mark ticked again rings nothing any more.*
+  #example("gui/glass.rs", "a_mark_ticked_again_rings_nothing_any_more")
+- *The glass is lit while a mark is ticked, and its menu opens at a press and closes beside.*
+  #example("gui/glass.rs", "the_glass_is_lit_while_a_mark_is_ticked_and_its_menu_opens_at_a_press_and_closes_beside")
+- *The glass and the rings of its marks are pictured,* for the eye.
+  #example("gui/glass.rs", "the_glass_and_the_rings_of_its_marks_are_pictured")
+
 == The log <gui-log>
 
 #snip("../polaroid_gui/src/log.rs", item("Log"), item("write"), item("opened"))

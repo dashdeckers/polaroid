@@ -46,6 +46,8 @@ pub struct Card {
     /// Which of its outputs it shows, as its `ui` names it: the first where it names none.
     pub shows: usize,
     pub is_stopped: bool,
+    /// Whether the newest check found that its node writes.
+    pub writes: bool,
     /// Its form where it is open; a tile has none.
     pub form: Form,
     /// The tags it has through the names its node uses.
@@ -145,6 +147,11 @@ impl Card {
             outputs,
             shows,
             is_stopped: is_set("stopped"),
+            writes: check.is_some_and(|check| {
+                check
+                    .writers
+                    .contains(&node.id)
+            }),
             form,
             through: Vec::new(),
             table,
