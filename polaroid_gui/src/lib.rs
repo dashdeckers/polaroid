@@ -2,6 +2,7 @@
 
 mod canvas;
 pub mod card;
+pub mod carry;
 pub mod catalog;
 mod command;
 mod editor;

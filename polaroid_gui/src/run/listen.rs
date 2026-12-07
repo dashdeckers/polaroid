@@ -4,9 +4,12 @@ use std::thread;
 use std::time::Duration;
 
 use iced::futures::channel::mpsc::{self, UnboundedReceiver};
+use iced::keyboard::Key;
+use iced::keyboard::key::Named;
 use iced::{Subscription, event, keyboard, window};
 
 use super::{Event, Window};
+use crate::carry::Message::{Back, Copies};
 use crate::{Command, Message};
 
 /// Returns the wait of Delay, begun again for each file waited for, and the keys pressed.
@@ -24,17 +27,30 @@ pub(super) fn waiting(window: &Window) -> Subscription<Event> {
     ])
 }
 
-/// Returns the command whose shortcut was pressed, unless a widget took the key for itself.
+/// Returns the command whose shortcut was pressed, unless a widget took the key for itself,
+/// and what a carry hears of beside the cursor: Alt, Escape, and the window left.
 fn pressed(
     event: iced::Event,
     status: event::Status,
     _: window::Id,
 ) -> Option<Event> {
-    let iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) = event else {
-        return None;
-    };
-    let command = Command::of(&key, modifiers).filter(|_| status == event::Status::Ignored)?;
-    Some(Event::Editor(Message::Command(command)))
+    let carry = |message| Some(Event::Editor(Message::Carry(message)));
+    match event {
+        iced::Event::Keyboard(keyboard::Event::ModifiersChanged(modifiers)) => {
+            carry(Copies(modifiers.alt()))
+        }
+        iced::Event::Window(window::Event::Unfocused)
+        | iced::Event::Keyboard(keyboard::Event::KeyPressed {
+            key: Key::Named(Named::Escape),
+            ..
+        }) => carry(Back),
+        iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) => {
+            let command = Command::of(&key, modifiers);
+            let command = command.filter(|_| status == event::Status::Ignored)?;
+            Some(Event::Editor(Message::Command(command)))
+        }
+        _ => None,
+    }
 }
 
 /// Returns what says, once the wait is over, which file was waited for.

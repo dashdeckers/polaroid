@@ -1,7 +1,7 @@
 //! The walk: the fields of a form, from a schema and the value under it.
 
 use polaroid_core::Pointer;
-use polaroid_core::schema::{step, takes_null};
+use polaroid_core::schema::{is_expr, step, takes_null};
 use serde_json::Value;
 
 mod hinted;
@@ -95,6 +95,7 @@ impl Walk<'_> {
                 control,
                 stands: place.stands(default),
                 may_be_null,
+                is_expr: is_expr(defs, place.schema),
                 look: hint.look,
             });
         for key in parts {

@@ -8,10 +8,10 @@ use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{shot, simulator};
 use crate::sidebar::named;
-use crate::{BAR, Result, after, dragged, opened, press, shown};
+use crate::{BAR, Result, after, opened, press, shown};
 
 /// Returns the file of names with two of them placed on the canvas, and one it does not name.
-fn placed() -> Value {
+pub(crate) fn placed() -> Value {
     let mut placed = named();
     // under the cards, and what the value holds stands nowhere else in the window
     placed["values"]["most"] = json!(7);
@@ -24,7 +24,7 @@ fn placed() -> Value {
 }
 
 /// Returns the middle of the chip of `name` in the window of `editor`, whose sidebar is hidden.
-fn middle(
+pub(crate) fn middle(
     editor: &Editor,
     name: &str,
 ) -> (f32, f32) {
@@ -88,19 +88,6 @@ fn a_value_chip_shows_its_name_and_what_it_holds_and_an_expression_its_name_alon
             .is_err()
     );
     shot(&mut simulator, &light(), "gui-chips")?;
-    Ok(())
-}
-
-#[test]
-fn a_chip_is_dragged_as_a_card_is_and_its_place_is_kept_with_nothing_checked() -> Result {
-    let (mut editor, _) = opened(placed())?;
-    let (x, y) = middle(&editor, "wide");
-    let asked = dragged(&mut editor, (x, y), (x + 100.0, y + 50.0));
-    assert_eq!(
-        editor.document().ui["chips"]["wide"],
-        json!({ "x": 500, "y": 400 })
-    );
-    assert!(asked.is_empty());
     Ok(())
 }
 

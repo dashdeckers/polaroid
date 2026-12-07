@@ -1,0 +1,189 @@
+//! What the cursor carries: a chip, a name of the sidebar and what a slot holds, and where each
+//! is let go.
+
+use polaroid_gui::carry::AWAY;
+use polaroid_gui::carry::Message::{Back, Copies};
+use polaroid_gui::{Command, Editor, Message};
+use polaroid_iced::theme::light;
+use polaroid_work::Ask;
+use serde_json::{Value, json};
+
+use crate::chain::seen;
+use crate::chip::middle;
+use crate::iced_tests::kit::{drag, left, moved, shot, simulator};
+use crate::{BAR, Result, after, limit, opened, rows};
+
+/// Returns a file with a limit laid open, a filter of a named expression, and a value that
+/// lies on the canvas as a chip.
+pub(crate) fn file() -> Value {
+    let open = |x: i64, h: i64| json!({ "x": x, "y": 20, "open": true, "w": 370, "h": h });
+    let kept = json!({
+        "id": "kept",
+        "block": "filter",
+        "inputs": ["sound/frame"],
+        "args": { "predicates": [{ "$expr": "wide" }] },
+        "ui": open(410, 330),
+    });
+    let sound = rows("sound", json!({ "x": 20, "y": 340 }));
+    json!({
+        "nodes": [sound, limit("few", json!("sound/frame"), open(20, 290)), kept],
+        "expressions": { "wide": { "Column": "n" } },
+        "values": { "most": 7 },
+        "ui": { "chips": { "most": { "x": 240, "y": 380 } } },
+    })
+}
+
+/// Presses the button at `from` in the window of `editor` and carries what is there to `to`,
+/// the button still down.
+fn lifted(
+    editor: &mut Editor,
+    from: (f32, f32),
+    to: (f32, f32),
+) -> Result {
+    after(editor, |simulator| {
+        drag(simulator, from, &[], false);
+        Ok(())
+    })?;
+    after(editor, |simulator| {
+        moved(simulator, from);
+        moved(simulator, to);
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// Carries what is at `from` in the window of `editor` to `to` and lets it go there.
+pub(crate) fn carried(
+    editor: &mut Editor,
+    from: (f32, f32),
+    to: (f32, f32),
+) -> Result<Vec<Ask>> {
+    lifted(editor, from, to)?;
+    after(editor, |simulator| {
+        moved(simulator, to);
+        simulator.simulate([left(false)]);
+        Ok(())
+    })
+}
+
+/// Returns the args of the node `id` of the file of `editor`.
+pub(crate) fn args(
+    editor: &Editor,
+    id: &str,
+) -> Result<Value> {
+    let node = editor
+        .document()
+        .nodes
+        .iter()
+        .find(|node| node.id.to_string() == id);
+    Ok(node
+        .ok_or("the file has the node")?
+        .args
+        .clone())
+}
+
+#[test]
+fn a_chip_let_go_on_a_field_is_used_there_and_what_was_typed_lies_beside_the_card() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let (most, n) = (middle(&editor, "most"), seen(&editor, "2")?);
+    carried(&mut editor, most, n)?;
+    assert_eq!(args(&editor, "few")?, json!({ "n": { "$value": "most" } }));
+    let document = editor.document();
+    assert_eq!(document.values["value"], json!(2));
+    assert_eq!(document.ui["unnamed"], json!(["value"]));
+    // the field shows the name as a pill, and what it held is a chip of its own
+    let mut simulator = simulator(editor.view());
+    simulator.find("@most")?;
+    assert!(
+        editor
+            .shown()
+            .chips
+            .contains_key("value")
+    );
+    shot(&mut simulator, &light(), "gui-carry-dropped")?;
+    Ok(())
+}
+
+#[test]
+fn while_something_is_carried_the_cursor_shows_it_and_the_slots_that_take_it_are_lit() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let (most, n) = (middle(&editor, "most"), seen(&editor, "2")?);
+    lifted(&mut editor, most, n)?;
+    // the cursor is on the field, which says so once it has heard of it
+    after(&mut editor, |simulator| {
+        moved(simulator, n);
+        Ok(())
+    })?;
+    shot(&mut simulator(editor.view()), &light(), "gui-carry")?;
+    // nothing changed, and Escape has it go back
+    editor.update(Message::Carry(Back));
+    after(&mut editor, |simulator| {
+        simulator.simulate([left(false)]);
+        Ok(())
+    })?;
+    assert_eq!(args(&editor, "few")?, json!({ "n": 2 }));
+    Ok(())
+}
+
+#[test]
+fn a_chip_let_go_on_the_canvas_lies_there_and_on_the_sidebar_it_is_taken_off() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let most = middle(&editor, "most");
+    // it comes to lie where the cursor shows it, a little away from itself
+    let to = (300.0 - AWAY.x, 450.0 - AWAY.y + BAR);
+    let asked = carried(&mut editor, most, to)?;
+    assert_eq!(
+        editor.document().ui["chips"]["most"],
+        json!({ "x": 300, "y": 450 })
+    );
+    assert!(asked.is_empty());
+
+    editor.update(Message::Command(Command::Names));
+    let most = seen(&editor, "7")?;
+    carried(&mut editor, most, (40.0, 400.0))?;
+    assert_eq!(editor.document().ui["chips"].get("most"), None);
+    assert_eq!(
+        editor
+            .document()
+            .values["most"],
+        json!(7)
+    );
+    Ok(())
+}
+
+#[test]
+fn a_press_that_does_not_move_carries_nothing() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let most = middle(&editor, "most");
+    carried(&mut editor, most, (most.0 + 2.0, most.1))?;
+    assert_eq!(
+        editor.document().ui["chips"]["most"],
+        json!({ "x": 240, "y": 380 })
+    );
+    Ok(())
+}
+
+#[test]
+fn with_alt_held_a_drop_is_a_copy_of_what_the_name_holds() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let (most, n) = (middle(&editor, "most"), seen(&editor, "2")?);
+    editor.update(Message::Carry(Copies(true)));
+    carried(&mut editor, most, n)?;
+    assert_eq!(args(&editor, "few")?, json!({ "n": 7 }));
+    Ok(())
+}
+
+#[test]
+fn an_entry_carried_by_its_grip_onto_the_canvas_lies_there_as_a_chip() -> Result {
+    let (mut editor, _) = opened(file())?;
+    editor.update(Message::Command(Command::Names));
+    let wide = seen(&editor, "wide")?;
+    carried(&mut editor, (wide.0 - 60.0, wide.1), (700.0, 500.0))?;
+    assert!(
+        editor
+            .shown()
+            .chips
+            .contains_key("wide")
+    );
+    Ok(())
+}

@@ -1,12 +1,13 @@
 //! The window as the editor draws it: the bar, the canvas, and a line at the foot.
 
-use iced::widget::{column, container, row, text};
+use iced::widget::{column, container, mouse_area, row, stack, text};
 use iced::{Center, Element, Fill, Theme, Widget};
 use polaroid_edit::List;
 use polaroid_iced::split;
 use polaroid_iced::theme::{self, size, spacing};
 
 use super::{Editor, Message};
+use crate::carry::Message::{Canvas, Moved, Released, Sidebar};
 use crate::{Shown, canvas, glass, sidebar, toolbar};
 
 impl Editor {
@@ -45,6 +46,7 @@ impl Editor {
                 .shown
                 .expressions,
             chain: &self.chain,
+            carry: &self.carry,
             tags: &self.tags,
             known: self
                 .told
@@ -52,7 +54,32 @@ impl Editor {
                 .as_ref(),
             help: self.help,
         };
-        column![
+        let carry = |message| Message::Carry(message);
+        let sidebar = mouse_area(sidebar::view(drawn).map(Message::Sidebar));
+        let canvas = mouse_area(canvas::view(
+            &self.shown,
+            &self.typing,
+            &self.glass,
+            self.scheme,
+            drawn,
+        ));
+        // while something is carried, the canvas and the sidebar say that the cursor is on them
+        let is_carried = self
+            .carry
+            .carried()
+            .is_some();
+        let (sidebar, canvas) = match is_carried {
+            true => (
+                sidebar
+                    .on_enter(carry(Sidebar(true)))
+                    .on_exit(carry(Sidebar(false))),
+                canvas
+                    .on_move(move |at| carry(Canvas(Some(at))))
+                    .on_exit(carry(Canvas(None))),
+            ),
+            false => (sidebar, canvas),
+        };
+        let window = column![
             toolbar::view(
                 self.help,
                 self.mode,
@@ -62,17 +89,27 @@ impl Editor {
                 |command| self.takes(command),
                 |command| self.is_on(command)
             ),
-            split(
-                sidebar::view(drawn).map(Message::Sidebar),
-                canvas::view(&self.shown, &self.typing, &self.glass, self.scheme, drawn)
-            )
-            .shown(
+            split(sidebar, canvas).shown(
                 self.sidebar
                     .is_shown
             ),
             foot
-        ]
-        .boxed()
+        ];
+        // what is carried is drawn over the window, which hears of the cursor while the button
+        // is down on something that may be carried
+        let ghost = self.carry.ghost();
+        let window = mouse_area(
+            stack![window, ghost]
+                .width(Fill)
+                .height(Fill),
+        );
+        match self.carry.is_held() {
+            true => window
+                .on_move(move |at| carry(Moved(at)))
+                .on_release(carry(Released))
+                .boxed(),
+            false => window.boxed(),
+        }
     }
 
     /// Returns what it shows now of the file and of what the workers told.

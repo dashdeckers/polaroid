@@ -1,14 +1,15 @@
 //! A chip: an entry of the sidebar that lies on the canvas, closed on one line or laid open.
 
 use iced::widget::text::Ellipsis;
-use iced::widget::{column, container, row, scrollable, text};
+use iced::widget::{column, container, mouse_area, row, scrollable, text};
 use iced::{Center, Element, Fill, Rectangle, Vector, Widget};
 use polaroid_core::{Name, Pointer};
-use polaroid_edit::{Edit, Place, Root};
+use polaroid_edit::{Carried, Edit, Place, Root};
 use polaroid_iced::theme::{self, font, radius, size, spacing};
 use polaroid_iced::told;
 use serde_json::json;
 
+use crate::carry::{self, Lifted};
 use crate::sidebar::{self, Drawn, List};
 use crate::tags::{self, Carrier, Tags};
 use crate::theme::chip::{GAP, OPEN, PAD};
@@ -109,6 +110,17 @@ pub fn view<'a>(
     .center_y(Fill)
     .width(Fill)
     .style(theme::container::raised(corner));
+    // it is carried by its face: let go on the canvas it lies there, and on a slot it is used
+    let lifted = Lifted {
+        carried: Carried::Name(name.clone()),
+        text: name
+            .as_str()
+            .to_owned(),
+        is_chip: true,
+    };
+    let face = mouse_area(face)
+        .on_press(Message::Carry(carry::Message::Pressed(lifted)))
+        .on_double_click(Message::Sidebar(sidebar::Message::Toggle(name.clone())));
     // it says all it holds while the cursor rests on it
     tags::popped(told(face, Some(&chip.text)), tags, carrier, Message::Tags)
 }

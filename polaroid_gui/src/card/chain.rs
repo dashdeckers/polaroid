@@ -7,17 +7,19 @@ mod state;
 use iced::widget::{Text, column, container, row, text};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{called, removed};
+use polaroid_core::names::{Kind, reference};
 use polaroid_edit::{Edit, Place};
 use polaroid_iced::theme::{control, font, size, spacing};
 use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
 pub use self::state::{Message, State};
+use crate::card::form::{slot, token, under};
 use crate::card::{self, Looks};
 use crate::{Chain, Line, METHODS};
 
 /// Returns `written` as code.
-fn code<'a>(written: impl text::IntoFragment<'a>) -> Text<'a> {
+pub(crate) fn code<'a>(written: impl text::IntoFragment<'a>) -> Text<'a> {
     text(written)
         .font(font::MONO)
         .size(size::TEXT)
@@ -31,14 +33,27 @@ fn link<'a>(
     looks: Looks<'a>,
 ) -> Element<'a, card::Message> {
     let (root, at) = (place.clone(), line.at.clone());
-    match &line.call {
-        Some(call) => call::view(line, call, expr, place, looks),
-        // nothing stands there yet: a function is picked to start from
-        None if line.text == "_" => picks::methods(None, None, move |method| {
-            card::Message::Edit(Edit::Put(root.clone(), Some(called(expr, &at, method))))
-        }),
-        None => code(&line.text).boxed(),
-    }
+    let start = under(place, line.at.as_str());
+    let named = expr
+        .pointer(line.at.as_str())
+        .and_then(reference)
+        .filter(|named| named.kind != Kind::Hole);
+    let starts = match (&line.call, named) {
+        (Some(call), _) => return call::view(line, call, expr, place, looks),
+        // nothing stands there yet: a function is picked to start from, or a name
+        (None, _) if line.text == "_" => row![
+            picks::methods(None, None, move |method| {
+                card::Message::Edit(Edit::Put(root.clone(), Some(called(expr, &at, method))))
+            }),
+            picks::names(start.clone(), looks)
+        ]
+        .spacing(spacing::XS)
+        .boxed(),
+        (None, Some(_)) => token(line.text.clone(), &start, true),
+        (None, None) => code(&line.text).boxed(),
+    };
+    // what a chain starts from is a slot of its own, which takes another in its place
+    slot(starts, &start, true, looks)
 }
 
 /// Returns the chain of the expression `expr` at `place`: its lines, each after what takes it

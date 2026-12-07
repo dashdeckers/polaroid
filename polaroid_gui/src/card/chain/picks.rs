@@ -7,11 +7,12 @@ use iced::{Center, Element, Widget};
 use polaroid_builtins::Method;
 use polaroid_chain::{called, fits, label, namespaces, replaced};
 use polaroid_core::Pointer;
+use polaroid_core::names::Kind;
 use polaroid_edit::{Edit, Place};
 use polaroid_iced::fitted_pick;
 use polaroid_iced::theme::field::PAD;
 use polaroid_iced::theme::{self, size, spacing};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::code;
 use super::state::Message::Narrow;
@@ -67,6 +68,38 @@ pub fn methods<'a>(
         offered,
         move |Offered(picked)| on_pick(picked),
     )
+    .boxed()
+}
+
+/// Returns a pick of the names of the file, which puts the one picked at `place`.
+pub fn names<'a>(
+    place: Place,
+    looks: Looks<'a>,
+) -> Element<'a, Message> {
+    let document = looks.document;
+    let offered = document
+        .expressions
+        .keys()
+        .chain(
+            document
+                .values
+                .keys(),
+        )
+        .map(|name| {
+            name.as_str()
+                .to_owned()
+        })
+        .collect();
+    fitted_pick("@…", None, offered, move |name: String| {
+        let kind = match document
+            .values
+            .contains_key(name.as_str())
+        {
+            true => Kind::Value,
+            false => Kind::Expression,
+        };
+        Message::Edit(Edit::Put(place.clone(), Some(json!({ kind.key(): name }))))
+    })
     .boxed()
 }
 

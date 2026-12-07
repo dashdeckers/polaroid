@@ -94,15 +94,23 @@ pub fn drag<'a, Message: 'a>(
     simulator.point_at(Point::from(from));
     simulator.simulate([left(true)]);
     for &to in to {
-        let position = Point::from(to);
-        simulator.point_at(position);
-        simulator.simulate([Event::Mouse(
-            mouse::Event::CursorMoved { position },
-        )]);
+        moved(simulator, to);
     }
     if is_let_go {
         simulator.simulate([left(false)]);
     }
+}
+
+/// Moves the cursor to `to`.
+pub fn moved<'a, Message: 'a>(
+    simulator: &mut Simulator<'a, Message>,
+    to: (f32, f32),
+) {
+    let position = Point::from(to);
+    simulator.point_at(position);
+    simulator.simulate([Event::Mouse(
+        mouse::Event::CursorMoved { position },
+    )]);
 }
 
 /// Returns the event of the left button pressed, or let go.

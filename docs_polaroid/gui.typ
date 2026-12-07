@@ -93,7 +93,8 @@ from the two. The editor starts no process and reads no file: `open` and `update
 is to be asked of a worker, and `update` takes an answer in, so every rule of it is tested with
 a worker on the test's own thread, or with none.
 
-#snip("../polaroid_gui/src/editor.rs", item("open", body: false), item("document", body: false), item("update"))
+#snip("../polaroid_gui/src/editor/open.rs", item("open", body: false), item("document", body: false))
+#snip("../polaroid_gui/src/editor.rs", item("update"))
 
 - *An editor first asks what surrounds the file, and then for a check of it.* Both are asked at
   once, and a worker answers them in turn.
@@ -127,7 +128,7 @@ worker knows; until it told, nothing surrounds it.
 - *A tile dragged is put where it was let go, in whole numbers, and nothing is asked.* The
   board tells the move once, at its release, and the canvas makes the edit of it: the `x` and
   the `y` of the node's `ui`, put as one.
-  #snip("../polaroid_gui/src/canvas.rs", item("whole"))
+  #snip("../polaroid_gui/src/canvas/put.rs", item("whole"))
   #example("gui/editor.rs", "a_tile_dragged_is_put_where_it_was_let_go_in_whole_numbers_and_nothing_is_asked")
 - *An edit that is refused is said at the foot, and leaves the file as it was:* the very same
   document, not one equal to it.
@@ -197,7 +198,7 @@ a card that is closed and not stopped says nothing of either.
   board tells the size once, at the release.
   #example("gui/card.rs", "an_open_card_is_resized_by_its_grip_in_whole_numbers_to_no_less_than_the_least")
 - *A wire dragged to an input has it read the frame, and a right press on it unwires it.*
-  #snip("../polaroid_gui/src/canvas.rs", item("wired"))
+  #snip("../polaroid_gui/src/canvas/put.rs", item("wired"))
   #example("gui/card.rs", "a_wire_dragged_to_an_input_has_it_read_the_frame_and_a_right_press_on_it_unwires_it")
 - *A control that is on is filled,* as the picture of a tile with a kept frame and a stopped
   node, and of an open card, shows.
@@ -710,9 +711,11 @@ expression is made when what is shown is made, as a card's is.
 #snip("../polaroid_gui/src/canvas/chip.rs", item("bounds"), item("moved"), item("view"))
 
 An expression or a value lies on the canvas as a chip where the file says so: under its name
-in `ui.chips`. A chip is a card of the board as the card of a node is, so it is dragged,
-raised and zoomed as one, and the board tells of each by what lies there: the key of a card,
-or the name of a chip.
+in `ui.chips`. A chip is a card of the board as the card of a node is, so it is raised and
+zoomed as one, and the board tells of each by what lies there: the key of a card, or the name
+of a chip. A chip that is closed is not dragged by the board: a press on it lifts it, and it
+lies where it is let go, or is used where a slot takes it (@gui-carry). One laid open is
+dragged as a card is.
 
 - *An expression and a value the file places lie on the canvas as chips.* A place under a
   name the file does not have is no chip.
@@ -723,12 +726,65 @@ or the name of a chip.
   and a pill. Each says all it holds while the cursor rests on it, and a right press picks
   its tags, as on its entry (@gui-tags).
   #example("gui/chip.rs", "a_value_chip_shows_its_name_and_what_it_holds_and_an_expression_its_name_alone")
-- *A chip is dragged as a card is, and its place is kept with nothing checked.*
-  #example("gui/chip.rs", "a_chip_is_dragged_as_a_card_is_and_its_place_is_kept_with_nothing_checked")
 - *A double press on a chip lays its entry open on the canvas, where it is edited.* Which
   entries are open is the sidebar's to keep, so an entry is open in both at once, with one
   form and one text that is typed and not yet written.
   #example("gui/chip.rs", "a_double_press_on_a_chip_lays_its_entry_open_on_the_canvas_where_it_is_edited")
+
+=== What the cursor carries <gui-carry>
+
+#snip("../polaroid_gui/src/carry.rs", item("Lifted"), item("Message"), item("Held"), item("State"), item("update"))
+
+A person carries a name to where it is to be used: an entry of the sidebar by its grip, a chip
+by its face, a name that a field holds by its pill, and what was typed into a field by the
+label of its line. The press alone carries nothing: what was pressed on is lifted once the
+cursor has moved a few points with the button down, and from then on the cursor shows it, a
+little away from itself so that what it is on stays in sight. Where it is let go, the rule of
+a drop says what follows (@edit-drop), and the window makes that edit or none. Escape, and
+the window losing the focus, have it go back.
+
+#snip("../polaroid_gui/src/editor/carry.rs", item("carried"), item("gripped"))
+
+- *A chip let go on a field is used there, and what was typed lies beside the card:*
+  to the right of it, as a chip without a name.
+  #example("gui/carry.rs", "a_chip_let_go_on_a_field_is_used_there_and_what_was_typed_lies_beside_the_card")
+- *A chip let go on the canvas lies there, and on the sidebar it is taken off.* Its entry
+  stays, and nothing is checked for either.
+  #example("gui/carry.rs", "a_chip_let_go_on_the_canvas_lies_there_and_on_the_sidebar_it_is_taken_off")
+- *An entry carried by its grip onto the canvas lies there as a chip.* Let go on another line
+  of its list, it takes that place as before (@gui-entry).
+  #example("gui/carry.rs", "an_entry_carried_by_its_grip_onto_the_canvas_lies_there_as_a_chip")
+- *A press that does not move carries nothing.*
+  #example("gui/carry.rs", "a_press_that_does_not_move_carries_nothing")
+- *With Alt held, a drop is a copy of what the name holds,* and the name is used nowhere new.
+  #example("gui/carry.rs", "with_alt_held_a_drop_is_a_copy_of_what_the_name_holds")
+
+#snip("../polaroid_gui/src/card/form/slot.rs", item("slot"), item("handle"), item("token"))
+
+A slot is a place of a form that takes an expression or a value: a field that is not a list
+or an object of other fields, an argument on the line of a call, and what a chain starts
+from. The whole of an entry is none, and a field takes an expression where its schema is
+Polars' expression. While something is carried, each slot asks the rule of a drop whether it
+would take it, which changes nothing.
+
+- *While something is carried, the cursor shows it and the slots that take it are lit:* each
+  is outlined.
+  The one the cursor is on is veiled in the same colour: where several lie in one another, the
+  innermost takes the drop.
+  #example("gui/carry.rs", "while_something_is_carried_the_cursor_shows_it_and_the_slots_that_take_it_are_lit")
+- *A name is lifted out of its field by its pill and let go on another.* Let go on the canvas,
+  its chip is laid there and the field keeps it.
+  #example("gui/token.rs", "a_name_is_lifted_out_of_its_field_by_its_pill_and_let_go_on_another")
+- *A name in a field is a pill of the name, and the cross of its line takes it out.*
+  #example("gui/token.rs", "a_name_in_a_field_is_a_pill_of_the_name_and_the_cross_of_its_line_takes_it_out")
+- *Where a chain starts from nothing, a name of the file is picked for it,* beside the pick of
+  the functions (@gui-chain).
+  #example("gui/token.rs", "where_a_chain_starts_from_nothing_a_name_of_the_file_is_picked_for_it")
+
+#figure(
+  image("../target/tmp/iced-gui-carry/shot-vello_cpu.png", width: 80%),
+  caption: [A value carried from its chip over a field that takes it.],
+)
 
 == Tags <gui-tags>
 

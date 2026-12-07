@@ -21,7 +21,7 @@ pub use self::listed::finds;
 pub use self::open::view as opened;
 pub use self::state::{Message, State};
 use crate::tags::{self, Tags};
-use crate::{Form, card};
+use crate::{Form, card, carry};
 
 /// What the sidebar is drawn of: what it keeps, the file, and the forms of what the file names.
 #[derive(Clone, Copy)]
@@ -32,6 +32,7 @@ pub struct Drawn<'a> {
     pub expressions: &'a IndexMap<Name, Form>,
     /// How a person chose the chains of expressions to be drawn.
     pub chain: &'a card::chain::State,
+    pub carry: &'a carry::State,
     pub tags: &'a tags::State,
     /// What the workers know of the file's surroundings, once one told.
     pub known: Option<&'a Known>,

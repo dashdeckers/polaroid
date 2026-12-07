@@ -29,6 +29,10 @@ pub fn view<'a>(
             .filter(|(of, ..)| of == name)
             .map(|(_, at, text)| (at, text.as_str())),
         chain: drawn.chain,
+        carry: drawn.carry,
+        document,
+        // an entry of the sidebar has no place for a chip to lie beside
+        beside: None,
         help,
     };
     // a value is edited as a form of what it holds, and an expression as its chain

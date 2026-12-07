@@ -296,15 +296,17 @@ is carried, and makes the edit of the one the cursor is on.
   #example("edit/drop.rs", "a_slot_that_holds_a_hole_takes_nothing")
 - *An expression is no value, and a value stands where an expression is taken.*
   #example("edit/drop.rs", "an_expression_is_no_value_and_a_value_stands_where_an_expression_is_taken")
+- *An entry does not name itself.*
+  #example("edit/drop.rs", "an_entry_does_not_name_itself")
 - *A name lifted out of a slot leaves it, and stands where it is let go.*
-  #example("edit/drop.rs", "a_name_lifted_out_of_a_slot_leaves_it_and_stands_where_it_is_let_go")
+  #example("edit/lift.rs", "a_name_lifted_out_of_a_slot_leaves_it_and_stands_where_it_is_let_go")
 - *What was typed and is carried to a slot becomes an entry with no name that both name.*
-  #example("edit/drop.rs", "what_was_typed_and_is_carried_to_a_slot_becomes_an_entry_with_no_name_that_both_name")
+  #example("edit/lift.rs", "what_was_typed_and_is_carried_to_a_slot_becomes_an_entry_with_no_name_that_both_name")
 - *Nothing is let go where it came from, nor inside or around it.*
-  #example("edit/drop.rs", "nothing_is_let_go_where_it_came_from_nor_inside_or_around_it")
+  #example("edit/lift.rs", "nothing_is_let_go_where_it_came_from_nor_inside_or_around_it")
 - *A copy is what was carried holds, and leaves where it came from as it was.* A plain value
   is its literal where an expression is taken, and what holds a hole is not copied.
-  #example("edit/drop.rs", "a_copy_is_what_was_carried_holds_and_leaves_where_it_came_from_as_it_was")
+  #example("edit/lift.rs", "a_copy_is_what_was_carried_holds_and_leaves_where_it_came_from_as_it_was")
 
 #snip(
   "../polaroid_edit/src/drop/entry.rs",
@@ -320,7 +322,7 @@ An entry without a name is an expression or a value as any other, listed in `ui.
 sidebar does not list it, and it goes once nothing names or places it (@edit).
 
 - *Two entries that one drop makes have a name each.*
-  #example("edit/drop.rs", "two_entries_that_one_drop_makes_have_a_name_each")
+  #example("edit/lift.rs", "two_entries_that_one_drop_makes_have_a_name_each")
 - *A name let go on the canvas lays its chip there, and a copy is a new chip without a name.*
   The canvas of a group keeps its chips under the group.
   #example("edit/lay.rs", "a_name_let_go_on_the_canvas_lays_its_chip_there_and_a_copy_is_a_new_chip_without_a_name")

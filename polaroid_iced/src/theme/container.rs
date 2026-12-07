@@ -36,6 +36,25 @@ pub fn sheet(theme: &Theme) -> Style {
     Style::default().background(Scheme::of(theme).surface_container_low)
 }
 
+/// Returns the style of what lies over a slot: an outline while it `is_lit`, as what is carried
+/// may be let go on it, and a veil of its colour while it `is_taking` the drop.
+pub fn slot(
+    is_lit: bool,
+    is_taking: bool,
+) -> impl Fn(&Theme) -> Style {
+    move |theme| {
+        let filled = Scheme::of(theme)
+            .primary
+            .color
+            .scale_alpha(0.2);
+        match (is_lit, is_taking) {
+            (false, _) => Style::default(),
+            (true, false) => lit(theme),
+            (true, true) => lit(theme).background(filled),
+        }
+    }
+}
+
 /// Returns the style of a line that what is dragged would take the place of: outlined in colour.
 pub fn lit(theme: &Theme) -> Style {
     let outline = border::rounded(radius::S)

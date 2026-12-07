@@ -27,7 +27,7 @@ use crate::tags::{self, Carrier, Tags};
 use crate::theme::card::{CONTROL, LABEL};
 use crate::theme::tile::{GAP, PLATE};
 use crate::told::PAGE;
-use crate::{Card, Key};
+use crate::{Card, Key, carry};
 
 /// What happens on a card.
 #[derive(Clone, Debug, PartialEq)]
@@ -48,6 +48,8 @@ pub enum Message {
     Tags(tags::Message),
     /// This happened to how a chain of it is drawn, which is the editor's to take in too.
     Chain(chain::Message),
+    /// This happened to what the cursor carries, which is the editor's as well.
+    Carry(carry::Message),
 }
 
 /// What a card has the editor do.
@@ -89,8 +91,8 @@ pub fn update(
                 len: PAGE.max(rows.len()),
             }));
         }
-        // a copy and the row of a plot come with later steps, and tags are the editor's
-        Message::Asked(_) | Message::Tags(_) | Message::Chain(_) => {}
+        // a copy and the row of a plot come with later steps, and the rest is the editor's
+        Message::Asked(_) | Message::Tags(_) | Message::Chain(_) | Message::Carry(_) => {}
         Message::Typed(text) => *typing = typed(None, text),
         Message::Wrote(at, text, edit) => {
             *typing = typed(Some(at), text);
@@ -121,10 +123,11 @@ pub fn view<'a>(
     frames: &'a [FrameId],
     tags: Tags<'a>,
     chain: &'a chain::State,
+    carry: &'a carry::State,
     help: Help,
 ) -> Element<'a, Message> {
     match card.is_open {
-        true => open(card, typed, frames, tags, chain, help),
+        true => open(card, typed, frames, tags, chain, carry, help),
         false => tile(card, tags, help),
     }
 }

@@ -13,9 +13,9 @@ use super::head::head;
 use super::ports::{inputs, outputs};
 use super::table::table;
 use super::{Looks, Message, Typing, block, chain, plate};
-use crate::Card;
 use crate::tags::Tags;
 use crate::theme::tile::{GAP, PAD, PLATE};
+use crate::{Card, carry};
 
 /// Returns `card` laid open: its head, what its block says, its ports, and what is wrong with it.
 pub fn open<'a>(
@@ -24,6 +24,7 @@ pub fn open<'a>(
     frames: &'a [FrameId],
     tags: Tags<'a>,
     chain: &'a chain::State,
+    carry: &'a carry::State,
     help: Help,
 ) -> Element<'a, Message> {
     let fine = |said: &'a Option<String>, style: fn(&Theme) -> text::Style| {
@@ -49,6 +50,15 @@ pub fn open<'a>(
     let looks = Looks {
         typed: typed.and_then(|typed| Some((typed.at.as_ref()?, typed.text.as_str()))),
         chain,
+        carry,
+        document: tags.document,
+        // what a drop pushes out of a field comes to lie to the right of the card
+        beside: Some((
+            (card.bounds.x + card.bounds.width + spacing::L).round() as i64,
+            card.bounds
+                .y
+                .round() as i64,
+        )),
         help,
     };
     let lines = [

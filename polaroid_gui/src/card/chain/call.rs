@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use super::state::Message::Toggle;
 use super::{code, picks};
 use crate::card::Message;
-use crate::card::form::{Looks, control, form, under};
+use crate::card::form::{Looks, control, form, slot, under};
 use crate::{Arg, Call, Line};
 
 /// Returns the call `call` on `line` of the expression `expr` at `place`.
@@ -148,7 +148,7 @@ fn plain<'a>(
                 .as_ref()?,
         ))
     });
-    match (call, line, field.control.held()) {
+    let drawn = match (call, line, field.control.held()) {
         // a literal is typed bare, as Python takes it for an expression
         (Some((_, typed)), ..) => literal(typed, &place, looks),
         (None, Some(line), _) => super::link(line, &form.args, &place, looks),
@@ -157,10 +157,11 @@ fn plain<'a>(
                 .args
                 .as_str()
                 .unwrap_or_default();
-            typed(held, place, looks, |text| json!(text))
+            typed(held, place.clone(), looks, |text| json!(text))
         }
-        (None, None, _) => control(form, field, place, looks, false),
-    }
+        (None, None, _) => control(form, field, place.clone(), looks, false),
+    };
+    slot(drawn, &place, field.is_expr, looks)
 }
 
 /// Returns the argument `arg`, which lies at `place`, on a line of its own after its name.

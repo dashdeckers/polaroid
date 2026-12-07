@@ -1,12 +1,13 @@
 //! The form of an open card: a line for each field of its node's args.
 
 mod control;
+mod slot;
 
 use std::collections::HashSet;
 
 use iced::widget::{column, text};
 use iced::{Element, Widget};
-use polaroid_core::Pointer;
+use polaroid_core::{Document, Pointer};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Control, Field, Stands};
 use polaroid_iced::theme::{self, size, spacing};
@@ -14,15 +15,20 @@ use polaroid_iced::{Help, Sign, signed};
 use serde_json::Value;
 
 pub use self::control::control;
+pub use self::slot::{slot, token};
 use super::{Message, chain, labelled};
-use crate::Form;
+use crate::{Form, carry};
 
 /// What a form is drawn with beside what it holds: what is typed into the field at a pointer
-/// and no file holds, how a person chose its chains to be drawn, and whether help shows.
+/// and no file holds, how a person chose its chains to be drawn, what the cursor carries over
+/// the file, where beside it a chip has room to lie, and whether help shows.
 #[derive(Clone, Copy)]
 pub struct Looks<'a> {
     pub typed: Option<(&'a Pointer, &'a str)>,
     pub chain: &'a chain::State,
+    pub carry: &'a carry::State,
+    pub document: &'a Document,
+    pub beside: Option<(i64, i64)>,
     pub help: Help,
 }
 
@@ -111,10 +117,40 @@ fn line<'a>(
             .help
             .as_deref(),
     );
-    // an item of a list is taken out; what may be null and is not is made null
+    let held = form
+        .args
+        .pointer(field.at.as_str())
+        .filter(|held| {
+            !held.is_null()
+                && !field
+                    .label
+                    .is_empty()
+        });
+    let is_slot = !matches!(
+        field.control.held(),
+        Control::Object
+            | Control::Tuple
+            | Control::Map(_)
+            | Control::Keyed(_)
+            | Control::List(_)
+            | Control::Grid(_)
+    );
+    // what a slot holds is lifted out of it by its label
+    let label = match held.filter(|_| is_slot) {
+        Some(held) => slot::handle(
+            label,
+            &place,
+            field.is_expr,
+            slot::said(held, field.is_expr),
+        ),
+        None => label,
+    };
+    // an item of a list and a name are taken out; what may be null and is not is made null
+    let is_name = field.control.held() == &Control::Name;
     let cleared = match (is_item, field.may_be_null && field.stands != Stands::Null) {
         (true, _) => Some(None),
         (false, true) => Some(Some(Value::Null)),
+        (false, false) if is_name => Some(None),
         (false, false) => None,
     };
     let cross = cleared.map(|value| {
@@ -123,7 +159,11 @@ fn line<'a>(
     let is_chain = form
         .chains
         .contains_key(&field.at);
-    let control = control(form, field, place, looks, is_wrong);
+    let control = control(form, field, place.clone(), looks, is_wrong);
+    let control = match is_slot {
+        true => slot(control, &place, field.is_expr, looks),
+        false => control,
+    };
     // an expression that is the whole of what is drawn has no line of its own above its chain
     match (
         is_chain,

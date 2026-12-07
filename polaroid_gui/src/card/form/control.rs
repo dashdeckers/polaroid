@@ -3,6 +3,7 @@
 use iced::widget::{button, checkbox, space, text};
 use iced::{Element, Widget};
 use polaroid_core::Pointer;
+use polaroid_core::names::{Kind, reference};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Stands, picked, read};
 use polaroid_iced::theme::field::{PAD, Tone};
@@ -10,6 +11,7 @@ use polaroid_iced::theme::{self, font, size};
 use polaroid_iced::{field as typed_in, leave, pick};
 use serde_json::{Value, json};
 
+use crate::card::form::token;
 use crate::card::{Looks, Message, chain};
 use crate::{Form, METHODS};
 
@@ -48,9 +50,13 @@ pub fn control<'a>(
     if let Some(chain) = chain {
         return chain::chain(chain, held.unwrap_or(&Value::Null), &place, looks);
     }
+    let is_hole = reference(shown).is_none_or(|named| named.kind == Kind::Hole);
+    if field.control.held() == &Control::Name && !is_hole {
+        return token(polaroid_chain::text(&METHODS, shown), &place, field.is_expr);
+    }
     let put = move |value: Value| Edit::Put(place.clone(), Some(value));
     match field.control.held() {
-        // a name is read as it is written, until it is a token that is pressed and dragged
+        // a hole is read as it is written, and is lifted off the rail of its card
         Control::Name => text(polaroid_chain::text(&METHODS, shown))
             .font(font::MONO)
             .size(size::TEXT)

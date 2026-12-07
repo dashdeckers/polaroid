@@ -1,25 +1,25 @@
 //! The editor: the file, what its workers told of it, and what is shown of both.
 
 mod ask;
+mod carry;
 mod collect;
 mod command;
 mod file;
 mod message;
+mod open;
 mod view;
 
-use std::iter;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
 use polaroid_core::{Document, FrameId};
-use polaroid_iced::Help;
-use polaroid_iced::theme::{LIGHT, Scheme};
+use polaroid_iced::theme::Scheme;
+use polaroid_iced::{Help, View};
 use polaroid_work::{Answer, Ask};
 
 pub use self::collect::Mode;
 pub use self::message::Message;
-use self::message::{DELAY, LEAST, STEP};
+use self::message::{LEAST, STEP};
 use crate::card::{self, Instruction, Typing};
 use crate::{File, Keys, Shown, Told, Undo, glass, sidebar, tags};
 
@@ -58,49 +58,12 @@ pub struct Editor {
     glass: glass::State,
     /// How a person chose the chains of expressions to be drawn.
     chain: card::chain::State,
+    carry: crate::carry::State,
+    /// Where the canvas is panned and zoomed to, as its board told last.
+    board: View,
 }
 
 impl Editor {
-    /// Opens `document` of the file at `path`, `allow` allowed: returns it and what it asks first.
-    pub fn open(
-        document: Arc<Document>,
-        path: Option<PathBuf>,
-        allow: Vec<String>,
-    ) -> (Editor, Vec<Ask>) {
-        let mut editor = Editor {
-            keys: Keys::new(&document),
-            file: File::new(path, allow, &document),
-            undo: Undo::default(),
-            document,
-            revision: 0,
-            told: Told::default(),
-            is_checking: false,
-            is_collecting: false,
-            mode: Mode::default(),
-            delay: DELAY,
-            ran: None,
-            shown: Shown::default(),
-            typing: None,
-            said: None,
-            lost: None,
-            scheme: &LIGHT,
-            help: Help::default(),
-            sidebar: sidebar::State::default(),
-            tags: tags::State::default(),
-            glass: glass::State::default(),
-            chain: card::chain::State::default(),
-        };
-        editor.show();
-        let asks = iter::once(editor.opens()).chain(editor.ask());
-        let asks = asks.collect();
-        (editor, asks)
-    }
-
-    /// Returns the file as it stands now.
-    pub fn document(&self) -> &Arc<Document> {
-        &self.document
-    }
-
     /// Takes in what happened, makes what is shown follow it, and returns what to ask a worker.
     pub fn update(
         &mut self,
@@ -149,7 +112,21 @@ impl Editor {
                     self.edit(&edit);
                 }
             }
+            // what the cursor carries changes the file only where it is let go
+            Message::Carry(message)
+            | Message::Card(_, card::Message::Carry(message))
+            | Message::Sidebar(sidebar::Message::Form(_, card::Message::Carry(message))) => {
+                match self.carried(message) {
+                    Some(edit) => self.edit(&edit),
+                    None => return asks,
+                }
+            }
+            Message::View(view) => {
+                self.board = view;
+                return asks;
+            }
             Message::Sidebar(message) => {
+                self.gripped(&message);
                 let around = self.told.around();
                 let edit = self
                     .sidebar

@@ -4,7 +4,7 @@ use polaroid_core::names::Kind;
 use polaroid_edit::{Around, Carried, Onto, Place, Slot, apply, dropped};
 use serde_json::{Value, json};
 
-use super::{Result, document, in_node};
+use super::{Result, document, in_file, in_node};
 
 /// Returns a file with a number that was typed, a list of two expressions, a hole, and names.
 pub(crate) fn file() -> Value {
@@ -25,7 +25,7 @@ pub(crate) fn file() -> Value {
 }
 
 /// Returns a slot at `place` that takes `takes`, with room beside it for a chip or with none.
-fn slot(
+pub(crate) fn slot(
     place: Place,
     takes: Kind,
     beside: Option<(i64, i64)>,
@@ -132,91 +132,16 @@ fn an_expression_is_no_value_and_a_value_stands_where_an_expression_is_taken() -
 }
 
 #[test]
-fn a_name_lifted_out_of_a_slot_leaves_it_and_stands_where_it_is_let_go() -> Result {
-    let lifted = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
-    let after = made(
-        &lifted,
-        &slot(in_node(0, "/args/m"), Kind::Expression, None),
-        false,
-    )?;
+fn an_entry_does_not_name_itself() -> Result {
+    let inside = |of: &str| {
+        let at = format!("/expressions/{of}/other");
+        slot(in_file(&at), Kind::Expression, None)
+    };
+    assert_eq!(let_go(&name("is_long"), &inside("is_long"), false)?, None);
+    let after = made(&name("is_long"), &inside("rate"), false)?;
     assert_eq!(
-        after["nodes"][0]["args"]["m"],
+        after["expressions"]["rate"]["other"],
         json!({ "$expr": "is_long" })
     );
-    assert_eq!(
-        after["nodes"][1]["args"]["predicates"],
-        json!([{ "Column": "n" }])
-    );
-    Ok(())
-}
-
-#[test]
-fn what_was_typed_and_is_carried_to_a_slot_becomes_an_entry_with_no_name_that_both_name() -> Result
-{
-    let lifted = Carried::Held(in_node(0, "/args/n"), Kind::Value);
-    let after = made(
-        &lifted,
-        &slot(in_node(1, "/args/k"), Kind::Value, None),
-        false,
-    )?;
-    let named = json!({ "$value": "value" });
-    assert_eq!(after["values"]["value"], json!(5));
-    assert_eq!(after["nodes"][0]["args"]["n"], named);
-    assert_eq!(after["nodes"][1]["args"]["k"], named);
-    assert_eq!(after["ui"]["unnamed"], json!(["value"]));
-    // it lies nowhere: it is kept for as long as a slot names it
-    assert_eq!(after["ui"]["chips"], file()["ui"]["chips"]);
-    Ok(())
-}
-
-#[test]
-fn two_entries_that_one_drop_makes_have_a_name_each() -> Result {
-    let lifted = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
-    let typed = slot(in_node(0, "/args/n"), Kind::Expression, Some((300, 0)));
-    let after = made(&lifted, &typed, false)?;
-    let expressions = &after["expressions"];
-    assert_eq!(expressions["expression"], json!({ "Column": "n" }));
-    assert_eq!(expressions["expression_2"], json!(5));
-    assert_eq!(
-        after["ui"]["unnamed"],
-        json!(["expression", "expression_2"])
-    );
-    Ok(())
-}
-
-#[test]
-fn nothing_is_let_go_where_it_came_from_nor_inside_or_around_it() -> Result {
-    let lifted = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
-    for near in [
-        "/args/predicates/1",
-        "/args/predicates",
-        "/args/predicates/1/Column",
-    ] {
-        let near = slot(in_node(1, near), Kind::Expression, Some((300, 0)));
-        assert_eq!(let_go(&lifted, &near, false)?, None);
-    }
-    Ok(())
-}
-
-#[test]
-fn a_copy_is_what_was_carried_holds_and_leaves_where_it_came_from_as_it_was() -> Result {
-    let empty = |takes| slot(in_node(0, "/args/m"), takes, None);
-    let copied = |carried: &Carried, takes| -> Result<Value> {
-        let after = made(carried, &empty(takes), true)?;
-        assert_eq!(after["nodes"][1], file()["nodes"][1]);
-        Ok(after["nodes"][0]["args"]["m"].clone())
-    };
-    assert_eq!(
-        copied(&name("is_long"), Kind::Expression)?,
-        json!({ "Column": "a" })
-    );
-    assert_eq!(copied(&name("far"), Kind::Value)?, json!(7));
-    // a plain value is its literal where an expression is taken
-    let literal = json!({ "Literal": { "Dyn": { "Int": 7 } } });
-    assert_eq!(copied(&name("far"), Kind::Expression)?, literal);
-    let lifted = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
-    assert_eq!(copied(&lifted, Kind::Expression)?, json!({ "Column": "a" }));
-    // what holds a hole is not copied
-    assert_eq!(let_go(&name("rate"), &empty(Kind::Expression), true)?, None);
     Ok(())
 }

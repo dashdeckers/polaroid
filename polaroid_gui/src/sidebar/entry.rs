@@ -36,18 +36,20 @@ pub fn view<'a>(
     let is_open = state
         .open
         .contains(name);
-    let grip = mouse_area(signed(Sign::Grip, false));
-    let (grip, says) = match is_ordered {
-        true => (
-            grip.on_press(Message::Grab(name.clone()))
-                .interaction(mouse::Interaction::Grab),
-            "Drag it up or down onto another line of its list to take that place, which is its \
-             place in the file too.",
-        ),
-        false => (
-            grip,
-            "It moves in its list while that is in the order of the file and nothing is searched.",
-        ),
+    let grip = mouse_area(signed(Sign::Grip, false))
+        .on_press(Message::Grab(name.clone()))
+        .interaction(mouse::Interaction::Grab);
+    let says = match is_ordered {
+        true => {
+            "Drag it onto the canvas to lay it there as a chip, onto a field to have that use \
+             it, or onto another line of its list to take that place, which is its place in \
+             the file too."
+        }
+        false => {
+            "Drag it onto the canvas to lay it there as a chip, or onto a field to have that \
+             use it. It moves in its list while that is in the order of the file and nothing \
+             is searched."
+        }
     };
     let named = match is_open {
         true => help.of(

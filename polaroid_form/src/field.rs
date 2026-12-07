@@ -19,6 +19,8 @@ pub struct Field {
     pub stands: Stands,
     /// Whether the place may hold null, so that it has a cross that clears it.
     pub may_be_null: bool,
+    /// Whether the place takes an expression, by its schema.
+    pub is_expr: bool,
     pub look: Look,
 }
 

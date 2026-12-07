@@ -57,7 +57,7 @@ fn big(editor: &Editor) -> Result<String> {
 }
 
 /// Returns the middle of what `editor` shows as `text`.
-fn seen(
+pub(crate) fn seen(
     editor: &Editor,
     text: &str,
 ) -> Result<(f32, f32)> {

@@ -4,10 +4,11 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use polaroid_edit::Edit;
+use polaroid_iced::View;
 use polaroid_work::Answer;
 
 use super::Mode;
-use crate::{Command, Key, card, glass, sidebar, tags};
+use crate::{Command, Key, card, carry, glass, sidebar, tags};
 
 /// What happens to the editor: an answer, an edit, a command, or what else a person does.
 #[derive(Clone, Debug, PartialEq)]
@@ -24,6 +25,10 @@ pub enum Message {
     Glass(glass::Message),
     /// Something happened in the sidebar.
     Sidebar(sidebar::Message),
+    /// Something happened to what the cursor carries.
+    Carry(carry::Message),
+    /// The canvas was panned or zoomed to this.
+    View(View),
     /// This mode was chosen on the switch of the bar.
     Mode(Mode),
     /// A person told the editor to do this, by a button or by its shortcut.

@@ -69,8 +69,18 @@ pub fn slotted(
             (*kind, put)
         }
     };
-    // an expression is no value, and a value stands where an expression is taken
-    if kind == Kind::Expression && slot.takes == Kind::Value {
+    // an expression is no value, a value stands where an expression is taken, and an entry
+    // does not name itself
+    let own = match &slot.place.root {
+        Root::File => slot
+            .place
+            .at
+            .keys()
+            .nth(1),
+        Root::Node(_) => None,
+    };
+    let is_own = own.is_some() && own.as_deref() == reference(&put).map(|named| named.name);
+    if is_own || (kind == Kind::Expression && slot.takes == Kind::Value) {
         return None;
     }
     let stands = held(document, around, &slot.place).filter(|stands| !stands.is_null());

@@ -1,6 +1,7 @@
 //! The canvas: the cards shown on a board, each ringed as its node stands, and their wires.
 
 mod chip;
+mod put;
 
 use iced::widget::space;
 use iced::{Vector, Widget};
@@ -8,8 +9,9 @@ use polaroid_core::Name;
 use polaroid_edit::Edit;
 use polaroid_iced::theme::Scheme;
 use polaroid_iced::{Board, Wire, board, card};
-use serde_json::{Value, json};
+use serde_json::Value;
 
+use self::put::{whole, wired};
 use crate::card::{self, Typing};
 use crate::sidebar::{self, Drawn};
 use crate::tags::Tags;
@@ -95,7 +97,7 @@ pub fn view<'a>(
                 let typed = typing
                     .as_ref()
                     .filter(|typing| typing.key == key);
-                card::view(facts, typed, &shown.frames, tags, chain, help)
+                card::view(facts, typed, &shown.frames, tags, chain, drawn.carry, help)
                     .map(move |message| Message::Card(key, message))
                     .boxed()
             });
@@ -134,6 +136,7 @@ pub fn view<'a>(
     };
     board(cards.chain(chips), content)
         .id(BOARD)
+        .on_view(Message::View)
         .on_move(move |lies, by| match &lies {
             Lies::Chip(name) => {
                 let chip = shown
@@ -165,36 +168,4 @@ pub fn view<'a>(
                 .iter()
                 .map(wire),
         )
-}
-
-/// Returns the edit that puts `values` at the places `at` of the node of `card`, in whole numbers.
-fn whole(
-    card: &Card,
-    at: [&str; 2],
-    values: [f32; 2],
-) -> Edit {
-    let put = |(at, value): (&str, f32)| card.put(at, Some(json!(value.round() as i64)));
-    let puts = at
-        .into_iter()
-        .zip(values)
-        .map(put);
-    Edit::All(puts.collect())
-}
-
-/// Returns the edit that has the input where `wire` ends read the frame it starts from.
-fn wired(
-    shown: &Shown,
-    wire: &Wire<Lies>,
-) -> Option<Edit> {
-    let ((from, output), (to, input)) = (&wire.from, &wire.to);
-    let frame = &shown
-        .cards
-        .get(&from.key()?)?
-        .outputs
-        .get(*output)?
-        .frame;
-    let to = shown
-        .cards
-        .get(&to.key()?)?;
-    Some(to.put(&format!("/inputs/{input}"), Some(json!(frame))))
 }
