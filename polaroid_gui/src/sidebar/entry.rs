@@ -8,6 +8,7 @@ use polaroid_iced::theme::{self, control, size, spacing};
 use polaroid_iced::{Sign, field, leave, signed};
 
 use super::{Drawn, List, Message, State, open};
+use crate::tags::{self, Carrier, Tags};
 
 /// How far what lies under the line of an entry is set in for each sign beside its name.
 const INDENT: f32 = control::S + spacing::XS;
@@ -20,7 +21,18 @@ pub fn view<'a>(
     name: &'a Name,
     is_ordered: bool,
 ) -> Element<'a, Message> {
-    let Drawn { state, help, .. } = drawn;
+    let Drawn {
+        state,
+        document,
+        help,
+        ..
+    } = drawn;
+    let tags = Tags {
+        state: drawn.tags,
+        document,
+    };
+    let carrier = Carrier::Name(name.clone());
+    let dots = tags::dots(&document.ui, &carrier.tags(document), &[]);
     let is_open = state
         .open
         .contains(name);
@@ -52,7 +64,8 @@ pub fn view<'a>(
                     .style(theme::container::section),
             )
             .on_double_click(Message::Toggle(name.clone())),
-            "Double-click it to lay it open, to rename it.",
+            "Double-click it to lay it open, to rename it. Right-click it to pick its tags, \
+             each a dot at its end.",
         ),
     };
     let line = row![
@@ -61,7 +74,8 @@ pub fn view<'a>(
             signed(Sign::Down, is_open).on_press(Message::Toggle(name.clone())),
             "Lays it open to rename it, or closes it.",
         ),
-        named,
+        tags::popped(named, tags, carrier, Message::Tags),
+        dots,
         help.of(
             signed(Sign::Cross, false).on_press(Message::Edit(list.put(name, None))),
             "Deletes it; what used it is left without one.",

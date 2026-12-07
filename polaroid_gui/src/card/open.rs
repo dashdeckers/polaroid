@@ -14,6 +14,7 @@ use super::ports::{inputs, outputs};
 use super::table::table;
 use super::{Message, Typing, block, plate};
 use crate::Card;
+use crate::tags::Tags;
 use crate::theme::tile::{GAP, PAD, PLATE};
 
 /// Returns `card` laid open: its head, what its block says, its ports, and what is wrong with it.
@@ -21,6 +22,7 @@ pub fn open<'a>(
     card: &'a Card,
     typed: Option<&'a Typing>,
     frames: &'a [FrameId],
+    tags: Tags<'a>,
     help: Help,
 ) -> Element<'a, Message> {
     let fine = |said: &'a Option<String>, style: fn(&Theme) -> text::Style| {
@@ -30,7 +32,7 @@ pub fn open<'a>(
         Some(said.boxed())
     };
     let top = row![
-        plate(),
+        plate(card, tags),
         controls(card, help),
         column![
             head(card, typed, help),

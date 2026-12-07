@@ -22,7 +22,7 @@ pub use self::collect::Mode;
 pub use self::message::Message;
 use self::message::{DELAY, LEAST, STEP};
 use crate::card::{self, Instruction, Typing};
-use crate::{File, Keys, Shown, Told, Undo, sidebar};
+use crate::{File, Keys, Shown, Told, Undo, sidebar, tags};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -55,6 +55,7 @@ pub struct Editor {
     scheme: &'static Scheme,
     help: Help,
     sidebar: sidebar::State,
+    tags: tags::State,
 }
 
 impl Editor {
@@ -83,6 +84,7 @@ impl Editor {
             scheme: &LIGHT,
             help: Help::default(),
             sidebar: sidebar::State::default(),
+            tags: tags::State::default(),
         };
         editor.show();
         let asks = iter::once(editor.opens()).chain(editor.ask());
@@ -125,6 +127,17 @@ impl Editor {
             Message::Named(Some(path)) => asks.push(self.name(path)),
             Message::Loaded(None) | Message::Named(None) => {}
             Message::Mode(mode) => self.mode = mode,
+            // tags are picked on a card and in the sidebar alike, so what happens to them is one
+            Message::Tags(message)
+            | Message::Sidebar(sidebar::Message::Tags(message))
+            | Message::Card(_, card::Message::Tags(message)) => {
+                let edit = self
+                    .tags
+                    .update(message, &self.document);
+                if let Some(edit) = edit {
+                    self.edit(&edit);
+                }
+            }
             Message::Sidebar(message) => {
                 let around = self.told.around();
                 let edit = self
@@ -162,12 +175,6 @@ impl Editor {
         asks.extend(self.ask());
         asks.extend(self.live());
         asks
-    }
-
-    /// Forgets what the runner told and held, as its process is ended.
-    fn end(&mut self) {
-        self.is_collecting = false;
-        self.told.forget();
     }
 
     /// Makes `edit`, the one way the file changes; one that is refused is said and changes nothing.

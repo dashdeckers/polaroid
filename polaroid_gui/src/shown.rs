@@ -2,6 +2,7 @@
 
 mod card;
 mod form;
+mod marks;
 mod places;
 mod ports;
 mod stands;
@@ -56,6 +57,10 @@ impl Shown {
             .enumerate()
             .zip(places(nodes))
             .map(card);
+        // each card with the tags it has through the names its node uses
+        let cards = cards
+            .zip(marks::through(document))
+            .map(|(card, through)| Card { through, ..card });
         let cards: IndexMap<Key, Card> = keys
             .iter()
             .copied()

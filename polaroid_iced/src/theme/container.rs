@@ -1,7 +1,7 @@
 //! The styles of what holds other things.
 
 use iced::widget::container::Style;
-use iced::{Theme, border};
+use iced::{Color, Theme, border};
 
 use super::elevation::outlined;
 use super::{Elevation, Scheme, radius, stroke};
@@ -38,6 +38,24 @@ pub fn lit(theme: &Theme) -> Style {
         )
         .width(stroke::THIN);
     Style::default().border(outline)
+}
+
+/// Returns the style of a dot of `hue`: filled with it, or a ring of it around nothing.
+pub fn dot(
+    hue: Color,
+    is_filled: bool,
+) -> impl Fn(&Theme) -> Style {
+    move |_| {
+        let ring = border::rounded(radius::FULL)
+            .color(hue)
+            .width(stroke::MEDIUM);
+        match is_filled {
+            true => Style::default()
+                .background(hue)
+                .border(border::rounded(radius::FULL)),
+            false => Style::default().border(ring),
+        }
+    }
 }
 
 /// Returns the style of what is said of a thing under the cursor, which stands out over all.

@@ -48,6 +48,8 @@ pub struct Card {
     pub is_stopped: bool,
     /// Its form where it is open; a tile has none.
     pub form: Form,
+    /// The tags it has through the names its node uses.
+    pub through: Vec<String>,
     /// The table of the output it shows, where it is open and the columns are told.
     pub table: Option<Table>,
 }
@@ -144,6 +146,7 @@ impl Card {
             shows,
             is_stopped: is_set("stopped"),
             form,
+            through: Vec::new(),
             table,
         }
     }

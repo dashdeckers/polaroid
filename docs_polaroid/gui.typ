@@ -528,7 +528,9 @@ those of a selection, of groups and of menus come with them.
 
 == The sidebar <gui-sidebar>
 
-#snip("../polaroid_gui/src/sidebar.rs", item("State"), item("Message"), item("view"))
+#snip("../polaroid_gui/src/sidebar/state.rs", item("State"), item("Message"))
+
+#snip("../polaroid_gui/src/sidebar.rs", item("Drawn"), item("view"))
 
 #snip("../polaroid_gui/src/sidebar/list.rs", item("List"), item("line"), item("names"))
 
@@ -561,7 +563,7 @@ shown, what is searched for, which entries lie open, and a name or a drag that i
 
 === An entry <gui-entry>
 
-#snip("../polaroid_gui/src/sidebar.rs", item("update"))
+#snip("../polaroid_gui/src/sidebar/state.rs", item("update"))
 
 #snip("../polaroid_gui/src/sidebar/entry.rs", item("view"), item("named"))
 
@@ -624,6 +626,64 @@ shown is made, as a card's is.
   #example("gui/value.rs", "an_open_entry_says_who_uses_it_each_once")
 - *An open value and an open expression are pictured,* for the eye.
   #example("gui/value.rs", "an_open_value_and_an_open_expression_are_pictured")
+
+== Tags <gui-tags>
+
+#snip("../polaroid_gui/src/tags.rs", item("Carrier"), item("place"), item("tags"), item("carriers"), item("all"), item("color"))
+
+#snip("../polaroid_gui/src/tags/edit.rs", item("ticked"), item("retagged"), item("repainted"))
+
+#snip("../polaroid_gui/src/tags/state.rs", item("State"), item("Message"), item("update"))
+
+A tag is a word that a name or a node of the file carries, for a person to find and to mark
+things by. A node keeps its tags in its own `ui`, and the file keeps those of an expression,
+a value or a group in its `ui` by the name, with the colour of each tag. Tags are not held
+anywhere else: which tags there are is read from what carries them, so a tag is there while
+something carries it and gone with the last. A change of tags is an edit of `ui` alone
+(@edit): it is undone, it leaves the file unsaved, and it asks no check.
+
+#snip("../polaroid_gui/src/tags/picker.rs", item("picker"), item("popped"))
+
+#snip("../polaroid_gui/src/tags/dots.rs", item("dot"), item("dots"))
+
+#snip("../polaroid_gui/src/shown/marks.rs", item("through"))
+
+- *A right press on the name of an entry opens the picker of its tags, and a press beside
+  closes it.* The picker is iced's popover under what was pressed: a tick for each tag in
+  use, and a field for a new one.
+  #example("gui/tags.rs", "a_right_press_on_the_name_of_an_entry_opens_the_picker_of_its_tags_and_a_press_beside_closes_it")
+- *A tag new to the file takes the hue the fewest tags have,* of a palette of nine, and of
+  those the first.
+  #example("gui/tags.rs", "a_tag_new_to_the_file_takes_the_hue_the_fewest_tags_have")
+- *A tag that nothing carries any more leaves the file with its colour.*
+  #example("gui/tags.rs", "a_tag_that_nothing_carries_any_more_leaves_the_file_with_its_colour")
+- *A change of tags asks no check, leaves the file unsaved, and is undone.*
+  #example("gui/tags.rs", "a_change_of_tags_asks_no_check_and_leaves_the_file_unsaved_and_is_undone")
+- *A card is tagged at a right press on its plate, and keeps its tags in its own `ui`.* Each
+  is a dot in the corner of the plate.
+  #example("gui/tags.rs", "a_card_is_tagged_at_a_right_press_on_its_plate_and_keeps_its_tags_in_its_own_ui")
+- *A card has the tags of the names its node uses,* each a hollow dot beside its own, worked
+  out when what is shown is made.
+  #example("gui/tags.rs", "a_card_has_the_tags_of_the_names_its_node_uses")
+- *An entry that is renamed keeps its tags:* the edit that renames it carries them.
+  #example("gui/tags.rs", "an_entry_that_is_renamed_keeps_its_tags")
+- *The search finds an entry by a tag it carries.*
+  #example("gui/tags.rs", "the_search_finds_an_entry_by_a_tag_it_carries")
+
+#snip("../polaroid_gui/src/tags/list.rs", item("list"))
+
+The button beside the search lists the tags in use over what the file names, each with how
+many carry it.
+
+- *The tags of the file are listed, and one named anew is called so everywhere* it is
+  carried, with its colour.
+  #example("gui/tags.rs", "the_tags_of_the_file_are_listed_and_one_named_anew_is_called_so_everywhere")
+- *A tag is not named as another or as nothing.*
+  #example("gui/tags.rs", "a_tag_is_not_named_as_another_or_as_nothing")
+- *The dot of a listed tag gives it the next hue, and its cross takes it off everything.*
+  #example("gui/tags.rs", "the_dot_of_a_listed_tag_gives_it_the_next_hue_and_its_cross_takes_it_off_everything")
+- *The picker of a card and the list of tags are pictured,* for the eye.
+  #example("gui/tags.rs", "the_picker_of_a_card_and_the_list_of_tags_are_pictured")
 
 == The log <gui-log>
 

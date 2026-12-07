@@ -9,7 +9,7 @@ mod table;
 mod tile;
 
 use iced::widget::text::{Ellipsis, Wrapping};
-use iced::widget::{Button, Container, Space, Text, container, row, space, text};
+use iced::widget::{Button, Text, container, row, text};
 use iced::{Center, Element, Fill, FillPortion, Widget, padding};
 use polaroid_core::{FrameId, Pointer};
 use polaroid_edit::Edit;
@@ -22,6 +22,7 @@ use self::controls::kept;
 pub use self::form::form;
 use self::open::open;
 use self::tile::tile;
+use crate::tags::{self, Carrier, Tags};
 use crate::theme::card::{CONTROL, LABEL};
 use crate::theme::tile::{GAP, PLATE};
 use crate::told::PAGE;
@@ -42,6 +43,8 @@ pub enum Message {
     Left,
     /// Its table asked for this.
     Asked(Asked),
+    /// This happened to its tags, which is the editor's to take in.
+    Tags(tags::Message),
 }
 
 /// What a card has the editor do.
@@ -83,8 +86,8 @@ pub fn update(
                 len: PAGE.max(rows.len()),
             }));
         }
-        // a copy and the row of a plot come with later steps
-        Message::Asked(_) => {}
+        // a copy and the row of a plot come with later steps, and tags are the editor's
+        Message::Asked(_) | Message::Tags(_) => {}
         Message::Typed(text) => *typing = typed(None, text),
         Message::Wrote(at, text, edit) => {
             *typing = typed(Some(at), text);
@@ -113,20 +116,37 @@ pub fn view<'a>(
     card: &'a Card,
     typed: Option<&'a Typing>,
     frames: &'a [FrameId],
+    tags: Tags<'a>,
     help: Help,
 ) -> Element<'a, Message> {
     match card.is_open {
-        true => open(card, typed, frames, help),
-        false => tile(card, help),
+        true => open(card, typed, frames, tags, help),
+        false => tile(card, tags, help),
     }
 }
 
-/// Returns the plate of a card, which stands at the same place on its tile and laid open.
-fn plate() -> Container<'static, Space> {
-    container(space())
+/// Returns the plate of `card`, which stands at the same place on its tile and laid open: in
+/// its corner a dot for each tag, and under it the picker of them at a right press.
+fn plate<'a>(
+    card: &'a Card,
+    tags: Tags<'a>,
+) -> Element<'a, Message> {
+    let carrier = Carrier::Node(card.spot.clone());
+    let own = carrier.tags(tags.document);
+    let through: Vec<&str> = card
+        .through
+        .iter()
+        .map(String::as_str)
+        .filter(|tag| !own.contains(tag))
+        .collect();
+    let plate = container(tags::dots(&tags.document.ui, &own, &through))
         .width(PLATE.width)
         .height(PLATE.height)
-        .style(theme::container::section)
+        .align_right(PLATE.width)
+        .align_bottom(PLATE.height)
+        .padding(spacing::XS)
+        .style(theme::container::section);
+    tags::popped(plate, tags, carrier, Message::Tags)
 }
 
 /// Returns one line of `written` that is cut short, as the name of a block and an id are.

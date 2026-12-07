@@ -108,4 +108,10 @@ impl Editor {
             .go(is_back, &mut self.document, &mut self.keys);
         self.revision += u64::from(is_gone);
     }
+
+    /// Forgets what the runner told and held, as its process is ended.
+    pub(super) fn end(&mut self) {
+        self.is_collecting = false;
+        self.told.forget();
+    }
 }

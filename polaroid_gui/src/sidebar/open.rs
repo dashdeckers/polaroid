@@ -21,6 +21,7 @@ pub fn view<'a>(
         document,
         values,
         help,
+        ..
     } = drawn;
     let written = state
         .written

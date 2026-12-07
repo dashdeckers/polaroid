@@ -6,6 +6,7 @@ use polaroid_iced::split;
 use polaroid_iced::theme::{self, size, spacing};
 
 use super::{Editor, Message};
+use crate::tags::Tags;
 use crate::{canvas, sidebar, toolbar};
 
 impl Editor {
@@ -32,10 +33,15 @@ impl Editor {
         let foot = container(foot)
             .padding(spacing::S)
             .width(Fill);
+        let tags = Tags {
+            state: &self.tags,
+            document: &self.document,
+        };
         let drawn = sidebar::Drawn {
             state: &self.sidebar,
             document: &self.document,
             values: &self.shown.values,
+            tags: &self.tags,
             help: self.help,
         };
         column![
@@ -50,7 +56,7 @@ impl Editor {
             ),
             split(
                 sidebar::view(drawn).map(Message::Sidebar),
-                canvas::view(&self.shown, &self.typing, self.scheme, self.help)
+                canvas::view(&self.shown, &self.typing, tags, self.scheme, self.help)
             )
             .shown(
                 self.sidebar

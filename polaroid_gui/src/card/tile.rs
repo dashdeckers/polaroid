@@ -9,14 +9,20 @@ use polaroid_iced::{Help, told};
 use super::controls::controls;
 use super::{Message, block, line, plate};
 use crate::Card;
+use crate::tags::Tags;
 use crate::theme::tile::{GAP, PAD};
 
 /// Returns the tile of `card`, which says what is wrong with its node under a resting cursor.
-pub fn tile(
-    card: &Card,
+pub fn tile<'a>(
+    card: &'a Card,
+    tags: Tags<'a>,
     help: Help,
-) -> Element<'_, Message> {
-    let top = row![plate(), controls(card, help)].spacing(GAP);
+) -> Element<'a, Message> {
+    let top = row![
+        plate(card, tags),
+        controls(card, help)
+    ]
+    .spacing(GAP);
     // an id is told from the next by how it ends as much as by how it starts
     let id = line(card.id.as_str()).ellipsis(Ellipsis::Middle);
     let tile = container(column![top, block(card), id].spacing(spacing::XXS))

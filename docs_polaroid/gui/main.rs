@@ -14,6 +14,7 @@ mod open;
 mod run;
 mod shown;
 mod sidebar;
+mod tags;
 mod undo;
 mod value;
 

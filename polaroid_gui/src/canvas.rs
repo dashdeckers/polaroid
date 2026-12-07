@@ -8,6 +8,7 @@ use polaroid_iced::{Board, Help, Wire, board, card};
 use serde_json::{Value, json};
 
 use crate::card::{self, Typing};
+use crate::tags::Tags;
 use crate::theme::card::LEAST;
 use crate::theme::tile::SIZE;
 use crate::theme::{self};
@@ -20,6 +21,7 @@ pub const BOARD: &str = "canvas";
 pub fn view<'a>(
     shown: &'a Shown,
     typing: &'a Option<Typing>,
+    tags: Tags<'a>,
     scheme: &Scheme,
     help: Help,
 ) -> Board<'a, Key, Message> {
@@ -48,7 +50,7 @@ pub fn view<'a>(
             .cards
             .get(&key)
         {
-            Some(facts) => card::view(facts, typed, &shown.frames, help)
+            Some(facts) => card::view(facts, typed, &shown.frames, tags, help)
                 .map(move |message| Message::Card(key, message))
                 .boxed(),
             None => space().boxed(),

@@ -1,5 +1,7 @@
 //! A list of the sidebar as it is drawn: its head, and under it its entries that the search finds.
 
+use std::iter;
+
 use iced::widget::{button, column, row, space, text};
 use iced::{Center, Element, Fill, Widget};
 use polaroid_core::{Name, Pointer};
@@ -9,16 +11,24 @@ use polaroid_iced::theme::{self, control, size, spacing};
 use serde_json::Value;
 
 use super::{Drawn, List, Message, entry};
+use crate::tags::Carrier;
 
-/// Checks whether `name` has every word of `query`, in either case.
-pub fn finds(
+/// Checks whether every word of `query` is in one of `texts`, in either case.
+pub fn finds<'a>(
     query: &str,
-    name: &str,
+    texts: impl IntoIterator<Item = &'a str>,
 ) -> bool {
-    let name = name.to_lowercase();
+    let texts: Vec<String> = texts
+        .into_iter()
+        .map(str::to_lowercase)
+        .collect();
     query
         .split_whitespace()
-        .all(|word| name.contains(&word.to_lowercase()))
+        .all(|word| {
+            texts
+                .iter()
+                .any(|text| text.contains(&word.to_lowercase()))
+        })
 }
 
 /// Returns `list` as it is `drawn`: its head, and under it each entry that the search finds.
@@ -71,7 +81,10 @@ pub fn view<'a>(
     let mut names: Vec<&Name> = list
         .names(document)
         .into_iter()
-        .filter(|name| finds(&state.query, name.as_str()))
+        .filter(|name| {
+            let tags = Carrier::Name((*name).clone()).tags(document);
+            finds(&state.query, iter::once(name.as_str()).chain(tags))
+        })
         .collect();
     if is_sorted {
         names.sort_by_key(|name| {

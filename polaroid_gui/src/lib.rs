@@ -10,6 +10,7 @@ pub mod log;
 mod run;
 mod shown;
 pub mod sidebar;
+pub mod tags;
 pub mod theme;
 mod told;
 pub mod toolbar;
