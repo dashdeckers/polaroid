@@ -82,6 +82,15 @@ impl File {
         self.allow.clone()
     }
 
+    /// Takes `plugin` off those allowed with it.
+    pub fn disallow(
+        &mut self,
+        plugin: &str,
+    ) {
+        self.allow
+            .retain(|allowed| allowed != plugin);
+    }
+
     /// Checks whether `document` is not what the disk holds: one changed since, or never written.
     pub fn is_unsaved(
         &self,

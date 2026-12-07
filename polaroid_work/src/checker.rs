@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 
 use polaroid_core::names::Names;
 use polaroid_core::{Document, Kernels, NodeId, Pipeline, Registry, check};
-use polaroid_library::{Plugins, Refused, directory, plugins};
+use polaroid_library::{Plugins, Refused, directory, plugins, trusted};
+use polaroid_trust::User;
 
 use crate::answer::Answer;
 use crate::check::Check;
@@ -23,7 +24,7 @@ impl Worker {
         let mut registry = Registry::new(self.blocks.clone());
         let (libraries, unused, kernels) = match &self.user {
             Ok(user) => match plugins(user, file.as_deref(), allow, &mut registry) {
-                Ok(found) => (libraries(&found), unused(&found), found.kernels),
+                Ok(found) => (libraries(&found, user), unused(&found), found.kernels),
                 Err(unallowable) => return Answer::Refused(unallowable.to_string()),
             },
             Err(why) => (Vec::new(), vec![why.clone()], Kernels::default()),
@@ -75,7 +76,10 @@ impl Worker {
 }
 
 /// Returns how each plugin found stands: loaded, waiting for a person, or refused and why.
-fn libraries(found: &Plugins) -> Vec<Library> {
+fn libraries(
+    found: &Plugins,
+    user: &User,
+) -> Vec<Library> {
     let standing = |(waits, load): (&bool, &Result<_, Refused>)| match (waits, load) {
         (true, _) => Standing::Waiting,
         (false, Ok(_)) => Standing::Loaded,
@@ -100,6 +104,10 @@ fn libraries(found: &Plugins) -> Vec<Library> {
                 .name()
                 .to_owned(),
             standing,
+            asked: plugin
+                .library()
+                .filter(|_| !trusted(user, plugin.directory()))
+                .map(Path::to_path_buf),
         })
         .collect()
 }

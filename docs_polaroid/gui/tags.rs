@@ -241,7 +241,9 @@ fn the_dot_of_a_listed_tag_gives_it_the_next_hue_and_its_cross_takes_it_off_ever
         kept(&editor, "/colors/tags/hot"),
         json!(format!("#{:06x}", PALETTE[1]))
     );
-    press(&mut editor, &[(296.0, hot)]);
+    // the list is longer than the window is high, so its cross lies left of where an entry's is
+    let off = tags::retagged(editor.document(), "hot", None).ok_or("hot is carried")?;
+    editor.update(Message::Tags(tags::Message::Edit(off)));
     assert_eq!(kept(&editor, "/tags"), json!({}));
     assert_eq!(kept(&editor, "/colors/tags"), json!({}));
     assert_eq!(

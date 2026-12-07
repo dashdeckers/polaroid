@@ -1,9 +1,10 @@
-//! The sidebar: what the file names, in four lists, and a search over them.
+//! The sidebar: what the file names, in four lists, a search over them, and the plugins found.
 
 mod entry;
 mod list;
 mod listed;
 mod open;
+mod plugins;
 mod state;
 
 use iced::widget::{button, column, container, mouse_area, row, scrollable, text};
@@ -13,6 +14,7 @@ use polaroid_core::{Document, Name};
 use polaroid_iced::theme::field::{PAD, Tone};
 use polaroid_iced::theme::{self, size, spacing};
 use polaroid_iced::{Help, Sign, field, signed};
+use polaroid_work::Known;
 
 pub use self::list::List;
 pub use self::listed::finds;
@@ -27,6 +29,8 @@ pub struct Drawn<'a> {
     pub document: &'a Document,
     pub values: &'a IndexMap<Name, Form>,
     pub tags: &'a tags::State,
+    /// What the workers know of the file's surroundings, once one told.
+    pub known: Option<&'a Known>,
     pub help: Help,
 }
 
@@ -73,9 +77,13 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
     let listed = state
         .is_listing
         .then(|| tags::list(tags, &state.query).map(Message::Tags));
+    let plugins = drawn
+        .known
+        .map(|known| plugins::view(known, &state.query, help));
     let lists = column![
         listed,
-        column(lists).spacing(spacing::M)
+        column(lists).spacing(spacing::M),
+        plugins
     ]
     .spacing(spacing::M);
     let lists = scrollable(lists).spacing(spacing::XS);

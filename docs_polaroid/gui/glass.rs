@@ -3,12 +3,13 @@
 use iced::Color;
 use polaroid_edit::List;
 use polaroid_gui::glass::{self, Mark, Role};
-use polaroid_gui::tags::PALETTE;
-use polaroid_gui::{Editor, Keys, Message};
+use polaroid_gui::tags::{self, PALETTE};
+use polaroid_gui::{Command, Editor, Keys, Message, catalog, sidebar};
 use polaroid_iced::theme::{Scheme, light};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{is_alike, shot, simulator};
+use crate::mode::says;
 use crate::sidebar::named;
 use crate::{Result, document, opened, press};
 
@@ -133,6 +134,24 @@ fn a_mark_ticked_again_rings_nothing_any_more() -> Result {
     let kept = || [Mark::Role(Role::Kept)];
     assert_ne!(ringed(&mut editor, kept()), [vec![], vec![]]);
     assert_eq!(ringed(&mut editor, kept()), [vec![], vec![]]);
+    Ok(())
+}
+
+#[test]
+fn the_categories_are_listed_under_the_tags_and_the_dot_of_one_gives_it_a_hue_the_file_keeps()
+-> Result {
+    let (mut editor, _) = opened(marked())?;
+    editor.update(Message::Command(Command::Names));
+    editor.update(Message::Sidebar(sidebar::Message::Listing));
+    assert!(says(&editor, "Filter") && says(&editor, "Other"));
+    let filter = || [Mark::Category("Filter")];
+    assert_eq!(ringed(&mut editor, filter()), [vec![], vec![hue(6)]]);
+    let next = tags::repainted(editor.document(), catalog::KIND, "Filter");
+    editor.update(Message::Tags(tags::Message::Edit(next)));
+    let kept = &editor.document().ui["colors"]["categories"]["Filter"];
+    assert_eq!(*kept, json!(format!("#{:06x}", PALETTE[0])));
+    ringed(&mut editor, filter());
+    assert_eq!(ringed(&mut editor, filter()), [vec![], vec![hue(0)]]);
     Ok(())
 }
 

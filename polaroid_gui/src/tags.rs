@@ -25,6 +25,8 @@ pub const PALETTE: [u32; 9] = [
 ];
 
 /// The colour of a tag whose colour the file does not write.
+/// The kind that the `ui` of a file keeps the colours of tags under.
+pub const TAGS: &str = "tags";
 pub const GREY: Color = Color::from_rgb8(0x80, 0x80, 0x80);
 
 /// What carries tags: an expression, a value or a group by its name, or a node where it stands.
@@ -129,17 +131,23 @@ pub fn all(document: &Document) -> BTreeMap<&str, usize> {
     all
 }
 
-/// Returns the colour of `tag` as the `ui` of the file writes it, `#rrggbb`, or grey.
+/// Returns the colour that `ui` keeps for `name` among its `kind`, written `#rrggbb`.
+pub fn kept(
+    ui: &Value,
+    kind: &str,
+    name: &str,
+) -> Option<Color> {
+    let written = ui["colors"][kind][name]
+        .as_str()?
+        .strip_prefix('#')?;
+    let packed = u32::from_str_radix(written, 16).ok()?;
+    Some(Color::from_packed_rgb8(packed))
+}
+
+/// Returns the colour of `tag` as the `ui` of the file keeps it, or grey.
 pub fn color(
     ui: &Value,
     tag: &str,
 ) -> Color {
-    let read = |written: &str| {
-        let packed = u32::from_str_radix(written.strip_prefix('#')?, 16).ok()?;
-        Some(Color::from_packed_rgb8(packed))
-    };
-    ui["colors"]["tags"][tag]
-        .as_str()
-        .and_then(read)
-        .unwrap_or(GREY)
+    kept(ui, TAGS, tag).unwrap_or(GREY)
 }

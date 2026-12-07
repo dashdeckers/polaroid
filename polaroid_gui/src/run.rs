@@ -14,12 +14,13 @@ use jiff::Zoned;
 use polaroid_core::Document;
 use polaroid_iced::board::fit;
 use polaroid_iced::theme;
+use polaroid_trust::User;
 use polaroid_work::{Answer, Ask, Child};
 
 use crate::canvas::BOARD;
 use crate::file::asked;
 use crate::log::{self, told};
-use crate::{Command, Editor, Log, Message};
+use crate::{Command, Editor, Log, Message, sidebar};
 
 /// What happens to the window: something of the editor's, or what the worker of a number told.
 #[derive(Clone, Debug)]
@@ -32,17 +33,21 @@ enum Event {
 struct Window {
     editor: Editor,
     program: PathBuf,
+    /// The person's directory, where a word on a plugin is written, or why there is none.
+    user: Result<User, String>,
     workers: Vec<(u64, Child)>,
     /// How many workers were started, which numbers the next.
     started: u64,
     log: Log,
 }
 
-/// Runs the window on `document`, the pipeline file at `path`, with the plugins `allow` allowed.
+/// Runs the window on `document`, the pipeline file at `path`, with the plugins `allow` allowed
+/// and the directory of `user` to write a word on a plugin into.
 pub fn run(
     document: Document,
     path: PathBuf,
     allow: Vec<String>,
+    user: Result<User, String>,
 ) -> Result<(), String> {
     let program = env::current_exe()
         .map_err(|e| format!("the program cannot find itself to start its worker: {e}"))?;
@@ -52,6 +57,7 @@ pub fn run(
         let mut window = Window {
             editor,
             program: program.clone(),
+            user: user.clone(),
             workers: Vec::new(),
             started: 0,
             log: begun(),
@@ -84,6 +90,22 @@ fn update(
     event: Event,
 ) -> Task<Event> {
     let message = match event {
+        // a person's word on a plugin is written here, and the editor is told how that went
+        Event::Editor(Message::Sidebar(sidebar::Message::Trust(plugin, library, is_allowed))) => {
+            let user = window
+                .user
+                .as_ref()
+                .map_err(String::clone);
+            let done = user.and_then(|user| match is_allowed {
+                true => user
+                    .allow(&library)
+                    .map(drop),
+                false => user
+                    .forget(&library)
+                    .map(drop),
+            });
+            Message::Trusted(plugin, is_allowed, done)
+        }
         Event::Editor(message) => message,
         Event::Told(worker, told) if window.keeps(worker) => Message::Told(told),
         // a worker that was ended tells no more, whatever was on its way

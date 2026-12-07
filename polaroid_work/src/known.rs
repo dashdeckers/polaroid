@@ -1,5 +1,7 @@
 //! What a worker can offer once a file's plugins are decided: blocks, groups, kernels, plugins.
 
+use std::path::PathBuf;
+
 use indexmap::IndexMap;
 use polaroid_core::{Group, Kernels, Registry};
 use serde::{Deserialize, Serialize};
@@ -91,6 +93,8 @@ pub struct Offer {
 pub struct Library {
     pub name: String,
     pub standing: Standing,
+    /// Its library where a person decides on it: none where it loads by itself or has none.
+    pub asked: Option<PathBuf>,
 }
 
 /// How a plugin stands: loaded, waiting for a person's word, or refused and why.

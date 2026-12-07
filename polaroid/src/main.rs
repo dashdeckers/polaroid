@@ -69,8 +69,8 @@ fn main() -> ExitCode {
         (Ok(Command::Help), _) => print::out(USAGE),
         (Ok(Command::Version), _) => print::out(&print::version()),
         (Ok(Command::HandOver { file }), _) => hand_over::hand_over(&file, &registry),
-        // the window's worker finds the user directory itself, and says so if there is none
-        (Ok(Command::Gui { file, allow }), _) => gui::gui(file, allow),
+        // the window opens with no user directory too: its sidebar says why it has no plugin
+        (Ok(Command::Gui { file, allow }), user) => gui::gui(file, allow, user.clone()),
         (Ok(_), Err(why)) => {
             print::err(why);
             Status::Failed

@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use crate::Card;
 use crate::catalog::{self, CATEGORIES, OTHER};
-use crate::tags::{self, Carrier, GREY, PALETTE};
+use crate::tags::{self, Carrier, PALETTE};
 
 /// What a node is to a Run: what it keeps, where it stops, what it reads and what it writes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -42,13 +42,7 @@ impl Mark {
         };
         match self {
             Mark::Tag(tag) => (tag, tags::color(ui, tag)),
-            // a category has the hue at its place from the last, where tags take theirs last
-            Mark::Category(category) => {
-                let at = CATEGORIES
-                    .iter()
-                    .position(|(name, _)| name == category);
-                (category, at.map_or(GREY, |at| hue(PALETTE.len() - 1 - at)))
-            }
+            Mark::Category(category) => (category, catalog::color(ui, category)),
             Mark::Role(Role::Kept) => ("Kept in memory", hue(2)),
             Mark::Role(Role::Stopped) => ("Stopped", hue(3)),
             Mark::Role(Role::Source) => ("Source", hue(0)),

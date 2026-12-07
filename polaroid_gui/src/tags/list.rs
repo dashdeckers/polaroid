@@ -6,11 +6,12 @@ use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, size, spacing};
 use polaroid_iced::{Sign, field, leave, signed};
 
-use super::{Message, Tags, all, color, dot, repainted, retagged};
+use super::{Message, TAGS, Tags, all, color, dot, repainted, retagged};
+use crate::catalog::{self, CATEGORIES, OTHER};
 use crate::sidebar::finds;
 
-/// Returns a line for each tag in use that `query` finds: its dot, its name, how many carry it,
-/// and its cross.
+/// Returns a line for each tag in use that `query` finds, with its dot, its name, how many carry
+/// it and its cross; and under them one for each category of blocks, with its dot.
 pub fn list<'a>(
     tags: Tags<'a>,
     query: &str,
@@ -34,7 +35,7 @@ pub fn list<'a>(
                 .width(Fill);
             let hue = button(dot(color(&document.ui, tag), true))
                 .style(theme::button::icon)
-                .on_press(Message::Edit(repainted(document, tag)));
+                .on_press(Message::Edit(repainted(document, TAGS, tag)));
             let off = retagged(document, tag, None).map(Message::Edit);
             row![
                 hue,
@@ -46,7 +47,24 @@ pub fn list<'a>(
             .align_y(Center)
             .boxed()
         });
-    column(lines)
+    let categories = CATEGORIES
+        .iter()
+        .map(|(category, _)| *category)
+        .chain([OTHER])
+        .filter(|category| finds(query, [*category]))
+        .map(|category| {
+            let hue = button(dot(catalog::color(&document.ui, category), true))
+                .style(theme::button::icon)
+                .on_press(Message::Edit(repainted(document, catalog::KIND, category)));
+            row![
+                hue,
+                text(category).size(size::TEXT)
+            ]
+            .spacing(spacing::XS)
+            .align_y(Center)
+            .boxed()
+        });
+    column(lines.chain(categories))
         .spacing(spacing::XS)
         .boxed()
 }

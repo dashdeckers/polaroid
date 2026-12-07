@@ -32,6 +32,8 @@ pub enum Message {
     Loaded(Option<PathBuf>),
     /// Where a file with no place is to be written, or nowhere.
     Named(Option<PathBuf>),
+    /// A person's word on this plugin, to load it or not, was written, or why it could not be.
+    Trusted(String, bool, Result<(), String>),
     /// Delay's wait was dragged this many steps longer, or shorter where they are under none.
     Wait(i32),
     /// Delay waited for the file of this revision.

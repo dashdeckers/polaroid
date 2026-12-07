@@ -68,7 +68,9 @@ answer is all a menu and a form need, and it is the only time schemas cross.
   plugin that brings no kernel is still listed among the kernels, with why none of its name can
   be called.
   #example("work/open.rs", "an_opened_worker_knows_each_block_s_ports_and_schema_and_the_groups_of_the_user_s_plugins")
-- *A plugin beside the file waits for a person, and loads once `allow` names it.*
+- *A plugin beside the file waits for a person, and loads once `allow` names it.* It is told
+  with its library, which is a person's to allow or to forget; a plugin of the user's own
+  directory loads by itself and is told with none.
   #example("work/open.rs", "a_plugin_beside_the_file_waits_for_a_person_and_loads_once_allow_names_it")
 - *A name in `allow` that is no plugin beside the file refuses the open,* with the command
   line's sentence, and the worker stands as it stood.

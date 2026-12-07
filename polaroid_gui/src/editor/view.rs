@@ -47,6 +47,10 @@ impl Editor {
             document: &self.document,
             values: &self.shown.values,
             tags: &self.tags,
+            known: self
+                .told
+                .known
+                .as_ref(),
             help: self.help,
         };
         column![

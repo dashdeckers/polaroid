@@ -6,23 +6,30 @@ use polaroid_core::{Document, Pointer};
 use polaroid_edit::{Edit, Place, Root};
 use serde_json::{Value, json};
 
-use super::{Carrier, PALETTE, all, carriers};
+use super::{Carrier, PALETTE, TAGS, all, carriers};
 
 /// Writes a hue as a `ui` keeps it: `#rrggbb`.
 fn hex(hue: u32) -> Value {
     json!(format!("#{hue:06x}"))
 }
 
-/// Returns the edit that puts `hue` where the `ui` of the file keeps the colour of `tag`.
+/// Returns the edit that puts `hue` where the `ui` of the file keeps the colour of `name` of a
+/// `kind`.
 fn paint(
-    tag: &str,
+    kind: &str,
+    name: &str,
     hue: Option<Value>,
 ) -> Edit {
-    let place = Place {
-        root: Root::File,
-        at: Pointer::from("/ui/colors/tags").join(tag),
-    };
-    Edit::Put(place, hue)
+    let at = Pointer::from("/ui/colors")
+        .join(kind)
+        .join(name);
+    Edit::Put(
+        Place {
+            root: Root::File,
+            at,
+        },
+        hue,
+    )
 }
 
 /// Returns the edit by which `carrier` carries `tag`, or no longer: a tag new to the file takes
@@ -51,8 +58,8 @@ pub fn ticked(
         .min_by_key(having)
         .map(hex);
     let colour = match (is_on, all.get(tag)) {
-        (true, None) => Some(paint(tag, fresh)),
-        (false, Some(1)) if before.contains(&tag) => Some(paint(tag, None)),
+        (true, None) => Some(paint(TAGS, tag, fresh)),
+        (false, Some(1)) if before.contains(&tag) => Some(paint(TAGS, tag, None)),
         _ => None,
     };
     Edit::All(
@@ -90,29 +97,28 @@ pub fn retagged(
     let hue = &document.ui["colors"]["tags"][old];
     let moved = new
         .filter(|_| !hue.is_null())
-        .map(|new| paint(new, Some(hue.clone())));
+        .map(|new| paint(TAGS, new, Some(hue.clone())));
     Some(Edit::All(
         carried
-            .chain([paint(old, None)])
+            .chain([paint(TAGS, old, None)])
             .chain(moved)
             .collect(),
     ))
 }
 
-/// Returns the edit that gives `tag` the hue after its own in the palette.
+/// Returns the edit that gives `name` of a `kind` the hue after its own in the palette.
 pub fn repainted(
     document: &Document,
-    tag: &str,
+    kind: &str,
+    name: &str,
 ) -> Edit {
-    let held = &document.ui["colors"]["tags"][tag];
+    let held = &document.ui["colors"][kind][name];
     let next = PALETTE
         .iter()
         .position(|hue| hex(*hue) == *held)
         .map_or(0, |at| (at + 1) % PALETTE.len());
-    paint(
-        tag,
-        PALETTE
-            .get(next)
-            .map(|hue| hex(*hue)),
-    )
+    let hue = PALETTE
+        .get(next)
+        .map(|hue| hex(*hue));
+    paint(kind, name, hue)
 }

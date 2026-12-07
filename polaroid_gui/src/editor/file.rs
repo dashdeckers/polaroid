@@ -69,6 +69,22 @@ impl Editor {
         asks
     }
 
+    /// Opens the file anew in new workers, as a process that runs loads and unloads no plugin.
+    pub(super) fn reopen(
+        &mut self,
+        plugin: &str,
+        is_allowed: bool,
+    ) -> Vec<Ask> {
+        // a plugin that is unloaded is no longer allowed for this window alone either
+        if !is_allowed {
+            self.file
+                .disallow(plugin);
+        }
+        self.told = Told::default();
+        (self.is_checking, self.is_collecting) = (false, false);
+        vec![self.opens()]
+    }
+
     /// Loads the file at `path` in place of what is open; one that does not read is only said.
     pub(super) fn load(
         &mut self,

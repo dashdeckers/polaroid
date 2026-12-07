@@ -12,6 +12,7 @@ mod keys;
 mod log;
 mod mode;
 mod open;
+mod plugins;
 mod run;
 mod shown;
 mod sidebar;

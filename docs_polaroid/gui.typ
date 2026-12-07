@@ -687,7 +687,7 @@ many carry it.
 
 == The glass <gui-glass>
 
-#snip("../polaroid_gui/src/catalog.rs", item("CATEGORIES"), item("category"))
+#snip("../polaroid_gui/src/catalog.rs", item("CATEGORIES"), item("category"), item("color"))
 
 #snip("../polaroid_gui/src/glass/mark.rs", item("Role"), item("Mark"), item("line"), item("is_on"), item("listed"))
 
@@ -712,10 +712,50 @@ and a block the table has no line for, as a plugin's, is in "Other".
   #example("gui/glass.rs", "a_ticked_role_rings_what_is_kept_or_stopped_or_reads_no_frame_or_writes")
 - *A mark ticked again rings nothing any more.*
   #example("gui/glass.rs", "a_mark_ticked_again_rings_nothing_any_more")
+- *The categories are listed under the tags, and the dot of one gives it a hue the file
+  keeps,* in its `ui` as a tag's is; until then a category has a hue of its own, counted
+  from the end of the palette, where tags take theirs last.
+  #example("gui/glass.rs", "the_categories_are_listed_under_the_tags_and_the_dot_of_one_gives_it_a_hue_the_file_keeps")
 - *The glass is lit while a mark is ticked, and its menu opens at a press and closes beside.*
   #example("gui/glass.rs", "the_glass_is_lit_while_a_mark_is_ticked_and_its_menu_opens_at_a_press_and_closes_beside")
 - *The glass and the rings of its marks are pictured,* for the eye.
   #example("gui/glass.rs", "the_glass_and_the_rings_of_its_marks_are_pictured")
+
+== Plugins <gui-plugins>
+
+#snip("../polaroid_gui/src/sidebar/plugins.rs", item("view"))
+
+Below what the file names, the sidebar lists the plugins a worker found for the file, the
+same facts `polaroid plugins` prints: how each stands, the kernels it brings, and what was
+found that is no plugin. A plugin of the user's own directory loads by itself. One beside
+the file waits for a person's word, which is "load"; a loaded one has "unload", which
+forgets that word.
+
+- *The plugins found are listed below the rest, each with how it stands and its kernels.*
+  #example("gui/plugins.rs", "the_plugins_found_are_listed_below_the_rest_each_with_how_it_stands_and_its_kernels")
+- *A plugin that waits has "load", one loaded beside the file has "unload", and no other has
+  either.* The press tells the program the library and the word.
+  #example("gui/plugins.rs", "a_plugin_that_waits_has_load_and_one_loaded_beside_the_file_has_unload_and_no_other_has_either")
+
+The editor writes no permission and runs no plugin code. The program writes the word into
+the person's directory with `polaroid_trust` in its `update`, and tells the editor how that
+went.
+
+#snip("../polaroid_gui/src/editor/file.rs", item("reopen"))
+
+- *A word on a plugin that was written opens the file anew in new workers, and checks it.*
+  A library once loaded stays in a process until it ends, so both workers are ended and
+  started again, as for another file.
+  #example("gui/plugins.rs", "a_word_on_a_plugin_that_was_written_opens_the_file_anew_in_new_workers_and_checks_it")
+- *A plugin that is unloaded is no longer allowed for the window alone,* where `--allow`
+  named it as the window was opened.
+  #example("gui/plugins.rs", "a_plugin_that_is_unloaded_is_no_longer_allowed_for_the_window_alone")
+- *A word on a plugin that could not be written is said, and opens nothing.*
+  #example("gui/plugins.rs", "a_word_on_a_plugin_that_could_not_be_written_is_said_and_opens_nothing")
+- *A word on a plugin is a line of the log.*
+  #example("gui/plugins.rs", "a_word_on_a_plugin_is_a_line_of_the_log")
+- *The plugins of the sidebar are pictured,* for the eye.
+  #example("gui/plugins.rs", "the_plugins_of_the_sidebar_are_pictured")
 
 == The log <gui-log>
 

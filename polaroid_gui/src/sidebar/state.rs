@@ -1,6 +1,7 @@
 //! What the sidebar keeps that the file does not, and what happens in it.
 
 use std::collections::BTreeSet;
+use std::path::PathBuf;
 
 use polaroid_core::{Document, Name, Pointer};
 use polaroid_edit::{Around, Edit, free_name};
@@ -55,6 +56,8 @@ pub enum Message {
     Listing,
     /// This happened to tags, which is the editor's to take in.
     Tags(tags::Message),
+    /// A person's word on the library of this plugin: true to load it, false to forget that.
+    Trust(String, PathBuf, bool),
 }
 
 impl Default for State {
@@ -113,8 +116,8 @@ impl State {
                 return edit;
             }
             Message::Listing => self.is_listing ^= true,
-            // a form tells nothing else, and what happens to tags the editor takes in
-            Message::Form(..) | Message::Tags(_) => {}
+            // a form tells nothing else, tags are the editor's, a word on a plugin the program's
+            Message::Form(..) | Message::Tags(_) | Message::Trust(..) => {}
             // a name that is empty or another's stays in the field, and renames nothing
             Message::Entered => {
                 let (from, to, _) = self

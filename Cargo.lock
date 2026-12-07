@@ -4250,6 +4250,7 @@ dependencies = [
  "polaroid_edit",
  "polaroid_form",
  "polaroid_iced",
+ "polaroid_trust",
  "polaroid_work",
  "polars",
  "rfd",

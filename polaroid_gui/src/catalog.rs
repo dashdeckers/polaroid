@@ -1,5 +1,13 @@
 //! The catalog: the category of each block the editor knows, and "Other" for the rest.
 
+use iced::Color;
+use serde_json::Value;
+
+use crate::tags::{GREY, PALETTE, kept};
+
+/// The kind that the `ui` of a file keeps the colours of categories under.
+pub const KIND: &str = "categories";
+
 /// The categories in the order a list shows them, each with its blocks.
 pub const CATEGORIES: [(&str, &[&str]); 5] = [
     (
@@ -62,4 +70,22 @@ pub fn category(block: &str) -> &'static str {
         .iter()
         .find(|(_, blocks)| blocks.contains(&block))
         .map_or(OTHER, |(category, _)| category)
+}
+
+/// Returns the colour of `category`: the one `ui` keeps, else the hue at its place from the last
+/// of the palette, where tags take theirs last.
+pub fn color(
+    ui: &Value,
+    category: &str,
+) -> Color {
+    let own = || {
+        let at = CATEGORIES
+            .iter()
+            .position(|(name, _)| *name == category)?;
+        let hue = PALETTE.get(PALETTE.len() - 1 - at)?;
+        Some(Color::from_packed_rgb8(*hue))
+    };
+    kept(ui, KIND, category)
+        .or_else(own)
+        .unwrap_or(GREY)
 }

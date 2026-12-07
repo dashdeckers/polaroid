@@ -14,6 +14,7 @@ fn library(
     Library {
         name: name.to_owned(),
         standing,
+        asked: None,
     }
 }
 
@@ -81,13 +82,23 @@ fn a_plugin_beside_the_file_waits_for_a_person_and_loads_once_allow_names_it() -
     let scratch = Scratch::new()?;
     scratch.install()?;
     let (_, waiting) = scratch.opened(&[])?;
-    assert_eq!(
-        waiting.libraries,
-        [library(
-            "utils",
-            Standing::Waiting
-        )]
+    // its library is a person's to decide on, which one of the user's own directory is not
+    let asked = waiting
+        .libraries
+        .first()
+        .and_then(|utils| utils.asked.clone());
+    let beside = scratch.path("work/plugins/utils");
+    assert!(
+        asked
+            .as_ref()
+            .is_some_and(|asked| asked.starts_with(&beside)),
+        "{asked:?}"
     );
+    let utils = |standing| Library {
+        asked: asked.clone(),
+        ..library("utils", standing)
+    };
+    assert_eq!(waiting.libraries, [utils(Standing::Waiting)]);
     assert!(
         waiting
             .kernels
@@ -95,13 +106,7 @@ fn a_plugin_beside_the_file_waits_for_a_person_and_loads_once_allow_names_it() -
             .all(|(_, options)| options.is_err())
     );
     let (_, allowed) = scratch.opened(&["utils"])?;
-    assert_eq!(
-        allowed.libraries,
-        [library(
-            "utils",
-            Standing::Loaded
-        )]
-    );
+    assert_eq!(allowed.libraries, [utils(Standing::Loaded)]);
     assert!(
         !allowed
             .kernels

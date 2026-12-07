@@ -2,6 +2,8 @@
 
 use std::path::PathBuf;
 
+use polaroid_trust::User;
+
 use crate::opened::loaded;
 use crate::print::{self, Status};
 
@@ -9,12 +11,13 @@ use crate::print::{self, Status};
 pub fn gui(
     file: PathBuf,
     allow: Vec<String>,
+    user: Result<User, String>,
 ) -> Status {
     let document = match loaded(&file) {
         Ok(document) => document,
         Err(status) => return status,
     };
-    match polaroid_gui::run(document, file, allow) {
+    match polaroid_gui::run(document, file, allow, user) {
         Ok(()) => Status::Done,
         Err(why) => {
             print::err(&why);

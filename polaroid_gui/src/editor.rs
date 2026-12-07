@@ -123,6 +123,10 @@ impl Editor {
             Message::Loaded(Some(path)) => asks = self.load(path),
             Message::Named(Some(path)) => asks.push(self.name(path)),
             Message::Loaded(None) | Message::Named(None) => {}
+            Message::Trusted(_, _, Err(why)) => self.said = Some(why),
+            Message::Trusted(plugin, is_allowed, Ok(())) => {
+                asks = self.reopen(&plugin, is_allowed);
+            }
             Message::Mode(mode) => self.mode = mode,
             Message::Glass(message) => self
                 .glass
