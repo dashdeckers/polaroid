@@ -106,10 +106,6 @@ fn an_answer_is_plain_data_and_a_check_crosses_with_each_node_s_state() -> Resul
     };
     let answers = [
         Answer::Checked(check),
-        Answer::Tried {
-            ticket: 9,
-            faults: vec![fault],
-        },
         Answer::Copied("1\t2".to_owned()),
         Answer::Refused("no file is open".to_owned()),
     ];

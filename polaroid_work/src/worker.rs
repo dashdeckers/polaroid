@@ -56,14 +56,6 @@ impl Worker {
                 document,
                 shown,
             } => Answer::Checked(self.check(revision, &document, &shown)),
-            Ask::Try { ticket, document } => Answer::Tried {
-                ticket,
-                faults: self
-                    .pipeline(&document)
-                    .faults()
-                    .cloned()
-                    .collect(),
-            },
             Ask::Collect {
                 revision,
                 document,

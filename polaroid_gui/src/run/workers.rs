@@ -57,7 +57,7 @@ impl Window {
         for ask in asks {
             // a check never waits for a Run: all that is of a collect is the second worker's
             let to = match ask {
-                Ask::Check { .. } | Ask::Try { .. } => 0,
+                Ask::Check { .. } => 0,
                 _ => 1,
             };
             if let Some((_, worker)) = self.workers.get(to) {

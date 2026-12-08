@@ -33,7 +33,6 @@ pub fn asked(ask: &Ask) -> String {
             file: Some(file), ..
         } => format!("ask to open `{}`", file.display()),
         Ask::Check { revision, .. } => format!("ask check {revision}"),
-        Ask::Try { ticket, .. } => format!("ask try {ticket}"),
         Ask::Collect {
             revision,
             frames,
@@ -77,7 +76,6 @@ fn answered(answer: &Answer) -> Vec<String> {
                 .chain(faults)
                 .collect();
         }
-        Answer::Tried { ticket, faults } => format!("tried {ticket}: {} faults", faults.len()),
         Answer::Collected {
             revision,
             frames,

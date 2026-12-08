@@ -99,9 +99,6 @@ must before the first check has come.
 - *A check gives the holes of each group and of each named expression,* each as the schema of an
   object, which is what a form of a card of a group and of a call is walked from (@form).
   #example("work/check.rs", "a_check_gives_the_holes_of_each_group_and_of_each_named_expression")
-- *A try answers with its ticket and every fault of the document tried.* A drop is tried on a
-  document that is not the file, so its answer has no revision and nothing of it is kept.
-  #example("work/check.rs", "a_try_answers_with_its_ticket_and_every_fault_of_the_document_tried")
 - *A relative source starts at the directory of the file opened,* as it does for `polaroid run`.
   #example("work/check.rs", "a_relative_source_starts_at_the_directory_of_the_file_opened")
 

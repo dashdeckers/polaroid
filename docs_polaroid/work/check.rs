@@ -1,11 +1,11 @@
-//! A file checked and a document tried: the core's check, from the directory of the file opened.
+//! A file checked: the core's check, from the directory of the file opened.
 
 use polaroid_core::{Fault, FrameId, NodeId, Stage, State};
-use polaroid_work::{Answer, Ask, Check, Worker};
+use polaroid_work::{Check, Worker};
 use polars::prelude::{DataType, Field, Schema};
 use serde_json::{Value, json};
 
-use crate::{Result, Scratch, answer, checked, document, keep, rows};
+use crate::{Result, Scratch, checked, keep, rows};
 
 /// Returns a worker over the built-in blocks, with no file opened and no plugin.
 fn worker() -> Worker {
@@ -148,24 +148,6 @@ fn a_check_gives_the_holes_of_each_group_and_of_each_named_expression() -> Resul
             .collect::<Vec<_>>(),
         ["frame"]
     );
-    Ok(())
-}
-
-#[test]
-fn a_try_answers_with_its_ticket_and_every_fault_of_the_document_tried() -> Result {
-    let ask = Ask::Try {
-        ticket: 9,
-        document: document(file())?,
-    };
-    let Answer::Tried { ticket, faults } = answer(&mut worker(), ask)? else {
-        return Err("a try is answered as tried".into());
-    };
-    assert_eq!(ticket, 9);
-    let nodes: Vec<Option<NodeId>> = faults
-        .iter()
-        .map(|fault| fault.node.clone())
-        .collect();
-    assert_eq!(nodes, [Some("bad".into())]);
     Ok(())
 }
 

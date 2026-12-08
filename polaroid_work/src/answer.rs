@@ -14,10 +14,6 @@ use crate::known::Known;
 pub enum Answer {
     Known(Known),
     Checked(Check),
-    Tried {
-        ticket: u64,
-        faults: Vec<Fault>,
-    },
     /// What a collect gave, frame by frame, and whether the writers wrote.
     Collected {
         revision: u64,

@@ -24,11 +24,6 @@ pub enum Ask {
         /// The nodes whose columns and resolved args the window shows now.
         shown: Vec<NodeId>,
     },
-    /// Checks a document that is not the file: a drop being tried.
-    Try {
-        ticket: u64,
-        document: Arc<Document>,
-    },
     /// Collects frames of the file as it stands at `revision` and, for the writers named, writes.
     Collect {
         revision: u64,
