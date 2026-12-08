@@ -23,31 +23,29 @@ pub struct Leave<'a, Message> {
     on_leave: Message,
 }
 
-impl<Message> Leave<'_, Message> {
-    /// Checks whether the field has the focus.
-    fn is_focused(
-        &mut self,
-        tree: &mut Tree,
-        layout: Layout,
-        viewport: &Rectangle,
-        renderer: &Renderer,
-    ) -> bool {
-        let mut count = focusable::count();
-        self.field.operate(
-            tree,
-            layout,
-            viewport,
-            renderer,
-            &mut operation::black_box(&mut count),
-        );
-        matches!(
-            count.finish(),
-            Outcome::Some(focusable::Count {
-                focused: Some(_),
-                ..
-            })
-        )
-    }
+/// Checks whether `field` has the focus.
+pub(crate) fn is_focused<Message>(
+    field: &mut Element<'_, Message>,
+    tree: &mut Tree,
+    layout: Layout,
+    viewport: &Rectangle,
+    renderer: &Renderer,
+) -> bool {
+    let mut count = focusable::count();
+    field.operate(
+        tree,
+        layout,
+        viewport,
+        renderer,
+        &mut operation::black_box(&mut count),
+    );
+    matches!(
+        count.finish(),
+        Outcome::Some(focusable::Count {
+            focused: Some(_),
+            ..
+        })
+    )
 }
 
 impl<Message> widget::Meta for Leave<'_, Message> {}
@@ -105,10 +103,10 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Leave<'_, Message> {
         shell: &mut Shell<'_, Message>,
         viewport: &Rectangle,
     ) {
-        let was_focused = self.is_focused(tree, layout, viewport, renderer);
+        let was_focused = is_focused(&mut self.field, tree, layout, viewport, renderer);
         self.field
             .update(tree, event, layout, cursor, renderer, shell, viewport);
-        if was_focused && !self.is_focused(tree, layout, viewport, renderer) {
+        if was_focused && !is_focused(&mut self.field, tree, layout, viewport, renderer) {
             shell.publish(
                 self.on_leave
                     .clone(),

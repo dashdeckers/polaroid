@@ -77,9 +77,9 @@ fn a_label_let_go_on_the_rail_of_its_card_makes_a_hole_and_its_socket_puts_it_ba
 fn a_name_that_is_a_function_is_drawn_with_a_socket_for_each_of_its_holes() -> Result {
     let mut called = file();
     called["expressions"]["rate"] = json!({ "Column": { "$arg": "by" } });
-    called["nodes"][2]["args"]["predicates"] = json!([{ "$expr": "rate", "with": { "by": "n" } }]);
+    called["nodes"][2]["args"]["predicates"] = json!([{ "$expr": "rate", "with": { "by": "nn" } }]);
     let (mut editor, _) = opened(called)?;
-    let (most, by) = (middle(&editor, "most"), seen(&editor, r#""n""#)?);
+    let (most, by) = (middle(&editor, "most"), seen(&editor, "nn")?);
     after(&mut editor, |simulator| {
         simulator.find("@rate")?;
         simulator.find("by=")?;
@@ -94,7 +94,7 @@ fn a_name_that_is_a_function_is_drawn_with_a_socket_for_each_of_its_holes() -> R
         editor
             .document()
             .values["value"],
-        json!("n")
+        json!("nn")
     );
     Ok(())
 }

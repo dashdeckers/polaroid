@@ -175,3 +175,24 @@ fn a_schema_in_several_parts_is_drawn_by_its_first() {
         (Some(0.0), None)
     );
 }
+
+#[test]
+fn a_field_is_marked_where_its_schema_says_nothing_of_what_it_holds() {
+    let schema = json!({
+        "type": "object",
+        "properties": { "any": { "description": "anything" }, "n": { "type": "integer" } },
+    });
+    let form = form(schema, json!({ "any": 3, "n": 3 }));
+    let marked: Vec<(&str, bool)> = form
+        .iter()
+        .map(|field| (field.at.as_str(), field.is_any))
+        .collect();
+    assert_eq!(
+        marked,
+        [
+            ("", false),
+            ("/any", true),
+            ("/n", false)
+        ]
+    );
+}

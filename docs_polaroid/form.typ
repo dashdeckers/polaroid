@@ -190,3 +190,37 @@ gives it: `minimum`, `maximum`, their exclusive forms, and `multipleOf`.
 - *A slider writes a number on its step between its bounds, and whole in a whole field:* the
   sixth step of `0.05` is `0.3`, not `0.30000000000000004`.
   #example("form/number.rs", "a_slider_writes_a_number_on_its_step_between_its_bounds_and_whole_in_a_whole_field")
+
+#snip("../polaroid_form/src/number/step.rs", item("stepped"))
+
+A number is also moved where it is typed, by a notch of the wheel or of an arrow key. The
+rule works on the text, not on the number, so that the field keeps the digits a person typed:
+a notch is one of the last digit, and a digit that comes to nought stays.
+
+- *A notch is one of the last digit typed, and the number keeps its digits.*
+  #example("form/step.rs", "a_notch_is_one_of_the_last_digit_typed_and_the_number_keeps_its_digits")
+- *The step and the bounds of a field win over the digits typed.*
+  #example("form/step.rs", "the_step_and_the_bounds_of_a_field_win_over_the_digits_typed")
+- *What is no number in plain digits is not moved, and a whole field takes no point.* A number
+  written with an exponent is not moved either.
+  #example("form/step.rs", "what_is_no_number_in_plain_digits_is_not_moved_and_a_whole_field_takes_no_point")
+
+== Where anything may stand <form-any>
+
+#snip("../polaroid_form/src/any.rs", item("read"), item("written"), item("kind"), item("turned"))
+
+A named value, a socket and the rows of a `table` have no schema to say what a `3` typed
+there is. The rule is JSON's, with text for all that JSON does not read, so that text needs no
+quotes: digits alone are a whole number, a point or an exponent makes a float, `true` and
+`false` are flags, and `03` and `abc` are text. A field is marked where its schema says nothing.
+
+- *Where anything may stand, what is typed is what JSON reads, and else text.*
+  #example("form/step.rs", "where_anything_may_stand_what_is_typed_is_what_json_reads_and_else_text")
+- *A value is written as it is typed, with text in quotes only where it reads otherwise,* so
+  what a field shows reads as the value it holds.
+  #example("form/step.rs", "a_value_is_written_as_it_is_typed_with_text_in_quotes_only_where_it_reads_otherwise")
+- *A value says what it was read as, and turns to the next thing its characters spell:* `3`,
+  `3.0` and `"3"` come round, which is how a number is made text and text a number.
+  #example("form/step.rs", "a_value_says_what_it_was_read_as_and_turns_to_the_next_thing_its_characters_spell")
+- *A field is marked where its schema says nothing of what it holds.*
+  #example("form/kinds.rs", "a_field_is_marked_where_its_schema_says_nothing_of_what_it_holds")

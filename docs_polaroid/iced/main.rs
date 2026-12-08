@@ -5,6 +5,7 @@ mod cost;
 mod edges;
 mod field;
 mod kit;
+mod notch;
 mod scrub;
 mod select;
 mod sign;

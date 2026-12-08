@@ -4,9 +4,11 @@ use polaroid_core::schema::json_type;
 use serde_json::{Number as Json, Value};
 
 mod handle;
+mod step;
 mod typed;
 
 pub use self::handle::{nudged, slid};
+pub use self::step::stepped;
 pub use self::typed::read;
 
 /// A bound of a number field: the number, and whether the number itself is out.

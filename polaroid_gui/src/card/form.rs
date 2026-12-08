@@ -16,7 +16,7 @@ use polaroid_iced::{Help, Sign, signed};
 use serde_json::Value;
 
 pub use self::control::control;
-pub use self::filler::{filler, named, typed};
+pub use self::filler::{filler, named, tag, typed};
 pub use self::slot::{handle, is_lit, kind, said, slot, target, token};
 use super::{Message, chain, labelled};
 use crate::{Form, carry};

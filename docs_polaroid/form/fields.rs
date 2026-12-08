@@ -43,6 +43,7 @@ fn at(
         stands: Stands::Missing,
         may_be_null: false,
         is_expr: false,
+        is_any: false,
         look: Look::default(),
     };
     form.iter()

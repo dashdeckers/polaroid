@@ -9,7 +9,8 @@ mod hinted;
 use crate::control::control;
 use crate::field::{Control, Field, Stands};
 use crate::hint::{Facts, Hint};
-use crate::schema::keyword;
+use crate::kind::says_nothing;
+use crate::schema::{drawn, keyword};
 
 /// The form walked, what it is told about data, and the fields found so far.
 struct Walk<'a> {
@@ -96,6 +97,7 @@ impl Walk<'_> {
                 stands: place.stands(default),
                 may_be_null,
                 is_expr: is_expr(defs, place.schema),
+                is_any: says_nothing(drawn(defs, place.schema)),
                 look: hint.look,
             });
         for key in parts {

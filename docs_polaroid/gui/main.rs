@@ -16,6 +16,7 @@ mod kernel;
 mod keys;
 mod log;
 mod mode;
+mod number;
 mod open;
 mod plugins;
 mod rail;

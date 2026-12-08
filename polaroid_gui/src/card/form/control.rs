@@ -1,18 +1,20 @@
 //! The control of a line of a form: what is drawn for its field, and the edit it makes.
 
-use iced::widget::{button, checkbox, space, text};
-use iced::{Element, Widget};
+use std::rc::Rc;
+
+use iced::widget::{button, checkbox, row, space, text};
+use iced::{Center, Element, Widget};
 use polaroid_core::Pointer;
 use polaroid_core::names::{Kind, reference};
 use polaroid_edit::{Edit, Place};
-use polaroid_form::{Choice, Control, Field, Stands, picked, read};
+use polaroid_form::{Choice, Control, Field, Number, Stands, any, picked, read, stepped};
 use polaroid_iced::theme::field::{PAD, Tone};
-use polaroid_iced::theme::{self, font, size};
-use polaroid_iced::{field as typed_in, leave, pick};
+use polaroid_iced::theme::{self, font, size, spacing};
+use polaroid_iced::{field as typed_in, leave, notch, pick};
 use serde_json::{Value, json};
 
 use crate::Form;
-use crate::card::form::{kind, named};
+use crate::card::form::{kind, named, tag};
 use crate::card::{Looks, Message, chain};
 
 /// Returns the control of `field` of `form`, whose value lies at `place` in the file.
@@ -54,7 +56,30 @@ pub fn control<'a>(
     if let (Control::Name, Some(name)) = (field.control.held(), name) {
         return named(name, &place, kind(field.is_expr), looks);
     }
-    let put = move |value: Value| Edit::Put(place.clone(), Some(value));
+    let put = {
+        let place = place.clone();
+        move |value: Value| Edit::Put(place.clone(), Some(value))
+    };
+    // where anything may stand, what is no list and no table is typed, before what it was read as
+    if field.is_any && !shown.is_array() && !shown.is_object() {
+        let (written, read) = (any::written(shown), |text: &str| Some(any::read(text)));
+        let typed = typed_as(
+            (field, at),
+            written,
+            tone,
+            typed,
+            put,
+            read,
+            &Number::default(),
+        );
+        return row![
+            typed,
+            tag(shown, &place, looks)
+        ]
+        .spacing(spacing::XXS)
+        .align_y(Center)
+        .boxed();
+    }
     match field.control.held() {
         // a hole is read as it is written, and is lifted off the rail of its card
         Control::Name => text(polaroid_chain::text(looks.chain.methods, shown))
@@ -93,12 +118,21 @@ pub fn control<'a>(
                     .ok()
                     .map(Value::Number)
             };
-            typed_as((field, at), written, tone, typed, put, read)
+            typed_as((field, at), written, tone, typed, put, read, number)
         }
         // what has no control of its own yet is its JSON as text
-        _ => typed_as((field, at), written, tone, typed, put, |text| {
-            serde_json::from_str(text).ok()
-        }),
+        _ => {
+            let read = |text: &str| serde_json::from_str(text).ok();
+            typed_as(
+                (field, at),
+                written,
+                tone,
+                typed,
+                put,
+                read,
+                &Number::default(),
+            )
+        }
     }
 }
 
@@ -128,7 +162,8 @@ fn choice<'a>(
 }
 
 /// Returns a field of text, of the field that lies `at` in the file, that is `read` as a value:
-/// each text that reads is put, as it is typed.
+/// each text that reads is put, as it is typed. A number in it is moved by the wheel and the
+/// arrow keys, by the step and within the bounds of `number`.
 fn typed_as<'a>(
     (field, at): (&'a Field, Pointer),
     written: String,
@@ -136,6 +171,7 @@ fn typed_as<'a>(
     typed: Option<&'a str>,
     put: impl Fn(Value) -> Edit + 'a,
     read: impl Fn(&str) -> Option<Value> + 'a,
+    number: &Number,
 ) -> Element<'a, Message> {
     // what is typed and does not read is in no file
     let tone = match typed {
@@ -146,12 +182,17 @@ fn typed_as<'a>(
         Stands::Null => "null",
         _ => "",
     };
-    let wrote = move |text: String| {
+    let wrote = Rc::new(move |text: String| {
         let edit = read(&text).map(&put);
         Message::Wrote(at.clone(), text, edit)
+    });
+    let shown = typed.map_or(written, str::to_owned);
+    let moved = {
+        let (shown, wrote, number) = (shown.clone(), Rc::clone(&wrote), *number);
+        move |notches: i32| stepped(&shown, notches.into(), &number).map(|text| wrote(text))
     };
-    let input = typed_in(placeholder, typed.map_or(written, str::to_owned), tone)
+    let input = typed_in(placeholder, shown, tone)
         .font(font::MONO)
-        .on_input(wrote);
-    leave(input, Message::Left).boxed()
+        .on_input(move |text| wrote(text));
+    leave(notch(input, moved), Message::Left).boxed()
 }

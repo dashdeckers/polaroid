@@ -21,6 +21,8 @@ pub struct Field {
     pub may_be_null: bool,
     /// Whether the place takes an expression, by its schema.
     pub is_expr: bool,
+    /// Whether the place takes anything, as its schema says nothing of what it holds.
+    pub is_any: bool,
     pub look: Look,
 }
 

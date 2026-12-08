@@ -357,6 +357,20 @@ tree, and asks the field before and after each event whether it has the focus.
 - *A field that never had the focus is not left.*
   #example("iced/field.rs", "a_field_that_never_had_the_focus_is_not_left")
 
+#snip("../polaroid_iced/src/notch.rs", item("notch"), item("notches"), item("update"))
+
+`notch` wraps a field and asks what the notches it is turned by tell: of the arrow keys up and
+down, and of the wheel while the cursor is over it, and only while the field has the focus, so
+that a wheel turned to scroll past a number does not change it. With Shift a notch is ten. A
+notch that tells something is taken, so nothing scrolls or zooms for it; where it tells
+nothing, the keys and the wheel are the field's and its surroundings' as ever.
+
+- *A field tells the notches of the arrow keys and of the wheel over it, ten for one with
+  Shift.*
+  #example("iced/notch.rs", "a_field_tells_the_notches_of_the_arrow_keys_and_of_the_wheel_over_it_ten_for_one_with_shift")
+- *Without the focus, and where a notch tells nothing, the wheel and the keys are as ever.*
+  #example("iced/notch.rs", "without_the_focus_and_where_a_notch_tells_nothing_the_wheel_and_the_keys_are_as_ever")
+
 == The table
 
 #snip("../polaroid_iced/src/table.rs", item("Asked"), item("Heading"), item("table", body: false), item("rows", body: false))

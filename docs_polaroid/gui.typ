@@ -292,6 +292,30 @@ not is kept beside the file, outlined as a warning, until the field is left.
 - *The forms of two blocks are pictured,* for the eye.
   #example("gui/form.rs", "the_forms_of_two_blocks_are_pictured")
 
+=== Numbers, and what anything may be <gui-number>
+
+#snip("../polaroid_gui/src/card/form/control.rs", item("typed_as"))
+#snip("../polaroid_gui/src/card/form/filler.rs", item("typed"), item("tag"))
+
+Every field a number is typed in is one field: on a card, in an entry of the sidebar, in a
+chip laid open, in a socket and in an argument of a chain. While it has the focus, the arrow
+keys and the wheel over it move the number as the form crate says (@form): by one of its last
+digit, by ten of that with Shift, by the step and within the bounds of its schema where it has
+one. A closed chip has no handle; it is laid open and its field is used. Nothing is dragged
+but Delay's wait on the bar.
+
+Where the schema knows the type, the schema decides: a `3` typed into a field of text is
+text, in a field of floats it is `3.0`, and a field of whole numbers refuses `3.5`. Where
+anything may stand, what is typed is read as the form crate says (@form-any), and after the
+field stands a tag that says what it was read as. A press on the tag reads the same
+characters as the next thing they spell.
+
+- *The arrow keys and the wheel move a number while its field has the focus.*
+  #example("gui/number.rs", "the_arrow_keys_and_the_wheel_move_a_number_while_its_field_has_the_focus")
+- *A number where anything may stand is moved too, and its tag turns it to a float and to
+  text.*
+  #example("gui/number.rs", "a_number_where_anything_may_stand_is_moved_too_and_its_tag_turns_it_to_a_float_and_to_text")
+
 == The chain of an expression <gui-chain>
 
 #snip(

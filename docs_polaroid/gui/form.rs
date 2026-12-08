@@ -25,7 +25,7 @@ fn file(
 }
 
 /// Returns the editor of `file(block, args)`, and the worker it was told by.
-fn laid_open(
+pub(crate) fn laid_open(
     block: &str,
     args: Value,
 ) -> Result<(Editor, Worker)> {
@@ -33,7 +33,7 @@ fn laid_open(
 }
 
 /// Returns the args of the node laid open.
-fn args(editor: &Editor) -> &Value {
+pub(crate) fn args(editor: &Editor) -> &Value {
     &editor
         .document()
         .nodes[1]
