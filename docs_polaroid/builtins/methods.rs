@@ -4,6 +4,7 @@ mod builds;
 mod calls;
 mod chains;
 mod defaults;
+mod docs;
 mod kernels;
 mod schemas;
 

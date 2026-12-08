@@ -1,12 +1,15 @@
 //! The methods of an expression: each kind of Polars' node read as a call, as Python writes it.
 
 mod derive;
+mod docs;
 mod kernel;
 mod rows;
 
 use polaroid_core::names::{Kind, reference};
 use polaroid_core::{Kernels, Pointer};
 use serde_json::Value;
+
+pub use self::docs::Doc;
 
 /// A method of an expression: the node of a new call, and where its receiver and arguments are.
 #[derive(Clone, Debug, PartialEq)]

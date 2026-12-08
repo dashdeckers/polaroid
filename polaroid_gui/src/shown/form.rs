@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use polaroid_builtins::Methods;
+use polaroid_builtins::{Doc, Methods};
 use polaroid_core::schema::expr_defs;
 use polaroid_core::{Node, Pointer, State};
 use polaroid_form::{Control, Facts, Field, fields, nearest};
@@ -56,6 +56,29 @@ impl Form {
             args: value.clone(),
             faulted: None,
         }
+    }
+
+    /// Returns the form with what `doc` says of each argument as the help of its field: of the
+    /// argument `name` itself, and of each part of it that Python takes as an argument of its own.
+    pub(super) fn told(
+        mut self,
+        name: &str,
+        doc: Option<&Doc>,
+    ) -> Form {
+        for field in &mut self.fields {
+            let key = field
+                .at
+                .keys()
+                .last();
+            let key = key
+                .as_deref()
+                .unwrap_or(name);
+            // what Python says of an argument is said in place of what Rust says of its type
+            if let Some(says) = doc.and_then(|doc| doc.arg(key)) {
+                field.help = Some(says.to_owned());
+            }
+        }
+        self
     }
 
     /// Returns the form of `value` under no schema, as a value of the file has none.

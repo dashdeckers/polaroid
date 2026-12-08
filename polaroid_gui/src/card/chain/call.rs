@@ -32,7 +32,10 @@ pub fn view<'a>(
     };
     let head = row![
         code(before(&call.method)),
-        picks::other(&call.method, expr, place, &line.at, looks),
+        looks.help.of(
+            picks::other(&call.method, expr, place, &line.at, looks),
+            call.says,
+        ),
         folds("(")
     ]
     .spacing(spacing::XXS)
@@ -137,7 +140,16 @@ fn plain<'a>(
         }
         (None, None, _) => control(form, field, place.clone(), looks, false),
     };
-    slot(drawn, &place, kind(field.is_expr), looks)
+    // on its line an argument has no name, so what is typed there says what it is for
+    let says = match (call, line) {
+        (None, Some(_)) => None,
+        _ => field
+            .help
+            .as_deref(),
+    };
+    looks
+        .help
+        .of(slot(drawn, &place, kind(field.is_expr), looks), says)
 }
 
 /// Returns the argument `arg`, which lies at `place`, on a line of its own after its name.
@@ -146,14 +158,20 @@ fn laid<'a>(
     place: Place,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let name = code(format!("{}=", arg.name)).boxed();
+    let first = arg
+        .form
+        .fields
+        .first();
+    let name = looks.help.of(
+        code(format!("{}=", arg.name)),
+        first.and_then(|field| {
+            field
+                .help
+                .as_deref()
+        }),
+    );
     // what an argument holds is lifted out of it by its name
-    let name = match (
-        &arg.form.args,
-        arg.form
-            .fields
-            .first(),
-    ) {
+    let name = match (&arg.form.args, first) {
         (Value::Null, _) | (_, None) => name,
         (held, Some(field)) => handle(name, &place, kind(field.is_expr), said(held, true, looks)),
     };

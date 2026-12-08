@@ -20,6 +20,7 @@ mod open;
 mod plugins;
 mod rail;
 mod run;
+mod says;
 mod shown;
 mod sidebar;
 mod tags;

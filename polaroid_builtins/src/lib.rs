@@ -43,5 +43,5 @@ pub use blocks::{
     blocks,
 };
 pub use filled::Filled;
-pub use methods::{Arg, Method, Methods};
+pub use methods::{Arg, Doc, Method, Methods};
 pub use python::Python;

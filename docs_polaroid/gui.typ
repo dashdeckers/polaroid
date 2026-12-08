@@ -375,6 +375,20 @@ value is typed.
   whole expression.
   #example("gui/chain.rs", "the_plus_under_a_chain_asks_for_a_namespace_and_calls_the_method_picked_from_it")
 
+#snip("../polaroid_gui/src/shown/form.rs", item("told"))
+
+What Polars says of a method (@builtins-methods) is held with its call, and what it says of
+an argument is the help of that argument's field, in place of what Rust says of the type. A
+part of an argument that Python takes as an argument of its own, as `descending` of the
+options of `sort`, is found by its key.
+
+- *A call holds what Polars says of its method and of each argument.*
+  #example("gui/says.rs", "a_call_holds_what_polars_says_of_its_method_and_of_each_argument")
+- *While Help is on, the pick of a call and its argument say what they are for:* the pick of
+  the method under itself, and an argument on its field while it is on the line of its call,
+  on its name once it is laid out. An argument that is a chain says nothing over its calls.
+  #example("gui/says.rs", "while_help_is_on_the_pick_of_a_call_and_its_argument_say_what_they_are_for")
+
 == A Run <gui-run>
 
 #snip("../polaroid_gui/src/toolbar.rs", item("Stage"))

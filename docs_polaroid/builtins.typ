@@ -1365,6 +1365,22 @@ same table from each name and the schema of its kwargs.
   #example("builtins/methods/kernels.rs", "a_kwargs_schema_carries_the_defs_it_refers_to")
 - *A kernel's call is read by its name.*
   #example("builtins/methods/kernels.rs", "a_kernel_call_is_read_by_its_name_whatever_its_inputs_and_kwargs")
+
+*A method says what Polars says of it.* The table of that is the old editor's, moved here as
+it was: a row for each method Python has under its name, with the first paragraph of its
+docstring at py-polars' tag `rs-0.55.2` and a sentence for each of its parameters. It is not
+edited by hand, and its lines are as long as what they hold. A row is found by namespace, name
+and whether it is of the function or of the method; a kernel has none, whatever its name.
+
+#snip("../polaroid_builtins/src/methods/docs.rs", item("Doc"), item("arg"), item("doc"))
+
+- *A method says what Polars says of it, and of each argument by its name in Python.*
+  #example("builtins/methods/docs.rs", "a_method_says_what_polars_says_of_it_and_of_each_argument_by_its_name_in_python")
+- *A function and a method of one name each say their own.*
+  #example("builtins/methods/docs.rs", "a_function_and_a_method_of_one_name_each_say_their_own")
+- *A kernel, and what Python names otherwise, say nothing:* 27 of the 418 methods.
+  #snip("builtins/methods/docs.rs", item("SILENT"))
+  #example("builtins/methods/docs.rs", "a_kernel_and_what_python_names_otherwise_say_nothing")
   #example("builtins/methods/kernels.rs", "the_built_in_methods_are_the_same_whatever_kernels_are_added")
 
 *Not here:* the text of a chain, short or long, the help text of a method, and typing a call are

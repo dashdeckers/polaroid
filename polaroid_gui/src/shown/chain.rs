@@ -30,6 +30,8 @@ pub struct Line {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Call {
     pub method: Method,
+    /// What Polars says of its method; none for a kernel.
+    pub says: Option<&'static str>,
     /// What a person types for it where it is a plain literal.
     pub typed: Option<String>,
     /// Its arguments, the inputs first.
@@ -79,6 +81,7 @@ impl Chain {
             .map(|link| {
                 let (method, node) = (link.method, part(&link.at));
                 let (shown, leaves) = on_line(method, node, |_| false);
+                let doc = method.doc();
                 let places = link
                     .inputs
                     .iter()
@@ -94,10 +97,11 @@ impl Chain {
                             .schema
                             .get("$defs")
                             .unwrap_or(expr_defs());
+                        let form = Form::under(methods, defs, &arg.schema, part(at));
                         Arg {
+                            form: form.told(&arg.name, doc),
                             name: arg.name.clone(),
                             at: at.clone(),
-                            form: Form::under(methods, defs, &arg.schema, part(at)),
                         }
                     });
                 Line {
@@ -105,6 +109,7 @@ impl Chain {
                     text: text(methods, node),
                     call: Some(Call {
                         method: method.clone(),
+                        says: doc.map(|doc| doc.says),
                         typed: typed(node),
                         args: args.collect(),
                         shown: shown.len(),
