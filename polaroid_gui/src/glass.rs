@@ -8,7 +8,7 @@ use iced::widget::{checkbox, column, container, popover, row, text};
 use iced::{Center, Color, Element, Widget};
 use polaroid_core::Document;
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{Help, Sign, signed};
+use polaroid_iced::{Help, Sign, large};
 
 pub use self::mark::{Mark, Role, listed};
 use crate::Card;
@@ -102,7 +102,7 @@ pub fn view<'a>(
                 .padding(spacing::S)
                 .style(theme::container::card)
         });
-    let button = signed(Sign::Lens, is_lit).on_press(Message::Open(!state.is_open));
+    let button = large(Sign::Lens, is_lit).on_press(Message::Open(!state.is_open));
     let button = help.of(
         button,
         "The glass: tick a tag, a category of blocks or a role, and every card that bears it is \

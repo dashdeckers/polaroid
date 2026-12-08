@@ -89,7 +89,7 @@ impl<Key> Card<Key> {
         self
     }
 
-    /// Draws a thin ring of each of these colours around it, the next around the last.
+    /// Draws a ring of each of these colours around it, the next around the last.
     pub fn marks(
         mut self,
         marks: Vec<Color>,

@@ -17,11 +17,11 @@ impl Editor {
     ) -> bool {
         match command {
             Command::Save => self.is_unsaved(),
+            Command::Reset => self.is_named() && self.is_unsaved(),
             Command::Run => !self.is_collecting,
             Command::Stop => self.is_collecting,
             // Stop comes first, so that neither ends a Run in the middle of writing
             Command::Clear => !self.is_collecting && self.told.held() > 0,
-            Command::Reload => self.stage() == Stage::Run,
             _ => true,
         }
     }
@@ -48,9 +48,7 @@ impl Editor {
         message: &Message,
     ) -> bool {
         match message {
-            Message::Command(command @ (Command::Stop | Command::Clear | Command::Reload)) => {
-                self.takes(*command)
-            }
+            Message::Command(command @ (Command::Stop | Command::Clear)) => self.takes(*command),
             _ => false,
         }
     }
@@ -63,6 +61,7 @@ impl Editor {
         match command {
             _ if !self.takes(command) => {}
             Command::New => return self.replace(File::empty(), None),
+            Command::Reset => return self.reset(),
             // the program asks the system for the file, and has the board show every card
             Command::Load | Command::Fit => {}
             // a file with no place is named first, which the program asks for
@@ -79,10 +78,6 @@ impl Editor {
                 self.end();
             }
             Command::Clear => self.end(),
-            Command::Reload => {
-                self.end();
-                return Vec::from_iter(self.run());
-            }
             Command::Names => {
                 self.sidebar
                     .is_shown ^= true

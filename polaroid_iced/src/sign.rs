@@ -39,17 +39,35 @@ pub fn signed<'a, Message: Clone + 'a>(
     sign: Sign,
     is_on: bool,
 ) -> Button<'a, Message> {
+    sized(sign, is_on, control::S)
+}
+
+/// Returns a round button of `sign` as tall as a pill, its sign as much larger.
+pub fn large<'a, Message: Clone + 'a>(
+    sign: Sign,
+    is_on: bool,
+) -> Button<'a, Message> {
+    sized(sign, is_on, control::M)
+}
+
+/// Returns a round button of `sign` that is `side` across, its sign in measure with it.
+fn sized<'a, Message: Clone + 'a>(
+    sign: Sign,
+    is_on: bool,
+    side: f32,
+) -> Button<'a, Message> {
     let style = match (sign, is_on) {
         (Sign::Cross, _) => theme::button::danger,
         (_, true) => theme::button::filled,
         (_, false) => theme::button::icon,
     };
+    let scale = side / control::S;
     let drawn = canvas(Drawn(sign, is_on))
-        .width(control::SIGN.width)
-        .height(control::SIGN.height);
+        .width(control::SIGN.width * scale)
+        .height(control::SIGN.height * scale);
     button(center(drawn).boxed())
-        .width(control::S)
-        .height(control::S)
+        .width(side)
+        .height(side)
         .padding(0)
         .style(style)
 }

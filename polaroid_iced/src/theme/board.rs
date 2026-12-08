@@ -21,5 +21,5 @@ pub const HALO: (f32, f32) = (super::spacing::L, super::spacing::S);
 /// How much of the smaller of two cards lies on the other for the one dragged to stack with it.
 pub const OVERLAP: f32 = super::opacity::FADED;
 
-/// How far around a card each thin ring of a mark lies from the one within it.
-pub const MARK: f32 = 4.0;
+/// How far around a card each ring of a mark lies from the one within it.
+pub const MARK: f32 = 5.0;

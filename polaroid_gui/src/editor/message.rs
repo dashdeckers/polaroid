@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+use polaroid_core::Name;
 use polaroid_edit::Edit;
 use polaroid_iced::View;
 use polaroid_work::Answer;
@@ -27,6 +28,8 @@ pub enum Message {
     Sidebar(sidebar::Message),
     /// Something happened to what the cursor carries.
     Carry(carry::Message),
+    /// The cursor came onto the chip of this name, or left the one it was on.
+    Peek(Option<Name>),
     /// The canvas was panned or zoomed to this.
     View(View),
     /// This mode was chosen on the switch of the bar.

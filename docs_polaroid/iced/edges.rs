@@ -87,11 +87,11 @@ fn the_ring_of_a_card_is_no_thinner_on_the_screen_when_it_is_zoomed_far_out() ->
 }
 
 #[test]
-fn each_mark_of_a_card_is_a_thin_ring_around_it_and_the_next_is_around_the_last() -> Result {
+fn each_mark_of_a_card_is_a_ring_around_it_and_the_next_is_around_the_last() -> Result {
     let drawn = shot(&mut simulator(edged()), &theme::light(), "edges-marks")?;
-    // the first lies four out of the edge at 100 and is two wide, and the next four further
-    assert!(is_alike(drawn.at(97.0, 150.0), GREEN) && is_alike(drawn.at(93.0, 150.0), BLUE));
-    assert!(!is_alike(drawn.at(95.0, 150.0), GREEN) && !is_alike(drawn.at(95.0, 150.0), BLUE));
+    // the first lies five out of the edge at 100 and is three wide, and the next five further
+    assert!(is_alike(drawn.at(96.0, 150.0), GREEN) && is_alike(drawn.at(91.0, 150.0), BLUE));
+    assert!(!is_alike(drawn.at(94.0, 150.0), GREEN) && !is_alike(drawn.at(94.0, 150.0), BLUE));
     assert!(is_alike(drawn.at(101.0, 150.0), RED));
     Ok(())
 }

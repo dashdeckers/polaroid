@@ -1,6 +1,7 @@
 //! The canvas: the cards shown on a board, each ringed as its node stands, and their wires.
 
 mod chip;
+mod peek;
 mod put;
 
 use iced::widget::space;
@@ -41,13 +42,15 @@ impl Lies {
 }
 
 /// Returns the board of what is `shown`, its rings in the colours of `scheme`, with what is
-/// typed, and with the chips as the sidebar is `drawn`, which shows the same entries.
+/// typed, and with the chips as the sidebar is `drawn`, which shows the same entries. The cards
+/// that use the chip the cursor is on, `peek`, are ringed for it.
 pub fn view<'a>(
     shown: &'a Shown,
     typing: &'a Option<Typing>,
     glass: &'a glass::State,
     scheme: &Scheme,
     drawn: Drawn<'a>,
+    peek: Option<&Name>,
 ) -> Board<'a, Lies, Message> {
     let (chain, help) = (drawn.chain, drawn.help);
     let tags = Tags {
@@ -57,15 +60,32 @@ pub fn view<'a>(
     // the ports of a card are spread evenly down the edges of its tile, open or not
     let spread =
         |ports: usize| (1..=ports).map(move |port| SIZE.height * port as f32 / (ports + 1) as f32);
+    let peeked = peek
+        .filter(|name| {
+            shown
+                .chips
+                .contains_key(*name)
+        })
+        .map(|name| {
+            (
+                peek::using(tags.document, name),
+                peek::hue(tags.document, name, scheme),
+            )
+        });
     let cards = shown
         .cards
         .iter()
-        .map(|(key, facts)| {
+        .map(move |(key, facts)| {
+            let mut marks = glass.rings(facts, tags.document);
+            let using = peeked
+                .as_ref()
+                .filter(|(nodes, _)| peek::is_among(&facts.spot, nodes));
+            marks.extend(using.map(|(_, hue)| *hue));
             let card = card(Lies::Card(*key), facts.bounds)
                 .inputs(spread(facts.inputs.len()))
                 .outputs(spread(facts.outputs.len()))
                 .ring(theme::ring(facts.status, scheme))
-                .marks(glass.rings(facts, tags.document));
+                .marks(marks);
             match facts.is_open {
                 true => card.resizable(LEAST),
                 false => card,

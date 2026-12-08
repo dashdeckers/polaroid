@@ -6,6 +6,8 @@ use iced::keyboard::{Key, Modifiers};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     New,
+    /// The file is opened again as it lies on disk.
+    Reset,
     Load,
     Save,
     Undo,
@@ -14,7 +16,6 @@ pub enum Command {
     Run,
     Stop,
     Clear,
-    Reload,
     /// Every card is brought into view.
     Fit,
     /// The sidebar is shown, or hidden.
@@ -28,6 +29,7 @@ impl Command {
     /// Every command, in the order Help lists the shortcuts.
     pub const ALL: [Command; 13] = [
         Command::New,
+        Command::Reset,
         Command::Load,
         Command::Save,
         Command::Undo,
@@ -35,7 +37,6 @@ impl Command {
         Command::Run,
         Command::Stop,
         Command::Clear,
-        Command::Reload,
         Command::Fit,
         Command::Names,
         Command::Help,
@@ -50,6 +51,12 @@ impl Command {
                 "Ctrl+N",
                 "Starts an empty pipeline in place of this one, in a file that its first Save \
                  names. Changes that are not saved are lost.",
+            ),
+            Command::Reset => (
+                "Reset",
+                "",
+                "Opens the pipeline again as its file on disk has it. Changes that are not saved \
+                 are lost.",
             ),
             Command::Load => (
                 "Load",
@@ -90,11 +97,6 @@ impl Command {
                 "",
                 "Lets go of all that the runner holds, which takes this much memory. Nothing is \
                  computed again until the mode next asks.",
-            ),
-            Command::Reload => (
-                "Reload",
-                "",
-                "Runs everything again from the files on disk, whatever the runner held before.",
             ),
             Command::Fit => (
                 "Fit",

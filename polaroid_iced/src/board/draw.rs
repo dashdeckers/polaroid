@@ -125,9 +125,16 @@ where
             (Some(Gesture::Resize { .. }), ..) | (None, Some((_, Spot::Grip)), _) => {
                 mouse::Interaction::ResizingDiagonallyDown
             }
-            (_, _, Some((built, tree))) => built
-                .content
-                .mouse_interaction(tree, state.laid(&built.card, tree), local, &seen, renderer),
+            (_, _, Some((built, tree))) => {
+                let within = built
+                    .content
+                    .mouse_interaction(tree, state.laid(&built.card, tree), local, &seen, renderer);
+                // a card is dragged by all of it that takes no press of its own
+                match (within, &self.on_move) {
+                    (mouse::Interaction::None, Some(_)) => mouse::Interaction::Grab,
+                    _ => within,
+                }
+            }
             _ => mouse::Interaction::None,
         }
     }

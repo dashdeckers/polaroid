@@ -67,7 +67,8 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
   brings no card in and takes none out builds nothing; one that does builds the cards in view
   again.
   #example("iced/board.rs", "only_the_cards_in_view_are_built_and_one_more_when_a_pan_brings_it_in")
-- *A card dragged is told once at its release, how far.* How far is a distance among the cards,
+- *A card dragged is told once at its release, how far.* Where the board is told of a move,
+  the pointer is an open hand over all of a card that takes no press of its own. How far is a distance among the cards,
   whatever the zoom; the window adds it to the place of every card that goes along.
   #example("iced/board.rs", "a_card_dragged_is_told_once_at_its_release_how_far")
 - *A press let go where it was made moves nothing,* #example("iced/board.rs", "a_press_let_go_where_it_was_made_moves_nothing")
@@ -167,10 +168,10 @@ cards there are, and it is drawn also when a card it ends at is out of view.
   status of what the card stands for, in a colour the window gives, and is to be told apart on
   a card a few pixels wide.
   #example("iced/edges.rs", "the_ring_of_a_card_is_no_thinner_on_the_screen_when_it_is_zoomed_far_out")
-- *Each mark of a card is a thin ring around it, and the next is around the last.* A mark is
+- *Each mark of a card is a ring around it, and the next is around the last.* A mark is
   a colour the window gives for something the card bears, and a card has as many as it
   bears; they lie outside its edge, so they never hide the ring of its status.
-  #example("iced/edges.rs", "each_mark_of_a_card_is_a_thin_ring_around_it_and_the_next_is_around_the_last")
+  #example("iced/edges.rs", "each_mark_of_a_card_is_a_ring_around_it_and_the_next_is_around_the_last")
 
 What the board draws on a card itself, the ring, the ports and the grip, it draws in the
 window's own measure and not under its zoom. iced's software renderer, which draws where there
@@ -224,13 +225,13 @@ sentence. That is said under the thing, where what is said of a fault, over it, 
 
 == Signs
 
-#snip("../polaroid_iced/src/sign.rs", item("Sign"), item("signed"))
+#snip("../polaroid_iced/src/sign.rs", item("Sign"), item("signed"), item("large"), item("sized"))
 
 A sign is what a small round button shows in place of a word: the three controls of a card,
 its cross, the sun and moon of a bar, and the grip of a line that is dragged. It is drawn, each as a few
 lines on a canvas, and not set in a face, so no face has to hold it and it is as crisp as a
 line of the board. `signed` gives the button with no message; what a press tells is the
-caller's. The styles of buttons are in `theme::button`, and each is one colour of the scheme
+caller's. `large` gives one as tall as a pill, its sign as much larger. The styles of buttons are in `theme::button`, and each is one colour of the scheme
 with the colour of its content laid over it while it is hovered or pressed.
 
 #snip("../polaroid_iced/src/theme/button.rs", item("filled", body: false), item("icon", body: false), item("danger", body: false), item("styled"))

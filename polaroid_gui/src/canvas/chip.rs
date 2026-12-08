@@ -119,6 +119,8 @@ pub fn view<'a>(
         is_chip: true,
     };
     let face = mouse_area(face)
+        .on_enter(Message::Peek(Some(name.clone())))
+        .on_exit(Message::Peek(None))
         .on_press(Message::Carry(carry::Message::Pressed(lifted)))
         .on_double_click(Message::Sidebar(sidebar::Message::Toggle(name.clone())));
     // it says all it holds while the cursor rests on it

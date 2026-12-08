@@ -7,7 +7,7 @@ use iced::keyboard::{Key, Modifiers};
 use polaroid_gui::{Command, Editor, Message};
 use polaroid_work::Ask;
 
-use crate::mode::{collects, says, take};
+use crate::mode::{collects, says};
 use crate::run::{file, ran};
 use crate::{Result, document, opened};
 
@@ -97,11 +97,12 @@ fn every_command_has_a_name_of_its_own_and_says_what_it_is_for() {
 #[test]
 fn a_command_that_cannot_be_done_now_does_nothing() -> Result {
     let (mut editor, path) = crate::file::at("idle")?;
-    // nothing is out to stop, nothing is held to clear, and nothing is changed to save
+    // nothing is out to stop, nothing is held to clear, and nothing is changed to save or reset
     for command in [
         Command::Stop,
         Command::Clear,
         Command::Save,
+        Command::Reset,
     ] {
         assert!(!editor.takes(command), "{command:?}");
         assert_eq!(tell(&mut editor, command), []);
@@ -135,25 +136,21 @@ fn run_asks_the_check_again_until_the_file_is_checked_and_runs_it_then() -> Resu
 }
 
 #[test]
-fn stop_clear_and_reload_end_the_runner_only_where_they_are_taken() -> Result {
+fn stop_and_clear_end_the_runner_only_where_they_are_taken() -> Result {
     let ends = |editor: &Editor| {
         [
             Command::Stop,
             Command::Clear,
-            Command::Reload,
             Command::Run,
         ]
         .map(|command| editor.ends(&Message::Command(command)))
     };
-    let (mut editor, _) = ran(file())?;
-    assert_eq!(ends(&editor), [false, true, true, false]);
-    take(&mut editor, 1);
-    // the file is not checked yet, so nothing can be run again
-    assert_eq!(ends(&editor), [false, true, false, false]);
+    let (editor, _) = ran(file())?;
+    assert_eq!(ends(&editor), [false, true, false]);
 
     let (mut editor, _) = opened(file())?;
-    assert_eq!(ends(&editor), [false, false, true, false]);
+    assert_eq!(ends(&editor), [false, false, false]);
     tell(&mut editor, Command::Run);
-    assert_eq!(ends(&editor), [true, false, false, false]);
+    assert_eq!(ends(&editor), [true, false, false]);
     Ok(())
 }

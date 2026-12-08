@@ -459,8 +459,8 @@ which file a collect was asked of last and of which frames, so nothing is asked 
 #snip("../polaroid_gui/src/toolbar/mode.rs", item("modes"))
 
 The bar is the old editor's: Names and Help at its left, and at
-its right the switch of the modes, Reload and Clear in one pill, New, Load and Save in
-another, and last the sun or the moon. The switch is the toolkit's (@iced-switch): its stops glow green for Live, amber for
+its right the switch of the modes, Clear, the files in one pill (New, Reset, Load and Save),
+and last the sun or the moon. The switch is the toolkit's (@iced-switch): its stops glow green for Live, amber for
 Delay and in the primary colour for Manual, Delay's stop reads its wait and is dragged to set
 it (@iced-scrub), and its end is a button.
 
@@ -477,10 +477,9 @@ it (@iced-scrub), and its end is a button.
   a second a step.
   #snip("../polaroid_gui/src/editor/collect.rs", item("wait"))
   #example("gui/bar.rs", "delays_wait_is_dragged_up_for_longer_and_down_to_no_less_than_half_a_second")
-- *Reload ends the runner and asks a whole Run of the next one,* so everything is read again
-  from the files on disk, whatever was held. Like Clear it takes no press while a collect is
-  out, and it takes none until the newest file is checked.
-  #example("gui/bar.rs", "reload_ends_the_runner_and_asks_a_whole_run_of_the_next_one")
+- *Clear reads beside its name how much memory the runner holds,* in fine print, so the pill
+  is one line as the others are.
+  #example("gui/bar.rs", "clear_reads_beside_its_name_how_much_memory_the_runner_holds")
 - *While Help is on, what the cursor rests on says what it is for.* The editor holds the one
   `Help` (@iced) and hands it to the bar and to every card: a button of the bar says the
   sentence of its command (@gui-commands), the three controls of a card, its id, its switch
@@ -498,13 +497,13 @@ it (@iced-scrub), and its end is a button.
 
 #snip("../polaroid_gui/src/file.rs", item("File"), item("is_unsaved"), item("save"), item("asked"))
 
-#snip("../polaroid_gui/src/editor/file.rs", item("replace"), item("load"), item("name"))
+#snip("../polaroid_gui/src/editor/file.rs", item("replace"), item("load"), item("reset"), item("name"))
 
 The editor holds the file as the disk has it: where it is written, the plugins allowed with
-it, and the document as it was last read or written. New, Load and Save are the last three
-buttons of the bar. The system's own dialogs ask which file to load and where to save, and
+it, and the document as it was last read or written. New, Reset, Load and Save are the last
+four buttons of the bar. The system's own dialogs ask which file to load and where to save, and
 the program around the editor opens them, so the editor is told a path and nothing of a
-dialog. New and Load discard what is not saved without asking, and closing the window does too.
+dialog. New, Reset and Load discard what is not saved without asking, and closing the window does too.
 
 - *New opens an empty file with no place, and new workers are asked to open it.* The file has
   no nodes and is for the Polars the editor is built with. Opening is the first thing asked,
@@ -515,6 +514,10 @@ dialog. New and Load discard what is not saved without asking, and closing the w
 - *A file that is loaded is opened in place of the one shown.* A dialog that is closed with
   no file picked changes nothing.
   #example("gui/file.rs", "a_file_that_is_loaded_is_opened_in_place_of_the_one_shown")
+- *Reset opens the file again as it lies on disk, and what was not saved is lost.* It is a
+  load of the file's own place, so the steps to take back go with it. It takes no press while
+  nothing is unsaved, and a file with no place has nothing to go back to.
+  #example("gui/file.rs", "reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost")
 - *A file that does not read is said, and what is open stays,* so a file that did not read is
   never written over.
   #example("gui/file.rs", "a_file_that_does_not_read_is_said_and_what_is_open_stays")
@@ -591,15 +594,15 @@ those of a selection, of groups and of menus come with them.
   #example("gui/command.rs", "every_command_has_a_name_of_its_own_and_says_what_it_is_for")
 - *A command that cannot be done now does nothing.* Its button takes no press and its key
   does nothing: Save of a file that is saved, Stop with no collect out, Clear with nothing
-  held or in the middle of a Run, Reload of a file not checked.
+  held or in the middle of a Run, Reset of a file that is saved or has no place.
   #example("gui/command.rs", "a_command_that_cannot_be_done_now_does_nothing")
 - *Run asks the check again until the file is checked, and runs it then.* It is Manual's
   button, whatever that reads, but for Stop, which is a command of its own: a key pressed
   twice never ends the Run it began.
   #example("gui/command.rs", "run_asks_the_check_again_until_the_file_is_checked_and_runs_it_then")
-- *Stop, Clear and Reload end the runner only where they are taken.* The editor says so of
+- *Stop and Clear end the runner only where they are taken.* The editor says so of
   a message before it takes it in, and the program ends the runner's process then.
-  #example("gui/command.rs", "stop_clear_and_reload_end_the_runner_only_where_they_are_taken")
+  #example("gui/command.rs", "stop_and_clear_end_the_runner_only_where_they_are_taken")
 
 == The sidebar <gui-sidebar>
 
@@ -729,6 +732,13 @@ dragged as a card is.
   entries are open is the sidebar's to keep, so an entry is open in both at once, with one
   form and one text that is typed and not yet written.
   #example("gui/chip.rs", "a_double_press_on_a_chip_lays_its_entry_open_on_the_canvas_where_it_is_edited")
+- *The cards that use the chip the cursor is on are ringed, itself or through a name.* The
+  ring is one more mark around the card (@gui-glass), in the colour of the chip's first tag or
+  in the primary colour where it has none. A card uses a name where its args, its `enabled`
+  or what it gives a hole names it, or names an entry that does, however far. Nothing is
+  ringed while something is carried.
+  #snip("../polaroid_gui/src/canvas/peek.rs", item("using"), item("hue"), item("is_among"))
+  #example("gui/chip.rs", "the_cards_that_use_the_chip_the_cursor_is_on_are_ringed_itself_or_through_a_name")
 
 === What the cursor carries <gui-carry>
 
@@ -896,9 +906,10 @@ many carry it.
 
 #snip("../polaroid_gui/src/glass.rs", item("State"), item("Message"), item("update"), item("rings"), item("view"))
 
-The glass is the round button in the lower right corner of the window. It finds cards by
-what they bear: a tag, the category of their block, or what they are to a Run. A mark that
-is ticked draws a thin ring in its colour around every card that bears it, outside the ring
+The glass is the round button in the lower right corner of the window, as tall as a pill of
+the bar. It finds cards by what they bear: a tag, the category of their block, or what they
+are to a Run. A mark that is ticked draws a ring in its colour around every card that bears
+it, as wide as the ring of a status and a little apart from it, outside the ring
 of its status, so the two are read together. What is ticked is the window's own and is not
 kept in the file. The category of a block comes from one table in the editor, the catalog,
 and a block the table has no line for, as a plugin's, is in "Other".
@@ -910,7 +921,8 @@ and a block the table has no line for, as a plugin's, is in "Other".
 - *A ticked category rings the cards of its blocks.*
   #example("gui/glass.rs", "a_ticked_category_rings_the_cards_of_its_blocks")
 - *A ticked role rings what is kept, or stopped, or reads no frame, or writes.* Kept is
-  green, stopped red, a source blue and a sink orange, and these are not picked. Whether a
+  purple, stopped brown, a source blue and a sink orange, and these are not picked: neither
+  is the green or the red that a card is ringed in as its node stands. Whether a
   node writes is what the newest check found.
   #example("gui/glass.rs", "a_ticked_role_rings_what_is_kept_or_stopped_or_reads_no_frame_or_writes")
 - *A mark ticked again rings nothing any more.*
@@ -1014,7 +1026,7 @@ shows a file that is opened with every card in view, since the cards of a file m
 anywhere. A worker is this very program started again (@work), kept beside the editor so
 that it ends with the window. The first checks and the second runs, and the file is opened in
 each as it is started. Their answers are read on threads of their own and come to the window
-as events. Stop, Clear and Reload end the second worker and start another in its place, and a
+as events. Stop and Clear end the second worker and start another in its place, and a
 file that is opened ends both. Each worker has a number, and what comes from a worker that is
 no longer kept is dropped, so an answer on its way from an ended worker never reaches the
 next file. Delay's wait is a subscription that sleeps on a thread of its own, begun again for

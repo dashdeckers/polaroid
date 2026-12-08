@@ -18,7 +18,7 @@ pub use hint::{Help, told};
 pub use leave::{Leave, leave};
 pub use measure::width_of;
 pub use scrub::{Scrub, scrub};
-pub use sign::{Sign, signed};
+pub use sign::{Sign, large, signed};
 pub use split::{Split, split};
 pub use switch::{Switch, switch};
 pub use table::{Asked, Heading, Table, table};

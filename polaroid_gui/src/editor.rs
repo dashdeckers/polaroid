@@ -12,7 +12,7 @@ mod view;
 use std::sync::Arc;
 use std::time::Duration;
 
-use polaroid_core::{Document, FrameId};
+use polaroid_core::{Document, FrameId, Name};
 use polaroid_iced::theme::Scheme;
 use polaroid_iced::{Help, View};
 use polaroid_work::{Answer, Ask};
@@ -59,6 +59,8 @@ pub struct Editor {
     /// How a person chose the chains of expressions to be drawn.
     chain: card::chain::State,
     carry: crate::carry::State,
+    /// The chip the cursor is on, whose users are ringed.
+    peek: Option<Name>,
     /// Where the canvas is panned and zoomed to, as its board told last.
     board: View,
 }
@@ -123,6 +125,10 @@ impl Editor {
             }
             Message::View(view) => {
                 self.board = view;
+                return asks;
+            }
+            Message::Peek(name) => {
+                self.peek = name;
                 return asks;
             }
             Message::Sidebar(message) => {

@@ -45,13 +45,15 @@ pub(super) fn adorn<Key>(
             .iter()
             .enumerate()
         {
-            // each a little further out than the last, and none over the edge of the card
-            let out = (nth + 1) as f32 * MARK;
+            // each a little further out than the last, and on the screen no nearer to it
+            // however far out, so that none lies over the edge of the card
+            let width = (stroke::THICK * zoom).max(stroke::MEDIUM);
+            let out = (nth + 1) as f32 * (MARK * zoom).max(width + stroke::THIN);
             let mark = renderer::Quad {
-                bounds: place.expand(out) * onto,
-                border: border::rounded((radius::M + out) * zoom)
+                bounds: (place * onto).expand(out),
+                border: border::rounded(radius::M * zoom + out)
                     .color(*color)
-                    .width((stroke::MEDIUM * zoom).max(stroke::THIN)),
+                    .width(width),
                 ..renderer::Quad::default()
             };
             renderer.fill_quad(mark, Color::TRANSPARENT);

@@ -43,6 +43,7 @@ impl Editor {
             glass: glass::State::default(),
             chain: card::chain::State::default(),
             carry: carry::State::default(),
+            peek: None,
             board: View::default(),
         };
         editor.show();

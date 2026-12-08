@@ -1,4 +1,4 @@
-//! The bar: what stands on it, the end of its switch, Delay's wait, Reload, and Help.
+//! The bar: what stands on it, the end of its switch, Delay's wait, Clear, and Help.
 
 use std::time::Duration;
 
@@ -10,7 +10,7 @@ use polaroid_work::Ask;
 
 use crate::iced_tests::kit::{WINDOW, drag, frame, is_alike, left, now, shot, simulator};
 use crate::mode::{click, collects, says, take};
-use crate::run::{file, ran, run};
+use crate::run::{file, ran};
 use crate::{BAR, Result, SOUND, answered, document, opened, press};
 
 /// Checks whether the window of `editor` shows what is said under `at` while the cursor rests
@@ -47,9 +47,9 @@ fn the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide() -
         "Live",
         "Every 3.0 s",
         "Run",
-        "Reload",
         "Clear",
         "New",
+        "Reset",
         "Load",
         "Save",
     ];
@@ -128,36 +128,34 @@ fn delays_wait_is_dragged_up_for_longer_and_down_to_no_less_than_half_a_second()
 }
 
 #[test]
-fn reload_ends_the_runner_and_asks_a_whole_run_of_the_next_one() -> Result {
-    let (mut editor, mut worker) = ran(file())?;
-    assert!(!says(&editor, &bytes(0)));
-    let asks = click(&mut editor, "Reload")?;
-    assert_eq!(collects(&asks), [["sound/frame", "few/frame"]]);
-    // what the runner before held is gone, and while the Run is out Reload takes no press
-    assert!(says(&editor, &bytes(0)));
-    assert_eq!(click(&mut editor, "Reload")?, []);
-    answered(&mut editor, &mut worker, asks);
-    assert!(!says(&editor, &bytes(0)));
-    // a Run that is out is stopped first
-    run(&mut editor)?;
-    assert_eq!(click(&mut editor, "Reload")?, []);
+fn clear_reads_beside_its_name_how_much_memory_the_runner_holds() -> Result {
+    let (editor, _) = opened(file())?;
+    let mut simulator = simulator(editor.view());
+    let clear = simulator
+        .find("Clear")?
+        .bounds();
+    let held = simulator
+        .find(bytes(0).as_str())?
+        .bounds();
+    assert!(held.x >= clear.x + clear.width);
+    assert!((clear.y..clear.y + clear.height).contains(&held.center().y));
     Ok(())
 }
 
 #[test]
 fn while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for() -> Result {
     let (mut editor, _) = opened(file())?;
-    let reload = simulator(editor.view())
-        .find("Reload")?
+    let reset = simulator(editor.view())
+        .find("Reset")?
         .bounds()
         .center();
-    let reload = (reload.x, reload.y + 6.0);
+    let reset = (reset.x, reset.y + 6.0);
     // the small table of the first tile, beside its plate
     let keep = (SOUND.0 + 148.0, SOUND.1 + 24.0);
-    assert!(!is_said_under(&editor, reload, "gui-help-off")?);
+    assert!(!is_said_under(&editor, reset, "gui-help-off")?);
     assert!(!is_said_under(&editor, keep, "gui-help-off")?);
     click(&mut editor, "Help")?;
-    assert!(is_said_under(&editor, reload, "gui-help-bar")?);
+    assert!(is_said_under(&editor, reset, "gui-help-bar")?);
     assert!(is_said_under(&editor, keep, "gui-help-card")?);
     // the Help button says what Help does and lists the shortcuts, over a file not saved
     take(&mut editor, 1);
@@ -167,7 +165,7 @@ fn while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for() -> Result {
         .center();
     assert!(is_said_under(&editor, (help.x, help.y), "gui-help-keys")?);
     click(&mut editor, "Help")?;
-    assert!(!is_said_under(&editor, reload, "gui-help-off")?);
+    assert!(!is_said_under(&editor, reset, "gui-help-off")?);
     Ok(())
 }
 

@@ -1,4 +1,4 @@
-//! The bar over the canvas: Names and Help, then the modes, Reload and Clear, and the files.
+//! The bar over the canvas: Names and Help, then the modes, Clear, and the files.
 
 mod mode;
 
@@ -33,7 +33,7 @@ pub enum Stage {
     Stop,
 }
 
-/// Returns the bar: Names and Help, then the switch, Reload and Clear, the files, the sun or moon.
+/// Returns the bar: Names and Help, then the switch, Clear, the files, the sun or moon.
 pub fn view<'a>(
     help: Help,
     mode: Mode,
@@ -43,29 +43,27 @@ pub fn view<'a>(
     takes: impl Fn(Command) -> bool,
     is_on: impl Fn(Command) -> bool,
 ) -> Element<'a, Message> {
-    // under Clear in fine print, how much memory what it lets go of takes
-    let cleared = column![
+    // beside Clear in fine print, how much memory what it lets go of takes
+    let cleared = row![
         title("Clear"),
         text(bytes(held)).size(size::FINE)
     ]
-    .align_x(Center);
+    .spacing(spacing::XS)
+    .align_y(Center);
+    let clear = does(
+        help,
+        Command::Clear,
+        cleared.boxed(),
+        tonal,
+        takes(Command::Clear),
+    );
     let of = |command: Command, style, at| {
         let named = title(command.name()).boxed();
         does(help, command, named, segment(style, at), takes(command))
     };
-    let frames = row![
-        of(Command::Reload, tonal, Segment::First),
-        does(
-            help,
-            Command::Clear,
-            cleared.boxed(),
-            segment(tonal, Segment::Last),
-            takes(Command::Clear)
-        ),
-    ]
-    .spacing(spacing::XXS);
     let files = row![
         of(Command::New, tonal, Segment::First),
+        of(Command::Reset, tonal, Segment::Inner),
         of(Command::Load, tonal, Segment::Inner),
         of(Command::Save, filled, Segment::Last),
     ]
@@ -96,7 +94,7 @@ pub fn view<'a>(
         ),
         space::horizontal(),
         modes(help, mode, wait, stage),
-        frames,
+        clear,
         files,
         help.of(scheme, Command::Scheme.says()),
     ]

@@ -43,8 +43,9 @@ impl Mark {
         match self {
             Mark::Tag(tag) => (tag, tags::color(ui, tag)),
             Mark::Category(category) => (category, catalog::color(ui, category)),
-            Mark::Role(Role::Kept) => ("Kept in memory", hue(2)),
-            Mark::Role(Role::Stopped) => ("Stopped", hue(3)),
+            // neither in the green nor in the red that a card is ringed in as its node stands
+            Mark::Role(Role::Kept) => ("Kept in memory", hue(4)),
+            Mark::Role(Role::Stopped) => ("Stopped", hue(5)),
             Mark::Role(Role::Source) => ("Source", hue(0)),
             Mark::Role(Role::Sink) => ("Sink", hue(1)),
         }

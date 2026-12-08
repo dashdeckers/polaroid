@@ -1,4 +1,5 @@
-//! New, Load and Save: the file is replaced whole, and written where it is. And an edit of it.
+//! New, Reset, Load and Save: the file is replaced whole, and written where it is. And an
+//! edit of it.
 
 use std::mem;
 use std::path::PathBuf;
@@ -99,6 +100,15 @@ impl Editor {
                 Vec::new()
             }
         }
+    }
+
+    /// Loads the file anew from where it lies, in place of what stands and is not saved.
+    pub(super) fn reset(&mut self) -> Vec<Ask> {
+        let path = self
+            .file
+            .path
+            .clone();
+        path.map_or_else(Vec::new, |path| self.load(path))
     }
 
     /// Writes the file where it is; why it could not be written is said.

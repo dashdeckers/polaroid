@@ -1,4 +1,4 @@
-//! The files: New, Load and Save, and the title of the window.
+//! The files: New, Reset, Load and Save, and the title of the window.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -159,6 +159,36 @@ fn a_file_with_no_place_is_named_by_its_first_save_and_opened_there_by_new_worke
     assert!(matches!(asks[..], [_, Ask::Check { .. }]));
     assert_eq!(editor.title(), "pipeline.json");
     assert_eq!(&Document::load(&path)?, &**editor.document());
+    Ok(())
+}
+
+#[test]
+fn reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost() -> Result {
+    let (mut editor, path) = at("reset")?;
+    assert!(!editor.takes(Command::Reset));
+    take(&mut editor, 1);
+    let asks = click(&mut editor, "Reset")?;
+    let open = Ask::Open {
+        file: Some(path),
+        allow: Vec::new(),
+    };
+    assert_eq!(asks.first(), Some(&open));
+    assert_eq!(
+        editor
+            .document()
+            .nodes[1]
+            .args["n"],
+        json!(2)
+    );
+    // nothing is left to reset or to take back, and a file with no place has none to go to
+    assert!(!editor.takes(Command::Reset));
+    click(&mut editor, "New")?;
+    assert!(
+        editor
+            .title()
+            .ends_with('*')
+            && !editor.takes(Command::Reset)
+    );
     Ok(())
 }
 

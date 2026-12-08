@@ -122,7 +122,7 @@ fn update(
         }
         _ => Task::none(),
     };
-    // Stop, Clear and Reload end the runner's process, the one way to stop Polars and to have
+    // Stop and Clear end the runner's process, the one way to stop Polars and to have
     // back all that it holds; the next one is started at once
     if window
         .editor

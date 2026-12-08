@@ -3,10 +3,10 @@
 use iced::Point;
 use polaroid_gui::Editor;
 use polaroid_gui::theme::tile;
-use polaroid_iced::theme::light;
+use polaroid_iced::theme::{LIGHT, light};
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{shot, simulator};
+use crate::iced_tests::kit::{is_alike, moved, shot, simulator};
 use crate::sidebar::named;
 use crate::{BAR, Result, after, opened, press, shown};
 
@@ -110,5 +110,32 @@ fn a_double_press_on_a_chip_lays_its_entry_open_on_the_canvas_where_it_is_edited
         )
     );
     shot(&mut simulator(editor.view()), &light(), "gui-chip-open")?;
+    Ok(())
+}
+
+#[test]
+fn the_cards_that_use_the_chip_the_cursor_is_on_are_ringed_itself_or_through_a_name() -> Result {
+    let mut used = crate::carry::file();
+    used["nodes"][1]["args"]["n"] = json!({ "$value": "most" });
+    used["expressions"]["wide"] = json!({ "Alias": [{ "$value": "most" }, "wide"] });
+    let (mut editor, _) = opened(used)?;
+    // a little outside the left edge of each card: the limit, the table under it, the filter
+    let edges = [
+        (16.0, 120.0),
+        (16.0, 380.0),
+        (406.0, 120.0),
+    ];
+    let ringed = |editor: &Editor, name: &str| -> Result<Vec<bool>> {
+        let drawn = shot(&mut simulator(editor.view()), &light(), name)?;
+        let is_ringed = |(x, y): (f32, f32)| is_alike(drawn.at(x, y + BAR), LIGHT.primary.color);
+        Ok(Vec::from(edges.map(is_ringed)))
+    };
+    assert_eq!(ringed(&editor, "gui-chip-alone")?, [false, false, false]);
+    let most = middle(&editor, "most");
+    after(&mut editor, |simulator| {
+        moved(simulator, most);
+        Ok(())
+    })?;
+    assert_eq!(ringed(&editor, "gui-chip-users")?, [true, false, true]);
     Ok(())
 }

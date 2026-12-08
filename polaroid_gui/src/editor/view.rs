@@ -36,7 +36,8 @@ impl Editor {
             container(foot).width(Fill),
             glass
         ]
-        .padding(spacing::S)
+        // the glass is as tall as a pill, and the foot no taller for it
+        .padding([spacing::XXS, spacing::S])
         .align_y(Center);
         let drawn = sidebar::Drawn {
             state: &self.sidebar,
@@ -62,6 +63,10 @@ impl Editor {
             &self.glass,
             self.scheme,
             drawn,
+            // nothing is ringed for a chip while something is carried
+            self.peek
+                .as_ref()
+                .filter(|_| !self.carry.is_held()),
         ));
         // while something is carried, the canvas and the sidebar say that the cursor is on them
         let is_carried = self

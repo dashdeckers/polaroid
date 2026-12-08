@@ -120,8 +120,8 @@ fn a_ticked_role_rings_what_is_kept_or_stopped_or_reads_no_frame_or_writes() -> 
     assert_eq!(
         rings,
         [
-            vec![hue(2), hue(0)],
-            vec![hue(2), hue(3)],
+            vec![hue(4), hue(0)],
+            vec![hue(4), hue(5)],
             vec![hue(1)]
         ]
     );
