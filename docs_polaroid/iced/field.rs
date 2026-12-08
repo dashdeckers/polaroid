@@ -146,3 +146,24 @@ fn a_field_and_a_pick_of_code_are_as_wide_as_what_they_show() -> Result {
     assert_eq!(pick.width, wide("many")?);
     Ok(())
 }
+
+#[test]
+fn the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers() -> Result {
+    let line = row![fitted_pick(
+        "method",
+        Some("n"),
+        vec!["n", "a_far_longer_one"],
+        Message::Picked
+    )];
+    let mut simulator = simulator(line);
+    let pick = simulator
+        .find("n")?
+        .bounds();
+    simulator.click("n")?;
+    let drawn = shot(&mut simulator, &light(), "field-menu")?;
+    // under the pick and well right of it there is menu, and far right of that there is none
+    let under = pick.y + pick.height + 12.0;
+    assert!(pick.x + pick.width < 60.0);
+    assert!(!is_alike(drawn.at(100.0, under), drawn.at(400.0, under)));
+    Ok(())
+}

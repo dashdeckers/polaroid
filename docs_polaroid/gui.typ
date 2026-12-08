@@ -725,7 +725,8 @@ dragged as a card is.
 - *A chip is as wide as what it shows, and no wider than a tile.*
   #example("gui/chip.rs", "a_chip_is_as_wide_as_what_it_shows_and_no_wider_than_a_tile")
 - *A value chip shows its name and what it holds, and an expression its name alone:* a tile
-  and a pill. Each says all it holds while the cursor rests on it, and a right press picks
+  and a pill. An expression says what it is while the cursor rests on it, and a value says what it
+  holds only where it is too long to show whole; and a right press picks
   its tags, as on its entry (@gui-tags).
   #example("gui/chip.rs", "a_value_chip_shows_its_name_and_what_it_holds_and_an_expression_its_name_alone")
 - *A double press on a chip lays its entry open on the canvas, where it is edited.* Which

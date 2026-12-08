@@ -160,8 +160,8 @@ fn the_glass_is_lit_while_a_mark_is_ticked_and_its_menu_opens_at_a_press_and_clo
 -> Result {
     let (mut editor, _) = opened(marked())?;
     let scheme = Scheme::of(&light());
-    // the glass is in the lower right corner of the window, and its first tick 240 over it
-    let (glass, first) = ((780.0, 580.0), (663.0, 310.0));
+    // the glass is in the lower right corner of the window, and its first tick 276 over it
+    let (glass, first) = ((774.0, 574.0), (663.0, 298.0));
     let is_lit = |editor: &Editor| -> Result<bool> {
         let drawn = shot(&mut simulator(editor.view()), &light(), "gui-glass-lit")?;
         Ok(is_alike(
@@ -191,7 +191,7 @@ fn the_glass_and_the_rings_of_its_marks_are_pictured() -> Result {
             Mark::Role(Role::Kept),
         ],
     );
-    press(&mut editor, &[(780.0, 580.0)]);
+    press(&mut editor, &[(774.0, 574.0)]);
     shot(&mut simulator(editor.view()), &light(), "gui-glass")?;
     Ok(())
 }

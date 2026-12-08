@@ -13,6 +13,7 @@ use crate::carry::{self, Lifted};
 use crate::sidebar::{self, Drawn, List};
 use crate::tags::{self, Carrier, Tags};
 use crate::theme::chip::{GAP, OPEN, PAD};
+use crate::theme::tile;
 use crate::{Chip, Message, card};
 
 /// Returns where `chip` lies: closed, as wide as what it shows, and laid open, as large as an
@@ -123,6 +124,8 @@ pub fn view<'a>(
         .on_exit(Message::Peek(None))
         .on_press(Message::Carry(carry::Message::Pressed(lifted)))
         .on_double_click(Message::Sidebar(sidebar::Message::Toggle(name.clone())));
-    // it says all it holds while the cursor rests on it
-    tags::popped(told(face, Some(&chip.text)), tags, carrier, Message::Tags)
+    // it says what it holds while the cursor rests on it, where it does not show all of it
+    let is_cut = chip.bounds.width >= tile::SIZE.width;
+    let says = (!chip.is_value || is_cut).then_some(chip.text.as_str());
+    tags::popped(told(face, says), tags, carrier, Message::Tags)
 }

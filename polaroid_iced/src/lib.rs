@@ -5,6 +5,7 @@ mod field;
 mod hint;
 mod leave;
 mod measure;
+mod roomy;
 mod scrub;
 mod sign;
 mod split;

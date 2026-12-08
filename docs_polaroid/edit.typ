@@ -349,6 +349,11 @@ sidebar does not list it, and it goes once nothing names or places it (@edit).
   #example("edit/lay.rs", "what_was_typed_and_is_let_go_on_the_canvas_becomes_a_chip_without_a_name_its_slot_names")
 - *A chip let go on the sidebar is taken off the canvas, and its entry stays.*
   #example("edit/lay.rs", "a_chip_let_go_on_the_sidebar_is_taken_off_the_canvas_and_its_entry_stays")
+- *A chip without a name, let go on the sidebar, is listed under the name it was kept by.* That
+  is how a person takes one for their own: it is no longer without a name, so it stays
+  whatever names or places it, and the sidebar renames it as any entry.
+  #snip("../polaroid_edit/src/drop/entry.rs", item("listed"))
+  #example("edit/lay.rs", "a_chip_without_a_name_let_go_on_the_sidebar_is_listed_under_the_name_it_was_kept_by")
 
 == Copy and paste
 

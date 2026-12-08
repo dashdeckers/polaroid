@@ -5,6 +5,7 @@ use iced::advanced::text::IntoFragment;
 use iced::widget::pick_list::Handle;
 use iced::widget::{TextInput, pick_list, text_input};
 
+use crate::roomy::roomy;
 use crate::theme::field::{PAD, Tone, picked, typed};
 use crate::theme::{font, size, spacing};
 use crate::width_of;
@@ -58,7 +59,7 @@ pub fn fitted<'a, Message: Clone + 'a>(
 }
 
 /// Returns a pick of code as wide as what it shows and without an arrow, so that the line it
-/// stands on reads as it is written.
+/// stands on reads as it is written. Its menu is as wide as the longest of what it offers.
 pub fn fitted_pick<'a, T, Message>(
     placeholder: &'a str,
     held: Option<T>,
@@ -72,7 +73,16 @@ where
     let shown = held
         .as_ref()
         .map_or(placeholder.to_owned(), T::to_string);
-    pick_list(held, offered, T::to_string)
+    // code is set in a face of one width, so the longest of what is offered is the widest
+    let longest = offered
+        .iter()
+        .map(T::to_string)
+        .max_by_key(|offered| {
+            offered
+                .chars()
+                .count()
+        });
+    let pick = pick_list(held, offered, T::to_string)
         .on_select(on_pick)
         .placeholder(placeholder)
         .padding(PAD)
@@ -80,5 +90,6 @@ where
         .text_size(size::TEXT)
         .handle(Handle::None)
         .width(fit(&shown))
-        .style(picked(Tone::Given))
+        .style(picked(Tone::Given));
+    roomy(pick, fit(&longest.unwrap_or_default()))
 }

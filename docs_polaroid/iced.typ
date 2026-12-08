@@ -341,6 +341,10 @@ and has an arrow; this one is given its width and none.
 
 - *A field and a pick of code are as wide as what they show.*
   #example("iced/field.rs", "a_field_and_a_pick_of_code_are_as_wide_as_what_they_show")
+- *The menu of a pick of code is as wide as the longest of what it offers,* so that nothing
+  it offers is cut short, however little the pick holds.
+  #snip("../polaroid_iced/src/roomy.rs", item("roomy"), item("overlay"))
+  #example("iced/field.rs", "the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers")
 
 #snip("../polaroid_iced/src/leave.rs", item("leave"), item("is_focused"), item("update"))
 

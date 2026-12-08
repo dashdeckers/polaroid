@@ -120,3 +120,31 @@ pub fn laid(
     let at = at.map(|(x, y)| json!({ "x": x, "y": y }));
     Some(Edit::Put(chip(list, name)?, at))
 }
+
+/// Returns the edit that takes the chip of `name` off the file's canvas. An entry without a
+/// name is a person's own from then on, under the name it was kept by, so the sidebar lists it.
+pub fn listed(
+    document: &Document,
+    name: &Name,
+) -> Option<Edit> {
+    let off = laid(&List::File, name, None)?;
+    let unnamed = document.ui["unnamed"]
+        .as_array()
+        .map_or(&[][..], Vec::as_slice);
+    let others: Vec<Value> = unnamed
+        .iter()
+        .filter(|kept| kept.as_str() != Some(name.as_str()))
+        .cloned()
+        .collect();
+    let place = Place {
+        root: Root::File,
+        at: "/ui/unnamed".into(),
+    };
+    Some(match others.len() == unnamed.len() {
+        true => off,
+        false => Edit::All(vec![
+            Edit::Put(place, Some(Value::Array(others))),
+            off,
+        ]),
+    })
+}

@@ -32,13 +32,14 @@ impl Editor {
             .size(size::NOTE)
             .style(theme::text::error);
         let glass = glass::view(&self.glass, &self.document, self.help).map(Message::Glass);
+        // over the foot of the canvas, which reaches the foot of the window as the sidebar does
         let foot = row![
             container(foot).width(Fill),
             glass
         ]
-        // the glass is as tall as a pill, and the foot no taller for it
-        .padding([spacing::XXS, spacing::S])
+        .padding(spacing::S)
         .align_y(Center);
+        let foot = container(foot).align_bottom(Fill);
         let drawn = sidebar::Drawn {
             state: &self.sidebar,
             document: &self.document,
@@ -94,11 +95,10 @@ impl Editor {
                 |command| self.takes(command),
                 |command| self.is_on(command)
             ),
-            split(sidebar, canvas).shown(
+            split(sidebar, stack![canvas, foot]).shown(
                 self.sidebar
                     .is_shown
             ),
-            foot
         ];
         // what is carried is drawn over the window, which hears of the cursor while the button
         // is down on something that may be carried

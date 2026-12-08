@@ -9,7 +9,7 @@ use polaroid_core::Name;
 use polaroid_core::names::{Kind, reference};
 use serde_json::{Value, json};
 
-use self::entry::{held, kept_as, laid, named, part};
+use self::entry::{held, kept_as, laid, listed, named, part};
 use self::hole::{banded, hollowed};
 use self::kept::Kept;
 use self::slot::slotted;
@@ -63,7 +63,7 @@ pub fn dropped(
         // a chip of the canvas is taken off it, and its entry stays
         (Carried::Name(name), Onto::Sidebar) => document.ui["chips"]
             .get(name.as_str())
-            .and_then(|_| laid(&List::File, name, None)),
+            .and_then(|_| listed(document, name)),
         (Carried::Held(from, _), Onto::Rail(spot)) => hollowed(document, around, from, spot),
         (Carried::Held(from, _), Onto::Band(name)) => banded(document, around, from, name),
         (Carried::Held(..), Onto::Sidebar) => None,

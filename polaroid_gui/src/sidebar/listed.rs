@@ -66,14 +66,15 @@ pub fn view<'a>(
     let head = row![
         help.of(text(title).size(size::HEADING), says),
         space::horizontal(),
-        help.of(
-            small(order).on_press(Message::Edit(sort)),
-            "The order of this list: as in the file, or by name. Press it for the other.",
-        ),
         adds.map(|_| help.of(
             small("+").on_press(Message::Add(list)),
             "Adds an empty one, under a name that is free.",
         )),
+        // last, where every list has it, so the heads read alike
+        help.of(
+            small(order).on_press(Message::Edit(sort)),
+            "The order of this list: as in the file, or by name. Press it for the other.",
+        ),
     ]
     .spacing(spacing::XS)
     .height(control::S)

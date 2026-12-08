@@ -1,7 +1,7 @@
 //! Drops on the canvas and on the sidebar: a chip laid, made without a name, or taken off.
 
 use polaroid_core::names::Kind;
-use polaroid_edit::{Around, Carried, Edit, List, Onto, dropped};
+use polaroid_edit::{Around, Carried, Edit, List, Onto, apply, dropped};
 use serde_json::json;
 
 use super::drop::{file, let_go, made, name};
@@ -61,5 +61,24 @@ fn a_chip_let_go_on_the_sidebar_is_taken_off_the_canvas_and_its_entry_stays() ->
     assert_eq!(let_go(&name("is_long"), &Onto::Sidebar, false)?, None);
     let lifted = Carried::Held(in_node(0, "/args/n"), Kind::Value);
     assert_eq!(let_go(&lifted, &Onto::Sidebar, false)?, None);
+    Ok(())
+}
+
+#[test]
+fn a_chip_without_a_name_let_go_on_the_sidebar_is_listed_under_the_name_it_was_kept_by() -> Result {
+    let mut kept = file();
+    kept["values"]["value"] = json!(2);
+    kept["ui"] = json!({ "chips": { "value": { "x": 4, "y": 5 } }, "unnamed": ["value"] });
+    let (document, around) = (document(kept)?, Around::default());
+    let edit = dropped(&document, &around, &name("value"), &Onto::Sidebar, false);
+    let after = apply(&document, &around, &edit.ok_or("the drop goes back")?)?.document;
+    // it is no longer without a name, so it stays though nothing places or names it
+    assert_eq!(after.values["value"], json!(2));
+    let is_kept = |under: &str| {
+        after.ui[under]
+            .to_string()
+            .contains("value")
+    };
+    assert!(!is_kept("unnamed") && !is_kept("chips"));
     Ok(())
 }
