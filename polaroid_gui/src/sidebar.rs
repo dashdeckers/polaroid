@@ -30,8 +30,8 @@ pub struct Drawn<'a> {
     pub document: &'a Document,
     pub values: &'a IndexMap<Name, Form>,
     pub expressions: &'a IndexMap<Name, Form>,
-    /// How a person chose the chains of expressions to be drawn.
-    pub chain: &'a card::chain::State,
+    /// How a person chose the chains of expressions to be drawn, and the methods there are.
+    pub chain: card::chain::Chains<'a>,
     pub carry: &'a carry::State,
     pub tags: &'a tags::State,
     /// What the workers know of the file's surroundings, once one told.

@@ -34,7 +34,6 @@ pub use self::shown::{
     Form,
     Input,
     Line,
-    METHODS,
     Output,
     Shown,
     Status,

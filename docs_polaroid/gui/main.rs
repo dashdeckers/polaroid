@@ -12,6 +12,7 @@ mod entry;
 mod file;
 mod form;
 mod glass;
+mod kernel;
 mod keys;
 mod log;
 mod mode;

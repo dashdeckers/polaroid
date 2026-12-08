@@ -2,13 +2,13 @@
 
 use iced::{Point, Rectangle, Size};
 use indexmap::IndexMap;
+use polaroid_builtins::Methods;
 use polaroid_chain::text;
 use polaroid_core::{Document, Name};
 use polaroid_iced::theme::{font, size};
 use polaroid_iced::width_of;
 use serde_json::Value;
 
-use super::METHODS;
 use crate::theme::chip::{GAP, HEIGHT, PAD};
 use crate::theme::tile;
 
@@ -24,13 +24,16 @@ pub struct Chip {
 }
 
 /// Returns the chip of each expression and value that `document` places on the canvas.
-pub fn chips(document: &Document) -> IndexMap<Name, Chip> {
+pub fn chips(
+    document: &Document,
+    methods: &Methods,
+) -> IndexMap<Name, Chip> {
     let chip = |(name, at): (&String, &Value)| {
         let name = Name::from(name.as_str());
         let expression = document
             .expressions
             .get(&name)
-            .map(|expr| (text(&METHODS, expr), false));
+            .map(|expr| (text(methods, expr), false));
         let value = document
             .values
             .get(&name)

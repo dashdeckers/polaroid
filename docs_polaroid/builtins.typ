@@ -1355,7 +1355,10 @@ Polars' schema of an expression. A kernel's call is read by the name it calls, w
 inputs and kwargs, and a kernel the table does not have, or one of a refused plugin, is no method.
 The built-in methods come first and are the same whatever kernels are added.
 
-#snip("../polaroid_builtins/src/methods.rs", item("new"))
+#snip("../polaroid_builtins/src/methods.rs", item("new"), item("with"))
+
+The window holds no table of kernels, only what a worker told of them, so `with` makes the
+same table from each name and the schema of its kwargs.
 
 - *A kernel is a method in its plugin's namespace, with its kwargs as options.*
   #example("builtins/methods/kernels.rs", "a_kernel_is_a_method_in_the_namespace_of_its_plugin_with_its_kwargs_as_options")

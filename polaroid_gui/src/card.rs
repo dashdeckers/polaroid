@@ -123,7 +123,7 @@ pub fn view<'a>(
     typed: Option<&'a Typing>,
     frames: &'a [FrameId],
     tags: Tags<'a>,
-    chain: &'a chain::State,
+    chain: chain::Chains<'a>,
     carry: &'a carry::State,
     help: Help,
 ) -> Element<'a, Message> {

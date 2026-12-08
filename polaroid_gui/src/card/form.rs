@@ -27,7 +27,7 @@ use crate::{Form, carry};
 #[derive(Clone, Copy)]
 pub struct Looks<'a> {
     pub typed: Option<(&'a Pointer, &'a str)>,
-    pub chain: &'a chain::State,
+    pub chain: chain::Chains<'a>,
     pub carry: &'a carry::State,
     pub document: &'a Document,
     pub beside: Option<(i64, i64)>,
@@ -140,11 +140,15 @@ fn line<'a>(
     // what a slot holds is lifted out of it by its label
     let takes = slot::kind(field.is_expr);
     let label = match held.filter(|_| is_slot) {
-        Some(held) => slot::handle(label, &place, takes, slot::said(held, field.is_expr)),
+        Some(held) => slot::handle(label, &place, takes, slot::said(held, field.is_expr, looks)),
         None => label,
     };
-    // an item of a list and a name are taken out; what may be null and is not is made null
-    let is_name = field.control.held() == &Control::Name;
+    let is_chain = form
+        .chains
+        .contains_key(&field.at);
+    // an item of a list and a name are taken out; what may be null and is not is made null. The
+    // call of a kernel is a chain, whose line has a cross of its own
+    let is_name = field.control.held() == &Control::Name && !is_chain;
     let cleared = match (is_item, field.may_be_null && field.stands != Stands::Null) {
         (true, _) => Some(None),
         (false, true) => Some(Some(Value::Null)),
@@ -154,9 +158,6 @@ fn line<'a>(
     let cross = cleared.map(|value| {
         signed(Sign::Cross, false).on_press(Message::Edit(Edit::Put(place.clone(), value)))
     });
-    let is_chain = form
-        .chains
-        .contains_key(&field.at);
     let control = control(form, field, place.clone(), looks, is_wrong);
     let control = match is_slot {
         true => slot(control, &place, takes, looks),

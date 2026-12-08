@@ -1,5 +1,6 @@
 //! The chain of an expression: its lines, a call put on, replaced and taken out, its arguments.
 
+use polaroid_builtins::Methods;
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Chain, Editor, Form};
 use polaroid_iced::theme::light;
@@ -109,7 +110,7 @@ fn a_field_of_a_card_that_takes_an_expression_shows_its_chain() -> Result {
 
 #[test]
 fn where_nothing_stands_a_chain_is_one_line_that_is_no_call() {
-    let [line] = &Chain::new(&Value::Null).lines[..] else {
+    let [line] = &Chain::new(&Methods::default(), &Value::Null).lines[..] else {
         panic!("nothing is one line");
     };
     assert_eq!((line.text.as_str(), &line.call), ("_", &None));
@@ -117,8 +118,9 @@ fn where_nothing_stands_a_chain_is_one_line_that_is_no_call() {
 
 #[test]
 fn a_call_is_on_one_line_while_each_argument_it_shows_is_drawn_there() -> Result {
-    let plain = Chain::new(&written(col("n").gt(lit(3)))?);
-    let nested = Chain::new(&written(col("n").gt(col("m").sum()))?);
+    let methods = Methods::default();
+    let plain = Chain::new(&methods, &written(col("n").gt(lit(3)))?);
+    let nested = Chain::new(&methods, &written(col("n").gt(col("m").sum()))?);
     let is_plain = |chain: &Chain| {
         chain
             .lines

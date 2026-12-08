@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 
+use polaroid_builtins::Methods;
 use polaroid_edit::Place;
 
 /// What a person chose of how chains are drawn.
@@ -11,6 +12,13 @@ pub struct State {
     pub(super) toggled: HashSet<Place>,
     /// The expression a call is being added to, and the namespace picked for it.
     pub(super) adding: Option<(Place, String)>,
+}
+
+/// What chains are drawn of: how a person chose them drawn, and the methods there are to call.
+#[derive(Clone, Copy)]
+pub struct Chains<'a> {
+    pub state: &'a State,
+    pub methods: &'a Methods,
 }
 
 /// What happens to how a chain is drawn.

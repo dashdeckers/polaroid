@@ -67,14 +67,22 @@ impl Default for Methods {
 impl Methods {
     /// Makes the table of the built-in methods and of each kernel `kernels` has, but a refused one.
     pub fn new(kernels: &Kernels) -> Methods {
+        let sound = kernels
+            .list()
+            .filter_map(|(name, schema)| Some((name, schema.ok()?)));
+        Methods::with(sound)
+    }
+
+    /// Makes the table of the built-in methods and of a kernel for each name in `kernels`, with
+    /// the schema of its kwargs.
+    pub fn with<'a>(kernels: impl IntoIterator<Item = (&'a str, &'a Value)>) -> Methods {
         let mut table = Methods::default();
-        for (name, schema) in kernels.list() {
-            if let Ok(schema) = schema {
-                table
-                    .methods
-                    .push(kernel::method(name, schema));
-            }
-        }
+        let kernels = kernels
+            .into_iter()
+            .map(|(name, schema)| kernel::method(name, schema));
+        table
+            .methods
+            .extend(kernels);
         table
     }
 

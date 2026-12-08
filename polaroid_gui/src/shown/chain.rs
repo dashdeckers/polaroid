@@ -1,7 +1,5 @@
 //! An expression as a chain: what it starts from, then a line for each call.
 
-use std::sync::LazyLock;
-
 use polaroid_builtins::{Method, Methods};
 use polaroid_chain::{arguments, links, on_line, text, typed};
 use polaroid_core::Pointer;
@@ -10,9 +8,6 @@ use polaroid_form::Control;
 use serde_json::Value;
 
 use super::Form;
-
-/// The methods of Polars' expressions, made once.
-pub static METHODS: LazyLock<Methods> = LazyLock::new(Methods::default);
 
 /// An expression as its view needs it: a line for what it starts from, and one for each call.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -34,7 +29,7 @@ pub struct Line {
 /// A call of a chain.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Call {
-    pub method: &'static Method,
+    pub method: Method,
     /// What a person types for it where it is a plain literal.
     pub typed: Option<String>,
     /// Its arguments, the inputs first.
@@ -56,13 +51,16 @@ pub struct Arg {
 }
 
 impl Chain {
-    /// Returns the expression `expr` as its lines.
-    pub fn new(expr: &Value) -> Chain {
+    /// Returns the expression `expr` as its lines, its calls read by `methods`.
+    pub fn new(
+        methods: &Methods,
+        expr: &Value,
+    ) -> Chain {
         let part = |at: &Pointer| {
             expr.pointer(at.as_str())
                 .unwrap_or(&Value::Null)
         };
-        let links = links(&METHODS, expr);
+        let links = links(methods, expr);
         // a chain of no call is what it holds, and one whose first call is called on something
         // that is no call starts from that
         let start = match links.first() {
@@ -72,7 +70,7 @@ impl Chain {
             None => Some(Pointer::from("")),
         };
         let start = start.map(|at| Line {
-            text: text(&METHODS, part(&at)),
+            text: text(methods, part(&at)),
             at,
             call: None,
         });
@@ -90,21 +88,28 @@ impl Chain {
                     .iter()
                     .chain(&method.options)
                     .zip(places)
-                    .map(|(arg, at)| Arg {
-                        name: arg.name.clone(),
-                        at: at.clone(),
-                        form: Form::under(expr_defs(), &arg.schema, part(at)),
+                    .map(|(arg, at)| {
+                        // a kwarg of a kernel carries the definitions its schema refers to
+                        let defs = arg
+                            .schema
+                            .get("$defs")
+                            .unwrap_or(expr_defs());
+                        Arg {
+                            name: arg.name.clone(),
+                            at: at.clone(),
+                            form: Form::under(methods, defs, &arg.schema, part(at)),
+                        }
                     });
                 Line {
                     at: link.at.clone(),
-                    text: text(&METHODS, node),
+                    text: text(methods, node),
                     call: Some(Call {
-                        method,
+                        method: method.clone(),
                         typed: typed(node),
                         args: args.collect(),
                         shown: shown.len(),
                         leaves,
-                        written: arguments(&METHODS, method, node),
+                        written: arguments(methods, method, node),
                     }),
                 }
             });
@@ -148,7 +153,12 @@ impl Arg {
         };
         match field.control.held() {
             Control::Text(_) | Control::Number(_) | Control::Flag | Control::Choice(_) => true,
-            Control::Name => true,
+            // a name is plain, and the call of a kernel is as plain as its chain
+            Control::Name => self
+                .form
+                .chains
+                .get(&field.at)
+                .is_none_or(Chain::is_plain),
             Control::Expression => self
                 .form
                 .chains

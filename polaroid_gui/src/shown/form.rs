@@ -2,13 +2,14 @@
 
 use std::collections::HashMap;
 
+use polaroid_builtins::Methods;
 use polaroid_core::schema::expr_defs;
 use polaroid_core::{Node, Pointer, State};
 use polaroid_form::{Control, Facts, Field, fields, nearest};
-use polaroid_work::{Check, Known};
 use serde_json::{Value, json};
 
-use super::{Chain, METHODS};
+use super::Chain;
+use crate::told::Told;
 
 /// The form of a card: its lines, the args they are of, and where its fault is said.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -25,24 +26,29 @@ pub struct Form {
 impl Form {
     /// Returns the form of `value` under `schema`, whose references lead into `defs`.
     pub fn under(
+        methods: &Methods,
         defs: &Value,
         schema: &Value,
         value: &Value,
     ) -> Form {
         let fields = fields(defs, schema, value, &Facts::default());
-        // a chain reads nothing, or a call: what is neither stays the JSON it is
+        // a chain reads nothing, or a call: what is neither stays the JSON it is, and of the
+        // references only the call of a kernel is read as one
         let chains = fields
             .iter()
-            .filter(|field| *field.control.held() == Control::Expression)
             .filter_map(|field| {
                 let held = value
                     .pointer(field.at.as_str())
                     .unwrap_or(&Value::Null);
-                let is_read = held.is_null()
-                    || METHODS
-                        .read(held)
-                        .is_some();
-                is_read.then(|| (field.at.clone(), Chain::new(held)))
+                let is_read = methods
+                    .read(held)
+                    .is_some();
+                let is_chain = match field.control.held() {
+                    Control::Expression => held.is_null() || is_read,
+                    Control::Name => is_read,
+                    _ => false,
+                };
+                is_chain.then(|| (field.at.clone(), Chain::new(methods, held)))
             });
         Form {
             chains: chains.collect(),
@@ -53,21 +59,32 @@ impl Form {
     }
 
     /// Returns the form of `value` under no schema, as a value of the file has none.
-    pub(super) fn any(value: &Value) -> Form {
-        Form::under(&Value::Null, &Value::Bool(true), value)
+    pub(super) fn any(
+        methods: &Methods,
+        value: &Value,
+    ) -> Form {
+        Form::under(methods, &Value::Null, &Value::Bool(true), value)
     }
 
     /// Returns the form of the expression `expr`: its chain.
-    pub(super) fn chained(expr: &Value) -> Form {
-        Form::under(expr_defs(), &json!({ "$ref": "#/$defs/Expr" }), expr)
+    pub(super) fn chained(
+        methods: &Methods,
+        expr: &Value,
+    ) -> Form {
+        Form::under(
+            methods,
+            expr_defs(),
+            &json!({ "$ref": "#/$defs/Expr" }),
+            expr,
+        )
     }
 
     /// Returns the form of `node` by the schema of its block; none until its block is known.
     pub(super) fn new(
         node: &Node,
-        known: Option<&Known>,
-        check: Option<&Check>,
+        told: &Told,
     ) -> Form {
+        let (known, check) = (told.known.as_ref(), told.check.as_ref());
         let offer = known.and_then(|known| {
             let offer = known
                 .blocks
@@ -77,7 +94,7 @@ impl Form {
         let Some((defs, schema)) = offer else {
             return Form::default();
         };
-        let form = Form::under(defs, schema, &node.args);
+        let form = Form::under(&told.methods, defs, schema, &node.args);
         let found = check.and_then(|check| {
             check
                 .nodes

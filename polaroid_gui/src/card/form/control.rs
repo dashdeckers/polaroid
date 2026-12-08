@@ -11,9 +11,9 @@ use polaroid_iced::theme::{self, font, size};
 use polaroid_iced::{field as typed_in, leave, pick};
 use serde_json::{Value, json};
 
+use crate::Form;
 use crate::card::form::{kind, named};
 use crate::card::{Looks, Message, chain};
-use crate::{Form, METHODS};
 
 /// Returns the control of `field` of `form`, whose value lies at `place` in the file.
 pub fn control<'a>(
@@ -57,7 +57,7 @@ pub fn control<'a>(
     let put = move |value: Value| Edit::Put(place.clone(), Some(value));
     match field.control.held() {
         // a hole is read as it is written, and is lifted off the rail of its card
-        Control::Name => text(polaroid_chain::text(&METHODS, shown))
+        Control::Name => text(polaroid_chain::text(looks.chain.methods, shown))
             .font(font::MONO)
             .size(size::TEXT)
             .boxed(),

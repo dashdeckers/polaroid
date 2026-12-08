@@ -31,8 +31,8 @@ pub fn view<'a>(
             .boxed()
     };
     let head = row![
-        code(before(call.method)),
-        picks::other(call.method, expr, place, &line.at),
+        code(before(&call.method)),
+        picks::other(&call.method, expr, place, &line.at, looks),
         folds("(")
     ]
     .spacing(spacing::XXS)
@@ -41,6 +41,7 @@ pub fn view<'a>(
         && !call.args.is_empty()
         && looks
             .chain
+            .state
             .toggled
             .contains(&at)
             == call.is_plain();
@@ -154,7 +155,7 @@ fn laid<'a>(
             .first(),
     ) {
         (Value::Null, _) | (_, None) => name,
-        (held, Some(field)) => handle(name, &place, kind(field.is_expr), said(held, true)),
+        (held, Some(field)) => handle(name, &place, kind(field.is_expr), said(held, true, looks)),
     };
     match arg.is_plain() {
         true => row![name, plain(arg, place, looks)]

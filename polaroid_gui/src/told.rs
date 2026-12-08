@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use indexmap::IndexMap;
+use polaroid_builtins::Methods;
 use polaroid_core::{Fault, FrameId};
 use polaroid_edit::Around;
 use polaroid_work::{Answer, Check, Head, Known, Rows};
@@ -14,6 +15,8 @@ pub const PAGE: usize = 200;
 #[derive(Default)]
 pub struct Told {
     pub known: Option<Known>,
+    /// The methods of an expression: Polars' own, and the kernels of the plugins that loaded.
+    pub methods: Methods,
     pub check: Option<Check>,
     pub collected: Option<Collected>,
     /// The rows held of each frame of the newest collect: the page that was asked last.
@@ -36,7 +39,19 @@ impl Told {
         answer: Answer,
     ) {
         match answer {
-            Answer::Known(known) => self.known = Some(known),
+            Answer::Known(known) => {
+                let sound = known
+                    .kernels
+                    .iter()
+                    .filter_map(|(name, schema)| {
+                        let schema = schema
+                            .as_ref()
+                            .ok()?;
+                        Some((name.as_str(), schema))
+                    });
+                self.methods = Methods::with(sound);
+                self.known = Some(known);
+            }
             Answer::Checked(check) => self.check = Some(check),
             Answer::Collected {
                 revision,

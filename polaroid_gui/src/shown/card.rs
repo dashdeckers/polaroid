@@ -95,7 +95,7 @@ impl Card {
                     .position(|output| output == shown)
             });
         let form = match is_open {
-            true => Form::new(node, known, check),
+            true => Form::new(node, told),
             false => Form::default(),
         };
         let input = |(nth, name)| Input {

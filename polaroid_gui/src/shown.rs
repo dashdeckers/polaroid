@@ -17,7 +17,7 @@ use polaroid_edit::{List, Spot};
 use polaroid_iced::Wire;
 
 pub use self::card::{Card, Input, Output};
-pub use self::chain::{Arg, Call, Chain, Line, METHODS};
+pub use self::chain::{Arg, Call, Chain, Line};
 pub use self::chip::Chip;
 pub use self::form::Form;
 use self::places::places;
@@ -81,16 +81,16 @@ impl Shown {
         Shown {
             wires: wires(nodes, &cards),
             frames: frames.collect(),
-            chips: chip::chips(document),
+            chips: chip::chips(document, &told.methods),
             values: document
                 .values
                 .iter()
-                .map(|(name, value)| (name.clone(), Form::any(value)))
+                .map(|(name, value)| (name.clone(), Form::any(&told.methods, value)))
                 .collect(),
             expressions: document
                 .expressions
                 .iter()
-                .map(|(name, expr)| (name.clone(), Form::chained(expr)))
+                .map(|(name, expr)| (name.clone(), Form::chained(&told.methods, expr)))
                 .collect(),
             cards,
             foot: wrong(told, revision),

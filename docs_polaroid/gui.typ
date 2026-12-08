@@ -308,7 +308,10 @@ An expression is drawn as a chain (@chain): a line for what it starts from, and 
 each call after it. The chain is data before it is drawn, as the form is. A form has one for
 each of its fields that takes an expression, and each argument of a call has a form of its
 own, so a chain lies in a chain as deep as the expression goes. The methods are Polars' own
-(@builtins-methods), and their table is made once.
+(@builtins-methods) and the kernels of the plugins that loaded: their table is made anew
+whenever a worker tells what it knows, and is handed to what reads a chain and what draws one.
+
+#snip("../polaroid_gui/src/card/chain/state.rs", item("Chains"))
 
 - *An expression is a line for each call, from what it starts from to its last.*
   #example("gui/chain.rs", "an_expression_is_a_line_for_each_call_from_what_it_starts_from_to_its_last")
@@ -317,6 +320,13 @@ own, so a chain lies in a chain as deep as the expression goes. The methods are 
   #example("gui/chain.rs", "where_nothing_stands_a_chain_is_one_line_that_is_no_call")
 - *A field of a card that takes an expression shows its chain,* under the label of the field.
   #example("gui/chain.rs", "a_field_of_a_card_that_takes_an_expression_shows_its_chain")
+- *A kernel of a plugin that loaded is offered where a chain starts, and its call is put.* It
+  is a function of its plugin, `utils.agg_slices`, among Polars' own; one that is refused is
+  not offered.
+  #example("gui/kernel.rs", "a_kernel_of_a_plugin_that_loaded_is_offered_where_a_chain_starts_and_its_call_is_put")
+- *A call of a kernel is a line of its chain, with a field for each kwarg* by the schema its
+  plugin gave, and the expressions it takes as a list.
+  #example("gui/kernel.rs", "a_call_of_a_kernel_is_a_line_of_its_chain_with_a_field_for_each_kwarg")
 
 #snip("../polaroid_gui/src/card/chain.rs", item("chain"), item("link"))
 #snip(

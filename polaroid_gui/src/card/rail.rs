@@ -49,7 +49,7 @@ pub fn rail<'a>(
         // what a socket holds is lifted out of it by the name of its hole
         let label = match given.is_null() {
             true => label.boxed(),
-            false => handle(label.boxed(), &place, Kind::Hole, said(given, true)),
+            false => handle(label.boxed(), &place, Kind::Hole, said(given, true, looks)),
         };
         // what no hole reads is only there to be taken out
         let cross = (!is_read).then(|| {

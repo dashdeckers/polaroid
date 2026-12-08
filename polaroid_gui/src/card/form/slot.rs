@@ -8,7 +8,6 @@ use polaroid_iced::theme::{self, radius, spacing};
 use serde_json::Value;
 
 use super::Looks;
-use crate::METHODS;
 use crate::card::Message;
 use crate::card::chain::code;
 use crate::carry::{self, Lifted};
@@ -25,9 +24,10 @@ pub fn kind(is_expr: bool) -> Kind {
 pub fn said(
     held: &Value,
     is_expr: bool,
+    looks: Looks<'_>,
 ) -> String {
     match is_expr || reference(held).is_some() {
-        true => polaroid_chain::text(&METHODS, held),
+        true => polaroid_chain::text(looks.chain.methods, held),
         false => held.to_string(),
     }
 }
