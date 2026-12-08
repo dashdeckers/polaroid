@@ -2,7 +2,7 @@
 
 use iced::keyboard::{self, Modifiers};
 use iced::widget::{container, text};
-use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget};
+use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, mouse};
 use polaroid_iced::theme::{self, Scheme};
 use polaroid_iced::{board, card};
 
@@ -12,6 +12,7 @@ use super::{Result, drag, is_alike, shot, simulator};
 enum Message {
     Selected(Vec<u32>),
     Moved(u32, Vector),
+    Menu(Point, Point),
 }
 
 /// Returns a board of cards 0 to 3 in a row, 100 wide and 150 apart from 100 on, those of
@@ -30,6 +31,7 @@ fn selecting(selected: &'static [u32]) -> impl Widget<Message> {
     })
     .on_select(Message::Selected)
     .on_move(Message::Moved)
+    .on_menu(Message::Menu)
 }
 
 /// Holds Shift down, or lets it go.
@@ -149,4 +151,29 @@ fn a_halo_tints_what_lies_around_a_selected_card() -> Result {
     assert!(!is_alike(drawn.at(242.0, 150.0), window));
     assert!(is_alike(drawn.at(92.0, 150.0), window));
     Ok(())
+}
+
+#[test]
+fn a_right_press_on_the_background_or_on_a_selected_card_tells_where_to_open_a_menu() {
+    let mut simulator = simulator(selecting(&[1]));
+    // the cards are panned ten right and twenty down, so a point of the board is another of theirs
+    drag(&mut simulator, (50.0, 50.0), &[(60.0, 70.0)], true);
+    let right = Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right));
+    // the background, card 1, which is selected, and card 0, which is not
+    for at in [
+        (50.0, 50.0),
+        (300.0, 150.0),
+        (150.0, 150.0),
+    ] {
+        simulator.point_at(Point::from(at));
+        simulator.simulate([right.clone()]);
+    }
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    let menus = [
+        Message::Menu(Point::new(50.0, 50.0), Point::new(40.0, 30.0)),
+        Message::Menu(Point::new(300.0, 150.0), Point::new(290.0, 130.0)),
+    ];
+    assert_eq!(told, menus);
 }

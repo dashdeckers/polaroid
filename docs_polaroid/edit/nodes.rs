@@ -1,10 +1,10 @@
 //! Nodes added, removed, renamed and kept, and the wires and kept frames that follow them.
 
 use polaroid_core::{Name, Node};
-use polaroid_edit::{Came, Edit, List, Spot};
+use polaroid_edit::{Came, Edit, List, Spot, added, copied_in};
 use serde_json::{Value, json};
 
-use super::{Result, after, applied, refused};
+use super::{Result, after, applied, document, refused};
 
 /// Returns a node `id` of `block` that reads `inputs`.
 pub(super) fn node(
@@ -366,5 +366,64 @@ fn an_all_says_where_each_node_stood_before_the_first_of_its_edits() -> Result {
             None
         ]
     );
+    Ok(())
+}
+
+#[test]
+fn a_node_added_by_its_block_takes_an_id_that_is_free_and_lies_where_it_is_put() -> Result {
+    let edit = added(&document(file())?, &List::File, "limit", (30, 40));
+    let after = after(file(), edit)?;
+    let limit =
+        json!({ "id": "limit_1", "block": "limit", "args": {}, "ui": { "x": 30, "y": 40 } });
+    assert_eq!(after["nodes"][5], limit);
+    // a card of a group is added alike, and the first id that is free is taken
+    let mut used = file();
+    used["nodes"][0]["id"] = json!("trim_1");
+    let edit = added(&document(used.clone())?, &List::File, "trim", (0, 0));
+    assert_eq!(after_of(used, edit)?, json!(["trim_2", "trim"]));
+    Ok(())
+}
+
+/// Returns the id and the block of the last node of the file `fields` after `edit`.
+fn after_of(
+    fields: Value,
+    edit: Edit,
+) -> Result<Value> {
+    let after = after(fields, edit)?;
+    let last = after["nodes"]
+        .as_array()
+        .and_then(|nodes| nodes.last())
+        .ok_or("the file has no node")?;
+    Ok(json!([last["id"], last["block"]]))
+}
+
+#[test]
+fn a_group_put_in_as_a_copy_leaves_its_nodes_and_no_card_of_it() -> Result {
+    let mut grouped = file();
+    grouped["groups"]["pair"] = json!({ "nodes": [
+        { "id": "b", "block": "limit", "ui": { "x": 10, "y": 10 } },
+        { "id": "e", "block": "limit", "inputs": ["b/frame"], "ui": { "x": 110, "y": 30 } },
+    ] });
+    let edit = copied_in(
+        &document(grouped.clone())?,
+        &List::File,
+        &"pair".into(),
+        (300, 200),
+    );
+    let after = after(grouped, edit)?;
+    // each node where it lay in the group, moved to where the copy was put; `b` is taken
+    let copied = json!([
+        { "id": "limit_1", "block": "limit", "args": {}, "ui": { "x": 300.0, "y": 200.0 } },
+        { "id": "e", "block": "limit", "inputs": ["limit_1/frame"], "args": {},
+          "ui": { "x": 400.0, "y": 220.0 } },
+    ]);
+    assert_eq!(
+        json!([
+            after["nodes"][5],
+            after["nodes"][6]
+        ]),
+        copied
+    );
+    assert!(after["groups"]["pair"].is_object());
     Ok(())
 }

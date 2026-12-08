@@ -2,7 +2,6 @@
 
 use indexmap::IndexSet;
 use polaroid_core::{FrameId, Node, NodeId};
-use serde_json::{Map, Value, json};
 
 /// A port of a new group: its id, and the frame it stands for.
 pub(super) type Port = (NodeId, FrameId);
@@ -56,21 +55,4 @@ pub(super) fn wires(nodes: &[Stood]) -> impl Iterator<Item = &FrameId> {
         .iter()
         .flat_map(|(_, node)| &node.inputs)
         .flatten()
-}
-
-/// Returns a node of `block` that reads `inputs` and has nothing else of its own.
-pub(super) fn plain(
-    id: NodeId,
-    block: &str,
-    inputs: Vec<Option<FrameId>>,
-) -> Node {
-    Node {
-        id,
-        block: block.to_owned(),
-        inputs,
-        args: json!({}),
-        with: Map::new(),
-        enabled: Value::Bool(true),
-        ui: Value::Null,
-    }
 }

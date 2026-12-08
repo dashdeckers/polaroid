@@ -200,6 +200,11 @@ the board tells the keys of all that are selected after a gesture changed them.
   #example("iced/select.rs", "the_selected_cards_go_along_with_one_of_them_that_is_dragged_and_one_move_is_told")
 - *A halo tints what lies around a selected card,* and leaves the ring of its status to be seen.
   #example("iced/select.rs", "a_halo_tints_what_lies_around_a_selected_card")
+- *A right press on the background or on a selected card tells where to open a menu:* the
+  point of the board, where a window lays a menu over it, and that point among the cards,
+  where what the menu adds is to lie. A card that is not selected has no menu of the board;
+  what it holds may take the press for itself.
+  #example("iced/select.rs", "a_right_press_on_the_background_or_on_a_selected_card_tells_where_to_open_a_menu")
 
 === A card dropped on another
 
@@ -212,6 +217,33 @@ the board tells the keys of all that are selected after a gesture changed them.
   window's message in place of the move.
   #snip("../polaroid_iced/src/board/rest.rs", item("under"))
   #example("iced/stack.rs", "a_card_let_go_on_one_it_rested_on_and_stacks_with_is_stacked_and_else_it_is_moved")
+
+== The menu <iced-menu>
+
+#snip("../polaroid_iced/src/menu.rs", item("Item"), item("menu"), item("Menu"), item("State"))
+#snip("../polaroid_iced/src/menu/lists.rs", item("heads_for"), item("is_between"))
+
+`menu` is a list of groups at a point of the room it is given, which is all it lies over: the
+canvas, in the window. The group under the cursor opens its items in a second list beside
+it. It is the old editor's, with its triangle, and
+repaired: it reads no line by a number it did not check, and it has keys. A line may say
+something at its end, as its shortcut.
+
+- *The group under the cursor opens its items beside it, and a press on one tells it.* The
+  open group and the item under the cursor are lit.
+  #example("iced/menu.rs", "the_group_under_the_cursor_opens_its_items_beside_it_and_a_press_on_one_tells_it")
+- *A cursor on its way to the items may cross other groups.* While it moves inside the
+  triangle of where it last was and the two near corners of the open list, the open group
+  stays open; a move out of the triangle, as straight down the groups, opens what it is on.
+  #example("iced/menu.rs", "a_cursor_on_its_way_to_the_items_may_cross_other_groups")
+- *A press beside the lists closes the menu, and a right press there is left to what lies
+  under,* so that a right press elsewhere on a board opens the menu there.
+  #example("iced/menu.rs", "a_press_beside_the_lists_closes_the_menu_and_a_right_press_there_is_left_to_what_lies_under")
+- *The arrow keys move along the lists, Enter tells and Escape closes.* Up and down go around
+  the ends of a list, right and Enter go into the items of a group, and left goes back.
+  #example("iced/menu.rs", "the_arrow_keys_move_along_the_lists_enter_tells_and_escape_closes")
+- *The lists are moved to lie inside the room, and the items open on the side that has it.*
+  #example("iced/menu.rs", "the_lists_are_moved_to_lie_inside_the_room_and_the_items_open_on_the_side_that_has_it")
 
 == What is said under the cursor
 

@@ -45,6 +45,7 @@ impl Editor {
             carry: carry::State::default(),
             peek: None,
             board: View::default(),
+            menu: None,
         };
         editor.show();
         let asks = iter::once(editor.opens()).chain(editor.ask());

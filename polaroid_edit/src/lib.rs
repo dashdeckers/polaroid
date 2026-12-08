@@ -1,5 +1,6 @@
 //! Edits of a pipeline file as data: one enum, made whole on a copy of the file or not at all.
 
+mod add;
 mod apply;
 mod drop;
 mod edit;
@@ -10,6 +11,7 @@ mod place;
 mod questions;
 mod ui;
 
+pub use self::add::{added, copied_in};
 pub use self::apply::apply;
 pub use self::drop::{Carried, Onto, Slot, dropped};
 pub use self::edit::{Applied, Around, Came, Edit};

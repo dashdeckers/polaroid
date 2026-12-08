@@ -1,0 +1,126 @@
+//! The menu of the canvas: the blocks by category, the groups and the names, each of which is
+//! put where the menu was opened.
+
+use iced::Point;
+use polaroid_core::{Document, Name};
+use polaroid_edit::{Around, Carried, Edit, List, Onto, added, copied_in, dropped};
+use polaroid_iced::{Item, Menu, menu};
+use polaroid_work::Known;
+
+use crate::catalog::{CATEGORIES, OTHER, PORTS, category};
+use crate::sidebar;
+
+/// What a line of the menu stands for.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Pick {
+    /// A node of this block, or a card of the group of this name.
+    Block(String),
+    /// The nodes of this group, as a copy that follows no later edit of the group.
+    Copy(Name),
+    /// The chip of this expression or value.
+    Chip(Name),
+}
+
+/// What happens to the menu.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Message {
+    /// A right press asked for it at this point of the canvas, which is this one among the cards.
+    Open(Point, Point),
+    Close,
+    Pick(Pick),
+}
+
+/// Returns the menu at `at` of the canvas: the blocks that are `known` by category, the groups,
+/// each as a card and as a copy, and the expressions and values of `document` as the sidebar
+/// lists them.
+pub fn view(
+    at: Point,
+    document: &Document,
+    known: Option<&Known>,
+) -> Menu<Message> {
+    let item = |label: String, pick: Pick| Item {
+        label,
+        aside: String::new(),
+        message: Message::Pick(pick),
+    };
+    let block = |name: &str| item(name.to_owned(), Pick::Block(name.to_owned()));
+    let offered = || {
+        known
+            .into_iter()
+            .flat_map(|known| known.blocks.keys())
+            .map(String::as_str)
+    };
+    let categories = CATEGORIES
+        .iter()
+        .map(|(category, blocks)| {
+            let known = blocks
+                .iter()
+                .filter(|block| offered().any(|offered| offered == **block));
+            (
+                *category,
+                known
+                    .map(|name| block(name))
+                    .collect(),
+            )
+        });
+    // what the catalog has no line for, as a plugin's block: but the ends of a group
+    let other = offered()
+        .filter(|name| category(name) == OTHER && !PORTS.contains(name))
+        .map(block);
+    let groups = sidebar::List::Groups
+        .shown(document)
+        .into_iter()
+        .map(Name::as_str)
+        .chain(
+            known
+                .into_iter()
+                .flat_map(|known| known.groups.keys())
+                .map(String::as_str),
+        )
+        .flat_map(|name| {
+            [
+                block(name),
+                item(format!("{name} as a copy"), Pick::Copy(name.into())),
+            ]
+        });
+    let chips = |list: sidebar::List| {
+        let names = list.shown(document);
+        (
+            list.title(),
+            names
+                .into_iter()
+                .map(|name| item(name.to_string(), Pick::Chip(name.clone())))
+                .collect(),
+        )
+    };
+    let lists = categories.chain([
+        (OTHER, other.collect()),
+        (sidebar::List::Groups.title(), groups.collect()),
+        chips(sidebar::List::Expressions),
+        chips(sidebar::List::Functions),
+        chips(sidebar::List::Values),
+    ]);
+    // a list that offers nothing is left out
+    let lists = lists
+        .filter(|(_, items): &(_, Vec<_>)| !items.is_empty())
+        .map(|(label, items)| (label.to_owned(), items));
+    menu(at, lists.collect()).on_close(Message::Close)
+}
+
+/// Returns the edit that puts what `pick` stands for at `at` among the cards of `document`.
+pub fn picked(
+    pick: &Pick,
+    at: Point,
+    document: &Document,
+    around: &Around,
+) -> Option<Edit> {
+    let (list, at) = (List::File, (at.x.round() as i64, at.y.round() as i64));
+    match pick {
+        Pick::Block(block) => Some(added(document, &list, block, at)),
+        Pick::Copy(name) => Some(copied_in(document, &list, name, at)),
+        Pick::Chip(name) => {
+            let (carried, onto) = (Carried::Name(name.clone()), Onto::Canvas(list, at));
+            dropped(document, around, &carried, &onto, false)
+        }
+    }
+}

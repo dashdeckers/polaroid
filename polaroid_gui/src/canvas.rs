@@ -1,6 +1,7 @@
 //! The canvas: the cards shown on a board, each ringed as its node stands, and their wires.
 
 mod chip;
+pub mod menu;
 mod peek;
 mod put;
 
@@ -177,6 +178,7 @@ pub fn view<'a>(
             lies => of(lies, &|card| card.set("/ui/open", !card.is_open)),
         })
         .on_wire(move |wire| Message::Edit(wired(shown, &wire).unwrap_or_else(nothing)))
+        .on_menu(|at, among| Message::Menu(menu::Message::Open(at, among)))
         .on_unwire(move |key, input| {
             of(key, &|card| {
                 card.put(&format!("/inputs/{input}"), Some(Value::Null))

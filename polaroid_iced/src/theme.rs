@@ -10,6 +10,7 @@ mod color;
 pub mod container;
 mod elevation;
 pub mod field;
+pub mod menu;
 mod scale;
 mod scheme;
 pub mod table;

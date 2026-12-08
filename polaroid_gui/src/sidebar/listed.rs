@@ -50,7 +50,7 @@ pub fn view<'a>(
     };
     // the file keeps that a list is by name in its `ui`, under the title of the list
     let key = title.to_lowercase();
-    let is_sorted = !document.ui["sorted"][key.as_str()].is_null();
+    let is_sorted = list.is_sorted(document);
     let at = Pointer::from("/ui/sorted").join(&key);
     let (order, other) = match is_sorted {
         true => ("a–z", None),
@@ -79,20 +79,14 @@ pub fn view<'a>(
     .spacing(spacing::XS)
     .height(control::S)
     .align_y(Center);
-    let mut names: Vec<&Name> = list
-        .names(document)
+    let names: Vec<&Name> = list
+        .shown(document)
         .into_iter()
         .filter(|name| {
             let tags = Carrier::Name((*name).clone()).tags(document);
             finds(&state.query, iter::once(name.as_str()).chain(tags))
         })
         .collect();
-    if is_sorted {
-        names.sort_by_key(|name| {
-            name.as_str()
-                .to_lowercase()
-        });
-    }
     // in the order of the file and with all of it listed, the grip moves an entry in it
     let is_ordered = !is_sorted
         && state

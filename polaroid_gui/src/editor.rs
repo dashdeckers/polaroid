@@ -12,6 +12,7 @@ mod view;
 use std::sync::Arc;
 use std::time::Duration;
 
+use iced::Point;
 use polaroid_core::{Document, FrameId, Name};
 use polaroid_iced::theme::Scheme;
 use polaroid_iced::{Help, View};
@@ -20,6 +21,7 @@ use polaroid_work::{Answer, Ask};
 pub use self::collect::Mode;
 pub use self::message::Message;
 use self::message::{LEAST, STEP};
+use crate::canvas::menu;
 use crate::card::{self, Instruction, Typing};
 use crate::{File, Keys, Shown, Told, Undo, glass, sidebar, tags};
 
@@ -63,6 +65,8 @@ pub struct Editor {
     peek: Option<Name>,
     /// Where the canvas is panned and zoomed to, as its board told last.
     board: View,
+    /// Where the menu of the canvas is open: at this point of it, which is this among the cards.
+    menu: Option<(Point, Point)>,
 }
 
 impl Editor {
@@ -129,6 +133,21 @@ impl Editor {
             }
             Message::Peek(name) => {
                 self.peek = name;
+                return asks;
+            }
+            Message::Menu(menu::Message::Pick(pick)) => {
+                let around = self.told.around();
+                let at = self.menu.take();
+                let edit = at.and_then(|(_, at)| menu::picked(&pick, at, &self.document, &around));
+                if let Some(edit) = edit {
+                    self.edit(&edit);
+                }
+            }
+            Message::Menu(message) => {
+                self.menu = match message {
+                    menu::Message::Open(at, among) => Some((at, among)),
+                    _ => None,
+                };
                 return asks;
             }
             Message::Sidebar(message) => {

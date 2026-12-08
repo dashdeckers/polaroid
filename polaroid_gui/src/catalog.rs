@@ -64,6 +64,9 @@ pub const CATEGORIES: [(&str, &[&str]); 5] = [
 /// The category of a block the catalog has no line for, as a plugin's.
 pub const OTHER: &str = "Other";
 
+/// The blocks that stand in a group alone, as its ends.
+pub const PORTS: [&str; 2] = ["input", "output"];
+
 /// Returns the category of `block`: its own, or "Other".
 pub fn category(block: &str) -> &'static str {
     CATEGORIES

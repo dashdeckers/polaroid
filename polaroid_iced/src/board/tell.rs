@@ -1,7 +1,7 @@
 //! What a board tells the window: each a message it makes of a gesture, if it was asked to.
 
 use iced::advanced::Shell;
-use iced::{Size, Vector};
+use iced::{Point, Size, Vector};
 
 use super::{Board, Card, View, Wire};
 
@@ -76,6 +76,16 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
         on_unwire: impl Fn(Key, usize) -> Message + 'a,
     ) -> Self {
         self.on_unwire = Some(Box::new(on_unwire));
+        self
+    }
+
+    /// Tells a right press on the background or on a selected card, to have a menu opened:
+    /// where in the board it is, and where among the cards.
+    pub fn on_menu(
+        mut self,
+        on_menu: impl Fn(Point, Point) -> Message + 'a,
+    ) -> Self {
+        self.on_menu = Some(Box::new(on_menu));
         self
     }
 }

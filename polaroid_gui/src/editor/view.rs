@@ -89,6 +89,13 @@ impl Editor {
             ),
             false => (sidebar, canvas),
         };
+        let known = self
+            .told
+            .known
+            .as_ref();
+        let menu = self
+            .menu
+            .map(|(at, _)| canvas::menu::view(at, &self.document, known).map(Message::Menu));
         let window = column![
             toolbar::view(
                 self.help,
@@ -99,7 +106,7 @@ impl Editor {
                 |command| self.takes(command),
                 |command| self.is_on(command)
             ),
-            split(sidebar, stack![canvas, foot]).shown(
+            split(sidebar, stack![canvas, foot, menu]).shown(
                 self.sidebar
                     .is_shown
             ),

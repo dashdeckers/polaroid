@@ -9,6 +9,7 @@ use polaroid_iced::View;
 use polaroid_work::Answer;
 
 use super::Mode;
+use crate::canvas::menu;
 use crate::{Command, Key, card, carry, glass, sidebar, tags};
 
 /// What happens to the editor: an answer, an edit, a command, or what else a person does.
@@ -26,6 +27,8 @@ pub enum Message {
     Glass(glass::Message),
     /// Something happened in the sidebar.
     Sidebar(sidebar::Message),
+    /// Something happened to the menu of the canvas.
+    Menu(menu::Message),
     /// Something happened to what the cursor carries.
     Carry(carry::Message),
     /// The cursor came onto the chip of this name, or left the one it was on.

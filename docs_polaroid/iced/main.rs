@@ -5,6 +5,7 @@ mod cost;
 mod edges;
 mod field;
 mod kit;
+mod menu;
 mod notch;
 mod scrub;
 mod select;
@@ -16,4 +17,4 @@ mod table;
 mod theme;
 mod wires;
 
-use self::kit::{Result, drag, frame, is_alike, left, now, shot, simulator};
+use self::kit::{Result, drag, frame, is_alike, left, moved, now, shot, simulator};

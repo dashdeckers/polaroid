@@ -61,6 +61,37 @@ impl List {
         }
     }
 
+    /// Returns its title, under which, in small letters, the file keeps that it is by name.
+    pub fn title(self) -> &'static str {
+        self.line().0
+    }
+
+    /// Checks whether `document` keeps that it is listed by name, and not as the file has it.
+    pub fn is_sorted(
+        self,
+        document: &Document,
+    ) -> bool {
+        let key = self
+            .title()
+            .to_lowercase();
+        !document.ui["sorted"][key].is_null()
+    }
+
+    /// Returns what it lists of `document` in the order the sidebar shows it.
+    pub fn shown(
+        self,
+        document: &Document,
+    ) -> Vec<&Name> {
+        let mut names = self.names(document);
+        if self.is_sorted(document) {
+            names.sort_by_key(|name| {
+                name.as_str()
+                    .to_lowercase()
+            });
+        }
+        names
+    }
+
     /// Returns the stem of the name of what its `+` adds; none where it has no `+`.
     pub fn adds(self) -> Option<&'static str> {
         self.line().2

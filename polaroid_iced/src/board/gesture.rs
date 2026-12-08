@@ -5,7 +5,7 @@ use std::hash::Hash;
 use iced::advanced::widget::Tree;
 use iced::advanced::{Shell, mouse, shell};
 use iced::mouse::ScrollDelta;
-use iced::{Event, Rectangle, Vector, window};
+use iced::{Event, Point, Rectangle, Vector, window};
 
 use super::Board;
 use super::card::{Card, Hit, Port, Spot};
@@ -51,13 +51,24 @@ where
             (Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)), None)
                 if !is_taken =>
             {
-                let (Some((card, Spot::Port(Port::Input(input)))), Some(on_unwire)) =
-                    (self.on(hit), &self.on_unwire)
-                else {
-                    return;
+                let told = match (self.on(hit), cursor.position()) {
+                    (Some((card, Spot::Port(Port::Input(input)))), _) => self
+                        .on_unwire
+                        .as_ref()
+                        .map(|on_unwire| on_unwire(card.key.clone(), input)),
+                    // the background and a selected card have a menu, where they are pressed
+                    (on, Some(at)) if on.is_none_or(|(card, _)| card.is_selected) => self
+                        .on_menu
+                        .as_ref()
+                        .map(|on_menu| {
+                            on_menu(at - (bounds.position() - Point::ORIGIN), at * inverse)
+                        }),
+                    _ => None,
                 };
-                shell.publish(on_unwire(card.key.clone(), input));
-                shell.capture_event();
+                if let Some(told) = told {
+                    shell.publish(told);
+                    shell.capture_event();
+                }
                 return;
             }
             (

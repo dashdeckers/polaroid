@@ -14,7 +14,7 @@ use crate::sidebar::{listed, named, search};
 use crate::{Result, SOUND, after, document, press};
 
 /// Presses the right button at `at` in the window of `editor`.
-fn right(
+pub(crate) fn right(
     editor: &mut Editor,
     at: (f32, f32),
 ) -> Result {

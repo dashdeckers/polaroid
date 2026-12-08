@@ -947,6 +947,28 @@ many carry it.
 - *The picker of a card and the list of tags are pictured,* for the eye.
   #example("gui/tags.rs", "the_picker_of_a_card_and_the_list_of_tags_are_pictured")
 
+== The menu of the canvas <gui-menu>
+
+#snip("../polaroid_gui/src/canvas/menu.rs", item("Pick"), item("view"), item("picked"))
+
+A right press on the background of the canvas opens the toolkit's menu there (@iced-menu).
+It lists the blocks a worker told of by the categories of the catalog, with "Other" for what
+the catalog has no line for; then the groups of the file and of the plugins, each as a card
+and "as a copy"; then the expressions, the functions and the values in the order the sidebar
+lists them. A list that offers nothing is left out. A line stands for a `Pick`, and the
+edit is made of it only once it is picked, so a view makes no edit for each block. The icons
+of the old menu wait for the plates of the tiles.
+
+- *A right press on the background opens the menu, and a block picked is added where it was
+  opened,* under an id that is free, closed and unwired. The pick closes the menu.
+  #example("gui/menu.rs", "a_right_press_on_the_background_opens_the_menu_and_a_block_picked_is_added_where_it_was_opened")
+- *The menu offers each group as a card and as a copy, and each name as a chip.* The copy is
+  the nodes of the group and follows no later edit of it (@edit); the chip is laid as one
+  dragged from the sidebar is (@gui-carry).
+  #example("gui/menu.rs", "the_menu_offers_each_group_as_a_card_and_as_a_copy_and_each_name_as_a_chip")
+- *A press beside the menu closes it, and the menu is pictured.*
+  #example("gui/menu.rs", "a_press_beside_the_menu_closes_it_and_the_menu_is_pictured")
+
 == The glass <gui-glass>
 
 #snip("../polaroid_gui/src/catalog.rs", item("CATEGORIES"), item("category"), item("color"))

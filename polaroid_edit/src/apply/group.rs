@@ -9,8 +9,9 @@ use polaroid_core::names::hole_names;
 use polaroid_core::{Document, FrameId, Group, Name, Node, NodeId};
 use serde_json::{Map, Value, json};
 
-use self::ports::{Port, Stood, has, plain, port, ports, wires};
+use self::ports::{Port, Stood, has, port, ports, wires};
 use super::wires::{is_port, led};
+use crate::add::plain;
 use crate::edit::Came;
 use crate::file::names;
 use crate::free::numbered;

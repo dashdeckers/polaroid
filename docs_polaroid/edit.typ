@@ -120,6 +120,13 @@ group. A put changes one place; these change the node and its readers together.
   would fault the circle at every card of it; this one refusal is kept because a person never
   means it.
   #example("edit/nodes.rs", "a_card_added_where_its_group_would_hold_itself_is_refused")
+- *A node added by its block takes an id that is free, and lies where it is put.* `added`
+  makes the edit a menu makes of a block or of a group: the node is `limit_1` for a `limit`,
+  unwired, with no args, since what the schema of its block defaults is shown and not written.
+  #example("edit/nodes.rs", "a_node_added_by_its_block_takes_an_id_that_is_free_and_lies_where_it_is_put")
+- *A group put in as a copy leaves its nodes, and no card of it.* `copied_in` adds a card and
+  ungroups it as one edit, so the nodes follow no later edit of the group.
+  #example("edit/nodes.rs", "a_group_put_in_as_a_copy_leaves_its_nodes_and_no_card_of_it")
 - *A removed node takes along the wires and the kept frames that read it.* The inputs that read
   it are not wired any more, and a frame of it leaves `keep`. Nodes are removed by where they
   stand, several at once, and `Came` says where each node that stays stood.

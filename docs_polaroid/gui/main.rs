@@ -15,6 +15,7 @@ mod glass;
 mod kernel;
 mod keys;
 mod log;
+mod menu;
 mod mode;
 mod number;
 mod open;

@@ -22,7 +22,7 @@ pub use card::{Card, card};
 use iced::advanced::layout::{Layout, Limits};
 use iced::advanced::widget::{Id, Meta, Operation, Tree, tree};
 use iced::advanced::{Shell, Widget, mouse, overlay, renderer};
-use iced::{Element, Event, Fill, Length, Rectangle, Renderer, Size, Theme, Vector};
+use iced::{Element, Event, Fill, Length, Point, Rectangle, Renderer, Size, Theme, Vector};
 pub use operate::fit;
 use state::State;
 pub use view::View;
@@ -49,6 +49,7 @@ pub fn board<'a, Key, Message>(
         on_stack: None,
         on_wire: None,
         on_unwire: None,
+        on_menu: None,
     }
 }
 
@@ -68,6 +69,7 @@ pub struct Board<'a, Key, Message> {
     on_stack: Option<Stacks<'a, Key, Message>>,
     on_wire: Option<Box<dyn Fn(Wire<Key>) -> Message + 'a>>,
     on_unwire: Option<Box<dyn Fn(Key, usize) -> Message + 'a>>,
+    on_menu: Option<Box<dyn Fn(Point, Point) -> Message + 'a>>,
 }
 
 /// What gives the message for a card stacked on another, if the two stack.
