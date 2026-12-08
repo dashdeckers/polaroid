@@ -619,15 +619,17 @@ are no edits and are not undone.
 
 == The commands <gui-commands>
 
-#snip("../polaroid_gui/src/command.rs", item("Command"), item("line"), item("keys"), item("of"))
+#snip("../polaroid_gui/src/command.rs", item("Command"), item("keys"), item("of"))
+#snip("../polaroid_gui/src/command/lines.rs", item("line"))
 
 #snip("../polaroid_gui/src/editor/command.rs", item("takes"), item("ends"), item("command"))
 
 A command is what a person tells the editor to do, and each is one line of one table: its
 name, its shortcut, and the sentence Help says of it. A button of the bar reads the name and
 says the sentence, a key pressed is matched against the shortcuts, and Help lists them, so
-nothing of a command is written in two places. The table holds the commands that are built;
-those of a selection, of groups and of menus come with them.
+nothing of a command is written in two places. The menu of the canvas lists the commands of
+the selected cards from the same table (@gui-select). The table holds the commands that are
+built; those of the clipboard and of an open group come with them.
 
 - *A shortcut is the key of its command, whichever case the key types.* A key and what is
   held with it are written as the table writes a shortcut, and looked up there.
@@ -968,6 +970,35 @@ of the old menu wait for the plates of the tiles.
   #example("gui/menu.rs", "the_menu_offers_each_group_as_a_card_and_as_a_copy_and_each_name_as_a_chip")
 - *A press beside the menu closes it, and the menu is pictured.*
   #example("gui/menu.rs", "a_press_beside_the_menu_closes_it_and_the_menu_is_pictured")
+
+== The selection <gui-select>
+
+#snip("../polaroid_gui/src/editor/select.rs", item("of_selected"), item("bring"), item("pick"))
+#snip("../polaroid_gui/src/canvas/put.rs", item("moved"))
+
+The editor keeps which cards are selected, by their keys; the board tells it whenever a
+gesture changes that, and draws a halo around each (@iced). A card that is gone is selected
+no more. The commands of the selected cards are lines of the one table: Delete, Group and
+Ungroup, which the menu lists first while they can be done, and Open or close, Keep and Stop
+here, which have keys alone. A plain key is a command only while no field has the focus.
+
+- *The cards pressed with Shift are selected, and go along with one of them that is dragged.*
+  The board tells one move, and the editor moves each selected card by it, as one edit. A card
+  that is not selected goes alone. Select all selects every card.
+  #example("gui/select.rs", "the_cards_pressed_with_shift_are_selected_and_go_along_with_one_of_them_that_is_dragged")
+- *Group leaves one card of a new group selected, Ungroup its nodes, and Delete none.* The
+  group is `group`, or `group_2` where that is taken (@edit). What an edit brings onto the
+  canvas is selected in place of what was: so Ungroup undoes Group at once, and what the menu
+  adds can be opened with Enter or deleted. Ungroup is taken only for one selected card of a
+  group.
+  #example("gui/select.rs", "group_leaves_one_card_of_a_new_group_selected_ungroup_its_nodes_and_delete_none")
+- *The selected cards are opened, kept and stopped together, as the first of them is not:* a
+  selection of one kept card and one that is not is let go, and kept at the next press.
+  #example("gui/select.rs", "the_selected_cards_are_opened_kept_and_stopped_together_as_the_first_of_them_is_not")
+- *The menu lists the commands of the selected cards first, with their shortcuts.* A right
+  press on a selected card opens it as one on the background does, but on its plate, which
+  opens the picker of its tags.
+  #example("gui/select.rs", "the_menu_lists_the_commands_of_the_selected_cards_first_with_their_shortcuts")
 
 == The glass <gui-glass>
 

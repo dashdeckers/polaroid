@@ -7,8 +7,10 @@ mod command;
 mod file;
 mod message;
 mod open;
+mod select;
 mod view;
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -23,7 +25,7 @@ pub use self::message::Message;
 use self::message::{LEAST, STEP};
 use crate::canvas::menu;
 use crate::card::{self, Instruction, Typing};
-use crate::{File, Keys, Shown, Told, Undo, glass, sidebar, tags};
+use crate::{File, Key, Keys, Shown, Told, Undo, glass, sidebar, tags};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -67,6 +69,8 @@ pub struct Editor {
     board: View,
     /// Where the menu of the canvas is open: at this point of it, which is this among the cards.
     menu: Option<(Point, Point)>,
+    /// The cards a person selected, which go along with one of them and take a command together.
+    selected: BTreeSet<Key>,
 }
 
 impl Editor {
@@ -135,19 +139,13 @@ impl Editor {
                 self.peek = name;
                 return asks;
             }
-            Message::Menu(menu::Message::Pick(pick)) => {
-                let around = self.told.around();
-                let at = self.menu.take();
-                let edit = at.and_then(|(_, at)| menu::picked(&pick, at, &self.document, &around));
-                if let Some(edit) = edit {
-                    self.edit(&edit);
-                }
+            Message::Menu(menu::Message::Pick(pick)) => asks = self.pick(&pick),
+            Message::Menu(menu::Message::At(at)) => {
+                self.menu = at;
+                return asks;
             }
-            Message::Menu(message) => {
-                self.menu = match message {
-                    menu::Message::Open(at, among) => Some((at, among)),
-                    _ => None,
-                };
+            Message::Selected(keys) => {
+                self.selected = BTreeSet::from_iter(keys);
                 return asks;
             }
             Message::Sidebar(message) => {

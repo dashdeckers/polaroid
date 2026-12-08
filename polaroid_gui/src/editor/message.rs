@@ -29,6 +29,8 @@ pub enum Message {
     Sidebar(sidebar::Message),
     /// Something happened to the menu of the canvas.
     Menu(menu::Message),
+    /// These cards are the selected ones now.
+    Selected(Vec<Key>),
     /// Something happened to what the cursor carries.
     Carry(carry::Message),
     /// The cursor came onto the chip of this name, or left the one it was on.

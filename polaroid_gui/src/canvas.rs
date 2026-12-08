@@ -5,15 +5,17 @@ pub mod menu;
 mod peek;
 mod put;
 
+use std::collections::BTreeSet;
+
+use iced::Widget;
 use iced::widget::space;
-use iced::{Vector, Widget};
 use polaroid_core::Name;
 use polaroid_edit::Edit;
 use polaroid_iced::theme::Scheme;
 use polaroid_iced::{Board, Wire, board, card};
 use serde_json::Value;
 
-use self::put::{whole, wired};
+use self::put::{moved, whole, wired};
 use crate::card::{self, Typing};
 use crate::sidebar::{self, Drawn};
 use crate::tags::Tags;
@@ -50,6 +52,7 @@ pub fn view<'a>(
     typing: &'a Option<Typing>,
     glass: &'a glass::State,
     scheme: &Scheme,
+    selected: &'a BTreeSet<Key>,
     drawn: Drawn<'a>,
     peek: Option<&Name>,
 ) -> Board<'a, Lies, Message> {
@@ -86,7 +89,8 @@ pub fn view<'a>(
                 .inputs(spread(facts.inputs.len()))
                 .outputs(spread(facts.outputs.len()))
                 .ring(theme::ring(facts.status, scheme))
-                .marks(marks);
+                .marks(marks)
+                .selected(selected.contains(key));
             match facts.is_open {
                 true => card.resizable(LEAST),
                 false => card,
@@ -144,13 +148,6 @@ pub fn view<'a>(
             });
         Message::Edit(card.map_or_else(nothing, edit))
     };
-    let moved = move |card: &Card, by: Vector| {
-        let at = card
-            .bounds
-            .position()
-            + by;
-        whole(card, ["/ui/x", "/ui/y"], [at.x, at.y])
-    };
     let wire = |wire: &Wire<Key>| Wire {
         from: (Lies::Card(wire.from.0), wire.from.1),
         to: (Lies::Card(wire.to.0), wire.to.1),
@@ -165,7 +162,13 @@ pub fn view<'a>(
                     .get(name);
                 Message::Edit(chip.map_or_else(nothing, |chip| chip::moved(name, chip, by)))
             }
-            Lies::Card(_) => of(lies, &|card| moved(card, by)),
+            Lies::Card(key) => Message::Edit(moved(shown, selected, *key, by)),
+        })
+        .on_select(|lies| {
+            let cards = lies
+                .iter()
+                .filter_map(Lies::key);
+            Message::Selected(cards.collect())
         })
         .on_resize(move |key, size| {
             of(key, &|card| {
@@ -178,7 +181,7 @@ pub fn view<'a>(
             lies => of(lies, &|card| card.set("/ui/open", !card.is_open)),
         })
         .on_wire(move |wire| Message::Edit(wired(shown, &wire).unwrap_or_else(nothing)))
-        .on_menu(|at, among| Message::Menu(menu::Message::Open(at, among)))
+        .on_menu(|at, among| Message::Menu(menu::Message::At(Some((at, among)))))
         .on_unwire(move |key, input| {
             of(key, &|card| {
                 card.put(&format!("/inputs/{input}"), Some(Value::Null))

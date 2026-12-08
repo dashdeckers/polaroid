@@ -46,6 +46,7 @@ impl Editor {
             peek: None,
             board: View::default(),
             menu: None,
+            selected: Default::default(),
         };
         editor.show();
         let asks = iter::once(editor.opens()).chain(editor.ask());

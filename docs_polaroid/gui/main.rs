@@ -23,6 +23,7 @@ mod plugins;
 mod rail;
 mod run;
 mod says;
+mod select;
 mod shown;
 mod sidebar;
 mod tags;

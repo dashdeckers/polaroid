@@ -1,11 +1,14 @@
 //! The edits the canvas makes of what its board tells: a place or a size kept, an input wired.
 
+use std::collections::BTreeSet;
+
+use iced::Vector;
 use polaroid_edit::Edit;
 use polaroid_iced::Wire;
 use serde_json::json;
 
 use super::Lies;
-use crate::{Card, Shown};
+use crate::{Card, Key, Shown};
 
 /// Returns the edit that puts `values` at the places `at` of the node of `card`, in whole numbers.
 pub fn whole(
@@ -19,6 +22,29 @@ pub fn whole(
         .zip(values)
         .map(put);
     Edit::All(puts.collect())
+}
+
+/// Returns the edit that moves the card of `key` by `by`, and the other `selected` cards along
+/// with it where it is one of them.
+pub fn moved(
+    shown: &Shown,
+    selected: &BTreeSet<Key>,
+    key: Key,
+    by: Vector,
+) -> Edit {
+    let goes = |card: &Key| *card == key || selected.contains(&key) && selected.contains(card);
+    let moves = shown
+        .cards
+        .iter()
+        .filter(|(card, _)| goes(card))
+        .map(|(_, card)| {
+            let at = card
+                .bounds
+                .position()
+                + by;
+            whole(card, ["/ui/x", "/ui/y"], [at.x, at.y])
+        });
+    Edit::All(moves.collect())
 }
 
 /// Returns the edit that has the input where `wire` ends read the frame it starts from.

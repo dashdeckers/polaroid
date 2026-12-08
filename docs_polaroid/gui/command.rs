@@ -48,12 +48,12 @@ fn a_shortcut_is_the_key_of_its_command_whichever_case_the_key_types() {
 fn a_key_that_is_no_shortcut_is_no_command() {
     let (ctrl, shift, alt) = (Modifiers::CTRL, Modifiers::SHIFT, Modifiers::ALT);
     let others = [
-        (Modifiers::empty(), letter("s")),
+        (Modifiers::empty(), letter("z")),
         (shift, letter("S")),
         (ctrl | alt, letter("s")),
         (ctrl, letter("q")),
         (ctrl, Key::Named(Named::Home)),
-        (Modifiers::empty(), Key::Named(Named::Enter)),
+        (Modifiers::empty(), Key::Named(Named::Tab)),
         (ctrl, Key::Unidentified),
     ];
     for (modifiers, key) in others {
@@ -73,7 +73,14 @@ Ctrl+Enter: Run
 Ctrl+.: Stop
 Home: Fit
 Ctrl+B: Names
-F1: Help";
+F1: Help
+Delete: Delete
+Ctrl+A: Select all
+Ctrl+G: Group
+Ctrl+Shift+G: Ungroup
+Enter: Open or close
+K: Keep
+S: Stop here";
     assert_eq!(Command::keys(), listed);
 }
 

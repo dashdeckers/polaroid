@@ -22,6 +22,18 @@ impl Editor {
             Command::Stop => self.is_collecting,
             // Stop comes first, so that neither ends a Run in the middle of writing
             Command::Clear => !self.is_collecting && self.told.held() > 0,
+            Command::SelectAll => !self
+                .shown
+                .cards
+                .is_empty(),
+            Command::Delete
+            | Command::Group
+            | Command::Ungroup
+            | Command::OpenClose
+            | Command::Keep
+            | Command::StopHere => self
+                .of_selected(command)
+                .is_some(),
             _ => true,
         }
     }
@@ -88,6 +100,20 @@ impl Editor {
                     true => &LIGHT,
                     false => &DARK,
                 };
+            }
+            Command::SelectAll => {
+                self.selected = self
+                    .shown
+                    .cards
+                    .keys()
+                    .copied()
+                    .collect();
+            }
+            // what is left is of the selected cards, and `takes` said that it makes an edit
+            command => {
+                if let Some(edit) = self.of_selected(command) {
+                    self.bring(&edit);
+                }
             }
         }
         Vec::new()

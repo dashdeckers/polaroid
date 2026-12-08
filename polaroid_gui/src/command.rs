@@ -1,5 +1,7 @@
 //! The commands: what a person tells the editor to do, each with its shortcut and its help.
 
+mod lines;
+
 use iced::keyboard::{Key, Modifiers};
 
 /// What a person tells the editor to do: each is one line of the one table, in `line`.
@@ -23,11 +25,24 @@ pub enum Command {
     Help,
     /// The window is light where it was dark, or dark.
     Scheme,
+    /// The selected cards are removed.
+    Delete,
+    SelectAll,
+    /// The selected cards become a group, and one card of it.
+    Group,
+    /// The one selected card of a group becomes the nodes of its group.
+    Ungroup,
+    /// The selected cards are laid open, or closed where the first of them is open.
+    OpenClose,
+    /// The frames the selected cards show are kept, or let go where the first is kept.
+    Keep,
+    /// The selected cards are left out of a Run, or taken in where the first is left out.
+    StopHere,
 }
 
 impl Command {
     /// Every command, in the order Help lists the shortcuts.
-    pub const ALL: [Command; 13] = [
+    pub const ALL: [Command; 20] = [
         Command::New,
         Command::Reset,
         Command::Load,
@@ -41,92 +56,23 @@ impl Command {
         Command::Names,
         Command::Help,
         Command::Scheme,
+        Command::Delete,
+        Command::SelectAll,
+        Command::Group,
+        Command::Ungroup,
+        Command::OpenClose,
+        Command::Keep,
+        Command::StopHere,
     ];
-
-    /// Returns its line of the table: its name, its shortcut or nothing, and what Help says.
-    fn line(self) -> (&'static str, &'static str, &'static str) {
-        match self {
-            Command::New => (
-                "New",
-                "Ctrl+N",
-                "Starts an empty pipeline in place of this one, in a file that its first Save \
-                 names. Changes that are not saved are lost.",
-            ),
-            Command::Reset => (
-                "Reset",
-                "",
-                "Opens the pipeline again as its file on disk has it. Changes that are not saved \
-                 are lost.",
-            ),
-            Command::Load => (
-                "Load",
-                "Ctrl+O",
-                "Opens the pipeline of another file in place of this one. Changes that are not \
-                 saved are lost.",
-            ),
-            Command::Save => (
-                "Save",
-                "Ctrl+S",
-                "Writes the pipeline to its file, if it was changed since.",
-            ),
-            Command::Undo => (
-                "Undo",
-                "Ctrl+Z",
-                "Takes back the newest change of the pipeline.",
-            ),
-            Command::Redo => (
-                "Redo",
-                "Ctrl+Shift+Z",
-                "Makes again the change that Undo took back last.",
-            ),
-            Command::Run => (
-                "Run",
-                "Ctrl+Enter",
-                "Manual: a Check follows a change, and no Run. While this reads Check, it asks \
-                 for the Check again; once the file is checked it reads Run, which computes the \
-                 frames the file keeps and writes its files.",
-            ),
-            Command::Stop => (
-                "Stop",
-                "Ctrl+.",
-                "Stops the Run that is under way, and the mode is Manual then. All that the \
-                 runner held goes with it; a Check that is out goes on.",
-            ),
-            Command::Clear => (
-                "Clear",
-                "",
-                "Lets go of all that the runner holds, which takes this much memory. Nothing is \
-                 computed again until the mode next asks.",
-            ),
-            Command::Fit => (
-                "Fit",
-                "Home",
-                "Shows every card of the pipeline, wherever they lie.",
-            ),
-            Command::Names => (
-                "Names",
-                "Ctrl+B",
-                "Shows or hides the sidebar on the left, which lists the expressions, functions, \
-                 values and groups of the file. Drag its edge to resize it.",
-            ),
-            Command::Help => (
-                "Help",
-                "F1",
-                "While Help is on, everything says what it is for when the cursor rests on it. \
-                 Press Help again to turn that off.",
-            ),
-            Command::Scheme => (
-                "Scheme",
-                "",
-                "Switches the editor between its light and its dark colours, for this session. \
-                 The file is not changed.",
-            ),
-        }
-    }
 
     /// Returns its name, which its button reads.
     pub fn name(self) -> &'static str {
         self.line().0
+    }
+
+    /// Returns its shortcut as the table writes it, or nothing where it has none.
+    pub fn key(self) -> &'static str {
+        self.line().1
     }
 
     /// Returns what Help says of it.

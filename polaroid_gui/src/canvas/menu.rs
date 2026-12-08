@@ -1,6 +1,8 @@
 //! The menu of the canvas: the blocks by category, the groups and the names, each of which is
 //! put where the menu was opened.
 
+use std::iter;
+
 use iced::Point;
 use polaroid_core::{Document, Name};
 use polaroid_edit::{Around, Carried, Edit, List, Onto, added, copied_in, dropped};
@@ -8,7 +10,7 @@ use polaroid_iced::{Item, Menu, menu};
 use polaroid_work::Known;
 
 use crate::catalog::{CATEGORIES, OTHER, PORTS, category};
-use crate::sidebar;
+use crate::{Command, sidebar};
 
 /// What a line of the menu stands for.
 #[derive(Clone, Debug, PartialEq)]
@@ -19,24 +21,33 @@ pub enum Pick {
     Copy(Name),
     /// The chip of this expression or value.
     Chip(Name),
+    /// A command of the selected cards.
+    Command(Command),
 }
+
+/// The commands of the selected cards that the menu lists first, where they can be done.
+pub const SELECTION: [Command; 3] = [
+    Command::Delete,
+    Command::Group,
+    Command::Ungroup,
+];
 
 /// What happens to the menu.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Message {
-    /// A right press asked for it at this point of the canvas, which is this one among the cards.
-    Open(Point, Point),
-    Close,
+    /// It is open at this point of the canvas, which is this one among the cards, or closed.
+    At(Option<(Point, Point)>),
     Pick(Pick),
 }
 
-/// Returns the menu at `at` of the canvas: the blocks that are `known` by category, the groups,
-/// each as a card and as a copy, and the expressions and values of `document` as the sidebar
-/// lists them.
+/// Returns the menu at `at` of the canvas: the commands of the `selection`, the blocks that are
+/// `known` by category, the groups, each as a card and as a copy, and the expressions and
+/// values of `document` as the sidebar lists them.
 pub fn view(
     at: Point,
     document: &Document,
     known: Option<&Known>,
+    selection: impl Iterator<Item = Command>,
 ) -> Menu<Message> {
     let item = |label: String, pick: Pick| Item {
         label,
@@ -93,18 +104,29 @@ pub fn view(
                 .collect(),
         )
     };
-    let lists = categories.chain([
-        (OTHER, other.collect()),
-        (sidebar::List::Groups.title(), groups.collect()),
-        chips(sidebar::List::Expressions),
-        chips(sidebar::List::Functions),
-        chips(sidebar::List::Values),
-    ]);
+    let selection = selection.map(|command| Item {
+        label: command
+            .name()
+            .to_owned(),
+        aside: command
+            .key()
+            .to_owned(),
+        message: Message::Pick(Pick::Command(command)),
+    });
+    let lists = iter::once(("Selection", selection.collect()))
+        .chain(categories)
+        .chain([
+            (OTHER, other.collect()),
+            (sidebar::List::Groups.title(), groups.collect()),
+            chips(sidebar::List::Expressions),
+            chips(sidebar::List::Functions),
+            chips(sidebar::List::Values),
+        ]);
     // a list that offers nothing is left out
     let lists = lists
         .filter(|(_, items): &(_, Vec<_>)| !items.is_empty())
         .map(|(label, items)| (label.to_owned(), items));
-    menu(at, lists.collect()).on_close(Message::Close)
+    menu(at, lists.collect()).on_close(Message::At(None))
 }
 
 /// Returns the edit that puts what `pick` stands for at `at` among the cards of `document`.
@@ -116,6 +138,7 @@ pub fn picked(
 ) -> Option<Edit> {
     let (list, at) = (List::File, (at.x.round() as i64, at.y.round() as i64));
     match pick {
+        Pick::Command(_) => None,
         Pick::Block(block) => Some(added(document, &list, block, at)),
         Pick::Copy(name) => Some(copied_in(document, &list, name, at)),
         Pick::Chip(name) => {

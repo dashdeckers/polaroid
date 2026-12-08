@@ -1,0 +1,210 @@
+//! The selection: cards picked with Shift, moved together, and what a command makes of them.
+
+use iced::keyboard::key::Named;
+use iced::keyboard::{self, Modifiers};
+use iced::{Event, Point};
+use polaroid_gui::{Command, Editor, Message};
+use polaroid_iced::theme::light;
+use serde_json::{Value, json};
+
+use crate::iced_tests::kit::{drag, shot, simulator};
+use crate::tags::right;
+use crate::{BAR, Result, after, dragged, limit, opened, rows};
+
+/// Returns a table `a`, a limit `b` of it and a limit `c` of that, in a row 200 apart.
+fn file() -> Value {
+    let lies = |nth: i64| json!({ "x": 20 + 200 * nth, "y": 20 });
+    json!({ "nodes": [
+        rows("a", lies(0)),
+        limit("b", json!("a/frame"), lies(1)),
+        limit("c", json!("b/frame"), lies(2)),
+    ] })
+}
+
+/// Returns a point of the window on the plate of the tile at `nth` of the row.
+fn on(nth: usize) -> (f32, f32) {
+    (60.0 + 200.0 * nth as f32, 60.0 + BAR)
+}
+
+/// Returns an editor of the row with the tiles at `picked` selected: each pressed with Shift.
+fn picking(picked: &[usize]) -> Result<Editor> {
+    let (mut editor, _) = opened(file())?;
+    for &nth in picked {
+        after(&mut editor, |simulator| {
+            let shift = keyboard::Event::ModifiersChanged(Modifiers::SHIFT);
+            simulator.simulate([Event::Keyboard(shift)]);
+            drag(simulator, on(nth), &[], true);
+            Ok(())
+        })?;
+    }
+    Ok(editor)
+}
+
+/// Returns the ids of the selected cards of `editor`, in the order their nodes stand.
+fn selected(editor: &Editor) -> Vec<&str> {
+    editor
+        .shown()
+        .cards
+        .iter()
+        .filter(|(key, _)| {
+            editor
+                .selected()
+                .contains(*key)
+        })
+        .map(|(_, card)| card.id.as_str())
+        .collect()
+}
+
+/// Returns the id and the place of each card of `editor`.
+fn lie(editor: &Editor) -> Vec<(&str, Point)> {
+    editor
+        .shown()
+        .cards
+        .values()
+        .map(|card| {
+            (
+                card.id.as_str(),
+                card.bounds
+                    .position(),
+            )
+        })
+        .collect()
+}
+
+/// Tells `editor` each of `commands`.
+fn tell(
+    editor: &mut Editor,
+    commands: &[Command],
+) {
+    for command in commands {
+        editor.update(Message::Command(*command));
+    }
+}
+
+#[test]
+fn the_cards_pressed_with_shift_are_selected_and_go_along_with_one_of_them_that_is_dragged()
+-> Result {
+    let mut editor = picking(&[0, 1])?;
+    assert_eq!(selected(&editor), ["a", "b"]);
+    let (x, y) = on(0);
+    dragged(&mut editor, (x, y), (x + 30.0, y + 40.0));
+    let lie_now = [
+        ("a", Point::new(50.0, 60.0)),
+        ("b", Point::new(250.0, 60.0)),
+        ("c", Point::new(420.0, 20.0)),
+    ];
+    assert_eq!(lie(&editor), lie_now);
+    assert_eq!(selected(&editor), ["a", "b"]);
+    // a card that is not selected goes alone
+    let (x, y) = on(2);
+    dragged(&mut editor, (x, y), (x, y + 100.0));
+    assert_eq!(lie(&editor)[..2], lie_now[..2]);
+    tell(&mut editor, &[Command::SelectAll]);
+    assert_eq!(selected(&editor), ["a", "b", "c"]);
+    Ok(())
+}
+
+#[test]
+fn group_leaves_one_card_of_a_new_group_selected_ungroup_its_nodes_and_delete_none() -> Result {
+    let mut editor = picking(&[0, 1])?;
+    assert!(!editor.takes(Command::Ungroup));
+    tell(&mut editor, &[Command::Group]);
+    assert_eq!(selected(&editor), ["group_1"]);
+    assert_eq!(
+        editor
+            .document()
+            .groups["group"]
+            .nodes
+            .len(),
+        3
+    );
+    // what read a node of the group reads its card
+    let after = editor.document();
+    let reads = serde_json::to_value(&after.nodes[1].inputs)?;
+    assert_eq!(reads, json!(["group_1/out_1"]));
+    tell(&mut editor, &[Command::Ungroup]);
+    assert_eq!(selected(&editor), ["a", "b"]);
+    tell(&mut editor, &[Command::Delete]);
+    let left: Vec<_> = lie(&editor)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(left, ["c"]);
+    // with no card selected, no command of the selected is taken
+    for command in [
+        Command::Delete,
+        Command::Group,
+        Command::OpenClose,
+        Command::Keep,
+        Command::StopHere,
+    ] {
+        assert!(!editor.takes(command), "{command:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn the_selected_cards_are_opened_kept_and_stopped_together_as_the_first_of_them_is_not() -> Result {
+    let mut editor = picking(&[0, 1])?;
+    // the first is kept and the second is not: both are let go, and then both are kept
+    tell(&mut editor, &[Command::Keep]);
+    tell(
+        &mut editor,
+        &[
+            Command::OpenClose,
+            Command::StopHere,
+        ],
+    );
+    let cards = &editor.shown().cards;
+    let stand: Vec<_> = cards
+        .values()
+        .map(|card| (card.is_open, card.is_stopped))
+        .collect();
+    assert_eq!(
+        stand,
+        [
+            (true, true),
+            (true, true),
+            (false, false)
+        ]
+    );
+    let kept = |editor: &Editor| {
+        editor
+            .document()
+            .keep
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(kept(&editor), ["a/frame", "b/frame"]);
+    tell(&mut editor, &[Command::Keep]);
+    assert_eq!(kept(&editor), [""; 0]);
+    Ok(())
+}
+
+#[test]
+fn the_menu_lists_the_commands_of_the_selected_cards_first_with_their_shortcuts() -> Result {
+    let mut editor = picking(&[0, 1])?;
+    // on a selected card, under its plate: it has the menu as the background has it
+    let (x, y) = on(1);
+    right(&mut editor, (x, y + 65.0))?;
+    let mut window = simulator(editor.view());
+    let group = [
+        Named::ArrowDown,
+        Named::ArrowRight,
+        Named::ArrowDown,
+    ];
+    for key in group {
+        window.tap_key(key);
+    }
+    shot(&mut window, &light(), "gui-selection")?;
+    window.tap_key(Named::Enter);
+    let told: Vec<Message> = window
+        .into_messages()
+        .collect();
+    for message in told {
+        editor.update(message);
+    }
+    assert_eq!(selected(&editor), ["group_1"]);
+    Ok(())
+}

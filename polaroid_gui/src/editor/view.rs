@@ -67,6 +67,7 @@ impl Editor {
             &self.typing,
             &self.glass,
             self.scheme,
+            &self.selected,
             drawn,
             // nothing is ringed for a chip while something is carried
             self.peek
@@ -95,7 +96,12 @@ impl Editor {
             .as_ref();
         let menu = self
             .menu
-            .map(|(at, _)| canvas::menu::view(at, &self.document, known).map(Message::Menu));
+            .map(|(at, _)| {
+                let selection = canvas::menu::SELECTION
+                    .into_iter()
+                    .filter(|command| self.takes(*command));
+                canvas::menu::view(at, &self.document, known, selection).map(Message::Menu)
+            });
         let window = column![
             toolbar::view(
                 self.help,
@@ -144,5 +150,9 @@ impl Editor {
             .keys
             .of(&List::File);
         self.shown = Shown::new(&self.document, keys, &self.told, self.revision);
+        // a card that is gone is selected no more
+        let cards = &self.shown.cards;
+        self.selected
+            .retain(|key| cards.contains_key(key));
     }
 }
