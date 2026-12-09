@@ -66,7 +66,7 @@ pub fn gallery<'a>(
         "The figure of the row shown, drawn by the runner from its last Run. The wheel shows \
          less or more of it about the cursor, a drag moves it, and a double press shows all \
          of it again; under the plot or beside it they change that axis alone. It is faded \
-         while it is of an older file than the one shown.",
+         while it is of an older file than the one shown, except in Live.",
     );
     let said = gallery
         .said

@@ -63,7 +63,7 @@ fn collected(
 }
 
 /// Returns the table of the first card of `editor`, which these files lay open.
-fn table(editor: &Editor) -> Result<&Table> {
+pub(crate) fn table(editor: &Editor) -> Result<&Table> {
     let card = editor
         .shown()
         .cards
@@ -205,7 +205,7 @@ fn a_kept_frame_that_ran_shows_its_rows_on_its_open_card() -> Result {
         .as_ref()
         .ok_or("the table has rows")?;
     assert_eq!((*count, held.from, held.rows.height()), (3, 0, 3));
-    assert!(!table.is_old);
+    assert!(!table.is_faded);
     Ok(())
 }
 
@@ -235,7 +235,7 @@ fn the_rows_of_an_older_file_are_shown_faded_and_its_card_is_ringed_as_checked()
     let asks = editor.update(Message::Edit(few));
     answered(&mut editor, &mut worker, asks);
     let table = table(&editor)?;
-    assert!(table.is_old && table.rows.is_some());
+    assert!(table.is_faded && table.rows.is_some());
     let stands: Vec<Status> = editor
         .shown()
         .cards

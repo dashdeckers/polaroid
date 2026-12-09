@@ -507,6 +507,11 @@ which file a collect was asked of last and of which frames, so nothing is asked 
   #example("gui/mode.rs", "choosing_live_collects_the_kept_frames_that_open_cards_show")
 - *In Live an edit is collected once its check came, and nothing twice.*
   #example("gui/mode.rs", "in_live_an_edit_is_collected_once_its_check_came_and_nothing_twice")
+- *In Live no rows are faded, and a table keeps them until its new page came.* What is faded
+  says that nothing newer comes before Run, and in Live it comes by itself. The rows held of
+  a frame are let go only when a collect no longer has the frame, so no table stands empty
+  between a collect and its page.
+  #example("gui/mode.rs", "in_live_no_rows_are_faded_and_a_table_keeps_them_until_its_new_page_came")
 - *In Live a card laid open is collected, though the file is as it was.*
   #example("gui/mode.rs", "in_live_a_card_laid_open_is_collected_though_the_file_is_as_it_was")
 - *In Delay a whole Run is asked once the wait for the newest file is over.* The wait is no
@@ -1174,6 +1179,9 @@ window's own and in no file.
 - *A figure of an older file is shown faded until the next Run draws it anew,* as the rows of
   a table are: in Manual nothing a gallery shows changes before Run.
   #example("gui/gallery.rs", "a_figure_of_an_older_file_is_shown_faded_until_the_next_run_draws_it_anew")
+- *In Live the figure held is not faded while the next is on its way,* and it stays in its
+  place until the next came, so a value that is dragged changes the figure and nothing else.
+  #example("gui/gallery.rs", "in_live_the_figure_held_is_not_faded_while_the_next_is_on_its_way")
 - *A gallery that plays steps once the figure shown came, and from the last row to the
   first.* The editor says which gallery waits at which row; the program waits `PACE` and
   tells it, and a wait that was begun for another row changes nothing. So Play never runs

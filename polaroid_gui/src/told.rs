@@ -83,14 +83,17 @@ impl Told {
                 size,
                 ..
             } => {
-                // the rows held are of the collect before, and its pictures are asked anew
-                self.rows.clear();
+                let frames: HashMap<_, _> = frames
+                    .into_iter()
+                    .collect();
+                // the rows held of a frame stay until its new page came, so that no table is
+                // empty in between, and the pictures are asked anew
+                self.rows
+                    .retain(|frame, _| frames.contains_key(frame));
                 self.drawing.clear();
                 self.collected = Some(Collected {
                     revision,
-                    frames: frames
-                        .into_iter()
-                        .collect(),
+                    frames,
                     written,
                     size,
                 });

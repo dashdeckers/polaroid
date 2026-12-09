@@ -130,7 +130,7 @@ impl Card {
         let table = outputs
             .get(shows)
             .filter(|_| is_open && gallery.is_none())
-            .and_then(|output| Table::new(output, told, revision));
+            .and_then(|output| Table::new(output, given));
         let thumb = outputs
             .get(shows)
             .and_then(|output| thumb(output, told));

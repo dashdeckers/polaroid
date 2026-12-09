@@ -46,7 +46,7 @@ pub(super) fn figure<'a>(
         ScrollDelta::Pixels { y, .. } => y / LINE,
     };
     mouse_area(stack![
-        picture.view(room, gallery.is_old),
+        picture.view(room, gallery.is_faded),
         ring
     ])
     .on_move(move |at| Message::Moved(Point::new(at.x / size.width, at.y / size.height)))

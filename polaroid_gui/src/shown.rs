@@ -63,6 +63,8 @@ pub struct Chosen {
     pub folds: Folds,
     /// Whether the window is dark, which the sheet of a note is set for.
     pub is_dark: bool,
+    /// Whether the mode is Live, in which nothing is faded: what is newer is on its way.
+    pub is_live: bool,
 }
 
 /// What the cards of a canvas are made from, beside their nodes.

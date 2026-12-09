@@ -31,6 +31,8 @@ pub struct Gallery {
     pub row: usize,
     /// The picture of that row, or why it cannot be drawn; none until it came.
     pub picture: Option<Result<Picture, String>>,
+    /// Whether the picture is shown faded: one that is old, unless a newer comes by itself.
+    pub is_faded: bool,
     /// Whether the picture is of an older file than the one shown.
     pub is_old: bool,
     /// Whether it goes through its rows by itself.
@@ -100,6 +102,7 @@ impl Gallery {
                 picture.tall(),
             )
         });
+        let is_old = drawn.is_some_and(|drawn| drawn.revision != given.revision);
         Some(Gallery {
             said,
             is_zoomed: given
@@ -113,7 +116,8 @@ impl Gallery {
                     .clone()
                     .map(|(picture, _)| picture)
             }),
-            is_old: drawn.is_some_and(|drawn| drawn.revision != given.revision),
+            is_faded: is_old && !given.chosen.is_live,
+            is_old,
             is_playing: given
                 .chosen
                 .playing

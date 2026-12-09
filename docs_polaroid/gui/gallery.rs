@@ -1,7 +1,7 @@
 //! The gallery of a plot: the figure of the row shown, asked of the runner one at a time.
 
 use polaroid_gui::card::gallery::Message::{Play, Row};
-use polaroid_gui::{Command, Editor, Gallery, Key, Message, PACE, Picture, card};
+use polaroid_gui::{Command, Editor, Gallery, Key, Message, Mode, PACE, Picture, card};
 use polaroid_iced::theme::light;
 use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
@@ -194,12 +194,40 @@ fn a_figure_of_an_older_file_is_shown_faded_until_the_next_run_draws_it_anew() -
         .ok_or("the file has cards")?;
     let asks = editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
     answered(&mut editor, &mut worker, asks);
-    assert!(gallery(&editor)?.is_old);
+    assert!(gallery(&editor)?.is_faded);
     let asks = editor.update(Message::Command(Command::Run));
     answered(&mut editor, &mut worker, asks);
     let shown = gallery(&editor)?;
     assert!(!shown.is_old);
     assert!(matches!(shown.picture, Some(Ok(Picture::Pixels(_, tall))) if tall == 0.5));
+    Ok(())
+}
+
+#[test]
+fn in_live_the_figure_held_is_not_faded_while_the_next_is_on_its_way() -> Result {
+    let (mut editor, mut worker) = run()?;
+    let asks = editor.update(Message::Mode(Mode::Live));
+    answered(&mut editor, &mut worker, asks);
+    let card = editor
+        .shown()
+        .cards
+        .values()
+        .last()
+        .ok_or("the file has cards")?;
+    let asks = editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
+    let shown = gallery(&editor)?;
+    assert!(
+        shown.is_old
+            && !shown.is_faded
+            && shown
+                .picture
+                .is_some()
+    );
+    // and it is the next once that came, with nothing shown in its place in between
+    answered(&mut editor, &mut worker, asks);
+    let shown = gallery(&editor)?;
+    assert!(matches!(shown.picture, Some(Ok(Picture::Pixels(_, tall))) if tall == 0.5));
+    assert!(!shown.is_old);
     Ok(())
 }
 

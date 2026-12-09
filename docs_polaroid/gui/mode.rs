@@ -5,13 +5,13 @@ use std::time::Duration;
 
 use polaroid_edit::List;
 use polaroid_gui::toolbar::bytes;
-use polaroid_gui::{Editor, Keys, Message};
+use polaroid_gui::{Editor, Keys, Message, Mode};
 use polaroid_iced::theme::light;
 use polaroid_work::{Answer, Ask, Worker};
 use serde_json::json;
 
 use crate::iced_tests::kit::{shot, simulator};
-use crate::run::{file, ran, run};
+use crate::run::{file, ran, run, table};
 use crate::{Result, after, answered, document, opened};
 
 /// Clicks what reads `label` in the window of `editor`, and returns what it asks then.
@@ -121,6 +121,26 @@ fn in_live_an_edit_is_collected_once_its_check_came_and_nothing_twice() -> Resul
     let key = Keys::new(editor.document()).of(&List::File)[1];
     let moved = editor.shown().cards[&key].put("/ui/y", Some(json!(400)));
     assert_eq!(editor.update(Message::Edit(moved)), []);
+    Ok(())
+}
+
+#[test]
+fn in_live_no_rows_are_faded_and_a_table_keeps_them_until_its_new_page_came() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    let asks = click(&mut editor, "Live")?;
+    answered(&mut editor, &mut worker, asks);
+    let check = take(&mut editor, 1);
+    // the rows are of an older file now, and newer ones come by themselves
+    assert!(!table(&editor)?.is_faded);
+    let collect = then(&mut editor, &mut worker, check);
+    let pages = then(&mut editor, &mut worker, collect);
+    assert!(matches!(pages.as_slice(), [Ask::Rows { .. }]), "{pages:?}");
+    let held = &table(&editor)?.rows;
+    assert!(held.is_some());
+    // in Manual they are faded until the next Run
+    editor.update(Message::Mode(Mode::Manual));
+    take(&mut editor, 2);
+    assert!(table(&editor)?.is_faded);
     Ok(())
 }
 

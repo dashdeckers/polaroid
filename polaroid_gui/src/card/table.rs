@@ -19,7 +19,7 @@ pub fn table(card: &Card) -> Option<(Element<'_, Message>, f32)> {
         .collect();
     let table = drawn(headings)
         .key(&shown.frame)
-        .dimmed(shown.is_old);
+        .dimmed(shown.is_faded);
     let table = match &shown.rows {
         Some((count, held)) => {
             let rows = &held.rows;

@@ -4,8 +4,7 @@ use polaroid_core::FrameId;
 use polaroid_work::Rows;
 use polars::prelude::{DataType, PlSmallStr};
 
-use super::Output;
-use crate::Told;
+use super::{Given, Output};
 
 /// The table of a card: the frame it is of, its columns, and its rows where they are held.
 #[derive(Clone, Debug, PartialEq)]
@@ -15,17 +14,18 @@ pub struct Table {
     pub columns: Vec<(String, String, bool)>,
     /// How many rows the frame has, and the page held of them; none until a kept frame ran.
     pub rows: Option<(usize, Rows)>,
-    /// Whether its rows are of an older file than the one shown.
-    pub is_old: bool,
+    /// Whether its rows are shown faded: those of an older file than the one shown, unless
+    /// newer ones come by themselves.
+    pub is_faded: bool,
 }
 
 impl Table {
-    /// Returns the table of `output` at `revision`: none until its columns are told.
+    /// Returns the table of `output` as it is `given`: none until its columns are told.
     pub(super) fn new(
         output: &Output,
-        told: &Told,
-        revision: u64,
+        given: &Given,
     ) -> Option<Table> {
+        let (told, revision) = (given.told, given.revision);
         let frame = output
             .path
             .as_ref()?;
@@ -71,7 +71,8 @@ impl Table {
                 .map(column)
                 .collect(),
             rows,
-            is_old: collected.is_some_and(|collected| collected.revision != revision),
+            is_faded: !given.chosen.is_live
+                && collected.is_some_and(|collected| collected.revision != revision),
         })
     }
 }
