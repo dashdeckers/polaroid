@@ -9,6 +9,7 @@ use polaroid_edit::Around;
 use polaroid_work::{Answer, Check, Head, Known, Rows};
 
 use crate::Picture;
+use crate::sheet::Sheets;
 
 /// How many rows of a frame are asked for at once.
 pub const PAGE: usize = 200;
@@ -30,6 +31,8 @@ pub struct Told {
     pub pictures: IndexMap<(FrameId, usize), Drawn>,
     /// The pictures asked of the newest collect that did not come yet.
     pub drawing: HashSet<(FrameId, usize)>,
+    /// The sheets of the notes shown, which no worker but a thread of the program sets.
+    pub sheets: Sheets,
 }
 
 /// A picture as it came: the collect it is of, and the picture with the bytes it was read

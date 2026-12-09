@@ -20,6 +20,7 @@ mod keys;
 mod log;
 mod menu;
 mod mode;
+mod note;
 mod number;
 mod open;
 mod plugins;

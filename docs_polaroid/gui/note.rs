@@ -1,0 +1,121 @@
+//! A note: its Typst set as a sheet where it lies closed, and a card with its form laid open.
+
+use iced::Size;
+use polaroid_gui::sheet::{PAD, set};
+use polaroid_gui::{Card, Command, Editor, Message};
+use polaroid_iced::theme::light;
+use serde_json::{Value, json};
+
+use crate::iced_tests::kit::shot;
+use crate::{Result, after, at_sound, opened};
+
+/// Returns a file of one note of `typst`, 300 points wide.
+fn file(typst: &str) -> Value {
+    let args = json!({ "typst": typst, "width": 300 });
+    let ui = at_sound(json!({}));
+    json!({ "nodes": [{ "id": "why", "block": "note", "inputs": [], "args": args, "ui": ui }] })
+}
+
+/// Sets each sheet that `editor` wants set, as the program does on a thread: returns how many.
+fn sheets(editor: &mut Editor) -> usize {
+    let sets = editor.sets();
+    for markup in &sets {
+        editor.update(Message::Sheet(markup.clone(), set(markup)));
+    }
+    sets.len()
+}
+
+/// Returns the card of the note of `editor`.
+fn note(editor: &Editor) -> Result<&Card> {
+    let cards = &editor.shown().cards;
+    Ok(cards
+        .values()
+        .next()
+        .ok_or("the file has a note")?)
+}
+
+#[test]
+fn a_note_that_lies_closed_is_its_typst_set_once_as_a_sheet_as_tall_as_that_makes_it() -> Result {
+    let typst = "= Why\nThese rows are *made up*, and `n` counts them.\n- one\n- two";
+    let (mut editor, _) = opened(file(typst))?;
+    let sheet = |editor: &Editor| {
+        Ok::<_, Box<dyn std::error::Error>>(
+            note(editor)?
+                .sheet
+                .clone(),
+        )
+    };
+    let unset = sheet(&editor)?.ok_or("a note that lies closed is a sheet")?;
+    assert_eq!((unset.width, &unset.set), (300.0, &None));
+    assert!(
+        unset
+            .markup
+            .ends_with(typst)
+    );
+    // it is set once, however often the editor is asked what to set
+    assert_eq!((sheets(&mut editor), sheets(&mut editor)), (1, 0));
+    let tall = match sheet(&editor)?.and_then(|sheet| sheet.set) {
+        Some(Ok(picture)) => picture.tall(),
+        other => return Err(format!("the sheet is not set: {other:?}").into()),
+    };
+    let size = Size::new(300.0 + 2.0 * PAD, 300.0 * tall + 2.0 * PAD);
+    assert_eq!(
+        note(&editor)?
+            .bounds
+            .size(),
+        size
+    );
+    after(&mut editor, |window| {
+        shot(window, &light(), "gui-note")?;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[test]
+fn a_note_whose_typst_is_refused_says_why_on_its_sheet() -> Result {
+    let (mut editor, _) = opened(file("#nothing()"))?;
+    sheets(&mut editor);
+    let why = match &note(&editor)?.sheet {
+        Some(sheet) => sheet.set.clone(),
+        None => None,
+    };
+    assert_eq!(why, Some(Err("unknown variable: nothing".to_owned())));
+    Ok(())
+}
+
+#[test]
+fn a_note_laid_open_is_a_card_with_its_form_and_closed_again_the_sheet_that_was_set() -> Result {
+    let (mut editor, _) = opened(file("Some words."))?;
+    sheets(&mut editor);
+    let open = note(&editor)?.set("/ui/open", true);
+    editor.update(Message::Edit(open));
+    let card = note(&editor)?;
+    assert!(card.is_open && card.sheet.is_none());
+    after(&mut editor, |window| {
+        window.find("typst")?;
+        Ok(())
+    })?;
+    // the sheet of a note that is not shown as one is let go, and set again when it is
+    assert_eq!(sheets(&mut editor), 0);
+    let close = note(&editor)?.set("/ui/open", false);
+    editor.update(Message::Edit(close));
+    assert_eq!(sheets(&mut editor), 1);
+    Ok(())
+}
+
+#[test]
+fn a_sheet_is_set_again_in_the_colours_of_the_other_scheme() -> Result {
+    let (mut editor, _) = opened(file("Some words."))?;
+    sheets(&mut editor);
+    let light = note(&editor)?
+        .sheet
+        .clone();
+    editor.update(Message::Command(Command::Scheme));
+    let dark = note(&editor)?
+        .sheet
+        .clone();
+    assert!(light.map(|sheet| sheet.markup) != dark.map(|sheet| sheet.markup));
+    assert_eq!(sheets(&mut editor), 1);
+    Ok(())
+}

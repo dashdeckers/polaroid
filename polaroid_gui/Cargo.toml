@@ -25,6 +25,9 @@ polaroid_trust = { path = "../polaroid_trust" }
 polaroid_work = { path = "../polaroid_work" }
 # the system's own dialogs, to pick the file to load and to name the one to save
 rfd = "0.18.0"
+# the Typst of a note is set as an SVG, as a label of a figure is
+zink_svg = { workspace = true }
+zink_text = { workspace = true, features = ["fonts"] }
 # an entry of the clipboard is written to its file and read from it
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

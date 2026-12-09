@@ -74,6 +74,11 @@ pub fn pictures(block: &str) -> Option<&'static str> {
     (block == "plot").then_some("plot")
 }
 
+/// Checks whether a card of `block` that lies closed is a sheet of its Typst, and no tile.
+pub fn is_sheet(block: &str) -> bool {
+    block == "note"
+}
+
 /// Returns the category of `block`: its own, or "Other".
 pub fn category(block: &str) -> &'static str {
     CATEGORIES

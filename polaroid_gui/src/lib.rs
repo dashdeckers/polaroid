@@ -13,6 +13,7 @@ mod keys;
 pub mod log;
 mod picture;
 mod run;
+pub mod sheet;
 mod shown;
 pub mod sidebar;
 pub mod tags;
@@ -41,6 +42,7 @@ pub use self::shown::{
     Input,
     Line,
     Output,
+    Sheet,
     Shown,
     Status,
     Table,

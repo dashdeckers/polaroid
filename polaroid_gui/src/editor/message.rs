@@ -10,7 +10,7 @@ use polaroid_work::Answer;
 
 use super::Mode;
 use crate::canvas::menu::{self, Pick};
-use crate::{Canvas, Command, Key, card, carry, clipboard, glass, sidebar, tags};
+use crate::{Canvas, Command, Key, Picture, card, carry, clipboard, glass, sidebar, tags};
 
 /// What happens to the editor: an answer, an edit, a command, or what else a person does.
 #[derive(Clone, Debug, PartialEq)]
@@ -59,6 +59,8 @@ pub enum Message {
     Waited(u64),
     /// The gallery of this frame, which plays, showed this row for its time.
     Stepped(FrameId, usize),
+    /// The Typst of a note's sheet was set as this picture, or Typst refuses it and why.
+    Sheet(String, Result<Picture, String>),
     /// The figure of a gallery was written where a person said, or why it could not be.
     Saved(Result<(), String>),
 }

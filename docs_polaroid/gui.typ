@@ -1154,6 +1154,35 @@ window's own and in no file.
 - *The newest figure held of a plot lies on its plate, also once the card is a tile.*
   #example("gui/gallery.rs", "the_newest_figure_held_of_a_plot_lies_on_its_plate_also_once_the_card_is_a_tile")
 
+== A note <gui-note>
+
+#snip("../polaroid_gui/src/catalog.rs", item("is_sheet"))
+#snip("../polaroid_gui/src/sheet.rs", item("Sheets"), item("markup"), item("set"))
+#snip("../polaroid_gui/src/shown/sheet.rs", item("Sheet"))
+#snip("../polaroid_gui/src/editor/sheet.rs", item("sets"))
+#snip("../polaroid_gui/src/run/sheet.rs", item("set"), item("sheets"))
+
+A note that lies closed is no tile: it is its Typst, set as a sheet, with no plate, no id
+and no controls, as wide as its `width` says and as tall as the text makes it. The catalog
+says which block is shown so. A double press lays it open, as any card, and laid open it is
+a card with its form, where the text and the width are changed; its arrow or a double press
+closes it again. Typst is slow, so no sheet is set while the window is drawn: the editor
+says which sheets it shows and does not hold, each by the Typst it is set of, which is the
+note's text after its width and the colours of the scheme; the program sets each on a thread
+of its own and tells the editor, which holds a sheet for as long as it is shown. A sheet is
+an SVG of outlines, drawn as a figure is (@gui-gallery).
+
+- *A note that lies closed is its Typst, set once as a sheet as tall as that makes it;* until
+  it is set, it is as tall as a tile and empty.
+  #example("gui/note.rs", "a_note_that_lies_closed_is_its_typst_set_once_as_a_sheet_as_tall_as_that_makes_it")
+- *A note whose Typst is refused says why on its sheet,* in Typst's words.
+  #example("gui/note.rs", "a_note_whose_typst_is_refused_says_why_on_its_sheet")
+- *A note laid open is a card with its form, and closed again the sheet that was set,* anew,
+  as what is not shown is not held.
+  #example("gui/note.rs", "a_note_laid_open_is_a_card_with_its_form_and_closed_again_the_sheet_that_was_set")
+- *A sheet is set again in the colours of the other scheme.*
+  #example("gui/note.rs", "a_sheet_is_set_again_in_the_colours_of_the_other_scheme")
+
 == The glass <gui-glass>
 
 #snip("../polaroid_gui/src/catalog.rs", item("CATEGORIES"), item("category"), item("color"))

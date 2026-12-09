@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use super::gallery::thumb;
 use super::ports::{Input, Output, ports};
 use super::stands::stands;
-use super::{Canvas, Form, Gallery, Given, Status, Table};
+use super::{Canvas, Form, Gallery, Given, Sheet, Status, Table};
 use crate::theme::{card, tile};
 
 /// One card's facts: all its view needs, so the view reads no file and asks no question.
@@ -42,6 +42,8 @@ pub struct Card {
     pub table: Option<Table>,
     /// The gallery of the output it shows, where it is open and its block draws pictures.
     pub gallery: Option<Gallery>,
+    /// The sheet it is in place of a tile, where it is a note that lies closed.
+    pub sheet: Option<Sheet>,
     /// The newest figure held of the output it shows, which lies small on its plate.
     pub thumb: Option<crate::Picture>,
     /// The canvas of the group it stands for; none for the card of a block.
@@ -85,12 +87,15 @@ impl Card {
             side.map_or(open, |side| least.max(side as f32))
         };
         let is_open = is_set("open");
+        let sheet = Sheet::new(node, given).filter(|_| !is_open);
         let size = match is_open {
             true => Size::new(
                 side("w", card::OPEN.width, card::LEAST.width),
                 side("h", card::OPEN.height, card::LEAST.height),
             ),
-            false => tile::SIZE,
+            false => sheet
+                .as_ref()
+                .map_or(tile::SIZE, Sheet::size),
         };
         let shows = ui("frame")
             .and_then(Value::as_str)
@@ -169,6 +174,7 @@ impl Card {
             through: Vec::new(),
             table,
             gallery,
+            sheet,
             thumb,
             // by its path where it has one, so that what the workers told of its nodes is shown
             opens: is_group.then(|| path.map_or_else(name, Canvas::Inside)),

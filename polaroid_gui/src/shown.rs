@@ -9,6 +9,7 @@ mod gallery;
 mod marks;
 mod places;
 mod ports;
+mod sheet;
 mod stacks;
 mod stands;
 mod table;
@@ -29,6 +30,7 @@ pub use self::form::Form;
 pub use self::gallery::Gallery;
 use self::places::places;
 pub use self::ports::{Input, Output};
+pub use self::sheet::Sheet;
 use self::stacks::{kinds, stacks};
 pub use self::stands::Status;
 pub use self::table::Table;
@@ -49,6 +51,8 @@ pub struct Chosen {
     pub rows: HashMap<FrameId, usize>,
     /// The frame of the gallery that goes through its rows by itself.
     pub playing: Option<FrameId>,
+    /// Whether the window is dark, which the sheet of a note is set for.
+    pub is_dark: bool,
 }
 
 /// What the cards of a canvas are made from, beside their nodes.

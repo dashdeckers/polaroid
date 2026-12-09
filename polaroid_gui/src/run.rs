@@ -4,6 +4,7 @@ mod clip;
 mod figure;
 mod listen;
 mod note;
+mod sheet;
 mod workers;
 
 use std::env;
@@ -70,7 +71,10 @@ pub fn run(
         window.read();
         // the cards of a file lie anywhere, so it is opened with all of them in view
         window.note(Vec::new(), &asks);
-        let begun = window.hand(asks);
+        let begun = Task::batch([
+            window.hand(asks),
+            window.sheets(),
+        ]);
         (window, begun.chain(operate(fit(BOARD))))
     };
     iced::application(boot, update, view)
@@ -177,6 +181,7 @@ fn update(
             .hand(asks)
             .chain(shown),
         asked.map(Event::Editor),
+        window.sheets(),
         saved.map_or_else(Task::none, |saved| saved.map(Event::Editor)),
         clips.map_or_else(Task::none, |is_copy| window.keep(is_copy)),
     ])

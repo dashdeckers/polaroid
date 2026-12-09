@@ -40,13 +40,19 @@ impl Picture {
         }
     }
 
+    /// Returns how tall it is for its width.
+    pub fn tall(&self) -> f32 {
+        let (Picture::Pixels(_, tall) | Picture::Shapes(_, tall)) = self;
+        *tall
+    }
+
     /// Returns it as large as fits into `room`, faded where it `is_old`.
     pub fn view<'a, Message: 'a>(
         &self,
         room: Size,
         is_old: bool,
     ) -> Element<'a, Message> {
-        let (Picture::Pixels(_, tall) | Picture::Shapes(_, tall)) = self;
+        let tall = self.tall();
         let wide = room
             .width
             .min(room.height / tall);

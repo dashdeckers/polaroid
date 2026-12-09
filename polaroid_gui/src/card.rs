@@ -8,6 +8,7 @@ mod head;
 mod open;
 mod ports;
 pub mod rail;
+mod sheet;
 mod table;
 mod tile;
 
@@ -24,6 +25,7 @@ use polaroid_work::Ask;
 use self::controls::{badge, kept};
 pub use self::form::{Looks, form};
 use self::open::open;
+use self::sheet::sheet;
 use self::tile::tile;
 use crate::tags::{self, Carrier, Tags};
 use crate::theme::card::{CONTROL, LABEL};
@@ -144,9 +146,10 @@ pub fn view<'a>(
     carry: &'a carry::State,
     help: Help,
 ) -> Element<'a, Message> {
-    match card.is_open {
-        true => open(card, typed, frames, tags, chain, carry, help),
-        false => tile(card, tags, help),
+    match (card.is_open, &card.sheet) {
+        (true, _) => open(card, typed, frames, tags, chain, carry, help),
+        (false, Some(shown)) => sheet(card, shown),
+        (false, None) => tile(card, tags, help),
     }
 }
 

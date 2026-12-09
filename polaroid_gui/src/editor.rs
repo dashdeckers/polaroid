@@ -10,6 +10,7 @@ mod gallery;
 mod message;
 mod open;
 mod select;
+mod sheet;
 mod show;
 mod stack;
 mod view;
@@ -190,6 +191,7 @@ impl Editor {
             Message::Card(key, card::Message::Spread) => self.spread(key),
             Message::Card(key, card::Message::Gallery(message)) => self.gallery(key, message),
             Message::Stepped(frame, row) => self.step(frame, row),
+            Message::Sheet(markup, set) => self.sheet(markup, set),
             Message::Saved(Err(why)) => self.said = Some(why),
             Message::Saved(Ok(())) => return asks,
             Message::Card(key, message) => {
