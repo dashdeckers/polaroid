@@ -21,13 +21,14 @@ use indexmap::IndexMap;
 use polaroid_core::{Document, Fault, FrameId, Name, Node};
 use polaroid_edit::{List, Spot};
 use polaroid_iced::Wire;
+use polaroid_work::Extent;
 
 pub use self::canvas::{Canvas, node, paths};
 pub use self::card::Card;
 pub use self::chain::{Arg, Call, Chain, Line};
 pub use self::chip::Chip;
 pub use self::form::Form;
-pub use self::gallery::Gallery;
+pub use self::gallery::{Gallery, Pointed};
 use self::places::places;
 pub use self::ports::{Input, Output};
 pub use self::sheet::Sheet;
@@ -51,6 +52,11 @@ pub struct Chosen {
     pub rows: HashMap<FrameId, usize>,
     /// The frame of the gallery that goes through its rows by itself.
     pub playing: Option<FrameId>,
+    /// The part of its figure that the gallery of each frame shows: the whole where it has
+    /// none.
+    pub views: HashMap<FrameId, Extent>,
+    /// The cursor over the figure of a gallery.
+    pub pointed: Option<Pointed>,
     /// Whether the window is dark, which the sheet of a note is set for.
     pub is_dark: bool,
 }

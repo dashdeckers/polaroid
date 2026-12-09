@@ -33,7 +33,7 @@ fn file() -> Value {
 }
 
 /// Returns the editor of `file()` after a Run, and the worker that knows the block `plot`.
-fn run() -> Result<(Editor, Worker)> {
+pub(crate) fn run() -> Result<(Editor, Worker)> {
     let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
     editor.update(Message::Command(Command::Names));
     let blocks = [
@@ -58,7 +58,7 @@ fn plot(editor: &Editor) -> Result<Key> {
 }
 
 /// Tells `editor` that `message` happened on the gallery of its plot: returns what it asks.
-fn tell(
+pub(crate) fn tell(
     editor: &mut Editor,
     message: card::gallery::Message,
 ) -> Result<Vec<Ask>> {
@@ -67,7 +67,7 @@ fn tell(
 }
 
 /// Returns the gallery of the plot of `editor`.
-fn gallery(editor: &Editor) -> Result<&Gallery> {
+pub(crate) fn gallery(editor: &Editor) -> Result<&Gallery> {
     let gallery = editor
         .shown()
         .cards

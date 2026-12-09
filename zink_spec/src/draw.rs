@@ -7,6 +7,7 @@ mod colours;
 mod dots;
 mod facets;
 mod groups;
+mod hover;
 mod items;
 mod layers;
 mod legends;
@@ -18,8 +19,11 @@ mod scales;
 mod segments;
 mod spans;
 mod tracks;
+mod view;
 
 use polars::prelude::{DataFrame, IntoLazy, PolarsResult, Schema};
+use zink_d3::scale::AnyContinuous;
+use zink_figure::scale::ScaleRef;
 use zink_figure::theme::{Context, Style};
 use zink_figure::{Figure, Theme as Themed};
 
@@ -38,6 +42,9 @@ use crate::spec::{Plot, Theme};
 use crate::valid::valid;
 use crate::value::Value;
 
+/// A figure, and the scales of numbers on its horizontal and on its vertical axes.
+pub(crate) type Drawn = (Figure<'static>, [Vec<ScaleRef<AnyContinuous>>; 2]);
+
 /// The room for vertical tick labels, in widths of the digit 0, the same on a screen and in a file.
 const ROOM: f64 = 2.0;
 
@@ -51,7 +58,7 @@ pub fn draw(
     (0..rows.height())
         .map(|row| {
             let read = Row::read(&columns, |name| rows.column(name), row, kept.clone())?;
-            figure(plot, &columns, &read)
+            figure(plot, &columns, &read).map(|(figure, _)| figure)
         })
         .collect()
 }
@@ -82,7 +89,7 @@ pub(crate) fn figure(
     plot: &Plot,
     columns: &Columns,
     row: &Row,
-) -> Result<Figure<'static>, Error> {
+) -> Result<Drawn, Error> {
     let mut figure = Figure::new();
     figure
         .theme(theme(plot))
@@ -139,7 +146,7 @@ pub(crate) fn figure(
         axes(&panel.args, &own, &scaled, faceted, &mut figure);
     }
     colours.legends(plot, columns, &tracks, &mut figure);
-    Ok(figure)
+    Ok((figure, scales.numbers()))
 }
 
 /// Returns Zink's theme of the plot's style at a notebook's size, its palette the plot's.

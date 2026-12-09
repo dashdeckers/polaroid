@@ -14,6 +14,7 @@ mod sheet;
 mod show;
 mod stack;
 mod view;
+mod zoom;
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

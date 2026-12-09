@@ -405,6 +405,26 @@ impl Index {
         best
     }
 
+    /// Every point indexed, in panel, then mark, then point order, each at
+    /// distance 0: what [`nearest`](Index::nearest) finds at the point's
+    /// own place, for a caller that hands the points on as data.
+    pub fn points(&self) -> impl Iterator<Item = Hit> + '_ {
+        self.panels
+            .iter()
+            .enumerate()
+            .flat_map(|(panel, grid)| {
+                grid.points()
+                    .iter()
+                    .map(move |&(mark, index, at)| Hit {
+                        panel,
+                        mark,
+                        index,
+                        at,
+                        distance: 0.0,
+                    })
+            })
+    }
+
     /// What the curves of the panel whose plot area holds `at` (figure px,
     /// edges included) show at its x: each line's, area's and ribbon edge's
     /// place, data, label and color there, straight between the two points

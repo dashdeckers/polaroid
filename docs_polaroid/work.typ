@@ -168,12 +168,25 @@ such a frame without that column, and then for the picture of the one row it sho
 plans that frame once more by the pipeline of its newest collect, from the rows it keeps, takes
 the one row, and collects the one column. Polars draws row by row, so no other row is drawn. It
 knows no block by name: any frame with a column of bytes answers. The picture is made on the
-worker's own thread, in turn with a collect, and of all its data; a part of it that a person
-zoomed to, and what is under the cursor, are not answered yet.
+worker's own thread, in turn with a collect.
+
+A person who zooms asks for the picture again in another view, and the cursor needs to know
+what lies under it. Both are asked of the block through two args, which the worker sets in a
+copy of the file it last collected, for this one picture: `view`, the part of each axis to
+draw, where 0 is the start of an axis of the whole figure and 1 its end; and `hover`, which
+has the block add a column `hover` of JSON, the plot area of each panel and each point with
+what it says, every place from 0 to 1 along the picture. So the worker and the window know no
+scale and no mark, and a plugin's block that takes the two args zooms as `plot` does (@plot).
+A block that takes neither is refused by the checker with them set, and its picture is then
+drawn whole and says nothing. The copy is checked for each picture; a node inside a group is
+not found in the file's own list, so its picture is drawn whole too.
 
 - *The picture of a row is drawn for that row alone,* though another row of the frame cannot
   be drawn, and carries the revision of the collect it is of.
   #example("work/picture.rs", "the_picture_of_a_row_is_drawn_for_that_row_alone_though_another_cannot_be_drawn")
+- *A picture is drawn in the view asked, and says where its panels and points are.* The answer
+  names the view it was asked in, so a window knows which picture it holds.
+  #example("work/picture.rs", "a_picture_is_drawn_in_the_view_asked_and_says_where_its_panels_and_points_are")
 - *A row that cannot be drawn says why in place of its picture,* as does a row the frame does
   not have, a row with no picture, and a column that holds none.
   #example("work/picture.rs", "a_row_that_cannot_be_drawn_says_why_in_place_of_its_picture")

@@ -46,29 +46,37 @@ impl Picture {
         *tall
     }
 
+    /// Returns how large it is shown in `room`: as large as fits.
+    pub fn size(
+        &self,
+        room: Size,
+    ) -> Size {
+        let wide = room
+            .width
+            .min(room.height / self.tall());
+        Size::new(wide, wide * self.tall())
+    }
+
     /// Returns it as large as fits into `room`, faded where it `is_old`.
     pub fn view<'a, Message: 'a>(
         &self,
         room: Size,
         is_old: bool,
     ) -> Element<'a, Message> {
-        let tall = self.tall();
-        let wide = room
-            .width
-            .min(room.height / tall);
+        let size = self.size(room);
         let opacity = match is_old {
             true => FADED,
             false => 1.0,
         };
         match self {
             Picture::Pixels(handle, _) => image(handle)
-                .width(wide)
-                .height(wide * tall)
+                .width(size.width)
+                .height(size.height)
                 .opacity(opacity)
                 .boxed(),
             Picture::Shapes(handle, _) => svg(handle.clone())
-                .width(wide)
-                .height(wide * tall)
+                .width(size.width)
+                .height(size.height)
                 .opacity(opacity)
                 .boxed(),
         }

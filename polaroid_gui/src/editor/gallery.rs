@@ -31,12 +31,13 @@ impl Editor {
         key: Key,
         message: Message,
     ) {
-        let Some(frame) = self
+        let Some((frame, shown)) = self
             .hung(key)
             .map(|gallery| {
-                gallery
+                let frame = gallery
                     .frame
-                    .clone()
+                    .clone();
+                (frame, gallery.row)
             })
         else {
             return;
@@ -51,6 +52,7 @@ impl Editor {
             Message::Play(is_on) => chosen.playing = is_on.then_some(frame),
             // the program asks where, and writes `figure` there
             Message::Save => {}
+            over => self.zoom(frame, shown, over),
         }
     }
 
@@ -136,7 +138,8 @@ impl Editor {
     }
 
     /// Returns a question for each picture that the gallery of an open card shows, and that
-    /// is neither held of the newest collect nor asked of it already.
+    /// is neither held of the newest collect in the view it shows nor asked of it already: so
+    /// a view that changes while a picture is drawn is asked once that picture came.
     pub(super) fn pictures(&mut self) -> Vec<Ask> {
         let told = &mut self.told;
         let Some(newest) = told
@@ -163,10 +166,15 @@ impl Editor {
                     .clone(),
                 gallery.row,
             );
+            let view = self
+                .chosen
+                .views
+                .get(&gallery.frame)
+                .copied();
             let is_held = told
                 .pictures
                 .get(&key)
-                .is_some_and(|drawn| drawn.revision == newest);
+                .is_some_and(|drawn| drawn.revision == newest && drawn.view == view);
             if !is_held
                 && told
                     .drawing
@@ -180,7 +188,7 @@ impl Editor {
                         .column
                         .to_owned(),
                     row: gallery.row,
-                    view: None,
+                    view,
                 });
             }
         }

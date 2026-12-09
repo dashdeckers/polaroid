@@ -94,6 +94,17 @@ pub fn valid(plot: &Plot) -> Result<(), Error> {
             .replace('/', "~1");
         colour_of(colour).map_err(|why| Error::at(&format!("/colours/{key}"), why))?;
     }
+    for (at, part) in [
+        ("/view/x", plot.view.x),
+        ("/view/y", plot.view.y),
+    ] {
+        if let Some([from, to]) = part.filter(|[from, to]| !(from < to && (to - from).is_finite()))
+        {
+            let why =
+                format!("a view rises from its first place to its second, not {from} to {to}");
+            return Err(Error::at(at, why));
+        }
+    }
     let colour = &plot.colour_axis;
     valid_axis(colour.limits, colour.scale, &colour.format, "/colour_axis")
 }

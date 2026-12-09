@@ -75,10 +75,12 @@ impl Worker {
                 .reader
                 .copy(&frame, rows, &columns),
             Ask::Locate => self.located(),
-            // the view is not drawn yet: a picture is of all its data
             Ask::Picture {
-                frame, column, row, ..
-            } => self.picture(frame, &column, row),
+                frame,
+                column,
+                row,
+                view,
+            } => self.picture(frame, &column, row, view),
         });
     }
 }

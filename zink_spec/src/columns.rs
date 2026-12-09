@@ -81,6 +81,8 @@ pub(crate) struct Channels {
     pub fields: Fields,
     /// The column of each tip.
     pub tips: Vec<Channel>,
+    /// Whether an item says its positions before its tips, as a plot with `hover` asks.
+    pub says_places: bool,
     /// The depth of the deepest position, which every item is at.
     pub depth: usize,
     /// The first of the deepest positions, whose lists the others follow.
@@ -164,13 +166,10 @@ pub(crate) fn columns(
         {
             let place = format!("{at}/layers/{i}");
             let (fields, tips) = found.layer(layer, &place)?;
-            layers.push(rules::layered(
-                layer,
-                (place, grid_at),
-                fields,
-                tips,
-                &mut kept,
-            )?);
+            layers.push(Channels {
+                says_places: plot.hover,
+                ..rules::layered(layer, (place, grid_at), fields, tips, &mut kept)?
+            });
         }
         grid.push(GridPanel {
             at,

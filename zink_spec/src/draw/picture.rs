@@ -8,7 +8,8 @@ use zink_figure::{Figure, Held, Target};
 use zink_list::kurbo::Size;
 use zink_list::lower;
 
-use super::{Row, figure, prepared};
+use super::hover::hover;
+use super::{Row, figure, prepared, view};
 use crate::Error;
 use crate::columns::Columns;
 use crate::spec::{Format, Plot};
@@ -34,19 +35,27 @@ pub fn picture(
         let read = Row::read(&columns, |name| rows.column(name), row, kept)?;
         pictured(plot, &columns, &read)
     })
+    .map(|(picture, _)| picture)
 }
 
-/// Returns the picture of the figure of `row`.
+/// Returns the picture of the figure of `row` in the plot's view, and what it says if asked.
 pub(crate) fn pictured(
     plot: &Plot,
     columns: &Columns,
     row: &Row,
-) -> Result<Vec<u8>, Error> {
-    figure(plot, columns, row).and_then(|figure| encoded(plot, &figure))
+) -> Result<(Vec<u8>, Option<String>), Error> {
+    let drawn = figure(plot, columns, row)?;
+    let size = Size::new(plot.width, plot.height);
+    let mut cache = Cache::default();
+    let held = view::held(&plot.view, &drawn, size, &mut cache);
+    let said = plot
+        .hover
+        .then(|| hover(&drawn.0, size, &held, &mut cache));
+    Ok((encoded(plot, &drawn.0, &held)?, said))
 }
 
 /// Returns what `work` returns, or an error with the text of its panic.
-pub(crate) fn guarded(work: impl FnOnce() -> Result<Vec<u8>, Error>) -> Result<Vec<u8>, Error> {
+pub(crate) fn guarded<T>(work: impl FnOnce() -> Result<T, Error>) -> Result<T, Error> {
     catch_unwind(AssertUnwindSafe(work))
         .map_err(|panic| {
             let why = panic
@@ -63,24 +72,27 @@ pub(crate) fn guarded(work: impl FnOnce() -> Result<Vec<u8>, Error>) -> Result<V
         .and_then(|picture| picture)
 }
 
-/// Returns the bytes of `figure` at the plot's size, in its format: a PNG or the text of an SVG.
+/// Returns the bytes of `figure` at the plot's size with `held`'s scales, in the plot's format:
+/// a PNG or the text of an SVG.
 fn encoded(
     plot: &Plot,
     figure: &Figure,
+    held: &Held,
 ) -> Result<Vec<u8>, Error> {
     let size = Size::new(plot.width, plot.height);
     let refused = |wrong: &dyn std::fmt::Display| Error::of(wrong.to_string());
     match plot.format {
         Format::Svg => {
-            let lowered = lower::lower(&figure.draw(size), zink_svg::CAPS, zink_raster::SWEEP)
-                .map_err(|e| refused(&e))?;
+            let list = figure.draw_with(&mut Cache::default(), size, Target::Vector, held);
+            let lowered =
+                lower::lower(&list, zink_svg::CAPS, zink_raster::SWEEP).map_err(|e| refused(&e))?;
             let text = zink_svg::write(&lowered.list, &zink_svg::Options::default())
                 .map_err(|e| refused(&e))?;
             Ok(text.into_bytes())
         }
         Format::Png => {
             let target = Target::File { scale: SCALE };
-            let list = figure.draw_with(&mut Cache::default(), size, target, &Held::default());
+            let list = figure.draw_with(&mut Cache::default(), size, target, held);
             let pixels = zink_raster::render(&list, SCALE).map_err(|e| refused(&e))?;
             zink_raster::png::encode(&pixels).map_err(|e| refused(&e))
         }

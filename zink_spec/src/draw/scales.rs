@@ -102,6 +102,22 @@ impl FigureScales {
         }
         Ok(scales)
     }
+
+    /// Returns the scales of numbers made so far, those on x and those on y.
+    pub(super) fn numbers(&self) -> [Vec<ScaleRef<AnyContinuous>>; 2] {
+        let xs = self
+            .xs
+            .values()
+            .filter_map(|x| match x {
+                X::Numbers(x) => Some(*x),
+                X::Names(_) => None,
+            });
+        let ys = self
+            .ys
+            .values()
+            .copied();
+        [xs.collect(), ys.collect()]
+    }
 }
 
 /// Returns the sharing of the scale on `axis` of the facet at `at` of `panel`.

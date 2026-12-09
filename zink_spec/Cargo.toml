@@ -21,6 +21,7 @@ zink_svg.workspace = true
 thiserror.workspace = true
 schemars = "1.2"
 serde = { version = "1", features = ["derive"] }
+serde_json.workspace = true
 strum = { version = "0.27.2", features = ["derive"] }
 
 [dependencies.zink_figure]

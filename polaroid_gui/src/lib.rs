@@ -42,6 +42,7 @@ pub use self::shown::{
     Input,
     Line,
     Output,
+    Pointed,
     Sheet,
     Shown,
     Status,

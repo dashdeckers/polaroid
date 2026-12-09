@@ -1,9 +1,24 @@
 //! The gallery of an open card: the picture of one row of the frame it shows.
 
+use iced::Point;
 use polaroid_core::FrameId;
+use polaroid_work::Hover;
 
 use super::{Given, Output};
 use crate::{Picture, Told, catalog};
+
+/// How near a point the cursor is to be for the point to be said, in widths of the picture.
+const NEAR: f32 = 0.03;
+
+/// The cursor over the figure of the gallery of a frame.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Pointed {
+    pub frame: FrameId,
+    /// Where it is along the width and down the height of the picture, each from 0 to 1.
+    pub at: Point,
+    /// Whether it holds the figure to move it: along its horizontal axes, and its vertical.
+    pub held: [bool; 2],
+}
 
 /// The gallery of a card: the frame and its column of pictures, and the one that is shown.
 #[derive(Clone, Debug, PartialEq)]
@@ -20,6 +35,13 @@ pub struct Gallery {
     pub is_old: bool,
     /// Whether it goes through its rows by itself.
     pub is_playing: bool,
+    /// The point of the figure under the cursor: its place in the picture, each way from 0
+    /// to 1, and what it says.
+    pub said: Option<(Point, String)>,
+    /// Whether a part of the figure is shown, not all of it.
+    pub is_zoomed: bool,
+    /// Whether the cursor holds the figure to move it.
+    pub is_held: bool,
 }
 
 impl Gallery {
@@ -59,7 +81,32 @@ impl Gallery {
         let drawn = told
             .pictures
             .get(&(frame.clone(), row));
+        let pointed = given
+            .chosen
+            .pointed
+            .as_ref()
+            .filter(|pointed| pointed.frame == frame);
+        let said = pointed.and_then(|pointed| {
+            let drawn = drawn?;
+            let (picture, _) = drawn
+                .picture
+                .as_ref()
+                .ok()?;
+            said(
+                drawn
+                    .hover
+                    .as_ref()?,
+                pointed.at,
+                picture.tall(),
+            )
+        });
         Some(Gallery {
+            said,
+            is_zoomed: given
+                .chosen
+                .views
+                .contains_key(&frame),
+            is_held: pointed.is_some_and(|pointed| pointed.held != [false; 2]),
             picture: drawn.map(|drawn| {
                 drawn
                     .picture
@@ -78,6 +125,22 @@ impl Gallery {
             row,
         })
     }
+}
+
+/// Returns the point of `hover` nearest `at` in a picture that is `tall` for its width, with
+/// what it says; none where no point is near.
+fn said(
+    hover: &Hover,
+    at: Point,
+    tall: f32,
+) -> Option<(Point, String)> {
+    let off = |(x, y, _): &(f32, f32, String)| (x - at.x).hypot((y - at.y) * tall);
+    hover
+        .points
+        .iter()
+        .min_by(|a, b| off(a).total_cmp(&off(b)))
+        .filter(|point| off(point) <= NEAR)
+        .map(|(x, y, words)| (Point::new(*x, *y), words.clone()))
 }
 
 /// Returns the newest figure held of `output` by what was `told`, of whichever row.

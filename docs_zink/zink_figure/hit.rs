@@ -612,3 +612,20 @@ fn a_readout_of_another_figures_layout_is_not_written() {
     assert_eq!((read.label, read.text), (None, None));
     assert_eq!(read.readings.len(), 1);
 }
+
+#[test]
+fn the_index_lists_every_point_in_the_order_reported_each_as_found_at_its_own_place() {
+    let (mut fig, x, y) = identity();
+    fig.panel(0, 0)
+        .mark(dots([(10.0, 10.0), (20.0, 10.0)], x, y))
+        .mark(line([(100.0, 100.0), (200.0, 100.0)], x, y));
+    let index = indexed(&fig);
+    let listed: Vec<(usize, usize)> = index
+        .points()
+        .map(|hit| (hit.mark, hit.index))
+        .collect();
+    assert_eq!(listed, [(0, 0), (0, 1), (1, 0), (1, 1)]);
+    for hit in index.points() {
+        assert_eq!(index.nearest(hit.at, 0.0), Some(hit));
+    }
+}

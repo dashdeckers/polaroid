@@ -6,7 +6,7 @@ use indexmap::IndexMap;
 use polaroid_builtins::Methods;
 use polaroid_core::{Fault, FrameId};
 use polaroid_edit::Around;
-use polaroid_work::{Answer, Check, Head, Known, Rows};
+use polaroid_work::{Answer, Check, Extent, Head, Hover, Known, Rows};
 
 use crate::Picture;
 use crate::sheet::Sheets;
@@ -39,6 +39,10 @@ pub struct Told {
 /// from, which are those a Run writes; or why its row cannot be drawn.
 pub struct Drawn {
     pub revision: u64,
+    /// The part of the figure it is of; none is the whole.
+    pub view: Option<Extent>,
+    /// Where its panels and its points are and what each point says, if its block tells.
+    pub hover: Option<Hover>,
     pub picture: Result<(Picture, Vec<u8>), String>,
 }
 
@@ -105,6 +109,8 @@ impl Told {
                     .and_then(|bytes| Ok((Picture::of(&bytes)?, bytes)));
                 let drawn = Drawn {
                     revision: drawn.revision,
+                    view: drawn.view,
+                    hover: drawn.hover,
                     picture,
                 };
                 // the newest is the last, and the oldest goes once there are too many

@@ -75,7 +75,8 @@ pub struct Fact {
     pub is_range: bool,
 }
 
-/// The part of a plot's data to draw: the least and the most on each axis a person zoomed.
+/// The part of a figure to draw: of its horizontal and of its vertical axes, where 0 is the
+/// start of an axis of the whole figure and 1 its end; an axis left out is drawn whole.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Extent {
     pub x: Option<(f64, f64)>,

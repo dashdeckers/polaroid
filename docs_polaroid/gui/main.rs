@@ -35,6 +35,7 @@ mod tags;
 mod token;
 mod undo;
 mod value;
+mod zoom;
 
 use std::collections::VecDeque;
 use std::error::Error;

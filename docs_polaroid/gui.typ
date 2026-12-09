@@ -1118,6 +1118,9 @@ where it can be done, so a text field keeps its own keys for them.
 #snip("../polaroid_gui/src/shown/gallery.rs", item("Gallery"))
 #snip("../polaroid_gui/src/card/gallery.rs", item("Message"))
 #snip("../polaroid_gui/src/editor/gallery.rs", item("gallery"), item("figure"), item("steps"), item("step"), item("pictures"))
+#snip("../polaroid_gui/src/shown/gallery.rs", item("Pointed"), item("said"))
+#snip("../polaroid_gui/src/card/gallery/figure.rs", item("figure"))
+#snip("../polaroid_gui/src/editor/zoom.rs", item("zoom"), item("panel"), item("turned"))
 
 The card of a plot, laid open, shows a gallery where another card shows its table: the figure
 of one row of its frame, which has a figure in each row (@plot). Which blocks have a gallery,
@@ -1153,6 +1156,32 @@ window's own and in no file.
   #example("gui/gallery.rs", "the_figure_shown_is_saved_as_the_bytes_that_came_under_the_id_and_the_row_of_its_node")
 - *The newest figure held of a plot lies on its plate, also once the card is a tile.*
   #example("gui/gallery.rs", "the_newest_figure_held_of_a_plot_lies_on_its_plate_also_once_the_card_is_a_tile")
+
+The figure is a still picture, and the window draws nothing of it: a person zooms and moves
+it by the gallery asking the runner for the picture again in another view (@work). A view is
+the part of each axis that is shown, where the whole figure's axis runs from 0 to 1, so the
+editor reckons in parts alone and knows no scale. With each picture comes where the plot area
+of each panel is and where each point is, with what the point says; by the areas the editor
+knows where the cursor is along each axis, and by the points what it is on. Which part a
+gallery shows and where the cursor is are the window's own and in no file, and a part holds
+for every row of the gallery, so Play and the slider go through the rows in it.
+
+- *A wheel over the figure asks for less of it about the cursor, once the last picture
+  came.* A line of the wheel leaves 0.85 of an axis, and what is under the cursor stays under
+  it. While a picture is on its way the view goes on changing and nothing more is asked; when
+  it came, the view that is shown by then is asked once. Show all, which the foot has while a
+  part is shown, and a double press on the figure show all of it again.
+  #example("gui/zoom.rs", "a_wheel_over_the_figure_asks_for_less_of_it_about_the_cursor_once_the_last_picture_came")
+- *A drag moves the figure with the cursor, along the axes it was held on.* In the plot area
+  the cursor is on both axes; under it or beside it, where the ticks are, on the one axis
+  alone, for the wheel as for a drag. An axis that did not change is left to the plot's own
+  fit. The cursor lets go where it leaves the figure. Among several panels the gesture is
+  reckoned in the nearest, and every panel shows the same part.
+  #example("gui/zoom.rs", "a_drag_moves_the_figure_with_the_cursor_along_the_axes_it_was_held_on")
+- *The point nearest the cursor is said under the figure and ringed, none far from all:*
+  one line, within 0.03 of the picture's width, found among the points that came with the
+  picture each time the cursor moves.
+  #example("gui/zoom.rs", "the_point_nearest_the_cursor_is_said_under_the_figure_and_ringed_none_far_from_all")
 
 == A note <gui-note>
 

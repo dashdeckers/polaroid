@@ -2,7 +2,7 @@
 
 use polaroid_core::FrameId;
 use polaroid_trust::User;
-use polaroid_work::{Answer, Ask, Picture, Want, Worker};
+use polaroid_work::{Answer, Ask, Extent, Picture, Want, Worker};
 use serde_json::{Value, json};
 
 use super::{Result, Scratch, answer, collected, frame};
@@ -63,17 +63,27 @@ fn drawing(scratch: &Scratch) -> Result<Worker> {
     Ok(worker)
 }
 
-/// Returns what `worker` answers when asked for the picture of `row` of `column` of the plot.
+/// Returns what `worker` answers when asked for the whole picture of `row` of `column`.
 fn picture(
     worker: &mut Worker,
     column: &str,
     row: usize,
 ) -> Result<Picture> {
+    viewed(worker, column, row, None)
+}
+
+/// Returns what `worker` answers when asked for the picture of `row` of `column` in `view`.
+fn viewed(
+    worker: &mut Worker,
+    column: &str,
+    row: usize,
+    view: Option<Extent>,
+) -> Result<Picture> {
     let ask = Ask::Picture {
         frame: frame("plot/frame")?,
         column: column.to_owned(),
         row,
-        view: None,
+        view,
     };
     match answer(worker, ask)? {
         Answer::Picture(picture) => Ok(picture),
@@ -113,5 +123,37 @@ fn a_row_that_cannot_be_drawn_says_why_in_place_of_its_picture() -> Result {
     ];
     assert_eq!(none[0], Err("there is no row 2".to_owned()));
     assert!(matches!(&none[1], Err(why) if why.contains("`x` holds no pictures")));
+    Ok(())
+}
+
+#[test]
+fn a_picture_is_drawn_in_the_view_asked_and_says_where_its_panels_and_points_are() -> Result {
+    let scratch = Scratch::new()?;
+    let mut worker = drawing(&scratch)?;
+    let said = |picture: &Picture| -> Vec<String> {
+        picture
+            .hover
+            .iter()
+            .flat_map(|hover| &hover.points)
+            .map(|(_, _, words)| words.clone())
+            .collect()
+    };
+    let whole = picture(&mut worker, "plot", 0)?;
+    assert_eq!(said(&whole), ["x: 0, y: 1", "x: 1, y: 2"]);
+    let areas = whole
+        .hover
+        .as_ref()
+        .map(|hover| hover.areas.len());
+    assert_eq!((whole.view, areas), (None, Some(1)));
+    let left = Extent {
+        x: Some((0.0, 0.5)),
+        y: None,
+    };
+    let half = viewed(&mut worker, "plot", 0, Some(left))?;
+    assert_eq!(
+        (half.view, said(&half)),
+        (Some(left), vec!["x: 0, y: 1".to_owned()])
+    );
+    assert!(half.bytes.is_ok() && half.bytes != whole.bytes);
     Ok(())
 }

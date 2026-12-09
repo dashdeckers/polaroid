@@ -16,6 +16,8 @@ use crate::worker::Worker;
 pub(crate) struct Collected {
     pub(crate) revision: u64,
     pub(crate) pipeline: Pipeline,
+    /// The file as it was collected, which a picture is asked of in another view.
+    pub(crate) document: Option<Document>,
     frames: Vec<FrameId>,
     writers: Vec<NodeId>,
 }
@@ -88,6 +90,7 @@ impl Worker {
         self.collected = Collected {
             revision,
             pipeline,
+            document: Some(document.clone()),
             frames,
             writers,
         };

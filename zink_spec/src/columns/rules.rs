@@ -153,6 +153,7 @@ pub(super) fn layered(
         grid_at,
         fields,
         tips,
+        says_places: false,
         depth,
         deepest,
     };

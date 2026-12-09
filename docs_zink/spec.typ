@@ -317,6 +317,24 @@ test pins it, since no input found makes Zink panic.
   and the other rows draw. A row past the last is refused, and a panic anywhere in `picture` is
   refused with its text, so a caller needs no guard of its own.
   #example("../docs_zink/zink_spec/picture.rs", "the_picture_of_a_row_is_the_bytes_the_plan_puts_in_its_column", "the_picture_of_one_row_keeps_the_colours_and_panels_of_the_whole_frame", "a_row_that_cannot_be_drawn_is_refused_at_its_channel_and_the_others_draw")
+- *A `view` draws of each axis the part it names of what the whole figure gives it:* along an
+  axis its start in the whole figure is 0 and its end 1, so `x: [0.25, 0.75]` draws the
+  middle half of every horizontal axis of numbers, in every panel alike. The whole figure is
+  fitted first and its scales are then held at the part, so a part is told along the axis and
+  not along its numbers, a log axis too, and an axis the view leaves out is drawn as the plot
+  fits it. A program that shows a picture and lets a person zoom sets it; it knows no scale
+  for that. An axis of names is drawn whole in any view, and a view that does not rise is
+  refused at its place.
+  #example("../docs_zink/zink_spec/view.rs", "a_view_draws_of_each_axis_the_part_it_names_of_what_the_whole_figure_gives_it", "a_part_of_a_log_axis_is_told_along_the_axis_not_along_its_numbers", "an_axis_of_names_is_drawn_whole_in_any_view", "a_view_that_does_not_rise_is_refused_at_its_place")
+- *A plot with `hover` adds a column `hover` beside `plot`:* for each picture the JSON of where
+  the plot area of each panel is, as its left, top, right and bottom, and of each point drawn
+  inside one with what it says. Every place runs from 0 to 1 along the width and the height of
+  the picture, so it holds for the PNG of two pixels to each as for the SVG. The points are
+  those Zink's figure reports for hit testing, one to a pixel of the figure, and a point says
+  the column and the value of each of its positions and then of each `tip`; without `hover` a
+  point says its tips alone. Both columns come of one drawing of the row. A frame that has a
+  column `hover` already is refused where the plot adds one.
+  #example("../docs_zink/zink_spec/view.rs", "a_plot_that_asks_adds_a_column_of_where_its_panels_and_points_are_and_what_each_says", "a_frame_with_a_column_hover_is_refused_only_where_the_plot_adds_one")
 - *Measured once* (test profile, this machine, 2026-12-08): over 100,000 rows in 200 figures of
   a line of 500 points with a hue of five sensors, as PNG at 600 by 400, the picture of one figure
   took about 16 ms, and 15 ms when given that figure's row alone; working out the keys over all

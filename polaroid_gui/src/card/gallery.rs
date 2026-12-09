@@ -1,10 +1,14 @@
 //! The gallery of an open card: the picture of the row shown, and what goes through the rows.
 
-use iced::widget::{button, column, container, row, slider, text};
-use iced::{Center, Element, Fill, Size, Widget};
-use polaroid_iced::Help;
-use polaroid_iced::theme::{self, size, spacing};
+mod figure;
 
+use iced::widget::text::Wrapping;
+use iced::widget::{button, column, container, row, slider, text};
+use iced::{Center, Element, Fill, Point, Size, Widget};
+use polaroid_iced::Help;
+use polaroid_iced::theme::{self, line, size, spacing};
+
+use self::figure::figure;
 use crate::Gallery;
 
 /// What happens on a gallery, all of which is the editor's to take in.
@@ -16,11 +20,21 @@ pub enum Message {
     Play(bool),
     /// The figure shown is to be written where a person says, which the program asks.
     Save,
+    /// The cursor is here over the figure: along its width and down its height, from 0 to 1.
+    Moved(Point),
+    /// The cursor left the figure.
+    Left,
+    /// The cursor holds the figure to move it, or lets it go.
+    Held(bool),
+    /// The wheel turned this many lines over the figure: away from a person shows less of it.
+    Zoomed(f32),
+    /// All of the figure is shown again.
+    Whole,
 }
 
 /// Returns `gallery` in a card that leaves its picture `room`: the picture of the row shown,
-/// or what there is to say in its place; and under it what goes through the rows where the
-/// frame has several, and Save where there is a figure.
+/// or what there is to say in its place; under it what the point under the cursor says, then
+/// what goes through the rows where the frame has several, and Save where there is a figure.
 pub fn gallery<'a>(
     gallery: &'a Gallery,
     room: Size,
@@ -32,21 +46,36 @@ pub fn gallery<'a>(
             .style(theme::text::muted)
             .boxed()
     };
-    let figure = match (gallery.rows, &gallery.picture) {
+    let shown = match (gallery.rows, &gallery.picture) {
         (None, _) => quiet("No figure yet: a Run gives the rows it is drawn of."),
         (Some(0), _) => quiet("No rows reach this plot: there is nothing to draw."),
-        (_, Some(Ok(picture))) => picture.view(room, gallery.is_old),
+        (_, Some(Ok(picture))) => figure(gallery, picture, room),
         (_, Some(Err(why))) => text(why)
             .size(size::NOTE)
             .style(theme::text::error)
             .boxed(),
         (_, None) => quiet("The figure is being drawn."),
     };
-    let figure = help.of(
-        container(figure).center_x(Fill),
-        "The figure of the row shown, drawn by the runner from its last Run: the very bytes a \
-         Run writes. It is faded while it is of an older file than the one shown.",
+    let shown = help.of(
+        container(shown).center_x(Fill),
+        "The figure of the row shown, drawn by the runner from its last Run. The wheel shows \
+         less or more of it about the cursor, a drag moves it, and a double press shows all \
+         of it again; under the plot or beside it they change that axis alone. It is faded \
+         while it is of an older file than the one shown.",
     );
+    let said = gallery
+        .said
+        .as_ref()
+        .map_or("", |(_, words)| words);
+    // one line whatever it says, so that what lies under it keeps its place
+    let said = container(
+        text(said)
+            .size(size::NOTE)
+            .style(theme::text::muted)
+            .wrapping(Wrapping::None),
+    )
+    .height(line(size::NOTE))
+    .clip(true);
     let small = |says: &'a str, message: Option<Message>| {
         button(text(says).size(size::NOTE))
             .padding([spacing::XXS, spacing::S])
@@ -81,17 +110,26 @@ pub fn gallery<'a>(
         .boxed()
     });
     let is_drawn = matches!(gallery.picture, Some(Ok(_)));
+    let whole = gallery
+        .is_zoomed
+        .then(|| {
+            help.of(
+                small("Show all", Some(Message::Whole)),
+                "Shows all of the figure again, as a double press on it does.",
+            )
+        });
     let save = help.of(
         small("Save", is_drawn.then_some(Message::Save)),
-        "Writes the figure shown where you say, as the very bytes a Run writes.",
+        "Writes the figure as it is shown where you say: all of it is the very bytes a Run \
+         writes.",
     );
     let foot = row![
         browse,
-        container(save).align_right(Fill)
+        container(row![whole, save].spacing(spacing::S)).align_right(Fill)
     ]
     .spacing(spacing::S)
     .align_y(Center);
-    column![figure, foot]
+    column![shown, said, foot]
         .spacing(spacing::S)
         .boxed()
 }

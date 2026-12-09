@@ -11,7 +11,7 @@ use crate::columns::{Channels, GridPanel};
 use crate::spec::Field;
 use crate::value::Value;
 
-/// The column and the value in one figure of each tip of a layer, read once for all its marks.
+/// The column and the value in one figure of what an item of a layer says, read once.
 type Tips = Arc<[(String, Arc<Value>)]>;
 
 /// A layer's channels in one figure, the path of each item, and its tips.
@@ -120,7 +120,8 @@ impl Items<'_> {
             .map(Value::text)
     }
 
-    /// Returns what the item at `paths[i]` says under the cursor: each tip's column and value.
+    /// Returns what the item at `paths[i]` says under the cursor: the column and the value of
+    /// each tip, after those of its positions in a plot with `hover`.
     pub(super) fn tip(
         &self,
         paths: &[impl Into<Option<[usize; 2]>> + Copy],
@@ -188,8 +189,11 @@ pub(super) fn items<'r>(
         }
     }
     let tips = channels
-        .tips
+        .fields
         .iter()
+        .filter(|(field, _)| channels.says_places && field.position())
+        .map(|(_, channel)| channel)
+        .chain(&channels.tips)
         .filter_map(|channel| {
             row.value(channel)
                 .map(|value| {

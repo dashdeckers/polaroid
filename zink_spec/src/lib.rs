@@ -30,8 +30,12 @@ pub use self::spec::{
     Scale,
     Share,
     Theme,
+    View,
 };
 pub use self::valid::valid;
 
 /// The name of the column of pictures, which no channel may take.
 const PLOT: &str = "plot";
+
+/// The name of the column of what each picture says under the cursor, which a plot may add.
+const HOVER: &str = "hover";

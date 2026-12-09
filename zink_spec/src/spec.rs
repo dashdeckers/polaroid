@@ -4,6 +4,7 @@ mod limit;
 mod marks;
 mod panel;
 mod table;
+mod view;
 
 use std::collections::BTreeMap;
 
@@ -16,6 +17,7 @@ pub use self::marks::{Fillstyle, Layer, Mark, Marker};
 pub use self::panel::{Axis, Fit, Panel, Scale, Share};
 pub(crate) use self::panel::{GridAt, Placed, shared_by};
 pub(crate) use self::table::Field;
+pub use self::view::View;
 
 /// Draws layers of marks from the rows of each figure into a column `plot` of pictures.
 #[derive(Clone, Deserialize, JsonSchema)]
@@ -85,6 +87,14 @@ pub struct Plot {
     /// The format of each picture, `png` if left out.
     #[serde(default)]
     pub format: Format,
+    /// The part of each figure that is drawn, all of it if left out.
+    #[serde(default)]
+    pub view: View,
+    /// Adds a column `hover` of JSON: where each panel and each point is in its picture, each
+    /// place along the width and the height from 0 to 1, and what the point says: the value of
+    /// each of its positions, then of each `tip`.
+    #[serde(default)]
+    pub hover: bool,
 }
 
 /// The rows a figure is drawn of.

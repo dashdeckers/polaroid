@@ -65,6 +65,11 @@ impl Grid {
         self.points.len()
     }
 
+    /// Each point's mark, datum index and place, in the order reported.
+    pub(crate) fn points(&self) -> &[(usize, usize, Point)] {
+        &self.points
+    }
+
     /// The mark, datum index, place and distance of the point nearest `at`
     /// within `radius` (edges included). Only the buckets the radius
     /// overlaps are searched, and of equally near points the first

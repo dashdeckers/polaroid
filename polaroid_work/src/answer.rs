@@ -5,7 +5,7 @@ use polars::prelude::{DataFrame, Schema};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::ask::Fact;
+use crate::ask::{Extent, Fact};
 use crate::check::Check;
 use crate::known::Known;
 
@@ -65,14 +65,19 @@ pub struct Picture {
     pub revision: u64,
     pub frame: FrameId,
     pub row: usize,
+    /// The view that was asked for.
+    pub view: Option<Extent>,
     /// PNG or SVG, the bytes a Run writes; or why this row cannot be drawn.
     pub bytes: Result<Vec<u8>, String>,
     pub hover: Option<Hover>,
 }
 
-/// What to say under the cursor on a picture: each drawn point's place and its words.
+/// What to say under the cursor on a picture: the left, top, right and bottom of each panel's
+/// plot area, and each drawn point's place and its words. A place runs from 0 to 1 along the
+/// width and along the height of the picture.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Hover {
+    pub areas: Vec<[f32; 4]>,
     pub points: Vec<(f32, f32, String)>,
 }
 

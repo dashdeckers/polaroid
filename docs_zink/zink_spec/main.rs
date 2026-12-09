@@ -26,6 +26,7 @@ mod share;
 mod spans;
 mod split;
 mod table;
+mod view;
 mod wrap;
 
 use std::error::Error;
