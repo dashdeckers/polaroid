@@ -99,6 +99,16 @@ impl File {
         self.path.is_none() || !Arc::ptr_eq(document, &self.saved)
     }
 
+    /// Returns what the file is called where its nodes are told from a group's: its name
+    /// without its ending.
+    pub fn stem(&self) -> String {
+        self.path
+            .as_ref()
+            .and_then(|path| path.file_stem())
+            .map_or("untitled".into(), |stem| stem.to_string_lossy())
+            .into_owned()
+    }
+
     /// Returns the title of its window: the name of the file, and a mark while it is unsaved.
     pub fn title(
         &self,

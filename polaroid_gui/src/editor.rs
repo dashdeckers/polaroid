@@ -8,9 +8,10 @@ mod file;
 mod message;
 mod open;
 mod select;
+mod show;
 mod view;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -25,7 +26,7 @@ pub use self::message::Message;
 use self::message::{LEAST, STEP};
 use crate::canvas::menu;
 use crate::card::{self, Instruction, Typing};
-use crate::{File, Key, Keys, Shown, Told, Undo, glass, sidebar, tags};
+use crate::{Canvas, File, Key, Keys, Shown, Told, Undo, glass, sidebar, tags};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -71,6 +72,10 @@ pub struct Editor {
     menu: Option<(Point, Point)>,
     /// The cards a person selected, which go along with one of them and take a command together.
     selected: BTreeSet<Key>,
+    /// What the canvas shows: the file, or a group.
+    canvas: Canvas,
+    /// The frames kept inside group cards, which the file cannot keep: gone with the window.
+    ticked: HashSet<FrameId>,
 }
 
 impl Editor {
@@ -148,6 +153,9 @@ impl Editor {
                 self.selected = BTreeSet::from_iter(keys);
                 return asks;
             }
+            Message::Show(canvas) | Message::Sidebar(sidebar::Message::Show(canvas)) => {
+                (self.canvas, self.menu) = (canvas, None);
+            }
             Message::Sidebar(message) => {
                 self.gripped(&message);
                 let around = self.told.around();
@@ -177,6 +185,7 @@ impl Editor {
                 let told = card.and_then(|card| card::update(&mut self.typing, key, card, message));
                 match told {
                     Some(Instruction::Edit(edit)) => self.edit(&edit),
+                    Some(Instruction::Keep(frame, is_kept)) => self.keep(vec![frame], is_kept),
                     Some(Instruction::Ask(ask)) => asks.push(ask),
                     None => {}
                 }

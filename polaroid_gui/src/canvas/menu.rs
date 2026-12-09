@@ -42,13 +42,16 @@ pub enum Message {
 
 /// Returns the menu at `at` of the canvas: the commands of the `selection`, the blocks that are
 /// `known` by category, the groups, each as a card and as a copy, and the expressions and
-/// values of `document` as the sidebar lists them.
+/// values of `document` as the sidebar lists them. Among the nodes of a group, which `list`
+/// says, its ends are offered with the groups, and no chip, as the chips lie beside the file's.
 pub fn view(
     at: Point,
     document: &Document,
     known: Option<&Known>,
     selection: impl Iterator<Item = Command>,
+    list: &List,
 ) -> Menu<Message> {
+    let is_file = *list == List::File;
     let item = |label: String, pick: Pick| Item {
         label,
         aside: String::new(),
@@ -78,6 +81,10 @@ pub fn view(
     let other = offered()
         .filter(|name| category(name) == OTHER && !PORTS.contains(name))
         .map(block);
+    let ends = PORTS
+        .into_iter()
+        .filter(|_| !is_file)
+        .map(block);
     let groups = sidebar::List::Groups
         .shown(document)
         .into_iter()
@@ -100,6 +107,7 @@ pub fn view(
             list.title(),
             names
                 .into_iter()
+                .filter(|_| is_file)
                 .map(|name| item(name.to_string(), Pick::Chip(name.clone())))
                 .collect(),
         )
@@ -117,7 +125,11 @@ pub fn view(
         .chain(categories)
         .chain([
             (OTHER, other.collect()),
-            (sidebar::List::Groups.title(), groups.collect()),
+            (
+                sidebar::List::Groups.title(),
+                ends.chain(groups)
+                    .collect(),
+            ),
             chips(sidebar::List::Expressions),
             chips(sidebar::List::Functions),
             chips(sidebar::List::Values),
@@ -129,20 +141,21 @@ pub fn view(
     menu(at, lists.collect()).on_close(Message::At(None))
 }
 
-/// Returns the edit that puts what `pick` stands for at `at` among the cards of `document`.
+/// Returns the edit that puts what `pick` stands for at `at` among the cards of `list`.
 pub fn picked(
     pick: &Pick,
     at: Point,
     document: &Document,
     around: &Around,
+    list: &List,
 ) -> Option<Edit> {
-    let (list, at) = (List::File, (at.x.round() as i64, at.y.round() as i64));
+    let at = (at.x.round() as i64, at.y.round() as i64);
     match pick {
         Pick::Command(_) => None,
-        Pick::Block(block) => Some(added(document, &list, block, at)),
-        Pick::Copy(name) => Some(copied_in(document, &list, name, at)),
+        Pick::Block(block) => Some(added(document, list, block, at)),
+        Pick::Copy(name) => Some(copied_in(document, list, name, at)),
         Pick::Chip(name) => {
-            let (carried, onto) = (Carried::Name(name.clone()), Onto::Canvas(list, at));
+            let (carried, onto) = (Carried::Name(name.clone()), Onto::Canvas(list.clone(), at));
             dropped(document, around, &carried, &onto, false)
         }
     }

@@ -26,14 +26,29 @@ impl Keys {
             .map(|(name, group)| (List::Group(name.clone()), &group.nodes));
         let mut keys = Keys::default();
         for (list, nodes) in iter::once((List::File, &document.nodes)).chain(groups) {
-            let fresh = (keys.next..)
-                .take(nodes.len())
-                .map(Key);
-            keys.of
-                .insert(list, fresh.collect());
-            keys.next += nodes.len() as u64;
+            keys.know(&list, nodes.len());
         }
         keys
+    }
+
+    /// Gives each of the `len` nodes of `list` a fresh key, where the list has none: as a group
+    /// a plugin brings, which no edit tells of.
+    pub fn know(
+        &mut self,
+        list: &List,
+        len: usize,
+    ) {
+        if !self
+            .of
+            .contains_key(list)
+        {
+            let fresh = (self.next..)
+                .take(len)
+                .map(Key);
+            self.of
+                .insert(list.clone(), fresh.collect());
+            self.next += len as u64;
+        }
     }
 
     /// Follows an edit: a node that stayed or moved keeps its key, and a new one gets a fresh key.

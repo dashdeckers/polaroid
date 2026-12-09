@@ -1,0 +1,350 @@
+//! A group on the canvas: its nodes in place of the file's, and the way back out.
+
+use std::sync::Arc;
+
+use iced::keyboard::key::Named;
+use polaroid_edit::{Edit, List};
+use polaroid_gui::{Canvas, Command, Editor, Message, Status};
+use polaroid_iced::theme::light;
+use polaroid_work::{Answer, Ask, Worker};
+use serde_json::{Value, json};
+
+use crate::iced_tests::kit::{drag, shot, simulator};
+use crate::select::shift;
+use crate::tags::right;
+use crate::{BAR, Result, after, answered, document, dragged, limit, opened, press, rows, told};
+
+/// Returns where the tile at `nth` of a row lies, 200 apart.
+fn lies(nth: i64) -> Value {
+    json!({ "x": 20 + 200 * nth, "y": 20 })
+}
+
+/// Returns a point of the window on the plate of the tile at `nth` of the row.
+fn on(nth: usize) -> (f32, f32) {
+    (60.0 + 200.0 * nth as f32, 60.0 + BAR)
+}
+
+/// Returns `at` of the window while a group is shown: the crumbs are a strip as tall as the bar.
+fn under((x, y): (f32, f32)) -> (f32, f32) {
+    (x, y + BAR)
+}
+
+/// Returns a table `a`, a card `t` of the group `trim` that reads it, and a limit `c` of what
+/// that gives, with `more` of a file: the group is an input `in`, a limit `first` of it and an
+/// output `out` of that.
+fn file(more: Value) -> Value {
+    let card = json!({ "id": "t", "block": "trim", "inputs": ["a/frame"], "ui": lies(1) });
+    let ends = |id: &str, block: &str, nth| json!({ "id": id, "block": block, "ui": lies(nth) });
+    let mut out = ends("out", "output", 2);
+    out["inputs"] = json!(["first/frame"]);
+    let mut file = json!({
+        "nodes": [rows("a", lies(0)), card, limit("c", json!("t/out"), lies(2))],
+        "groups": { "trim": { "nodes": [
+            ends("in", "input", 0),
+            limit("first", json!("in/frame"), lies(1)),
+            out,
+        ] } },
+    });
+    file.as_object_mut()
+        .into_iter()
+        .zip(more.as_object())
+        .for_each(|(file, more)| file.extend(more.clone()));
+    file
+}
+
+/// Returns the editor of the file with `more`, its canvas showing the group of the card `t`:
+/// that card was pressed twice.
+fn inside(more: Value) -> Result<(Editor, Worker)> {
+    let (mut editor, worker) = opened(file(more))?;
+    press(&mut editor, &[on(1), on(1)]);
+    Ok((editor, worker))
+}
+
+/// Returns the id of each card of `editor` with how it stands.
+fn stand(editor: &Editor) -> Vec<(&str, Status)> {
+    editor
+        .shown()
+        .cards
+        .values()
+        .map(|card| (card.id.as_str(), card.status))
+        .collect()
+}
+
+/// Tells `editor` each of `commands` and has `worker` answer what it asks then.
+fn tell(
+    editor: &mut Editor,
+    worker: &mut Worker,
+    commands: &[Command],
+) {
+    for command in commands {
+        let asks = editor.update(Message::Command(*command));
+        answered(editor, worker, asks);
+    }
+}
+
+/// Returns the frames a Run of `editor` asks for now, in the order of their names, and has
+/// `worker` answer it.
+fn run(
+    editor: &mut Editor,
+    worker: &mut Worker,
+) -> Vec<String> {
+    let asks = editor.update(Message::Command(Command::Run));
+    let frames = asks
+        .iter()
+        .filter_map(|ask| match ask {
+            Ask::Collect { frames, .. } => Some(frames),
+            _ => None,
+        });
+    let mut frames: Vec<String> = frames
+        .flatten()
+        .map(|want| {
+            want.frame
+                .to_string()
+        })
+        .collect();
+    frames.sort();
+    answered(editor, worker, asks);
+    frames
+}
+
+#[test]
+fn a_double_press_on_the_card_of_a_group_shows_its_nodes_as_they_stand_under_that_card() -> Result {
+    let (editor, _) = inside(json!({}))?;
+    assert_eq!(*editor.canvas(), Canvas::Inside("t".into()));
+    let found = [
+        ("in", Status::Checked),
+        ("first", Status::Checked),
+        ("out", Status::Checked),
+    ];
+    assert_eq!(stand(&editor), found);
+    let frame = |card: usize| {
+        let card = &editor.shown().cards[card];
+        let output = &card.outputs[0];
+        Some((
+            output
+                .frame
+                .to_string(),
+            output
+                .path
+                .as_ref()?
+                .to_string(),
+        ))
+    };
+    // a frame is read by its node's id, and the workers know it by the path of its node
+    assert_eq!(
+        frame(1),
+        Some(("first/frame".into(), "t/first/frame".into()))
+    );
+    assert!(!editor.takes(Command::Group));
+    Ok(())
+}
+
+#[test]
+fn the_crumbs_say_the_way_from_the_file_and_a_step_pressed_or_leave_shows_what_is_further_out()
+-> Result {
+    let (mut editor, _) = inside(json!({}))?;
+    after(&mut editor, |window| {
+        shot(window, &light(), "gui-group")?;
+        window.find("t (trim)")?;
+        Ok(())
+    })?;
+    after(&mut editor, |window| {
+        window.click("untitled")?;
+        Ok(())
+    })?;
+    assert_eq!(*editor.canvas(), Canvas::File);
+    assert!(
+        simulator(editor.view())
+            .find("untitled")
+            .is_err()
+    );
+    assert!(!editor.takes(Command::Leave));
+    press(&mut editor, &[on(1), on(1)]);
+    assert!(editor.takes(Command::Leave));
+    editor.update(Message::Command(Command::Leave));
+    assert_eq!(*editor.canvas(), Canvas::File);
+    Ok(())
+}
+
+#[test]
+fn an_edit_inside_a_group_changes_the_group_and_a_canvas_whose_card_is_gone_shows_the_file()
+-> Result {
+    let (mut editor, _) = inside(json!({}))?;
+    let before = editor
+        .document()
+        .nodes
+        .clone();
+    let (x, y) = under(on(1));
+    dragged(&mut editor, (x, y), (x, y + 100.0));
+    let group = |editor: &Editor| {
+        editor
+            .document()
+            .groups["trim"]
+            .nodes
+            .clone()
+    };
+    assert_eq!(group(&editor)[1].ui, json!({ "x": 220, "y": 120 }));
+    assert_eq!(
+        editor
+            .document()
+            .nodes,
+        before
+    );
+    editor.update(Message::Command(Command::SelectAll));
+    editor.update(Message::Command(Command::Delete));
+    assert_eq!(group(&editor), []);
+    assert_eq!(*editor.canvas(), Canvas::Inside("t".into()));
+    editor.update(Message::Edit(Edit::Remove(List::File, vec![1])));
+    assert_eq!(*editor.canvas(), Canvas::File);
+    assert_eq!(stand(&editor).len(), 2);
+    Ok(())
+}
+
+#[test]
+fn a_frame_inside_a_group_card_is_kept_by_the_window_alone_and_a_run_collects_it() -> Result {
+    let (mut editor, mut worker) = inside(json!({}))?;
+    editor.update(Message::Command(Command::SelectAll));
+    tell(&mut editor, &mut worker, &[Command::Keep]);
+    assert_eq!(
+        editor
+            .document()
+            .keep,
+        []
+    );
+    let kept = |editor: &Editor| {
+        let cards = &editor.shown().cards;
+        cards
+            .values()
+            .map(|card| {
+                card.outputs
+                    .iter()
+                    .any(|output| output.is_kept)
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(kept(&editor), [true; 3]);
+    let asked = run(&mut editor, &mut worker);
+    assert_eq!(
+        asked,
+        [
+            "t/first/frame",
+            "t/in/frame",
+            "t/out/frame"
+        ]
+    );
+    assert_eq!(stand(&editor)[1], ("first", Status::Ran));
+    // out on the file the cards keep nothing, and a Run still collects what was ticked
+    tell(&mut editor, &mut worker, &[Command::Leave]);
+    assert_eq!(kept(&editor), [false; 3]);
+    assert_eq!(run(&mut editor, &mut worker), asked);
+    Ok(())
+}
+
+#[test]
+fn a_node_stopped_inside_a_group_is_left_out_of_a_run_with_all_that_reads_the_card_of_it() -> Result
+{
+    let keep = json!(["a/frame", "c/frame"]);
+    let (mut editor, mut worker) = inside(json!({ "keep": keep }))?;
+    assert_eq!(run(&mut editor, &mut worker), ["a/frame", "c/frame"]);
+    after(&mut editor, |window| {
+        window.simulate(shift());
+        drag(window, under(on(1)), &[], true);
+        Ok(())
+    })?;
+    tell(&mut editor, &mut worker, &[Command::StopHere]);
+    assert_eq!(run(&mut editor, &mut worker), ["a/frame"]);
+    Ok(())
+}
+
+#[test]
+fn a_group_no_card_stands_for_is_shown_from_the_sidebar_and_no_worker_tells_of_its_nodes() -> Result
+{
+    let (mut editor, _) = opened(file(json!({})))?;
+    editor.update(Message::Command(Command::Names));
+    after(&mut editor, |window| {
+        window.click("trim")?;
+        window.click("trim")?;
+        Ok(())
+    })?;
+    assert_eq!(*editor.canvas(), Canvas::Group("trim".into()));
+    let unknown = [
+        ("in", Status::Unknown),
+        ("first", Status::Unknown),
+        ("out", Status::Unknown),
+    ];
+    assert_eq!(stand(&editor), unknown);
+    let cards = &editor.shown().cards;
+    assert!(
+        cards
+            .values()
+            .all(|card| card
+                .outputs
+                .iter()
+                .all(|output| output
+                    .path
+                    .is_none()))
+    );
+    assert!(
+        simulator(editor.view())
+            .find("trim")
+            .is_ok()
+    );
+    assert!(!editor.takes(Command::Keep));
+    Ok(())
+}
+
+#[test]
+fn inside_a_group_the_menu_offers_its_ends_and_what_is_picked_is_added_to_the_group() -> Result {
+    let (mut editor, _) = inside(json!({}))?;
+    right(&mut editor, under((300.0, 420.0 + BAR)))?;
+    let told = after(&mut editor, |window| {
+        // the ends come first in the list of the groups, the sixth list while nothing is selected
+        for _ in 0..6 {
+            window.tap_key(Named::ArrowDown);
+        }
+        window.tap_key(Named::ArrowRight);
+        shot(window, &light(), "gui-group-menu")?;
+        window.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    assert!(!told.is_empty());
+    let nodes = &editor
+        .document()
+        .groups["trim"]
+        .nodes;
+    let last = nodes
+        .last()
+        .ok_or("the group has nodes")?;
+    assert_eq!(
+        (last.id.as_str(), last.block.as_str()),
+        ("input_1", "input")
+    );
+    assert_eq!(last.ui, json!({ "x": 300, "y": 420 }));
+    Ok(())
+}
+
+#[test]
+fn a_group_a_plugin_brings_is_shown_under_its_card_and_no_edit_changes_it() -> Result {
+    let mut fields = file(json!({}));
+    let group = serde_json::from_value(fields["groups"]["trim"].take())?;
+    fields["nodes"][1]["block"] = json!("own.trim");
+    fields["groups"] = json!({});
+    let document = document(fields)?;
+    let (mut known, _) = told(&document)?;
+    known
+        .groups
+        .insert("own.trim".to_owned(), group);
+    let (mut editor, _) = Editor::open(Arc::clone(&document), None, Vec::new());
+    editor.update(Message::Command(Command::Names));
+    editor.update(Message::Told(Ok(Answer::Known(known))));
+    press(&mut editor, &[on(1), on(1)]);
+    assert_eq!(*editor.canvas(), Canvas::Inside("t".into()));
+    assert_eq!(editor.shown().list, List::Library("own.trim".into()));
+    assert_eq!(stand(&editor).len(), 3);
+    let (x, y) = under(on(1));
+    dragged(&mut editor, (x, y), (x, y + 100.0));
+    assert!(Arc::ptr_eq(&document, editor.document()));
+    let mut window = simulator(editor.view());
+    window.find("the group `own.trim` of a plugin is not the file's to change")?;
+    Ok(())
+}

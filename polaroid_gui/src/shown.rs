@@ -1,5 +1,6 @@
 //! What the canvas shows: made again from the file and the answers, and never edited.
 
+mod canvas;
 mod card;
 mod chain;
 mod chip;
@@ -11,24 +12,42 @@ mod stands;
 mod table;
 mod wires;
 
+use std::collections::HashSet;
+
 use indexmap::IndexMap;
-use polaroid_core::{Document, Fault, FrameId, Name};
+use polaroid_core::{Document, Fault, FrameId, Name, Node};
 use polaroid_edit::{List, Spot};
 use polaroid_iced::Wire;
 
-pub use self::card::{Card, Input, Output};
+pub use self::canvas::{Canvas, node, paths};
+pub use self::card::Card;
 pub use self::chain::{Arg, Call, Chain, Line};
 pub use self::chip::Chip;
 pub use self::form::Form;
 use self::places::places;
+pub use self::ports::{Input, Output};
 pub use self::stands::Status;
 pub use self::table::Table;
 use self::wires::wires;
-use crate::{Key, Told};
+use crate::{Key, Keys, Told};
 
-/// What the canvas shows of the file's own nodes, each a tile.
+/// What the cards of a canvas are made from, beside their nodes.
+#[derive(Clone, Copy)]
+struct Given<'a> {
+    document: &'a Document,
+    canvas: &'a Canvas,
+    /// The nodes of the canvas.
+    nodes: &'a [Node],
+    ticked: &'a HashSet<FrameId>,
+    told: &'a Told,
+    revision: u64,
+}
+
+/// What the canvas shows of the nodes of one list, each a tile.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Shown {
+    /// The list whose nodes are shown: the file's own, or a group's.
+    pub list: List,
     /// The cards in the order their nodes stand.
     pub cards: IndexMap<Key, Card>,
     pub wires: Vec<Wire<Key>>,
@@ -45,20 +64,34 @@ pub struct Shown {
 }
 
 impl Shown {
-    /// Returns what `document` shows at `revision`, its nodes keyed by `keys`, by what was `told`.
+    /// Returns what `canvas` shows of `document` at `revision`, its nodes keyed by `keys`, by
+    /// what was `told` and with the frames `ticked` inside group cards.
     pub fn new(
         document: &Document,
-        keys: &[Key],
+        canvas: &Canvas,
+        ticked: &HashSet<FrameId>,
+        keys: &Keys,
         told: &Told,
         revision: u64,
     ) -> Shown {
-        let nodes = &document.nodes;
+        let known = told.known.as_ref();
+        let (list, nodes) = canvas
+            .nodes(document, known)
+            .unwrap_or_default();
+        let given = Given {
+            document,
+            canvas,
+            nodes,
+            ticked,
+            told,
+            revision,
+        };
         let card = |((at, node), place)| {
             let spot = Spot {
-                list: List::File,
+                list: list.clone(),
                 at,
             };
-            Card::new(spot, node, place, document, told, revision)
+            Card::new(spot, node, place, &given)
         };
         let cards = nodes
             .iter()
@@ -67,9 +100,10 @@ impl Shown {
             .map(card);
         // each card with the tags it has through the names its node uses
         let cards = cards
-            .zip(marks::through(document))
+            .zip(marks::through(document, &list, nodes.len()))
             .map(|(card, through)| Card { through, ..card });
         let cards: IndexMap<Key, Card> = keys
+            .of(&list)
             .iter()
             .copied()
             .zip(cards)
@@ -81,7 +115,11 @@ impl Shown {
         Shown {
             wires: wires(nodes, &cards),
             frames: frames.collect(),
-            chips: chip::chips(document, &told.methods),
+            // the chips lie among the file's own cards
+            chips: match list {
+                List::File => chip::chips(document, &told.methods),
+                _ => IndexMap::new(),
+            },
             values: document
                 .values
                 .iter()
@@ -93,6 +131,7 @@ impl Shown {
                 .map(|(name, expr)| (name.clone(), Form::chained(&told.methods, expr)))
                 .collect(),
             cards,
+            list,
             foot: wrong(told, revision),
         }
     }

@@ -38,11 +38,13 @@ pub enum Command {
     Keep,
     /// The selected cards are left out of a Run, or taken in where the first is left out.
     StopHere,
+    /// The canvas shows what the group shown is used on: a step out of it.
+    Leave,
 }
 
 impl Command {
     /// Every command, in the order Help lists the shortcuts.
-    pub const ALL: [Command; 20] = [
+    pub const ALL: [Command; 21] = [
         Command::New,
         Command::Reset,
         Command::Load,
@@ -63,6 +65,7 @@ impl Command {
         Command::OpenClose,
         Command::Keep,
         Command::StopHere,
+        Command::Leave,
     ];
 
     /// Returns its name, which its button reads.

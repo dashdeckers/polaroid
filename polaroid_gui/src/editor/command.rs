@@ -7,7 +7,7 @@ use polaroid_work::Ask;
 use super::message::STOPPED;
 use super::{Editor, Message, Mode};
 use crate::toolbar::Stage;
-use crate::{Command, File};
+use crate::{Canvas, Command, File};
 
 impl Editor {
     /// Checks whether `command` can be done now; one that cannot takes no press and no key.
@@ -30,10 +30,13 @@ impl Editor {
             | Command::Group
             | Command::Ungroup
             | Command::OpenClose
-            | Command::Keep
             | Command::StopHere => self
                 .of_selected(command)
                 .is_some(),
+            Command::Keep => self
+                .shows()
+                .is_some(),
+            Command::Leave => self.canvas != Canvas::File,
             _ => true,
         }
     }
@@ -109,6 +112,12 @@ impl Editor {
                     .copied()
                     .collect();
             }
+            Command::Keep => {
+                if let Some((frames, is_kept)) = self.shows() {
+                    self.keep(frames, !is_kept);
+                }
+            }
+            Command::Leave => self.canvas = self.canvas.out(),
             // what is left is of the selected cards, and `takes` said that it makes an edit
             command => {
                 if let Some(edit) = self.of_selected(command) {

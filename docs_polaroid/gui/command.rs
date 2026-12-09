@@ -80,7 +80,8 @@ Ctrl+G: Group
 Ctrl+Shift+G: Ungroup
 Enter: Open or close
 K: Keep
-S: Stop here";
+S: Stop here
+Alt+ArrowUp: Leave";
     assert_eq!(Command::keys(), listed);
 }
 

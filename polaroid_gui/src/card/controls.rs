@@ -2,7 +2,6 @@
 
 use iced::widget::{Button, column, space};
 use iced::{Element, Widget};
-use polaroid_edit::Edit;
 use polaroid_iced::theme::{control, spacing};
 use polaroid_iced::{Help, Sign, signed};
 
@@ -32,7 +31,7 @@ pub fn controls(
     let arrow = signed(arrow, false).on_press(Message::Edit(card.set("/ui/open", !card.is_open)));
     column![
         help.of(
-            kept(shown.map(keep)),
+            kept(shown.and_then(keep)),
             "Keep: this frame is computed once, whole, and everything below it reads those rows. \
              Two kept frames below one random step without a seed can come from two draws; to \
              give them one, keep that step or seed it."
@@ -47,9 +46,12 @@ pub fn controls(
 }
 
 /// Returns the small table of `output`: it keeps the frame, or lets it go where it is kept.
-pub fn keep<'a>(output: &Output) -> Button<'a, Message> {
-    let frame = output.frame.clone();
-    signed(Sign::Table, output.is_kept).on_press(Message::Edit(Edit::Keep(frame, !output.is_kept)))
+/// There is none in a group no card stands for, where no frame is collected.
+pub fn keep<'a>(output: &Output) -> Option<Button<'a, Message>> {
+    let frame = output
+        .path
+        .clone()?;
+    Some(signed(Sign::Table, output.is_kept).on_press(Message::Keep(frame, !output.is_kept)))
 }
 
 /// Returns `control`, or the room of one where there is none.

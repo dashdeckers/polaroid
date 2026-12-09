@@ -26,7 +26,9 @@ impl Table {
         told: &Told,
         revision: u64,
     ) -> Option<Table> {
-        let frame = &output.frame;
+        let frame = output
+            .path
+            .as_ref()?;
         // only a kept frame is collected, and what is let go shows its columns alone
         let collected = told
             .collected

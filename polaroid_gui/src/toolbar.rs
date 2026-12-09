@@ -129,7 +129,7 @@ fn does<'a>(
 }
 
 /// Returns a button of the bar around `content`, as tall as a pill.
-fn pill<'a>(content: impl Widget<Message> + 'a) -> Button<'a, Message> {
+pub fn pill<'a>(content: impl Widget<Message> + 'a) -> Button<'a, Message> {
     let content = container(content).center_y(Fill);
     button(content.boxed())
         .height(control::M)
@@ -137,7 +137,7 @@ fn pill<'a>(content: impl Widget<Message> + 'a) -> Button<'a, Message> {
 }
 
 /// Returns what a pill of the bar reads.
-fn title<'a>(label: impl IntoFragment<'a>) -> Text<'a> {
+pub fn title<'a>(label: impl IntoFragment<'a>) -> Text<'a> {
     text(label)
         .size(size::TITLE)
         .center()

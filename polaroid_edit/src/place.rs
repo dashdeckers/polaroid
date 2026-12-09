@@ -8,8 +8,9 @@ use serde::{Deserialize, Serialize};
 use crate::edit::Around;
 
 /// A list of nodes: the file's own, a group's, or a group a plugin brings, which no edit changes.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum List {
+    #[default]
     File,
     Group(Name),
     Library(Name),

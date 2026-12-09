@@ -10,7 +10,7 @@ use polaroid_work::Answer;
 
 use super::Mode;
 use crate::canvas::menu;
-use crate::{Command, Key, card, carry, glass, sidebar, tags};
+use crate::{Canvas, Command, Key, card, carry, glass, sidebar, tags};
 
 /// What happens to the editor: an answer, an edit, a command, or what else a person does.
 #[derive(Clone, Debug, PartialEq)]
@@ -29,6 +29,8 @@ pub enum Message {
     Sidebar(sidebar::Message),
     /// Something happened to the menu of the canvas.
     Menu(menu::Message),
+    /// The canvas shows this from now.
+    Show(Canvas),
     /// These cards are the selected ones now.
     Selected(Vec<Key>),
     /// Something happened to what the cursor carries.

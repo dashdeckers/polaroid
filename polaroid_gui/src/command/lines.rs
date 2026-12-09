@@ -108,6 +108,11 @@ impl Command {
                 "K",
                 "Keeps the frames the selected cards show, or lets them go if the first is kept.",
             ),
+            Command::Leave => (
+                "Leave",
+                "Alt+ArrowUp",
+                "Shows what the group shown is used on: the canvas a step out of it.",
+            ),
             Command::StopHere => (
                 "Stop here",
                 "S",

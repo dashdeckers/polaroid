@@ -36,7 +36,11 @@ pub(super) fn stands(
         .filter_map(|output| {
             collected?
                 .frames
-                .get(&output.frame)
+                .get(
+                    output
+                        .path
+                        .as_ref()?,
+                )
         });
     let failed = gave
         .clone()

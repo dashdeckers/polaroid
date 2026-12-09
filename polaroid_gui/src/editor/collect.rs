@@ -1,15 +1,16 @@
 //! What the editor collects, and when: a whole Run, what Live shows, and Delay's wait.
 
 use std::collections::HashSet;
+use std::iter;
 use std::sync::Arc;
 use std::time::Duration;
 
-use polaroid_core::{Document, FrameId, Node, NodeId};
+use polaroid_core::{Document, FrameId, NodeId};
 use polaroid_work::{Ask, Want};
 
 use super::{Editor, LEAST, STEP};
-use crate::Card;
 use crate::toolbar::Stage;
+use crate::{Card, Told, node};
 
 /// When a file that is checked is collected.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -40,18 +41,29 @@ impl Editor {
     }
 
     /// Returns a whole Run of the file, once it is checked and while no collect is out: every
-    /// kept frame and every writer, but those of a node that is stopped or reads one that is.
+    /// kept frame, every frame ticked inside a group card, and every writer, but those of a node
+    /// that is stopped or reads one that is.
     pub(super) fn run(&mut self) -> Option<Ask> {
         let check = self
             .told
             .check
             .as_ref()
             .filter(|_| self.stage() == Stage::Run)?;
-        let stopped = stopped(&self.document);
+        let stopped = stopped(&self.document, &self.told);
+        // what was ticked on a card that is gone since is not asked for
+        let ticked = self
+            .ticked
+            .iter()
+            .filter(|frame| {
+                check
+                    .nodes
+                    .contains_key(&frame.node)
+            });
         let frames = self
             .document
             .keep
             .iter()
+            .chain(ticked)
             .filter(|frame| !stopped.contains(&frame.node));
         let writers = check
             .writers
@@ -65,15 +77,16 @@ impl Editor {
     /// checked, unless just these were asked of it already.
     pub(super) fn live(&mut self) -> Option<Ask> {
         let is_due = self.mode == Mode::Live && self.stage() == Stage::Run;
-        let stopped = stopped(&self.document);
+        let stopped = stopped(&self.document, &self.told);
         let frames: Vec<FrameId> = self
             .shown
             .cards
             .values()
             .filter(|card| card.is_open)
             .filter_map(Card::shown)
-            .filter(|output| output.is_kept && !stopped.contains(&output.frame.node))
-            .map(|output| output.frame.clone())
+            .filter(|output| output.is_kept)
+            .filter_map(|output| output.path.clone())
+            .filter(|frame| !stopped.contains(&frame.node))
             .collect();
         let is_new = self.ran != Some((self.revision, frames.clone()));
         (is_due && is_new && !frames.is_empty()).then(|| self.collect(frames, Vec::new()))
@@ -117,33 +130,41 @@ impl Editor {
     }
 }
 
-/// Returns the nodes of `document` that a collect leaves out: those stopped, and all that read
-/// them.
-fn stopped(document: &Document) -> HashSet<NodeId> {
-    let is_stopped = |node: &&Node| node.ui["stopped"] == true;
-    let mut stopped: HashSet<NodeId> = document
-        .nodes
+/// Returns the paths of the nodes that a collect leaves out, by the check that was `told`: each
+/// that is stopped or under a group card that is, and all that read one of them.
+fn stopped(
+    document: &Document,
+    told: &Told,
+) -> HashSet<NodeId> {
+    let known = told.known.as_ref();
+    let is_stopped = |path: &str| {
+        let at = node(document, known, &path.into());
+        at.is_some_and(|node| node.ui["stopped"] == true)
+    };
+    // the node at a path, and each group card it is under
+    let out = |path: &str| {
+        let ends = iter::once(path.len()).chain(
+            path.match_indices('/')
+                .map(|(end, _)| end),
+        );
+        ends.filter_map(|end| path.get(..end))
+            .any(is_stopped)
+    };
+    let mut stopped = HashSet::new();
+    let found = told
+        .check
         .iter()
-        .filter(is_stopped)
-        .map(|node| node.id.clone())
-        .collect();
-    // the nodes of a file stand in any order, so this is done until no more is found
-    loop {
-        let below: Vec<NodeId> = document
-            .nodes
+        .flat_map(|check| &check.nodes);
+    // a check lists each node after those it reads
+    for (path, found) in found {
+        let reads = found
+            .inputs
             .iter()
-            .filter(|node| !stopped.contains(&node.id))
-            .filter(|node| {
-                node.inputs
-                    .iter()
-                    .flatten()
-                    .any(|frame| stopped.contains(&frame.node))
-            })
-            .map(|node| node.id.clone())
-            .collect();
-        if below.is_empty() {
-            return stopped;
+            .flatten()
+            .any(|frame| stopped.contains(&frame.node));
+        if reads || out(path.as_str()) {
+            stopped.insert(path.clone());
         }
-        stopped.extend(below);
     }
+    stopped
 }

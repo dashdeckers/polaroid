@@ -26,13 +26,19 @@ fn on(nth: usize) -> (f32, f32) {
     (60.0 + 200.0 * nth as f32, 60.0 + BAR)
 }
 
+/// Returns what tells a window that Shift is held from now.
+pub(crate) fn shift() -> [Event; 1] {
+    [Event::Keyboard(
+        keyboard::Event::ModifiersChanged(Modifiers::SHIFT),
+    )]
+}
+
 /// Returns an editor of the row with the tiles at `picked` selected: each pressed with Shift.
 fn picking(picked: &[usize]) -> Result<Editor> {
     let (mut editor, _) = opened(file())?;
     for &nth in picked {
         after(&mut editor, |simulator| {
-            let shift = keyboard::Event::ModifiersChanged(Modifiers::SHIFT);
-            simulator.simulate([Event::Keyboard(shift)]);
+            simulator.simulate(shift());
             drag(simulator, on(nth), &[], true);
             Ok(())
         })?;

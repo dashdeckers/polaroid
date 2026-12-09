@@ -8,8 +8,9 @@ use polaroid_iced::theme::{self, size, spacing};
 
 use super::{Editor, Message};
 use crate::card::chain::Chains;
-use crate::carry::Message::{Canvas, Moved, Released, Sidebar};
-use crate::{Shown, canvas, glass, sidebar, toolbar};
+use crate::carry::Message::{self as Carried, Moved, Released};
+use crate::theme::bar;
+use crate::{canvas, glass, sidebar, toolbar};
 
 impl Editor {
     /// Returns the theme of the window: the light one, or the dark one once the moon was pressed.
@@ -82,11 +83,11 @@ impl Editor {
         let (sidebar, canvas) = match is_carried {
             true => (
                 sidebar
-                    .on_enter(carry(Sidebar(true)))
-                    .on_exit(carry(Sidebar(false))),
+                    .on_enter(carry(Carried::Sidebar(true)))
+                    .on_exit(carry(Carried::Sidebar(false))),
                 canvas
-                    .on_move(move |at| carry(Canvas(Some(at))))
-                    .on_exit(carry(Canvas(None))),
+                    .on_move(move |at| carry(Carried::Canvas(Some(at))))
+                    .on_exit(carry(Carried::Canvas(None))),
             ),
             false => (sidebar, canvas),
         };
@@ -94,13 +95,41 @@ impl Editor {
             .told
             .known
             .as_ref();
+        // why the holes of the group shown cannot be told is said beside the way to it
+        let holes = match &self.shown.list {
+            List::File => None,
+            List::Group(name) | List::Library(name) => self
+                .told
+                .check
+                .as_ref()
+                .and_then(|check| {
+                    check
+                        .holes
+                        .get(name)
+                }),
+        };
+        let fault = holes.and_then(|holes| holes.as_ref().err());
+        let crumbs = canvas::crumbs::view(
+            &self.canvas,
+            &self.document,
+            known,
+            self.file.stem(),
+            fault.map(ToString::to_string),
+            self.help,
+        )
+        .map(|crumbs| {
+            container(crumbs)
+                .padding([0.0, spacing::S])
+                .center_y(bar::HEIGHT)
+        });
         let menu = self
             .menu
             .map(|(at, _)| {
                 let selection = canvas::menu::SELECTION
                     .into_iter()
                     .filter(|command| self.takes(*command));
-                canvas::menu::view(at, &self.document, known, selection).map(Message::Menu)
+                let list = &self.shown.list;
+                canvas::menu::view(at, &self.document, known, selection, list).map(Message::Menu)
             });
         let window = column![
             toolbar::view(
@@ -112,7 +141,15 @@ impl Editor {
                 |command| self.takes(command),
                 |command| self.is_on(command)
             ),
-            split(sidebar, stack![canvas, foot, menu]).shown(
+            // the crumbs are a strip over the canvas, as tall as the bar, while a group is shown
+            split(
+                sidebar,
+                column![
+                    crumbs,
+                    stack![canvas, foot, menu]
+                ]
+            )
+            .shown(
                 self.sidebar
                     .is_shown
             ),
@@ -132,27 +169,5 @@ impl Editor {
                 .boxed(),
             false => window.boxed(),
         }
-    }
-
-    /// Returns what it shows now of the file and of what the workers told.
-    pub fn shown(&self) -> &Shown {
-        &self.shown
-    }
-
-    /// Returns the glass, which says what it rings each card by.
-    pub fn glass(&self) -> &glass::State {
-        &self.glass
-    }
-
-    /// Makes what is shown again, from the file and what the workers told.
-    pub(super) fn show(&mut self) {
-        let keys = self
-            .keys
-            .of(&List::File);
-        self.shown = Shown::new(&self.document, keys, &self.told, self.revision);
-        // a card that is gone is selected no more
-        let cards = &self.shown.cards;
-        self.selected
-            .retain(|key| cards.contains_key(key));
     }
 }

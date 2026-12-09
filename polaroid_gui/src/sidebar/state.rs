@@ -8,7 +8,7 @@ use polaroid_edit::{Around, Edit, free_name};
 use serde_json::Value;
 
 use super::{List, list};
-use crate::{card, tags};
+use crate::{Canvas, card, tags};
 
 /// What the sidebar keeps that the file does not.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,6 +38,8 @@ pub enum Message {
     Add(List),
     /// The arrow of this entry was pressed, which lays it open or closes it.
     Toggle(Name),
+    /// A group was pressed twice, for the canvas to show this: the editor's to take in.
+    Show(Canvas),
     /// This was typed into the field of the name of this entry.
     Typed(Name, String),
     /// Enter was pressed in the field that was typed into.
@@ -126,7 +128,7 @@ impl State {
             }
             Message::Listing => self.is_listing ^= true,
             // a form tells nothing else, tags are the editor's, a word on a plugin the program's
-            Message::Form(..) | Message::Tags(_) | Message::Trust(..) => {}
+            Message::Form(..) | Message::Tags(_) | Message::Trust(..) | Message::Show(_) => {}
             // a name that is empty or another's stays in the field, and renames nothing
             Message::Entered => {
                 let (from, to, _) = self

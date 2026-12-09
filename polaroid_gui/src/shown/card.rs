@@ -1,30 +1,15 @@
 //! One card's facts: all that its view needs of its node, and the edits that are made of it.
 
 use iced::{Point, Rectangle, Size};
-use polaroid_core::{Document, FrameId, Node, NodeId};
+use polaroid_core::{Node, NodeId};
 use polaroid_edit::{Edit, Place, Root, Spot};
 use polaroid_work::Known;
 use serde_json::{Value, json};
 
-use super::ports::ports;
+use super::ports::{Input, Output, ports};
 use super::stands::stands;
-use super::{Form, Status, Table};
-use crate::Told;
+use super::{Canvas, Form, Given, Status, Table};
 use crate::theme::{card, tile};
-
-/// An input of a card: its name, and the frame it reads where it is wired.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Input {
-    pub name: String,
-    pub reads: Option<FrameId>,
-}
-
-/// An output of a card: the frame it gives, and whether the file keeps it.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Output {
-    pub frame: FrameId,
-    pub is_kept: bool,
-}
 
 /// One card's facts: all its view needs, so the view reads no file and asks no question.
 #[derive(Clone, Debug, PartialEq)]
@@ -54,24 +39,34 @@ pub struct Card {
     pub through: Vec<String>,
     /// The table of the output it shows, where it is open and the columns are told.
     pub table: Option<Table>,
+    /// The canvas of the group it stands for; none for the card of a block.
+    pub opens: Option<Canvas>,
 }
 
 impl Card {
-    /// Returns the facts of `node`, which stands at `spot` of `document` and lies at `place`.
+    /// Returns the facts of `node`, which stands at `spot` and lies at `place`, as it is `given`.
     pub(super) fn new(
         spot: Spot,
         node: &Node,
         place: Point,
-        document: &Document,
-        told: &Told,
-        revision: u64,
+        given: &Given,
     ) -> Card {
+        let Given {
+            document,
+            told,
+            revision,
+            ..
+        } = *given;
         let (known, check) = (told.known.as_ref(), told.check.as_ref());
-        let (inputs, outputs) = ports(node, document, known);
-        let found = check.and_then(|check| {
+        let (inputs, outputs) = ports(node, given.nodes, document, known);
+        let path = given
+            .canvas
+            .path(&node.id);
+        let check = check.zip(path.as_ref());
+        let found = check.and_then(|(check, path)| {
             check
                 .nodes
-                .get(&node.id)
+                .get(path)
         });
         let ui = |key: &str| node.ui.get(key);
         let is_set = |key: &str| ui(key).and_then(Value::as_bool) == Some(true);
@@ -95,7 +90,7 @@ impl Card {
                     .position(|output| output == shown)
             });
         let form = match is_open {
-            true => Form::new(node, told),
+            true => Form::new(node, path.as_ref(), told),
             false => Form::default(),
         };
         let input = |(nth, name)| Input {
@@ -106,21 +101,9 @@ impl Card {
                 .cloned()
                 .flatten(),
         };
-        let output = |output| {
-            let frame = FrameId {
-                node: node.id.clone(),
-                output,
-            };
-            Output {
-                is_kept: document
-                    .keep
-                    .contains(&frame),
-                frame,
-            }
-        };
         let outputs: Vec<Output> = outputs
             .into_iter()
-            .map(output)
+            .map(|output| Output::new(&node.id, path.as_ref(), output, given))
             .collect();
         let shows = shows.unwrap_or_default();
         let (status, wrong) = stands(found, &outputs, told, revision);
@@ -128,6 +111,18 @@ impl Card {
             .get(shows)
             .filter(|_| is_open)
             .and_then(|output| Table::new(output, told, revision));
+        let groups = known.map(|known| &known.groups);
+        let is_group = document
+            .groups
+            .contains_key(node.block.as_str())
+            || groups.is_some_and(|groups| groups.contains_key(&node.block));
+        let name = || {
+            Canvas::Group(
+                node.block
+                    .as_str()
+                    .into(),
+            )
+        };
         Card {
             spot,
             id: node.id.clone(),
@@ -147,14 +142,16 @@ impl Card {
             outputs,
             shows,
             is_stopped: is_set("stopped"),
-            writes: check.is_some_and(|check| {
+            writes: check.is_some_and(|(check, path)| {
                 check
                     .writers
-                    .contains(&node.id)
+                    .contains(path)
             }),
             form,
             through: Vec::new(),
             table,
+            // by its path where it has one, so that what the workers told of its nodes is shown
+            opens: is_group.then(|| path.map_or_else(name, Canvas::Inside)),
         }
     }
 

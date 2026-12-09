@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use polaroid_builtins::{Doc, Methods};
 use polaroid_core::schema::expr_defs;
-use polaroid_core::{Node, Pointer, State};
+use polaroid_core::{Node, NodeId, Pointer, State};
 use polaroid_form::{Control, Facts, Field, fields, nearest};
 use serde_json::{Value, json};
 
@@ -105,6 +105,7 @@ impl Form {
     /// Returns the form of `node` by the schema of its block; none until its block is known.
     pub(super) fn new(
         node: &Node,
+        path: Option<&NodeId>,
         told: &Told,
     ) -> Form {
         let (known, check) = (told.known.as_ref(), told.check.as_ref());
@@ -118,11 +119,13 @@ impl Form {
             return Form::default();
         };
         let form = Form::under(&told.methods, defs, schema, &node.args);
-        let found = check.and_then(|check| {
-            check
-                .nodes
-                .get(&node.id)
-        });
+        let found = check
+            .zip(path)
+            .and_then(|(check, path)| {
+                check
+                    .nodes
+                    .get(path)
+            });
         let fault = found.and_then(|found| match &found.state {
             State::Faulty(fault) | State::Incomplete(fault) => fault.at.as_ref(),
             State::Sound => None,

@@ -28,6 +28,7 @@ pub use self::run::run;
 pub use self::shown::{
     Arg,
     Call,
+    Canvas,
     Card,
     Chain,
     Chip,
@@ -38,6 +39,8 @@ pub use self::shown::{
     Shown,
     Status,
     Table,
+    node,
+    paths,
 };
 pub use self::told::{Collected, PAGE, Told};
 pub use self::undo::Undo;

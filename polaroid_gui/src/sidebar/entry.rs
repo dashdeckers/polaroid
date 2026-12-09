@@ -8,6 +8,7 @@ use polaroid_iced::theme::{self, control, size, spacing};
 use polaroid_iced::{Sign, field, leave, signed};
 
 use super::{Drawn, List, Message, State, open};
+use crate::Canvas;
 use crate::tags::{self, Carrier, Tags};
 
 /// How far what lies under the line of an entry is set in for each sign beside its name.
@@ -65,9 +66,20 @@ pub fn view<'a>(
                     .width(Fill)
                     .style(theme::container::section),
             )
-            .on_double_click(Message::Toggle(name.clone())),
-            "Double-click it to lay it open, to rename it. Right-click it to pick its tags, \
-             each a dot at its end.",
+            .on_double_click(match list {
+                List::Groups => Message::Show(Canvas::Group(name.clone())),
+                _ => Message::Toggle(name.clone()),
+            }),
+            match list {
+                List::Groups => {
+                    "Double-click it to show its nodes on the canvas. Its arrow lays it open, to \
+                     rename it. Right-click it to pick its tags, each a dot at its end."
+                }
+                _ => {
+                    "Double-click it to lay it open, to rename it. Right-click it to pick its \
+                     tags, each a dot at its end."
+                }
+            },
         ),
     };
     let line = row![

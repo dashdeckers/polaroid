@@ -1,6 +1,7 @@
 //! The canvas: the cards shown on a board, each ringed as its node stands, and their wires.
 
 mod chip;
+pub mod crumbs;
 pub mod menu;
 mod peek;
 mod put;
@@ -175,10 +176,21 @@ pub fn view<'a>(
                 whole(card, ["/ui/w", "/ui/h"], [size.width, size.height])
             })
         })
-        // a chip is laid open where its entry is: on the canvas and in the sidebar at once
-        .on_double_press(move |lies| match lies {
-            Lies::Chip(name) => Message::Sidebar(sidebar::Message::Toggle(name)),
-            lies => of(lies, &|card| card.set("/ui/open", !card.is_open)),
+        // a chip is laid open where its entry is: on the canvas and in the sidebar at once, and
+        // the card of a group shows what is in it, so that it is laid open by its arrow alone
+        .on_double_press(move |lies| {
+            let card = lies
+                .key()
+                .and_then(|key| {
+                    shown
+                        .cards
+                        .get(&key)
+                });
+            match (lies, card.and_then(|card| card.opens.clone())) {
+                (Lies::Chip(name), _) => Message::Sidebar(sidebar::Message::Toggle(name)),
+                (_, Some(canvas)) => Message::Show(canvas),
+                (lies, None) => of(lies, &|card| card.set("/ui/open", !card.is_open)),
+            }
         })
         .on_wire(move |wire| Message::Edit(wired(shown, &wire).unwrap_or_else(nothing)))
         .on_menu(|at, among| Message::Menu(menu::Message::At(Some((at, among)))))

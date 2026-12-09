@@ -35,6 +35,8 @@ use crate::{Card, Key, carry};
 pub enum Message {
     /// A person changed its node.
     Edit(Edit),
+    /// This frame of it is kept from now, or let go.
+    Keep(FrameId, bool),
     /// This was typed into the field of its id.
     Typed(String),
     /// Enter was pressed in the field of its id.
@@ -57,6 +59,7 @@ pub enum Message {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Instruction {
     Edit(Edit),
+    Keep(FrameId, bool),
     Ask(Ask),
 }
 
@@ -79,6 +82,7 @@ pub fn update(
     let typed = |at, text| Some(Typing { key, at, text });
     match message {
         Message::Edit(edit) => return Some(Instruction::Edit(edit)),
+        Message::Keep(frame, is_kept) => return Some(Instruction::Keep(frame, is_kept)),
         // the rows in view that are not held are asked for, a page from the first of them
         Message::Asked(Asked::Rows(rows)) => {
             let frame = card

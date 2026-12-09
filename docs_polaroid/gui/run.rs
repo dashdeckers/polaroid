@@ -1,13 +1,13 @@
 //! A Run: what the button of the bar asks, how a card stands after it, and the table of a frame.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use polaroid_core::{Document, Fault, FrameId, Stage as Found};
 use polaroid_edit::List;
 use polaroid_gui::card::Message as OnCard;
 use polaroid_gui::theme::ring;
-use polaroid_gui::{Collected, Editor, Keys, Message, PAGE, Shown, Status, Table, Told};
+use polaroid_gui::{Canvas, Collected, Editor, Keys, Message, PAGE, Shown, Status, Table, Told};
 use polaroid_iced::table::Asked;
 use polaroid_iced::theme::{LIGHT, light};
 use polaroid_work::{Ask, Head, Worker};
@@ -178,7 +178,14 @@ fn a_card_whose_frame_ran_is_ringed_green_and_one_that_failed_red_in_the_full_co
     let told = collected(&document, frames.into(), Ok(()))?;
     let keys = Keys::new(&document);
     let stands = |revision| {
-        let shown = Shown::new(&document, keys.of(&List::File), &told, revision);
+        let shown = Shown::new(
+            &document,
+            &Canvas::File,
+            &HashSet::new(),
+            &keys,
+            &told,
+            revision,
+        );
         let card = shown
             .cards
             .values()
@@ -278,7 +285,17 @@ fn why_the_writers_of_a_run_did_not_write_is_said_at_the_foot_of_the_window() ->
     let unwritten = Fault::new(Found::Output, "the disk is full");
     let told = collected(&document, HashMap::new(), Err(unwritten))?;
     let keys = Keys::new(&document);
-    let foot = |revision| Shown::new(&document, keys.of(&List::File), &told, revision).foot;
+    let foot = |revision| {
+        Shown::new(
+            &document,
+            &Canvas::File,
+            &HashSet::new(),
+            &keys,
+            &told,
+            revision,
+        )
+        .foot
+    };
     assert_eq!(foot(0).as_deref(), Some("the disk is full"));
     assert_eq!(foot(1), None);
     Ok(())

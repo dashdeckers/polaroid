@@ -30,13 +30,14 @@ tell apart and mend. A worker never sees a key: it is told of nodes by their ids
 == What is shown
 
 #snip("../polaroid_gui/src/shown.rs", item("Shown"))
-#snip("../polaroid_gui/src/shown/card.rs", item("Card"), item("Input"), item("Output"))
+#snip("../polaroid_gui/src/shown/card.rs", item("Card"))
+#snip("../polaroid_gui/src/shown/ports.rs", item("Input"), item("Output"))
 #snip("../polaroid_gui/src/shown/stands.rs", item("Status"))
 
 `Shown` is what the canvas draws, and it is a result: `Shown::new` makes it again from the file
 and from what the workers told, after each edit and each answer, so a view reads no file and
-asks no question. It grows with the nodes of the list shown and not with their data. So far it
-is of the file's own nodes.
+asks no question. It grows with the nodes of the list shown and not with their data. The list
+is the file's own, or that of a group (@gui-group).
 
 #snip("../polaroid_gui/src/shown.rs", item("new", body: false))
 
@@ -428,7 +429,9 @@ both how it stands and what its table shows.
   checked is not run, and the check of it is asked already.
   #example("gui/run.rs", "the_button_reads_check_until_the_newest_file_is_checked_and_then_run")
 - *A Run asks for every kept frame, but those of a node stopped or reading one.* The writers
-  the check found are asked with them, less those that are stopped or below a stop.
+  the check found are asked with them, less those that are stopped or below a stop. What is
+  stopped is found by the check, which lists every node by its path after the nodes it reads,
+  so a stop inside a group holds under every card of it (@gui-group).
   #example("gui/run.rs", "a_run_asks_for_every_kept_frame_but_those_of_a_node_stopped_or_reading_one")
 - *While a collect is out the button reads Stop, and then Run again,* so no second Run is
   asked beside the first.
@@ -629,7 +632,7 @@ name, its shortcut, and the sentence Help says of it. A button of the bar reads 
 says the sentence, a key pressed is matched against the shortcuts, and Help lists them, so
 nothing of a command is written in two places. The menu of the canvas lists the commands of
 the selected cards from the same table (@gui-select). The table holds the commands that are
-built; those of the clipboard and of an open group come with them.
+built; those of the clipboard come with it.
 
 - *A shortcut is the key of its command, whichever case the key types.* A key and what is
   held with it are written as the table writes a shortcut, and looked up there.
@@ -958,8 +961,9 @@ It lists the blocks a worker told of by the categories of the catalog, with "Oth
 the catalog has no line for; then the groups of the file and of the plugins, each as a card
 and "as a copy"; then the expressions, the functions and the values in the order the sidebar
 lists them. A list that offers nothing is left out. A line stands for a `Pick`, and the
-edit is made of it only once it is picked, so a view makes no edit for each block. The icons
-of the old menu wait for the plates of the tiles.
+edit is made of it only once it is picked, so a view makes no edit for each block. While a
+group is shown its ends, `input` and `output`, come first among the groups, and no chip is
+offered (@gui-group). The icons of the old menu wait for the plates of the tiles.
 
 - *A right press on the background opens the menu, and a block picked is added where it was
   opened,* under an id that is free, closed and unwired. The pick closes the menu.
@@ -999,6 +1003,48 @@ here, which have keys alone. A plain key is a command only while no field has th
   press on a selected card opens it as one on the background does, but on its plate, which
   opens the picker of its tags.
   #example("gui/select.rs", "the_menu_lists_the_commands_of_the_selected_cards_first_with_their_shortcuts")
+
+== A group on the canvas <gui-group>
+
+#snip("../polaroid_gui/src/shown/canvas.rs", item("Canvas"), item("nodes"), item("paths"))
+#snip("../polaroid_gui/src/canvas/crumbs.rs", item("view", body: false))
+#snip("../polaroid_gui/src/editor/select.rs", item("keep"))
+
+The canvas shows one list of nodes: the file's own, or a group's. Which one is the window's
+own to know, a `Canvas`, and all else follows from it when `Shown` is made: the list, the
+cards, and the path of each node, by which the workers told of it. The inside of a group card
+is the group as it stands under that card, `t/first` for the node `first` of the group that
+`t` stands for; a group shown by its name alone has no path, and no worker tells of its
+nodes. A check is asked in detail for every path, so a card inside is laid open as one of the
+file is. The chips lie among the file's own cards alone, and one pan and zoom serves every
+canvas.
+
+- *A double press on the card of a group shows its nodes, as they stand under that card.* The
+  card of a group is laid open by its arrow, or by Enter while it is selected. An output there
+  has the frame the nodes beside it read, and the frame the workers know.
+  #example("gui/group.rs", "a_double_press_on_the_card_of_a_group_shows_its_nodes_as_they_stand_under_that_card")
+- *The crumbs say the way from the file, and a step pressed, or Leave, shows what is further
+  out.* They are a strip over the canvas, as tall as the bar, while a group is shown: the file
+  by its name, then each card on the way with the name of its group. Leave, Alt+ArrowUp, goes
+  one step out. Why the holes of the group shown cannot be told is said beside them.
+  #example("gui/group.rs", "the_crumbs_say_the_way_from_the_file_and_a_step_pressed_or_leave_shows_what_is_further_out")
+- *An edit inside a group changes the group, and a canvas whose card is gone shows the file:*
+  the nearest canvas out of it that is left, after a delete, an ungroup or an undo.
+  #example("gui/group.rs", "an_edit_inside_a_group_changes_the_group_and_a_canvas_whose_card_is_gone_shows_the_file")
+- *A frame inside a group card is kept by the window alone, and a Run collects it.* The file
+  cannot keep it, as the core refuses a kept frame of a node inside a group; so the tick is
+  gone with the window, and it holds for the card the group was shown under.
+  #example("gui/group.rs", "a_frame_inside_a_group_card_is_kept_by_the_window_alone_and_a_run_collects_it")
+- *A node stopped inside a group is left out of a Run, with all that reads the card of it.*
+  #example("gui/group.rs", "a_node_stopped_inside_a_group_is_left_out_of_a_run_with_all_that_reads_the_card_of_it")
+- *A group no card stands for is shown from the sidebar, and no worker tells of its nodes:* a
+  double press on its name shows it, its cards stand unknown, and nothing there is kept.
+  #example("gui/group.rs", "a_group_no_card_stands_for_is_shown_from_the_sidebar_and_no_worker_tells_of_its_nodes")
+- *Inside a group the menu offers its ends, and what is picked is added to the group.*
+  #example("gui/group.rs", "inside_a_group_the_menu_offers_its_ends_and_what_is_picked_is_added_to_the_group")
+- *A group a plugin brings is shown under its card, and no edit changes it:* why not is said
+  at the foot. Its nodes get keys when they are first shown, as no edit tells of them.
+  #example("gui/group.rs", "a_group_a_plugin_brings_is_shown_under_its_card_and_no_edit_changes_it")
 
 == The glass <gui-glass>
 
