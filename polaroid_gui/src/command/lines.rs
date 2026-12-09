@@ -113,6 +113,24 @@ impl Command {
                 "Alt+ArrowUp",
                 "Shows what the group shown is used on: the canvas a step out of it.",
             ),
+            Command::Copy => (
+                "Copy",
+                "Ctrl+C",
+                "Puts the selected cards on the clipboard, with the expressions, values and \
+                 groups they name, and on the system's clipboard as the text of a file.",
+            ),
+            Command::Cut => (
+                "Cut",
+                "Ctrl+X",
+                "Puts the selected cards on the clipboard, and removes them from the canvas.",
+            ),
+            Command::Paste => (
+                "Paste",
+                "Ctrl+V",
+                "Adds the cards of the clipboard's entry that is lit in the sidebar, under ids \
+                 that are free, and selects them. A name they bring that the file has for \
+                 something else comes in under a free name.",
+            ),
             Command::StopHere => (
                 "Stop here",
                 "S",

@@ -8,7 +8,7 @@ use polaroid_edit::{Around, Edit, free_name};
 use serde_json::Value;
 
 use super::{List, list};
-use crate::{Canvas, card, tags};
+use crate::{Canvas, card, clipboard, tags};
 
 /// What the sidebar keeps that the file does not.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,6 +58,8 @@ pub enum Message {
     Listing,
     /// This happened to tags, which is the editor's to take in.
     Tags(tags::Message),
+    /// This happened to the clipboard, which is the editor's to take in.
+    Clip(clipboard::Message),
     /// A person's word on the library of this plugin: true to load it, false to forget that.
     Trust(String, PathBuf, bool),
 }
@@ -128,7 +130,11 @@ impl State {
             }
             Message::Listing => self.is_listing ^= true,
             // a form tells nothing else, tags are the editor's, a word on a plugin the program's
-            Message::Form(..) | Message::Tags(_) | Message::Trust(..) | Message::Show(_) => {}
+            Message::Form(..)
+            | Message::Tags(_)
+            | Message::Trust(..)
+            | Message::Show(_)
+            | Message::Clip(_) => {}
             // a name that is empty or another's stays in the field, and renames nothing
             Message::Entered => {
                 let (from, to, _) = self

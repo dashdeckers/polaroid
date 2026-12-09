@@ -195,7 +195,9 @@ fn the_menu_lists_the_commands_of_the_selected_cards_first_with_their_shortcuts(
     let (x, y) = on(1);
     right(&mut editor, (x, y + 65.0))?;
     let mut window = simulator(editor.view());
+    // under the commands of the clipboard, which take the selected cards too
     let group = [
+        Named::ArrowDown,
         Named::ArrowDown,
         Named::ArrowRight,
         Named::ArrowDown,

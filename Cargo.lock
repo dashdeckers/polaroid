@@ -4255,6 +4255,7 @@ dependencies = [
  "polaroid_work",
  "polars",
  "rfd",
+ "serde",
  "serde_json",
 ]
 

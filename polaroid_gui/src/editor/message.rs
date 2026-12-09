@@ -9,8 +9,8 @@ use polaroid_iced::View;
 use polaroid_work::Answer;
 
 use super::Mode;
-use crate::canvas::menu;
-use crate::{Canvas, Command, Key, card, carry, glass, sidebar, tags};
+use crate::canvas::menu::{self, Pick};
+use crate::{Canvas, Command, Key, card, carry, clipboard, glass, sidebar, tags};
 
 /// What happens to the editor: an answer, an edit, a command, or what else a person does.
 #[derive(Clone, Debug, PartialEq)]
@@ -51,10 +51,23 @@ pub enum Message {
     Named(Option<PathBuf>),
     /// A person's word on this plugin, to load it or not, was written, or why it could not be.
     Trusted(String, bool, Result<(), String>),
+    /// Something happened to the clipboard, where the sidebar does not tell it.
+    Clipboard(clipboard::Message),
     /// Delay's wait was dragged this many steps longer, or shorter where they are under none.
     Wait(i32),
     /// Delay waited for the file of this revision.
     Waited(u64),
+}
+
+impl Message {
+    /// Returns the command it tells, by a shortcut, by a button or by a line of the menu.
+    pub fn command(&self) -> Option<Command> {
+        match self {
+            Message::Command(command)
+            | Message::Menu(menu::Message::Pick(Pick::Command(command))) => Some(*command),
+            _ => None,
+        }
+    }
 }
 
 /// The wait of Delay at every start, the least it is dragged to, and a step of the drag.

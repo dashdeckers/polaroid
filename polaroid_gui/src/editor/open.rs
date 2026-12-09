@@ -48,6 +48,7 @@ impl Editor {
             menu: None,
             selected: Default::default(),
             chosen: Default::default(),
+            clipboard: Default::default(),
         };
         editor.show();
         let asks = iter::once(editor.opens()).chain(editor.ask());

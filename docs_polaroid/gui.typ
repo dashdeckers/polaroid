@@ -958,7 +958,8 @@ many carry it.
 #snip("../polaroid_gui/src/canvas/menu.rs", item("Pick"), item("view"), item("picked"))
 
 A right press on the background of the canvas opens the toolkit's menu there (@iced-menu).
-It lists the blocks a worker told of by the categories of the catalog, with "Other" for what
+It lists the commands of the clipboard and of the selected cards that can be done now
+(@gui-clipboard, @gui-select), then the blocks a worker told of by the categories of the catalog, with "Other" for what
 the catalog has no line for; then the groups of the file and of the plugins, each as a card
 and "as a copy"; then the expressions, the functions and the values in the order the sidebar
 lists them. A list that offers nothing is left out. A line stands for a `Pick`, and the
@@ -1076,6 +1077,40 @@ Which card is on top is the window's own to know, with the canvas and the ticks,
   badge is no button, as a button would keep the second press from the area that tells it.
   #example("gui/stack.rs", "a_press_on_the_badge_brings_the_next_card_up_and_a_double_press_lays_the_cards_apart")
 
+== Copy and paste <gui-clipboard>
+
+#snip("../polaroid_gui/src/clipboard.rs", item("Entry"), item("Clipboard"), item("Message"), item("update"))
+#snip("../polaroid_gui/src/editor/clip.rs", item("clip"), item("paste"))
+#snip("../polaroid_gui/src/run/clip.rs", item("clips"), item("keep"))
+
+A copy is the selected nodes with the expressions, values and groups they name (@edit), and
+the time the clock read. It is added to the clipboard of the person, which the sidebar lists
+last, the newest first, and which is a file of the user directory, `clipboard.json`, beside
+the word on the plugins: so what was copied in one file is pasted into another, and in
+another session. The editor reads no clock and no file. The program reads the clock for a
+copy and tells the editor with it, reads the file as the window opens, and writes it after
+each message that changes what the clipboard holds; a copy it also hands to the system's
+clipboard, as the text of a file. A file that does not read or cannot be written is said at
+the foot. Copy, Cut and Paste are commands (@gui-commands), listed first in the menu, each
+where it can be done, so a text field keeps its own keys for them.
+
+- *Paste adds the cards that were copied under free ids, wired as they were, and selects
+  them.* A wire among them follows the new ids, and a wire to a node of the canvas they are
+  pasted on is kept. By its shortcut, their top left lies a step in from the corner of what
+  the canvas shows.
+  #example("gui/clipboard.rs", "paste_adds_the_cards_that_were_copied_under_free_ids_wired_as_they_were_and_selects_them")
+- *A cut takes the cards off the canvas and onto the clipboard.*
+  #example("gui/clipboard.rs", "a_cut_takes_the_cards_off_the_canvas_and_onto_the_clipboard")
+- *Paste in the menu adds the cards where the menu was opened.*
+  #example("gui/clipboard.rs", "paste_in_the_menu_adds_the_cards_where_the_menu_was_opened")
+- *The sidebar lists what was copied, newest first, and the entry pressed is the one
+  pasted:* the newest after every copy. Each entry reads the ids of its nodes and its time;
+  its cross takes it off, and a right press on the head of the list empties it. There is no
+  limit to how many it holds.
+  #example("gui/clipboard.rs", "the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_pasted")
+- *The clipboard is written to a file of the user directory and read from it again.*
+  #example("gui/clipboard.rs", "the_clipboard_is_written_to_a_file_of_the_user_directory_and_read_from_it_again")
+
 == The glass <gui-glass>
 
 #snip("../polaroid_gui/src/catalog.rs", item("CATEGORIES"), item("category"), item("color"))
@@ -1192,6 +1227,8 @@ another session.
 == The program
 
 #snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("update"))
+
+#snip("../polaroid_gui/src/run/note.rs", item("begun"), item("note"))
 
 #snip("../polaroid_gui/src/run/workers.rs", item("start"), item("hand"), item("told"))
 

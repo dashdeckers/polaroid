@@ -59,6 +59,7 @@ impl Editor {
                 .told
                 .known
                 .as_ref(),
+            clipboard: &self.clipboard,
             help: self.help,
         };
         let carry = |message| Message::Carry(message);
@@ -125,11 +126,9 @@ impl Editor {
         let menu = self
             .menu
             .map(|(at, _)| {
-                let selection = canvas::menu::SELECTION
-                    .into_iter()
-                    .filter(|command| self.takes(*command));
+                let takes = |command| self.takes(command);
                 let list = &self.shown.list;
-                canvas::menu::view(at, &self.document, known, selection, list).map(Message::Menu)
+                canvas::menu::view(at, &self.document, known, takes, list).map(Message::Menu)
             });
         let window = column![
             toolbar::view(

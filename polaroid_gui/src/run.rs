@@ -1,26 +1,28 @@
 //! The program around the editor: its window, its dialogs, and its workers in child processes.
 
+mod clip;
 mod listen;
+mod note;
 mod workers;
 
 use std::env;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Instant;
 
 use iced::advanced::widget::operate;
 use iced::{Element, Task, Widget};
-use jiff::Zoned;
 use polaroid_core::Document;
 use polaroid_iced::board::fit;
 use polaroid_iced::theme;
 use polaroid_trust::User;
-use polaroid_work::{Answer, Ask, Child};
+use polaroid_work::{Answer, Child};
 
+use self::clip::{clips, clock};
+use self::note::begun;
 use crate::canvas::BOARD;
 use crate::file::asked;
-use crate::log::{self, told};
-use crate::{Command, Editor, Log, Message, sidebar};
+use crate::log::told;
+use crate::{Command, Editor, Log, Message, clipboard, sidebar};
 
 /// What happens to the window: something of the editor's, or what the worker of a number told.
 #[derive(Clone, Debug)]
@@ -62,6 +64,7 @@ pub fn run(
             started: 0,
             log: begun(),
         };
+        window.read();
         // the cards of a file lie anywhere, so it is opened with all of them in view
         window.note(Vec::new(), &asks);
         let begun = window.hand(asks);
@@ -111,17 +114,27 @@ fn update(
         // a worker that was ended tells no more, whatever was on its way
         Event::Told(..) => return Task::none(),
     };
-    let asked = match message {
-        Message::Command(Command::Load) => Task::perform(asked(false), Message::Loaded),
-        Message::Command(Command::Save)
+    let asked = match message.command() {
+        Some(Command::Load) => Task::perform(asked(false), Message::Loaded),
+        Some(Command::Save)
             if !window
                 .editor
                 .is_named() =>
         {
             Task::perform(asked(true), Message::Named)
         }
+        // the editor is told what the clock read with the copy it is to make
+        Some(command @ (Command::Copy | Command::Cut))
+            if window
+                .editor
+                .takes(command) =>
+        {
+            let copy = clipboard::Message::Copy(clock(), command == Command::Cut);
+            Task::done(Message::Clipboard(copy))
+        }
         _ => Task::none(),
     };
+    let clips = clips(&message);
     // Stop and Clear end the runner's process, the one way to stop Polars and to have
     // back all that it holds; the next one is started at once
     if window
@@ -153,43 +166,8 @@ fn update(
             .hand(asks)
             .chain(shown),
         asked.map(Event::Editor),
+        clips.map_or_else(Task::none, |is_copy| window.keep(is_copy)),
     ])
-}
-
-/// Returns the log of a session that begins now, named after the time the system's clock reads.
-#[expect(
-    clippy::disallowed_methods,
-    reason = "the program reads the clock: a log is named after when its session began"
-)]
-fn begun() -> Log {
-    let (stamp, start) = (Zoned::now().strftime("%Y-%m-%d_%H-%M-%S"), Instant::now());
-    let mut log = Log::new(stamp.to_string(), start);
-    let first = format!("the editor of polaroid for Polars {}", polars::VERSION);
-    log.write(start, [first], None);
-    log
-}
-
-impl Window {
-    /// Writes into the log what was `said` of a message, and each question it led to.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the program reads the clock: a line of the log says when it was written"
-    )]
-    fn note(
-        &mut self,
-        said: Vec<String>,
-        asks: &[Ask],
-    ) {
-        let lines = said
-            .into_iter()
-            .chain(
-                asks.iter()
-                    .map(log::asked),
-            );
-        let output = self.editor.output();
-        self.log
-            .write(Instant::now(), lines, output.as_deref());
-    }
 }
 
 /// Returns the window as the editor draws it.

@@ -1,5 +1,7 @@
-//! The sidebar: what the file names, in four lists, a search over them, and the plugins found.
+//! The sidebar: what the file names, in four lists, a search over them, what was copied, and
+//! the plugins found.
 
+mod clipboard;
 mod entry;
 mod list;
 mod listed;
@@ -20,6 +22,7 @@ pub use self::list::List;
 pub use self::listed::finds;
 pub use self::open::view as opened;
 pub use self::state::{Message, State};
+use crate::clipboard::Clipboard;
 use crate::tags::{self, Tags};
 use crate::{Form, card, carry};
 
@@ -36,6 +39,7 @@ pub struct Drawn<'a> {
     pub tags: &'a tags::State,
     /// What the workers know of the file's surroundings, once one told.
     pub known: Option<&'a Known>,
+    pub clipboard: &'a Clipboard,
     pub help: Help,
 }
 
@@ -85,9 +89,11 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
     let plugins = drawn
         .known
         .map(|known| plugins::view(known, &state.query, help));
+    let copied = clipboard::view(drawn.clipboard, &state.query, help).map(Message::Clip);
     let lists = column![
         listed,
         column(lists).spacing(spacing::M),
+        copied,
         plugins
     ]
     .spacing(spacing::M);

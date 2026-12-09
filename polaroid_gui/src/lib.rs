@@ -4,6 +4,7 @@ mod canvas;
 pub mod card;
 pub mod carry;
 pub mod catalog;
+pub mod clipboard;
 mod command;
 mod editor;
 mod file;

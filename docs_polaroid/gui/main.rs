@@ -6,6 +6,7 @@ mod card;
 mod carry;
 mod chain;
 mod chip;
+mod clipboard;
 mod command;
 mod editor;
 mod entry;

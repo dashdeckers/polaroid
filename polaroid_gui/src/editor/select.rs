@@ -17,7 +17,7 @@ impl Editor {
     }
 
     /// Returns the selected cards, in the order their nodes stand: of a stack, the one on top.
-    fn cards(&self) -> impl Iterator<Item = &Card> {
+    pub(super) fn cards(&self) -> impl Iterator<Item = &Card> {
         let shown = &self.shown;
         shown
             .cards
@@ -153,8 +153,13 @@ impl Editor {
         pick: &Pick,
     ) -> Vec<Ask> {
         let at = self.menu.take();
-        if let Pick::Command(command) = pick {
-            return self.command(*command);
+        match pick {
+            Pick::Command(Command::Paste) => {
+                self.paste(at.map(|(_, at)| at));
+                return Vec::new();
+            }
+            Pick::Command(command) => return self.command(*command),
+            _ => {}
         }
         let around = self.told.around();
         let list = &self.shown.list;

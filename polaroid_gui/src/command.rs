@@ -40,11 +40,17 @@ pub enum Command {
     StopHere,
     /// The canvas shows what the group shown is used on: a step out of it.
     Leave,
+    /// The selected cards go onto the clipboard, with the names they need.
+    Copy,
+    /// The selected cards go onto the clipboard, and off the canvas.
+    Cut,
+    /// What the chosen entry of the clipboard holds is added to the canvas.
+    Paste,
 }
 
 impl Command {
     /// Every command, in the order Help lists the shortcuts.
-    pub const ALL: [Command; 21] = [
+    pub const ALL: [Command; 24] = [
         Command::New,
         Command::Reset,
         Command::Load,
@@ -66,6 +72,9 @@ impl Command {
         Command::Keep,
         Command::StopHere,
         Command::Leave,
+        Command::Copy,
+        Command::Cut,
+        Command::Paste,
     ];
 
     /// Returns its name, which its button reads.

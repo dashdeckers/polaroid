@@ -37,6 +37,14 @@ impl Editor {
                 .shows()
                 .is_some(),
             Command::Leave => self.chosen.canvas != Canvas::File,
+            Command::Copy | Command::Cut => self
+                .cards()
+                .next()
+                .is_some(),
+            Command::Paste => self
+                .clipboard
+                .chosen()
+                .is_some(),
             _ => true,
         }
     }
@@ -77,8 +85,10 @@ impl Editor {
             _ if !self.takes(command) => {}
             Command::New => return self.replace(File::empty(), None),
             Command::Reset => return self.reset(),
-            // the program asks the system for the file, and has the board show every card
-            Command::Load | Command::Fit => {}
+            // the program asks the system for the file, has the board show every card, and
+            // reads the clock for a copy, which it then tells
+            Command::Load | Command::Fit | Command::Copy | Command::Cut => {}
+            Command::Paste => self.paste(None),
             // a file with no place is named first, which the program asks for
             Command::Save => self.save(),
             Command::Undo => self.go(true),

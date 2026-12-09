@@ -2,6 +2,7 @@
 
 mod ask;
 mod carry;
+mod clip;
 mod collect;
 mod command;
 mod file;
@@ -27,6 +28,7 @@ pub use self::message::Message;
 use self::message::{LEAST, STEP};
 use crate::canvas::menu;
 use crate::card::{self, Instruction, Typing};
+use crate::clipboard::Clipboard;
 use crate::{Chosen, File, Key, Keys, Shown, Told, Undo, glass, sidebar, tags};
 
 /// The editor: the file, what the workers told, and what follows from both.
@@ -76,6 +78,8 @@ pub struct Editor {
     /// Which canvas is shown, what is ticked inside group cards and which cards are on top of
     /// their stacks: gone with the window.
     chosen: Chosen,
+    /// What was copied, which the program reads from its file and writes there.
+    clipboard: Clipboard,
 }
 
 impl Editor {
@@ -106,6 +110,9 @@ impl Editor {
             Message::Trusted(_, _, Err(why)) => self.said = Some(why),
             Message::Trusted(plugin, is_allowed, Ok(())) => {
                 asks = self.reopen(&plugin, is_allowed);
+            }
+            Message::Clipboard(message) | Message::Sidebar(sidebar::Message::Clip(message)) => {
+                self.clip(message);
             }
             Message::Mode(mode) => self.mode = mode,
             Message::Glass(message) => self

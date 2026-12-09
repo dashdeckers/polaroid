@@ -81,7 +81,10 @@ Ctrl+Shift+G: Ungroup
 Enter: Open or close
 K: Keep
 S: Stop here
-Alt+ArrowUp: Leave";
+Alt+ArrowUp: Leave
+Ctrl+C: Copy
+Ctrl+X: Cut
+Ctrl+V: Paste";
     assert_eq!(Command::keys(), listed);
 }
 

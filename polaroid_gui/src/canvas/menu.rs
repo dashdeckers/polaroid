@@ -1,8 +1,6 @@
 //! The menu of the canvas: the blocks by category, the groups and the names, each of which is
 //! put where the menu was opened.
 
-use std::iter;
-
 use iced::Point;
 use polaroid_core::{Document, Name};
 use polaroid_edit::{Around, Carried, Edit, List, Onto, added, copied_in, dropped};
@@ -25,11 +23,25 @@ pub enum Pick {
     Command(Command),
 }
 
-/// The commands of the selected cards that the menu lists first, where they can be done.
-pub const SELECTION: [Command; 3] = [
-    Command::Delete,
-    Command::Group,
-    Command::Ungroup,
+/// The commands that the menu lists first, each where it can be done: of the clipboard, and
+/// of the selected cards.
+const COMMANDS: [(&str, [Command; 3]); 2] = [
+    (
+        "Clipboard",
+        [
+            Command::Paste,
+            Command::Copy,
+            Command::Cut,
+        ],
+    ),
+    (
+        "Selection",
+        [
+            Command::Delete,
+            Command::Group,
+            Command::Ungroup,
+        ],
+    ),
 ];
 
 /// What happens to the menu.
@@ -40,7 +52,7 @@ pub enum Message {
     Pick(Pick),
 }
 
-/// Returns the menu at `at` of the canvas: the commands of the `selection`, the blocks that are
+/// Returns the menu at `at` of the canvas: the commands it `takes` now, the blocks that are
 /// `known` by category, the groups, each as a card and as a copy, and the expressions and
 /// values of `document` as the sidebar lists them. Among the nodes of a group, which `list`
 /// says, its ends are offered with the groups, and no chip, as the chips lie beside the file's.
@@ -48,7 +60,7 @@ pub fn view(
     at: Point,
     document: &Document,
     known: Option<&Known>,
-    selection: impl Iterator<Item = Command>,
+    takes: impl Fn(Command) -> bool,
     list: &List,
 ) -> Menu<Message> {
     let is_file = *list == List::File;
@@ -112,7 +124,7 @@ pub fn view(
                 .collect(),
         )
     };
-    let selection = selection.map(|command| Item {
+    let command = |command: Command| Item {
         label: command
             .name()
             .to_owned(),
@@ -120,8 +132,20 @@ pub fn view(
             .key()
             .to_owned(),
         message: Message::Pick(Pick::Command(command)),
+    };
+    let commands = COMMANDS.map(|(label, commands)| {
+        let taken = commands
+            .into_iter()
+            .filter(|command| takes(*command));
+        (
+            label,
+            taken
+                .map(command)
+                .collect(),
+        )
     });
-    let lists = iter::once(("Selection", selection.collect()))
+    let lists = commands
+        .into_iter()
         .chain(categories)
         .chain([
             (OTHER, other.collect()),
