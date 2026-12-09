@@ -11,6 +11,7 @@ mod command;
 mod editor;
 mod entry;
 mod file;
+mod fold;
 mod form;
 mod gallery;
 mod glass;

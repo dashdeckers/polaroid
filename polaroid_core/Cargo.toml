@@ -14,7 +14,9 @@ indexmap = { version = "2", features = ["serde"] }
 recursive = "0.1.1"
 schemars = "1.2"
 serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order"] }
+# every number is read to its last bit, in a file and on the wire: a window knows the answer
+# to what it asked by the numbers that come back
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
 serde_path_to_error = "0.1.20"
 
 # the plugin feature, which the polars facade does not pass on: an expression may call a plugin

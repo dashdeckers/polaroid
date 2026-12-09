@@ -200,3 +200,26 @@ fn a_message_cut_short_and_rows_where_none_belong_are_refused_with_what_is_wrong
     );
     Ok(())
 }
+
+#[test]
+fn a_number_crosses_the_wire_to_its_last_bit() -> Result {
+    // parts of an axis as a wheel makes them, which a window compares with what comes back
+    let mut part = (0.0, 1.0);
+    for turn in 0..200 {
+        let under = part.0 + 0.4857 * (part.1 - part.0);
+        let by = if turn % 3 == 0 { 1.0 / 0.85 } else { 0.85 };
+        part = (under - (under - part.0) * by, under + (part.1 - under) * by);
+        let ask = Ask::Picture {
+            frame: frame()?,
+            column: "plot".to_owned(),
+            row: 0,
+            view: Some(Extent {
+                x: Some(part),
+                y: None,
+            }),
+        };
+        let bytes = sent(ask.clone())?;
+        assert_eq!(receive::<Ask>(&mut bytes.as_slice())?, Some(ask));
+    }
+    Ok(())
+}

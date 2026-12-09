@@ -37,6 +37,8 @@ pub use self::shown::{
     Chain,
     Chip,
     Chosen,
+    Fold,
+    Folds,
     Form,
     Gallery,
     Input,
@@ -47,6 +49,7 @@ pub use self::shown::{
     Shown,
     Status,
     Table,
+    Turn,
     node,
     paths,
 };

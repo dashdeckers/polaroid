@@ -5,11 +5,11 @@ use iced::{Element, Fill, Shrink, Size, Theme, Widget};
 use polaroid_core::FrameId;
 use polaroid_edit::{Place, Root};
 use polaroid_iced::Help;
-use polaroid_iced::theme::{self, size, spacing};
+use polaroid_iced::theme::{self, line, size, spacing};
 
 use super::controls::controls;
 use super::form::form;
-use super::gallery::gallery;
+use super::gallery::{self, gallery};
 use super::head::head;
 use super::ports::{inputs, outputs};
 use super::rail::rail;
@@ -18,6 +18,9 @@ use super::{Looks, Message, Typing, block, chain, plate};
 use crate::tags::Tags;
 use crate::theme::tile::{GAP, PAD, PLATE};
 use crate::{Card, carry};
+
+/// How tall the lines of a card stay at the least over a gallery: three lines of text.
+const LEAST: f32 = 3.0 * line(size::TEXT);
 
 /// Returns `card` laid open: its head, what its block says, its ports, and what is wrong with it.
 pub fn open<'a>(
@@ -91,9 +94,10 @@ pub fn open<'a>(
     // a press on what lies under the head is the card's own, so the card is dragged by its head
     let lines = opaque(scrollable(lines).spacing(spacing::XS));
     // the lines scroll in what the table's least leaves them, which is half at the least, and
-    // over a gallery, whose picture has half at the most
+    // over a gallery, whose picture is as wide as the card where that leaves the lines `LEAST`
     let under = card.bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;
-    let room = Size::new(card.bounds.width - 2.0 * PAD, under / 2.0);
+    let tall = (under - gallery::UNDER - GAP - LEAST).max(0.0);
+    let room = Size::new(card.bounds.width - 2.0 * PAD, tall);
     let shown = card
         .gallery
         .as_ref()

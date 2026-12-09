@@ -253,11 +253,13 @@ and the args of the node, and gives a field for each place, the args as a whole 
 (@form). A card has it only while it is open. A fault of the check that is about an arg is
 said on the line of the nearest field, and one about no arg under the form.
 
-#snip("../polaroid_gui/src/card/form.rs", item("form"), item("line"))
+#snip("../polaroid_gui/src/card/form.rs", item("form"))
+#snip("../polaroid_gui/src/card/form/line.rs", item("line"))
 #snip("../polaroid_gui/src/card.rs", item("labelled"))
 
 - *An open card has a line for each field of its args, and a tile has no form.* A field is set
-  in under the object it is of, and the controls of all lines stand in one column.
+  in under the object it is of, and the controls of all lines stand in one column. Which of
+  the lines are shown is told below.
   #example("gui/form.rs", "an_open_card_has_a_line_for_each_field_of_its_args_and_a_tile_has_no_form")
 - *A field left out of the file shows its default, and is written once it is typed in.* The
   default is written quietly, and what was not touched stays left out, so a form that is only
@@ -266,6 +268,28 @@ said on the line of the nearest field, and one about no arg under the form.
 - *What is wrong with an arg is said under the line of its field,* which is outlined as an
   error.
   #example("gui/form.rs", "what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field")
+
+#snip("../polaroid_gui/src/shown/fold.rs", item("Turn"), item("Fold"), item("folded"), item("says"))
+
+A form is as long as what is set in it. Which lines a card shows is worked out with the form,
+from what a person chose of each line, by the key of the card and the place of the field;
+the choice is the window's own and in no file. A line that has lines under it has an arrow
+beside its label, as a card has: the one to the left opens what the one down closes.
+
+- *An object of many fields shows those that are set, and the rest once it is asked for.*
+  Many is more than six. Its line has a button that says how many fields are left out and
+  shows them, each where the schema has it, and hides them again; the button of the args as
+  a whole is the last line of the form. A field is set where the file holds it, where it is
+  missing, and where its schema pins it. An object of few fields shows them all.
+  #example("gui/fold.rs", "an_object_of_many_fields_shows_those_that_are_set_and_the_rest_once_it_is_asked_for")
+- *A line is folded with all under it, says what is set there, and starts folded over
+  nothing.* Folded, it says the fields that are set under it, and a list how many items it
+  has. A line under which nothing is set is folded until a person opens it or asks for its
+  rest, so the options of a block are one line until they are wanted.
+  #example("gui/fold.rs", "a_line_is_folded_with_all_under_it_says_what_is_set_there_and_starts_folded_over_nothing")
+- *What holds the fault is shown whatever was folded,* so what is wrong is never out of
+  sight.
+  #example("gui/fold.rs", "what_holds_the_fault_is_shown_whatever_was_folded")
 
 #snip("../polaroid_gui/src/card/form/control.rs", item("control"), item("choice"), item("typed_as"))
 
@@ -1129,9 +1153,9 @@ line there. The frame of such a block is always asked without that column, in a 
 Live, and with what Live asks each kept plot is asked too, so no row is drawn that is not
 shown (@run). The gallery then asks the runner for the figure of the row it shows (@work),
 one at a time, and the window holds the newest sixteen, each with the bytes it came as. A
-figure is a PNG, read once as it comes, or an SVG. It is drawn as large as fits into half of
-what the card has under its head, and the lines of the card scroll over it, so it stays in
-view while the form is changed. Which row a gallery shows, and whether it plays, is the
+figure is a PNG, read once as it comes, or an SVG. It is drawn as wide as the card, or as
+large as fits where that would leave the lines of the card less than three lines to scroll
+in over it, so it stays in view while the form is changed. Which row a gallery shows, and whether it plays, is the
 window's own and in no file.
 
 - *A plot is collected without its pictures, and its gallery shows the figure of the first
@@ -1142,6 +1166,11 @@ window's own and in no file.
   place,* while its neighbours draw. A figure that is held is not asked for again, and one
   that is on its way is asked for once.
   #example("gui/gallery.rs", "the_slider_of_a_gallery_shows_another_row_and_one_that_cannot_be_drawn_says_why")
+- *A press on a gallery is its own, so its slider is dragged and its card is not.* A card is
+  dragged by all of it that takes no press, and beside a thin slider that was the card. The
+  slider is as tall as a small button, and shows the hand that points and not the one that
+  grabs, which on the canvas is the pointer of a card that is dragged (@iced).
+  #example("gui/gallery.rs", "a_press_on_a_gallery_is_its_own_so_its_slider_is_dragged_and_its_card_is_not")
 - *A figure of an older file is shown faded until the next Run draws it anew,* as the rows of
   a table are: in Manual nothing a gallery shows changes before Run.
   #example("gui/gallery.rs", "a_figure_of_an_older_file_is_shown_faded_until_the_next_run_draws_it_anew")

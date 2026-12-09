@@ -4,6 +4,7 @@ mod canvas;
 mod card;
 mod chain;
 mod chip;
+mod fold;
 mod form;
 mod gallery;
 mod marks;
@@ -27,6 +28,7 @@ pub use self::canvas::{Canvas, node, paths};
 pub use self::card::Card;
 pub use self::chain::{Arg, Call, Chain, Line};
 pub use self::chip::Chip;
+pub use self::fold::{Fold, Folds, Turn};
 pub use self::form::Form;
 pub use self::gallery::{Gallery, Pointed};
 use self::places::places;
@@ -57,6 +59,8 @@ pub struct Chosen {
     pub views: HashMap<FrameId, Extent>,
     /// The cursor over the figure of a gallery.
     pub pointed: Option<Pointed>,
+    /// What was chosen of the lines of the forms of cards: folded, or shown whole.
+    pub folds: Folds,
     /// Whether the window is dark, which the sheet of a note is set for.
     pub is_dark: bool,
 }
@@ -129,21 +133,25 @@ impl Shown {
             .enumerate()
             .zip(places(nodes))
             .map(card);
-        // each card with the tags it has through the names its node uses, and with its kind
+        // each card with the tags it has through the names its node uses, with its kind, and
+        // with its form folded as was chosen for its key
         let cards = cards
             .zip(marks::through(document, &list, nodes.len()))
             .zip(kinds(nodes))
-            .map(|((card, through), kind)| Card {
-                through,
-                kind,
-                ..card
+            .zip(keys.of(&list))
+            .map(|(((card, through), kind), key)| {
+                let form = card
+                    .form
+                    .folded(&chosen.folds, *key);
+                let card = Card {
+                    through,
+                    kind,
+                    form,
+                    ..card
+                };
+                (*key, card)
             });
-        let mut cards: IndexMap<Key, Card> = keys
-            .of(&list)
-            .iter()
-            .copied()
-            .zip(cards)
-            .collect();
+        let mut cards: IndexMap<Key, Card> = cards.collect();
         let stacks = stacks(&cards, &chosen.raised);
         for stack in stacks.values() {
             for key in stack {

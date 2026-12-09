@@ -122,6 +122,11 @@ impl Editor {
             Message::Glass(message) => self
                 .glass
                 .update(message),
+            Message::Card(key, card::Message::Fold(at, turn, is_on)) => {
+                self.chosen
+                    .folds
+                    .insert((key, at, turn), is_on);
+            }
             // a chain is drawn on a card and in the sidebar alike, by one choice of a person
             Message::Card(_, card::Message::Chain(message))
             | Message::Sidebar(sidebar::Message::Form(_, card::Message::Chain(message))) => self

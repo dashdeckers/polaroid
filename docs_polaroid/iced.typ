@@ -378,6 +378,14 @@ and has an arrow; this one is given its width and none.
   #snip("../polaroid_iced/src/roomy.rs", item("roomy"), item("overlay"))
   #example("iced/field.rs", "the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers")
 
+#snip("../polaroid_iced/src/pointing.rs", item("pointing"), item("mouse_interaction"))
+
+A slider of iced shows the hand that grabs and takes no other pointer. On a board that hand
+means a card that is dragged, so `pointing` shows another pointer wherever the widget it
+holds shows one of its own, and is that widget to all else. No test reads a pointer, as the
+simulator tells none: the gallery's test pins that the slider under it still takes its press
+(@gui-gallery).
+
 #snip("../polaroid_iced/src/leave.rs", item("leave"), item("is_focused"), item("update"))
 
 iced's field tells what is typed into it and that Enter was pressed, and not that it was

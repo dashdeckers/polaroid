@@ -46,6 +46,12 @@ its head as JSON, and the rows it carries as Arrow IPC. Only a page of rows carr
   #example("work/wire.rs", "messages_follow_one_another_and_a_stream_that_ends_between_two_ends_them")
 - *A message cut short, and rows where none belong, are refused with what is wrong.*
   #example("work/wire.rs", "a_message_cut_short_and_rows_where_none_belong_are_refused_with_what_is_wrong")
+- *A number crosses the wire to its last bit.* A window knows the picture of the view it asked
+  for by the numbers that come back with it, so a number that came back as its neighbour was
+  asked for again without end, and the figure never stood still. `serde_json` reads a number
+  exactly only with its feature `float_roundtrip`, which `polaroid_core` asks for and every
+  crate of the program then has.
+  #example("work/wire.rs", "a_number_crosses_the_wire_to_its_last_bit")
 
 == A worker
 

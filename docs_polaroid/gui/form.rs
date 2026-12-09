@@ -1,13 +1,14 @@
 //! The form of an open card: a line for each field of its node's args, and the edits they make.
 
 use iced::Point;
-use polaroid_gui::Editor;
 use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::PAD;
+use polaroid_gui::{Editor, Turn};
 use polaroid_iced::theme::{control, light};
 use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
+use crate::fold::turn;
 use crate::iced_tests::kit::{drag, shot, simulator};
 use crate::{BAR, Result, SOUND, after, laid, opened, rows, shown};
 
@@ -65,8 +66,9 @@ fn an_open_card_has_a_line_for_each_field_of_its_args_and_a_tile_has_no_form() -
     ];
     assert_eq!(forms, [vec![], lines.to_vec()]);
 
-    // a field is set in under the object it is of
-    let (editor, _) = laid_open("unique", json!({}))?;
+    // a field is set in under the object it is of, which is folded while nothing is set in it
+    let (mut editor, _) = laid_open("unique", json!({}))?;
+    turn(&mut editor, "/options", Turn::Folded, false)?;
     let mut simulator = simulator(editor.view());
     let above = simulator
         .find("options")?
@@ -179,6 +181,7 @@ fn a_tick_writes_whether_it_is_set() -> Result {
 #[test]
 fn a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out() -> Result {
     let (mut editor, _) = laid_open("unique", json!({}))?;
+    turn(&mut editor, "/options", Turn::Folded, false)?;
     after(&mut editor, |simulator| {
         simulator.click("Any")?;
         simulator.click("First")?;

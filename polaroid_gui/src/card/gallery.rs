@@ -2,14 +2,19 @@
 
 mod figure;
 
+use iced::mouse::Interaction;
 use iced::widget::text::Wrapping;
-use iced::widget::{button, column, container, row, slider, text};
+use iced::widget::{button, column, container, opaque, row, slider, text};
 use iced::{Center, Element, Fill, Point, Size, Widget};
-use polaroid_iced::Help;
-use polaroid_iced::theme::{self, line, size, spacing};
+use polaroid_iced::theme::{self, control, line, size, spacing};
+use polaroid_iced::{Help, pointing};
 
 use self::figure::figure;
 use crate::Gallery;
+
+/// How tall a gallery is under its figure: the line that says a point, its foot, and the room
+/// between them.
+pub const UNDER: f32 = line(size::NOTE) + control::S + 2.0 * spacing::S;
 
 /// What happens on a gallery, all of which is the editor's to take in.
 #[derive(Clone, Debug, PartialEq)]
@@ -78,6 +83,7 @@ pub fn gallery<'a>(
     .clip(true);
     let small = |says: &'a str, message: Option<Message>| {
         button(text(says).size(size::NOTE))
+            .height(control::S)
             .padding([spacing::XXS, spacing::S])
             .style(theme::button::tonal)
             .on_press_maybe(message)
@@ -89,7 +95,10 @@ pub fn gallery<'a>(
         let last = (rows - 1) as u32;
         let through = slider(0..=last, gallery.row as u32, |row| {
             Message::Row(row as usize)
-        });
+        })
+        .height(control::S);
+        // the hand that grabs is the pointer of a card that is dragged
+        let through = pointing(through, Interaction::Pointer);
         let (says, play) = match gallery.is_playing {
             true => ("Stop", Message::Play(false)),
             false => ("Play", Message::Play(true)),
@@ -129,7 +138,6 @@ pub fn gallery<'a>(
     ]
     .spacing(spacing::S)
     .align_y(Center);
-    column![shown, said, foot]
-        .spacing(spacing::S)
-        .boxed()
+    // a press on a gallery is the gallery's own: the card is not dragged by its slider
+    opaque(column![shown, said, foot].spacing(spacing::S)).boxed()
 }

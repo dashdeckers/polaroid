@@ -6,7 +6,7 @@ use polaroid_iced::theme::light;
 use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::shot;
+use crate::iced_tests::kit::{drag, shot};
 use crate::{Result, after, answered, at_sound, document};
 
 /// Returns a file of two rows of lists and a kept plot of each, laid open; the second row
@@ -148,6 +148,38 @@ fn the_slider_of_a_gallery_shows_another_row_and_one_that_cannot_be_drawn_says_w
     // the first row is held still, so going back to it asks nothing
     assert_eq!(tell(&mut editor, Row(0))?, []);
     assert!(matches!(gallery(&editor)?.picture, Some(Ok(_))));
+    Ok(())
+}
+
+#[test]
+fn a_press_on_a_gallery_is_its_own_so_its_slider_is_dragged_and_its_card_is_not() -> Result {
+    let (mut editor, _) = run()?;
+    let lies = editor
+        .document()
+        .nodes[1]
+        .ui
+        .clone();
+    // beside what says the row nothing takes a press, and on its other side is the slider
+    let asks = after(&mut editor, |window| {
+        let says = window
+            .find("1 of 2")?
+            .bounds();
+        let beside = (says.x + says.width + 30.0, says.center_y());
+        drag(window, beside, &[(beside.0 + 90.0, beside.1 + 40.0)], true);
+        drag(window, (says.x - 30.0, beside.1), &[], true);
+        Ok(())
+    })?;
+    assert_eq!(
+        editor
+            .document()
+            .nodes[1]
+            .ui,
+        lies
+    );
+    assert!(
+        matches!(asks.as_slice(), [Ask::Picture { row: 1, .. }]),
+        "{asks:?}"
+    );
     Ok(())
 }
 
