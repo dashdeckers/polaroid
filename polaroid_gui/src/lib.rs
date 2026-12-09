@@ -11,6 +11,7 @@ mod file;
 pub mod glass;
 mod keys;
 pub mod log;
+mod picture;
 mod run;
 mod shown;
 pub mod sidebar;
@@ -21,10 +22,11 @@ pub mod toolbar;
 mod undo;
 
 pub use self::command::Command;
-pub use self::editor::{Editor, Message, Mode};
+pub use self::editor::{Editor, Message, Mode, PACE};
 pub use self::file::File;
 pub use self::keys::{Key, Keys};
 pub use self::log::Log;
+pub use self::picture::Picture;
 pub use self::run::run;
 pub use self::shown::{
     Arg,
@@ -35,6 +37,7 @@ pub use self::shown::{
     Chip,
     Chosen,
     Form,
+    Gallery,
     Input,
     Line,
     Output,
@@ -44,5 +47,5 @@ pub use self::shown::{
     node,
     paths,
 };
-pub use self::told::{Collected, PAGE, Told};
+pub use self::told::{Collected, Drawn, PAGE, Told};
 pub use self::undo::Undo;

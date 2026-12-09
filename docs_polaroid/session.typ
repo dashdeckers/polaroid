@@ -29,8 +29,10 @@ and collected once.
 *Columns left out.* `preview` takes, by frame as the pipeline names it, names of columns that the
 runner's `collect_with` leaves out (@run): an open plot card asks its frame without `plot`, so
 Polars draws no picture for it; a caller that leaves nothing out gives an empty map. A kept frame
-is kept whole and answered less those columns, as the runner answers it (@run), so an answer is
-the same whether its frame is kept or not. When a frame below the plot, asked in the same preview,
+that is asked less a column is not kept by that preview, as the runner collects it (@run): it is
+computed with the rest, so ticking a plot draws no picture, and what reads it below is planned
+through it. One that the session holds whole from before answers less those columns, so an
+answer is the same whether its frame is kept or not. When a frame below the plot, asked in the same preview,
 needs the pictures and one cannot be drawn, the collect fails and each frame is collected alone,
 so the plot's frame still gets its rows.
 
@@ -90,9 +92,10 @@ loops is not guarded against. The contents are never read.
   fault stays current and serves the frames collected alone; and frames are collected alone only
   after a fault of a collect of more than one, a frame asked twice once.
   #example("session/faults.rs", "a_fault_of_one_frame_asked_stays_with_it_and_the_others_get_their_rows", "a_fault_of_a_kept_frame_lands_on_every_frame_below_it_and_nothing_of_it_is_kept", "a_kept_frame_collected_before_a_fault_stays_current_and_serves_the_frames_collected_alone", "frames_are_collected_alone_only_after_a_fault_of_more_than_one", "a_frame_asked_twice_is_answered_twice_and_collected_alone_once_after_a_fault")
-- *A preview without a column leaves it out of each answer and keeps a kept frame whole;* a frame
+- *A preview without a column leaves it out of each answer, and keeps no kept frame that is asked
+  less it;* a frame
   left out of its column gets its rows where a frame beside it that needs the column fails.
-  #example("session/without.rs", "a_preview_without_a_column_leaves_it_out_of_each_answer_and_keeps_a_kept_frame_whole", "a_frame_left_out_of_its_column_gets_its_rows_where_a_frame_beside_it_that_needs_it_fails")
+  #example("session/without.rs", "a_preview_leaves_a_column_out_and_keeps_no_kept_frame_that_is_asked_less_it", "a_frame_left_out_of_its_column_gets_its_rows_where_a_frame_beside_it_that_needs_it_fails")
 - *`kept` gives the rows of each kept frame, as the newest preview left them,* for a caller that
   plans from them itself: the writers of a Run, and the small queries that tell a form what a
   column holds (@work).

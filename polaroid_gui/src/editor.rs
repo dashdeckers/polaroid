@@ -6,6 +6,7 @@ mod clip;
 mod collect;
 mod command;
 mod file;
+mod gallery;
 mod message;
 mod open;
 mod select;
@@ -24,6 +25,7 @@ use polaroid_iced::{Help, View};
 use polaroid_work::{Answer, Ask};
 
 pub use self::collect::Mode;
+pub use self::gallery::PACE;
 pub use self::message::Message;
 use self::message::{LEAST, STEP};
 use crate::canvas::menu;
@@ -186,6 +188,10 @@ impl Editor {
             Message::Stack(key, on) => self.stack(key, on),
             Message::Card(key, card::Message::Raise) => self.next(key),
             Message::Card(key, card::Message::Spread) => self.spread(key),
+            Message::Card(key, card::Message::Gallery(message)) => self.gallery(key, message),
+            Message::Stepped(frame, row) => self.step(frame, row),
+            Message::Saved(Err(why)) => self.said = Some(why),
+            Message::Saved(Ok(())) => return asks,
             Message::Card(key, message) => {
                 // a card that is gone by the time its message comes says nothing
                 let card = self
@@ -204,6 +210,7 @@ impl Editor {
         self.show();
         asks.extend(self.ask());
         asks.extend(self.live());
+        asks.extend(self.pictures());
         asks
     }
 }

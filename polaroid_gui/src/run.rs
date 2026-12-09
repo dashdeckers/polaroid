@@ -1,6 +1,7 @@
 //! The program around the editor: its window, its dialogs, and its workers in child processes.
 
 mod clip;
+mod figure;
 mod listen;
 mod note;
 mod workers;
@@ -18,8 +19,10 @@ use polaroid_trust::User;
 use polaroid_work::{Answer, Child};
 
 use self::clip::{clips, clock};
+use self::figure::saved;
 use self::note::begun;
 use crate::canvas::BOARD;
+use crate::card::{self, gallery};
 use crate::file::asked;
 use crate::log::told;
 use crate::{Command, Editor, Log, Message, clipboard, sidebar};
@@ -134,6 +137,14 @@ fn update(
         }
         _ => Task::none(),
     };
+    // the figure of a gallery is written where the system's dialog is told
+    let figure = match &message {
+        Message::Card(key, card::Message::Gallery(gallery::Message::Save)) => window
+            .editor
+            .figure(*key),
+        _ => None,
+    };
+    let saved = figure.map(|figure| Task::perform(saved(figure), Message::Saved));
     let clips = clips(&message);
     // Stop and Clear end the runner's process, the one way to stop Polars and to have
     // back all that it holds; the next one is started at once
@@ -166,6 +177,7 @@ fn update(
             .hand(asks)
             .chain(shown),
         asked.map(Event::Editor),
+        saved.map_or_else(Task::none, |saved| saved.map(Event::Editor)),
         clips.map_or_else(Task::none, |is_copy| window.keep(is_copy)),
     ])
 }

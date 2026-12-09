@@ -442,10 +442,12 @@ again, so a file changed during the run can be read as it is then.
   #example("run/run/kept/given.rs", "a_collect_given_kept_rows_computes_and_plans_nothing_above_them", "a_run_given_kept_rows_writes_what_it_writes_without_them_and_computes_nothing_above", "each_is_called_only_for_the_levels_collected")
 - *A frame asked with a column left out is collected without it, and Polars never computes it,*
   so a step that would panic over it does not run; a name the frame lacks is ignored; what comes
-  back is checked against the rest of the check's columns; kept frames are collected whole. When
+  back is checked against the rest of the check's columns. A kept frame is collected whole for what
+  is below it, and is not kept where it is itself asked less a column: it is then collected with
+  the rest, so that a ticked plot draws no picture, and what reads it is planned through it. When
   another frame of the same collect needs the column, Polars computes it for that frame, and its
   fault fails the collect; asked alone, the frame gets its rows.
-  #example("run/run/without.rs", "a_frame_asked_without_a_column_is_collected_without_it_and_never_computes_it", "a_column_left_out_that_the_frame_lacks_is_ignored", "the_columns_of_a_frame_asked_without_some_are_checked_against_the_rest", "kept_frames_are_collected_whole_whatever_is_left_out_below", "a_frame_asked_without_a_column_fails_with_another_frame_of_the_same_collect_that_needs_it")
+  #example("run/run/without.rs", "a_frame_asked_without_a_column_is_collected_without_it_and_never_computes_it", "a_column_left_out_that_the_frame_lacks_is_ignored", "the_columns_of_a_frame_asked_without_some_are_checked_against_the_rest", "a_kept_frame_is_collected_whole_for_what_is_below_it_and_not_kept_when_asked_less_a_column", "a_frame_asked_without_a_column_fails_with_another_frame_of_the_same_collect_that_needs_it")
 - *The lock is taken before the first level and released only at the end,* so a second run into the
   same output directory, started while a level is collected, is refused.
   #example("run/run/kept/failed.rs", "a_second_run_into_the_output_directory_is_refused_while_a_level_is_collected")

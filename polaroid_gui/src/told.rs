@@ -1,6 +1,6 @@
 //! What the workers told: all the editor knows of the file beyond the file itself.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
 use polaroid_builtins::Methods;
@@ -8,8 +8,13 @@ use polaroid_core::{Fault, FrameId};
 use polaroid_edit::Around;
 use polaroid_work::{Answer, Check, Head, Known, Rows};
 
+use crate::Picture;
+
 /// How many rows of a frame are asked for at once.
 pub const PAGE: usize = 200;
+
+/// How many pictures the window holds: the newest.
+pub const PICTURES: usize = 16;
 
 /// What the workers told so far; each answer replaces what was held of its kind.
 #[derive(Default)]
@@ -21,6 +26,17 @@ pub struct Told {
     pub collected: Option<Collected>,
     /// The rows held of each frame of the newest collect: the page that was asked last.
     pub rows: HashMap<FrameId, Rows>,
+    /// The newest pictures held, each by its frame and its row.
+    pub pictures: IndexMap<(FrameId, usize), Drawn>,
+    /// The pictures asked of the newest collect that did not come yet.
+    pub drawing: HashSet<(FrameId, usize)>,
+}
+
+/// A picture as it came: the collect it is of, and the picture with the bytes it was read
+/// from, which are those a Run writes; or why its row cannot be drawn.
+pub struct Drawn {
+    pub revision: u64,
+    pub picture: Result<(Picture, Vec<u8>), String>,
 }
 
 /// The newest collect: the file it is of, what each frame gave, and whether its writers wrote.
@@ -60,8 +76,9 @@ impl Told {
                 size,
                 ..
             } => {
-                // the rows held are of the collect before
+                // the rows held are of the collect before, and its pictures are asked anew
                 self.rows.clear();
+                self.drawing.clear();
                 self.collected = Some(Collected {
                     revision,
                     frames: frames
@@ -72,18 +89,42 @@ impl Told {
                 });
             }
             // rows of a collect that another has replaced are of no frame shown
-            Answer::Rows(rows) if self.is_of_newest(&rows) => {
+            Answer::Rows(rows) if self.is_newest(rows.revision) => {
                 self.rows
                     .insert(rows.frame.clone(), rows);
+            }
+            Answer::Picture(drawn) if self.is_newest(drawn.revision) => {
+                let key = (drawn.frame, drawn.row);
+                self.drawing
+                    .remove(&key);
+                let picture = drawn
+                    .bytes
+                    .and_then(|bytes| Ok((Picture::of(&bytes)?, bytes)));
+                let drawn = Drawn {
+                    revision: drawn.revision,
+                    picture,
+                };
+                // the newest is the last, and the oldest goes once there are too many
+                self.pictures
+                    .shift_remove(&key);
+                self.pictures
+                    .insert(key, drawn);
+                if self.pictures.len() > PICTURES {
+                    self.pictures
+                        .shift_remove_index(0);
+                }
             }
             _ => {}
         }
     }
 
-    /// Forgets the newest collect and its rows, as a runner that is ended does.
+    /// Forgets the newest collect, its rows and its pictures, as a runner that is ended does.
     pub fn forget(&mut self) {
         self.collected = None;
         self.rows.clear();
+        self.pictures
+            .clear();
+        self.drawing.clear();
     }
 
     /// Returns the bytes the runner holds in kept frames.
@@ -93,14 +134,14 @@ impl Told {
             .map_or(0, |collected| collected.size)
     }
 
-    /// Checks whether `rows` are of the newest collect.
-    fn is_of_newest(
+    /// Checks whether the newest collect is the one at `revision`.
+    fn is_newest(
         &self,
-        rows: &Rows,
+        revision: u64,
     ) -> bool {
         self.collected
             .as_ref()
-            .is_some_and(|collected| collected.revision == rows.revision)
+            .is_some_and(|collected| collected.revision == revision)
     }
 
     /// Returns what surrounds the file, by which an edit is judged; nothing until a worker told.

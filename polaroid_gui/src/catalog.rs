@@ -9,7 +9,7 @@ use crate::tags::{GREY, PALETTE, kept};
 pub const KIND: &str = "categories";
 
 /// The categories in the order a list shows them, each with its blocks.
-pub const CATEGORIES: [(&str, &[&str]); 5] = [
+pub const CATEGORIES: [(&str, &[&str]); 6] = [
     (
         "Source / Sink",
         &[
@@ -59,6 +59,7 @@ pub const CATEGORIES: [(&str, &[&str]); 5] = [
         ],
     ),
     ("Notes", &["note"]),
+    ("Plots", &["plot"]),
 ];
 
 /// The category of a block the catalog has no line for, as a plugin's.
@@ -66,6 +67,12 @@ pub const OTHER: &str = "Other";
 
 /// The blocks that stand in a group alone, as its ends.
 pub const PORTS: [&str; 2] = ["input", "output"];
+
+/// Returns the column of pictures that the gallery of `block` shows of its frame, a figure for
+/// each row; none for a block that has no gallery.
+pub fn pictures(block: &str) -> Option<&'static str> {
+    (block == "plot").then_some("plot")
+}
 
 /// Returns the category of `block`: its own, or "Other".
 pub fn category(block: &str) -> &'static str {

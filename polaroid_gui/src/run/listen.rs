@@ -8,11 +8,13 @@ use iced::keyboard::Key;
 use iced::keyboard::key::Named;
 use iced::{Subscription, event, keyboard, window};
 
+use super::figure::stepped;
 use super::{Event, Window};
 use crate::carry::Message::{Back, Copies};
 use crate::{Command, Message};
 
-/// Returns the wait of Delay, begun again for each file waited for, and the keys pressed.
+/// Returns the wait of Delay, begun again for each file waited for, the pace of a gallery
+/// that plays, begun again for each row it shows, and the keys pressed.
 pub(super) fn waiting(window: &Window) -> Subscription<Event> {
     let wait = match window
         .editor
@@ -21,8 +23,16 @@ pub(super) fn waiting(window: &Window) -> Subscription<Event> {
         Some(wait) => Subscription::run_with(wait, waited).map(Event::Editor),
         None => Subscription::none(),
     };
+    let step = match window
+        .editor
+        .steps()
+    {
+        Some(step) => Subscription::run_with(step, stepped).map(Event::Editor),
+        None => Subscription::none(),
+    };
     Subscription::batch([
         wait,
+        step,
         event::listen_with(pressed),
     ])
 }

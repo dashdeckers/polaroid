@@ -12,6 +12,7 @@ mod editor;
 mod entry;
 mod file;
 mod form;
+mod gallery;
 mod glass;
 mod group;
 mod kernel;

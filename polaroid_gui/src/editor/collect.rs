@@ -9,6 +9,7 @@ use polaroid_core::{Document, FrameId, NodeId};
 use polaroid_work::{Ask, Want};
 
 use super::{Editor, LEAST, STEP};
+use crate::catalog::pictures;
 use crate::toolbar::Stage;
 use crate::{Card, Told, node};
 
@@ -74,12 +75,24 @@ impl Editor {
         Some(self.collect(frames.collect(), writers.collect()))
     }
 
+    /// Returns the column of pictures that the block of the node of `frame` draws, if any.
+    fn drawn(
+        &self,
+        frame: &FrameId,
+    ) -> Option<&'static str> {
+        let known = self
+            .told
+            .known
+            .as_ref();
+        pictures(&node(&self.document, known, &frame.node)?.block)
+    }
+
     /// Returns what Live collects now: the kept frames that open cards show, once the file is
     /// checked, unless just these were asked of it already.
     pub(super) fn live(&mut self) -> Option<Ask> {
         let is_due = self.mode == Mode::Live && self.stage() == Stage::Run;
         let stopped = stopped(&self.document, &self.told);
-        let frames: Vec<FrameId> = self
+        let mut frames: Vec<FrameId> = self
             .shown
             .cards
             .values()
@@ -89,6 +102,19 @@ impl Editor {
             .filter_map(|output| output.path.clone())
             .filter(|frame| !stopped.contains(&frame.node))
             .collect();
+        // each kept plot is asked with them, less its pictures: one that is only read by a
+        // frame asked would be collected whole, every row of it drawn
+        let plots = self
+            .document
+            .keep
+            .iter()
+            .filter(|frame| {
+                self.drawn(frame)
+                    .is_some()
+                    && !stopped.contains(&frame.node)
+            })
+            .filter(|frame| !frames.is_empty() && !frames.contains(frame));
+        frames.extend(Vec::from_iter(plots.cloned()));
         let is_new = self.ran != Some((self.revision, frames.clone()));
         (is_due && is_new && !frames.is_empty()).then(|| self.collect(frames, Vec::new()))
     }
@@ -113,9 +139,13 @@ impl Editor {
     ) -> Ask {
         self.is_collecting = true;
         self.ran = Some((self.revision, frames.clone()));
-        let want = |frame| Want {
+        // the frame of a plot comes without its pictures, of which a gallery asks one at a time
+        let want = |frame: FrameId| Want {
+            without: Vec::from_iter(
+                self.drawn(&frame)
+                    .map(str::to_owned),
+            ),
             frame,
-            without: Vec::new(),
         };
         Ask::Collect {
             revision: self.revision,

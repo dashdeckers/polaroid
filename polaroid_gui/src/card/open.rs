@@ -1,7 +1,7 @@
 //! A card laid open: its plate and controls where its tile has them, its head, and its lines.
 
 use iced::widget::{column, container, opaque, row, scrollable, text};
-use iced::{Element, Fill, Shrink, Theme, Widget};
+use iced::{Element, Fill, Shrink, Size, Theme, Widget};
 use polaroid_core::FrameId;
 use polaroid_edit::{Place, Root};
 use polaroid_iced::Help;
@@ -9,6 +9,7 @@ use polaroid_iced::theme::{self, size, spacing};
 
 use super::controls::controls;
 use super::form::form;
+use super::gallery::gallery;
 use super::head::head;
 use super::ports::{inputs, outputs};
 use super::rail::rail;
@@ -89,14 +90,20 @@ pub fn open<'a>(
     .spacing(GAP);
     // a press on what lies under the head is the card's own, so the card is dragged by its head
     let lines = opaque(scrollable(lines).spacing(spacing::XS));
-    // the lines scroll in what the table's least leaves them, which is half at the least
+    // the lines scroll in what the table's least leaves them, which is half at the least, and
+    // over a gallery, whose picture has half at the most
     let under = card.bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;
+    let room = Size::new(card.bounds.width - 2.0 * PAD, under / 2.0);
+    let shown = card
+        .gallery
+        .as_ref()
+        .map(|shown| gallery(shown, room, help).map(Message::Gallery));
     let (table, most) = match table(card) {
         Some((table, least)) => (Some(table), Shrink.max(under - least.min(under / 2.0))),
         None => (None, Fill),
     };
     let lines = container(lines).height(most);
-    container(column![top, lines, table].spacing(GAP))
+    container(column![top, lines, shown, table].spacing(GAP))
         .padding(PAD)
         .width(Fill)
         .height(Fill)

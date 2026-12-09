@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use polaroid_core::Name;
+use polaroid_core::{FrameId, Name};
 use polaroid_edit::Edit;
 use polaroid_iced::View;
 use polaroid_work::Answer;
@@ -57,6 +57,10 @@ pub enum Message {
     Wait(i32),
     /// Delay waited for the file of this revision.
     Waited(u64),
+    /// The gallery of this frame, which plays, showed this row for its time.
+    Stepped(FrameId, usize),
+    /// The figure of a gallery was written where a person said, or why it could not be.
+    Saved(Result<(), String>),
 }
 
 impl Message {

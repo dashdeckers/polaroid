@@ -5,6 +5,7 @@ mod check;
 mod child;
 mod collect;
 mod open;
+mod picture;
 mod rows;
 mod wire;
 

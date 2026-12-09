@@ -14,7 +14,8 @@ use crate::worker::Worker;
 /// The newest collect, for `Locate`: what was asked of which pipeline.
 #[derive(Default)]
 pub(crate) struct Collected {
-    pipeline: Pipeline,
+    pub(crate) revision: u64,
+    pub(crate) pipeline: Pipeline,
     frames: Vec<FrameId>,
     writers: Vec<NodeId>,
 }
@@ -85,6 +86,7 @@ impl Worker {
         self.reader
             .hold(revision, rows);
         self.collected = Collected {
+            revision,
             pipeline,
             frames,
             writers,

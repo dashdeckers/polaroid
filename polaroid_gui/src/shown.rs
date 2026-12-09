@@ -5,6 +5,7 @@ mod card;
 mod chain;
 mod chip;
 mod form;
+mod gallery;
 mod marks;
 mod places;
 mod ports;
@@ -13,7 +14,7 @@ mod stands;
 mod table;
 mod wires;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
 use polaroid_core::{Document, Fault, FrameId, Name, Node};
@@ -25,6 +26,7 @@ pub use self::card::Card;
 pub use self::chain::{Arg, Call, Chain, Line};
 pub use self::chip::Chip;
 pub use self::form::Form;
+pub use self::gallery::Gallery;
 use self::places::places;
 pub use self::ports::{Input, Output};
 use self::stacks::{kinds, stacks};
@@ -43,6 +45,10 @@ pub struct Chosen {
     pub ticked: HashSet<FrameId>,
     /// The cards brought to the top of their stacks, the last of them last.
     pub raised: Vec<Key>,
+    /// The row whose picture the gallery of each frame shows: the first where it has none.
+    pub rows: HashMap<FrameId, usize>,
+    /// The frame of the gallery that goes through its rows by itself.
+    pub playing: Option<FrameId>,
 }
 
 /// What the cards of a canvas are made from, beside their nodes.

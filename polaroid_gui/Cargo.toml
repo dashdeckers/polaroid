@@ -9,7 +9,9 @@ name = "gui"
 path = "../docs_polaroid/gui/main.rs"
 
 [dependencies]
-iced = { workspace = true, features = ["advanced"] }
+# a figure is shown as the PNG or the SVG that a Run writes
+iced = { workspace = true, features = ["advanced", "image-without-codecs", "svg"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
 indexmap = "2"
 # the program names the log of a session after the time it began
 jiff.workspace = true
@@ -35,6 +37,8 @@ default-features = false
 # the tests check files with a worker over the built-in blocks, and read back what a window drew
 [dev-dependencies]
 iced_test = { workspace = true }
+# the gallery is tested on the figures of a plot
+polaroid_plot = { path = "../polaroid_plot" }
 png = { workspace = true }
 
 [lints]

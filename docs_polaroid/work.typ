@@ -6,7 +6,7 @@
 A window works nothing out of data. It asks, and a worker answers: what a file's plugins bring,
 what a check finds, the rows of a frame, a picture. The crate `polaroid_work` is those questions
 and answers as plain data, the bytes they travel as, the worker itself, and the child process a
-window keeps it in. A worker answers every question but `Picture`, which is refused until the gallery is built.
+window keeps it in.
 
 #snip("../polaroid_work/src/lib.rs", part("pub use"))
 
@@ -158,6 +158,25 @@ against another run. They read the kept rows of the collect before them.
 - *A copy is the cells as lines of tabs, headed by their names unless it is one cell,* which is
   what the old table put on the clipboard. A null is an empty cell.
   #example("work/rows.rs", "a_copy_is_the_cells_as_lines_of_tabs_headed_by_their_names_unless_it_is_one_cell")
+
+== A picture
+
+#snip("../polaroid_work/src/picture.rs", item("picture"))
+
+A frame may have a column of pictures, one in each row, as a plot's has (@plot). A window asks
+such a frame without that column, and then for the picture of the one row it shows: the worker
+plans that frame once more by the pipeline of its newest collect, from the rows it keeps, takes
+the one row, and collects the one column. Polars draws row by row, so no other row is drawn. It
+knows no block by name: any frame with a column of bytes answers. The picture is made on the
+worker's own thread, in turn with a collect, and of all its data; a part of it that a person
+zoomed to, and what is under the cursor, are not answered yet.
+
+- *The picture of a row is drawn for that row alone,* though another row of the frame cannot
+  be drawn, and carries the revision of the collect it is of.
+  #example("work/picture.rs", "the_picture_of_a_row_is_drawn_for_that_row_alone_though_another_cannot_be_drawn")
+- *A row that cannot be drawn says why in place of its picture,* as does a row the frame does
+  not have, a row with no picture, and a column that holds none.
+  #example("work/picture.rs", "a_row_that_cannot_be_drawn_says_why_in_place_of_its_picture")
 
 == Served over a pipe
 

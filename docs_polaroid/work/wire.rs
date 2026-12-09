@@ -61,6 +61,7 @@ fn a_question_crosses_the_wire_as_it_was_asked_with_the_file_it_holds() -> Resul
         },
         Ask::Picture {
             frame: frame()?,
+            column: "plot".to_owned(),
             row: 0,
             view: Some(Extent {
                 x: Some((0.0, 1.5)),

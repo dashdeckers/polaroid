@@ -6,9 +6,10 @@ use polaroid_edit::{Edit, Place, Root, Spot};
 use polaroid_work::Known;
 use serde_json::{Value, json};
 
+use super::gallery::thumb;
 use super::ports::{Input, Output, ports};
 use super::stands::stands;
-use super::{Canvas, Form, Given, Status, Table};
+use super::{Canvas, Form, Gallery, Given, Status, Table};
 use crate::theme::{card, tile};
 
 /// One card's facts: all its view needs, so the view reads no file and asks no question.
@@ -39,6 +40,10 @@ pub struct Card {
     pub through: Vec<String>,
     /// The table of the output it shows, where it is open and the columns are told.
     pub table: Option<Table>,
+    /// The gallery of the output it shows, where it is open and its block draws pictures.
+    pub gallery: Option<Gallery>,
+    /// The newest figure held of the output it shows, which lies small on its plate.
+    pub thumb: Option<crate::Picture>,
     /// The canvas of the group it stands for; none for the card of a block.
     pub opens: Option<Canvas>,
     /// The number of its kind, which the cards it stacks with share; a note has none.
@@ -112,10 +117,18 @@ impl Card {
             .collect();
         let shows = shows.unwrap_or_default();
         let (status, wrong) = stands(found, &outputs, told, revision);
-        let table = outputs
+        let gallery = outputs
             .get(shows)
             .filter(|_| is_open)
+            .and_then(|output| Gallery::new(&node.block, output, given));
+        // a card with a gallery shows its frame as figures, and no table
+        let table = outputs
+            .get(shows)
+            .filter(|_| is_open && gallery.is_none())
             .and_then(|output| Table::new(output, told, revision));
+        let thumb = outputs
+            .get(shows)
+            .and_then(|output| thumb(output, told));
         let groups = known.map(|known| &known.groups);
         let is_group = document
             .groups
@@ -155,6 +168,8 @@ impl Card {
             form,
             through: Vec::new(),
             table,
+            gallery,
+            thumb,
             // by its path where it has one, so that what the workers told of its nodes is shown
             opens: is_group.then(|| path.map_or_else(name, Canvas::Inside)),
             kind: None,

@@ -1,4 +1,4 @@
-//! A preview with named columns left out of its answers, and kept frames kept whole.
+//! A preview with named columns left out of its answers, and of what it keeps.
 
 use std::collections::HashMap;
 
@@ -57,8 +57,7 @@ fn previewed(
 }
 
 #[test]
-fn a_preview_without_a_column_leaves_it_out_of_each_answer_and_keeps_a_kept_frame_whole() -> Result
-{
+fn a_preview_leaves_a_column_out_and_keeps_no_kept_frame_that_is_asked_less_it() -> Result {
     let pipeline = two("left out, whole")?;
     let mut session = Session::default();
     let both = ["step/frame", "kept/frame"];
@@ -72,6 +71,11 @@ fn a_preview_without_a_column_leaves_it_out_of_each_answer_and_keeps_a_kept_fram
     );
     let answers = previewed(&mut session, &pipeline, &["kept/frame"], &["kept/frame"])?;
     assert_eq!(answers, [Ok(vec!["m".to_owned()])]);
+    assert!(
+        session
+            .kept()
+            .is_empty()
+    );
     let answers = previewed(&mut session, &pipeline, &["kept/frame"], &[])?;
     assert_eq!(
         answers,
@@ -80,6 +84,10 @@ fn a_preview_without_a_column_leaves_it_out_of_each_answer_and_keeps_a_kept_fram
             "n".to_owned()
         ])]
     );
+    assert_eq!(passed("left out, whole"), 3);
+    // kept whole now, it answers less the column and nothing is computed
+    let answers = previewed(&mut session, &pipeline, &["kept/frame"], &["kept/frame"])?;
+    assert_eq!(answers, [Ok(vec!["m".to_owned()])]);
     assert_eq!(passed("left out, whole"), 3);
     Ok(())
 }

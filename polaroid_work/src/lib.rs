@@ -8,6 +8,7 @@ mod child;
 mod collector;
 mod facts;
 mod known;
+mod picture;
 mod reader;
 mod serve;
 mod wire;

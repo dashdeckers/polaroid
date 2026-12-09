@@ -1111,6 +1111,49 @@ where it can be done, so a text field keeps its own keys for them.
 - *The clipboard is written to a file of the user directory and read from it again.*
   #example("gui/clipboard.rs", "the_clipboard_is_written_to_a_file_of_the_user_directory_and_read_from_it_again")
 
+== The gallery <gui-gallery>
+
+#snip("../polaroid_gui/src/catalog.rs", item("pictures"))
+#snip("../polaroid_gui/src/picture.rs", item("Picture"))
+#snip("../polaroid_gui/src/shown/gallery.rs", item("Gallery"))
+#snip("../polaroid_gui/src/card/gallery.rs", item("Message"))
+#snip("../polaroid_gui/src/editor/gallery.rs", item("gallery"), item("figure"), item("steps"), item("step"), item("pictures"))
+
+The card of a plot, laid open, shows a gallery where another card shows its table: the figure
+of one row of its frame, which has a figure in each row (@plot). Which blocks have a gallery,
+and over which column, is one function of the catalog, so a block that draws gets one by a
+line there. The frame of such a block is always asked without that column, in a Run and in
+Live, and with what Live asks each kept plot is asked too, so no row is drawn that is not
+shown (@run). The gallery then asks the runner for the figure of the row it shows (@work),
+one at a time, and the window holds the newest sixteen, each with the bytes it came as. A
+figure is a PNG, read once as it comes, or an SVG. It is drawn as large as fits into half of
+what the card has under its head, and the lines of the card scroll over it, so it stays in
+view while the form is changed. Which row a gallery shows, and whether it plays, is the
+window's own and in no file.
+
+- *A plot is collected without its pictures, and its gallery shows the figure of the first
+  row.* Before the first Run it says that there is no figure yet, of a frame of no rows that
+  none reach the plot, and while a figure is on its way that it is being drawn.
+  #example("gui/gallery.rs", "a_plot_is_collected_without_its_pictures_and_its_gallery_shows_the_figure_of_the_first_row")
+- *The slider shows another row, and a row that cannot be drawn says why in the figure's
+  place,* while its neighbours draw. A figure that is held is not asked for again, and one
+  that is on its way is asked for once.
+  #example("gui/gallery.rs", "the_slider_of_a_gallery_shows_another_row_and_one_that_cannot_be_drawn_says_why")
+- *A figure of an older file is shown faded until the next Run draws it anew,* as the rows of
+  a table are: in Manual nothing a gallery shows changes before Run.
+  #example("gui/gallery.rs", "a_figure_of_an_older_file_is_shown_faded_until_the_next_run_draws_it_anew")
+- *A gallery that plays steps once the figure shown came, and from the last row to the
+  first.* The editor says which gallery waits at which row; the program waits `PACE` and
+  tells it, and a wait that was begun for another row changes nothing. So Play never runs
+  ahead of the runner.
+  #example("gui/gallery.rs", "a_gallery_that_plays_steps_once_the_figure_shown_came_and_from_the_last_row_to_the_first")
+- *The figure shown is saved as the bytes that came, under the id and the row of its node:*
+  the bytes a Run writes. The program asks the system's dialog where, and what could not be
+  written is said at the foot.
+  #example("gui/gallery.rs", "the_figure_shown_is_saved_as_the_bytes_that_came_under_the_id_and_the_row_of_its_node")
+- *The newest figure held of a plot lies on its plate, also once the card is a tile.*
+  #example("gui/gallery.rs", "the_newest_figure_held_of_a_plot_lies_on_its_plate_also_once_the_card_is_a_tile")
+
 == The glass <gui-glass>
 
 #snip("../polaroid_gui/src/catalog.rs", item("CATEGORIES"), item("category"), item("color"))

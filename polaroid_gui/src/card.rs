@@ -3,6 +3,7 @@
 pub mod chain;
 mod controls;
 pub(crate) mod form;
+pub mod gallery;
 mod head;
 mod open;
 mod ports;
@@ -12,7 +13,7 @@ mod tile;
 
 use iced::widget::text::{Ellipsis, Wrapping};
 use iced::widget::{Button, Text, container, row, stack, text};
-use iced::{Center, Element, Fill, FillPortion, Widget, padding};
+use iced::{Center, Element, Fill, FillPortion, Size, Widget, padding};
 use polaroid_core::{FrameId, Pointer};
 use polaroid_edit::Edit;
 use polaroid_iced::Help;
@@ -41,6 +42,8 @@ pub enum Message {
     Raise,
     /// The badge of its stack was pressed twice, for its cards to be laid apart: the editor's.
     Spread,
+    /// This happened on its gallery, which is the editor's to take in.
+    Gallery(gallery::Message),
     /// This was typed into the field of its id.
     Typed(String),
     /// Enter was pressed in the field of its id.
@@ -106,7 +109,8 @@ pub fn update(
         | Message::Chain(_)
         | Message::Carry(_)
         | Message::Raise
-        | Message::Spread => {}
+        | Message::Spread
+        | Message::Gallery(_) => {}
         Message::Typed(text) => *typing = typed(None, text),
         Message::Wrote(at, text, edit) => {
             *typing = typed(Some(at), text);
@@ -169,8 +173,14 @@ fn plate<'a>(
         .align_bottom(PLATE.height)
         .padding(spacing::XS)
         .style(theme::container::section);
+    // the newest figure held of a plot lies small on its plate
+    let room = Size::new(PLATE.width - spacing::S, PLATE.height - spacing::S);
+    let thumb = card
+        .thumb
+        .as_ref()
+        .map(|thumb| container(thumb.view(room, false)).center(Fill));
     let badge = badge(card, help);
-    tags::popped(stack![plate, badge], tags, carrier, Message::Tags)
+    tags::popped(stack![plate, thumb, badge], tags, carrier, Message::Tags)
 }
 
 /// Returns one line of `written` that is cut short, as the name of a block and an id are.

@@ -75,7 +75,10 @@ impl Worker {
                 .reader
                 .copy(&frame, rows, &columns),
             Ask::Locate => self.located(),
-            Ask::Picture { .. } => Answer::Refused("no picture is drawn yet".to_owned()),
+            // the view is not drawn yet: a picture is of all its data
+            Ask::Picture {
+                frame, column, row, ..
+            } => self.picture(frame, &column, row),
         });
     }
 }

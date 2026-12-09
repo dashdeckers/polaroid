@@ -47,9 +47,11 @@ pub enum Ask {
         rows: Range<usize>,
         columns: Vec<String>,
     },
-    /// The picture of one row of a plot's frame, of the part of its data a person zoomed to.
+    /// The picture in a column of one row of a frame, as a plot's, of the part of its data a
+    /// person zoomed to.
     Picture {
         frame: FrameId,
+        column: String,
         row: usize,
         view: Option<Extent>,
     },

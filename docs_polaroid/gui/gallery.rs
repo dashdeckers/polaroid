@@ -1,0 +1,240 @@
+//! The gallery of a plot: the figure of the row shown, asked of the runner one at a time.
+
+use polaroid_gui::card::gallery::Message::{Play, Row};
+use polaroid_gui::{Command, Editor, Gallery, Key, Message, PACE, Picture, card};
+use polaroid_iced::theme::light;
+use polaroid_work::{Ask, Worker};
+use serde_json::{Value, json};
+
+use crate::iced_tests::kit::shot;
+use crate::{Result, after, answered, at_sound, document};
+
+/// Returns a file of two rows of lists and a kept plot of each, laid open; the second row
+/// cannot be drawn, as its `y` is shorter than its `x`.
+fn file() -> Value {
+    let table = json!([
+        { "x": [0.0, 1.0, 2.0], "y": [1.0, 3.0, 2.0] },
+        { "x": [0.0, 1.0, 2.0], "y": [1.0] },
+    ]);
+    let args = json!({
+        "figures": "row",
+        "layers": [{ "mark": "line", "x": { "Column": "x" }, "y": { "Column": "y" } }],
+        "width": 300, "height": 200, "format": "png",
+    });
+    let ui = at_sound(json!({ "open": true, "w": 520, "h": 520 }));
+    json!({
+        "nodes": [
+            { "id": "rows", "block": "table", "inputs": [], "args": { "rows": table },
+              "ui": { "x": 700, "y": 20 } },
+            { "id": "plot", "block": "plot", "inputs": ["rows/frame"], "args": args, "ui": ui },
+        ],
+        "keep": ["plot/frame"],
+    })
+}
+
+/// Returns the editor of `file()` after a Run, and the worker that knows the block `plot`.
+fn run() -> Result<(Editor, Worker)> {
+    let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+    editor.update(Message::Command(Command::Names));
+    let blocks = [
+        polaroid_builtins::blocks(),
+        polaroid_plot::blocks(),
+    ]
+    .concat();
+    let mut worker = Worker::new(blocks, Err("no user".to_owned()));
+    answered(&mut editor, &mut worker, asks);
+    let asks = editor.update(Message::Command(Command::Run));
+    answered(&mut editor, &mut worker, asks);
+    Ok((editor, worker))
+}
+
+/// Returns the key of the card of the plot of `editor`.
+fn plot(editor: &Editor) -> Result<Key> {
+    let keys = &editor.shown().cards;
+    Ok(*keys
+        .keys()
+        .last()
+        .ok_or("the file has cards")?)
+}
+
+/// Tells `editor` that `message` happened on the gallery of its plot: returns what it asks.
+fn tell(
+    editor: &mut Editor,
+    message: card::gallery::Message,
+) -> Result<Vec<Ask>> {
+    let on = card::Message::Gallery(message);
+    Ok(editor.update(Message::Card(plot(editor)?, on)))
+}
+
+/// Returns the gallery of the plot of `editor`.
+fn gallery(editor: &Editor) -> Result<&Gallery> {
+    let gallery = editor
+        .shown()
+        .cards
+        .values()
+        .find_map(|card| {
+            card.gallery
+                .as_ref()
+        });
+    Ok(gallery.ok_or("the plot has no gallery")?)
+}
+
+#[test]
+fn a_plot_is_collected_without_its_pictures_and_its_gallery_shows_the_figure_of_the_first_row()
+-> Result {
+    let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+    let blocks = [
+        polaroid_builtins::blocks(),
+        polaroid_plot::blocks(),
+    ]
+    .concat();
+    let mut worker = Worker::new(blocks, Err("no user".to_owned()));
+    answered(&mut editor, &mut worker, asks);
+    assert_eq!(gallery(&editor)?.rows, None);
+    let asks = editor.update(Message::Command(Command::Run));
+    let without: Vec<_> = asks
+        .iter()
+        .filter_map(|ask| match ask {
+            Ask::Collect { frames, .. } => Some(frames),
+            _ => None,
+        })
+        .flatten()
+        .map(|want| {
+            (
+                want.frame
+                    .to_string(),
+                want.without.clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        without,
+        [("plot/frame".to_owned(), vec!["plot".to_owned()])]
+    );
+    answered(&mut editor, &mut worker, asks);
+    let shown = gallery(&editor)?;
+    assert_eq!((shown.rows, shown.row, shown.is_old), (Some(2), 0, false));
+    assert!(matches!(shown.picture, Some(Ok(Picture::Pixels(_, tall))) if tall == 200.0 / 300.0));
+    Ok(())
+}
+
+#[test]
+fn the_slider_of_a_gallery_shows_another_row_and_one_that_cannot_be_drawn_says_why() -> Result {
+    let (mut editor, mut worker) = run()?;
+    after(&mut editor, |window| {
+        shot(window, &light(), "gui-gallery")?;
+        window.find("1 of 2")?;
+        Ok(())
+    })?;
+    let asks = tell(&mut editor, Row(1))?;
+    let asked = Ask::Picture {
+        frame: gallery(&editor)?
+            .frame
+            .clone(),
+        column: "plot".to_owned(),
+        row: 1,
+        view: None,
+    };
+    assert_eq!(asks, [asked]);
+    // until it comes, nothing is shown of the row, and it is asked for once
+    assert_eq!(gallery(&editor)?.picture, None);
+    assert_eq!(editor.update(Message::Command(Command::Help)), []);
+    answered(&mut editor, &mut worker, asks);
+    let why = match &gallery(&editor)?.picture {
+        Some(Err(why)) => why,
+        other => return Err(format!("the row was drawn: {other:?}").into()),
+    };
+    assert!(why.contains("lists of other lengths"), "{why}");
+    // the first row is held still, so going back to it asks nothing
+    assert_eq!(tell(&mut editor, Row(0))?, []);
+    assert!(matches!(gallery(&editor)?.picture, Some(Ok(_))));
+    Ok(())
+}
+
+#[test]
+fn a_figure_of_an_older_file_is_shown_faded_until_the_next_run_draws_it_anew() -> Result {
+    let (mut editor, mut worker) = run()?;
+    let card = editor
+        .shown()
+        .cards
+        .values()
+        .last()
+        .ok_or("the file has cards")?;
+    let asks = editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
+    answered(&mut editor, &mut worker, asks);
+    assert!(gallery(&editor)?.is_old);
+    let asks = editor.update(Message::Command(Command::Run));
+    answered(&mut editor, &mut worker, asks);
+    let shown = gallery(&editor)?;
+    assert!(!shown.is_old);
+    assert!(matches!(shown.picture, Some(Ok(Picture::Pixels(_, tall))) if tall == 0.5));
+    Ok(())
+}
+
+#[test]
+fn a_gallery_that_plays_steps_once_the_figure_shown_came_and_from_the_last_row_to_the_first()
+-> Result {
+    let (mut editor, mut worker) = run()?;
+    assert_eq!(editor.steps(), None);
+    tell(&mut editor, Play(true))?;
+    let frame = gallery(&editor)?
+        .frame
+        .clone();
+    assert!(gallery(&editor)?.is_playing && PACE.as_millis() > 0);
+    assert_eq!(editor.steps(), Some((frame.clone(), 0)));
+    // a step that is told of another row than the one shown is of an older wait
+    editor.update(Message::Stepped(frame.clone(), 1));
+    assert_eq!(gallery(&editor)?.row, 0);
+    let asks = editor.update(Message::Stepped(frame.clone(), 0));
+    assert_eq!((gallery(&editor)?.row, editor.steps()), (1, None));
+    answered(&mut editor, &mut worker, asks);
+    assert_eq!(editor.steps(), Some((frame.clone(), 1)));
+    editor.update(Message::Stepped(frame.clone(), 1));
+    assert_eq!(gallery(&editor)?.row, 0);
+    tell(&mut editor, Play(false))?;
+    assert_eq!(editor.steps(), None);
+    Ok(())
+}
+
+#[test]
+fn the_figure_shown_is_saved_as_the_bytes_that_came_under_the_id_and_the_row_of_its_node() -> Result
+{
+    let (mut editor, mut worker) = run()?;
+    let (name, bytes) = editor
+        .figure(plot(&editor)?)
+        .ok_or("the gallery shows a figure")?;
+    assert_eq!(name, "plot-1.png");
+    assert!(bytes.starts_with(b"\x89PNG"));
+    // a row that cannot be drawn has no figure to save
+    let asks = tell(&mut editor, Row(1))?;
+    answered(&mut editor, &mut worker, asks);
+    assert_eq!(editor.figure(plot(&editor)?), None);
+    Ok(())
+}
+
+#[test]
+fn the_newest_figure_held_of_a_plot_lies_on_its_plate_also_once_the_card_is_a_tile() -> Result {
+    let (mut editor, _) = run()?;
+    let card = |editor: &Editor| {
+        let cards = &editor.shown().cards;
+        cards
+            .values()
+            .last()
+            .cloned()
+            .ok_or("the file has cards")
+    };
+    let open = card(&editor)?;
+    assert!(open.thumb.is_some());
+    editor.update(Message::Edit(open.set("/ui/open", false)));
+    let tile = card(&editor)?;
+    assert!(
+        tile.gallery
+            .is_none()
+            && tile.thumb == open.thumb
+    );
+    after(&mut editor, |window| {
+        shot(window, &light(), "gui-gallery-tile")?;
+        Ok(())
+    })?;
+    Ok(())
+}

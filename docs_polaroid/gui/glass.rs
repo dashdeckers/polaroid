@@ -59,6 +59,7 @@ fn the_glass_lists_the_tags_of_the_file_then_the_categories_of_blocks_then_the_r
         "Filter",
         "Reshape",
         "Notes",
+        "Plots",
         "Other",
     ];
     let roles = [
@@ -160,8 +161,8 @@ fn the_glass_is_lit_while_a_mark_is_ticked_and_its_menu_opens_at_a_press_and_clo
 -> Result {
     let (mut editor, _) = opened(marked())?;
     let scheme = Scheme::of(&light());
-    // the glass is in the lower right corner of the window, and its first tick 276 over it
-    let (glass, first) = ((774.0, 574.0), (663.0, 298.0));
+    // the glass is in the lower right corner of the window, and its first tick 298 over it
+    let (glass, first) = ((774.0, 574.0), (663.0, 276.0));
     let is_lit = |editor: &Editor| -> Result<bool> {
         let drawn = shot(&mut simulator(editor.view()), &light(), "gui-glass-lit")?;
         Ok(is_alike(

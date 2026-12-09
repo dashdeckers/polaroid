@@ -114,7 +114,8 @@ fn the_columns_of_a_frame_asked_without_some_are_checked_against_the_rest() -> R
 }
 
 #[test]
-fn kept_frames_are_collected_whole_whatever_is_left_out_below() -> Result {
+fn a_kept_frame_is_collected_whole_for_what_is_below_it_and_not_kept_when_asked_less_a_column()
+-> Result {
     let pipeline = crate::checked_file(json!({ "nodes": [
         node("rows", "rows", json!([]), json!({ "columns": { "m": [1, 2, 3], "n": [1, 2, 3] } })),
         node("kept", "tally", json!(["rows/frame"]), json!({ "name": "without, kept" })),
@@ -134,13 +135,7 @@ fn kept_frames_are_collected_whole_whatever_is_left_out_below() -> Result {
     let (rows, levels) = without(&pipeline, &[frame("kept/frame")?], &["n"], &HashMap::new())?;
     assert_eq!(
         (names(&rows), names(&levels)),
-        (
-            vec![vec!["m".to_owned()]],
-            vec![vec![
-                "m".to_owned(),
-                "n".to_owned()
-            ]]
-        )
+        (vec![vec!["m".to_owned()]], Vec::new())
     );
     Ok(())
 }

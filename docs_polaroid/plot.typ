@@ -44,7 +44,8 @@ frame without `plot`.
 - *A row that cannot be drawn fails the run,* and Polars' text names the row and the channel,
   for now, since a fault only crosses Polars as text.
   #example("plot/run.rs", "a_row_that_cannot_be_drawn_fails_the_run_with_its_row_and_its_channel")
-- *The runner collects a plot's frame without `plot` and draws no picture;* a frame below the
+- *The runner collects a plot's frame without `plot` and draws no picture,* kept or not (@run);
+  the window then asks for the picture of the one row it shows (@work, @gui-gallery). A frame below the
   plot asked in the same collect draws every picture, and one that cannot be drawn fails that
   collect.
   #example("plot/run.rs", "the_runner_collects_a_plot_frame_without_plot_and_draws_no_picture")

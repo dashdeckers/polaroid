@@ -90,7 +90,8 @@ pub fn collect(
     .map(|(rows, _)| rows)
 }
 
-/// Collects as `collect` does from `kept`, less the columns of `without`, answering as `run_with`.
+/// Collects as `collect` does from `kept`, less the columns of `without`, answering as `run_with`:
+/// a kept frame that is asked less a column is not kept.
 pub fn collect_with(
     pipeline: &Pipeline,
     frames: &[FrameId],
@@ -99,7 +100,19 @@ pub fn collect_with(
     each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
 ) -> Result<(Vec<DataFrame>, bool), Fault> {
     let frames = led(pipeline, frames)?;
-    let kept = self::kept::kept(pipeline, pipeline.levels(&frames, kept), kept, each)?;
+    // a kept frame asked less a column is not kept by this collect, so that nothing computes
+    // the column: it is collected with the rest, and what reads it is planned through it
+    let is_whole = |frame: &FrameId| {
+        without
+            .get(frame)
+            .is_none_or(Vec::is_empty)
+    };
+    let mut levels = pipeline.levels(&frames, kept);
+    levels
+        .iter_mut()
+        .for_each(|level| level.retain(is_whole));
+    levels.retain(|level| !level.is_empty());
+    let kept = self::kept::kept(pipeline, levels, kept, each)?;
     checked(pipeline, &frames, without, &kept)
 }
 

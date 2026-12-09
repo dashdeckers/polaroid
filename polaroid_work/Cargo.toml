@@ -33,6 +33,8 @@ features = ["ipc", "json", "lazy", "serde-lazy"]
 # the tests open files with the built-in blocks and the library of `polaroid_utils` as a plugin
 [dev-dependencies]
 polaroid_builtins = { path = "../polaroid_builtins" }
+# a picture is asked of the frame of a plot
+polaroid_plot = { path = "../polaroid_plot" }
 polaroid_utils = { path = "../polaroid_utils" }
 schemars = "1.2"
 
