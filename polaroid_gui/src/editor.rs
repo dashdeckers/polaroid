@@ -9,9 +9,10 @@ mod message;
 mod open;
 mod select;
 mod show;
+mod stack;
 mod view;
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -26,7 +27,7 @@ pub use self::message::Message;
 use self::message::{LEAST, STEP};
 use crate::canvas::menu;
 use crate::card::{self, Instruction, Typing};
-use crate::{Canvas, File, Key, Keys, Shown, Told, Undo, glass, sidebar, tags};
+use crate::{Chosen, File, Key, Keys, Shown, Told, Undo, glass, sidebar, tags};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -72,10 +73,9 @@ pub struct Editor {
     menu: Option<(Point, Point)>,
     /// The cards a person selected, which go along with one of them and take a command together.
     selected: BTreeSet<Key>,
-    /// What the canvas shows: the file, or a group.
-    canvas: Canvas,
-    /// The frames kept inside group cards, which the file cannot keep: gone with the window.
-    ticked: HashSet<FrameId>,
+    /// Which canvas is shown, what is ticked inside group cards and which cards are on top of
+    /// their stacks: gone with the window.
+    chosen: Chosen,
 }
 
 impl Editor {
@@ -154,7 +154,7 @@ impl Editor {
                 return asks;
             }
             Message::Show(canvas) | Message::Sidebar(sidebar::Message::Show(canvas)) => {
-                (self.canvas, self.menu) = (canvas, None);
+                (self.chosen.canvas, self.menu) = (canvas, None);
             }
             Message::Sidebar(message) => {
                 self.gripped(&message);
@@ -176,6 +176,9 @@ impl Editor {
                     asks.extend(self.run());
                 }
             }
+            Message::Stack(key, on) => self.stack(key, on),
+            Message::Card(key, card::Message::Raise) => self.next(key),
+            Message::Card(key, card::Message::Spread) => self.spread(key),
             Message::Card(key, message) => {
                 // a card that is gone by the time its message comes says nothing
                 let card = self

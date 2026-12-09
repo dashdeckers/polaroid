@@ -11,7 +11,7 @@ mod table;
 mod tile;
 
 use iced::widget::text::{Ellipsis, Wrapping};
-use iced::widget::{Button, Text, container, row, text};
+use iced::widget::{Button, Text, container, row, stack, text};
 use iced::{Center, Element, Fill, FillPortion, Widget, padding};
 use polaroid_core::{FrameId, Pointer};
 use polaroid_edit::Edit;
@@ -20,7 +20,7 @@ use polaroid_iced::table::Asked;
 use polaroid_iced::theme::{self, font, size, spacing};
 use polaroid_work::Ask;
 
-use self::controls::kept;
+use self::controls::{badge, kept};
 pub use self::form::{Looks, form};
 use self::open::open;
 use self::tile::tile;
@@ -37,6 +37,10 @@ pub enum Message {
     Edit(Edit),
     /// This frame of it is kept from now, or let go.
     Keep(FrameId, bool),
+    /// The badge of its stack was pressed, for the next card to come up: the editor's to do.
+    Raise,
+    /// The badge of its stack was pressed twice, for its cards to be laid apart: the editor's.
+    Spread,
     /// This was typed into the field of its id.
     Typed(String),
     /// Enter was pressed in the field of its id.
@@ -97,7 +101,12 @@ pub fn update(
             }));
         }
         // a copy and the row of a plot come with later steps, and the rest is the editor's
-        Message::Asked(_) | Message::Tags(_) | Message::Chain(_) | Message::Carry(_) => {}
+        Message::Asked(_)
+        | Message::Tags(_)
+        | Message::Chain(_)
+        | Message::Carry(_)
+        | Message::Raise
+        | Message::Spread => {}
         Message::Typed(text) => *typing = typed(None, text),
         Message::Wrote(at, text, edit) => {
             *typing = typed(Some(at), text);
@@ -138,10 +147,12 @@ pub fn view<'a>(
 }
 
 /// Returns the plate of `card`, which stands at the same place on its tile and laid open: in
-/// its corner a dot for each tag, and under it the picker of them at a right press.
+/// its corner a dot for each tag, and under it the picker of them at a right press. The plate
+/// of the card on top of a stack has the badge of the stack in its other corner.
 fn plate<'a>(
     card: &'a Card,
     tags: Tags<'a>,
+    help: Help,
 ) -> Element<'a, Message> {
     let carrier = Carrier::Node(card.spot.clone());
     let own = carrier.tags(tags.document);
@@ -158,7 +169,8 @@ fn plate<'a>(
         .align_bottom(PLATE.height)
         .padding(spacing::XS)
         .style(theme::container::section);
-    tags::popped(plate, tags, carrier, Message::Tags)
+    let badge = badge(card, help);
+    tags::popped(stack![plate, badge], tags, carrier, Message::Tags)
 }
 
 /// Returns one line of `written` that is cut short, as the name of a block and an id are.

@@ -31,6 +31,8 @@ pub enum Message {
     Menu(menu::Message),
     /// The canvas shows this from now.
     Show(Canvas),
+    /// The first card rested on the second, which is of its kind, and was let go there.
+    Stack(Key, Key),
     /// These cards are the selected ones now.
     Selected(Vec<Key>),
     /// Something happened to what the cursor carries.

@@ -27,12 +27,13 @@ mod says;
 mod select;
 mod shown;
 mod sidebar;
+mod stack;
 mod tags;
 mod token;
 mod undo;
 mod value;
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::VecDeque;
 use std::error::Error;
 use std::sync::Arc;
 
@@ -40,7 +41,7 @@ use iced_test::Simulator;
 use polaroid_core::Document;
 use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::GAP;
-use polaroid_gui::{Canvas, Command, Editor, Keys, Message, Shown, Told};
+use polaroid_gui::{Chosen, Command, Editor, Keys, Message, Shown, Told};
 use polaroid_work::{Answer, Ask, Check, Known, Worker};
 use polars::VERSION;
 use serde_json::{Value, json};
@@ -127,14 +128,7 @@ fn shown(fields: Value) -> Result<Shown> {
         check: Some(check),
         ..Told::default()
     };
-    Ok(Shown::new(
-        &document,
-        &Canvas::File,
-        &HashSet::new(),
-        &keys,
-        &told,
-        0,
-    ))
+    Ok(Shown::new(&document, &Chosen::default(), &keys, &told, 0))
 }
 
 /// Returns a table of three rows as the node `id`, with what `ui` says of it.

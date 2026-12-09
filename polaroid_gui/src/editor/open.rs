@@ -47,8 +47,7 @@ impl Editor {
             board: View::default(),
             menu: None,
             selected: Default::default(),
-            canvas: Default::default(),
-            ticked: Default::default(),
+            chosen: Default::default(),
         };
         editor.show();
         let asks = iter::once(editor.opens()).chain(editor.ask());

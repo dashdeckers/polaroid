@@ -110,7 +110,7 @@ impl Editor {
         };
         let fault = holes.and_then(|holes| holes.as_ref().err());
         let crumbs = canvas::crumbs::view(
-            &self.canvas,
+            &self.chosen.canvas,
             &self.document,
             known,
             self.file.stem(),

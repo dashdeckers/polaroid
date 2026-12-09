@@ -41,6 +41,10 @@ pub struct Card {
     pub table: Option<Table>,
     /// The canvas of the group it stands for; none for the card of a block.
     pub opens: Option<Canvas>,
+    /// The number of its kind, which the cards it stacks with share; a note has none.
+    pub kind: Option<usize>,
+    /// How many cards lie at its place as one stack, itself among them.
+    pub stack: usize,
 }
 
 impl Card {
@@ -60,6 +64,7 @@ impl Card {
         let (known, check) = (told.known.as_ref(), told.check.as_ref());
         let (inputs, outputs) = ports(node, given.nodes, document, known);
         let path = given
+            .chosen
             .canvas
             .path(&node.id);
         let check = check.zip(path.as_ref());
@@ -152,6 +157,8 @@ impl Card {
             table,
             // by its path where it has one, so that what the workers told of its nodes is shown
             opens: is_group.then(|| path.map_or_else(name, Canvas::Inside)),
+            kind: None,
+            stack: 1,
         }
     }
 

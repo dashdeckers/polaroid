@@ -110,12 +110,13 @@ a worker on the test's own thread, or with none.
 
 == An edit
 
-#snip("../polaroid_gui/src/editor/file.rs", item("edit"))
+#snip("../polaroid_gui/src/editor/file.rs", item("make"))
 #snip("../polaroid_gui/src/editor/ask.rs", item("ask"))
 #snip("../polaroid_gui/src/told.rs", item("around"))
 
-The file changes one way: a part of the window tells an `Edit` (@edit), and `edit` applies it
-to a copy, which replaces the document whole. The keys follow where the nodes went. An edit of
+The file changes one way: a part of the window tells an `Edit` (@edit), and `make` applies it
+to a copy, which replaces the document whole. What a person does to a card goes through
+`edit` first, which makes of it what the cards of a stack share (@gui-stacks). The keys follow where the nodes went. An edit of
 `ui` alone, such as a move, is read by no check, so it does not count in `revision` and nothing
 is asked for it. What surrounds the file, by which an edit is judged, is made from what the
 worker knows; until it told, nothing surrounds it.
@@ -600,7 +601,7 @@ a value of a form, a wire, a card moved, laid open or removed. A Run, a Save and
 are no edits and are not undone.
 
 - *Undo brings back the file before the newest edit, and redo the edit again.*
-  #snip("../polaroid_gui/src/editor/file.rs", item("edit"))
+  #snip("../polaroid_gui/src/editor/file.rs", item("make"))
   #snip("../polaroid_gui/src/editor/command.rs", item("go"))
   #example("gui/undo.rs", "undo_brings_back_the_file_before_the_newest_edit_and_redo_the_edit_again")
 - *The file that undo brings back is checked anew,* as one never seen: what was told of it
@@ -1011,7 +1012,7 @@ here, which have keys alone. A plain key is a command only while no field has th
 #snip("../polaroid_gui/src/editor/select.rs", item("keep"))
 
 The canvas shows one list of nodes: the file's own, or a group's. Which one is the window's
-own to know, a `Canvas`, and all else follows from it when `Shown` is made: the list, the
+own to know, a `Canvas` (kept in `Chosen`, @gui-stacks), and all else follows from it when `Shown` is made: the list, the
 cards, and the path of each node, by which the workers told of it. The inside of a group card
 is the group as it stands under that card, `t/first` for the node `first` of the group that
 `t` stands for; a group shown by its name alone has no path, and no worker tells of its
@@ -1045,6 +1046,35 @@ canvas.
 - *A group a plugin brings is shown under its card, and no edit changes it:* why not is said
   at the foot. Its nodes get keys when they are first shown, as no edit tells of them.
   #example("gui/group.rs", "a_group_a_plugin_brings_is_shown_under_its_card_and_no_edit_changes_it")
+
+== Stacks <gui-stacks>
+
+#snip("../polaroid_gui/src/shown/stacks.rs", item("kinds"), item("stacks"))
+#snip("../polaroid_gui/src/editor/stack.rs", item("stacked"), item("stack"), item("spread"))
+
+Cards of one block and the same args that lie at the very same place are a stack, found
+when `Shown` is made. A stack is one card to the board, known by the first of its cards as
+the nodes stand, so what the board keeps of it stays while another card comes to the top; it
+shows the card on top, and the wires of all its cards end at it. A note stacks with nothing.
+Which card is on top is the window's own to know, with the canvas and the ticks, in `Chosen`.
+
+- *A card rested on one of its kind and let go there lies on it as a stack with a badge.*
+  The board asks whether the two stack while one is dragged (@iced), and the card takes the
+  place, the size and the open of the other, as do the cards stacked with it already. It is
+  the one on top. A card of another kind is moved there and no more.
+  #example("gui/stack.rs", "a_card_rested_on_one_of_its_kind_and_let_go_there_lies_on_it_as_a_stack_with_a_badge")
+- *A move, an open and an edit of the args go to every card of a stack,* as does a resize:
+  every edit a person makes goes through `stacked`, which makes a put into the args, the
+  place, the size or the open of a stacked card for each card of its stack, so no view knows
+  of stacks.
+  #example("gui/stack.rs", "a_move_an_open_and_an_edit_of_the_args_go_to_every_card_of_a_stack")
+- *A stop and a delete go to the card on top of a stack alone,* as do a wire, a rename, a
+  tick and a tag.
+  #example("gui/stack.rs", "a_stop_and_a_delete_go_to_the_card_on_top_of_a_stack_alone")
+- *A press on the badge brings the next card up, and a double press lays the cards apart:*
+  each a step right of and below the one before, the one on top where the stack was. The
+  badge is no button, as a button would keep the second press from the area that tells it.
+  #example("gui/stack.rs", "a_press_on_the_badge_brings_the_next_card_up_and_a_double_press_lays_the_cards_apart")
 
 == The glass <gui-glass>
 

@@ -16,16 +16,21 @@ impl Editor {
         &self.selected
     }
 
-    /// Returns the selected cards, in the order their nodes stand.
+    /// Returns the selected cards, in the order their nodes stand: of a stack, the one on top.
     fn cards(&self) -> impl Iterator<Item = &Card> {
-        self.shown
+        let shown = &self.shown;
+        shown
             .cards
-            .iter()
-            .filter(|(key, _)| {
+            .keys()
+            .filter(|key| {
                 self.selected
                     .contains(*key)
             })
-            .map(|(_, card)| card)
+            .filter_map(|key| {
+                shown
+                    .cards
+                    .get(&shown.top(*key))
+            })
     }
 
     /// Returns the edit `command` makes of the selected cards; none where it makes none now.
@@ -99,7 +104,7 @@ impl Editor {
         frames: Vec<FrameId>,
         is_kept: bool,
     ) {
-        if self.canvas == Canvas::File {
+        if self.chosen.canvas == Canvas::File {
             let keeps = frames
                 .into_iter()
                 .map(|frame| Edit::Keep(frame, is_kept));
@@ -107,9 +112,11 @@ impl Editor {
         }
         match is_kept {
             true => self
+                .chosen
                 .ticked
                 .extend(frames),
             false => self
+                .chosen
                 .ticked
                 .retain(|frame| !frames.contains(frame)),
         }

@@ -52,6 +52,7 @@ impl Editor {
         let stopped = stopped(&self.document, &self.told);
         // what was ticked on a card that is gone since is not asked for
         let ticked = self
+            .chosen
             .ticked
             .iter()
             .filter(|frame| {

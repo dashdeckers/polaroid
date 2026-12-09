@@ -8,6 +8,7 @@ mod form;
 mod marks;
 mod places;
 mod ports;
+mod stacks;
 mod stands;
 mod table;
 mod wires;
@@ -26,19 +27,31 @@ pub use self::chip::Chip;
 pub use self::form::Form;
 use self::places::places;
 pub use self::ports::{Input, Output};
+use self::stacks::{kinds, stacks};
 pub use self::stands::Status;
 pub use self::table::Table;
 use self::wires::wires;
 use crate::{Key, Keys, Told};
 
+/// What a person chose in the window that decides what is shown, and that the file does not
+/// keep.
+#[derive(Clone, Debug, Default)]
+pub struct Chosen {
+    /// What the canvas shows: the file, or a group.
+    pub canvas: Canvas,
+    /// The frames kept inside group cards, which the file cannot keep.
+    pub ticked: HashSet<FrameId>,
+    /// The cards brought to the top of their stacks, the last of them last.
+    pub raised: Vec<Key>,
+}
+
 /// What the cards of a canvas are made from, beside their nodes.
 #[derive(Clone, Copy)]
 struct Given<'a> {
     document: &'a Document,
-    canvas: &'a Canvas,
+    chosen: &'a Chosen,
     /// The nodes of the canvas.
     nodes: &'a [Node],
-    ticked: &'a HashSet<FrameId>,
     told: &'a Told,
     revision: u64,
 }
@@ -50,6 +63,9 @@ pub struct Shown {
     pub list: List,
     /// The cards in the order their nodes stand.
     pub cards: IndexMap<Key, Card>,
+    /// The stacks, each by the first of its cards, which is the card the board knows it by:
+    /// its cards from the one on top on.
+    pub stacks: IndexMap<Key, Vec<Key>>,
     pub wires: Vec<Wire<Key>>,
     /// The expressions and values the file places among the cards.
     pub chips: IndexMap<Name, Chip>,
@@ -64,25 +80,24 @@ pub struct Shown {
 }
 
 impl Shown {
-    /// Returns what `canvas` shows of `document` at `revision`, its nodes keyed by `keys`, by
-    /// what was `told` and with the frames `ticked` inside group cards.
+    /// Returns what the canvas that was `chosen` shows of `document` at `revision`, its nodes
+    /// keyed by `keys`, by what was `told`.
     pub fn new(
         document: &Document,
-        canvas: &Canvas,
-        ticked: &HashSet<FrameId>,
+        chosen: &Chosen,
         keys: &Keys,
         told: &Told,
         revision: u64,
     ) -> Shown {
         let known = told.known.as_ref();
-        let (list, nodes) = canvas
+        let (list, nodes) = chosen
+            .canvas
             .nodes(document, known)
             .unwrap_or_default();
         let given = Given {
             document,
-            canvas,
+            chosen,
             nodes,
-            ticked,
             told,
             revision,
         };
@@ -98,16 +113,29 @@ impl Shown {
             .enumerate()
             .zip(places(nodes))
             .map(card);
-        // each card with the tags it has through the names its node uses
+        // each card with the tags it has through the names its node uses, and with its kind
         let cards = cards
             .zip(marks::through(document, &list, nodes.len()))
-            .map(|(card, through)| Card { through, ..card });
-        let cards: IndexMap<Key, Card> = keys
+            .zip(kinds(nodes))
+            .map(|((card, through), kind)| Card {
+                through,
+                kind,
+                ..card
+            });
+        let mut cards: IndexMap<Key, Card> = keys
             .of(&list)
             .iter()
             .copied()
             .zip(cards)
             .collect();
+        let stacks = stacks(&cards, &chosen.raised);
+        for stack in stacks.values() {
+            for key in stack {
+                if let Some(card) = cards.get_mut(key) {
+                    card.stack = stack.len();
+                }
+            }
+        }
         let frames = cards
             .values()
             .flat_map(|card| &card.outputs)
@@ -131,6 +159,7 @@ impl Shown {
                 .map(|(name, expr)| (name.clone(), Form::chained(&told.methods, expr)))
                 .collect(),
             cards,
+            stacks,
             list,
             foot: wrong(told, revision),
         }

@@ -36,7 +36,7 @@ impl Editor {
             Command::Keep => self
                 .shows()
                 .is_some(),
-            Command::Leave => self.canvas != Canvas::File,
+            Command::Leave => self.chosen.canvas != Canvas::File,
             _ => true,
         }
     }
@@ -105,10 +105,12 @@ impl Editor {
                 };
             }
             Command::SelectAll => {
-                self.selected = self
-                    .shown
+                let shown = &self.shown;
+                let drawn = shown
                     .cards
                     .keys()
+                    .filter(|key| shown.base(**key) == **key);
+                self.selected = drawn
                     .copied()
                     .collect();
             }
@@ -117,7 +119,12 @@ impl Editor {
                     self.keep(frames, !is_kept);
                 }
             }
-            Command::Leave => self.canvas = self.canvas.out(),
+            Command::Leave => {
+                self.chosen.canvas = self
+                    .chosen
+                    .canvas
+                    .out()
+            }
             // what is left is of the selected cards, and `takes` said that it makes an edit
             command => {
                 if let Some(edit) = self.of_selected(command) {

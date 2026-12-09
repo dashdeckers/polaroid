@@ -77,9 +77,21 @@ pub fn view<'a>(
                 peek::hue(tags.document, name, scheme),
             )
         });
+    // a stack is one card to the board, by the first of its cards, and shows the one on top
+    let on_top = move |key: Key| {
+        let top = shown.top(key);
+        Some((
+            top,
+            shown
+                .cards
+                .get(&top)?,
+        ))
+    };
     let cards = shown
         .cards
-        .iter()
+        .keys()
+        .filter(|key| shown.base(**key) == **key)
+        .filter_map(move |key| Some((key, on_top(*key)?.1)))
         .map(move |(key, facts)| {
             let mut marks = glass.rings(facts, tags.document);
             let using = peeked
@@ -111,14 +123,7 @@ pub fn view<'a>(
     let content = move |lies: &Lies| {
         let card = lies
             .key()
-            .and_then(|key| {
-                Some((
-                    key,
-                    shown
-                        .cards
-                        .get(&key)?,
-                ))
-            })
+            .and_then(on_top)
             .map(|(key, facts)| {
                 let typed = typing
                     .as_ref()
@@ -142,16 +147,14 @@ pub fn view<'a>(
     let of = move |lies: Lies, edit: &dyn Fn(&Card) -> Edit| {
         let card = lies
             .key()
-            .and_then(|key| {
-                shown
-                    .cards
-                    .get(&key)
-            });
-        Message::Edit(card.map_or_else(nothing, edit))
+            .and_then(on_top);
+        Message::Edit(card.map_or_else(nothing, |(_, card)| edit(card)))
     };
+    // the wires of every card of a stack end at the one card drawn for it
+    let end = |(key, port): (Key, usize)| (Lies::Card(shown.base(key)), port);
     let wire = |wire: &Wire<Key>| Wire {
-        from: (Lies::Card(wire.from.0), wire.from.1),
-        to: (Lies::Card(wire.to.0), wire.to.1),
+        from: end(wire.from),
+        to: end(wire.to),
     };
     board(cards.chain(chips), content)
         .id(BOARD)
@@ -181,18 +184,20 @@ pub fn view<'a>(
         .on_double_press(move |lies| {
             let card = lies
                 .key()
-                .and_then(|key| {
-                    shown
-                        .cards
-                        .get(&key)
-                });
-            match (lies, card.and_then(|card| card.opens.clone())) {
+                .and_then(on_top);
+            match (lies, card.and_then(|(_, card)| card.opens.clone())) {
                 (Lies::Chip(name), _) => Message::Sidebar(sidebar::Message::Toggle(name)),
                 (_, Some(canvas)) => Message::Show(canvas),
                 (lies, None) => of(lies, &|card| card.set("/ui/open", !card.is_open)),
             }
         })
         .on_wire(move |wire| Message::Edit(wired(shown, &wire).unwrap_or_else(nothing)))
+        // two cards stack where they are of one kind, which a note is not
+        .on_stack(move |lies, on| {
+            let (key, on) = (on_top(lies.key()?)?, on_top(on.key()?)?);
+            let is_alike = key.1.kind.is_some() && key.1.kind == on.1.kind;
+            is_alike.then_some(Message::Stack(key.0, on.0))
+        })
         .on_menu(|at, among| Message::Menu(menu::Message::At(Some((at, among)))))
         .on_unwire(move |key, input| {
             of(key, &|card| {

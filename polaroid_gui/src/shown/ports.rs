@@ -42,6 +42,7 @@ impl Output {
                 .contains(path);
             keeps
                 || given
+                    .chosen
                     .ticked
                     .contains(path)
         };

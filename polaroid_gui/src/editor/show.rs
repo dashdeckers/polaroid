@@ -11,7 +11,7 @@ impl Editor {
 
     /// Returns what the canvas shows: the file, or a group.
     pub fn canvas(&self) -> &Canvas {
-        &self.canvas
+        &self.chosen.canvas
     }
 
     /// Returns the glass, which says what it rings each card by.
@@ -28,26 +28,36 @@ impl Editor {
         // a canvas whose card or group is gone gives way to the nearest out of it that is left
         let (list, nodes) = loop {
             match self
+                .chosen
                 .canvas
                 .nodes(&self.document, known)
             {
                 Some(shown) => break shown,
-                None => self.canvas = self.canvas.out(),
+                None => {
+                    self.chosen.canvas = self
+                        .chosen
+                        .canvas
+                        .out()
+                }
             }
         };
         self.keys
             .know(&list, nodes.len());
         self.shown = Shown::new(
             &self.document,
-            &self.canvas,
-            &self.ticked,
+            &self.chosen,
             &self.keys,
             &self.told,
             self.revision,
         );
-        // a card that is gone is selected no more
-        let cards = &self.shown.cards;
+        // a card that is gone, or under another in a stack, is selected no more
+        let shown = &self.shown;
         self.selected
-            .retain(|key| cards.contains_key(key));
+            .retain(|key| {
+                shown
+                    .cards
+                    .contains_key(key)
+                    && shown.base(*key) == *key
+            });
     }
 }

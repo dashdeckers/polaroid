@@ -53,14 +53,16 @@ pub fn wired(
     wire: &Wire<Lies>,
 ) -> Option<Edit> {
     let ((from, output), (to, input)) = (&wire.from, &wire.to);
-    let frame = &shown
-        .cards
-        .get(&from.key()?)?
+    // of a stack it is the card on top that is wired
+    let card = |lies: &Lies| {
+        shown
+            .cards
+            .get(&shown.top(lies.key()?))
+    };
+    let frame = &card(from)?
         .outputs
         .get(*output)?
         .frame;
-    let to = shown
-        .cards
-        .get(&to.key()?)?;
+    let to = card(to)?;
     Some(to.put(&format!("/inputs/{input}"), Some(json!(frame))))
 }

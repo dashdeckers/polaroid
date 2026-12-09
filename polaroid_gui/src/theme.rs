@@ -31,6 +31,8 @@ pub mod tile {
     pub const EDGE: f32 = 20.0;
     pub const BESIDE: f32 = 80.0;
     pub const BELOW: f32 = 40.0;
+    /// How far apart the cards of a stack are laid when it is spread: they overlap.
+    pub const SPREAD: f32 = 40.0;
     /// The room around what a tile holds, and between its plate and the column of its controls.
     pub const PAD: f32 = spacing::M;
     pub const GAP: f32 = spacing::S;

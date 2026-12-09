@@ -133,7 +133,7 @@ impl Editor {
     }
 
     /// Makes `edit`, the one way the file changes; one that is refused is said and changes nothing.
-    pub(super) fn edit(
+    pub(super) fn make(
         &mut self,
         edit: &Edit,
     ) {
