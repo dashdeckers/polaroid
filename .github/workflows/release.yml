@@ -61,6 +61,16 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev
 
+      # as the release profile builds them, one crate of Polars needs 10 GB and the link of the
+      # program 14 GB, beside what else is built then: more than the 16 GB of the runner
+      - name: Add swap
+        if: runner.os == 'Linux'
+        run: |
+          sudo fallocate -l 16G /mnt/swap
+          sudo chmod 600 /mnt/swap
+          sudo mkswap /mnt/swap
+          sudo swapon /mnt/swap
+
       # the whole workspace, so that Polars is built once, as it is on a person's machine
       - name: Build
         run: cargo build --release --locked --workspace --target ${{ matrix.target }}
