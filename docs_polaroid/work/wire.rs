@@ -1,7 +1,19 @@
 //! The wire: a message as bytes, and back.
 
 use polaroid_core::{Fault, FrameId, Stage, State};
-use polaroid_work::{Answer, Ask, Check, Extent, Found, Message, Rows, Want, receive, send};
+use polaroid_work::{
+    Answer,
+    Ask,
+    Check,
+    Extent,
+    Found,
+    Message,
+    Picture,
+    Rows,
+    Want,
+    receive,
+    send,
+};
 use polars::prelude::*;
 use serde_json::json;
 
@@ -140,6 +152,38 @@ fn rows_travel_beside_their_answer_as_arrow_and_arrive_as_they_were() -> Result 
 }
 
 #[test]
+fn the_bytes_of_a_picture_travel_beside_their_answer_as_they_are() -> Result {
+    let picture = |bytes| {
+        Ok::<_, Box<dyn std::error::Error>>(Answer::Picture(Picture {
+            revision: 7,
+            frame: frame()?,
+            row: 2,
+            view: None,
+            bytes,
+            hover: None,
+        }))
+    };
+    let (mut drawn, mut wire) = (picture(Ok(vec![0, 255, 7]))?, Vec::new());
+    send(&mut wire, &mut drawn)?;
+    // the head says no byte, the three follow it after their length, and what was sent is whole
+    let head = usize::try_from(u64::from_le_bytes(wire[8..16].try_into()?))?;
+    assert!(std::str::from_utf8(&wire[16..16 + head])?.contains(r#""bytes":{"Ok":[]}"#));
+    assert_eq!(
+        wire[16 + head..],
+        [
+            3, 0, 0, 0, 0, 0, 0, 0, 0, 255, 7
+        ]
+    );
+    assert_eq!(drawn, picture(Ok(vec![0, 255, 7]))?);
+    assert_eq!(receive::<Answer>(&mut wire.as_slice())?, Some(drawn));
+    // a row that cannot be drawn says why in the head, and nothing follows it
+    let refused = picture(Err("no rows".to_owned()))?;
+    let wire = sent(refused.clone())?;
+    assert_eq!(receive::<Answer>(&mut wire.as_slice())?, Some(refused));
+    Ok(())
+}
+
+#[test]
 fn messages_follow_one_another_and_a_stream_that_ends_between_two_ends_them() -> Result {
     let mut stream = sent(Ask::Locate)?;
     stream.extend(sent(Ask::Rows {
@@ -172,7 +216,7 @@ fn a_message_cut_short_and_rows_where_none_belong_are_refused_with_what_is_wrong
             length - 5
         )
     );
-    // a question carries no rows, and a page of rows does not come without them
+    // a question carries nothing, and a page of rows does not come without them
     let mut stray = sent(Ask::Locate)?;
     let longer = (stray.len() as u64).to_le_bytes();
     stray[..8].copy_from_slice(&longer);
@@ -180,7 +224,7 @@ fn a_message_cut_short_and_rows_where_none_belong_are_refused_with_what_is_wrong
     let why = receive::<Ask>(&mut stray.as_slice()).err();
     assert_eq!(
         why.as_deref(),
-        Some("rows came with a message that carries none")
+        Some("more came with a message than it carries")
     );
     let head = br#"{"Rows":{"revision":7,"frame":"n1/frame","from":40}}"#;
     let mut bare = ((head.len() + 8) as u64)

@@ -36,11 +36,16 @@ frame of ten million rows costs a window what one page costs.
 )
 
 A message is a length of eight bytes, little endian, then its parts, each after its own length:
-its head as JSON, and the rows it carries as Arrow IPC. Only a page of rows carries rows.
+its head as JSON, and what it carries beside it: a page of rows its rows as Arrow IPC, a
+picture its bytes as they are.
 
 - *Rows travel beside their answer as Arrow, and arrive as they were.* The head is JSON without
   them, so a frame is never written as text.
   #example("work/wire.rs", "rows_travel_beside_their_answer_as_arrow_and_arrive_as_they_were")
+- *The bytes of a picture travel beside their answer as they are.* JSON writes a byte as a
+  number, so a picture in the head was three and a half times its size and took longer to
+  write and read than to draw.
+  #example("work/wire.rs", "the_bytes_of_a_picture_travel_beside_their_answer_as_they_are")
 - *Messages follow one another, and a stream that ends between two ends them:* `receive` returns
   none, which is how a worker learns that the window is gone, and a window that a worker is.
   #example("work/wire.rs", "messages_follow_one_another_and_a_stream_that_ends_between_two_ends_them")
