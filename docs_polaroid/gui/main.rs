@@ -18,6 +18,7 @@ mod glass;
 mod group;
 mod kernel;
 mod keys;
+mod live;
 mod log;
 mod menu;
 mod mode;
