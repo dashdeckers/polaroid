@@ -88,6 +88,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          prerelease: ${{ contains(github.ref_name, '-') }}
           body: |
             Unpack the archive for your system and run `polaroid --help` in it. The plugin `utils` is in `plugins` beside the program; your own plugins go into `~/.polaroid/plugins`.
 
