@@ -109,13 +109,14 @@ beside its manifest:
   [`zink_testkit`], [none; it is not published],
 )
 
-*Three notices are missing*, and adding them is a follow-up:
+`LICENSE-d3` carries three notices more, for code and tables that are not d3's:
 
-- seaborn's palettes: `DEEP` and `COLORBLIND` in `zink_palette`, and `MUTED`, `PASTEL`, `BRIGHT`
-  and `DARK` in `zink_figure::theme::palette`;
+- seaborn's palettes, under its BSD licence: `DEEP` and `COLORBLIND` in `zink_palette`, and
+  `MUTED`, `PASTEL`, `BRIGHT` and `DARK` in `zink_figure::theme::palette`;
 - quickselect, after mourner/quickselect under the ISC licence, in `zink_d3`'s
   `array/quickselect.rs`, whose first line names it;
-- Observable Plot's hexagon, `Symbol::Hexagon` in `zink_d3`'s `shape/symbol.rs`.
+- Observable Plot's hexagon, under the ISC licence, `Symbol::Hexagon` in `zink_d3`'s
+  `shape/symbol.rs`.
 
 == What stayed in rustd3
 
@@ -143,7 +144,6 @@ None of these is a copy, so each will be its own commit.
   align: left,
   [*Follow-up*], [*Size*],
   [seaborn's four palettes from `zink_figure::theme::palette` into `zink_palette`], [90 lines; one import changes in `zink_spec`],
-  [the three missing licence texts], [seaborn, quickselect, Observable Plot],
   [unit tests out of `src`, files over 400 lines, lines over 100 characters], [measured above; each is a rewrite, not a copy],
   [the three lints of each crate root into the shared table], [if polaroid's crates pass them],
 )
