@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use polaroid_builtins::blocks;
 use polaroid_core::Registry;
-use polaroid_form::{Control, Facts, Field, Format, Look, Stands, fields, picked};
+use polaroid_form::{Choice, Control, Facts, Field, Format, Look, Stands, fields, picked};
 use serde_json::{Value, json};
 
 /// The registry of the built-in blocks, made once.
@@ -61,20 +61,19 @@ fn places(form: &[Field]) -> Vec<&str> {
 
 /// Returns the labels of the choices a control offers.
 fn offered(control: &Control) -> Vec<&str> {
-    match control {
-        Control::Choice(choices)
-        | Control::Variant(choices)
-        | Control::Ticks(choices)
-        | Control::Kind(choices, _) => choices
-            .iter()
-            .map(|choice| {
-                choice
-                    .label
-                    .as_str()
-            })
-            .collect(),
-        _ => Vec::new(),
-    }
+    let choices: &[Choice] = match control {
+        Control::Choice(choices) | Control::Variant(choices) | Control::Ticks(choices) => choices,
+        Control::Kind(kinds, _) => kinds,
+        _ => &[],
+    };
+    choices
+        .iter()
+        .map(|choice| {
+            choice
+                .label
+                .as_str()
+        })
+        .collect()
 }
 
 #[test]

@@ -1,5 +1,7 @@
 //! A form as data: its lines, the control of each, and how its value stands.
 
+use std::sync::Arc;
+
 use polaroid_core::Pointer;
 use serde::Deserialize;
 use serde_json::{Number as Json, Value};
@@ -86,7 +88,7 @@ pub enum Control {
     /// Rows of the same keys and plain cells, under any JSON: a grid of these columns.
     Grid(Vec<String>),
     /// Any of several kinds: those offered, and the one held with the control of what it holds.
-    Kind(Vec<Choice>, Option<(usize, Box<Control>)>),
+    Kind(Arc<[Choice]>, Option<(usize, Box<Control>)>),
     /// A schema the walk does not understand: the JSON as text.
     Json,
 }

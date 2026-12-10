@@ -1,15 +1,31 @@
 //! The control of a place: what its schema and the value it holds say is drawn there.
 
+use std::sync::{Arc, LazyLock};
+
 use polaroid_core::names::reference;
 use polaroid_core::schema::{is_expr, json_type};
 use serde_json::Value;
 
 use crate::choice::{choices, is_tagged};
-use crate::field::{Control, Format};
+use crate::field::{Choice, Control, Format};
 use crate::kind::{arms, columns, fits, kind, says_nothing};
 use crate::number::Number;
 use crate::pair::pair;
 use crate::schema::{drawn, start};
+
+/// The kinds offered where anything may stand, made once.
+static KINDS: LazyLock<Arc<[Choice]>> =
+    LazyLock::new(|| kinds(&Value::Null, &arms(&Value::Bool(true))));
+
+/// Returns the kind that each of `arms` offers.
+fn kinds(
+    defs: &Value,
+    arms: &[&Value],
+) -> Arc<[Choice]> {
+    arms.iter()
+        .map(|arm| kind(defs, arm))
+        .collect()
+}
 
 /// Returns the control of a place of the schema `site` that holds `held`, and its parts' schema.
 pub(crate) fn control<'a>(
@@ -27,10 +43,11 @@ pub(crate) fn control<'a>(
     match &arms(schema)[..] {
         [] => (plain(defs, schema, held), schema),
         arms => {
-            let kinds = arms
-                .iter()
-                .map(|arm| kind(defs, arm))
-                .collect();
+            // every place that takes anything offers the same kinds, and a long list has many
+            let kinds = match says_nothing(schema) {
+                true => Arc::clone(&KINDS),
+                false => kinds(defs, arms),
+            };
             let Some((at, arm)) = arms
                 .iter()
                 .enumerate()
