@@ -5,9 +5,10 @@ use std::path::Path;
 use polaroid_core::FrameId;
 use polaroid_core::registry::Writes;
 use polars::prelude::DataType;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::{Result, collected, example, frame, rows};
+use crate::blocks::registry;
 use crate::check::{checked, node, set};
 
 #[test]
@@ -80,6 +81,27 @@ fn plans_are_built_when_asked_from_the_plans_of_what_they_read() -> Result {
             Ok(vec![2, 3]),
         ]
     );
+    Ok(())
+}
+
+#[test]
+fn a_pipeline_given_more_args_of_a_node_reads_its_block_again_and_nothing_else() -> Result {
+    let some = node("some", "filter", json!(["in/frame"]));
+    let pipeline = checked(json!({ "nodes": [rows("in"), some] }))?;
+    let more = |args: Value| {
+        let args = args
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
+        pipeline.given(&registry(), &"in".into(), args)
+    };
+    let given = more(json!({ "columns": { "n": [7, 0] } })).ok_or("the block takes them")?;
+    assert_eq!(collected(&given, &["some/frame"]), [Ok(vec![7])]);
+    assert_eq!(collected(&pipeline, &["some/frame"]), [Ok(vec![1, 2, 3])]);
+    // args that its block refuses, and a node that holds no block, give none
+    assert!(more(json!({ "nope": 1 })).is_none());
+    let nowhere = pipeline.given(&registry(), &"gone".into(), Map::new());
+    assert!(nowhere.is_none());
     Ok(())
 }
 

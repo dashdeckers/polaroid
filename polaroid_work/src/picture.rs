@@ -1,7 +1,7 @@
 //! One picture of a frame that has a column of them: made for the one row asked, in the view
 //! asked, with what it says under the cursor.
 
-use std::slice;
+use std::{iter, slice};
 
 use polaroid_core::{FrameId, Pipeline};
 use polars::prelude::{AnyValue, Expr, col};
@@ -91,24 +91,16 @@ impl Worker {
     }
 
     /// Returns the pipeline of the newest collect with the node of `frame` asked to draw `view`
-    /// and to say where its points are; none for a node inside a group.
+    /// and to say where its points are; none where its block takes neither.
     fn shown(
         &self,
         frame: &FrameId,
         view: Option<Extent>,
     ) -> Option<Pipeline> {
-        let mut document = self
-            .collected
-            .document
-            .clone()?;
-        let args = document
-            .nodes
-            .iter_mut()
-            .find(|node| node.id == frame.node)?
-            .args
-            .as_object_mut()?;
-        args.insert(HOVER.to_owned(), true.into());
-        args.extend(view.map(|view| ("view".to_owned(), json!(view))));
-        Some(self.pipeline(&document))
+        let view = view.map(|view| ("view".to_owned(), json!(view)));
+        let asked = iter::once((HOVER.to_owned(), true.into())).chain(view);
+        self.collected
+            .pipeline
+            .given(&self.registry, &frame.node, asked.collect())
     }
 }

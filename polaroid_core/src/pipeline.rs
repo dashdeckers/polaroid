@@ -9,12 +9,12 @@ use std::path::{Path, PathBuf};
 use indexmap::IndexMap;
 use polars::prelude::{LazyFrame, SchemaRef};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::block::Input;
 use crate::fault::Fault;
 use crate::id::{FrameId, Name, NodeId};
-use crate::registry::{Erased, Writes};
+use crate::registry::{Erased, Registry, Writes};
 
 /// A checked document: its nodes by path, their order, and every fault found.
 #[derive(Clone, Debug, Default)]
@@ -131,6 +131,34 @@ impl Pipeline {
         id: &NodeId,
     ) -> Option<&Erased> {
         self.blocks.get(id)
+    }
+
+    /// Returns it with `more` set in the args of the node `id`: the block of that node is read
+    /// again by `registry`, and nothing else is checked again. None where the node holds no
+    /// block, or its block refuses them.
+    #[must_use]
+    pub fn given(
+        &self,
+        registry: &Registry,
+        id: &NodeId,
+        more: Map<String, Value>,
+    ) -> Option<Pipeline> {
+        let node = self.nodes.get(id)?;
+        let mut args = node.args.clone()?;
+        args.as_object_mut()?
+            .extend(more);
+        let block = registry
+            .read(&node.block, &args, &self.pipeline_directory)
+            .ok()?;
+        let mut given = self.clone();
+        *given
+            .blocks
+            .get_mut(id)? = block;
+        given
+            .nodes
+            .get_mut(id)?
+            .args = Some(args);
+        Some(given)
     }
 
     /// Returns the holes of the group `name` as the schema of an object, or why they are refused.

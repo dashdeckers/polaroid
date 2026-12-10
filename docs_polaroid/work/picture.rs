@@ -10,8 +10,8 @@ use super::{Result, Scratch, answer, collected, frame};
 /// The signature that a PNG starts with.
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
 
-/// Returns a file of two rows of lists and a plot of each; the second row cannot be drawn, as
-/// its `y` is shorter than its `x`.
+/// Returns a file of two rows of lists and a plot of each, by itself and inside a group; the
+/// second row cannot be drawn, as its `y` is shorter than its `x`.
 fn file() -> Value {
     let table = json!([
         { "x": [0.0, 1.0], "y": [1.0, 2.0] },
@@ -22,14 +22,20 @@ fn file() -> Value {
         "layers": [{ "mark": "line", "x": { "Column": "x" }, "y": { "Column": "y" } }],
         "width": 300, "height": 200, "format": "png",
     });
-    json!({ "nodes": [
+    let inside = json!({ "nodes": [
+        { "id": "rows", "block": "input" },
+        { "id": "plot", "block": "plot", "inputs": ["rows/frame"], "args": args },
+        { "id": "frame", "block": "output", "inputs": ["plot/frame"] },
+    ] });
+    json!({ "groups": { "drawn": inside }, "nodes": [
         { "id": "rows", "block": "table", "inputs": [], "args": { "rows": table } },
         { "id": "plot", "block": "plot", "inputs": ["rows/frame"], "args": args },
+        { "id": "card", "block": "drawn", "inputs": ["rows/frame"] },
     ] })
 }
 
-/// Returns a worker that knows the block `plot`, after it collected the plot of `file()`
-/// without its column of pictures.
+/// Returns a worker that knows the block `plot`, after it collected both plots of `file()`
+/// without their column of pictures.
 fn drawing(scratch: &Scratch) -> Result<Worker> {
     let user = User::new(
         Some(
@@ -48,10 +54,10 @@ fn drawing(scratch: &Scratch) -> Result<Worker> {
     let mut worker = Worker::new(blocks, Ok(user));
     let collected = collected(&mut worker, file(), &[], |ask| {
         if let Ask::Collect { frames, .. } = ask {
-            frames.push(Want {
-                frame: FrameId::new("plot".into(), "frame"),
+            frames.extend(["plot", "card/plot"].map(|node| Want {
+                frame: FrameId::new(node.into(), "frame"),
                 without: vec!["plot".to_owned()],
-            });
+            }));
         }
     })?;
     assert!(
@@ -69,18 +75,20 @@ fn picture(
     column: &str,
     row: usize,
 ) -> Result<Picture> {
-    viewed(worker, column, row, None)
+    viewed(worker, "plot/frame", column, row, None)
 }
 
-/// Returns what `worker` answers when asked for the picture of `row` of `column` in `view`.
+/// Returns what `worker` answers when asked for the picture of `row` of `column` of the frame
+/// `of` in `view`.
 fn viewed(
     worker: &mut Worker,
+    of: &str,
     column: &str,
     row: usize,
     view: Option<Extent>,
 ) -> Result<Picture> {
     let ask = Ask::Picture {
-        frame: frame("plot/frame")?,
+        frame: frame(of)?,
         column: column.to_owned(),
         row,
         view,
@@ -149,11 +157,14 @@ fn a_picture_is_drawn_in_the_view_asked_and_says_where_its_panels_and_points_are
         x: Some((0.0, 0.5)),
         y: None,
     };
-    let half = viewed(&mut worker, "plot", 0, Some(left))?;
+    let half = viewed(&mut worker, "plot/frame", "plot", 0, Some(left))?;
     assert_eq!(
         (half.view, said(&half)),
         (Some(left), vec!["x: 0, y: 1".to_owned()])
     );
     assert!(half.bytes.is_ok() && half.bytes != whole.bytes);
+    // a node inside a group is asked by its path, and draws the view as any other
+    let inside = viewed(&mut worker, "card/plot/frame", "plot", 0, Some(left))?;
+    assert_eq!((inside.view, said(&inside)), (half.view, said(&half)));
     Ok(())
 }

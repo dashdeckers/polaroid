@@ -182,15 +182,16 @@ knows no block by name: any frame with a column of bytes answers. The picture is
 worker's own thread, in turn with a collect.
 
 A person who zooms asks for the picture again in another view, and the cursor needs to know
-what lies under it. Both are asked of the block through two args, which the worker sets in a
-copy of the file it last collected, for this one picture: `view`, the part of each axis to
+what lies under it. Both are asked of the block through two args, which the worker sets in
+that node of the pipeline it last collected, for this one picture: `view`, the part of each axis to
 draw, where 0 is the start of an axis of the whole figure and 1 its end; and `hover`, which
 has the block add a column `hover` of JSON, the plot area of each panel and each point with
 what it says, every place from 0 to 1 along the picture. So the worker and the window know no
 scale and no mark, and a plugin's block that takes the two args zooms as `plot` does (@plot).
-A block that takes neither is refused by the checker with them set, and its picture is then
-drawn whole and says nothing. The copy is checked for each picture; a node inside a group is
-not found in the file's own list, so its picture is drawn whole too.
+A block that takes neither refuses them, and its picture is then drawn whole and says nothing.
+Only the block of that node is read again (@core): a picture that had the whole file checked
+again took as long to check as to draw. A node inside a group is asked by its path and draws
+as any other; a use of a group holds no block, so the picture of its output is drawn whole.
 
 - *The picture of a row is drawn for that row alone,* though another row of the frame cannot
   be drawn, and carries the revision of the collect it is of.

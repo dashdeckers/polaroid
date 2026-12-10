@@ -1458,6 +1458,7 @@ question to the next.
   item("plans", body: false),
   item("writes", body: false),
 )
+#snip("../polaroid_core/src/pipeline.rs", item("given", body: false))
 #snip(
   "../polaroid_core/src/pipeline/walk.rs",
   item("upstream", body: false),
@@ -1500,6 +1501,12 @@ question to the next.
   writer is not there: a runner reads `faults` for the faulty ones, and an incomplete one is
   waiting for a wire. One that is not enabled writes nothing.
   #example("core/pipeline/plan.rs", "the_writes_are_the_sound_nodes_that_write_in_order")
+- *A pipeline given more args of a node reads its block again and nothing else.* A caller that
+  asks one node for the same once more in another way, as a window asks a plot for another view,
+  sets the args that say so and plans by the pipeline returned. No name is resolved and no
+  column is found again, so the args must leave the columns of the node as they are. A block
+  that refuses them, and a node that holds no block, give none.
+  #example("core/pipeline/plan.rs", "a_pipeline_given_more_args_of_a_node_reads_its_block_again_and_nothing_else")
 - *`plans_with` is `plans` with the rows a caller kept:* see "Kept frames" below. `plans` is
   `plans_with` with no kept rows, so both take one path.
 - *A node reads only what the graph reads.* `inputs` has `None` for an input that is not wired,
