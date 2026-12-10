@@ -331,7 +331,9 @@ not is kept beside the file, outlined as a warning, until the field is left.
   #example("gui/form.rs", "a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out")
 - *The plus of a list adds an item, and the cross of an item takes it out.* The list is put
   whole when an item is added, so one that stood by its default is written with it. A field
-  that may be null has a cross too, which makes it null.
+  that may be null has a cross too, which makes it null. An item that is a slot has no number:
+  before it stands a grip, which lifts it as a label lifts what its field holds, and it is as
+  wide as its line (@gui-chain).
   #example("gui/form.rs", "the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out")
 - *What has no control of its own yet is typed as JSON:* a map, a pair, an expression that
   reads as no call, and what the walk does not understand. An expression that reads is drawn
@@ -392,6 +394,8 @@ whenever a worker tells what it knows, and is handed to what reads a chain and w
   #example("gui/chain.rs", "where_nothing_stands_a_chain_is_one_line_that_is_no_call")
 - *A field of a card that takes an expression shows its chain,* under the label of the field.
   #example("gui/chain.rs", "a_field_of_a_card_that_takes_an_expression_shows_its_chain")
+- *An item of a list has no number, and is lifted by the grip before it.*
+  #example("gui/chain.rs", "an_item_of_a_list_has_no_number_and_is_lifted_by_the_grip_before_it")
 - *A kernel of a plugin that loaded is offered where a chain starts, and its call is put.* It
   is a function of its plugin, `utils.agg_slices`, among Polars' own; one that is refused is
   not offered.
@@ -408,8 +412,11 @@ whenever a worker tells what it knows, and is handed to what reads a chain and w
   item("laid"),
 )
 
-A line reads as Python writes it: the dot and the namespace, the method in a pick, and its
-arguments in brackets. Before it stands a cross. Each thing a person does to a chain is one
+A line reads as Python writes it, and is drawn as near to that as what is edited allows: the
+dot and the namespace, the method in a pick that is outlined only under the cursor, and its
+arguments in brackets, a text in quotes. A field of code has no well, so it shows what it lies
+on, and little room about what it holds (@iced). Lines stand close, a call set in under what
+it is called on, and after each stands its cross. Each thing a person does to a chain is one
 `Put`: of the whole expression where a call comes or goes, and of the one argument where a
 value is typed.
 
@@ -860,7 +867,7 @@ dragged as a card is.
 
 A person carries a name to where it is to be used: an entry of the sidebar by its grip, a chip
 by its face, a name that a field holds by its pill, and what was typed into a field by the
-label of its line. The press alone carries nothing: what was pressed on is lifted once the
+label of its line, or by its grip where it is an item of a list. The press alone carries nothing: what was pressed on is lifted once the
 cursor has moved a few points with the button down, and from then on the cursor shows it, a
 little away from itself so that what it is on stays in sight. Where it is let go, the rule of
 a drop says what follows (@edit-drop), and the window makes that edit or none. Escape, and

@@ -13,6 +13,9 @@ pub const PAD: Padding = Padding {
     left: spacing::S,
 };
 
+/// The room around what a field of code holds: little, so that its line reads as it is written.
+pub const CODE: Padding = Padding::new(spacing::XXS);
+
 /// How a value stands, which the field that holds it shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tone {
@@ -25,14 +28,19 @@ pub enum Tone {
     Refused,
 }
 
-/// Returns the style of a field to type in whose value stands as `tone`.
-pub fn typed(tone: Tone) -> impl Fn(&Theme, text_input::Status) -> text_input::Style {
+/// Returns the style of a field to type in whose value stands as `tone`; one of code has no
+/// well, so that what it lies on shows through it.
+pub fn typed(
+    tone: Tone,
+    is_code: bool,
+) -> impl Fn(&Theme, text_input::Status) -> text_input::Style {
     move |theme, status| {
         let scheme = Scheme::of(theme);
         let is_used = matches!(status, text_input::Status::Focused { .. });
         let is_hovered = status == text_input::Status::Hovered;
         let is_disabled = status == text_input::Status::Disabled;
         let (well, border, value) = field(scheme, tone, (is_used, is_hovered, is_disabled));
+        let well = [well, Color::TRANSPARENT][usize::from(is_code)];
         text_input::Style {
             background: well.into(),
             border,
@@ -46,13 +54,22 @@ pub fn typed(tone: Tone) -> impl Fn(&Theme, text_input::Status) -> text_input::S
 }
 
 /// Returns the style of a list to pick from whose pick stands as `tone`, drawn as a field is.
-pub fn picked(tone: Tone) -> impl Fn(&Theme, pick_list::Status) -> pick_list::Style {
+pub fn picked(
+    tone: Tone,
+    is_code: bool,
+) -> impl Fn(&Theme, pick_list::Status) -> pick_list::Style {
     move |theme, status| {
         let scheme = Scheme::of(theme);
         let is_used = matches!(status, pick_list::Status::Opened { .. });
         let is_hovered = status == pick_list::Status::Hovered;
         let is_disabled = status == pick_list::Status::Disabled;
         let (well, border, text_color) = field(scheme, tone, (is_used, is_hovered, is_disabled));
+        let well = [well, Color::TRANSPARENT][usize::from(is_code)];
+        // a pick of code reads as it is written until the cursor is on it
+        let border = match is_code && !is_used && !is_hovered {
+            true => border.color(Color::TRANSPARENT),
+            false => border,
+        };
         pick_list::Style {
             text_color,
             placeholder_color: scheme.outline,

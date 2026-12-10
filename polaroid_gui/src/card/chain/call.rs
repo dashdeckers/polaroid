@@ -38,7 +38,6 @@ pub fn view<'a>(
         ),
         folds("(")
     ]
-    .spacing(spacing::XXS)
     .align_y(Center);
     let is_laid = call.typed.is_none()
         && !call.args.is_empty()
@@ -55,10 +54,10 @@ pub fn view<'a>(
             .map(|arg| laid(arg, under(place, arg.at.as_str()), looks));
         return column![
             head,
-            container(column(args).spacing(spacing::XS)).padding(padding::left(spacing::M)),
+            container(column(args).spacing(spacing::XXS)).padding(padding::left(spacing::M)),
             folds(")")
         ]
-        .spacing(spacing::XS)
+        .spacing(spacing::XXS)
         .boxed();
     }
     let args: Vec<_> = match (&call.typed, call.is_plain()) {
@@ -90,7 +89,6 @@ pub fn view<'a>(
         more,
         folds(")")
     ]
-    .spacing(spacing::XXS)
     .align_y(Center)
     .boxed()
 }
@@ -136,7 +134,14 @@ fn plain<'a>(
                 .args
                 .as_str()
                 .unwrap_or_default();
-            typed(held, place.clone(), looks, |text| json!(text))
+            // text stands in quotes, as Python writes it
+            row![
+                code("\""),
+                typed(held, place.clone(), looks, |text| json!(text)),
+                code("\"")
+            ]
+            .align_y(Center)
+            .boxed()
         }
         (None, None, _) => control(form, field, place.clone(), looks, false),
     };

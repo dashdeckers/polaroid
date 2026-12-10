@@ -10,7 +10,7 @@ use polaroid_core::Pointer;
 use polaroid_core::names::Kind;
 use polaroid_edit::{Edit, Place};
 use polaroid_iced::fitted_pick;
-use polaroid_iced::theme::field::PAD;
+use polaroid_iced::theme::field::CODE;
 use polaroid_iced::theme::{self, size, spacing};
 use serde_json::{Value, json};
 
@@ -152,7 +152,7 @@ pub fn add<'a>(
         });
     let Some(namespace) = narrowed else {
         let plus = button(text("+").size(size::NOTE))
-            .padding(PAD)
+            .padding(CODE)
             .style(theme::button::icon)
             .on_press(narrow(""));
         return looks.help.of(

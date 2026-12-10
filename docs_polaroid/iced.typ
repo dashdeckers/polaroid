@@ -368,8 +368,10 @@ value that is refused stays outlined as an error while it is typed in.
 #snip("../polaroid_iced/src/field.rs", item("fit"), item("fitted"), item("fitted_pick"))
 
 A line of code is read as it is written, so a field and a pick that stand on one are as wide
-as what they show and no wider. iced's own pick is as wide as the longest of what it offers,
-and has an arrow; this one is given its width and none.
+as what they show and no wider, a field with room for the caret. They have no well, so what
+they lie on shows through them, and `CODE` about what they hold, which is little; the pick is
+outlined only while the cursor is on it or it is open. iced's own pick is as wide as the
+longest of what it offers, and has an arrow; this one is given its width and none.
 
 - *A field and a pick of code are as wide as what they show.*
   #example("iced/field.rs", "a_field_and_a_pick_of_code_are_as_wide_as_what_they_show")

@@ -60,7 +60,7 @@ fn while_help_is_on_the_pick_of_a_call_and_its_argument_say_what_they_are_for() 
     assert!(is_said_under(&editor, method, "gui-says-method")?);
     assert!(is_said_under(&editor, argument, "gui-says-argument")?);
     // laid out, the name of the argument says it
-    let bracket = (argument.0 + 20.0, argument.1);
+    let bracket = (argument.0 + 12.0, argument.1);
     press(&mut editor, &[bracket, bracket]);
     let name = seen(&editor, "other=")?;
     assert!(is_said_under(&editor, name, "gui-says-name")?);

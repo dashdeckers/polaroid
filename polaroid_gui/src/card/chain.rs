@@ -4,12 +4,12 @@ mod call;
 mod picks;
 mod state;
 
-use iced::widget::{Text, column, container, row, text};
+use iced::widget::{Text, column, row, text};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{called, removed};
 use polaroid_core::names::{Kind, reference};
 use polaroid_edit::{Edit, Place};
-use polaroid_iced::theme::{control, font, size, spacing};
+use polaroid_iced::theme::{font, size, spacing};
 use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
@@ -56,7 +56,7 @@ fn link<'a>(
     slot(starts, &start, Kind::Expression, looks)
 }
 
-/// Returns the chain of the expression `expr` at `place`: its lines, each after what takes it
+/// Returns the chain of the expression `expr` at `place`: its lines, each before what takes it
 /// out, and a line that adds a call.
 pub fn chain<'a>(
     chain: &'a Chain,
@@ -81,9 +81,10 @@ pub fn chain<'a>(
             });
             let indent = spacing::M * nth.min(1) as f32;
             row![
-                container(remove).width(control::S),
-                container(link(line, expr, place, looks)).padding(padding::left(indent)),
+                link(line, expr, place, looks),
+                remove
             ]
+            .padding(padding::left(indent))
             .spacing(spacing::XXS)
             .boxed()
         });
@@ -92,12 +93,9 @@ pub fn chain<'a>(
             code("."),
             picks::add(expr, place, looks)
         ]
-        .padding(padding::left(control::S + spacing::XXS + spacing::M))
-        .spacing(spacing::XXS)
+        .padding(padding::left(spacing::M))
         .align_y(Center)
         .boxed()
     });
-    column(lines.chain(add))
-        .spacing(spacing::XS)
-        .boxed()
+    column(lines.chain(add)).boxed()
 }

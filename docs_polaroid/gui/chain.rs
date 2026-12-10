@@ -7,6 +7,7 @@ use polaroid_iced::theme::light;
 use polars::prelude::{Expr, col, lit};
 use serde_json::{Value, json};
 
+use crate::carry::carried;
 use crate::entry::tell;
 use crate::iced_tests::kit::{shot, simulator};
 use crate::sidebar::named;
@@ -89,13 +90,18 @@ fn an_expression_is_a_line_for_each_call_from_what_it_starts_from_to_its_last() 
     Ok(())
 }
 
-#[test]
-fn a_field_of_a_card_that_takes_an_expression_shows_its_chain() -> Result {
+/// Returns an editor on a filter laid open, which keeps the rows where `n` is over one.
+fn filtered() -> Result<Editor> {
     let (open, beside) = laid();
     let over = json!({ "id": "over", "block": "filter", "inputs": ["sound/frame"], "ui": open });
     let mut fields = json!({ "nodes": [rows("sound", beside), over] });
     fields["nodes"][1]["args"] = json!({ "predicates": [written(col("n").gt(lit(1)))?] });
-    let (editor, _) = opened(fields)?;
+    Ok(opened(fields)?.0)
+}
+
+#[test]
+fn a_field_of_a_card_that_takes_an_expression_shows_its_chain() -> Result {
+    let editor = filtered()?;
     let over = &editor.shown().cards[1].form;
     assert_eq!(
         lines(over, "/predicates/0"),
@@ -105,6 +111,21 @@ fn a_field_of_a_card_that_takes_an_expression_shows_its_chain() -> Result {
         ]
     );
     shot(&mut simulator(editor.view()), &light(), "gui-chain-card")?;
+    Ok(())
+}
+
+#[test]
+fn an_item_of_a_list_has_no_number_and_is_lifted_by_the_grip_before_it() -> Result {
+    let mut editor = filtered()?;
+    assert!(seen(&editor, "0").is_err());
+    let (first, line) = seen(&editor, "pl.col")?;
+    // let go on the canvas, it lies there as a chip, which the list names from then on
+    carried(&mut editor, (first - 40.0, line), (600.0, 500.0))?;
+    let predicates = &editor
+        .document()
+        .nodes[1]
+        .args["predicates"];
+    assert_eq!(predicates, &json!([{ "$expr": "expression" }]));
     Ok(())
 }
 
@@ -169,10 +190,9 @@ fn the_pick_of_a_call_puts_another_method_in_its_place_on_what_it_was_called_on(
 #[test]
 fn the_cross_of_a_line_takes_its_call_out_and_leaves_what_it_was_called_on() -> Result {
     let mut editor = over()?;
-    let (_, line) = seen(&editor, "3")?;
-    let (first, _) = seen(&editor, "pl.col")?;
-    // the cross stands before its line, and the line of a method is set in
-    press(&mut editor, &[(first - 46.0, line)]);
+    let (literal, line) = seen(&editor, "3")?;
+    // the cross stands after its line
+    press(&mut editor, &[(literal + 30.0, line)]);
     assert_eq!(big(&editor)?, r#"pl.col("n")"#);
     Ok(())
 }
@@ -182,7 +202,7 @@ fn a_double_press_on_a_bracket_lays_the_arguments_of_a_call_out_under_their_name
     let mut editor = over()?;
     assert!(seen(&editor, "other=").is_err());
     let (literal, line) = seen(&editor, "3")?;
-    let bracket = (literal + 20.0, line);
+    let bracket = (literal + 12.0, line);
     press(&mut editor, &[bracket, bracket]);
     let (_, name) = seen(&editor, "other=")?;
     let (_, literal) = seen(&editor, "3")?;
@@ -195,7 +215,7 @@ fn a_double_press_on_a_bracket_lays_the_arguments_of_a_call_out_under_their_name
 fn the_plus_under_a_chain_asks_for_a_namespace_and_calls_the_method_picked_from_it() -> Result {
     let mut editor = over()?;
     let (plus, line) = seen(&editor, "gt")?;
-    press(&mut editor, &[(plus + 4.0, line + 30.0)]);
+    press(&mut editor, &[(plus - 4.0, line + 22.0)]);
     after(&mut editor, |simulator| {
         simulator.click("base")?;
         simulator.click("str")?;

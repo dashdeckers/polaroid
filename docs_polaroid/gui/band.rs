@@ -16,7 +16,7 @@ use crate::{Result, opened, press};
 fn an_argument_let_go_on_the_band_of_its_expression_becomes_a_hole_of_it() -> Result {
     let mut editor = over()?;
     let (literal, line) = seen(&editor, "3")?;
-    let bracket = (literal + 20.0, line);
+    let bracket = (literal + 12.0, line);
     press(&mut editor, &[bracket, bracket]);
     // an argument that is laid out is lifted by its name, and the band is the entry around it
     let other = seen(&editor, "other=")?;

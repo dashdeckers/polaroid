@@ -1,8 +1,8 @@
 //! A line of a form: the label of its field, what folds it, its control, and its cross.
 
 use iced::widget::text::{Ellipsis, Wrapping};
-use iced::widget::{button, column, row, space, text};
-use iced::{Center, Element, Widget};
+use iced::widget::{button, column, container, row, space, text};
+use iced::{Center, Element, Fill, Widget, padding};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Control, Stands};
 use polaroid_iced::theme::{self, control as side, size, spacing};
@@ -10,6 +10,7 @@ use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
 use super::{Looks, control, slot};
+use crate::card::controls::kept;
 use crate::card::{Message, labelled};
 use crate::{Form, Listed, Of, Turn};
 
@@ -134,8 +135,12 @@ pub(super) fn line<'a>(
             | Control::List(_)
             | Control::Grid(_)
     );
-    // what a slot holds is lifted out of it by its label
+    // what a slot holds is lifted out of it by its label, which for an item of a list is a grip
     let takes = slot::kind(field.is_expr);
+    let label = match is_item && is_slot {
+        true => signed(Sign::Grip, false).boxed(),
+        false => label,
+    };
     let label = match held.filter(|_| is_slot) {
         Some(held) => slot::handle(label, &place, takes, slot::said(held, field.is_expr, looks)),
         None => label,
@@ -170,6 +175,14 @@ pub(super) fn line<'a>(
         .is_empty()
         && cross.is_none();
     match (is_chain, is_alone) {
+        _ if is_item && is_slot => row![
+            label,
+            container(control).width(Fill),
+            kept(cross)
+        ]
+        .padding(padding::left(depth as f32 * spacing::M))
+        .spacing(spacing::XXS)
+        .boxed(),
         (true, true) => control,
         (true, false) => column![
             labelled(depth, label, text("").boxed(), cross),

@@ -3,7 +3,7 @@
 use iced::Widget;
 use iced::widget::{column, row};
 use polaroid_iced::theme::field::Tone;
-use polaroid_iced::theme::{LIGHT, light};
+use polaroid_iced::theme::{LIGHT, light, spacing};
 use polaroid_iced::{field, fitted, fitted_pick, leave, pick};
 
 use super::{Result, is_alike, shot, simulator};
@@ -132,7 +132,7 @@ fn a_field_and_a_pick_of_code_are_as_wide_as_what_they_show() -> Result {
         Ok(field.width)
     };
     assert!(wide("n")? < wide("many")?);
-    // a pick is as wide as the field of the same text, whatever else it offers
+    // a pick is as wide as what it shows, whatever else it offers; a field has room for the caret
     let line = row![fitted_pick(
         "method",
         Some("many"),
@@ -143,7 +143,7 @@ fn a_field_and_a_pick_of_code_are_as_wide_as_what_they_show() -> Result {
     let pick = simulator
         .find("many")?
         .bounds();
-    assert_eq!(pick.width, wide("many")?);
+    assert_eq!(pick.width + spacing::XS, wide("many")?);
     Ok(())
 }
 
