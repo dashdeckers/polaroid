@@ -23,7 +23,8 @@ usage: polaroid <command> [flags]
   allow <file> <plugin>   allows the plugin beside the file for good, until its library changes
 
   --help                  prints this
-  --version               prints the version of Polars that pipeline files are for
+  --version               prints the release, and the version of Polars that pipeline files
+                          are for
 
 exit status: 0 done, 1 the file has faults, 2 polaroid was used wrongly, 3 the command failed
 user directory: ~/.polaroid, or the directory POLAROID_USER_DIRECTORY names
@@ -49,11 +50,15 @@ fn help_prints_the_usage_on_the_standard_output_and_ends_with_0() -> Result {
 }
 
 #[test]
-fn version_names_the_polars_that_pipeline_files_are_for() -> Result {
+fn version_names_the_release_and_the_polars_that_pipeline_files_are_for() -> Result {
     let scratch = Scratch::new()?;
     let version = Ran {
         status: Some(0),
-        out: format!("polaroid for Polars {}\n", polars::VERSION),
+        out: format!(
+            "polaroid {} for Polars {}\n",
+            env!("CARGO_PKG_VERSION"),
+            polars::VERSION
+        ),
         err: String::new(),
     };
     assert_eq!(scratch.polaroid("", &["--version"])?, version);

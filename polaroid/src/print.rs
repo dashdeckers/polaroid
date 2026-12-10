@@ -33,7 +33,8 @@ pub fn err(text: &str) {
     writeln!(stderr().lock(), "{text}").ok();
 }
 
-/// Returns the version line: the version of Polars that pipeline files are for.
+/// Returns the version line: the release, and the version of Polars that pipeline files are for.
 pub fn version() -> String {
-    format!("polaroid for Polars {}", polars::VERSION)
+    let release = env!("CARGO_PKG_VERSION");
+    format!("polaroid {release} for Polars {}", polars::VERSION)
 }

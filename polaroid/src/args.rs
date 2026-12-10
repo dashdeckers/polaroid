@@ -24,7 +24,8 @@ usage: polaroid <command> [flags]
   allow <file> <plugin>   allows the plugin beside the file for good, until its library changes
 
   --help                  prints this
-  --version               prints the version of Polars that pipeline files are for
+  --version               prints the release, and the version of Polars that pipeline files
+                          are for
 
 exit status: 0 done, 1 the file has faults, 2 polaroid was used wrongly, 3 the command failed
 user directory: ~/.polaroid, or the directory POLAROID_USER_DIRECTORY names

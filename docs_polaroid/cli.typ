@@ -34,12 +34,13 @@ how many words it takes. A path stays as the system gave it.
 #snip("../polaroid/src/args.rs", part("pub const USAGE", end: "\";"))
 
 - *`--help` anywhere among the arguments prints the usage on the standard output and ends with
-  0,* so `check --help` asks for help and is no mistake. `--version` prints the version of Polars
-  that pipeline files are for, `polaroid for Polars 0.55.2`, read from Polars itself. polaroid has
-  no releases of its own: the Polars version is what ties a file and a plugin to a build. It is
-  read only as the first argument, and what follows it is not looked at.
+  0,* so `check --help` asks for help and is no mistake. `--version` prints the release and the version
+  of Polars that pipeline files are for, `polaroid 0.1.0 for Polars 0.55.2`: the release is the
+  version of the crate `polaroid`, which the tag of a release is named after, and the other is read
+  from Polars itself. The Polars version is what ties a file and a plugin to a build. It is read
+  only as the first argument, and what follows it is not looked at.
   #example("cli/usage.rs", "help_prints_the_usage_on_the_standard_output_and_ends_with_0")
-  #example("cli/usage.rs", "version_names_the_polars_that_pipeline_files_are_for")
+  #example("cli/usage.rs", "version_names_the_release_and_the_polars_that_pipeline_files_are_for")
 - *A mistake in the arguments says what is wrong on the error output, then prints the usage, and
   ends with 2:* "no command is given", "`frob` is not a command", "`--verbos` is not a flag of
   `run`", "`run` takes a pipeline file", "`hand-over` takes one pipeline file, and `b.json` is one
@@ -402,7 +403,7 @@ before the log opens wait and are written when it opens, so a run refused before
 log. A run logs:
 
 - the command line as `main` was given it, each argument quoted and escaped as Rust writes it, so
-  a space or a newline in a path shows where an argument ends; and `polaroid for Polars 0.55.2`;
+  a space or a newline in a path shows where an argument ends; and `polaroid 0.1.0 for Polars 0.55.2`;
 - each plugin not loaded and each entry refused, as printed;
 - how many nodes were checked, how many of them are incomplete, and how long the check took; a
   file with a fault never reaches the log, so it has no count of faults;

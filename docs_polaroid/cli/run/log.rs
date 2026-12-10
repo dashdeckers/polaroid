@@ -40,10 +40,11 @@ fn the_log_is_made_anew_by_each_run_and_has_the_plans_only_when_verbose() -> Res
         .join("plant/plant.json");
     let head = |flags: &str| {
         format!(
-            "{:?} \"run\" \"plant/plant.json\"{flags}\npolaroid for Polars {}\nchecked 3 nodes, 0 \
+            "{:?} \"run\" \"plant/plant.json\"{flags}\npolaroid {} for Polars {}\nchecked 3 nodes, 0 \
              of them incomplete, in … s\npipeline file `{}`\noutput directory `{}`\nwriters \
              `save`, `pq`\n",
             binary().unwrap_or_default(),
+            env!("CARGO_PKG_VERSION"),
             polars::VERSION,
             file.display(),
             out.display()
