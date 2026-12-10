@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords = ["png", "raster", "vello", "render", "plot"]
+categories = ["graphics", "rendering", "multimedia::images"]
 autotests = false
 autoexamples = false
 

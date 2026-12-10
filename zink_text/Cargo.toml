@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords = ["typst", "text", "math", "layout", "plot"]
+categories = ["graphics", "rendering"]
 autotests = false
 autoexamples = false
 

@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords = ["time-series", "downsampling", "m4", "plot", "signal"]
+categories = ["data-structures", "visualization", "algorithms"]
 autotests = false
 autoexamples = false
 

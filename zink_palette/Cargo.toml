@@ -7,6 +7,8 @@ rust-version.workspace = true
 # its own code, and the tables of d3-scale-chromatic, ColorBrewer and seaborn: see LICENSE-d3
 license = "(MIT OR Apache-2.0) AND ISC AND Apache-2.0 AND BSD-3-Clause"
 repository.workspace = true
+keywords = ["color", "palette", "colormap", "d3", "viridis"]
+categories = ["visualization", "graphics"]
 autotests = false
 autoexamples = false
 

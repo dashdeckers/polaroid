@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license-file = "LICENSE"
 repository.workspace = true
+keywords = ["fonts", "dejavu", "math", "typography", "plot"]
+categories = ["graphics"]
 autotests = false
 autoexamples = false
 

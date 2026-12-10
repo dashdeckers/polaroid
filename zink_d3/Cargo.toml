@@ -7,6 +7,8 @@ rust-version.workspace = true
 # its own code, and what it ports of d3, quickselect, Observable Plot and d3-ease: see LICENSE-d3
 license = "(MIT OR Apache-2.0) AND ISC AND BSD-3-Clause"
 repository.workspace = true
+keywords = ["d3", "scale", "axis", "chart", "visualization"]
+categories = ["visualization", "graphics", "value-formatting"]
 autotests = false
 autoexamples = false
 

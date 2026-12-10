@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords = ["polars", "plugin", "ffi", "expression", "kernel"]
+categories = ["development-tools::ffi", "science"]
 
 # a kernel library of one kernel that panics, which the utils' tests load to see a panic caught
 [[example]]

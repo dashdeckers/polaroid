@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords = ["plot", "polars", "dataframe", "chart", "json"]
+categories = ["visualization", "science"]
 autotests = false
 autoexamples = false
 

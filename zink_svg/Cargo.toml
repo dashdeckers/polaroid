@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+keywords = ["svg", "vector", "export", "plot", "graphics"]
+categories = ["graphics", "rendering::data-formats", "multimedia::images"]
 autotests = false
 autoexamples = false
 
