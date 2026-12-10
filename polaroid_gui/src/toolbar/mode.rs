@@ -2,17 +2,21 @@
 
 use std::time::Duration;
 
+use iced::Center;
+use iced::widget::{container, row, text};
+use polaroid_iced::theme::{size, spacing};
 use polaroid_iced::{Help, Switch, scrub, switch};
 
 use super::{Stage, title};
-use crate::theme::mode::{delay, live, manual};
+use crate::theme::mode::{self, delay, manual};
 use crate::{Command, Message, Mode};
 
-/// Returns the switch with `mode` chosen, the `wait` of Delay on it, and its end reading `stage`.
+/// Returns the switch with `mode` chosen, the wait of Delay on it and beside Live how many
+/// reruns a second it manages, and its end reading `stage`.
 pub fn modes<'a>(
     help: Help,
     mode: Mode,
-    wait: Duration,
+    (wait, rate): (Duration, Option<f32>),
     stage: Stage,
 ) -> Switch<'a, Message> {
     // a Check goes before a Run: the button reads Check until the newest file is checked
@@ -35,16 +39,25 @@ pub fn modes<'a>(
     // dragged up it waits longer, and down again shorter
     let every = format!("Every {:.1} s", wait.as_secs_f32());
     let every = scrub(title(every)).on_scrub(Message::Wait);
+    let rate = rate.map(|rate| text(format!("{rate:.0}/s")).size(size::FINE));
+    let live = row![title("Live"), rate]
+        .spacing(spacing::XS)
+        .align_y(Center);
+    // a stop is as wide as the widest, and what it shows stands in its middle
+    let live = container(live)
+        .align_x(Center)
+        .align_y(Center);
     // its stops are in the order of the modes
     switch(mode as usize)
         .stop(
             help.of(
-                title("Live"),
+                live,
                 "Live: a Check follows every change, and a Run of the kept frames that open \
-                 cards show, which writes nothing.",
+                 cards show, which writes nothing. Beside it, once it reran: how many times a \
+                 second it manages to, from a change to the last picture of it.",
             ),
             Message::Mode(Mode::Live),
-            live,
+            mode::live,
         )
         .stop(
             help.of(

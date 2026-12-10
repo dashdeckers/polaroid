@@ -1,5 +1,7 @@
 //! The gallery of a plot: the figure of the row shown, asked of the runner one at a time.
 
+use std::time::Duration;
+
 use polaroid_gui::card::gallery::Message::{Play, Row};
 use polaroid_gui::{Command, Editor, Gallery, Key, Message, Mode, PACE, Picture, card};
 use polaroid_iced::theme::light;
@@ -7,6 +9,7 @@ use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, shot};
+use crate::mode::{says, then};
 use crate::{Result, after, answered, at_sound, document};
 
 /// Returns a file of two rows of lists and a kept plot of each, laid open; the second row
@@ -228,6 +231,62 @@ fn in_live_the_figure_held_is_not_faded_while_the_next_is_on_its_way() -> Result
     let shown = gallery(&editor)?;
     assert!(matches!(shown.picture, Some(Ok(Picture::Pixels(_, tall))) if tall == 0.5));
     assert!(!shown.is_old);
+    Ok(())
+}
+
+#[test]
+fn beside_live_stands_how_many_reruns_a_second_it_manages_from_a_change_to_its_last_picture()
+-> Result {
+    let (mut editor, mut worker) = run()?;
+    let at = |editor: &mut Editor, millis| editor.clocked(Duration::from_millis(millis));
+    let asks = editor.update(Message::Mode(Mode::Live));
+    answered(&mut editor, &mut worker, asks);
+    at(&mut editor, 0);
+    assert_eq!(editor.rate(), None);
+    let card = editor
+        .shown()
+        .cards
+        .values()
+        .last()
+        .ok_or("the file has cards")?;
+    let check = editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
+    at(&mut editor, 1000);
+    let collect = then(&mut editor, &mut worker, check);
+    at(&mut editor, 1010);
+    // the collect came, and the rerun is not over while a picture of it is on its way
+    let rest = then(&mut editor, &mut worker, collect);
+    at(&mut editor, 1030);
+    assert!(matches!(rest.as_slice(), [.., Ask::Picture { .. }]));
+    assert_eq!(editor.rate(), None);
+    answered(&mut editor, &mut worker, rest);
+    at(&mut editor, 1100);
+    assert!(says(&editor, "10/s"));
+    after(&mut editor, |window| {
+        shot(window, &light(), "gui-rate")?;
+        Ok(())
+    })?;
+    // the rate is the mean of the newest reruns, and stands while nothing reruns
+    let card = editor
+        .shown()
+        .cards
+        .values()
+        .last()
+        .ok_or("the file has cards")?;
+    let asks = editor.update(Message::Edit(card.put("/args/width", Some(json!(300)))));
+    at(&mut editor, 5000);
+    answered(&mut editor, &mut worker, asks);
+    at(&mut editor, 5300);
+    assert!(says(&editor, "5/s"));
+    at(&mut editor, 9000);
+    assert!(says(&editor, "5/s"));
+    // no other mode reruns by itself, so none has a rate
+    editor.update(Message::Mode(Mode::Manual));
+    assert!(
+        editor
+            .rate()
+            .is_none()
+            && !says(&editor, "5/s")
+    );
     Ok(())
 }
 

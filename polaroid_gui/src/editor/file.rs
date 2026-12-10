@@ -72,14 +72,14 @@ impl Editor {
         asks
     }
 
-    /// Opens the file anew in new workers, as a process that runs loads and unloads no plugin.
+    /// Opens the file anew in new workers, as a process that runs loads and unloads no plugin
+    /// and looks for none again; the plugin `unloaded` is no longer allowed for this window
+    /// alone either.
     pub(super) fn reopen(
         &mut self,
-        plugin: &str,
-        is_allowed: bool,
+        unloaded: Option<&str>,
     ) -> Vec<Ask> {
-        // a plugin that is unloaded is no longer allowed for this window alone either
-        if !is_allowed {
+        if let Some(plugin) = unloaded {
             self.file
                 .disallow(plugin);
         }

@@ -20,6 +20,9 @@ pub struct Known {
     pub kernels: Vec<(String, Result<Value, String>)>,
     /// Every plugin found beside the file or in the user's directory.
     pub libraries: Vec<Library>,
+    /// The plugins directories that were looked in, in their order: beside the file, the
+    /// user's, the program's.
+    pub directories: Vec<PathBuf>,
     /// A line for a person for each thing found that is no plugin, or why no plugin is looked for.
     pub unused: Vec<String>,
 }
@@ -29,7 +32,7 @@ impl Known {
     pub(crate) fn new(
         registry: &Registry,
         kernels: &Kernels,
-        libraries: Vec<Library>,
+        (libraries, directories): (Vec<Library>, Vec<PathBuf>),
         unused: Vec<String>,
     ) -> Known {
         let offer = |name: &str| {
@@ -67,6 +70,7 @@ impl Known {
                 })
                 .collect(),
             libraries,
+            directories,
             unused,
         }
     }
@@ -92,6 +96,8 @@ pub struct Offer {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Library {
     pub name: String,
+    /// Its directory, in the plugins directory it was found in.
+    pub directory: PathBuf,
     pub standing: Standing,
     /// Its library where a person decides on it: none where it loads by itself or has none.
     pub asked: Option<PathBuf>,

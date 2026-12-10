@@ -33,11 +33,12 @@ pub enum Stage {
     Stop,
 }
 
-/// Returns the bar: Names and Help, then the switch, Clear, the files, the sun or moon.
+/// Returns the bar: Names and Help, then the switch, which says the `pace` of its modes, Clear,
+/// the files, the sun or moon.
 pub fn view<'a>(
     help: Help,
     mode: Mode,
-    wait: Duration,
+    pace: (Duration, Option<f32>),
     stage: Stage,
     held: u64,
     takes: impl Fn(Command) -> bool,
@@ -93,7 +94,7 @@ pub fn view<'a>(
             INTRO.as_str(),
         ),
         space::horizontal(),
-        modes(help, mode, wait, stage),
+        modes(help, mode, pace, stage),
         clear,
         files,
         help.of(scheme, Command::Scheme.says()),

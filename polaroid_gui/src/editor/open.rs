@@ -10,7 +10,7 @@ use polaroid_iced::{Help, View};
 use polaroid_work::Ask;
 
 use super::message::DELAY;
-use super::{Editor, Mode};
+use super::{Editor, Mode, Rate};
 use crate::{File, Keys, Shown, Told, Undo, card, carry, glass, sidebar, tags};
 
 impl Editor {
@@ -29,6 +29,7 @@ impl Editor {
             told: Told::default(),
             is_checking: false,
             is_collecting: false,
+            rate: Rate::default(),
             mode: Mode::default(),
             delay: DELAY,
             ran: None,

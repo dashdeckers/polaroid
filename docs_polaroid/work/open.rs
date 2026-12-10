@@ -6,13 +6,15 @@ use serde_json::json;
 
 use crate::{Result, Scratch, answer, keep};
 
-/// Returns the plugin `name` as it stands `standing`.
+/// Returns the plugin `name` as it stands `standing`, found under `plugins` in `scratch`.
 fn library(
-    name: &str,
-    standing: Standing,
+    scratch: &Scratch,
+    plugins: &str,
+    (name, standing): (&str, Standing),
 ) -> Library {
     Library {
         name: name.to_owned(),
+        directory: scratch.path(&format!("{plugins}/{name}")),
         standing,
         asked: None,
     }
@@ -61,10 +63,14 @@ fn an_opened_worker_knows_each_block_s_ports_and_schema_and_the_groups_of_the_us
     assert_eq!(
         known.libraries,
         [library(
-            "kit",
-            Standing::Loaded
+            &scratch,
+            "user/plugins",
+            ("kit", Standing::Loaded)
         )]
     );
+    // the plugins directories are told in the order they are looked in
+    let looked = ["work/plugins", "user/plugins"].map(|plugins| scratch.path(plugins));
+    assert_eq!(known.directories, looked);
     // a plugin that brings no kernel is listed with why none of its name can be called
     let why = format!(
         "the plugin `kit` has no library in `{}`",
@@ -96,7 +102,7 @@ fn a_plugin_beside_the_file_waits_for_a_person_and_loads_once_allow_names_it() -
     );
     let utils = |standing| Library {
         asked: asked.clone(),
-        ..library("utils", standing)
+        ..library(&scratch, "work/plugins", ("utils", standing))
     };
     assert_eq!(waiting.libraries, [utils(Standing::Waiting)]);
     assert!(
@@ -152,8 +158,9 @@ fn a_file_never_saved_opens_with_the_plugins_of_the_user_alone() -> Result {
     assert_eq!(
         known.libraries,
         [library(
-            "kit",
-            Standing::Loaded
+            &scratch,
+            "user/plugins",
+            ("kit", Standing::Loaded)
         )]
     );
     Ok(())

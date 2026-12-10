@@ -17,6 +17,8 @@ pub struct State {
     pub query: String,
     /// The entries that are laid open.
     pub(super) open: BTreeSet<Name>,
+    /// The plugins that are laid open, by their names.
+    pub(super) plugins: BTreeSet<String>,
     /// The entry whose name is typed anew, what is typed, and whether nothing else has that name.
     pub(super) typed: Option<(Name, String, bool)>,
     /// The entry dragged by its grip, and the entry whose line the cursor is on.
@@ -62,6 +64,10 @@ pub enum Message {
     Clip(clipboard::Message),
     /// A person's word on the library of this plugin: true to load it, false to forget that.
     Trust(String, PathBuf, bool),
+    /// The arrow of this plugin was pressed, which lays it open or closes it.
+    Unfold(String),
+    /// Plugins are to be looked for again, which is the editor's to take in.
+    Look,
 }
 
 impl Default for State {
@@ -71,6 +77,7 @@ impl Default for State {
             is_shown: true,
             query: String::new(),
             open: BTreeSet::new(),
+            plugins: BTreeSet::new(),
             typed: None,
             drag: None,
             written: None,
@@ -129,10 +136,21 @@ impl State {
                 return edit;
             }
             Message::Listing => self.is_listing ^= true,
-            // a form tells nothing else, tags are the editor's, a word on a plugin the program's
+            Message::Unfold(plugin) => {
+                if !self
+                    .plugins
+                    .remove(&plugin)
+                {
+                    self.plugins
+                        .insert(plugin);
+                }
+            }
+            // a form tells nothing else, tags and a new look for plugins are the editor's, a
+            // word on a plugin the program's
             Message::Form(..)
             | Message::Tags(_)
             | Message::Trust(..)
+            | Message::Look
             | Message::Show(_)
             | Message::Clip(_) => {}
             // a name that is empty or another's stays in the field, and renames nothing

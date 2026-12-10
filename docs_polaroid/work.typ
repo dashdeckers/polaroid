@@ -72,7 +72,9 @@ answer is all a menu and a form need, and it is the only time schemas cross.
 
 - *An opened worker knows each block's ports and schema, and the groups of the user's plugins.* A
   plugin that brings no kernel is still listed among the kernels, with why none of its name can
-  be called.
+  be called. Each plugin is told with its directory, and with them the plugins directories in
+  the order they were looked in, so that a window can say where a plugin lies and where one
+  is put.
   #example("work/open.rs", "an_opened_worker_knows_each_block_s_ports_and_schema_and_the_groups_of_the_user_s_plugins")
 - *A plugin beside the file waits for a person, and loads once `allow` names it.* It is told
   with its library, which is a person's to allow or to forget; a plugin of the user's own

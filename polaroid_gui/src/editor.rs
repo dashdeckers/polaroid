@@ -9,6 +9,7 @@ mod file;
 mod gallery;
 mod message;
 mod open;
+mod rate;
 mod select;
 mod sheet;
 mod show;
@@ -30,6 +31,7 @@ pub use self::collect::Mode;
 pub use self::gallery::PACE;
 pub use self::message::Message;
 use self::message::{LEAST, STEP};
+use self::rate::Rate;
 use crate::canvas::menu;
 use crate::card::{self, Instruction, Typing};
 use crate::clipboard::Clipboard;
@@ -54,6 +56,7 @@ pub struct Editor {
     delay: Duration,
     /// The file that a collect was asked of last, and the frames asked of it.
     ran: Option<(u64, Vec<FrameId>)>,
+    rate: Rate,
     /// What follows from the file and the answers; made again when either changes.
     shown: Shown,
     /// What is typed into a field of a card and the file does not hold.
@@ -116,8 +119,9 @@ impl Editor {
             Message::Loaded(None) | Message::Named(None) => {}
             Message::Trusted(_, _, Err(why)) => self.said = Some(why),
             Message::Trusted(plugin, is_allowed, Ok(())) => {
-                asks = self.reopen(&plugin, is_allowed);
+                asks = self.reopen((!is_allowed).then_some(&plugin));
             }
+            Message::Sidebar(sidebar::Message::Look) => asks = self.reopen(None),
             Message::Clipboard(message) | Message::Sidebar(sidebar::Message::Clip(message)) => {
                 self.clip(message);
             }

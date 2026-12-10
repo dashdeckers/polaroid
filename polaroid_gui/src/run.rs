@@ -10,6 +10,7 @@ mod workers;
 use std::env;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Instant;
 
 use iced::advanced::widget::operate;
 use iced::{Element, Task, Widget};
@@ -21,7 +22,7 @@ use polaroid_work::{Answer, Child};
 
 use self::clip::{clips, clock};
 use self::figure::{loading, saved};
-use self::note::begun;
+use self::note::{begun, now};
 use crate::canvas::BOARD;
 use crate::card::{self, gallery};
 use crate::file::asked;
@@ -44,6 +45,8 @@ struct Window {
     workers: Vec<(u64, Child)>,
     /// How many workers were started, which numbers the next.
     started: u64,
+    /// When the window was opened, from which the editor is told the time.
+    opened: Instant,
     log: Log,
 }
 
@@ -66,6 +69,7 @@ pub fn run(
             user: user.clone(),
             workers: Vec::new(),
             started: 0,
+            opened: now(),
             log: begun(),
         };
         window.read();

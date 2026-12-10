@@ -1,99 +1,95 @@
-//! The plugins found for the file: how each stands, the kernels it brings, and a person's word.
+//! The plugins found for the file: how each stands, what it brings, and a person's word.
 
-use iced::widget::{button, column, row, space, text};
+mod entry;
+
+use std::path::Path;
+
+use iced::widget::text::{Ellipsis, Wrapping};
+use iced::widget::{Text, button, column, row, space, text};
 use iced::{Center, Element, Font, Widget};
 use polaroid_iced::Help;
 use polaroid_iced::theme::field::PAD;
-use polaroid_iced::theme::{self, control, size, spacing};
-use polaroid_work::{Known, Standing};
+use polaroid_iced::theme::{self, size, spacing};
+use polaroid_work::Known;
 
-use super::{Message, finds};
+use self::entry::entry;
+use super::{Message, State, finds};
 
-/// Returns the plugins `known` that `query` finds: each with how it stands and its kernels, and
-/// with "load" or "unload" where its library is a person's to decide on.
+/// Returns `said` in the small quiet letters of what stands beside what matters.
+fn quiet<'a>(said: impl text::IntoFragment<'a>) -> Text<'a> {
+    text(said)
+        .size(size::NOTE)
+        .style(theme::text::muted)
+}
+
+/// Returns `path` in small letters on one line, which keeps its end where it is too long.
+fn place<'a>(path: &'a Path) -> Text<'a> {
+    text(path.to_string_lossy())
+        .size(size::NOTE)
+        .font(Font::MONOSPACE)
+        .wrapping(Wrapping::None)
+        .ellipsis(Ellipsis::Start)
+}
+
+/// Returns the plugins `known` that the search of `state` finds, each as an entry, then what
+/// was found that is no plugin, and where plugins are looked for.
 pub fn view<'a>(
     known: &'a Known,
-    query: &str,
+    state: &'a State,
     help: Help,
 ) -> Element<'a, Message> {
-    let note = |said: &'a str| {
-        text(said)
-            .size(size::NOTE)
-            .boxed()
-    };
-    let lines = known
+    let look = button(text("look again").size(size::NOTE))
+        .padding(PAD)
+        .style(theme::button::icon)
+        .on_press(Message::Look);
+    let head = row![
+        text("Plugins").size(size::HEADING),
+        space::horizontal(),
+        help.of(
+            look,
+            "Looks for plugins again, after one was put into a directory below or taken out \
+             of it: the file is opened anew in new workers.",
+        ),
+    ]
+    .align_y(Center);
+    let entries = known
         .libraries
         .iter()
         .filter(|library| {
-            finds(
-                query,
-                [library
-                    .name
-                    .as_str()],
-            )
+            let name = library
+                .name
+                .as_str();
+            finds(&state.query, [name])
         })
         .map(|library| {
-            let (stands, word) = match &library.standing {
-                Standing::Loaded => ("loaded", Some(("unload", false))),
-                Standing::Waiting => ("waits for you", Some(("load", true))),
-                Standing::Refused(why) => (why.as_str(), None),
-            };
-            let word = word
-                .zip(
-                    library
-                        .asked
-                        .as_ref(),
-                )
-                .map(|((label, is_allowed), asked)| {
-                    let trust = Message::Trust(library.name.clone(), asked.clone(), is_allowed);
-                    let word = button(text(label).size(size::NOTE))
-                        .padding(PAD)
-                        .style(theme::button::icon)
-                        .on_press(trust);
-                    help.of(
-                        word,
-                        "Loads this plugin for every file that reaches its library, until the \
-                         library changes; or forgets that. Both workers start anew.",
-                    )
-                });
-            let head = row![
-                text(&library.name).size(size::TEXT),
-                space::horizontal(),
-                word
-            ]
-            .height(control::S)
-            .align_y(Center);
-            // a kernel is called `<plugin>.<kernel>`, and one that cannot be called is not listed
-            let kernels = known
-                .kernels
-                .iter()
-                .filter(|(name, options)| {
-                    let own = name
-                        .strip_prefix(
-                            library
-                                .name
-                                .as_str(),
-                        )
-                        .is_some_and(|rest| rest.starts_with('.'));
-                    own && options.is_ok()
-                })
-                .map(|(name, _)| {
-                    text(name)
-                        .size(size::NOTE)
-                        .font(Font::MONOSPACE)
-                        .boxed()
-                });
-            column![head, note(stands)]
-                .extend(kernels)
-                .boxed()
+            let is_open = state
+                .plugins
+                .contains(&library.name);
+            entry(known, library, is_open, help)
         });
     let unused = known
         .unused
         .iter()
-        .map(|line| note(line));
-    column![text("Plugins").size(size::HEADING)]
-        .extend(lines)
+        .map(|line| quiet(line).boxed());
+    let places = known
+        .directories
+        .iter()
+        .map(|directory| place(directory).boxed());
+    let looked = help.of(
+        quiet("A plugin is a directory in one of"),
+        "The plugins directories, in the order they are looked in: beside the pipeline file, \
+         yours, and the program's. A plugin beside the file waits for your word; one in the \
+         other two loads by itself. To add a plugin, put its directory into one of them, and \
+         to remove it, take it out; then look again.",
+    );
+    column![head]
+        .extend(entries)
         .extend(unused)
-        .spacing(spacing::XS)
+        .push(
+            column![looked]
+                .extend(places)
+                .boxed(),
+        )
+        .spacing(spacing::S)
         .boxed()
 }

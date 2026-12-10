@@ -524,6 +524,14 @@ which file a collect was asked of last and of which frames, so nothing is asked 
   #example("gui/mode.rs", "in_live_no_rows_are_faded_and_a_table_keeps_them_until_its_new_page_came")
 - *In Live a card laid open is collected, though the file is as it was.*
   #example("gui/mode.rs", "in_live_a_card_laid_open_is_collected_though_the_file_is_as_it_was")
+- *Beside Live stands how many reruns a second it manages, from a change to its last
+  picture.* The editor reads no clock: after each thing that happened the program tells it how
+  long the window has been open. A rerun begins when a change is asked about, or when the
+  rerun before it ends with more to ask, and it ends when all of its collect is shown, its
+  pictures too. The rate is the mean over the newest five, stands while nothing reruns, and
+  is shown in Live alone, as no other mode reruns by itself.
+  #snip("../polaroid_gui/src/editor/rate.rs", item("Rate"), item("clocked"), item("rate"))
+  #example("gui/gallery.rs", "beside_live_stands_how_many_reruns_a_second_it_manages_from_a_change_to_its_last_picture")
 - *In Delay a whole Run is asked once the wait for the newest file is over.* The wait is no
   state of the editor: it says how long it waits and for which file, the program around it
   sleeps that long and says which file it waited for, and a wait for a file that an edit has
@@ -1311,15 +1319,27 @@ and a block the table has no line for, as a plugin's, is in "Other".
 == Plugins <gui-plugins>
 
 #snip("../polaroid_gui/src/sidebar/plugins.rs", item("view"))
+#snip("../polaroid_gui/src/sidebar/plugins/entry.rs", item("entry"))
 
 Below what the file names, the sidebar lists the plugins a worker found for the file, the
-same facts `polaroid plugins` prints: how each stands, the kernels it brings, and what was
-found that is no plugin. A plugin of the user's own directory loads by itself. One beside
-the file waits for a person's word, which is "load"; a loaded one has "unload", which
-forgets that word.
+same facts `polaroid plugins` prints. A plugin is an entry as a name of the file is: an
+arrow, its name, and the button of a person's word on it. A plugin of the user's own
+directory or of the program's loads by itself. One beside the file waits for a person's
+word, which is "load"; a loaded one has "unload", which forgets that word.
 
-- *The plugins found are listed below the rest, each with how it stands and its kernels.*
-  #example("gui/plugins.rs", "the_plugins_found_are_listed_below_the_rest_each_with_how_it_stands_and_its_kernels")
+- *The plugins found are listed below the rest, each with how it stands and how much it
+  brings:* "loaded" or "waits for your word", then how many functions and groups it brings,
+  or why it is refused. What was found that is no plugin is said under them.
+  #example("gui/plugins.rs", "the_plugins_found_are_listed_below_the_rest_each_with_how_it_stands_and_how_much_it_brings")
+- *A plugin laid open shows where it lies and each function and group it brings.* A function
+  is a kernel, by the name an expression calls it by: it is picked where an expression
+  begins, among the functions of Polars. Which plugins are laid open is the window's own.
+  #example("gui/plugins.rs", "a_plugin_laid_open_shows_where_it_lies_and_each_function_and_group_it_brings")
+- *The directories plugins are looked for in are listed, and "look again" opens the file
+  anew.* The window adds and removes no plugin: a person puts the directory of one into a
+  plugins directory or takes it out, and has the window look again, which starts both
+  workers anew as a word on a plugin does.
+  #example("gui/plugins.rs", "the_directories_plugins_are_looked_for_in_are_listed_and_look_again_opens_the_file_anew")
 - *A plugin that waits has "load", one loaded beside the file has "unload", and no other has
   either.* The press tells the program the library and the word.
   #example("gui/plugins.rs", "a_plugin_that_waits_has_load_and_one_loaded_beside_the_file_has_unload_and_no_other_has_either")

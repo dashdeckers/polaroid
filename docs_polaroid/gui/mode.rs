@@ -65,7 +65,7 @@ pub(crate) fn take(
 }
 
 /// Has `worker` answer `asks` alone, and returns what `editor` asks on the answers.
-fn then(
+pub(crate) fn then(
     editor: &mut Editor,
     worker: &mut Worker,
     asks: Vec<Ask>,

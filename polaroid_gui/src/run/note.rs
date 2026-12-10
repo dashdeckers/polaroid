@@ -21,17 +21,27 @@ pub(super) fn begun() -> Log {
     log
 }
 
+/// Returns what the clock reads now.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the program reads the clock: a line of the log says when it was written, and \
+              the editor is told how long each rerun of Live took"
+)]
+pub(super) fn now() -> Instant {
+    Instant::now()
+}
+
 impl Window {
-    /// Writes into the log what was `said` of a message, and each question it led to.
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the program reads the clock: a line of the log says when it was written"
-    )]
+    /// Writes into the log what was `said` of a message, and each question it led to, and
+    /// tells the editor what the clock reads.
     pub(super) fn note(
         &mut self,
         said: Vec<String>,
         asks: &[Ask],
     ) {
+        let now = now();
+        self.editor
+            .clocked(now.duration_since(self.opened));
         let lines = said
             .into_iter()
             .chain(
@@ -40,6 +50,6 @@ impl Window {
             );
         let output = self.editor.output();
         self.log
-            .write(Instant::now(), lines, output.as_deref());
+            .write(now, lines, output.as_deref());
     }
 }
