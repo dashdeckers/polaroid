@@ -43,6 +43,8 @@ pub use self::shown::{
     Gallery,
     Input,
     Line,
+    Listed,
+    Of,
     Output,
     Pointed,
     Sheet,

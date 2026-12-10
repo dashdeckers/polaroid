@@ -29,71 +29,92 @@ pub struct Plot {
     pub layers: Vec<Layer>,
     /// The panels of a figure of several, a list of rows of panels; `null` leaves a cell empty.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Panels" }))]
     pub panels: Vec<Vec<Option<Panel>>>,
     /// The share of the height of each row of `panels`, as matplotlib's `height_ratios`.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Panels" }))]
     pub height_ratios: Option<Vec<f64>>,
     /// The share of the width of each column of `panels`, as matplotlib's `width_ratios`.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Panels" }))]
     pub width_ratios: Option<Vec<f64>>,
     /// The title over each figure, one value a figure.
     #[serde(default)]
     pub title: Option<Expr>,
     /// A panel for each value, side by side.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Panels" }))]
     pub facet: Option<Expr>,
     /// A row of panels for each value.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Panels" }))]
     pub facet_rows: Option<Expr>,
     /// The count of panels of `facet` in a row before the next row, as seaborn's `col_wrap`.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Panels" }))]
     pub col_wrap: Option<usize>,
     /// The panels of one x scale, as matplotlib's `sharex`; all for a facet if left out, else none.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Panels" }))]
     pub sharex: Option<Share>,
     /// The panels of one y scale, as matplotlib's `sharey`; all for a facet if left out, else none.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Panels" }))]
     pub sharey: Option<Share>,
     /// The horizontal axis of a figure of one panel.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Axes" }))]
     pub x_axis: Axis,
     /// The vertical axis of a figure of one panel.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Axes" }))]
     pub y_axis: Axis,
     /// The colour bar of a hue of numbers in every panel without a `colour_axis` of its own.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Axes" }))]
     pub colour_axis: ColourAxis,
     /// The colours of the values of a `hue` of text, by the place of each value.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Colours" }))]
     pub palette: Palette,
     /// The colour of each value named, as CSS writes it; the other values take the palette's.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Colours" }))]
     pub colours: BTreeMap<String, String>,
     /// The colours of a hue of numbers, from the least to the greatest.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Colours" }))]
     pub ramp: Ramp,
     /// The place of the legend of each `hue`.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Colours" }))]
     pub legend: Legend,
     /// The style of the figure, seaborn's `ticks` if left out.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Picture" }))]
     pub theme: Theme,
     /// The width of each picture in pixels of the figure; a PNG has two pixels to each.
     #[serde(default = "width")]
+    #[schemars(extend("x-form" = { "group": "Picture" }))]
     pub width: f64,
     /// The height of each picture in pixels of the figure.
     #[serde(default = "height")]
+    #[schemars(extend("x-form" = { "group": "Picture", "beside": true }))]
     pub height: f64,
     /// The format of each picture, `png` if left out.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Picture" }))]
     pub format: Format,
     /// The part of each figure that is drawn, all of it if left out.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Picture" }))]
     pub view: View,
     /// Adds a column `hover` of JSON: where each panel and each point is in its picture, each
     /// place along the width and the height from 0 to 1, and what the point says: the value of
     /// each of its positions, then of each `tip`.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Picture" }))]
     pub hover: bool,
 }
 

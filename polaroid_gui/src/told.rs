@@ -2,11 +2,12 @@
 
 use std::collections::{HashMap, HashSet};
 
+use iced::widget::image::Allocation;
 use indexmap::IndexMap;
 use polaroid_builtins::Methods;
 use polaroid_core::{Fault, FrameId};
 use polaroid_edit::Around;
-use polaroid_work::{Answer, Check, Extent, Head, Hover, Known, Rows};
+use polaroid_work::{self as work, Answer, Check, Extent, Head, Hover, Known, Rows};
 
 use crate::Picture;
 use crate::sheet::Sheets;
@@ -44,7 +45,12 @@ pub struct Drawn {
     /// Where its panels and its points are and what each point says, if its block tells.
     pub hover: Option<Hover>,
     pub picture: Result<(Picture, Vec<u8>), String>,
+    /// What keeps its pixels loaded in the window; none where they are loaded as it is drawn.
+    pub held: Option<Allocation>,
 }
+
+/// A picture of pixels, and what keeps them loaded in the window.
+pub type Loaded = (Picture, Allocation);
 
 /// The newest collect: the file it is of, what each frame gave, and whether its writers wrote.
 pub struct Collected {
@@ -56,6 +62,46 @@ pub struct Collected {
 }
 
 impl Told {
+    /// Takes in the picture a worker `drew`, with what the window `loaded` of it where it
+    /// did so before it tells: such a picture is drawn in the frame it is first shown in,
+    /// and the one before it is shown until then.
+    pub fn draw(
+        &mut self,
+        drew: work::Picture,
+        loaded: Option<Loaded>,
+    ) {
+        // a picture of a collect that another has replaced is of no frame shown
+        if !self.is_newest(drew.revision) {
+            return;
+        }
+        let key = (drew.frame, drew.row);
+        self.drawing
+            .remove(&key);
+        let (ready, held) = loaded.unzip();
+        let picture = drew
+            .bytes
+            .and_then(|bytes| {
+                let picture = ready.map_or_else(|| Picture::of(&bytes), Ok)?;
+                Ok((picture, bytes))
+            });
+        let drawn = Drawn {
+            revision: drew.revision,
+            view: drew.view,
+            hover: drew.hover,
+            picture,
+            held,
+        };
+        // the newest is the last, and the oldest goes once there are too many
+        self.pictures
+            .shift_remove(&key);
+        self.pictures
+            .insert(key, drawn);
+        if self.pictures.len() > PICTURES {
+            self.pictures
+                .shift_remove_index(0);
+        }
+    }
+
     /// Takes `answer` in, in place of what was held of its kind.
     pub fn take(
         &mut self,
@@ -103,29 +149,7 @@ impl Told {
                 self.rows
                     .insert(rows.frame.clone(), rows);
             }
-            Answer::Picture(drawn) if self.is_newest(drawn.revision) => {
-                let key = (drawn.frame, drawn.row);
-                self.drawing
-                    .remove(&key);
-                let picture = drawn
-                    .bytes
-                    .and_then(|bytes| Ok((Picture::of(&bytes)?, bytes)));
-                let drawn = Drawn {
-                    revision: drawn.revision,
-                    view: drawn.view,
-                    hover: drawn.hover,
-                    picture,
-                };
-                // the newest is the last, and the oldest goes once there are too many
-                self.pictures
-                    .shift_remove(&key);
-                self.pictures
-                    .insert(key, drawn);
-                if self.pictures.len() > PICTURES {
-                    self.pictures
-                        .shift_remove_index(0);
-                }
-            }
+            Answer::Picture(drawn) => self.draw(drawn, None),
             _ => {}
         }
     }

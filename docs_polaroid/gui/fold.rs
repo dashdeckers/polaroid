@@ -1,6 +1,6 @@
 //! The folds of a form: the fields that are set, the rest of an object, and a line folded away.
 
-use polaroid_gui::{Command, Editor, Fold, Form, Message, Turn, card};
+use polaroid_gui::{Command, Editor, Fold, Form, Listed, Message, Of, Turn, card};
 use polaroid_iced::theme::light;
 use polaroid_work::Worker;
 use serde_json::{Value, json};
@@ -8,15 +8,19 @@ use serde_json::{Value, json};
 use crate::iced_tests::kit::shot;
 use crate::{Result, after, answered, at_sound, document};
 
-/// Returns the editor of a plot of the one `layer`, laid open, once a worker checked it.
-fn plot(layer: Value) -> Result<Editor> {
-    let args = json!({ "figures": "row", "layers": [layer], "width": 300, "format": "png" });
+/// Returns the editor of a table and the node `block` with `args` that reads `inputs`, laid
+/// open, once a worker checked it.
+fn open(
+    block: &str,
+    inputs: Value,
+    args: Value,
+) -> Result<Editor> {
     let ui = at_sound(json!({ "open": true, "w": 520, "h": 540 }));
     let table = json!([{ "x": [0.0, 1.0], "y": [1.0, 3.0] }]);
     let file = json!({ "nodes": [
         { "id": "rows", "block": "table", "inputs": [], "args": { "rows": table },
           "ui": { "x": 700, "y": 20 } },
-        { "id": "plot", "block": "plot", "inputs": ["rows/frame"], "args": args, "ui": ui },
+        { "id": "open", "block": block, "inputs": inputs, "args": args, "ui": ui },
     ] });
     let (mut editor, asks) = Editor::open(document(file)?, None, Vec::new());
     editor.update(Message::Command(Command::Names));
@@ -28,6 +32,12 @@ fn plot(layer: Value) -> Result<Editor> {
     let mut worker = Worker::new(blocks, Err("no user".to_owned()));
     answered(&mut editor, &mut worker, asks);
     Ok(editor)
+}
+
+/// Returns the editor of a plot of the one `layer`.
+fn plot(layer: Value) -> Result<Editor> {
+    let args = json!({ "figures": "row", "layers": [layer], "width": 300, "format": "png" });
+    open("plot", json!(["rows/frame"]), args)
 }
 
 /// Returns a layer that draws a line of `y` over `x`.
@@ -45,46 +55,57 @@ fn form(editor: &Editor) -> Result<&Form> {
     Ok(&plot.form)
 }
 
-/// Returns where the fields lie that the form of the plot of `editor` shows a line of.
+/// Returns what the form of the plot of `editor` lists: where the field of each line lies,
+/// and the word of its group in place of that for the head of one.
 fn lines(editor: &Editor) -> Result<Vec<String>> {
     let form = form(editor)?;
     let lines = form
         .lines
         .iter()
-        .filter_map(|(row, _)| {
-            form.fields
-                .get(*row)
-        })
-        .map(|field| {
-            field
-                .at
-                .as_str()
-                .to_owned()
+        .filter_map(|listed| {
+            let field = form
+                .fields
+                .get(listed.row)?;
+            match listed.is_head {
+                true => field
+                    .look
+                    .group
+                    .clone(),
+                false => Some(
+                    field
+                        .at
+                        .as_str()
+                        .to_owned(),
+                ),
+            }
         });
     Ok(lines.collect())
 }
 
-/// Returns the row of the line of the field `at` of the plot of `editor`, and how it is folded.
-fn fold(
-    editor: &Editor,
-    at: &str,
-) -> Result<(usize, Fold)> {
+/// Returns the line of the plot of `editor` that is `of` a field or a group.
+fn listed<'a>(
+    editor: &'a Editor,
+    of: &Of,
+) -> Result<&'a Listed> {
     let form = form(editor)?;
+    let (Of::Field(at) | Of::Group(at)) = of;
+    let is_head = matches!(of, Of::Group(_));
     let line = form
         .lines
         .iter()
-        .find(|(row, _)| {
-            form.fields
-                .get(*row)
-                .is_some_and(|field| field.at.as_str() == at)
+        .find(|listed| {
+            let field = form
+                .fields
+                .get(listed.row);
+            listed.is_head == is_head && field.is_some_and(|field| &field.at == at)
         });
-    Ok(*line.ok_or("the field has a line")?)
+    Ok(line.ok_or("the form lists the line")?)
 }
 
-/// Chooses `turn` of the line of the field `at` of the last card of `editor`, or no more.
+/// Chooses `turn` of the line of the last card of `editor` that is `of` this, or no more.
 pub(crate) fn turn(
     editor: &mut Editor,
-    at: &str,
+    of: Of,
     turn: Turn,
     is_on: bool,
 ) -> Result {
@@ -93,61 +114,134 @@ pub(crate) fn turn(
         .keys()
         .last()
         .ok_or("the file has cards")?;
-    let chosen = card::Message::Fold(at.into(), turn, is_on);
+    let chosen = card::Message::Fold(of, turn, is_on);
     editor.update(Message::Card(key, chosen));
     Ok(())
 }
 
+/// Returns the line of the field at this pointer, and the head of the group it is the first of.
+fn field(at: &str) -> Of {
+    Of::Field(at.into())
+}
+fn group(at: &str) -> Of {
+    Of::Group(at.into())
+}
+
+/// Returns whether the form of the plot of `editor` lists the field at this pointer.
+fn lists(
+    editor: &Editor,
+    at: &str,
+) -> Result<bool> {
+    Ok(lines(editor)?
+        .iter()
+        .any(|line| line == at))
+}
+
 #[test]
 fn an_object_of_many_fields_shows_those_that_are_set_and_the_rest_once_it_is_asked_for() -> Result {
+    let mut editor = open("scan_csv", json!([]), json!({ "path": "rows.csv" }))?;
+    assert_eq!(lines(&editor)?, ["", "/path"]);
+    let whole = |is_whole| Fold {
+        is_folded: None,
+        rest: Some((9, is_whole)),
+    };
+    assert_eq!(listed(&editor, &field(""))?.fold, whole(false));
+    // the button says how many fields are left out, and shows them where the schema has them
+    after(&mut editor, |window| {
+        window.click("9 more")?;
+        Ok(())
+    })?;
+    assert_eq!(lines(&editor)?.len(), 11);
+    assert_eq!(listed(&editor, &field(""))?.fold, whole(true));
+    // an object in which nothing is set offers its fields and has nothing to fold
+    let options = Fold {
+        is_folded: None,
+        rest: Some((10, false)),
+    };
+    assert_eq!(listed(&editor, &field("/options"))?.fold, options);
+    after(&mut editor, |window| {
+        window.click("less")?;
+        Ok(())
+    })?;
+    assert_eq!(lines(&editor)?, ["", "/path"]);
+    Ok(())
+}
+
+#[test]
+fn the_fields_of_a_group_stand_under_its_word_which_shows_those_set_and_offers_the_rest() -> Result
+{
     let mut editor = plot(line())?;
-    let set = [
+    // the fields of no group stand first, then each group under its word
+    let listed_first = [
         "",
         "/figures",
         "/layers",
         "/layers/0",
         "/layers/0/mark",
+        "/layers/0/tip",
+        "Position",
         "/layers/0/x",
         "/layers/0/y",
+        "Split",
+        "Look",
+        "/title",
+        "Panels",
+        "Axes",
+        "Colours",
+        "Picture",
         "/width",
         "/format",
     ];
-    assert_eq!(lines(&editor)?, set);
-    // the button of an object says how many of its fields are left out, and shows them
-    let (_, layer) = fold(&editor, "/layers/0")?;
-    let Some((left, false)) = layer.rest else {
-        return Err("fields are left out of the layer".into());
+    assert_eq!(lines(&editor)?, listed_first);
+    let position = Fold {
+        is_folded: Some(false),
+        rest: Some((2, false)),
     };
+    assert_eq!(listed(&editor, &group("/layers/0/x"))?.fold, position);
     after(&mut editor, |window| {
-        window.click(format!("{left} more").as_str())?;
+        window.click("2 more")?;
         Ok(())
     })?;
     let shown = lines(&editor)?;
-    assert_eq!(shown.len(), set.len() + left);
-    assert!(shown.contains(&"/layers/0/hue".to_owned()) && !shown.contains(&"/title".to_owned()));
+    let under = [
+        "/layers/0/x",
+        "/layers/0/x2",
+        "/layers/0/y",
+        "/layers/0/y2",
+    ];
+    assert_eq!(shown[7..11], under);
+    // the fields of a group stand together, also where the schema has others between them
+    turn(&mut editor, group("/layers/0/hue"), Turn::Whole, true)?;
+    let shown = lines(&editor)?;
+    let split = [
+        "Split",
+        "/layers/0/hue",
+        "/layers/0/series",
+        "/layers/0/shape",
+    ];
+    assert_eq!(shown[11..15], split);
     assert_eq!(
-        fold(&editor, "/layers/0")?
-            .1
-            .rest,
-        Some((left, true))
+        shown[15..18],
+        [
+            "/layers/0/dodge",
+            "/layers/0/x_group",
+            "Look"
+        ]
     );
-    // an object of few fields offers no rest, and is folded while nothing is set in it
-    turn(&mut editor, "/layers/0", Turn::Whole, false)?;
-    turn(&mut editor, "", Turn::Whole, true)?;
-    let axis = Fold {
-        is_folded: Some(true),
-        rest: None,
-    };
-    assert_eq!(fold(&editor, "/x_axis")?.1, axis);
-    assert!(!lines(&editor)?.contains(&"/x_axis/label".to_owned()));
+    // a field that its schema has beside the one before it stands on that one's line
+    turn(&mut editor, field("/layers"), Turn::Folded, true)?;
+    turn(&mut editor, group("/theme"), Turn::Whole, true)?;
     after(&mut editor, |window| {
-        shot(window, &light(), "gui-fold-whole")?;
+        let width = window
+            .find("width")?
+            .bounds();
+        let height = window
+            .find("height")?
+            .bounds();
+        assert!(height.y == width.y && height.x > width.x);
+        shot(window, &light(), "gui-fold")?;
         Ok(())
     })?;
-    turn(&mut editor, "/x_axis", Turn::Folded, false)?;
-    assert!(lines(&editor)?.contains(&"/x_axis/label".to_owned()));
-    turn(&mut editor, "", Turn::Whole, false)?;
-    assert_eq!(lines(&editor)?, set);
     Ok(())
 }
 
@@ -155,35 +249,44 @@ fn an_object_of_many_fields_shows_those_that_are_set_and_the_rest_once_it_is_ask
 fn a_line_is_folded_with_all_under_it_says_what_is_set_there_and_starts_folded_over_nothing()
 -> Result {
     let mut editor = plot(line())?;
-    turn(&mut editor, "/layers/0", Turn::Folded, true)?;
-    let (row, layer) = fold(&editor, "/layers/0")?;
-    assert_eq!(layer.is_folded, Some(true));
-    assert_eq!(form(&editor)?.says(row), "mark, x, y");
-    assert!(!lines(&editor)?.contains(&"/layers/0/mark".to_owned()));
+    turn(&mut editor, field("/layers/0"), Turn::Folded, true)?;
+    let layer = listed(&editor, &field("/layers/0"))?;
+    assert_eq!(
+        (layer.fold.is_folded, layer.says.as_str()),
+        (Some(true), "mark, x, y")
+    );
+    assert!(!lists(&editor, "/layers/0/mark")?);
     after(&mut editor, |window| {
         window.find("mark, x, y")?;
-        shot(window, &light(), "gui-fold")?;
         Ok(())
     })?;
-    // a list says how many items it has, and a line that has none under it is not folded
-    turn(&mut editor, "/layers", Turn::Folded, true)?;
-    let (row, layers) = fold(&editor, "/layers")?;
+    // a list says how many items it has, a group what is set in it, and a line that has
+    // none under it is not folded
+    turn(&mut editor, field("/layers"), Turn::Folded, true)?;
+    turn(&mut editor, group("/theme"), Turn::Folded, true)?;
+    let layers = listed(&editor, &field("/layers"))?;
     assert_eq!(
         (
-            layers.is_folded,
-            form(&editor)?
-                .says(row)
-                .as_str()
+            layers
+                .fold
+                .is_folded,
+            layers.says.as_str()
         ),
         (Some(true), "1")
     );
-    assert_eq!(fold(&editor, "/width")?.1, Fold::default());
-    assert_eq!(
-        lines(&editor)?,
-        [
-            "", "/figures", "/layers", "/width", "/format"
-        ]
-    );
+    assert_eq!(listed(&editor, &group("/theme"))?.says, "width, format");
+    assert_eq!(listed(&editor, &field("/figures"))?.fold, Fold::default());
+    assert!(!lists(&editor, "/width")?);
+    // nothing is set in an axis, so it is folded until it is opened
+    turn(&mut editor, group("/x_axis"), Turn::Whole, true)?;
+    let axis = Fold {
+        is_folded: Some(true),
+        rest: None,
+    };
+    assert_eq!(listed(&editor, &field("/x_axis"))?.fold, axis);
+    assert!(!lists(&editor, "/x_axis/label")?);
+    turn(&mut editor, field("/x_axis"), Turn::Folded, false)?;
+    assert!(lists(&editor, "/x_axis/label")?);
     Ok(())
 }
 
@@ -192,13 +295,19 @@ fn what_holds_the_fault_is_shown_whatever_was_folded() -> Result {
     let mut layer = line();
     layer["linewidth"] = json!("thick");
     let mut editor = plot(layer)?;
-    turn(&mut editor, "/layers", Turn::Folded, true)?;
-    assert_eq!(
-        fold(&editor, "/layers")?
-            .1
-            .is_folded,
-        Some(false)
-    );
-    assert!(lines(&editor)?.contains(&"/layers/0/linewidth".to_owned()));
+    turn(&mut editor, field("/layers"), Turn::Folded, true)?;
+    turn(&mut editor, group("/layers/0/colour"), Turn::Folded, true)?;
+    for of in [
+        field("/layers"),
+        group("/layers/0/colour"),
+    ] {
+        assert_eq!(
+            listed(&editor, &of)?
+                .fold
+                .is_folded,
+            Some(false)
+        );
+    }
+    assert!(lists(&editor, "/layers/0/linewidth")?);
     Ok(())
 }

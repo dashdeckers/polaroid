@@ -8,7 +8,7 @@ use polaroid_core::{Node, NodeId, Pointer, State};
 use polaroid_form::{Control, Facts, Field, fields, nearest};
 use serde_json::{Value, json};
 
-use super::{Chain, Fold};
+use super::{Chain, Listed};
 use crate::told::Told;
 
 /// The form of a card: its lines, the args they are of, and where its fault is said.
@@ -21,8 +21,8 @@ pub struct Form {
     pub faulted: Option<usize>,
     /// The chain of each field that holds an expression, by where the field is.
     pub chains: HashMap<Pointer, Chain>,
-    /// The lines that are shown: the row of the field of each, and how it is folded.
-    pub lines: Vec<(usize, Fold)>,
+    /// The lines that are shown, each of a field or the head of a group of fields.
+    pub lines: Vec<Listed>,
 }
 
 impl Form {
@@ -54,8 +54,18 @@ impl Form {
             });
         Form {
             chains: chains.collect(),
-            lines: (0..fields.len())
-                .map(|row| (row, Fold::default()))
+            lines: fields
+                .iter()
+                .enumerate()
+                .map(|(row, field)| Listed {
+                    row,
+                    depth: field
+                        .at
+                        .keys()
+                        .count()
+                        .saturating_sub(1),
+                    ..Listed::default()
+                })
                 .collect(),
             fields,
             args: value.clone(),

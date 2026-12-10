@@ -106,6 +106,9 @@ impl Editor {
                 }
             }
             Message::Told(Err(why)) => self.lost = Some(why),
+            Message::Drawn(drew, loaded) => self
+                .told
+                .draw(*drew, Some(loaded)),
             Message::Edit(edit) => self.edit(&edit),
             Message::Command(command) => asks = self.command(command),
             Message::Loaded(Some(path)) => asks = self.load(path),
@@ -122,10 +125,10 @@ impl Editor {
             Message::Glass(message) => self
                 .glass
                 .update(message),
-            Message::Card(key, card::Message::Fold(at, turn, is_on)) => {
+            Message::Card(key, card::Message::Fold(of, turn, is_on)) => {
                 self.chosen
                     .folds
-                    .insert((key, at, turn), is_on);
+                    .insert((key, of, turn), is_on);
             }
             // a chain is drawn on a card and in the sidebar alike, by one choice of a person
             Message::Card(_, card::Message::Chain(message))

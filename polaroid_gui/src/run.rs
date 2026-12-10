@@ -20,7 +20,7 @@ use polaroid_trust::User;
 use polaroid_work::{Answer, Child};
 
 use self::clip::{clips, clock};
-use self::figure::saved;
+use self::figure::{loading, saved};
 use self::note::begun;
 use crate::canvas::BOARD;
 use crate::card::{self, gallery};
@@ -117,6 +117,12 @@ fn update(
             Message::Trusted(plugin, is_allowed, done)
         }
         Event::Editor(message) => message,
+        Event::Told(worker, Ok(Answer::Picture(drew))) if window.keeps(worker) => {
+            match loading(&drew) {
+                Some(loading) => return loading.map(Event::Editor),
+                None => Message::Told(Ok(Answer::Picture(drew))),
+            }
+        }
         Event::Told(worker, told) if window.keeps(worker) => Message::Told(told),
         // a worker that was ended tells no more, whatever was on its way
         Event::Told(..) => return Task::none(),

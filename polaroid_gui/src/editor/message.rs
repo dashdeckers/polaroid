@@ -6,10 +6,11 @@ use std::time::Duration;
 use polaroid_core::{FrameId, Name};
 use polaroid_edit::Edit;
 use polaroid_iced::View;
-use polaroid_work::Answer;
+use polaroid_work::{self as work, Answer};
 
 use super::Mode;
 use crate::canvas::menu::{self, Pick};
+use crate::told::Loaded;
 use crate::{Canvas, Command, Key, Picture, card, carry, clipboard, glass, sidebar, tags};
 
 /// What happens to the editor: an answer, an edit, a command, or what else a person does.
@@ -17,6 +18,8 @@ use crate::{Canvas, Command, Key, Picture, card, carry, clipboard, glass, sideba
 pub enum Message {
     /// A worker answered, or is lost and why: it could not be started, or its answers ended.
     Told(Result<Answer, String>),
+    /// A worker drew this picture, and the window loaded its pixels before it told.
+    Drawn(Box<work::Picture>, Loaded),
     /// A person changed the file.
     Edit(Edit),
     /// Something happened on the card of this key.

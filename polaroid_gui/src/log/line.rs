@@ -1,6 +1,6 @@
 //! What the log says of a message and of a question: names, counts and faults, and no data.
 
-use polaroid_work::{Answer, Ask};
+use polaroid_work::{Answer, Ask, Picture};
 
 use crate::toolbar::bytes;
 use crate::{Message, Mode};
@@ -19,9 +19,15 @@ pub fn told(message: &Message) -> Vec<String> {
         Message::Trusted(plugin, _, Err(why)) => format!("plugin `{plugin}` stays as it is: {why}"),
         Message::Told(Err(why)) => format!("a worker is lost: {why}"),
         Message::Told(Ok(answer)) => return answered(answer),
+        Message::Drawn(picture, _) => pictured(picture),
         _ => return Vec::new(),
     };
     vec![line]
+}
+
+/// Returns the line of a picture that a worker drew.
+fn pictured(picture: &Picture) -> String {
+    format!("picture of {}, row {}", picture.frame, picture.row)
 }
 
 /// Returns the line of the question `ask`, as it is handed to a worker.
@@ -103,9 +109,7 @@ fn answered(answer: &Answer) -> Vec<String> {
         }
         Answer::Rows(rows) => format!("rows of {} from {}", rows.frame, rows.from),
         Answer::Copied(text) => format!("copied {} characters", text.chars().count()),
-        Answer::Picture(picture) => {
-            format!("picture of {}, row {}", picture.frame, picture.row)
-        }
+        Answer::Picture(picture) => pictured(picture),
         Answer::Located(None) => "located nothing".to_owned(),
         Answer::Located(Some(fault)) => format!("located: {fault}"),
         Answer::Refused(why) => format!("refused: {why}"),

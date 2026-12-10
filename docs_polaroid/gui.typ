@@ -269,11 +269,12 @@ said on the line of the nearest field, and one about no arg under the form.
   error.
   #example("gui/form.rs", "what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field")
 
-#snip("../polaroid_gui/src/shown/fold.rs", item("Turn"), item("Fold"), item("folded"), item("says"))
+#snip("../polaroid_gui/src/shown/fold.rs", item("Turn"), item("Of"), item("Fold"), item("Listed"), item("folded"))
+#snip("../polaroid_gui/src/shown/fold/walk.rs", item("listed"), item("add"))
 
 A form is as long as what is set in it. Which lines a card shows is worked out with the form,
-from what a person chose of each line, by the key of the card and the place of the field;
-the choice is the window's own and in no file. A line that has lines under it has an arrow
+from what a person chose of each line, by the key of the card and what the line is of: a
+field, or a group of fields; the choice is the window's own and in no file. A line that has lines under it has an arrow
 beside its label, as a card has: the one to the left opens what the one down closes.
 
 - *An object of many fields shows those that are set, and the rest once it is asked for.*
@@ -287,8 +288,17 @@ beside its label, as a card has: the one to the left opens what the one down clo
   has. A line under which nothing is set is folded until a person opens it or asks for its
   rest, so the options of a block are one line until they are wanted.
   #example("gui/fold.rs", "a_line_is_folded_with_all_under_it_says_what_is_set_there_and_starts_folded_over_nothing")
-- *What holds the fault is shown whatever was folded,* so what is wrong is never out of
-  sight.
+- *The fields of a group stand under its word, which shows those set and offers the rest.* A
+  schema names the group of a field with the mark `group`. The fields of no group stand
+  first, then each group under its word, its fields together where the schema has others
+  between them. The word has the arrow and the button of an object of many fields, however
+  few its fields are, so the form of a plot is its figures, its layers, its title and four
+  words. A field that its schema has `beside` the one before it stands on that one's line,
+  each as many parts wide as its `span` says, one if it says none: a plot's `height` beside
+  its `width`. The mark `note` is not drawn yet.
+  #example("gui/fold.rs", "the_fields_of_a_group_stand_under_its_word_which_shows_those_set_and_offers_the_rest")
+- *What holds the fault is shown whatever was folded,* a group as a line, so what is wrong is
+  never out of sight.
   #example("gui/fold.rs", "what_holds_the_fault_is_shown_whatever_was_folded")
 
 #snip("../polaroid_gui/src/card/form/control.rs", item("control"), item("choice"), item("typed_as"))
@@ -1182,6 +1192,17 @@ window's own and in no file.
 - *In Live the figure held is not faded while the next is on its way,* and it stays in its
   place until the next came, so a value that is dragged changes the figure and nothing else.
   #example("gui/gallery.rs", "in_live_the_figure_held_is_not_faded_while_the_next_is_on_its_way")
+- *The pixels of a picture are loaded into the window before the editor is told of it.* iced
+  loads the pixels of a large picture on a thread of its own and draws nothing in their place
+  until it has them, so a picture that was told at once left its place empty for a frame or
+  more, and the ground showed between each figure and the next. The program asks iced for the
+  pixels first and tells the editor of the picture with what keeps them loaded, which is held
+  as long as the picture is. An SVG, and a row that cannot be drawn, are told as they come. No
+  test pins this: the simulator runs no task of the program.
+
+#snip("../polaroid_gui/src/run/figure.rs", item("loading"))
+#snip("../polaroid_gui/src/told.rs", item("draw"))
+
 - *A gallery that plays steps once the figure shown came, and from the last row to the
   first.* The editor says which gallery waits at which row; the program waits `PACE` and
   tells it, and a wait that was begun for another row changes nothing. So Play never runs

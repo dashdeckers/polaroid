@@ -128,6 +128,14 @@ at each `y`, `cells` of an even grid, a `bar` from 0 to `y` at each `x`, and a `
   is refused where the spec is read, by serde, which names no place.
   #example("../docs_zink/zink_spec/args.rs", "each_refusal_of_the_args_is_at_its_field")
   #example("../docs_zink/zink_spec/args.rs", "a_value_of_the_wrong_kind_is_refused_where_the_spec_is_read_at_no_place")
+- *The schema says the group each field stands in, and that `height` stands beside `width`,*
+  for a form that is made of the schema, as polaroid's editor makes one. Beside a field, under
+  the keyword `x-form`, `group` is the word the field stands under and `beside` puts it on the
+  line of the field before it. A figure's fields stand under Panels, Axes, Colours and Picture,
+  a layer's under Position, Split and Look; `figures`, `layers`, `title`, and a layer's `mark`
+  and `tip` stand under none. The keyword changes nothing of what a spec may hold or of a
+  picture, and a reader that does not know it passes it over.
+  #example("../docs_zink/zink_spec/args.rs", "the_schema_says_the_group_each_field_stands_in_and_that_height_stands_beside_width")
 
 == The rows of the figures
 

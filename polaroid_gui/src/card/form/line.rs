@@ -1,7 +1,7 @@
 //! A line of a form: the label of its field, what folds it, its control, and its cross.
 
 use iced::widget::text::{Ellipsis, Wrapping};
-use iced::widget::{button, column, row, text};
+use iced::widget::{button, column, row, space, text};
 use iced::{Center, Element, Widget};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Control, Stands};
@@ -11,26 +11,104 @@ use serde_json::Value;
 
 use super::{Looks, control, slot};
 use crate::card::{Message, labelled};
-use crate::{Fold, Form, Turn};
+use crate::{Form, Listed, Of, Turn};
 
-/// Returns the line of the field of `row` of `form`, whose value lies at `place`: its label,
-/// set in as deep as it lies, its control, and its cross. A chain lies under its label, as wide
-/// as the form.
+/// Returns `label` with the arrow that folds the lines under it, where it has any: the arrows
+/// of a card, of which the one to the left opens what the one down closes.
+fn arrowed<'a>(
+    label: Element<'a, Message>,
+    is_folded: Option<bool>,
+    turn: &impl Fn(Turn, bool) -> Message,
+) -> Element<'a, Message> {
+    let Some(is_folded) = is_folded else {
+        return label;
+    };
+    let sign = match is_folded {
+        true => Sign::Left,
+        false => Sign::Down,
+    };
+    let arrow = signed(sign, false).on_press(turn(Turn::Folded, !is_folded));
+    row![label, arrow]
+        .spacing(spacing::XXS)
+        .align_y(Center)
+        .boxed()
+}
+
+/// Returns what a line that is `listed` shows of its fold where its control would stand:
+/// what is set under it while it is folded, or the button of the fields left out of it.
+fn rest<'a>(
+    listed: &'a Listed,
+    turn: &impl Fn(Turn, bool) -> Message,
+) -> Option<Element<'a, Message>> {
+    let quiet = |says: &'a str| {
+        text(says)
+            .size(size::NOTE)
+            .style(theme::text::muted)
+            .wrapping(Wrapping::None)
+            .ellipsis(Ellipsis::End)
+    };
+    match (
+        listed
+            .fold
+            .is_folded,
+        listed.fold.rest,
+    ) {
+        (Some(true), _) => Some(quiet(&listed.says).boxed()),
+        (_, Some((left, is_whole))) => {
+            let says = match is_whole {
+                true => "less".to_owned(),
+                false => format!("{left} more"),
+            };
+            let rest = button(text(says).size(size::NOTE))
+                .height(side::S)
+                .padding([spacing::XXS, spacing::S])
+                .style(theme::button::tonal)
+                .on_press(turn(Turn::Whole, !is_whole));
+            Some(rest.boxed())
+        }
+        _ => None,
+    }
+}
+
+/// Returns the line of `form` that is `listed`, whose value lies at `place`: the label of its
+/// field, set in as deep as it lies, its control, and its cross; or the word of its group. A
+/// chain lies under its label, as wide as the form.
 pub(super) fn line<'a>(
-    (form, row): (&'a Form, usize),
+    (form, listed): (&'a Form, &'a Listed),
     place: Place,
     (is_item, is_wrong): (bool, bool),
-    fold: Fold,
     looks: Looks<'a>,
-) -> Option<Element<'a, Message>> {
-    let field = form
+) -> Element<'a, Message> {
+    let Some(field) = form
         .fields
-        .get(row)?;
-    let depth = field
-        .at
-        .keys()
-        .count()
-        .saturating_sub(1);
+        .get(listed.row)
+    else {
+        return space().boxed();
+    };
+    let (depth, fold) = (listed.depth, listed.fold);
+    let group = field
+        .look
+        .group
+        .as_deref()
+        .filter(|_| listed.is_head);
+    let turn = |turn, is_on| {
+        let of = match listed.is_head {
+            true => Of::Group(field.at.clone()),
+            false => Of::Field(field.at.clone()),
+        };
+        Message::Fold(of, turn, is_on)
+    };
+    if let Some(group) = group {
+        let label = arrowed(
+            text(group)
+                .size(size::NOTE)
+                .boxed(),
+            fold.is_folded,
+            &turn,
+        );
+        let rest = rest(listed, &turn).unwrap_or_else(|| space().boxed());
+        return labelled(depth, label, rest, None);
+    }
     let label = text(&field.label).size(size::NOTE);
     let label = looks.help.of(
         label,
@@ -62,22 +140,7 @@ pub(super) fn line<'a>(
         Some(held) => slot::handle(label, &place, takes, slot::said(held, field.is_expr, looks)),
         None => label,
     };
-    let turn = |turn, is_on| Message::Fold(field.at.clone(), turn, is_on);
-    // the arrows of a card: one to the left opens what one down closes
-    let label = match fold.is_folded {
-        Some(is_folded) => {
-            let sign = match is_folded {
-                true => Sign::Left,
-                false => Sign::Down,
-            };
-            let arrow = signed(sign, false).on_press(turn(Turn::Folded, !is_folded));
-            row![label, arrow]
-                .spacing(spacing::XXS)
-                .align_y(Center)
-                .boxed()
-        }
-        None => label,
-    };
+    let label = arrowed(label, fold.is_folded, &turn);
     let is_chain = form
         .chains
         .contains_key(&field.at);
@@ -93,38 +156,20 @@ pub(super) fn line<'a>(
     let cross = cleared.map(|value| {
         signed(Sign::Cross, false).on_press(Message::Edit(Edit::Put(place.clone(), value)))
     });
-    let control = match (fold.is_folded, fold.rest, is_slot) {
-        (_, _, true) => {
+    let control = match (is_slot, rest(listed, &turn)) {
+        (false, Some(rest)) => rest,
+        (true, _) => {
             let control = control(form, field, place.clone(), looks, is_wrong);
             slot(control, &place, takes, looks)
         }
-        // a folded line says what is set under it, and an object offers what is left out of it
-        (Some(true), ..) => text(form.says(row))
-            .size(size::NOTE)
-            .style(theme::text::muted)
-            .wrapping(Wrapping::None)
-            .ellipsis(Ellipsis::End)
-            .boxed(),
-        (_, Some((left, is_whole)), _) => {
-            let says = match is_whole {
-                true => "less".to_owned(),
-                false => format!("{left} more"),
-            };
-            button(text(says).size(size::NOTE))
-                .height(side::S)
-                .padding([spacing::XXS, spacing::S])
-                .style(theme::button::tonal)
-                .on_press(turn(Turn::Whole, !is_whole))
-                .boxed()
-        }
-        _ => control(form, field, place.clone(), looks, is_wrong),
+        (false, None) => control(form, field, place.clone(), looks, is_wrong),
     };
     // an expression that is the whole of what is drawn has no line of its own above its chain
     let is_alone = field
         .label
         .is_empty()
         && cross.is_none();
-    Some(match (is_chain, is_alone) {
+    match (is_chain, is_alone) {
         (true, true) => control,
         (true, false) => column![
             labelled(depth, label, text("").boxed(), cross),
@@ -133,5 +178,5 @@ pub(super) fn line<'a>(
         .spacing(spacing::XXS)
         .boxed(),
         (false, _) => labelled(depth, label, control, cross),
-    })
+    }
 }

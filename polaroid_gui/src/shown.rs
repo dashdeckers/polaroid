@@ -28,7 +28,7 @@ pub use self::canvas::{Canvas, node, paths};
 pub use self::card::Card;
 pub use self::chain::{Arg, Call, Chain, Line};
 pub use self::chip::Chip;
-pub use self::fold::{Fold, Folds, Turn};
+pub use self::fold::{Fold, Folds, Listed, Of, Turn};
 pub use self::form::Form;
 pub use self::gallery::{Gallery, Pointed};
 use self::places::places;

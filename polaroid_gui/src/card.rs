@@ -31,7 +31,7 @@ use crate::tags::{self, Carrier, Tags};
 use crate::theme::card::{CONTROL, LABEL};
 use crate::theme::tile::{GAP, PLATE};
 use crate::told::PAGE;
-use crate::{Card, Key, Turn, carry};
+use crate::{Card, Key, Of, Turn, carry};
 
 /// What happens on a card.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,8 +58,8 @@ pub enum Message {
     Asked(Asked),
     /// This happened to its tags, which is the editor's to take in.
     Tags(tags::Message),
-    /// This is chosen of the line of the arg at the pointer, or no more, which is the editor's.
-    Fold(Pointer, Turn, bool),
+    /// This is chosen of a line of its form, or no more, which is the editor's to take in.
+    Fold(Of, Turn, bool),
     /// This happened to how a chain of it is drawn, which is the editor's to take in too.
     Chain(chain::Message),
     /// This happened to what the cursor carries, which is the editor's as well.

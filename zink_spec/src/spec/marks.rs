@@ -13,54 +13,70 @@ pub struct Layer {
     pub mark: Mark,
     /// The place across of each item.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Position" }))]
     pub x: Option<Expr>,
     /// The other end across of each item, after `x`.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Position" }))]
     pub x2: Option<Expr>,
     /// The place up of each item.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Position" }))]
     pub y: Option<Expr>,
     /// The other end up of each item, after `y`.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Position" }))]
     pub y2: Option<Expr>,
     /// A colour for each value: of text with a legend, or a number along the ramp and a colour bar.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Split" }))]
     pub hue: Option<Expr>,
     /// A line for each value, in one colour.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Split" }))]
     pub series: Option<Expr>,
     /// The values each item shows under the cursor.
     #[serde(default)]
     pub tip: Vec<Expr>,
     /// The colour of the whole layer, as CSS writes it; refused beside a `hue`.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Look" }))]
     pub colour: Option<String>,
     /// From 0, unseen, to 1, opaque.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Look" }))]
     pub opacity: Option<f64>,
     /// The width of the line or rule in pixels; the theme's if left out.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Look" }))]
     pub linewidth: Option<f64>,
     /// The lengths of dash and gap in pixels; solid if left out.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Look" }))]
     pub dash: Vec<f64>,
     /// The width of each dot in pixels; the theme's if left out.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Look" }))]
     pub size: Option<f64>,
     /// A marker for each value, in the order of d3's symbols, the same in every figure.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Split" }))]
     pub shape: Option<Expr>,
     /// The marker of every dot, a circle if left out; refused beside a `shape`.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Look" }))]
     pub marker: Option<Marker>,
     /// `none` draws the outline of each dot alone, as matplotlib's `fillstyle`; `full` if left out.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Look" }))]
     pub fillstyle: Option<Fillstyle>,
     /// Marks of the values of a `hue` side by side at each x, as seaborn's `dodge`; on for bars.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Split" }))]
     pub dodge: Option<bool>,
     /// A group for each name on x, labelled once under its run of names.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "group": "Split" }))]
     pub x_group: Option<Expr>,
 }
 

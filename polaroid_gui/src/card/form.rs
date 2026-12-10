@@ -7,8 +7,8 @@ mod slot;
 
 use std::collections::HashSet;
 
-use iced::widget::{column, text};
-use iced::{Element, Widget};
+use iced::widget::{column, container, row, text};
+use iced::{Element, FillPortion, Widget};
 use polaroid_core::{Document, Pointer};
 use polaroid_edit::Place;
 use polaroid_form::Control;
@@ -71,36 +71,69 @@ pub fn form<'a>(
     let whole = form
         .lines
         .first()
-        .filter(|(_, fold)| is_bare && fold.rest.is_some());
-    let lines = form
+        .filter(|whole| {
+            is_bare
+                && whole
+                    .fold
+                    .rest
+                    .is_some()
+        });
+    let listed = form
         .lines
         .iter()
         .skip(usize::from(is_bare))
-        .chain(whole)
-        .filter_map(|&(row, fold)| {
-            let field = form
-                .fields
-                .get(row)?;
-            let wrong = wrong.filter(|_| form.faulted == Some(row));
-            let above = field
-                .at
-                .as_str()
-                .rsplit_once('/')
-                .map_or("", |(above, _)| above);
-            let place = under(place, field.at.as_str());
-            let is_item = lists.contains(above);
-            let line = line((form, row), place, (is_item, wrong.is_some()), fold, looks)?;
-            Some(match wrong {
-                Some(wrong) => column![
-                    line,
-                    text(wrong)
-                        .size(size::NOTE)
-                        .style(theme::text::error)
-                ]
-                .spacing(spacing::XXS)
-                .boxed(),
-                None => line,
-            })
+        .chain(whole);
+    let mut lines: Vec<(usize, Vec<Element<'a, Message>>)> = Vec::new();
+    for listed in listed {
+        let Some(field) = form
+            .fields
+            .get(listed.row)
+        else {
+            continue;
+        };
+        let wrong = wrong.filter(|_| form.faulted == Some(listed.row) && !listed.is_head);
+        let above = field
+            .at
+            .as_str()
+            .rsplit_once('/')
+            .map_or("", |(above, _)| above);
+        let place = under(place, field.at.as_str());
+        let is_item = lists.contains(above);
+        let line = line((form, listed), place, (is_item, wrong.is_some()), looks);
+        let line = match wrong {
+            Some(wrong) => column![
+                line,
+                text(wrong)
+                    .size(size::NOTE)
+                    .style(theme::text::error)
+            ]
+            .spacing(spacing::XXS)
+            .boxed(),
+            None => line,
+        };
+        let look = &field.look;
+        let wide = FillPortion(
+            look.span
+                .unwrap_or(1) as u16,
+        );
+        let line = container(line)
+            .width(wide)
+            .boxed();
+        // a field that its schema has beside the one before it stands on that one's line
+        let beside = lines
+            .last_mut()
+            .filter(|(depth, _)| look.is_beside && !listed.is_head && *depth == listed.depth);
+        match beside {
+            Some((_, beside)) => beside.push(line),
+            None => lines.push((listed.depth, vec![line])),
+        }
+    }
+    let lines = lines
+        .into_iter()
+        .map(|(_, line)| {
+            row(line)
+                .spacing(spacing::S)
+                .boxed()
         });
     column(lines.collect::<Vec<_>>())
         .spacing(spacing::XS)

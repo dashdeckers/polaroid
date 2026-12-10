@@ -1,6 +1,9 @@
 //! The plot's args: what the spec requires of them alone, each refusal of `valid` at its field.
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
+use zink_spec::Plot;
 
 use super::{Of, Result, column, refusal, spec_refusal, with};
 
@@ -114,4 +117,93 @@ fn each_refusal_of_the_args_is_at_its_field() -> Result {
     let (_, at, _) = refused(line_with(json!({ "x_axis": { "format": "two places" } })))?;
     assert_eq!(at, "/x_axis/format");
     Ok(())
+}
+
+/// Returns the fields of the object `schema` by the word of the group that each stands in.
+fn groups(schema: &Value) -> BTreeMap<&str, Vec<&str>> {
+    let mut groups: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    let fields = schema["properties"]
+        .as_object()
+        .into_iter()
+        .flatten();
+    for (field, schema) in fields {
+        if let Some(group) = schema["x-form"]["group"].as_str() {
+            groups
+                .entry(group)
+                .or_default()
+                .push(field);
+        }
+    }
+    groups
+        .values_mut()
+        .for_each(|fields| fields.sort_unstable());
+    groups
+}
+
+#[test]
+fn the_schema_says_the_group_each_field_stands_in_and_that_height_stands_beside_width() {
+    let schema = schemars::schema_for!(Plot).to_value();
+    let plot = BTreeMap::from([
+        (
+            "Axes",
+            vec![
+                "colour_axis",
+                "x_axis",
+                "y_axis",
+            ],
+        ),
+        (
+            "Colours",
+            vec![
+                "colours", "legend", "palette", "ramp",
+            ],
+        ),
+        (
+            "Panels",
+            vec![
+                "col_wrap",
+                "facet",
+                "facet_rows",
+                "height_ratios",
+                "panels",
+                "sharex",
+                "sharey",
+                "width_ratios",
+            ],
+        ),
+        (
+            "Picture",
+            vec![
+                "format", "height", "hover", "theme", "view", "width",
+            ],
+        ),
+    ]);
+    assert_eq!(groups(&schema), plot);
+    let layer = BTreeMap::from([
+        (
+            "Look",
+            vec![
+                "colour",
+                "dash",
+                "fillstyle",
+                "linewidth",
+                "marker",
+                "opacity",
+                "size",
+            ],
+        ),
+        ("Position", vec!["x", "x2", "y", "y2"]),
+        (
+            "Split",
+            vec![
+                "dodge", "hue", "series", "shape", "x_group",
+            ],
+        ),
+    ]);
+    assert_eq!(groups(&schema["$defs"]["Layer"]), layer);
+    let beside = |field: &str| &schema["properties"][field]["x-form"]["beside"];
+    assert_eq!(
+        (beside("height"), beside("width")),
+        (&json!(true), &Value::Null)
+    );
 }
