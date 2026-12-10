@@ -48,7 +48,7 @@ jobs:
       - name: Check that the tag names the version
         if: github.ref_type == 'tag'
         run: |
-          version=$(grep -m1 '^version' polaroid/Cargo.toml | cut -d'"' -f2)
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           case "$GITHUB_REF_NAME" in "v$version" | "v$version-"*) ;; *) echo "::error::the tag $GITHUB_REF_NAME does not name version $version"; exit 1 ;; esac
 
       - uses: dtolnay/rust-toolchain@stable
