@@ -411,6 +411,18 @@ nothing, the keys and the wheel are the field's and its surroundings' as ever.
 - *Without the focus, and where a notch tells nothing, the wheel and the keys are as ever.*
   #example("iced/notch.rs", "without_the_focus_and_where_a_notch_tells_nothing_the_wheel_and_the_keys_are_as_ever")
 
+#snip("../polaroid_iced/src/hold.rs", item("hold"), item("update"))
+
+`hold` wraps what scrolls and takes the wheel turned over it while it has more than is in view.
+iced's scrollable leaves the wheel at its end once it has lain still, and on a board the wheel
+would zoom then: held, a wheel turned over lines that scroll is theirs alone, as it is over a
+table.
+
+- *What scrolls takes the wheel over it at its end too.*
+  #example("iced/hold.rs", "what_scrolls_takes_the_wheel_over_it_at_its_end_too")
+- *What is all in view leaves the wheel to what it lies on.*
+  #example("iced/hold.rs", "what_is_all_in_view_leaves_the_wheel_to_what_it_lies_on")
+
 == The table
 
 #snip("../polaroid_iced/src/table.rs", item("Asked"), item("Heading"), item("table", body: false), item("rows", body: false))

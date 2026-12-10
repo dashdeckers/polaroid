@@ -3,6 +3,7 @@
 pub mod board;
 mod field;
 mod hint;
+mod hold;
 mod leave;
 mod measure;
 mod menu;
@@ -19,6 +20,7 @@ pub mod theme;
 pub use board::{Board, Card, View, Wire, board, card};
 pub use field::{field, fitted, fitted_pick, pick};
 pub use hint::{Help, told};
+pub use hold::{Hold, hold};
 pub use leave::{Leave, leave};
 pub use measure::width_of;
 pub use menu::{Item, Menu, menu};

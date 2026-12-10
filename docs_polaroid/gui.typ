@@ -239,8 +239,9 @@ keeps one text with the key of its card, and no state for each card.
 
 Under the head an open card says what its block says of itself, and has a line for each
 input and, where its node gives several frames, for each output. These lines scroll where the
-card is too small for them, and a press among them is the card's own: the card is dragged by
-its head and its plate.
+card is too small for them, and the wheel over them is theirs alone then, at their end too
+(`hold`, @iced); a press among them is the card's own: the card is dragged by its head and its
+plate.
 
 - *An input of an open card picks the frame it reads from those of the other nodes.* An input
   that reads nothing is outlined as an error.

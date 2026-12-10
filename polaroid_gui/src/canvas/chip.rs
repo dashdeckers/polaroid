@@ -6,7 +6,7 @@ use iced::{Center, Element, Fill, Rectangle, Vector, Widget};
 use polaroid_core::{Name, Pointer};
 use polaroid_edit::{Carried, Edit, Place, Root};
 use polaroid_iced::theme::{self, font, radius, size, spacing};
-use polaroid_iced::told;
+use polaroid_iced::{hold, told};
 use serde_json::json;
 
 use crate::carry::{self, Lifted};
@@ -79,7 +79,7 @@ pub fn view<'a>(
         return container(
             column![
                 head,
-                scrollable(open).height(Fill)
+                hold(scrollable(open).height(Fill))
             ]
             .spacing(spacing::S),
         )

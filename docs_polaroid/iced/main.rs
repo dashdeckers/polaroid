@@ -4,6 +4,7 @@ mod board;
 mod cost;
 mod edges;
 mod field;
+mod hold;
 mod kit;
 mod menu;
 mod notch;
