@@ -1331,15 +1331,15 @@ word, which is "load"; a loaded one has "unload", which forgets that word.
   brings:* "loaded" or "waits for your word", then how many functions and groups it brings,
   or why it is refused. What was found that is no plugin is said under them.
   #example("gui/plugins.rs", "the_plugins_found_are_listed_below_the_rest_each_with_how_it_stands_and_how_much_it_brings")
-- *A plugin laid open shows where it lies and each function and group it brings.* A function
-  is a kernel, by the name an expression calls it by: it is picked where an expression
-  begins, among the functions of Polars. Which plugins are laid open is the window's own.
-  #example("gui/plugins.rs", "a_plugin_laid_open_shows_where_it_lies_and_each_function_and_group_it_brings")
-- *The directories plugins are looked for in are listed, and "look again" opens the file
-  anew.* The window adds and removes no plugin: a person puts the directory of one into a
-  plugins directory or takes it out, and has the window look again, which starts both
-  workers anew as a word on a plugin does.
-  #example("gui/plugins.rs", "the_directories_plugins_are_looked_for_in_are_listed_and_look_again_opens_the_file_anew")
+- *A plugin laid open shows each function and group it brings.* A function is a kernel, by
+  the name an expression calls it by: it is picked where an expression begins, among the
+  functions of Polars. Which plugins are laid open is the window's own.
+  #example("gui/plugins.rs", "a_plugin_laid_open_shows_each_function_and_group_it_brings")
+- *"look again" opens the file anew in new workers, which find its plugins anew.* The window
+  adds and removes no plugin and names no directory: how a plugin is added and removed is
+  told with the plugins directories (@trust), and a person who did so has the window look
+  again, as a word on a plugin does.
+  #example("gui/plugins.rs", "look_again_opens_the_file_anew_in_new_workers_which_find_its_plugins_anew")
 - *A plugin that waits has "load", one loaded beside the file has "unload", and no other has
   either.* The press tells the program the library and the word.
   #example("gui/plugins.rs", "a_plugin_that_waits_has_load_and_one_loaded_beside_the_file_has_unload_and_no_other_has_either")

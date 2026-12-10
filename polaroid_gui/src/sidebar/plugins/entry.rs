@@ -7,7 +7,7 @@ use polaroid_iced::theme::{self, control, size, spacing};
 use polaroid_iced::{Help, Sign, signed};
 use polaroid_work::{Known, Library, Standing};
 
-use super::{place, quiet};
+use super::quiet;
 use crate::sidebar::Message;
 
 /// How far what a plugin brings is set in under its line: past its arrow.
@@ -25,8 +25,8 @@ fn counted(
 }
 
 /// Returns the plugin `library`: its arrow, its name and the button of a person's word on it,
-/// under them how it stands and how much it brings, and once it `is_open` where it lies and
-/// each function and group it brings.
+/// under them how it stands and how much it brings, and once it `is_open` each function and
+/// group it brings.
 pub(super) fn entry<'a>(
     known: &'a Known,
     library: &'a Library,
@@ -84,7 +84,7 @@ pub(super) fn entry<'a>(
     let line = row![
         help.of(
             signed(Sign::Down, is_open).on_press(Message::Unfold(library.name.clone())),
-            "Lays it open to show where it lies and what it brings, or closes it.",
+            "Lays it open to show what it brings, or closes it.",
         ),
         named,
         word
@@ -116,10 +116,6 @@ pub(super) fn entry<'a>(
     };
     let brought = is_open.then(|| {
         column![
-            help.of(
-                place(&library.directory),
-                "Where the plugin lies. Taking its directory away from there removes it.",
-            ),
             listed(
                 "functions",
                 "Each starts an expression: pick it in the first box of an expression, which \

@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use polaroid_gui::sidebar::Message::{Look, Trust, Unfold};
+use polaroid_gui::sidebar::Message::{Trust, Unfold};
 use polaroid_gui::{Editor, Message};
 use polaroid_iced::theme::light;
 use polaroid_work::{Answer, Ask, Library, Standing};
@@ -11,7 +11,7 @@ use serde_json::json;
 use crate::iced_tests::kit::{shot, simulator};
 use crate::mode::says;
 use crate::sidebar::{named, search};
-use crate::{Result, document, told};
+use crate::{Result, after, document, told};
 
 /// Returns where the library of the made-up plugin `name` lies beside the file.
 fn library(name: &str) -> PathBuf {
@@ -25,7 +25,6 @@ fn found(allow: &[&str]) -> Result<Editor> {
     let (mut known, _) = told(&document)?;
     let plugin = |name: &str, standing, is_asked: bool| Library {
         name: name.to_owned(),
-        directory: PathBuf::from(format!("/work/plugins/{name}")),
         standing,
         asked: is_asked.then(|| library(name)),
     };
@@ -38,10 +37,6 @@ fn found(allow: &[&str]) -> Result<Editor> {
             Standing::Refused("it has two libraries".to_owned()),
             true,
         ),
-    ];
-    known.directories = vec![
-        PathBuf::from("/work/plugins"),
-        PathBuf::from("/home/person/.polaroid/plugins"),
     ];
     let clean = serde_json::from_value(json!({ "nodes": [] }))?;
     known
@@ -90,10 +85,9 @@ fn the_plugins_found_are_listed_below_the_rest_each_with_how_it_stands_and_how_m
 }
 
 #[test]
-fn a_plugin_laid_open_shows_where_it_lies_and_each_function_and_group_it_brings() -> Result {
+fn a_plugin_laid_open_shows_each_function_and_group_it_brings() -> Result {
     let mut editor = found(&[])?;
     let brought = [
-        "/work/plugins/own",
         "functions",
         "own.fft",
         "groups",
@@ -111,30 +105,26 @@ fn a_plugin_laid_open_shows_where_it_lies_and_each_function_and_group_it_brings(
     // a plugin that brings none of a kind has no list of that kind
     unfold(&mut editor, "own");
     unfold(&mut editor, "kit");
-    assert!(says(&editor, "/work/plugins/kit") && !says(&editor, "functions"));
+    assert!(!says(&editor, "functions") && !says(&editor, "groups"));
     Ok(())
 }
 
 #[test]
-fn the_directories_plugins_are_looked_for_in_are_listed_and_look_again_opens_the_file_anew()
--> Result {
+fn look_again_opens_the_file_anew_in_new_workers_which_find_its_plugins_anew() -> Result {
     let mut editor = found(&[])?;
-    for said in [
-        "/work/plugins",
-        "/home/person/.polaroid/plugins",
-    ] {
-        assert!(says(&editor, said), "{said}");
-    }
-    let asks = editor.update(Message::Sidebar(Look));
+    let pressed = after(&mut editor, |window| {
+        window.click("look again")?;
+        Ok(())
+    })?;
     assert!(
         matches!(
-            &asks[..],
+            &pressed[..],
             [
                 Ask::Open { .. },
                 Ask::Check { .. }
             ]
         ),
-        "{asks:?}"
+        "{pressed:?}"
     );
     Ok(())
 }

@@ -22,20 +22,14 @@ impl Worker {
         allow: &[String],
     ) -> Answer {
         let mut registry = Registry::new(self.blocks.clone());
-        let (found, unused, kernels) = match &self.user {
+        let (libraries, unused, kernels) = match &self.user {
             Ok(user) => match plugins(user, file.as_deref(), allow, &mut registry) {
-                Ok(found) => {
-                    let beside = file
-                        .as_deref()
-                        .map(directory);
-                    let looked = (libraries(&found, user), user.plugins(beside));
-                    (looked, unused(&found), found.kernels)
-                }
+                Ok(found) => (libraries(&found, user), unused(&found), found.kernels),
                 Err(unallowable) => return Answer::Refused(unallowable.to_string()),
             },
-            Err(why) => (Default::default(), vec![why.clone()], Kernels::default()),
+            Err(why) => (Vec::new(), vec![why.clone()], Kernels::default()),
         };
-        let known = Known::new(&registry, &kernels, found, unused);
+        let known = Known::new(&registry, &kernels, libraries, unused);
         self.registry = registry;
         self.kernels = kernels;
         self.file = file;
@@ -109,9 +103,6 @@ fn libraries(
             name: plugin
                 .name()
                 .to_owned(),
-            directory: plugin
-                .directory()
-                .to_path_buf(),
             standing,
             asked: plugin
                 .library()

@@ -2,11 +2,8 @@
 
 mod entry;
 
-use std::path::Path;
-
-use iced::widget::text::{Ellipsis, Wrapping};
 use iced::widget::{Text, button, column, row, space, text};
-use iced::{Center, Element, Font, Widget};
+use iced::{Center, Element, Widget};
 use polaroid_iced::Help;
 use polaroid_iced::theme::field::PAD;
 use polaroid_iced::theme::{self, size, spacing};
@@ -22,17 +19,8 @@ fn quiet<'a>(said: impl text::IntoFragment<'a>) -> Text<'a> {
         .style(theme::text::muted)
 }
 
-/// Returns `path` in small letters on one line, which keeps its end where it is too long.
-fn place<'a>(path: &'a Path) -> Text<'a> {
-    text(path.to_string_lossy())
-        .size(size::NOTE)
-        .font(Font::MONOSPACE)
-        .wrapping(Wrapping::None)
-        .ellipsis(Ellipsis::Start)
-}
-
 /// Returns the plugins `known` that the search of `state` finds, each as an entry, then what
-/// was found that is no plugin, and where plugins are looked for.
+/// was found that is no plugin.
 pub fn view<'a>(
     known: &'a Known,
     state: &'a State,
@@ -47,8 +35,8 @@ pub fn view<'a>(
         space::horizontal(),
         help.of(
             look,
-            "Looks for plugins again, after one was put into a directory below or taken out \
-             of it: the file is opened anew in new workers.",
+            "Looks for plugins again, after one was added or removed: the file is opened anew \
+             in new workers.",
         ),
     ]
     .align_y(Center);
@@ -71,25 +59,9 @@ pub fn view<'a>(
         .unused
         .iter()
         .map(|line| quiet(line).boxed());
-    let places = known
-        .directories
-        .iter()
-        .map(|directory| place(directory).boxed());
-    let looked = help.of(
-        quiet("A plugin is a directory in one of"),
-        "The plugins directories, in the order they are looked in: beside the pipeline file, \
-         yours, and the program's. A plugin beside the file waits for your word; one in the \
-         other two loads by itself. To add a plugin, put its directory into one of them, and \
-         to remove it, take it out; then look again.",
-    );
     column![head]
         .extend(entries)
         .extend(unused)
-        .push(
-            column![looked]
-                .extend(places)
-                .boxed(),
-        )
         .spacing(spacing::S)
         .boxed()
 }
