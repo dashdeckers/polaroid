@@ -2,7 +2,9 @@
 
 use crate::{Error, Image};
 
-/// `image` as an 8-bit RGBA PNG with default compression.
+/// `image` as an 8-bit RGBA PNG, packed lightly: each row is told by the one above it and
+/// deflated at the first level. A figure that is drawn again at every change took longer to
+/// pack well than to draw; so it is some twice the bytes, in a fifth of the time.
 ///
 /// # Errors
 ///
@@ -29,6 +31,8 @@ pub fn encode(image: &Image) -> Result<Vec<u8>, Error> {
     let mut encoder = ::png::Encoder::new(&mut bytes, image.width, image.height);
     encoder.set_color(::png::ColorType::Rgba);
     encoder.set_depth(::png::BitDepth::Eight);
+    encoder.set_deflate_compression(::png::DeflateCompression::Level(1));
+    encoder.set_filter(::png::Filter::Up);
     encoder
         .write_header()
         .and_then(|mut w| {
