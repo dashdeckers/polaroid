@@ -1,5 +1,5 @@
-# Release the program for Linux, Windows and macOS when a tag v* is pushed. Started by hand, it builds
-# the same packages and keeps them with the run, and publishes nothing.
+# Release the program for Linux, Windows and macOS, and its handbook, when a tag v* is pushed. Started
+# by hand, it builds the same packages and keeps them with the run, and publishes nothing.
 name: release
 
 on:
@@ -82,8 +82,34 @@ jobs:
           name: ${{ matrix.archive }}
           path: ${{ matrix.archive }}
 
+  # the handbook as a PDF, with the pictures of the window that tests of it draw
+  handbook:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev
+
+      - name: Draw the pictures
+        run: "cargo test --locked -p polaroid_gui --test gui -- carry:: rail::"
+
+      - name: Compile
+        run: |
+          curl -sSfL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz | tar xJ -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/typst-x86_64-unknown-linux-musl/typst" compile --root . docs_polaroid/handbook.typ polaroid-handbook.pdf
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: polaroid-handbook.pdf
+          path: polaroid-handbook.pdf
+
   publish:
-    needs: build
+    needs: [build, handbook]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
@@ -97,6 +123,6 @@ jobs:
           files: dist/*
           prerelease: ${{ contains(github.ref_name, '-') }}
           body: |
-            Unpack the archive for your system and run `polaroid --help` in it. The plugin `utils` is in `plugins` beside the program; your own plugins go into `~/.polaroid/plugins`.
+            Unpack the archive for your system and run `polaroid --help` in it. The plugin `utils` is in `plugins` beside the program; your own plugins go into `~/.polaroid/plugins`. The handbook is `polaroid-handbook.pdf`.
 
             On macOS the program is not signed: run `xattr -dr com.apple.quarantine .` once in the unpacked directory.
