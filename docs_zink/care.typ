@@ -88,11 +88,15 @@ tables; its categorical palettes are d3’s, seaborn's, and Okabe and Ito's. Eve
 rustd3’s own design: it takes conventions from matplotlib and seaborn (themes, margins, legends) but
 ports no code.
 
-== Licences
+== Licences <zink-licences>
 
-Every crate's manifest says `license = "MIT OR Apache-2.0"` through the workspace, but
-`zink_fonts`, whose manifest points at its own `LICENSE`. The licence files each crate carries
-beside its manifest:
+A crate's manifest says `license = "MIT OR Apache-2.0"` through the workspace, with four
+exceptions. `zink_fonts` points at its own `LICENSE`. The three crates that carry code or tables of
+others add the licences of those: `zink_d3` says `(MIT OR Apache-2.0) AND ISC AND BSD-3-Clause`,
+for d3, quickselect and Observable Plot under ISC and d3-ease under BSD; `zink_palette` says
+`(MIT OR Apache-2.0) AND ISC AND Apache-2.0 AND BSD-3-Clause`, for d3-scale-chromatic,
+ColorBrewer and seaborn; and `zink_figure` says `(MIT OR Apache-2.0) AND BSD-3-Clause`, for
+seaborn's palettes. The licence files each crate carries beside its manifest:
 
 #table(
   columns: (40mm, 1fr),

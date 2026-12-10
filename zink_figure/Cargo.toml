@@ -4,7 +4,8 @@ description = "Figures: panels, marks, axes, legends and layout, drawn into Zink
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+# its own code, and four palettes of seaborn: see LICENSE-d3
+license = "(MIT OR Apache-2.0) AND BSD-3-Clause"
 repository.workspace = true
 autotests = false
 autoexamples = false

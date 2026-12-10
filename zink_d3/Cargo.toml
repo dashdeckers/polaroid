@@ -4,7 +4,8 @@ description = "d3's scales, ticks, shapes, formats, time, color and interaction 
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+# its own code, and what it ports of d3, quickselect, Observable Plot and d3-ease: see LICENSE-d3
+license = "(MIT OR Apache-2.0) AND ISC AND BSD-3-Clause"
 repository.workspace = true
 autotests = false
 autoexamples = false

@@ -4,7 +4,8 @@ description = "d3's color schemes: categorical palettes and sequential, divergin
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+# its own code, and the tables of d3-scale-chromatic, ColorBrewer and seaborn: see LICENSE-d3
+license = "(MIT OR Apache-2.0) AND ISC AND Apache-2.0 AND BSD-3-Clause"
 repository.workspace = true
 autotests = false
 autoexamples = false
