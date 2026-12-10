@@ -291,6 +291,24 @@ fn a_line_is_folded_with_all_under_it_says_what_is_set_there_and_starts_folded_o
 }
 
 #[test]
+fn a_list_of_more_than_twelve_items_starts_folded_and_says_how_many_it_has() -> Result {
+    let (long, short) = (Vec::from_iter(0..13), Vec::from_iter(0..12));
+    let rows = json!({ "rows": [{ "long": long, "short": short }] });
+    let mut editor = open("table", json!([]), rows)?;
+    let long = listed(&editor, &field("/rows/0/long"))?;
+    assert_eq!(
+        (long.fold.is_folded, long.says.as_str()),
+        (Some(true), "13")
+    );
+    assert!(!lists(&editor, "/rows/0/long/0")?);
+    assert!(lists(&editor, "/rows/0/short/11")?);
+    // it is opened as any line is
+    turn(&mut editor, field("/rows/0/long"), Turn::Folded, false)?;
+    assert!(lists(&editor, "/rows/0/long/12")?);
+    Ok(())
+}
+
+#[test]
 fn what_holds_the_fault_is_shown_whatever_was_folded() -> Result {
     let mut layer = line();
     layer["linewidth"] = json!("thick");

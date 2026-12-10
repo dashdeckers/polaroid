@@ -5,8 +5,9 @@ use polaroid_form::{Control, Field, Stands};
 use super::{Fold, Folds, Listed, Of, Turn};
 use crate::Key;
 
-/// The most fields that an object shows whole by itself.
+/// The most fields that an object shows whole by itself, and the most items that a list does.
 const FEW: usize = 6;
+const SHORT: usize = 12;
 
 /// Checks whether `field` is set: held by the file, missing from it, or pinned by its schema.
 fn is_set(field: &Field) -> bool {
@@ -88,8 +89,9 @@ impl<'a> Walk<'a> {
     /// Returns the line of `field`, or of the head of the group it is the first of, over the
     /// rows of `parts`, and those of them that it shows. An object of more than a few fields,
     /// and every group, shows the fields that are set and the rest once it is chosen whole. A
-    /// line is folded with all under it, by itself while nothing is set there; what holds the
-    /// fault is never folded, and neither is the form as a whole.
+    /// line is folded with all under it, by itself while nothing is set there and while it is
+    /// a list of more than a dozen items; what holds the fault is never folded, and neither is
+    /// the form as a whole.
     fn listed(
         &self,
         field: &Field,
@@ -118,7 +120,7 @@ impl<'a> Walk<'a> {
             })
             .count();
         let is_many = is_head || field.control.held() == &Control::Object && own.count() > FEW;
-        let is_long = is_many && left > 0;
+        let has_rest = is_many && left > 0;
         let of = match is_head {
             true => Of::Group(field.at.clone()),
             false => Of::Field(field.at.clone()),
@@ -130,7 +132,7 @@ impl<'a> Walk<'a> {
                 .copied()
         };
         let whole = chosen(Turn::Whole);
-        let is_whole = whole.unwrap_or(!is_long);
+        let is_whole = whole.unwrap_or(!has_rest);
         let under: Vec<usize> = parts
             .iter()
             .copied()
@@ -150,21 +152,23 @@ impl<'a> Walk<'a> {
             ),
             false => (is_set(field), self.holds(field)),
         };
+        let is_list = !is_head && matches!(field.control.held(), Control::List(_));
+        let is_long = is_list && parts.len() > SHORT;
         let is_folded = (!under.is_empty() && (row > 0 || is_head)).then(|| {
             let asked = chosen(Turn::Folded);
-            asked.unwrap_or(!is_set && whole.is_none()) && !holds
+            asked.unwrap_or(!is_set && whole.is_none() || is_long) && !holds
         });
-        let says = match field.control.held() {
-            Control::List(_) if !is_head => parts
+        let says = match is_list {
+            true => parts
                 .len()
                 .to_string(),
-            _ => kept
+            false => kept
                 .iter()
                 .map(|part| part.label.as_str())
                 .collect::<Vec<_>>()
                 .join(", "),
         };
-        let rest = is_long.then_some((left, is_whole));
+        let rest = has_rest.then_some((left, is_whole));
         let fold = Fold { is_folded, rest };
         let listed = Listed {
             row,
