@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_trust"
-version = "0.1.0"
-edition = "2024"
+description = "The user directory, the plugins directories of a pipeline file, and the libraries allowed."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]

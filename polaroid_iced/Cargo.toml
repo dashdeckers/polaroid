@@ -1,7 +1,13 @@
 [package]
 name = "polaroid_iced"
-version = "0.1.0"
-edition = "2024"
+description = "The window's toolkit: a theme and widgets that know of iced alone, and nothing of pipelines."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# it needs iced as it is in git, which crates.io does not take
+publish = false
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]

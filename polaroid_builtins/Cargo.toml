@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_builtins"
-version = "0.1.0"
-edition = "2024"
+description = "The built-ins polaroid ships with: its blocks, the methods of an expression, Python's defaults."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]
@@ -13,7 +17,7 @@ path = "../docs_polaroid/builtins/main.rs"
 calamine = "0.38"
 # the kind of a file told from its bytes, for the extension of `write_files`; SVG is XML, xlsx zip
 file-format = { version = "0.29", features = ["reader-xml", "reader-zip"] }
-polaroid_core = { path = "../polaroid_core" }
+polaroid_core.workspace = true
 # Polars' runtime, on which `scan_parquet` lists the files of `each_file`
 polars-async = { version = "=0.55.2", default-features = false }
 # the names of a file that every platform allows, for `write_files`

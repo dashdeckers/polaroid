@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 autotests = false
 autoexamples = false
 
@@ -18,8 +19,8 @@ thiserror.workspace = true
 web-time.workspace = true
 
 [dev-dependencies]
-zink_palette.workspace = true
-zink_series.workspace = true
+zink_palette = { path = "../zink_palette" }
+zink_series = { path = "../zink_series" }
 zink_testkit.workspace = true
 serde_json.workspace = true
 

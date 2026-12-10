@@ -1,7 +1,13 @@
 [package]
 name = "polaroid"
-version = "0.1.0"
-edition = "2024"
+description = "The command line of polaroid: one binary that checks and runs pipeline files."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# it needs iced as it is in git, which crates.io does not take
+publish = false
 
 # the tests run the binary itself, and are the handbook's examples
 [[test]]
@@ -9,14 +15,14 @@ name = "cli"
 path = "../docs_polaroid/cli/main.rs"
 
 [dependencies]
-polaroid_builtins = { path = "../polaroid_builtins" }
-polaroid_core = { path = "../polaroid_core" }
-polaroid_gui = { path = "../polaroid_gui" }
-polaroid_library = { path = "../polaroid_library" }
-polaroid_plot = { path = "../polaroid_plot" }
-polaroid_run = { path = "../polaroid_run" }
-polaroid_trust = { path = "../polaroid_trust" }
-polaroid_work = { path = "../polaroid_work" }
+polaroid_builtins.workspace = true
+polaroid_core.workspace = true
+polaroid_gui.workspace = true
+polaroid_library.workspace = true
+polaroid_plot.workspace = true
+polaroid_run.workspace = true
+polaroid_trust.workspace = true
+polaroid_work.workspace = true
 serde_json = { version = "1", features = ["preserve_order"] }
 
 # `polars::VERSION` for --version; no feature, so that Polars is built once for the whole workspace

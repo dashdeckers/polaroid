@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_edit"
-version = "0.1.0"
-edition = "2024"
+description = "Edits of a pipeline file as data: one enum, made whole on a copy of the file or not at all."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]
@@ -10,7 +14,7 @@ path = "../docs_polaroid/edit/main.rs"
 
 [dependencies]
 indexmap = { version = "2", features = ["serde"] }
-polaroid_core = { path = "../polaroid_core" }
+polaroid_core.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 

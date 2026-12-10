@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_utils"
-version = "0.1.0"
-edition = "2024"
+description = "Kernels over list columns, as a Rust library and as one Polars loads: statistics, signals, runs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # a Rust library for polaroid, and a library that Polars loads as an expression plugin
 [lib]
@@ -15,7 +19,7 @@ path = "../docs_polaroid/utils/main.rs"
 [dependencies]
 butterworth = "0.1.0"
 interp = "2.0.2"
-polaroid_plugin = { path = "../polaroid_plugin" }
+polaroid_plugin.workspace = true
 realfft = "3.4.0"
 schemars = "1.2"
 serde = { version = "1", features = ["derive"] }

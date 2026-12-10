@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 autotests = false
 autoexamples = false
 
@@ -59,8 +60,8 @@ thiserror.workspace = true
 
 [dev-dependencies]
 # The tests and examples draw with every feature on, whichever the caller selected.
-zink_figure = { workspace = true, features = ["fonts", "png", "pdf", "gif", "helpers"] }
-zink_fonts.workspace = true
+zink_figure = { path = ".", default-features = false, features = ["fonts", "png", "pdf", "gif", "helpers"] }
+zink_fonts = { path = "../zink_fonts" }
 zink_testkit.workspace = true
 resvg.workspace = true
 serde_json.workspace = true

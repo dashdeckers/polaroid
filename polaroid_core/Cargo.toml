@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_core"
-version = "0.1.0"
-edition = "2024"
+description = "The core of polaroid: a document, a registry and kernels in, Polars plans and faults out."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]

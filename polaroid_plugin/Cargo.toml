@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_plugin"
-version = "0.1.0"
-edition = "2024"
+description = "The helper of a kernel library: a kernel, the library's description, and the boundary to Polars."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # a kernel library of one kernel that panics, which the utils' tests load to see a panic caught
 [[example]]

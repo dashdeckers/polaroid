@@ -1,7 +1,13 @@
 [package]
 name = "polaroid_gui"
-version = "0.1.0"
-edition = "2024"
+description = "The window of the editor: what it holds of a pipeline file, and what it shows of it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# it needs iced as it is in git, which crates.io does not take
+publish = false
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]
@@ -15,14 +21,14 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 indexmap = "2"
 # the program names the log of a session after the time it began
 jiff.workspace = true
-polaroid_builtins = { path = "../polaroid_builtins" }
-polaroid_chain = { path = "../polaroid_chain" }
-polaroid_core = { path = "../polaroid_core" }
-polaroid_edit = { path = "../polaroid_edit" }
-polaroid_form = { path = "../polaroid_form" }
-polaroid_iced = { path = "../polaroid_iced" }
-polaroid_trust = { path = "../polaroid_trust" }
-polaroid_work = { path = "../polaroid_work" }
+polaroid_builtins.workspace = true
+polaroid_chain.workspace = true
+polaroid_core.workspace = true
+polaroid_edit.workspace = true
+polaroid_form.workspace = true
+polaroid_iced.workspace = true
+polaroid_trust.workspace = true
+polaroid_work.workspace = true
 # the system's own dialogs, to pick the file to load and to name the one to save
 rfd = "0.18.0"
 # the Typst of a note is set as an SVG, as a label of a figure is

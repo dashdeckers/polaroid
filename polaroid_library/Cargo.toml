@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_library"
-version = "0.1.0"
-edition = "2024"
+description = "Finds plugins, decides by the rule of trust which load, loads them, and calls their kernels."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]
@@ -10,10 +14,10 @@ path = "../docs_polaroid/library/main.rs"
 
 [dependencies]
 object = { version = "0.39", default-features = false, features = ["read", "std"] }
-polaroid_core = { path = "../polaroid_core" }
-polaroid_plugin = { path = "../polaroid_plugin" }
+polaroid_core.workspace = true
+polaroid_plugin.workspace = true
 # the rule of trust, by which a plugin of a pipeline file may load
-polaroid_trust = { path = "../polaroid_trust" }
+polaroid_trust.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde-pickle = "1.2"
 serde_json = { version = "1", features = ["preserve_order"] }

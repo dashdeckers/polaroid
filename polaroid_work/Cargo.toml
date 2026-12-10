@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_work"
-version = "0.1.0"
-edition = "2024"
+description = "A worker of a pipeline: what a window asks, the answers, their bytes, and the child process."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]
@@ -15,11 +19,11 @@ path = "../docs_polaroid/work/worker.rs"
 
 [dependencies]
 indexmap = { version = "2", features = ["serde"] }
-polaroid_core = { path = "../polaroid_core" }
-polaroid_library = { path = "../polaroid_library" }
-polaroid_run = { path = "../polaroid_run" }
-polaroid_session = { path = "../polaroid_session" }
-polaroid_trust = { path = "../polaroid_trust" }
+polaroid_core.workspace = true
+polaroid_library.workspace = true
+polaroid_run.workspace = true
+polaroid_session.workspace = true
+polaroid_trust.workspace = true
 # a question holds the file by pointer, so making one copies nothing
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }

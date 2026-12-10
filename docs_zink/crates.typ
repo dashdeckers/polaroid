@@ -113,8 +113,8 @@ submodules are private and re-exported by their parent.
 )
 
 The table is read from the manifests. The crates sit at the top of the workspace, each in its own
-directory, and take their version, edition and Rust version from the workspace, and all but
-`zink_fonts` their licence. Two say
+directory, and take their version, edition, Rust version and repository from the workspace, and
+all but `zink_fonts` their licence. Two say
 `publish = false`: `zink_testkit` and `zink_iced`. The
 features of `zink_figure`: `fonts` gives the bundled fonts and the calls that need no fonts from the
 app (`Figure::draw` and the `save_*` calls); `png` renders and writes PNG through `zink_raster`;

@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_plot"
-version = "0.1.0"
-edition = "2024"
+description = "Plots: the block `plot`, whose args are a plot spec and which adds a column of pictures."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]
@@ -9,7 +13,7 @@ name = "plot"
 path = "../docs_polaroid/plot/main.rs"
 
 [dependencies]
-polaroid_core = { path = "../polaroid_core" }
+polaroid_core.workspace = true
 schemars = "1.2"
 serde = { version = "1", features = ["derive"] }
 zink_spec.workspace = true

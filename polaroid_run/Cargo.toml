@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_run"
-version = "0.1.0"
-edition = "2024"
+description = "Running a checked pipeline: the only code that writes, replaces or deletes a pipeline's output."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]
@@ -10,7 +14,7 @@ path = "../docs_polaroid/run/main.rs"
 
 [dependencies]
 glob = "0.3"
-polaroid_core = { path = "../polaroid_core" }
+polaroid_core.workspace = true
 
 [dependencies.polars]
 version = "=0.55.2"

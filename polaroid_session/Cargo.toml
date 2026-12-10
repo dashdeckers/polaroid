@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_session"
-version = "0.1.0"
-edition = "2024"
+description = "The editor's session: the rows of the file's kept frames, kept between edits while current."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]
@@ -10,8 +14,8 @@ path = "../docs_polaroid/session/main.rs"
 
 [dependencies]
 glob = "0.3"
-polaroid_core = { path = "../polaroid_core" }
-polaroid_run = { path = "../polaroid_run" }
+polaroid_core.workspace = true
+polaroid_run.workspace = true
 
 [dependencies.polars]
 version = "=0.55.2"

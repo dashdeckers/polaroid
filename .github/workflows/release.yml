@@ -70,7 +70,7 @@ jobs:
         run: |
           built=target/${{ matrix.target }}/release
           mkdir -p dist/plugins/utils dist/licences
-          cp $built/${{ matrix.program }} LICENSE dist/
+          cp $built/${{ matrix.program }} LICENSE-MIT LICENSE-APACHE dist/
           cp $built/${{ matrix.utils }} dist/plugins/utils/
           cp -r polaroid_utils/groups dist/plugins/utils/
           cp zink_d3/LICENSE-d3 zink_fonts/LICENSE-DejaVu zink_fonts/LICENSE-NewCMMath.txt dist/licences/

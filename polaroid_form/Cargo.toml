@@ -1,7 +1,11 @@
 [package]
 name = "polaroid_form"
-version = "0.1.0"
-edition = "2024"
+description = "A form as data, made from a schema and a value; and how a number is read and written."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
 
 # the tests are the handbook's examples, so they live beside it
 [[test]]
@@ -9,7 +13,7 @@ name = "form"
 path = "../docs_polaroid/form/main.rs"
 
 [dependencies]
-polaroid_core = { path = "../polaroid_core" }
+polaroid_core.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 

@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
 autotests = false
 autoexamples = false
 publish = false
@@ -40,11 +41,11 @@ iced_widget = { workspace = true, features = ["advanced", "canvas", "image"] }
 
 [dev-dependencies]
 # The tests and examples draw with every feature on, whichever the caller selected.
-zink_iced = { workspace = true, features = ["fonts", "figure"] }
+zink_iced = { path = ".", features = ["fonts", "figure"] }
 iced = { workspace = true, features = ["advanced", "canvas"] }
 iced_test.workspace = true
 iced_runtime.workspace = true
-zink_palette.workspace = true
+zink_palette = { path = "../zink_palette" }
 zink_testkit.workspace = true
 png.workspace = true
 
