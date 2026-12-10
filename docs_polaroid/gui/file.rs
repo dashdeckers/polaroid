@@ -199,7 +199,7 @@ fn another_file_keeps_the_mode_and_what_else_is_the_windows_own() -> Result {
     editor.update(Message::Wait(5));
     editor.update(Message::Command(Command::Scheme));
     click(&mut editor, "New")?;
-    assert!(says(&editor, "Every 3.5 s"));
+    assert!(says(&editor, "Every 3.5s"));
     assert!(polaroid_iced::theme::Scheme::of(&editor.theme()).is_dark);
     Ok(())
 }

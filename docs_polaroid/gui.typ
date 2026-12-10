@@ -549,8 +549,13 @@ which file a collect was asked of last and of which frames, so nothing is asked 
   rerun before it ends with more to ask, and it ends when all of its collect is shown, its
   pictures too. The rate is the mean over the newest five, stands while nothing reruns, and
   is shown in Live alone, as no other mode reruns by itself.
-  #snip("../polaroid_gui/src/editor/rate.rs", item("Rate"), item("clocked"), item("rate"))
+  #snip("../polaroid_gui/src/editor/rate.rs", item("Rate"), item("clocked"), item("rate"), item("took"))
   #example("gui/gallery.rs", "beside_live_stands_how_many_reruns_a_second_it_manages_from_a_change_to_its_last_picture")
+- *Beside Run stands how long the newest Run of all took, to its last picture.* It begins
+  when the collect is asked, by the button or by Delay after its wait, and stands at the end
+  of the switch in every mode, so each of the three says a time: Live its rate, Delay its
+  wait, and the end the last Run.
+  #example("gui/gallery.rs", "beside_run_stands_how_long_the_newest_run_of_all_took_to_its_last_picture")
 - *In Delay a whole Run is asked once the wait for the newest file is over.* The wait is no
   state of the editor: it says how long it waits and for which file, the program around it
   sleeps that long and says which file it waited for, and a wait for a file that an edit has

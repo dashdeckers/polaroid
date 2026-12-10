@@ -134,7 +134,7 @@ impl Editor {
             toolbar::view(
                 self.help,
                 self.mode,
-                (self.delay, self.rate()),
+                (self.delay, self.rate(), self.took()),
                 self.stage(),
                 self.told.held(),
                 |command| self.takes(command),

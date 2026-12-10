@@ -45,7 +45,7 @@ fn the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide() -
         "Names",
         "Help",
         "Live",
-        "Every 3.0 s",
+        "Every 3.0s",
         "Run",
         "Clear",
         "New",
@@ -104,7 +104,7 @@ fn delays_wait_is_dragged_up_for_longer_and_down_to_no_less_than_half_a_second()
     let (mut editor, _) = opened(file())?;
     let mut simulator = simulator(editor.view());
     let middle = simulator
-        .find("Every 3.0 s")?
+        .find("Every 3.0s")?
         .bounds()
         .center();
     let (x, y) = (middle.x, middle.y);
@@ -120,10 +120,10 @@ fn delays_wait_is_dragged_up_for_longer_and_down_to_no_less_than_half_a_second()
     for message in told {
         editor.update(message);
     }
-    assert!(says(&editor, "Every 3.3 s"));
+    assert!(says(&editor, "Every 3.3s"));
     assert_eq!(editor.waits(), Some((Duration::from_millis(3300), 0)));
     editor.update(Message::Wait(-100));
-    assert!(says(&editor, "Every 0.5 s"));
+    assert!(says(&editor, "Every 0.5s"));
     Ok(())
 }
 

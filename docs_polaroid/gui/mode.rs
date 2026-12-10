@@ -159,7 +159,7 @@ fn in_live_a_card_laid_open_is_collected_though_the_file_is_as_it_was() -> Resul
 #[test]
 fn in_delay_a_whole_run_is_asked_once_the_wait_for_the_newest_file_is_over() -> Result {
     let (mut editor, mut worker) = opened(file())?;
-    assert_eq!(click(&mut editor, "Every 3.0 s")?, []);
+    assert_eq!(click(&mut editor, "Every 3.0s")?, []);
     let wait = Duration::from_secs(3);
     assert_eq!(editor.waits(), Some((wait, 0)));
     // an edit begins the wait again, for the file it made, once that is checked

@@ -11,12 +11,12 @@ use super::{Stage, title};
 use crate::theme::mode::{self, delay, manual};
 use crate::{Command, Message, Mode};
 
-/// Returns the switch with `mode` chosen, the wait of Delay on it and beside Live how many
-/// reruns a second it manages, and its end reading `stage`.
+/// Returns the switch with `mode` chosen, the wait of Delay on it, beside Live how many reruns
+/// a second it manages, and its end reading `stage` beside how long the newest Run `took`.
 pub fn modes<'a>(
     help: Help,
     mode: Mode,
-    (wait, rate): (Duration, Option<f32>),
+    (wait, rate, took): (Duration, Option<f32>, Option<Duration>),
     stage: Stage,
 ) -> Switch<'a, Message> {
     // a Check goes before a Run: the button reads Check until the newest file is checked
@@ -33,20 +33,24 @@ pub fn modes<'a>(
             "Manual",
             Message::Mode(Mode::Manual),
             "Manual: a Check follows a change, and no Run. Once chosen, this end is a button: \
-             Check, and once the file is checked, Run.",
+             Check, and once the file is checked, Run. Beside it, how long the last Run took.",
         ),
     };
     // dragged up it waits longer, and down again shorter
-    let every = format!("Every {:.1} s", wait.as_secs_f32());
+    let every = format!("Every {:.1}s", wait.as_secs_f32());
     let every = scrub(title(every)).on_scrub(Message::Wait);
-    let rate = rate.map(|rate| text(format!("{rate:.0}/s")).size(size::FINE));
-    let live = row![title("Live"), rate]
-        .spacing(spacing::XS)
-        .align_y(Center);
     // a stop is as wide as the widest, and what it shows stands in its middle
-    let live = container(live)
-        .align_x(Center)
-        .align_y(Center);
+    let beside = |name: &'a str, fine: Option<String>| {
+        let fine = fine.map(|fine| text(fine).size(size::FINE));
+        let both = row![title(name), fine]
+            .spacing(spacing::XS)
+            .align_y(Center);
+        container(both)
+            .align_x(Center)
+            .align_y(Center)
+    };
+    let live = beside("Live", rate.map(|rate| format!("{rate:.0}/s")));
+    let end = beside(end, took.map(|took| format!("{:.2}s", took.as_secs_f32())));
     // its stops are in the order of the modes
     switch(mode as usize)
         .stop(
@@ -68,5 +72,5 @@ pub fn modes<'a>(
             Message::Mode(Mode::Delay),
             delay,
         )
-        .button(help.of(title(end), says), chosen, pressed, manual)
+        .button(help.of(end, says), chosen, pressed, manual)
 }

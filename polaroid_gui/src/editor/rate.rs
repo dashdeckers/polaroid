@@ -1,4 +1,5 @@
-//! How fast Live reruns: how long each of its newest reruns took, by the program's clock.
+//! How fast the file runs: how long each of the newest reruns of Live took and the newest Run
+//! of all, by the program's clock.
 
 use std::collections::VecDeque;
 use std::time::Duration;
@@ -16,12 +17,15 @@ pub struct Rate {
     /// The file of the newest collect that was shown whole.
     shown: Option<u64>,
     took: VecDeque<Duration>,
+    /// How long the newest Run of all took, which Manual and Delay ask.
+    whole: Option<Duration>,
 }
 
 impl Editor {
     /// Takes in that the window has been open for `now`, once what happened then was taken
     /// in. A rerun of Live begins when a change is asked about or the rerun before it ends
-    /// with more to ask, and ends when all of its collect is shown, its pictures too.
+    /// with more to ask, a Run of all when it is asked, and each ends when all of its collect
+    /// is shown, its pictures too.
     pub fn clocked(
         &mut self,
         now: Duration,
@@ -37,7 +41,8 @@ impl Editor {
             .map(|(revision, _)| *revision)
             .filter(|_| !is_out);
         // only in Live does a change lead to a rerun by itself
-        let is_under_way = self.mode == Mode::Live && (is_out || self.is_checking);
+        let is_live = self.mode == Mode::Live;
+        let is_under_way = is_out || is_live && self.is_checking;
         let rate = &mut self.rate;
         let ended = (shown.is_some() && shown != rate.shown).then_some(now);
         if ended.is_some() {
@@ -45,8 +50,12 @@ impl Editor {
             let took = rate
                 .from
                 .map(|began| now.saturating_sub(began));
-            rate.took
-                .extend(took);
+            match is_live {
+                true => rate
+                    .took
+                    .extend(took),
+                false => rate.whole = took.or(rate.whole),
+            }
             let over = rate
                 .took
                 .len()
@@ -65,5 +74,10 @@ impl Editor {
         let took = &self.rate.took;
         let all: Duration = took.iter().sum();
         (self.mode == Mode::Live && !all.is_zero()).then(|| took.len() as f32 / all.as_secs_f32())
+    }
+
+    /// Returns how long the newest Run of all took, once one was shown whole.
+    pub fn took(&self) -> Option<Duration> {
+        self.rate.whole
     }
 }

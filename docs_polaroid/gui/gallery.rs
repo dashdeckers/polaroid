@@ -397,3 +397,39 @@ fn the_newest_figure_held_of_a_plot_lies_on_its_plate_also_once_the_card_is_a_ti
     })?;
     Ok(())
 }
+
+#[test]
+fn beside_run_stands_how_long_the_newest_run_of_all_took_to_its_last_picture() -> Result {
+    let (mut editor, mut worker) = run()?;
+    let at = |editor: &mut Editor, millis| editor.clocked(Duration::from_millis(millis));
+    at(&mut editor, 0);
+    assert_eq!(editor.took(), None);
+    let card = editor
+        .shown()
+        .cards
+        .values()
+        .last()
+        .ok_or("the file has cards")?;
+    let check = editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
+    answered(&mut editor, &mut worker, check);
+    let collect = editor.update(Message::Command(Command::Run));
+    at(&mut editor, 1000);
+    // the collect came, and the Run is not over while a picture of it is on its way
+    let rest = then(&mut editor, &mut worker, collect);
+    at(&mut editor, 2000);
+    assert_eq!(editor.took(), None);
+    answered(&mut editor, &mut worker, rest);
+    at(&mut editor, 2250);
+    assert!(says(&editor, "1.25s"));
+    // it stands in Live too, whose reruns are counted by themselves
+    let asks = editor.update(Message::Mode(Mode::Live));
+    answered(&mut editor, &mut worker, asks);
+    at(&mut editor, 9000);
+    assert!(
+        says(&editor, "1.25s")
+            && editor
+                .rate()
+                .is_none()
+    );
+    Ok(())
+}

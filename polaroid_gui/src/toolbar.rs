@@ -38,7 +38,7 @@ pub enum Stage {
 pub fn view<'a>(
     help: Help,
     mode: Mode,
-    pace: (Duration, Option<f32>),
+    pace: (Duration, Option<f32>, Option<Duration>),
     stage: Stage,
     held: u64,
     takes: impl Fn(Command) -> bool,
