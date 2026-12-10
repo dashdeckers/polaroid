@@ -48,12 +48,13 @@ pub enum Ask {
         columns: Vec<String>,
     },
     /// The picture in a column of one row of a frame, as a plot's, of the part of its data a
-    /// person zoomed to.
+    /// person zoomed to, as wide and as tall as a window has room for it.
     Picture {
         frame: FrameId,
         column: String,
         row: usize,
         view: Option<Extent>,
+        size: Option<[u32; 2]>,
     },
     /// Looks for the node that made the newest collect fail.
     Locate,

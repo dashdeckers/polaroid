@@ -34,6 +34,7 @@ fn hover(
         column: "plot".to_owned(),
         row: 0,
         view: None,
+        size: Some([496, 285]),
     };
     let mut said = None;
     worker.answer(ask, &mut |answer| {

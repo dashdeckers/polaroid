@@ -188,7 +188,10 @@ draw, where 0 is the start of an axis of the whole figure and 1 its end; and `ho
 has the block add a column `hover` of JSON, the plot area of each panel and each point with
 what it says, every place from 0 to 1 along the picture. So the worker and the window know no
 scale and no mark, and a plugin's block that takes the two args zooms as `plot` does (@plot).
-A block that takes neither refuses them, and its picture is then drawn whole and says nothing.
+A window also says how much room it has for the picture, and the worker sets the `width` and
+the `height` of the block to that: a figure is drawn for the place it is shown in, and none is
+made smaller with its text. A block that does not take all it is asked refuses them, and its
+picture is then drawn whole, as large as it is, and says nothing.
 Only the block of that node is read again (@core): a picture that had the whole file checked
 again took as long to check as to draw. A node inside a group is asked by its path and draws
 as any other; a use of a group holds no block, so the picture of its output is drawn whole.
@@ -199,6 +202,8 @@ as any other; a use of a group holds no block, so the picture of its output is d
 - *A picture is drawn in the view asked, and says where its panels and points are.* The answer
   names the view it was asked in, so a window knows which picture it holds.
   #example("work/picture.rs", "a_picture_is_drawn_in_the_view_asked_and_says_where_its_panels_and_points_are")
+- *A picture is drawn as large as asked, whatever size its args say.*
+  #example("work/picture.rs", "a_picture_is_drawn_as_large_as_asked_whatever_size_its_args_say")
 - *A row that cannot be drawn says why in place of its picture,* as does a row the frame does
   not have, a row with no picture, and a column that holds none.
   #example("work/picture.rs", "a_row_that_cannot_be_drawn_says_why_in_place_of_its_picture")

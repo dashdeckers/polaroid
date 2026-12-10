@@ -7,6 +7,8 @@ use polaroid_work::Ask;
 
 use super::Editor;
 use crate::card::gallery::Message;
+use crate::card::room;
+use crate::theme::card::FIGURE;
 use crate::{Gallery, Key};
 
 /// How long a gallery that plays shows a figure before it steps.
@@ -56,8 +58,8 @@ impl Editor {
         }
     }
 
-    /// Returns the figure that the gallery of the card of `key` shows, as the bytes a Run
-    /// writes, and a name for its file: the id of its node, its row and what the bytes are.
+    /// Returns the figure that the gallery of the card of `key` shows, as the bytes it came
+    /// as, and a name for its file: the id of its node, its row and what the bytes are.
     pub fn figure(
         &self,
         key: Key,
@@ -138,8 +140,9 @@ impl Editor {
     }
 
     /// Returns a question for each picture that the gallery of an open card shows, and that
-    /// is neither held of the newest collect in the view it shows nor asked of it already: so
-    /// a view that changes while a picture is drawn is asked once that picture came.
+    /// is neither held of the newest collect in the view it shows and as large as its card has
+    /// room for it, nor asked of it already: so a view or a card that changes while a picture
+    /// is drawn is asked once that picture came.
     pub(super) fn pictures(&mut self) -> Vec<Ask> {
         let told = &mut self.told;
         let Some(newest) = told
@@ -154,12 +157,16 @@ impl Editor {
             .cards
             .values()
             .filter_map(|card| {
-                card.gallery
-                    .as_ref()
+                let room = room(card.bounds.size());
+                Some((
+                    card.gallery
+                        .as_ref()?,
+                    room,
+                ))
             })
-            .filter(|gallery| gallery.rows > Some(0));
+            .filter(|(gallery, _)| gallery.rows > Some(0));
         let mut asks = Vec::new();
-        for gallery in shown {
+        for (gallery, room) in shown {
             let key = (
                 gallery
                     .frame
@@ -171,10 +178,20 @@ impl Editor {
                 .views
                 .get(&gallery.frame)
                 .copied();
+            // text drawn for less room than it reads in is shown smaller, not drawn smaller
+            let size = [
+                room.width
+                    .max(FIGURE.width),
+                room.height
+                    .max(FIGURE.height),
+            ];
+            let size = Some(size.map(|side| side.round() as u32));
             let is_held = told
                 .pictures
                 .get(&key)
-                .is_some_and(|drawn| drawn.revision == newest && drawn.view == view);
+                .is_some_and(|drawn| {
+                    (drawn.revision, drawn.view, drawn.size) == (newest, view, size)
+                });
             if !is_held
                 && told
                     .drawing
@@ -189,6 +206,7 @@ impl Editor {
                         .to_owned(),
                     row: gallery.row,
                     view,
+                    size,
                 });
             }
         }

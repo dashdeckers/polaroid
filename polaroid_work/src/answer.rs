@@ -67,7 +67,9 @@ pub struct Picture {
     pub row: usize,
     /// The view that was asked for.
     pub view: Option<Extent>,
-    /// PNG or SVG, the bytes a Run writes; or why this row cannot be drawn.
+    /// The width and the height that were asked for.
+    pub size: Option<[u32; 2]>,
+    /// PNG or SVG; or why this row cannot be drawn.
     pub bytes: Result<Vec<u8>, String>,
     pub hover: Option<Hover>,
 }

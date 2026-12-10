@@ -37,11 +37,13 @@ pub struct Told {
 }
 
 /// A picture as it came: the collect it is of, and the picture with the bytes it was read
-/// from, which are those a Run writes; or why its row cannot be drawn.
+/// from; or why its row cannot be drawn.
 pub struct Drawn {
     pub revision: u64,
     /// The part of the figure it is of; none is the whole.
     pub view: Option<Extent>,
+    /// How wide and tall it was asked to be drawn; none is as its block says.
+    pub size: Option<[u32; 2]>,
     /// Where its panels and its points are and what each point says, if its block tells.
     pub hover: Option<Hover>,
     pub picture: Result<(Picture, Vec<u8>), String>,
@@ -87,6 +89,7 @@ impl Told {
         let drawn = Drawn {
             revision: drew.revision,
             view: drew.view,
+            size: drew.size,
             hover: drew.hover,
             picture,
             held,

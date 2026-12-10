@@ -80,7 +80,8 @@ impl Worker {
                 column,
                 row,
                 view,
-            } => self.picture(frame, &column, row, view),
+                size,
+            } => self.picture(frame, &column, row, view, size),
         });
     }
 }

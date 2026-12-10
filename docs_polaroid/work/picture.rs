@@ -92,6 +92,7 @@ fn viewed(
         column: column.to_owned(),
         row,
         view,
+        size: None,
     };
     match answer(worker, ask)? {
         Answer::Picture(picture) => Ok(picture),
@@ -166,5 +167,31 @@ fn a_picture_is_drawn_in_the_view_asked_and_says_where_its_panels_and_points_are
     // a node inside a group is asked by its path, and draws the view as any other
     let inside = viewed(&mut worker, "card/plot/frame", "plot", 0, Some(left))?;
     assert_eq!((inside.view, said(&inside)), (half.view, said(&half)));
+    Ok(())
+}
+
+#[test]
+fn a_picture_is_drawn_as_large_as_asked_whatever_size_its_args_say() -> Result {
+    let scratch = Scratch::new()?;
+    let mut worker = drawing(&scratch)?;
+    let ask = Ask::Picture {
+        frame: frame("plot/frame")?,
+        column: "plot".to_owned(),
+        row: 0,
+        view: None,
+        size: Some([500, 260]),
+    };
+    let Answer::Picture(drawn) = answer(&mut worker, ask)? else {
+        return Err("no picture came".into());
+    };
+    assert_eq!(drawn.size, Some([500, 260]));
+    // a PNG says how wide and tall it is after its first sixteen bytes: two pixels to each
+    let sides = [0, 0, 3, 232, 0, 0, 2, 8];
+    assert_eq!(
+        drawn
+            .bytes?
+            .get(16..24),
+        Some(&sides[..])
+    );
     Ok(())
 }

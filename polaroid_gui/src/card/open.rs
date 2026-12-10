@@ -22,6 +22,14 @@ use crate::{Card, carry};
 /// How tall the lines of a card stay at the least over a gallery: three lines of text.
 const LEAST: f32 = 3.0 * line(size::TEXT);
 
+/// Returns the room that an open card as large as `bounds` leaves the figure of its gallery: as
+/// wide as the card, and as tall as leaves its lines `LEAST`.
+pub fn room(bounds: Size) -> Size {
+    let under = bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;
+    let tall = (under - gallery::UNDER - GAP - LEAST).max(0.0);
+    Size::new(bounds.width - 2.0 * PAD, tall)
+}
+
 /// Returns `card` laid open: its head, what its block says, its ports, and what is wrong with it.
 pub fn open<'a>(
     card: &'a Card,
@@ -96,8 +104,7 @@ pub fn open<'a>(
     // the lines scroll in what the table's least leaves them, which is half at the least, and
     // over a gallery, whose picture is as wide as the card where that leaves the lines `LEAST`
     let under = card.bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;
-    let tall = (under - gallery::UNDER - GAP - LEAST).max(0.0);
-    let room = Size::new(card.bounds.width - 2.0 * PAD, tall);
+    let room = room(card.bounds.size());
     let shown = card
         .gallery
         .as_ref()

@@ -1,7 +1,7 @@
 //! One picture of a frame that has a column of them: made for the one row asked, in the view
-//! asked, with what it says under the cursor.
+//! and the size asked, with what it says under the cursor.
 
-use std::{iter, slice};
+use std::slice;
 
 use polaroid_core::{FrameId, Pipeline};
 use polars::prelude::{AnyValue, Expr, col};
@@ -24,6 +24,7 @@ impl Worker {
         column: &str,
         row: usize,
         view: Option<Extent>,
+        size: Option<[u32; 2]>,
     ) -> Answer {
         let newest = &self.collected;
         let mut kept = self.session.kept();
@@ -37,7 +38,7 @@ impl Worker {
         };
         // a block that takes no view is drawn whole, as the collect planned it
         let drawn = self
-            .shown(&frame, view)
+            .shown(&frame, view, size)
             .and_then(|shown| plan(&shown).ok())
             .map_or_else(|| plan(&newest.pipeline), Ok)
             .and_then(|mut plan| {
@@ -85,20 +86,30 @@ impl Worker {
             frame,
             row,
             view,
+            size,
             bytes,
             hover,
         })
     }
 
     /// Returns the pipeline of the newest collect with the node of `frame` asked to draw `view`
-    /// and to say where its points are; none where its block takes neither.
+    /// as large as `size` and to say where its points are; none where its block takes not all.
     fn shown(
         &self,
         frame: &FrameId,
         view: Option<Extent>,
+        size: Option<[u32; 2]>,
     ) -> Option<Pipeline> {
-        let view = view.map(|view| ("view".to_owned(), json!(view)));
-        let asked = iter::once((HOVER.to_owned(), true.into())).chain(view);
+        let [width, height] = size.map_or([None; 2], |size| size.map(Some));
+        let asked = [
+            (HOVER, Some(json!(true))),
+            ("view", view.map(|view| json!(view))),
+            ("width", width.map(|wide| json!(wide))),
+            ("height", height.map(|tall| json!(tall))),
+        ];
+        let asked = asked
+            .into_iter()
+            .filter_map(|(arg, asked)| Some((arg.to_owned(), asked?)));
         self.collected
             .pipeline
             .given(&self.registry, &frame.node, asked.collect())

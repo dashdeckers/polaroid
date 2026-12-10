@@ -1188,9 +1188,12 @@ line there. The frame of such a block is always asked without that column, in a 
 Live, and with what Live asks each kept plot is asked too, so no row is drawn that is not
 shown (@run). The gallery then asks the runner for the figure of the row it shows (@work),
 one at a time, and the window holds the newest sixteen, each with the bytes it came as. A
-figure is a PNG, read once as it comes, or an SVG. It is drawn as wide as the card, or as
-large as fits where that would leave the lines of the card less than three lines to scroll
-in over it, so it stays in view while the form is changed. Which row a gallery shows, and whether it plays, is the
+figure is a PNG, read once as it comes, or an SVG. Its room is as wide as the card and as
+tall as leaves the lines of the card three lines to scroll in over it, so it stays in view
+while the form is changed, and the runner is asked to draw it as large as that room: the
+`width` and the `height` of a plot are for what a Run writes, and in a window a figure is
+drawn for its card, so its text is as large in a small card as in a large one. In less room
+than `FIGURE` it is drawn for that and shown smaller. Which row a gallery shows, and whether it plays, is the
 window's own and in no file.
 
 - *A plot is collected without its pictures, and its gallery shows the figure of the first
@@ -1228,8 +1231,11 @@ window's own and in no file.
   tells it, and a wait that was begun for another row changes nothing. So Play never runs
   ahead of the runner.
   #example("gui/gallery.rs", "a_gallery_that_plays_steps_once_the_figure_shown_came_and_from_the_last_row_to_the_first")
+- *A figure is drawn for the room its card has, and anew once the card is resized.* No
+  collect is asked for that: the rows are held, and the one picture is drawn again.
+  #example("gui/gallery.rs", "a_figure_is_drawn_for_the_room_its_card_has_and_anew_once_the_card_is_resized")
 - *The figure shown is saved as the bytes that came, under the id and the row of its node:*
-  the bytes a Run writes. The program asks the system's dialog where, and what could not be
+  as large as its card shows it, where a Run writes it as large as its args say. The program asks the system's dialog where, and what could not be
   written is said at the foot.
   #example("gui/gallery.rs", "the_figure_shown_is_saved_as_the_bytes_that_came_under_the_id_and_the_row_of_its_node")
 - *The newest figure held of a plot lies on its plate, also once the card is a tile.*

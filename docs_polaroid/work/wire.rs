@@ -79,6 +79,7 @@ fn a_question_crosses_the_wire_as_it_was_asked_with_the_file_it_holds() -> Resul
                 x: Some((0.0, 1.5)),
                 y: None,
             }),
+            size: Some([640, 480]),
         },
         Ask::Locate,
     ];
@@ -159,6 +160,7 @@ fn the_bytes_of_a_picture_travel_beside_their_answer_as_they_are() -> Result {
             frame: frame()?,
             row: 2,
             view: None,
+            size: None,
             bytes,
             hover: None,
         }))
@@ -261,6 +263,7 @@ fn a_number_crosses_the_wire_to_its_last_bit() -> Result {
                 x: Some(part),
                 y: None,
             }),
+            size: Some([640, 480]),
         };
         let bytes = sent(ask.clone())?;
         assert_eq!(receive::<Ask>(&mut bytes.as_slice())?, Some(ask));

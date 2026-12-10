@@ -117,7 +117,8 @@ fn a_plot_is_collected_without_its_pictures_and_its_gallery_shows_the_figure_of_
     answered(&mut editor, &mut worker, asks);
     let shown = gallery(&editor)?;
     assert_eq!((shown.rows, shown.row, shown.is_old), (Some(2), 0, false));
-    assert!(matches!(shown.picture, Some(Ok(Picture::Pixels(_, tall))) if tall == 200.0 / 300.0));
+    // drawn for the room its card has, not as large as its args say
+    assert!(matches!(shown.picture, Some(Ok(Picture::Pixels(_, tall))) if tall == 285.0 / 496.0));
     Ok(())
 }
 
@@ -137,6 +138,7 @@ fn the_slider_of_a_gallery_shows_another_row_and_one_that_cannot_be_drawn_says_w
         column: "plot".to_owned(),
         row: 1,
         view: None,
+        size: Some([496, 285]),
     };
     assert_eq!(asks, [asked]);
     // until it comes, nothing is shown of the row, and it is asked for once
@@ -197,12 +199,18 @@ fn a_figure_of_an_older_file_is_shown_faded_until_the_next_run_draws_it_anew() -
         .ok_or("the file has cards")?;
     let asks = editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
     answered(&mut editor, &mut worker, asks);
-    assert!(gallery(&editor)?.is_faded);
+    let old = gallery(&editor)?.clone();
+    assert!(old.is_faded);
     let asks = editor.update(Message::Command(Command::Run));
     answered(&mut editor, &mut worker, asks);
     let shown = gallery(&editor)?;
     assert!(!shown.is_old);
-    assert!(matches!(shown.picture, Some(Ok(Picture::Pixels(_, tall))) if tall == 0.5));
+    assert!(
+        shown
+            .picture
+            .is_some()
+            && shown.picture != old.picture
+    );
     Ok(())
 }
 
@@ -218,19 +226,51 @@ fn in_live_the_figure_held_is_not_faded_while_the_next_is_on_its_way() -> Result
         .last()
         .ok_or("the file has cards")?;
     let asks = editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
-    let shown = gallery(&editor)?;
+    let old = gallery(&editor)?.clone();
     assert!(
-        shown.is_old
-            && !shown.is_faded
-            && shown
+        old.is_old
+            && !old.is_faded
+            && old
                 .picture
                 .is_some()
     );
     // and it is the next once that came, with nothing shown in its place in between
     answered(&mut editor, &mut worker, asks);
     let shown = gallery(&editor)?;
-    assert!(matches!(shown.picture, Some(Ok(Picture::Pixels(_, tall))) if tall == 0.5));
+    assert!(
+        shown
+            .picture
+            .is_some()
+            && shown.picture != old.picture
+    );
     assert!(!shown.is_old);
+    Ok(())
+}
+
+#[test]
+fn a_figure_is_drawn_for_the_room_its_card_has_and_anew_once_the_card_is_resized() -> Result {
+    let (mut editor, mut worker) = run()?;
+    let card = editor
+        .shown()
+        .cards
+        .values()
+        .last()
+        .ok_or("the file has cards")?;
+    // the card is 100 wider, and so is the figure asked for: nothing is collected for it
+    let asks = editor.update(Message::Edit(card.put("/ui/w", Some(json!(620)))));
+    let wider = Some([596, 285]);
+    assert!(
+        matches!(asks.as_slice(), [.., Ask::Picture { size, .. }] if *size == wider),
+        "{asks:?}"
+    );
+    assert!(
+        !asks
+            .iter()
+            .any(|ask| matches!(ask, Ask::Collect { .. }))
+    );
+    answered(&mut editor, &mut worker, asks);
+    let shown = gallery(&editor)?;
+    assert!(matches!(shown.picture, Some(Ok(Picture::Pixels(_, tall))) if tall == 285.0 / 596.0));
     Ok(())
 }
 

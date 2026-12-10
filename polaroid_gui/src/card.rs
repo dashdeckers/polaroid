@@ -25,6 +25,7 @@ use polaroid_work::Ask;
 use self::controls::{badge, kept};
 pub use self::form::{Looks, form};
 use self::open::open;
+pub use self::open::room;
 use self::sheet::sheet;
 use self::tile::tile;
 use crate::tags::{self, Carrier, Tags};
