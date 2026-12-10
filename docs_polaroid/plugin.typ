@@ -322,8 +322,15 @@ kernels:
 
 #snip("../polaroid_utils/Cargo.toml", part("[lib]", end: "crate-type"))
 
-It depends on `polaroid_plugin`, on `polars` with the features its kernels need, on `serde` with
-`derive`, and on `schemars`, whose `JsonSchema` every kernel derives beside `Deserialize`. It
+It depends on `polaroid_plugin` by the tag of the release it is for, so that it is built against
+the crate that the released program was built with:
+
+```toml
+polaroid_plugin = { git = "https://github.com/dashdeckers/polaroid", tag = "v0.1.0" }
+```
+
+It depends also on `polars` with the features its kernels need, on `serde` with `derive`, and
+on `schemars`, whose `JsonSchema` every kernel derives beside `Deserialize`. It
 implements `Library` once and exports `describe` with two forwarders, as `utils` does. `cargo
 build --release` writes the library into `target/release`, as `lib<crate>.so` on Linux,
 `lib<crate>.dylib` on macOS and `<crate>.dll` on Windows. The debug library of `polaroid_utils` is
