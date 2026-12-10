@@ -1,0 +1,80 @@
+# Release the program for Linux and Windows when a tag v* is pushed. Started by hand, it builds
+# the same packages and keeps them with the run, and publishes nothing.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            program: polaroid
+            utils: libpolaroid_utils.so
+            archive: polaroid-x86_64-linux.tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            program: polaroid.exe
+            utils: polaroid_utils.dll
+            archive: polaroid-x86_64-windows.zip
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev
+
+      # the whole workspace, so that Polars is built once, as it is on a person's machine
+      - name: Build
+        run: cargo build --release --locked --workspace --target ${{ matrix.target }}
+
+      # the program finds the plugin `utils` in `plugins` beside itself, and it loads by itself
+      - name: Package
+        run: |
+          built=target/${{ matrix.target }}/release
+          mkdir -p dist/plugins/utils dist/licences
+          cp $built/${{ matrix.program }} LICENSE dist/
+          cp $built/${{ matrix.utils }} dist/plugins/utils/
+          cp -r polaroid_utils/groups dist/plugins/utils/
+          cp zink_d3/LICENSE-d3 zink_fonts/LICENSE-DejaVu zink_fonts/LICENSE-NewCMMath.txt dist/licences/
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then 7z a ../${{ matrix.archive }} .; else tar czf ../${{ matrix.archive }} .; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive }}
+          path: ${{ matrix.archive }}
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

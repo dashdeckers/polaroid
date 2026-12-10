@@ -472,7 +472,9 @@ it (@library, "Groups"). Nothing builds that directory: no build script copies t
   links in the user directory: `plugins/utils/libpolaroid_utils.so` to the library in
   `target/debug`, and `plugins/utils/groups` to `polaroid_utils/groups`. A rebuilt library and an
   edited group file are then seen at the next start.
-- A release puts both into `plugins/utils` beside the program; nothing ships yet.
+- A release puts both into `plugins/utils` beside the program, where the plugin loads by itself:
+  when a tag `v*` is pushed, the workflow `.github/workflows/release.yml` builds the workspace
+  for Linux and Windows and packs the program, that directory and the licences.
 
 Four of the five groups have a hole `enabled` with the default `true`, written on their one
 working node, so a use switches the step off with `"enabled": false` in its `with`, and the step
