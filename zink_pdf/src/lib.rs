@@ -1,4 +1,4 @@
-//! PDF output (feature `pdf`): the list written by krilla on one page of
+//! PDF output: the list written by krilla on one page of
 //! its size in points. Glyph runs become real, selectable text in subset
 //! fonts.
 

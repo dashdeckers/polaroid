@@ -1,6 +1,6 @@
-rustd3-fonts is licensed under MIT OR Apache-2.0, at your option (the
-texts are LICENSE-MIT and LICENSE-APACHE at the root of the rustd3
-repository); that covers the crate's code, not the fonts it bundles.
+zink_fonts is licensed under MIT OR Apache-2.0, at your option (the
+texts are LICENSE-MIT and LICENSE-APACHE beside this file); that covers
+the crate's code, not the fonts it bundles.
 DejaVuSans.ttf, DejaVuSans-Bold.ttf, DejaVuSansMono.ttf and
 DejaVuSansMono-Bold.ttf (DejaVu Sans and DejaVu Sans Mono 2.37) are
 under the Bitstream Vera Fonts licence, with the Arev Fonts licence for

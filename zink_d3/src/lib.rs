@@ -5,10 +5,6 @@
 //! animation. It follows d3's semantics and is checked by tests derived
 //! from d3's own test suites.
 //!
-//! Applications usually depend on the `rustd3` facade, which re-exports
-//! these modules. The examples here use this crate's own name;
-//! `zink_d3::x` is `zink_d3::x` through the facade.
-//!
 //! ```
 //! use zink_d3::jiff::Timestamp;
 //! use zink_d3::jiff::tz::TimeZone;
@@ -31,9 +27,6 @@
 //! assert_eq!(time::format("%H:%M").format(noon, &TimeZone::UTC), "12:00");
 //! # Ok::<(), zink_d3::jiff::Error>(())
 //! ```
-//!
-//! The `derive` feature adds `#[derive(Interpolate)]`, re-exported beside
-//! the trait as [`interpolate::Interpolate`].
 //!
 //! jiff's types (`Timestamp`, `tz::TimeZone`, `SignedDuration`) are part
 //! of this crate's API and re-exported as [`jiff`]: a major version of

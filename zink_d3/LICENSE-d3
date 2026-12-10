@@ -1,4 +1,4 @@
-rustd3-core ports code from these d3 modules, each under the ISC licence
+Zink ports code from these d3 modules, each under the ISC licence
 below with the copyright notice listed beside it:
 
 d3-array        Copyright 2010-2023 Mike Bostock
@@ -32,7 +32,7 @@ THIS SOFTWARE.
 
 ================================================================================
 
-rustd3-core also ports d3-ease 3.0.1, which is under this licence:
+Zink also ports d3-ease 3.0.1, which is under this licence:
 
 Copyright 2010-2021 Mike Bostock
 Copyright 2001 Robert Penner
@@ -65,7 +65,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ================================================================================
 
-rustd3-core also carries tables generated from d3-scale-chromatic 3.1.0, under
+Zink also carries tables generated from d3-scale-chromatic 3.1.0, under
 the ISC licence above:
 
 d3-scale-chromatic  Copyright 2010-2024 Mike Bostock

@@ -3,18 +3,9 @@
 //! is drawn into one styled drawing list that every backend renders. SVG
 //! is always available; PNG, GIF and PDF are behind their features.
 //!
-//! The list's geometry is kurbo's and its paint is peniko's; both crates
-//! are re-exported ([`kurbo`], [`peniko`]) so that callers name the same
-//! versions, and a major version of either is a major version of this
-//! crate. So is [`typst`], which sets the text, for callers that use its
-//! compiler or types themselves.
-//!
-//! Applications usually reach this crate as `zink_figure`, through the
-//! `rustd3` facade's `figure` feature. The examples here use the component
-//! crates' own names. With the facade as the only dependency,
-//! `zink_figure::x` is `zink_figure::x` and `zink_d3::x` is
-//! `zink_d3::x`. `zink_iced` (the `Plot` widget) is used directly, since
-//! the facade does not re-export it.
+//! The list's geometry is kurbo's and its paint is peniko's, which
+//! `zink_list` re-exports so that callers name the same versions. Its
+//! text is set by typst, through `zink_text`.
 //!
 //! ```
 //! # #[cfg(feature = "fonts")] {
@@ -46,15 +37,11 @@
 //!   Modern Math from zink_fonts, and the items that use them when the
 //!   app supplies no fonts (`Figure::draw`, `Figure::save_svg`,
 //!   `gif::Writer`). Without it, text is set in the fonts the app gives
-//!   `text::Fonts::with`.
-//! - `raster`: vello_cpu renders a drawing list into pixels
-//!   (`raster::Renderer`).
-//! - `png`: `raster` and the PNG encoder (`Figure::save_png`,
-//!   `raster::png`).
-//! - `gif`: `raster` and animated GIFs (`gif`).
-//! - `pdf`: PDF through krilla, text selectable (`pdf`,
-//!   `Figure::save_pdf`).
-//! - `tiny-skia`: the fallback rasterizer (`raster::skia`).
+//!   `zink_text::Fonts::with`.
+//! - `png`: `zink_raster` renders a drawing list into pixels and encodes
+//!   them as PNG (`Figure::save_png`).
+//! - `gif`: `png` and animated GIFs (`gif`).
+//! - `pdf`: PDF through `zink_pdf`, text selectable (`Figure::save_pdf`).
 //! - `helpers`: one-call charts, statistical charts and subplots
 //!   (`helpers`).
 

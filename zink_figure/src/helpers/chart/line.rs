@@ -59,7 +59,7 @@ impl<'a> std::fmt::Debug for Line<'a> {
 ///     "RMS [$m slash s^2$]",
 /// ));
 /// # #[cfg(all(feature = "png", feature = "fonts"))] {
-/// # let path = std::env::temp_dir().join(format!("rustd3-doc-{}-rms.png", std::process::id()));
+/// # let path = std::env::temp_dir().join(format!("zink-doc-{}-rms.png", std::process::id()));
 /// // 1280 × 960 px.
 /// rms.save_png(&path, 2.0)?;
 /// # std::fs::remove_file(&path).expect("the file is removed");

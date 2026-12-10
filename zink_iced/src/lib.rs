@@ -1,6 +1,6 @@
-//! iced integration for rustd3, at two levels.
+//! iced integration for Zink, at two levels.
 //!
-//! At the core level, [`IcedPath`] draws rustd3's shapes into an iced
+//! At the core level, [`IcedPath`] draws `zink_d3`'s shapes into an iced
 //! canvas, and [`pointer::Tracker`] turns iced events into pointer input for
 //! zoom, brush and drag. At the figure level, behind the `figure` feature,
 //! the `Plot` widget shows rendered images of a figure with interaction
@@ -8,11 +8,6 @@
 //!
 //! With the `fonts` feature, [`font`] holds the bundled faces as iced fonts,
 //! so an app's own text is set in the faces its plots are drawn in.
-//!
-//! An app depends on the `rustd3` facade and on this crate. The examples
-//! here use the facade's paths (`zink_d3::shape`, `zink_figure::Figure`),
-//! which are `zink_d3::shape` and `zink_figure::Figure` in the
-//! component crates.
 //!
 //! The crate depends on iced at git revision 98bd48f, and its signatures
 //! name iced's types (`Event`, `Rectangle`, `mouse::Cursor`, `Point`,

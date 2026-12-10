@@ -1,4 +1,4 @@
-//! The faces rustd3's figures are set in, for an app's own text: an app
+//! The faces Zink's figures are set in, for an app's own text: an app
 //! that loads [`all`] and names [`SANS`] as its default font draws its
 //! interface in the faces its plots are drawn in. The `Plot` widget needs
 //! none of this: it draws the figure's own glyphs, in the same faces as
