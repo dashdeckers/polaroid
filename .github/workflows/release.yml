@@ -71,6 +71,14 @@ jobs:
           sudo mkswap /mnt/swap
           sudo swapon /mnt/swap
 
+      # the Apple-silicon runner has 7 GB, where the profile's one codegen unit and fat link-time
+      # optimisation swap for hours: there alone the build is lighter, and a little slower to run
+      - name: Lighten the profile
+        if: matrix.os == 'macos-latest'
+        run: |
+          echo CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 >> "$GITHUB_ENV"
+          echo CARGO_PROFILE_RELEASE_LTO=thin >> "$GITHUB_ENV"
+
       # the whole workspace, so that Polars is built once, as it is on a person's machine
       - name: Build
         run: cargo build --release --locked --workspace --target ${{ matrix.target }}
