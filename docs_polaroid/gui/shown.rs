@@ -9,7 +9,7 @@ use polaroid_gui::{Card, Chosen, Keys, Shown, Status, Told};
 use polaroid_iced::Wire;
 use serde_json::{Value, json};
 
-use crate::{Result, document, limit, rows, shown};
+use crate::{Result, document, limit, rows, shown, told};
 
 /// Returns the card of the node `id` in `shown`.
 fn card<'a>(
@@ -252,6 +252,33 @@ fn before_a_worker_told_anything_the_cards_are_drawn_with_the_ports_the_file_wir
     assert_eq!(wires(&shown), [("a".to_owned(), 0, "b".to_owned(), 0)]);
     assert_eq!(card(&shown, "b")?.status, Status::Unknown);
     assert_eq!(shown.foot, None);
+    Ok(())
+}
+
+#[test]
+fn what_is_shown_after_an_edit_or_an_answer_is_what_is_made_anew() -> Result {
+    let file = |block: &str, args: Value| {
+        document(json!({ "nodes": [
+            { "id": "a", "block": block, "inputs": [], "args": args, "ui": { "open": true } },
+        ] }))
+    };
+    let first = file("table", json!({ "rows": [{ "n": 1 }] }))?;
+    let (known, check) = told(&first)?;
+    let told = Told {
+        known: Some(known),
+        check: Some(check),
+        ..Told::default()
+    };
+    let keys = Keys::new(&first);
+    let new = |document| Shown::new(document, &Chosen::default(), &keys, &told, 0);
+    let after = |shown: Shown, document| shown.after(document, &Chosen::default(), &keys, &told, 0);
+    let shown = new(&first);
+    assert_eq!(after(shown.clone(), &first), shown);
+    // args that changed are read again, and so are the same args under another block
+    let edited = file("table", json!({ "rows": [{ "n": 2 }] }))?;
+    assert_eq!(after(shown, &edited), new(&edited));
+    let (bare, other) = (file("table", json!({}))?, file("limit", json!({}))?);
+    assert_eq!(after(new(&bare), &other), new(&other));
     Ok(())
 }
 

@@ -99,6 +99,10 @@ impl Editor {
         match message {
             Message::Told(Ok(answer)) => {
                 let is_collected = matches!(answer, Answer::Collected { .. });
+                // forms are made by the blocks and kernels known, so none is kept past them
+                if matches!(answer, Answer::Known(_)) {
+                    self.shown = Shown::default();
+                }
                 self.is_checking &= !matches!(answer, Answer::Checked(_));
                 self.is_collecting &= !is_collected;
                 self.told

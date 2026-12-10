@@ -55,12 +55,15 @@ pub struct Card {
 }
 
 impl Card {
-    /// Returns the facts of `node`, which stands at `spot` and lies at `place`, as it is `given`.
+    /// Returns the facts of `node`, which stands at `spot` and lies at `place`, as it is `given`:
+    /// the card that stood there `before` hands on its form, which is costly to make of a long
+    /// list and which most of what happens does not change.
     pub(super) fn new(
         spot: Spot,
         node: &Node,
         place: Point,
         given: &Given,
+        before: Option<Card>,
     ) -> Card {
         let Given {
             document,
@@ -104,8 +107,11 @@ impl Card {
                     .iter()
                     .position(|output| output == shown)
             });
+        let kept = before
+            .filter(|card| card.is_open && card.block == node.block)
+            .map(|card| card.form);
         let form = match is_open {
-            true => Form::new(node, path.as_ref(), told),
+            true => Form::new(node, path.as_ref(), told, kept),
             false => Form::default(),
         };
         let input = |(nth, name)| Input {

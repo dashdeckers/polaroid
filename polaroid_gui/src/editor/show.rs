@@ -1,5 +1,7 @@
 //! What the editor shows: made again from the file, the canvas and what the workers told.
 
+use std::mem;
+
 use super::Editor;
 use crate::{Canvas, Shown, glass};
 
@@ -43,7 +45,7 @@ impl Editor {
         };
         self.keys
             .know(&list, nodes.len());
-        self.shown = Shown::new(
+        self.shown = mem::take(&mut self.shown).after(
             &self.document,
             &self.chosen,
             &self.keys,

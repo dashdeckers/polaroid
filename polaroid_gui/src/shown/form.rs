@@ -42,12 +42,14 @@ impl Form {
                 let held = value
                     .pointer(field.at.as_str())
                     .unwrap_or(&Value::Null);
-                let is_read = methods
-                    .read(held)
-                    .is_some();
+                let is_read = || {
+                    methods
+                        .read(held)
+                        .is_some()
+                };
                 let is_chain = match field.control.held() {
-                    Control::Expression => held.is_null() || is_read,
-                    Control::Name => is_read,
+                    Control::Expression => held.is_null() || is_read(),
+                    Control::Name => is_read(),
                     _ => false,
                 };
                 is_chain.then(|| (field.at.clone(), Chain::new(methods, held)))
@@ -118,10 +120,12 @@ impl Form {
     }
 
     /// Returns the form of `node` by the schema of its block; none until its block is known.
+    /// It is `kept`, the form made of that block before, where the args are still the same.
     pub(super) fn new(
         node: &Node,
         path: Option<&NodeId>,
         told: &Told,
+        kept: Option<Form>,
     ) -> Form {
         let (known, check) = (told.known.as_ref(), told.check.as_ref());
         let offer = known.and_then(|known| {
@@ -133,7 +137,10 @@ impl Form {
         let Some((defs, schema)) = offer else {
             return Form::default();
         };
-        let form = Form::under(&told.methods, defs, schema, &node.args);
+        let form = match kept.filter(|form| form.args == node.args) {
+            Some(form) => form,
+            None => Form::under(&told.methods, defs, schema, &node.args),
+        };
         let found = check
             .zip(path)
             .and_then(|(check, path)| {

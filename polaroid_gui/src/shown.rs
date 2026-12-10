@@ -111,6 +111,19 @@ impl Shown {
         told: &Told,
         revision: u64,
     ) -> Shown {
+        Shown::default().after(document, chosen, keys, told, revision)
+    }
+
+    /// Returns what is shown after it, as `new` does, by the same blocks and kernels: the forms
+    /// of cards whose args still stand are kept.
+    pub fn after(
+        self,
+        document: &Document,
+        chosen: &Chosen,
+        keys: &Keys,
+        told: &Told,
+        revision: u64,
+    ) -> Shown {
         let known = told.known.as_ref();
         let (list, nodes) = chosen
             .canvas
@@ -123,12 +136,24 @@ impl Shown {
             told,
             revision,
         };
+        // the cards of another list are other cards, and hand nothing on
+        let mut before: Vec<Option<Card>> = match self.list == list {
+            true => self
+                .cards
+                .into_values()
+                .map(Some)
+                .collect(),
+            false => Vec::new(),
+        };
         let card = |((at, node), place)| {
             let spot = Spot {
                 list: list.clone(),
                 at,
             };
-            Card::new(spot, node, place, &given)
+            let before = before
+                .get_mut(at)
+                .and_then(Option::take);
+            Card::new(spot, node, place, &given, before)
         };
         let cards = nodes
             .iter()

@@ -34,12 +34,20 @@ tell apart and mend. A worker never sees a key: it is told of nodes by their ids
 #snip("../polaroid_gui/src/shown/ports.rs", item("Input"), item("Output"))
 #snip("../polaroid_gui/src/shown/stands.rs", item("Status"))
 
-`Shown` is what the canvas draws, and it is a result: `Shown::new` makes it again from the file
-and from what the workers told, after each edit and each answer, so a view reads no file and
-asks no question. It grows with the nodes of the list shown and not with their data. The list
-is the file's own, or that of a group (@gui-group).
+`Shown` is what the canvas draws, and it is a result: `Shown::new` makes it from the file
+and from what the workers told, and `after` makes it again after each edit and each answer,
+so a view reads no file and asks no question. It grows with the nodes of the list shown and
+not with their data. The list is the file's own, or that of a group (@gui-group).
 
-#snip("../polaroid_gui/src/shown.rs", item("new", body: false))
+#snip("../polaroid_gui/src/shown.rs", item("new", body: false), item("after", body: false))
+
+- *What is shown after an edit or an answer is what is made anew, with the forms that still
+  stand handed on.* The form of an open card is made of its block and its args alone, and of a
+  long list it is the costliest thing shown, while most of what happens changes no args: an
+  answer, a card moved, a row of a gallery. So the card that stood at a place hands its form to
+  the one that stands there next, which keeps it where block and args are the same. The
+  editor hands nothing on once a worker told what blocks it knows, as forms are made by those.
+  #example("gui/shown.rs", "what_is_shown_after_an_edit_or_an_answer_is_what_is_made_anew")
 
 - *A card is a tile where its node says, and stands where its node stands.* The place is the
   `x` and `y` of the node's `ui`; a `Spot` says where the node stands in its list, which is how
