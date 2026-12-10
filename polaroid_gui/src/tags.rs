@@ -131,23 +131,17 @@ pub fn all(document: &Document) -> BTreeMap<&str, usize> {
     all
 }
 
-/// Returns the colour that `ui` keeps for `name` among its `kind`, written `#rrggbb`.
-pub fn kept(
-    ui: &Value,
-    kind: &str,
-    name: &str,
-) -> Option<Color> {
-    let written = ui["colors"][kind][name]
-        .as_str()?
-        .strip_prefix('#')?;
-    let packed = u32::from_str_radix(written, 16).ok()?;
-    Some(Color::from_packed_rgb8(packed))
-}
-
-/// Returns the colour of `tag` as the `ui` of the file keeps it, or grey.
+/// Returns the colour of `tag` as the `ui` of the file keeps it, written `#rrggbb`, or grey.
 pub fn color(
     ui: &Value,
     tag: &str,
 ) -> Color {
-    kept(ui, TAGS, tag).unwrap_or(GREY)
+    let kept = || {
+        let written = ui["colors"][TAGS][tag]
+            .as_str()?
+            .strip_prefix('#')?;
+        let packed = u32::from_str_radix(written, 16).ok()?;
+        Some(Color::from_packed_rgb8(packed))
+    };
+    kept().unwrap_or(GREY)
 }

@@ -13,16 +13,14 @@ fn hex(hue: u32) -> Value {
     json!(format!("#{hue:06x}"))
 }
 
-/// Returns the edit that puts `hue` where the `ui` of the file keeps the colour of `name` of a
-/// `kind`.
+/// Returns the edit that puts `hue` where the `ui` of the file keeps the colour of `tag`.
 fn paint(
-    kind: &str,
-    name: &str,
+    tag: &str,
     hue: Option<Value>,
 ) -> Edit {
     let at = Pointer::from("/ui/colors")
-        .join(kind)
-        .join(name);
+        .join(TAGS)
+        .join(tag);
     Edit::Put(
         Place {
             root: Root::File,
@@ -58,8 +56,8 @@ pub fn ticked(
         .min_by_key(having)
         .map(hex);
     let colour = match (is_on, all.get(tag)) {
-        (true, None) => Some(paint(TAGS, tag, fresh)),
-        (false, Some(1)) if before.contains(&tag) => Some(paint(TAGS, tag, None)),
+        (true, None) => Some(paint(tag, fresh)),
+        (false, Some(1)) if before.contains(&tag) => Some(paint(tag, None)),
         _ => None,
     };
     Edit::All(
@@ -97,22 +95,21 @@ pub fn retagged(
     let hue = &document.ui["colors"]["tags"][old];
     let moved = new
         .filter(|_| !hue.is_null())
-        .map(|new| paint(TAGS, new, Some(hue.clone())));
+        .map(|new| paint(new, Some(hue.clone())));
     Some(Edit::All(
         carried
-            .chain([paint(TAGS, old, None)])
+            .chain([paint(old, None)])
             .chain(moved)
             .collect(),
     ))
 }
 
-/// Returns the edit that gives `name` of a `kind` the hue after its own in the palette.
+/// Returns the edit that gives `tag` the hue after its own in the palette.
 pub fn repainted(
     document: &Document,
-    kind: &str,
-    name: &str,
+    tag: &str,
 ) -> Edit {
-    let held = &document.ui["colors"][kind][name];
+    let held = &document.ui["colors"][TAGS][tag];
     let next = PALETTE
         .iter()
         .position(|hue| hex(*hue) == *held)
@@ -120,5 +117,5 @@ pub fn repainted(
     let hue = PALETTE
         .get(next)
         .map(|hue| hex(*hue));
-    paint(kind, name, hue)
+    paint(tag, hue)
 }

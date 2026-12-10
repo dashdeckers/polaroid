@@ -5,7 +5,6 @@ use polaroid_core::Document;
 use serde_json::Value;
 
 use crate::Card;
-use crate::catalog::{self, CATEGORIES, OTHER};
 use crate::tags::{self, Carrier, PALETTE};
 
 /// What a node is to a Run: what it keeps, where it stops, what it reads and what it writes.
@@ -24,7 +23,6 @@ pub enum Role {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Mark {
     Tag(String),
-    Category(&'static str),
     Role(Role),
 }
 
@@ -42,10 +40,9 @@ impl Mark {
         };
         match self {
             Mark::Tag(tag) => (tag, tags::color(ui, tag)),
-            Mark::Category(category) => (category, catalog::color(ui, category)),
             // neither in the green nor in the red that a card is ringed in as its node stands
-            Mark::Role(Role::Kept) => ("Kept in memory", hue(4)),
-            Mark::Role(Role::Stopped) => ("Stopped", hue(5)),
+            Mark::Role(Role::Kept) => ("Keep", hue(4)),
+            Mark::Role(Role::Stopped) => ("Stop", hue(5)),
             Mark::Role(Role::Source) => ("Source", hue(0)),
             Mark::Role(Role::Sink) => ("Sink", hue(1)),
         }
@@ -66,7 +63,6 @@ impl Mark {
                         .through
                         .contains(tag)
             }
-            Mark::Category(category) => catalog::category(&card.block) == *category,
             Mark::Role(Role::Kept) => card
                 .outputs
                 .iter()
@@ -88,24 +84,18 @@ impl Mark {
     }
 }
 
-/// Returns the marks the glass lists for `document`: its tags, the categories, and the roles.
+/// Returns the marks the glass lists for `document`: its tags, then the roles.
 pub fn listed(document: &Document) -> Vec<Mark> {
     let tags = tags::all(document)
         .into_keys()
         .map(|tag| Mark::Tag(tag.to_owned()));
-    let categories = CATEGORIES
-        .iter()
-        .map(|(category, _)| *category)
-        .chain([OTHER])
-        .map(Mark::Category);
     let roles = [
-        Role::Kept,
-        Role::Stopped,
         Role::Source,
         Role::Sink,
+        Role::Kept,
+        Role::Stopped,
     ]
     .map(Mark::Role);
-    tags.chain(categories)
-        .chain(roles)
+    tags.chain(roles)
         .collect()
 }
