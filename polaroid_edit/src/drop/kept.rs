@@ -77,6 +77,11 @@ impl<'a> Kept<'a> {
             .push(Edit::Put(place.clone(), value));
     }
 
+    /// Returns the one edit of the drop, the entries it kept a person's own under their names.
+    pub fn own(self) -> Edit {
+        Edit::All(self.edits)
+    }
+
     /// Returns the one edit of the drop, the entries it kept listed as those without a name.
     pub fn whole(mut self) -> Edit {
         if !self
@@ -99,6 +104,6 @@ impl<'a> Kept<'a> {
             self.edits
                 .push(Edit::Put(place, Some(Value::Array(unnamed))));
         }
-        Edit::All(self.edits)
+        self.own()
     }
 }

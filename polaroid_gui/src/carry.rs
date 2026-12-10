@@ -138,6 +138,7 @@ impl State {
                     .cloned();
                 let held = self.held.take()?;
                 held.at?;
+                let is_held = matches!(held.lifted.carried, Carried::Held(..));
                 let onto = match (onto, held.canvas, held.is_on_sidebar) {
                     (Some(onto), ..) => onto,
                     // the chip comes to lie where the cursor shows it
@@ -145,7 +146,8 @@ impl State {
                         let at = view.at(point + AWAY);
                         Onto::Canvas(List::File, (at.x.round() as i64, at.y.round() as i64))
                     }
-                    (None, None, true) if held.lifted.is_chip => Onto::Sidebar,
+                    // an entry that the sidebar lists already goes back
+                    (None, None, true) if held.lifted.is_chip || is_held => Onto::Sidebar,
                     _ => return None,
                 };
                 return Some((held.lifted.carried, onto));

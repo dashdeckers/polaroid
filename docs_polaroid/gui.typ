@@ -874,6 +874,11 @@ the window losing the focus, have it go back.
 - *A chip let go on the canvas lies there, and on the sidebar it is taken off.* Its entry
   stays, and nothing is checked for either.
   #example("gui/carry.rs", "a_chip_let_go_on_the_canvas_lies_there_and_on_the_sidebar_it_is_taken_off")
+- *What a field holds, let go on the sidebar, is an entry of the file that the field names.*
+  That is how an expression written in a card is given a name: it is kept under a free name,
+  which the sidebar lists and renames as any entry, and the field holds its pill. With Alt
+  the field stays as it was. A name goes back, as it is listed there already (@edit).
+  #example("gui/carry.rs", "what_a_field_holds_let_go_on_the_sidebar_is_an_entry_of_the_file_that_the_field_names")
 - *An entry carried by its grip onto the canvas lies there as a chip.* Let go on another line
   of its list, it takes that place as before (@gui-entry).
   #example("gui/carry.rs", "an_entry_carried_by_its_grip_onto_the_canvas_lies_there_as_a_chip")

@@ -57,10 +57,50 @@ fn a_chip_let_go_on_the_sidebar_is_taken_off_the_canvas_and_its_entry_stays() ->
     let after = made(&name("far"), &Onto::Sidebar, false)?;
     assert_eq!(after["ui"]["chips"].get("far"), None);
     assert_eq!(after["values"], file()["values"]);
-    // an entry that lies nowhere, and what a slot holds, go back
+    // an entry that lies nowhere goes back
     assert_eq!(let_go(&name("is_long"), &Onto::Sidebar, false)?, None);
-    let lifted = Carried::Held(in_node(0, "/args/n"), Kind::Value);
-    assert_eq!(let_go(&lifted, &Onto::Sidebar, false)?, None);
+    Ok(())
+}
+
+#[test]
+fn what_was_typed_and_is_let_go_on_the_sidebar_becomes_an_entry_of_ones_own_its_slot_names()
+-> Result {
+    let typed = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
+    let after = made(&typed, &Onto::Sidebar, false)?;
+    assert_eq!(after["expressions"]["expression"], json!({ "Column": "n" }));
+    let slot = &after["nodes"][1]["args"]["predicates"][1];
+    assert_eq!(slot, &json!({ "$expr": "expression" }));
+    // it is listed and lies nowhere, and a copy leaves the slot as it was
+    assert_eq!(
+        (
+            after["ui"].get("unnamed"),
+            after["ui"]["chips"].get("expression")
+        ),
+        (None, None)
+    );
+    let after = made(&typed, &Onto::Sidebar, true)?;
+    assert_eq!(after["expressions"]["expression"], json!({ "Column": "n" }));
+    assert_eq!(after["nodes"], file()["nodes"]);
+
+    // a name lifted out of a slot is listed there already, and a part of a value is no entry
+    let named = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
+    assert_eq!(let_go(&named, &Onto::Sidebar, false)?, None);
+    let part = Carried::Held(in_file("/values/limits/most"), Kind::Value);
+    assert_eq!(let_go(&part, &Onto::Sidebar, false)?, None);
+    Ok(())
+}
+
+#[test]
+fn a_name_that_no_person_gave_lifted_out_of_a_slot_onto_the_sidebar_is_listed_from_then_on()
+-> Result {
+    let mut kept = file();
+    kept["ui"]["unnamed"] = json!(["is_long"]);
+    let (document, around) = (document(kept)?, Around::default());
+    let named = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
+    let edit = dropped(&document, &around, &named, &Onto::Sidebar, false);
+    let after = apply(&document, &around, &edit.ok_or("the drop goes back")?)?.document;
+    assert_eq!(after.ui["unnamed"], json!([]));
+    assert_eq!(after.nodes, document.nodes);
     Ok(())
 }
 

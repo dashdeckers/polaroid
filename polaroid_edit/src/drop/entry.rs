@@ -128,9 +128,19 @@ pub fn listed(
     name: &Name,
 ) -> Option<Edit> {
     let off = laid(&List::File, name, None)?;
-    let unnamed = document.ui["unnamed"]
-        .as_array()
-        .map_or(&[][..], Vec::as_slice);
+    Some(match owned(document, name) {
+        Some(own) => Edit::All(vec![own, off]),
+        None => off,
+    })
+}
+
+/// Returns the edit that has the entry `name` be a person's own, so the sidebar lists it; none
+/// where it is that already.
+pub fn owned(
+    document: &Document,
+    name: &Name,
+) -> Option<Edit> {
+    let unnamed = document.ui["unnamed"].as_array()?;
     let others: Vec<Value> = unnamed
         .iter()
         .filter(|kept| kept.as_str() != Some(name.as_str()))
@@ -140,11 +150,5 @@ pub fn listed(
         root: Root::File,
         at: "/ui/unnamed".into(),
     };
-    Some(match others.len() == unnamed.len() {
-        true => off,
-        false => Edit::All(vec![
-            Edit::Put(place, Some(Value::Array(others))),
-            off,
-        ]),
-    })
+    (others.len() < unnamed.len()).then(|| Edit::Put(place, Some(Value::Array(others))))
 }

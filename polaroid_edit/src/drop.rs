@@ -9,7 +9,7 @@ use polaroid_core::Name;
 use polaroid_core::names::{Kind, reference};
 use serde_json::{Value, json};
 
-use self::entry::{held, kept_as, laid, listed, named, part};
+use self::entry::{held, kept_as, laid, listed, named, owned, part};
 use self::hole::{banded, hollowed};
 use self::kept::Kept;
 use self::slot::slotted;
@@ -66,7 +66,9 @@ pub fn dropped(
             .and_then(|_| listed(document, name)),
         (Carried::Held(from, _), Onto::Rail(spot)) => hollowed(document, around, from, spot),
         (Carried::Held(from, _), Onto::Band(name)) => banded(document, around, from, name),
-        (Carried::Held(..), Onto::Sidebar) => None,
+        (Carried::Held(from, kind), Onto::Sidebar) => {
+            lifted(document, around, (from, *kind), None, is_copy)
+        }
         (Carried::Name(_), Onto::Rail(_) | Onto::Band(_)) => None,
         (Carried::Name(name), Onto::Canvas(list, at)) => {
             let (kind, body) = named(document, name)?;
@@ -82,34 +84,51 @@ pub fn dropped(
             }
         }
         (Carried::Held(from, kind), Onto::Canvas(list, at)) => {
-            let content = held(document, around, from)?;
-            if let Some(reference) = reference(content) {
-                // a name lifted out of a slot: its chip is laid there, and the slot keeps it
-                let is_entry = matches!(reference.kind, Kind::Expression | Kind::Value);
-                return laid(
-                    list,
-                    &reference
-                        .name
-                        .into(),
-                    Some(*at),
-                )
-                .filter(|_| is_entry);
-            }
-            // a part of a value goes back, as it is named where it lies
-            if content.is_null() || part(from).is_some() {
-                return None;
-            }
-            // what was typed becomes a chip without a name, which its slot names from then on
-            let kind = &kept_as(*kind, content);
-            let mut kept = Kept::new(document, around);
-            let name = kept.keep(*kind, content.clone());
-            kept.lay(list, &name, *at);
-            if !is_copy {
-                kept.put(from, Some(refer(*kind, &name)));
-            }
-            Some(kept.whole())
+            lifted(document, around, (from, *kind), Some((list, *at)), is_copy)
         }
     }
+}
+
+/// Returns the edit that lifts what the slot `from` holds out of it: onto the canvas at `at`
+/// as a chip, or with no place there into the sidebar, as an entry of a person's own.
+fn lifted(
+    document: &polaroid_core::Document,
+    around: &Around,
+    (from, kind): (&Place, Kind),
+    at: Option<(&List, (i64, i64))>,
+    is_copy: bool,
+) -> Option<Edit> {
+    let content = held(document, around, from)?;
+    if let Some(reference) = reference(content) {
+        // a name lifted out of a slot: its chip is laid there or it is listed, and the slot keeps it
+        let is_entry = matches!(reference.kind, Kind::Expression | Kind::Value);
+        let name = reference
+            .name
+            .into();
+        return match at {
+            Some((list, at)) => laid(list, &name, Some(at)),
+            None => owned(document, &name),
+        }
+        .filter(|_| is_entry);
+    }
+    // a part of a value goes back, as it is named where it lies
+    if content.is_null() || part(from).is_some() {
+        return None;
+    }
+    // what was typed becomes an entry, which its slot names from then on
+    let kind = kept_as(kind, content);
+    let mut kept = Kept::new(document, around);
+    let name = kept.keep(kind, content.clone());
+    if !is_copy {
+        kept.put(from, Some(refer(kind, &name)));
+    }
+    Some(match at {
+        Some((list, at)) => {
+            kept.lay(list, &name, at);
+            kept.whole()
+        }
+        None => kept.own(),
+    })
 }
 
 /// Returns the reference to the entry `name` of `kind`, as the file writes it.

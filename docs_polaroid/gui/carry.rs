@@ -152,6 +152,27 @@ fn a_chip_let_go_on_the_canvas_lies_there_and_on_the_sidebar_it_is_taken_off() -
 }
 
 #[test]
+fn what_a_field_holds_let_go_on_the_sidebar_is_an_entry_of_the_file_that_the_field_names() -> Result
+{
+    let (mut editor, _) = opened(file())?;
+    editor.update(Message::Command(Command::Names));
+    let label = seen(&editor, "n")?;
+    carried(&mut editor, label, (40.0, 400.0))?;
+    assert_eq!(args(&editor, "few")?, json!({ "n": { "$value": "value" } }));
+    // it is a person's own, so the sidebar lists it, and it lies nowhere on the canvas
+    let document = editor.document();
+    assert_eq!(document.values["value"], json!(2));
+    assert_eq!(
+        document
+            .ui
+            .get("unnamed"),
+        None
+    );
+    simulator(editor.view()).find("value")?;
+    Ok(())
+}
+
+#[test]
 fn a_press_that_does_not_move_carries_nothing() -> Result {
     let (mut editor, _) = opened(file())?;
     let most = middle(&editor, "most");

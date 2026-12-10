@@ -279,6 +279,7 @@ alone and shown as the fault it is.
   item("Onto"),
   item("Slot"),
   item("dropped"),
+  item("lifted"),
 )
 
 A person carries an entry by its name, or what a slot holds, and lets it go on a slot, on the
@@ -341,7 +342,7 @@ it back by carrying what the rail gives to where the hole stands.
   #example("edit/hole.rs", "a_piece_of_a_body_let_go_on_its_band_becomes_a_hole_that_every_use_is_given")
 
 #snip("../polaroid_edit/src/drop/entry.rs", item("held"), item("part"), item("kept_as"), item("named"), item("laid"))
-#snip("../polaroid_edit/src/drop/kept.rs", item("Kept"), item("keep"), item("whole"))
+#snip("../polaroid_edit/src/drop/kept.rs", item("Kept"), item("keep"), item("own"), item("whole"))
 
 An entry without a name is an expression or a value as any other, listed in `ui.unnamed`: the
 sidebar does not list it, and it goes once nothing names or places it (@edit).
@@ -356,6 +357,15 @@ sidebar does not list it, and it goes once nothing names or places it (@edit).
   #example("edit/lay.rs", "what_was_typed_and_is_let_go_on_the_canvas_becomes_a_chip_without_a_name_its_slot_names")
 - *A chip let go on the sidebar is taken off the canvas, and its entry stays.*
   #example("edit/lay.rs", "a_chip_let_go_on_the_sidebar_is_taken_off_the_canvas_and_its_entry_stays")
+- *What was typed and is let go on the sidebar becomes an entry of one's own that its slot
+  names.* It is kept as on the canvas, but is not without a name and lies nowhere: the
+  sidebar lists it. A copy leaves the slot as it was; a name that a person gave and a part of
+  a value go back.
+  #example("edit/lay.rs", "what_was_typed_and_is_let_go_on_the_sidebar_becomes_an_entry_of_ones_own_its_slot_names")
+- *A name that no person gave, lifted out of a slot onto the sidebar, is listed from then on,*
+  and its chip lies where it lay.
+  #snip("../polaroid_edit/src/drop/entry.rs", item("owned"))
+  #example("edit/lay.rs", "a_name_that_no_person_gave_lifted_out_of_a_slot_onto_the_sidebar_is_listed_from_then_on")
 - *A chip without a name, let go on the sidebar, is listed under the name it was kept by.* That
   is how a person takes one for their own: it is no longer without a name, so it stays
   whatever names or places it, and the sidebar renames it as any entry.
