@@ -4168,7 +4168,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "polaroid_builtins",
  "polaroid_core",
@@ -4184,7 +4184,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_builtins"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "calamine",
  "file-format",
@@ -4203,7 +4203,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_chain"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "polaroid_builtins",
  "polaroid_core",
@@ -4213,7 +4213,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "glob",
  "indexmap",
@@ -4229,7 +4229,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_edit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "indexmap",
  "polaroid_core",
@@ -4240,7 +4240,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_form"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "polaroid_builtins",
  "polaroid_core",
@@ -4251,7 +4251,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_gui"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "iced",
  "iced_test",
@@ -4278,7 +4278,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_iced"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "iced",
  "iced_test",
@@ -4288,7 +4288,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_library"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "object",
  "polaroid_builtins",
@@ -4307,7 +4307,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_plot"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "polaroid_builtins",
  "polaroid_core",
@@ -4321,7 +4321,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_plugin"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "polars",
  "polars-arrow",
@@ -4335,7 +4335,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_run"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "glob",
  "polaroid_core",
@@ -4347,7 +4347,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_session"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "glob",
  "polaroid_core",
@@ -4360,7 +4360,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_trust"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "blake3",
  "serde_json",
@@ -4368,7 +4368,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_utils"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "butterworth",
  "interp",
@@ -4387,7 +4387,7 @@ dependencies = [
 
 [[package]]
 name = "polaroid_work"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "indexmap",
  "polaroid_builtins",
@@ -8863,7 +8863,7 @@ dependencies = [
 
 [[package]]
 name = "zink_d3"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "serde_json",
@@ -8876,7 +8876,7 @@ dependencies = [
 
 [[package]]
 name = "zink_figure"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "gif",
  "kurbo",
@@ -8902,14 +8902,14 @@ dependencies = [
 
 [[package]]
 name = "zink_fonts"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ttf-parser",
 ]
 
 [[package]]
 name = "zink_iced"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "iced",
  "iced_core",
@@ -8932,7 +8932,7 @@ dependencies = [
 
 [[package]]
 name = "zink_list"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kurbo",
  "peniko",
@@ -8943,7 +8943,7 @@ dependencies = [
 
 [[package]]
 name = "zink_palette"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde_json",
  "zink_d3",
@@ -8952,7 +8952,7 @@ dependencies = [
 
 [[package]]
 name = "zink_pdf"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "krilla",
  "kurbo",
@@ -8963,7 +8963,7 @@ dependencies = [
 
 [[package]]
 name = "zink_raster"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kurbo",
  "peniko",
@@ -8975,7 +8975,7 @@ dependencies = [
 
 [[package]]
 name = "zink_series"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "thiserror 2.0.21",
@@ -8985,7 +8985,7 @@ dependencies = [
 
 [[package]]
 name = "zink_spec"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "polars",
  "polars-plan",
@@ -9004,7 +9004,7 @@ dependencies = [
 
 [[package]]
 name = "zink_svg"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kurbo",
  "peniko",
@@ -9015,7 +9015,7 @@ dependencies = [
 
 [[package]]
 name = "zink_testkit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jiff",
  "serde_json",
@@ -9024,7 +9024,7 @@ dependencies = [
 
 [[package]]
 name = "zink_text"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "kurbo",
  "peniko",

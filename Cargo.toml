@@ -34,7 +34,7 @@ members = [
 
 # what every crate takes from here
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.97"
 license = "MIT OR Apache-2.0"
@@ -42,32 +42,32 @@ repository = "https://github.com/dashdeckers/polaroid"
 
 # the crates of the workspace, and one version of each crate the zink crates share
 [workspace.dependencies]
-polaroid_builtins = { path = "polaroid_builtins", version = "0.1.0" }
-polaroid_chain = { path = "polaroid_chain", version = "0.1.0" }
-polaroid_core = { path = "polaroid_core", version = "0.1.0" }
-polaroid_edit = { path = "polaroid_edit", version = "0.1.0" }
-polaroid_form = { path = "polaroid_form", version = "0.1.0" }
-polaroid_gui = { path = "polaroid_gui", version = "0.1.0" }
-polaroid_iced = { path = "polaroid_iced", version = "0.1.0" }
-polaroid_library = { path = "polaroid_library", version = "0.1.0" }
-polaroid_plot = { path = "polaroid_plot", version = "0.1.0" }
-polaroid_plugin = { path = "polaroid_plugin", version = "0.1.0" }
-polaroid_run = { path = "polaroid_run", version = "0.1.0" }
-polaroid_session = { path = "polaroid_session", version = "0.1.0" }
-polaroid_trust = { path = "polaroid_trust", version = "0.1.0" }
-polaroid_utils = { path = "polaroid_utils", version = "0.1.0" }
-polaroid_work = { path = "polaroid_work", version = "0.1.0" }
-zink_fonts = { path = "zink_fonts", version = "0.1.0" }
-zink_d3 = { path = "zink_d3", version = "0.1.0" }
-zink_palette = { path = "zink_palette", version = "0.1.0" }
-zink_series = { path = "zink_series", version = "0.1.0" }
-zink_list = { path = "zink_list", version = "0.1.0" }
-zink_text = { path = "zink_text", version = "0.1.0", default-features = false }
-zink_svg = { path = "zink_svg", version = "0.1.0" }
-zink_raster = { path = "zink_raster", version = "0.1.0" }
-zink_pdf = { path = "zink_pdf", version = "0.1.0" }
-zink_figure = { path = "zink_figure", version = "0.1.0", default-features = false }
-zink_spec = { path = "zink_spec", version = "0.1.0" }
+polaroid_builtins = { path = "polaroid_builtins", version = "0.2.0" }
+polaroid_chain = { path = "polaroid_chain", version = "0.2.0" }
+polaroid_core = { path = "polaroid_core", version = "0.2.0" }
+polaroid_edit = { path = "polaroid_edit", version = "0.2.0" }
+polaroid_form = { path = "polaroid_form", version = "0.2.0" }
+polaroid_gui = { path = "polaroid_gui", version = "0.2.0" }
+polaroid_iced = { path = "polaroid_iced", version = "0.2.0" }
+polaroid_library = { path = "polaroid_library", version = "0.2.0" }
+polaroid_plot = { path = "polaroid_plot", version = "0.2.0" }
+polaroid_plugin = { path = "polaroid_plugin", version = "0.2.0" }
+polaroid_run = { path = "polaroid_run", version = "0.2.0" }
+polaroid_session = { path = "polaroid_session", version = "0.2.0" }
+polaroid_trust = { path = "polaroid_trust", version = "0.2.0" }
+polaroid_utils = { path = "polaroid_utils", version = "0.2.0" }
+polaroid_work = { path = "polaroid_work", version = "0.2.0" }
+zink_fonts = { path = "zink_fonts", version = "0.2.0" }
+zink_d3 = { path = "zink_d3", version = "0.2.0" }
+zink_palette = { path = "zink_palette", version = "0.2.0" }
+zink_series = { path = "zink_series", version = "0.2.0" }
+zink_list = { path = "zink_list", version = "0.2.0" }
+zink_text = { path = "zink_text", version = "0.2.0", default-features = false }
+zink_svg = { path = "zink_svg", version = "0.2.0" }
+zink_raster = { path = "zink_raster", version = "0.2.0" }
+zink_pdf = { path = "zink_pdf", version = "0.2.0" }
+zink_figure = { path = "zink_figure", version = "0.2.0", default-features = false }
+zink_spec = { path = "zink_spec", version = "0.2.0" }
 zink_iced = { path = "zink_iced" }
 zink_testkit = { path = "docs_zink/testkit" }
 jiff = "0.2.38"

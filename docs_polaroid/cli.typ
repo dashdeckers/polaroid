@@ -35,7 +35,7 @@ how many words it takes. A path stays as the system gave it.
 
 - *`--help` anywhere among the arguments prints the usage on the standard output and ends with
   0,* so `check --help` asks for help and is no mistake. `--version` prints the release and the version
-  of Polars that pipeline files are for, `polaroid 0.1.0 for Polars 0.55.2`: the release is the
+  of Polars that pipeline files are for, `polaroid 0.2.0 for Polars 0.55.2`: the release is the
   version of the crate `polaroid`, which the tag of a release is named after, and the other is read
   from Polars itself. The Polars version is what ties a file and a plugin to a build. It is read
   only as the first argument, and what follows it is not looked at.
@@ -403,7 +403,7 @@ before the log opens wait and are written when it opens, so a run refused before
 log. A run logs:
 
 - the command line as `main` was given it, each argument quoted and escaped as Rust writes it, so
-  a space or a newline in a path shows where an argument ends; and `polaroid 0.1.0 for Polars 0.55.2`;
+  a space or a newline in a path shows where an argument ends; and `polaroid 0.2.0 for Polars 0.55.2`;
 - each plugin not loaded and each entry refused, as printed;
 - how many nodes were checked, how many of them are incomplete, and how long the check took; a
   file with a fault never reaches the log, so it has no count of faults;
