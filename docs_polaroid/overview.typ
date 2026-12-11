@@ -7,6 +7,13 @@ This chapter shows polaroid from above: its crates, the modules of its core, who
 files, the surface of the core, and the ways it is meant to be used. Each picture carries one
 rule, said in the paragraph before it.
 
+#note(kind: "Use of AI")[
+  AI was used heavily throughout this project. The level of human review and vetting increases
+  towards the core. While the plotting library Zink is well tested and benchmarked, the code was
+  never reviewed by a human. On the other side, `polaroid_core` was carefully and meticulously
+  vetted by me personally. Over time, the goal is to bring the entire codebase up to the same
+  standard as the core. ]
+
 #note(kind: "Read this first")[
   The pictures show the shape polaroid is meant to have. Its crates that check, run and draw are
   built, and so are the editor's crates that need no window: `polaroid_session` (@session),
