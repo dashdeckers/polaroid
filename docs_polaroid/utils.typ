@@ -474,7 +474,7 @@ it (@library, "Groups"). Nothing builds that directory: no build script copies t
   edited group file are then seen at the next start.
 - A release puts both into `plugins/utils` beside the program, where the plugin loads by itself:
   when a tag `v*` is pushed, the workflow `.github/workflows/release.yml` builds the workspace
-  for Linux, Windows and macOS and packs the program, that directory and the licences.
+  for Linux, Windows and macOS and packs the program, that directory, the demo and the licences.
 
 Four of the five groups have a hole `enabled` with the default `true`, written on their one
 working node, so a use switches the step off with `"enabled": false` in its `with`, and the step
