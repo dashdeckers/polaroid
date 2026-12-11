@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use iced::keyboard::key::Named;
 use iced::{Event, mouse};
-use polaroid_gui::clipboard::{Clipboard, Entry, FILE, Message as Clip};
+use polaroid_gui::clipboard::{Clipboard, Entry, FILE, LIMIT, Message as Clip};
 use polaroid_gui::{Command, Editor, Message, sidebar};
 use polaroid_iced::theme::light;
 use serde_json::{Value, json};
@@ -44,6 +44,26 @@ fn copy(
         })?;
     }
     editor.update(Message::Clipboard(Clip::Copy(time.to_owned(), is_cut)));
+    Ok(())
+}
+
+/// Presses the right button on the text `on` in the window of `editor`.
+fn right_on(
+    editor: &mut Editor,
+    on: &str,
+) -> Result {
+    after(editor, |window| {
+        let position = window
+            .find(on)?
+            .bounds()
+            .center();
+        window.point_at(position);
+        window.simulate([
+            Event::Mouse(mouse::Event::CursorMoved { position }),
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)),
+        ]);
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -194,20 +214,67 @@ fn the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_paste
             .chosen,
         0
     );
-    after(&mut editor, |window| {
-        let position = window
-            .find("Clipboard")?
-            .bounds()
-            .center();
-        window.point_at(position);
-        window.simulate([
-            Event::Mouse(mouse::Event::CursorMoved { position }),
-            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)),
-        ]);
-        Ok(())
-    })?;
+    right_on(&mut editor, "Clipboard")?;
     assert_eq!(entries(&editor), [[""; 0]; 0]);
     assert!(!editor.takes(Command::Paste));
+    Ok(())
+}
+
+#[test]
+fn the_clipboard_holds_the_newest_fifty_entries() -> Result {
+    let (mut editor, _) = opened(file())?;
+    for nth in 0..=LIMIT {
+        copy(&mut editor, &[1], &nth.to_string(), false)?;
+    }
+    let times: Vec<&str> = editor
+        .clipboard()
+        .entries
+        .iter()
+        .map(|entry| entry.time.as_str())
+        .collect();
+    assert_eq!((times.len(), times[0], times[LIMIT - 1]), (50, "50", "1"));
+    Ok(())
+}
+
+#[test]
+fn an_entry_named_after_a_right_press_is_kept_as_a_group_of_the_file() -> Result {
+    let (mut editor, _) = opened(file())?;
+    copy(&mut editor, &[1, 2], "10:00", false)?;
+    editor.update(Message::Command(Command::Names));
+    right_on(&mut editor, "10:00")?;
+    let groups = |editor: &Editor| -> Vec<String> {
+        editor
+            .document()
+            .groups
+            .keys()
+            .map(ToString::to_string)
+            .collect()
+    };
+    let sidebar = |message| Message::Sidebar(message);
+    // the name of a block is another's, and Enter keeps nothing under it
+    editor.update(sidebar(sidebar::Message::Name("limit".to_owned())));
+    editor.update(sidebar(sidebar::Message::Named));
+    assert_eq!(groups(&editor), [""; 0]);
+    editor.update(sidebar(sidebar::Message::Name("pair".to_owned())));
+    editor.update(sidebar(sidebar::Message::Named));
+    assert_eq!(groups(&editor), ["pair"]);
+    // the nodes are wired as they were among themselves, and a wire to another is let go
+    let grouped: Vec<Value> = editor
+        .document()
+        .groups["pair"]
+        .nodes
+        .iter()
+        .map(|node| json!([node.id, node.inputs]))
+        .collect();
+    assert_eq!(
+        grouped,
+        [
+            json!(["b", []]),
+            json!(["c", ["b/frame"]])
+        ]
+    );
+    assert_eq!(entries(&editor), [["b", "c"]]);
+    assert_eq!(nodes(&editor).len(), 3);
     Ok(())
 }
 

@@ -4,10 +4,11 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use polaroid_core::{Document, Name, Pointer};
-use polaroid_edit::{Around, Edit, free_name};
+use polaroid_edit::{Around, Edit, List as Nodes, free_name, pasted};
 use serde_json::Value;
 
 use super::{List, list};
+use crate::clipboard::Clipboard;
 use crate::{Canvas, card, clipboard, tags};
 
 /// What the sidebar keeps that the file does not.
@@ -23,10 +24,13 @@ pub struct State {
     pub(super) typed: Option<(Name, String, bool)>,
     /// The entry dragged by its grip, and the entry whose line the cursor is on.
     pub(super) drag: Option<(Name, Name)>,
-    /// The value into whose form this was typed at this pointer, and the file does not hold it.
+    /// The entry into whose form this was typed at this pointer, and the file does not hold it.
     pub(super) written: Option<(Name, Pointer, String)>,
     /// Whether the tags of the file are listed over what it names.
     pub(super) is_listing: bool,
+    /// The entry of the clipboard that is named to be a group of the file, the name typed, and
+    /// whether nothing else has that name.
+    pub(super) kept: Option<(usize, String, bool)>,
 }
 
 /// What happens in the sidebar.
@@ -54,7 +58,7 @@ pub enum Message {
     Over(Name),
     /// The button was let go in the sidebar.
     Drop,
-    /// This happened in the form of this value.
+    /// This happened in the form of this entry: a value's, or an expression's chain.
     Form(Name, card::Message),
     /// The button beside the search was pressed, which lists the tags or closes that list.
     Listing,
@@ -62,6 +66,12 @@ pub enum Message {
     Tags(tags::Message),
     /// This happened to the clipboard, which is the editor's to take in.
     Clip(clipboard::Message),
+    /// This entry of the clipboard took a right press, to be named as a group of the file.
+    Keep(usize),
+    /// This was typed into the field of the name of that group.
+    Name(String),
+    /// Enter was pressed in the field of the name of that group.
+    Named,
     /// A person's word on the library of this plugin: true to load it, false to forget that.
     Trust(String, PathBuf, bool),
     /// The arrow of this plugin was pressed, which lays it open or closes it.
@@ -82,6 +92,7 @@ impl Default for State {
             drag: None,
             written: None,
             is_listing: false,
+            kept: None,
         }
     }
 }
@@ -102,6 +113,7 @@ impl State {
         message: Message,
         document: &Document,
         around: &Around,
+        clipboard: &Clipboard,
     ) -> Option<Edit> {
         let is_free = |name: &str| free_name(document, around, name).as_str() == name;
         match message {
@@ -129,6 +141,34 @@ impl State {
             Message::Left | Message::Form(_, card::Message::Left) => {
                 self.typed = None;
                 self.written = None;
+                self.kept = None;
+            }
+            Message::Keep(nth) => {
+                let name = free_name(document, around, "group");
+                self.kept = Some((nth, name.to_string(), true));
+            }
+            // a name that the entry brings itself would make the group a card of its own
+            Message::Name(name) => {
+                let (nth, ..) = self.kept.take()?;
+                let entry = clipboard
+                    .entries
+                    .get(nth)?;
+                let is_free = !name.is_empty()
+                    && is_free(&name)
+                    && !entry
+                        .fragment
+                        .has(&name);
+                self.kept = Some((nth, name, is_free));
+            }
+            Message::Named => {
+                let (nth, name, _) = self
+                    .kept
+                    .take_if(|(_, _, is_free)| *is_free)?;
+                let entry = clipboard
+                    .entries
+                    .get(nth)?;
+                let group = Nodes::Group(Name::from(name.as_str()));
+                return Some(pasted(document, around, &group, &entry.fragment));
             }
             Message::Form(_, card::Message::Edit(edit)) => return Some(edit),
             Message::Form(name, card::Message::Wrote(at, text, edit)) => {

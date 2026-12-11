@@ -188,7 +188,7 @@ impl Editor {
                 let around = self.told.around();
                 let edit = self
                     .sidebar
-                    .update(message, &self.document, &around);
+                    .update(message, &self.document, &around, &self.clipboard);
                 if let Some(edit) = edit {
                     self.edit(&edit);
                 }

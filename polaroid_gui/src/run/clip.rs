@@ -1,8 +1,10 @@
 //! The clipboard as the program keeps it: read from its file, written there, and a copy handed
-//! to the system's clipboard.
+//! to the system's clipboard, as are the cells copied of a table.
 
 use iced::Task;
+use iced::widget::operation::focus;
 use jiff::Zoned;
+use polaroid_work::Answer;
 
 use super::{Event, Window};
 use crate::clipboard::{self, Clipboard};
@@ -30,6 +32,22 @@ pub(super) fn clips(message: &Message) -> Option<bool> {
         clipboard::Message::Copy(..) => Some(true),
         clipboard::Message::Remove(_) | clipboard::Message::Empty => Some(false),
         _ => None,
+    }
+}
+
+/// Hands the cells that a worker copied of a table to the system's clipboard, as text.
+pub(super) fn cells(message: &Message) -> Task<Event> {
+    match message {
+        Message::Told(Ok(Answer::Copied(text))) => iced::clipboard::write(text.clone()).discard(),
+        _ => Task::none(),
+    }
+}
+
+/// Gives the focus to the field that names an entry of the clipboard, as a right press opens it.
+pub(super) fn named(message: &Message) -> Task<Event> {
+    match message {
+        Message::Sidebar(sidebar::Message::Keep(_)) => focus(sidebar::NAME),
+        _ => Task::none(),
     }
 }
 

@@ -10,6 +10,9 @@ use serde::{Deserialize, Serialize};
 /// The file of the clipboard in the user directory.
 pub const FILE: &str = "clipboard.json";
 
+/// How many entries the clipboard holds: the newest ones.
+pub const LIMIT: usize = 50;
+
 /// What was copied at one time: the nodes and the names they need, as the file writes them.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Entry {
@@ -50,7 +53,10 @@ impl Clipboard {
         message: Message,
     ) {
         match message {
-            Message::Read(entries) => *self = Clipboard { entries, chosen: 0 },
+            Message::Read(mut entries) => {
+                entries.truncate(LIMIT);
+                *self = Clipboard { entries, chosen: 0 };
+            }
             Message::Choose(nth) => self.chosen = nth,
             Message::Remove(nth) if nth < self.entries.len() => {
                 self.entries
@@ -67,13 +73,16 @@ impl Clipboard {
         }
     }
 
-    /// Adds `entry` as the newest, which is the chosen one after every copy.
+    /// Adds `entry` as the newest, which is the chosen one after every copy; the oldest goes
+    /// where that makes more than it holds.
     pub fn add(
         &mut self,
         entry: Entry,
     ) {
         self.entries
             .insert(0, entry);
+        self.entries
+            .truncate(LIMIT);
         self.chosen = 0;
     }
 

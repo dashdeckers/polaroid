@@ -21,7 +21,7 @@ use polaroid_iced::theme;
 use polaroid_trust::User;
 use polaroid_work::{Answer, Child};
 
-use self::clip::{clips, clock};
+use self::clip::{cells, clips, clock, named};
 use self::figure::{loading, saved};
 use self::note::{begun, now};
 use crate::canvas::BOARD;
@@ -173,8 +173,8 @@ fn update(
     };
     let saved = figure.map(|figure| Task::perform(saved(figure), Message::Saved));
     let clips = clips(&message);
-    // Stop and Clear end the runner's process, the one way to stop Polars and to have
-    // back all that it holds; the next one is started at once
+    let (cells, named) = (cells(&message), named(&message));
+    // Stop and Clear end the runner's process, the one way to stop Polars and free what it holds
     if window
         .editor
         .ends(&message)
@@ -207,6 +207,8 @@ fn update(
         window.sheets(),
         saved.map_or_else(Task::none, |saved| saved.map(Event::Editor)),
         clips.map_or_else(Task::none, |is_copy| window.keep(is_copy)),
+        cells,
+        named,
     ])
 }
 

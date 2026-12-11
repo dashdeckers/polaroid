@@ -108,8 +108,23 @@ pub fn update(
                 len: PAGE.max(rows.len()),
             }));
         }
-        // a copy and the row of a plot come with later steps, and the rest is the editor's
-        Message::Asked(_)
+        Message::Asked(Asked::Copy { rows, columns }) => {
+            let table = card
+                .table
+                .as_ref()?;
+            let columns = table
+                .columns
+                .get(columns)?
+                .iter()
+                .map(|(name, ..)| name.clone())
+                .collect();
+            return Some(Instruction::Ask(Ask::Copy {
+                frame: table.frame.clone(),
+                rows,
+                columns,
+            }));
+        }
+        Message::Asked(Asked::Row(_))
         | Message::Tags(_)
         | Message::Chain(_)
         | Message::Fold(..)

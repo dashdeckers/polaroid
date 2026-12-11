@@ -10,7 +10,7 @@ use polaroid_gui::theme::ring;
 use polaroid_gui::{Chosen, Collected, Editor, Keys, Message, PAGE, Shown, Status, Table, Told};
 use polaroid_iced::table::Asked;
 use polaroid_iced::theme::{LIGHT, light};
-use polaroid_work::{Ask, Head, Worker};
+use polaroid_work::{Answer, Ask, Head, Worker};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{is_alike, shot, simulator};
@@ -263,12 +263,33 @@ fn the_rows_a_table_asks_for_are_asked_of_the_runner_a_page_from_the_first_of_th
         len: PAGE,
     };
     assert_eq!(asks, [page]);
-    // a copy is not asked yet
+    Ok(())
+}
+
+#[test]
+fn the_cells_a_table_copies_are_asked_of_the_runner_by_the_names_of_their_columns() -> Result {
+    let (mut editor, mut worker) = ran(file())?;
+    let key = Keys::new(editor.document()).of(&List::File)[0];
     let copy = Asked::Copy {
-        rows: 0..1,
+        rows: 1..3,
         columns: 0..1,
     };
-    assert_eq!(editor.update(Message::Card(key, OnCard::Asked(copy))), []);
+    let cells = Ask::Copy {
+        frame: FrameId::new("sound".into(), "frame"),
+        rows: 1..3,
+        columns: vec!["n".to_owned()],
+    };
+    let asks = editor.update(Message::Card(key, OnCard::Asked(copy)));
+    assert_eq!(asks, std::slice::from_ref(&cells));
+    // what the runner answers is the text that the program hands to the system's clipboard
+    let mut told = Vec::new();
+    worker.answer(cells, &mut |answer| told.push(answer));
+    assert_eq!(
+        told,
+        [Answer::Copied(
+            "n\n1\n2".to_owned()
+        )]
+    );
     Ok(())
 }
 

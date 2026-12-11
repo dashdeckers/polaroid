@@ -2,21 +2,27 @@
 
 use iced::widget::{button, column, mouse_area, row, text};
 use iced::{Center, Element, Fill, Widget};
+use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, control, size, spacing};
-use polaroid_iced::{Help, Sign, signed};
+use polaroid_iced::{Help, Sign, field, leave, signed};
 
-use super::finds;
-use crate::clipboard::{Clipboard, Entry, Message};
+use super::{Message, State, finds};
+use crate::clipboard::{Clipboard, Entry, Message as Clip};
 
-/// Returns the list of `clipboard`: its head, and under it each entry that `query` finds by the
-/// ids of its nodes, the one that Paste adds lit.
+/// The field in which an entry is named as a group, for the program to give it the focus.
+pub const NAME: &str = "clipboard-name";
+
+/// Returns the list of `clipboard`: its head, and under it each entry that the search of
+/// `state` finds by the ids of its nodes, the one that Paste adds lit, and the one that is
+/// named as a group as the field of that name.
 pub fn view<'a>(
     clipboard: &'a Clipboard,
-    query: &str,
+    state: &'a State,
     help: Help,
 ) -> Element<'a, Message> {
     let head = help.of(
-        mouse_area(text("Clipboard").size(size::HEADING)).on_right_press(Message::Empty),
+        mouse_area(text("Clipboard").size(size::HEADING))
+            .on_right_press(Message::Clip(Clip::Empty)),
         "What was copied or cut, the newest first, kept from one session to the next. Paste \
          adds the one that is lit. Right-click here to empty the list.",
     );
@@ -27,7 +33,24 @@ pub fn view<'a>(
             .iter()
             .map(|node| node.id.as_str())
     };
-    let entry = |(nth, entry): (usize, &'a Entry)| {
+    let named = |name: &'a str, is_free| {
+        let tone = match is_free {
+            true => Tone::Unsaved,
+            false => Tone::Refused,
+        };
+        let name = field("group", name, tone)
+            .id(NAME)
+            .on_input(Message::Name)
+            .on_submit(Message::Named)
+            .width(Fill);
+        help.of(
+            leave(name, Message::Left),
+            "The name it is kept under as a group of the file. Press Enter to keep it; the \
+             border is red while the name is empty or another's. Leaving the field keeps \
+             nothing.",
+        )
+    };
+    let copied = |nth, entry: &'a Entry| {
         let nodes: Vec<&str> = ids(entry).collect();
         let line = column![
             text(nodes.join(", ")).size(size::TEXT),
@@ -37,14 +60,22 @@ pub fn view<'a>(
             .padding([spacing::XS, spacing::S])
             .width(Fill)
             .style(theme::button::selected(nth == clipboard.chosen))
-            .on_press(Message::Choose(nth));
+            .on_press(Message::Clip(Clip::Choose(nth)));
+        help.of(
+            mouse_area(line).on_right_press(Message::Keep(nth)),
+            "The cards copied at this time, by their ids. Press it to have Paste add it. \
+             Right-click it to name it, which keeps it as a group of the file.",
+        )
+    };
+    let entry = |(nth, entry): (usize, &'a Entry)| {
+        let line = match &state.kept {
+            Some((kept, name, is_free)) if *kept == nth => named(name, *is_free),
+            _ => copied(nth, entry),
+        };
         row![
+            line,
             help.of(
-                line,
-                "The cards copied at this time, by their ids. Press it to have Paste add it.",
-            ),
-            help.of(
-                signed(Sign::Cross, false).on_press(Message::Remove(nth)),
+                signed(Sign::Cross, false).on_press(Message::Clip(Clip::Remove(nth))),
                 "Takes it off the clipboard.",
             ),
         ]
@@ -56,7 +87,7 @@ pub fn view<'a>(
         .entries
         .iter()
         .enumerate()
-        .filter(|(_, entry)| finds(query, ids(entry)))
+        .filter(|(_, entry)| finds(&state.query, ids(entry)))
         .map(entry);
     column![
         row![head]

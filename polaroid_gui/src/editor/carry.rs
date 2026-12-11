@@ -52,7 +52,7 @@ impl Editor {
                 if let (Some(_), Some(Carried::Name(name))) = (carry.target(), carry.carried()) {
                     let back = sidebar::Message::Over(name.clone());
                     self.sidebar
-                        .update(back, &self.document, &carry.around);
+                        .update(back, &self.document, &carry.around, &self.clipboard);
                 }
             }
             _ => {}

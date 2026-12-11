@@ -18,6 +18,7 @@ use polaroid_iced::theme::{self, size, spacing};
 use polaroid_iced::{Help, Sign, field, signed};
 use polaroid_work::Known;
 
+pub use self::clipboard::NAME;
 pub use self::list::List;
 pub use self::listed::finds;
 pub use self::open::view as opened;
@@ -89,7 +90,7 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
     let plugins = drawn
         .known
         .map(|known| plugins::view(known, state, help));
-    let copied = clipboard::view(drawn.clipboard, &state.query, help).map(Message::Clip);
+    let copied = clipboard::view(drawn.clipboard, state, help);
     let lists = column![
         listed,
         column(lists).spacing(spacing::M),

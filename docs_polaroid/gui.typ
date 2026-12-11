@@ -527,6 +527,12 @@ under its head at the least, and the table has the rest.
 - *The rows a table asks for are asked of the runner, a page from the first of them.* The page
   that comes takes the place of the one held.
   #example("gui/run.rs", "the_rows_a_table_asks_for_are_asked_of_the_runner_a_page_from_the_first_of_them")
+- *The cells a table copies are asked of the runner, by the names of their columns.* A drag
+  over a table selects cells, and Ctrl+C asks the runner for them as text (@work): the table
+  holds a page of its rows, and the runner all of them. The program hands the answer to the
+  system's clipboard, so the cells are pasted into another program as lines of tabs. They do
+  not come onto the clipboard of the sidebar, which holds cards.
+  #example("gui/run.rs", "the_cells_a_table_copies_are_asked_of_the_runner_by_the_names_of_their_columns")
 
 == The modes <gui-modes>
 
@@ -1172,7 +1178,7 @@ Which card is on top is the window's own to know, with the canvas and the ticks,
 
 #snip("../polaroid_gui/src/clipboard.rs", item("Entry"), item("Clipboard"), item("Message"), item("update"))
 #snip("../polaroid_gui/src/editor/clip.rs", item("clip"), item("paste"))
-#snip("../polaroid_gui/src/run/clip.rs", item("clips"), item("keep"))
+#snip("../polaroid_gui/src/run/clip.rs", item("clips"), item("cells"), item("named"), item("keep"))
 
 A copy is the selected nodes with the expressions, values and groups they name (@edit), and
 the time the clock read. It is added to the clipboard of the person, which the sidebar lists
@@ -1196,9 +1202,21 @@ where it can be done, so a text field keeps its own keys for them.
   #example("gui/clipboard.rs", "paste_in_the_menu_adds_the_cards_where_the_menu_was_opened")
 - *The sidebar lists what was copied, newest first, and the entry pressed is the one
   pasted:* the newest after every copy. Each entry reads the ids of its nodes and its time;
-  its cross takes it off, and a right press on the head of the list empties it. There is no
-  limit to how many it holds.
+  its cross takes it off, and a right press on the head of the list empties it.
   #example("gui/clipboard.rs", "the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_pasted")
+- *The clipboard holds the newest fifty entries.* A copy beyond that lets go of the oldest, and
+  so does a file that holds more as it is read.
+  #example("gui/clipboard.rs", "the_clipboard_holds_the_newest_fifty_entries")
+- *An entry named after a right press is kept as a group of the file.* A right press on an
+  entry puts a field in its place, with the focus and a name that is free. Enter makes a group
+  of that name of the nodes of the entry, with the expressions, values and groups they name,
+  as a paste brings them: wired as they were among themselves, and a wire to another node let
+  go. The group is listed under Groups, to be laid on a canvas as a card (@gui-menu). The field
+  is red while the name is empty, another's, or one the entry brings itself, and Enter keeps
+  nothing then; leaving the field keeps nothing either. The entry stays on the clipboard, and
+  the edit is undone as any other. So the clipboard is what was copied of late, and what is
+  worth keeping is given a name.
+  #example("gui/clipboard.rs", "an_entry_named_after_a_right_press_is_kept_as_a_group_of_the_file")
 - *What was copied in one file is pasted into another.*
   #example("gui/clipboard.rs", "what_was_copied_in_one_file_is_pasted_into_another")
 - *The clipboard is written to a file of the user directory and read from it again.*

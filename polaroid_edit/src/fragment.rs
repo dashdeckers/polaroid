@@ -40,6 +40,21 @@ impl Fragment {
         self
     }
 
+    /// Checks whether the fragment brings an expression, a value or a group `name`.
+    pub fn has(
+        &self,
+        name: &str,
+    ) -> bool {
+        self.expressions
+            .contains_key(name)
+            || self
+                .values
+                .contains_key(name)
+            || self
+                .groups
+                .contains_key(name)
+    }
+
     /// Returns the fragment as a file like `document`, so that what reads a file reads it.
     pub(crate) fn file(
         &self,
