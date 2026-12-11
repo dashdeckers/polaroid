@@ -41,6 +41,8 @@ pub mod tile {
         SIZE.width - 2.0 * PAD - GAP - control::S,
         3.0 * control::S + 2.0 * spacing::XXS,
     );
+    /// The most of a canvas that the icon on a plate shows: a tile a third of the plate wide.
+    pub const ICON: f32 = PLATE.width / (3.0 * SIZE.width);
 }
 
 /// A chip of the canvas.

@@ -150,7 +150,7 @@ worker knows; until it told, nothing surrounds it.
 #snip("../polaroid_gui/src/canvas.rs", item("view"))
 
 A closed card is a tile: a plate, under it the name of its block and its id, and beside the
-plate a column of three controls. The plate is empty until icons are drawn. The canvas hands
+plate a column of three controls. The plate bears an icon until it holds a figure. The canvas hands
 the board a card for each node, with its ports spread evenly down the edges of its tile and a
 ring in the colour of how its node stands; what the look of the window knows of a pipeline,
 such as that colour, is in the window's own `theme`. The view of a card tells edits and
@@ -166,6 +166,15 @@ nothing else, so a card has no state and no `update` of its own yet.
   #example("gui/editor.rs", "a_card_is_ringed_pale_green_where_its_node_is_checked_and_pale_red_where_it_is_faulty")
 - *What is wrong with a node is said while the cursor rests on its tile.*
   #example("gui/editor.rs", "what_is_wrong_with_a_node_is_said_while_the_cursor_rests_on_its_tile")
+- *A plate bears a box on a line until it holds a figure.* The icon is a small picture of a
+  canvas: one tile, and a wire through it. The toolkit draws it, `icon` of `polaroid_iced`,
+  from boxes and lines in the measure of the canvas, as large as the plate takes and a tile
+  no wider than a third of it. The figure of a plot takes its place (@gui-gallery).
+  #example("gui/group.rs", "a_plate_bears_a_box_on_a_line_until_it_holds_a_figure")
+  #figure(
+    image("../target/tmp/iced-gui-icon/shot-vello_cpu.png", width: 80%),
+    caption: [The icons on the plates: a table, the card of a group, and a limit.],
+  )
 
 - *A card shows the output its `ui` names, and says its block's help and whether it is on.*
   The `frame` of a node's `ui` names the output shown, and one the node has not is the first.
@@ -1042,7 +1051,7 @@ and "as a copy"; then the expressions, the functions and the values in the order
 lists them. A list that offers nothing is left out. A line stands for a `Pick`, and the
 edit is made of it only once it is picked, so a view makes no edit for each block. While a
 group is shown its ends, `input` and `output`, come first among the groups, and no chip is
-offered (@gui-group). The icons of the old menu wait for the plates of the tiles.
+offered (@gui-group).
 
 - *A right press on the background opens the menu, and a block picked is added where it was
   opened,* under an id that is free, closed and unwired. The pick closes the menu.
@@ -1102,6 +1111,10 @@ canvas.
   card of a group is laid open by its arrow, or by Enter while it is selected. An output there
   has the frame the nodes beside it read, and the frame the workers know.
   #example("gui/group.rs", "a_double_press_on_the_card_of_a_group_shows_its_nodes_as_they_stand_under_that_card")
+- *The plate of a group card bears the nodes of its group as they lie, and their wires.* Each
+  node is a tile at its place, and each wire a line from the right side of the tile it reads
+  to the left side of the one that reads it, so the icon changes as the group does.
+  #example("gui/group.rs", "the_plate_of_a_group_card_bears_the_nodes_of_its_group_as_they_lie_and_their_wires")
 - *The crumbs say the way from the file, and a step pressed, or Leave, shows what is further
   out.* They are a strip over the canvas, as tall as the bar, while a group is shown: the file
   by its name, then each card on the way with the name of its group. Leave, Alt+ArrowUp, goes

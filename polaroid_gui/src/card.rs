@@ -17,9 +17,9 @@ use iced::widget::{Button, Text, container, row, stack, text};
 use iced::{Center, Element, Fill, FillPortion, Size, Widget, padding};
 use polaroid_core::{FrameId, Pointer};
 use polaroid_edit::Edit;
-use polaroid_iced::Help;
 use polaroid_iced::table::Asked;
 use polaroid_iced::theme::{self, font, size, spacing};
+use polaroid_iced::{Help, icon};
 use polaroid_work::Ask;
 
 use self::controls::{badge, kept};
@@ -30,7 +30,7 @@ use self::sheet::sheet;
 use self::tile::tile;
 use crate::tags::{self, Carrier, Tags};
 use crate::theme::card::{CONTROL, LABEL};
-use crate::theme::tile::{GAP, PLATE};
+use crate::theme::tile::{GAP, ICON, PLATE};
 use crate::told::PAGE;
 use crate::{Card, Key, Of, Turn, carry};
 
@@ -180,14 +180,22 @@ fn plate<'a>(
         .align_bottom(PLATE.height)
         .padding(spacing::XS)
         .style(theme::container::section);
-    // the newest figure held of a plot lies small on its plate
+    // the newest figure held of a plot lies small on its plate, and its icon while it holds none
     let room = Size::new(PLATE.width - spacing::S, PLATE.height - spacing::S);
-    let thumb = card
-        .thumb
-        .as_ref()
-        .map(|thumb| container(thumb.view(room, false)).center(Fill));
+    let drawn = match &card.thumb {
+        Some(thumb) => thumb.view(room, false),
+        None => container(icon(&card.icon, ICON))
+            .width(room.width)
+            .height(room.height)
+            .boxed(),
+    };
     let badge = badge(card, help);
-    tags::popped(stack![plate, thumb, badge], tags, carrier, Message::Tags)
+    let layers = stack![
+        plate,
+        container(drawn).center(Fill),
+        badge
+    ];
+    tags::popped(layers, tags, carrier, Message::Tags)
 }
 
 /// Returns one line of `written` that is cut short, as the name of a block and an id are.

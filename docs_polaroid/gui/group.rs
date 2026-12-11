@@ -3,13 +3,15 @@
 use std::sync::Arc;
 
 use iced::keyboard::key::Named;
+use iced::{Point, Rectangle};
 use polaroid_edit::{Edit, List};
+use polaroid_gui::theme::tile::SIZE;
 use polaroid_gui::{Canvas, Command, Editor, Message, Status};
-use polaroid_iced::theme::light;
+use polaroid_iced::theme::{LIGHT, light};
 use polaroid_work::{Answer, Ask, Worker};
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{drag, shot, simulator};
+use crate::iced_tests::kit::{drag, is_alike, shot, simulator};
 use crate::select::shift;
 use crate::tags::right;
 use crate::{BAR, Result, after, answered, document, dragged, limit, opened, press, rows, told};
@@ -105,6 +107,49 @@ fn run(
     frames.sort();
     answered(editor, worker, asks);
     frames
+}
+
+#[test]
+fn a_plate_bears_a_box_on_a_line_until_it_holds_a_figure() -> Result {
+    let (editor, _) = opened(file(json!({})))?;
+    let icon = &editor.shown().cards[0].icon;
+    assert_eq!((icon.boxes.len(), icon.lines.len()), (1, 1));
+    let mut simulator = simulator(editor.view());
+    let shot = shot(&mut simulator, &light(), "gui-icon")?;
+    // the line runs through the middle of the plate, and the box in the middle hides it there
+    let (x, y) = on(0);
+    let middle = (x + 30.0, y + 10.5);
+    assert!(is_alike(
+        shot.at(middle.0 - 45.0, middle.1),
+        LIGHT.on_surface_variant
+    ));
+    assert!(is_alike(
+        shot.at(middle.0, middle.1),
+        LIGHT.surface_container_lowest
+    ));
+    Ok(())
+}
+
+#[test]
+fn the_plate_of_a_group_card_bears_the_nodes_of_its_group_as_they_lie_and_their_wires() -> Result {
+    let (editor, _) = opened(file(json!({})))?;
+    let icon = &editor.shown().cards[1].icon;
+    let tile = |nth: f32| Rectangle::new(Point::new(20.0 + 200.0 * nth, 20.0), SIZE);
+    assert_eq!(
+        icon.boxes,
+        [
+            tile(0.0),
+            tile(1.0),
+            tile(2.0)
+        ]
+    );
+    // a wire leaves the middle of the right side of a tile for that of the left side of the next
+    let wire = |from: f32| {
+        let side = |tile: Rectangle, across| Point::new(tile.x + across, tile.center_y());
+        (side(tile(from), SIZE.width), side(tile(from + 1.0), 0.0))
+    };
+    assert_eq!(icon.lines, [wire(0.0), wire(1.0)]);
+    Ok(())
 }
 
 #[test]

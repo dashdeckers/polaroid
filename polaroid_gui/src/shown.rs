@@ -7,6 +7,7 @@ mod chip;
 mod fold;
 mod form;
 mod gallery;
+mod icon;
 mod marks;
 mod places;
 mod ports;

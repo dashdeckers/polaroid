@@ -3,13 +3,14 @@
 use iced::{Point, Rectangle, Size};
 use polaroid_core::{Node, NodeId};
 use polaroid_edit::{Edit, Place, Root, Spot};
+use polaroid_iced::Icon;
 use polaroid_work::Known;
 use serde_json::{Value, json};
 
 use super::gallery::thumb;
 use super::ports::{Input, Output, ports};
 use super::stands::stands;
-use super::{Canvas, Form, Gallery, Given, Sheet, Status, Table};
+use super::{Canvas, Form, Gallery, Given, Sheet, Status, Table, icon};
 use crate::theme::{card, tile};
 
 /// One card's facts: all its view needs, so the view reads no file and asks no question.
@@ -46,6 +47,8 @@ pub struct Card {
     pub sheet: Option<Sheet>,
     /// The newest figure held of the output it shows, which lies small on its plate.
     pub thumb: Option<crate::Picture>,
+    /// What lies on its plate while it holds no figure: a box on a line, or the nodes of its group.
+    pub icon: Icon,
     /// The canvas of the group it stands for; none for the card of a block.
     pub opens: Option<Canvas>,
     /// The number of its kind, which the cards it stacks with share; a note has none.
@@ -152,6 +155,16 @@ impl Card {
                     .into(),
             )
         };
+        let writes = check.is_some_and(|(check, path)| {
+            check
+                .writers
+                .contains(path)
+        });
+        // by its path where it has one, so that what the workers told of its nodes is shown
+        let opens = is_group.then(|| path.map_or_else(name, Canvas::Inside));
+        let inside = opens
+            .as_ref()
+            .and_then(|opens| opens.nodes(document, known));
         Card {
             spot,
             id: node.id.clone(),
@@ -171,19 +184,15 @@ impl Card {
             outputs,
             shows,
             is_stopped: is_set("stopped"),
-            writes: check.is_some_and(|(check, path)| {
-                check
-                    .writers
-                    .contains(path)
-            }),
+            writes,
             form,
             through: Vec::new(),
             table,
             gallery,
             sheet,
             thumb,
-            // by its path where it has one, so that what the workers told of its nodes is shown
-            opens: is_group.then(|| path.map_or_else(name, Canvas::Inside)),
+            icon: inside.map_or_else(icon::block, |(_, nodes)| icon::group(nodes)),
+            opens,
             kind: None,
             stack: 1,
         }

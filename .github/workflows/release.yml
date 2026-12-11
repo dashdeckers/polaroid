@@ -114,7 +114,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev
 
       - name: Draw the pictures
-        run: "cargo test --locked -p polaroid_gui --test gui -- carry:: rail::"
+        run: "cargo test --locked -p polaroid_gui --test gui -- carry:: rail:: group::a_plate"
 
       - name: Compile
         run: |
