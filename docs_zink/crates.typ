@@ -47,9 +47,7 @@
 
 = How Zink is put together <zink-crates>
 
-Zink is the plotting library of this workspace. It was rustd3, and it was moved here as it was,
-under a new name, as eleven crates and a test kit. A twelfth crate, `zink_spec`, was cut out of
-polaroid afterwards (@zink-spec). This chapter says what each crate holds and
+Zink is the plotting library of this workspace: twelve crates and a test kit. This chapter says what each crate holds and
 which needs which; @zink-care says how carefully each was looked over.
 
 == Two levels
@@ -67,11 +65,16 @@ Zink works at two levels.
 Above both is the plot spec, `zink_spec`: a figure written as data over a Polars frame
 (@zink-spec). It is the one crate that knows Polars.
 
+Three crates of polaroid use Zink. `polaroid_plot` draws plots through `zink_spec`. `polaroid_gui`
+sets the Typst of a note with `zink_text` and writes it as SVG with `zink_svg`. `polaroid_iced`
+takes its fonts from `zink_fonts`. No crate of polaroid depends on `zink_iced`.
+
 Two rules hold everywhere. *Time zones, locales and clocks are parameters:* no library code reads
 the system's clock or zone. The workspace's `clippy.toml` refuses the calls that would, and the one
 stated exception in Zink's library code is the `Plot` widget, which times its own renders for its
 cost model (`zink_iced/src/plot/job.rs`). And *within a crate every public item has one path:*
-submodules are private and re-exported by their parent.
+a module re-exports what its private submodules hold, and the items of a public submodule, such as
+`zink_d3::scale::transform`, are not re-exported beside it.
 
 == The crates
 
@@ -115,7 +118,10 @@ submodules are private and re-exported by their parent.
 The table is read from the manifests. The crates sit at the top of the workspace, each in its own
 directory, and take their version, edition, Rust version and repository from the workspace, and
 their licence too unless they carry what is not theirs (@zink-licences). Two say
-`publish = false`: `zink_testkit` and `zink_iced`. The
+`publish = false`: `zink_testkit` and `zink_iced`. The other eleven are published on crates.io
+at the workspace's version. `zink_iced` is not, because it needs an iced that is not released:
+the workspace pins iced to a git revision, and crates.io takes no crate with a git dependency.
+`zink_testkit` is for the tests only. The
 features of `zink_figure`: `fonts` gives the bundled fonts and the calls that need no fonts from the
 app (`Figure::draw` and the `save_*` calls); `png` renders and writes PNG through `zink_raster`;
 `pdf` writes PDF through `zink_pdf`; `gif` writes animated GIFs and turns on `png`; `helpers` adds
@@ -137,7 +143,8 @@ Some needs run only from the tests, as dev-dependencies. `zink_d3`'s tests use `
 `zink_series`, and four of its doc examples draw a scale with a palette, while the real need runs
 the other way: `zink_palette` needs `zink_d3`. One doc example of `zink_series` takes `jiff` from
 `zink_d3`. `zink_testkit` is a dev-dependency of `zink_d3`, `zink_palette`, `zink_series`,
-`zink_figure` and `zink_iced`. `zink_figure` and `zink_iced` each name themselves with every
+`zink_figure` and `zink_iced`. `zink_iced`'s tests and examples use `zink_palette`. `zink_figure`
+and `zink_iced` each name themselves with every
 feature, so that their tests and examples run with every feature on (@zink-tests).
 
 == Where the files are
@@ -145,8 +152,9 @@ feature, so that their tests and examples run with every feature on (@zink-tests
 Each crate keeps its source in `zink_<name>/src` beside its manifest and its licence files. Its
 tests are in `docs_zink/<crate>/`, beside this handbook, with their fixtures and snapshots: one
 test binary per crate, whose root is `main.rs`. The examples of `zink_figure` are in
-`docs_zink/zink_figure/examples`, and the figures they draw, which the tests draw too, in
-`docs_zink/zink_figure/gallery`; the examples of `zink_iced` are in
-`docs_zink/zink_iced/examples`. The test kit is the crate at `docs_zink/testkit`. There are no
-READMEs: this handbook is Zink's documentation beside the API documentation that `cargo doc`
-writes from the code.
+`docs_zink/zink_figure/examples`. The figures of `trace`, `wheels` and `presets` are in
+`docs_zink/zink_figure/gallery`, and the tests draw the trace and the wheels from there. The
+examples of `zink_iced` are in `docs_zink/zink_iced/examples`. The test kit is the crate at
+`docs_zink/testkit`. Each crate has a README of one sentence that says what it holds. This
+handbook is Zink's documentation beside them and the API documentation that `cargo doc` writes
+from the code.

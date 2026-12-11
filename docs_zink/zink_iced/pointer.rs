@@ -130,7 +130,7 @@ fn presses_carry_the_modifiers_of_the_last_change() {
 }
 
 #[test]
-fn every_modifier_maps_to_its_core_modifier() {
+fn every_iced_modifier_maps_to_its_zink_d3_modifier() {
     let mut tracker = Tracker::new();
     let all = keyboard::Modifiers::SHIFT
         | keyboard::Modifiers::CTRL
@@ -149,18 +149,18 @@ fn every_modifier_maps_to_its_core_modifier() {
                 .union(Modifiers::LOGO),
         ),
     ];
-    for (iced, core) in rows {
+    for (iced, d3) in rows {
         let event = modifiers_changed(iced);
         assert_eq!(
             tracker.translate(&event, BOUNDS, at(-50.0, -50.0)),
-            Some(Pointer::Modifiers(core)),
+            Some(Pointer::Modifiers(d3)),
             "{iced:?}"
         );
     }
 }
 
 #[test]
-fn every_iced_button_maps_to_its_core_button() {
+fn every_iced_button_maps_to_its_zink_d3_button() {
     let rows = [
         (mouse::Button::Left, Button::Left),
         (mouse::Button::Right, Button::Right),
@@ -169,15 +169,15 @@ fn every_iced_button_maps_to_its_core_button() {
         (mouse::Button::Forward, Button::Forward),
         (mouse::Button::Other(7), Button::Other(7)),
     ];
-    for (iced, core) in rows {
+    for (iced, d3) in rows {
         let mut tracker = Tracker::new();
         match tracker.translate(&pressed(iced), BOUNDS, at(1.0, 2.0)) {
-            Some(Pointer::Pressed { button, .. }) => assert_eq!(button, core),
+            Some(Pointer::Pressed { button, .. }) => assert_eq!(button, d3),
             other => panic!("expected a press, got {other:?}"),
         }
         assert_eq!(
             tracker.translate(&released(iced), BOUNDS, at(1.0, 2.0)),
-            Some(Pointer::Released { button: core })
+            Some(Pointer::Released { button: d3 })
         );
     }
 }

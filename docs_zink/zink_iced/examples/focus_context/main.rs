@@ -18,7 +18,7 @@ fn main() -> iced::Result {
         }
     }
     iced::application(App::new, App::update, App::view)
-        .title("rustd3: focus and context")
+        .title("Zink: focus and context")
         .window_size((924.0, 430.0))
         .run()
 }

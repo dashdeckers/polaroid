@@ -219,7 +219,7 @@ fn names_keep_one_order_in_every_figure_of_the_frame() -> Result {
 }
 
 #[test]
-fn a_date_on_x_is_no_position_yet_and_is_refused_at_x() -> Result {
+fn a_date_on_x_is_no_position_and_is_refused_at_x() -> Result {
     let day = serde_json::to_value(col("day").cast(DataType::Date))?;
     let rows = json!([{ "day": 19000, "damage": 1.0 }]);
     for mark in ["dots", "bar", "line"] {

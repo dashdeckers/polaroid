@@ -198,7 +198,7 @@ fn a_line_preset_draws_a_line_per_series_with_a_legend_and_minor_ticks() {
 }
 
 #[test]
-fn the_line_sketch_of_helpers_is_its_composition_and_saves_1280_by_960() {
+fn the_line_preset_is_its_composition_and_saves_1280_by_960() {
     let samples: Vec<f64> = (0..2000)
         .map(|i| {
             50.0 * (f64::from(i) * 0.01)
@@ -214,7 +214,7 @@ fn the_line_sketch_of_helpers_is_its_composition_and_saves_1280_by_960() {
         [&samples],
     )
     .expect("a recording");
-    let sketch = || {
+    let preset = || {
         chart::line(
             rec.series(0)
                 .expect("channel 0"),
@@ -223,7 +223,7 @@ fn the_line_sketch_of_helpers_is_its_composition_and_saves_1280_by_960() {
         .minor(true)
         .title("RMS")
     };
-    let fig = sketch().figure();
+    let fig = preset().figure();
     // The same figure written out: the preset is ordinary code.
     let mut manual = Figure::new();
     let x = manual.fit(AnyContinuous::from(scale::linear()));
@@ -258,7 +258,7 @@ fn the_line_sketch_of_helpers_is_its_composition_and_saves_1280_by_960() {
     #[cfg(all(feature = "png", feature = "fonts"))]
     {
         let path = std::env::temp_dir().join(format!("zink_figure-{}-rms.png", std::process::id()));
-        sketch()
+        preset()
             .save_png(&path, 2.0)
             .expect("the file is written");
         let file = std::fs::File::open(&path).expect("the file opens");

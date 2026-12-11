@@ -313,7 +313,7 @@ fn columns_across_chunk_boundaries_agree_with_a_raw_scan() {
 }
 
 #[test]
-#[ignore = "report only: cargo test -p zink_d3 --release --test main series -- --ignored"]
+#[ignore = "report only: cargo test -p zink_series --release --test zink_series build_and_full_view -- --ignored"]
 #[expect(
     clippy::disallowed_methods,
     reason = "a report-only timing reads the clock"

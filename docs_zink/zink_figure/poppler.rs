@@ -107,7 +107,7 @@ fn run(
 ) -> Vec<u8> {
     static COUNT: AtomicUsize = AtomicUsize::new(0);
     let path = std::env::temp_dir().join(format!(
-        "rustd3-poppler-{}-{}.pdf",
+        "zink-poppler-{}-{}.pdf",
         std::process::id(),
         COUNT.fetch_add(1, Ordering::Relaxed)
     ));

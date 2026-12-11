@@ -220,13 +220,13 @@ mod tests {
         let columns = rec
             .columns(&edges)
             .expect("valid edges");
-        let core = |c| {
+        let alone = |c| {
             rec.series(c)
                 .expect("channel")
                 .m4(&columns, |_| true)
                 .ok()
         };
-        assert_eq!((a, b), (core(0), core(1)));
+        assert_eq!((a, b), (alone(0), alone(1)));
     }
 
     #[test]

@@ -128,7 +128,7 @@ fn minor_ticks_fill_fifths_of_a_linear_step_at_the_minor_size_without_labels() {
 }
 
 #[test]
-fn symlog_axes_draw_the_decade_minors_of_core_ticks() {
+fn symlog_axes_draw_the_minors_of_each_decade() {
     let symlog = scale::symlog()
         .constant(1.0)
         .domain([0.0, 5000.0]);
@@ -188,7 +188,7 @@ fn log_axes_draw_decade_minors_beside_the_ticks_d3_blanks() {
         set.get_values()
             .len()
             + minors.len(),
-        "every tick d3 gives and every core minor, majors blanked or not ({blanked})"
+        "every tick d3 gives and every minor, majors blanked or not ({blanked})"
     );
     assert!(!minors.is_empty());
 }

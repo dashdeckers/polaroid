@@ -304,7 +304,7 @@ mod tests {
     }
 
     #[test]
-    fn indexed_thinning_is_core_m4_over_located_columns() {
+    fn indexed_thinning_is_zink_series_m4_over_located_columns() {
         let recording = ramp();
         let series = recording
             .series(0)
@@ -321,18 +321,18 @@ mod tests {
         let columns = recording
             .columns(&edges)
             .expect("valid edges");
-        let core = series
+        let m4 = series
             .m4(&columns, |_| true)
             .expect("fresh columns");
         let thinned = indexed.thin(&points, &edges, &|_| true, &mut frame);
-        assert_eq!(thinned, Some(core.clone()));
+        assert_eq!(thinned, Some(m4.clone()));
         let backwards: Vec<f64> = edges
             .iter()
             .rev()
             .copied()
             .collect();
         let thinned = indexed.thin(&points, &backwards, &|_| true, &mut frame);
-        assert_eq!(thinned, Some(core));
+        assert_eq!(thinned, Some(m4));
         let disordered = [1.0, 3.0, 2.0];
         assert_eq!(
             indexed.thin(&points, &disordered, &|_| true, &mut frame),
@@ -418,7 +418,7 @@ mod tests {
     }
 
     #[test]
-    fn gestures_delegate_to_core_on_the_panel_range() {
+    fn gestures_delegate_to_zink_d3_on_the_panel_range() {
         let x = scale::linear().domain([0.0, 100.0]);
         let panned = Scale::pan_px(&x, [0.0, 960.0], 96.0).expect("pans");
         let panned = panned
@@ -481,7 +481,7 @@ mod tests {
     }
 
     #[test]
-    fn fitting_pads_through_core() {
+    fn fitting_pads_through_zink_d3() {
         let y = scale::linear();
         let bars = y.fitted(Some(&[0.0, 4.0]), &[0.0], 0.05);
         assert_eq!(Kind::ends(&bars), Some([0.0, 4.2]));

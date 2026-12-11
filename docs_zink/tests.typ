@@ -7,10 +7,9 @@
 = Tests <zink-tests>
 
 Zink's integration tests live beside this handbook, in `docs_zink/<crate>/`, as polaroid's live
-in `docs_polaroid/`; its unit tests are still inside `src` (@zink-care). All but those of
-`zink_spec` came from rustd3 with the code: 397 unit tests, 2,930 integration tests and 347 doc
-examples pass, and one integration test is ignored, as in rustd3. `zink_spec` has 149
-integration tests, which came from polaroid with it.
+in `docs_polaroid/`; its unit tests are inside `src` (@zink-care). The crates but
+`zink_spec` have 397 unit tests, 2,931 integration tests and 347 doc examples, and one
+integration test is ignored. `zink_spec` has 156 integration tests.
 
 == One test binary per crate
 
@@ -124,7 +123,8 @@ The examples are cargo examples of `zink_figure` and `zink_iced`, with their fil
 
 The tests draw the figures of `trace`, `scatter` and `wheels` themselves, so what those examples
 write is what the tests check: `docs_zink/zink_figure/gallery` holds the trace and the wheels,
-which the examples include by path and the tests as a module, and the tests compile the scatter
-from its example's file. Each example of `zink_figure` writes
+which the examples include by path and the tests as a module, and the presets, which only the
+`presets` example includes. The tests compile the scatter from its example's file. Each example of
+`zink_figure` writes
 into the directory given on its command line, as in
 `cargo run --locked --example trace -- <directory>`.

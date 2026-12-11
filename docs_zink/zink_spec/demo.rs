@@ -174,7 +174,7 @@ fn figure(
 }
 
 #[test]
-fn the_demos_first_three_plots_draw_a_panel_for_each_of_the_seven_cases() -> Result {
+fn the_three_wheel_plots_draw_a_panel_for_each_of_the_seven_cases() -> Result {
     for (rows, args) in [
         (samples(), in_time()),
         (spectra(), overlaid()),
@@ -198,7 +198,7 @@ fn a_row_of_panels_for_each_case_gives_the_spectra_the_whole_width() -> Result {
 }
 
 #[test]
-fn the_sketches_as_written_are_refused_where_they_differ_from_the_spec() -> Result {
+fn two_fields_that_give_the_same_column_name_are_refused_at_the_second() -> Result {
     let literal = |number: f64| json!({ "Literal": { "Dyn": { "Float": number } } });
     let mut unnamed = overlaid();
     set(&mut unnamed, "/layers/1", "x", literal(7.34))?;

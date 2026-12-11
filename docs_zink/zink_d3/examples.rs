@@ -6,7 +6,7 @@ use zink_d3::interpolate::{self, Interpolate};
 use zink_d3::scale;
 
 #[test]
-fn examples_in_formats_time_and_color() {
+fn examples_in_colors_schemes_and_color_scales() {
     let steel: Rgb = "steelblue"
         .parse()
         .expect("a CSS color");

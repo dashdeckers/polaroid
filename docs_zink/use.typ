@@ -209,8 +209,9 @@ how fitted domains end:
 #example("../docs_zink/zink_figure/theme.rs", "the_builder_example_of_themes_sets_the_figures_theme")
 
 Styles are seaborn's (`DarkGrid`, `WhiteGrid`, `Dark`, `White`, `Ticks`), contexts scale every size
-at once (`Paper`, `Notebook`, `Talk`, `Poster`), and the palettes of `theme::palette` are seaborn's
-and d3’s. `Theme::default()` is Zink's own: `Ticks` at `Notebook`, the colourblind palette and
+at once (`Paper`, `Notebook`, `Talk`, `Poster`), and the palettes of `theme::palette` are seaborn's,
+d3’s, and Okabe and Ito's. `Theme::default()` is Zink's own: `Ticks` at `Notebook`, the colourblind
+palette and
 margins of 5 %. `.background(c)`, `.panel(c)` and `.ink(c)` recolour the figure, its plot areas and
 its text, which makes a dark figure. `.tick_length(px)` and `.tick_width(px)` size the major tick
 marks at any context (matplotlib's are 3.5 by 0.8 pt), and minor ticks in proportion. Marks of your
@@ -357,7 +358,7 @@ needs `zink_iced`'s feature `figure`.
   coverage stamps at eighth-pixel phases (`zink_raster::Renderer::splat`), within 32/255 of the
   filled markers and several times faster; files always fill every marker.
 - *Software renderer.* iced's vello_cpu renderer draws the widget's tiles and previews as wgpu
-  does, each image on its device pixels. Measured in rustd3, a software frame at 1600 × 1000 cost
+  does, each image on its device pixels. When measured, a software frame at 1600 × 1000 cost
   10 to 30 ms at factor 1 and 25 to 115 ms at factor 2; a zoom's latency there is bounded by the
   wheel burst, since no frame of a burst is sharp until the burst pauses.
 - *Known limit.* The figure is resolved and its drawing list built on the UI thread, so panning a
@@ -384,6 +385,8 @@ Every fallible call returns a typed error carrying what was rejected; nothing re
   [`zink_figure::mark::Error`], [data a mark cannot draw, such as a density of fewer than two
     values (reported by `fig.check`)],
   [`zink_text::Error`], [typst markup that does not compile],
+  [`zink_spec::Error`], [a spec, a frame or a row the plot cannot draw: `at`, the JSON pointer of
+    the field it is about, if one, and `why`],
   [`zink_raster::Error`, `zink_pdf::Error`, `zink_figure::gif::Error`], [an output that cannot
     render or write],
 )

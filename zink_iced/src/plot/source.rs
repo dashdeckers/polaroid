@@ -30,7 +30,7 @@ use zink_figure::Figure;
 #[derive(Debug)]
 #[expect(
     clippy::large_enum_variant,
-    reason = "a figure moved in stays inline in the widget, as before; a box would allocate per view"
+    reason = "a figure moved in stays inline in the widget; a box would allocate per view"
 )]
 pub enum Source<'a> {
     /// A figure the widget owns.

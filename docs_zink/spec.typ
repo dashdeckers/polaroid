@@ -6,9 +6,8 @@
 The crate `zink_spec` draws plots from a spec: a plot written as data and read from JSON, whose
 channels are Polars expressions. Given a frame, it plans one row for each figure and a column
 `plot` with that row's picture. It is the one crate of Zink's that knows Polars, and it draws
-with `zink_figure`. It did not come from rustd3: it was written in polaroid as the crate of its
-block `plot`, read against polaroid's code standard, and then cut out (@zink-care). polaroid's
-block is one file over it and its first user.
+with `zink_figure`, and the one that was read against polaroid's code standard (@zink-care).
+polaroid's block `plot` is one file over it.
 
 - *The crate shows four functions,* beside `Plot`, the types of its fields, and `Error`. `valid`
   judges a spec alone. `plan` returns the rows of each figure of a frame, with the column `plot`,
@@ -136,6 +135,14 @@ at each `y`, `cells` of an even grid, a `bar` from 0 to `y` at each `x`, and a `
   and `tip` stand under none. The keyword changes nothing of what a spec may hold or of a
   picture, and a reader that does not know it passes it over.
   #example("../docs_zink/zink_spec/args.rs", "the_schema_says_the_group_each_field_stands_in_and_that_height_stands_beside_width")
+- *The figure's own fields have these values.* `palette` colours the values of a hue of text:
+  `tab10` if left out, `colorblind`, `deep`, `muted`, `pastel`, `bright` or `dark`. `ramp` colours
+  a hue of numbers: `viridis` if left out, `magma`, `inferno` or `plasma`. `legend` places the
+  legend: `auto` if left out, which puts it at the right when it has two entries or more, or
+  `right`, `below`, `top_left`, `top_right`, `bottom_left`, `bottom_right` or `none`. `theme` is a
+  style of seaborn's: `ticks` if left out, `white`, `white_grid`, `dark` or `dark_grid`. `width`
+  and `height` are 640 and 480 pixels of the figure if left out, and `format` is `png` if left
+  out, or `svg`.
 
 == The rows of the figures
 
@@ -202,7 +209,7 @@ the outline of each marker alone, as matplotlib's `fillstyle`.
   refuses a hue of numbers.
   #example("../docs_zink/zink_spec/dots.rs", "a_hue_of_numbers_colours_dots_and_lines_along_the_ramp_of_the_whole_frame")
   #example("../docs_zink/zink_spec/dots.rs", "a_dot_of_a_null_number_is_not_drawn_and_a_line_of_one_is_drawn_in_the_themes_grey")
-- *The markers have no legend yet:* Zink's legends are of colours. Where `hue` and `shape`
+- *The markers have no legend:* Zink's legends are of colours. Where `hue` and `shape`
   are one column, the legend of the hue shows each value's marker; where they are two, it shows
   plain dots, since its values are drawn in every marker.
   #example("../docs_zink/zink_spec/dots.rs", "where_hue_and_shape_are_one_column_the_legend_shows_each_values_marker")
@@ -229,9 +236,9 @@ holds the names of every layer and panel that shares it.
 - *A null name, or a null `x_group`, is an item not drawn:* it gets no tick, and a null group
   no label.
   #example("../docs_zink/zink_spec/names.rs", "a_null_name_or_group_is_an_item_not_drawn_and_gets_no_tick")
-- *A date or a time is no position yet,* neither a number nor a name: it is refused at its `x`,
-  or at any other position of any mark, until the plot has a time axis.
-  #example("../docs_zink/zink_spec/names.rs", "a_date_on_x_is_no_position_yet_and_is_refused_at_x")
+- *A date or a time is no position,* neither a number nor a name: it is refused at its `x`, or
+  at any other position of any mark, since the plot has no time axis.
+  #example("../docs_zink/zink_spec/names.rs", "a_date_on_x_is_no_position_and_is_refused_at_x")
 
 - *`dodge` sets the values of a `hue` beside each other at each name,* as seaborn's `dodge`:
   each value takes its slot of the name's place, in the order of the hue's values.
@@ -295,7 +302,7 @@ ramp, each segment in the colour of its own number, so earlier rows as data draw
 #example("../docs_zink/zink_spec/segments.rs", "a_segment_runs_from_x_y_to_x2_y2_and_both_ends_enter_the_fitting")
 #example("../docs_zink/zink_spec/segments.rs", "a_segment_takes_both_ends")
 
-- *A segment has no arrow head yet:* Zink has no head at the end of a line, so the layer has
+- *A segment has no arrow head:* Zink has no head at the end of a line, so the layer has
   no field for it.
 
 #figure(image("zink_spec/pictures/trails.svg", width: 80%), caption: [`trails`: the moves of three
@@ -353,7 +360,7 @@ test pins it, since no input found makes Zink panic.
   other axis still fits to it.
   #example("../docs_zink/zink_spec/choices.rs", "a_log_axis_leaves_out_zeros_and_negatives_as_if_they_were_not_there")
 - *A key of more values than the palette has colours reuses them,* from the first again; a null
-  key is the text `null`, so it is one key with a text `null`.
+  key is written as the text `null`, so a null and the text `null` are one key.
 
 The example plots, each its first figure, are stored as SVG files in `docs_zink/zink_spec/pictures`
 and compared byte for byte. A missing picture fails its test; `ZINK_SPEC_PICTURES=1` writes

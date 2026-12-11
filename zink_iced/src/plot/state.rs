@@ -3302,7 +3302,7 @@ mod tests {
         // typst's rayon pool names its threads after the thread that first uses it: start it here.
         refresh(&mut state(480.0, 320.0), &fixture::grid(), 2.0);
         for threads in [1, 4] {
-            let name = format!("rd3-inline-{threads}");
+            let name = format!("zink-inline-{threads}");
             let spawned = std::thread::Builder::new().name(name.clone());
             let own = name.clone();
             let counted = spawned

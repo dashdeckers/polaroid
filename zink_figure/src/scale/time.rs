@@ -240,7 +240,7 @@ mod tests {
     }
 
     #[test]
-    fn time_scales_fit_through_core_in_nanoseconds() {
+    fn time_scales_fit_through_zink_d3_in_nanoseconds() {
         let x = time::utc();
         let t = at("2026-10-25T12:00:00.000000001Z");
         let micro = t + SignedDuration::from_micros(1);
@@ -265,7 +265,7 @@ mod tests {
     }
 
     #[test]
-    fn time_gestures_delegate_to_core_on_the_panel_range() {
+    fn time_gestures_delegate_to_zink_d3_on_the_panel_range() {
         let day = [
             at("2026-10-25T00:00:00Z"),
             at("2026-10-26T00:00:00Z"),
