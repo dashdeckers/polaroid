@@ -109,9 +109,7 @@ fn x_traces() -> Vec<Trace> {
         modifiers: Modifiers::NONE,
     };
     vec![
-        // T1 create and flip: a press on the overlay (367–377) is handle
-        // mode on e (signsX.overlay = +1, 340–341); dx clamps to
-        // [W − e0, E − e0] (452); e1 < w1 flips (465–470).
+        // T1 create and flip: an overlay press drives e (340–341); e1 < w1 flips (465–470).
         Trace {
             name: "T1",
             before: None,
@@ -122,8 +120,7 @@ fn x_traces() -> Vec<Trace> {
                 (RELEASE, ended(10.0, 20.0)),
             ],
         },
-        // T2 click clears: a zero-width selection is empty (131–134) and
-        // ends as null (506).
+        // T2 click clears: a zero-width selection is empty (131–134) and ends as null (506).
         Trace {
             name: "T2",
             before: Some([10.0, 20.0]),
@@ -132,8 +129,7 @@ fn x_traces() -> Vec<Trace> {
                 (RELEASE, Some(BrushEvent::End(None))),
             ],
         },
-        // T3 drag, clamped: a press on the selection is MODE_DRAG (340);
-        // dx 80 within [W − w0, E − e0] = [−10, 80] (442).
+        // T3 drag, clamped: dx 80 within [W − w0, E − e0] = [−10, 80] (442).
         Trace {
             name: "T3",
             before: Some([10.0, 20.0]),
@@ -164,10 +160,7 @@ fn x_traces() -> Vec<Trace> {
                 (RELEASE, None),
             ],
         },
-        // T11 overlapping handles. w's rect [7, 13] and e's [9, 15] both
-        // cover 11. e is later in the DOM (27) and wins, with w0 = 10 and
-        // e0 = 12, so dx 19 gives e1 = 31 (452). Had w won, the selection
-        // would be [12, 29] after the flip.
+        // T11 overlapping handles: e is later in the DOM (27) and wins, so dx 19 gives e1 = 31.
         Trace {
             name: "T11",
             before: Some([10.0, 12.0]),
@@ -268,9 +261,7 @@ fn a_selection_set_mid_gesture_is_what_the_next_move_compares_against() {
 
 #[test]
 fn a_selection_cleared_mid_gesture_leaves_the_last_one_to_compare_against() {
-    // 479 skips a null state.selection, so a move compares against the
-    // selection the previous move saw; 505–507 end with null unless
-    // something set it again.
+    // 479 skips a null state.selection; 505–507 end with null unless something set it again.
     let mut brush = BrushX::new(EXTENT);
     brush.set_selection(Some([10.0, 20.0]));
     assert_eq!(brush.handle(press(x(21.0))), started(10.0, 20.0));
@@ -351,9 +342,7 @@ fn handles_reach_half_their_size_past_the_selection() {
 
 #[test]
 fn a_press_during_a_gesture_reaches_only_the_overlay() {
-    // 391: the group's pointer-events are none during a gesture; only
-    // the overlay sets its own (170), so a press inside e's rect starts a
-    // new selection there.
+    // 391: the group ignores pointers during a gesture; only the overlay (170) takes a press.
     let mut brush = BrushX::new(EXTENT);
     brush.set_selection(Some([10.0, 20.0]));
     assert_eq!(brush.handle(press(x(15.0))), started(10.0, 20.0));

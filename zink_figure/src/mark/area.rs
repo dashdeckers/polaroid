@@ -64,7 +64,7 @@ pub struct Ribbon<'a, X: Position, Y: Position<Domain = f64>> {
     x: ScaleRef<X>,
     y: ScaleRef<Y>,
     color: Color,
-    /// The fill's opacity factor, or `None` for a band's ([`BAND`]).
+    /// The fill's opacity factor, or `None` for a band's ([`Alpha::Band`]).
     opacity: Option<f64>,
     hatch: Option<Hatch>,
     thin: Thin,
@@ -152,9 +152,9 @@ where
 
 /// The region between two channels of one recording, `lower` and `upper`,
 /// a band as [`ribbon`]'s, thinned together ([`Thin::Auto`]). Per column,
-/// M4 runs over both channels at once (core's `Series::m4_joint`), so both
-/// edges keep their extremes and the lower edge stays below the upper one
-/// wherever the data does.
+/// M4 runs over both channels at once (`zink_series`'s
+/// `Series::m4_joint`), so both edges keep their extremes and the lower
+/// edge stays below the upper one wherever the data does.
 /// 0 is held when a channel's least or greatest value is exactly 0, as
 /// [`ribbon`] holds it. Channels of two recordings draw nothing, and
 /// [`Figure::check`](crate::Figure::check) reports

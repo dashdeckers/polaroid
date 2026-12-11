@@ -157,7 +157,7 @@ impl Source {
     }
 }
 
-/// A part id's value. zink_figure keeps it private and orders ids by it,
+/// A part id's value. `zink_list` keeps it private and orders ids by it,
 /// so it is the greatest value whose id is not past `id`.
 fn value(id: part::Id) -> u64 {
     let (mut low, mut high) = (0_u64, u64::MAX);
@@ -301,9 +301,7 @@ mod tests {
             &held,
         );
         let layers = Layers::split(&list, 4, &mut Outlines::default());
-        // Every layer starts with the figure's background. Past it, the
-        // layers and the chrome hold each command once, with the marks'
-        // groups whole.
+        // Every layer starts with the figure's background, so it is counted once only.
         let background = list.parts[0]
             .commands
             .len();

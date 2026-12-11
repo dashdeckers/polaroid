@@ -1,4 +1,5 @@
-//! What lies under the head of an open entry: the form of a value, and who uses the entry.
+//! What lies under the head of an open entry: the form of a value or the chain of an expression,
+//! and who uses the entry.
 
 use iced::widget::{column, text};
 use iced::{Element, Widget};

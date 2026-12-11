@@ -245,8 +245,7 @@ fn images_land_on_device_pixels_at_every_factor() {
         let mut worst = 0;
         for image in &placed {
             let (x, y) = (image.x, image.y);
-            // The red border lies exactly on the image's first and last
-            // device columns, with background just outside every edge.
+            // The red border lies exactly on the image's first and last device columns.
             let found = red_columns(&shot, y + 100, x - 2, x + 302);
             assert_eq!(
                 found,
@@ -299,8 +298,7 @@ fn a_sub_2mib_image_shows_in_its_first_frame() {
 
 #[test]
 fn a_larger_image_needs_a_tick() {
-    // A 1000 × 600 image, and one of exactly BAND_BYTES, which is banded
-    // too.
+    // The second image is exactly BAND_BYTES, which is banded too.
     for (width, height, bytes) in [
         (1000, 600, 2_400_000),
         (1024, 512, BAND_BYTES),
@@ -332,8 +330,7 @@ fn a_larger_image_needs_a_tick() {
                 .all(|p| p == WHITE),
             "{backend}: {bytes} B drawn in its first frame"
         );
-        // The worker uploads on a thread of its own: tick and draw until
-        // it is done.
+        // The worker uploads on a thread of its own: tick and draw until it is done.
         let frames = (1..=200).find(|&frame| {
             std::thread::sleep(Duration::from_millis(10));
             harness.tick();
@@ -347,10 +344,7 @@ fn a_larger_image_needs_a_tick() {
 
 #[test]
 fn every_device_offset_lands_exactly_at_every_factor() {
-    // 4 × 4 images of distinct texels at device offsets 1, 8, …, 771 on
-    // both axes, which covers every residue the factors repeat with at
-    // magnitudes up to the window's. Biases of 1/16 (vello_cpu, a blended
-    // edge at all) and 0.5 (wgpu, a pixel late at all) fail here.
+    // Offsets 1, 8, …, 771 cover every residue the factors repeat with, up to the window's size.
     let texels: Vec<u8> = (0..4u8)
         .flat_map(|j| {
             (0..4u8).flat_map(move |i| {

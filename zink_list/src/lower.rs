@@ -92,7 +92,6 @@ pub fn lower(
     let mut outlines = Outlines::default();
     let mut commands = Vec::with_capacity(list.commands.len());
     let mut warnings = Vec::new();
-    // Where each input command starts in the output, and the end.
     let mut starts = Vec::with_capacity(list.commands.len() + 1);
     // Each open group's transform into list px, for the sweep's resolution.
     let mut groups = vec![Affine::IDENTITY];

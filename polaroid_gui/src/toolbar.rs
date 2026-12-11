@@ -44,7 +44,6 @@ pub fn view<'a>(
     takes: impl Fn(Command) -> bool,
     is_on: impl Fn(Command) -> bool,
 ) -> Element<'a, Message> {
-    // beside Clear in fine print, how much memory what it lets go of takes
     let cleared = row![
         title("Clear"),
         text(bytes(held)).size(size::FINE)

@@ -1,4 +1,4 @@
-//! The capability traits for core's binned color scales: quantize,
+//! The capability traits for `zink_d3`'s binned color scales: quantize,
 //! quantile and threshold scales over colors. They paint, ignore gestures
 //! and tick at their tick sets. Quantize fits its domain to the data's
 //! extent with no margin; a threshold scale's thresholds are its domain.
@@ -67,7 +67,7 @@ impl Scale for Quantize<Rgb> {
 
 impl crate::sealed::Scale for Quantize<Rgb> {}
 
-/// Fitted to the data's extent through core's `Pad` with no margin (the
+/// Fitted to the data's extent through `zink_d3`'s `Pad` with no margin (the
 /// theme's is ignored), and the bins follow. No data keeps the domain as
 /// built.
 impl Kind for Quantize<Rgb> {

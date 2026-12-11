@@ -4,7 +4,7 @@
 use super::Line;
 use crate::path::PathContext;
 
-/// d3's Step: horizontal then vertical segments, the vertical one at `t`
+/// d3's Step: horizontal and vertical segments, the vertical one at `t`
 /// of the way to the next point (0.5 Step, 0 StepBefore, 1 StepAfter).
 pub(crate) struct Step {
     t: f64,

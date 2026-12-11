@@ -103,7 +103,7 @@ fn the_search_narrows_every_list_to_what_has_every_word_in_either_case() -> Resu
     ] {
         assert!(!says(&editor, gone), "{gone}");
     }
-    // the titles stay, and the cross beside the search empties it
+    // the titles stay, and an empty search lists everything again
     assert!(says(&editor, "Values"));
     search(&mut editor, "");
     assert!(says(&editor, "trim"));

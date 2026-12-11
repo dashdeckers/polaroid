@@ -177,8 +177,7 @@ pub fn write(
         .iter()
         .enumerate()
         .try_for_each(|(i, command)| replay.command(&mut surface, i, command));
-    // krilla panics on a surface dropped with pushes open, so a command
-    // that fails leaves none.
+    // krilla panics on a surface dropped with pushes open, so a failed command leaves none.
     let open: usize = replay
         .open
         .iter()
@@ -212,8 +211,9 @@ struct Replay<'a> {
     /// One per list font.
     fonts: &'a [Font],
     outlined: bool,
-    /// How many surface pops each open group owes (1, or 2 with a clip),
-    /// or `None` for a group clipped to nothing, whose commands are skipped.
+    /// How many surface pops each open group owes (1, or 2 with a clip; 0
+    /// for a group inside one clipped to nothing), or `None` for a group
+    /// clipped to nothing, whose commands are skipped.
     open: Vec<Option<usize>>,
 }
 
@@ -274,8 +274,7 @@ impl Replay<'_> {
                 }
             }
             Command::Stroke { path, style, paint } => {
-                // PDF draws a zero width as the thinnest line a device
-                // shows; every other backend draws nothing.
+                // PDF draws a zero width as a device's thinnest line; other backends draw none.
                 if let Some(path) = convert(path).filter(|_| style.width > 0.0) {
                     surface.set_fill(None);
                     surface.set_stroke(Some(stroke(index, style, paint)?));

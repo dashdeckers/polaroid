@@ -24,11 +24,10 @@
 //! assert_eq!(trace.raw().iter().count(), 4); // begin, two lines, end
 //! ```
 
-// Builders and pure functions are must-use, since dropping their result is
-// a bug.
+// Builders and pure functions are must-use, since dropping their result is a bug.
 #![warn(clippy::must_use_candidate, clippy::return_self_not_must_use)]
 #![warn(missing_debug_implementations)]
-// The package denies unsafe code so that its examples can allow one call.
+// The workspace only denies unsafe code so that each example can allow its one call.
 #![forbid(unsafe_code)]
 
 #[cfg(feature = "fonts")]

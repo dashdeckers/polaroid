@@ -80,7 +80,7 @@ impl Frame {
 
     /// M4 of `series` over the columns between consecutive `edges`
     /// (increasing), whose bits hash to `grid`, keeping the samples that
-    /// pass `valid`. With `upper`, the query is joint (core's
+    /// pass `valid`. With `upper`, the query is joint (`zink_series`'s
     /// `Series::m4_joint`).
     ///
     /// The result comes from the memo when this recording, revision,

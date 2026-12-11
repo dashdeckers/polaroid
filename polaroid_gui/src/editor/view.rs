@@ -34,7 +34,6 @@ impl Editor {
             .size(size::NOTE)
             .style(theme::text::error);
         let glass = glass::view(&self.glass, &self.document, self.help).map(Message::Glass);
-        // over the foot of the canvas, which reaches the foot of the window as the sidebar does
         let foot = row![
             container(foot).width(Fill),
             glass
@@ -71,12 +70,10 @@ impl Editor {
             self.scheme,
             &self.selected,
             drawn,
-            // nothing is ringed for a chip while something is carried
             self.peek
                 .as_ref()
                 .filter(|_| !self.carry.is_held()),
         ));
-        // while something is carried, the canvas and the sidebar say that the cursor is on them
         let is_carried = self
             .carry
             .carried()
@@ -140,7 +137,6 @@ impl Editor {
                 |command| self.takes(command),
                 |command| self.is_on(command)
             ),
-            // the crumbs are a strip over the canvas, as tall as the bar, while a group is shown
             split(
                 sidebar,
                 column![
@@ -153,8 +149,7 @@ impl Editor {
                     .is_shown
             ),
         ];
-        // what is carried is drawn over the window, which hears of the cursor while the button
-        // is down on something that may be carried
+        // the window hears of the cursor while the button is down on something that may be carried
         let ghost = self.carry.ghost();
         let window = mouse_area(
             stack![window, ghost]

@@ -136,8 +136,7 @@ fn a_hatched_bar_gets_a_clip_group_after_its_fill() {
         assert_eq!(fill.bounding_box(), *r);
         assert!((width - WIDTH).abs() < 1e-9);
         assert_eq!(*paint, crate::sink::rgb(0x262626));
-        // Every line of the stroke is a whole number of spacings from the
-        // figure's origin.
+        // Every line of the stroke is a whole number of spacings from the figure's origin.
         for k in offsets(
             path,
             area.origin()
@@ -165,8 +164,7 @@ fn neighbouring_bars_share_the_lines_that_cross_their_edge() {
                 .collect()
         })
         .collect();
-    // Bars a and b touch (no padding): lines whose k both cover are the
-    // same lines, continuing across the shared edge.
+    // Bars a and b touch (no padding): lines whose k both cover continue across the edge.
     let shared: Vec<i64> = ks[0]
         .iter()
         .filter(|k| ks[1].contains(k))

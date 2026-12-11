@@ -24,7 +24,7 @@ const GAP: f64 = 8.0;
 pub struct Plan {
     /// Whether the axis is drawn at all.
     pub shown: bool,
-    /// Whether it is drawn with its tick labels and title.
+    /// Whether it is drawn with its tick labels.
     pub labeled: bool,
     /// px between the plot area and the axis line.
     pub offset: f64,
@@ -40,7 +40,7 @@ pub struct Plan {
 pub(crate) struct Role {
     /// Whether the axis is drawn at all.
     pub(crate) shown: bool,
-    /// Whether it is drawn with its tick labels and title.
+    /// Whether it is drawn with its tick labels.
     pub(crate) labeled: bool,
     /// Whether it is drawn with its title.
     pub(crate) titled: bool,

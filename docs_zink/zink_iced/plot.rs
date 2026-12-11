@@ -267,8 +267,7 @@ fn four_dots() -> Figure<'static> {
     fig
 }
 
-/// One panel of a damped wave with left and bottom axes, as the README's
-/// `Plot` app shows it, in a pure red ink.
+/// One panel of a damped wave with left and bottom axes, in a pure red ink.
 fn wave_in_red() -> Figure<'static> {
     let mut fig = Figure::new();
     fig.theme(Theme::default().ink(Rgb::hex(0xff0000)));
@@ -316,13 +315,7 @@ fn spine(
 
 #[test]
 fn spines_have_no_seam_whatever_factor_the_widget_assumes() {
-    // The widget is told either the window's factor (right) or another
-    // one (wrong: 1 on a scaled window, 2 on an unscaled one). The wrong
-    // case is what a headless capture without `.scale_factor` gets. wgpu
-    // snaps the scaled images to device pixels. The software renderer
-    // resamples them and antialiases their edges
-    // (`vello_cpu/src/raster.rs:46-79`), which blends where cells meet, so
-    // only the right factor is checked there.
+    // vello_cpu antialiases resampled image edges (src/raster.rs:46-79): right factor only.
     let mut seams = Vec::new();
     for k in [1.0_f32, 1.25, 1.5, 2.0] {
         for assumed in [
@@ -483,8 +476,7 @@ fn crosshair_stays_inside_the_hovered_panel() {
 fn highlight_marks_the_nearest_point() {
     let k = 2.0;
     let [x0, y0, x1, y1] = plot_area(&four_dots(), k, 0);
-    // (5, 5) at the center of the plot area; the pointer 5 px right and 4
-    // px up of it, logical.
+    // The dot (5, 5) sits at the plot area's center.
     let expected = ((x0 + x1) as f32 / 2.0, (y0 + y1) as f32 / 2.0);
     let at = Point::new(expected.0 / k + 5.0, expected.1 / k - 4.0);
     let plot = Plot::new(four_dots()).crosshair(false);
@@ -511,8 +503,7 @@ fn highlight_marks_the_nearest_point() {
         off <= 1.0,
         "{backend}: centre {centre:?}, expected {expected:?}"
     );
-    // The ring is the point's, not the nearest dot elsewhere: 8 logical px
-    // across at 2, plus its border.
+    // The point's ring, not another dot's: 8 logical px across at 2, plus its border.
     assert!(
         hi.0 - lo.0 <= 20 && hi.1 - lo.1 <= 20,
         "{backend}: {lo:?} … {hi:?}"
@@ -533,8 +524,7 @@ fn the_ring_around_a_corner_point_stays_inside_the_plot_area() {
             .iter()
             .filter(|&&(x, y)| !(x0..x1).contains(&x) || !(y0..y1).contains(&y))
             .count();
-        // The ring's quarter inside the area shows: pixels within 6 logical
-        // px of the corner beyond the crosshair's lines.
+        // The ring's inside quarter: within 6 logical px of the corner, off the crosshair.
         let (cx, cy) = ((at.x * k).floor() as u32, (at.y * k).floor() as u32);
         let reach = (6.0 * k) as u32;
         let ring = overlay
@@ -551,9 +541,7 @@ fn the_ring_around_a_corner_point_stays_inside_the_plot_area() {
 
 #[test]
 fn a_plot_a_scrollable_cuts_draws_nothing_outside_it() {
-    // A scrollable anchored at its bottom, under a band of space, shows the
-    // plot's lower half. The upper half, the crosshair's column included,
-    // lies over the band, which stays blank.
+    // The bottom-anchored scrollable shows the lower half; the band above stays blank.
     let k = 2.0;
     let band = 80.0;
     let hidden = SIZE.height / 2.0;
@@ -574,7 +562,6 @@ fn a_plot_a_scrollable_cuts_draws_nothing_outside_it() {
     let backend = harness.backend();
     let t = headless::epoch();
     let _ = harness.frame(t);
-    // Over panel 1's plot area, halfway down the part that shows.
     let [x0, _, x1, y1] = plot_area(&red(), k, 1);
     let at = Point::new(
         (x0 + x1) as f32 / 2.0 / k,
@@ -762,11 +749,9 @@ fn revision_change_re_renders_everything() {
         )
     };
     assert_eq!(cells_of(&rx), all, "{backend}");
-    // The same revision and an equal figure: nothing renders.
     harness.rebuild(plot(1));
     let _ = harness.frame(t + Duration::from_millis(16));
     let same = cells_of(&rx);
-    // A new revision: every cell, once.
     harness.rebuild(plot(2));
     let _ = harness.frame(t + Duration::from_millis(32));
     let revised = cells_of(&rx);
@@ -1197,9 +1182,7 @@ fn fit_window_follows_in_whole_device_columns() {
             if let Some((previous, before, before_cells)) = &last {
                 let moved = (domain[1] - previous[1]) / col;
                 let changed = changed_parts(before, &list);
-                // The cells the moving parts are in now or were in (a tick
-                // leaving the plot area's end takes its pixels in the
-                // gutter beside it along), and the cells merged with them.
+                // Old cells count too: a tick leaving the area takes its gutter pixels along.
                 let mut touched = listing(&cells, &list, &moving);
                 touched.extend(listing(before_cells, before, &moving));
                 let mut expected: Vec<u32> = runs
@@ -1247,12 +1230,10 @@ fn fit_window_follows_in_whole_device_columns() {
 
 #[test]
 fn ten_hz_appends_stay_sharp() {
-    // 800 × 500 at 2: plot areas about 1,400 × 760 device px.
     let (size, k) = (Size::new(800.0, 500.0), 2.0);
     let follow = Follow::Window(10.0);
     let (mut top, mut bottom) = (recording(1_000_000, TOP), recording(1_000_000, BOTTOM));
-    // What an append changes, as the cost model predicts it, against half
-    // of the longest frame budget.
+    // The cost model's price of one append, against half the longest frame budget.
     let (before, _) = partition(&trace(&top, &bottom, follow).0, size, k);
     let mut grown = (recording(1_000_000, TOP), recording(1_000_000, BOTTOM));
     append(&mut grown.0, TOP, APPEND);
@@ -1276,10 +1257,7 @@ fn ten_hz_appends_stay_sharp() {
     );
     assert!(predicted <= 16.7 / 2.0, "{predicted} ms");
     drop(grown);
-    // Where the renders run is forced. The widget fits its cost model to
-    // its own renders, here a debug build's, so `Render::Auto`'s choice
-    // would depend on the machine; the prediction above is the seed
-    // model's. Frames are 100 ms apart.
+    // Inline is forced: `Render::Auto` fits its cost model to this machine's renders.
     let plot = live(&top, &bottom, follow, k, Render::Inline, None);
     let Some(mut harness) = Harness::new(plot, size, k) else {
         return;
@@ -1294,10 +1272,7 @@ fn ten_hz_appends_stay_sharp() {
         append(&mut bottom, BOTTOM, APPEND);
         harness = parked.resume(live(&top, &bottom, follow, k, Render::Inline, None));
         let shot = harness.frame(t + Duration::from_millis(100) * step);
-        // Every changed cell and tile rendered in the frame, so it is the
-        // sharp one; a preview would be shifted. It differs from the PNG
-        // only where strokes cross, where vello_cpu's output depends on a
-        // cell's origin.
+        // Where strokes cross, vello_cpu's output depends on a cell's origin.
         let diff = against(&shot, &trace(&top, &bottom, follow).0, size, k);
         worst = worst.max(diff.max());
         assert_eq!(
@@ -1391,7 +1366,6 @@ fn a_gesture_holds_a_windowed_handle() {
     let t0 = headless::epoch();
     let frame = Duration::from_millis(16);
     let fresh = harness.frame(t0);
-    // Drag the upper panel 40 px right, then let the layout settle.
     let from = Point::new(area.center().x as f32, area.center().y as f32);
     let left = mouse::Button::Left;
     let moved = |at: Point| Event::Mouse(mouse::Event::CursorMoved { position: at });
@@ -1420,7 +1394,6 @@ fn a_gesture_holds_a_windowed_handle() {
     let _ = rx
         .try_iter()
         .count();
-    // An append: the held window stays, and no cell renders.
     let parked = harness.park();
     append(&mut top, TOP, APPEND);
     append(&mut bottom, BOTTOM, APPEND);
@@ -1434,9 +1407,7 @@ fn a_gesture_holds_a_windowed_handle() {
     let (_, cells) = partition(&fig, LIVE, k);
     let areas = [0, 1].map(|panel| area_cell(&fig, LIVE, k, &cells, panel));
     println!("held window, {backend}: an append renders {after:?}");
-    // The x domain stays: no axis moves, and no gutter cell renders. The
-    // samples appended past the view lie in the upper plot area's ring,
-    // whose tiles render again; the frame shows the same pixels.
+    // No gutter cell renders, but appended samples lie in the upper area's ring of tiles.
     assert!(
         after
             .iter()
@@ -1650,8 +1621,6 @@ fn magnified(
 
 #[test]
 fn a_magnified_plot_matches_the_plot_drawn_at_the_product() {
-    // Above and below 1, at whole and fractional products, at the origin
-    // and at a whole device offset.
     for (k, z, offset) in [
         (2.0, 1.25, [0.0, 0.0]),
         (2.0, 0.75, [0.0, 0.0]),

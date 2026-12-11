@@ -40,7 +40,7 @@ pub(crate) struct Job {
     pub(super) check: bool,
     /// The probe's clock and its reading at planning time.
     pub(super) enqueued: Option<Stamp>,
-    /// For a plot-area cell, the view of the handle leading each axis at
+    /// For a plot-area tile, the view of the handle leading each axis at
     /// planning time, for previews of its image.
     pub(super) view: [Option<Basis>; 2],
 }

@@ -57,8 +57,7 @@ impl Notation {
     ) -> f64 {
         match self {
             Notation::Offset(o) => t - o,
-            // Powers of ten up to 10²² are exact, so the label is one
-            // rounding from the value.
+            // Powers of ten up to 10²² are exact, so the label is one rounding from the value.
             Notation::Multiplier(m) if m < 0 => t * 10f64.powi(-m),
             Notation::Multiplier(m) => t / 10f64.powi(m),
         }

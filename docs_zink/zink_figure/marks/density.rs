@@ -1,5 +1,5 @@
 //! Densities: the kernel density estimate against scipy and seaborn
-//! (`tests/fixtures/kde.json`), and the marks that draw
+//! (`docs_zink/zink_figure/fixtures/kde.json`), and the marks that draw
 //! it along y and along x.
 
 use serde_json::Value;

@@ -44,7 +44,8 @@ impl Row {
             .get(&channel.name)
     }
 
-    /// Returns the values of `channel` kept over the frame, as they first come, or its two `ends`.
+    /// Returns the values of `channel` kept over the frame, as they first come, or its ends:
+    /// least, least above 0, greatest.
     pub(crate) fn kept(
         &self,
         channel: &Channel,

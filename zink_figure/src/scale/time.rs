@@ -1,4 +1,4 @@
-//! The capability traits for core's time scale: positions over
+//! The capability traits for `zink_d3`'s time scale: positions over
 //! `Timestamp`, gestures through `Rescale` and fitting through `Pad`, all
 //! in `i128` nanoseconds, and the bridge to `Recording<Timestamp>`.
 
@@ -87,7 +87,7 @@ impl Scale for Time {
 
 impl crate::sealed::Scale for Time {}
 
-/// Instants fit as numbers do, through core's `Pad for Time`: no data
+/// Instants fit as numbers do, through `zink_d3`'s `Pad for Time`: no data
 /// gives 1970-01-01 to 1970-01-02 UTC, one instant widens by an hour per
 /// side, and margins are whole nanoseconds.
 impl Kind for Time {
@@ -124,7 +124,7 @@ impl Kind for Time {
     }
 
     /// Fitted without a margin, then floored and ceiled to the tick
-    /// interval for `count` (core's `nice(count)`, in the scale's zone),
+    /// interval for `count` (`zink_d3`'s `nice(count)`, in the scale's zone),
     /// stopped by `sticky` instants.
     fn niced(
         &self,

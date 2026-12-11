@@ -97,8 +97,7 @@ impl<T: scale::Transform, const N: usize> Ramp for Continuous<T, Rgb, N> {
         let stops = self
             .get_domain()
             .map(|d| Ticks::position(self, &d, 0.0).unwrap_or(f64::NAN));
-        // The same stops over their positions along the strip: inverting
-        // a row center gives the value there.
+        // The stops over their positions along the strip: inverting a row center gives its value.
         let unit = self
             .clone()
             .range(stops);

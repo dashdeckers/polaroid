@@ -2,7 +2,8 @@
 //! boundaries.
 //!
 //! Each unit has a floor and an offset by whole units. A step either
-//! scales the unit (the fixed units) or filters its boundaries by a field,
+//! scales the unit (milliseconds and finer, and years) or filters its
+//! boundaries by a field,
 //! as d3's `interval.filter` does (`interval.js:37–68`): the floor steps
 //! back to the latest boundary that passes, and an offset of `n` moves
 //! unit by unit until it has passed `|n|` of them. Results that leave
@@ -65,7 +66,8 @@ impl Interval {
     }
 
     /// `t` moved by `steps` intervals, not floored (d3's `interval.offset`).
-    /// A fixed unit moves by `steps` multiples of its step. A filtered one
+    /// A scaled unit (milliseconds and finer, and years) moves by `steps`
+    /// multiples of its step. A filtered one
     /// moves unit by unit until it has passed `|steps|` kept boundaries,
     /// about `|steps|·k` unit moves, as d3 does.
     #[must_use]
@@ -208,7 +210,8 @@ impl Interval {
         }
     }
 
-    /// The unit's floor, scaled by the step for the fixed units and years.
+    /// The unit's floor, scaled by the step for milliseconds and finer and for
+    /// years.
     fn unit_floor(
         self,
         t: Timestamp,
@@ -228,8 +231,8 @@ impl Interval {
         }
     }
 
-    /// `t` moved by `n` units, scaled by the step for the fixed units and
-    /// years.
+    /// `t` moved by `n` units, scaled by the step for milliseconds and finer
+    /// and for years.
     fn unit_offset(
         self,
         t: Timestamp,

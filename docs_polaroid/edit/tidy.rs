@@ -103,7 +103,6 @@ fn an_entry_with_no_name_of_a_persons_goes_once_nothing_names_or_places_it_then_
     // `inner` was named by `loose` alone; `orphan` was unplaced before, as a person wrote it
     assert_eq!(entries(&off), ["clean", "orphan"]);
     assert_eq!(off["ui"]["unnamed"], json!(["orphan"]));
-    // an entry with a name of a person's stays, placed or not
     let off = after(file(), Edit::Put(in_file("/ui/chips/limits"), None))?;
     assert_eq!(off["values"], json!({ "limits": 5 }));
     assert_eq!(

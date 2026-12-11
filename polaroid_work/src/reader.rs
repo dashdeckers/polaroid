@@ -76,7 +76,7 @@ impl Reader {
                 .collect();
             cells.join("\t")
         };
-        // one cell alone is copied bare, as the old table copied it
+        // one cell alone is copied bare, without the name of its column over it
         let header = (cells.height() * cells.width() != 1).then(|| columns.join("\t"));
         let lines: Vec<String> = header
             .into_iter()

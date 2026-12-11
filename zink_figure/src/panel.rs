@@ -76,8 +76,10 @@ impl<'a> Panel<'a> {
     }
 
     /// Places an axis, given by value or by reference (so one axis value
-    /// can be placed on many panels). It sits at its `outward` offset, 0 by
-    /// default. An axis on a handle of another figure is not placed, and
+    /// can be placed on many panels). It sits at its `outward` offset;
+    /// without one it sits on the plot area, or 8 px past the decorations
+    /// of an axis drawn before it on the same side. An axis on a handle of
+    /// another figure is not placed, and
     /// [`Figure::check`](crate::Figure::check) reports the handle. A tint
     /// palette of another figure only leaves the axis untinted.
     pub fn axis<S>(

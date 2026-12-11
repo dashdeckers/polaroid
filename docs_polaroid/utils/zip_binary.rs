@@ -18,7 +18,7 @@ const LEFT: &str = "1 2 nan nan -0  0 null    1 null inf -inf   5 1 0";
 /// The right elements of the same pairs, with zeros to divide by.
 const RIGHT: &str = "2 0   5 nan  0 -0    1 null null inf  inf nan 0 0";
 
-/// The rows of each float operator for `LEFT` and `RIGHT` by 2.0.0's rule, written out by hand.
+/// The rows of each float operator for `LEFT` and `RIGHT`, written out by hand.
 const ROWS: [&str; 10] = [
     "add   3   2 nan nan   0   0 null null null inf  nan nan   1   0",
     "sub  -1   2 nan nan  -0   0 null null null nan -inf nan   1   0",

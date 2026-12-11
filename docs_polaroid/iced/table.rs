@@ -94,7 +94,7 @@ fn it_is_as_tall_as_its_header_and_up_to_five_rows_at_the_least() {
     assert_eq!(cells(1, 0, 0).least(), 38.0 + 21.0);
     assert_eq!(cells(1, 3, 3).least(), 38.0 + 3.0 * 21.0);
     assert_eq!(cells(1, 40, 40).least(), 38.0 + 5.0 * 21.0);
-    // without rows it is its header alone
+    // a table never given rows is its header alone
     assert_eq!(table(Vec::new()).least(), 38.0);
 }
 
@@ -107,7 +107,6 @@ fn the_cells_selected_are_asked_to_be_copied_as_their_rows_and_columns() {
     };
     drag(&mut simulator, cell(0, 0), &[cell(1, 1)], true);
     assert_eq!(copied(&mut simulator), std::slice::from_ref(&square));
-    // dragged back and up it is the same cells
     drag(&mut simulator, cell(1, 1), &[cell(0, 0)], true);
     assert_eq!(copied(&mut simulator), [square]);
 
@@ -129,7 +128,6 @@ fn the_wheel_scrolls_three_rows_a_notch_and_sideways_with_shift() {
     assert_eq!(wheel(&mut simulator, -1.0), Some(Status::Captured));
     assert_eq!(pressed(&mut simulator, cell(0, 0)), [Asked::Row(3)]);
 
-    // not past the first row
     wheel(&mut simulator, 5.0);
     assert_eq!(pressed(&mut simulator, cell(0, 0)), [Asked::Row(0)]);
 
@@ -182,13 +180,11 @@ fn the_rows_in_view_that_it_does_not_hold_are_asked_for_once() {
     };
     assert_eq!(drawn(&mut simulator), []);
 
-    // two notches down, rows six to eleven are in view: asked for at the next frame, and then
-    // no more
+    // two notches down, rows six to eleven are in view: asked for at the next frame, then no more
     wheel(&mut simulator, -2.0);
     assert_eq!(drawn(&mut simulator), [Asked::Rows(6..12)]);
     assert_eq!(drawn(&mut simulator), []);
 
-    // back among the rows it holds it asks for nothing, and for those again when it is back
     wheel(&mut simulator, 5.0);
     assert_eq!(drawn(&mut simulator), []);
     wheel(&mut simulator, -2.0);
@@ -206,7 +202,6 @@ fn a_table_of_another_key_starts_unscrolled_with_nothing_selected() {
     assert_eq!(copied(&mut simulator).len(), 1);
     assert_eq!(pressed(&mut simulator, cell(0, 0)), [Asked::Row(3)]);
 
-    // one of the same shape in its place, of another frame, is not
     let mut simulator = simulator.rebuild(scene(cells(3, 40, 40).key("other")));
     assert_eq!(copied(&mut simulator), []);
     assert_eq!(pressed(&mut simulator, cell(0, 0)), [Asked::Row(0)]);

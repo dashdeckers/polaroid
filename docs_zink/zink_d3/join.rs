@@ -20,7 +20,6 @@ fn sides<'a>(
 #[test]
 fn join_matches_d3_data_join() {
     let rows: [(&[&str], &[&str], Join<&str>); 6] = [
-        // Enter, update and exit by key.
         (
             &["a", "b", "c"],
             &["b", "c", "d"],

@@ -6,10 +6,11 @@ use crate::path::PathContext;
 use crate::shape::Curve;
 
 /// d3.line() with accessors: `x`, `y` and `defined` read each datum,
-/// borrowing what they need for `'a` (never `'static`), and `draw` maps the
-/// data through them into [`shape::line`](crate::shape::line()), so curves
-/// and gaps are the line's own. The default accessors return 0 and `true`.
-/// There is no area counterpart.
+/// borrowing what they need for `'a` (they need not be `'static`), and
+/// `draw` maps the data through them into
+/// [`shape::line`](crate::shape::line()), so curves and gaps are the
+/// line's own. The default accessors return 0 and `true`. There is no area
+/// counterpart.
 ///
 /// ```
 /// use zink_d3::{path, scale, shape};

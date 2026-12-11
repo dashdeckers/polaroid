@@ -19,15 +19,21 @@ pub enum Window {
     Blackman,
 }
 
-/// The scaling of a spectrum, in scipy's names; each says what a tone of amplitude A reads.
+/// The scaling of a spectrum, by what a tone of amplitude A reads on its bin; `spectrum` and
+/// `density` are scipy's.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Scaling {
+    /// The plain magnitude: A times half the sum of the window's weights.
     #[default]
     None,
+    /// A.
     Amplitude,
+    /// A squared.
     AmplitudeSquared,
+    /// A squared over 2, the tone's power.
     Spectrum,
+    /// The tone's power per Hz of the window's bandwidth.
     Density,
 }
 

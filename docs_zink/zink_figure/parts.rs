@@ -222,9 +222,7 @@ fn a_panel_pushed_down_by_a_title_changes_its_parts_bounds_and_hashes() {
     assert_eq!(commands, moved);
     assert!(moved_bounds.y0 > bounds.y0, "{bounds:?} {moved_bounds:?}");
     assert_ne!(hash, moved_hash);
-    // The panel, its left axis (line, ticks and labels) and its mark moved
-    // and changed; the figure's background and the bottom axis, which did
-    // not move, kept their hashes; the title is a new part.
+    // Panel, left axis and mark moved; background and bottom axis kept their hashes; title is new.
     let moved = [
         2 << 56,
         8 << 56,
@@ -323,12 +321,9 @@ fn parts_land_in_every_cell_their_bounds_inflated_by_a_device_pixel_touch() {
     let list = List {
         size: Size::new(200.0, 100.0),
         parts: vec![
-            // Inside cell 0, 0.4 px from its right edge: inflated, it
-            // touches cell 1 too.
+            // Inside cell 0, 0.4 px from its right edge: inflated, it touches cell 1 too.
             part_over(0..0, Rect::new(10.0, 10.0, 49.6, 20.0)),
-            // In cell 1 alone.
             part_over(0..0, Rect::new(60.0, 60.0, 90.0, 90.0)),
-            // Draws nothing.
             part_over(0..0, Rect::ZERO),
         ],
         ..List::default()
@@ -363,7 +358,6 @@ fn a_clipped_part_stops_at_its_clip_on_whole_device_pixels() {
             },
             Command::Pop,
         ],
-        // The fill reaches the clip's left edge, x = 50 in list px.
         parts: vec![part_over(
             1..2,
             Rect::new(50.0, 10.0, 80.0, 20.0),

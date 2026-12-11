@@ -48,7 +48,6 @@ pub fn view<'a>(
             .padding(PAD)
             .style(theme::button::icon)
     };
-    // the file keeps that a list is by name in its `ui`, under the title of the list
     let key = title.to_lowercase();
     let is_sorted = list.is_sorted(document);
     let at = Pointer::from("/ui/sorted").join(&key);
@@ -70,7 +69,6 @@ pub fn view<'a>(
             small("+").on_press(Message::Add(list)),
             "Adds an empty one, under a name that is free.",
         )),
-        // last, where every list has it, so the heads read alike
         help.of(
             small(order).on_press(Message::Edit(sort)),
             "The order of this list: as in the file, or by name. Press it for the other.",

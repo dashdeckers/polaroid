@@ -50,7 +50,7 @@ pub(super) struct Replay<'a> {
     /// the SIMD level they are made at.
     pub(super) splat: Option<(&'a mut Stamps, Level)>,
     /// Whether long stroked paths are cut to the area ([`cull`]); off
-    /// only to test that cutting changes no pixel.
+    /// only in the tests that compare cut strokes with whole ones.
     pub(super) cull: bool,
 }
 

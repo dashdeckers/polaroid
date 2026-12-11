@@ -41,8 +41,7 @@ fn a_span_runs_across_the_whole_plot_area_between_its_edges() {
     let mut fig = Figure::new();
     let x = fig.scale(scale::linear().domain([0.0, 10.0]));
     let y = fig.scale(scale::linear().domain([0.0, 10.0]));
-    // A row with an edge at NaN and a row with no width draw nothing; the
-    // edges of a row may come in either order.
+    // A row with an edge at NaN or no width draws nothing; a row's edges come in either order.
     fig.panel(0, 0)
         .mark(span_x(
             [

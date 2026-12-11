@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::{Result, column, faults, with};
 
-/// Returns a line of `x` over `y`, a figure for each row, with `more` put in its args.
+/// Returns a line of `y` over `x`, a figure for each row, with `more` put in its args.
 fn line_with(more: Value) -> Value {
     let args = json!({
         "figures": "row",
@@ -14,7 +14,7 @@ fn line_with(more: Value) -> Value {
     with(args, more)
 }
 
-/// Returns the place and reason of the one fault of `args` over a row of two lists.
+/// Returns the stage, the place and the reason of the one fault of `args` over a row of two lists.
 fn refused(args: Value) -> Result<(Stage, String, String)> {
     let rows = json!([{ "x": [0.0, 1.0], "y": [1.0, 2.0] }]);
     let found = faults(rows, args)?;
@@ -37,7 +37,7 @@ fn points() -> Value {
     ])
 }
 
-/// Returns a panel of the layer `mark` of `x` over `y`, with `more` put in the layer.
+/// Returns a panel of the layer `mark` of `y` over `x`, with `more` put in the layer.
 fn panel(
     mark: &str,
     (x, y): (&str, &str),

@@ -1,6 +1,5 @@
 //! The core level in an iced canvas: d3's scales, line and bottom axis
-//! drawn into the canvas, with iced writing the axis labels. `GUIDE.md`
-//! covers it under "The core level in an iced canvas".
+//! drawn into the canvas, with iced writing the axis labels.
 
 use iced::alignment::{Horizontal, Vertical};
 use iced::widget::canvas;
@@ -9,9 +8,7 @@ use iced::{Fill, Point, Rectangle, Renderer, Theme, Vector, Widget, mouse};
 use zink_d3::{axis, scale, shape};
 
 fn main() -> iced::Result {
-    // DirectX on Windows, where Intel's Vulkan driver shows frames it has
-    // not finished drawing. Without a GPU, iced still falls back to its
-    // software renderer.
+    // DirectX on Windows, where Intel's Vulkan driver shows unfinished frames.
     #[cfg(windows)]
     if std::env::var_os("WGPU_BACKEND").is_none() {
         // SAFETY: no other thread runs yet to read the environment.
@@ -53,7 +50,6 @@ impl canvas::Program<()> for Wave {
         _cursor: mouse::Cursor,
     ) -> Vec<Geometry> {
         let (width, height) = (f64::from(bounds.width), f64::from(bounds.height));
-        // Scales are values: build them for this size, use them, drop them.
         let x = scale::linear()
             .domain([0.0, 10.0])
             .range([40.0, width - 40.0]);

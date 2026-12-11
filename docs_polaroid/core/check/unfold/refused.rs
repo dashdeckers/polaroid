@@ -58,7 +58,6 @@ fn a_use_with_more_wires_than_input_nodes_is_faulty_and_unfolded() -> Result<()>
             node("again", "export", json!(["rows/frame", "rows/frame"])),
         ] } },
     }))?;
-    // a `null` counts, as for any node
     let count = graph("`export` takes 1 input, and 2 are given");
     assert_eq!(fault(&pipeline, "left"), count);
     assert_eq!(reads(&pipeline, "left/rows"), [Some("a/frame".to_owned())]);
@@ -90,7 +89,6 @@ fn a_wire_the_file_gives_an_input_node_is_a_fault_and_is_dropped() -> Result<()>
         fault(&pipeline, "free"),
         graph("an `input` is wired by its use, and 2 wires are given")
     );
-    // `null` is no wire
     assert_eq!(fault(&pipeline, "one/open"), None);
     Ok(())
 }
@@ -112,7 +110,6 @@ fn a_wire_whose_node_has_a_slash_names_no_node() -> Result<()> {
     }))?;
     let nowhere =
         |wire: &str, node: &str| graph(&format!("reads '{wire}', and there is no node '{node}'"));
-    // a path of the pipeline, written in the file, is no wire
     assert_eq!(
         fault(&pipeline, "top"),
         nowhere("left/written/frame", "left/written")

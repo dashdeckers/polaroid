@@ -75,7 +75,6 @@ fn a_hole_takes_the_schema_of_its_place_in_polars_expression() {
     // a hole that reads a part, or is under a literal, takes anything
     assert_eq!(schema(&shop, "in_band", "band"), json!({}));
     assert_eq!(schema(&shop, "lifted", "y"), json!({}));
-    // a hole passed on takes the schema of the hole it fills
     assert_eq!(names_of(&shop, "taxed"), ["x"]);
     assert_eq!(
         schema(&shop, "taxed", "x"),

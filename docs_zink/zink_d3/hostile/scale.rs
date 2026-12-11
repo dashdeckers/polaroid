@@ -34,12 +34,10 @@ static LOCALES: [Locale; 12] = [
 
 fn domain(rng: &mut Rng) -> [f64; 2] {
     match rng.below(6) {
-        // Zero-width.
         0 => {
             let v = rng.f64();
             [v, v]
         }
-        // Reversed or ordinary.
         1 => [rng.plain(), rng.plain()],
         _ => [rng.f64(), rng.f64()],
     }

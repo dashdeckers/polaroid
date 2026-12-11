@@ -1,4 +1,5 @@
-//! Python's defaults of the options, and a table of them beside Rust's own for an upgrade.
+//! Python's defaults of the options: what a node gets for what it leaves out, and what the
+//! schema shows.
 
 use std::path::Path;
 

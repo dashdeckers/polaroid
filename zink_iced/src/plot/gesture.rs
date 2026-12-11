@@ -1,12 +1,12 @@
 //! [`Gesture`]: the active drag or wheel gesture, its [`Track`]s (one per
 //! handle it rescales) and the layout it holds.
 //!
-//! Each pointer is fed to every track's core `Zoom`, with the pointer
+//! Each pointer is fed to every track's `zink_d3` `Zoom`, with the pointer
 //! relative to the gesture panel's held plot area and the track's
 //! transform since the gesture began. An x track reads (k, x) of the
 //! result, and a y track reads (k, y). A track's scale is its scale at the
 //! start rescaled by that transform, through the figure scale's pixel
-//! operations (core's `rescale_x` and `rescale_y` semantics). For every
+//! operations (`zink_d3`'s `rescale_x` and `rescale_y` semantics). For every
 //! output position p of the start scale, the new scale shows the same
 //! value at p · k + offset. Transforms accumulate from the start, never
 //! step to step, so rounding does not compound. A step the scale rejects
@@ -240,8 +240,7 @@ impl Track {
         let scale = rescale(&*self.start, range, k, offset, anchor)?;
         self.applied = (k, offset);
         self.anchor = anchor;
-        // The transform in shares of the range, where x runs from 0 to the
-        // width and y from the height to 0.
+        // In shares of the range, x runs from 0 to the width and y from the height to 0.
         let shares = match self.along {
             Along::X => Affine1::new(k, offset / width),
             Along::Y => Affine1::new(k, 1.0 - k - offset / height),
@@ -548,8 +547,7 @@ mod tests {
             g.feed(Pointer::Moved { x: 160.0, y: 100.0 }, &mut domains)
                 .is_empty()
         );
-        // 30 px down over 300 px of [0, 10]. The content follows, so the
-        // domain moves up by one unit.
+        // 30 px down over 300 px of [0, 10]: the content follows, so the domain moves up by one.
         let moved = domain(&g.feed(Pointer::Moved { x: 160.0, y: 130.0 }, &mut domains));
         assert!((moved[0] - 1.0).abs() < 1e-12 && (moved[1] - 11.0).abs() < 1e-12);
     }

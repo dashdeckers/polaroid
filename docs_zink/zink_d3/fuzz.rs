@@ -3,7 +3,7 @@
 //! with the axis's minor ticks and labels of each tick set, from a fixed
 //! seed, under a 60 s timeout. It runs 2,000 cases by default and 20,000
 //! with `ZINK_FUZZ=1`, in release
-//! (`cargo test --release -p zink_d3 --test main fuzz`).
+//! (`cargo test --release -p zink_d3 --test zink_d3 fuzz`).
 
 use std::sync::mpsc;
 use std::thread;

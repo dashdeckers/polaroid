@@ -1,5 +1,5 @@
-//! [`Slot`]: one cell of the widget's partition, the image it shows, the
-//! generation that image was rendered for and the render it waits for.
+//! [`Slot`]: one image the widget shows (a run of gutter cells, a tile or an
+//! overlay), the generation it was rendered for and the render it waits for.
 
 use std::ops::Range;
 
@@ -11,7 +11,7 @@ use zink_list::kurbo::Rect;
 use crate::plot::BAND_BYTES;
 use crate::plot::preview::{Affine1, Basis};
 
-/// One cell of the partition: its device rect and current content hash,
+/// One image the widget shows: its device rect and current content hash,
 /// what it shows and the render it waits for.
 pub(crate) struct Slot {
     /// The rect in device px [x0, y0, x1, y1], relative to the widget's
@@ -34,7 +34,7 @@ struct Shown {
     hash: u64,
     /// Whether the image is not yet reported as drawn for the first time.
     fresh: bool,
-    /// For a plot-area cell, the view of the handle leading each axis when
+    /// For a plot-area tile, the view of the handle leading each axis when
     /// the image was planned.
     view: [Option<Basis>; 2],
 }
@@ -545,8 +545,7 @@ mod tests {
     fn bands_stay_under_the_limit() {
         let one = bands([0, 0, 300, 200]);
         assert_eq!((one.len(), one[0].clone()), (1, 0..200));
-        // Rows that divide the limit evenly, an image of exactly the limit,
-        // and one row of a very wide cell.
+        // Rows that divide the limit, an image of exactly the limit, one row of a wide cell.
         for rect in [
             [0, 0, 1024, 512],
             [0, 0, 1024, 513],
@@ -583,17 +582,14 @@ mod tests {
         assert_eq!(origin, 15);
         let bounds = slot([0, 0, 30, 30]).bounds(&(0..30), [origin, 0], k);
         assert_eq!(bounds.x, 10.0);
-        // Back in device px, wgpu adds 0.001 and rounds, and the software
-        // renderer draws at the product itself.
+        // wgpu adds 0.001 and rounds; the software renderer draws at the product itself.
         assert_eq!(bounds.x * k, 15.0);
         assert_eq!((bounds.x * k + 0.001).round(), 15.0);
     }
 
     #[test]
     fn device_positions_come_back_within_a_thousandth_of_a_pixel() {
-        // The f32 round-off of dividing by the factor, which wgpu's 0.001
-        // absorbs and the software renderer shows as under 1/255 of an
-        // edge pixel's coverage.
+        // wgpu's 0.001 absorbs the f32 round-off; software shows it as under 1/255 coverage.
         for k in [
             1.0_f32, 1.25, 1.5, 1.75, 2.0, 3.0,
         ] {

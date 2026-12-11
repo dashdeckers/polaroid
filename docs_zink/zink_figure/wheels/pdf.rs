@@ -39,8 +39,7 @@ fn words(text: &str) -> String {
 
 #[test]
 fn wheels_pdf() {
-    // Tile scores measured with text and with outlined glyphs; the text's
-    // are bound by poppler's glyph placement.
+    // Measured with text and with outlined glyphs; text is bound by poppler's glyph placement.
     for (name, fig, [text_score, outlined_score]) in [
         ("wheels", wheel_figure(false), [0.0756, 0.0204]),
         (

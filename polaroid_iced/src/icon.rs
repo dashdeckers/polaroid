@@ -61,8 +61,7 @@ impl<Message> Program<Message> for Drawn<'_> {
         };
         let (left, top) = reach(f32::min, f32::INFINITY);
         let (right, bottom) = reach(f32::max, f32::NEG_INFINITY);
-        // a point less than its room and on half points, so that a line of one point lies on
-        // whole pixels and within its room
+        // a point less than its room and on half points, so a thin line lies on whole pixels
         let scale = most
             .min((bounds.width - 1.0) / (right - left))
             .min((bounds.height - 1.0) / (bottom - top));

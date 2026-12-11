@@ -1,4 +1,4 @@
-//! The capability traits for core's band scales: positions, no gestures,
+//! The capability traits for `zink_d3`'s band scales: positions, no gestures,
 //! and the domain they were built with.
 
 use std::any::Any;

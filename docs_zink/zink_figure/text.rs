@@ -752,8 +752,7 @@ fn begin_runs_often_without_typst_failing() {
 fn one_document_per_batch_costs_less_than_one_per_label() {
     use std::time::Instant;
 
-    // Tick labels from `base` on; each arm shapes its own strings, so
-    // neither reuses what typst memoized for the other.
+    // Each arm shapes its own strings, so neither reuses what typst memoized for the other.
     let ticks = |base: f64| {
         let labels: Vec<Text> = (0..40)
             .map(|i| format!("{:.1}", base + 37.0 * f64::from(i)).into())

@@ -45,7 +45,8 @@ use crate::value::Value;
 /// A figure, and the scales of numbers on its horizontal and on its vertical axes.
 pub(crate) type Drawn = (Figure<'static>, [Vec<ScaleRef<AnyContinuous>>; 2]);
 
-/// The room for vertical tick labels, in widths of the digit 0, the same on a screen and in a file.
+/// The room every labelled vertical axis keeps past its tick labels, in widths of the digit 0,
+/// the same on a screen and in a file.
 const ROOM: f64 = 2.0;
 
 /// Returns the figure of each row of `rows` over an input of `schema`, `plot` judged first.

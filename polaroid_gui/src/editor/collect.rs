@@ -102,8 +102,7 @@ impl Editor {
             .filter_map(|output| output.path.clone())
             .filter(|frame| !stopped.contains(&frame.node))
             .collect();
-        // each kept plot is asked with them, less its pictures: one that is only read by a
-        // frame asked would be collected whole, every row of it drawn
+        // a kept plot only read by a frame asked would be collected whole, every row of it drawn
         let plots = self
             .document
             .keep
@@ -172,7 +171,6 @@ fn stopped(
         let at = node(document, known, &path.into());
         at.is_some_and(|node| node.ui["stopped"] == true)
     };
-    // the node at a path, and each group card it is under
     let out = |path: &str| {
         let ends = iter::once(path.len()).chain(
             path.match_indices('/')

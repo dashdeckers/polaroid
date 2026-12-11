@@ -58,7 +58,7 @@ pub fn heatmap(grid: Grid) -> Heatmap {
 
 impl Heatmap {
     /// The color scheme the values map onto, low to high. It is viridis by
-    /// default, and may be any of core's sequential schemes
+    /// default, and may be any of `zink_palette`'s sequential schemes
     /// (`zink_palette::magma`, `zink_palette::blues`, …) or a function of your own over
     /// [0, 1].
     ///

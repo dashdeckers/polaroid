@@ -160,7 +160,6 @@ fn a_fault_of_a_name_is_at_the_arg_that_has_it() {
     shop.expressions
         .shift_remove("rate");
     assert_eq!(at(&shop, &priced(&["gross"])), fault("/exprs/0"));
-    // of several faults, the first is returned
     let both = json!({ "exprs": [expr("first"), expr("second")] });
     assert_eq!(
         at(&shop, &node("with_columns", both, json!({}))),

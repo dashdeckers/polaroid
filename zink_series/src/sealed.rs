@@ -1,8 +1,8 @@
-//! Supertraits that close this module's public traits to outside
+//! Supertraits that close this crate's public traits to outside
 //! implementations.
 
-/// Closes [`series::Data`](crate::Data).
+/// Closes [`Data`](crate::Data).
 pub trait Data<'a, X, Y> {}
 
-/// Closes [`series::Coordinate`](crate::Coordinate).
+/// Closes [`Coordinate`](crate::Coordinate).
 pub trait Coordinate {}

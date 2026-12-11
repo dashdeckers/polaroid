@@ -60,7 +60,6 @@ where
                 });
             slot.at = at;
         }
-        // a card that is no longer given is forgotten
         state
             .slots
             .retain(|key, slot| {

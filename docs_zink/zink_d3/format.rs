@@ -1,7 +1,8 @@
 //! Number formats under the neutral locale, d3's `EN_US`, de-DE and fr-FR
 //! built with `Locale::new`, and the bundled locales against d3-format
-//! 3.1.2's tables and its own output (`tests/fixtures/format_locales.json`,
-//! written with the tables).
+//! 3.1.2's tables and its own output
+//! (`docs_zink/zink_d3/fixtures/format_locales.json`, written with the
+//! tables).
 
 use std::borrow::Cow;
 
@@ -523,8 +524,7 @@ fn literal_check_agrees_with_parser() {
 
 #[test]
 fn degenerate_values_under_the_tables_match_d3() {
-    // d3-format 3.1.2's formatLocale over the same JSON tables, computed in
-    // JavaScript, except for one row.
+    // d3-format 3.1.2's formatLocale over the same JSON tables, except for one row.
     let ar = from_json(table!("ar-001"));
     let in_ = from_json(table!("en-IN"));
     let rows: [(&Locale, &str, f64, &str); 17] = [
@@ -550,8 +550,7 @@ fn degenerate_values_under_the_tables_match_d3() {
             "−00\u{a0}000\u{a0}000\u{a0}001\u{a0}234,5",
         ),
         (&Locale::RU_RU, ".2s", 1e-30, "0,000001y"),
-        // d3's toFixed switches to "1e+21円" here; zink_d3 writes no
-        // exponent notation that JavaScript's printing adds.
+        // d3's toFixed switches to "1e+21円" here; zink_d3 writes no exponent notation.
         (
             &Locale::JA_JP,
             "$,.0f",

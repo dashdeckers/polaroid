@@ -54,13 +54,14 @@ use crate::theme::Theme;
 /// entry per key of the domain, in domain order: a swatch in the key's
 /// color beside the key's `Display` text. Each key's swatch stands for the
 /// figure's marks drawn in its color. It is a square when one of them is
-/// an area, ribbon, bar, histogram, density or rectangle, hatched as the
-/// first hatched one is. Otherwise it is a line when one is a line, dashed
-/// by the first on and off lengths of its dash, or else a dot for dots. A
-/// key no mark uses gets a square. [`glyph`](Legend::glyph) sets one
-/// swatch for every key. A figure-slot legend that facets sharing scales
-/// bring once ([`Figure::facet`](crate::Figure::facet)) lists the keys of
-/// every facet's palette, each once, in the order first seen.
+/// an area, ribbon, bar, histogram, density, span or rectangle, hatched as
+/// the first hatched one is. Otherwise it is a line when one is a line,
+/// dashed by the first on and off lengths of its dash, or else a dot (or
+/// the dots' symbol) for dots. A key no mark uses gets a square.
+/// [`glyph`](Legend::glyph) sets one swatch for every key. A figure-slot
+/// legend that facets sharing scales bring once
+/// ([`Figure::facet`](crate::Figure::facet)) lists the keys of every
+/// facet's palette, each once, in the order first seen.
 ///
 /// ```
 /// use zink_d3::scale;
@@ -143,8 +144,8 @@ impl<K> Legend<K> {
         }
     }
 
-    /// What every entry shows in its key's color, a square, a dot or a
-    /// line, in place of the swatch of the key's marks.
+    /// What every entry shows in its key's color, a square, a dot, a symbol
+    /// or a line, in place of the swatch of the key's marks.
     #[must_use]
     pub fn glyph(
         self,
@@ -157,10 +158,11 @@ impl<K> Legend<K> {
     }
 
     /// The entries' text size in px (typst's `pt`), as matplotlib's
-    /// `legend(prop={"size": …})`; by default the tick-label size, 11 pt.
-    /// The legend's spacing is in em of this size, as matplotlib's is in
-    /// its font size; the title keeps its own. A size that is not finite
-    /// and positive leaves it as it was.
+    /// `legend(prop={"size": …})`; by default the tick-label size, 11 of
+    /// the theme's pt (14.67 px at `Context::Notebook`). The legend's
+    /// spacing is in em of this size, as matplotlib's is in its font size;
+    /// the title keeps its own. A size that is not finite and positive
+    /// leaves it as it was.
     ///
     /// ```
     /// use zink_d3::scale;
@@ -326,8 +328,7 @@ where
                     .glyph
                     .or_else(|| resolved.glyph(index, is))
                     .unwrap_or_default();
-                // A square repeats the most opaque fill of its marks, a line
-                // the most opaque of its lines.
+                // A square repeats its marks' most opaque fill, a line its most opaque line.
                 let shown = |c: Rgb| match glyph {
                     Swatch::Square | Swatch::Line { .. } => {
                         c.with_opacity(resolved.opacity(index, is, glyph, c.opacity))

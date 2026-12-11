@@ -132,7 +132,8 @@ pub enum Figures {
 #[derive(Clone, Default, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ColourAxis {
-    /// The title of the bar; the name of the hue's column if left out.
+    /// The title of the bar; if left out, the panel's title for a panel's own bar, else the name
+    /// of the hue's column.
     #[serde(default)]
     pub label: Option<String>,
     /// The two ends of the ramp; every number of the frame if left out.

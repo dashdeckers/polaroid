@@ -62,12 +62,11 @@ fn only_the_cards_in_view_are_built_and_one_more_when_a_pan_brings_it_in() {
     // six columns and four rows of the grid reach into a window of 800 by 600
     assert_eq!(built.get(), 24);
 
-    // a pan that brings nothing in builds nothing
     built.set(0);
     drag(&mut simulator, (120.0, 120.0), &[(110.0, 120.0)], true);
     assert_eq!(built.get(), 0);
 
-    // one that brings a row in builds the cards in view again, the new ones among them
+    // a pan that brings a row in builds the cards in view again, the new ones among them
     drag(&mut simulator, (120.0, 120.0), &[(120.0, 60.0)], true);
     assert_eq!(built.get(), 30);
     let mut is_built = |label: &str| {
@@ -157,7 +156,6 @@ fn a_drag_goes_on_through_a_view_built_in_its_middle() {
 
     // an answer arrives: the window builds its view again, with the card where the file has it
     let mut simulator = simulator.rebuild(scene(0..2, &built));
-    // and the card is still under the cursor, where it was dragged to
     assert_eq!(label(&mut simulator), given + 40.0);
     let position = Point::new(120.0, 90.0);
     simulator.point_at(position);
@@ -303,7 +301,6 @@ fn the_wheel_zooms_about_the_cursor_and_pans_while_ctrl_is_held() {
             .collect::<Vec<_>>()
     };
 
-    // what is under the cursor stays under it
     let held = Point::new(200.0, 100.0);
     simulator.point_at(held);
     simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 1.0 });
@@ -319,7 +316,6 @@ fn the_wheel_zooms_about_the_cursor_and_pans_while_ctrl_is_held() {
             < 0.01
     );
 
-    // with Ctrl the wheel pans down, and across with Shift too
     for (held, pan) in [
         (Modifiers::CTRL, Vector::new(0.0, 40.0)),
         (Modifiers::CTRL | Modifiers::SHIFT, Vector::new(40.0, 0.0)),
@@ -344,7 +340,6 @@ fn the_view_is_told_once_it_has_lain_still_with_no_hand_on_it() {
     let start = now();
     let short = Duration::from_millis(100);
 
-    // while the background is held, however long, nothing is told
     drag(&mut simulator, (120.0, 120.0), &[(150.0, 160.0)], false);
     simulator.simulate([
         frame(start),
@@ -408,14 +403,13 @@ fn a_card_is_drawn_where_the_view_puts_it_as_large_as_it_is_zoomed() -> Result {
     assert!(is_alike(drawn.at(150.0, 150.0), paper));
     assert!(is_alike(drawn.at(90.0, 150.0), window) && is_alike(drawn.at(210.0, 150.0), window));
 
-    // zoomed about the window's corner by three steps, it lies and is 1.331 times as far
+    // zoomed about the window's corner by three steps, it is 1.331 times as far and as large
     simulator.point_at(Point::ORIGIN);
     simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 3.0 });
     let drawn = shot(&mut simulator, &theme, "board-zoomed")?;
     assert!(is_alike(drawn.at(120.0, 200.0), window) && is_alike(drawn.at(140.0, 200.0), paper));
     assert!(is_alike(drawn.at(260.0, 200.0), paper) && is_alike(drawn.at(275.0, 200.0), window));
 
-    // and panned, it is that much further
     drag(&mut simulator, (20.0, 20.0), &[(120.0, 70.0)], true);
     let drawn = shot(&mut simulator, &theme, "board-panned")?;
     assert!(is_alike(drawn.at(220.0, 250.0), window) && is_alike(drawn.at(240.0, 250.0), paper));
@@ -433,13 +427,11 @@ fn what_a_card_opens_is_panned_and_zoomed_with_it() {
             .boxed()
     });
     let mut simulator = simulator(picking);
-    // panned by a drag of the background, then zoomed about the window's corner
     drag(&mut simulator, (20.0, 20.0), &[(70.0, 50.0)], true);
     simulator.point_at(Point::ORIGIN);
     simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 3.0 });
     let zoom = 1.1_f32.powi(3);
 
-    // the list is found where the view draws it, and so is what it opens
     simulator
         .click("kind")
         .expect("the card has a list");
@@ -447,8 +439,7 @@ fn what_a_card_opens_is_panned_and_zoomed_with_it() {
         .find("select")
         .expect("the list is open")
         .bounds();
-    // as far from the window's corner as the pan has moved its card: below its list, the first
-    // option and then this one
+    // as far from the corner as the pan moved its card: below its list, the first option, then this
     let list = Point::new(bounds.x + 50.0, bounds.y + bounds.height + 30.0);
     let below = Point::new(list.x * zoom, list.y * zoom + option.height);
     assert!(
@@ -497,7 +488,6 @@ fn a_board_asked_to_fit_shows_all_its_cards_in_its_middle() {
     let mut simulator = simulator(scene(0..300, &built));
     built.set(0);
     simulator.operate(&mut polaroid_iced::board::fit("board"));
-    // every card is in view now, and built
     assert_eq!(built.get(), 300);
 
     let start = now();

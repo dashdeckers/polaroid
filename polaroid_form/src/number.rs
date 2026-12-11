@@ -67,7 +67,8 @@ impl Number {
         low.or(high)
     }
 
-    /// Returns nought as the field writes it, or the least its bounds allow where nought is out.
+    /// Returns nought as the field writes it, or the nearest number its bounds allow where nought
+    /// is out.
     pub fn start(&self) -> Json {
         self.writes(self.moved(0.0, 0.0, self.step_from(1.0)), 0.into())
     }

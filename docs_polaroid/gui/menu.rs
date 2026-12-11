@@ -60,7 +60,6 @@ fn a_right_press_on_the_background_opens_the_menu_and_a_block_picked_is_added_wh
     let (mut editor, _) = opened(named())?;
     picked(&mut editor, 0.0, &[&SELECT[..], &[Named::Enter]].concat())?;
     assert_eq!(last(&editor), Some(("select_1", "select", AMONG)));
-    // what the menu puts on the canvas is selected, and it alone
     let cards = &editor.shown().cards;
     let selected: Vec<_> = editor
         .selected()

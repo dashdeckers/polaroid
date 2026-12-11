@@ -178,7 +178,6 @@ fn the_bytes_of_a_picture_travel_beside_their_answer_as_they_are() -> Result {
     );
     assert_eq!(drawn, picture(Ok(vec![0, 255, 7]))?);
     assert_eq!(receive::<Answer>(&mut wire.as_slice())?, Some(drawn));
-    // a row that cannot be drawn says why in the head, and nothing follows it
     let refused = picture(Err("no rows".to_owned()))?;
     let wire = sent(refused.clone())?;
     assert_eq!(receive::<Answer>(&mut wire.as_slice())?, Some(refused));

@@ -30,7 +30,8 @@ pub struct View {
     pub(super) modifiers: Modifiers,
     /// The rows it asked for last, which it does not ask for again.
     pub(super) asked: Range<usize>,
-    /// How wide the numbers of the rows are, measured for this many rows.
+    /// How wide the numbers of the rows are, beside one more than the count of rows they were
+    /// measured for, so that the default of 0 is never taken as measured.
     pub(super) gutter: Cell<(usize, f32)>,
 }
 

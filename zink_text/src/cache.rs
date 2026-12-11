@@ -7,8 +7,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::{Error, Fonts, Key, Shaped, batch};
 
-/// Entries unused for this many generations are dropped, and so are
-/// comemo's results unused for this many evictions. An eviction runs once
+/// Entries unused for more than this many generations are dropped, and so
+/// are comemo's results unused for this many evictions. An eviction runs once
 /// per this many [`Cache::begin`] calls in the process.
 const MAX_AGE: u64 = 32;
 
@@ -17,7 +17,7 @@ static DRAWS: AtomicU64 = AtomicU64::new(0);
 
 /// Shaped labels by key, owned by the caller: a figure's cache, or a
 /// widget's tree state. Each figure draw starts a generation; labels
-/// unused for 32 generations are dropped, so a long pan does not grow the
+/// unused for more than 32 generations are dropped, so a long pan does not grow the
 /// cache without bound. A label typst rejects is cached as its error.
 #[derive(Debug)]
 pub struct Cache {
@@ -74,7 +74,7 @@ impl Cache {
     }
 
     /// Starts a figure draw: the generation advances and entries unused
-    /// for 32 generations are dropped. Every 32nd call in the process runs
+    /// for more than 32 generations are dropped. Every 32nd call in the process runs
     /// `typst::comemo::evict(32)`, which ages typst's process-wide memo
     /// cache and drops results unused for 32 evictions. The cadence counts
     /// the calls of every cache, so with two widgets, or a widget beside

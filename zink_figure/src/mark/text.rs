@@ -205,10 +205,10 @@ impl<X: Position, Y: Position> Note<X, Y> {
     ///
     /// With [`Avoid::Step`], a note whose box comes within 1 px of an
     /// earlier one moves up or down by its height plus 2 px, as often as
-    /// it takes and at most four times, to the nearest free place inside
-    /// the plot area. A note that finds none stays where it was put. With
-    /// [`Avoid::Drop`] it is not drawn. Marks draw in insertion order, so
-    /// the notes added first keep their places.
+    /// it takes and at most four steps each way, to the nearest free place
+    /// inside the plot area. A note that finds none stays where it was put.
+    /// With [`Avoid::Drop`] it is not drawn. Marks draw in insertion order,
+    /// so the notes added first keep their places.
     ///
     /// ```
     /// use zink_d3::scale;

@@ -30,7 +30,8 @@ pub struct Panel {
     /// The title over the panel, one value a figure; a faceted panel is titled by its facets.
     #[serde(default)]
     pub title: Option<Expr>,
-    /// The colour bar of a hue of numbers in this panel alone: its own ramp, ends and title.
+    /// The colour bar of a hue of numbers in this panel alone: its own ends, kind, title and
+    /// format; its colours are the plot's `ramp`.
     #[serde(default)]
     pub colour_axis: Option<ColourAxis>,
     /// The facets of one x scale, as seaborn's `sharex`; all if left out.
@@ -44,7 +45,8 @@ pub struct Panel {
 /// One axis: its label, its ends, its kind, how it fits, how its ticks are written.
 #[derive(Clone, Default, PartialEq, Deserialize, JsonSchema)]
 pub struct Axis {
-    /// The label; the name of the first column on the axis if left out.
+    /// The label; if left out, the name of the column on the axis of the first line or dots
+    /// layer, else of the first layer.
     #[serde(default)]
     pub label: Option<String>,
     /// The two ends, each a number or one value a figure; it fits what is drawn if left out.

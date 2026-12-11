@@ -229,11 +229,7 @@ fn drag(
 
 #[test]
 fn unchanged_panels_are_kept() {
-    // A drag over the left panel pans its own x. The right panel, its
-    // tiles and the gutter cells that show only its axes render nothing.
-    // Neither does the left area, whose entering column of the ring waits
-    // for the drag to end. The release's frame, with the layout settled, is
-    // sharp.
+    // Even the left area renders nothing: its entering ring column waits for the release.
     let k = 1.0;
     let (tx, rx) = mpsc::channel();
     let probe = Probe::new(clock, tx);
@@ -306,11 +302,7 @@ fn unchanged_panels_are_kept() {
 
 #[test]
 fn style_change_during_a_pan_re_renders() {
-    // A drag by whole pixels translates the tiles. When the figure comes
-    // back with another color mid-drag, its positions moved but its style
-    // hash changed too. So every tile of the area that shows renders, and
-    // the frame is the new color's at the snapped domain. The ring renders
-    // once the drag ends.
+    // The new color changes the style hash, so every shown tile renders despite the shift.
     let blue = Rgb::new(30.0, 60.0, 140.0);
     let red = Rgb::new(200.0, 30.0, 30.0);
     for k in [1.0_f32, 2.0] {
@@ -393,11 +385,7 @@ fn style_change_during_a_pan_re_renders() {
 
 #[test]
 fn visible_y_refit_during_a_pan_re_renders() {
-    // A drag by whole pixels moves x, and the y handle, fitted to what x
-    // shows, grows to the data entering on the right in the same refresh.
-    // The views say translation but the scales do not, so every tile of
-    // the area that shows renders at once (the ring once the drag ends),
-    // and the frame is the refitted figure.
+    // The views say translation but the refitted y scale does not: every shown tile renders.
     let (x, drag_px) = ([0.0, 50.0], -37.0_f32);
     for k in [1.0_f32, 2.0] {
         let (tx, rx) = mpsc::channel();
@@ -422,8 +410,7 @@ fn visible_y_refit_during_a_pan_re_renders() {
         let to = Point::new(from.x + drag_px, from.y);
         let (samples, shot) = drag(&mut harness, &rx, (from, to), t0);
         let rendered = tiles::tiles(&samples).len();
-        // What the widget resolves: the first view, then the panned x,
-        // through one cache that remembers y's fit.
+        // One cache across both views, as the widget keeps, remembers y's fit.
         let logical = kurbo::Size::new(f64::from(size.width), f64::from(size.height));
         let target = Target::Screen {
             scale: f64::from(k),
@@ -474,10 +461,7 @@ fn visible_y_refit_during_a_pan_re_renders() {
 
 #[test]
 fn gutters_merge_into_fewer_images() {
-    // The two panels' partition: three columns and rows of cells around
-    // two plot areas. The cells beside and under each area that its axes'
-    // labels reach into merge along their row, so fewer images render than
-    // there are gutter cells, and the frame is the PNG's.
+    // Gutter cells that an area's axis labels reach into merge along their row.
     for k in [1.0_f32, 1.25, 2.0] {
         let (tx, rx) = mpsc::channel();
         let probe = Probe::new(clock, tx);
@@ -516,8 +500,7 @@ fn gutters_merge_into_fewer_images() {
             .iter()
             .filter(|cell| !inside(cell.rect))
             .count();
-        // A gutter run reports its first cell; an overlay, the plot-area
-        // cell holding its corner.
+        // A gutter run reports its first cell; an overlay, the plot-area cell at its corner.
         let runs = targets(&samples)
             .iter()
             .filter(|t| match t {
@@ -538,9 +521,7 @@ fn gutters_merge_into_fewer_images() {
 
 #[test]
 fn verify_finds_translated_tiles_exact() {
-    // Under Caching::Verify every tile a drag translates is rendered again
-    // at its key and compared: a whole-pixel translation renders the same
-    // pixels, so no mismatch is reported at 1 or 2.
+    // Verify re-renders each translated tile; a whole-pixel shift gives the same pixels.
     let blue = Rgb::new(30.0, 60.0, 140.0);
     for k in [1.0_f32, 2.0] {
         let (tx, rx) = mpsc::channel();

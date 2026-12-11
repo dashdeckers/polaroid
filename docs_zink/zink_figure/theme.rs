@@ -178,8 +178,7 @@ fn theme_contexts_and_the_font_scale_size_the_drawn_text_and_lines() {
     let (notebook, _) = drawn(Theme::default());
     let (talk, _) = drawn(Theme::seaborn(Style::Ticks, Context::Talk));
     let (scaled, _) = drawn(Theme::default().font_scale(1.1));
-    // Tick labels: 11 pt at notebook, 11 × 1.5 = 16.5 pt = 22 px at talk,
-    // 12.1 pt with a font scale of 1.1.
+    // Tick labels: 11 pt at notebook, 11 × 1.5 = 16.5 pt = 22 px at talk, 12.1 pt scaled by 1.1.
     for (list, px) in [
         (&notebook, 44.0 / 3.0),
         (&talk, 22.0),
@@ -309,8 +308,7 @@ fn whitegrid_draws_one_grid_line_per_major_tick_under_the_marks() {
     let Some(Command::Stroke { path, .. }) = grid.first() else {
         panic!("no grid lines: {grid:?}");
     };
-    // One vertical line per bottom tick, then one horizontal line per left
-    // tick: as many as each axis has labels, at their positions.
+    // One vertical line per bottom tick, then one horizontal line per left tick.
     let lines: Vec<_> = path
         .segments()
         .collect();
@@ -345,7 +343,6 @@ fn whitegrid_draws_one_grid_line_per_major_tick_under_the_marks() {
         assert_eq!((a.y, a.x, b.x), (b.y, area.x0, area.x1));
     }
     assert!(bottom.len() >= 6 && left.len() >= 7, "{bottom:?} {left:?}");
-    // Grid lines come before the marks.
     let first = |role: u64| {
         list.parts
             .iter()
@@ -383,8 +380,6 @@ fn nice_domains_round_a_linear_handle_to_its_axis_ticks() {
             .get_domain(),
         [0.0, 10.0]
     );
-    // The left axis's count, from its length in the first placement,
-    // rounds alike.
     assert_eq!(
         r.get_scale(y)
             .unwrap()
@@ -435,8 +430,7 @@ fn nice_domains_floor_and_ceil_a_time_handle_to_its_tick_interval() {
         .axis(axis::left(v));
     let size = Size::new(640.0, 480.0);
     let r = fig.resolve(size, &mut cache(), &Held::default(), Target::Vector);
-    // d3's tick interval for 5 ticks over 7 h 24 min is the hour
-    // (d3-scale 4.0.2's `scaleUtc().nice(5)` in JavaScript).
+    // d3-scale 4.0.2's `scaleUtc().nice(5)` over 7 h 24 min steps by the hour.
     let expected = [
         at("2026-10-28T09:00:00Z"),
         at("2026-10-28T17:00:00Z"),

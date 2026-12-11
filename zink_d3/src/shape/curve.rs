@@ -264,8 +264,7 @@ impl State {
             State::CatmullRomOpen(s) => s.area_start(),
             State::Monotone(s) => s.area_start(),
             State::Natural(s) => s.area_start(),
-            // d3's closed curves ignore areaStart and areaEnd, and
-            // `State::area` never holds a bundle.
+            // d3's closed curves ignore areaStart and areaEnd; `State::area` never holds a bundle.
             State::LinearClosed(_)
             | State::BasisClosed(_)
             | State::CardinalClosed(_)

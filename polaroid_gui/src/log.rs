@@ -52,7 +52,6 @@ impl Log {
             .into_iter()
             .map(|line| format!("{seconds:9.3} {line}\n"))
             .collect();
-        // most of what happens is no line, and nothing is looked up or written for it
         if lines.is_empty() {
             return;
         }

@@ -1,7 +1,7 @@
 //! Categorical palettes for [`Theme::palette`](crate::Theme::palette):
-//! core's schemes re-exported, one definition each, and seaborn 0.13.2's
-//! palettes core does not carry, the first ten colors of
-//! `color_palette(name)`.
+//! `zink_palette`'s schemes re-exported, one definition each, and seaborn
+//! 0.13.2's palettes `zink_palette` does not carry, the first ten colors
+//! of `color_palette(name)`.
 
 use zink_d3::color::Rgb;
 pub use zink_palette::{CATEGORY10, COLORBLIND, DEEP, OBSERVABLE10, OKABE_ITO};

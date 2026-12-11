@@ -70,7 +70,6 @@ pub fn view<'a>(
             .collect(),
         (None, false) => vec![folds(&call.written)],
     };
-    // what a line leaves out is laid out at a press
     let more = (call.typed.is_none() && call.leaves).then(|| {
         let more = button(code("…"))
             .padding(0)

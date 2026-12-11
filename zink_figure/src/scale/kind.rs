@@ -29,7 +29,7 @@ pub trait Kind: Scale + Clone {
     );
 
     /// This scale with its domain fitted to `extent` (`None`: no admitted
-    /// data) through core's `scale::Pad`: `margin` of the span per side,
+    /// data) through `zink_d3`'s `scale::Pad`: `margin` of the span per side,
     /// stopped by `sticky` values. Categorical scales keep their domain.
     #[must_use]
     fn fitted(
@@ -43,7 +43,7 @@ pub trait Kind: Scale + Clone {
     /// ticks instead of margins (the theme's `Domains::Nice`). Sticky
     /// values still stop the rounding. The default is
     /// `self.fitted(extent, sticky, 0.0)`, which band, point, ordinal,
-    /// color and binned scales keep. Continuous scales round with core's
+    /// color and binned scales keep. Continuous scales round with `zink_d3`'s
     /// `nice(count)`, and time scales to the tick interval for `count`.
     #[must_use]
     fn niced(
@@ -62,7 +62,7 @@ pub trait Kind: Scale + Clone {
     /// keys and bins, not a span. The scale's `get_domain` gives the domain
     /// as stored (two stops, a diverging scale's three, a piecewise scale's
     /// N, a categorical scale's keys), while this gives only the first and
-    /// last stop. Call it as `Kind::ends(&scale)`, because core's
+    /// last stop. Call it as `Kind::ends(&scale)`, because `zink_d3`'s
     /// [`Ticks::ends`](zink_d3::scale::Ticks::ends) on the same scales
     /// gives the range's ends.
     fn ends(&self) -> Option<[Self::Domain; 2]>;

@@ -40,7 +40,6 @@ fn a_value_is_no_expression_and_is_not_worked_out() {
     // a text where a number is taken is left for the block to refuse
     let label = resolved(&shop, &first(json!({ "$value": "label" })));
     assert_eq!(label, Ok(json!({ "n": "cost" })));
-    // a text at a plain place in an expression is put there as it is
     let renamed = alias(col("price"), "");
     let mut out = node("select", json!({ "exprs": [renamed] }), json!({}));
     out.args["exprs"][0]["Alias"][1] = json!({ "$value": "label" });

@@ -93,8 +93,7 @@ impl Transform for Asinh {
         z.sort_by(f64::total_cmp);
         z.dedup();
         if z.len() < 2 {
-            // Equal steps of a zero-width or subnormal span repeat a value;
-            // each tick is kept once.
+            // Equal steps of a zero-width or subnormal span repeat a value; each is kept once.
             z = linspace(low, high, steps.min(MAX_TICKS));
             z.dedup();
         }

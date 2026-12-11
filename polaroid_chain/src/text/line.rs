@@ -13,7 +13,6 @@ pub fn on_line<'a>(
     is_kept: impl Fn(&Arg) -> bool,
 ) -> (Vec<&'a Arg>, bool) {
     let defaults = method.call(Value::Null);
-    // an input is shown up to the last that is kept, variadic, null or off its default
     let is_set = |input: &Arg| {
         let value = node.pointer(input.at.as_str());
         let is_off = |value: &Value| value.is_null() || value != part(&defaults, &input.at);

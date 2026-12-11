@@ -38,7 +38,6 @@ fn a_file_for_another_version_of_polars_is_refused() -> Result<()> {
 fn an_id_is_refused_in_the_file_and_in_each_group() -> Result<()> {
     let twice = json!({ "nodes": [scan("a"), scan("a")] });
     assert_eq!(refused(twice)?, ["two nodes have the id `a`"]);
-    // in a group, the reason starts with the group
     let inner = json!({ "nodes": [], "groups": { "g": { "nodes": [scan("x/y")] } } });
     assert_eq!(refused(inner)?, ["group `g`: the id `x/y` holds a `/`"]);
     // one id in the file and in a group is no fault

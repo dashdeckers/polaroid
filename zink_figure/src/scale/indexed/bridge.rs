@@ -7,9 +7,10 @@ use crate::thin;
 
 /// What a mark needs to fit and thin `Series` data on this x scale.
 ///
-/// Marks are generic over their x scale, while core's indexed recordings
-/// exist only for x types that are a `series::Coordinate`; generic mark
-/// code cannot name that bound, so the x scale supplies the bridge through
+/// Marks are generic over their x scale, while `zink_series`'s indexed
+/// recordings exist only for x types that are a
+/// `zink_series::Coordinate`; generic mark code cannot name that bound, so
+/// the x scale supplies the bridge through
 /// [`Position::indexed`](crate::scale::Position::indexed). Object-safe.
 pub trait Indexed<D>: crate::sealed::Indexed<D> {
     /// The domain value at output position `px` (the scale's inverse).
@@ -47,11 +48,11 @@ pub trait Indexed<D>: crate::sealed::Indexed<D> {
     ) -> Option<m4::Lines>;
 
     /// For two `Series` views of one recording, a ribbon's `lower` and
-    /// `upper` edge: M4 over both together (core's `Series::m4_joint`), so
-    /// both keep their extremes in every column, through `frame` as
-    /// [`thin`](Indexed::thin). `None` by default, and when either is not a
-    /// `Series` view, they belong to two recordings, or `edges` are not
-    /// valid.
+    /// `upper` edge: M4 over both together (`zink_series`'s
+    /// `Series::m4_joint`), so both keep their extremes in every column,
+    /// through `frame` as [`thin`](Indexed::thin). `None` by default, and
+    /// when either is not a `Series` view, they belong to two recordings,
+    /// or `edges` are not valid.
     fn thin_joint(
         &self,
         _lower: &Points<'_, D, f64>,

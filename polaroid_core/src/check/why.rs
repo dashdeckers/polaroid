@@ -1,4 +1,5 @@
-//! The reasons that more than one step of `check` gives.
+//! The reasons that the steps of `check` give: a wired `input`, a missing node, too many wires, a
+//! faulty read.
 
 use crate::document::Node;
 use crate::id::FrameId;

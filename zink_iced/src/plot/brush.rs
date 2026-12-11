@@ -1,5 +1,5 @@
 //! [`Brush`]: a brush a panel places (`Panel::brush`), as the widget keeps
-//! it across rebuilds of the figure. It holds core's `BrushX` or `BrushY`
+//! it across rebuilds of the figure. It holds `zink_d3`'s `BrushX` or `BrushY`
 //! over the panel's plot area in list px, the scale its selections invert
 //! through, what it selects, and the gesture in progress.
 //!
@@ -11,7 +11,7 @@
 //! domain or, for a brush without a target, its own last selection kept as
 //! a domain. A zoom of either then moves the band at the next refresh.
 //! During a gesture it never does, because the app may not have applied
-//! what the gesture published yet (use case 1's bug).
+//! what the gesture published yet.
 
 mod listener;
 mod machine;
@@ -69,7 +69,7 @@ pub(crate) struct Brush {
     placed: Placed,
     /// Its panel's flat index in the last refresh.
     panel: usize,
-    /// Core's brush; its extent is `extent`.
+    /// `zink_d3`'s brush; its extent is `extent`.
     machine: Machine,
     /// The plot area the machine was made over, in list px.
     extent: Rect,
@@ -344,8 +344,6 @@ impl Brush {
             a: ink.a * OUTLINE_ALPHA,
             ..ink
         };
-        // Top and bottom rows, then the side columns between them, then
-        // the inside.
         let mut quads = vec![([x0, y0, x1, y0 + 1], line)];
         if y1 - y0 > 1 {
             quads.push(([x0, y1 - 1, x1, y1], line));

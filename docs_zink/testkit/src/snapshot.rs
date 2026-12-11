@@ -15,7 +15,7 @@ pub struct Store {
 
 impl Store {
     /// References under `dir` (callers pass
-    /// `concat!(env!("CARGO_MANIFEST_DIR"), "/tests/snapshots")`).
+    /// `concat!(env!("CARGO_MANIFEST_DIR"), "/../docs_zink/<crate>/snapshots")`).
     /// Reads `ZINK_BLESS` once: only the value `1` blesses.
     pub fn new(dir: impl Into<PathBuf>) -> Self {
         let bless = std::env::var_os("ZINK_BLESS").is_some_and(|v| v == "1");

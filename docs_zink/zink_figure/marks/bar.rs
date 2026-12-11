@@ -133,7 +133,6 @@ fn span_bars_hold_an_end_at_zero_so_stacks_stand_on_the_axis() {
         .unwrap()
         .get_domain();
     assert!(close(domain, [-2.25, 3.25]), "{domain:?}");
-    // Horizontal spans hold 0 along x.
     let mut fig = Figure::new();
     let x = fig.fit(scale::linear());
     let y = fig.scale(scale::band(["a"]));

@@ -98,7 +98,7 @@ pub(crate) trait Draw<'a>: 'a {
         count: usize,
     ) -> Vec<Option<f64>>;
 
-    /// The positions of core's minor ticks for about `count` ticks
+    /// The positions of `zink_d3`'s minor ticks for about `count` ticks
     /// ([`Ticks::minor`]) along a panel `length` px long, placed as
     /// [`positions`](Draw::positions) places ticks. Positions that are not
     /// finite are left out. Empty unless the axis has `.minor(true)`.
@@ -313,8 +313,7 @@ where
         {
             return positions;
         }
-        // Keys chosen by `.values`: their places among the scale's own
-        // ticks, which for band and point scales are the domain's keys.
+        // Keys chosen by `.values`, placed among the scale's own ticks (a band's are its keys).
         let place = |key| Position::position(scale, key).map(f64::to_bits);
         let full = scale.tick_set(count);
         let mut at = HashMap::new();
@@ -421,8 +420,7 @@ where
             let t = unit(pixel.unsigned_abs()).round(t, time.get_zone())?;
             return Some(time.tick_label(t, locale.get_time()));
         }
-        // A log scale leaves some values unlabeled at the axis's count; at
-        // any count it labels them all.
+        // A log scale leaves some values unlabeled at the axis's count; at any count it labels all.
         let step = ranged
             .tick_set(count)
             .get_step()

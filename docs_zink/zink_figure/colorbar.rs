@@ -236,8 +236,7 @@ fn a_right_colorbar_spans_the_plot_area_its_labels_outside_it() {
     assert_eq!((image.width, image.height), (1, 256));
     assert!(close(bar.y0, area.y0) && close(bar.y1, area.y1));
     assert!((bar.width() - EM).abs() < 1e-9);
-    // Labels start a tick and a tick pad right of the bar; the widest ends
-    // at the canvas padding, so the slot takes exactly what it holds.
+    // Labels start a tick and a tick pad right of the bar; the widest ends at the canvas padding.
     let ends: Vec<[f64; 2]> = runs(cb)
         .iter()
         .map(|r| span(r))
@@ -333,8 +332,7 @@ fn a_side_colorbar_spans_every_row_beside_it() {
     let cb = slotted(&list, 0);
     let bar = strip(cb);
     assert!(close(bar.y0, areas[0].y0) && close(bar.y1, areas[1].y1));
-    // Labels end a tick and a tick pad left of the bar; the title is turned
-    // a quarter counter-clockwise past them, centered on the bar.
+    // Labels end a tick and a tick pad left of the bar; the turned title is centered past them.
     let all = runs(cb);
     let (title, labels) = all
         .split_last()
@@ -356,9 +354,7 @@ fn a_side_colorbar_spans_every_row_beside_it() {
 
 #[test]
 fn vertical_titles_read_bottom_to_top_on_either_side() {
-    // A right axis's title and a right colorbar's, as matplotlib draws
-    // every vertical label: a quarter turn counter-clockwise (the run's
-    // x axis points up the page), past the labels it titles.
+    // Every vertical title turns a quarter counter-clockwise: the run's x axis points up the page.
     let mut fig = Figure::new();
     let y = fig.scale(scale::linear().domain([0.0, 10.0]));
     let heat = fig.scale(scale::sequential([0.0, 80.0], zink_palette::viridis));
@@ -380,9 +376,6 @@ fn vertical_titles_read_bottom_to_top_on_either_side() {
         let t = title(text);
         assert!(t[1] < -0.99 && t[2] > 0.99, "{text}: {t:?}");
     }
-    // The right axis's title lies right of its labels, its ascenders (its
-    // ink above the baseline, left of the run's origin) toward them; the
-    // left one's left of the plot area.
     let id = part::Id::new(4 << 56 | 1);
     let axis = list
         .parts
@@ -400,6 +393,7 @@ fn vertical_titles_read_bottom_to_top_on_either_side() {
         .map(|r| span(r)[1])
         .fold(f64::NEG_INFINITY, f64::max);
     let [right, left] = [title("right"), title("left")];
+    // A turned run's ascenders lie left of its origin, toward the right axis's labels.
     let ascent = 0.6 * 16.0;
     assert!(right[4] - ascent > rightmost, "{right:?} {rightmost}");
     assert!(left[4] < area.x0, "{left:?}");
@@ -422,8 +416,7 @@ fn an_inset_colorbar_runs_along_the_longer_side_for_40_percent_of_it() {
         .legend(Inset::TopRight, colorbar(heat));
     let (list, area) = vector(&fig);
     let bar = strip(&list.commands);
-    // Wider than tall: a horizontal bar, 40% of the width, ticks below,
-    // framed 0.4 em inside and 0.5 em from the corner.
+    // Wider than tall: a horizontal bar 40% wide, framed 0.4 em in and 0.5 em from the corner.
     assert!((bar.width() - 0.4 * area.width()).abs() < 1e-9);
     assert!((bar.height() - EM).abs() < 1e-9);
     assert!((bar.y0 - (area.y0 + 0.9 * EM)).abs() < 1e-9);
@@ -467,8 +460,7 @@ fn binned_colorbars_draw_a_row_per_bin_and_label_their_edges() {
             "0", "20", "40", "60", "80", "100"
         ]
     );
-    // A threshold scale's three bins are equal; its thresholds sit at 1/3
-    // and 2/3 of the bar.
+    // A threshold scale's three bins are equal: its thresholds sit at 1/3 and 2/3 of the bar.
     let [(far, rows)] = strips(threshold)[..] else {
         panic!("one strip");
     };

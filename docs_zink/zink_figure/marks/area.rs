@@ -250,7 +250,6 @@ fn a_ribbon_of_rows_fits_both_edges_and_draws_upper_then_lower() {
 
 #[test]
 fn a_ribbon_reaching_zero_holds_it_and_stands_on_the_axis() {
-    // A stacked area's first layer: rows from 0.
     let (mut fig, x, y) = fitted();
     fig.panel(0, 0)
         .mark(ribbon(

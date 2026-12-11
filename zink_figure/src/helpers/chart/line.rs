@@ -30,10 +30,11 @@ impl<'a> std::fmt::Debug for Line<'a> {
 /// A line chart of `data` (pairs, two slices or a recording channel, as
 /// [`mark::line`] takes them; a channel thins to M4's points per column).
 /// [`series`](Line::series) adds more series. Each series is a
-/// [`mark::line`] in its key's color on linear x and y scales fitted to
-/// every series. The chart has a bottom and a left axis with minor ticks,
-/// and a legend of lines right of the plot area when there is more than
-/// one series.
+/// [`mark::line`] in its key's color on x and y scales fitted to every
+/// series (linear unless [`x_scale`](Line::x_scale) or
+/// [`y_scale`](Line::y_scale) sets another). The chart has a bottom and a
+/// left axis with minor ticks, and a legend of lines right of the plot
+/// area when there is more than one series.
 ///
 /// The first series' key is "0", pandas' name for an unnamed column, until
 /// [`key`](Line::key) names it. Keys are the legend's labels. The figure's

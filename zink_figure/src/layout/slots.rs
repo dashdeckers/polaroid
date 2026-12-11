@@ -59,8 +59,7 @@ impl Slots {
                 let size = block.size();
                 let near = out[side] + gap;
                 out[side] = near + thickness;
-                // Where the block starts along the side: centered, or with
-                // a colorbar's bar at the extent's start.
+                // Centered along the side, or with a colorbar's bar at the extent's start.
                 let (x, y) = match block.bar() {
                     Some(bar) => (extent.x0 - bar.x0, extent.y0 - bar.y0),
                     None => (center.x - size.width / 2.0, center.y - size.height / 2.0),

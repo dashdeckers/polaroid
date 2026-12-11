@@ -45,7 +45,7 @@ where
 /// Groups `(key, values)` stacked over one set of edges, as matplotlib's
 /// `hist(…, stacked=True)`. The edges come from the union of every group's
 /// finite values (d3's nice bins with Sturges' count by default). Each
-/// group is counted per bin, and the count columns are stacked with core's
+/// group is counted per bin, and the count columns are stacked with `zink_d3`'s
 /// [`shape::stack()`] (the groups in order from the bottom, no offset).
 /// Each group becomes one [`rect`](crate::mark::rect) mark with rows
 /// `([edge_i, edge_{i+1}], [y0, y1])`, filled with `color`'s color for its

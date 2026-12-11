@@ -107,7 +107,6 @@ impl Editor {
                 self.is_collecting &= !is_collected;
                 self.told
                     .take(answer);
-                // a collect says what each frame is, and its rows are asked for a page at a time
                 if is_collected {
                     asks = self.pages();
                 }
@@ -138,12 +137,10 @@ impl Editor {
                     .folds
                     .insert((key, of, turn), is_on);
             }
-            // a chain is drawn on a card and in the sidebar alike, by one choice of a person
             Message::Card(_, card::Message::Chain(message))
             | Message::Sidebar(sidebar::Message::Form(_, card::Message::Chain(message))) => self
                 .chain
                 .update(message),
-            // tags are picked on a card and in the sidebar alike, so what happens to them is one
             Message::Tags(message)
             | Message::Sidebar(sidebar::Message::Tags(message))
             | Message::Card(_, card::Message::Tags(message)) => {
@@ -154,7 +151,6 @@ impl Editor {
                     self.edit(&edit);
                 }
             }
-            // what the cursor carries changes the file only where it is let go
             Message::Carry(message)
             | Message::Card(_, card::Message::Carry(message))
             | Message::Sidebar(sidebar::Message::Form(_, card::Message::Carry(message))) => {

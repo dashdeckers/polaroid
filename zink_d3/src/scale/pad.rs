@@ -11,7 +11,7 @@ const EXPANDER: f64 = 0.05;
 /// flat.
 const TINY: f64 = 1e-15;
 /// How far inside the extent a sticky value still stops the margin,
-/// relative to the span (matplotlib's streamplot tolerance).
+/// as a fraction of the span.
 const STICKY_TOLERANCE: f64 = 1e-5;
 /// The domains tried, in order, when there is no data: matplotlib's
 /// linear start [0, 1], `LogLocator.nonsingular`'s [1, 10] and
@@ -124,8 +124,7 @@ fn fit<T: scale::Transform>(
         transform.inverse(u0),
         transform.inverse(u1),
     ]);
-    // matplotlib's searchsorted: the largest sticky value below x0 + tol and
-    // the smallest at or above x1 − tol.
+    // matplotlib's searchsorted: the largest sticky below x0 + tol, the smallest from x1 − tol.
     let tolerance = STICKY_TOLERANCE * (x1 - x0).abs();
     let low = sticky
         .iter()

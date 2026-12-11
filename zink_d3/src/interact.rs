@@ -34,7 +34,8 @@ pub use zoom::Zoom;
 /// nothing. Modifier changes, wheel steps and double clicks do nothing,
 /// and a drag continues after [`Pointer::Left`].
 ///
-/// A circle at (10, 10) pressed at (12, 13) and dragged (d3's trace G1):
+/// A circle at (10, 10) pressed at (12, 13) and dragged (trace G1 of the
+/// tests taken from d3):
 ///
 /// ```
 /// use zink_d3::interact::drag::Event;

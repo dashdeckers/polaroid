@@ -66,8 +66,7 @@ pub fn form<'a>(
         .fields
         .first()
         .is_some_and(|whole| matches!(whole.control.held(), Control::Object | Control::Tuple));
-    // the value as a whole has a line where something is drawn for it; where only what is left
-    // out of it is offered, that line is the last
+    // where only what is left out of the whole is offered, its line is the last
     let whole = form
         .lines
         .first()

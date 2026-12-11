@@ -35,9 +35,10 @@
 //!
 //! - `fonts` (default): DejaVu Sans, DejaVu Sans Mono and New Computer
 //!   Modern Math from zink_fonts, and the items that use them when the
-//!   app supplies no fonts (`Figure::draw`, `Figure::save_svg`,
-//!   `gif::Writer`). Without it, text is set in the fonts the app gives
-//!   `zink_text::Fonts::with`.
+//!   app supplies no fonts (`Figure::draw`, `Figure::check`,
+//!   `Figure::save_svg`, `Figure::save_png`, `Figure::save_pdf`,
+//!   `cache::Cache::default`, `gif::Writer`). Without it, text is set in
+//!   the fonts the app gives `zink_text::Fonts::with`.
 //! - `png`: `zink_raster` renders a drawing list into pixels and encodes
 //!   them as PNG (`Figure::save_png`).
 //! - `gif`: `png` and animated GIFs (`gif`).
@@ -45,8 +46,7 @@
 //! - `helpers`: one-call charts, statistical charts and subplots
 //!   (`helpers`).
 
-// Builders and pure functions are `#[must_use]`: dropping their result is
-// a bug.
+// Builders and pure functions are `#[must_use]`: dropping their result is a bug.
 #![warn(clippy::must_use_candidate, clippy::return_self_not_must_use)]
 #![warn(missing_debug_implementations)]
 

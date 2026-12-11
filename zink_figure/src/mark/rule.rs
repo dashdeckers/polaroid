@@ -305,8 +305,7 @@ impl<S: Position> Rule<S> {
         &self,
         theme: &Theme,
     ) -> Option<Key> {
-        // Lines align as the label's box: by its start beside a vertical
-        // rule, by where it sits along a horizontal one.
+        // Lines align by their start beside a vertical rule, by their place along a horizontal one.
         let align = match (self.along, self.place) {
             (Along::X, _) | (Along::Y, Place::Start) => anchor::Horizontal::Start,
             (Along::Y, Place::Middle) => anchor::Horizontal::Middle,

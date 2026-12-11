@@ -128,8 +128,7 @@ impl<W: std::io::Write> Writer<W> {
                 height: height as u64,
             });
         }
-        // At most 65,535 by the check above; a side below one px renders
-        // as `zink_raster::Error::Empty` at the first frame.
+        // At most 65,535 by the check above; below one px the first frame fails as empty.
         let mut encoder =
             ::gif::Encoder::new(out, width as u16, height as u16, &[]).map_err(encoding)?;
         encoder

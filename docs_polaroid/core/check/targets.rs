@@ -157,7 +157,7 @@ fn a_writer_that_is_faulty_or_not_wired_or_reads_such_a_node_is_left_out() -> Re
         set(save("next", "out.csv"), "inputs", json!(["open/frame"])),
     ])))?;
     assert_eq!(fault(&pipeline, "sound"), None);
-    // a node that reads a faulty or an unwired node is not sound, so it is left out too
+    // an unwired writer, and one that reads it, is not sound: it is left out and has no fault
     for id in ["open", "short", "next"] {
         assert_eq!(fault(&pipeline, id), None, "{id}");
     }

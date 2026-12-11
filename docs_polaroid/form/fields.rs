@@ -221,7 +221,6 @@ fn an_object_left_out_shows_its_parts_with_their_defaults_and_what_a_default_hol
     let descending = at(&form, "/options/descending");
     assert_eq!(descending.control, Control::List(json!(false)));
     assert_eq!(descending.stands, Stands::Default(json!([false])));
-    // the item of a default is drawn, and stands as left out
     let first = at(&form, "/options/descending/0");
     assert_eq!(
         (first.control, first.stands),

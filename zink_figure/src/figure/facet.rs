@@ -45,10 +45,10 @@ impl<'a> Figure<'a> {
     /// [`handle`](Figure::handle)).
     ///
     /// With [`Share::Scales`], a scale an axis, zoom or brush of `other` is
-    /// on, at a table position where a facet taken in before with
-    /// `Share::Scales` had such a scale of the same type, becomes that
-    /// scale: one domain fitted to every facet's marks, and axes on it in a
-    /// row or column label their ticks on the outer panels only (see
+    /// on, at a table position where a facet taken in before shared such a
+    /// scale of the same type, becomes that scale: one domain fitted to
+    /// every facet's marks, and axes on it in a row or column label their
+    /// ticks on the outer panels only (see
     /// [`Axis::keep_label`](crate::axis::Axis::keep_label)). Its palettes
     /// and other scales stay its own, so its legends list its own entries.
     /// [`Share::X`] shares only the scales across its plot areas (those of
@@ -116,9 +116,7 @@ impl<'a> Figure<'a> {
             shared: _,
             slotted: _,
         } = other;
-        // Only the scales its axes, zooms and brushes are on are shared, along
-        // the directions `share` names: its palettes, and with them its
-        // legends, stay its own.
+        // Only scales under axes, zooms and brushes are shared; palettes and legends stay its own.
         let positional: Vec<usize> = panels
             .iter()
             .flat_map(Panel::positional)
@@ -159,7 +157,6 @@ impl<'a> Figure<'a> {
             }
             map.push(j);
         }
-        // Handles of the figures `other` took in go where theirs went.
         for (id, moved) in taken.iter() {
             let moved = moved
                 .iter()
@@ -180,8 +177,7 @@ impl<'a> Figure<'a> {
             .into_iter()
             .map(|p| p.moved(&at, &remap))
         {
-            // Moved past the grid's tracks, it is reported, as `panel_at`
-            // reports such a cell, and never laid out.
+            // Past the grid's tracks it is reported, as `panel_at` reports it, never laid out.
             if panel
                 .cell()
                 .within()
@@ -206,9 +202,7 @@ impl<'a> Figure<'a> {
         {
             panel.title(title);
         }
-        // Facets that share scales are drawn by one plot: a slot legend of the
-        // same slot on the same facet table position is one legend, kept once
-        // with the keys of every such facet.
+        // Facets sharing scales are one plot: a slot legend at one slot and position is kept once.
         for (slot, mut stored) in legends {
             let [h] = stored.handles();
             let place = h.of(&from);

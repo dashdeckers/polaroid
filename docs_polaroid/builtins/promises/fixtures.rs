@@ -42,7 +42,6 @@ pub(super) fn fixtures(
             .implode(true)
             .alias("list"),
     )?;
-    // an index of whole numbers in order, 0 to the last row
     let index = expr(int_range(lit(0), len(), 1, DataType::Int64).alias("i"))?;
     let i = expr(col("i"))?;
     let first = expr(element().first())?;
@@ -52,7 +51,6 @@ pub(super) fn fixtures(
         let it = node("block", block, json!(["rows/frame"]), args);
         json!([source, it])
     };
-    // the second input is `more`, a select of `exprs` over `rows`
     let two = |block: &str, exprs: Value, args: Value| {
         let more = node(
             "more",
@@ -74,7 +72,6 @@ pub(super) fn fixtures(
         let it = node("block", block, json!(["more/frame"]), args);
         json!([source, more, it])
     };
-    // a source reads `file` in `files`
     let scan = |block: &str, file: &str, mut args: Value| {
         args["path"] = json!(
             files

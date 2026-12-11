@@ -490,7 +490,8 @@ impl Resolved {
     /// The legend swatch of the marks that reported drawing in palette
     /// `palette`'s (its table position) color for a key for which `is`
     /// holds. It is a square when any of them fills a shape, else the first
-    /// line's swatch, else a dot. `None` when none did.
+    /// line's swatch, else the first swatch reported (a dot or a symbol).
+    /// `None` when none did.
     pub(crate) fn glyph(
         &self,
         palette: usize,

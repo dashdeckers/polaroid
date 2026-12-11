@@ -51,7 +51,8 @@ pub(super) fn wires(nodes: &Value) -> Value {
         .collect()
 }
 
-/// Returns a file that reads `a` twice, keeps two frames, and has a group `trim` used twice.
+/// Returns a file whose `a` is read by three nodes, which keeps three frames, and whose group
+/// `trim` is used twice.
 fn file() -> Value {
     json!({
         "nodes": [

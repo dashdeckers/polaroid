@@ -38,7 +38,6 @@ pub fn slotted(
         Carried::Held(from, kind) => {
             let content = held(document, around, from)?;
             let kind = &kept_as(*kind, content);
-            // nothing is let go where it came from, nor inside or around that
             let (one, other) = (
                 from.at.as_str(),
                 slot.place
@@ -55,7 +54,6 @@ pub fn slotted(
                 return None;
             }
             let put = match (reference(content), is_copy) {
-                // a copy of a name is what the name holds
                 (Some(reference), true) => {
                     let (kind, body) = named(
                         document,
@@ -65,14 +63,12 @@ pub fn slotted(
                     )?;
                     copied(kind, body, slot.takes)?
                 }
-                // a name leaves the slot it came from
                 (Some(_), false) => {
                     kept.put(from, None);
                     content.clone()
                 }
                 (None, true) => copied(*kind, content, slot.takes)?,
-                // a part of a value is named where it lies, and what else was typed becomes an
-                // entry without a name, which both slots name
+                // what was typed becomes an entry without a name, which both slots name
                 (None, false) => part(from).unwrap_or_else(|| {
                     let name = kept.keep(*kind, content.clone());
                     let named = refer(*kind, &name);
@@ -83,8 +79,7 @@ pub fn slotted(
             (*kind, put)
         }
     };
-    // an expression is no value, a value stands where an expression is taken, and an entry
-    // does not name itself
+    // an entry does not name itself, and an expression is no value
     let own = match &slot.place.root {
         Root::File => slot
             .place

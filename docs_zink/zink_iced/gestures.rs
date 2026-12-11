@@ -222,7 +222,6 @@ fn wheel_zoom_keeps_the_point_under_the_cursor() {
         let (Some(dx), Some(dy)) = domains(&messages) else {
             panic!("{backend}: x and y published, {messages:?}");
         };
-        // The data under the cursor, before and after.
         let x = (at([0.0, 100.0], sx), at(dx, sx));
         let y = (at([0.0, 10.0], sy), at(dy, sy));
         println!(
@@ -263,8 +262,7 @@ fn wheel_steps_follow_d3s_wheel_delta() {
         close(one, 100.0 / 2f64.powf(0.05), 1e-12),
         "{backend}: {one}"
     );
-    // 100 logical px of pixel delta, which iced reports in physical px:
-    // 2^0.2 more, from the gesture's start.
+    // iced reports pixel deltas in physical px: 100 logical px zoom 2^0.2 more.
     let pixels = Event::Mouse(mouse::Event::WheelScrolled {
         delta: mouse::ScrollDelta::Pixels {
             x: 0.0,
@@ -297,7 +295,6 @@ fn wheel_over_an_axis_zooms_only_that_axis() {
         return;
     };
     let backend = harness.backend();
-    // Left of the plot area, over the y axis's tick labels.
     harness.point_at(Point::new(area.x0 as f32 - 12.0, area.center().y as f32));
     let statuses = harness.events(&[lines(2.0)]);
     assert_eq!(statuses, [event::Status::Captured], "{backend}");
@@ -318,7 +315,6 @@ fn wheel_over_an_axis_zooms_only_that_axis() {
         matches!(messages[..], [Message::X(_)]),
         "{backend}: {messages:?}"
     );
-    // Far outside both: nothing is captured or published.
     harness.point_at(Point::new(2.0, 2.0));
     let statuses = harness.events(&[lines(2.0)]);
     assert_eq!(statuses, [event::Status::Ignored], "{backend}");
@@ -403,8 +399,7 @@ fn wheel_zoom_on_a_time_handle_publishes_timestamps() {
     let [Window([a, b])] = messages[..] else {
         panic!("{backend}: one domain of instants, {messages:?}");
     };
-    // One line: the span shrinks by 2^0.05 about the instant under the
-    // cursor, to the nanosecond.
+    // One line shrinks the span by 2^0.05 about the instant under the cursor.
     let span = day[1]
         .duration_since(day[0])
         .as_nanos();
@@ -525,8 +520,6 @@ fn twin_handles_zoom_together() {
     else {
         panic!("{backend}: both twins published once, {messages:?}");
     };
-    // The same k and the same anchor: the same share of each span, and
-    // the value under the cursor kept on both.
     let k4 = 2f64.powf(0.2);
     assert!(
         close(vib[1] - vib[0], 2.0 / k4, 1e-12),
@@ -545,9 +538,7 @@ fn twin_handles_zoom_together() {
         "{backend}: {temp:?}"
     );
     assert_eq!((app.vib, app.temp), (vib, temp));
-    // Panel 1 shares temp and follows: once the gesture ended and the
-    // layout settled, the frame is the PNG of the figure the app now
-    // builds, both panels.
+    // Panel 1 shares temp: once the layout settles, the frame is the app's two-panel PNG.
     let end = t0 + FRAME + Duration::from_millis(300);
     let (shot, messages) = run_frame(&mut harness, &mut app, end);
     assert!(messages.is_empty(), "{backend}: {messages:?}");
@@ -570,7 +561,6 @@ fn sub_precision_zoom_is_ignored() {
     let start = [1e9, 1e9 + 1e-3];
     let (fig, x, _) = figure(start, [0.0, 10.0]);
     let area = areas(&fig, k)[0];
-    // Only x is published; y is the widget's.
     let plot = Plot::new(fig)
         .scale_factor(k)
         .render(Render::Inline)
@@ -581,7 +571,6 @@ fn sub_precision_zoom_is_ignored() {
     let backend = harness.backend();
     let _ = harness.frame(t0);
     harness.point_at(Point::new(area.center().x as f32, area.center().y as f32));
-    // The threshold: 2⁻⁴⁰ of the center, about 9.09e-4.
     let threshold = 2f64.powi(-40) * 1e9;
     let mut spans = Vec::new();
     for (step, lines_up) in [1.0, 1.0, 1.0, -1.0]
@@ -603,8 +592,7 @@ fn sub_precision_zoom_is_ignored() {
         "the third step's span is below it"
     );
     assert_eq!(spans[2], None, "{backend}: the third step is rejected");
-    // The zoom-out works from the last accepted transform: k back to
-    // 2^0.05, far inside the [1e-6, 1e6] extent.
+    // The zoom-out works from the last accepted transform: k back to 2^0.05.
     assert!(expect(spans[3], step), "{backend}: {spans:?}");
 }
 
@@ -772,8 +760,7 @@ fn drag_pans_every_handle_the_panel_zooms() {
     let _ = Step::Release.send(&mut harness);
     let (_, messages) = run_frame(&mut harness, &mut app, t0 + FRAME * 3);
     assert!(messages.is_empty(), "{backend}: the release moves nothing");
-    // Content follows the pointer: 40 px right shows what was 40 px left,
-    // 25 px down what was 25 px up.
+    // Content follows the pointer: 40 px right shows what was 40 px left.
     let dx = 40.0 / area.width() * 100.0;
     let dy = 25.0 / area.height() * 10.0;
     println!(
@@ -803,9 +790,7 @@ fn drag_pans_every_handle_the_panel_zooms() {
 
 #[test]
 fn a_drag_inside_a_scrollable_follows_the_cursor() {
-    // The scrollable, anchored at its bottom, shows the plot's lower half
-    // and passes the plot the cursor moved down by the hidden half. The
-    // events keep the window's coordinates.
+    // The bottom-anchored scrollable shows the lower half; events keep window coordinates.
     let k = 1.0;
     let app = Controlled::new(k, true);
     let area = areas(&figure(app.x, app.y).0, k)[0];
@@ -824,7 +809,6 @@ fn a_drag_inside_a_scrollable_follows_the_cursor() {
     let redraw = |t: Instant| Event::Window(iced::window::Event::RedrawRequested(t));
     let t0 = headless::epoch();
     let _ = harness.events(&[redraw(t0)]);
-    // Halfway down the part of the plot area that shows, in the window.
     let shown = (f64::from(hidden), area.y1);
     let from = Point::new(
         area.center().x as f32,
@@ -898,13 +882,11 @@ fn pan_survives_batched_updates_of_a_widget_owned_domain() {
     let from = Point::new((area.x0 + 100.0) as f32, area.center().y as f32);
     let steps = drag(from, (20.0, 0.0), 6);
     let t0 = headless::epoch();
-    // The app owns the domain and applies every message…
     let mut controlled = Controlled::new(k, true);
     let Some((reference, backend)) = play(&mut controlled, &steps, 1, t0) else {
         return;
     };
-    // …or the widget does, with every input batch: the same final domain,
-    // so the same pixels.
+    // Owned by the widget, at every batch size: the same final domain, so the same pixels.
     for batch in [1, 3, steps.len()] {
         let mut owned = Controlled::new(k, false);
         let (shot, _) = play(&mut owned, &steps, batch, t0).expect("the backend found above");
@@ -1104,7 +1086,6 @@ fn zoom_shows_a_scaled_preview_at_once() {
         let backend = harness.backend();
         let _ = harness.frame(t0);
         let (before, t) = settle(&mut harness, &rx, t0);
-        // One wheel step of two lines over the plot area.
         let cursor = Point::new(
             (area.x0 + 0.3 * area.width()) as f32,
             (area.y0 + 0.6 * area.height()) as f32,
@@ -1116,8 +1097,7 @@ fn zoom_shows_a_scaled_preview_at_once() {
             .try_iter()
             .collect();
         let (missing, previews) = last_frame(&samples).expect("a frame sample");
-        // Every tile of the plot area shows the preview layer of the grid
-        // before the zoom.
+        // Every plot-area tile shows the preview layer of the grid before the zoom.
         let side = |a: u32, b: u32| (b - a).div_ceil(256);
         let tiles = side(device[0], device[2]) * side(device[1], device[3]);
         assert_eq!(missing, 0, "{backend}, k = {k}");
@@ -1126,7 +1106,6 @@ fn zoom_shows_a_scaled_preview_at_once() {
             "{backend}, k = {k}: previews {previews} of {tiles} tiles"
         );
         let (sharp, _) = settle(&mut harness, &rx, t + FRAME);
-        // The same input rendered inline.
         let (fig, _, _) = figure([0.0, 100.0], [0.0, 10.0]);
         let inline = Plot::<Message>::new(fig)
             .scale_factor(k)
@@ -1140,8 +1119,6 @@ fn zoom_shows_a_scaled_preview_at_once() {
         let expected = reference.frame(t + FRAME);
         let diff = zink_testkit::pixels::Diff::between(&sharp.image(), &expected.image(), 16)
             .expect("invariant: both shots have the widget's size");
-        // The preview moved the plot area's content and nothing else, and
-        // is nearer the sharp frame there than the frame before the zoom.
         let (inside, outside) = changed_in(&before, &preview, device);
         let (near, far) = (
             mean_in(&preview, &sharp, device),
@@ -1242,8 +1219,7 @@ fn clicks(
     let _ = harness.events(&[lines(3.0)]);
     let _ = run_frame(&mut harness, &mut app, t0 + FRAME);
     assert_eq!(app.heard.len(), 1, "{backend}: the zoom is published");
-    // The wheel gesture ends; the app built x fitted all along, y is the
-    // widget's zoomed domain.
+    // The app builds x fitted all along; y keeps the widget's zoomed domain.
     let t1 = t0 + Duration::from_secs(1);
     let (zoomed, _) = run_frame(&mut harness, &mut app, t1);
     assert_ne!(zoomed.rgba, fresh.rgba, "{backend}: y is zoomed");
@@ -1264,8 +1240,6 @@ fn double_click_resets_touched_handles() {
     else {
         return;
     };
-    // x, published, gets its fitted domain; y, the widget's, refits: the
-    // frame is the figure as built.
     let [Message::X(x)] = messages[..] else {
         panic!("{backend}: the fitted x once, {messages:?}");
     };

@@ -1,4 +1,4 @@
-//! [`Tracker`]: iced events in, core's [`Pointer`] input out, for the
+//! [`Tracker`]: iced events in, `zink_d3`'s [`Pointer`] input out, for the
 //! zoom, brush and drag behaviors of `zink_d3::interact`.
 
 use iced_core::time::Instant;
@@ -6,7 +6,7 @@ use iced_core::{Event, Point, Rectangle, keyboard, mouse, window};
 use zink_d3::interact::{Button, Delta, Modifiers, Pointer};
 
 /// The time of iced's double click: the same button again within this many
-/// milliseconds (`core/src/mouse/click.rs:73–84`).
+/// milliseconds (`core/src/mouse/click.rs:74–85`).
 const DOUBLE_CLICK_MS: u128 = 300;
 /// The distance of iced's double click: the second press less than this
 /// many logical pixels away.
@@ -257,8 +257,7 @@ impl Tracker {
                     && (press.x - last.x).hypot(press.y - last.y) < DOUBLE_CLICK_PX
             });
         if double {
-            // A third press starts afresh, as iced's triple click is no
-            // double click.
+            // A third press starts afresh, as iced's triple click is no double click.
             self.last = None;
             Some(Pointer::DoubleClicked {
                 x: press.x,
@@ -296,7 +295,7 @@ fn local(at: Point) -> (f64, f64) {
     (f64::from(at.x), f64::from(at.y))
 }
 
-/// iced's mouse button as core's.
+/// iced's mouse button as `zink_d3`'s.
 fn button(button: mouse::Button) -> Button {
     match button {
         mouse::Button::Left => Button::Left,
@@ -308,7 +307,7 @@ fn button(button: mouse::Button) -> Button {
     }
 }
 
-/// iced's keyboard modifiers as core's.
+/// iced's keyboard modifiers as `zink_d3`'s.
 fn modifiers(held: keyboard::Modifiers) -> Modifiers {
     [
         (held.shift(), Modifiers::SHIFT),

@@ -175,8 +175,6 @@ fn a_zoom_renders_the_tiles_that_show_and_the_ring_once_it_ends() {
         all
     };
     assert_eq!(first, all, "the first frame renders every tile");
-    // A wheel step zooms both handles. Every key is new, and only the four
-    // that show render while the gesture lasts.
     let area = state
         .map
         .area(0)
@@ -191,8 +189,7 @@ fn a_zoom_renders_the_tiles_that_show_and_the_ring_once_it_ends() {
     let (shown, ring) = keys(&state);
     assert_eq!(step, shown, "during the gesture");
     assert!(rendered(&mut state, &fig, t0 + Duration::from_millis(160)).is_empty());
-    // The first redraw 300 ms after the step ends the gesture. The plot
-    // area stays, and its ring renders.
+    // The first redraw 300 ms after the step ends the gesture.
     let settled = rendered(&mut state, &fig, t0 + Duration::from_millis(316));
     assert_eq!(state.areas[0].rect(), rect);
     assert_eq!(settled, ring, "once the gesture ends");
@@ -201,10 +198,7 @@ fn a_zoom_renders_the_tiles_that_show_and_the_ring_once_it_ends() {
 
 #[test]
 fn a_tile_in_flight_through_a_burst_of_zoom_steps_lands_in_the_preview() {
-    // The pool takes a tile of the first step's grid, and three more steps
-    // arrive before it finishes. After each step the queue holds only the
-    // newest step's jobs. The finished tile, of a grid three steps old,
-    // shows through the preview mapping instead of being dropped.
+    // Three more steps arrive before the pool finishes a tile of the first step's grid.
     let mut state = state();
     let t0 = epoch();
     let fig = bare();
@@ -244,8 +238,7 @@ fn a_tile_in_flight_through_a_burst_of_zoom_steps_lands_in_the_preview() {
             state.generation
         );
         if step == 1 {
-            // A thread takes the first tile that shows, which is the job
-            // the pool has.
+            // A thread takes the first tile that shows, which is the job the pool has.
             let t = state.areas[0]
                 .tiles()
                 .iter()
@@ -274,9 +267,7 @@ fn a_tile_in_flight_through_a_burst_of_zoom_steps_lands_in_the_preview() {
 
 #[test]
 fn no_tile_renders_inline_while_a_gesture_lasts() {
-    // Under `Render::Auto` the bare panel's tiles are cheap enough to
-    // render inline, and do so when idle. During a wheel gesture they go to
-    // the pool. Once it ends, inline renders resume for the ring.
+    // The bare panel's tiles are cheap enough for `Render::Auto` to render inline when idle.
     let mut state = state();
     let t0 = epoch();
     let fig = bare();
@@ -292,7 +283,6 @@ fn no_tile_renders_inline_while_a_gesture_lasts() {
         threads: 1,
         hover: true,
     };
-    // Tiles reported as rendered, and how many of them inline.
     let inline = |samples: Vec<Sample>| {
         samples
             .iter()
@@ -369,10 +359,7 @@ fn no_tile_renders_inline_while_a_gesture_lasts() {
 
 #[test]
 fn a_drags_entering_tiles_render_inline_and_a_wheel_steps_on_the_pool() {
-    // Under `Render::Auto` a drag's entering column renders inline when
-    // the cost model says it fits, as idle renders do. On the pool it would
-    // land a frame later, and a frame is long on the software renderer. A
-    // wheel step's tiles still go to the pool.
+    // On the pool a drag's entering column would land a frame later, long in software.
     let mut state = state();
     let t0 = epoch();
     let fig = bare();
@@ -380,7 +367,6 @@ fn a_drags_entering_tiles_render_inline_and_a_wheel_steps_on_the_pool() {
     let (tx, rx) = mpsc::channel();
     let probe = Probe::new(epoch, tx);
     let pipeline = piped(Render::Auto, Some(&probe), &waker);
-    // Tiles reported as rendered: (inline, on the pool).
     let tiles = |samples: Vec<Sample>| {
         samples
             .iter()
@@ -425,8 +411,7 @@ fn a_drags_entering_tiles_render_inline_and_a_wheel_steps_on_the_pool() {
     let _ = rx
         .try_iter()
         .count();
-    // A press, then a move of 300 px right. Column −2 enters the area
-    // without an image.
+    // A move of 300 px right brings column −2 into the area without an image.
     let area = state
         .map
         .area(0)
@@ -464,7 +449,6 @@ fn a_drags_entering_tiles_render_inline_and_a_wheel_steps_on_the_pool() {
         state.is_dragging() && here > 0 && there == 0,
         "the drag's entering tiles inline: {here} inline, {there} on the pool"
     );
-    // The release ends the drag, and a wheel step's tiles go to the pool.
     state.queue(Pointer::Released {
         button: zink_d3::interact::Button::Left,
     });
@@ -495,12 +479,7 @@ fn a_drags_entering_tiles_render_inline_and_a_wheel_steps_on_the_pool() {
 
 #[test]
 fn a_gesture_draws_in_one_layer_that_changes_and_no_preview_outside_the_area() {
-    // While a gesture lasts, the widget's images go in one layer whose
-    // bounds differ from one draw to the next. iced's software renderer
-    // damages such a layer whole, so a frame damages one rect. When idle,
-    // the layer keeps the widget's bounds. Of the previews only those that
-    // meet the plot area are drawn. A step's 16 old tiles (the ring
-    // included), which the pool has not replaced yet, draw as 4.
+    // iced's software renderer damages a layer whose bounds change whole: one rect a frame.
     let mut state = state();
     let t0 = epoch();
     let fig = bare();
@@ -567,10 +546,7 @@ fn a_gesture_draws_in_one_layer_that_changes_and_no_preview_outside_the_area() {
 
 #[test]
 fn during_a_gesture_the_gutters_wait_ahead_of_the_tiles() {
-    // A wheel step over a panel with axes changes its tiles, its axis
-    // strips and the overlays over its edges. On the pool the gutters and
-    // overlays render first, so the axes keep step with the data. When
-    // idle, the tiles that show still go first.
+    // On the pool the gutters and overlays go first, so the axes keep step with the data.
     let mut state = state();
     let t0 = epoch();
     let fig = panel(false);
@@ -613,7 +589,6 @@ fn during_a_gesture_the_gutters_wait_ahead_of_the_tiles() {
         during.starts_with(&"g".repeat(gutters)),
         "the gutters first: {during}"
     );
-    // The gesture ends, and what the settle renders puts the tiles first.
     let settled = step + Duration::from_millis(300);
     state.redraw::<()>(&fig, 1.0, settled, &pipeline, (&[], &[]));
     let after = kinds(&state.waiting());
@@ -622,10 +597,7 @@ fn during_a_gesture_the_gutters_wait_ahead_of_the_tiles() {
 
 #[test]
 fn the_hit_index_waits_for_a_gesture_to_end_and_hover_stays_right() {
-    // The index is built for a widget that hovers, but not during a
-    // gesture (scatter1m spent 46–62 ms a pan frame on it). The refresh
-    // after the gesture builds it. Meanwhile nothing is hit-tested, so no
-    // outdated point is reported.
+    // The index would slow a gesture's frames, so the refresh after the gesture builds it.
     let mut state = state();
     let t0 = epoch();
     let fig = bare();
@@ -635,8 +607,6 @@ fn the_hit_index_waits_for_a_gesture_to_end_and_hover_stays_right() {
         .map
         .area(0)
         .expect("one panel");
-    // Where the dot (50, 5) is drawn over x `domain`, in the widget's
-    // logical px at factor 1.
     let dot = |domain: [f64; 2]| {
         let share = (50.0 - domain[0]) / (domain[1] - domain[0]);
         iced_core::Point::new(
@@ -657,8 +627,7 @@ fn the_hit_index_waits_for_a_gesture_to_end_and_hover_stays_right() {
     let before = dot([0.0, 100.0]);
     state.moved(Some(before), bounds, shown);
     assert_eq!(index(&mut state), Some(Some(1)), "the dot at the centre");
-    // Eight wheel lines at the area's left edge zoom x by 2^0.4, and the
-    // dot moves right by about 70 px.
+    // Eight wheel lines at the left edge zoom x by 2^0.4: the dot moves about 70 px right.
     assert!(
         state
             .queue(eight(Point::new(area.x0 + 1.0, area.center().y)))
@@ -668,8 +637,6 @@ fn the_hit_index_waits_for_a_gesture_to_end_and_hover_stays_right() {
     assert!(state.unhit, "no index during the gesture");
     state.moved(Some(before), bounds, shown);
     assert_eq!(index(&mut state), None, "nothing hit-tested during it");
-    // The gesture ends, and the refresh builds the index of the zoomed
-    // dots.
     rendered(&mut state, &fig, t0 + Duration::from_millis(316));
     assert!(!state.unhit);
     let zoomed = domain::<Linear>(
@@ -683,7 +650,6 @@ fn the_hit_index_waits_for_a_gesture_to_end_and_hover_stays_right() {
     assert_eq!(index(&mut state), Some(None), "no dot where it was");
     state.moved(Some(after), bounds, shown);
     assert_eq!(index(&mut state), Some(Some(1)), "the dot where it is");
-    // A widget that does not hover builds no index.
     let mut idle = self::state();
     let pipeline = Pipeline {
         render: Render::Inline,
@@ -808,9 +774,7 @@ fn state_is_dropped_when_the_handle_type_changes() {
                 .owned(y)
                 .is_some()
     );
-    // Handle 1 becomes a log scale, so what the widget kept for
-    // (1, linear) is dropped. Handle 0 is still linear and keeps its
-    // domain.
+    // Handle 1 becomes a log scale; handle 0 is still linear and keeps its domain.
     state.rebuilt();
     redraw::<()>(
         &mut state,
@@ -879,10 +843,7 @@ fn layout_holds_during_a_wheel_gesture() {
         .expect("resolved")
         .get_plot_areas()[0];
     let at = Point::new(start.center().x, start.y1 - 2.0);
-    // Eight wheel steps of eight lines near the bottom, 16 ms apart, with
-    // the view rebuilt after each. [0, 3] narrows to about a third, whose
-    // tick labels take two decimals. Then come redraws without input, up
-    // to 288 ms after the last step.
+    // Eight steps narrow [0, 3] to about a third, whose tick labels take two decimals.
     let left = |state: &State| {
         let resolved = state
             .resolved
@@ -921,13 +882,11 @@ fn layout_holds_during_a_wheel_gesture() {
             .all(|&(held, area)| held && area == start),
         "the plot area holds still: {seen:?}"
     );
-    // The y labels grew outward, still inside the canvas.
     assert!(
         grown > 0.0 && reach - grown >= 0.0,
         "grown {grown} from {reach}"
     );
-    // The first redraw 300 ms after the last step ends the gesture and
-    // lays out once, as a fresh resolve of the zoomed domain does.
+    // The first redraw 300 ms after the last step ends the gesture and lays out once.
     redraw::<()>(
         &mut state,
         &tall().0,
@@ -962,7 +921,6 @@ fn layout_holds_during_a_wheel_gesture() {
         moved, start,
         "a relayout per step would have moved the area"
     );
-    // Nothing more lays out.
     assert_eq!(
         redraw::<()>(
             &mut state,
@@ -977,13 +935,7 @@ fn layout_holds_during_a_wheel_gesture() {
 
 #[test]
 fn the_first_draw_of_a_gesture_damages_the_widget_whole() {
-    // iced's software renderer redraws a layer whole only when its bounds
-    // differ from the last frame's. Otherwise it damages each moved image
-    // separately. On the tiny-skia renderer before it, which redrew every
-    // image once per damaged rect, that took a zoom burst's first frame
-    // 10–11 s at factor 2 under Xvfb.
-    // However many idle draws came before, the first draw of a gesture is
-    // in a layer whose bounds differ from the last idle draw's.
+    // iced's software renderer redraws a layer whole only when its bounds differ from the last.
     let bounds = Rectangle::new(iced_core::Point::ORIGIN, Size::new(480.0, 320.0));
     let theme = zink_figure::Theme::default();
     let layers = |state: &State| {
@@ -1061,13 +1013,7 @@ fn frames(samples: impl IntoIterator<Item = Sample>) -> Vec<(u32, u32)> {
 
 #[test]
 fn the_layout_settling_after_a_zoom_leaves_no_slot_blank() {
-    // Eight-line wheel steps near the bottom of `tall` narrow y until its
-    // labels take two decimals. The layout then settles at the gesture's
-    // end with the plot area narrower, which makes a new partition with
-    // every run, tile and overlay new. With every render on the pool, the
-    // old area's tiles show in the new area's preview layer, and the old
-    // gutter images show under the new runs. So no frame shows a slot
-    // missing, from the first step to the sharp frame after the settle.
+    // The settled layout makes every run, tile and overlay new; the old images preview them.
     let mut state = state();
     let t0 = epoch();
     let (fig, _) = tall();
@@ -1091,8 +1037,7 @@ fn the_layout_settling_after_a_zoom_leaves_no_slot_blank() {
         state.redraw::<()>(&fig, 1.0, t, &pipeline, (&[], &[]));
         seen.extend(frames(rx.try_iter()));
     }
-    // The first redraw 300 ms after the last step settles the layout,
-    // before the pool's renders of the last step land.
+    // The first redraw 300 ms after the last step settles the layout.
     t += Duration::from_millis(300);
     state.redraw::<()>(&fig, 1.0, t, &pipeline, (&[], &[]));
     let settle = frames(rx.try_iter());
@@ -1108,9 +1053,6 @@ fn the_layout_settling_after_a_zoom_leaves_no_slot_blank() {
         "nothing landed yet: {settle:?}"
     );
     seen.extend(settle);
-    // Every image moved at the settle, as in a gesture. Until nothing of
-    // the old layout shows, the widget draws in one layer whose bounds
-    // change from draw to draw, so the software renderer redraws it once.
     let bounds = Rectangle::new(iced_core::Point::ORIGIN, Size::new(480.0, 320.0));
     let theme = zink_figure::Theme::default();
     let layers = |state: &State| {
@@ -1119,7 +1061,6 @@ fn the_layout_settling_after_a_zoom_leaves_no_slot_blank() {
         recorder.layers()
     };
     assert_ne!(layers(&state), layers(&state), "the old layout shows");
-    // Then a frame after each batch of results, until one is sharp.
     let mut woken = 0;
     for _ in 0..1_000 {
         if seen.last() == Some(&(0, 0))
@@ -1188,8 +1129,7 @@ fn published_domains_last_until_the_gesture_ends() {
             .owned(y)
             .is_none()
     );
-    // The app applied nothing. Until the gesture ends, the widget shows
-    // what it published.
+    // The app applied nothing.
     state.rebuilt();
     let (changed, messages) = redraw(&mut state, &fig, t0 + Duration::from_millis(32), &listeners);
     assert!(changed > 0 && messages.is_empty());
@@ -1206,7 +1146,6 @@ fn published_domains_last_until_the_gesture_ends() {
             .published(y)
             .map(|_| shown)
     );
-    // The gesture ends, and the app's domain rules.
     redraw(
         &mut state,
         &fig,

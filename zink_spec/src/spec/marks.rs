@@ -27,7 +27,8 @@ pub struct Layer {
     #[serde(default)]
     #[schemars(extend("x-form" = { "group": "Position" }))]
     pub y2: Option<Expr>,
-    /// A colour for each value: of text with a legend, or a number along the ramp and a colour bar.
+    /// A colour for each value: of text with a legend, or, for dots, lines, segments and cells, a
+    /// number along the ramp and a colour bar.
     #[serde(default)]
     #[schemars(extend("x-form" = { "group": "Split" }))]
     pub hue: Option<Expr>,

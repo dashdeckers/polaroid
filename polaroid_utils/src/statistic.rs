@@ -112,7 +112,8 @@ pub(crate) fn middle(sorted: &[f64]) -> Option<f64> {
     }
 }
 
-/// Returns the point halfway from `a` to `b` without overflow; equal values return `a` itself.
+/// Returns the point halfway from `a` to `b` as Polars' median has it, so two values further
+/// apart than the largest float give infinity; equal values return `a` itself.
 fn midpoint(
     a: f64,
     b: f64,

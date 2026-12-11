@@ -10,7 +10,8 @@ use crate::exports::exports;
 use crate::groups::groups;
 use crate::plugin::{Found, Plugin, RULE, Refused, is_name};
 
-/// Finds the plugins in `directories`, the first to have a name winning it, and runs none of them.
+/// Finds the plugins in `directories`, the first to have a name winning it, and runs none of them;
+/// a plugins directory that cannot be read ends the finding.
 pub fn find(directories: &[PathBuf]) -> Found {
     let mut found = Found {
         plugins: Vec::new(),

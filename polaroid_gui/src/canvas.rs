@@ -62,7 +62,6 @@ pub fn view<'a>(
         state: drawn.tags,
         document: drawn.document,
     };
-    // the ports of a card are spread evenly down the edges of its tile, open or not
     let spread =
         |ports: usize| (1..=ports).map(move |port| SIZE.height * port as f32 / (ports + 1) as f32);
     let peeked = peek
@@ -150,7 +149,6 @@ pub fn view<'a>(
             .and_then(on_top);
         Message::Edit(card.map_or_else(nothing, |(_, card)| edit(card)))
     };
-    // the wires of every card of a stack end at the one card drawn for it
     let end = |(key, port): (Key, usize)| (Lies::Card(shown.base(key)), port);
     let wire = |wire: &Wire<Key>| Wire {
         from: end(wire.from),
@@ -179,8 +177,7 @@ pub fn view<'a>(
                 whole(card, ["/ui/w", "/ui/h"], [size.width, size.height])
             })
         })
-        // a chip is laid open where its entry is: on the canvas and in the sidebar at once, and
-        // the card of a group shows what is in it, so that it is laid open by its arrow alone
+        // the card of a group shows what is in it, as it is laid open by its arrow alone
         .on_double_press(move |lies| {
             let card = lies
                 .key()

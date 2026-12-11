@@ -124,7 +124,7 @@ pub fn view<'a>(
         .on_exit(Message::Peek(None))
         .on_press(Message::Carry(carry::Message::Pressed(lifted)))
         .on_double_click(Message::Sidebar(sidebar::Message::Toggle(name.clone())));
-    // it says what it holds while the cursor rests on it, where it does not show all of it
+    // it says what it holds while the cursor rests on it, where its face does not show all of it
     let is_cut = chip.bounds.width >= tile::SIZE.width;
     let says = (!chip.is_value || is_cut).then_some(chip.text.as_str());
     tags::popped(told(face, says), tags, carrier, Message::Tags)

@@ -83,7 +83,6 @@ fn a_hole_of_a_group_takes_the_schema_of_its_place_in_a_block() -> Result<()> {
     );
     // a hole in an entry of a map takes the schema of its entries
     assert_eq!(schema(&pipeline, "kinds", "ns")["type"], "array");
-    // a hole passed on to a use, or to a hole the node itself has, takes that hole's schema
     assert_eq!(
         schema(&pipeline, "passes", "file"),
         json!({ "type": "string" })

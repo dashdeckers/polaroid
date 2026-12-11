@@ -101,7 +101,8 @@ pub enum Kind {
     Char,
     /// `n`: `,g`.
     Number,
-    /// Any other letter: d3 formats it as `~g` with precision 12.
+    /// Any other letter: d3 formats it as `~g`, with precision 12 unless one
+    /// is given.
     Other(char),
 }
 

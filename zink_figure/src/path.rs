@@ -1,5 +1,5 @@
 //! [`Bez`]: d3's canvas path interface recorded into a kurbo [`BezPath`],
-//! so every generator of the core draws into the drawing list.
+//! so every generator of `zink_d3` draws into the drawing list.
 //!
 //! ```
 //! use zink_d3::path::PathContext;

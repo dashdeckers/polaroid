@@ -16,7 +16,7 @@ pub fn nudged(
     let from = began
         .as_f64()
         .unwrap_or_default();
-    // a number that is not whole starts on the whole number of the side it moves to
+    // in a whole field, from between two the first step lands on the whole one ahead
     let from = match (number.is_whole, steps < 0) {
         (true, true) => from.ceil(),
         (true, false) => from.floor(),

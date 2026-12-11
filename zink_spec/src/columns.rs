@@ -63,7 +63,8 @@ pub(crate) struct Channel {
     pub of_names: bool,
 }
 
-/// A column kept over the whole frame: the values of a hue or facet, or the two ends of a ramp.
+/// A column kept over the whole frame: the values of a hue, shape, facet or names, or the ends of
+/// a ramp.
 #[derive(Clone, PartialEq)]
 pub(crate) struct Kept {
     pub name: PlSmallStr,

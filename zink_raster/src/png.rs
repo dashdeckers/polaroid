@@ -3,8 +3,8 @@
 use crate::{Error, Image};
 
 /// `image` as an 8-bit RGBA PNG, packed lightly: each row is told by the one above it and
-/// deflated at the first level. A figure that is drawn again at every change took longer to
-/// pack well than to draw; so it is some twice the bytes, in a fifth of the time.
+/// deflated at the first level, so a figure that is drawn again at every change encodes
+/// quickly, at some twice the bytes of a thorough packing.
 ///
 /// # Errors
 ///

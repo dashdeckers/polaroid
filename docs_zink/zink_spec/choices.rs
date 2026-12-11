@@ -20,7 +20,8 @@ fn kinds() -> Value {
     json!(rows)
 }
 
-/// Returns the args of a line, dots, a rect and two rules over `kinds`, with `more` put in.
+/// Returns the args of a rect, two lines, two layers of dots and two rules over `kinds`, with
+/// `more` put in.
 fn every_mark(more: Value) -> Value {
     let args = json!({
         "figures": { "by": [] },

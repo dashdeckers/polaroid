@@ -26,7 +26,6 @@ pub fn modes<'a>(
         Stage::Run => ("Run", Command::Run),
     };
     let (pressed, says) = (Message::Command(command), command.says());
-    // the end is that button once Manual is chosen, and Stop in every mode while a Run is out
     let (end, chosen, says) = match mode == Mode::Manual || stage == Stage::Stop {
         true => (action, pressed.clone(), says),
         false => (
@@ -36,10 +35,8 @@ pub fn modes<'a>(
              Check, and once the file is checked, Run. Beside it, how long the last Run took.",
         ),
     };
-    // dragged up it waits longer, and down again shorter
     let every = format!("Every {:.1}s", wait.as_secs_f32());
     let every = scrub(title(every)).on_scrub(Message::Wait);
-    // a stop is as wide as the widest, and what it shows stands in its middle
     let beside = |name: &'a str, fine: Option<String>| {
         let fine = fine.map(|fine| text(fine).size(size::FINE));
         let both = row![title(name), fine]

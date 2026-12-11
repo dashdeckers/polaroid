@@ -135,7 +135,6 @@ fn unpivot_with_no_on_stacks_every_column_not_in_index_and_values_of_two_types_a
         let none = read_and_planned::<Unpivot, 1>(json!({ "on": on, "index": id }), [&rows])?;
         assert_eq!(none.height(), 0);
     }
-    // with no index, only the names and the values are left
     let bare = read_and_planned::<Unpivot, 1>(json!({ "on": [{ "Column": "a" }] }), [&rows])?;
     assert_eq!(bare.get_column_names(), ["variable", "value"]);
     Ok(())

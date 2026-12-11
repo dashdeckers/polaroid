@@ -204,7 +204,6 @@ fn the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_paste
     editor.update(Message::Command(Command::Paste));
     // which is the limit of the table, and not the limit of that
     assert_eq!(nodes(&editor)[3][1], "a/frame");
-    // the cross of an entry takes it off, and a right press on the head of the list all
     let clip = |clip| Message::Sidebar(sidebar::Message::Clip(clip));
     editor.update(clip(Clip::Remove(0)));
     assert_eq!(entries(&editor), [["b"]]);

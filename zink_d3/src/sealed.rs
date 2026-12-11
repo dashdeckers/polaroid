@@ -1,6 +1,6 @@
 //! Supertraits that close the scale protocol's traits: public traits in a
 //! private module, so no other crate can name them or implement the
-//! traits that require them. The core implements each for exactly the
+//! traits that require them. This crate implements each for exactly the
 //! types that implement its public counterpart.
 
 /// Closes [`scale::Ticks`](crate::scale::Ticks).

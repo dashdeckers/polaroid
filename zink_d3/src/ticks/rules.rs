@@ -166,8 +166,7 @@ fn multiples(
     let mut z = Vec::new();
     for e in decades[0]..=decades[1] {
         let e = f64::from(e);
-        // A positive domain counts k up; a reflected one counts it down, so
-        // both ascend.
+        // A positive domain counts k up and a reflected one down, so both ascend.
         let candidates: Vec<f64> = if u > 0.0 {
             ks().map(|k| {
                 if e < 0.0 {
@@ -253,7 +252,7 @@ pub(crate) fn decade(
 /// `k` equal steps in transformed space between neighboring majors (the
 /// majors themselves excluded), stopping after 10,000 values. Steps that
 /// map back to no finite value (majors outside the transform's domain, such
-/// as a square root's negatives) are left out.
+/// as negatives under a func transform of `f64::sqrt`) are left out.
 pub fn subdivide<T: Transform>(
     transform: &T,
     major: &[f64],

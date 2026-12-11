@@ -704,8 +704,7 @@ impl Area {
             .rect
             .map(f64::from);
         for preview in &self.preview {
-            // The ring's previews lie outside the area until a zoom out
-            // brings them in.
+            // The ring's previews lie outside the area until a zoom out brings them in.
             let [a0, b0, a1, b1] = self.mapped(preview, f64::from(factor), now);
             if a1 <= x0 || x1 <= a0 || b1 <= y0 || y1 <= b0 {
                 continue;
@@ -1154,7 +1153,6 @@ mod tests {
             Moved::Translated([37, 0])
         );
         assert_eq!(area.origin(), [37, 0]);
-        // Column −1, [−256, 0) rendered, now [−219, 37): its square.
         let left = area
             .tiles()
             .iter()
@@ -1162,8 +1160,7 @@ mod tests {
         assert_eq!(left.map(|t| t.rect()), Some([-219, 0, 37, 256]));
         assert!(left.is_some_and(|t| t.covers([37, 0])));
         assert!(area.change((2, 0), 2, (Moved::Translated([37, 0]), false)));
-        // The new key i = −2, its whole square [−475, −219), in 5 rows;
-        // nothing visible.
+        // The new key i = −2, its whole square [−475, −219), in 5 rows; nothing visible.
         let entering: Vec<(i32, i32)> = (-1..=3)
             .map(|j| (-2, j))
             .collect();
@@ -1183,9 +1180,7 @@ mod tests {
             Moved::Translated([-37, 0])
         );
         assert_eq!(area.origin(), [-37, 0]);
-        // Column 4, rendered over its square [1024, 1280), is at
-        // [987, 1243), which is still its square. There is no new key
-        // (i = −2 would be [−549, −293)).
+        // Column 4 moved from [1024, 1280) to [987, 1243), still its square; no key enters.
         assert!(!area.change((2, 0), 2, (Moved::Translated([-37, 0]), false)));
         assert!(pending(&area).is_empty());
         assert_eq!(area.tiles().len(), 30);
@@ -1198,8 +1193,6 @@ mod tests {
             area.follow(panned(-37.0 / 900.0), 1.0, 2),
             Moved::Translated([-37, 0])
         );
-        // The positions moved and the style hash changed: no image shows
-        // the new layer, so all 30 tiles render.
         assert!(area.change((2, 1), 2, (Moved::Translated([-37, 0]), false)));
         assert_eq!(pending(&area).len(), 30);
         // Every image moved with the grid and still shows old content.
@@ -1232,8 +1225,7 @@ mod tests {
 
     #[test]
     fn newest_result_wins_per_tile() {
-        // Generation 3 changes the content, 4 pans it by 37 px, 5 changes
-        // it again; their results for tile (0, 0) land as 3, 5, 4.
+        // 3 changes the content, 4 pans it 37 px, 5 changes it again; results land as 3, 5, 4.
         let mut area = rendered();
         assert!(area.change((3, 0), 3, (Moved::Still, false)));
         assert_eq!(
@@ -1255,11 +1247,9 @@ mod tests {
                 tile.shift(area.origin()),
             )
         };
-        // 3 is newer than what shows, so it is shown as a preview of the
-        // grid it was planned on, moved with it since.
+        // 3 is newer than what shows: a preview on the grid it was planned on.
         assert!(render_00(&mut area, (3, 3), [0, 0]));
         assert_eq!(tile(&area), (Some(3), false, [37, 0]));
-        // 5 is the pending one, so it is sharp.
         assert!(render_00(&mut area, (5, 5), [37, 0]));
         assert_eq!(tile(&area), (Some(5), true, [0, 0]));
         // 4 is older than what shows, so it is dropped.
@@ -1270,9 +1260,7 @@ mod tests {
     #[test]
     fn a_steady_pan_renders_a_column_per_tile() {
         let mut area = rendered();
-        // Left by 4 px a frame: the column i = 5 enters at the frame whose
-        // origin brings its square [1280 + o, …) inside the grown rect,
-        // o < −124, and nothing else renders on the way.
+        // Column i = 5 enters once its square [1280 + o, …) meets the grown rect, at o < −124.
         let mut entered = Vec::new();
         for frame in 1..=40_u64 {
             let offset = -4 * frame as i32;
@@ -1294,11 +1282,10 @@ mod tests {
     fn a_zoom_begins_the_grid_anew_and_keeps_the_old_tiles_as_its_preview() {
         let mut area = rendered();
         let key = Key::of::<zink_d3::scale::Linear>(0);
-        // Zoom out ×1.2 about the area's center: shares p ↦ p / 1.2 + 0.0833.
-        let zoom = Affine1::new(1.0 / 1.2, 0.5 - 0.5 / 1.2);
+        let zoom_out_about_center = Affine1::new(1.0 / 1.2, 0.5 - 0.5 / 1.2);
         let view = View {
             epoch: 1,
-            map: zoom,
+            map: zoom_out_about_center,
         };
         let now = [
             Some(Basis { key, view }),
@@ -1306,21 +1293,14 @@ mod tests {
         ];
         assert_eq!(area.follow(now, 1.0, 2), Moved::Anew);
         assert_eq!(area.serial(), 2);
-        // The old view [0, 900) maps to [75, 825), and its ring fills the
-        // rest. Every new tile is covered, so all are previews and none is
-        // missing.
+        // The old view [0, 900) maps to [75, 825) and its ring covers the rest.
         let shown = area.shown(1.0, now);
         assert_eq!((shown.missing, shown.previews), (0, 12));
     }
 
     #[test]
     fn previews_that_newer_ones_cover_go() {
-        // Two zoom steps out by 1.2 about the center, every tile of the
-        // first step's grid but (0, 0) rendered in between, so the first
-        // preview stays. Mapped to the second step's views, the 29 images
-        // cover all of the first preview's but the two under the hole
-        // (0, 0) leaves, [75, 288.3) × [0, 256): its (−1, 0) and (0, 0),
-        // whose squares map to [−40.3, 137.5) and [137.5, 315.3).
+        // The 29 new images cover all old previews but (−1, 0) and (0, 0), under the hole (0, 0).
         let key = Key::of::<zink_d3::scale::Linear>(0);
         let out = |steps: i32| {
             let scale = 1.2_f64.powi(-steps);
@@ -1383,8 +1363,6 @@ mod tests {
         use zink_d3::scale;
         use zink_figure::scale::Scale;
 
-        // x [0, 100] and y [0, 10] over the 900 × 600 area; a drag of 37
-        // px to the right.
         let mut area = rendered();
         let (kx, ky) = (Key::of::<scale::Linear>(0), Key::of::<scale::Linear>(1));
         let x = scale::linear()
@@ -1409,11 +1387,8 @@ mod tests {
             Some((ky, &*y)),
         ];
         assert!(area.keeps(both, [37, 0], 1.0));
-        // Not by 36 px, nor at factor 2 (74 device px).
         assert!(!area.keeps(both, [36, 0], 1.0));
         assert!(!area.keeps(both, [37, 0], 2.0));
-        // y refitted to [0, 12] while x panned is a change. So is another
-        // handle leading y, and so is a lead that appeared.
         let refit = scale::linear()
             .domain([0.0, 12.0])
             .boxed();
@@ -1436,9 +1411,7 @@ mod tests {
         ));
         area.lead([Some((kx, x.boxed())), None]);
         assert!(!area.keeps(both, [37, 0], 1.0));
-        // The restart keeps the origin the lines thinned on. From there
-        // 7 × 5 keys meet the grown rect, each new and pending, and the old
-        // tiles, moved by 37 px, preview all 5 × 3 visible ones.
+        // 7 × 5 keys meet the grown rect; the old tiles preview the 5 × 3 visible ones.
         area.restart(3, (1.0, panned(37.0 / 900.0)));
         assert_eq!((area.serial(), area.origin()), (3, [37, 0]));
         assert!(area.change((2, 0), 2, (Moved::Anew, false)));

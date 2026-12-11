@@ -9,8 +9,8 @@
 //! ```
 //! use zink_figure::layout::{Grid, em};
 //!
-//! // The wheel figure's columns: wide scatters, narrow side panels, small
-//! // gaps inside a block and a gutter between blocks.
+//! // Two blocks of a wide column and a narrow side column: small gaps
+//! // inside a block and a gutter between blocks.
 //! let grid = Grid::new()
 //!     .cols([1.0, 0.25, 1.0, 0.25])
 //!     .col_gaps([em(0.4), em(1.6), em(0.4)]);

@@ -200,9 +200,7 @@ fn lay_out(
     } else {
         (start, stop)
     };
-    // d3's `+stop + 1` makes the stop inclusive. jiff's last instant cannot
-    // take the extra nanosecond, but only the nanosecond interval has a
-    // boundary there.
+    // d3's `+stop + 1` makes stop inclusive; jiff's last instant bounds only nanosecond ticks.
     let end = high
         .checked_add(SignedDuration::from_nanos(1))
         .unwrap_or(high);
@@ -216,7 +214,8 @@ fn lay_out(
     ticks
 }
 
-/// d3-array's cap on a tick count: `min(10·count, 10_000)`.
+/// The most ticks a count allows: `min(10·count, 10_000)`, so a count of 0
+/// allows none (d3 has no cap).
 fn cap(count: usize) -> usize {
     count
         .saturating_mul(10)

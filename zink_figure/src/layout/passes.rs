@@ -86,9 +86,9 @@ impl Layout {
     ///
     /// Each column takes the largest reach of its panels per side, and each
     /// row likewise. The rest is split by weight inside 0.8 em of padding,
-    /// below the figure title's ink height and 8 px, and inside what the
-    /// legends in figure slots reserve. Passes stop when the counts equal
-    /// the last pass's.
+    /// below the figure title's ink height and the title pad (6 pt), and
+    /// inside what the legends in figure slots reserve. Passes stop when the
+    /// counts equal the last pass's.
     ///
     /// Held areas are kept as they are. One pass takes the counts from
     /// their lengths and measures the labels, which may then reach past the
@@ -705,8 +705,9 @@ fn union(areas: &[Rect]) -> Option<Rect> {
         .reduce(|a, b| a.union(b))
 }
 
-/// What the figure title (its ink height and 8 px, on top) and the legends
-/// in `slots` reserve outside the grid, px, as [top, right, bottom, left].
+/// What the figure title (its ink height and the title pad, on top) and the
+/// legends in `slots` reserve outside the grid, px, as [top, right, bottom,
+/// left].
 fn reserve(
     slots: &Slots,
     title: Option<&Key>,
@@ -738,10 +739,11 @@ fn inner(
 
 /// The plot areas of `figure`'s panels with the tracks filling `inner` and
 /// each panel reaching `reaches` past its plot area (or the figure's gutter
-/// on a side it fixes), their edges snapped by `snap`. A panel's left reach counts against its first column, its right
-/// reach against its last, and likewise for rows; its plot area runs from
-/// its first track's start to its last track's end. Edges are snapped one
-/// by one, so panels that share an edge still share it.
+/// on a side it fixes), their edges snapped by `snap`. A panel's left reach
+/// counts against its first column, its right reach against its last, and
+/// likewise for rows; its plot area runs from its first track's start to
+/// its last track's end. Edges are snapped one by one, so panels that share
+/// an edge still share it.
 fn place(
     figure: &Figure<'_>,
     inner: Rect,
@@ -778,7 +780,6 @@ fn place(
         col_reach[c.start][0] = col_reach[c.start][0].max(reach.left);
         col_reach[c.end - 1][1] = col_reach[c.end - 1][1].max(reach.right);
     }
-    // Fixed gutters replace what the decorations reach.
     let [top, right, bottom, left] = figure.gutters();
     for [low, high] in &mut row_reach {
         *low = top.unwrap_or(*low);
@@ -820,8 +821,7 @@ fn place(
             inner.height(),
         ],
     ];
-    // A span whose tracks negative gaps or reaches pull back over each
-    // other is empty, never inverted.
+    // Negative gaps or reaches may pull tracks back over each other: such a span is empty.
     let span = |tracks: &[[f64; 2]], range: std::ops::Range<usize>| {
         let ([start, _], [last, length]) = (tracks[range.start], tracks[range.end - 1]);
         [

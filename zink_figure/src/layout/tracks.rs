@@ -14,8 +14,7 @@ pub(crate) fn tracks(
     [start, total]: [f64; 2],
 ) -> Vec<[f64; 2]> {
     let n = reaches.len();
-    // Weights relative to the largest, so that subnormal or huge ones split
-    // the room as their ratios say instead of overflowing.
+    // Weights relative to the largest, so subnormal or huge ones split by ratio, not overflow.
     let largest = (0..n)
         .map(|i| {
             weights
@@ -89,7 +88,7 @@ mod tests {
             assert!((track[0] - want[0]).abs() < 1e-9, "{track:?}");
             assert!((track[1] - want[1]).abs() < 1e-9, "{track:?}");
         }
-        // FL's side panel to FR's scatter: the gap plus FR's reach.
+        // The narrow second column to the third: the gap plus the third column's left reach.
         let between = columns[2][0] - (columns[1][0] + columns[1][1]);
         assert!((between - 21.0).abs() < 1e-9, "{between}");
     }

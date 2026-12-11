@@ -113,8 +113,7 @@ pub fn hatched<'a>(
 
 /// The wheel figure of `samples` with the sources in `palette`'s colors,
 /// its histograms' bars hatched with `hatch` when given.
-// The body is written in a vertical style that reads as the figure's
-// outline, so rustfmt leaves it as written.
+// The body's vertical style reads as the figure's outline, so rustfmt leaves it as written.
 #[rustfmt::skip]
 pub fn figure_with<'a>(
     samples: &[Sample],
@@ -130,7 +129,6 @@ pub fn figure_with<'a>(
 
     let mut fig = Figure::new();
 
-    // One scale per quantity, shared by all.
     let speed = fig.scale(
         scale::band((0..20).map(Bin))
             .padding(0.1),
@@ -144,22 +142,17 @@ pub fn figure_with<'a>(
     let color = fig.scale(
         scale::ordinal(SOURCES, palette),
     );
-    // Handles are Copy: route the twin here.
     let y_of = |s: Source| match s {
         Source::Temp => temp,
         Source::AccelX | Source::AccelZ => vib,
     };
 
-    // Axes and legends are values: define once,
-    // place as often as needed.
     let speed_axis = bottom(speed)
         .values((0..20).step_by(4).map(Bin))
         .format(|b| format!("{}", 10 * b.0))
         .label("speed [km/h]");
     let vib_axis = left(vib)
         .label("vibration RMS [m/s²]");
-    // The twin sits left too, tinted like its
-    // series; layout stacks it outside `vib`.
     let temp_axis = left(temp)
         .color(color, Source::Temp)
         .format(|t| format!("{t:.0}°"))
@@ -168,10 +161,7 @@ pub fn figure_with<'a>(
         .label("count");
     let key = legend(color).title("source");
 
-    // A 4×4 grid: per wheel, a scatter with its
-    // distributions right and histogram below.
-    // Gaps sit between decorations; margins and
-    // label placement are measured.
+    // A 4×4 grid: per wheel, a scatter with its distributions right and histogram below.
     fig.layout(
         Grid::new()
             .cols([1.0, 0.25, 1.0, 0.25])
@@ -363,8 +353,7 @@ mod tests {
 
     #[test]
     fn the_wheel_figures_densities_binned_are_within_a_thousandth_of_exact() {
-        // Its densities hold 200 to 600 values, so they draw exactly.
-        // Binned, each of the twelve stays within 1e-3 of that.
+        // Its densities hold 200 to 600 values, below the binning threshold, so they draw exactly.
         let samples = simulate();
         for wheel in [
             Wheel::FL,

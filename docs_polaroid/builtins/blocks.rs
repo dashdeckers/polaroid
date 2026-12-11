@@ -166,7 +166,7 @@ fn an_old_file_of_the_column_blocks_is_refused_at_each_column_written_as_text() 
     assert_eq!(at("drop", drop), Some("/columns/0".into()));
     let unpivot = json!({ "on": [{ "Column": "a" }], "index": ["id"] });
     assert_eq!(at("unpivot", unpivot), Some("/index/0".into()));
-    // a rename names columns by text, as before, and reads as it did
+    // a rename names its columns by text, so this file reads
     let rename = json!({ "mapping": { "a": "b" } });
     assert_eq!(at("rename", rename), None);
 }

@@ -37,7 +37,8 @@ pub struct ScanParquet {
     /// Polars' hive options, for a column for each `key=value` directory; on for a plain directory.
     #[serde(default)]
     pub hive: Filled<HiveOptions>,
-    /// Scans each file on its own and stacks the scans by name, casting to a type of both.
+    /// Scans each file on its own and stacks the scans by column name, casting each column to a
+    /// type that fits it in every file.
     #[serde(default)]
     pub each_file: bool,
 }

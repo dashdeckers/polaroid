@@ -119,10 +119,12 @@ pub(crate) fn turn(
     Ok(())
 }
 
-/// Returns the line of the field at this pointer, and the head of the group it is the first of.
+/// Returns the line of the field at this pointer.
 fn field(at: &str) -> Of {
     Of::Field(at.into())
 }
+
+/// Returns the head of the group whose first field is at this pointer.
 fn group(at: &str) -> Of {
     Of::Group(at.into())
 }
@@ -146,7 +148,6 @@ fn an_object_of_many_fields_shows_those_that_are_set_and_the_rest_once_it_is_ask
         rest: Some((9, is_whole)),
     };
     assert_eq!(listed(&editor, &field(""))?.fold, whole(false));
-    // the button says how many fields are left out, and shows them where the schema has them
     after(&mut editor, |window| {
         window.click("9 more")?;
         Ok(())
@@ -171,7 +172,6 @@ fn an_object_of_many_fields_shows_those_that_are_set_and_the_rest_once_it_is_ask
 fn the_fields_of_a_group_stand_under_its_word_which_shows_those_set_and_offers_the_rest() -> Result
 {
     let mut editor = plot(line())?;
-    // the fields of no group stand first, then each group under its word
     let listed_first = [
         "",
         "/figures",
@@ -260,8 +260,7 @@ fn a_line_is_folded_with_all_under_it_says_what_is_set_there_and_starts_folded_o
         window.find("mark, x, y")?;
         Ok(())
     })?;
-    // a list says how many items it has, a group what is set in it, and a line that has
-    // none under it is not folded
+    // a list says its count, a group what is set in it; a line with nothing under it is not folded
     turn(&mut editor, field("/layers"), Turn::Folded, true)?;
     turn(&mut editor, group("/theme"), Turn::Folded, true)?;
     let layers = listed(&editor, &field("/layers"))?;
@@ -277,7 +276,6 @@ fn a_line_is_folded_with_all_under_it_says_what_is_set_there_and_starts_folded_o
     assert_eq!(listed(&editor, &group("/theme"))?.says, "width, format");
     assert_eq!(listed(&editor, &field("/figures"))?.fold, Fold::default());
     assert!(!lists(&editor, "/width")?);
-    // nothing is set in an axis, so it is folded until it is opened
     turn(&mut editor, group("/x_axis"), Turn::Whole, true)?;
     let axis = Fold {
         is_folded: Some(true),

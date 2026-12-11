@@ -36,7 +36,8 @@ pub enum Fit<Span> {
     Window(Span),
     /// y fitted to the data inside its x handles' resolved domains, held
     /// still by steps of one eighth of its span (whole nanoseconds on a
-    /// time handle). On an x handle it fits as `All`.
+    /// time handle). On an x handle it is fitted to all its data, then
+    /// stepped the same way.
     Visible,
     /// The middle `share` of the values, a robust fit: the domain spans d3's
     /// quantiles `(1 − share) / 2` and `(1 + share) / 2` of every value the

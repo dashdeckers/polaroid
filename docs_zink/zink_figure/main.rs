@@ -44,13 +44,11 @@ mod theme;
 mod thin;
 mod threads;
 mod visible;
-// The wheel figure: its example draws benchkit's gallery figure.
+// The wheel figure, drawn as its example draws it.
 #[cfg(all(feature = "fonts", feature = "png"))]
 mod wheels;
 
-// The example figures, so the snapshots and the thinning spot checks draw
-// exactly what the examples draw. The trace comes from benchkit's gallery
-// and the scatter is compiled from its example.
+// The example figures, so the snapshots and thinning checks draw exactly what the examples draw.
 mod gallery;
 use gallery::trace;
 #[path = "examples/scatter.rs"]

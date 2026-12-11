@@ -8,9 +8,7 @@ mod app;
 use crate::app::App;
 
 fn main() -> iced::Result {
-    // DirectX on Windows, where Intel's Vulkan driver shows frames it has
-    // not finished drawing. Without a GPU, iced still falls back to its
-    // software renderer.
+    // DirectX on Windows, where Intel's Vulkan driver shows unfinished frames.
     #[cfg(windows)]
     if std::env::var_os("WGPU_BACKEND").is_none() {
         // SAFETY: no other thread runs yet to read the environment.

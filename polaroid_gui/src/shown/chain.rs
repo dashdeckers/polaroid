@@ -63,8 +63,7 @@ impl Chain {
                 .unwrap_or(&Value::Null)
         };
         let links = links(methods, expr);
-        // a chain of no call is what it holds, and one whose first call is called on something
-        // that is no call starts from that
+        // a chain of no call is what it holds
         let start = match links.first() {
             Some(first) => first
                 .receiver

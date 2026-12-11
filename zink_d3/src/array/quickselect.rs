@@ -78,8 +78,7 @@ mod tests {
 
     #[test]
     fn every_position_of_a_large_shuffle_selects_its_sorted_value() {
-        // A linear congruential shuffle of 0..1500 with repeats, past the
-        // 600-element threshold of the sampling step.
+        // 1500 values with repeats, past the 600-element threshold of the sampling step.
         let shuffled: Vec<f64> = (0..1500u64)
             .map(|i| ((i * 7919 + 13) % 1009) as f64)
             .collect();

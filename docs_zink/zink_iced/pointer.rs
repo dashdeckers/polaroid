@@ -332,8 +332,7 @@ fn a_drag_continues_outside_and_releases_anywhere() {
 
 #[test]
 fn moves_are_where_the_cursor_is_not_where_the_event_says() {
-    // A scrollable or a pan-and-zoom surface translates the cursor it
-    // passes on, and the event keeps the window's coordinates.
+    // A scrollable translates the cursor it passes on; the event keeps window coordinates.
     let mut tracker = Tracker::new();
     let window = Event::Mouse(mouse::Event::CursorMoved {
         position: Point::new(5.0, 5.0),

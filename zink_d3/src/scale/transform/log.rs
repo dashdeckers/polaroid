@@ -109,8 +109,7 @@ impl Log {
                 a / self.pows(e)
             };
             let start = (below.floor() - 1.0).max(2.0);
-            // Past 2^53 a step of one no longer moves m: such a base has no
-            // further distinct multiples to offer.
+            // Past 2^53 a step of one cannot move m, so the base has no more distinct multiples.
             for m in (0_u32..u32::MAX)
                 .map(|i| start + f64::from(i))
                 .take_while(|&m| m < self.base && m + 1.0 > m)
@@ -174,8 +173,7 @@ impl Transform for Log {
         if !self.integer() {
             return ticks::subdivide(self, major, 5);
         }
-        // Magnitudes are computed as d3 computes ticks over a positive
-        // domain, so that a minor tick equal to a major is equal bit for bit.
+        // Computed as d3 ticks a positive domain, so a minor equal to a major matches bit for bit.
         let unsigned = Log::new(self.base);
         let (a, b) = (
             first

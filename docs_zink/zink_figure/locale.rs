@@ -121,8 +121,7 @@ fn default_tick_labels_follow_the_figure_locale() {
             .collect()
     };
     let at = |locale| labels(&left([0.0, 12_000.0], 6, locale, None));
-    // The neutral default groups with U+202F; d3's en-US and de-DE
-    // `,.0f` ticks of [0, 12000] at count 6 (d3 in JavaScript).
+    // The neutral default groups with U+202F; en-US and de-DE are d3's `,.0f` ticks.
     assert_eq!(at(Locale::default()), thousands("\u{202f}"));
     assert_eq!(at(Locale::EN_US), thousands(","));
     assert_eq!(at(Locale::DE_DE), thousands("."));

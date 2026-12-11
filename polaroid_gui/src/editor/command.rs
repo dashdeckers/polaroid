@@ -20,7 +20,7 @@ impl Editor {
             Command::Reset => self.is_named() && self.is_unsaved(),
             Command::Run => !self.is_collecting,
             Command::Stop => self.is_collecting,
-            // Stop comes first, so that neither ends a Run in the middle of writing
+            // a Run under way is ended by Stop alone, so that Clear never ends one while it writes
             Command::Clear => !self.is_collecting && self.told.held() > 0,
             Command::SelectAll => !self
                 .shown
@@ -85,11 +85,9 @@ impl Editor {
             _ if !self.takes(command) => {}
             Command::New => return self.replace(File::empty(), None),
             Command::Reset => return self.reset(),
-            // the program asks the system for the file, has the board show every card, and
-            // reads the clock for a copy, which it then tells
+            // the program does these, as each asks the system, the board or the clock
             Command::Load | Command::Fit | Command::Copy | Command::Cut => {}
             Command::Paste => self.paste(None),
-            // a file with no place is named first, which the program asks for
             Command::Save => self.save(),
             Command::Undo => self.go(true),
             Command::Redo => self.go(false),
@@ -135,7 +133,6 @@ impl Editor {
                     .canvas
                     .out()
             }
-            // what is left is of the selected cards, and `takes` said that it makes an edit
             command => {
                 if let Some(edit) = self.of_selected(command) {
                     self.bring(&edit);

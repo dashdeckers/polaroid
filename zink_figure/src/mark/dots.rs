@@ -479,8 +479,6 @@ impl<'a, X: Position, Y: Position> Mark<'a> for Dots<'a, X, Y> {
         ctx: &Ctx<'_>,
         list: &mut List,
     ) {
-        // One pass over the points into the command's own vectors: the
-        // centers, and the radii and colors only when a channel sets them.
         let mut at: Vec<Point> = Vec::with_capacity(self.points.len());
         let mut sizes: Option<Vec<f64>> = self
             .size_by
@@ -535,8 +533,7 @@ impl<'a, X: Position, Y: Position> Mark<'a> for Dots<'a, X, Y> {
             }
             return;
         }
-        // Sized dots stamp a unit circle, followed as closely at their
-        // largest radius as a plain dot's circle is.
+        // Sized dots stamp a unit circle, as fine at their largest radius as a plain dot's circle.
         let (r, tolerance) = match &sizes {
             Some(sizes) => (
                 1.0,
@@ -798,8 +795,7 @@ fn jitter(i: usize) -> f64 {
 }
 
 /// `symbol` centered on the origin with the area of a circle of radius
-/// `r`, its curves within `tolerance` px. A circle is kurbo's, as every dot
-/// before symbols was drawn.
+/// `r`, its curves within `tolerance` px. A circle is kurbo's own.
 pub(crate) fn symbol_path(
     symbol: Symbol,
     r: f64,

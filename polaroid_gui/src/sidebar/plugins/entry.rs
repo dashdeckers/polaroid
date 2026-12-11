@@ -36,8 +36,7 @@ pub(super) fn entry<'a>(
     let name = library
         .name
         .as_str();
-    // what a plugin brings is called `<plugin>.<name>`, and a kernel that cannot be called
-    // is not listed
+    // what a plugin brings is called `<plugin>.<name>`
     let own = move |full: &'a str| {
         full.strip_prefix(name)
             .is_some_and(|rest| rest.starts_with('.'))

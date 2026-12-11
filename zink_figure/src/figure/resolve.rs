@@ -68,7 +68,7 @@ impl Figure<'_> {
     ///
     /// Each column takes the largest reach of its panels per side, and each
     /// row likewise. The rest is split by weight inside 0.8 em of padding,
-    /// below the figure title's ink height and 8 px.
+    /// below the figure title's ink height and the title pad (6 pt).
     pub fn resolve(
         &self,
         size: kurbo::Size,
@@ -234,12 +234,13 @@ impl Figure<'_> {
     }
 
     /// Per table entry, the tick count its domain is rounded to under
-    /// `Domains::Nice`; `None` under margins, and for entries that are not
-    /// `Fit::All` handles. The count is the one layout's first pass gives
-    /// the first axis, in panel order, that shows the entry: its
-    /// `.ticks(n)`, else one from its length in the first placement, or in
-    /// `rects` when held. It is d3's [`COUNT`] when no axis shows the
-    /// entry. The rounded domains are settled before the passes iterate.
+    /// `Domains::Nice`; `None` under margins, for entries that are not
+    /// fitted, and for windows and `Fit::Visible` handles. The count is the
+    /// one layout's first pass gives the first axis, in panel order, that
+    /// shows the entry: its `.ticks(n)`, else one from its length in the
+    /// first placement, or in `rects` when held. It is d3's [`COUNT`] when
+    /// no axis shows the entry. The rounded domains are settled before the
+    /// passes iterate.
     fn nice_counts(
         &self,
         size: kurbo::Size,

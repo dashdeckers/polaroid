@@ -1,6 +1,6 @@
 //! Figure axes: values built once per quantity from a handle and placed on
 //! every panel that shows it. `axis::bottom(h)` takes a figure handle,
-//! where core's `axis::bottom(&x)` takes the scale itself.
+//! where `zink_d3`'s `axis::bottom(&x)` takes the scale itself.
 //!
 //! An axis needs a scale that places values and has ticks; band keys are
 //! labeled through `Display`, so an axis on a band whose key has none
@@ -424,7 +424,7 @@ impl<'a, S: Kind> Axis<'a, S> {
         Axis { offset: on, ..self }
     }
 
-    /// With or without minor ticks, off by default. Minor ticks are core's
+    /// With or without minor ticks, off by default. Minor ticks are `zink_d3`'s
     /// [`Ticks::minor`] values for the axis's ticks (fifths of a step on
     /// linear axes, 2–9 of each decade on log and symlog ones, none on
     /// band, point and time axes). They are drawn at the theme's minor tick

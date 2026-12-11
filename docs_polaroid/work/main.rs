@@ -183,7 +183,8 @@ struct Collected {
     size: u64,
 }
 
-/// Returns what `worker` answers a collect of the file `fields` at revision 7, as `ask` changes it.
+/// Returns what `worker` answers a collect of `frames` of the file `fields` at revision 7, as
+/// `change` changes the ask.
 fn collected(
     worker: &mut Worker,
     fields: Value,

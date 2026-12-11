@@ -134,8 +134,7 @@ mod tests {
 
     #[test]
     fn whiskers_never_reach_inside_the_box() {
-        // Tukey's reach is inside the box when k < 0; matplotlib then puts
-        // the whiskers at the quartiles.
+        // For k < 0, Tukey's reach is inside the box; matplotlib then whiskers the quartiles.
         let s = summary(&[1.0, 2.0, 3.0, 4.0, 5.0], Whis::Iqr(-1.0)).expect("values");
         assert_eq!((s.whisker_low, s.whisker_high), (s.q1, s.q3));
         assert_eq!(s.fliers, [1.0, 5.0]);

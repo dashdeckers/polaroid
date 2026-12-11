@@ -89,7 +89,6 @@ fn a_reference_reads_as_text_by_its_name_and_the_part_it_reads() {
         text(json!({ "$value": "bands", "at": "/per~1kg" })),
         "@bands.per/kg"
     );
-    // a hole is written with a dollar, and a call without what it gives
     assert_eq!(text(hole("band", "/lo")), "$band.lo");
     assert_eq!(text(call("twice", json!({ "n": 1 }))), "@twice");
 }

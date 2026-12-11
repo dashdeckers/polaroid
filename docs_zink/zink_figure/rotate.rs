@@ -294,9 +294,7 @@ fn bins() -> Vec<String> {
 
 #[test]
 fn turned_boxes_keep_every_kth_label_with_a_smaller_stride() {
-    // Flat, the row at 320 px keeps every fourth bin; turned, the
-    // ink boxes (about 11 px tall) need d·|sin θ| ≥ h at a band step of
-    // about 16 px: every second at 30°, every one at 45° and 90°.
+    // Flat keeps every fourth bin; turned 11 px boxes need d·|sin θ| ≥ h at a 16 px band step.
     let mut kept = Vec::new();
     for deg in [0.0, 30.0, 45.0, 90.0] {
         let mut fig = Figure::new();
@@ -330,8 +328,7 @@ fn turned_boxes_keep_every_kth_label_with_a_smaller_stride() {
 
 #[test]
 fn no_turned_labels_overlap_across_axes_after_the_collision_passes() {
-    // Two stacked panels whose rotated labels meet in the gap between
-    // them: the larger panel's labels win.
+    // Two stacked panels whose turned labels meet in the gap: the larger panel's labels win.
     let mut fig = Figure::new();
     fig.layout(
         Grid::new()
@@ -372,7 +369,6 @@ fn no_turned_labels_overlap_across_axes_after_the_collision_passes() {
         }
     }
     assert_eq!(at, boxes.len());
-    // The larger panel keeps all eleven; the smaller one loses some.
     assert_eq!(runs(&list, 0, 0).len(), 11);
     assert!(runs(&list, 1, 0).len() < 11);
     for (i, a) in quads

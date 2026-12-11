@@ -115,7 +115,6 @@ fn while_something_is_carried_the_cursor_shows_it_and_the_slots_that_take_it_are
         Ok(())
     })?;
     shot(&mut simulator(editor.view()), &light(), "gui-carry")?;
-    // nothing changed, and Escape has it go back
     editor.update(Message::Carry(Back));
     after(&mut editor, |simulator| {
         simulator.simulate([left(false)]);

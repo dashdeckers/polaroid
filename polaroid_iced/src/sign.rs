@@ -85,7 +85,6 @@ impl<Message> Program<Message> for Drawn {
     ) -> Vec<Geometry> {
         let scheme = Scheme::of(theme);
         let Drawn(sign, is_on) = *self;
-        // a sign is drawn in the colour of the text of the button it is in
         let color = match (sign, is_on) {
             (Sign::Cross, _) => scheme.error.color,
             (_, true) => scheme.primary.on,

@@ -189,8 +189,7 @@ mod tests {
 
     #[test]
     fn cells_with_the_same_handles_merge_along_a_row() {
-        // Corner, axis strip, corner, the next panel's strip, corner. The
-        // fourth cell lies in the second panel's plot area.
+        // Corner, axis strip, corner, the second panel's plot area (in no run), corner.
         let rects = row(&[50, 400, 30, 400, 20]);
         let owner = [
             None,
@@ -208,7 +207,6 @@ mod tests {
             Vec::new(),
         ];
         assert_eq!(runs(&rects, 5, &owner, &deps), [0..3, 4..5]);
-        // Another handle breaks the run.
         let deps = [
             x.clone(),
             vec![Dep::Handle(2)],
@@ -221,7 +219,6 @@ mod tests {
 
     #[test]
     fn runs_stay_in_their_row_and_under_band_bytes() {
-        // Two rows of two cells, where the second row starts a new run.
         let mut rects = row(&[100, 100]);
         rects.extend(
             row(&[100, 100])
@@ -230,8 +227,7 @@ mod tests {
         );
         let none = vec![Vec::new(); 4];
         assert_eq!(runs(&rects, 2, &[None; 4], &none), [0..2, 2..4]);
-        // Cells 4,000 px wide and 40 tall hold 640,000 bytes. Three merge
-        // (1,920,000 < 2 MiB = 2,097,152), and the fourth starts a new run.
+        // Cells of 4,000 × 40 px hold 640,000 bytes: three fit in 2 MiB, four do not.
         let wide = row(&[4_000; 5]);
         assert_eq!(BAND_BYTES, 2_097_152);
         assert_eq!(

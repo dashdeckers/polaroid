@@ -24,7 +24,8 @@ fn two(name: &str) -> Result<Pipeline> {
     )
 }
 
-/// Returns the names of the columns of each answer of a preview of `frames`, `n` left out of each.
+/// Returns the names of the columns of each answer of a preview of `frames`, with `n` left out of
+/// each frame of `without`.
 fn previewed(
     session: &mut Session,
     pipeline: &Pipeline,

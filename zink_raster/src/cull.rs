@@ -240,9 +240,7 @@ mod tests {
 
     #[test]
     fn segments_beyond_the_reach_are_dropped() {
-        // A line along y = 0 from x = 0 to 100 in steps of 10, width 2
-        // (reach 1 with butt caps and round joins): the area [40, 60] keeps
-        // the segments that come within 1 of it, [30, 40] to [60, 70].
+        // Width 2 reaches 1: the area [40, 60] keeps the segments from [30, 40] to [60, 70].
         let line: Vec<(f64, f64)> = (0..=10)
             .map(|i| (f64::from(i) * 10.0, 0.0))
             .collect();
@@ -267,19 +265,14 @@ mod tests {
             .with_miter_limit(4.0);
         let piece = cut(&polyline(&line), &mitered, area).expect("a cut");
         assert_eq!(points(&piece).first(), Some(&(30.0, 0.0)));
-        // An area the whole line lies in cuts nothing.
         assert!(cut(&polyline(&line), &style, Rect::new(-5.0, -5.0, 105.0, 5.0)).is_none());
-        // One the line misses keeps nothing.
         let away = cut(&polyline(&line), &style, Rect::new(0.0, 50.0, 100.0, 60.0));
         assert_eq!(away.map(|p| p.elements().len()), Some(0));
     }
 
     #[test]
     fn a_dashed_piece_starts_at_the_phase_the_whole_path_has_there() {
-        // Dashes 4 on, 6 off from offset 1 over x = 0..100: the whole line
-        // dashes [0, 3], [9, 13], [19, 23], [29, 33], … The piece kept for
-        // [40, 60], from x = 30, is dashed from phase 31: [30, 33], [39,
-        // 43], …, [69, 70], the same dashes inside the reach.
+        // Offset 1 dashes the whole line [0, 3], [9, 13], …: the piece from x = 30 keeps it.
         let line: Vec<(f64, f64)> = (0..=10)
             .map(|i| (f64::from(i) * 10.0, 0.0))
             .collect();

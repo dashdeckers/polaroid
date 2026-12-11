@@ -18,9 +18,12 @@
 //! [`Fits::get_theme`](crate::Fits::get_theme),
 //! [`Ctx::get_label`](crate::mark::Ctx::get_label),
 //! [`Ctx::get_locale`](crate::mark::Ctx::get_locale),
-//! [`Ctx::line`](crate::mark::Ctx::line)). Only two things here use what
+//! [`Ctx::line`](crate::mark::Ctx::line)). A few things here use what
 //! code outside this crate cannot reach: value labels set their text in the
-//! theme's label style, and scatter legends use the figure's legend layout.
+//! theme's label style and place it with the marks' private `reach` and
+//! `within`, bar labels report their x handle with `Fits::across`, scatter
+//! legends use the figure's legend layout, the chart presets note
+//! duplicate keys with `Figure::note`, and the pie reads the theme's em.
 //!
 //! ```
 //! use zink_figure::helpers::{stats, subplots};

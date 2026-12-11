@@ -40,7 +40,6 @@ fn a_grip_dragged_resizes_its_card_to_no_less_than_its_least_and_is_told_at_its_
     let theme = theme::light();
     let scheme = Scheme::of(&theme);
 
-    // held, the card is drawn as large as the grip makes it, and nothing is told
     drag(&mut simulator, (295.0, 195.0), &[(345.0, 225.0)], false);
     let drawn = shot(&mut simulator, &theme, "edges-resized")?;
     assert!(is_alike(
@@ -76,8 +75,7 @@ fn the_ring_of_a_card_is_no_thinner_on_the_screen_when_it_is_zoomed_far_out() ->
     assert!(is_alike(drawn.at(101.0, 150.0), RED) && is_alike(drawn.at(102.5, 150.0), RED));
     assert!(!is_alike(drawn.at(104.0, 150.0), RED) && !is_alike(drawn.at(99.0, 150.0), RED));
 
-    // fifteen steps out about the window's corner it is under a quarter as large: its edge lies
-    // at 23.9, and the ring is two wide there, which three zoomed with it would not be
+    // fifteen steps out its edge lies at 23.9, and the ring is two wide there, not three zoomed
     simulator.point_at(Point::ORIGIN);
     simulator.scroll(ScrollDelta::Lines { x: 0.0, y: -15.0 });
     let drawn = shot(&mut simulator, &theme, "edges-ring-far")?;

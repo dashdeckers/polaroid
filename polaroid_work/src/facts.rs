@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use crate::answer::Holds;
 use crate::ask::Fact;
 
-/// The most distinct values of a column a form is offered, as the old editor's.
+/// The most distinct values of a column a form is offered.
 const MOST: usize = 200;
 
 /// Returns what the column of `fact` holds, read from `kept` where it can be; none if it fails.

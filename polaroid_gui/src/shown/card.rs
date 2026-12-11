@@ -135,7 +135,6 @@ impl Card {
             .get(shows)
             .filter(|_| is_open)
             .and_then(|output| Gallery::new(&node.block, output, given));
-        // a card with a gallery shows its frame as figures, and no table
         let table = outputs
             .get(shows)
             .filter(|_| is_open && gallery.is_none())

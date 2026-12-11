@@ -74,12 +74,12 @@ pub fn run(
             log: begun(),
         };
         window.read();
-        // the cards of a file lie anywhere, so it is opened with all of them in view
         window.note(Vec::new(), &asks);
         let begun = Task::batch([
             window.hand(asks),
             window.sheets(),
         ]);
+        // the cards of a file lie anywhere, so it is opened with all of them in view
         (window, begun.chain(operate(fit(BOARD))))
     };
     iced::application(boot, update, view)
@@ -117,7 +117,6 @@ fn update(
     event: Event,
 ) -> Task<Event> {
     let message = match event {
-        // a person's word on a plugin is written here, and the editor is told how that went
         Event::Editor(Message::Sidebar(sidebar::Message::Trust(plugin, library, is_allowed))) => {
             let user = window
                 .user
@@ -164,7 +163,6 @@ fn update(
         }
         _ => Task::none(),
     };
-    // the figure of a gallery is written where the system's dialog is told
     let figure = match &message {
         Message::Card(key, card::Message::Gallery(gallery::Message::Save)) => window
             .editor

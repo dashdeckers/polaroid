@@ -188,9 +188,7 @@ fn legend_glyphs_draw_dots_and_dashed_lines_in_the_squares_place() {
             .map(|(_, x, y)| (x, y))
             .collect()
     };
-    // Squares and dots stand in a box 0.7 em square on the baseline, 0.8
-    // em before their labels; dots are the theme's marker diameter (6 pt,
-    // 8 px), centered in it. Legends in one slot stack, each on its row.
+    // Squares and dots sit in a 0.7 em box on the baseline, 0.8 em before labels; dots are 8 px.
     let dots = fills(commands(&list, slotted(1)));
     assert_eq!(dots.len(), 3);
     for (k, swatches) in [(0, &squares), (1, &dots)] {
@@ -214,8 +212,7 @@ fn legend_glyphs_draw_dots_and_dashed_lines_in_the_squares_place() {
             );
         }
     }
-    // Lines: 2 em long at the square's center height, the line width (1.5
-    // pt), dashed [6, 3] px or solid, labels 0.8 em after them.
+    // Lines: 2 em long at the square's center height, 1.5 pt wide, labels 0.8 em after them.
     for (k, dash) in [
         (2, vec![6.0, 3.0]),
         (3, vec![]),
@@ -322,9 +319,7 @@ fn legends_draw_the_swatch_of_each_keys_marks_unless_told_otherwise() {
     fig.legend(Slot::Bottom, legend(color))
         .legend(Slot::Bottom, legend(color).glyph(Swatch::Square));
     let list = draw(&fig);
-    // A line key draws a line with its dash, a dots key a dot, a ribbon key
-    // and a key no mark uses a square; a key drawn as dots and a line
-    // draws the line.
+    // A ribbon key and an unused key draw a square; a key of dots and a line draws the line.
     let dashed = vec![6.0, 3.0];
     let expected = [
         ("line", dashed),
@@ -334,7 +329,6 @@ fn legends_draw_the_swatch_of_each_keys_marks_unless_told_otherwise() {
         ("square", vec![]),
     ];
     assert_eq!(glyphs(commands(&list, slotted(0))), expected);
-    // `.glyph` sets every key's.
     let squares = vec![("square", Vec::new()); 5];
     assert_eq!(glyphs(commands(&list, slotted(1))), squares);
 }
@@ -366,8 +360,7 @@ fn legend_squares_repeat_the_opacity_their_areas_and_ribbons_fill_at() {
         (2.0, 1.5),
     ];
     fig.panel(0, 0)
-        // A band: an opaque color at 0.25; a line of the same key after it
-        // leaves the square as the ribbon fills.
+        // A band fills its opaque color at 0.25; a line of its key after it changes nothing.
         .mark(mark::ribbon(rows, x, y).fill(color, "band"))
         .mark(mark::line(points, x, y).stroke(color, "band"))
         .mark(
@@ -376,10 +369,8 @@ fn legend_squares_repeat_the_opacity_their_areas_and_ribbons_fill_at() {
                 .opacity(0.5),
         )
         .mark(mark::area(points, x, y).fill(color, "area"))
-        // A translucent color: a band keeps its own opacity.
         .mark(mark::ribbon(rows, x, y).fill(color, "faint"))
-        // A key filled at 0.35 by a density and opaque by bars: the most
-        // opaque fill, whichever mark comes first.
+        // Filled at 0.35 by a density and opaque by bars: the most opaque fill, in either order.
         .mark(mark::density_y([0.5, 1.0, 1.5], y, width).fill(color, "shared"))
         .mark(mark::bar_y([(1.0, 1.0)], x, y).fill(color, "shared"));
     fig.legend(Slot::Bottom, legend(color));
@@ -490,7 +481,6 @@ fn a_bottom_slot_raises_the_grid_by_its_row_and_half_an_em() {
     fig.legend(Slot::Bottom, legend(color));
     let (before, after) = (area(&bare), area(&fig));
     let moved = before.y1 - after.y1;
-    // The row: the labels' line box, which holds their ink and the swatch.
     let expected = line_box(EM) + 0.5 * EM;
     // The ink of "l" and "b" tops the ascender by 3e-5 px.
     assert!((moved - expected).abs() < 1e-4, "{moved} {expected}");
@@ -513,8 +503,7 @@ fn one_legend_value_draws_in_a_slot_and_an_inset_and_the_row_centres_on_the_plot
     let corner = commands(&list, inset(0, 0));
     assert_eq!(labels(row).len(), 4);
     assert_eq!(labels(corner).len(), 4);
-    // The row: centered on the plot area (its title's start and its last
-    // label's advance end are equally far from the area's ends).
+    // Centered: the title's start and the last label's end lie equally far from the area's ends.
     let texts = labels(row);
     let (_, first_x, baseline) = texts[0].clone();
     assert!(
@@ -547,8 +536,7 @@ fn one_legend_value_draws_in_a_slot_and_an_inset_and_the_row_centres_on_the_plot
         (baseline + descender - (480.0 - PAD)).abs() < 1e-4,
         "{baseline}"
     );
-    // The inset: a frame 0.5 em inside the corner, white at 0.8 with a
-    // #cccccc edge, the title centered on top, entries below it.
+    // The inset: a frame 0.5 em inside the corner, white at 0.8 with a #cccccc edge.
     let frame = fills(corner)[0].clone();
     assert!((frame.0.x0 - area.x0 - 0.5 * EM).abs() < 1e-9, "{frame:?}");
     assert!((frame.0.y0 - area.y0 - 0.5 * EM).abs() < 1e-9, "{frame:?}");
@@ -599,7 +587,6 @@ fn column_rows_are_their_line_box_and_half_an_em_apart() {
     {
         assert!((swatch.y1 - y).abs() < 1e-9 && (x - swatch.x0 - 1.5 * EM).abs() < 1e-9);
     }
-    // The frame sits 0.5 em inside the bottom right corner.
     let area = area(&fig);
     let frame = fills(corner)[0].0;
     assert!((area.x1 - frame.x1 - 0.5 * EM).abs() < 1e-9, "{frame:?}");
@@ -770,8 +757,7 @@ fn a_round_frame_is_matplotlibs_in_a_corner_or_a_slot_and_off_is_none() {
         .legend(Inset::TopRight, legend(color).frame(Frame::Off))
         .legend(Inset::BottomLeft, legend(color));
     let list = draw(&fig);
-    // A rounded path, an edge of 1 pt of #cccccc at 0.8, a face of white
-    // at 0.8 behind the swatches.
+    // A rounded path with a 1 pt edge of #cccccc at 0.8 and a face of white at 0.8.
     let round = (
         Brush::Solid(Color::from_rgba8(204, 204, 204, 204)),
         4.0 / 3.0,
@@ -784,8 +770,7 @@ fn a_round_frame_is_matplotlibs_in_a_corner_or_a_slot_and_off_is_none() {
     assert_eq!(edges(commands(&list, slotted(0))), [round]);
     let face = &fills(commands(&list, inset(0, 0)))[0];
     assert_eq!(face.1, Brush::Solid(Color::from_rgba8(255, 255, 255, 204)));
-    // Off draws no box in a corner, a slot draws none by default, and a
-    // corner draws the square one.
+    // Off draws no box, a slot draws none by default, and a corner draws the square one.
     assert_eq!(fills(commands(&list, inset(0, 1))).len(), 3);
     assert_eq!(fills(commands(&list, slotted(1))).len(), 3);
     assert_eq!(

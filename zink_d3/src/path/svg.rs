@@ -235,7 +235,6 @@ impl SvgPath {
         let (x21, y21) = (x2 - x1, y2 - y1);
         let (x01, y01) = (x0 - x1, y0 - y1);
         let l01_2 = x01 * x01 + y01 * y01;
-        // (x1, y1) coincides with the current point: nothing to draw.
         if l01_2.is_nan() || l01_2 <= EPSILON {
             return Ok(());
         }

@@ -25,7 +25,6 @@ fn a_call_gives_each_hole_of_a_function_what_is_put_in_its_place() {
 #[test]
 fn what_a_call_gives_is_resolved_where_the_call_is() {
     let right = |read: Value| read["BinaryExpr"]["right"]["BinaryExpr"]["right"].clone();
-    // a named expression, and a part of a value as a literal
     let by_name = call(
         "gross_of",
         json!({ "x": col("price"), "rate": expr("rate") }),
@@ -34,7 +33,7 @@ fn what_a_call_gives_is_resolved_where_the_call_is() {
     let french = json!({ "Literal": { "$value": "rates", "at": "/FR" } });
     let by_value = call("gross_of", json!({ "x": col("price"), "rate": french }));
     assert_eq!(column(by_value).map(right), Ok(lit(0.2)));
-    // and a call, whose own holes are filled first
+    // a call given to a call has its own holes filled first
     let twice = call("twice", json!({ "n": col("price") }));
     let of_call = call("gross_of", json!({ "x": twice, "rate": expr("rate") }));
     let x = column(of_call).map(|read| read["BinaryExpr"]["left"].clone());

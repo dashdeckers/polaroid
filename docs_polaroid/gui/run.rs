@@ -171,7 +171,6 @@ fn a_card_whose_frame_ran_is_ringed_green_and_one_that_failed_red_in_the_full_co
     ));
     assert_eq!(ring(Status::Failed, &LIGHT), Some(LIGHT.error.color));
 
-    // a frame that could not be collected has its node failed, and the card says why
     let document = document(file())?;
     let failed = Fault::new(Found::Plan, "no rows came");
     let frames = [(FrameId::new("sound".into(), "frame"), Err(failed))];

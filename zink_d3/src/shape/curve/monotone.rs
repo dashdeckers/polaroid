@@ -267,8 +267,7 @@ mod tests {
         r.close_path();
         assert_eq!(reflected.to_string(), "M2,1L4,3Q6,5,8,7C2,1,4,3,6,5Z");
 
-        // The clockwise quarter arc from (11, 0) to (10, 1) around (10, 0)
-        // mirrors to the anticlockwise one from (0, 11) to (1, 10).
+        // A clockwise quarter arc around (10, 0) mirrors to an anticlockwise one around (0, 10).
         let mut arc = SvgPath::with_digits(3);
         arc.arc(10.0, 0.0, 1.0, 0.0, FRAC_PI_2, false);
         assert_eq!(arc.to_string(), "M11,0A1,1,0,0,1,10,1");

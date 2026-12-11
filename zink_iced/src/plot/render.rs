@@ -49,6 +49,6 @@ pub enum Render {
     /// Always on the UI thread, inside `RedrawRequested`, gestures
     /// included.
     Inline,
-    /// Always on the pool (tests, the benchmark, diagnostics).
+    /// Always on the pool (tests, diagnostics).
     Worker,
 }

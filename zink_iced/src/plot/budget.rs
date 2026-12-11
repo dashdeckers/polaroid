@@ -308,7 +308,6 @@ mod tests {
         assert_eq!(micros(&budget), 8_300);
         budget.frame(t);
         assert_eq!(micros(&budget), 8_300, "an earlier instant");
-        // The last two count.
         budget.frame(t + Duration::from_micros(15_200));
         assert_eq!(micros(&budget), 6_900);
     }
@@ -332,34 +331,27 @@ mod tests {
     #[test]
     fn cheap_cells_are_predicted_inline() {
         let budget = Budget::default();
-        // 320 × 200 at 2×, 150 items, 16.7 ms: 0.89 ms ≤ 8.35.
         assert!(budget.is_inline(budget.predict(Kind::Tile, 256_000, 150)));
         // The wheel figure without its dots at 60 Hz: 7.7 ms ≤ 8.35.
         assert!(budget.is_inline(budget.predict(Kind::Tile, 2_918_400, 760)));
-        // At 144 Hz the threshold is 3.45 ms.
-        let fast = after(Duration::from_micros(6_900));
-        assert!(fast.is_inline(3.45));
-        assert!(fast.is_inline(fast.predict(Kind::Tile, 256_000, 150)));
+        let at_144_hz = after(Duration::from_micros(6_900));
+        assert!(at_144_hz.is_inline(3.45));
+        assert!(at_144_hz.is_inline(at_144_hz.predict(Kind::Tile, 256_000, 150)));
     }
 
     #[test]
     fn expensive_cells_are_predicted_for_the_worker() {
         let budget = Budget::default();
-        // The whole wheel figure: 21.7 ms > 8.35.
         assert!(!budget.is_inline(budget.predict(Kind::Tile, 2_918_400, 6_360)));
         // 200k dots at 1600 × 1000 logical at 2×: 513 ms.
         assert!(!budget.is_inline(budget.predict(Kind::Tile, 6_400_000, 200_000)));
-        // The figure without its dots at 144 Hz: 7.7 ms > 3.45.
-        let fast = after(Duration::from_micros(6_900));
-        assert!(!fast.is_inline(fast.predict(Kind::Tile, 2_918_400, 760)));
-        assert!(!fast.is_inline(3.46));
+        let at_144_hz = after(Duration::from_micros(6_900));
+        assert!(!at_144_hz.is_inline(at_144_hz.predict(Kind::Tile, 2_918_400, 760)));
+        assert!(!at_144_hz.is_inline(3.46));
     }
 
     #[test]
     fn the_cost_model_learns_an_overhead_and_its_rates_from_every_render() {
-        // A machine where a render costs 0.4 ms whatever it draws, plus
-        // 0.1 ms per 65,536 px and 0.5 ms per 256 items. Small renders cost
-        // far more than the constants say, and a large one less.
         let truth = |pixels: u64, work: u64| {
             0.4 + 0.1 * pixels as f64 / 65_536.0 + 0.5 * work as f64 / 256.0
         };
@@ -391,8 +383,7 @@ mod tests {
                 "{pixels} px, {work}: {fit} against {real}"
             );
         }
-        // With an overhead of 0.4 ms each, 21 small renders do not fit half
-        // of 16.7 ms, which the constants alone (0.02 ms each) would allow.
+        // 21 renders at 0.4 ms overhead each overrun half of 16.7 ms; at 0.02 ms they fit.
         let small: f64 = (0..21)
             .map(|_| budget.predict(Kind::Tile, 1_800, 0))
             .sum();
@@ -406,8 +397,6 @@ mod tests {
 
     #[test]
     fn renders_of_one_shape_keep_the_other_seeds() {
-        // Only ring tiles, of one size and no work. Their time is learnt,
-        // and the work rate keeps its seed.
         let mut budget = Budget::default();
         for _ in 0..64 {
             budget.calibrate(Kind::Tile, Duration::from_micros(900), 65_536, 0);
@@ -421,11 +410,6 @@ mod tests {
 
     #[test]
     fn tiles_and_cells_are_fitted_apart() {
-        // Tiles of a long trace cost 5 ms per 65,536 px and a little per
-        // item, on a contended pool. Axis strips cost 0.05 ms, plus 0.3 ms
-        // per 65,536 px and 2 µs per item. Each kind's prediction follows
-        // its own renders, so a 31.5 kpx strip of 40 items is predicted at
-        // its 0.27 ms, not at the tiles' rates.
         let tile = |pixels: u64, work: u64| 5.0 * pixels as f64 / 65_536.0 + 0.01 * work as f64;
         let cell =
             |pixels: u64, work: u64| 0.05 + 0.3 * pixels as f64 / 65_536.0 + 0.002 * work as f64;

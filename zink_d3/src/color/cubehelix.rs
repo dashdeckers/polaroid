@@ -6,28 +6,14 @@ use std::str::FromStr;
 
 use crate::color::{BRIGHTER, DARKER, Hsl, ParseColorError, Rgb};
 
-/// d3's `A`.
+/// Green's cubehelix constants, as d3 names them.
 const A: f64 = -0.14861;
-
-/// d3's `B`.
 const B: f64 = 1.78277;
-
-/// d3's `C`.
 const C: f64 = -0.29227;
-
-/// d3's `D`.
 const D: f64 = -0.90649;
-
-/// d3's `E`.
 const E: f64 = 1.97294;
-
-/// d3's `ED`.
 const ED: f64 = E * D;
-
-/// d3's `EB`.
 const EB: f64 = E * B;
-
-/// d3's `BC_DA`.
 const BC_DA: f64 = B * C - D * A;
 
 /// Green's cubehelix with d3's constants, as `d3.cubehelix`: hue `h` in

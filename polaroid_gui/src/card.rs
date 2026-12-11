@@ -95,7 +95,6 @@ pub fn update(
     match message {
         Message::Edit(edit) => return Some(Instruction::Edit(edit)),
         Message::Keep(frame, is_kept) => return Some(Instruction::Keep(frame, is_kept)),
-        // the rows in view that are not held are asked for, a page from the first of them
         Message::Asked(Asked::Rows(rows)) => {
             let frame = card
                 .table

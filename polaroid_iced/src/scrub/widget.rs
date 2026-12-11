@@ -84,7 +84,6 @@ impl<Message> Widget<Message, Theme, Renderer> for Scrub<'_, Message> {
                 ..State::default()
             };
         }
-        // and nothing of the drag itself
         if !state.is_dragged {
             for (content, (layout, tree)) in self
                 .content

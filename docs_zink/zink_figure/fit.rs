@@ -1,5 +1,5 @@
 //! Fitting: a fitted handle's domain spans its marks' admitted data,
-//! padded 5% through core's `scale::Pad`, held at sticky values; held
+//! padded 5% through `zink_d3`'s `scale::Pad`, held at sticky values; held
 //! handles skip it. The rows are matplotlib 3.11.2's `get_ylim` for the
 //! same data, except where noted.
 
@@ -402,7 +402,6 @@ fn fit_window_moves_in_whole_columns() {
     assert_domain(second, [113.56, 123.56]);
     let moved = (second[1] - first[1]) / 0.01;
     assert!((moved - 10.0).abs() < 1e-9, "{moved} columns");
-    // One sample more, at 123.5561: the window stays.
     rec.extend(&[123.5561], [[0.5]])
         .expect("a valid append");
     let (fig, t) = windowed(&rec);
@@ -413,7 +412,6 @@ fn fit_window_moves_in_whole_columns() {
             .get_domain(),
         second
     );
-    // A fresh cache fits the same window.
     assert_eq!(
         bare(&fig, &mut crate::figure::cache())
             .get_scale(t)
@@ -529,8 +527,7 @@ fn a_window_follows_the_widest_panel_that_places_it() {
 
 #[test]
 fn a_windowed_axis_holds_the_layout_while_ticks_slide() {
-    // Ticks every second pass the right end as the window moves 0.1 s per
-    // append; the axis reserves half a label at both ends all along.
+    // Ticks pass the right end as the window moves; the axis reserves half a label at each end.
     let mut rec = tone(10_000, 113.95);
     let mut cache = cache();
     let mut areas: Vec<Rect> = Vec::new();

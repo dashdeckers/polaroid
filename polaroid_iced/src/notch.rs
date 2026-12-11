@@ -30,7 +30,8 @@ pub struct Notch<'a, Message> {
     on_notch: Box<dyn Fn(i32) -> Option<Message> + 'a>,
 }
 
-/// Returns the notches `event` turns a field under `cursor` by, before Shift.
+/// Returns the notches `event` turns a field by, before Shift; the wheel counts only while
+/// `is_over`.
 fn notches(
     event: &Event,
     is_over: bool,

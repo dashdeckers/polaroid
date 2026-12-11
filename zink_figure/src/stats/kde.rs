@@ -37,7 +37,7 @@ pub struct Kde {
 
 /// The least number of binned-grid nodes per bandwidth. Linear binning's
 /// relative error at a kernel u bandwidths away is then at most
-/// (u² − 1) / (8 · 128²), 5e-5 three bandwidths out.
+/// (u² − 1) / (8 · 128²), about 6e-5 three bandwidths out.
 const NODES_PER_BANDWIDTH: f64 = 128.0;
 
 /// How far the binned convolution reaches, in bandwidths: beyond it the
@@ -288,8 +288,7 @@ mod tests {
 
     #[test]
     fn a_binned_bimodal_estimate_is_within_a_thousandth_of_the_exact_one() {
-        // Two modes 6 apart, 60:40, with a near-empty valley between and
-        // one far value: 100k values.
+        // Two modes 6 apart, 60:40, a near-empty valley and one far value: 100k values.
         let mut u = uniform(7);
         let values: Vec<f64> = normal(100_000, 11)
             .into_iter()
@@ -304,8 +303,6 @@ mod tests {
 
     #[test]
     fn at_the_threshold_the_two_estimates_agree() {
-        // At BINNED values the grid is exact, one more and it is binned;
-        // on the same values the two agree within a thousandth.
         let values = normal(Kde::BINNED + 1, 3);
         let at = Kde::new(
             values[..Kde::BINNED]
@@ -343,13 +340,12 @@ mod tests {
 
     #[test]
     fn small_inputs_and_odd_grids_stay_exact() {
-        // The scipy fixture's 15 values are far below the threshold.
+        // Nine values, far below the threshold.
         let kde = Kde::new([
             1.2, 2.3, 2.9, 3.1, 3.4, 3.8, 4.0, 4.4, 14.0,
         ])
         .expect("values");
         assert_eq!(kde.grid(200, 3.0), kde.exact(200, 3.0));
-        // A negative cut or a single point fall back to the exact sum.
         assert_eq!(kde.binned(50, -1.0), kde.exact(50, -1.0));
         assert_eq!(kde.binned(1, 3.0), kde.exact(1, 3.0));
         assert!(

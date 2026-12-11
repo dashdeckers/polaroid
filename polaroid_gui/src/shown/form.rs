@@ -34,8 +34,7 @@ impl Form {
         value: &Value,
     ) -> Form {
         let fields = fields(defs, schema, value, &Facts::default());
-        // a chain reads nothing, or a call: what is neither stays the JSON it is, and of the
-        // references only the call of a kernel is read as one
+        // an expression that is empty or a call is a chain, and a name only where it is a call
         let chains = fields
             .iter()
             .filter_map(|field| {

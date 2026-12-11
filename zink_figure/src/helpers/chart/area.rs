@@ -46,7 +46,8 @@ impl<'a> std::fmt::Debug for Area<'a> {
 /// and the columns. The figure's one panel holds one ribbon per column, in
 /// order, so mark *i* is column *i*. A mark index the figure reports (a
 /// `check` issue's `mark`) therefore names the column `keys[mark]`.
-/// Ribbons report no hit points, so an area chart is not hovered.
+/// Each ribbon reports its lower and upper edges as hit points and readout
+/// curves, so a hover or readout names the column `keys[mark]`.
 ///
 /// ```
 /// use zink_figure::helpers::chart;

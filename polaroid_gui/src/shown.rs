@@ -79,7 +79,7 @@ struct Given<'a> {
     revision: u64,
 }
 
-/// What the canvas shows of the nodes of one list, each a tile.
+/// What the canvas shows of the nodes of one list, each a card.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Shown {
     /// The list whose nodes are shown: the file's own, or a group's.
@@ -161,8 +161,6 @@ impl Shown {
             .enumerate()
             .zip(places(nodes))
             .map(card);
-        // each card with the tags it has through the names its node uses, with its kind, and
-        // with its form folded as was chosen for its key
         let cards = cards
             .zip(marks::through(document, &list, nodes.len()))
             .zip(kinds(nodes))

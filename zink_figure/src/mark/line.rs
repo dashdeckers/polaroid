@@ -502,9 +502,7 @@ mod tests {
             density: 1.0,
         };
         let p = |x: f64, y: f64| Some(Point::new(x, y));
-        // A first run, a break, then a run reaching the column [10, 11)
-        // 3 + 3.5 = 6.5 px after its start: the pattern of 4 px starts 1.5
-        // px in, so that 6.5 px later it is at 0.
+        // The second run reaches [10, 11) after 6.5 px, so the 4 px pattern starts 1.5 px in.
         let items = [
             p(0.0, 0.0),
             p(5.0, 0.0),
@@ -529,8 +527,7 @@ mod tests {
             density: 1.0,
         };
         let p = |x: f64| Some(Point::new(x, 0.0));
-        // A pan can put the sample on the origin either side of it; both
-        // anchor, and the column's right edge leads too.
+        // A pan can put the sample on the origin either side of it; both anchor.
         let left = [
             p(0.0),
             p(10.0 - 1e-12),

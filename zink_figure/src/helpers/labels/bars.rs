@@ -78,7 +78,7 @@ where
 }
 
 impl<X: Position, Y: Position<Domain = f64>> Bars<X, Y> {
-    /// Each value written by `spec`, a core format specifier, in the
+    /// Each value written by `spec`, a `zink_d3` format specifier, in the
     /// figure's locale: `".1f".parse()?` writes 3 as "3.0". The default is
     /// d3's `""` (up to 12 significant digits, trailing zeros trimmed), which
     /// writes what matplotlib's default `%g` writes for values of six

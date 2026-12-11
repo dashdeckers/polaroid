@@ -384,8 +384,7 @@ fn notes_apart_keep_their_places_whatever_they_avoid() {
 
 #[test]
 fn a_stepping_note_with_no_free_place_stays_where_it_was_put() {
-    // Nine notes at one point: four steps each way are taken by the
-    // second to the ninth, so the tenth has nowhere to go.
+    // The second to ninth notes take the four steps each way, so the tenth has nowhere to go.
     let (mut fig, x, y) = tens();
     for _ in 0..10 {
         fig.panel(0, 0)

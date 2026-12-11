@@ -146,11 +146,7 @@ fn markers(
     sizes: Option<&[f64]>,
 ) -> Option<Rect> {
     let unit = shape.bounding_box();
-    // The union of the shape placed at every point at its size, taken per
-    // point as the extremes of `p + s × corner`. `min` and `max` ignore NaN
-    // coordinates, as the placed rectangles' union would, and points whose
-    // size is not finite are skipped. Without sizes, addition is monotonic,
-    // so adding the shape's extent once to the points' extremes is exact.
+    // `min` and `max` ignore NaN coordinates, as the union of the placed rectangles would.
     let (mut x0, mut y0, mut x1, mut y1) = (
         f64::INFINITY,
         f64::INFINITY,
@@ -159,6 +155,7 @@ fn markers(
     );
     match sizes {
         None => {
+            // Addition is monotonic, so adding the shape's extent once to the extremes is exact.
             for p in at {
                 (x0, x1) = (x0.min(p.x), x1.max(p.x));
                 (y0, y1) = (y0.min(p.y), y1.max(p.y));

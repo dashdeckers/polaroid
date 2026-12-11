@@ -53,7 +53,6 @@ impl Editor {
             &self.told,
             self.revision,
         );
-        // a card that is gone, or under another in a stack, is selected no more
         let shown = &self.shown;
         self.selected
             .retain(|key| {

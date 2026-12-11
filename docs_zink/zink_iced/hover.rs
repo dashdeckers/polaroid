@@ -338,7 +338,6 @@ fn hover_does_not_rebuild_the_hit_index() {
             .count()
     };
     assert_eq!(stages(&first), 2, "{backend}: the first frame resolves");
-    // Ten moves between two redraws, across every dot of the panel.
     let area = resolved.get_plot_areas()[DOTS_PANEL];
     for i in 0..10_u8 {
         let share = f64::from(i) / 9.0;
@@ -419,7 +418,6 @@ fn a_readout_reports_the_line_at_the_pointers_x_and_none_outside() {
         (x - 2.5).abs() < 1e-6 && (y - (5.0 + 3.0 * 2.0f64.sin())).abs() < 1e-6,
         "{line:?}"
     );
-    // Leaving the widget: none, once.
     let _ = harness.events(&[Event::Mouse(
         mouse::Event::CursorLeft,
     )]);

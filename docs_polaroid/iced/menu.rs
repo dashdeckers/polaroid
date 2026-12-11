@@ -40,11 +40,12 @@ fn offered(at: (f32, f32)) -> Menu<Message> {
     menu(Point::from(at), groups).on_close(Message::Closed)
 }
 
-/// The width of the list of the groups, and the middle of the line at `line` of a list that
-/// starts at `top`.
+/// Returns the width of the list of the groups.
 fn groups() -> f32 {
     width_of("Transform", TEXT, font::SANS) + 2.0 * SIDE + MARK
 }
+
+/// Returns the middle of the line at `line` of a list that starts at `top`.
 fn middle(
     top: f32,
     line: usize,

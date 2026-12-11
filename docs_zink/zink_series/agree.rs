@@ -3,7 +3,7 @@
 //! queries, drops at chunk boundaries, NaN runs, ties, ±∞, and columns
 //! narrower and wider than a block. It runs 12 cases by default and 300
 //! with `ZINK_FUZZ=1`, in release
-//! (`cargo test --release -p zink_d3 --test main fuzz`).
+//! (`cargo test --release -p zink_series --test zink_series fuzz`).
 
 use zink_series::{Clock, Recording};
 

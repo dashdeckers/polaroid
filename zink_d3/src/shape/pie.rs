@@ -75,9 +75,9 @@ impl Pie {
     /// d3's `pie(data)` (`pie.js:15–52`): one slice per value, returned in
     /// input order (`slices[i].datum == i`), each spanning its share of the
     /// angle in drawing order. Values that are not positive (NaN included)
-    /// span only the padding. When no value is positive every slice starts
-    /// and ends where the previous one did. `Descending` and `Ascending`
-    /// sort stably, with ±0 equal and NaN last.
+    /// span only the padding. When no value is positive, every slice spans
+    /// only the padding. `Descending` and `Ascending` sort stably, with ±0
+    /// equal and NaN last.
     ///
     /// ```
     /// use zink_d3::shape;

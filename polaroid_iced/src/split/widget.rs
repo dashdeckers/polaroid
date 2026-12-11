@@ -113,7 +113,6 @@ impl<Message> Widget<Message, Theme, Renderer> for Split<'_, Message> {
                 shell.invalidate_layout();
                 shell.capture_event();
             }
-            // the edge lights up under the cursor
             Event::Mouse(mouse::Event::CursorMoved { .. }) if state.is_lit != is_on_edge => {
                 state.is_lit = is_on_edge;
             }

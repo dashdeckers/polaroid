@@ -254,8 +254,7 @@ impl canvas::Program<Message> for Focus<'_> {
         bounds: Rectangle,
         cursor: mouse::Cursor,
     ) -> Option<Action<Message>> {
-        // The tracker reads the pointer relative to the plot, so its x is in
-        // the x scale's range.
+        // The tracker reads the pointer relative to the plot: its x is in the scale's range.
         let plot = plot(bounds);
         let zoom = zoom.get_or_insert_with(|| Zoom::default().scale_extent([1.0, 50.0]));
         let Some(input) = tracker.translate(event, plot, cursor) else {
@@ -298,8 +297,7 @@ impl canvas::Program<Message> for Focus<'_> {
             .x(self.app.visible, w);
         let y = self.app.y(h);
         let mut frame = Frame::new(renderer, bounds.size());
-        // The clip is in frame coordinates, and the clipped frame starts
-        // untranslated.
+        // The clip is in frame coordinates, and the clipped frame starts untranslated.
         frame.with_clip(
             Rectangle::new(Point::new(MARGIN, 0.0), Size::new(w, h)),
             |f| {
@@ -350,9 +348,7 @@ impl canvas::Program<Message> for Overview<'_> {
                 [r1, f64::from(OVERVIEW_HEIGHT)],
             ])
         });
-        // Between gestures, follow the app's window. During a gesture the
-        // view may not have caught up with the brush's own messages yet, and
-        // syncing then would pull the brush back under the pointer.
+        // Sync between gestures only: a lagging view would pull the brush from the pointer.
         if !brush.is_active() {
             let shown = self
                 .app
@@ -451,7 +447,7 @@ fn draw_axis<S: Ticks>(
     });
 }
 
-/// A core color as iced's.
+/// A `zink_d3` color as iced's.
 fn rgb(c: &Rgb) -> Color {
     let channel = |v: f64| (v / 255.0) as f32;
     Color::from_rgba(channel(c.r), channel(c.g), channel(c.b), c.opacity as f32)

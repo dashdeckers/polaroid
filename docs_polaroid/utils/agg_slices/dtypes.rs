@@ -65,7 +65,7 @@ fn the_result_has_the_float_dtype_of_the_values_and_count_has_uint32() -> Result
 
 #[test]
 fn float32_values_are_aggregated_in_f64_and_rounded_once() -> Result {
-    // adding 1.0 to 2^24 in f32 loses it, so a sum in f32 would give 16777216 / 9
+    // adding 1.0 to 2^24 in f32 loses it, so a mean summed in f32 would give 16777216 / 9
     let mut values = vec![16_777_216.0];
     values.extend([1.0; 8]);
     let values = lists("v", &[&values]).cast(&list_dtype(DataType::Float32))?;

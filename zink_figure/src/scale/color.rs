@@ -1,4 +1,4 @@
-//! The capability traits for core's continuous color scales: sequential
+//! The capability traits for `zink_d3`'s continuous color scales: sequential
 //! and diverging scales over colors, and continuous scales with a color
 //! range (`Linear<Rgb>`, piecewise or under a transform). Their output is
 //! a color, so they ignore gestures, and they fit to the data's extent
@@ -50,7 +50,7 @@ impl<T: scale::Transform + 'static> Scale for Sequential<Rgb, T> {
 
 impl<T: scale::Transform + 'static> crate::sealed::Scale for Sequential<Rgb, T> {}
 
-/// Fitted to the data's extent through core's `Pad` with no margin (the
+/// Fitted to the data's extent through `zink_d3`'s `Pad` with no margin (the
 /// theme's is ignored). A flat extent widens by `nonsingular`, and no data
 /// keeps the domain as built.
 impl<T: scale::Transform + 'static> Kind for Sequential<Rgb, T> {
@@ -143,7 +143,7 @@ impl<T: scale::Transform + 'static> Scale for Diverging<Rgb, T> {
 
 impl<T: scale::Transform + 'static> crate::sealed::Scale for Diverging<Rgb, T> {}
 
-/// The end stops fitted to the data's extent through core's `Pad` with no
+/// The end stops fitted to the data's extent through `zink_d3`'s `Pad` with no
 /// margin, the middle stop kept and never crossed: data entirely on one
 /// side of it (`[2, 5]` over a middle of 0) gives `[0, 0, 5]`, so the ramp
 /// never reverses. A descending domain stays descending, and no data keeps
@@ -248,7 +248,7 @@ impl<T: scale::Transform + 'static, const N: usize> Scale for Continuous<T, Rgb,
 
 impl<T: scale::Transform + 'static, const N: usize> crate::sealed::Scale for Continuous<T, Rgb, N> {}
 
-/// Fitted to the data's extent through core's `Pad` with no margin, inner
+/// Fitted to the data's extent through `zink_d3`'s `Pad` with no margin, inner
 /// stops keeping their share of the way between the end stops. No data
 /// keeps the domain as built.
 impl<T: scale::Transform + 'static, const N: usize> Kind for Continuous<T, Rgb, N> {

@@ -112,8 +112,7 @@ fn pointer_input_is_plain_data_matched_with_a_wildcard_arm() {
         | Pointer::DoubleClicked { .. }
         | Pointer::Modifiers(_)
         | Pointer::Left => None,
-        // Pointer is #[non_exhaustive]: other crates need this arm, which
-        // only variants added later reach.
+        // Pointer is #[non_exhaustive]: other crates need this arm for later variants.
         _ => None,
     };
     assert_eq!(lines, Some(-20.0));
@@ -167,8 +166,7 @@ fn wheeled(
 fn a_pixel_wheel_step_zooms_around_the_pointer_as_d3() {
     let up = wheeled(Delta::Pixels { x: 0.0, y: -120.0 }, Modifiers::NONE);
     let d3 = t(1.1809926614295305, -81.44669764328876, -27.148899214429576);
-    // V8's Math.pow(2, 0.24) is one ulp above the correctly rounded
-    // 1.1809926614295303 that f64::powf returns.
+    // V8's Math.pow(2, 0.24) is one ulp above the correctly rounded value f64::powf returns.
     let up = up.expect("a step that zooms");
     assert_eq!(up.k, 1.1809926614295303);
     let fields = |t: interact::Transform| [t.k, t.x, t.y].to_obs();

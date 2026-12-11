@@ -17,8 +17,7 @@
 //! assert_eq!(ALL.len(), 5);
 //! ```
 
-// A `const` that held `include_bytes!` directly would be copied into every
-// crate that uses it; behind one static, a binary holds each file once.
+// A `const` of `include_bytes!` is copied into every user; one static holds each file once.
 macro_rules! bundled {
     ($file:literal) => {{
         static DATA: [u8; include_bytes!($file).len()] = *include_bytes!($file);

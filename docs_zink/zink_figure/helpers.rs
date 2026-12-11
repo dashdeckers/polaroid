@@ -1,5 +1,5 @@
 //! The `helpers` feature: its statistics against matplotlib 3.11.2, numpy
-//! and scipy (`tests/fixtures/stats.json`) through the
+//! and scipy (`docs_zink/zink_figure/fixtures/stats.json`) through the
 //! tolerant `Obs` compare, and its charts and grids as figures.
 
 mod axes;

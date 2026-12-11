@@ -1,10 +1,12 @@
-//! What is kept over the whole frame: the values of a hue or facet, or the two ends of a ramp.
+//! What is kept over the whole frame: the values of a hue, shape, facet or names, or the ends of
+//! a ramp.
 
 use polars::prelude::{ExplodeOptions, Expr, col, lit};
 
 use super::Kept;
 
-/// Returns the expression of each of `kept`, named by its index: its texts once each, or two ends.
+/// Returns the expression of each of `kept`, named by its index: its values once each, or its
+/// least, its least above 0 and its greatest.
 pub(crate) fn kept(kept: &[Kept]) -> Vec<Expr> {
     let flat = ExplodeOptions {
         empty_as_null: false,

@@ -14,10 +14,9 @@ use zink_list::lower::Raster;
 use zink_list::{Bounds, List, Outlines};
 
 /// The longest side of a render, in device px. vello_cpu's sizes are
-/// `u16`, and rounding a rect out to whole tiles overflows past 65,535
-/// (`vello_common-0.4.0/src/util.rs:236-255`). The limit was measured on
-/// 0.3.0, where widths from 65,409 (spans rounded up to 128 px) and heights
-/// from 65,533 (tiles to 4 px) panicked.
+/// `u16`, and rounding a rect out to whole tiles overflows near 65,535
+/// (`vello_common`'s `RectU16::snap_to_tile_coordinates` panics); 65,408
+/// keeps clear of it.
 const MAX_SIDE: f64 = 65_408.0;
 /// The longest side of an image in a list: vello_cpu's `u16` pixmaps.
 const MAX_IMAGE: f64 = 65_535.0;
@@ -155,7 +154,7 @@ pub struct Renderer {
     /// The marker stamps splatting made, kept between renders.
     stamps: splat::Stamps,
     /// Whether long stroked paths are cut to the area rendered; off only
-    /// in the tests that show cutting changes no pixel.
+    /// in the tests that compare cut strokes with whole ones.
     cut: bool,
 }
 
@@ -407,11 +406,7 @@ mod tests {
 
     #[test]
     fn a_long_line_cut_to_each_tile_draws_what_it_drew_whole() {
-        // 3,000 columns (12,000 vertices, four subpaths) over 2,000 px,
-        // rendered as 256-device-px tiles at 1, 1.25 and 2: each tile with
-        // the line cut to its reach against the line stroked whole, at the
-        // same origin, solid and dashed (the dashes keep their phase across
-        // the cut).
+        // 3,000 columns (12,000 vertices) over 2,000 px; dashes keep their phase across the cut.
         for dashed in [false, true] {
             let list = trace(3_000, 2_000.0, dashed);
             for k in [1.0, 1.25, 2.0] {

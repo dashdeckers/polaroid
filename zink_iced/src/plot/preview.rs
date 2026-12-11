@@ -1,16 +1,16 @@
 //! [`Affine1`]: the scaled-preview map of one axis.
 //!
-//! While a plot-area cell's sharp render is pending, its previous image is
+//! While a plot-area tile's sharp render is pending, its previous image is
 //! drawn at mapped bounds. Per axis the map is `p_current = scale ·
 //! p_rendered + offset`, from the scales the image was rendered with to
 //! those just resolved. Figure scales apply pixel-space operations
-//! affinely in output space, so two points, the cell's edges, determine
+//! affinely in output space, so two points, the tile's edges, determine
 //! the map for every continuous transform.
 //!
 //! The object-safe figure scale cannot map a position, so the points come
 //! from the gestures' transforms instead. Each handle keeps the [`View`]
 //! its gestures applied since its epoch began, in shares of its range.
-//! Each shown plot-area image keeps, per axis, the [`Basis`] its cell was
+//! Each shown plot-area image keeps, per axis, the [`Basis`] its tile was
 //! planned at. The map is the current view after the inverse of the
 //! planned one, `T_c ∘ T_r⁻¹`.
 
@@ -196,13 +196,11 @@ mod tests {
 
     #[test]
     fn affine_map_from_two_points() {
-        // x [0, 100] over 400 device px, zoomed ×2 about 200 px to
-        // [25, 75], gives p_c = 8 (p_r / 4 − 25) = 2 p_r − 200.
+        // x [0, 100] over 400 device px zoomed ×2 about 200 px to [25, 75]: p_c = 2 p_r − 200.
         let current = |p: f64| 8.0 * (p / 4.0 - 25.0);
         let map = Affine1::through((0.0, current(0.0)), (400.0, current(400.0)))
             .expect("two distinct points");
         assert_eq!(map, Affine1::new(2.0, -200.0));
-        // A cell over device columns [0, 256) previews at [−200, 312).
         assert_eq!((map.apply(0.0), map.apply(256.0)), (-200.0, 312.0));
         assert_eq!(map.apply(200.0), 200.0, "the zoom's anchor stays");
         assert!(Affine1::through((3.0, 1.0), (3.0, 2.0)).is_none());
@@ -210,27 +208,19 @@ mod tests {
 
     #[test]
     fn shares_map_to_device_px_along_each_axis() {
-        // A plot area of 400 × 300 list px at (50, 20), at factor 2, with
-        // the shares zoomed ×2 about their middle.
         let area = Rect::new(50.0, 20.0, 450.0, 320.0);
         let zoom = Affine1::new(2.0, -0.5);
         let x = Affine1::device(zoom, Along::X, (area, area), 2.0, [100, 900]).expect("a map");
-        // Device x 500 is the area's middle, so it stays. Its left edge
-        // (100) goes 400 px further left.
+        // Device x 500 is the area's middle, so it stays; its left edge 100 goes 400 px left.
         assert_eq!((x.apply(500.0), x.apply(100.0)), (500.0, -300.0));
         let y = Affine1::device(zoom, Along::Y, (area, area), 2.0, [40, 640]).expect("a map");
         assert_eq!((y.apply(340.0), y.apply(640.0)), (340.0, 940.0));
-        // Shares that move nothing move no device px.
         let still = Affine1::device(Affine1::IDENTITY, Along::Y, (area, area), 2.0, [40, 100]);
         assert_eq!(still, Some(Affine1::IDENTITY));
     }
 
     #[test]
     fn a_new_layout_maps_the_old_area_onto_the_new_one() {
-        // The layout settles with the area's left edge 10 list px further
-        // right and its bottom 5 px higher, at factor 2. The same shares
-        // put the old area's edges on the new one's, whatever the views
-        // did.
         let from = Rect::new(50.0, 20.0, 450.0, 320.0);
         let to = Rect::new(60.0, 20.0, 450.0, 315.0);
         let at = |map: Affine1, p: f64, expected: f64| {

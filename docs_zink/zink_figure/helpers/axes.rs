@@ -1,4 +1,4 @@
-//! Minor ticks: core's `Ticks::minor` values drawn at the
+//! Minor ticks: `zink_d3`'s `Ticks::minor` values drawn at the
 //! theme's minor tick size and width without labels, on linear, log and
 //! symlog axes; none on time and band axes, none without tick marks.
 
@@ -110,7 +110,6 @@ fn minor_ticks_fill_fifths_of_a_linear_step_at_the_minor_size_without_labels() {
             "{a:?} {b:?}"
         );
     }
-    // Off by default.
     let mut fig = Figure::new();
     let x = fig.scale(scale::linear().domain([0.0, 10.0]));
     fig.panel(0, 0)

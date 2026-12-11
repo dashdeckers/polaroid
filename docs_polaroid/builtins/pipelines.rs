@@ -8,12 +8,13 @@ use serde_json::{Value, json};
 
 use crate::{Result, registry};
 
-/// Returns the pipeline of `nodes`, checked with the built-in blocks, `rows` and `scan`.
+/// Returns the pipeline of `nodes`, checked with the built-in blocks, `rows`, `scan` and `tally`.
 pub(crate) fn checked(nodes: Value) -> Result<Pipeline> {
     checked_in(nodes, Path::new(""))
 }
 
-/// Returns the pipeline of `nodes`, checked with the built-in blocks in `pipeline_directory`.
+/// Returns the pipeline of `nodes`, checked with the built-in blocks, `rows`, `scan` and `tally`
+/// in `pipeline_directory`.
 pub(crate) fn checked_in(
     nodes: Value,
     pipeline_directory: &Path,

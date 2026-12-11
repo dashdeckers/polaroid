@@ -70,7 +70,6 @@ fn a_faster_drag_tells_more_steps_of_the_same_pixels() {
     // and never more than forty times
     assert_eq!(fast(&[50.0], 10), [400]);
     assert_eq!(fast(&[50.0], 1), [400]);
-    // back as forth
     assert_eq!(fast(&[50.0, 110.0], 100), [51, -51]);
 }
 

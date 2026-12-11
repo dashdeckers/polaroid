@@ -1,6 +1,6 @@
 //! The bundled time locales against d3-time-format 4.1.0's tables and its
-//! own output (`tests/fixtures/time_locales.json`, written with the tables
-//! under `TZ=America/Los_Angeles`).
+//! own output (`docs_zink/zink_d3/fixtures/time_locales.json`, written
+//! with the tables under `TZ=America/Los_Angeles`).
 
 use std::borrow::Cow;
 

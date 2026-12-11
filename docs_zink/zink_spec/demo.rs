@@ -1,4 +1,5 @@
-//! The methods demo's first three plots, on made-up long rows of the shape its frames have.
+//! Three plots of made-up wheel speeds in long rows: the speed and each method's correction over
+//! time, the spectra overlaid, and a zoom on the bearing's peak.
 
 use serde_json::{Value, json};
 use zink_figure::Figure;
@@ -16,14 +17,14 @@ const CASES: [(&str, usize, f64, f64, f64); 7] = [
     ("creeping wheel", 256, 8.0, 8.0, 0.0),
 ];
 
-/// The three methods, as the demo names them.
+/// The three methods, the values of `method`.
 const METHODS: [&str; 3] = [
     "untouched",
     "old chain",
     "new method",
 ];
 
-/// Returns a small even ripple for place `n` of row `seed`, in place of the demo's noise.
+/// Returns a small even ripple for place `n` of row `seed`, standing in for noise.
 fn ripple(
     n: f64,
     seed: f64,
@@ -98,12 +99,12 @@ fn at(
     json!({ "Alias": [{ "Literal": { "Dyn": { "Float": number } } }, name] })
 }
 
-/// Returns the colours of the three methods, as the demo gives them.
+/// Returns the colour of each of the three methods.
 fn colours() -> Value {
     json!({ "untouched": "#7f7f7f", "old chain": "#1f77b4", "new method": "#d62728" })
 }
 
-/// Returns sketch 1, the speed and each method's correction in a panel a case.
+/// Returns the first plot: the speed and each method's correction, a panel for each case.
 pub(crate) fn in_time() -> Value {
     json!({
         "figures": { "by": [] },
@@ -123,7 +124,8 @@ pub(crate) fn in_time() -> Value {
     })
 }
 
-/// Returns sketch 2, the spectra overlaid in a panel a case, the bearing's order marked.
+/// Returns the second plot: the spectra overlaid, a panel for each case, the bearing's and the
+/// wheel's orders ruled.
 pub(crate) fn overlaid() -> Value {
     json!({
         "figures": { "by": [] },
@@ -140,7 +142,7 @@ pub(crate) fn overlaid() -> Value {
     })
 }
 
-/// Returns sketch 3, the zoom on the bearing's peak with its window and valley shaded.
+/// Returns the third plot: the zoom on the bearing's peak with its window and valley shaded.
 pub(crate) fn zoom() -> Value {
     let args = overlaid();
     let band = |from: f64, to: f64, name: &str, colour: &str, opacity: f64| {

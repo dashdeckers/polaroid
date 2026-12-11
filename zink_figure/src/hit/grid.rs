@@ -6,9 +6,9 @@ use kurbo::{Point, Rect};
 const BUCKET: f64 = 32.0;
 
 /// One panel's points in a uniform grid of 32 px buckets. The grid covers
-/// the panel's plot area and every point reported, since a line's samples
-/// may lie outside the plot area. Each bucket lists its points in the
-/// order reported.
+/// the panel's plot area and every point reported, since a mark may report
+/// a point outside the plot area (an image cell reaching into it, a custom
+/// mark). Each bucket lists its points in the order reported.
 #[derive(Debug, Clone)]
 pub(crate) struct Grid {
     origin: Point,

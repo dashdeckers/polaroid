@@ -65,7 +65,6 @@ fn the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide() -
     let (x, y) = moon(ends[9]);
     assert!(x + control::M / 2.0 + spacing::S <= WINDOW.width);
     assert_eq!(y, BAR / 2.0);
-    // all that is not Names and Help stands at the right
     assert!(ends[2] - ends[1] > ends[1] - ends[0]);
     Ok(())
 }

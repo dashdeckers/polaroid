@@ -80,7 +80,6 @@ fn right<'a, Message: 'a>(
 #[test]
 fn a_wire_is_dragged_from_an_output_to_an_input_of_another_card_and_a_right_press_unwires() {
     let mut simulator = simulator(wired(50.0, []));
-    // from near the output of card 1 to the input of card 2
     drag(&mut simulator, (204.0, 153.0), &[(400.0, 150.0)], true);
     // let go on no input, or on an input of its own card, a wire is nothing
     drag(&mut simulator, (200.0, 150.0), &[(300.0, 300.0)], true);
@@ -127,7 +126,6 @@ fn a_wire_is_drawn_between_its_ports_under_the_cards_and_follows_a_card_that_is_
     let drawn = shot(&mut simulator, &theme, "wires-given")?;
     assert!(is_alike(drawn.at(300.0, 150.0), ink) && is_alike(drawn.at(300.0, 200.0), window));
     assert!(!is_alike(drawn.at(230.0, 150.0), ink));
-    // a port is a dot on the edge of its card, over what the card holds
     assert!(is_alike(drawn.at(197.0, 150.0), ink) && is_alike(drawn.at(403.0, 150.0), ink));
 
     // card 2 dragged 100 down takes its port and its end of the wire along

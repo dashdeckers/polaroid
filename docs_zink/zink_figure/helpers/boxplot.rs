@@ -283,8 +283,7 @@ fn dodged_box_plots_take_their_keys_part_of_the_band() {
     let w = area(&fig).width();
     let list = draw(&fig);
     let (fills, _, _) = commands(&list);
-    // Band "b" is [w/2, w]; each key takes a quarter of the panel, its box
-    // half of that.
+    // Band "b" is [w/2, w]; each key takes a quarter of the panel, its box half of that.
     let [left, right] = [fills[0], fills[1]].map(|f| f.bounding_box());
     assert!(near(left.x0, w / 2.0 + w / 16.0) && near(left.x1, w / 2.0 + 3.0 * w / 16.0));
     assert!(near(right.x0, 3.0 * w / 4.0 + w / 16.0) && near(right.x1, w - w / 16.0));

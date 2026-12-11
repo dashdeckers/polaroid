@@ -4,12 +4,12 @@
 //!
 //! The index holds the points the marks of the last drawing list draw. It
 //! is rebuilt only when a refresh builds a list whose cells changed, since
-//! a list whose cells all hash as before draws the same points. Pointer
+//! a list whose cells all keep their hashes draws the same points. Pointer
 //! moves between redraws therefore query it and resolve nothing. It is
-//! built only for a widget that reads it (the highlight, `Plot::on_hover`),
-//! and not while a gesture lasts, whose frames hit-test nothing. The first
-//! refresh after the gesture builds it, and until then nothing is
-//! hit-tested.
+//! built only for a widget that reads it (the highlight, `Plot::on_hover`,
+//! `Plot::on_readout`), and not while a gesture lasts, whose frames
+//! hit-test nothing. The first refresh after the gesture builds it, and
+//! until then nothing is hit-tested.
 
 use iced_core::Point;
 use zink_figure::hit;

@@ -45,8 +45,7 @@ pub(super) fn adorn<Key>(
             .iter()
             .enumerate()
         {
-            // each a little further out than the last, and on the screen no nearer to it
-            // however far out, so that none lies over the edge of the card
+            // each at least its width further out on screen, so none lies over the card's edge
             let width = (stroke::THICK * zoom).max(stroke::MEDIUM);
             let out = (nth + 1) as f32 * (MARK * zoom).max(width + stroke::THIN);
             let mark = renderer::Quad {

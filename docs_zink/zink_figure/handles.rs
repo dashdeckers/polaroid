@@ -95,7 +95,6 @@ fn ranged<S: Kind>(
 #[test]
 fn band_handles_keep_their_keys_and_place_bands_in_the_panel() {
     let mut fig = Figure::new();
-    // `fit` keeps a band's keys, as `scale` does.
     let band = fig.fit(scale::band(["a", "b", "c"]).padding(0.1));
     let y = fig.scale(scale::linear().domain([0.0, 1.0]));
     fig.panel(0, 0)
@@ -134,9 +133,7 @@ fn band_handles_keep_their_keys_and_place_bands_in_the_panel() {
     assert_eq!(b.position(&"z"), None);
     let at = markers(&draw(&fig, size));
     assert_eq!(at.len(), 1, "\"z\" draws nothing");
-    // In the panel's coordinates, at the band's middle.
     assert!(near(at[0].x, start + b.bandwidth() / 2.0, 1e-9), "{at:?}");
-    // Ticks are the keys.
     fig.panel(0, 0)
         .axis(axis::bottom(band));
     assert_eq!(texts(&draw(&fig, size)), ["a", "b", "c"]);
@@ -296,7 +293,6 @@ fn time_handles_fit_their_data_with_five_percent_in_nanoseconds() {
             .get_domain(),
         day
     );
-    // Positions over the panel and back, to the nanosecond.
     let area = r.get_plot_areas()[0];
     let ranged: Time = ranged(
         r.get_scale(x)
@@ -399,10 +395,7 @@ fn fortnight(width: f64) -> (Figure<'static>, Size) {
 
 #[test]
 fn a_fitted_fortnight_keeps_every_label_that_fits() {
-    // Two-day ticks from 10-19 to 10-31, and 11-01 a day after 10-31: of
-    // the two, 10-31's label is on the finer rung and gives way alone,
-    // so the month's label ("2026-11", the axis's only year)
-    // stays, and the rest keep a stride of 1.
+    // 11-01 is a day after 10-31, whose label is on the finer rung and gives way alone.
     let days = [
         "10-19", "10-21", "10-23", "10-25", "10-27", "10-29", "2026-11",
     ];
@@ -428,8 +421,7 @@ fn a_fitted_fortnight_keeps_every_label_that_fits() {
         assert_eq!(dates, days, "at {width} px");
         #[cfg(feature = "fonts")]
         assert_eq!(fig.check(size), [], "at {width} px");
-        // On d3's ladder in German the month's label is its name, which
-        // stays as well.
+        // On d3's ladder in German the month's label is its name, which stays as well.
         let de = Locale::DE_DE.with_time(time::Locale::DE_DE.ladder(time::Ladder::D3));
         let (mut fig, size) = fortnight(width);
         fig.locale(de);
@@ -498,8 +490,7 @@ fn wave() -> Vec<f64> {
 
 #[test]
 fn time_lines_thin_through_the_bridge() {
-    // Samples 37 µs past every 100 µs from a whole second, so no column
-    // edge (every 125 ms) lies within 37 µs of one.
+    // Samples 37 µs past every 100 µs, so no column edge (every 125 ms) lies within 37 µs of one.
     let t0 = at("2026-10-25T12:00:00Z");
     let start = t0 + SignedDuration::from_micros(37);
     let period = SignedDuration::from_micros(100);
@@ -645,15 +636,13 @@ fn a_visible_time_handle_steps_in_whole_nanoseconds() {
             .unwrap()
             .get_domain()
     };
-    // Hours 0 … 10 padded by 30 min.
     let half = SignedDuration::from_mins(30);
     let wide = [
         t0 - half,
         t0 + hour * 10 + half,
     ];
     assert_eq!(domain([0.0, 10.0]), wide);
-    // Hours 4 … 6 pad to [3.9 h, 6.1 h]: each end moves in by whole
-    // eighths of 11 h (4,950 s) that keep it inside.
+    // Hours 4 … 6 pad to [3.9 h, 6.1 h]: each end moves in by whole eighths of 11 h (4,950 s).
     let eighth = SignedDuration::from_secs(4950);
     let shrunk = domain([4.0, 6.0]);
     assert_eq!(
@@ -671,7 +660,8 @@ fn hex(color: Option<Rgb>) -> Option<String> {
     color.map(|c| c.format_hex())
 }
 
-/// d3's `schemeBlues[5]`, as a literal array: core has no k-color schemes.
+/// d3's `schemeBlues[5]`, as a literal array: `zink_palette` has no
+/// k-color schemes.
 fn blues5() -> [Rgb; 5] {
     [
         "#eff3ff", "#bdd7e7", "#6baed6", "#3182bd", "#08519c",
@@ -733,7 +723,6 @@ fn sequential_handles_paint_as_d3_and_fit_without_margin() {
         .get_values(),
         [0.0, 20.0, 40.0, 60.0, 80.0]
     );
-    // A palette key on a dot reaches the drawn paint.
     let list = draw(&fig, canvas(300.0, 200.0));
     let painted = list
         .commands
@@ -770,8 +759,7 @@ fn diverging_handles_paint_as_d3_and_keep_their_middle() {
         "rgb(107, 172, 208)",
     ];
     assert_eq!(paints, d3.map(|c| Some(c.to_string())));
-    // Data on one side of the middle keeps it, so the ramp does
-    // not reverse.
+    // Data on one side of the middle keeps it, so the ramp does not reverse.
     assert_eq!(
         r.get_scale(fitted)
             .unwrap()
@@ -890,7 +878,6 @@ fn binned_handles_paint_their_bins_as_d3() {
             .get_domain(),
         [0.0, 1.0]
     );
-    // The sample is the quantile scale's domain.
     assert_eq!(
         r.get_scale(quantile)
             .unwrap()
@@ -903,7 +890,6 @@ fn binned_handles_paint_their_bins_as_d3() {
             .paint(&3.0),
         Some(blue)
     );
-    // Binned scales tick at their edges.
     assert_eq!(
         scale::Ticks::tick_set(
             r.get_scale(q)

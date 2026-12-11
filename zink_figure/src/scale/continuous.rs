@@ -1,4 +1,4 @@
-//! The capability traits for core's continuous scales with an `f64` range,
+//! The capability traits for `zink_d3`'s continuous scales with an `f64` range,
 //! piecewise ones included: gestures through `Rescale`, fitting through
 //! `Pad`, and the bridge to indexed recordings.
 
@@ -95,7 +95,7 @@ impl<T: scale::Transform + 'static, const N: usize> Kind for Continuous<T, f64, 
             .domain(stops(&self.get_domain(), ends))
     }
 
-    /// Fitted without a margin, then core's `nice(count)` (the
+    /// Fitted without a margin, then `zink_d3`'s `nice(count)` (the
     /// transform's rule: decades on log scales), stopped by `sticky`
     /// values.
     fn niced(
@@ -460,8 +460,7 @@ mod tests {
                 moved[1] - edges[1],
             ];
             let expected = if shift[0] < 0.0 { -37.0 } else { 5.0 };
-            // Within the rounding of values near 1e9 (an ulp is 1.2e-7,
-            // 2e-6 px here).
+            // Within the rounding of values near 1e9: an ulp is 1.2e-7, 2e-6 px here.
             assert!(
                 shift
                     .iter()
@@ -469,16 +468,13 @@ mod tests {
                 "{shift:?}"
             );
         }
-        // A zoom moves the edges apart about its anchor.
         let x = scale::linear().domain([0.0, 100.0]);
         let zoomed = Scale::zoom_px(&x, range, 240.0, 2.0).expect("zooms");
         assert_eq!(zoomed.remap(&x, range, edges), Some([-240.0, 1680.0]));
-        // The same scale over another range places the same values alike.
         assert_eq!(
             x.remap(&x, [100.0, 300.0], [150.0, 250.0]),
             Some([150.0, 250.0])
         );
-        // Another type, or a color scale, maps nothing.
         assert_eq!(Scale::remap(&x, &log, range, edges), None);
         let color = scale::sequential([0.0, 1.0], zink_palette::viridis);
         assert_eq!(Scale::remap(&color, &color, range, edges), None);

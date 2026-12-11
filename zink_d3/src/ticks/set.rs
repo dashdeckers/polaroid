@@ -46,7 +46,8 @@ impl<D, S> Set<D, S> {
         &self.step
     }
 
-    /// The requested count: d3's `tickArguments[0]`, used by log labels.
+    /// The requested count: d3's `tickArguments[0]`, which the numeric tick
+    /// formats are built from.
     pub fn get_count(&self) -> usize {
         self.count
     }

@@ -314,8 +314,7 @@ mod tests {
             let t = (j as f64 + 0.5) / 300.0;
             assert_eq!(*row, zink_list::channels(s.apply(t * 80.0)), "row {j}");
         }
-        // Device px 37's center is the edge between entries 31 and 32: d3's
-        // floor takes 32.
+        // Device px 37's center is the edge between entries 31 and 32: d3's floor takes 32.
         assert_eq!(
             across[37],
             zink_list::channels(zink_palette::viridis(32.0 / 256.0))

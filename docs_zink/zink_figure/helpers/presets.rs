@@ -245,7 +245,6 @@ fn the_line_sketch_of_helpers_is_its_composition_and_saves_1280_by_960() {
         .title("RMS");
     let list = draw(&fig);
     assert_eq!(list.commands, draw(&manual).commands);
-    // Symlog ticks with minor ticks between them.
     let (strokes, texts) = axis_part(&list, 1);
     assert_eq!(strokes.len(), 2);
     assert!(
@@ -341,9 +340,7 @@ fn grouped_bars_are_one_dodged_bar_mark_per_series_in_four_fifths_of_each_step()
     {
         assert_eq!(paint(m), Some(&palette(i)));
     }
-    // Side by side, each a third of 0.8 of the step, where the step is the
-    // plot area's width over four keys (marks draw in the plot area's
-    // coordinates).
+    // Side by side, each a third of 0.8 of the step: the plot area's width over four keys.
     let area = crate::figure::resolve(&fig, &zink_figure::Held::default()).get_plot_areas()[0];
     let step = area.width() / 4.0;
     for k in 0..4 {
@@ -738,7 +735,6 @@ fn a_pie_fills_its_plot_area_less_half_an_em_with_labels_at_the_centroids() {
     assert!((pie.height() - 2.0 * outer).abs() < tolerance, "{pie:?}");
     let centre = pie.center();
     assert!((centre.x - 300.0).abs() < tolerance && (centre.y - 200.0).abs() < tolerance);
-    // Wedges in data order, each in its key's palette color.
     let paints: Vec<&Brush> = marks[0]
         .iter()
         .filter_map(|c| {
@@ -757,8 +753,6 @@ fn a_pie_fills_its_plot_area_less_half_an_em_with_labels_at_the_centroids() {
             &palette(2)
         ]
     );
-    // One label per wedge, in data order (their centroids are the
-    // labels' own spot rows).
     let texts: Vec<String> = marks[0]
         .iter()
         .filter_map(|c| {
@@ -786,8 +780,7 @@ fn a_donut_takes_its_inner_share_of_the_outer_radius() {
         panic!("a wedge first: {:?}", marks[0]);
     };
     let outer = 200.0 - 11.0 * 4.0 / 3.0 / 2.0;
-    // A full ring: the path holds both circles; its winding at a point
-    // halfway out is 0 inside the hole and nonzero on the ring.
+    // A full ring holds both circles: its winding is 0 inside the hole and nonzero on the ring.
     let centre = path
         .bounding_box()
         .center();

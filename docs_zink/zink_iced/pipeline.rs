@@ -414,9 +414,7 @@ fn worker_exits_on_drop() {
     // The worker, and vello_cpu's pool threads, which take its name.
     let during = threads(WORKER);
     assert!(during > before, "{during} threads, {before} before");
-    // The job set is pending. The drop closes the queue and joins the
-    // thread after the cell in flight. The pool's threads end once the
-    // joined thread has dropped its renderer.
+    // The pool's threads end once the joined worker has dropped its renderer.
     drop(harness);
     let after = (0..10_000)
         .map(|_| {
@@ -444,8 +442,7 @@ fn newest_result_wins() {
             .render(render)
             .probe(probe.clone())
     };
-    // Two refreshes on the worker before a drain: the second set replaces
-    // the first; a new background changes every cell.
+    // Two refreshes before a drain; a new background changes every cell.
     let Some(mut harness) = Harness::new(plot(tinted(0xffffff), Render::Worker), MEDIUM, k) else {
         return;
     };
@@ -456,11 +453,7 @@ fn newest_result_wins() {
     let settled = settle(&mut harness, &rx, t0 + frame);
     let (generation, images, missing, previews) = last_frame(&settled.samples);
     assert_eq!((generation, missing, previews), (2, 0, 0), "{backend}");
-    // The overlays draw the chrome without the figure's background, so a
-    // new background leaves their content as it was: an overlay's
-    // generation-1 render shows current content, and the frame can be
-    // current before the render the second refresh requeued for it
-    // arrives. Every requeued render does arrive once the pool is quiet.
+    // Overlays skip the background, so their requeued renders may land after a current frame.
     let after = t0 + frame * u32::try_from(settled.wakes + 1).expect("a thousand wakes at most");
     let late = quiet(&mut harness, &rx, after);
     let rendered = rasters(
@@ -495,9 +488,7 @@ fn newest_result_wins() {
         diff.max()
     );
 
-    // A result of generation 1 drained after generation 2 is shown: the
-    // drain is held until the worker sent one, then generation 2 renders
-    // inline, then the `Waken` arrives.
+    // Generation 1 is drained only after generation 2 has rendered inline.
     let (tx, rx) = mpsc::channel();
     let probe = Probe::new(clock, tx);
     let plot = |fig, render| {
@@ -582,8 +573,7 @@ fn previous_image_stays_until_the_new_one_arrives() {
             "{backend}, k = {k}: the old title stays until the new one lands"
         );
         let settled = settle(&mut harness, &rx, t);
-        // Tiles of the first frame's ring may still render after it
-        // settled, at generation 2 when the new set requeued them.
+        // Ring tiles of the first frame may still render at generation 2: count cells only.
         let rendered: Vec<_> = rasters(&settled.samples)
             .into_iter()
             .filter(|&(target, generation, _)| {
@@ -674,9 +664,7 @@ fn cheap_refresh_renders_inline() {
 
 #[test]
 fn a_snapshot_without_a_window_shows_every_cell() {
-    // iced_test's simulator hints no scale and sends no `Waken`, so
-    // `Render::Auto` renders inline there, the dense tiles the pool would
-    // take as well as the axes: one snapshot shows the whole plot.
+    // iced_test's simulator hints no scale and sends no `Waken`: `Render::Auto` renders inline.
     let k = 2.0;
     let (tx, rx) = mpsc::channel();
     let plot = Plot::<()>::new(scatter(20_000))
@@ -726,8 +714,7 @@ fn expensive_refresh_uses_the_worker() {
         .collect();
     let (_, images, missing, _) = last_frame(&planned);
     assert!(missing > 0, "{backend}: the first frame waits for the pool");
-    // What the frame renders inline fits half the first frame's budget,
-    // in order: the gutters and overlays, cheap beside the dense tiles.
+    // What renders inline, the gutters and overlays, fits half the first frame's budget.
     let ahead = rasters(&planned);
     let inline = modelled(&planned, None);
     assert!(
@@ -773,8 +760,6 @@ fn expensive_refresh_uses_the_worker() {
     );
     samples.extend(planned);
     let model = modelled(&samples, Some(&view));
-    // The plot area's tiles reach past it by up to a tile less a pixel:
-    // their pixels on top of the area's.
     let past: i64 = view
         .iter()
         .map(|[x0, y0, x1, y1]| {
@@ -786,8 +771,7 @@ fn expensive_refresh_uses_the_worker() {
     println!(
         "expensive refresh, {backend}: {images} cells and tiles inline ({inline:.2} ms), {missing} in view on the pool, model {model:.1} ms ({section:.1} expected)"
     );
-    // 6.4e6 px / 5e5 + 200k dots / 400 ≈ 513 ms, and the axes' labels;
-    // the tiles' pixels past the area on top.
+    // 6.4e6 px / 5e5 + 200k dots / 400 ≈ 513 ms, plus the labels and tile pixels past the area.
     assert!(
         (model / section - 1.0).abs() < 0.01,
         "{backend}: model {model} ms"
@@ -797,10 +781,7 @@ fn expensive_refresh_uses_the_worker() {
 #[cfg(target_os = "linux")]
 #[test]
 fn threads_sets_the_pool_size() {
-    // Each size starts a pool of that many threads at its first jobs,
-    // after the last pool has stopped. Its threads render single-threaded,
-    // so no pool of vello_cpu's own takes their name. Sizes clamp to
-    // 1..=64.
+    // The pool's threads render single-threaded, so no vello_cpu pool takes their name.
     let _workers = workers();
     let before = threads(WORKER);
     let k = 1.0;
@@ -886,9 +867,7 @@ fn nearest(
 
 #[test]
 fn tiles_near_the_cursor_render_first() {
-    // A wheel step begins every plot area's grid anew: the pool takes the
-    // new tiles in view nearest the cursor first. With one thread they
-    // land in that order; with two, each lands at most one place early.
+    // With two threads, a tile may land at most one place early.
     let _workers = workers();
     let k = 1.0;
     let fig = || crate::tiles::figure([0.0, 100.0]);
@@ -922,8 +901,7 @@ fn tiles_near_the_cursor_render_first() {
             }),
         ]);
         let _ = harness.frame(t0 + Duration::from_millis(1_000));
-        // Results only: no frame, so the wheel gesture stays open and
-        // nothing plans again.
+        // Results only: no frame, so the wheel gesture stays open and nothing plans again.
         let mut samples = Vec::new();
         while harness.wait_for_wake(Duration::from_millis(500)) {
             let _ = harness.events(&[Event::Waken]);
@@ -959,9 +937,7 @@ fn tiles_near_the_cursor_render_first() {
 
 #[test]
 fn large_marker_sets_splat_on_screen() {
-    // A markers command of 10,000 points or more renders from stamps on
-    // screen (within 32/255 of the PNG, which fills every dot);
-    // one point fewer fills them as the PNG does.
+    // From 10,000 points, markers render from stamps, within 32/255 of the filled PNG dots.
     let k = 1.0;
     for (n, bound_of) in [
         (9_999, None),

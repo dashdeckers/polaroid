@@ -36,8 +36,7 @@ fn a_number_locale_makes_a_figure_locale() {
 
     use zink_d3::format::{self, Definition};
 
-    // Only the number half carries over. The time half stays neutral,
-    // whereas `Locale::EN_US` pairs the number half with d3's time half.
+    // Only the number half carries over; `Locale::EN_US` also has d3's time half.
     assert_eq!(
         Locale::from(format::Locale::EN_US).get_number(),
         Locale::EN_US.get_number()
@@ -248,8 +247,7 @@ fn a_runtime_time_table_labels_time_ticks_through_the_figure_locale()
     use zink_d3::scale::Ticks;
     use zink_d3::time::{self, Definition, Ladder};
 
-    // d3-time-format's sv-SE table, which no constant holds. The labels
-    // are d3 7.9.0's with it as the default locale (scaleUtc, ticks 5 and 4).
+    // d3-time-format's sv-SE table; the labels are d3 7.9.0's with it as the default locale.
     let names = |s: &str| {
         s.split(' ')
             .map(|n| n.to_owned().into())

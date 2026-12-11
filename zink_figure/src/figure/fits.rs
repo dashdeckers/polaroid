@@ -28,7 +28,8 @@ pub struct Fits {
     figure: figure::Ids,
     /// One per table entry: a `Slot<S>` for the fitted ones.
     slots: Vec<Option<Box<dyn Any>>>,
-    /// One per table entry: the scale as held, or as built.
+    /// One per table entry: the scale as held or as built in the first
+    /// pass, as resolved in the `Fit::Visible` pass.
     scales: Vec<Box<dyn Scale>>,
     /// The figure's theme, which label styles come from.
     theme: Theme,
@@ -227,7 +228,8 @@ impl Fitter {
 
 impl Fits {
     /// Reports for figure `figure` drawn with `theme` and `locale`: one
-    /// slot and one scale (as held, or as built) per table entry.
+    /// slot and one scale per table entry (as held or as built in the first
+    /// pass, as resolved in the `Fit::Visible` pass).
     pub(super) fn new(
         figure: figure::Ids,
         slots: Vec<Option<Box<dyn Any>>>,
@@ -342,8 +344,9 @@ impl Fits {
         }
     }
 
-    /// `h`'s scale before fitting, as a gesture holds it or as built;
-    /// `None` for a handle of another figure.
+    /// `h`'s scale before fitting, as a gesture holds it or as built (as
+    /// resolved in the `Fit::Visible` pass); `None` for a handle of another
+    /// figure.
     pub(crate) fn scale<S: Kind>(
         &self,
         h: ScaleRef<S>,

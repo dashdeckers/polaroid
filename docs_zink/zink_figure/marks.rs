@@ -499,7 +499,6 @@ fn a_rule_label_sits_where_label_at_and_label_offset_put_it() {
         "{ink:?} in the middle of {area:?}"
     );
 
-    // Moved 20 px down, the label sits under the line.
     let (ink, area) = rule_label(|_, y| {
         rule_y(5.0, y)
             .label_at(Place::Start)
@@ -507,8 +506,6 @@ fn a_rule_label_sits_where_label_at_and_label_offset_put_it() {
     });
     assert!(ink.y0 > area.center().y, "{ink:?} under the line");
 
-    // A vertical rule's label at its start sits at the bottom, right of
-    // the line.
     let (ink, area) = rule_label(|x, _| rule_x(5.0, x).label_at(Place::Start));
     let line = area.center().x;
     assert!(
@@ -606,8 +603,7 @@ fn a_rule_with_a_span_runs_between_its_ends_within_the_plot_area() {
     let mut fig = Figure::new();
     let x = fig.scale(scale::linear().domain([0.0, 10.0]));
     let y = fig.scale(scale::linear().domain([0.0, 10.0]));
-    // Ends come in either order and stop at the plot area's edge; a span
-    // wholly outside it, or with an end at NaN, draws nothing.
+    // Ends come in either order and stop at the edge; a span outside it or at NaN draws nothing.
     fig.panel(0, 0)
         .mark(rule_y(2.5, y).span(x, [6.0, 2.0]))
         .mark(rule_x(5.0, x).span(y, [-5.0, 5.0]))

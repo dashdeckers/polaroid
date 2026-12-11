@@ -62,7 +62,6 @@ impl<Message> Switch<'_, Message> {
             border: border::rounded(radius::FULL),
             ..renderer::Quad::default()
         };
-        // how much a press or the cursor lies over what it is on
         let layer = |stop| match (under == Some(stop), state.pressed) {
             (true, Some((pressed, _))) if pressed == stop => opacity::PRESSED,
             (true, _) => opacity::HOVERED,
@@ -70,7 +69,6 @@ impl<Message> Switch<'_, Message> {
         };
         let track = scheme.surface_container_highest;
         renderer.fill_quad(pill(bounds), track);
-        // a stop that the thumb is not at is lit under the cursor, as a button would be
         let is_still = state
             .dragged
             .is_none();
@@ -78,7 +76,6 @@ impl<Message> Switch<'_, Message> {
             let lit = over(track, scheme.on_surface, layer(stop));
             renderer.fill_quad(pill(self.cell(bounds, stop as f32)), lit);
         }
-        // a stop that is a button is outlined as one while the thumb is elsewhere
         let buttons = self
             .stops
             .iter()

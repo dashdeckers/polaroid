@@ -95,11 +95,10 @@
 //! [`Plot::revision`] re-renders every cell once, for a change the hashes
 //! cannot see, such as a paint image's pixels replaced in place or a font
 //! swapped. [`Plot::caching`] with [`Caching::Off`] re-renders every cell
-//! whenever any cell changed, as a diagnostic for the benchmark. With
-//! [`Caching::Verify`], every image kept or translated renders again after
-//! the real renders. When the two differ by more than 1/255, the new image
-//! replaces what shows and the difference is reported
-//! (`probe::Sample::Mismatch`).
+//! whenever any cell changed, as a diagnostic. With [`Caching::Verify`],
+//! every image kept or translated renders again after the real renders.
+//! When the two differ by more than 1/255, the new image replaces what
+//! shows and the difference is reported (`probe::Sample::Mismatch`).
 //!
 //! **Scheduling.** Changed tiles, cells and overlays render in order:
 //! visible tiles nearest the last gesture input first, then the gutters and
@@ -116,8 +115,9 @@
 //! per tile. While a wheel burst or a brush lasts no tile renders inline,
 //! so the UI thread only composes and renders the gutters and overlays the
 //! model allows. During a drag, the entering column renders inline when it
-//! fits. [`Plot::render`] forces either path. Plot areas of at least 10,000
-//! markers splat them on screen (`raster::Renderer::splat`).
+//! fits. [`Plot::render`] forces either path. A plot area with a markers
+//! command of at least 10,000 points splats its markers on screen
+//! (`raster::Renderer::splat`).
 //!
 //! Until a cell's new image arrives, the cell keeps its previous one as a
 //! preview of outdated content. A cell that never had an image shows the
@@ -127,13 +127,14 @@
 //! stay drawn under the new merged gutter cells until those render, so no
 //! frame shows the background where content was.
 //!
-//! Results wake the runtime through its waker and land on `Event::Waken`,
-//! newest generation first, so an older result never replaces a newer
-//! image. Zoom steps coalesce. Each step's renders replace those still
-//! waiting on the pool, so at most one generation waits. A tile that a
-//! worker was rendering for an older step lands in the plot area's preview
-//! layer, mapped to the current domains, until newer images cover it.
-//! Dropping the widget's state joins the threads.
+//! Results wake the runtime through its waker and land on `Event::Waken` in
+//! arrival order. A result older than the image a slot shows is dropped, so
+//! an older result never replaces a newer image. Zoom steps coalesce. Each
+//! step's renders replace those still waiting on the pool, so at most one
+//! generation waits. A tile that a worker was rendering for an older step
+//! lands in the plot area's preview layer, mapped to the current domains,
+//! until newer images cover it. Dropping the widget's state joins the
+//! threads.
 //!
 //! **Panics.** A figure can hold its author's code, such as a tick format,
 //! which runs whenever the widget resolves and draws the figure. A panic
@@ -152,11 +153,12 @@
 //! **Gestures.** A wheel over a plot area zooms every handle its panel
 //! zooms (`Panel::zoom_x`, `Panel::zoom_y`) around the cursor. A wheel over
 //! an axis zooms only that axis's handle. A left-button drag pans, and so
-//! do horizontal wheel deltas. Each handle has its own core `Zoom`. Pointer
-//! input is queued and applied once per `RedrawRequested`. Each gesture
-//! accumulates its transform from its start, so updates that arrive late
-//! lose no distance. A step the scale rejects (non-finite, reversed, or a
-//! span below 2⁻⁴⁰ of its center) leaves the gesture where it was.
+//! do horizontal wheel deltas. Each handle has its own `zink_d3` `Zoom`.
+//! Pointer input is queued and applied once per `RedrawRequested`. Each
+//! gesture accumulates its transform from its start, so updates that
+//! arrive late lose no distance. A step the scale rejects (non-finite,
+//! reversed, or a span below 2⁻⁴⁰ of its center) leaves the gesture where
+//! it was.
 //!
 //! [`Plot::on_change`] turns a handle's changes into one message per frame,
 //! and the app then owns that domain. During a gesture the widget continues
@@ -198,7 +200,7 @@
 //! and a crosshair over other plot areas.
 //!
 //! **Brushes.** A drag over the plot area of a panel with a brush
-//! (`Panel::brush`) brushes instead of panning, through core's `BrushX` or
+//! (`Panel::brush`) brushes instead of panning, through `zink_d3`'s `BrushX` or
 //! `BrushY` over that plot area. [`Plot::on_brush`] publishes the selection
 //! in the handle's domain, and a brush that `.sets(target)` sets the
 //! target's domain as a zoom does. Between gestures each brush takes its
@@ -211,8 +213,8 @@
 //! **Live data.** The widget keeps no recording state, because the content
 //! hashes already track what changed. An append bumps the recording's
 //! revision, which the thinning memo keys on, so the next frame thins the
-//! view from the index again. The line's part hashes anew and its plot-area
-//! cell renders. Nothing else renders while the scales stay. With an x
+//! view from the index again. The line's part hashes anew and its plot
+//! area's tiles render. Nothing else renders while the scales stay. With an x
 //! handle fitted to `Fit::Window(span)`, the domain follows the newest data
 //! in whole device columns, so the x axes' ticks and labels re-render too.
 //! A gesture holds the window until a double click lets it follow again.

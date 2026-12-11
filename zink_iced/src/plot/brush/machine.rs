@@ -1,10 +1,10 @@
-//! [`Machine`]: core's brush along the placed brush's axis.
+//! [`Machine`]: `zink_d3`'s brush along the placed brush's axis.
 
 use zink_d3::interact::{BrushEvent, BrushX, BrushY, Pointer};
 use zink_figure::brush::Dim;
 use zink_list::kurbo::Rect;
 
-/// Core's `BrushX` or `BrushY`, as the placed brush's axis asks.
+/// `zink_d3`'s `BrushX` or `BrushY`, as the placed brush's axis asks.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Machine {
     X(BrushX),

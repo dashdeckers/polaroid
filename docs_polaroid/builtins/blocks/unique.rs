@@ -9,7 +9,6 @@ use crate::{Result, faults, numbers, read_and_planned, refused};
 
 #[test]
 fn unique_with_no_subset_compares_every_column_and_refuses_an_empty_one() -> Result {
-    // the last row repeats the first, and only it
     let rows = df!("a" => [1i64, 1, 2, 1], "b" => [1i64, 2, 2, 1])?;
     let every = read_and_planned::<Unique, 1>(json!({}), [&rows])?;
     assert_eq!(every.height(), 3);

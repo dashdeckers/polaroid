@@ -1,7 +1,8 @@
 //! The wheel figure: its samples, marks, bars and fitted domains against
-//! `tests/fixtures/wheels.json` (from matplotlib's autoscaling of the same
-//! artists), its checks at two sizes, its labels and lowering, text
-//! snapshots of its list and SVG, and (in `pdf`) its PDF through poppler.
+//! `docs_zink/zink_figure/fixtures/wheels.json` (from matplotlib's
+//! autoscaling of the same artists), its checks at two sizes, its labels
+//! and lowering, text snapshots of its list and SVG, and (in `pdf`) its
+//! PDF through poppler.
 
 use zink_figure::cache::Cache;
 use zink_figure::theme::{Context, Style};
@@ -91,9 +92,7 @@ fn the_hatched_wheel_figure_hatches_its_232_bars_and_legend_squares() {
         .filter(|(panel, _)| panel % 3 == 2)
         .copied()
         .collect();
-    // After each bar's fill: a group clipped to the bar, its 45° lines 8 px
-    // apart from the figure's origin, the group's end; a bar no such line
-    // crosses has none.
+    // A bar holds 45° lines 8 px apart from the figure's origin, unless no such line crosses it.
     let n = Vec2::new(0.5_f64.sqrt(), 0.5_f64.sqrt());
     let (mut bars, mut hatched) = (0, 0);
     for (i, (panel, c)) in histograms
@@ -135,7 +134,6 @@ fn the_hatched_wheel_figure_hatches_its_232_bars_and_legend_squares() {
     }
     assert_eq!(bars.to_obs(), fixture("/bars"));
     assert_eq!(hatched, 211);
-    // The scatters and densities are not hatched.
     let others = marked
         .iter()
         .filter(|(panel, c)| panel % 3 != 2 && matches!(c, Command::Push { .. }))
@@ -190,8 +188,7 @@ fn the_wheel_figure_draws_5600_dots_in_12_markers_commands_and_232_bars() {
         })
         .collect();
     assert_eq!(dots.len().to_obs(), fixture("/markers"));
-    // Per wheel: 600 accel x, 600 accel z and 200 temperature samples, in
-    // the order the figure adds their dots.
+    // Per wheel: 600 accel x, 600 accel z and 200 temperature samples, in the order added.
     let per_wheel: Vec<Obs> = [
         "accel x",
         "accel z",
@@ -321,16 +318,12 @@ fn the_wheel_figures_64_labels_are_64_runs_of_365_glyphs_in_one_font() {
         .iter()
         .map(|r| r.glyphs.len())
         .sum();
-    // One title, four panel titles ("Wheel: RL" two runs), 50 tick
-    // labels, 8 axis titles, 4 rule labels and the legend's 4.
     assert_eq!((runs.len(), glyphs, list.fonts.len()), (64, 365, 1));
 }
 
 #[test]
 fn the_wheel_figures_four_titles_share_two_baselines_one_per_row() {
     let (resolved, list) = drawn(&wheel_figure(false));
-    // Per title part, its panel and its runs' baselines ("Wheel: RL" is
-    // two runs).
     let titles: Vec<(u64, Vec<f64>)> = list
         .parts
         .iter()
@@ -374,8 +367,7 @@ fn the_wheel_figures_four_titles_share_two_baselines_one_per_row() {
         })
         .collect();
     assert_eq!((rows[0], rows[2]), (rows[1], rows[3]), "{rows:?}");
-    // Each row's baseline sits the title pad (8 px) and DejaVu Sans's
-    // descender at 16 px above its scatters, which have no top axes.
+    // Baselines sit the 8 px title pad and DejaVu Sans's 16 px descender above the scatters.
     let descender = 492.0 / 2048.0 * 16.0;
     let areas = resolved.get_plot_areas();
     for (row, panel) in [(rows[0], 0), (rows[2], 6)] {

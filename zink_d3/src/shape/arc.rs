@@ -178,7 +178,6 @@ impl Arc {
         let rc = js::min((r1 - r0).abs() / 2.0, self.corner_radius);
         let (mut rc0, mut rc1) = (rc, rc);
 
-        // Padding: since r1 ≥ r0, da1 ≥ da0.
         if rp > EPSILON {
             let mut p0 = asin(rp / r0 * ap.sin());
             let mut p1 = asin(rp / r1 * ap.sin());
@@ -209,8 +208,7 @@ impl Arc {
         let (x11, y11) = (r1 * a11.cos(), r1 * a11.sin());
         let (x00, y00) = (r0 * a00.cos(), r0 * a00.sin());
 
-        // Corners narrower than the sector allows: restrict them, or drop
-        // them when the edges do not intersect (the arc is too small).
+        // Shrink corners to fit the sector, or drop them when the edges do not intersect.
         if rc > EPSILON && da < PI {
             if let Some((ox, oy)) = intersect([x01, y01, x00, y00], [x11, y11, x10, y10]) {
                 let (ax, ay) = (x01 - ox, y01 - oy);
@@ -227,8 +225,6 @@ impl Arc {
             }
         }
 
-        // The outer ring: with rounded corners, a circular arc, or collapsed
-        // to a line.
         if da1 > EPSILON && rc1 > EPSILON {
             let t0 = Corner::new([x00, y00, x01, y01], r1, rc1, cw);
             let t1 = Corner::new([x11, y11, x10, y10], r1, rc1, cw);
@@ -271,8 +267,6 @@ impl Arc {
             ctx.move_to(x01, y01);
         }
 
-        // The inner ring: with rounded corners, an arc, or a point (a
-        // circular sector, or an annular one collapsed by its padding).
         let ring = r0 > EPSILON && da0 > EPSILON;
         if ring && rc0 > EPSILON {
             let t0 = Corner::new([x10, y10, x11, y11], r0, -rc0, cw);

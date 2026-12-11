@@ -164,8 +164,7 @@ fn inset_legends_drawn_over_each_other_are_reported() {
         .legend(Inset::TopLeft, key.clone())
         .legend(Inset::TopLeft, key.clone())
         .legend(Inset::BottomLeft, key);
-    // Two stacked in the top corner and one in the bottom corner hold
-    // apart in a tall plot area and overlap in a short one.
+    // Two insets top and one bottom hold apart in a tall plot area and overlap in a short one.
     assert_eq!(fig.check(Size::new(640.0, 480.0)), []);
     let issues = fig.check(Size::new(640.0, 220.0));
     let overlaps: Vec<Issue> = issues

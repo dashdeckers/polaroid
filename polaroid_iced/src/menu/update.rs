@@ -80,7 +80,7 @@ impl<Message: Clone> Menu<Message> {
         key: Named,
         shell: &mut Shell<'_, Message>,
     ) {
-        // the line `by` further in a list of `lines`, around its ends; the first from none
+        // `by` lines on, around the ends; from none, the first going down and the last going up
         let moved = |at: Option<usize>, by: isize, lines: usize| {
             let to = at.map_or(by.min(0), |at| at as isize + by);
             (lines > 0).then(|| to.rem_euclid(lines as isize) as usize)

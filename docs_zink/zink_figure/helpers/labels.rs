@@ -394,8 +394,7 @@ fn a_size_legend_shows_d3s_ticks_inside_the_domain_as_dots_of_their_radii() {
         assert!(near(*d, 2.0 * r, 1e-3), "{v}: {d}");
         assert_eq!(*paint, ink);
     }
-    // Rows grow to hold their dots: the 42 px dot's row is taller than the
-    // 0.5 em gap and the label's line box.
+    // Rows grow to hold their dots: the 42 px dot's row is taller than gap and line box.
     let gaps: Vec<f64> = labels
         .windows(2)
         .map(|w| w[1].1 - w[0].1)
@@ -405,8 +404,7 @@ fn a_size_legend_shows_d3s_ticks_inside_the_domain_as_dots_of_their_radii() {
             .all(|g| g[1] > g[0]),
         "{gaps:?}"
     );
-    // Chosen values outside the domain are left out, whatever the count,
-    // and so is a radius of 0.
+    // Chosen values outside the domain are left out, whatever the count, and so is a radius of 0.
     let mut fig = Figure::new();
     let radius = fig.scale(
         scale::linear()

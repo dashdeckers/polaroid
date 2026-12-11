@@ -125,8 +125,7 @@ pub(crate) fn grid(
     }
     let mut indices = Vec::with_capacity(values.len());
     for &v in values {
-        // d3's ticks are i / −increment for steps below 1, i × increment
-        // otherwise.
+        // d3's ticks are i / −increment for steps below 1, i × increment otherwise.
         let r = if increment < 0.0 {
             v * -increment
         } else {
@@ -283,8 +282,7 @@ mod tests {
 
     #[test]
     fn rotated_labels_keep_a_smaller_stride_than_flat_ones() {
-        // 60 × 15 px labels every 25 px: flat ones keep every third, at
-        // 45° (21.2 px apart at least) every one.
+        // 60 × 15 px labels every 25 px: flat ones keep every third, at 45° every one.
         let at = |deg: f64| -> Vec<Option<Obb>> {
             (0..8)
                 .map(|i| {
@@ -302,7 +300,6 @@ mod tests {
 
     #[test]
     fn the_stride_counts_from_the_absolute_index() {
-        // Ticks every 10 px; labels 18.66 px wide but the last two 28.
         let widths = [
             18.66, 18.66, 18.66, 18.66, 28.0, 28.0,
         ];
@@ -315,10 +312,7 @@ mod tests {
 
     #[test]
     fn a_stride_never_leaves_k_labels_in_a_row_out() {
-        // Two-day ticks 30 px apart, labels 40 px wide: every day of one
-        // month odd, the next month's first even. k = 2 would keep that
-        // one alone, k = 3, 5 leave three and five out in a row; k = 7
-        // keeps 7 and 14.
+        // k = 2 keeps 14 alone, k = 3 and 5 leave 3 and 5 in a row out, k = 7 keeps 7 and 14.
         let boxes = row(&[40.0; 8], 30.0);
         let indices = [1, 3, 5, 7, 9, 11, 13, 14];
         assert_eq!(parity(&boxes, &indices), Some(vec![3, 7]));
@@ -326,8 +320,6 @@ mod tests {
 
     #[test]
     fn a_tick_that_restarts_a_run_gives_way_alone() {
-        // Seven ticks 54 px apart and an eighth 27 px after the seventh,
-        // labels 36 px wide: the eighth drops, the seven keep a stride of 1.
         let mut boxes = row(&[36.0; 7], 54.0);
         boxes.push(Some(Obb::rect(Rect::new(
             6.0 * 54.0 + 9.0,
@@ -348,7 +340,7 @@ mod tests {
             true, true, true, true, true, true, true, false,
         ];
         assert_eq!(collide(&axes), [kept]);
-        // Without the restart, the stride drops all of them but the last.
+        // Without the restart, a stride of 7 keeps only the fourth label and the last.
         let axes = [Axis {
             restarts: &[],
             ..axes[0]
@@ -358,9 +350,7 @@ mod tests {
 
     #[test]
     fn of_a_close_pair_the_label_on_the_finer_rung_gives_way() {
-        // The same row, the eighth tick a month's first day: the seventh
-        // (the month's last stepped day) gives way, and the six before it
-        // and the eighth keep a stride of 1.
+        // The eighth tick is a month's first day: the seventh, its last stepped day, gives way.
         let mut boxes = row(&[36.0; 7], 54.0);
         boxes.push(Some(Obb::rect(Rect::new(
             6.0 * 54.0 + 9.0,

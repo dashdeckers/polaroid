@@ -292,8 +292,7 @@ mod tests {
         for k in a.iter().chain(&b) {
             assert!((k - k.round()).abs() < 1e-9, "{k}");
         }
-        // The lines crossing the shared edge x = 200 in the figure: k from
-        // 36 + 13 to 53 on the left are 45 … 53 on the right.
+        // Lines crossing the shared edge x = 200: k 36 + 9 to 53 left are 45 … 53 right.
         assert_eq!(
             a.last()
                 .map(|k| k.round()),

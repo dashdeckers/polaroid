@@ -97,8 +97,7 @@ fn a_panicking_figure_shows_its_message_and_the_next_figure_shows_normally() {
     let t0 = headless::epoch();
     let frame = Duration::from_millis(16);
 
-    // The panic is caught: the app hears its text once, and the plot's place
-    // shows the text at its top left in the style's black, nothing else.
+    // The plot's place shows the caught panic's text at its top left, nothing else.
     let shown = harness.frame(t0);
     assert_eq!(
         harness.messages(),
@@ -113,8 +112,6 @@ fn a_panicking_figure_shows_its_message_and_the_next_figure_shows_normally() {
     assert!(text > 0, "{backend}: no message drawn");
     assert_eq!(below, 0, "{backend}: something of the plot drawn");
 
-    // The same figure lent again is not called again, and still shows its
-    // message.
     harness.rebuild(plot(&failing));
     let again = harness.frame(t0 + frame);
     assert!(

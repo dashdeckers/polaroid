@@ -9,7 +9,7 @@ use crate::raster::vello::{diff, whole};
 
 /// Checks that `a` and `b` draw the same at `size` for vector output, and
 /// returns the first difference otherwise. Their list dumps must be equal,
-/// glyph ids included. With `raster`, their renders at 1× and 2×
+/// glyph ids included. With the `png` feature, their renders at 1× and 2×
 /// (single-threaded at the baseline SIMD level) must also differ by at most
 /// 1/255 in every channel.
 pub fn figures_equal(

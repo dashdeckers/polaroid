@@ -37,14 +37,12 @@ impl Table<'_> {
         let corner = bounds.position() - Point::ORIGIN;
         let body = self.body(view, bounds.size()) + corner;
         let (rows, columns) = self.seen(view, body);
-        // where a row and a column start in the window
         let first = rows.start;
         let down = |row: usize| body.y + (row - first) as f32 * ROW;
         let along = |column: usize| body.x - view.x + column as f32 * COLUMN;
         let cell =
             |x: f32, y: f32, width: f32| Rectangle::new(Point::new(x, y), Size::new(width, ROW));
 
-        // on whatever it lies on, as a card
         for row in rows
             .clone()
             .filter(|row| row % 2 == 1)
@@ -83,7 +81,6 @@ impl Table<'_> {
             let (text, at) = line(&(row + 1).to_string(), number, true, font::SANS);
             renderer.fill_text(text, at, muted, bounds);
         }
-        // the names and kinds of the columns scroll along with their cells
         let header = Rectangle {
             y: bounds.y,
             height: HEADER,

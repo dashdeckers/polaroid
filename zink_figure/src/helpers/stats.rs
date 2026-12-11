@@ -11,7 +11,7 @@
 //! Every chart is added with [`Panel::mark`](crate::Panel::mark) like any
 //! mark (stacked histograms add their marks with `add_to`). The statistics
 //! are tested against matplotlib, numpy and scipy, using the fixture
-//! `tests/fixtures/stats.json`.
+//! `docs_zink/zink_figure/fixtures/stats.json`.
 
 pub mod boxplot;
 mod ecdf;

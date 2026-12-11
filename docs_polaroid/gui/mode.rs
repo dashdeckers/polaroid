@@ -137,7 +137,6 @@ fn in_live_no_rows_are_faded_and_a_table_keeps_them_until_its_new_page_came() ->
     assert!(matches!(pages.as_slice(), [Ask::Rows { .. }]), "{pages:?}");
     let held = &table(&editor)?.rows;
     assert!(held.is_some());
-    // in Manual they are faded until the next Run
     editor.update(Message::Mode(Mode::Manual));
     take(&mut editor, 2);
     assert!(table(&editor)?.is_faded);
@@ -173,7 +172,6 @@ fn in_delay_a_whole_run_is_asked_once_the_wait_for_the_newest_file_is_over() -> 
     assert_eq!(collects(&asks), [["sound/frame", "few/frame"]]);
     assert_eq!(editor.waits(), None);
     answered(&mut editor, &mut worker, asks);
-    // a file that was run is not waited for again
     assert_eq!(editor.waits(), None);
     Ok(())
 }
@@ -212,7 +210,6 @@ fn clear_says_the_bytes_held_and_gives_them_back_and_nothing_is_asked_until_an_e
     assert_eq!(click(&mut editor, "Clear")?, []);
     assert!(!says(&editor, &bytes(size)));
     assert_eq!(click(&mut editor, "Clear")?, []);
-    // Live asks again for the next file
     let check = take(&mut editor, 1);
     assert_eq!(
         collects(&then(&mut editor, &mut worker, check)),

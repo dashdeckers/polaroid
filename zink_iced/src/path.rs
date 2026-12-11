@@ -137,7 +137,6 @@ impl PathContext for IcedPath<'_> {
             return;
         };
         let direction = if anticlockwise { -1.0 } else { 1.0 };
-        // `sweep` lies in (EPSILON, TAU] here: one to four pieces.
         let pieces = (sweep / FRAC_PI_2).ceil() as u32;
         let step = direction * sweep / f64::from(pieces);
         // 4/3 · tan(θ/4) · r, signed by the direction of travel.

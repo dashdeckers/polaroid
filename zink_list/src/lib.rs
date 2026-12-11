@@ -81,10 +81,11 @@ const _: () = {
 };
 
 /// The list as text, for snapshots: a header, one line per command, then
-/// one per part (hashes are not dumped).
+/// one per part (hashes are not dumped). Glyph ids, transforms and fills
+/// appear only with [`dump::Options::glyphs`], as below.
 ///
 /// ```text
-/// size 320x240 fonts 1 parts 2
+/// size 320x240 fonts 1 parts 1
 /// 0 fill M0,0L320,0L320,240L0,240Z #ffffff
 /// 1 push matrix(1 0 0 1 40 20) rect(0,0,260,180)
 /// 2 stroke M0,90L260,90 w1.5 butt miter 4 dash[6,3]@0 #4c72b0
@@ -102,9 +103,8 @@ pub fn dump(
     dump::write(list, options)
 }
 
-/// A stroke of `width` with butt caps and miter joins limited at 4, the
-/// SVG, tiny-skia and PDF defaults; kurbo's own default is round, which
-/// backends would draw differently at every corner.
+/// A stroke of `width` with butt caps and miter joins limited at 4, SVG's
+/// defaults; kurbo's own default is round caps and joins.
 #[must_use]
 pub const fn stroke(width: f64) -> kurbo::Stroke {
     kurbo::Stroke::new(width)

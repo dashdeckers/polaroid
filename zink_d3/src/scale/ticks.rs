@@ -30,8 +30,8 @@ use crate::ticks;
 /// continuous scale's minor ticks of a set are written
 /// `Ticks::minor(&scale, &set)`.
 ///
-/// The trait is sealed, implemented for core's scales only, so that it can
-/// grow. A scale of one's own is a `Continuous` over a custom
+/// The trait is sealed, implemented for `zink_d3`'s scales only, so that it
+/// can grow. A scale of one's own is a `Continuous` over a custom
 /// [`Transform`](crate::scale::Transform).
 ///
 /// ```compile_fail,E0277
@@ -42,8 +42,9 @@ use crate::ticks;
 /// #   type Domain = f64;
 /// #   type Step = f64;
 /// #   fn tick_set(&self, _: usize) -> zink_d3::ticks::Set<f64, f64> { unimplemented!() }
-/// #   fn position(&self, _: &f64) -> Option<f64> { None }
-/// #   fn tick_format(&self, _: &zink_d3::ticks::Set<f64, f64>) -> zink_d3::scale::TickFormat { unimplemented!() }
+/// #   fn position(&self, _: &f64, _: f64) -> Option<f64> { None }
+/// #   fn labels(&self, _: &zink_d3::ticks::Set<f64, f64>, _: &zink_d3::locale::Locale) -> Vec<String> { Vec::new() }
+/// #   fn ends(&self) -> [f64; 2] { [0.0, 1.0] }
 /// }
 /// ```
 pub trait Ticks: crate::sealed::Ticks {
@@ -115,8 +116,8 @@ pub(super) fn labels(
 /// space (u₋₁ = 2u₀ − u₁, uₙ₊₁ = 2uₙ − uₙ₋₁), and the transform's minor
 /// ticks of that list are kept inside the ends and off the majors. An
 /// extension is left out when it maps back to no finite value or not past
-/// its end, as where the transform is undefined (a square root's
-/// negatives). None for fewer than two majors.
+/// its end, as where the transform is undefined (below 0 for a func
+/// transform of `f64::sqrt`). None for fewer than two majors.
 pub(super) fn minor<T: Transform>(
     transform: &T,
     ends: [f64; 2],

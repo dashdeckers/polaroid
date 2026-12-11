@@ -246,8 +246,7 @@ fn a_readout_gives_each_lines_value_label_and_color_at_the_pointers_x() {
     let size = Size::new(640.0, 480.0);
     let r = fig.resolve(size, &mut cache, &Held::default(), Target::Vector);
     let index = fig.hits(&r, &mut cache);
-    // x = 250: both keyed lines span it, the short line does not, dots
-    // are not curves. Data is figure px on these scales.
+    // x = 250: both keyed lines span it, the short line does not, and dots are not curves.
     let read = index
         .read(Point::new(250.0, 240.0))
         .expect("inside the plot area");
@@ -275,7 +274,6 @@ fn a_readout_gives_each_lines_value_label_and_color_at_the_pointers_x() {
         (fl.at.x - 250.0).abs() < 1e-9 && (fl.at.y - 250.0).abs() < 1e-9,
         "{fl:?}"
     );
-    // An unkeyed line reads without a label, in the palette's first color.
     let read = index
         .read(Point::new(150.0, 100.0))
         .expect("inside");
@@ -426,9 +424,7 @@ fn a_readout_writes_instants_bands_and_log_values_as_their_axes_do() {
         ))
         .axis(axis::bottom(t))
         .axis(axis::left(level));
-    // 12:28:48 is written to its minute, a pixel being some two minutes,
-    // not at the hour of the ticks around it; the line's 10^1.56 as a log
-    // tick, though the axis leaves such a tick unlabeled.
+    // 12:28:48 reads to its minute (a pixel is some two minutes), not to the hour of the ticks.
     let read = read_at(&fig, (0.52, 0.5));
     assert_eq!(read.text.as_deref(), Some("12:29"));
     assert_eq!(read.label, None, "an axis without a title");
@@ -527,24 +523,20 @@ fn a_readout_reads_horizontal_bars_ribbon_edges_areas_and_cells_with_their_words
             .collect()
     };
     let near = |r: &Reading, x: f64, y: f64| (r.at - Point::new(x, y)).hypot() < 1e-9;
-    // The first horizontal bar spans y 38 to 62 (0.8 of the keys' gap), and
-    // the area's second point is the nearer.
+    // The first bar spans y 38 to 62 (0.8 of the keys' gap); the area's second point is nearer.
     let got = read(250.0, 55.0);
     assert_eq!(items(&got), [(0, 0), (2, 1)]);
     assert!(near(&got[0], 300.0, 55.0), "{got:?}");
     assert_eq!(got[0].tip, said(&[("bar", "0")]));
     assert_eq!(got[1].tip, said(&[("point", "1")]));
-    // Both edges of the ribbon, lower first, halfway between its rows.
     let got = read(150.0, 300.0);
     assert_eq!(items(&got), [(1, 0), (1, 0), (2, 0)]);
     assert!(near(&got[0], 150.0, 125.0) && near(&got[1], 150.0, 225.0));
     assert_eq!(got[1].tip, said(&[("row", "0")]));
-    // The cell holding the position: row 1, column 1.
     let got = read(550.0, 150.0);
     assert_eq!(items(&got), [(3, 3)]);
     assert!(near(&got[0], 550.0, 150.0), "{got:?}");
     assert_eq!(got[0].tip, said(&[("value", "0.4")]));
-    // Cells and ribbon edges are hit as well.
     let index = indexed(&fig);
     let hit = index
         .nearest(Point::new(452.0, 248.0), 4.0)

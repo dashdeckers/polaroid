@@ -61,9 +61,7 @@ fn replay(
 
 #[test]
 fn drag_traces() {
-    // G1 drag, subject offset. s − p0 = (−2, −3) is added to every
-    // position (138–139, 157–158), dx and dy are p − p0 (159–160), and
-    // moved latches at 8² + 12² > 0 (69).
+    // G1 drag, subject offset: s − p0 = (−2, −3) is added to every position (138–139, 157–158).
     replay(
         "G1",
         Drag::default(),
@@ -115,8 +113,7 @@ fn drag_traces() {
             ),
         ],
     );
-    // G3 drag, click distance 5. 3² + 4² = 25 is not > 25 (69), but 3² + 5²
-    // is. Each move emits.
+    // G3 drag, click distance 5: 3² + 4² = 25 is not > 25 (69), but 3² + 5² is.
     let g3 = Drag::default().click_distance(5.0);
     let three_four = (
         to(3.0, 4.0),
@@ -180,8 +177,7 @@ fn drag_traces() {
             ),
         ],
     );
-    // G4 drag, no subject: beforestart returns nothing (136), so
-    // mousedowned starts no gesture (53).
+    // G4 drag, no subject: beforestart returns nothing (136), so no gesture starts (53).
     replay(
         "G4",
         Drag::default(),
@@ -293,9 +289,7 @@ fn a_nan_offset_counts_as_none() {
 
 #[test]
 fn a_press_during_a_drag_starts_anew_only_with_a_subject() {
-    // mousedowned during a gesture: beforestart replaces gestures.mouse
-    // when the subject is not null (136, 144), and returns before touching
-    // the old gesture when it is (53).
+    // beforestart replaces the gesture only for a non-null subject (136, 144); else returns (53).
     let mut drag = Drag::default().click_distance(3.0);
     drag.handle(press(0.0, 0.0), |x, y| Some((x, y)));
     drag.handle(to(10.0, 0.0), |_, _| None);

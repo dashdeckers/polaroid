@@ -230,8 +230,7 @@ fn an_erased_hold_holds_like_a_typed_one() {
             .get_domain(),
         [2.0, 4.0]
     );
-    // Keyed by the boxed scale's own type: a log scale at x's position
-    // is ignored.
+    // Keyed by the boxed scale's own type: a log scale at x's position is ignored.
     held.hold_erased(x.get_index(), Box::new(scale::log().domain([1.0, 100.0])));
     assert!(
         held.get(x)
@@ -437,8 +436,7 @@ fn the_cache_counts_the_figure_title_once_per_new_text() {
     let stats = cache
         .get_stats()
         .text;
-    // Each resolve runs two layout passes, each with the title in its
-    // batch: one miss, then hits.
+    // Each resolve runs two layout passes with the title in each batch: one miss, then hits.
     assert_eq!((stats.entries, stats.misses, stats.hits), (1, 1, 3));
 }
 
@@ -701,8 +699,7 @@ fn decorations_are_parts_in_drawing_order_bounded_by_their_commands() {
         .iter()
         .map(|p| p.id)
         .collect();
-    // background, panel, border, three axes (each its line, then its
-    // ticks and labels), the panel title, the title.
+    // Background, panel, border, three axes (line, then ticks and labels), panel title, title.
     let expected = [
         id(0, 0, 0),
         id(2, 0, 0),
@@ -753,7 +750,6 @@ fn a_tinted_axis_takes_its_palette_color() {
                 .label("temp"),
         );
     let list = draw(&fig);
-    // The axis line's part, then its ticks and labels'.
     let (line, rest) = (&list.parts[2], &list.parts[3]);
     assert_eq!((line.id, rest.id), (id(8, 0, 0), id(4, 0, 0)));
     let axis = &list.commands[line.commands.start..rest.commands.end];

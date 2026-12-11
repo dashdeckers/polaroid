@@ -9,8 +9,9 @@ use crate::{array, ticks};
 /// bins, open at both ends, mapped in order to the range's values. The
 /// domain must be ascending. As in d3, it is neither sorted nor checked,
 /// and an unsorted one gives unspecified bins. The range's length is not
-/// checked either, and a bin without a range value maps to `None`, where
-/// d3 gives undefined.
+/// checked either: thresholds without a range value after them are
+/// ignored, so the last value takes every x above the last threshold that
+/// has one, as in d3, and an empty range maps every x to `None`.
 ///
 /// ```
 /// use zink_d3::scale;
@@ -87,7 +88,7 @@ impl<R> Threshold<R> {
 
     /// The range value of the bin `x` falls in, by bisection over the
     /// thresholds that have a bin after them in the range; `None` for NaN
-    /// or a bin without a value.
+    /// or an empty range.
     #[must_use]
     pub fn apply(
         &self,

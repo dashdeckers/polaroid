@@ -184,8 +184,7 @@ mod tests {
 
     #[test]
     fn a_rotated_box_clears_one_its_aabb_would_hit() {
-        // A 60 × 4 bar at 45° from the origin, and a square in the empty
-        // corner of its bounding box.
+        // A 60 × 4 bar at 45° and a square in the empty corner of its bounding box.
         let bar = Obb::rotated(Rect::new(0.0, -2.0, 60.0, 2.0), FRAC_PI_2 / 2.0);
         let corner = Obb::rect(Rect::new(30.0, -10.0, 40.0, 0.0));
         assert!(

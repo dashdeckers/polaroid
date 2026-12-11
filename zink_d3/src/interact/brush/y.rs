@@ -6,8 +6,8 @@ use crate::interact::{BrushEvent, Pointer};
 /// d3.brushY(): the same as [`BrushX`](crate::interact::BrushX) over y,
 /// with handles `n` and `s`. The selection spans the extent's x.
 ///
-/// A new selection, clamped to the extent, then a flip (d3's trace T1
-/// along y):
+/// A new selection, clamped to the extent, then a flip (trace T1 of the
+/// tests taken from d3, along y):
 ///
 /// ```
 /// use zink_d3::interact::{BrushEvent, BrushY, Button, Modifiers, Pointer};

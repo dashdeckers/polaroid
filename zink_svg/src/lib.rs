@@ -17,7 +17,8 @@ use zink_list::lower::Caps;
 use zink_list::{Clip, Command, GlyphRun, List, Outlines, Paints, number, pixels};
 
 /// What [`write()`] draws natively: everything but sweep gradients, which
-/// [`lower`](zink_list::lower::lower) rasterizes first.
+/// [`lower`](zink_list::lower::lower) rasterizes first (or flattens to one
+/// color without a rasterizer).
 pub const CAPS: Caps = Caps {
     glyphs: true,
     markers: true,
@@ -91,7 +92,7 @@ pub enum Text {
 ///
 /// The [`zink_list::Error`] of [`zink_list::check`] for a list that fails it, and
 /// [`zink_list::Error::Unsupported`] for a sweep gradient (which lowering for
-/// [`CAPS`] turns into an image) or an image brush.
+/// [`CAPS`] replaces first) or an image brush.
 pub fn write(
     list: &List,
     options: &Options,

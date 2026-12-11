@@ -1,4 +1,4 @@
-//! A check as data: the core's pipeline without its plans, small however large the file is.
+//! A check as data: the core's pipeline without its plans, small however large the data is.
 
 use std::collections::HashMap;
 

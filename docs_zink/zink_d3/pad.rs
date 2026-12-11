@@ -1,5 +1,5 @@
 //! `scale::Pad` against matplotlib 3.11.2's autoscaled limits: the spot
-//! checks, and every case of `tests/fixtures/pad.json`.
+//! checks, and every case of `docs_zink/zink_d3/fixtures/pad.json`.
 
 use serde_json::Value;
 use zink_d3::interact::Rescale;

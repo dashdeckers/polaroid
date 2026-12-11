@@ -54,9 +54,9 @@ pub enum Error {
 impl Figure<'_> {
     /// Writes the figure as SVG to `path`. It is drawn for vector output
     /// at `size` logical px with a fresh cache ([`Figure::draw`]), lowered
-    /// for SVG ([`zink_svg::CAPS`], which turns sweep gradients into images),
-    /// and written with text as glyph outlines. Returns what lowering could
-    /// not draw faithfully.
+    /// for SVG ([`zink_svg::CAPS`]: a sweep gradient becomes an image with
+    /// the `png` feature, else its middle stop), and written with text as
+    /// glyph outlines. Returns what lowering could not draw faithfully.
     ///
     /// # Errors
     ///

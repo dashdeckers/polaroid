@@ -158,7 +158,6 @@ pub fn view(
             chips(sidebar::List::Functions),
             chips(sidebar::List::Values),
         ]);
-    // a list that offers nothing is left out
     let lists = lists
         .filter(|(_, items): &(_, Vec<_>)| !items.is_empty())
         .map(|(label, items)| (label.to_owned(), items));

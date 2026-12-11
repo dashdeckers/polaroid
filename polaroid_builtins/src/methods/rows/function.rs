@@ -8,7 +8,8 @@ use polars_plan::plans::AExprSorted;
 use crate::methods::derive::Payload::{Except, Fields, Named};
 use crate::methods::derive::{Namespace, Row};
 
-/// The options of `ewm_mean` and the others as Python's: an alpha of a half, and nulls kept.
+/// The options of `ewm_mean` and the others: an alpha of a half, as Python has no default decay,
+/// and Python's defaults for the rest.
 const EWM: EWMOptions = EWMOptions {
     alpha: 0.5,
     adjust: true,

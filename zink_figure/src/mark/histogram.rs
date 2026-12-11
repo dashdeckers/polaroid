@@ -17,7 +17,7 @@ use crate::mark::{Ctx, Mark, dodge, reach, rect, within};
 use crate::scale::{Kind, Paint, Position, ScaleRef};
 
 /// The most bins `Bins::Nice` asks d3's ticks for. They round a count up to
-/// at most 1.59 times as many ticks, which stays under core's cap of 10,000
+/// at most 1.59 times as many ticks, which stays under `zink_d3`'s cap of 10,000
 /// ticks (past it, ticks give none and the histogram one bin).
 const NICE: usize = 6_000;
 
@@ -518,7 +518,7 @@ mod tests {
         <scale::Linear as Binned>::bars(values, bins)
     }
 
-    /// The section's statistical data, n = 15.
+    /// Fifteen right-skewed values with one far outlier.
     const X: [f64; 15] = [
         1.2, 2.3, 2.9, 3.1, 3.4, 3.8, 4.0, 4.4, 4.7, 5.1, 5.6, 6.2, 7.9, 9.5, 14.0,
     ];

@@ -217,9 +217,7 @@ fn tiles_cover_the_area_once() {
             .collect();
         let [x0, y0, x1, y1] = areas(&figure([0.0, 100.0]), SIZE, k)[0];
         let rendered = tiles(&samples);
-        // Tile (0, 0) starts at the area's corner: columns and rows of
-        // 256 px over the area grown by one tile on each side (the ring),
-        // each key once and over its whole square.
+        // Tile (0, 0) starts at the area's corner; the ring adds one tile on each side.
         let (columns, rows) = ((x1 - x0 + TILE - 1) / TILE, (y1 - y0 + TILE - 1) / TILE);
         let keys: HashSet<(u32, i32, i32)> = rendered
             .iter()
@@ -458,17 +456,7 @@ struct Dragged {
 
 #[test]
 fn pan_renders_only_entering_tiles() {
-    // The spot checks use a 900 × 600 device-px plot area with its ring of
-    // 6 × 5 keys resident, each rendered over its whole square.
-    // - At +37 px no visible tile renders. The column i = −2 that enters
-    //   the ring (5 rows, each over its square [−475, −219)) waits for the
-    //   drag to end, so no tile renders in the drag's frame.
-    // - At −37 px no key enters. The ring column i = 4, rendered over
-    //   [1024, 1280), lies at [987, 1243), which is its square, so no tile
-    //   renders.
-    // The release ends the drag and the layout settles. The panned axis's
-    // labels reach out differently, so here the plot area moves and every
-    // key renders anew. The release's frame shows every tile sharp.
+    // At +37 px the entering ring column i = −2 waits for the release; at −37 px none enters.
     let size = sized(900, 600, 1.0);
     for (d, entering) in [(37, Some(-2)), (-37, None)] {
         let Some(drag) = drag_by(1.0, size, d) else {
@@ -658,8 +646,7 @@ fn zoom_out_preview_uses_the_overscan_ring() {
         let backend = harness.backend();
         let mut t = headless::epoch();
         let _ = harness.frame(t);
-        // Wait until the ring is resident: every key over the grown rect,
-        // one tile beyond each side, has landed.
+        // Wait until the ring, one tile beyond each side of the area, is resident.
         let side = |a: i64, b: i64| ((b - a + TILE - 1) / TILE + 2) as usize;
         let keys = side(area[0], area[2]) * side(area[1], area[3]);
         let mut landed: HashSet<(i32, i32)> = HashSet::new();
@@ -684,10 +671,7 @@ fn zoom_out_preview_uses_the_overscan_ring() {
             t += FRAME;
             let _ = harness.frame(t);
         }
-        // Zooms out ×1.2 about the area's center. d3's wheel delta is 0.002
-        // per logical px, which iced reports in physical px. The views
-        // before it map to the middle 1 / 1.2 of the area, and the ring
-        // fills the margins.
+        // d3's wheel delta is 0.002 per logical px, which iced reports in physical px.
         let pixels = 1.2_f64.log2() / 0.002 * f64::from(k);
         harness.point_at(centre(area, k));
         let _ = harness.events(&[Event::Mouse(
@@ -795,8 +779,7 @@ fn drag_settles_on_the_exact_domain() {
     let from = centre(area, k);
     press(&mut harness, from);
     let _ = run_frame(&mut harness, &mut app, t0 + FRAME);
-    // 10.3 logical px at 1.25 are 12.875 device px: the drag shows 13,
-    // 10.4 logical px, until it ends.
+    // 10.3 logical px at 1.25 are 12.875 device px: the drag shows 13 until it ends.
     let to = Point::new(from.x + 10.3, from.y);
     move_to(&mut harness, to);
     let (mid, messages) = run_frame(&mut harness, &mut app, t0 + FRAME * 2);
@@ -853,7 +836,7 @@ fn drag_settles_on_the_exact_domain() {
 /// Samples per second of [`trace`].
 const RATE: f64 = 10_000.0;
 
-/// A trace like the benchmark's (`benchkit/src/workload/trace.rs`):
+/// A vibration-like trace:
 /// three channels of `n` samples at 10 kHz, each a slow sine, a 7 Hz tone
 /// and uniform noise (a 64-bit LCG seeded per channel), with a 120 Hz
 /// burst for 0.2 s every 10 s. Thinned for the screen, its strokes
@@ -889,7 +872,7 @@ fn trace(n: usize) -> Recording<f64> {
     Recording::new(clock, channels).expect("finite samples")
 }
 
-/// [`trace`]'s figure as the benchmark lays it out. Channels 0 and 1 are on
+/// [`trace`]'s figure. Channels 0 and 1 are on
 /// the top panel and 2 on the bottom one. The panels share x, fixed at `x`
 /// (s), and each has y at [−2, 2]. Both have left axes, bottom axes when
 /// `bottom`, and zoom x.
@@ -956,10 +939,7 @@ const TRACE_BOUND: u8 = 1;
 
 #[test]
 fn translated_tiles_match_re_rendered_ones_on_a_trace() {
-    // vello_cpu's output on the trace depends on the render's
-    // origin. A tile renders from its key's square, which moves with the
-    // data, so a translated tile and the same key rendered again after
-    // the pan (`Caching::Off` renders every tile each frame) share it.
+    // vello_cpu's output depends on the render's origin, which moves with each tile's key.
     let rec = trace(400_000);
     let x = [10.0, 30.0];
     for k in [1.0_f32, 2.0] {
@@ -1038,9 +1018,8 @@ fn drain(harness: &mut Harness<'_, ()>) {
 /// tiles rendered after it.
 type Replayed = (u32, u32, usize);
 
-/// Replays a pan-x over [`traced`] at `k` as the benchmark's `pan-x`
-/// (`benchkit/src/scenario.rs`) drives it. The figure has no bottom axes,
-/// so a pan changes nothing outside the plot areas.
+/// Replays a pan along x over [`traced`] at `k`. The figure has no bottom
+/// axes, so a pan changes nothing outside the plot areas.
 ///
 /// The pointer presses right of center on the top panel. It then moves
 /// 2–8 logical px every 8 ms, left for 600 px (at most 60% of the width),
@@ -1121,9 +1100,7 @@ fn pan_replay(
 
 #[test]
 fn a_pan_over_a_trace_keeps_the_plot_areas_current() {
-    // During a pan the translated tiles cover the plot areas, so a
-    // worker that keeps up leaves no frame outdated. The ring's entering
-    // columns wait for the drag to end and render at its release.
+    // The ring's entering columns wait for the drag to end and render at its release.
     let _workers = crate::pipeline::workers();
     let rec = trace(400_000);
     for k in [1.0_f32, 2.0] {

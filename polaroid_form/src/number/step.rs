@@ -23,7 +23,6 @@ pub fn stepped(
                 .bytes()
                 .all(|digit| digit.is_ascii_digit())
     };
-    // a point is followed by digits, and a whole field takes none
     let is_taken = is_digits(whole)
         && match digits.contains('.') {
             true => is_digits(fraction) && !number.is_whole,

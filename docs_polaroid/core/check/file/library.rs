@@ -67,11 +67,9 @@ fn the_call_is_refused_in_every_place_a_file_can_carry_an_expression() -> Result
     let hole = || json!({ "Alias": [{ "$arg": "x" }, "y"] });
     let gives = |block, x| set(node("u", block, json!([])), "with", json!({ "x": x }));
     let files = [
-        // a node's args, at any depth, and its `enabled`
         json!({ "nodes": [keep(call())] }),
         json!({ "nodes": [keep(json!({ "Alias": [call(), "p"] }))] }),
         json!({ "nodes": [set(keep(n()), "enabled", call())] }),
-        // what a call gives a function, and the body of a function
         json!({
             "nodes": [keep(json!({ "$expr": "f", "with": { "x": call() } }))],
             "expressions": { "f": hole() },
@@ -80,7 +78,6 @@ fn the_call_is_refused_in_every_place_a_file_can_carry_an_expression() -> Result
         // a named expression and a named value, used or not
         json!({ "nodes": [], "expressions": { "p": call() } }),
         json!({ "nodes": [], "values": { "v": [call()] } }),
-        // a group's node, what a use gives a group, and both in a group used in a group
         json!({ "nodes": [], "groups": { "g": { "nodes": [keep(call())] } } }),
         json!({ "nodes": [gives("g", call())], "groups": { "g": { "nodes": [keep(hole())] } } }),
         json!({ "nodes": [gives("outer", n())], "groups": {

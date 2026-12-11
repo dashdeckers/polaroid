@@ -166,11 +166,11 @@ impl Placed {
     /// [`Labels::oriented`]. The offset or multiplier label sits at the
     /// right end of a horizontal axis, a tick pad beyond the labels, or
     /// above the top end of a vertical one. The title sits a label pad past
-    /// all of them, centered on the plot area or on its span. Beside a vertical axis it is turned a quarter
-    /// counter-clockwise so that it reads bottom to top on either side, as
-    /// matplotlib draws every vertical label (its descenders toward a left
-    /// axis, its ascenders toward a right one). Labels keep their positions
-    /// on raster targets.
+    /// all of them, centered on the plot area or on its span. Beside a
+    /// vertical axis it is turned a quarter counter-clockwise so that it
+    /// reads bottom to top on either side, as matplotlib draws every
+    /// vertical label (its descenders toward a left axis, its ascenders
+    /// toward a right one). Labels keep their positions on raster targets.
     pub(crate) fn texts(
         &self,
         area: Rect,

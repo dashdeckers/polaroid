@@ -31,8 +31,7 @@ pub fn sturges(values: &[f64]) -> usize {
             .iter()
             .copied(),
     ) as f64;
-    // d3 divides by LN2 rather than calling log2, which can differ in the
-    // last place at a power of two and so in the ceiling.
+    // d3 divides by LN2: log2 can differ in the last place at a power of two, and so the ceiling.
     (n.ln() / std::f64::consts::LN_2)
         .ceil()
         .max(0.0) as usize
@@ -69,7 +68,7 @@ pub fn scott(
 
 /// d3.thresholdFreedmanDiaconis: ⌈(max − min) / (2·IQR·n^(−1/3))⌉ bins,
 /// IQR the interquartile range of the n values that are not NaN; one when
-/// there are none or the range is zero.
+/// there are none or the IQR is zero.
 #[doc(alias = "thresholdFreedmanDiaconis")]
 #[must_use]
 pub fn freedman_diaconis(

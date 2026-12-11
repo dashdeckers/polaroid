@@ -141,8 +141,7 @@ fn time_formats_write_any_instant_in_every_locale_and_zone() {
                 .format(&spec)
                 .format(t, zone);
         }
-        // ISO strings keep milliseconds and, through d3's `%Y`, four-digit
-        // years: they read back within a millisecond in years 0 to 9999.
+        // d3's `%Y` writes four digits, so ISO strings read back only in years 0 to 9999.
         let iso = time::iso_format(t);
         let year = t
             .to_zoned(TimeZone::UTC)

@@ -1,4 +1,4 @@
-//! The capability traits for core's ordinal scales over colors: palettes.
+//! The capability traits for `zink_d3`'s ordinal scales over colors: palettes.
 
 use std::any::Any;
 

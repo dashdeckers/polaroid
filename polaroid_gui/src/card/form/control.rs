@@ -120,7 +120,6 @@ pub fn control<'a>(
             };
             typed_as((field, at), written, tone, typed, put, read, number)
         }
-        // what has no control of its own yet is its JSON as text
         _ => {
             let read = |text: &str| serde_json::from_str(text).ok();
             typed_as(

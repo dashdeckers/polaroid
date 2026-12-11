@@ -1,7 +1,7 @@
 //! The color schemes: the categorical ones' lengths, first and last
 //! entries against d3, seaborn 0.13.2 and Okabe and Ito; every
 //! sequential, diverging and cyclical scheme against d3-scale-chromatic
-//! 3.1.0 (`tests/fixtures/schemes.json`).
+//! 3.1.0 (`docs_zink/zink_palette/fixtures/schemes.json`).
 
 use serde_json::Value;
 use zink_d3::color::Rgb;

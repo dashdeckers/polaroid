@@ -99,7 +99,7 @@ impl Memory {
 }
 
 /// The instant `ns` nanoseconds from the epoch, when it lies in jiff's
-/// range (jiff's own constructor does not check it).
+/// range, which the oldest jiff the manifest admits does not check.
 pub(crate) fn instant(ns: i128) -> Option<Timestamp> {
     let range = Timestamp::MIN.as_nanosecond()..=Timestamp::MAX.as_nanosecond();
     range
@@ -175,13 +175,11 @@ mod tests {
 
     #[test]
     fn a_domain_shrinks_by_whole_eighths_and_grows_at_once() {
-        // The ramp y = x: x over [0, 100], then [40, 60], then [0, 100].
         let shrunk = step([-5.0, 105.0], [39.0, 61.0]);
         assert_eq!(shrunk, [36.25, 63.75]);
         // 27.5 / 8 = 3.4375 would cut into [39, 61]: it stays.
         assert_eq!(step(shrunk, [39.0, 61.0]), shrunk);
         assert_eq!(step(shrunk, [-5.0, 105.0]), [-5.0, 105.0]);
-        // One end grows while the other shrinks.
         assert_eq!(step([0.0, 80.0], [35.0, 90.0]), [30.0, 90.0]);
     }
 

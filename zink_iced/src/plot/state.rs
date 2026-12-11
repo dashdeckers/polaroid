@@ -159,7 +159,8 @@ pub(crate) struct Pipeline<'a> {
     pub(crate) waker: &'a Waker,
     /// The render pool's size.
     pub(crate) threads: usize,
-    /// Whether anything reads the hit index: the highlight or `on_hover`.
+    /// Whether anything reads the hit index: the highlight, `on_hover` or
+    /// `on_readout`.
     pub(crate) hover: bool,
 }
 
@@ -358,8 +359,7 @@ impl State {
             Pointer::Released {
                 button: Button::Left,
             } => Some(redraw),
-            // A double click comes from translating `RedrawRequested`,
-            // which applies it next.
+            // A double click comes from translating `RedrawRequested`, which applies it next.
             Pointer::Modifiers(_) | Pointer::DoubleClicked { .. } => Some(Queued::default()),
             Pointer::Pressed { .. } | Pointer::Released { .. } | Pointer::Left => None,
             _ => None,
@@ -453,8 +453,7 @@ impl State {
                 _ => None,
             });
         if let Some(at) = double {
-            // The rest of the queue belongs to the double click: the drag
-            // its second press would start ends without moving anything.
+            // The rest of the queue belongs to the double click, so its second press drags nothing.
             for pointer in &queued {
                 if let Pointer::Modifiers(modifiers) = *pointer {
                     self.modifiers = modifiers;
@@ -499,8 +498,7 @@ impl State {
                     button: Button::Left,
                     ..
                 } => {
-                    // A press ends a wheel gesture, and a drag or a brush
-                    // gesture whose release was lost.
+                    // A press also ends a drag or a brush gesture whose release was lost.
                     self.end(&mut fresh, listeners, &mut messages);
                     changed |= self.unbrush(&mut fresh, listeners, &mut messages);
                     let at = kurbo::Point::new(x, y);
@@ -533,7 +531,7 @@ impl State {
                 Pointer::Modifiers(modifiers) => {
                     self.modifiers = modifiers;
                     self.feed(pointer, &mut fresh, listeners);
-                    // Core's brush accepts them and changes nothing.
+                    // `zink_d3`'s brush accepts them and changes nothing.
                     changed |= self.stroke_on(pointer, &mut fresh, listeners, &mut messages);
                 }
                 Pointer::Pressed { .. }
@@ -779,8 +777,7 @@ impl State {
             else {
                 continue;
             };
-            // Ends a wheel burst of an earlier gesture, whose anchor would
-            // be in another gesture's frame.
+            // Ends an earlier gesture's wheel burst, whose anchor is in that gesture's frame.
             let _ = self
                 .domains
                 .zoom(key)
@@ -1005,11 +1002,12 @@ impl State {
     ///
     /// Otherwise it first moves each plot area's tile grid to the current
     /// views, by whole device pixels during a drag. It resolves with an
-    /// overscan of two tiles and, during a drag, the column grids of the
-    /// moved areas. It keeps each translation only where the lead handles'
-    /// scales moved as the grid did ([`confirm`](State::confirm)). Then it
-    /// renders what changed ([`repaint`](State::repaint)), either inline
-    /// and shown at once, or as jobs that replace the pool's waiting ones.
+    /// overscan of two tiles and with each area's column grid, which lines
+    /// thin on ([`thin_grids`](State::thin_grids)). It keeps each
+    /// translation only where the lead handles' scales moved as the grid did
+    /// ([`confirm`](State::confirm)). Then it renders what changed
+    /// ([`repaint`](State::repaint)), either inline and shown at once, or as
+    /// jobs that replace the pool's waiting ones.
     /// `pipeline.render` picks which, and under `Auto` the cost model's
     /// prediction against the frame budget picks.
     ///
@@ -1046,8 +1044,7 @@ impl State {
         let probe = pipeline.probe;
         let target = Target::Screen { scale: k };
         let start = probe.map(Probe::now);
-        // The grids move before the list is drawn: a drag's lines thin on
-        // the moved columns.
+        // The grids move before the list is drawn: a drag's lines thin on the moved columns.
         let moves = if rescaled { Vec::new() } else { self.follow(k) };
         self.cache.begin();
         let mut held = self.domains.held();
@@ -1070,8 +1067,7 @@ impl State {
             .prune(&resolved);
         self.map = region::Map::of(&resolved);
         self.sync(&resolved);
-        // A reset's published handles get their fitted domains. The app
-        // rebuilds the view with them, and the next pass draws.
+        // A reset publishes the fitted domains; the app rebuilds the view, and the next pass draws.
         let fitted: Vec<Message> = std::mem::take(&mut self.resets)
             .into_iter()
             .filter_map(|key| {
@@ -1282,10 +1278,7 @@ impl State {
             (pipeline.caching, pipeline.revision),
         );
         let verify = pipeline.caching == Caching::Verify;
-        // A list whose cells all hash as before draws the same points. The
-        // index is built only for a widget that hovers, and not while a
-        // gesture lasts, since nothing is hit-tested then. The first
-        // refresh after the gesture builds it.
+        // Unchanged cells draw the same points, and nothing is hit-tested during a gesture.
         self.unhit |= !plan.is_empty();
         if self.unhit && pipeline.hover && !self.is_active() {
             self.hits
@@ -1297,9 +1290,7 @@ impl State {
         if plan.is_empty() && !verify && !settle {
             return 0;
         }
-        // A tile's work is its share of its layer's work over the area, by
-        // the pixels of the area it covers. The ring's tiles count pixels
-        // only. An overlay's work is its chrome's work over its rect.
+        // A tile's work is its pixel share of its area's; the ring's tiles count pixels only.
         let areas = rects
             .iter()
             .zip(&layers.layers)
@@ -1377,7 +1368,6 @@ impl State {
                                 && !area.shows(tile)
                         })
                 });
-        // An earlier set's jobs render again at this generation.
         for &at in &todo {
             self.requeue(at, generation);
         }
@@ -1386,12 +1376,7 @@ impl State {
             .filter_map(|at| self.job(at, generation, enqueued))
             .collect();
         let mut predicted = 0.0;
-        // During a wheel gesture or a brush the UI thread renders no tile.
-        // A zoom step's tiles would take its frames, and the pool shows
-        // them as they land. A drag's tiles are the column entering the
-        // area, which renders inline when it fits, as idle renders do. On
-        // the pool it would land a frame later, and on the software
-        // renderer a frame is long.
+        // A drag's entering column may render here: on the pool it would land a frame late.
         let pooled = self.is_active() && !self.is_dragging();
         let (mut here, mut there): (Vec<Job>, Vec<Job>) = match pipeline.render {
             Render::Inline => (jobs, Vec::new()),
@@ -1910,8 +1895,7 @@ impl State {
                 })
                 .collect()
         } else {
-            // When the old layout was rendered at this factor, what it shows
-            // stays until the new slots' images land.
+            // An old layout rendered at this factor shows until the new slots' images land.
             let carry = self
                 .drawn
                 .as_ref()
@@ -2434,17 +2418,7 @@ impl State {
         };
         let origin = origin(bounds, factor);
         let background = overlay::color(theme.get_background());
-        // iced's software renderer draws a frame clipped to its damaged
-        // rects (`vello_cpu/src/lib.rs:852-898`). It finds a moved image's
-        // damage image by image (`vello_cpu/src/layer.rs:300-305`), so a
-        // frame of a pan or zoom, where every image moves, damages many
-        // small rects. A layer whose bounds changed is damaged as a whole
-        // (`layer.rs:211-214`). So while a gesture lasts, and while images
-        // of an earlier grid or layout show, the images go in one layer
-        // whose bounds alternate by half a px, and the frame damages one
-        // rect. Images of an earlier grid or layout count as moving because
-        // they are mapped to the current views and move with them, and at a
-        // settle all of them move at once.
+        // vello_cpu damages moved images singly (layer.rs:300-305), a resized layer whole (:211).
         let moving = self.is_active()
             || !self
                 .former
@@ -2453,8 +2427,7 @@ impl State {
                 .areas
                 .iter()
                 .any(Area::has_preview);
-        // Grown when the last draw was not, so that the first draw of a
-        // gesture differs from the idle one before it too.
+        // Grown when the last draw was not, so a gesture's first draw differs from the idle one.
         let grown = moving && !self.grown.get();
         self.grown
             .set(grown);
@@ -3000,11 +2973,8 @@ mod tests {
                 (480.0 * k).round() as i32,
             ];
             let cells = state.cells.clone();
-            // Four plot areas cut each axis into at most nine tracks.
             assert!(cells.len() > 4, "k = {k}: {} cells", cells.len());
-            // The cells outside plot areas, the plot areas' tiles and their
-            // overlays render. The cells and the tiles that meet a plot
-            // area, cut to it, partition the canvas as the cells do.
+            // The outside cells and the tiles cut to their plot areas partition the canvas.
             assert_eq!(rendered, slots(&state).len());
             let rects = shown(&state);
             let area = |[x0, y0, x1, y1]: [i32; 4]| i64::from(x1 - x0) * i64::from(y1 - y0);
@@ -3036,8 +3006,7 @@ mod tests {
                     assert!(!overlap, "k = {k}: {a:?} and {b:?} overlap");
                 }
             }
-            // Disjoint and inside the canvas, they cover it when their
-            // areas add up to its area.
+            // Disjoint and inside the canvas, they cover it when their areas add up to its area.
             let covered: i64 = rects
                 .iter()
                 .copied()
@@ -3059,7 +3028,6 @@ mod tests {
                 .collect()
         };
         let shown = images(&state);
-        // The view is rebuilt: a new figure, equal to the last.
         state.rebuilt();
         let again = probed(&mut state, &fixture::grid(), 1.25);
         assert!(rasters(&again).is_empty(), "{again:?}");
@@ -3067,7 +3035,6 @@ mod tests {
         assert_eq!(state.generation, 1);
         // Nothing rebuilt, resized or rescaled: no refresh at all.
         assert_eq!(refresh(&mut state, &fixture::grid(), 1.25), 0);
-        // A new size renders every cell again.
         state.resize(Size::new(600.0, 480.0));
         assert!(refresh(&mut state, &fixture::grid(), 1.25) > 0);
         assert_eq!(state.generation, 2);
@@ -3145,8 +3112,7 @@ mod tests {
             cells, expected,
             "one raster sample per cell, tile and overlay"
         );
-        // Every slot's pixels, and what the frame shows of them: the cells,
-        // the tiles that meet a plot area and the overlays.
+        // The frame shows the cells, the tiles that meet a plot area and the overlays.
         let all: u64 = slots(&state)
             .iter()
             .map(|(_, slot)| crate::plot::slot::pixels(slot.rect()))
@@ -3205,7 +3171,6 @@ mod tests {
             cells.len(),
             pixels as f64 / ms
         );
-        // A redraw that refreshes nothing still reports its frame.
         let idle = probed(&mut state, &fixture::grid(), 2.0);
         assert!(
             matches!(
@@ -3218,8 +3183,7 @@ mod tests {
             ),
             "{idle:?}"
         );
-        // The same refresh on the worker: the frame shows no image, and
-        // every cell reports when its result is drained.
+        // On the worker the frame shows no image, and each cell reports when it is drained.
         let (tx, rx) = mpsc::channel();
         let probe = Probe::new(clock, tx);
         let (waker, wakes) = counting();
@@ -3293,8 +3257,6 @@ mod tests {
 
     #[test]
     fn renders_calibrate_the_cost_model_without_a_probe() {
-        // The widget times its own renders, so one refresh that no
-        // probe watches moves the fit off its seed.
         let mut state = state(480.0, 320.0);
         assert!(refresh(&mut state, &fixture::grid(), 2.0) > 0);
         let seeded = Budget::default();
@@ -3337,14 +3299,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn inline_renders_start_no_thread_whatever_the_pool_size() {
-        // What renders inline renders single-threaded, so the pool's
-        // threads (named `zink-plot`) are the widget's only ones. In a
-        // thread of its own name, a state renders inline, then on a pool of
-        // `threads`, and no thread inherits that name from it. typst lays
-        // text out on rayon's global pool, whose threads take the name of
-        // the thread that first uses it. std names the pool's threads from
-        // inside them. So the global pool starts here, and the count is
-        // read again until the pool's threads have their names.
+        // typst's rayon pool names its threads after the thread that first uses it: start it here.
         refresh(&mut state(480.0, 320.0), &fixture::grid(), 2.0);
         for threads in [1, 4] {
             let name = format!("rd3-inline-{threads}");
@@ -3396,9 +3351,7 @@ mod tests {
 
     #[test]
     fn verify_checks_leave_the_cost_model_as_it_was() {
-        // A check renders at background priority and is not the
-        // work the model predicts. A rebuild of an equal figure keeps every
-        // slot, so its refresh renders nothing but checks.
+        // A rebuild of an equal figure keeps every slot, so its refresh renders only checks.
         let pipeline = Pipeline {
             render: Render::Inline,
             caching: Caching::Verify,
@@ -3474,8 +3427,7 @@ mod tests {
             )
             .is_empty()
         );
-        // A rebuild of an equal figure keeps every slot: each is checked,
-        // and all agree.
+        // A rebuild of an equal figure keeps every slot: each is checked, and all agree.
         state.rebuilt();
         state.redraw::<()>(
             &fixture::pair(dots.clone()),
@@ -3491,8 +3443,7 @@ mod tests {
             )
             .is_empty()
         );
-        // A resident tile is corrupted in place. The next check replaces
-        // it with a fresh render, which is the image it had.
+        // A tile corrupted in place gets a fresh render, the image it had, at the next check.
         let (p, t) = (1, 7);
         let key = state.areas[p].tiles()[t].key();
         let before = state.areas[p].tiles()[t]
@@ -3531,8 +3482,6 @@ mod tests {
 
     #[test]
     fn every_slot_lands_after_a_replaced_set() {
-        // A set replaced before it finished: the slots it would have
-        // rendered render in the new set.
         let dots: Vec<(f64, f64)> = (1..=8)
             .map(|i| (f64::from(i), f64::from(9 - i)))
             .collect();
@@ -3663,8 +3612,7 @@ mod tests {
         let centre = Point::new((x0 + x1) as f32 / 2.5, (y0 + y1) as f32 / 2.5);
         assert!(state.moved(Some(centre), bounds, shown));
         assert!(!state.moved(Some(centre), bounds, shown), "the same place");
-        // The redraw the hover asks for renders nothing, and neither does
-        // the rebuild an app's message would cause.
+        // Neither the hover's redraw nor the rebuild an app's message would cause renders.
         assert_eq!(refresh(&mut state, &fig, 1.25), 0);
         state.rebuilt();
         assert_eq!(refresh(&mut state, &fixture::grid(), 1.25), 0);
@@ -3683,8 +3631,7 @@ mod tests {
         };
         assert!(!state.moved(Some(Point::new(1.0, 1.0)), bounds, shown));
         assert_eq!(state.overlay, Overlay::default());
-        // With nothing shown, moving inside a plot area changes no part
-        // (what is hovered may change, for `on_hover`).
+        // With nothing shown, moving inside a plot area changes only what is hovered.
         let none = Shown {
             crosshair: false,
             highlight: false,
@@ -3719,15 +3666,12 @@ mod tests {
         let rect = |x, y, w, h| Rectangle::new(Point::new(x, y), Size::new(w, h));
         let bounds = rect(0.0, 0.0, 100.0, 50.0);
         let grown = bounds.expand(0.5);
-        // A viewport that is the widget keeps the grown layer whole.
         assert_eq!(super::visible(grown, bounds, bounds), Some(grown));
-        // One that cuts the left half cuts the layer there alone.
         let right = rect(50.0, -10.0, 100.0, 100.0);
         assert_eq!(
             super::visible(grown, bounds, right),
             Some(rect(50.0, -0.5, 50.5, 51.0))
         );
-        // One beside the widget shows nothing of it.
         assert_eq!(
             super::visible(grown, bounds, rect(100.0, 0.0, 10.0, 50.0)),
             None

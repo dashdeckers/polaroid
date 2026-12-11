@@ -70,7 +70,6 @@ fn what_was_typed_and_is_let_go_on_the_sidebar_becomes_an_entry_of_ones_own_its_
     assert_eq!(after["expressions"]["expression"], json!({ "Column": "n" }));
     let slot = &after["nodes"][1]["args"]["predicates"][1];
     assert_eq!(slot, &json!({ "$expr": "expression" }));
-    // it is listed and lies nowhere, and a copy leaves the slot as it was
     assert_eq!(
         (
             after["ui"].get("unnamed"),

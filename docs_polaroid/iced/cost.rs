@@ -132,7 +132,6 @@ fn a_pan_or_a_zoom_builds_boxes_when_it_brings_some_in_and_is_one_message_once_i
     let built = Cell::new(0);
     let mut simulator = simulator(boxes(&built));
     built.set(0);
-    // twenty steps of a pan that brings no box in
     drag(
         &mut simulator,
         (120.0, 120.0),

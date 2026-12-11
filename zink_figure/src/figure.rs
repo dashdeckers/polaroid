@@ -126,7 +126,7 @@ impl Share {
 /// let mut cache = zink_figure::cache::Cache::default();
 /// let r = fig.resolve(Size::new(640.0, 480.0), &mut cache, &Held::default(), Target::Vector);
 /// assert_eq!(r.get_scale(x).map(|s| s.get_domain()), Some([0.0, 10.0]));
-/// // No mark gives y data: core's empty domain.
+/// // No mark gives y data: `zink_d3`'s empty domain.
 /// assert_eq!(r.get_scale(y).map(|s| s.get_domain()), Some([0.0, 1.0]));
 /// assert_eq!(r.get_plot_areas().len(), 1);
 /// # }

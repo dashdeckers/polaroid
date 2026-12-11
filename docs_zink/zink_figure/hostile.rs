@@ -294,8 +294,7 @@ fn random_figures_check_draw_and_write_without_panicking() {
             let list = fig.draw_with(&mut cache(), size, Target::File { scale }, &Held::default());
             let bounds = Bounds::of(&list, &mut Outlines::default());
             let area = Rect::from_origin_size(Point::ORIGIN, size);
-            // A render allocates the pixels asked for: past 16 Mpx that
-            // measures memory, not robustness.
+            // A render allocates every pixel: past 16 Mpx that measures memory, not robustness.
             if size.area() * scale * scale <= 16e6 || size.area().is_nan() {
                 let _ = Renderer::new(Settings::default()).render(&list, &bounds, area, scale);
             }

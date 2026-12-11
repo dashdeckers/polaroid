@@ -633,8 +633,7 @@ fn timestamps_2026_over_one_microsecond() {
     assert_eq!(off_centre.map(ns), [222, 555]);
     let padded = x.pad(Some(x.get_domain()), 0.05, &[]);
     assert_eq!(padded.map(ns), [-50, 1_050]);
-    // The i128 path keeps every probe to the nanosecond; an f64 of epoch
-    // nanoseconds (a 256 ns ulp in 2026) moves at least one.
+    // The i128 path keeps every probe to the nanosecond; an f64 (256 ns ulp in 2026) cannot.
     let probes = [
         x.get_domain(),
         panned,

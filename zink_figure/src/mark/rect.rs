@@ -270,9 +270,10 @@ impl<'a, X: Position, Y: Position> Mark<'a> for Rect<X, Y> {
         }
     }
 
-    /// Per row whose edges are placed, a `Fill` command (and a `Stroke`
-    /// when outlined) of the rectangle clipped to the guard band, its edges
-    /// on device pixels on raster targets; nothing for a row with no area.
+    /// Per row whose edges are placed, a `Fill` command of the rectangle
+    /// clipped to the guard band (none for a row with no area) and a
+    /// `Stroke` of its outline when outlined, its edges on device pixels on
+    /// raster targets.
     fn draw(
         &self,
         ctx: &Ctx<'_>,

@@ -330,8 +330,7 @@ mod tests {
             }
         );
         assert_eq!(map.at(Point::new(1.0, 1.0)), Region::Outside);
-        // The panel zooms x only. Its area rescales x, its bottom axis
-        // rescales x, and its left axis rescales nothing.
+        // The panel zooms x only, so its left axis rescales nothing.
         assert_eq!(map.tracks(map.at(area.center())), [(kx, Along::X)]);
         assert_eq!(map.tracks(map.at(below)), [(kx, Along::X)]);
         assert!(

@@ -86,8 +86,7 @@ fn fit(
     let sticky = sticky
         .iter()
         .map(|s| s.as_nanosecond());
-    // matplotlib's searchsorted: the largest sticky value below x0 + tol and
-    // the smallest at or above x1 − tol.
+    // matplotlib's searchsorted: the largest sticky below x0 + tol, the smallest from x1 − tol.
     let low = sticky
         .clone()
         .filter(|&s| s < x0 + tolerance);

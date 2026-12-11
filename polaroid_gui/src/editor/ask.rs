@@ -36,8 +36,7 @@ impl Editor {
         Some(Ask::Check {
             revision: self.revision,
             document: Arc::clone(&self.document),
-            // an open card shows what its node reads and gives, and any card may be laid open,
-            // inside a group card too
+            // any card, in a group card too, may be opened to show what its node reads and gives
             shown: paths(
                 &self.document,
                 self.told

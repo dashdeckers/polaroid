@@ -124,8 +124,7 @@ pub fn ticks(
     } else {
         Spec::new(start, stop, count)
     };
-    // d3 returns [NaN] when the increment overflows and throws a RangeError
-    // when its inverse does (subnormal spans).
+    // d3 returns [NaN] when the increment overflows, and throws when its inverse does.
     if !increment.is_finite() || !i1.is_finite() || !i2.is_finite() || i2 < i1 {
         return Vec::new();
     }

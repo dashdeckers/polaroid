@@ -40,7 +40,7 @@ const LINE_PX: f64 = PER_LINE / PER_PIXEL;
 ///
 /// - The wheel anchor (the point a wheel burst zooms around) ends at the
 ///   next event that is not a wheel step, or when the pointer has moved,
-///   not after 150 ms without a step: core reads no clock. The results
+///   not after 150 ms without a step, since the zoom reads no clock. The results
 ///   are equal unless the translate extent constrains.
 /// - A horizontal wheel step pans, by 25 px per line (d3's own
 ///   line-to-pixel ratio, 0.05 / 0.002) and 1 px per pixel; d3 ignores

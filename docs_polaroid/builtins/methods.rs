@@ -113,7 +113,7 @@ fn label(method: &Method) -> String {
     format!("{}.{} ({variant})", method.namespace, method.name)
 }
 
-/// Returns the method `name` of `namespace` with a receiver, which a test needs.
+/// Returns the method `name` of `namespace`, the one with a receiver where there is one.
 fn method<'a>(
     methods: &'a Methods,
     namespace: &str,

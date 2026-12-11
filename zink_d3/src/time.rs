@@ -182,8 +182,7 @@ fn default_domain(zone: &TimeZone) -> [Timestamp; 2] {
 
 /// The instant `ns` nanoseconds from the epoch, if jiff can hold it.
 pub(crate) fn at(ns: i128) -> Option<Timestamp> {
-    // jiff-core 0.1.1's from_nanosecond checks only that the seconds fit
-    // i64 (timestamp.rs:171–185): out of jiff's range it debug-asserts.
+    // `jiff = "0.2.38"` admits jiff-core 0.1.1, whose from_nanosecond skips this range check.
     let range = Timestamp::MIN.as_nanosecond()..=Timestamp::MAX.as_nanosecond();
     if range.contains(&ns) {
         Timestamp::from_nanosecond(ns).ok()

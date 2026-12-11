@@ -42,10 +42,9 @@ enum Drawn<X: Position<Domain = f64>, Y: Position<Domain = f64>> {
 }
 
 /// A histogram of `values` on `x` with its heights on `y`, as matplotlib's
-/// `hist`: the options layer over
-/// [`mark::histogram`](crate::mark::histogram). Its bins are
-/// [`hist::table`](super::table)'s for the options set (by default d3's
-/// nice bins with Sturges' count, as `histogram`'s). They are drawn as one
+/// `hist`. Its bins are [`hist::table`](super::table)'s for the options
+/// set (by default d3's nice bins with Sturges' count, as
+/// [`mark::histogram`](crate::mark::histogram)'s). They are drawn as one
 /// [`rect`](crate::mark::rect) per bin from 0, in the theme palette's first
 /// color, or as their outline. The bars stand on 0, which is held, so the
 /// y margin stops there. A table that cannot be made (edges that do not

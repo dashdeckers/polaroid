@@ -502,8 +502,7 @@ fn log_maps_through_the_natural_logarithm() {
         .domain([1.0, 10.0])
         .range([0.0, 1.0]);
     assert_eq!(x.apply(5.0), 0.6989700043360187);
-    // JavaScript prints 3.16227766016838, one ulp above the nearest double: V8's
-    // exp is not correctly rounded at ln(10)/2.
+    // V8's exp is not correctly rounded at ln(10)/2: JavaScript's result is one ulp high.
     let invert = x.invert(0.5);
     assert!(
         invert
@@ -693,8 +692,7 @@ fn log_minor_ticks_follow_the_order_of_a_negative_domain() {
 
 #[test]
 fn log_minor_ticks_of_a_base_beyond_two_to_the_53_end() {
-    // Multiples past 2^53 do not move by one; the minor ticks stop there
-    // instead of counting forever.
+    // Multiples past 2^53 do not move by one; the minor ticks stop there.
     let base = 9.999_999_999_997_266e299;
     let x = scale::log()
         .base(base)

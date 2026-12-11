@@ -100,7 +100,7 @@ fn lifted(
 ) -> Option<Edit> {
     let content = held(document, around, from)?;
     if let Some(reference) = reference(content) {
-        // a name lifted out of a slot: its chip is laid there or it is listed, and the slot keeps it
+        // a name lifted out of a slot is laid as a chip or listed, and the slot keeps it
         let is_entry = matches!(reference.kind, Kind::Expression | Kind::Value);
         let name = reference
             .name
@@ -115,7 +115,6 @@ fn lifted(
     if content.is_null() || part(from).is_some() {
         return None;
     }
-    // what was typed becomes an entry, which its slot names from then on
     let kind = kept_as(kind, content);
     let mut kept = Kept::new(document, around);
     let name = kept.keep(kind, content.clone());

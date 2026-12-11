@@ -23,8 +23,7 @@
 //! ```
 
 mod decimal;
-// `fmt!`'s compile-time check. It is public only because the macro's
-// expansion names it from the caller's crate.
+// Public only because the expansion of `fmt!`'s compile-time check names it from the caller.
 #[doc(hidden)]
 pub mod literal;
 mod locale;
@@ -122,8 +121,7 @@ impl Format {
         specifier: Specifier,
         value: f64,
     ) -> Format {
-        // d3's exponent of 0, NaN or ±∞ is NaN, which propagates: every
-        // value then formats as NaN, with no SI symbol.
+        // d3's exponent of 0, NaN or ±∞ is NaN: every value then formats as NaN, with no symbol.
         let (scale, symbol) = match decimal::exponent(value) {
             Some(e) => {
                 let e = decimal::si_exponent(e);

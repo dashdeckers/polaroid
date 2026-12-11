@@ -83,7 +83,6 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
     .spacing(spacing::XS)
     .align_y(Center);
     let lists = List::ALL.map(|list| listed::view(list, drawn));
-    // the scrollbar beside what is listed, not over it
     let listed = state
         .is_listing
         .then(|| tags::list(tags, &state.query).map(Message::Tags));
@@ -98,6 +97,7 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
         plugins
     ]
     .spacing(spacing::M);
+    // the scrollbar beside what is listed, not over it
     let lists = scrollable(lists).spacing(spacing::XS);
     let sheet = container(column![search, lists].spacing(spacing::M))
         .padding(spacing::M)

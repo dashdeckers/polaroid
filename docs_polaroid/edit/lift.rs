@@ -87,7 +87,6 @@ fn a_copy_is_what_was_carried_holds_and_leaves_where_it_came_from_as_it_was() ->
         json!({ "Column": "a" })
     );
     assert_eq!(copied(&name("far"), Kind::Value)?, json!(7));
-    // a plain value is its literal where an expression is taken
     let literal = json!({ "Literal": { "Dyn": { "Int": 7 } } });
     assert_eq!(copied(&name("far"), Kind::Expression)?, literal);
     let lifted = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);

@@ -1,5 +1,5 @@
-//! Worked examples of formats, time and color, and of the color scales,
-//! with the values d3 prints for them.
+//! Worked examples of colors, a color scheme and the color scales, with
+//! the values d3 prints for them.
 
 use zink_d3::color::{Hcl, Hsl, Rgb};
 use zink_d3::interpolate::{self, Interpolate};
@@ -12,7 +12,6 @@ fn examples_in_formats_time_and_color() {
         .expect("a CSS color");
     let white = Rgb::new(255.0, 255.0, 255.0);
 
-    // Colors are value types.
     let hsl = Hsl {
         h: 200.0,
         s: 0.6,
@@ -37,10 +36,8 @@ fn examples_in_formats_time_and_color() {
     let blend = interpolate::hcl(Hcl::from(white), Hcl::from(steel));
     assert_eq!(blend(0.5).to_string(), "rgb(138, 194, 248)");
 
-    // Schemes are d3's own code.
     assert_eq!(zink_palette::viridis(0.5).format_hex(), "#21918c");
 
-    // Scales: a color range, and a sequential scale over a scheme.
     let heat = scale::linear()
         .domain([0.0, 1.0])
         .range([white, steel]);

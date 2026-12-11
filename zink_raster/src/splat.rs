@@ -6,7 +6,7 @@
 //! point lays the stamp of the phase nearest its center source-over onto
 //! the premultiplied pixmap. A center moves by at most 1/16 px along each
 //! axis, which bounds the difference from filling each point (within
-//! 32/255 on the benchmark's scatters). File outputs never splat.
+//! 32/255 on the splat tests' scatters). File outputs never splat.
 
 use std::collections::HashMap;
 

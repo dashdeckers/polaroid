@@ -63,7 +63,7 @@ fn faults(
         .collect())
 }
 
-/// Returns the frame `output` of the node `node`.
+/// Returns the frame `frame` of the node `node`.
 fn frame(node: &str) -> FrameId {
     FrameId::new(node.into(), "frame")
 }

@@ -200,8 +200,7 @@ fn only_the_cells_within_the_guard_band_are_drawn() {
     let x = fig.scale(scale::linear().domain([0.0, 1.0]));
     let y = fig.scale(scale::linear().domain([0.0, 1.0]));
     let heat = fig.scale(scale::sequential([0.0, 1.0], zink_palette::viridis));
-    // 1,000 columns one plot width wide over [-100.5, 899.5]: the plot
-    // area shows halves of columns 100 and 101.
+    // 1,000 columns over [-100.5, 899.5]: the plot area shows halves of columns 100 and 101.
     let grid = Grid::new(1000, 1, vec![0.5; 1000])
         .expect("1,000 values")
         .extent([-100.5, 899.5], [0.0, 1.0]);

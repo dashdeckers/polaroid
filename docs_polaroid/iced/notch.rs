@@ -17,7 +17,7 @@ enum Message {
     Notched(i32),
 }
 
-/// Returns a field that holds `2`, whose notches tell their number if they are `told` at all.
+/// Returns a field that holds `2`, whose notches tell their number if `is_told`.
 fn turned<'a>(is_told: bool) -> Element<'a, Message> {
     let field = field("n", "2", Tone::Given).on_input(Message::Typed);
     notch(field, move |notches| {

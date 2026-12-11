@@ -1,7 +1,7 @@
-//! zink_iced's integration tests, and its examples' core-level apps
-//! (focus and context, the update pattern) driven through `iced_test`'s
-//! simulator on `ICED_TEST_BACKEND`'s renderer, and the root README's
-//! `Plot` code.
+//! zink_iced's integration tests: the focus-and-context example's app
+//! driven through `iced_test`'s simulator, and the `Plot` widget, a canvas
+//! program and image placement through the headless harness, on
+//! `ICED_TEST_BACKEND`'s renderer; also paths, pointer input and fonts.
 
 #[cfg(all(feature = "figure", feature = "fonts"))]
 mod brush;

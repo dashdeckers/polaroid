@@ -94,7 +94,7 @@ pub(super) fn rename(
     Ok(Came::default())
 }
 
-/// Keeps `frame` for Runs, once, or lets it go.
+/// Keeps `frame`, once, or lets it go.
 pub(super) fn keep(
     document: &mut Document,
     frame: &FrameId,

@@ -228,8 +228,8 @@ impl<'a, Message> Plot<'a, Message> {
 
     /// How the widget reuses rendered images, [`Caching::On`] by default.
     /// [`Caching::Off`] re-renders every cell whenever any changed, as a
-    /// diagnostic for the benchmark. [`Caching::Verify`] renders what it
-    /// keeps again and reports what differs.
+    /// diagnostic. [`Caching::Verify`] renders what it keeps again and
+    /// reports what differs.
     #[must_use]
     pub fn caching(
         self,
@@ -492,8 +492,8 @@ impl<'a, Message> Plot<'a, Message> {
     /// hover holds what the point's mark says of it ([`Hover::tip`], from
     /// `.tip(words)` on the mark), asked for once per hovered point.
     ///
-    /// The index is built only for a widget with the highlight or
-    /// `on_hover`, and not while a gesture lasts. The refresh after the
+    /// The index is built only for a widget with the highlight, `on_hover`
+    /// or `on_readout`, and not while a gesture lasts. The refresh after the
     /// gesture builds it, and nothing is hit-tested meanwhile.
     ///
     /// ```no_run
@@ -707,8 +707,7 @@ where
                 .bounds()
                 .size(),
         );
-        // Gesture input is queued for the next `RedrawRequested`, which the
-        // tracker translates first (a double click comes from it).
+        // Gesture input waits for the next `RedrawRequested`; the tracker makes double clicks.
         if let Some(pointer) = state.translate(event, layout.bounds(), cursor, factor) {
             let queued = state.queue(pointer);
             if queued.capture {
@@ -726,8 +725,7 @@ where
                 shell.request_redraw();
             }
             Event::Window(window::Event::RedrawRequested(now)) => {
-                // A renderer no window hinted (iced_test's `Simulator`) has
-                // nothing that sends `Waken`, so no pool result would land.
+                // Nothing sends `Waken` to an unhinted renderer (iced_test's `Simulator`).
                 let render = if self.render == Render::Auto
                     && renderer
                         .scale()
@@ -760,8 +758,7 @@ where
                     self.brushes
                         .as_slice(),
                 );
-                // Resolving, drawing, the hit index and gestures run the
-                // figure's own code, whose panic is shown, not propagated.
+                // The figure's own code runs here; its panic is shown, not propagated.
                 let refreshed = panic::catch_unwind(AssertUnwindSafe(|| {
                     self.figure
                         .with(|figure| state.redraw(figure, factor, *now, &pipeline, listeners))
@@ -789,14 +786,10 @@ where
                         return;
                     }
                 };
-                // New cells may move the plot areas or the points under
-                // the pointer, and a gesture may have ended.
                 state.hover(layout.bounds(), self.shown());
                 for message in messages {
                     shell.publish(message);
                 }
-                // The words of a point and the names and values of a
-                // readout are the figure's own code too.
                 let reports = panic::catch_unwind(AssertUnwindSafe(|| {
                     self.figure
                         .with(|figure| (state.reported(figure), state.read(figure)))
@@ -889,8 +882,7 @@ where
     Renderer: image::Renderer<Handle = image::Handle> + text::Renderer + 'a,
 {
     fn from(plot: Plot<'a, Message>) -> Self {
-        // `Element::new` is private at the pinned revision
-        // (`core/src/widget/element.rs:22`); widgets box themselves.
+        // `Element::new` is private at the pinned revision (`core/src/widget/element.rs:22`).
         plot._boxed()
     }
 }

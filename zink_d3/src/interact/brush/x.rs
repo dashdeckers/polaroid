@@ -11,11 +11,11 @@ use crate::interact::{BrushEvent, Pointer};
 /// The caller feeds it [`Pointer`] input and stores nothing else. A
 /// selection that ends with zero width ends as `None`. d3's filter
 /// applies: presses of other buttons or with ctrl held do nothing. Other
-/// modifiers are accepted and ignored (no keyboard modes in v0.1), and a
+/// modifiers are accepted and ignored (there are no keyboard modes), and a
 /// gesture continues after [`Pointer::Left`] until the left button is
 /// released.
 ///
-/// A new selection, then a flip (d3's trace T1):
+/// A new selection, then a flip (trace T1 of the tests taken from d3):
 ///
 /// ```
 /// use zink_d3::interact::{BrushEvent, BrushX, Button, Modifiers, Pointer};

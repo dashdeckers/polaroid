@@ -182,7 +182,7 @@ fn owned_points_are_drawn_as_given() {
 }
 
 /// The number of points M4 keeps for channel `c` of `rec` in a panel `w`
-/// px wide on `x`, at `per_px` columns per px, by core directly.
+/// px wide on `x`, at `per_px` columns per px, by `zink_series` directly.
 fn expected<S: Position<Domain = f64> + Scale>(
     rec: &Recording<f64>,
     c: usize,
@@ -348,7 +348,7 @@ fn ranged(
 }
 
 /// What the vibration figure draws for `target`: the thinned path, the
-/// plot area, the list, and core's M4 at `per_px` columns per list px
+/// plot area, the list, and `zink_series`'s M4 at `per_px` columns per list px
 /// over the same edges.
 struct Thinned {
     path: BezPath,
@@ -442,9 +442,7 @@ fn the_trace_on_screen_keeps_four_points_per_column_and_every_impact() {
                 .is_ok()
         })
         .count();
-    // Edges `100 × c / 1000` keep 3,949 points; the scale's
-    // inverse rounds 246 of the 1,001 edges an ulp apart from those, which
-    // moves 127 boundaries that fall exactly on a sample by one.
+    // Exact edges keep 3,949; the inverse rounds some an ulp off, moving 127 on-sample bounds.
     assert_eq!((lines.len(), lines.points(), found), (1, 3947, 50));
 }
 
@@ -720,8 +718,7 @@ fn dash_phase_is_zero_at_the_anchor() {
         let (offset, length, anchor) = anchored(&before, origin, 1.0 / k);
         let phase = (offset + length).rem_euclid(9.0);
         assert!(phase.min(9.0 - phase) < 1e-5, "k = {k}: phase {phase}");
-        // After a pan of 37 device px the same sample is the anchor, and
-        // the pattern is at 0 there again.
+        // After a pan of 37 device px the same sample is the anchor, at phase 0 again.
         let d = 37.0 / k;
         let (after, _) = on_grid(
             &rec,
@@ -768,8 +765,7 @@ fn dash_phase_is_zero_at_the_anchor() {
         panic!("a stroke");
     };
     assert_eq!(style.dash_offset, 0.0);
-    // A grown plot area without a held grid anchors on the grid from its
-    // left edge, as a widget does before a drag moves the grid.
+    // Without a held grid an overscan anchors from the left edge, as a widget before a drag.
     let mut fig = Figure::new();
     let x = fig.scale(scale::linear().domain([50.0, 150.0]));
     let y = fig.scale(scale::linear().domain([-1.0, 2.0]));
@@ -847,7 +843,6 @@ fn overscan_extends_the_view() {
     assert_eq!(same, area);
     let (w, h) = (area.width(), area.height());
     assert!((100.0..1500.0).contains(&w), "w {w}");
-    // The marks' clip grows by 30 px on every side.
     let clip = |list: &List| {
         list.commands
             .iter()
@@ -870,7 +865,6 @@ fn overscan_extends_the_view() {
         clip(&grown),
         Some(Rect::new(-30.0, -30.0, w + 30.0, h + 30.0))
     );
-    // The line reaches past the grown view by one sample on each side.
     let xs = |list: &List| -> (f64, f64) {
         let ps = points(paths(list)[0]);
         let lo = ps
@@ -906,8 +900,7 @@ fn overscan_extends_the_view() {
             .sum()
     };
     assert_eq!((dots(&plain), dots(&grown)), (0, 1));
-    // Everything but the plot area's layer (its background, grid and
-    // marks) is drawn as without an overscan.
+    // All but the plot area's layer (its background, grid and marks) draws as without overscan.
     let others = |list: &List| -> Vec<Command> {
         list.parts
             .iter()

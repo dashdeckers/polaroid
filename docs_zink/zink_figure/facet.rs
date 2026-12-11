@@ -86,7 +86,6 @@ fn shared_scales_fit_every_facets_marks_and_label_their_outer_axes() {
     assert_eq!(top(a.1), top(b.1));
     assert!(top(a.1).is_some_and(|t| t > 40.0), "{:?}", top(a.1));
     assert_eq!(fig.handle(a.1), fig.handle(b.1));
-    // The right panel's y axis is inner: unlabeled.
     let left = r
         .get_plan(0, 1)
         .expect("the left panel's y axis");

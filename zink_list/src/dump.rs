@@ -16,8 +16,8 @@ pub struct Options {
 
 impl Options {
     /// Whether runs print their glyph ids, transforms and fills. Without
-    /// them (the default), a run prints only its font, size and text, which
-    /// suits lists made before typst shapes text.
+    /// them (the default), a run prints only its font, size and text, so a
+    /// snapshot does not change with glyph ids or placement.
     #[must_use]
     pub fn glyphs(
         self,
@@ -27,7 +27,7 @@ impl Options {
     }
 }
 
-/// The dump of `list`; see [`list::dump`](crate::dump).
+/// The dump of `list`; see [`dump`](crate::dump()).
 pub(super) fn write(
     list: &List,
     options: Options,

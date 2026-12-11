@@ -1,7 +1,7 @@
 //! What the figure needs from a scale: an object-safe [`Scale`] for its
 //! table, [`ScaleRef`], the typed handle marks and axes hold, and typed
 //! capability traits ([`Kind`], [`Position`], [`Paint`], [`Fittable`],
-//! [`Invert`], [`Indexed`]). They are implemented for core's continuous
+//! [`Invert`], [`Indexed`]). They are implemented for `zink_d3`'s continuous
 //! scales with an `f64` range, its time, band and point scales, and its
 //! color scales.
 //!
@@ -47,10 +47,10 @@ pub use paint::Paint;
 pub use position::Position;
 
 /// The object-safe face of a scale, so one table holds every kind. Its
-/// pixel gestures delegate to core's `Rescale` on a copy set to a panel's
+/// pixel gestures delegate to `zink_d3`'s `Rescale` on a copy set to a panel's
 /// range, so each scale keeps its own precision.
 ///
-/// Sealed: implemented for core's scales only, and with it every
+/// Sealed: implemented for `zink_d3`'s scales only, and with it every
 /// capability trait built on it ([`Kind`], [`Position`], [`Invert`],
 /// [`Paint`], [`Fittable`]), so the figure's protocol can grow.
 ///
@@ -84,18 +84,18 @@ pub trait Scale: Any + crate::sealed::Scale {
         range: [f64; 2],
     ) -> Box<dyn Scale>;
 
-    /// Core's `Rescale::pan_px(dx)` on a copy set to `range`; `None` for
-    /// scales without it (band, point, ordinal) and for a step core
-    /// rejects.
+    /// `zink_d3`'s `Rescale::pan_px(dx)` on a copy set to `range`; `None`
+    /// for scales without it (band, point, ordinal) and for a step
+    /// `zink_d3` rejects.
     fn pan_px(
         &self,
         range: [f64; 2],
         dx: f64,
     ) -> Option<Box<dyn Scale>>;
 
-    /// Core's `Rescale::zoom_px(anchor, factor)` on a copy set to `range`,
-    /// around `anchor` px; `None` for scales without it and for a step
-    /// core rejects.
+    /// `zink_d3`'s `Rescale::zoom_px(anchor, factor)` on a copy set to
+    /// `range`, around `anchor` px; `None` for scales without it and for a
+    /// step `zink_d3` rejects.
     fn zoom_px(
         &self,
         range: [f64; 2],

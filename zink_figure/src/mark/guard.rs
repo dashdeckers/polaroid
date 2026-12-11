@@ -1,6 +1,6 @@
 //! The guard band: geometry clipped in `f64` to the plot area grown by its
 //! own width and height on every side, so that no coordinate handed to a
-//! backend exceeds three times the panel's size, whatever the zoom. The
+//! backend exceeds three times the plot area's size, whatever the zoom. The
 //! figure's marks clip polylines (Liang–Barsky) and polygons
 //! (Sutherland–Hodgman) to it. A custom mark clips its filled shapes with
 //! [`polygon`] and clamps its points to [`band`].

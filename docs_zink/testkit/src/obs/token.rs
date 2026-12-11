@@ -18,7 +18,7 @@ pub enum Token {
 
 /// Splits `s` into text and number tokens. U+2212 reads as `-`.
 ///
-/// A number is `[-+]?(digits[.digits]|.digits)([eE][-+]?digits)?`, so a
+/// A number is `[-+]?(digits[.[digits]]|.digits)([eE][-+]?digits)?`, so a
 /// sign always belongs to the number after it.
 pub fn tokenize(s: &str) -> Vec<Token> {
     let s = s.replace('\u{2212}', "-");

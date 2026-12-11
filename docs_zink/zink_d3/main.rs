@@ -8,7 +8,7 @@ mod band;
 mod binned;
 mod brush;
 mod color;
-// d3's own test suites, under `tests/d3/`.
+// d3's own test suites, under `d3/`.
 mod d3;
 mod drag;
 mod ease;

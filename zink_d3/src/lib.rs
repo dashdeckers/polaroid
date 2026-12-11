@@ -1,9 +1,8 @@
 //! d3's vocabulary as renderer-agnostic plain values and state machines:
 //! scales, ticks, axes, shapes and `PathContext`, number and time formats,
-//! locales, color and schemes, interpolation and easing, array statistics,
-//! recordings of sampled data, keyed joins, and zoom, brush, drag and
-//! animation. It follows d3's semantics and is checked by tests derived
-//! from d3's own test suites.
+//! locales, color, interpolation and easing, array statistics, keyed
+//! joins, and zoom, brush, drag and animation. It follows d3's semantics
+//! and is checked by tests derived from d3's own test suites.
 //!
 //! ```
 //! use zink_d3::jiff::Timestamp;
@@ -32,8 +31,7 @@
 //! of this crate's API and re-exported as [`jiff`]: a major version of
 //! jiff is a major version of this crate.
 
-// Builders and pure functions are `#[must_use]`: dropping their result is a
-// bug.
+// Builders and pure functions are `#[must_use]`: dropping their result is a bug.
 #![warn(clippy::must_use_candidate, clippy::return_self_not_must_use)]
 #![warn(missing_debug_implementations)]
 

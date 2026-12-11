@@ -69,7 +69,6 @@ fn each_run_of_ticks_with_one_group_name_is_labeled_once_under_its_ticks() {
     let (list, _) = drawn(&fig);
     let (first, second) = (ink(&list, "2025"), ink(&list, "2026"));
     assert_eq!((first.len(), second.len()), (1, 1));
-    // The quarters: Q3 twice, the others once, all above the years.
     let q3 = ink(&list, "Q3");
     assert_eq!(q3.len(), 2);
     assert!(first[0].y0 > q3[0].y1, "{:?} under {:?}", first[0], q3[0]);

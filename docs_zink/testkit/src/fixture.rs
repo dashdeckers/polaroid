@@ -1,5 +1,5 @@
-//! [`Fixture`]: a reference file's JSON, read by pointer into [`Obs`]
-//! values, for crates whose tests do not depend on serde_json themselves.
+//! [`Fixture`]: a reference file's JSON, parsed once and read by JSON
+//! pointer into [`Obs`] values.
 
 use crate::obs::{self, Obs};
 

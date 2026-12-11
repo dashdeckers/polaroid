@@ -53,8 +53,8 @@ pub(crate) fn two_panels() -> Figure<'static> {
     fig
 }
 
-/// Two panels side by side on fixed [0, 10] scales: a line of 200
-/// samples, and dots at `points`, each with left and bottom axes.
+/// Two panels side by side: a line of 200 samples on fitted scales, and dots
+/// at `points` on fixed [0, 10] scales, each with left and bottom axes.
 pub(crate) fn pair(points: Vec<(f64, f64)>) -> Figure<'static> {
     let mut fig = Figure::new();
     let (x0, y0) = (fig.fit(scale::linear()), fig.fit(scale::linear()));

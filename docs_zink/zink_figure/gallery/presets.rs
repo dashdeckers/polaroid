@@ -1,6 +1,5 @@
 //! The chart presets of `helpers::chart` over fixed data, each at 640 ×
-//! 480. The `presets` example writes them as files, and the benchmark's
-//! figure profile times them.
+//! 480. The `presets` example writes them as files.
 
 use std::f64::consts::PI;
 

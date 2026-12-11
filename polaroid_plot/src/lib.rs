@@ -21,7 +21,8 @@ impl Block for Plot {
         zink_spec::valid(&self.0).map_err(refused)
     }
 
-    /// Gathers the rows of each figure and adds the column `plot`, refused if the frame has one.
+    /// Gathers the rows of each figure and adds the column `plot`, and `hover` where the spec
+    /// asks for it; refused if the frame has either already.
     fn plan(
         &self,
         [input]: [Input; 1],

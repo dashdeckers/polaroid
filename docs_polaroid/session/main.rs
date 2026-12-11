@@ -67,7 +67,7 @@ pub struct Ordered {
 #[derive(Deserialize, JsonSchema)]
 pub struct First {}
 
-/// Adds a hundred times the count of its plans to `n`, so each plan draws anew, as a seed would.
+/// Adds a hundred times the count of its plans to `n`, so each plan draws anew, as an unseeded sample would.
 #[derive(Deserialize, JsonSchema)]
 pub struct Drawn {}
 

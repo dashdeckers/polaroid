@@ -4,8 +4,7 @@
 ///
 /// Every cell of the canvas carries a hash of what its parts drew. With
 /// caching on, a refresh renders the cells whose hash changed and keeps
-/// the others' images. The benchmark turns it off to measure what the
-/// hashes save.
+/// the others' images. Turning it off measures what the hashes save.
 ///
 /// While a gesture lasts, the tiles of the overscan ring that changed
 /// wait until it ends. A tile whose render a newer zoom step overtook
@@ -24,9 +23,9 @@ pub enum Caching {
     /// real jobs. A slot that differs by more than 1/255 is replaced and
     /// reported as
     /// [`probe::Sample::Mismatch`](crate::plot::probe::Sample::Mismatch).
-    /// This checks what the hashes and translations keep, for the
-    /// benchmark and tests. The checks report no `Raster` sample and do
-    /// not feed the cost model's fit, though they do slow the renders it
-    /// times. It is a diagnostic, whose timings are not meaningful.
+    /// This checks what the hashes and translations keep, for tests and
+    /// diagnostics. The checks report no `Raster` sample and do not feed
+    /// the cost model's fit, though they do slow the renders it times. It
+    /// is a diagnostic, whose timings are not meaningful.
     Verify,
 }

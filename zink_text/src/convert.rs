@@ -1,5 +1,5 @@
 //! A typst page frame as glyph runs, fills and clips: positions in px, y
-//! down, relative to the first text item's baseline.
+//! down, relative to the baseline of the label's box (its first line).
 
 use std::sync::Arc;
 
@@ -139,8 +139,7 @@ impl Walk<'_> {
                         self.ascent
                             .get_or_insert(baseline.y);
                     }
-                    // A clip (a `box` with `clip: true`) is in the group's
-                    // space.
+                    // A clip (a `box` with `clip: true`) is in the group's space.
                     if let Some(clip) = &group.clip {
                         self.items
                             .push(Item::Push {

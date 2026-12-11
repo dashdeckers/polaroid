@@ -1,5 +1,5 @@
 //! The symlog, logit and asinh tick rules against matplotlib 3.11.2's
-//! locators, from `tests/fixtures/scales.json`.
+//! locators, from `docs_zink/zink_d3/fixtures/scales.json`.
 
 use std::collections::BTreeMap;
 
@@ -124,9 +124,7 @@ fn ticks_match_matplotlibs_locators_in_every_compared_case() {
                 .ticks(case.count),
         );
     }
-    // asinh cases with a domain end at an exact power of ten are recorded,
-    // not compared: matplotlib's tick there depends on its libm, and the
-    // port ticks the end (`asinh_ticks_signed_powers_of_ten`).
+    // asinh ends at an exact power of ten are recorded, not compared: matplotlib's tick is libm's.
     for case in cases(&fixture, "asinh") {
         let s = scale::asinh()
             .linear_width(case.parameter("linear_width"))

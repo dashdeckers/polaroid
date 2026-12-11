@@ -71,7 +71,6 @@ fn a_wire_that_names_no_node_is_no_read_and_makes_no_loop() -> Result<()> {
         graph("reads 't/frame', which is faulty")
     );
     assert_eq!(order(&pipeline), "t u u/rows u/out");
-    // so `t` reads nothing, and what is up stream of it is itself
     assert_eq!(reads(&pipeline, "t"), [None]);
     assert_eq!(
         pipeline

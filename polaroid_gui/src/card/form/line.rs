@@ -149,8 +149,7 @@ pub(super) fn line<'a>(
     let is_chain = form
         .chains
         .contains_key(&field.at);
-    // an item of a list and a name are taken out; what may be null and is not is made null. The
-    // call of a kernel is a chain, whose line has a cross of its own
+    // the call of a kernel is a chain, whose line has a cross of its own
     let is_name = field.control.held() == &Control::Name && !is_chain;
     let cleared = match (is_item, field.may_be_null && field.stands != Stands::Null) {
         (true, _) => Some(None),
@@ -169,7 +168,6 @@ pub(super) fn line<'a>(
         }
         (false, None) => control(form, field, place.clone(), looks, is_wrong),
     };
-    // an expression that is the whole of what is drawn has no line of its own above its chain
     let is_alone = field
         .label
         .is_empty()

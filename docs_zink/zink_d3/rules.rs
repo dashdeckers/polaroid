@@ -473,16 +473,13 @@ fn asinh_ticks_signed_powers_of_ten() {
     );
     assert_eq!(asinh_ticks([-3.0, 3.0]), [-1.0, -0.1, 0.0, 0.1, 1.0]);
     assert_eq!(asinh_ticks([0.0, 100.0]), [0.0, 0.1, 1.0, 10.0, 100.0]);
-    // A domain end at an exact power of ten ticks, whatever the platform's
-    // sinh(asinh(10^k)) returns: matplotlib's floor there depends on its
-    // libm.
+    // An end at an exact power of ten ticks, whatever the platform's sinh(asinh(10^k)) returns.
     assert_eq!(asinh_ticks([1.0, 1e4]), [1.0, 10.0, 100.0, 1e3, 1e4]);
 }
 
 #[test]
 fn asinh_ticks_every_other_decade_over_eighteen_orders() {
-    // The decade is read a relative 1e-9 above the exact power, so the
-    // ends ±1e9 tick whatever the platform's asinh and sinh return.
+    // The decade is read a relative 1e-9 above the exact power, whatever the platform's libm.
     assert_eq!(
         asinh_ticks([-1e9, 1e9]),
         [

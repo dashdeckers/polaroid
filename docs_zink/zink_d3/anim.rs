@@ -94,8 +94,6 @@ fn use_case_2_lifecycle() {
         stagger: Duration::from_millis(20),
         ..Timing::default()
     };
-    // Enter: grow from zero width in its row; exit: shrink and fade where
-    // it is.
     let enter = |t: &Bar| Bar { width: 0.0, ..*t };
     let exit = |b: &Bar| Bar {
         width: 0.0,
@@ -159,8 +157,7 @@ b=40.0  c=30.0, nothing animating
 
 #[test]
 fn the_lifecycle_rows_follow_cubic_in_out_exactly() {
-    // cubic in-out(0.3) = 0.108 and (0.6) = 0.744; b at 110 is
-    // 5.12 + (40 − 5.12) · 0.5.
+    // cubic in-out(0.3) = 0.108 and (0.6) = 0.744; b at 110 is 5.12 + (40 − 5.12) · 0.5.
     let t0 = base();
     let timing = Timing {
         duration: Duration::from_millis(100),

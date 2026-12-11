@@ -93,7 +93,6 @@ fn each_way_a_use_is_refused_and_a_use_has_the_first_of_its_faults() -> Result<(
     for (id, fault) in cases {
         assert_eq!(fault_at(&pipeline, id), fault, "{id}");
     }
-    // a use whose `with` does not resolve has no args
     for id in ["gone", "top"] {
         assert_eq!(args(&pipeline, id), None, "{id}");
     }

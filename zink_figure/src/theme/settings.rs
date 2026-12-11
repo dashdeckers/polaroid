@@ -31,7 +31,7 @@ const GRAY: Rgb = Rgb::hex(0x949494);
 /// | axis lines and major ticks: width | 1.25 |
 /// | grid lines: width | 1 |
 /// | lines and rules: width | 1.5 |
-/// | outlines of bars and rects: width | 1 |
+/// | outlines of rects, hollow dots and boxes: width | 1 |
 /// | major ticks: length | 6 |
 /// | minor ticks: length / width | 4 / 1 |
 /// | markers: diameter | 6 |
@@ -870,7 +870,6 @@ mod tests {
             .ink(red)
             .background(half);
         assert_eq!((theme.get_ink(), theme.get_background()), (red, half));
-        // The edge and every text style follow the ink.
         assert_eq!(theme.edge(), Some(red));
         assert_eq!(theme.title().fill, red);
         assert_eq!(
@@ -969,7 +968,6 @@ mod tests {
         assert!(close(pt(theme.tick()), 3.5) && close(pt(theme.major_width()), 0.8));
         assert!(close(pt(theme.minor_tick()), 3.5 * 4.0 / 6.0));
         assert!(close(pt(theme.minor_width()), 0.64));
-        // The axis line keeps its width.
         assert!(close(
             theme.axis_width(),
             Theme::seaborn(Style::Ticks, Context::Talk).axis_width()

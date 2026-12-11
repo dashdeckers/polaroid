@@ -24,9 +24,9 @@ pub const PALETTE: [u32; 9] = [
     0x3B82C4, 0xCF6400, 0x2E9140, 0xE03131, 0xB750CF, 0x8D6E63, 0xD43D7A, 0x6F8500, 0x0C8599,
 ];
 
-/// The colour of a tag whose colour the file does not write.
 /// The kind that the `ui` of a file keeps the colours of tags under.
 pub const TAGS: &str = "tags";
+/// The colour of a tag whose colour the file does not write.
 pub const GREY: Color = Color::from_rgb8(0x80, 0x80, 0x80);
 
 /// What carries tags: an expression, a value or a group by its name, or a node where it stands.

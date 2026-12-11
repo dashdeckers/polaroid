@@ -16,9 +16,10 @@ pub trait Position: Kind<Output = f64> {
         0.0
     }
 
-    /// The bridge to core's indexed recordings: `Some` for scales whose
-    /// domain is a `series::Coordinate`, so generic marks can fit and thin
-    /// `Series` data on them; `None` for band, point and ordinal scales.
+    /// The bridge to `zink_series`'s indexed recordings: `Some` for scales
+    /// whose domain is a `zink_series::Coordinate`, so generic marks can
+    /// fit and thin `Series` data on them; `None` for band and point
+    /// scales.
     fn indexed(&self) -> Option<&dyn Indexed<Self::Domain>> {
         None
     }

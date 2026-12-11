@@ -127,7 +127,7 @@ where
                     .as_ref()
                     .map(|on_wire| on_wire(Wire { from, to }))
             }
-            // a click on no card lets all go, and a box adds the cards it touches
+            // a pan that never moved was a click on no card, which lets all go
             (
                 Some(Gesture::Pan {
                     is_moved: false, ..

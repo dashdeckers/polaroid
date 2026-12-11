@@ -101,8 +101,7 @@ fn a_line_symbol_is_drawn_as_its_outline_without_hollow() {
         .mark(dots([(0.0, 0.0)], x, y).symbol(Symbol::Plus));
     let list = draw(&fig);
     let (plus, _) = markers(&list)[0];
-    // d3's plus at the circle's area; round caps reach half a width past
-    // each arm's end.
+    // d3's plus at the circle's area; round caps reach half a width past each arm's end.
     let (r, w) = (radius(), width());
     let size = PI * r * r;
     let arm = (size - (size / 7.0).min(2.0)).sqrt() * 0.87559;
@@ -143,8 +142,7 @@ fn hollow_dots_of_a_size_channel_keep_one_outline_width() {
         );
     let list = draw(&fig);
     let groups = markers(&list);
-    // Radius 2 for the first and last dot, 7 for the middle one: one
-    // command per radius, in the order the radii first appear.
+    // Radii 2, 7 and 2: one command per radius, in the order the radii first appear.
     assert_eq!(
         groups
             .iter()
@@ -212,7 +210,6 @@ fn legend_swatches_repeat_the_symbol_and_hollowness_of_their_dots() {
         (b.height() / b.width() - 3.0_f64.sqrt()).abs() < 1e-6,
         "{b:?}"
     );
-    // A filled square, with the area of the dot beside it.
     let Command::Fill { path: square, .. } = of(1) else {
         panic!("not filled: {:?}", of(1));
     };

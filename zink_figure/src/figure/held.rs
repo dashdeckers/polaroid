@@ -8,8 +8,8 @@ use crate::figure::Figure;
 use crate::scale::{Kind, Scale, ScaleRef};
 use crate::thin;
 
-/// The scales a gesture holds, keyed by handle index and scale type, which
-/// survive a figure's rebuild: resolving uses a held scale as it is and
+/// The scales a gesture holds, one per handle index with its scale type,
+/// which survive a figure's rebuild: resolving uses a held scale as it is and
 /// skips fitting it, so new data does not pull the view away. An entry
 /// whose type differs from the figure's scale at that index is ignored.
 ///

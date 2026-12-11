@@ -2,7 +2,7 @@
 //! ticks with a stepped interval and the pixel gestures, from a fixed
 //! seed, each case under a 1 s timeout in an optimized build. It runs 150
 //! cases by default and 3,000 with `ZINK_FUZZ=1`, in release
-//! (`cargo test --release -p zink_d3 --test main fuzz`).
+//! (`cargo test --release -p zink_d3 --test zink_d3 fuzz`).
 
 use std::sync::mpsc;
 use std::thread;

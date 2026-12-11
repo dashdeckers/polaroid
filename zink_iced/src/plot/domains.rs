@@ -1,9 +1,9 @@
 //! [`Domains`]: the scales gestures changed, keyed by handle position and
 //! scale type ([`Key`]). It holds the scales the widget owns, those it
 //! published during the active gesture, which handles a gesture touched,
-//! and each handle's core `Zoom` and preview view.
+//! and each handle's `zink_d3` `Zoom` and preview view.
 //!
-//! Core's `Zoom` keeps d3's scale extent [0, ∞], which does not bound a
+//! `zink_d3`'s `Zoom` keeps d3's scale extent [0, ∞], which does not bound a
 //! gesture's k. Each handle's zoom here is built with the extent
 //! [1e-6, 1e6], so k stays finite across a long wheel burst. The figure's
 //! pixel operations still reject degenerate spans, and a step they reject
@@ -40,7 +40,7 @@ pub(crate) struct Domains {
     pending: HashMap<Key, Box<dyn Scale>>,
     /// The handles changed since their last reset.
     touched: HashSet<Key>,
-    /// One persistent core zoom per handle.
+    /// One persistent `zink_d3` zoom per handle.
     zooms: HashMap<Key, Zoom>,
     /// Each handle's preview view.
     views: HashMap<Key, View>,

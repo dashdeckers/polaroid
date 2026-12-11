@@ -1,14 +1,14 @@
-//! Thinning of long recordings at draw time, by M4 per device-pixel
+//! Thinning of long recordings at draw time, by M4 per thinning
 //! column. Every line on one clock shares a draw's column boundaries
 //! ([`Frame`]), and M4 output is memoized across draws in the figure's
 //! [`Cache`](crate::cache::Cache).
 //!
 //! A line is thinned by default ([`Thin::Auto`]) when its x scale has the
-//! bridge to core's index
+//! bridge to `zink_series`'s index
 //! ([`Position::indexed`](crate::scale::Position::indexed)) and its data
 //! is a `Series` view. It gets one column per device pixel on screen, four
 //! per device pixel for PNG and GIF, and four per list pixel for SVG and
-//! PDF. Column edges lie where the x scale's inverse puts the device-pixel
+//! PDF. Column edges lie where the x scale's inverse puts the column
 //! edges, so log and time axes get the right columns. Owned points and
 //! slices are drawn as given.
 //!

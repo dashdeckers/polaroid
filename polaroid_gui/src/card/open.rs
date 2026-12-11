@@ -101,8 +101,7 @@ pub fn open<'a>(
     .spacing(GAP);
     // a press on what lies under the head is the card's own, so the card is dragged by its head
     let lines = opaque(hold(scrollable(lines).spacing(spacing::XS)));
-    // the lines scroll in what the table's least leaves them, which is half at the least, and
-    // over a gallery, whose picture is as wide as the card where that leaves the lines `LEAST`
+    // the lines scroll in what the table's least leaves them, which is half at the least
     let under = card.bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;
     let room = room(card.bounds.size());
     let shown = card

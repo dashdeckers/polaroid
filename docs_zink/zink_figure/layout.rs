@@ -203,7 +203,6 @@ fn weights_and_gaps_that_are_not_finite_lengths_take_the_defaults() {
         );
         assert_eq!(weighed, plain, "weight {bad}");
     }
-    // Equal weights split equally, however small or large.
     for equal in [5e-324, f64::MAX] {
         let weighed = areas(
             Grid::new()
@@ -267,8 +266,7 @@ fn a_size_that_is_not_finite_and_positive_leaves_no_room() {
 
 #[test]
 fn a_span_that_negative_gaps_pull_back_is_empty_not_inverted() {
-    // Reaches that leave no room, and a negative gap that pulls the second
-    // column back past the start of the first.
+    // Reaches that leave no room, and a gap that pulls column 1 back past column 0's start.
     let mut fig = Figure::new();
     let y = fig.scale(scale::linear().domain([0.0, 1.0]));
     fig.layout(Grid::new().col_gaps([px(-400.0)]));
@@ -411,7 +409,7 @@ fn one_panel(
     (fig, x, y)
 }
 
-/// The labels core gives `scale`'s ticks at d3's default count.
+/// The labels `zink_d3` gives `scale`'s ticks at d3's default count.
 fn labels(scale: &Linear) -> Vec<String> {
     scale.labels(&scale.tick_set(10), &Locale::default())
 }
@@ -462,8 +460,7 @@ fn one_panel_reaches_by_its_axes_ticks_pads_and_widest_or_tallest_labels() {
         "0.0"
     );
     let area = r.get_plot_areas()[0];
-    // left: 8 + 4.667 + 23.325 ("0.0"); bottom: 8 + 4.667 + 14.667 (the
-    // line box, which holds the digits' ink).
+    // left: 8 + 4.667 + 23.325 ("0.0"); bottom: 8 + 4.667 + 14.667 (the line box).
     let left = area.x0 - PAD;
     let bottom = 480.0 - PAD - area.y1;
     assert_eq!(
@@ -630,8 +627,7 @@ fn panel_titles_of_a_row_share_a_baseline_whatever_their_descenders_and_side_axe
             .mark(line(x, [0.0, 10.0]))
             .mark(line(y, [0.0, 3.0]))
             .title(title);
-        // A labeled left axis overhangs the top by half its line box in
-        // the first panel of each row; a top axis raises the second row.
+        // A left axis overhangs the top by half its line box; a top axis raises the second row.
         if i % 2 == 0 {
             panel.axis(axis::left(y));
         }
@@ -673,9 +669,7 @@ fn tick_labels_at_the_ends_widen_the_sides_they_cross() {
         .axis(axis::bottom(x))
         .axis(axis::right(y));
     let area = resolve(&fig, &Held::default()).get_plot_areas()[0];
-    // "0" overhangs the left end by half its advance, "3.0" the top by
-    // half its line box, centered on the tick; the right axis's own reach is
-    // wider than "10"'s half.
+    // "0" overhangs the left end by half its advance, "3.0" the top by half its line box.
     let digit = 9.3314;
     assert!((area.x0 - PAD - digit / 2.0).abs() < 1e-3, "{area:?}");
     let [ascender, descender] = line_box(44.0 / 3.0);
@@ -932,8 +926,7 @@ fn keep_label_keeps_the_title_of_an_inner_axis_without_its_tick_labels() {
         .get_plan(1, 0)
         .expect("the right panel's axis");
     assert!(right.shown && !right.labeled, "{right:?}");
-    // Ticks, a tick pad, a label pad and the title: thinner than the
-    // labeled axis, thicker than ticks alone.
+    // Ticks, a tick pad, a label pad and the title: thinner than labeled, thicker than ticks.
     assert!(
         8.0 < right.thickness && right.thickness < left.thickness,
         "{right:?} {left:?}"
@@ -1263,8 +1256,7 @@ fn the_stride_counts_ticks_from_zero_so_a_pan_keeps_the_same_labels() {
 
 #[test]
 fn kept_labels_only_change_at_the_ends_while_an_axis_pans() {
-    // 100 units over about 400 px, ticks every 5 (about 20 px): three-digit
-    // labels (28 px) keep every second tick for any width from 280 to 560.
+    // Ticks about 20 px apart: 28 px labels keep every second one at any width from 280 to 560.
     let size = Size::new(440.0, 200.0);
     let mut cache = cache();
     let mut seed = 7_u32;
@@ -1432,8 +1424,7 @@ fn a_spanning_panel_runs_from_its_first_column_to_its_last() {
         same(span.x0, first.x0) && same(span.x1, second.x1),
         "{areas:?}"
     );
-    // Its wide labels count against column 0's left track: the panel
-    // above starts where it does, beyond the narrow labels' reach.
+    // Its wide labels widen column 0's left track: the panel above starts past them too.
     let narrow = r
         .get_plan(0, 0)
         .expect("the top left panel's axis");
@@ -1595,8 +1586,7 @@ fn an_offset_label_takes_a_row_under_a_bottom_axis_and_the_top_above_a_left_one(
     let area = |fig: &Figure<'_>| resolve(fig, &Held::default()).get_plot_areas()[0];
     let on = area(&notation([1e9, 1e9 + 1.0], axis::left, true));
     let off = area(&notation([0.0, 1.0], axis::left, true));
-    // "1.0" overhangs the top by half its line box; "+1e9" sits a tick pad
-    // above.
+    // "1.0" overhangs the top by half its line box; "+1e9" sits a tick pad above.
     let [ascender, descender] = line_box(44.0 / 3.0);
     let half = (ascender + descender) / 2.0;
     assert!(
@@ -1859,7 +1849,6 @@ fn shared_labels_are_drawn_once_centered_on_their_row_or_column() {
             .abs()
             < 1e-9
     );
-    // Each panel is narrower than the title, the row is not.
     assert!(wide > areas[3].width() && wide < row.width(), "{wide}");
     let overflows = |fig: &Figure<'_>| {
         fig.check(size)
@@ -1981,8 +1970,7 @@ fn shared_labels_join_along_a_column_whatever_their_handles() {
         panic!("one title beside the column: {runs:?}");
     };
     assert!(centered_along(level, beside, areas[0].union(areas[2])));
-    // It stands past the widest tick labels, 250 000 of the middle panel,
-    // where that panel's own title would.
+    // It stands past the middle panel's 250 000 labels, where that panel's own title would.
     let middle = titled(&cells, false, &[""; 3], &["", level, ""]);
     let (_, own) = titles_of(&middle, Size::new(640.0, 480.0), &[level]);
     assert_eq!(
@@ -2106,7 +2094,6 @@ fn shared_labels_join_only_neighbors_along_their_line() {
     let (time, distance) = ("time [s]", "distance [m]");
     let size = Size::new(960.0, 480.0);
     let cells = [(0, 0), (0, 1), (0, 2)];
-    // A title between breaks the run, and so does an untitled axis.
     for middle in [distance, ""] {
         let fig = titled(&cells, false, &[time, middle, time], &[""; 3]);
         let (areas, runs) = titles_of(&fig, size, &[time]);
@@ -2166,8 +2153,7 @@ fn shared_labels_of_equal_text_in_another_style_are_not_joined() {
 fn a_shared_label_stands_past_the_farthest_axis_stacked_or_on_the_right() {
     let level = "level";
     let size = Size::new(640.0, 480.0);
-    // A column: the first panel's title beside labels up to 250 000 on its
-    // line, the second's on an axis stacked past labels up to 250 000.
+    // Panel 0's title beside 250 000 labels on its line, panel 1's on an axis stacked past them.
     let column = |right: bool, titled: [bool; 2]| {
         let mut fig = Figure::new();
         let side = |y, titled: bool| {
@@ -2224,8 +2210,7 @@ fn a_row_title_stands_turned_right_of_its_panel_centered_on_it() {
     let [run] = runs_of(&list, wheel)[..] else {
         panic!("one row title");
     };
-    // A quarter turn clockwise: it runs down from its origin, right of the
-    // plot area's edge and the tick labels' overhang.
+    // A quarter turn clockwise: it runs down from its origin, right of the labels' overhang.
     let [a, b, ..] = run.as_coeffs();
     assert!(a.abs() < 1e-9 && (b - 1.0).abs() < 1e-9, "{run:?}");
     assert!((run.translation().y + wide / 2.0 - area.center().y).abs() < 1e-9);
@@ -2236,7 +2221,6 @@ fn a_row_title_stands_turned_right_of_its_panel_centered_on_it() {
 #[test]
 fn fixed_gutters_line_up_figures_whose_labels_differ() {
     let size = Size::new(640.0, 480.0);
-    // Two plots of one x, their y labels of other widths, the second titled.
     let figure = |top: f64, title: Option<&str>, gutters: bool| {
         let mut fig = Figure::new();
         let x = fig.scale(scale::linear().domain([0.0, 10.0]));

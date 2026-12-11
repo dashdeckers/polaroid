@@ -28,7 +28,8 @@ fn gates(text: &str) -> Result<Vec<Option<bool>>> {
         .collect())
 }
 
-/// Returns the one row `cum_agg_runs` with `aggregation` and `outside` makes of two rows.
+/// Returns the one row `cum_agg_runs` with `aggregation` and `outside` makes of a row of `values`
+/// and a row of `gates`.
 fn scanned(
     aggregation: &str,
     outside: &str,

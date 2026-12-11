@@ -99,9 +99,7 @@ impl Key {
     #[must_use]
     #[cfg(feature = "fonts")]
     pub fn markup(&self) -> &str {
-        // The snippet is `#align(…, box(text(…, fill: rgb(…))[markup]))`,
-        // with `{show raw: …; …}` around the text for a mono family: the
-        // first ")[" closes the style and the last ']' the markup.
+        // In `#align(…, box(text(…)[markup]))` the first ")[" and the last ']' bound the markup.
         let start = self
             .snippet
             .find(")[")

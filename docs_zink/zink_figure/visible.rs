@@ -52,8 +52,7 @@ fn steps(
     let mut cache = cache();
     let mut held = Held::default();
     near(y_domain(fig, y, &mut cache, &held), [-5.0, 105.0]);
-    // x zoomed to [40, 60]: the padded extent [39, 61] fits after three
-    // steps of 110 / 8 = 13.75 per end, in one resolve.
+    // x zoomed to [40, 60]: the padded [39, 61] fits after three steps of 110 / 8 = 13.75 per end.
     held.hold(x, scale::linear().domain([40.0, 60.0]));
     near(y_domain(fig, y, &mut cache, &held), [36.25, 63.75]);
     // The next step, 27.5 / 8 = 3.4375, would cut into [39, 61]: it stays.

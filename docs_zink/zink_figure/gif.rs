@@ -167,8 +167,7 @@ fn a_translucent_background_is_an_error() {
 fn a_frame_matches_the_png_of_its_figure_within_the_bound() {
     let fig = scatter::scatter(scatter::POINTS);
     let size = scatter::SIZE;
-    // The pixels `save_png` encodes: the figure drawn for a file at 1× and
-    // rendered on vello_cpu's pool.
+    // The pixels `save_png` encodes: drawn for a file at 1×, rendered on vello_cpu's pool.
     let target = Target::File { scale: 1.0 };
     let list = fig.draw_with(&mut crate::figure::cache(), size, target, &Held::default());
     let bounds = Bounds::of(&list, &mut Outlines::default());

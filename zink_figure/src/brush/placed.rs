@@ -228,12 +228,10 @@ mod tests {
         assert_eq!(linear(&*window), [50.0, 25.0]);
         // Placed back: the domain's ends in its order.
         assert_eq!(sets.place(&over, &*window), Some([200.0, 100.0]));
-        // An empty selection: over's whole domain.
         let whole = sets
             .window(&over, &target, None)
             .expect("a window");
         assert_eq!(linear(&*whole), [100.0, 0.0]);
-        // No width, or a scale of another type: none.
         assert!(
             sets.window(&over, &target, Some([5.0, 5.0]))
                 .is_none()

@@ -135,8 +135,7 @@ impl Told {
                 let frames: HashMap<_, _> = frames
                     .into_iter()
                     .collect();
-                // the rows held of a frame stay until its new page came, so that no table is
-                // empty in between, and the pictures are asked anew
+                // held rows stay until the new page comes, so that no table is empty in between
                 self.rows
                     .retain(|frame, _| frames.contains_key(frame));
                 self.drawing.clear();

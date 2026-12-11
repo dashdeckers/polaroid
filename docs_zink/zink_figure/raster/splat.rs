@@ -84,8 +84,7 @@ fn splatted_markers_match_filled_ones() {
     for k in [1.0, 1.25, 2.0] {
         for colors in [false, true] {
             let (list, area) = drawn(&scatter(5_000, colors), k);
-            // The plot area and the whole canvas: markers inside a clipped
-            // group, with the line drawn after them and the axes around.
+            // The plot area, then the whole canvas with the line over the markers and the axes.
             let whole = Rect::from_origin_size((0.0, 0.0), list.size);
             for rect in [area, whole] {
                 let filled = render(&list, rect, k, false);
@@ -135,8 +134,7 @@ fn splatting_leaves_lists_without_markers_unchanged() {
 
 #[test]
 fn splatted_dots_on_eighth_pixels_match_within_the_compositing() {
-    // Centers on eighth pixels at 1×: each stamp is the dot's own coverage
-    // at its phase, so only the compositing's rounding differs.
+    // Centers on eighth pixels: each stamp is the dot's own coverage, so only compositing differs.
     let mut fig = Figure::new();
     let x = fig.scale(scale::linear().domain([0.0, 76.0]));
     let y = fig.scale(scale::linear().domain([0.0, 76.0]));

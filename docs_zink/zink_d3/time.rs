@@ -323,8 +323,7 @@ fn time_zones_script_cases() {
         assert_eq!(range(hour, start, stop, &tz), hours.map(ms), "{name} range");
     }
 
-    // São Paulo: daylight saving ends at midnight on 2016-02-21 and begins
-    // at midnight on 2016-10-16.
+    // São Paulo: daylight saving ends at midnight on 2016-02-21 and begins on 2016-10-16.
     let tz = zone("America/Sao_Paulo");
     let day = Interval::Day(1);
     let utc = |month, day, hour| local_hour(&TimeZone::UTC, 2016, month, day, hour);

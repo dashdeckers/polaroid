@@ -356,8 +356,7 @@ fn brushing_the_context_sets_the_focus_window() {
                     .map(hours)
             );
         } else {
-            // The widget owns the window: the focus panel shows it, as a
-            // figure built with it does.
+            // The widget owns the window; the panel matches a figure built with it.
             assert!(window(&app.heard).is_none(), "{backend}");
             let (shot, _) = run_frame(&mut harness, &mut app, t0 + Duration::from_secs(1));
             let shown = FocusContext {
@@ -402,7 +401,6 @@ fn events_before_update_keep_the_last_window() {
         return;
     };
     let backend = harness.backend();
-    // The press and both moves arrive before the app's update runs.
     press(&mut harness, across(context, 0.25));
     move_to(&mut harness, across(context, 0.375));
     move_to(&mut harness, across(context, 0.5));
@@ -413,8 +411,7 @@ fn events_before_update_keep_the_last_window() {
         "{backend}: {:?}",
         last.map(hours)
     );
-    // One more move: the gesture goes on from its press, not from the
-    // window the app's view shows.
+    // The gesture goes on from its press, not from the window the view shows.
     move_to(&mut harness, across(context, 0.625));
     let (_, messages) = run_frame(&mut harness, &mut app, t0 + FRAME * 2);
     let last = window(&messages).expect("a window");
@@ -459,7 +456,6 @@ fn zooming_the_focus_shrinks_the_band() {
     )]);
     let (_, messages) = run_frame(&mut harness, &mut app, t0 + FRAME * 3);
     let zoomed = window(&messages).expect("the zoom publishes the window");
-    // The window 179.75–359.5 h halved about its middle, 269.625 h.
     let shrunk = [
         269.625 - 44.9375,
         269.625 + 44.9375,
@@ -471,8 +467,7 @@ fn zooming_the_focus_shrinks_the_band() {
     );
     let t1 = t0 + Duration::from_secs(1);
     let (shot, _) = run_frame(&mut harness, &mut app, t1);
-    // The band drawn: half its width, about its middle, in the layout of
-    // the zoomed window (its labels may move the plot areas).
+    // The zoomed window's labels may move the plot areas.
     let context = app.areas()[1];
     let columns = band_columns(&shot, &app, context);
     let expected = [0.3125, 0.4375].map(|share| context.x0 + share * context.width());
@@ -485,8 +480,7 @@ fn zooming_the_focus_shrinks_the_band() {
             && (f64::from(right) - expected[1]).abs() <= 1.0,
         "{backend}: {columns:?}"
     );
-    // The band followed: dragging it from its middle moves a window of
-    // the halved span, where a band left at 25–50% would move 25%.
+    // A band that followed moves the halved span; one left at 25–50% would move 25%.
     press(&mut harness, across(context, 0.375));
     move_to(&mut harness, across(context, 0.475));
     let (_, messages) = run_frame(&mut harness, &mut app, t1 + FRAME);
@@ -524,8 +518,7 @@ fn an_empty_release_reports_none() {
     release(&mut harness);
     let _ = run_frame(&mut harness, &mut app, t0 + FRAME);
     assert_ne!(app.window, full(), "{backend}: brushed");
-    // A press and a release at one point: no selection, and the focus
-    // shows all 30 days again.
+    // A press and a release at one point: the focus shows all 30 days.
     press(&mut harness, across(context, 0.75));
     let _ = run_frame(&mut harness, &mut app, t0 + FRAME * 2);
     release(&mut harness);
@@ -778,8 +771,7 @@ fn brush_overlay_stays_inside_its_panel() {
                 !changed(left - 1, middle) && !changed(right, middle),
                 "{backend}, k = {k}, {name}: nothing past them"
             );
-            // The full height of the plot area, down to the bottom axis's
-            // line, which the outline's ink at 40% does not change.
+            // Down to the bottom axis's line, which the outline's 40% ink leaves unchanged.
             let column = (left + right) / 2;
             let line = (4.0 * k).ceil() as u32;
             let rows: Vec<u32> = (device[1]..device[3] - line)
@@ -843,8 +835,7 @@ fn brushing_alone_renders_no_cell() {
     };
     assert!(rasters(&first) > 0, "{backend}: the first frame renders");
     let generation = generations(&first);
-    // Press, two moves and the release, a frame after each; the view is
-    // rebuilt after every message, as the runtime does.
+    // The view is rebuilt after every message, as the runtime does.
     let mut heard = Vec::new();
     let points = [0.2, 0.4, 0.6].map(|share| across(area, share));
     let inputs: [Vec<Event>; 4] = [

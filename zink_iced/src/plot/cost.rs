@@ -45,15 +45,11 @@ mod tests {
 
     #[test]
     fn cost_model_matches_the_spot_rows() {
-        // 320 × 200 at 2×, 150 items: 0.512 + 0.375.
         assert!(close(model_ms(640 * 400, 150), 0.887));
-        // The wheel figure at 2×: 5.84 + 15.9 ≈ 21.7 ms; without its 5,600
-        // dots 5.84 + 1.9 ≈ 7.7 ms.
+        // The wheel figure at 2×: 5.84 + 15.9 ≈ 21.7 ms; without its 5,600 dots ≈ 7.7 ms.
         assert!(close(model_ms(1920 * 1520, 6_360), 5.8368 + 15.9));
         assert!(close(model_ms(2_918_400, 760), 7.7368));
-        // 200k dots at 1600 × 1000 logical at 2×: 12.8 + 500 ≈ 513 ms.
         assert!(close(model_ms(3200 * 2000, 200_000), 512.8));
-        // Three cells of 300 × 200 px with 100 items each: 0.36 + 0.75.
         assert!(close(3.0 * model_ms(300 * 200, 100), 1.11));
     }
 }

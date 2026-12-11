@@ -60,8 +60,7 @@ pub fn draw(
         size: Size::new(size.x.to_pt(), size.y.to_pt()),
         ..List::default()
     };
-    // Placed by its top-left corner, the shaped page is back where typst
-    // laid it out.
+    // Placed by its top-left corner, the shaped page is back where typst laid it out.
     let corner = Anchor {
         h: anchor::Horizontal::Start,
         v: anchor::Vertical::Top,

@@ -109,8 +109,7 @@ fn wheel_over_the_focus_halves_the_window_around_the_cursor() {
     if zoom_in(&mut app).is_none() {
         return;
     }
-    // k = 2^(20 · 0.05) = 2 about range x = 410: px 205 and 635 of 860,
-    // [171.390 h, 530.890 h].
+    // k = 2^(20 · 0.05) = 2 about range x = 410: px 205 and 635 of 860.
     let window = [205.0, 635.0].map(|px| px * HOURS_PER_PX);
     assert_window(&app, app.visible(), window, 1.0);
     assert!((span(app.visible()) - 359.5 * 3600.0).abs() <= 1.0);
@@ -130,8 +129,6 @@ fn brushing_the_overview_sets_the_window() {
     let Some(Message::Show(last)) = apply(&mut app, messages) else {
         panic!("the brush publishes its window");
     };
-    // Px 260 and 480 of 860: [217.372 h, 401.302 h], 183.930 h, about
-    // 7.7 days.
     let window = [260.0, 480.0].map(|px| px * HOURS_PER_PX);
     assert_window(&app, last, window, 60.0);
     assert_eq!(app.visible(), last);

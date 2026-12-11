@@ -23,11 +23,12 @@ impl Figure<'_> {
     /// - text's, by label: labels with glyphs the fonts lack or markup
     ///   typst rejects;
     /// - the marks', in panel and mark order, as each mark reports them
-    ///   ([`Mark::issues`](crate::mark::Mark::issues)): collected data over
-    ///   100,000 points, palette keys outside their palette, and band and
-    ///   point keys outside their domain. The keys outside one handle's
-    ///   domain are counted in one issue, where its first mark reported
-    ///   them;
+    ///   ([`Mark::issues`](crate::mark::Mark::issues)): marks that draw
+    ///   nothing ([`Issue::Mark`](crate::check::Issue::Mark)), collected
+    ///   data over 100,000 points, palette keys outside their palette, and
+    ///   band and point keys outside their domain. The keys outside one
+    ///   handle's domain are counted in one issue, where its first mark
+    ///   reported them;
     /// - panels outside the grid, handles of other figures, and windowed
     ///   categorical handles;
     /// - last, what the helper that built the figure found (a series name

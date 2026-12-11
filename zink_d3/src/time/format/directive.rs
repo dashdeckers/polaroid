@@ -109,9 +109,9 @@ impl Directive {
     }
 
     /// Writes the directive for the instant `at` in its zone, with `pad`,
-    /// names from `locale`. Week numbers and ISO years whose interval
-    /// boundary leaves jiff's range (only in years −9999 and 9999) write
-    /// `NaN`, as d3 writes an Invalid Date's.
+    /// names from `locale`. Day-of-year and week numbers and ISO years whose
+    /// interval boundary leaves jiff's range (only in years −9999 and 9999)
+    /// write `NaN`, as d3 writes an Invalid Date's.
     pub(crate) fn write(
         self,
         pad: Pad,

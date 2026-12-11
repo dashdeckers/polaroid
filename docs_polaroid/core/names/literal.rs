@@ -64,7 +64,6 @@ fn a_part_of_a_value_is_a_literal_in_an_expression() {
     // a slash in a key is escaped in the pointer to it
     let slashed = json!({ "Literal": { "$value": "bands", "at": "/per~1kg" } });
     assert_eq!(selected(slashed), Ok(lit(100)));
-    // a row of a list by its number, then a field of it
     let ladder = json!({ "Literal": { "$value": "ladder", "at": "/1/lo" } });
     assert_eq!(selected(ladder), Ok(lit(10)));
 }
@@ -128,7 +127,6 @@ fn a_part_of_what_a_hole_is_given_is_a_literal_under_a_literal() {
         selected(predicate).map(|expr| expr["Function"]["input"].clone())
     };
     let bounds = |lo: i64, hi: i64| Ok(json!([col("price"), lit(lo), lit(hi)]));
-    // a part of a value, a row of a list, and an object written where it is given
     assert_eq!(
         kept(json!({ "$value": "bands", "at": "/cheap" })),
         bounds(0, 10)

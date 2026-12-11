@@ -40,10 +40,9 @@ pub(crate) const OVERSCAN: i32 = 2 * SIZE + MARGIN;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Grid {
     origin: [i32; 2],
-    /// The transformed-domain span per device px, per axis, as f64 bits.
-    /// It is the scale of the view each axis's lead handle shows (range
-    /// shares per share at its epoch's start), which a zoom changes and a
-    /// pan keeps.
+    /// The scale of the view each axis's lead handle shows (range shares per
+    /// share at its epoch's start), as f64 bits, per axis. A zoom changes it
+    /// and a pan keeps it.
     density: [u64; 2],
 }
 
@@ -286,8 +285,7 @@ mod tests {
         assert_eq!(cover[0], (0, 0, [0, 0, 256, 256]));
         assert_eq!(cover[3], (3, 0, [768, 0, 1024, 256]));
         assert_eq!(cover[11], (3, 2, [768, 512, 1024, 768]));
-        // With a ring of one tile there are 6 × 5 = 30 keys, each with its
-        // whole square.
+        // With a ring of one tile there are 6 × 5 = 30 keys, each with its whole square.
         let ring = grid.cover([-256, -256, 1156, 856]);
         assert_eq!(ring.len(), 30);
         assert_eq!(ring[0], (-1, -1, [-256, -256, 0, 0]));
@@ -316,8 +314,7 @@ mod tests {
         let bytes = usize::try_from(SIZE * SIZE * 4).unwrap();
         assert_eq!(bytes, 262_144);
         assert!(bytes < BAND_BYTES);
-        // 2048² atlas layers hold 64 tiles, and a 3600 × 1900 area needs
-        // 120.
+        // 2048² atlas layers hold 64 tiles, and a 3600 × 1900 area needs 120.
         assert_eq!((2048 / SIZE) * (2048 / SIZE), 64);
         let tiles = Grid::new([0, 0], [1.0; 2])
             .cover([0, 0, 3600, 1900])

@@ -1,4 +1,4 @@
-//! Small blocks of the tests' own, and a registry of them, for the tests of every later piece.
+//! Small blocks of the tests' own, and a registry of them, that the other tests share.
 
 mod counts;
 mod panics;

@@ -229,8 +229,9 @@ impl Figure<'_> {
 
     /// What mark `mark` of panel `panel` says of its item `index`, as a
     /// [`Hit`] names them: a name and a value per line, from the mark's
-    /// [`tip`](crate::mark::Mark::tip) (`.tip(words)` on dots, lines, bars
-    /// and rects). Empty when it says nothing or there is no such mark.
+    /// [`tip`](crate::mark::Mark::tip) (`.tip(words)` on dots, lines,
+    /// areas, ribbons, bars, histograms, rects and images). Empty when it
+    /// says nothing or there is no such mark.
     ///
     /// ```
     /// use zink_d3::scale;
@@ -522,8 +523,7 @@ impl Curve {
                             .filter(|r| mark::within(*r, at))?,
                     ))
                 })?;
-            // Along a side the region spans whole, the reading keeps its value
-            // end; along the others it follows the position read.
+            // Along a side the region spans whole the reading keeps its value, else the read one.
             let along = |bounded: f64, read: f64, own: f64| {
                 if bounded.is_finite() { read } else { own }
             };

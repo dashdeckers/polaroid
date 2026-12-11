@@ -185,15 +185,13 @@ impl State {
                         .insert(plugin);
                 }
             }
-            // a form tells nothing else, tags and a new look for plugins are the editor's, a
-            // word on a plugin the program's
+            // a form tells nothing else, and the rest are the editor's or the program's
             Message::Form(..)
             | Message::Tags(_)
             | Message::Trust(..)
             | Message::Look
             | Message::Show(_)
             | Message::Clip(_) => {}
-            // a name that is empty or another's stays in the field, and renames nothing
             Message::Entered => {
                 let (from, to, _) = self
                     .typed
@@ -211,7 +209,6 @@ impl State {
                     *place = over;
                 }
             }
-            // let go on the line of another, it takes the place that one has in the file
             Message::Drop => {
                 let (name, over) = self
                     .drag

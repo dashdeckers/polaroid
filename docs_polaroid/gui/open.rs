@@ -61,7 +61,6 @@ fn an_id_typed_is_given_with_enter_and_what_read_its_node_reads_it_still() -> Re
         ))]
     );
     assert!(matches!(asks.as_slice(), [Ask::Check { revision: 1, .. }]));
-    // the field shows the id it gave
     let mut simulator = simulator(editor.view());
     simulator.find(id.as_str())?;
     Ok(())

@@ -18,7 +18,7 @@ pub enum Edit {
     Add(List, Vec<Node>),
     /// Removes the nodes at these places of a list, and unwires what read them.
     Remove(List, Vec<usize>),
-    /// Keeps a frame of the file for Runs, or lets it go.
+    /// Keeps a frame of the file, which a run collects whole first, or lets it go.
     Keep(FrameId, bool),
     /// Gives a node another id, in every wire and kept frame that names it.
     RenameNode(Spot, NodeId),

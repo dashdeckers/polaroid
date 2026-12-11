@@ -1,4 +1,4 @@
-//! Core axes: d3-axis 3.0.0's formulas through a recording `PathContext`
+//! `zink_d3`'s axes: d3-axis 3.0.0's formulas through a recording `PathContext`
 //! for the four orients, the label positions and strings, and the two
 //! d3-axis snapshots read with a small hand-written parser.
 

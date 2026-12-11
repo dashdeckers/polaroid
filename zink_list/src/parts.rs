@@ -481,8 +481,7 @@ impl Fnv {
                 }
             }
             Brush::Gradient(gradient) => {
-                // Gradients are rare and nested several types deep: their
-                // debug form, whose floats round-trip, holds all of it.
+                // Gradients are rare and deeply nested: their debug form's floats round-trip.
                 self.bytes(b"g");
                 debug(self, gradient);
             }

@@ -8,16 +8,10 @@ use crate::color::{Hsl, K, ParseColorError, Rgb};
 /// d3's D50 white point, Bradford-adapted: `Xn`, `Yn`, `Zn`.
 const WHITE: [f64; 3] = [0.96422, 1.0, 0.82521];
 
-/// d3's `t0`.
+/// d3's `t0` to `t3`, the constants of the CIELAB transfer function.
 const T0: f64 = 4.0 / 29.0;
-
-/// d3's `t1`.
 const T1: f64 = 6.0 / 29.0;
-
-/// d3's `t2`.
 const T2: f64 = 3.0 * T1 * T1;
-
-/// d3's `t3`.
 const T3: f64 = T1 * T1 * T1;
 
 /// CIELAB under D50 with d3's constants, as `d3.lab`: lightness `l` (0 for

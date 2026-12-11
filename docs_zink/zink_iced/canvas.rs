@@ -29,8 +29,7 @@ impl canvas::Program<Pointer> for Trace {
         cursor: mouse::Cursor,
     ) -> Option<canvas::Action<Pointer>> {
         match tracker.translate(event, bounds, cursor) {
-            // iced selects text from a press no widget captured, and
-            // redraws every frame until its release.
+            // iced selects text from an uncaptured press and redraws until its release.
             Some(pointer @ Pointer::Pressed { .. }) => {
                 Some(canvas::Action::publish(pointer).and_capture())
             }
@@ -165,8 +164,7 @@ fn tracker_output_reaches_the_app_as_messages() {
     let press = Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left));
     let release = Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left));
     let _ = harness.events(std::slice::from_ref(&press));
-    // The press waits for a redraw to be timed; an event that makes no
-    // pointer input asks for that redraw.
+    // The press waits for a redraw to be timed; a non-pointer event asks for it.
     let _ = harness.events(&[Event::Window(
         window::Event::Focused,
     )]);
