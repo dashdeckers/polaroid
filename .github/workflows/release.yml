@@ -88,11 +88,11 @@ jobs:
         run: |
           built=target/${{ matrix.target }}/release
           mkdir -p dist/plugins/utils dist/licences
-          cp $built/${{ matrix.program }} LICENSE-MIT LICENSE-APACHE dist/
+          cp $built/${{ matrix.program }} dist/
           cp $built/${{ matrix.utils }} dist/plugins/utils/
           cp -r polaroid_utils/groups dist/plugins/utils/
           cp -r demo dist/
-          cp zink_d3/LICENSE-d3 zink_fonts/LICENSE-DejaVu zink_fonts/LICENSE-NewCMMath.txt dist/licences/
+          cp LICENSE-MIT LICENSE-APACHE zink_d3/LICENSE-d3 zink_fonts/LICENSE-DejaVu zink_fonts/LICENSE-NewCMMath.txt dist/licences/
           cd dist
           if [ "$RUNNER_OS" = Windows ]; then 7z a ../${{ matrix.archive }} .; else tar czf ../${{ matrix.archive }} .; fi
 
@@ -142,6 +142,14 @@ jobs:
           files: dist/*
           prerelease: ${{ contains(github.ref_name, '-') }}
           body: |
-            Unpack the archive for your system and run `polaroid --help` in it. The plugin `utils` is in `plugins` beside the program; your own plugins go into `~/.polaroid/plugins`. `polaroid gui demo/fan_hall.json` opens the demo, a pipeline that is also a tutorial. The handbook is `polaroid-handbook.pdf`.
+            Unpack the archive for your system and keep its contents together.
+
+            **Open the editor.** On Windows, double-click `polaroid.exe`. On any system, open a terminal in the unpacked directory and run `./polaroid` (`.\polaroid` in PowerShell). The window opens on a new, empty pipeline, and **Load** opens a file. `./polaroid gui demo/fan_hall.json` opens the demo, a pipeline that is also a tutorial.
+
+            **Without the window.** `./polaroid run <file>` runs a pipeline, `./polaroid check <file>` says what is wrong in it, and `./polaroid --help` lists every command.
+
+            **Plugins.** The plugin `utils` is in `plugins` beside the program. Your own plugins go there too, or into `~/.polaroid/plugins`.
+
+            The handbook is `polaroid-handbook.pdf`, and the licences are in `licences`.
 
             On macOS the program is not signed: run `xattr -dr com.apple.quarantine .` once in the unpacked directory.
