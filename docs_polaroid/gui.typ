@@ -1433,7 +1433,7 @@ another session.
 
 == The program
 
-#snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("update"))
+#snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("backend"), item("update"))
 
 #snip("../polaroid_gui/src/run/note.rs", item("begun"), item("note"))
 
@@ -1456,6 +1456,9 @@ each file waited for. A key that no widget took for itself is looked up in the t
 commands (@gui-commands), and Fit, which is a matter of the board alone, is done here. The
 program reads the clock, which no other part of the window does: it names the log of a
 session (@gui-log) and says when each line of it is written. The program asks the editor for the title of the window (@gui-files).
+On Windows the window draws with DirectX 12, since an old driver makes Vulkan flicker there;
+elsewhere iced picks. The variable `ICED_BACKEND` names another renderer, and `WGPU_BACKEND`
+another graphics API, as for any program of iced.
 The command line starts it as `polaroid gui <file>` (@cli).
 
 - *A worker that is lost is said at the foot of the window, and the cards stay.* A worker is

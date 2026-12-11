@@ -13,7 +13,8 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use iced::advanced::widget::operate;
-use iced::{Element, Task, Widget};
+use iced::backend::Api;
+use iced::{Backend, Element, Settings, Task, Widget};
 use polaroid_core::Document;
 use polaroid_iced::board::fit;
 use polaroid_iced::theme;
@@ -83,7 +84,10 @@ pub fn run(
     };
     iced::application(boot, update, view)
         .subscription(listen::waiting)
-        .settings(theme::settings())
+        .settings(Settings {
+            backend: backend(),
+            ..theme::settings()
+        })
         .title(|window: &Window| {
             window
                 .editor
@@ -96,6 +100,15 @@ pub fn run(
         })
         .run()
         .map_err(|e| format!("the window could not be opened: {e}"))
+}
+
+/// Returns what the window draws with: DirectX 12 on Windows, where an old driver makes Vulkan
+/// flicker, unless `ICED_BACKEND` names another.
+fn backend() -> Backend {
+    match Backend::default() {
+        Backend::Best if cfg!(windows) => Backend::Hardware(Api::DirectX12),
+        named => named,
+    }
 }
 
 /// Asks the system for a file where one is needed, tells the editor, and hands on what it asks.
