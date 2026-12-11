@@ -57,7 +57,7 @@ type Book = Sheets<BufReader<File>>;
 
 /// The refusal of a path that is not of a workbook this block reads.
 const KINDS: &str = "a workbook ends in `.xlsx`, `.xlsm` or `.xlsb`; `.xls` and `.ods` are not \
-                     read for now, since their header cannot be read without every row";
+                     read, since their header cannot be read without every row";
 
 /// Returns the extension of `path` in lower case, which names the kind of workbook.
 fn kind(path: &Path) -> Option<String> {
