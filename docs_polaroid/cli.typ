@@ -42,9 +42,9 @@ how many words it takes. A path stays as the system gave it.
   #example("cli/usage.rs", "help_prints_the_usage_on_the_standard_output_and_ends_with_0")
   #example("cli/usage.rs", "version_names_the_release_and_the_polars_that_pipeline_files_are_for")
 - *A mistake in the arguments says what is wrong on the error output, then prints the usage, and
-  ends with 2:* "no command is given", "`frob` is not a command", "`--verbos` is not a flag of
-  `run`", "`run` takes a pipeline file", "`hand-over` takes one pipeline file, and `b.json` is one
-  more", "`--allow` takes the name of a plugin". An argument that begins with `-` is a flag, so a
+  ends with 2:* "`frob` is not a command", "`--verbos` is not a flag of `run`", "`run` takes a
+  pipeline file", "`hand-over` takes one pipeline file, and `b.json` is one more", "`--allow`
+  takes the name of a plugin". An argument that begins with `-` is a flag, so a
   file named `-x` is given as `./-x`, and a lone `-` is no file.
 - *`--allow <plugin>` is two words,* and may be given several times. `--allow=utils` is not read:
   one spelling is enough, and it is the one the usage shows, so it is a flag `check` does not
@@ -254,14 +254,27 @@ else".
 
 `gui <file>` opens the file in the editor's window (@gui) and ends when the window is closed.
 The file is loaded first, so one that does not read ends with 1 and its fault, with no window;
-a window that cannot be opened ends with 3. `--allow` allows a plugin beside the file while the
-window is open. The command needs no user directory itself: the window's worker finds it, and
-the window says so where there is none.
+a window that cannot be opened ends with 3, but with no display at all iced panics. `--allow`
+allows a plugin beside the file while the window is open. The command needs no user directory
+itself: the window's worker finds it, and the window says so where there is none.
+
+With no file, or with one that is not there yet, the window opens on a new file with no nodes.
+Nothing is written until Save, which asks where to write a file that was given no name.
+`polaroid` with no arguments does what `gui` alone does, so a double click on the program opens
+the window.
 
 #snip("../polaroid/src/gui.rs", item("gui"))
 
+On Windows a double click gives the program a console window, which would stay open behind the
+editor for as long as it runs. So with no arguments the program there starts `gui` in a second
+process, whose console is never shown, and ends at once.
+
+#snip("../polaroid/src/gui.rs", item("apart", attributes: true))
+
 - *`gui` of a file that does not read says its fault and ends with 1, with no window.*
   #example("cli/gui.rs", "gui_of_a_file_that_does_not_read_says_its_fault_and_ends_with_1_with_no_window")
+- *With no file, or one that is not there yet, `gui` goes on to its window and writes nothing.*
+  #example("cli/gui.rs", "with_no_file_or_one_that_is_not_there_yet_gui_goes_on_to_its_window_and_writes_nothing")
 - *Started as a worker, the program serves its blocks and takes no command.* The window's worker
   is `polaroid` itself, started again with `POLAROID_CHILD` set (@work): it then reads no
   argument, and answers the questions on its standard input until they end.

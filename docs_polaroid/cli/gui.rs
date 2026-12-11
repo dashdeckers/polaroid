@@ -5,7 +5,7 @@ use std::process::Stdio;
 
 use polaroid_work::{Answer, Ask, receive, send};
 
-use crate::{Result, Scratch};
+use crate::{Result, Scratch, ran};
 
 #[test]
 fn gui_of_a_file_that_does_not_read_says_its_fault_and_ends_with_1_with_no_window() -> Result {
@@ -16,6 +16,42 @@ fn gui_of_a_file_that_does_not_read_says_its_fault_and_ends_with_1_with_no_windo
     assert!(
         ran.err
             .contains("torn.json")
+    );
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn with_no_file_or_one_that_is_not_there_yet_gui_goes_on_to_its_window_and_writes_nothing() -> Result
+{
+    let scratch = Scratch::new()?;
+    let alone: &[&str] = &[];
+    for arguments in [
+        alone,
+        &["gui"],
+        &["gui", "new.json"],
+    ] {
+        // with no display to open a window on, the program gets as far as iced's event loop
+        let output = scratch
+            .command("")?
+            .args(arguments)
+            .env_remove("DISPLAY")
+            .env_remove("WAYLAND_DISPLAY")
+            .env_remove("WAYLAND_SOCKET")
+            .output()?;
+        let ran = ran(output)?;
+        assert!(
+            ran.err
+                .contains("event loop"),
+            "{}",
+            ran.err
+        );
+    }
+    assert!(
+        !scratch
+            .0
+            .join("new.json")
+            .exists()
     );
     Ok(())
 }

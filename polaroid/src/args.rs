@@ -5,7 +5,9 @@ use std::path::PathBuf;
 
 /// The usage, printed by `--help` on the standard output and after a mistake on the error output.
 pub const USAGE: &str = "\
-usage: polaroid <command> [flags]
+usage: polaroid [<command>] [flags]
+
+  polaroid alone opens the editor's window on a new file, as `gui` does
 
   run <file>              runs every node that writes, into the file's output directory
       --locate            when Polars fails, finds the node that failed: each node above the
@@ -15,7 +17,8 @@ usage: polaroid <command> [flags]
       --allow <plugin>    allows the plugin beside the file for this command only
   check <file>            checks the file and prints its faults and the columns of every frame
       --allow <plugin>    as for run
-  gui <file>              opens the file in the editor's window
+  gui [<file>]            opens the file in the editor's window; with no file, or one that is
+                          not there yet, the window opens on a new file that Save writes
       --allow <plugin>    allows the plugin beside the file while the window is open
   hand-over <file>        hands the file's output directory over to polaroid, whatever is in it;
                           a run replaces only its own targets there
@@ -44,7 +47,7 @@ pub enum Command {
         allow: Vec<String>,
     },
     Gui {
-        file: PathBuf,
+        file: Option<PathBuf>,
         allow: Vec<String>,
     },
     HandOver {
@@ -63,8 +66,12 @@ pub enum Command {
 
 /// Returns the command `arguments` ask for, or what is wrong with them.
 pub fn parse(arguments: &[OsString]) -> Result<Command, String> {
+    // a double click starts the program with no arguments, and is to open its window
     let Some((first, rest)) = arguments.split_first() else {
-        return Err("no command is given".to_owned());
+        return Ok(Command::Gui {
+            file: None,
+            allow: Vec::new(),
+        });
     };
     match first.to_str() {
         _ if arguments.contains(&"--help".into()) => Ok(Command::Help),
@@ -100,22 +107,16 @@ pub fn parse(arguments: &[OsString]) -> Result<Command, String> {
         Some("gui") => {
             let given = given("gui", rest, &["--allow"])?;
             Ok(Command::Gui {
-                file: one("gui", &given.words)?,
+                file: at_most_one("gui", &given.words)?,
                 allow: given.allow,
             })
         }
         Some("hand-over") => Ok(Command::HandOver {
             file: one("hand-over", &given("hand-over", rest, &[])?.words)?,
         }),
-        Some("plugins") => match given("plugins", rest, &[])?
-            .words
-            .as_slice()
-        {
-            [] => Ok(Command::Plugins { file: None }),
-            words => Ok(Command::Plugins {
-                file: Some(one("plugins", words)?),
-            }),
-        },
+        Some("plugins") => Ok(Command::Plugins {
+            file: at_most_one("plugins", &given("plugins", rest, &[])?.words)?,
+        }),
         Some("allow") => match given("allow", rest, &[])?
             .words
             .as_slice()
@@ -193,5 +194,16 @@ fn one(
             "`{command}` takes one pipeline file, and `{}` is one more",
             more.display()
         )),
+    }
+}
+
+/// Returns the pipeline file among the `words` of `command`, which may be given none.
+fn at_most_one(
+    command: &str,
+    words: &[&OsString],
+) -> Result<Option<PathBuf>, String> {
+    match words {
+        [] => Ok(None),
+        words => one(command, words).map(Some),
     }
 }

@@ -51,11 +51,11 @@ struct Window {
     log: Log,
 }
 
-/// Runs the window on `document`, the pipeline file at `path`, with the plugins `allow` allowed
-/// and the directory of `user` to write a word on a plugin into.
+/// Runs the window on `document`, the pipeline file at `path` or one with no place yet, with the
+/// plugins `allow` allowed and the directory of `user` to write a word on a plugin into.
 pub fn run(
     document: Document,
-    path: PathBuf,
+    path: Option<PathBuf>,
     allow: Vec<String>,
     user: Result<User, String>,
 ) -> Result<(), String> {
@@ -63,7 +63,7 @@ pub fn run(
         .map_err(|e| format!("the program cannot find itself to start its worker: {e}"))?;
     let document = Arc::new(document);
     let boot = move || {
-        let (editor, asks) = Editor::open(Arc::clone(&document), Some(path.clone()), allow.clone());
+        let (editor, asks) = Editor::open(Arc::clone(&document), path.clone(), allow.clone());
         let mut window = Window {
             editor,
             program: program.clone(),

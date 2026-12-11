@@ -52,6 +52,10 @@ fn main() -> ExitCode {
         );
         return status.into();
     }
+    #[cfg(windows)]
+    if arguments.len() < 2 {
+        return gui::apart().into();
+    }
     let mut registry = Registry::new(blocks);
     let status = match (
         args::parse(
