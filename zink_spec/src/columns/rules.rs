@@ -97,7 +97,7 @@ pub(super) fn layered(
     {
         let why = match *field {
             _ if !channel.of_names => {
-                "a date or a time is no position yet: cast it to a number, or write it as text"
+                "a date or a time is no position: cast it to a number, or write it as text"
             }
             Field::X => {
                 "a position is a number: names on `x` are for dots, bars, cells and `rule_x`"

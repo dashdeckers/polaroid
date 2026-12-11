@@ -72,7 +72,7 @@ pub(super) fn valid_layer(
         return Err(Error::at(&format!("{at}/marker"), why));
     }
     if layer.mark == Mark::Bar && layer.hue.is_some() && layer.dodge == Some(false) {
-        let why = "bars of a `hue` stand beside each other: stacking them is not built yet";
+        let why = "bars of a `hue` stand beside each other, and are not stacked";
         return Err(Error::at(&format!("{at}/dodge"), why));
     }
     if layer.dodge == Some(true) && layer.hue.is_none() {

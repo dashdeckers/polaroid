@@ -106,7 +106,7 @@ fn bars_of_the_values_of_a_hue_stand_beside_each_other_and_dodge_false_is_refuse
         rows,
         json!({ "figures": "row", "layers": [bars(json!(false))] }),
     )?;
-    let why = "bars of a `hue` stand beside each other: stacking them is not built yet";
+    let why = "bars of a `hue` stand beside each other, and are not stacked";
     assert_eq!(
         found,
         Some((Of::Spec, Some("/layers/0/dodge".to_owned()), why.to_owned()))

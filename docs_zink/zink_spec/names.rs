@@ -228,8 +228,7 @@ fn a_date_on_x_is_no_position_yet_and_is_refused_at_x() -> Result {
             rows.clone(),
             json!({ "figures": { "by": [] }, "layers": [layer] }),
         )?;
-        let wanted =
-            "a date or a time is no position yet: cast it to a number, or write it as text";
+        let wanted = "a date or a time is no position: cast it to a number, or write it as text";
         assert_eq!(
             found,
             Some((Of::Plan, Some("/layers/0/x".to_owned()), wanted.to_owned()))
