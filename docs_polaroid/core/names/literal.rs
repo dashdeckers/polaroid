@@ -220,12 +220,17 @@ fn series_reads_nulls_empty_lists_and_a_float_among_whole_numbers() {
 }
 
 #[test]
-fn a_whole_number_above_the_largest_int64_is_a_uint64_as_in_python() {
-    assert_eq!(
-        typed(json!([18446744073709551615u64])),
-        Ok(DataType::UInt64)
-    );
-    // beside a small one, Polars would make both floats, so the list is refused
+fn a_whole_number_above_the_largest_int64_is_a_uint64_alone_and_in_a_list() {
+    let largest = 18446744073709551615u64;
+    assert_eq!(literal(json!(largest)), Ok(lit(largest)));
+    assert_eq!(column(json!(largest)), Ok((DataType::UInt64, 1)));
+    assert_eq!(column(json!([largest])), Ok((DataType::UInt64, 1)));
+    assert_eq!(typed(json!([largest])), Ok(DataType::UInt64));
+}
+
+#[test]
+fn a_whole_number_above_the_largest_int64_beside_a_smaller_one_is_refused() {
+    // Polars would make both floats
     assert_eq!(
         typed(json!([1, 18446744073709551615u64])),
         Err(

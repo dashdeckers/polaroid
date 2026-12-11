@@ -550,9 +550,12 @@ it, or else the `with` of the use of the group the node is in.
 - *Under `Literal`, a value becomes the Polars literal it is.* A number, a text, a flag or null is
   the literal of its kind, as Polars writes it.
 - *A list of one kind is a column of that kind,* and its whole numbers are 64 bits wide: an
-  `Int64`, or a `UInt64` above the largest `Int64`, as Python reads it. Whole numbers among other
-  numbers are floats. A list of lists is a column of lists, and a list of objects a column of
-  structs.
+  `Int64`, or a `UInt64` above the largest `Int64`. Whole numbers among other numbers are floats.
+  A list of lists is a column of lists, and a list of objects a column of structs.
+  #example("core/names/literal.rs", "a_list_of_one_kind_is_a_column_of_that_kind_and_its_whole_numbers_are_64_bits_wide")
+- *A whole number above the largest `Int64` is a `UInt64`,* alone and in a list, as Python reads
+  it, and never a float.
+  #example("core/names/literal.rs", "a_whole_number_above_the_largest_int64_is_a_uint64_alone_and_in_a_list")
 - *An object is one struct with its fields in their order,* all the way down: an object in it is
   a struct, and a list in it is one list value.
 - *A list of mixed kinds is no literal:* "`@mixed` is no list of one kind, which a literal takes".
@@ -567,8 +570,8 @@ it, or else the `with` of the use of the group the node is in.
   or an object, and an empty list fit any type and are taken.
   #example("core/names/literal.rs", "series_refuses_a_list_whose_values_polars_would_cast_to_one_type", "series_reads_nulls_empty_lists_and_a_float_among_whole_numbers")
 - *A whole number above the largest `Int64` beside a smaller one is refused too,* since Polars
-  would make both floats, where Python makes both a `UInt64`.
-  #example("core/names/literal.rs", "a_whole_number_above_the_largest_int64_is_a_uint64_as_in_python")
+  would make both floats.
+  #example("core/names/literal.rs", "a_whole_number_above_the_largest_int64_beside_a_smaller_one_is_refused")
 - *`series` turns a list of plain JSON values into a column by these rules,* for a block whose
   values are written in the pipeline file, such as the built-in `table` (@builtins).
   #example("core/names/literal.rs", "series_turns_a_list_of_json_values_into_a_column_by_the_same_rule")

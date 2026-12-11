@@ -25,9 +25,10 @@ pub(super) fn literal(
         Value::String(text) => lit(text.as_str()),
         Value::Bool(truth) => lit(*truth),
         Value::Null => lit(NULL),
-        Value::Number(number) => match number.as_i64() {
-            Some(whole) => lit(whole),
-            None => lit(float(number)),
+        Value::Number(number) => match (number.as_i64(), number.as_u64()) {
+            (Some(whole), _) => lit(whole),
+            (None, Some(large)) => lit(large),
+            _ => lit(float(number)),
         },
     };
     serde_json::to_value(literal).map_err(|e| format!("`{named}`: {e}"))
