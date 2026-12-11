@@ -322,11 +322,11 @@ kernels:
 
 #snip("../polaroid_utils/Cargo.toml", part("[lib]", end: "crate-type"))
 
-It depends on `polaroid_plugin` by the tag of the release it is for, so that it is built against
-the crate that the released program was built with:
+It depends on `polaroid_plugin` from crates.io, in the version of the release it is for, so that
+it is built against the crate that the released program was built with:
 
 ```toml
-polaroid_plugin = { git = "https://github.com/dashdeckers/polaroid", tag = "v0.1.0" }
+polaroid_plugin = "0.2.0"
 ```
 
 It depends also on `polars` with the features its kernels need, on `serde` with `derive`, and
