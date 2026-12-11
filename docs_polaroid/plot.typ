@@ -12,9 +12,10 @@ The binary registers it beside the built-ins, in one call of `Registry::new`.
 
 #snip("../polaroid_plot/src/lib.rs", item("blocks"))
 
-`blocks` is all the crate shows. An editor will use it, read the column `plot` as bytes where a
-frame carries it, and draw the figure shown with `zink_spec::picture` where it asks a plot's
-frame without `plot`.
+`blocks` is all the crate shows. The editor does not use the crate: the program hands `blocks`
+to each worker of a window, and a worker reads one picture of the column `plot` as bytes, from
+the plot's node checked again with the `view`, `width`, `height` and `hover` the window asks
+(@work).
 
 - *The args of the block are the spec itself.* The block's type is a `zink_spec::Plot` and
   nothing else, read and described as that type is, so the schema of the args and its help are
@@ -42,7 +43,7 @@ frame without `plot`.
 - *A check reads no rows and draws nothing:* the column `plot` is Binary whatever the format, and
   the pictures are drawn when a run collects the rows.
 - *A row that cannot be drawn fails the run,* and Polars' text names the row and the channel,
-  for now, since a fault only crosses Polars as text.
+  since a fault crosses Polars only as text.
   #example("plot/run.rs", "a_row_that_cannot_be_drawn_fails_the_run_with_its_row_and_its_channel")
 - *The runner collects a plot's frame without `plot` and draws no picture,* kept or not (@run);
   the window then asks for the picture of the one row it shows, in the `view` a person zoomed
@@ -58,12 +59,4 @@ The block's tests are in `docs_polaroid/plot`: they check a file of a built-in `
 tests of the spec's own rules, and the stored pictures of the example plots, are Zink's, in
 `docs_zink/zink_spec`.
 
-== Where Zink came from
-
-The Zink crates were rustd3 until 2026-12-09, and came into this workspace from its revision
-`c9f7cb9`, which polaroid had pinned and which had added the four things the plots asked of it:
-the span over the whole height or width, an opacity beside a palette's colour, a rule from one
-end to another, and one title for the shared axes of facets whose scales are their own. The
-stored pictures stayed the same bytes through the move. The plot spec was polaroid's until the
-same day, when it became the crate `zink_spec`. Zink has a handbook of its own,
-`docs_zink/handbook.typ`.
+Zink has a handbook of its own, `docs_zink/handbook.typ`.

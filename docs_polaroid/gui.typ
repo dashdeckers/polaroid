@@ -3,8 +3,9 @@
 
 = The window <gui>
 
-The crate `polaroid_gui` is the editor's window. It is built in the order of the plan, and so far it shows the nodes of a file as cards, wired and ringed as a
-check found them, on a board that is panned and zoomed. A card is moved, laid open and closed,
+The crate `polaroid_gui` is the editor's window. It shows the nodes of a file as cards, wired and
+ringed as a check found them, on a board that is panned and zoomed, with a bar over it, a sidebar
+beside it and a line at its foot. A card is moved, laid open and closed,
 resized, wired, kept, stopped and removed. Every change of the file goes one way, as an edit
 (@edit).
 
@@ -98,9 +99,10 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
 
 All that the window holds is in `Editor`. The file is one `Document` behind a pointer, so a
 question holds it and copies nothing. `told` is what the workers answered, and `shown` follows
-from the two. The editor starts no process and reads no file: `open` and `update` return what
+from the two. The editor starts no process and opens no dialog: `open` and `update` return what
 is to be asked of a worker, and `update` takes an answer in, so every rule of it is tested with
-a worker on the test's own thread, or with none.
+a worker on the test's own thread, or with none. Of files it reads and writes the pipeline file
+alone, at a path it is told.
 
 #snip("../polaroid_gui/src/editor/open.rs", item("open", body: false), item("document", body: false))
 #snip("../polaroid_gui/src/editor.rs", item("update"))
@@ -153,8 +155,9 @@ A closed card is a tile: a plate, under it the name of its block and its id, and
 plate a column of three controls. The plate bears an icon until it holds a figure. The canvas hands
 the board a card for each node, with its ports spread evenly down the edges of its tile and a
 ring in the colour of how its node stands; what the look of the window knows of a pipeline,
-such as that colour, is in the window's own `theme`. The view of a card tells edits and
-nothing else, so a card has no state and no `update` of its own yet.
+such as that colour, is in the window's own `theme`. A card holds no state of its own: what is
+typed into a field of it is held by the editor, and what happens on it is a message of the card
+(@gui-head).
 
 #snip("../polaroid_gui/src/theme.rs", item("ring"))
 
@@ -166,11 +169,11 @@ nothing else, so a card has no state and no `update` of its own yet.
   #example("gui/editor.rs", "a_card_is_ringed_pale_green_where_its_node_is_checked_and_pale_red_where_it_is_faulty")
 - *What is wrong with a node is said while the cursor rests on its tile.*
   #example("gui/editor.rs", "what_is_wrong_with_a_node_is_said_while_the_cursor_rests_on_its_tile")
-- *A plate bears a box on a line until it holds a figure.* The icon is a small picture of a
+- *A plate without a figure bears a box on a line.* The icon is a small picture of a
   canvas: one tile, and a wire through it. The toolkit draws it, `icon` of `polaroid_iced`,
   from boxes and lines in the measure of the canvas, as large as the plate takes and a tile
   no wider than a third of it. The figure of a plot takes its place (@gui-gallery).
-  #example("gui/group.rs", "a_plate_bears_a_box_on_a_line_until_it_holds_a_figure")
+  #example("gui/group.rs", "a_plate_without_a_figure_bears_a_box_on_a_line")
   #figure(
     image("../target/tmp/iced-gui-icon/shot-vello_cpu.png", width: 80%),
     caption: [The icons on the plates: a table, the card of a group, and a limit.],
@@ -207,7 +210,7 @@ a card that is closed and not stopped says nothing of either.
   `keep` is the file's and a check reads it.
   #example("gui/card.rs", "the_small_table_keeps_the_frame_its_card_shows_and_lets_it_go_and_a_check_follows")
 - *The square stops its node in its `ui` alone, so nothing is asked.* A stop leaves the node
-  and all below it out of what a Run asks, which comes with the modes.
+  and all below it out of what a Run asks (@gui-run).
   #example("gui/card.rs", "the_square_stops_its_node_in_its_ui_alone_so_nothing_is_asked")
 - *A node that gives no frame has no table and no square, and its arrow keeps its place.*
   #example("gui/card.rs", "a_node_that_gives_no_frame_has_no_table_and_no_square_and_its_arrow_keeps_its_place")
@@ -316,7 +319,7 @@ beside its label, as a card has: the one to the left opens what the one down clo
   few its fields are, so the form of a plot is its figures, its layers, its title and four
   words. A field that its schema has `beside` the one before it stands on that one's line,
   each as many parts wide as its `span` says, one if it says none: a plot's `height` beside
-  its `width`. The mark `note` is not drawn yet.
+  its `width`. The mark `note` is not drawn.
   #example("gui/fold.rs", "the_fields_of_a_group_stand_under_its_word_which_shows_those_set_and_offers_the_rest")
 - *What holds the fault is shown whatever was folded,* a group as a line, so what is wrong is
   never out of sight.
@@ -325,7 +328,7 @@ beside its label, as a card has: the one to the left opens what the one down clo
 #snip("../polaroid_gui/src/card/form/control.rs", item("control"), item("choice"), item("typed_as"))
 
 Each control makes one edit: it puts a value at the place of its field. A text is put as it
-is typed. A number, and what has no control of its own yet, is typed as text that is read:
+is typed. A number, and what has no control of its own, is typed as text that is read:
 each text that reads as a value is put with the keystroke that made it, and a text that does
 not is kept beside the file, outlined as a warning, until the field is left.
 
@@ -344,10 +347,10 @@ not is kept beside the file, outlined as a warning, until the field is left.
   before it stands a grip, which lifts it as a label lifts what its field holds, and it is as
   wide as its line (@gui-chain).
   #example("gui/form.rs", "the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out")
-- *What has no control of its own yet is typed as JSON:* a map, a pair, an expression that
+- *What has no control of its own is typed as JSON:* a map, a pair, an expression that
   reads as no call, and what the walk does not understand. An expression that reads is drawn
   as its chain (@gui-chain), and a name as it is written.
-  #example("gui/form.rs", "what_has_no_control_of_its_own_yet_is_typed_as_json")
+  #example("gui/form.rs", "what_has_no_control_of_its_own_is_typed_as_json")
 - *The forms of two blocks are pictured,* for the eye.
   #example("gui/form.rs", "the_forms_of_two_blocks_are_pictured")
 
@@ -588,15 +591,15 @@ which file a collect was asked of last and of which frames, so nothing is asked 
 - *While a collect is out, Clear takes no press,* so that it never ends a Run in the middle
   of writing: Stop comes first.
   #example("gui/mode.rs", "while_a_collect_is_out_clear_takes_no_press")
-- *A pipeline that was edited and run is pictured,* for the eye.
-  #example("gui/mode.rs", "a_pipeline_that_was_edited_and_run_is_pictured")
+- *A pipeline that was run is pictured,* for the eye.
+  #example("gui/mode.rs", "a_pipeline_that_was_run_is_pictured")
 
 == The bar <gui-bar>
 
 #snip("../polaroid_gui/src/toolbar.rs", item("view"), item("does"), item("pill"), item("title"))
 #snip("../polaroid_gui/src/toolbar/mode.rs", item("modes"))
 
-The bar is the old editor's: Names and Help at its left, and at
+The bar has Names and Help at its left, and at
 its right the switch of the modes, Clear, the files in one pill (New, Reset, Load and Save),
 and last the sun or the moon. The switch is the toolkit's (@iced-switch): its stops glow green for Live, amber for
 Delay and in the primary colour for Manual, Delay's stop reads its wait and is dragged to set
@@ -622,7 +625,7 @@ it (@iced-scrub), and its end is a button.
   `Help` (@iced) and hands it to the bar and to every card: a button of the bar says the
   sentence of its command (@gui-commands), the three controls of a card, its id, its switch
   and its cross say a sentence written where they are drawn, and the label of a field says what its block's schema says of it (@form). The Help
-  button itself says in two short sentences what Help does, and under them the shortcuts. What is not built yet says nothing.
+  button itself says in two short sentences what Help does, and under them the shortcuts.
   #example("gui/bar.rs", "while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for")
 - *The moon at the end of the bar turns the window dark, and the sun there light again.* The
   button shows the scheme a press gives. The editor holds the scheme, the rings of the cards
@@ -719,8 +722,8 @@ A command is what a person tells the editor to do, and each is one line of one t
 name, its shortcut, and the sentence Help says of it. A button of the bar reads the name and
 says the sentence, a key pressed is matched against the shortcuts, and Help lists them, so
 nothing of a command is written in two places. The menu of the canvas lists the commands of
-the selected cards from the same table (@gui-select). The table holds the commands that are
-built; those of the clipboard come with it.
+the selected cards from the same table (@gui-select). The table holds every command,
+those of the clipboard too.
 
 - *A shortcut is the key of its command, whichever case the key types.* A key and what is
   held with it are written as the table writes a shortcut, and looked up there.
@@ -759,7 +762,8 @@ The sidebar is the pane on the left of the canvas, in the toolkit's split (@iced
 lists what the file names: its expressions, those of them that have a hole as functions, its
 values and its groups. It is read from the file each time it is drawn, so an edit, an undo or
 another file needs nothing done for it; what the sidebar keeps of its own is whether it is
-shown, what is searched for, which entries lie open, and a name or a drag that is not done.
+shown, what is searched for, which entries and plugins lie open, whether the tags are listed, and
+a name, a value or a drag that is not done.
 
 - *The sidebar lists what the file names in four lists, in the order of the file.*
   #example("gui/sidebar.rs", "the_sidebar_lists_what_the_file_names_in_four_lists_in_the_order_of_the_file")
@@ -839,8 +843,8 @@ expression is made when what is shown is made, as a card's is.
   #example("gui/value.rs", "an_open_value_is_a_form_of_what_it_holds_and_what_is_typed_there_is_written")
 - *A new value holds null and becomes what is typed into it as JSON.*
   #example("gui/value.rs", "a_new_value_holds_null_and_becomes_what_is_typed_into_it_as_json")
-- *A value that is a list has a line for each item and a plus that adds one.*
-  #example("gui/value.rs", "a_value_that_is_a_list_has_a_line_for_each_item_and_a_plus_that_adds_one")
+- *A value that is a list has a line for each item.*
+  #example("gui/value.rs", "a_value_that_is_a_list_has_a_line_for_each_item")
 - *An open entry says who uses it, each once:* a node by its id, an expression, a value or a
   group by its name.
   #example("gui/value.rs", "an_open_entry_says_who_uses_it_each_once")
@@ -923,14 +927,14 @@ from. The whole of an entry is none, and a field takes an expression where its s
 Polars' expression. While something is carried, each slot asks the rule of a drop whether it
 would take it, which changes nothing.
 
-- *While something is carried, the cursor shows it and the slots that take it are lit:* each
-  is outlined.
+- *While something is carried, it is pictured, and Escape sends it back unchanged.* The
+  cursor shows it, and each slot that takes it is outlined.
   The one the cursor is on is veiled in the same colour: where several lie in one another, the
   innermost takes the drop.
-  #example("gui/carry.rs", "while_something_is_carried_the_cursor_shows_it_and_the_slots_that_take_it_are_lit")
-- *A name is lifted out of its field by its pill and let go on another.* Let go on the canvas,
-  its chip is laid there and the field keeps it.
-  #example("gui/token.rs", "a_name_is_lifted_out_of_its_field_by_its_pill_and_let_go_on_another")
+  #example("gui/carry.rs", "while_something_is_carried_it_is_pictured_and_escape_sends_it_back_unchanged")
+- *A pill let go on a number changes nothing, and let go on the canvas it lays its chip and
+  stays:* an expression is no value, so the number takes none, and the field keeps the name.
+  #example("gui/token.rs", "a_pill_let_go_on_a_number_changes_nothing_and_on_the_canvas_lays_its_chip_and_stays")
 - *A name in a field is a pill of the name, and the cross of its line takes it out.*
   #example("gui/token.rs", "a_name_in_a_field_is_a_pill_of_the_name_and_the_cross_of_its_line_takes_it_out")
 - *Where a chain starts from nothing, a name of the file is picked for it,* beside the pick of
@@ -1040,8 +1044,8 @@ many carry it.
   #example("gui/tags.rs", "the_tags_of_the_file_are_listed_and_one_named_anew_is_called_so_everywhere")
 - *A tag is not named as another or as nothing.*
   #example("gui/tags.rs", "a_tag_is_not_named_as_another_or_as_nothing")
-- *The dot of a listed tag gives it the next hue, and its cross takes it off everything.*
-  #example("gui/tags.rs", "the_dot_of_a_listed_tag_gives_it_the_next_hue_and_its_cross_takes_it_off_everything")
+- *The dot of a listed tag gives it the next hue, and a tag taken off is on nothing.*
+  #example("gui/tags.rs", "the_dot_of_a_listed_tag_gives_it_the_next_hue_and_a_tag_taken_off_is_on_nothing")
 - *The picker of a card and the list of tags are pictured,* for the eye.
   #example("gui/tags.rs", "the_picker_of_a_card_and_the_list_of_tags_are_pictured")
 
@@ -1078,7 +1082,8 @@ offered (@gui-group).
 The editor keeps which cards are selected, by their keys; the board tells it whenever a
 gesture changes that, and draws a halo around each (@iced). A card that is gone is selected
 no more. The commands of the selected cards are lines of the one table: Delete, Group and
-Ungroup, which the menu lists first while they can be done, and Open or close, Keep and Stop
+Ungroup, which the menu lists after those of the clipboard while they can be done, and Open or
+close, Keep and Stop
 here, which have keys alone. A plain key is a command only while no field has the focus.
 
 - *The cards pressed with Shift are selected, and go along with one of them that is dragged.*
@@ -1094,7 +1099,8 @@ here, which have keys alone. A plain key is a command only while no field has th
 - *The selected cards are opened, kept and stopped together, as the first of them is not:* a
   selection of one kept card and one that is not is let go, and kept at the next press.
   #example("gui/select.rs", "the_selected_cards_are_opened_kept_and_stopped_together_as_the_first_of_them_is_not")
-- *The menu lists the commands of the selected cards first, with their shortcuts.* A right
+- *The menu lists the commands of the selected cards first, with their shortcuts,* after those
+  of the clipboard. A right
   press on a selected card opens it as one on the background does, but on its plate, which
   opens the picker of its tags.
   #example("gui/select.rs", "the_menu_lists_the_commands_of_the_selected_cards_first_with_their_shortcuts")
@@ -1182,9 +1188,11 @@ Which card is on top is the window's own to know, with the canvas and the ticks,
 
 A copy is the selected nodes with the expressions, values and groups they name (@edit), and
 the time the clock read. It is added to the clipboard of the person, which the sidebar lists
-last, the newest first, and which is a file of the user directory, `clipboard.json`, beside
+under what the file names and above the plugins, the newest first, and which is a file of the user
+directory, `clipboard.json`, beside
 the word on the plugins: so what was copied in one file is pasted into another, and in
-another session. The editor reads no clock and no file. The program reads the clock for a
+another session. The editor reads no clock and not the file of the clipboard. The program reads the
+clock for a
 copy and tells the editor with it, reads the file as the window opens, and writes it after
 each message that changes what the clipboard holds; a copy it also hands to the system's
 clipboard, as the text of a file. A file that does not read or cannot be written is said at
@@ -1314,10 +1322,10 @@ for every row of the gallery, so Play and the slider go through the rows in it.
   fit. The cursor lets go where it leaves the figure. Among several panels the gesture is
   reckoned in the nearest, and every panel shows the same part.
   #example("gui/zoom.rs", "a_drag_moves_the_figure_with_the_cursor_along_the_axes_it_was_held_on")
-- *The point nearest the cursor is said under the figure and ringed, none far from all:*
-  one line, within 0.03 of the picture's width, found among the points that came with the
-  picture each time the cursor moves.
-  #example("gui/zoom.rs", "the_point_nearest_the_cursor_is_said_under_the_figure_and_ringed_none_far_from_all")
+- *The point nearest the cursor is said under the figure, and none far from all:* one line,
+  within 0.03 of the picture's width, found among the points that came with the picture each
+  time the cursor moves. The point said is ringed.
+  #example("gui/zoom.rs", "the_point_nearest_the_cursor_is_said_under_the_figure_and_none_far_from_all")
 
 == A note <gui-note>
 
@@ -1356,8 +1364,8 @@ an SVG of outlines, drawn as a figure is (@gui-gallery).
 
 The glass is the round button in the lower right corner of the window, as tall as a pill of
 the bar. It finds cards by what they bear: a tag, or what they are to a Run. A mark that is ticked draws a ring in its colour around every card that bears
-it, as wide as the ring of a status and a little apart from it, outside the ring
-of its status, so the two are read together. What is ticked is the window's own and is not
+it, as wide as the ring of a status and a little outside it, so the two are read together. What is
+ticked is the window's own and is not
 kept in the file. The category of a block is no mark: it says nothing that the name of the
 block on its card does not.
 
@@ -1404,7 +1412,7 @@ word, which is "load"; a loaded one has "unload", which forgets that word.
   #example("gui/plugins.rs", "look_again_opens_the_file_anew_in_new_workers_which_find_its_plugins_anew")
 - *A plugin that waits has "load", one loaded beside the file has "unload", and no other has
   either.* The press tells the program the library and the word.
-  #example("gui/plugins.rs", "a_plugin_that_waits_has_load_and_one_loaded_beside_the_file_has_unload_and_no_other_has_either")
+  #example("gui/plugins.rs", "a_plugin_that_waits_has_load_and_one_loaded_beside_the_file_has_unload")
 
 The editor writes no permission and runs no plugin code. The program writes the word into
 the person's directory with `polaroid_trust` in its `update`, and tells the editor how that
@@ -1457,8 +1465,9 @@ another session.
   #example("gui/log.rs", "a_command_a_mode_and_a_file_are_each_a_line_and_what_else_a_person_does_is_none")
 - *A question is a line that names what is asked, and holds none of the file.*
   #example("gui/log.rs", "a_question_is_a_line_that_names_what_is_asked_and_holds_none_of_the_file")
-- *A check is logged with its count of nodes and the faults of the file.*
-  #example("gui/log.rs", "a_check_is_logged_with_its_count_of_nodes_and_the_faults_of_the_file")
+- *A check is logged with its count of nodes,* and each fault of the file follows on a line
+  of its own.
+  #example("gui/log.rs", "a_check_is_logged_with_its_count_of_nodes")
 - *A Run is logged from its question to each frame it gave, and no row of it.* The question
   names the frames and the writers, and the answer each frame with its count of rows or its
   fault, and why the writers did not write if they did not. The log holds names, counts,
@@ -1489,11 +1498,15 @@ next file. Delay's wait is a subscription that sleeps on a thread of its own, be
 each file waited for. A key that no widget took for itself is looked up in the table of the
 commands (@gui-commands), and Fit, which is a matter of the board alone, is done here. The
 program reads the clock, which no other part of the window does: it names the log of a
-session (@gui-log) and says when each line of it is written. The program asks the editor for the title of the window (@gui-files).
+session (@gui-log) and says when each line of it is written, says when a copy was made
+(@gui-clipboard), and tells the editor how long the window has been open (@gui-modes). The program
+asks the editor for the title of the window (@gui-files).
 On Windows the window draws with DirectX 12, since an old driver makes Vulkan flicker there;
 elsewhere iced picks. The variable `ICED_BACKEND` names another renderer, and `WGPU_BACKEND`
 another graphics API, as for any program of iced.
-The command line starts it as `polaroid gui <file>` (@cli).
+The command line starts it as `polaroid gui [<file>]`, or as `polaroid` alone (@cli). With no
+file the window opens on a new file with no place, which its first Save names; with a file that is
+not there yet, on a new file that its first Save writes there.
 
 - *A worker that is lost is said at the foot of the window, and the cards stay.* A worker is
   lost where it cannot be started, where an answer of it does not read, and where its answers

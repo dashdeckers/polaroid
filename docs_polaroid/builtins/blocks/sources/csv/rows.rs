@@ -10,7 +10,7 @@ use crate::core_tests::blocks::Scratch;
 use crate::{Result, numbers_or_nulls};
 
 #[test]
-fn the_fields_of_rows_left_out_read_as_before_and_as_python_does() -> Result {
+fn the_fields_of_rows_left_out_read_as_their_defaults_written_out() -> Result {
     let scratch = Scratch::new();
     let path = csv(&scratch, "cases.csv", "a,b\n1,x\n2,y\n")?;
     let defaults = json!({

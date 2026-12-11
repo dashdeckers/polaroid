@@ -66,8 +66,7 @@ fn utils_sample_keeps_n_rows_of_each_group_alike_in_groups_of_one_length() -> Re
 }
 
 #[test]
-fn utils_sample_without_by_picks_the_rows_the_old_block_picked_without_over_in_both_engines()
--> Result {
+fn utils_sample_without_by_picks_the_rows_of_one_shuffle_of_the_frame_in_both_engines() -> Result {
     let frame = df!("a" => (0..1000i64).collect::<Vec<_>>())?;
     for (n, seed) in [
         (1 as IdxSize, 0),
@@ -82,13 +81,13 @@ fn utils_sample_without_by_picks_the_rows_the_old_block_picked_without_over_in_b
             json!({ "n": n, "seed": seed }),
             "frame",
         )?;
-        let old = frame
+        let plain = frame
             .clone()
             .lazy()
             .filter(shuffled(seed).lt(lit(n)));
         for engine in ENGINES {
             assert!(
-                collected(old.clone(), engine)?.equals(&sampled),
+                collected(plain.clone(), engine)?.equals(&sampled),
                 "{n} {seed} {engine:?}"
             );
         }
@@ -97,13 +96,13 @@ fn utils_sample_without_by_picks_the_rows_the_old_block_picked_without_over_in_b
 }
 
 #[test]
-fn utils_sample_with_by_is_the_old_blocks_expression() -> Result {
+fn utils_sample_with_by_is_a_shuffle_over_by_cut_at_n() -> Result {
     let with = json!({ "by": [{ "Column": "g" }], "n": 2, "seed": 7 });
     let pipeline = used("utils.sample", grouped(), with)?;
-    let old = shuffled(7)
+    let plain = shuffled(7)
         .over([col("g")])?
         .lt(lit(2 as IdxSize));
-    assert_eq!(predicate(&pipeline, "kept")?, old);
+    assert_eq!(predicate(&pipeline, "kept")?, plain);
     Ok(())
 }
 

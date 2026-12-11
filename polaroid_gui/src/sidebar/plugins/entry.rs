@@ -123,7 +123,7 @@ pub(super) fn entry<'a>(
             ),
             listed(
                 "groups",
-                "Each is a block in the menu of the canvas, under the name of its plugin.",
+                "Each is in the Groups list of the canvas's menu, by a name that begins with its plugin's.",
                 groups,
             ),
         ]

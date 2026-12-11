@@ -227,7 +227,7 @@ fn the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out() -> Re
 }
 
 #[test]
-fn what_has_no_control_of_its_own_yet_is_typed_as_json() -> Result {
+fn what_has_no_control_of_its_own_is_typed_as_json() -> Result {
     let (mut editor, _) = laid_open("drop", json!({ "columns": [5] }))?;
     after(&mut editor, |simulator| {
         simulator.click("5")?;

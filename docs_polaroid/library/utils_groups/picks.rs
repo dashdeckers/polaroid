@@ -100,11 +100,11 @@ fn utils_pick_marks_the_rows_of_its_value_and_keeps_every_row() -> Result {
         marks([false, false, true])
     );
     let pipeline = used("utils.pick", four(), json!({ "column": "s", "value": "y" }))?;
-    let old = col("s")
+    let plain = col("s")
         .cast(DataType::String)
         .eq(lit("y"))
         .alias("picked");
-    assert_eq!(predicate(&pipeline, "marked")?, old);
+    assert_eq!(predicate(&pipeline, "marked")?, plain);
     Ok(())
 }
 

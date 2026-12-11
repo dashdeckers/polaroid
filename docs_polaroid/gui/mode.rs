@@ -232,7 +232,7 @@ fn while_a_collect_is_out_clear_takes_no_press() -> Result {
 }
 
 #[test]
-fn a_pipeline_that_was_edited_and_run_is_pictured() -> Result {
+fn a_pipeline_that_was_run_is_pictured() -> Result {
     let parts = json!({
         "part": ["bolt", "nut", "washer", "pin", "clip", "ring", "stud"],
         "mass": [12.5, 3.1, 0.8, 2.2, 1.4, 0.6, 9.9],

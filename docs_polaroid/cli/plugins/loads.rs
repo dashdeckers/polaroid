@@ -29,7 +29,6 @@ fn loader(
     Ok(said)
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn no_command_loads_a_plugin_beside_the_file_that_is_not_allowed_and_check_loads_the_users_own()
 -> Result {

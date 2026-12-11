@@ -15,32 +15,27 @@ rule, said in the paragraph before it.
   standard as the core. ]
 
 #note(kind: "Read this first")[
-  The pictures show the shape polaroid is meant to have. Its crates that check, run and draw are
-  built, and so are the editor's crates that need no window: `polaroid_session` (@session),
-  `polaroid_edit` but for drops (@edit), `polaroid_form` (@form), `polaroid_chain` (@chain) and
-  `polaroid_work` (@work). Of the window's two, the toolkit `polaroid_iced` is being built, its
-  theme, its board and its table first (@iced), and so is `polaroid_gui`, with what a file shows
-  first (@gui). Today the
-  core's modules `id`, `fault`, `document`, `schema`, `kernels`, `names`, `block`, `registry`,
-  `pipeline` and `check` are built, with every step of `check` from the file to the columns, and a
-  pipeline builds the plans of the frames asked. The crate `polaroid_run` is built too: it runs a
-  checked pipeline into its output directory. The crate `polaroid_builtins` is built: its scans and
-  `table`, its blocks of expressions, of two frames, of order and rows, of columns and of windows,
-  `pivot`, `note`, the blocks that write a CSV or a Parquet file or a file for each row, and the
-  methods of an expression (@builtins). The crate `polaroid_utils` is built: it has all seven
-  kernels of polars-list-utils 2.0.0, and it is also a library that Polars loads as a plugin and
-  that describes itself, through the crate `polaroid_plugin`, which is built too. So is the crate
-  `polaroid_library`, which finds such plugins, decides which load, loads them, calls their kernels
-  and gives the core the table of them that a pipeline file calls, and so is `polaroid_trust`,
-  which knows the user directory, the plugins directories of a pipeline file and the libraries a
-  person allowed. The
-  command line, the program `polaroid`, is built: it checks and runs pipeline files, hands an output
-  directory over, and lists and allows plugins (@cli). The editor is the same program,
-  opened as `polaroid gui <file>`, and is not built. The crate `polaroid_plot` is built: its block `plot` adds a
-  column of pictures (@plot). Everything else is drawn as planned, and so is a program of its own, a
-  person's program with more blocks. One thing is not decided at all: which frames a plot card draws from. It
-  is drawn dotted. No crate of the editor draws a plot: a card shows the picture the runner drew. Every picture takes what is built from one list in `docs_polaroid/figures.typ`, so a piece
-  changes its look in every picture at once when it lands. ]
+  Every crate in the pictures is built. The core's modules `id`, `fault`, `document`, `schema`,
+  `kernels`, `names`, `block`, `registry`, `pipeline` and `check` are built, with every step of
+  `check` from the file to the columns, and a pipeline builds the plans of the frames asked.
+  `polaroid_run` runs a checked pipeline into its output directory. `polaroid_builtins` has its
+  scans, `read_excel` and `table`, its blocks of expressions, of two frames, of order and rows, of
+  columns and of windows, `pivot`, `note`, the blocks that write a CSV or a Parquet file or a file
+  for each row, and the methods of an expression (@builtins). `polaroid_utils` has seven
+  kernels over list columns, and is also a library that Polars loads as a plugin and that
+  describes itself, through `polaroid_plugin`. `polaroid_library` finds such plugins, decides which
+  load, loads them, calls their kernels and gives the core the table of them that a pipeline file
+  calls, and `polaroid_trust` knows the user directory, the plugins directories of a pipeline file
+  and the libraries a person allowed. `polaroid_plot` has the block `plot`, which adds a column of
+  pictures (@plot). The editor's crates are built: `polaroid_session` (@session), `polaroid_edit`
+  (@edit), `polaroid_form` (@form), `polaroid_chain` (@chain), `polaroid_work` (@work), the toolkit
+  `polaroid_iced` (@iced) and the window `polaroid_gui` (@gui). The program `polaroid` checks and
+  runs pipeline files, hands an output directory over, lists and allows plugins (@cli), and opens
+  the editor, as `polaroid gui [<file>]` or as `polaroid` alone. One thing is planned and not
+  built: a program of its own, a person's program with more blocks, drawn dashed. No crate of the
+  editor uses `polaroid_plot`: a plot card shows the picture a worker drew with the block `plot`
+  that the program handed it. Every picture takes the state of each piece from one list in
+  `docs_polaroid/figures.typ`, so a piece changes its look in every picture at once. ]
 
 #legend
 
@@ -53,21 +48,21 @@ the core, `polaroid_trust`, which has the rules by which a program lets a plugin
 knows neither, and nor do the editor's widgets in `polaroid_iced`. `polaroid_library`, which
 finds and loads plugins, uses the core to read group files and to hand it the table of kernels,
 and `polaroid_trust` to decide which plugins of a pipeline file load.
-The command line and the editor are one program, `polaroid`: `polaroid gui <file>` opens the
-window, and each worker of a window is the same program started again. It is decided, and not built, that it becomes a thin `main` over a function that takes a
-person's own blocks. Of the editor's crates those with no window are built:
-`polaroid_session` keeps frames between edits (@session), `polaroid_edit` has the edits of a
-document (@edit), `polaroid_form` walks a schema and a value into the fields of a form (@form),
-`polaroid_chain` reads an expression as its calls (@chain), and `polaroid_work` answers what a
-window asks of a pipeline, from a child process (@work). `polaroid_iced` is the window's
-toolkit, which knows of iced alone (@iced). `polaroid_gui` is being built (@gui): the window,
-the cards, and the program; there is no crate for cards. The picture does not show the form,
-the chain and the worker yet; the worker stands between the
-editor and the session, the runner and the plugins. The arrows show what each crate uses besides
-the core. *A crate uses only what
-it points at*: the session knows the runner, and the editor knows its widgets, edits, the
-session, the runner and the plugins; the built-in blocks and the plots reach it through the
-program `polaroid`, which hands them in.
+The command line and the editor are one program, `polaroid`: `polaroid gui [<file>]`, or
+`polaroid` alone, opens the window, and each worker of a window is the same program started
+again. It is decided, and not built, that it becomes a thin `main` over a function that takes a
+person's own blocks. The editor's crates are these: `polaroid_session` keeps frames between
+edits (@session), `polaroid_edit` has the edits of a document (@edit), `polaroid_form` walks a
+schema and a value into the fields of a form (@form), `polaroid_chain` reads an expression as its
+calls (@chain), `polaroid_work` answers what a window asks of a pipeline, from a child process
+(@work), `polaroid_iced` is the window's toolkit, which knows of iced and of Zink's fonts and
+nothing of pipelines (@iced), and `polaroid_gui` is the window, the cards and the program around
+them (@gui); there is no crate for cards. The arrows show what each crate uses besides the core;
+an arrow is left out where others lead to the same crate. *A crate uses only what its arrows lead
+to*: the session knows the runner; the worker knows the
+session, the runner, the plugins and trust; the editor knows its widgets, the edits, the forms,
+the chains, the worker, trust and the methods of the built-ins. The built-in blocks and the plots
+reach a worker through the program `polaroid`, which hands them in.
 
 #figured(crates)
 
@@ -85,10 +80,10 @@ running is a crate of its own, `polaroid_run`.
 Each concern of polaroid has one home. The core knows the file, names, checking and plans.
 `polaroid_run` runs: it owns the output directory, creates every target itself, collects each
 level of kept frames and then the rest in one call, and moves the results into the output
-directory when the whole run succeeded. What lasts between two calls, the kept frames between
-edits and a worker that can end a running collect, is the session's: the kept frames are built
-(@session), the worker is planned. *The
-core checks and gives plans, and it never runs.* A `?` marks a concern whose home is not decided.
+directory when the whole run succeeded. What lasts between two calls is the worker's: a window's
+worker is a child process (@work) that holds the session, which keeps the kept frames between
+edits (@session), and the window ends that process to stop a running collect. *The core checks
+and gives plans, and it never runs.*
 
 #block(breakable: false, {
   who-knows-what
@@ -101,7 +96,7 @@ The trees below are read from the files themselves. The list of files comes from
 of `lib.rs` and `main.rs` and from the `#include` and `#import` lines of the handbook, and the
 line beside each file is its own first line. *A file says what it is for in its first line*: a
 file without one stops the handbook from compiling, so the trees cannot drift from the code. The
-list of trees is the one part written by hand: a crate's tree is added when the crate lands.
+list of trees is the one part written by hand.
 
 #tree("../polaroid_core/src/", modules("../polaroid_core/src/", "lib.rs"))
 #tree("../polaroid_run/src/", modules("../polaroid_run/src/", "lib.rs"))
@@ -129,13 +124,17 @@ session, which shares the core's and the runner's test blocks, those in `docs_po
 `docs_polaroid/form/`, `docs_polaroid/chain/`, `docs_polaroid/work/`, `docs_polaroid/iced/` and `docs_polaroid/gui/` one each of the editor's crates, and
 those in `docs_polaroid/cli/` one of the command line, which runs the binary itself.
 `docs_polaroid/work/worker.rs` is no test but the program the tests of a child process start. `docs_polaroid/plugin/panicking.rs`,
-`docs_polaroid/plugin/another_polars.rs` and `docs_polaroid/plugin/no_rows.rs` are no tests but small kernel libraries
-that those tests load, and `docs_polaroid/plugin/queries.rs` has what the tests of utils and of the library
+`docs_polaroid/plugin/another_polars.rs`, `docs_polaroid/plugin/no_rows.rs`,
+`docs_polaroid/plugin/aborting.rs` and `docs_polaroid/plugin/lying.rs` are no tests but small
+kernel libraries that those tests load, and `docs_polaroid/plugin/queries.rs` has what the tests of
+utils and of the library
 share: the built libraries, a frame, and both engines. The handbook shows the tests as its examples.
 
 The drawing crates, Zink, are in the same workspace: twelve crates `zink_*` at its top, with their
 tests, their examples and a handbook of their own in `docs_zink/`. `polaroid_plot`
-is the only crate of polaroid's that uses them.
+uses `zink_spec` for its block, `polaroid_gui` uses `zink_svg` and `zink_text` to set the Typst of
+a note, and `polaroid_iced` uses `zink_fonts`, so that a window and its pictures are set in the
+same faces.
 
 *Everything runs from the top of the repository.* `cargo test --workspace` runs every test binary,
 and `cargo test --workspace --test core keep` runs the binary of the core and its tests whose

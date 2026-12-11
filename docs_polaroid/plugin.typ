@@ -8,8 +8,7 @@ runs: an expression plugin, in Polars' words. Its file is a loadable library (`.
 `.dylib`) that exports a few symbols with C signatures, and nothing of it is Python. py-polars
 loads the same file with `register_plugin_function`, and polaroid loads it through
 `polaroid_library` (@library). The crate `polaroid_utils` is one: its kernels are a Rust library
-for polaroid and, from the same crate, a library for Polars. The Python wrapper of
-polars-list-utils 2.0.0 must change before it can load it (@kernel-library).
+for polaroid and, from the same crate, a library for Polars (@kernel-library).
 
 The crate `polaroid_plugin` is the helper of every kernel library. It has the trait of a kernel
 and the boundary to Polars, written once: reading the input columns, reading the kwargs, calling
@@ -218,7 +217,7 @@ and one library serves py-polars and polaroid. `serde-pickle` reads them into th
   #example("utils/plugin/kwargs.rs", "kwargs_that_python_pickles_are_read_as_the_same_kernel_and_an_int_as_a_float")
 - *A caller sends each Python object once.* `serde-pickle` cannot read an object that the pickle
   refers to twice when it has a string, a tuple or a list inside, and the kwargs are refused with
-  "recursive structure found"; the 2.0.0 wrapper builds each range afresh for this reason.
+  "recursive structure found".
   #example("utils/plugin/kwargs.rs", "an_object_that_python_pickles_twice_is_refused_since_serde_pickle_cannot_read_it")
 
 == Flags <plugin-flags>
@@ -327,16 +326,17 @@ it is built against the crate that the released program was built with:
 
 ```toml
 polaroid_plugin = "0.2.0"
+polars = { version = "=0.55.2", default-features = false }
 ```
 
-It depends also on `polars` with the features its kernels need, on `serde` with `derive`, and
-on `schemars`, whose `JsonSchema` every kernel derives beside `Deserialize`. It
+It depends also on `polars` 0.55.2, pinned with `=`, with the features its kernels need, on
+`serde` with `derive`, and on `schemars`, whose `JsonSchema` every kernel derives beside
+`Deserialize`. It
 implements `Library` once and exports `describe` with two forwarders, as `utils` does. `cargo
 build --release` writes the library into `target/release`, as `lib<crate>.so` on Linux,
 `lib<crate>.dylib` on macOS and `<crate>.dll` on Windows. The debug library of `polaroid_utils` is
 about 84 MB, almost all of it Polars' code, since the dev profile builds dependencies without
-debug information; a release build with fat LTO and `strip` is much smaller, but it builds
-Polars a second time, so it has not been measured here.
+debug information; the release library, built with fat LTO and `strip`, is about 31 MB.
 
 - *A library is built with the Polars that loads it,* pinned with `=`: for py-polars, the Rust
   Polars that the py-polars release was built from. The ABI's version says nothing about how Arrow
@@ -373,8 +373,6 @@ A library built again has other bytes, and asks again until it is allowed again.
 #example("cli/plugins/written.rs", "a_library_put_beside_a_pipeline_file_is_listed_allowed_and_called_by_a_run")
 #example("cli/plugins.rs", "a_replaced_library_is_not_allowed_until_it_is_allowed_again")
 
-The Python wrapper of polars-list-utils 2.0.0 cannot load `polaroid_utils` yet: it calls
-`prepare_agg_lists`, which this library does not have, and it flags every kernel elementwise. To
-load it, the wrapper calls `agg_lists` itself, with `returns_scalar=True` alone; `strict` of
-`agg_lists` is checked by the kernel now; every other kernel stays `is_elementwise=True`. Its
-other differences for a Python user are listed at the end of @utils.
+A caller from Python registers `agg_lists` with `returns_scalar=True` alone, and every other
+kernel of `polaroid_utils` with `is_elementwise=True`. What else a caller must give is listed at
+the end of @utils.

@@ -3,6 +3,7 @@
 mod allowing;
 mod groups;
 mod listed;
+#[cfg(target_os = "linux")]
 mod loads;
 mod taken;
 mod written;

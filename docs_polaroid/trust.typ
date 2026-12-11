@@ -8,7 +8,7 @@ A plugin is native code, and its kernels run at every check of a file that calls
 which wait for a person: it knows the user directory, the plugins directories of a pipeline file
 in their order, and the libraries a person allowed. `polaroid_library`'s `plugins` applies them,
 for the command line and the editor alike (@library-plugins). The crate uses neither Polars nor
-the core, so the command line and later the editor share its rules, and its tests build in
+the core, so the command line and the editor share its rules, and its tests build in
 seconds. It reads nothing of the process: the
 caller reads the variable, the home directory and the program's directory, and hands them in, so no
 test sets a variable of its own process or touches the real home directory.
@@ -41,7 +41,8 @@ One word for each thing:
 == The plugins directories
 
 - *The plugins directories are `plugins` beside the pipeline file, then the user directory's,
-  then the program's,* the directory of the executable, where `utils` is to ship. They are handed to
+  then the program's,* the directory of the executable, where a release ships `utils`. They are
+  handed to
   `find` in that order, so the first to have a name wins it (@library). Without a pipeline file
   there are the last two. A pipeline file given by its bare name has the empty directory, and
   its `plugins` is found in the working directory.
@@ -135,7 +136,8 @@ Allowing is one call: it takes the lock of `allowed.lock` in the user directory,
 == Forgetting
 
 Forgetting takes a library's permission back, and is the editor's, for a plugin a person unloads
-(@cli). It is one call: it reads `allowed.json`, and where the library's real path has an entry
+(@gui-plugins). It is one call: it reads `allowed.json`, and where the library's real path has an
+entry
 it takes the lock of allowing, reads again, takes the entry out and saves as allowing does. It
 returns that real path, or none when the library was not allowed, also when another program took
 the entry out before the lock was taken, and then it writes nothing.

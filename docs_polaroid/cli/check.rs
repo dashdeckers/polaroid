@@ -1,5 +1,6 @@
 //! `check`: faults and the columns of every frame as JSON, each fault as a line, and the status.
 
+#[cfg(target_os = "linux")]
 mod disk;
 mod groups;
 

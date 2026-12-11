@@ -130,8 +130,7 @@ fn look_again_opens_the_file_anew_in_new_workers_which_find_its_plugins_anew() -
 }
 
 #[test]
-fn a_plugin_that_waits_has_load_and_one_loaded_beside_the_file_has_unload_and_no_other_has_either()
--> Result {
+fn a_plugin_that_waits_has_load_and_one_loaded_beside_the_file_has_unload() -> Result {
     let mut editor = found(&[])?;
     for (word, plugin, is_allowed) in [
         ("load", "utils", true),

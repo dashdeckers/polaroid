@@ -132,7 +132,7 @@ A `note` makes no frame, so it has none.
 
 These are not every block a pipeline file can name: the core adds `input` and `output` to every
 registry (@core), the binary adds `plot` (@plot), and a plugin adds its groups, such as
-`utils.sample` (@utils, "Groups").
+`utils.sample` (@utils, "Groups: five steps written with the built-ins").
 
 == Blocks with no input <builtins-sources>
 
@@ -233,8 +233,8 @@ the crate `polars-async`.
   and an `Int64` to `Float64`, exact only below $2^53$; a date and a text to the text. Two
   types with none in common, a list and a number, are a fault at stage `Columns`.
   #example("builtins/blocks/sources/each_file.rs", "each_file_stacks_files_by_name_with_nulls_where_a_file_lacks_a_column", "each_file_casts_a_column_of_two_types_to_a_type_of_both_which_may_change_its_meaning")
-- *Under `each_file` hive is on, unless the node says `"enabled": false`,* as the old block read
-  it: every `key=value` directory of a file's path as written gives a column, which is null for a
+- *Under `each_file` hive is on, unless the node says `"enabled": false`:*
+  every `key=value` directory of a file's path as written gives a column, which is null for a
   file whose path has none, so `year=2024/trips` gives `year` and `day`, and a plain scan of that
   directory `day` alone. Each file is scanned with hive off, and Polars' own hive parser reads
   the part of its path as written, with `hive.schema` and `try_parse_dates`.
@@ -269,7 +269,7 @@ the crate `polars-async`.
 `slice` and `with_row_index`; the policies of missing, extra and cast columns are what
 `each_file` is for; the cloud options have no use, since a block reads local files only; `cache`,
 `rechunk` and the prefix of hidden files keep Polars' defaults. `include_file_paths`, a column of
-each row's file, is open.
+each row's file, is not offered.
 
 #{
   set par(justify: false)
@@ -368,7 +368,7 @@ the text as that type, as Python's `schema_overrides` does.
 - *`raise_if_empty` off reads an empty file as a frame of no columns,* where on, as it is if left
   out, the file is a fault at stage `Columns`. A column that a later node names is then a fault
   there.
-  #example("builtins/blocks/sources/csv/rows.rs", "raise_if_empty_off_reads_an_empty_file_as_a_frame_of_no_columns", "the_fields_of_rows_left_out_read_as_before_and_as_python_does")
+  #example("builtins/blocks/sources/csv/rows.rs", "raise_if_empty_off_reads_an_empty_file_as_a_frame_of_no_columns", "the_fields_of_rows_left_out_read_as_their_defaults_written_out")
 
 *A pipeline cannot set the rest of Polars' CSV args:* `new_columns` and Python's
 `with_column_names` (the block `rename`), `n_rows` and the row index with its offset (`slice`,
@@ -476,10 +476,10 @@ of a sheet, and the node is not streamed, though the nodes after it are. A later
   first sheet is read when no `sheet_name` is given.
   #example("builtins/blocks/sources/excel.rs", "no_sheet_name_reads_the_first_sheet", "a_sheet_the_workbook_lacks_is_refused_at_sheet_name_and_a_missing_file_at_path")
 - *Only `.xlsx`, `.xlsm` and `.xlsb` are read, in any case of the extension;* `.xls` and `.ods`
-  are refused at `/path` for now, since calamine reads their header only with every row of the
+  are refused at `/path`, since calamine reads their header only with every row of the
   sheet. The block opens a workbook as the kind its extension names and never tries each kind,
   so no other file is read whole at the check.
-  #example("builtins/blocks/sources/excel.rs", "an_xls_or_an_ods_workbook_is_refused_at_path_for_now_whatever_the_case_of_its_extension")
+  #example("builtins/blocks/sources/excel.rs", "an_xls_or_an_ods_workbook_is_refused_at_path_whatever_the_case_of_its_extension")
 - *A whole number reads `3` wherever it stands, also from a cell that stores it as a float,* so
   an id joins with the same id read from a CSV file; a whole float below $2^63$ is an integer, as
   Python's engine makes a whole float column `Int64`. A fraction reads as Polars writes it, `3.25`.
@@ -581,13 +581,13 @@ expression is wrong with the columns, and the check finds it.
 `join`, `concat` and `concat_horizontal` read two frames, and each takes Polars' own options
 type whole, in `Filled` (below): a node writes only the fields it changes, or no options at all.
 
-*A block has a fixed number of inputs,* so these take exactly two frames, as the old blocks did.
+*A block has a fixed number of inputs,* so these take exactly two frames.
 Python's `concat` takes a list of any length; here three frames are two `concat` nodes, the
 second stacking a frame onto the first one's. A node with an input that is not wired is
 incomplete, not faulty, as every node is.
 
 - *`join` joins the `left` frame to the `right` frame where the keys match.* `left_on` and
-  `right_on` are lists of expressions, matched by place, as in the old block; Python's `on`, for
+  `right_on` are lists of expressions, matched by place; Python's `on`, for
   the same keys on both sides, is not an arg, so a pipeline file writes the keys on both sides.
   `options` is Polars' `JoinArgs`: `how`, with every join this build of Polars has (`Inner`, `Left`,
   `Right`, `Full`, `Semi`, `Anti`, `Cross`, `AsOf`), `suffix`, `validation`, `coalesce`,
@@ -619,9 +619,9 @@ incomplete, not faulty, as every node is.
   \`join\`" (@builtins-windows). Groups each sorted but not sorted overall pass unchanged; empty
   lists of groups are no groups, and Polars checks the keys itself. *Within groups the filter
   costs more:* Polars has no streaming step for it, so each side passes an in-memory step, a
-  filter after the join on a left column no longer reaches the left frame's scan, and the join
+  filter after the join on a left column does not reach the left frame's scan, and the join
   took 47.8 ms where it took 22.6 ms over a million sorted rows. Without the filter each side was
-  already whole in memory, in Polars' in-memory join or in the sort that ordered it; the new step
+  already whole in memory, in Polars' in-memory join or in the sort that ordered it; this step
   has it once more, so at worst a side is in memory twice (read from the physical plans, not
   measured). `check_sortedness: false` takes the filter out for input known to be sorted, and then nothing is
   checked, as the file says.
@@ -746,11 +746,10 @@ Each is one call to Polars.
   `length=None`.
   #example("builtins/blocks/slices.rs", "slice_keeps_rows_from_an_offset_and_a_negative_offset_counts_from_the_end", "slice_with_no_length_keeps_every_row_from_the_offset_on")
 
-The old blocks wrote these args otherwise: `sort`'s `descending` was one flag beside `by`, and
-`unique`'s `subset` a list of names of its own. Both are now inside `options`, and an old
-file is refused at the field that moved, as is Python's `reverse` of `top_k`.
+*An option written beside `options` is refused at its own field:* `sort`'s `descending` and
+`unique`'s `subset` are inside `options`, and so is what Python calls `reverse` of `top_k`.
 
-#example("builtins/blocks.rs", "an_old_file_of_sort_unique_or_top_k_is_refused_at_the_field_that_moved")
+#example("builtins/blocks.rs", "sort_unique_and_top_k_refuse_a_field_written_outside_options_at_that_field")
 
 #{
   set par(justify: false)
@@ -850,10 +849,10 @@ list,* with Polars' text.
   caught at the check as a fault of the node at stage `Panic`; Python panics on them too.
   #example("builtins/blocks/shapes.rs", "unpivot_of_columns_with_no_common_type_is_a_panic_of_polars_caught_at_the_check")
 
-The old blocks wrote a list of columns as texts, `["a"]`, which is now refused at the first
-text; `rename`'s `mapping` names columns by text, as before, and reads as it did.
+*A list of columns written as texts, `["a"]`, is refused at the first text,* since a column is
+an expression; `rename`'s `mapping` alone names columns by text.
 
-#example("builtins/blocks.rs", "an_old_file_of_the_column_blocks_is_refused_at_each_column_written_as_text")
+#example("builtins/blocks.rs", "the_column_blocks_refuse_a_column_written_as_text_at_its_place_and_rename_takes_text")
 
 #{
   set par(justify: false)
@@ -944,7 +943,7 @@ default is one step for each, which Polars refuses on a column of datetimes.
 
 *The ends of a window are `closed`:* `"Left"`, `"Right"`, `"Both"` or `"None"`, Python's name and
 Polars' values. *Left out, `rolling` takes `Right`, so a row's own value is in its window,* as in
-Python and the old block; Polars' Rust default is `Left`, which leaves it out and would change
+Python; Polars' Rust default is `Left`, which leaves it out and would change
 every sum without a word. `group_by_dynamic` takes `Left`, a window's start in it and its end
 not, as Python and Rust both do. Each default is written out in the block, not read from Polars,
 so an upgrade cannot move it, and has its row in the table of defaults (@builtins-python).
@@ -982,10 +981,9 @@ rows pass with their order unchanged, and a `sort` before the block keeps a run 
 #example("builtins/blocks/unchecked.rs", "a_sorted_index_passes_polaroids_filter_with_its_rows_and_their_order_unchanged")
 #example("builtins/blocks/unchecked.rs", "with_keys_polars_stops_on_an_index_unsorted_in_a_key_and_passes_one_sorted_in_each", "a_null_in_the_index_of_a_window_block_stops_the_run_with_polars_text")
 
-An old file wrote `index_column` as a name, `"t"`; it is now an expression, and the old text is
-refused there.
+*`index_column` is an expression,* and a name written as text, `"t"`, is refused there.
 
-#example("builtins/blocks.rs", "an_old_file_of_a_window_block_is_refused_at_its_index_column_written_as_text")
+#example("builtins/blocks.rs", "a_window_block_refuses_an_index_column_written_as_text")
 
 #{
   set par(justify: false)
@@ -1015,8 +1013,8 @@ of `on_columns`, filled from the columns of `values`, with a row for each value 
 
 *`on_columns` is required, since a check reads no rows:* the columns a pivot makes are the values
 of `on`, which only the rows hold. Polars' lazy pivot takes them as an argument for that reason,
-and so does Python's lazy pivot; Python's eager `DataFrame.pivot` reads the rows first. An editor
-that holds the rows can fill the list.
+and so does Python's lazy pivot; Python's eager `DataFrame.pivot` reads the rows first. The
+window does not fill the list: it is written in the file.
 
 - *A column of each value of `on_columns`, in their order; rows of other values are left out.*
   An empty list makes the columns of `index` alone, as in Python.
@@ -1084,10 +1082,10 @@ that holds the rows can fill the list.
   #example("builtins/blocks/pivot.rs", "on_is_one_column_so_an_expression_is_refused_at_on_and_two_columns_fail_the_check")
 
 The defaults are Python's, written in the block, each with its row in the table of defaults:
-`maintain_order` off, `separator` `_`, `column_naming` `Auto`. An old file wrote `on` as a name and
-`aggregate_function` as a name; both are refused at their field.
+`maintain_order` off, `separator` `_`, `column_naming` `Auto`. An `on` written as text and an
+`aggregate_function` given by name are refused, each at its field.
 
-#example("builtins/blocks.rs", "an_old_file_of_pivot_is_refused_at_on_written_as_text_and_at_a_named_aggregate")
+#example("builtins/blocks.rs", "pivot_refuses_on_written_as_text_and_an_aggregate_function_given_by_name")
 
 #{
   set par(justify: false)
@@ -1203,7 +1201,8 @@ Python's `sink_csv` and `sink_parquet` are these two nodes; the options keep Pol
 
 `write_files` is polaroid's own block, and Python has no counterpart: *it writes a file for each
 row into a directory of its own,* such as the picture a plot made. `directory` is its target, a
-relative path inside the output directory, refused by the check as every target is (@core).
+relative path inside the output directory; the check refuses one that is not, as for every target
+(@core).
 `name` is the path of each file inside that directory without its extension, as text, `/`
 between its directories; `content` is its bytes or its text; and `extension` its extension, with
 or without its dot. Each is a Polars expression, so a name made of parts is `concat_str` or
@@ -1274,8 +1273,9 @@ rows, one at a time: at most one file is open.
 `pl.col("a").list.contains("x")` is the node Polars' `.list().contains(..)` makes. The table of
 methods is data with a lookup both ways: a method makes the node of a new call on a receiver, and
 a node finds the one method it is a call of. It is a view over the JSON a file stores, and never
-stored itself. It is the ground under the editor of expressions, which writes and reads the text of
-a chain; that text is the editor's, and is not here.
+stored itself. It is the ground under the chains of the window: the crate `polaroid_chain` reads
+an expression as its calls against this table and writes it on one line (@chain), and the window
+draws it (@gui).
 
 #snip("../polaroid_builtins/src/methods.rs", item("Method", body: false), item("Arg", body: false), item("Methods", body: false))
 
@@ -1366,8 +1366,8 @@ same table from each name and the schema of its kwargs.
 - *A kernel's call is read by its name.*
   #example("builtins/methods/kernels.rs", "a_kernel_call_is_read_by_its_name_whatever_its_inputs_and_kwargs")
 
-*A method says what Polars says of it.* The table of that is the old editor's, moved here as
-it was: a row for each method Python has under its name, with the first paragraph of its
+*A method says what Polars says of it.* The table of that has
+a row for each method Python has under its name, with the first paragraph of its
 docstring at py-polars' tag `rs-0.55.2` and a sentence for each of its parameters. It is not
 edited by hand, and its lines are as long as what they hold. A row is found by namespace, name
 and whether it is of the function or of the method; a kernel has none, whatever its name.
@@ -1383,8 +1383,8 @@ and whether it is of the function or of the method; a kernel has none, whatever 
   #example("builtins/methods/docs.rs", "a_kernel_and_what_python_names_otherwise_say_nothing")
   #example("builtins/methods/kernels.rs", "the_built_in_methods_are_the_same_whatever_kernels_are_added")
 
-*Not here:* the text of a chain, short or long, the help text of a method, and typing a call are
-the editor's, and come with it.
+*Not here:* the text of a chain is the crate `polaroid_chain`'s (@chain), and the window shows what
+Polars says of a method and lets a person pick a call (@gui).
 
 #note(kind: "Polars 0.55.2")[
   An upgrade of Polars goes through the table in steps. A method renamed or with other arguments
@@ -1515,8 +1515,8 @@ there, and nothing is turned.
 - *A character is read as Polars' byte.*
   #example("builtins/characters.rs", "a_character_is_written_as_a_text_of_one_ascii_character_and_read_as_polars_byte")
 - *A number, `null`, or a text that is not exactly one ASCII character, is refused at the
-  options:* a byte above 127 would make a CSV file that is not UTF-8 text, as Python and the old
-  block knew. A number is refused at every place, inside a variant too.
+  options:* a byte above 127 would make a CSV file that is not UTF-8 text. A number is refused at
+  every place, inside a variant too.
   #example("builtins/characters.rs", "a_character_written_as_a_number_or_as_any_other_text_is_refused")
   #example("builtins/characters.rs", "a_number_at_a_character_of_scan_csv_is_refused_also_in_a_comments_single")
 - *A character where Polars reads `null` may be `null`, and the schema shows a text or `null`

@@ -161,18 +161,6 @@ fn a_field_that_is_not_known_is_refused_in_the_file_in_a_node_and_in_a_group() {
 }
 
 #[test]
-fn a_file_with_an_old_name_of_keep_is_refused_as_an_unknown_field() {
-    let path = temporary();
-    for old in ["outputs", "collect"] {
-        let file = format!(r#"{{ "polars": "0.55.2", "nodes": [], "{old}": ["a/frame"] }}"#);
-        let why = format!(
-            "unknown field `{old}`, expected one of `polars`, `directory`, `nodes`, `keep`, `expressions`, `values`, `groups`, `ui`"
-        );
-        assert_eq!(load(&path, &file), refused(&path, 1, 44, &why));
-    }
-}
-
-#[test]
 fn a_group_keeps_its_defaults_in_their_order_and_writes_none_when_empty() {
     let group = |defaults: Value| json!({ "defaults": defaults, "nodes": [] });
     let file = |groups: Value| json!({ "polars": VERSION, "nodes": [], "groups": groups });

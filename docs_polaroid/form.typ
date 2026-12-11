@@ -5,8 +5,9 @@
 
 The crate `polaroid_form` is how the editor knows what to draw for a value: one walk over a
 JSON Schema and the value under it gives the lines of a form as plain data. It has no window and
-does no Polars work, so each of its rules is a test of values. This chapter grows with the crate;
-it has the walk, what a block's own marks and the data add to it, and the numbers.
+does no Polars work, so each of its rules is a test of values. The chapter has
+the walk, several kinds, grids and pairs, a block's own marks and the data, where a fault is said,
+the numbers, and where anything may stand.
 
 #snip("../polaroid_form/src/lib.rs", part("pub use"))
 
@@ -110,7 +111,8 @@ brings a control, and nothing here knows a block.
 
 Some marks ask about the data: which columns an input has, what a column holds. The walk is told
 that as `Facts`, and decides nothing by itself: the columns come from a check, the values and
-the least and most of a column from a run. A mark whose facts are not known yet changes nothing.
+the least and most of a column from a small query of the worker beside a collect (@work). A mark
+whose facts are not known yet changes nothing.
 
 - *Until the data is known, every mark leaves the control its schema gives:* a column is typed,
   a pick of values is a list, bounds from the data are none. A mark that points at a field that

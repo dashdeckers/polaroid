@@ -74,7 +74,8 @@ fn a_node_of_an_unknown_block_is_faulty_and_the_rest_is_checked() -> Result<()> 
 }
 
 #[test]
-fn a_node_whose_group_is_gone_keeps_its_wire_and_its_place() -> Result<()> {
+fn a_node_whose_block_is_neither_a_block_nor_a_group_is_faulty_and_keeps_its_wire_and_its_place()
+-> Result<()> {
     let pipeline = checked(json!({ "nodes": [
         node("a", "scan", json!([])),
         node("gone", "removed", json!(["a/frame"])),

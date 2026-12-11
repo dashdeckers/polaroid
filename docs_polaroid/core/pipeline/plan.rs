@@ -85,7 +85,7 @@ fn plans_are_built_when_asked_from_the_plans_of_what_they_read() -> Result {
 }
 
 #[test]
-fn a_pipeline_given_more_args_of_a_node_reads_its_block_again_and_nothing_else() -> Result {
+fn a_pipeline_given_more_args_of_a_node_reads_its_block_again_and_is_left_as_it_was() -> Result {
     let some = node("some", "filter", json!(["in/frame"]));
     let pipeline = checked(json!({ "nodes": [rows("in"), some] }))?;
     let more = |args: Value| {

@@ -7,7 +7,8 @@ The crate `polaroid_session` is the editor's memory of rows. It keeps the rows o
 file names in `keep`, the one kind of keeping (@core, "Kept frames"), from one preview to the
 next, while nothing they were computed from changed. So an edit costs only what lies below the
 nearest kept frame that is still current. It uses the core and the runner, and nothing of the
-window: it has no thread, no worker and no Run yet.
+window. It has no thread of its own: the worker of a window holds one session in its child process
+(@work).
 
 #snip("../polaroid_session/src/lib.rs", item("Session"), item("preview", body: false), item("kept", body: false), item("clear", body: false), item("size", body: false))
 
@@ -21,13 +22,13 @@ That costs one collect per frame, and only after a failure; a kept frame that fa
 again for each frame asked below it, since the runner does not say which level failed. The kept frames
 of the levels that passed before the fault stay, since their records were taken as for any
 collect, and a level that failed keeps nothing. The second answer says whether Polars ran any of
-the collects whose levels or frames came back without sharing, which the editor says under its
-toolbar as `polaroid run` logs it; a collect that failed tells nothing. Losing the session, by
+the collects whose levels or frames came back without sharing, which `polaroid run` logs and
+the editor does not show; a collect that failed tells nothing. Losing the session, by
 `clear` or a new one, costs time and never a wrong answer. A frame asked twice is answered twice
 and collected once.
 
 *Columns left out.* `preview` takes, by frame as the pipeline names it, names of columns that the
-runner's `collect_with` leaves out (@run): an open plot card asks its frame without `plot`, so
+runner's `collect_with` leaves out (@run): the window asks the frame of a plot without `plot`, so
 Polars draws no picture for it; a caller that leaves nothing out gives an empty map. A kept frame
 that is asked less a column is not kept by that preview, as the runner collects it (@run): it is
 computed with the rest, so ticking a plot draws no picture, and what reads it below is planned
@@ -75,7 +76,8 @@ loops is not guarded against. The contents are never read.
   kept frame computes only below it; an edit above computes it again.
   #example("session/preview.rs", "a_second_preview_with_no_edit_computes_nothing_above_its_kept_frames", "an_edit_below_a_kept_frame_computes_only_below_it", "an_edit_above_a_kept_frame_computes_it_again")
 - *A frame both kept and asked is answered from its rows with no collect,* as the same
-  `DataFrame`, whose buffers the window shares.
+  `DataFrame`, whose buffers the worker's reader shares while it answers pages to the window
+  (@work).
   #example("session/preview.rs", "a_frame_both_kept_and_asked_is_answered_from_its_rows_with_no_collect")
 - *Only the frames the file keeps are kept.* A frame asked and not kept is collected again at every
   preview, from the kept rows above it; a frame taken out of `keep` is dropped, and computed again
@@ -100,8 +102,9 @@ loops is not guarded against. The contents are never read.
   plans from them itself: the writers of a Run, and the small queries that tell a form what a
   column holds (@work).
   #example("session/preview.rs", "kept_gives_the_rows_of_each_kept_frame_as_the_newest_preview_left_them")
-- *`clear` drops every kept frame, and `size` sums what Polars estimates of each,* for the Clear
-  button. Two kept frames that share buffers may be counted twice.
+- *`clear` drops every kept frame, and `size` sums what Polars estimates of each:* the worker
+  clears when it opens a file's plugins anew, and the window shows the size beside Clear. Two kept
+  frames that share buffers may be counted twice.
   #example("session/preview.rs", "clear_drops_every_kept_frame", "size_is_the_sum_of_what_polars_estimates", "a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not")
 - *Each thing a kept frame's rows could go stale behind makes it not current:* a file changed,
   replaced by one of the same size, touched, or written just now; a node above changed and changed
@@ -123,10 +126,11 @@ directory of 500 small files, took about 1.0 ms, nearly all of it the stamp, and
 them about 1.1 ms; over a CSV of 100,000 rows with a kept heavy step, a preview after an edit
 below the step took about 0.5 ms with the session and 38 ms without.
 
-*What it does not see, and does not do yet.*
+*What it does not see, and what it leaves to others.*
 - A block's code under the same name and with the same columns, such as a plugin replaced while
   an editor runs: an editor must clear the session when its plugins change.
 - A file a block reads and does not name in `reads`; and, off Unix only, a file rewritten in place
   with the same size and the same modified time more than two seconds after its last change.
-- No thread or worker, no Run through the session, no Cancel, no stops, no `locate` from kept
-  rows; the window does not use it yet.
+- Stopping a collect: the window ends the worker's process, and every kept frame goes with it.
+  Stopped nodes are the window's too: it asks no frame of one. `locate` does not use the
+  session's rows.

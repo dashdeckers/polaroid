@@ -71,7 +71,8 @@ fn pairs(inner: &DataType) -> Result<[Series; 4]> {
 }
 
 #[test]
-fn each_float_operator_gives_the_rows_of_2_0_0_and_of_polars_in_either_float_dtype() -> Result {
+fn each_float_operator_gives_the_rows_written_out_and_those_of_polars_in_either_float_dtype()
+-> Result {
     for inner in [
         DataType::Float64,
         DataType::Float32,

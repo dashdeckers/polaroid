@@ -42,7 +42,7 @@ of @plugin. Nothing loads by itself.
 
 - *Finding runs no code of a plugin.* It lists the plugins directories, applies the rules below,
   and reads each library's export table from its file with the crate `object`, which only reads
-  the file. So `polaroid plugins` can list a plugin it found without loading it, as the editor will,
+  the file. So `polaroid plugins` can list a plugin it found without loading it, as the editor does,
   and a plugin beside a pipeline file that someone sent runs nothing until a person allows it
   (@cli-plugins).
 - *Loading runs the library.* It reads the export table again, since the file may have changed

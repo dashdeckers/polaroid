@@ -2,7 +2,7 @@
 #import "lib.typ": *
 #import "@preview/fletcher:0.5.8": diagram, edge, node
 
-// The state of each piece; a piece not listed is planned. Update it when a piece lands.
+// The state of each piece; a piece not listed is planned.
 #let state = (
   polaroid: "built",
   polaroid_core: "built",
@@ -17,9 +17,11 @@
   sessions: "built",
   child: "built",
   polaroid_work: "built",
-  polaroid_edit: "building",
-  polaroid_iced: "building",
-  polaroid_gui: "building",
+  polaroid_edit: "built",
+  polaroid_form: "built",
+  polaroid_chain: "built",
+  polaroid_iced: "built",
+  polaroid_gui: "built",
   id: "built",
   fault: "built",
   document: "built",
@@ -40,14 +42,11 @@
   "pipeline/walk": "built",
   "polaroid/cli": "built",
   methods: "built",
-  "plot-frames": "open",
 )
 
 // The stroke, fill and text colour of each state a piece can be in.
 #let looks = (
   built: (0.8pt + accent, accent.lighten(86%), ink),
-  building: ((paint: accent, thickness: 0.8pt, dash: "dashed"), accent.lighten(94%), ink),
-  open: ((paint: faint, thickness: 0.8pt, dash: "dotted"), white, faint),
   planned: ((paint: faint, thickness: 0.6pt, dash: "dashed"), white, faint),
 )
 
@@ -82,9 +81,7 @@
   let entry(now, words) = swatch(none, now: now) + h(3pt) + text(fill: faint, words)
   align(center, stack(dir: ltr, spacing: 12pt,
     entry("built", [built]),
-    entry("building", [being built]),
     entry("planned", [planned]),
-    entry("open", [planned, and not decided]),
   ))
 }
 
@@ -105,38 +102,45 @@
   ..args,
 )
 
-// The crates, and what each uses besides the core, which nearly all of them use.
+// The crates, and what each uses besides the core, which nearly all of them use; an arrow is left
+// out where the crate it would point at is reached along another already.
 #let crates = drawing(
-  spacing: (5mm, 9mm),
-  piece((3.5, 0), "polaroid", named(`polaroid`, [the command line and \ the editor, one program]), name: <bin>),
-  piece((0.5, 1), "polaroid_gui", named(`polaroid_gui`, [the editor: window, \ canvas, cards]), name: <gui>),
-  piece((2, 1), "polaroid_plot", named(`polaroid_plot`, [the block `plot`, over \ Zink's plot spec]), name: <plot>),
-  piece((3, 1), "polaroid_builtins", named(`polaroid_builtins`, [the built-in blocks \ and methods]), name: <blocks>),
-  piece((4.5, 1), "polaroid_trust", named(`polaroid_trust`, [the user directory, \ plugins directories, \ the libraries allowed]), name: <trust>),
-  piece((0, 2), "polaroid_iced", named(`polaroid_iced`, [widgets of iced: \ theme, board, table]), name: <iced>),
-  piece((1, 2), "polaroid_edit", named(`polaroid_edit`, [edits of \ a document]), name: <edit>),
-  piece((2, 2), "polaroid_session", named(`polaroid_session`, [kept frames \ between edits]), name: <session>),
-  piece((3, 2), "polaroid_run", named(`polaroid_run`, [running: the output \ directory, kept frames]), name: <runner>),
-  piece((4.5, 2), "polaroid_library", named(`polaroid_library`, [finds plugins, decides \ which load, calls kernels]), name: <library>),
-  piece((1.5, 3), "polaroid_core", named(`polaroid_core`, [`check(document, registry, kernels, pipeline_directory)`; every crate \ above uses it but `polaroid_iced`, `polaroid_trust` and `polaroid_utils`]),
-    enclose: ((0, 3), (3, 3)), name: <core>),
-  piece((4.5, 3), "polaroid_plugin", named(`polaroid_plugin`, [`Kernel`, `Library`, and the \ boundary Polars calls them through]), name: <plugin>),
-  piece((4.5, 4), "polaroid_utils", named(`polaroid_utils`, [kernels over list \ columns, for Polars]), name: <utils>),
-  edge(<utils>, <plugin>, "-|>"),
-  edge(<library>, <plugin>, "-|>"),
+  spacing: (4mm, 8mm),
+  piece((3, 0), "polaroid", named(`polaroid`, [the command line and \ the editor, one program]), name: <bin>),
+  piece((2, 1), "polaroid_gui", named(`polaroid_gui`, [the editor: window, \ canvas, cards]), name: <gui>),
+  piece((4, 1), "polaroid_plot", named(`polaroid_plot`, [the block `plot`, over \ Zink's plot spec]), name: <plot>),
+  piece((0, 2), "polaroid_chain", named(`polaroid_chain`, [an expression \ as its calls]), name: <chain>),
+  piece((1, 2), "polaroid_iced", named(`polaroid_iced`, [widgets of iced: \ theme, board, table]), name: <iced>),
+  piece((2, 2), "polaroid_edit", named(`polaroid_edit`, [edits of \ a document]), name: <edit>),
+  piece((3, 2), "polaroid_form", named(`polaroid_form`, [a form as data, \ from a schema]), name: <form>),
+  piece((4, 2), "polaroid_work", named(`polaroid_work`, [a worker of a window, \ in a child process]), name: <work>),
+  piece((0, 3), "polaroid_builtins", named(`polaroid_builtins`, [the built-in blocks \ and methods]), name: <blocks>),
+  piece((2, 3), "polaroid_utils", named(`polaroid_utils`, [kernels over list \ columns, for Polars]), name: <utils>),
+  piece((3, 3), "polaroid_library", named(`polaroid_library`, [finds plugins, decides \ which load, calls kernels]), name: <library>),
+  piece((4, 3), "polaroid_session", named(`polaroid_session`, [kept frames \ between edits]), name: <session>),
+  piece((2, 4), "polaroid_plugin", named(`polaroid_plugin`, [`Kernel`, `Library`, and \ the boundary Polars \ calls them through]), name: <plugin>),
+  piece((3, 4), "polaroid_trust", named(`polaroid_trust`, [the user directory, \ plugins directories, \ the libraries allowed]), name: <trust>),
+  piece((4, 4), "polaroid_run", named(`polaroid_run`, [running: the output \ directory, kept frames]), name: <runner>),
+  // the words are placed, so their width does not push the columns apart
+  piece((2, 5), "polaroid_core", block(width: 20mm, height: 9mm, place(center + horizon, box(width: 120mm,
+    named(`polaroid_core`, [`check(document, registry, kernels, pipeline_directory)`; every crate
+    above uses it \ but `polaroid_iced`, `polaroid_trust`, `polaroid_plugin` and
+    `polaroid_utils`])))),
+    enclose: ((0, 5), (4, 5)), name: <core>),
   edge(<bin>, <gui>, "-|>"),
   edge(<bin>, <plot>, "-|>"),
-  edge(<bin>, <blocks>, "-|>"),
-  edge(<bin>, <trust>, "-|>"),
-  edge(<bin>, (3.75, 0.5), (3.75, 2), <runner>, "-|>"),
-  edge(<bin>, (3.75, 0.5), (3.75, 2), <library>, "-|>"),
   edge(<gui>, <iced>, "-|>"),
   edge(<gui>, <edit>, "-|>"),
-  edge(<gui>, <session>, "-|>"),
-  edge(<gui>, (0.5, 1.5), (3, 1.5), <runner>, "-|>"),
-  edge(<gui>, (0.5, 1.5), (4.5, 1.5), <library>, "-|>"),
+  edge(<gui>, <form>, "-|>"),
+  edge(<gui>, <chain>, "-|>"),
+  edge(<gui>, <work>, "-|>"),
+  edge(<chain>, <blocks>, "-|>"),
+  edge(<work>, <session>, "-|>"),
+  edge(<work>, <library>, "-|>"),
   edge(<session>, <runner>, "-|>"),
-  edge(<library>, <trust>, "-|>", shift: -6mm),
+  edge(<library>, <trust>, "-|>"),
+  edge(<library>, <plugin>, "-|>"),
+  edge(<utils>, <plugin>, "-|>"),
 )
 
 // The modules of the core in order; each uses only those above it.
@@ -412,7 +416,7 @@
   ([the blocks themselves], ("polaroid_builtins", "polaroid_plot"), "polaroid_builtins"),
   ([kept frames between edits, while nothing above them changed], ("polaroid_session",), "sessions"),
   ([a worker process that can end a running collect], ("polaroid_work",), "child"),
-  ([the frames a plot card draws from], ("polaroid_session", "polaroid_gui"), "plot-frames"),
+  ([one picture of a plot, drawn from the kept rows above it], ("polaroid_work", "polaroid_gui"), "child"),
   ([the block `plot`, over Zink's plot spec], ("polaroid_plot",), "polaroid_plot"),
   ([edits of a document], ("polaroid_edit",), "polaroid_edit"),
   ([the widgets: theme, board, table], ("polaroid_iced",), "polaroid_iced"),
@@ -515,7 +519,7 @@
   piece((0, 1.7), "polaroid_edit", named([an edit], [rename, wire, group, paste]), name: <edit>),
   piece((1.3, 0.5), "check", named(`check`, [after every edit]), name: <check>),
   piece((2.6, 0), "polaroid_gui", named([faults, columns], [on the cards]), name: <shown>),
-  piece((2.6, 1), "sessions", named([the session], [kept frames, the runner]), name: <runner>),
+  piece((2.6, 1), "sessions", named([the worker], [its session, the runner]), name: <runner>),
   piece((3.9, 1), "polaroid_gui", named([frames], [on the cards]), name: <frames>),
   edge(<doc>, <edit>, "-|>", bend: 30deg),
   edge(<edit>, <doc>, "-|>", bend: 30deg, text(size: 7pt)[a new document], label-side: left),

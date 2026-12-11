@@ -139,7 +139,7 @@ fn a_drag_moves_the_figure_with_the_cursor_along_the_axes_it_was_held_on() -> Re
 }
 
 #[test]
-fn the_point_nearest_the_cursor_is_said_under_the_figure_and_ringed_none_far_from_all() -> Result {
+fn the_point_nearest_the_cursor_is_said_under_the_figure_and_none_far_from_all() -> Result {
     let (mut editor, mut worker) = run()?;
     let said = hover(&editor, &mut worker)?;
     let (x, y, words) = said

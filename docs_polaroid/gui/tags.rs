@@ -233,7 +233,7 @@ fn a_tag_is_not_named_as_another_or_as_nothing() -> Result {
 }
 
 #[test]
-fn the_dot_of_a_listed_tag_gives_it_the_next_hue_and_its_cross_takes_it_off_everything() -> Result {
+fn the_dot_of_a_listed_tag_gives_it_the_next_hue_and_a_tag_taken_off_is_on_nothing() -> Result {
     let mut editor = tagged()?;
     let hot = line(&editor, "hot")?;
     press(&mut editor, &[(24.0, hot)]);

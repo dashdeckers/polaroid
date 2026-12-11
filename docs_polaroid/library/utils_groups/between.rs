@@ -33,8 +33,8 @@ fn utils_between_keeps_the_rows_within_its_bounds_closed_at_both_ends_unless_tol
     open["closed"] = json!("None");
     assert_eq!(kept(open)?, [3]);
     let pipeline = used("utils.between", five(), bounds(json!(2), json!(4)))?;
-    let old = col("a").is_between(lit(2.0), lit(4.0), ClosedInterval::Both);
-    assert_eq!(predicate(&pipeline, "kept")?, old);
+    let plain = col("a").is_between(lit(2.0), lit(4.0), ClosedInterval::Both);
+    assert_eq!(predicate(&pipeline, "kept")?, plain);
     Ok(())
 }
 

@@ -77,7 +77,7 @@ fn a_new_value_holds_null_and_becomes_what_is_typed_into_it_as_json() -> Result 
 }
 
 #[test]
-fn a_value_that_is_a_list_has_a_line_for_each_item_and_a_plus_that_adds_one() -> Result {
+fn a_value_that_is_a_list_has_a_line_for_each_item() -> Result {
     let mut editor = listed()?;
     let sized = sidebar::Message::Edit(List::Values.put(&"most".into(), Some(json!([4, 5]))));
     tell(&mut editor, sized);

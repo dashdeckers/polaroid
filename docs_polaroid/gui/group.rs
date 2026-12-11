@@ -110,7 +110,7 @@ fn run(
 }
 
 #[test]
-fn a_plate_bears_a_box_on_a_line_until_it_holds_a_figure() -> Result {
+fn a_plate_without_a_figure_bears_a_box_on_a_line() -> Result {
     let (editor, _) = opened(file(json!({})))?;
     let icon = &editor.shown().cards[0].icon;
     assert_eq!((icon.boxes.len(), icon.lines.len()), (1, 1));

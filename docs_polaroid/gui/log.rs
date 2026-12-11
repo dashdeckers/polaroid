@@ -201,7 +201,7 @@ fn a_question_is_a_line_that_names_what_is_asked_and_holds_none_of_the_file() ->
 }
 
 #[test]
-fn a_check_is_logged_with_its_count_of_nodes_and_the_faults_of_the_file() -> Result {
+fn a_check_is_logged_with_its_count_of_nodes() -> Result {
     let (mut editor, asks) = Editor::open(crate::document(file())?, None, Vec::new());
     let mut worker = polaroid_work::Worker::new(polaroid_builtins::blocks(), Err("no".to_owned()));
     let mut lines = Vec::new();

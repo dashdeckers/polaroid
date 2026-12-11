@@ -44,7 +44,7 @@ fn where_a_chain_starts_from_nothing_a_name_of_the_file_is_picked_for_it() -> Re
 }
 
 #[test]
-fn a_name_is_lifted_out_of_its_field_by_its_pill_and_let_go_on_another() -> Result {
+fn a_pill_let_go_on_a_number_changes_nothing_and_on_the_canvas_lays_its_chip_and_stays() -> Result {
     let (mut editor, _) = opened(file())?;
     let (wide, n) = (seen(&editor, "@wide")?, seen(&editor, "2")?);
     carried(&mut editor, wide, n)?;

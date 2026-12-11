@@ -8,7 +8,7 @@ polaroid is a program that edits and runs data pipelines built on [Polars](https
 
 AI was used heavily throughout this project. The level of human review and vetting increases towards the core. While the plotting library Zink is well tested and benchmarked, the code was never reviewed by a human. On the other side, `polaroid_core` was carefully and meticulously vetted by me personally. Over time, the goal is to bring the entire codebase up to the same standard as the core.
 
-Everything below is for release `0.2.0`, which is for Polars `0.55.2`. The full reference is `polaroid-handbook.pdf` on the release page.
+Everything below is for release `0.2.0`, which is for Polars `0.55.2`. The full reference is `polaroid-handbook.pdf`, in every archive and on the release page.
 
 ## Install: the visual editor
 
@@ -144,7 +144,7 @@ The program also links the editor's crates, which a worker never starts.
 | Crate | Does | Main dependencies |
 |---|---|---|
 | `zink_spec` | the plot spec: figures drawn from the rows of a Polars frame | `polars`, `schemars`, `strum` |
-| `zink_figure` | panels, marks, axes, legends, layout | `typst`, `kurbo`, `peniko` |
+| `zink_figure` | panels, marks, axes, legends, layout | `kurbo`, `peniko`, `ttf-parser` |
 | `zink_list` | the drawing list every backend renders | `kurbo`, `peniko`, `ttf-parser` |
 | `zink_text` | text and math, laid out by Typst | `typst`, `typst-layout` |
 | `zink_d3` | d3's scales, ticks, shapes, formats, time, colour | `jiff` |

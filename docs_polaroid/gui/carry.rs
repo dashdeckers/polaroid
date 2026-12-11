@@ -105,7 +105,7 @@ fn a_chip_let_go_on_a_field_is_used_there_and_what_was_typed_lies_beside_the_car
 }
 
 #[test]
-fn while_something_is_carried_the_cursor_shows_it_and_the_slots_that_take_it_are_lit() -> Result {
+fn while_something_is_carried_it_is_pictured_and_escape_sends_it_back_unchanged() -> Result {
     let (mut editor, _) = opened(file())?;
     let (most, n) = (middle(&editor, "most"), seen(&editor, "2")?);
     lifted(&mut editor, most, n)?;

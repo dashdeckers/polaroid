@@ -6,7 +6,8 @@
 The crate `polaroid_edit` is how the editor changes a pipeline file. Every change is an *edit*, a
 value of one enum, and one function makes it on a copy of the document: the file after it, or a
 sentence that says why it cannot be made. It uses the core's `Document` and nothing of a window,
-and it does no Polars work, so each of its rules is a test of values. The editor is not built yet; this chapter grows with the crate, one kind of edit at a time.
+and it does no Polars work, so each of its rules is a test of values. The window
+(@gui) makes every change of a file through it.
 
 #snip("../polaroid_edit/src/lib.rs", part("pub use"))
 
@@ -345,7 +346,8 @@ it back by carrying what the rail gives to where the hole stands.
 #snip("../polaroid_edit/src/drop/kept.rs", item("Kept"), item("keep"), item("own"), item("whole"))
 
 An entry without a name is an expression or a value as any other, listed in `ui.unnamed`: the
-sidebar does not list it, and it goes once nothing names or places it (@edit).
+sidebar does not list it, and it goes once nothing names or places it (see
+"What an edit takes along" above).
 
 - *Two entries that one drop makes have a name each.*
   #example("edit/lift.rs", "two_entries_that_one_drop_makes_have_a_name_each")

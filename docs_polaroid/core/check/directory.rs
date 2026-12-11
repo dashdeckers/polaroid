@@ -102,7 +102,8 @@ fn a_refused_file_does_not_look_at_its_output_directory() -> Result<()> {
 }
 
 #[test]
-fn a_source_in_the_named_output_directory_is_compared_and_one_in_out_no_longer_is() -> Result<()> {
+fn a_source_in_the_named_output_directory_is_compared_and_one_in_out_or_above_it_is_not()
+-> Result<()> {
     let nodes = json!([
         scan("named", "Results/Day/rows.csv"),
         scan("out", "out/rows.csv"),

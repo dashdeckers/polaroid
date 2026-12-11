@@ -6,8 +6,9 @@
 The crate `polaroid_run` runs a checked pipeline. It is the only code that writes, replaces or
 deletes what a pipeline writes, and it promises three things.
 
-- *polaroid creates, replaces and deletes files only inside one output directory that it owns,* and
-  never touches anything outside it, nor anything inside it that is no target of the run.
+- *A run creates, replaces and deletes files only inside one output directory that polaroid owns,*
+  and never touches anything outside it, nor anything inside it but its targets and polaroid's own
+  `.polaroid_run`.
 - *A failed run in swap mode, the default, leaves the output directory as it was. In direct mode it
   leaves the targets it had begun missing or cut short,* and every other file as it was.
 - *This holds against accidents and mistakes:* a link or a file in the way, a hard link at a
@@ -39,10 +40,12 @@ directories in the temporary directory and remove them after.
 
 `Output` is the output directory, by its real path. It is opened with the directory and the pipeline
 file, and the answer is an `Output` or a fault at stage `Output` that says why in plain words.
-*Every fault about the output directory that names no node is of stage `Output`:* a directory
-refused or not named, `.polaroid_run` or its `new` that cannot be made, the lock another run
-holds, old targets in `.polaroid_run/old`, and an `old` that cannot be deleted after a finished
-swap. So a fault of stage `Run` with no node is always Polars failing while it ran the plans.
+*Every fault of the runner about the output directory is of stage `Output`:* a directory
+refused, a pipeline that names none, `.polaroid_run` or its `new` that cannot be made, the lock or
+the log another run holds, old targets in `.polaroid_run/old`, and an `old` that cannot be deleted
+after a finished swap. A directory the file names wrongly is a fault of the file, of stage `File`,
+and `named` returns it. So a fault of stage `Run` with no node is always Polars failing: while it
+told the columns of a plan before the door opened, or while it ran the plans.
 
 #snip(
   "../polaroid_run/src/output.rs",
@@ -77,10 +80,12 @@ swap. So a fault of stage `Run` with no node is always Polars failing while it r
   that do not exist yet added as given. So `plant/sub/..` is the pipeline's directory, and so is a
   link to it.
   #example("run/output.rs", "directories_are_compared_by_their_real_paths")
-- *A directory that has a directory `.polaroid_run` is polaroid's.* `.polaroid_run` has the file `lock`, the
-  `log` of a run of the command line, and, during a run, the directories `new` and `old`, and no target may
-  be inside it. A `.polaroid_run` that
-  is a link or a file is refused, by `open` and by a run.
+- *A directory that has a directory `.polaroid_run` is polaroid's.* `.polaroid_run` has the file
+  `lock`, and
+  the file `log`, which the command line writes and the editor's Run holds as a lock. It has the
+  directory `logs` of the editor's sessions (@gui-log), and, during a swap run, the directories
+  `new` and `old`. No target may be inside it. A `.polaroid_run` that is a link or a file is
+  refused, by `open` and by a run.
   #example("run/output.rs", "a_directory_with_a_polaroid_run_directory_is_polaroids")
 - *A directory that does not exist or is empty is taken:* it is made if need be, and gets
   `.polaroid_run`. Only the directory itself is made: one whose parent does not exist is refused. A
@@ -102,7 +107,8 @@ swap. So a fault of stage `Run` with no node is always Polars failing while it r
 
 == One way to every path
 
-Every path under the output directory, of a target, of `.polaroid_run`, of its lock, its log and of
+Every path the runner makes under the output directory, of a target, of `.polaroid_run`, of its
+lock, its log and of
 `new` and `old`, is made by one function, `way`, from a list of plain names: none is empty, `.` or `..`,
 and none has a `/` or `\`. It looks at each directory on the way before anything is created or moved
 there, and notes the directories it makes, so a swap that fails can remove them again.
@@ -117,10 +123,10 @@ there, and notes the directories it makes, so a swap that fails can remove them 
 - *A target's names are those of the core's `relative`, as written,* split at `/` and at `\`. So
   `pics\a.png` makes the directory `pics` on every platform.
   #example("run/door.rs", "a_backslash_in_a_target_makes_a_directory_on_every_platform")
-- *The run takes three rules from the check and checks the rest itself.* A `Pipeline` comes only
-  from `check`, which has already refused a target's wrong names, a target inside `.polaroid_run`,
-  two targets where one is the other or inside it; the run checks the path to each target, the links
-  on it, and the real paths of the files read.
+- *The run takes two rules from the check and checks the rest itself.* `check` has already
+  refused a target inside `.polaroid_run`, and two targets where one is the other or inside it;
+  the run checks each target's names again, the path to it, the links on it, and the real paths of
+  the files read.
   #example("run/door.rs", "a_target_inside_polaroids_own_directory_is_refused_by_the_check_and_never_runs")
 
 == One run at a time
@@ -141,16 +147,19 @@ there, and notes the directories it makes, so a swap that fails can remove them 
 
 == The log
 
-`Output::log` opens `.polaroid_run/log` for the command line, which writes there what a run did.
-It is opened by the same function as the lock, for writing, so it has the same refusals and the
-same words. *Every error of `log` stops the command:* another run that holds the log, a link or a
+`Output::log` opens `.polaroid_run/log`. The command line writes there what a run did. The
+editor's Run holds it as a lock against another run and writes nothing in it, so it empties the
+log of the last run of the command line (@work). It is opened by the same function as the lock,
+for writing, so it has the same refusals and the same words. *Every error of `log` stops the
+command or the Run:* another run that holds the log, a link or a
 directory at it, and a log that cannot be opened or emptied are all one `Fault` of stage `Output`.
 
 #snip("../polaroid_run/src/output.rs", item("log", body: false))
 
 - *The log is made anew by each run, and a second log is refused while one is open.* It is locked
   with `File::try_lock` and emptied only once the lock is taken, so a second run of the command
-  line into the same directory is refused, "another run is writing into `/data/out`", before it can
+  line or of the editor into the same directory is refused,
+  "another run is writing into `/data/out`", before it can
   empty the first run's log.
   #example("run/door/lock.rs", "the_log_is_made_anew_and_a_second_log_is_refused_while_one_is_open")
 - *The log's lock is not the run's,* so a run goes on while another process has its log locked.
@@ -292,14 +301,14 @@ swap mode (@cli). `collect` is for frames alone, as a preview asks: it takes no 
 and no lock, and touches nothing on disk. It collects the kept frames above its frames as a run
 does, then its frames with `checked`, the step each level of kept frames is collected with.
 `collect_with` is to `collect` what `run_with` is to `run`, with the same two answers, so a caller
-learns in the same way from both whether Polars shared; the editor's session uses it. It also
-takes, by frame as the pipeline names it, names of columns to leave out of a frame asked:
+learns in the same way from both whether Polars shared; the editor's session uses it, and
+`collect`, `locate` and `run` drop it. It also takes, by frame as the pipeline names it, names of
+columns to leave out of a frame asked:
 `checked` drops them by name, so Polars never computes them, and checks what comes back against
 the rest of the check's columns. A name the frame lacks is ignored, since a disabled plot hands
 its input on, and each name is taken as written, never as a pattern. Kept frames
 are always collected whole, and a kept frame asked loses only the columns of its answer. It is an
 argument and not a third function, so that one path leads from `collect` to `checked`.
-`collect` and `locate` drop that answer, as `run` does.
 
 #snip("../polaroid_run/src/run.rs", item("run_with"), item("collect"), item("collect_with"), item("checked"))
 
@@ -320,7 +329,7 @@ that can be known is known:
   resolves a plan is caught, a fault at stage `Panic`. Each level of kept frames and `collect` go
   through the same step.
 + The door opens: it takes the lock, checks the way to every target with nothing made, refuses an
-  `old` that is not empty, and makes `new` anew.
+  `old` that is not empty, removes a `new` left by an earlier run, and in swap mode makes it anew.
 + `kept` collects the levels of kept frames above the frames wanted and the writers' frames,
   below the kept rows given, one level after another, and keeps their rows. When there is no
   level, the plans of the step before are the ones collected; when there is one, `plans` asks
@@ -394,7 +403,7 @@ that can be known is known:
   stage `Panic`. A fault of polaroid's own file work names the node whose target it was.
   #example("run/run.rs", "an_error_or_panic_of_polars_names_no_node_and_a_fault_of_a_target_names_its_writer")
 - *A failed run in swap mode leaves every old target byte for byte, and nothing in `.polaroid_run` but
-  the lock, and the log if the command line opened one,*
+  the lock, and the log if the command line opened one,* and the editor's `logs`,
   whether it failed in the collect or in a `write`, within the limits said at the top.
   #example("run/run/failed.rs", "a_swap_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target")
 - *A failed run in direct mode leaves what it wrote:* a sink's target was created before the
@@ -495,13 +504,16 @@ node. A caller who wants to know asks `locate` afterwards, with the same frames 
 
 - *`locate` collects, one node at a time in the pipeline's order, the frames of the nodes above
   what was asked, and returns the fault of the first node that fails alone,* with Polars' text.
-  Each frame of a node with several outputs is tried. It collects through the same function as
+  Each frame of a node that is asked or read above is tried, also where the node has several
+  outputs. It collects through the same function as
   `run`, so the optimizer's panic is met the same way.
   #example("run/locate.rs", "locate_names_the_first_node_that_fails_alone")
   #example("run/locate.rs", "locate_returns_the_first_of_several_failing_nodes_and_writes_nothing")
 - *`locate` writes nothing, and keeps no rows but those of kept frames:* each other frame runs to
-  its end into `sink_batches` with a callback that drops every batch. A frame of a sink's node is
-  collected, not sunk, and no `write` is called. It does not open the output directory.
+  its end into `sink_batches` with a callback that drops every batch. The frame of a sink's node
+  runs
+  as any other, is not sunk into its file, and no `write` is called. It does not open the output
+  directory.
 - *`locate` collects the kept frames it passes, as a run does:* a kept frame is collected at its
   node's turn by `checked`, as a run collects a level, and its rows are kept until `locate`
   returns. Each node is planned at its turn with `plans_with` on the rows kept so far, so nothing

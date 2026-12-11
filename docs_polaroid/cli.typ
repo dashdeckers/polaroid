@@ -4,8 +4,9 @@
 = The command line <cli>
 
 The crate `polaroid` is a binary, and only a binary: it has no `lib.rs`. It is for a person at a
-terminal, and for a script or an LLM tool that wants the result of a check as data. It checks and
-runs pipeline files, hands an output directory over, and lists and allows plugins. Each rule
+terminal or with a double click, and for a script or an LLM tool that wants the result of a check
+as data. It opens the editor's window, checks and runs pipeline files, hands an output directory
+over, and lists and allows plugins. Each rule
 below is pinned by a test in `docs_polaroid/cli`, which runs the real binary as a child process, started in
 a directory of its own in the temporary directory.
 
@@ -13,15 +14,18 @@ a directory of its own in the temporary directory.
 
 *`main` makes the registry of the built-in blocks and the block `plot` once, and passes it to
 every command that needs it,* so a program of its own could one day hand in its own blocks
-without the command line changing shape (@overview). `check` and `run` add the plugins of their one
+without the command line changing shape (@overview). `check`, `run` and `plugins` add the plugins of
+their one
 file to it, with their groups (@cli-plugins), since a process opens one file. Making it takes a few
 milliseconds, so `--help` pays for it too. *`main` alone reads the environment,* once: the
 arguments, the variable `POLAROID_USER_DIRECTORY`, the home directory by `std::env::home_dir`, and
 the program's own directory. It hands them to `User::new` (@trust) and passes the user directory
-down like the registry, so no code of the command line's own below `main` reaches for the process,
-and the tests set each value on the child they start. The crates it calls still do in two places:
-the runner reads the home to refuse it as an output directory (@run), and `find` makes a relative
-plugins directory absolute from the working directory (@library). *A command that needs a user
+down like the registry, and the tests set each value on the child they start. Below `main`, only
+`gui` reaches for the process, on Windows, to find the program and start it again. The crates it
+calls read the rest: `as_child` reads `POLAROID_CHILD` (@work), the window finds the program to
+start its workers, and iced reads `ICED_BACKEND` and `WGPU_BACKEND` (@gui). The runner reads the
+home to refuse it as an output directory (@run), and `find` makes a relative plugins directory
+absolute from the working directory (@library). *A command that needs a user
 directory and has none is refused in `main`,* in one place, so `check`, `run`, `plugins` and `allow`
 take a `User` that exists.
 
@@ -38,7 +42,7 @@ how many words it takes. A path stays as the system gave it.
   of Polars that pipeline files are for, `polaroid 0.2.0 for Polars 0.55.2`: the release is the
   version of the crate `polaroid`, which the tag of a release is named after, and the other is read
   from Polars itself. The Polars version is what ties a file and a plugin to a build. It is read
-  only as the first argument, and what follows it is not looked at.
+  only as the first argument, and what follows it is not looked at, except `--help`.
   #example("cli/usage.rs", "help_prints_the_usage_on_the_standard_output_and_ends_with_0")
   #example("cli/usage.rs", "version_names_the_release_and_the_polars_that_pipeline_files_are_for")
 - *A mistake in the arguments says what is wrong on the error output, then prints the usage, and
@@ -66,17 +70,19 @@ a reason of Polars runs over several lines there. The status tells the cases apa
     inset: (x: 6pt, y: 4pt),
     table.header[*Status*][*Means*][*When*],
     [0], [done], [`--help`, `--version`; `check` found no fault; `run` wrote every target;
-      `hand-over` handed the directory over; the window of `gui` was closed],
+      `hand-over` handed the directory over; the window of `gui` was closed; on Windows,
+      `polaroid` alone started its window in a second process],
     [1], [the file has faults], [it does not read, it is for another Polars, or a node is
       faulty; for `hand-over`, the file names no output directory that can be used],
-    [2], [polaroid was used wrongly], [a mistake in the arguments; `--allow` or `allow` names no
-      plugin beside the file],
+    [2], [polaroid was used wrongly], [a mistake in the arguments; `--allow` of `check` or
+      `run`, or `allow`, names no plugin beside the file],
     [3], [the command failed], [`check`, `run`, `plugins`, `allow`: there is no user directory;
-      `--allow` or `allow` names a plugin beside the file that `find` refused;
-      `run`: nothing to run, the output directory or its log refused, the run failed;
+      `--allow` of `check` or `run`, or `allow`, names a plugin beside the file that `find`
+      refused; `run`: nothing to run, the output directory or its log refused, the run failed;
       `hand-over`: the directory cannot be taken; `allow`: `allowed.json` does not read or cannot
-      be written, or another program allows; `check`, `plugins`, `--help`, `--version`: the standard output cannot be
-      written],
+      be written, or another program allows; `gui`: the window cannot be opened, or on Windows
+      cannot be started in a second process; `check`, `plugins`, `--help`, `--version`: the
+      standard output cannot be written],
   )
 }
 
@@ -153,9 +159,9 @@ spread out, for a table `trips` and a filter `draft` that reads nothing yet:
   directory.
   #example("cli/check/disk.rs", "check_writes_nothing_and_makes_no_output_directory")
 
-- *A faulty group that no node uses prints nothing and ends with 0:* its fault is only in
+- *A faulty group that no node uses is no fault and ends with 0:* its fault is only in
   `Pipeline::holes`, and `check` prints no holes of a group.
-  #example("cli/check/groups.rs", "a_faulty_group_that_no_node_uses_prints_nothing_and_ends_with_0")
+  #example("cli/check/groups.rs", "a_faulty_group_that_no_node_uses_is_no_fault_and_ends_with_0")
 
 == `run`
 
@@ -255,8 +261,9 @@ else".
 `gui <file>` opens the file in the editor's window (@gui) and ends when the window is closed.
 The file is loaded first, so one that does not read ends with 1 and its fault, with no window;
 a window that cannot be opened ends with 3, but with no display at all iced panics. `--allow`
-allows a plugin beside the file while the window is open. The command needs no user directory
-itself: the window's worker finds it, and the window says so where there is none.
+allows a plugin beside the file while the window is open. The window opens with no user
+directory too: its worker then loads no plugin, the sidebar says why, and a word on a plugin
+cannot be written.
 
 With no file, or with one that is not there yet, the window opens on a new file with no nodes.
 Nothing is written until Save, which asks where to write a file that was given no name.
@@ -357,7 +364,7 @@ program's.
   #example("cli/plugins.rs", "a_damaged_allowed_json_allows_nothing_and_allow_does_not_write_over_it")
 - *No user directory ends `check`, `run`, `plugins` and `allow` with 3,* `check` too, so that there
   is one rule: "there is no home directory: set POLAROID_USER_DIRECTORY", or "`relative` cannot be
-  the user directory: it is not an absolute path". `--help`, `--version` and `hand-over` need
+  the user directory: it is not an absolute path". `--help`, `--version`, `hand-over` and `gui` need
   none. The test gives the child a relative variable: without the variable and `HOME`, the
   standard library still finds a home in the password database, so that case cannot be made to
   fail in a test.
@@ -425,8 +432,9 @@ log. A run logs:
 - the command line as `main` was given it, each argument quoted and escaped as Rust writes it, so
   a space or a newline in a path shows where an argument ends; and `polaroid 0.2.0 for Polars 0.55.2`;
 - each plugin not loaded and each entry refused, as printed;
-- how many nodes were checked, how many of them are incomplete, and how long the check took; a
-  file with a fault never reaches the log, so it has no count of faults;
+- how many nodes were checked, how many of them are incomplete, and the seconds from the start
+  of the command to the end of the check; a file with a fault never reaches the log, so it has no
+  count of faults;
 - each incomplete writer, the pipeline file's real path as `Output::open` found it, the output
   directory's, and the writers;
 - with `--verbose`, the plan of each writer's frame alone as Polars optimizes it, from `explain`,
@@ -463,13 +471,14 @@ log. A run logs:
 
 - *`-`, a pipeline file from the standard input:* such a file has no directory, so no output
   directory, no plugins beside it and no start for relative sources.
-- *`catalog`, the list of blocks and their schemas:* nobody in scope reads it; the editor and an
-  LLM tool would, from the registry and `Kernels::list`.
+- *`catalog`, the list of blocks and their schemas:* no command prints it. The editor has it
+  from its worker, which reads the registry and `Kernels::list` (@work), and an LLM tool could
+  read it the same way.
 - *A thread of its own:* every command runs on the main thread. `check` finds the columns one
   step at a time, so its stack does not grow with the length of a chain (@core), and a run of a
   chain of five thousand nodes is pinned on a test thread's smaller stack (@run).
 - *`--direct`,* a run in direct mode: no caller of the command line needs a run that leaves cut
   targets, and swap needs only the room of the old targets and the new.
 - *`forget`,* a permission taken back: `User::forget` does it (@trust), and its only caller is
-  the editor, so the command line has no command for it.
+  the editor (@gui-plugins), so the command line has no command for it.
 - *A signal handler:* a run stopped by Ctrl-C leaves what the runner says of a run killed (@run).

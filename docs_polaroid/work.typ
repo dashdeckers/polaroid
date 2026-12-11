@@ -43,8 +43,8 @@ picture its bytes as they are.
   them, so a frame is never written as text.
   #example("work/wire.rs", "rows_travel_beside_their_answer_as_arrow_and_arrive_as_they_were")
 - *The bytes of a picture travel beside their answer as they are.* JSON writes a byte as a
-  number, so a picture in the head was three and a half times its size and took longer to
-  write and read than to draw.
+  number, about three and a half times its size, and writing and reading that would take longer
+  than drawing the picture.
   #example("work/wire.rs", "the_bytes_of_a_picture_travel_beside_their_answer_as_they_are")
 - *Messages follow one another, and a stream that ends between two ends them:* `receive` returns
   none, which is how a worker learns that the window is gone, and a window that a worker is.
@@ -52,8 +52,9 @@ picture its bytes as they are.
 - *A message cut short, and rows where none belong, are refused with what is wrong.*
   #example("work/wire.rs", "a_message_cut_short_and_rows_where_none_belong_are_refused_with_what_is_wrong")
 - *A number crosses the wire to its last bit.* A window knows the picture of the view it asked
-  for by the numbers that come back with it, so a number that came back as its neighbour was
-  asked for again without end, and the figure never stood still. `serde_json` reads a number
+  for by the numbers that come back with it, so a number that came back as its neighbour would
+  be asked for again without end, and the figure would never stand still. `serde_json` reads a
+  number
   exactly only with its feature `float_roundtrip`, which `polaroid_core` asks for and every
   crate of the program then has.
   #example("work/wire.rs", "a_number_crosses_the_wire_to_its_last_bit")
@@ -73,21 +74,23 @@ its own. It is made over the program's blocks and the user's directories, as the
 
 `Open` decides the plugins of a file by the one rule the command line has, `plugins` of the
 library crate (@library), on a registry made anew, so what an earlier file brought is gone. The
-answer is all a menu and a form need, and it is the only time schemas cross.
+answer is all a menu and a form need, and it is the only time the schemas of blocks cross; the
+holes of groups and of named expressions come with each check.
 
-- *An opened worker knows each block's ports and schema, and the groups of the user's plugins.* A
-  plugin that brings no kernel is still listed among the kernels, with why none of its name can
+- *An opened worker knows each block's ports and schema, and the groups of the user's plugins.* The
+  plugins beside the program are known the same way. A plugin that brings no kernel is still listed
+  among the kernels, with why none of its name can
   be called.
   #example("work/open.rs", "an_opened_worker_knows_each_block_s_ports_and_schema_and_the_groups_of_the_user_s_plugins")
 - *A plugin beside the file waits for a person, and loads once `allow` names it.* It is told
-  with its library, which is a person's to allow or to forget; a plugin of the user's own
-  directory loads by itself and is told with none.
+  with its library, which is a person's to allow or to forget; a plugin in the user's
+  directory or beside the program loads by itself and is told with none.
   #example("work/open.rs", "a_plugin_beside_the_file_waits_for_a_person_and_loads_once_allow_names_it")
 - *A name in `allow` that is no plugin beside the file refuses the open,* with the command
   line's sentence, and the worker stands as it stood.
   #example("work/open.rs", "a_name_in_allow_that_is_no_plugin_beside_the_file_refuses_the_open")
 - *A file never saved opens with the plugins of the user alone:* it has no directory to have
-  plugins beside it.
+  plugins beside it. The plugins beside the program load too, as for every file.
   #example("work/open.rs", "a_file_never_saved_opens_with_the_plugins_of_the_user_alone")
 - *A worker with no user directory opens with the program's blocks, and says why it has no
   plugin.*
@@ -137,7 +140,7 @@ the pages and copies asked after it.
 - *A fact tells a column's distinct values in order, or its least and its most.* It is a small
   query of its own, read from the kept rows where it can be, and nothing of it is kept; the frame
   it is of needs not be among the frames asked. At most 200 values are told, sorted and without
-  null, as in the old editor. A fact that cannot be told, of a column that is gone, is left out.
+  null. A fact that cannot be told, of a column that is gone, is left out.
   #example("work/collect.rs", "a_fact_tells_a_column_s_distinct_values_in_order_or_its_least_and_its_most")
 
 The writers named are run as `polaroid run` runs them (@run, @cli): into the directory the file
@@ -166,8 +169,8 @@ against another run. They read the kept rows of the collect before them.
   #example("work/rows.rs", "rows_are_a_page_of_the_newest_collect_and_carry_its_revision")
 - *Rows of a frame the newest collect gave none of are refused.*
   #example("work/rows.rs", "rows_of_a_frame_the_newest_collect_gave_none_of_are_refused")
-- *A copy is the cells as lines of tabs, headed by their names unless it is one cell,* which is
-  what the old table put on the clipboard. A null is an empty cell.
+- *A copy is the cells as lines of tabs, headed by their names unless it is one cell.* A
+  null is an empty cell.
   #example("work/rows.rs", "a_copy_is_the_cells_as_lines_of_tabs_headed_by_their_names_unless_it_is_one_cell")
 
 == A picture
@@ -192,8 +195,8 @@ A window also says how much room it has for the picture, and the worker sets the
 the `height` of the block to that: a figure is drawn for the place it is shown in, and none is
 made smaller with its text. A block that does not take all it is asked refuses them, and its
 picture is then drawn whole, as large as it is, and says nothing.
-Only the block of that node is read again (@core): a picture that had the whole file checked
-again took as long to check as to draw. A node inside a group is asked by its path and draws
+Only the block of that node is read again (@core), since checking the whole file again would
+take as long as drawing the picture. A node inside a group is asked by its path and draws
 as any other; a use of a group holds no block, so the picture of its output is drawn whole.
 
 - *The picture of a row is drawn for that row alone,* though another row of the frame cannot
@@ -257,5 +260,5 @@ said when a child ends: its answers end, for whatever reason it did.
 
 Measured on 2026-12-09 with the test `a_check_through_a_child_is_measured`, in the debug profile:
 a check of 300 nodes takes 1.5 ms on a thread and 2.1 ms asked of a child and read back, and a
-child is started and has answered its first check in 11 ms. So the checker is a child too, as
-decided, and the two a window starts are the same `Worker`.
+child is started and has answered its first check in 11 ms. So the checker is a child too, and
+the two workers a window starts are the same `Worker`.

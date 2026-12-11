@@ -129,8 +129,8 @@ pub fn gallery<'a>(
         });
     let save = help.of(
         small("Save", is_drawn.then_some(Message::Save)),
-        "Writes the figure where you say, as large as this card shows it. A Run writes it \
-         as large as its plot says.",
+        "Writes the figure where you say, as it was drawn for this card. A Run writes it as \
+         large as its plot says.",
     );
     let foot = row![
         browse,

@@ -138,7 +138,7 @@ fn a_column_that_is_not_there_is_a_fault_of_the_node_at_stage_columns() -> Resul
 }
 
 #[test]
-fn an_old_file_of_sort_unique_or_top_k_is_refused_at_the_field_that_moved() {
+fn sort_unique_and_top_k_refuse_a_field_written_outside_options_at_that_field() {
     let by = json!([{ "Column": "n" }]);
     let at = |block: &str, args: Value| {
         registry()
@@ -155,7 +155,7 @@ fn an_old_file_of_sort_unique_or_top_k_is_refused_at_the_field_that_moved() {
 }
 
 #[test]
-fn an_old_file_of_the_column_blocks_is_refused_at_each_column_written_as_text() {
+fn the_column_blocks_refuse_a_column_written_as_text_at_its_place_and_rename_takes_text() {
     let at = |block: &str, args: Value| {
         registry()
             .read(block, &args, Path::new(""))
@@ -172,26 +172,26 @@ fn an_old_file_of_the_column_blocks_is_refused_at_each_column_written_as_text() 
 }
 
 #[test]
-fn an_old_file_of_a_window_block_is_refused_at_its_index_column_written_as_text() {
+fn a_window_block_refuses_an_index_column_written_as_text() {
     let sum = json!({ "Agg": { "Sum": { "Column": "n" } } });
-    let old = json!({ "index_column": "t", "period": "2i", "aggs": [sum] });
+    let text = json!({ "index_column": "t", "period": "2i", "aggs": [sum] });
     let at = registry()
-        .read("rolling", &old, Path::new(""))
+        .read("rolling", &text, Path::new(""))
         .err()
         .and_then(|fault| fault.at);
     assert_eq!(at, Some("/index_column".into()));
 }
 
 #[test]
-fn an_old_file_of_pivot_is_refused_at_on_written_as_text_and_at_a_named_aggregate() {
+fn pivot_refuses_on_written_as_text_and_an_aggregate_function_given_by_name() {
     let at = |args: Value| {
         registry()
             .read("pivot", &args, Path::new(""))
             .err()
             .and_then(|fault| fault.at)
     };
-    let old = json!({ "on": "kind", "on_columns": ["20"], "index": ["day"], "values": ["n"] });
-    assert_eq!(at(old), Some("/on".into()));
+    let text = json!({ "on": "kind", "on_columns": ["20"], "index": ["day"], "values": ["n"] });
+    assert_eq!(at(text), Some("/on".into()));
     let named = json!({ "on": { "Column": "kind" }, "on_columns": [20],
                         "values": [{ "Column": "n" }], "aggregate_function": "sum" });
     assert_eq!(at(named), Some("/aggregate_function".into()));

@@ -5,16 +5,16 @@
 
 The crate `polaroid_iced` is what the window is drawn with: a theme, and widgets that know of
 iced and of nothing else. No type of a pipeline, a document or a worker is named in it, so a
-widget is tested by what it draws and tells, with no file behind it. It is taken from the old
-editor's toolkit piece by piece, each piece with the step of the build that first uses it; the faces of its text are Zink's, so a window and the pictures
-in it are set alike.
+widget is tested by what it draws and tells, with no file behind it. The faces of
+its text are Zink's, so a window and the pictures in it are set alike.
 
 == The theme
 
 #snip("../polaroid_iced/src/theme.rs", item("light", body: false), item("dark", body: false), item("settings", body: false))
 
-Every colour, size and space of the window is named once, in `theme`, and a widget reads it
-there: no file of a widget has a colour or a number of pixels of its own. The colours are the
+Every colour, size and space of the window's look is named once, in `theme`, and a widget reads
+it there. What a widget measures of a gesture, as the six pixels of a step of `scrub`, and the
+strokes a sign is drawn of, are its own. The colours are the
 roles of Material Design 3 in its baseline schemes, with two roles more, for what succeeded and
 for what warns.
 
@@ -71,7 +71,8 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
   the pointer is an open hand over all of a card that takes no press of its own. How far is a distance among the cards,
   whatever the zoom; the window adds it to the place of every card that goes along.
   #example("iced/board.rs", "a_card_dragged_is_told_once_at_its_release_how_far")
-- *A press let go where it was made moves nothing,* #example("iced/board.rs", "a_press_let_go_where_it_was_made_moves_nothing")
+- *A press let go where it was made moves nothing.*
+  #example("iced/board.rs", "a_press_let_go_where_it_was_made_moves_nothing")
 - *A card pressed twice in a row on what it holds is told, and drags nothing.* What the card
   holds sees the press first, so a second press on a button of it is the button's. The window
   lays a tile open so (@gui).
@@ -117,8 +118,8 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
 - *What a card holds is found where it is drawn, on a board away from the window's corner too.*
   An operation asks each widget where it is, and a test finds a text to press by one. The cards
   are laid out among themselves, so the board tells an operation each place as the view puts
-  it on the screen, and so does what a card opens. Until the window had a bar over its board
-  the two were the same, and a press of a test landed above its mark once they were not.
+  it on the screen, and so does what a card opens. In the window the board lies under a bar,
+  so a place among the cards is not the same as a place on the screen.
   #snip("../polaroid_iced/src/board/placed.rs", item("Placed"))
   #example("iced/board.rs", "what_a_card_holds_is_found_where_it_is_drawn_on_a_board_away_from_the_corner")
 - *A board asked to fit shows all its cards in its middle.* The window changes the view by an
@@ -225,8 +226,7 @@ the board tells the keys of all that are selected after a gesture changed them.
 
 `menu` is a list of groups at a point of the room it is given, which is all it lies over: the
 canvas, in the window. The group under the cursor opens its items in a second list beside
-it. It is the old editor's, with its triangle, and
-repaired: it reads no line by a number it did not check, and it has keys. A line may say
+it. It reads no line by a number it did not check, and it has keys. A line may say
 something at its end, as its shortcut.
 
 - *The group under the cursor opens its items beside it, and a press on one tells it.* The
@@ -260,7 +260,8 @@ sentence. That is said under the thing, where what is said of a fault, over it, 
 #snip("../polaroid_iced/src/sign.rs", item("Sign"), item("signed"), item("large"), item("sized"))
 
 A sign is what a small round button shows in place of a word: the three controls of a card,
-its cross, the sun and moon of a bar, and the grip of a line that is dragged. It is drawn, each as a few
+its cross, the sun and moon of a bar, the lens of the glass, and the grip of a line that is dragged.
+It is drawn, each as a few
 lines on a canvas, and not set in a face, so no face has to hold it and it is as crisp as a
 line of the board. `signed` gives the button with no message; what a press tells is the
 caller's. `large` gives one as tall as a pill, its sign as much larger. The styles of buttons are in `theme::button`, and each is one colour of the scheme
@@ -279,6 +280,16 @@ buttons that belong together lie in one pill, whose sides that meet are barely r
   and is in the colour of an error whatever it is told.
   #example("iced/sign.rs", "a_sign_is_filled_with_the_primary_colour_while_it_is_on_and_a_cross_is_never")
 
+== Icons
+
+#snip("../polaroid_iced/src/icon.rs", item("Icon"), item("icon"))
+
+An icon is a small picture of boxes and the lines between them, given in the measure of what it
+pictures. It is drawn in the middle of its room, as large as the room takes and at no more than
+the most it is given of its measure, on half pixels so that a line of one point is crisp. A box
+is filled as the well it lies in, so it hides what of a line lies under it. The window draws the
+plate of a tile so (@gui).
+
 == The switch <iced-switch>
 
 #snip("../polaroid_iced/src/switch.rs", item("switch"), item("Switch"), item("Stop"), item("State"))
@@ -287,8 +298,8 @@ A switch is stops side by side in a track, and a thumb at the one that is chosen
 chosen is the window's to keep: the switch is given the index and tells what the window gave
 the stop that is pressed. The thumb slides to its stop in 200 ms, is filled in the colour of
 the role its stop was given, and glows in it; between two stops it is of both their colours.
-The old editor's switch is taken over as it was, but for the clock: a widget of the toolkit
-reads none, so the thumb stands at its stop until the first frame says what time it is.
+A widget of the toolkit reads no clock, so the thumb stands at its stop until the first frame
+says what time it is.
 
 #snip("../polaroid_iced/src/switch/update.rs", item("react"), item("released"))
 
@@ -318,8 +329,8 @@ reads none, so the thumb stands at its stop until the first frame says what time
 
 `scrub` wraps a widget so that a drag up from it steps more and one down less, as a slider is
 dragged; a press alone is left to what it holds. It tells how many steps a drag went since the
-frame before, and what a step is worth is the window's to say. The drag is across the old
-editor's too; here it is up and down alone until something is dragged across.
+frame before, and what a step is worth is the window's to say. Only a drag up
+or down counts; one across tells nothing.
 
 - *A slow drag up tells a step every few pixels, and one down takes them back.* A step is six
   pixels, and the part of one that a drag ends on is kept for the next.
@@ -338,8 +349,8 @@ editor's too; here it is up and down alone until something is dragged across.
 
 #snip("../polaroid_iced/src/split.rs", item("split"), item("Split"), item("rooms"), item("line"))
 
-`split` lays a side on the left of a main part, with an edge between them. It is the old
-toolkit's, taken over as it was: the edge lights up under the cursor and is dragged, and the
+`split` lays a side on the left of a main part, with an edge between them. The edge lights up under
+the cursor and is dragged, and the
 width it was dragged to is the widget's own to keep, so the window holds nothing of it.
 
 - *The side is as wide as a pane and the main part has the rest.*
@@ -433,9 +444,9 @@ The table shows a frame of any size on a card: columns under their names and kin
 numbered on the left. It is a widget that fills what it is given, and draws the cells in view
 and no others, so a frame of a million rows costs what a screen of them does. It draws its
 stripes and its lines of text itself and not on iced's canvas, whose text the software renderer
-cuts off on a board that is not in the window's corner. It is the old editor's
-table with three things mended. It holds a part of its rows and asks for the rest as they come
-into view, where the old one was given every cell. It asks for cells to be copied by their rows
+cuts off on a board that is not in the window's corner. It holds a part of its rows and asks for the
+rest as they come
+into view. It asks for cells to be copied by their rows
 and columns, since the text of rows it does not hold is the worker's to give. And it takes a key.
 
 - *It is as tall as its header and up to five rows at the least.*
@@ -467,8 +478,8 @@ and columns, since the text of rows it does not hold is the worker's to give. An
 - *A cell of several lines is drawn on one,* as a row is one line high.
   #example("iced/table.rs", "a_cell_of_several_lines_is_drawn_on_one")
 
-The numbers of the rows are measured once for a count of rows and kept with the view, where the
-old table measured them at every event.
+The numbers of the rows are measured once for a count of rows and kept with the view, and
+not at every event.
 
 == What an event costs
 

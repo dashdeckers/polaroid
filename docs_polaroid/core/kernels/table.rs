@@ -81,7 +81,8 @@ fn a_ref_back_into_its_own_def_is_cut_and_one_that_names_no_def_takes_anything()
 }
 
 #[test]
-fn a_deep_schema_whose_defs_are_shared_is_kept_as_it_is_and_finishes_at_once() -> Result<()> {
+fn a_deep_schema_whose_defs_are_shared_is_checked_at_once_and_its_hole_cuts_the_refs_below_it()
+-> Result<()> {
     let depth = 64;
     let mut defs: serde_json::Map<String, Value> = (0..depth)
         .map(|level| {

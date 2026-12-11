@@ -1,4 +1,4 @@
-//! The blocks that left the built-ins, rebuilt in plain polaroid as the groups of `utils`.
+//! The groups of `utils`: five steps that choose or mark rows, written with the built-ins.
 
 mod between;
 mod picks;
@@ -147,7 +147,7 @@ fn predicate(
     Ok(serde_json::from_value(predicate.clone())?)
 }
 
-/// Returns the place of each row in a shuffle by `seed`, as the old blocks wrote it.
+/// Returns the place of each row in a shuffle by `seed`.
 fn shuffled(seed: u64) -> Expr {
     int_range(lit(0), len(), 1, IDX_DTYPE).shuffle(Some(seed))
 }

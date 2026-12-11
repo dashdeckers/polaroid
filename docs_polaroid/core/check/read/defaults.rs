@@ -146,7 +146,7 @@ fn the_args_of_a_use_show_what_it_gives_and_then_each_default_it_leaves_out() ->
 }
 
 #[test]
-fn a_reference_the_use_gives_wins_over_the_default_and_resolves_as_before() -> Result<()> {
+fn a_reference_the_use_gives_wins_over_the_default_and_is_resolved() -> Result<()> {
     let given = json!({ "path": { "$value": "file" }, "keep": { "$expr": "big" } });
     let pipeline = checked(json!({
         "nodes": [use_of("u", "few", given)],

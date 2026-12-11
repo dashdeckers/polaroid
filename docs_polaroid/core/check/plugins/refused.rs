@@ -7,8 +7,8 @@ use super::{file, keeps, kit, plugged};
 use crate::check::{args_fault, fault, graph, node, order, reads, set};
 
 #[test]
-fn a_missing_plugin_and_a_missing_group_are_faults_of_the_use_which_keeps_its_wires() -> Result<()>
-{
+fn a_missing_plugin_and_a_missing_group_are_faults_of_the_node_that_names_them_which_keeps_its_wires()
+-> Result<()> {
     for (block, why) in [
         ("gone.keep", "no plugin is called `gone`"),
         ("kit.gone", "the plugin `kit` has no group `gone`"),

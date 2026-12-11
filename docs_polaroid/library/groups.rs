@@ -180,6 +180,7 @@ fn with_one_name_in_both_plugins_directories_the_groups_of_the_second_are_not_re
     Ok(())
 }
 
+#[cfg(unix)]
 #[test]
 fn a_group_file_that_links_to_a_megabyte_that_is_not_json_is_refused_at_its_first_byte() -> Result {
     let scratch = Scratch::new()?;

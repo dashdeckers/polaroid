@@ -183,14 +183,13 @@ fn a_sheet_the_workbook_lacks_is_refused_at_sheet_name_and_a_missing_file_at_pat
 }
 
 #[test]
-fn an_xls_or_an_ods_workbook_is_refused_at_path_for_now_whatever_the_case_of_its_extension()
--> Result {
+fn an_xls_or_an_ods_workbook_is_refused_at_path_whatever_the_case_of_its_extension() -> Result {
     for path in [
-        "old.xls", "open.ods", "OLD.XLS", "Open.Ods",
+        "book.xls", "open.ods", "BOOK.XLS", "Open.Ods",
     ] {
         let found = scan_faults("read_excel", json!({ "path": path }))?;
         let why = "Args scan, at /path: a workbook ends in `.xlsx`, `.xlsm` or `.xlsb`; \
-                   `.xls` and `.ods` are not read for now, since their header cannot be read \
+                   `.xls` and `.ods` are not read, since their header cannot be read \
                    without every row";
         assert_eq!(found, [why], "{path}");
     }

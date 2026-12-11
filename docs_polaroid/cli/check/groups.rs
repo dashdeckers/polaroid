@@ -37,7 +37,7 @@ fn the_frames_inside_a_use_are_listed_under_its_path_and_its_output_is_its_outpu
 }
 
 #[test]
-fn a_faulty_group_that_no_node_uses_prints_nothing_and_ends_with_0() -> Result {
+fn a_faulty_group_that_no_node_uses_is_no_fault_and_ends_with_0() -> Result {
     let ok = json!({ "predicates": [{ "Column": "ok" }] });
     let lost = node("lost", "filter", json!(["gone/frame"]), ok);
     let groups = json!({ "broken": { "nodes": [lost] } });
