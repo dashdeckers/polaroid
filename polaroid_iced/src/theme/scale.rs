@@ -69,13 +69,12 @@ pub mod control {
     pub const L: f32 = 40.0;
 }
 
-/// How wide or tall what has no size of its own is, from the least of a field to an open card.
+/// How wide or tall what has no size of its own is, from a tile to an open card.
 pub mod extent {
-    /// The least of a field.
-    pub const XXS: f32 = 48.0;
-    /// A column of a table, a tile, the least of a pane, and the most of what scrolls in a card.
+    /// A column of a table, the side of a tile, the least of a pane, and a list of tags.
     pub const S: f32 = 140.0;
-    /// What opens to pick from, narrow and wide, and the most that a tooltip takes.
+    /// The height of an open chip and of the least figure; the width of a tooltip and of the
+    /// least card.
     pub const M: f32 = 200.0;
     pub const L: f32 = 280.0;
     /// A pane beside the cards, and an open card.
@@ -83,14 +82,13 @@ pub mod extent {
     pub const XXL: f32 = 480.0;
 }
 
-/// How long things take: a step of a drag, a slide, a rest before a drop, and one before a peek.
+/// How long things take: a slide, or the rest before a board tells its view; and the rest before
+/// a dragged card stacks.
 pub mod motion {
     use std::time::Duration;
 
-    pub const INSTANT: Duration = Duration::from_millis(100);
     pub const SHORT: Duration = Duration::from_millis(200);
     pub const MEDIUM: Duration = Duration::from_millis(400);
-    pub const LONG: Duration = Duration::from_millis(500);
 }
 
 /// How far a press is dragged before it is a drag.
