@@ -12,7 +12,7 @@ Everything below is for release `0.2.0`, which is for Polars `0.55.2`. The full 
 
 1. Download the archive for your system from the [releases page](https://github.com/dashdeckers/polaroid/releases) and unpack it anywhere. Keep the `plugins` directory beside the program.
 2. On macOS the program is not signed: run `xattr -dr com.apple.quarantine .` once in the unpacked directory.
-3. Open a pipeline file: `polaroid gui plant.json`. The file must exist; an empty one is `{"polars": "0.55.2", "nodes": []}`.
+3. Open the demo: `polaroid gui demo/fan_hall.json`. It is a pipeline that is also a tutorial: it reads no data file, and its notes lead through the editor step by step. For a pipeline of your own, open any file with `polaroid gui plant.json`. The file must exist; an empty one is `{"polars": "0.55.2", "nodes": []}`.
 
 The window needs a desktop session, and on Linux the library `libxkbcommon`. On Windows it draws with DirectX 12. Press **Run** in the window to execute the file; the cards then show rows and pictures.
 
