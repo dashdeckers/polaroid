@@ -222,6 +222,13 @@ that fails ending it:
   #example("cli/run/failed.rs", "a_second_run_is_refused_while_the_first_holds_its_log")
 - *`check` writes nothing into an output directory a run made,* its log included.
   #example("cli/run.rs", "check_writes_nothing_into_an_output_directory_that_a_run_made")
+- *The demo of a release has no fault, and a run writes all it says.* `demo/fan_hall.json` is a
+  pipeline whose notes are a tutorial for the editor. It reads no data file, so the file a
+  release packs is itself checked and run, with `utils` and its groups in the user directory. It
+  writes two tables, a picture of the wave and one of the peaks for each of six fans, and two
+  pictures of them all, and the first row of its summary is the loudest fan, as its notes say.
+  #example("cli/run/demo.rs", "the_demo_has_no_fault_and_no_incomplete_node")
+  #example("cli/run/demo.rs", "a_run_of_the_demo_writes_its_tables_and_pictures_and_its_summary_begins_with_the_loudest_fan")
 
 The line after a failure is chosen by the fault's stage and node alone, never by its text.
 

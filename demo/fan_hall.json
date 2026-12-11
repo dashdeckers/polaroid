@@ -1,0 +1,2171 @@
+{
+  "polars": "0.55.2",
+  "nodes": [
+    {
+      "id": "welcome",
+      "block": "note",
+      "args": {
+        "typst": "= The fan hall: a tour of polaroid\nThis file is a pipeline you can run, and a tutorial you can follow. It reads *no data file*: a small table says how six fans in two halls turn, and the pipeline makes two seconds of vibration for each, takes it apart again, and finds the fan that rattles.\n\n*Finding your way.* Drag the background to move, scroll to zoom, and press `Home` to see everything. A double press lays a tile open as a card, and closes it again. `F1` turns Help on: then everything says what it is for while the cursor rests on it.\n\n*A tile* has three controls. The small table *keeps* its frame, the square *stops* the pipeline there, and the arrow lays the card open. Its ring is pale green once it is checked, green once it ran, and red where something is wrong.\n\nFollow the numbers, *1* to *10*. Nothing you try reaches the file before you press Save, and `Ctrl+Z` takes back every step.",
+        "width": 700
+      },
+      "ui": {
+        "x": 40,
+        "y": 20
+      }
+    },
+    {
+      "id": "step_1",
+      "block": "note",
+      "args": {
+        "typst": "== 1 #h(0.4em) Run it\nPress *Run*, at the right end of the switch in the bar, or `Ctrl+Enter`. The rings turn green, the four plots on the right draw their figures, and the files are written into `out/` beside this file: a Parquet file, a CSV file and fourteen pictures.\n\nThen lay `summary` open, at the foot of the plots, to read the answer as a table: `roof` is the loudest fan, and its loudest tone belongs neither to its turning nor to its blades.",
+        "width": 520
+      },
+      "ui": {
+        "x": 820,
+        "y": 20
+      }
+    },
+    {
+      "id": "step_2",
+      "block": "note",
+      "args": {
+        "typst": "== 2 #h(0.4em) The data is made in the file\n`fans` is a `table`: its rows are written in the pipeline file itself. `ticks` gives each fan a list of sample numbers, `long` makes a row of each (`explode`), and `wave` adds up three tones and a hiss:\n$ x(t) = sum_k a_k sin(2 pi f_k t + phi_k) + \"hiss\" $\nEach tone is one call of the *function* `tone`, a named expression with three *holes*: `amp`, `hz` and `phase`. The numbers `rate`, `samples` and `rattle_hz` are *values*: named once, and used wherever they are needed.\n\n*Try it.* Lay `wave` open and find the three calls of `tone`. Then press *Names* (`Ctrl+B`): the sidebar lists the expressions, functions, values and groups of the file, and an entry laid open says who uses it.",
+        "width": 700
+      },
+      "ui": {
+        "x": 40,
+        "y": 340
+      }
+    },
+    {
+      "id": "fans",
+      "block": "table",
+      "args": {
+        "rows": [
+          {
+            "fan": "north",
+            "hall": "paint shop",
+            "turns": 11.5,
+            "blades": 5,
+            "wobble": 0.9,
+            "whoosh": 0.5,
+            "rattle": 0.0,
+            "noise": 0.5
+          },
+          {
+            "fan": "south",
+            "hall": "paint shop",
+            "turns": 14.0,
+            "blades": 7,
+            "wobble": 0.4,
+            "whoosh": 0.7,
+            "rattle": 0.0,
+            "noise": 0.4
+          },
+          {
+            "fan": "east",
+            "hall": "paint shop",
+            "turns": 16.5,
+            "blades": 6,
+            "wobble": 1.3,
+            "whoosh": 0.4,
+            "rattle": 0.0,
+            "noise": 0.6
+          },
+          {
+            "fan": "west",
+            "hall": "weld shop",
+            "turns": 19.0,
+            "blades": 9,
+            "wobble": 0.6,
+            "whoosh": 0.9,
+            "rattle": 0.0,
+            "noise": 0.5
+          },
+          {
+            "fan": "roof",
+            "hall": "weld shop",
+            "turns": 23.5,
+            "blades": 5,
+            "wobble": 0.5,
+            "whoosh": 0.3,
+            "rattle": 1.6,
+            "noise": 0.7
+          },
+          {
+            "fan": "cellar",
+            "hall": "weld shop",
+            "turns": 24.5,
+            "blades": 8,
+            "wobble": 1.1,
+            "whoosh": 0.6,
+            "rattle": 0.0,
+            "noise": 0.4
+          }
+        ]
+      },
+      "ui": {
+        "x": 40,
+        "y": 640
+      }
+    },
+    {
+      "id": "ticks",
+      "block": "with_columns",
+      "inputs": [
+        "fans/frame"
+      ],
+      "args": {
+        "exprs": [
+          {
+            "Alias": [
+              {
+                "Function": {
+                  "input": [
+                    {
+                      "Literal": {
+                        "Dyn": {
+                          "Int": 0
+                        }
+                      }
+                    },
+                    {
+                      "Literal": {
+                        "$value": "samples"
+                      }
+                    },
+                    {
+                      "Literal": {
+                        "Dyn": {
+                          "Int": 1
+                        }
+                      }
+                    }
+                  ],
+                  "function": {
+                    "Range": {
+                      "IntRanges": {
+                        "dtype": {
+                          "Literal": "Int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "n"
+            ]
+          }
+        ]
+      },
+      "ui": {
+        "x": 300,
+        "y": 640
+      }
+    },
+    {
+      "id": "long",
+      "block": "explode",
+      "inputs": [
+        "ticks/frame"
+      ],
+      "args": {
+        "columns": [
+          {
+            "Column": "n"
+          }
+        ]
+      },
+      "ui": {
+        "x": 560,
+        "y": 640
+      }
+    },
+    {
+      "id": "wave",
+      "block": "with_columns",
+      "inputs": [
+        "long/frame"
+      ],
+      "args": {
+        "exprs": [
+          {
+            "Alias": [
+              {
+                "$expr": "clock"
+              },
+              "t"
+            ]
+          },
+          {
+            "Alias": [
+              {
+                "BinaryExpr": {
+                  "left": {
+                    "BinaryExpr": {
+                      "left": {
+                        "BinaryExpr": {
+                          "left": {
+                            "$expr": "tone",
+                            "with": {
+                              "amp": {
+                                "Column": "wobble"
+                              },
+                              "hz": {
+                                "Column": "turns"
+                              },
+                              "phase": {
+                                "Literal": {
+                                  "Dyn": {
+                                    "Float": 0.0
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "op": "Plus",
+                          "right": {
+                            "$expr": "tone",
+                            "with": {
+                              "amp": {
+                                "Column": "whoosh"
+                              },
+                              "hz": {
+                                "BinaryExpr": {
+                                  "left": {
+                                    "Column": "turns"
+                                  },
+                                  "op": "Multiply",
+                                  "right": {
+                                    "Column": "blades"
+                                  }
+                                }
+                              },
+                              "phase": {
+                                "Literal": {
+                                  "Dyn": {
+                                    "Float": 1.0
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "op": "Plus",
+                      "right": {
+                        "$expr": "tone",
+                        "with": {
+                          "amp": {
+                            "Column": "rattle"
+                          },
+                          "hz": {
+                            "Literal": {
+                              "$value": "rattle_hz"
+                            }
+                          },
+                          "phase": {
+                            "Literal": {
+                              "Dyn": {
+                                "Float": 2.0
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "op": "Plus",
+                  "right": {
+                    "BinaryExpr": {
+                      "left": {
+                        "Column": "noise"
+                      },
+                      "op": "Multiply",
+                      "right": {
+                        "$expr": "hiss"
+                      }
+                    }
+                  }
+                }
+              },
+              "x"
+            ]
+          }
+        ]
+      },
+      "ui": {
+        "x": 820,
+        "y": 640
+      }
+    },
+    {
+      "id": "samples",
+      "block": "select",
+      "inputs": [
+        "wave/frame"
+      ],
+      "args": {
+        "exprs": [
+          {
+            "Column": "fan"
+          },
+          {
+            "Column": "n"
+          },
+          {
+            "Column": "t"
+          },
+          {
+            "Column": "x"
+          }
+        ]
+      },
+      "ui": {
+        "x": 1080,
+        "y": 640
+      }
+    },
+    {
+      "id": "save_samples",
+      "block": "write_parquet",
+      "inputs": [
+        "samples/frame"
+      ],
+      "args": {
+        "path": "samples.parquet"
+      },
+      "ui": {
+        "x": 1340,
+        "y": 640
+      }
+    },
+    {
+      "id": "step_3",
+      "block": "note",
+      "args": {
+        "typst": "== 3 #h(0.4em) A group, used twice\n`per_fan` folds the rows back into one list for each fan. The cards `raw` and `calm` are both the *group* `listen`: a filter and a spectrum, made with two kernels of the plugin `utils` (`apply_butterworth` and `apply_fft`).\n\nA group has holes, as a function has. `listen` has two, each with a *default*:\n- `below` is the cutoff of the filter: 30 Hz, unless a use says otherwise. `calm` gives it the value `calm_below`.\n- `filter` is the `enabled` of the filter node. `raw` gives `false`, and a node that is not enabled hands its input on unchanged: so `raw` is the spectrum of the signal as it is.\n\n`slow` and `both` then put the two side by side, a row for each fan.\n\n*Try it.* A double press on `raw` shows the nodes inside, as they stand under that card; `Alt+ArrowUp` leads out again. The arrow of `calm` lays it open and shows what it gives the holes. To make a group of your own, select some cards and press `Ctrl+G`.",
+        "width": 700
+      },
+      "ui": {
+        "x": 40,
+        "y": 840
+      }
+    },
+    {
+      "id": "per_fan",
+      "block": "group_by",
+      "inputs": [
+        "wave/frame"
+      ],
+      "args": {
+        "by": [
+          {
+            "Column": "fan"
+          }
+        ],
+        "aggs": [
+          {
+            "Agg": {
+              "First": {
+                "Column": "hall"
+              }
+            }
+          },
+          {
+            "Agg": {
+              "First": {
+                "Column": "turns"
+              }
+            }
+          },
+          {
+            "Agg": {
+              "First": {
+                "Column": "blades"
+              }
+            }
+          },
+          {
+            "SortBy": {
+              "expr": {
+                "Column": "t"
+              },
+              "by": [
+                {
+                  "Column": "n"
+                }
+              ],
+              "sort_options": {
+                "descending": [
+                  false
+                ],
+                "nulls_last": [
+                  false
+                ],
+                "multithreaded": true,
+                "maintain_order": false,
+                "limit": null
+              }
+            }
+          },
+          {
+            "SortBy": {
+              "expr": {
+                "Column": "x"
+              },
+              "by": [
+                {
+                  "Column": "n"
+                }
+              ],
+              "sort_options": {
+                "descending": [
+                  false
+                ],
+                "nulls_last": [
+                  false
+                ],
+                "multithreaded": true,
+                "maintain_order": false,
+                "limit": null
+              }
+            }
+          }
+        ],
+        "maintain_order": true
+      },
+      "ui": {
+        "x": 40,
+        "y": 1160
+      }
+    },
+    {
+      "id": "raw",
+      "block": "listen",
+      "inputs": [
+        "per_fan/frame"
+      ],
+      "args": {},
+      "with": {
+        "filter": false
+      },
+      "ui": {
+        "x": 300,
+        "y": 1160
+      }
+    },
+    {
+      "id": "calm",
+      "block": "listen",
+      "inputs": [
+        "per_fan/frame"
+      ],
+      "args": {},
+      "with": {
+        "below": {
+          "$value": "calm_below"
+        }
+      },
+      "ui": {
+        "x": 300,
+        "y": 1360
+      }
+    },
+    {
+      "id": "slow",
+      "block": "select",
+      "inputs": [
+        "calm/frame"
+      ],
+      "args": {
+        "exprs": [
+          {
+            "Column": "fan"
+          },
+          {
+            "Alias": [
+              {
+                "Column": "x"
+              },
+              "smooth"
+            ]
+          },
+          {
+            "Alias": [
+              {
+                "Column": "spectrum"
+              },
+              "smooth_spectrum"
+            ]
+          }
+        ]
+      },
+      "ui": {
+        "x": 560,
+        "y": 1360
+      }
+    },
+    {
+      "id": "both",
+      "block": "join",
+      "inputs": [
+        "raw/frame",
+        "slow/frame"
+      ],
+      "args": {
+        "left_on": [
+          {
+            "Column": "fan"
+          }
+        ],
+        "right_on": [
+          {
+            "Column": "fan"
+          }
+        ]
+      },
+      "ui": {
+        "x": 820,
+        "y": 1160
+      }
+    },
+    {
+      "id": "step_4",
+      "block": "note",
+      "args": {
+        "typst": "== 4 #h(0.4em) Expressions, small and compound\nEvery expression here is a Polars expression, stored as Polars itself writes it, and shown on its card as a chain of calls that you can edit.\n- `found` works inside lists: the frequency at the place of the highest peak (`list.get` of `list.arg_max`), and the loudness as a root mean square (`list.eval`, `list.mean`, `sqrt`).\n- `which` decides by `when`, `then` and `otherwise` what the loudest tone belongs to.\n- `with_limit` is a `join` with the second table, `halls`.\n- `rated` compares each fan with the loudest of its hall (a window: `over`), makes a file name of two texts, and formats the title of its figures.\n- `ranked` sorts, loudest first, and `summary` picks and rounds the columns of the answer.",
+        "width": 760
+      },
+      "ui": {
+        "x": 1080,
+        "y": 870
+      }
+    },
+    {
+      "id": "found",
+      "block": "with_columns",
+      "inputs": [
+        "both/frame"
+      ],
+      "args": {
+        "exprs": [
+          {
+            "Alias": [
+              {
+                "BinaryExpr": {
+                  "left": {
+                    "Column": "turns"
+                  },
+                  "op": "Multiply",
+                  "right": {
+                    "Column": "blades"
+                  }
+                }
+              },
+              "blade_hz"
+            ]
+          },
+          {
+            "Alias": [
+              {
+                "Function": {
+                  "input": [
+                    {
+                      "Column": "hz"
+                    },
+                    {
+                      "Function": {
+                        "input": [
+                          {
+                            "Column": "spectrum"
+                          }
+                        ],
+                        "function": {
+                          "ListExpr": "ArgMax"
+                        }
+                      }
+                    }
+                  ],
+                  "function": {
+                    "ListExpr": {
+                      "Get": false
+                    }
+                  }
+                }
+              },
+              "loudest_hz"
+            ]
+          },
+          {
+            "Alias": [
+              {
+                "Function": {
+                  "input": [
+                    {
+                      "Column": "spectrum"
+                    }
+                  ],
+                  "function": {
+                    "ListExpr": "Max"
+                  }
+                }
+              },
+              "loudest"
+            ]
+          },
+          {
+            "Alias": [
+              {
+                "Function": {
+                  "input": [
+                    {
+                      "Function": {
+                        "input": [
+                          {
+                            "Eval": {
+                              "expr": {
+                                "Column": "x"
+                              },
+                              "evaluation": {
+                                "Function": {
+                                  "input": [
+                                    "Element",
+                                    {
+                                      "Literal": {
+                                        "Dyn": {
+                                          "Int": 2
+                                        }
+                                      }
+                                    }
+                                  ],
+                                  "function": {
+                                    "Pow": "Generic"
+                                  }
+                                }
+                              },
+                              "variant": "List"
+                            }
+                          }
+                        ],
+                        "function": {
+                          "ListExpr": "Mean"
+                        }
+                      }
+                    }
+                  ],
+                  "function": {
+                    "Pow": "Sqrt"
+                  }
+                }
+              },
+              "rms"
+            ]
+          }
+        ]
+      },
+      "ui": {
+        "x": 1080,
+        "y": 1160
+      }
+    },
+    {
+      "id": "which",
+      "block": "with_columns",
+      "inputs": [
+        "found/frame"
+      ],
+      "args": {
+        "exprs": [
+          {
+            "Alias": [
+              {
+                "Ternary": {
+                  "predicate": {
+                    "BinaryExpr": {
+                      "left": {
+                        "Function": {
+                          "input": [
+                            {
+                              "BinaryExpr": {
+                                "left": {
+                                  "Column": "loudest_hz"
+                                },
+                                "op": "Minus",
+                                "right": {
+                                  "Column": "turns"
+                                }
+                              }
+                            }
+                          ],
+                          "function": "Abs"
+                        }
+                      },
+                      "op": "LtEq",
+                      "right": {
+                        "Literal": {
+                          "Dyn": {
+                            "Float": 1.0
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "truthy": {
+                    "Literal": {
+                      "Scalar": {
+                        "String": "its turning"
+                      }
+                    }
+                  },
+                  "falsy": {
+                    "Ternary": {
+                      "predicate": {
+                        "BinaryExpr": {
+                          "left": {
+                            "Function": {
+                              "input": [
+                                {
+                                  "BinaryExpr": {
+                                    "left": {
+                                      "Column": "loudest_hz"
+                                    },
+                                    "op": "Minus",
+                                    "right": {
+                                      "Column": "blade_hz"
+                                    }
+                                  }
+                                }
+                              ],
+                              "function": "Abs"
+                            }
+                          },
+                          "op": "LtEq",
+                          "right": {
+                            "Literal": {
+                              "Dyn": {
+                                "Float": 1.0
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "truthy": {
+                        "Literal": {
+                          "Scalar": {
+                            "String": "its blades"
+                          }
+                        }
+                      },
+                      "falsy": {
+                        "Literal": {
+                          "Scalar": {
+                            "String": "a rattle"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "loudest_is"
+            ]
+          }
+        ]
+      },
+      "ui": {
+        "x": 1340,
+        "y": 1160
+      }
+    },
+    {
+      "id": "halls",
+      "block": "table",
+      "args": {
+        "rows": [
+          {
+            "hall": "paint shop",
+            "limit": 0.85
+          },
+          {
+            "hall": "weld shop",
+            "limit": 1.0
+          }
+        ]
+      },
+      "ui": {
+        "x": 1340,
+        "y": 1360
+      }
+    },
+    {
+      "id": "with_limit",
+      "block": "join",
+      "inputs": [
+        "which/frame",
+        "halls/frame"
+      ],
+      "args": {
+        "left_on": [
+          {
+            "Column": "hall"
+          }
+        ],
+        "right_on": [
+          {
+            "Column": "hall"
+          }
+        ]
+      },
+      "ui": {
+        "x": 1600,
+        "y": 1160
+      }
+    },
+    {
+      "id": "rated",
+      "block": "with_columns",
+      "inputs": [
+        "with_limit/frame"
+      ],
+      "args": {
+        "exprs": [
+          {
+            "Alias": [
+              {
+                "BinaryExpr": {
+                  "left": {
+                    "Column": "rms"
+                  },
+                  "op": "Gt",
+                  "right": {
+                    "Column": "limit"
+                  }
+                }
+              },
+              "too_loud"
+            ]
+          },
+          {
+            "Alias": [
+              {
+                "BinaryExpr": {
+                  "left": {
+                    "Column": "rms"
+                  },
+                  "op": "RustDivide",
+                  "right": {
+                    "Over": {
+                      "function": {
+                        "Agg": {
+                          "Max": {
+                            "input": {
+                              "Column": "rms"
+                            },
+                            "propagate_nans": false
+                          }
+                        }
+                      },
+                      "partition_by": [
+                        {
+                          "Column": "hall"
+                        }
+                      ],
+                      "order_by": null,
+                      "mapping": "GroupsToRows"
+                    }
+                  }
+                }
+              },
+              "of_hall"
+            ]
+          },
+          {
+            "Alias": [
+              {
+                "Function": {
+                  "input": [
+                    {
+                      "Function": {
+                        "input": [
+                          {
+                            "Column": "hall"
+                          },
+                          {
+                            "Literal": {
+                              "Scalar": {
+                                "String": " "
+                              }
+                            }
+                          },
+                          {
+                            "Literal": {
+                              "Scalar": {
+                                "String": "_"
+                              }
+                            }
+                          }
+                        ],
+                        "function": {
+                          "StringExpr": {
+                            "Replace": {
+                              "n": -1,
+                              "literal": true
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "Column": "fan"
+                    }
+                  ],
+                  "function": {
+                    "StringExpr": {
+                      "ConcatHorizontal": {
+                        "delimiter": "-",
+                        "ignore_nulls": true
+                      }
+                    }
+                  }
+                }
+              },
+              "file"
+            ]
+          },
+          {
+            "Alias": [
+              {
+                "Function": {
+                  "input": [
+                    {
+                      "Column": "fan"
+                    },
+                    {
+                      "Column": "hall"
+                    },
+                    {
+                      "Column": "loudest_hz"
+                    },
+                    {
+                      "Column": "loudest_is"
+                    }
+                  ],
+                  "function": {
+                    "StringExpr": {
+                      "Format": {
+                        "format": ", : loudest at  Hz, ",
+                        "insertions": [
+                          0,
+                          2,
+                          15,
+                          20
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "title"
+            ]
+          }
+        ]
+      },
+      "ui": {
+        "x": 1860,
+        "y": 1160
+      }
+    },
+    {
+      "id": "ranked",
+      "block": "sort",
+      "inputs": [
+        "rated/frame"
+      ],
+      "args": {
+        "by": [
+          {
+            "Column": "rms"
+          }
+        ],
+        "options": {
+          "descending": [
+            true
+          ]
+        }
+      },
+      "ui": {
+        "x": 2120,
+        "y": 1160
+      }
+    },
+    {
+      "id": "summary",
+      "block": "select",
+      "inputs": [
+        "ranked/frame"
+      ],
+      "args": {
+        "exprs": [
+          {
+            "Column": "fan"
+          },
+          {
+            "Column": "hall"
+          },
+          {
+            "Column": "turns"
+          },
+          {
+            "Column": "blade_hz"
+          },
+          {
+            "Column": "loudest_hz"
+          },
+          {
+            "Column": "loudest_is"
+          },
+          {
+            "Function": {
+              "input": [
+                {
+                  "Column": "loudest"
+                }
+              ],
+              "function": {
+                "Round": {
+                  "decimals": 3,
+                  "mode": "HalfToEven"
+                }
+              }
+            }
+          },
+          {
+            "Function": {
+              "input": [
+                {
+                  "Column": "rms"
+                }
+              ],
+              "function": {
+                "Round": {
+                  "decimals": 3,
+                  "mode": "HalfToEven"
+                }
+              }
+            }
+          },
+          {
+            "Column": "limit"
+          },
+          {
+            "Function": {
+              "input": [
+                {
+                  "Column": "of_hall"
+                }
+              ],
+              "function": {
+                "Round": {
+                  "decimals": 2,
+                  "mode": "HalfToEven"
+                }
+              }
+            }
+          },
+          {
+            "Column": "too_loud"
+          }
+        ]
+      },
+      "ui": {
+        "x": 2440,
+        "y": 2280
+      }
+    },
+    {
+      "id": "save_summary",
+      "block": "write_csv",
+      "inputs": [
+        "summary/frame"
+      ],
+      "args": {
+        "path": "summary.csv"
+      },
+      "ui": {
+        "x": 2700,
+        "y": 2280
+      }
+    },
+    {
+      "id": "step_5",
+      "block": "note",
+      "args": {
+        "typst": "== 5 #h(0.4em) A group that a plugin brings\n`heard_range` is `utils.between`: a group that the plugin `utils` ships as a JSON file beside its library. It is used as any block is, and a double press shows its nodes, which no edit changes.\n\nThis lane makes rows of each spectrum again (`explode`), cuts them into bands as wide as the value `band`, and keeps the highest level of each band, for the picture `bands`.",
+        "width": 700
+      },
+      "ui": {
+        "x": 40,
+        "y": 1580
+      }
+    },
+    {
+      "id": "bins",
+      "block": "explode",
+      "inputs": [
+        "raw/frame"
+      ],
+      "args": {
+        "columns": [
+          {
+            "Column": "hz"
+          },
+          {
+            "Column": "spectrum"
+          }
+        ]
+      },
+      "ui": {
+        "x": 820,
+        "y": 1600
+      }
+    },
+    {
+      "id": "heard_range",
+      "block": "utils.between",
+      "inputs": [
+        "bins/frame"
+      ],
+      "args": {},
+      "with": {
+        "column": "hz",
+        "lower_bound": 0.0,
+        "upper_bound": 255.5
+      },
+      "ui": {
+        "x": 1080,
+        "y": 1600
+      }
+    },
+    {
+      "id": "banded",
+      "block": "with_columns",
+      "inputs": [
+        "heard_range/frame"
+      ],
+      "args": {
+        "exprs": [
+          {
+            "Alias": [
+              {
+                "BinaryExpr": {
+                  "left": {
+                    "Function": {
+                      "input": [
+                        {
+                          "BinaryExpr": {
+                            "left": {
+                              "Column": "hz"
+                            },
+                            "op": "RustDivide",
+                            "right": {
+                              "Literal": {
+                                "$value": "band"
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "function": "Floor"
+                    }
+                  },
+                  "op": "Multiply",
+                  "right": {
+                    "Literal": {
+                      "$value": "band"
+                    }
+                  }
+                }
+              },
+              "band"
+            ]
+          }
+        ]
+      },
+      "ui": {
+        "x": 1340,
+        "y": 1600
+      }
+    },
+    {
+      "id": "levels",
+      "block": "group_by",
+      "inputs": [
+        "banded/frame"
+      ],
+      "args": {
+        "by": [
+          {
+            "Column": "fan"
+          },
+          {
+            "Column": "band"
+          }
+        ],
+        "aggs": [
+          {
+            "Alias": [
+              {
+                "Agg": {
+                  "Max": {
+                    "input": {
+                      "Column": "spectrum"
+                    },
+                    "propagate_nans": false
+                  }
+                }
+              },
+              "level"
+            ]
+          }
+        ],
+        "maintain_order": true
+      },
+      "ui": {
+        "x": 1600,
+        "y": 1600
+      }
+    },
+    {
+      "id": "step_6",
+      "block": "note",
+      "args": {
+        "typst": "== 6 #h(0.4em) Plots are columns of pictures\nA `plot` adds a column `plot`, with a picture for each figure. `waves` and `peaks` draw a figure for every row, so their slider goes through the fans, loudest first, and *Play* steps through them. `bands` and `loudness` draw one figure of all rows.\n\nIn `peaks` the green dashes mark the turning and the blue ones the blades, the star is the loudest tone, and the red line is what the filter leaves. In `loudness` a diamond is the limit of the hall.\n\n`write_files` writes a file for each row, named by an expression. The small group `picture`, used twice, gives a picture a name, so that two plots land in one folder, `album`.",
+        "width": 600
+      },
+      "ui": {
+        "x": 2440,
+        "y": 20
+      }
+    },
+    {
+      "id": "waves",
+      "block": "plot",
+      "inputs": [
+        "ranked/frame"
+      ],
+      "args": {
+        "figures": "row",
+        "title": {
+          "Column": "title"
+        },
+        "layers": [
+          {
+            "mark": "line",
+            "x": {
+              "Column": "t"
+            },
+            "y": {
+              "Column": "x"
+            },
+            "colour": "#9aa0a8",
+            "linewidth": 1.0
+          },
+          {
+            "mark": "line",
+            "x": {
+              "Column": "t"
+            },
+            "y": {
+              "Column": "smooth"
+            },
+            "colour": "#d62728",
+            "linewidth": 2.5
+          }
+        ],
+        "x_axis": {
+          "label": "seconds (in red: what the filter leaves)",
+          "limits": [
+            0.0,
+            0.5
+          ]
+        },
+        "y_axis": {
+          "label": "vibration"
+        },
+        "theme": "white_grid",
+        "width": 760,
+        "height": 340
+      },
+      "ui": {
+        "x": 2440,
+        "y": 360,
+        "open": true,
+        "w": 600,
+        "h": 440
+      }
+    },
+    {
+      "id": "save_waves",
+      "block": "write_files",
+      "inputs": [
+        "waves/frame"
+      ],
+      "args": {
+        "directory": "waves",
+        "name": {
+          "Column": "file"
+        },
+        "content": {
+          "Column": "plot"
+        }
+      },
+      "ui": {
+        "x": 3120,
+        "y": 360
+      }
+    },
+    {
+      "id": "peaks",
+      "block": "plot",
+      "inputs": [
+        "ranked/frame"
+      ],
+      "args": {
+        "figures": "row",
+        "title": {
+          "Column": "title"
+        },
+        "layers": [
+          {
+            "mark": "rule_x",
+            "x": {
+              "Column": "turns"
+            },
+            "colour": "#2ca02c",
+            "dash": [
+              5,
+              3
+            ],
+            "linewidth": 1.5
+          },
+          {
+            "mark": "rule_x",
+            "x": {
+              "Column": "blade_hz"
+            },
+            "colour": "#1f77b4",
+            "dash": [
+              5,
+              3
+            ],
+            "linewidth": 1.5
+          },
+          {
+            "mark": "line",
+            "x": {
+              "Column": "hz"
+            },
+            "y": {
+              "Column": "spectrum"
+            },
+            "colour": "#4c525c",
+            "linewidth": 1.5
+          },
+          {
+            "mark": "line",
+            "x": {
+              "Column": "hz"
+            },
+            "y": {
+              "Column": "smooth_spectrum"
+            },
+            "colour": "#d62728",
+            "linewidth": 2.0
+          },
+          {
+            "mark": "dots",
+            "x": {
+              "Column": "loudest_hz"
+            },
+            "y": {
+              "Column": "loudest"
+            },
+            "colour": "#d62728",
+            "marker": "star",
+            "size": 16
+          }
+        ],
+        "x_axis": {
+          "label": "Hz (in red: what the filter leaves)",
+          "limits": [
+            0.0,
+            256.0
+          ]
+        },
+        "y_axis": {
+          "label": "amplitude",
+          "scale": "sqrt"
+        },
+        "theme": "white_grid",
+        "width": 760,
+        "height": 340
+      },
+      "ui": {
+        "x": 2440,
+        "y": 840,
+        "open": true,
+        "w": 600,
+        "h": 440
+      }
+    },
+    {
+      "id": "save_peaks",
+      "block": "write_files",
+      "inputs": [
+        "peaks/frame"
+      ],
+      "args": {
+        "directory": "peaks",
+        "name": {
+          "Column": "file"
+        },
+        "content": {
+          "Column": "plot"
+        }
+      },
+      "ui": {
+        "x": 3120,
+        "y": 840
+      }
+    },
+    {
+      "id": "bands",
+      "block": "plot",
+      "inputs": [
+        "levels/frame"
+      ],
+      "args": {
+        "figures": {
+          "by": []
+        },
+        "layers": [
+          {
+            "mark": "cells",
+            "x": {
+              "Column": "band"
+            },
+            "y": {
+              "Column": "fan"
+            },
+            "hue": {
+              "Column": "level"
+            }
+          }
+        ],
+        "x_axis": {
+          "label": "Hz, in bands"
+        },
+        "y_axis": {
+          "label": "fan"
+        },
+        "colour_axis": {
+          "label": "loudest tone",
+          "scale": "sqrt",
+          "format": ".1f"
+        },
+        "ramp": "magma",
+        "width": 760,
+        "height": 360
+      },
+      "ui": {
+        "x": 2440,
+        "y": 1320,
+        "open": true,
+        "w": 600,
+        "h": 440
+      }
+    },
+    {
+      "id": "name_bands",
+      "block": "picture",
+      "inputs": [
+        "bands/frame"
+      ],
+      "args": {},
+      "with": {
+        "name": "bands"
+      },
+      "ui": {
+        "x": 3120,
+        "y": 1320
+      }
+    },
+    {
+      "id": "loudness",
+      "block": "plot",
+      "inputs": [
+        "ranked/frame"
+      ],
+      "args": {
+        "figures": {
+          "by": []
+        },
+        "layers": [
+          {
+            "mark": "bar",
+            "x": {
+              "Column": "fan"
+            },
+            "y": {
+              "Column": "rms"
+            },
+            "x_group": {
+              "Column": "hall"
+            }
+          },
+          {
+            "mark": "dots",
+            "x": {
+              "Column": "fan"
+            },
+            "y": {
+              "Column": "limit"
+            },
+            "x_group": {
+              "Column": "hall"
+            },
+            "colour": "#d62728",
+            "marker": "diamond",
+            "size": 14
+          }
+        ],
+        "x_axis": {
+          "label": "fan, by hall"
+        },
+        "y_axis": {
+          "label": "loudness (rms)"
+        },
+        "theme": "white_grid",
+        "width": 760,
+        "height": 360
+      },
+      "ui": {
+        "x": 2440,
+        "y": 1800,
+        "open": true,
+        "w": 600,
+        "h": 440
+      }
+    },
+    {
+      "id": "name_loudness",
+      "block": "picture",
+      "inputs": [
+        "loudness/frame"
+      ],
+      "args": {},
+      "with": {
+        "name": "loudness"
+      },
+      "ui": {
+        "x": 3120,
+        "y": 1800
+      }
+    },
+    {
+      "id": "album",
+      "block": "concat",
+      "inputs": [
+        "name_bands/frame",
+        "name_loudness/frame"
+      ],
+      "args": {},
+      "ui": {
+        "x": 3380,
+        "y": 1560
+      }
+    },
+    {
+      "id": "save_album",
+      "block": "write_files",
+      "inputs": [
+        "album/frame"
+      ],
+      "args": {
+        "directory": "album",
+        "name": {
+          "Column": "name"
+        },
+        "content": {
+          "Column": "plot"
+        }
+      },
+      "ui": {
+        "x": 3640,
+        "y": 1560
+      }
+    },
+    {
+      "id": "step_7",
+      "block": "note",
+      "args": {
+        "typst": "== 7 #h(0.4em) Go Live\nChoose *Live* in the switch of the bar. From now on every change is collected at once for the cards that lie open, and nothing is written. Beside Live stands how many reruns a second it manages.\n\nFour values lie under these notes as chips. A double press lays one open, here on the canvas:\n- `calm_below`: the red lines of `waves` and `peaks` follow the cutoff.\n- `rattle_hz`: the star of `peaks` and the bright cell of `bands` move.\n- `band`: the cells of `bands` grow wider or narrower.\n- `samples`: longer signals, and sharper peaks.",
+        "width": 520
+      },
+      "ui": {
+        "x": 40,
+        "y": 1880
+      }
+    },
+    {
+      "id": "step_8",
+      "block": "note",
+      "args": {
+        "typst": "== 8 #h(0.4em) Focus: keep and stop\nLive collects only what open cards show. Two controls narrow it further.\n+ Press the small table on `per_fan` (or press the tile with `Shift` to select it, then `K`). Its frame is now *kept*: computed once and held in memory, and everything below starts from those rows. A change of `calm_below` no longer makes the signals again.\n+ Press the square on `bins` (or select it and press `S`). The pipeline *stops* there: `bins` and all below it, the picture `bands` and its file among them, are left out of Live and of a Run.\n+ Close the cards you do not look at, by their arrow or by `Enter`.\n\nTo see the effect, set `samples` to `65536` and watch the rate beside Live while you change `calm_below`, with the kept frame and without it. Take the stop away again before the next whole Run.",
+        "width": 560
+      },
+      "ui": {
+        "x": 620,
+        "y": 1880
+      }
+    },
+    {
+      "id": "step_9",
+      "block": "note",
+      "args": {
+        "typst": "== 9 #h(0.4em) Break it\nLay `found` open and change the name of a column, say `spectrum` to `spectrun`. A check follows every change: the ring of `found` turns pale red, and the tile says what is wrong while the cursor rests on it. `Ctrl+Z` mends it.\n\nA file with a fault is never run in part: Run, and `polaroid run`, refuse it whole.",
+        "width": 480
+      },
+      "ui": {
+        "x": 1240,
+        "y": 1880
+      }
+    },
+    {
+      "id": "step_10",
+      "block": "note",
+      "args": {
+        "typst": "== 10 #h(0.4em) The same file, without a window\n```\npolaroid check fan_hall.json\npolaroid run fan_hall.json\n```\n`check` prints the faults and the columns of every frame as one line of JSON, and writes nothing. `run` writes every file into `out/` and replaces only its own files there; `out/.polaroid_run/log` says what the run did, and how long each part took.",
+        "width": 520
+      },
+      "ui": {
+        "x": 1780,
+        "y": 1880
+      }
+    }
+  ],
+  "keep": [
+    "ranked/frame",
+    "levels/frame",
+    "summary/frame",
+    "waves/frame",
+    "peaks/frame",
+    "bands/frame",
+    "loudness/frame"
+  ],
+  "expressions": {
+    "clock": {
+      "BinaryExpr": {
+        "left": {
+          "Cast": {
+            "expr": {
+              "Column": "n"
+            },
+            "dtype": {
+              "Literal": "Float64"
+            },
+            "options": "NonStrict"
+          }
+        },
+        "op": "RustDivide",
+        "right": {
+          "Literal": {
+            "$value": "rate"
+          }
+        }
+      }
+    },
+    "tone": {
+      "BinaryExpr": {
+        "left": {
+          "$arg": "amp"
+        },
+        "op": "Multiply",
+        "right": {
+          "Function": {
+            "input": [
+              {
+                "BinaryExpr": {
+                  "left": {
+                    "BinaryExpr": {
+                      "left": {
+                        "BinaryExpr": {
+                          "left": {
+                            "Literal": {
+                              "Dyn": {
+                                "Float": 6.283185307179586
+                              }
+                            }
+                          },
+                          "op": "Multiply",
+                          "right": {
+                            "$arg": "hz"
+                          }
+                        }
+                      },
+                      "op": "Multiply",
+                      "right": {
+                        "$expr": "clock"
+                      }
+                    }
+                  },
+                  "op": "Plus",
+                  "right": {
+                    "$arg": "phase"
+                  }
+                }
+              }
+            ],
+            "function": {
+              "Trigonometry": "Sin"
+            }
+          }
+        }
+      }
+    },
+    "hiss": {
+      "BinaryExpr": {
+        "left": {
+          "BinaryExpr": {
+            "left": {
+              "BinaryExpr": {
+                "left": {
+                  "BinaryExpr": {
+                    "left": {
+                      "Function": {
+                        "input": [
+                          {
+                            "BinaryExpr": {
+                              "left": {
+                                "BinaryExpr": {
+                                  "left": {
+                                    "Column": "n"
+                                  },
+                                  "op": "Multiply",
+                                  "right": {
+                                    "Literal": {
+                                      "Dyn": {
+                                        "Float": 12.9898
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "op": "Plus",
+                              "right": {
+                                "BinaryExpr": {
+                                  "left": {
+                                    "Column": "turns"
+                                  },
+                                  "op": "Multiply",
+                                  "right": {
+                                    "Literal": {
+                                      "Dyn": {
+                                        "Float": 78.233
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "function": {
+                          "Trigonometry": "Sin"
+                        }
+                      }
+                    },
+                    "op": "Multiply",
+                    "right": {
+                      "Literal": {
+                        "Dyn": {
+                          "Float": 43758.5453
+                        }
+                      }
+                    }
+                  }
+                },
+                "op": "Minus",
+                "right": {
+                  "Function": {
+                    "input": [
+                      {
+                        "BinaryExpr": {
+                          "left": {
+                            "Function": {
+                              "input": [
+                                {
+                                  "BinaryExpr": {
+                                    "left": {
+                                      "BinaryExpr": {
+                                        "left": {
+                                          "Column": "n"
+                                        },
+                                        "op": "Multiply",
+                                        "right": {
+                                          "Literal": {
+                                            "Dyn": {
+                                              "Float": 12.9898
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "op": "Plus",
+                                    "right": {
+                                      "BinaryExpr": {
+                                        "left": {
+                                          "Column": "turns"
+                                        },
+                                        "op": "Multiply",
+                                        "right": {
+                                          "Literal": {
+                                            "Dyn": {
+                                              "Float": 78.233
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              ],
+                              "function": {
+                                "Trigonometry": "Sin"
+                              }
+                            }
+                          },
+                          "op": "Multiply",
+                          "right": {
+                            "Literal": {
+                              "Dyn": {
+                                "Float": 43758.5453
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "function": "Floor"
+                  }
+                }
+              }
+            },
+            "op": "Multiply",
+            "right": {
+              "Literal": {
+                "Dyn": {
+                  "Float": 2.0
+                }
+              }
+            }
+          }
+        },
+        "op": "Minus",
+        "right": {
+          "Literal": {
+            "Dyn": {
+              "Float": 1.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "values": {
+    "rate": 512,
+    "samples": 1024,
+    "rattle_hz": 137.0,
+    "calm_below": 30.0,
+    "band": 16.0
+  },
+  "groups": {
+    "listen": {
+      "defaults": {
+        "below": 30.0,
+        "filter": true
+      },
+      "nodes": [
+        {
+          "id": "heard",
+          "block": "input",
+          "args": {},
+          "ui": {
+            "x": 40,
+            "y": 60
+          }
+        },
+        {
+          "id": "filtered",
+          "block": "with_columns",
+          "inputs": [
+            "heard/frame"
+          ],
+          "args": {
+            "exprs": [
+              {
+                "Alias": [
+                  {
+                    "$kernel": "utils.apply_butterworth",
+                    "inputs": [
+                      {
+                        "Column": "x"
+                      }
+                    ],
+                    "kwargs": {
+                      "sample_rate": {
+                        "$value": "rate"
+                      },
+                      "max_freq": {
+                        "$arg": "below"
+                      },
+                      "filter_order": 4
+                    }
+                  },
+                  "x"
+                ]
+              }
+            ]
+          },
+          "enabled": {
+            "$arg": "filter"
+          },
+          "ui": {
+            "x": 300,
+            "y": 60
+          }
+        },
+        {
+          "id": "analysed",
+          "block": "with_columns",
+          "inputs": [
+            "filtered/frame"
+          ],
+          "args": {
+            "exprs": [
+              {
+                "Alias": [
+                  {
+                    "$kernel": "utils.apply_fft",
+                    "inputs": [
+                      {
+                        "Column": "x"
+                      }
+                    ],
+                    "kwargs": {
+                      "sample_rate": {
+                        "$value": "rate"
+                      },
+                      "window": "hanning",
+                      "scaling": "amplitude"
+                    }
+                  },
+                  "spectrum"
+                ]
+              },
+              {
+                "Alias": [
+                  {
+                    "Eval": {
+                      "expr": {
+                        "Cast": {
+                          "expr": {
+                            "Function": {
+                              "input": [
+                                {
+                                  "Literal": {
+                                    "Dyn": {
+                                      "Int": 0
+                                    }
+                                  }
+                                },
+                                {
+                                  "BinaryExpr": {
+                                    "left": {
+                                      "BinaryExpr": {
+                                        "left": {
+                                          "Literal": {
+                                            "$value": "samples"
+                                          }
+                                        },
+                                        "op": "FloorDivide",
+                                        "right": {
+                                          "Literal": {
+                                            "Dyn": {
+                                              "Int": 2
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "op": "Plus",
+                                    "right": {
+                                      "Literal": {
+                                        "Dyn": {
+                                          "Int": 1
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "Literal": {
+                                    "Dyn": {
+                                      "Int": 1
+                                    }
+                                  }
+                                }
+                              ],
+                              "function": {
+                                "Range": {
+                                  "IntRanges": {
+                                    "dtype": {
+                                      "Literal": "Int64"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "dtype": {
+                            "Literal": {
+                              "List": "Float64"
+                            }
+                          },
+                          "options": "NonStrict"
+                        }
+                      },
+                      "evaluation": {
+                        "BinaryExpr": {
+                          "left": {
+                            "BinaryExpr": {
+                              "left": "Element",
+                              "op": "Multiply",
+                              "right": {
+                                "Literal": {
+                                  "$value": "rate"
+                                }
+                              }
+                            }
+                          },
+                          "op": "RustDivide",
+                          "right": {
+                            "Literal": {
+                              "$value": "samples"
+                            }
+                          }
+                        }
+                      },
+                      "variant": "List"
+                    }
+                  },
+                  "hz"
+                ]
+              }
+            ]
+          },
+          "ui": {
+            "x": 560,
+            "y": 60
+          }
+        },
+        {
+          "id": "frame",
+          "block": "output",
+          "inputs": [
+            "analysed/frame"
+          ],
+          "args": {},
+          "ui": {
+            "x": 820,
+            "y": 60
+          }
+        }
+      ]
+    },
+    "picture": {
+      "nodes": [
+        {
+          "id": "plotted",
+          "block": "input",
+          "args": {},
+          "ui": {
+            "x": 40,
+            "y": 60
+          }
+        },
+        {
+          "id": "named",
+          "block": "select",
+          "inputs": [
+            "plotted/frame"
+          ],
+          "args": {
+            "exprs": [
+              {
+                "Alias": [
+                  {
+                    "Literal": {
+                      "$arg": "name"
+                    }
+                  },
+                  "name"
+                ]
+              },
+              {
+                "Column": "plot"
+              }
+            ]
+          },
+          "ui": {
+            "x": 300,
+            "y": 60
+          }
+        },
+        {
+          "id": "frame",
+          "block": "output",
+          "inputs": [
+            "named/frame"
+          ],
+          "args": {},
+          "ui": {
+            "x": 560,
+            "y": 60
+          }
+        }
+      ]
+    }
+  },
+  "ui": {
+    "chips": {
+      "calm_below": {
+        "x": 40,
+        "y": 2210
+      },
+      "rattle_hz": {
+        "x": 380,
+        "y": 2210
+      },
+      "band": {
+        "x": 720,
+        "y": 2210
+      },
+      "samples": {
+        "x": 1060,
+        "y": 2210
+      }
+    }
+  }
+}

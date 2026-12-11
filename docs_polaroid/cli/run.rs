@@ -1,5 +1,6 @@
 //! `run`: every writer of a sound file run into its output directory, and the line that says so.
 
+mod demo;
 mod failed;
 mod log;
 
