@@ -410,6 +410,10 @@ impl Writer<'_> {
         run: &GlyphRun,
     ) -> Result<(), zink_list::Error> {
         let attrs = self.paint(command, "fill", &run.fill)?;
+        // a run of no size draws nothing, and would divide by its size below
+        if run.size <= 0.0 {
+            return Ok(());
+        }
         if !matches!(run.fill, Brush::Solid(_)) {
             let path = self
                 .outlines
