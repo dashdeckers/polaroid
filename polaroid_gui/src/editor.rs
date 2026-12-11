@@ -129,7 +129,7 @@ impl Editor {
             Message::Clipboard(message) | Message::Sidebar(sidebar::Message::Clip(message)) => {
                 self.clip(message);
             }
-            Message::Mode(mode) => (self.mode, self.chosen.is_live) = (mode, mode == Mode::Live),
+            Message::Mode(mode) => self.mode = mode,
             Message::Glass(message) => self
                 .glass
                 .update(message),

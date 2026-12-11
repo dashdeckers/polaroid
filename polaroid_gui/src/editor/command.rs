@@ -113,7 +113,6 @@ impl Editor {
                     true => &LIGHT,
                     false => &DARK,
                 };
-                self.chosen.is_dark = self.scheme.is_dark;
             }
             Command::SelectAll => {
                 let shown = &self.shown;

@@ -666,7 +666,8 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
   its place and the file is checked anew.
   #example("gui/file.rs", "a_file_with_no_place_is_named_by_its_first_save_and_opened_there_by_new_workers")
 - *Another file keeps the mode, and what else is the window's own:* the wait of Delay, the
-  scheme and Help. The cards, what was typed and all that the workers told go with the old
+  scheme, Help, the sidebar and the clipboard. The cards, what was typed and all that the workers
+  told go with the old
   file.
   #example("gui/file.rs", "another_file_keeps_the_mode_and_what_else_is_the_windows_own")
 
@@ -1198,6 +1199,8 @@ where it can be done, so a text field keeps its own keys for them.
   its cross takes it off, and a right press on the head of the list empties it. There is no
   limit to how many it holds.
   #example("gui/clipboard.rs", "the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_pasted")
+- *What was copied in one file is pasted into another.*
+  #example("gui/clipboard.rs", "what_was_copied_in_one_file_is_pasted_into_another")
 - *The clipboard is written to a file of the user directory and read from it again.*
   #example("gui/clipboard.rs", "the_clipboard_is_written_to_a_file_of_the_user_directory_and_read_from_it_again")
 

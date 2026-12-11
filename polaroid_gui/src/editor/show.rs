@@ -2,7 +2,7 @@
 
 use std::mem;
 
-use super::Editor;
+use super::{Editor, Mode};
 use crate::{Canvas, Shown, glass};
 
 impl Editor {
@@ -45,6 +45,7 @@ impl Editor {
         };
         self.keys
             .know(&list, nodes.len());
+        (self.chosen.is_dark, self.chosen.is_live) = (self.scheme.is_dark, self.mode == Mode::Live);
         self.shown = mem::take(&mut self.shown).after(
             &self.document,
             &self.chosen,

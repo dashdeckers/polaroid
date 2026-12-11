@@ -67,6 +67,7 @@ impl Editor {
             scheme: self.scheme,
             help: self.help,
             sidebar: self.sidebar.clone(),
+            clipboard: mem::take(&mut self.clipboard),
             ..next
         };
         asks

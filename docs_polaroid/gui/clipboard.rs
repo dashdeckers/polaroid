@@ -11,6 +11,7 @@ use polaroid_iced::theme::light;
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, shot};
+use crate::mode::click;
 use crate::select::shift;
 use crate::tags::right;
 use crate::{BAR, Result, after, limit, opened, rows};
@@ -79,6 +80,17 @@ fn entries(editor: &Editor) -> Vec<Vec<String>> {
         .iter()
         .map(ids)
         .collect()
+}
+
+#[test]
+fn what_was_copied_in_one_file_is_pasted_into_another() -> Result {
+    let (mut editor, _) = opened(file())?;
+    copy(&mut editor, &[1], "10:00", false)?;
+    click(&mut editor, "New")?;
+    assert_eq!(entries(&editor), [["b"]]);
+    editor.update(Message::Command(Command::Paste));
+    assert_eq!(nodes(&editor), [json!(["b", null, 40.0, 40.0])]);
+    Ok(())
 }
 
 /// Returns a folder of its own, which is not there yet, for the clipboard of the test `name`.
