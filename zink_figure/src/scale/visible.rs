@@ -6,7 +6,8 @@ use std::collections::HashMap;
 
 use zink_d3::jiff::Timestamp;
 
-/// Each step a domain shrinks by is this share of its previous span.
+/// How many steps a domain's span is cut into: each step a domain
+/// shrinks by is one eighth of its previous span.
 const STEPS: f64 = 8.0;
 
 /// The last domain of each `Fit::Visible` handle, keyed by its index in
@@ -119,7 +120,7 @@ fn step_ns(
     }
     let order = |[a, b]: [i128; 2]| if reversed { [b, a] } else { [a, b] };
     let ([lo, hi], [low, high]) = (order(last), order(padded));
-    let step = (hi - lo) / 8;
+    let step = (hi - lo) / STEPS as i128;
     if step <= 0 {
         return padded;
     }
