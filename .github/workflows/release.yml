@@ -137,6 +137,13 @@ jobs:
           path: dist
           merge-multiple: true
 
+      # a person who unpacked an archive looks for the handbook in it, not on the page of the release
+      - name: Add the handbook to every archive
+        working-directory: dist
+        run: |
+          for archive in *.tar.gz; do gunzip "$archive" && tar rf "${archive%.gz}" ./polaroid-handbook.pdf && gzip "${archive%.gz}"; done
+          for archive in *.zip; do zip "$archive" polaroid-handbook.pdf; done
+
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
@@ -150,6 +157,6 @@ jobs:
 
             **Plugins.** The plugin `utils` is in `plugins` beside the program. Your own plugins go there too, or into `~/.polaroid/plugins`.
 
-            The handbook is `polaroid-handbook.pdf`, and the licences are in `licences`.
+            The handbook is `polaroid-handbook.pdf`, in every archive and on this page. The licences are in `licences`.
 
             On macOS the program is not signed: run `xattr -dr com.apple.quarantine .` once in the unpacked directory.
