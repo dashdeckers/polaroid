@@ -381,13 +381,16 @@ value that is refused stays outlined as an error while it is typed in.
 - *A pick shows its placeholder until it holds one of what it offers, and tells a pick.*
   #example("iced/field.rs", "a_pick_shows_its_placeholder_until_it_holds_one_of_what_it_offers_and_tells_a_pick")
 
-#snip("../polaroid_iced/src/field.rs", item("fit"), item("fitted"), item("fitted_pick"))
+#snip("../polaroid_iced/src/field.rs", item("fit"), item("fitted"), item("fitted_pick"), item("word"))
+#snip("../polaroid_iced/src/theme/button.rs", item("word"))
 
 A line of code is read as it is written, so a field and a pick that stand on one are as wide
 as what they show and no wider, a field with room for the caret. They have no well, so what
 they lie on shows through them, and `CODE` about what they hold, which is little; the pick is
 outlined only while the cursor is on it or it is open. iced's own pick is as wide as the
-longest of what it offers, and has an arrow; this one is given its width and none.
+longest of what it offers, and has an arrow; this one is given its width and none. A word of
+code is a button with the room and the outline of such a pick, for what a press turns into
+another: it is in the primary colour, which says that it is pressed and not typed.
 
 - *A field and a pick of code are as wide as what they show.*
   #example("iced/field.rs", "a_field_and_a_pick_of_code_are_as_wide_as_what_they_show")
@@ -397,6 +400,8 @@ longest of what it offers, and has an arrow; this one is given its width and non
 - *A pick of code is never cut short.* iced's pick ends what is wider than itself in three
   dots, and a zoomed board draws a name a hair wider than it was measured.
   #example("iced/field.rs", "a_pick_of_code_is_never_cut_short")
+- *A word of code is in the primary colour and outlined under the cursor, and tells its press.*
+  #example("iced/field.rs", "a_word_of_code_is_in_the_primary_colour_and_outlined_under_the_cursor_and_tells_its_press")
 - *The menu of a pick of code is as wide as the longest of what it offers,* so that nothing
   it offers is cut short, however little the pick holds.
   #snip("../polaroid_iced/src/roomy.rs", item("roomy"), item("overlay"))

@@ -2,9 +2,8 @@
 
 use std::rc::Rc;
 
-use iced::widget::{button, checkbox, row, space, text};
+use iced::widget::{TextInput, button, checkbox, row, space, text};
 use iced::{Center, Element, Widget};
-use polaroid_core::Pointer;
 use polaroid_core::names::{Kind, reference};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Number, Stands, any, picked, read, stepped};
@@ -17,6 +16,21 @@ use crate::Form;
 use crate::card::form::{kind, named, tag};
 use crate::card::{Looks, Message, chain};
 
+/// Returns what `field` of `form` shows, and how it stands: what it holds, or its default.
+pub fn shown<'a>(
+    form: &'a Form,
+    field: &'a Field,
+) -> (&'a Value, Tone) {
+    let held = form
+        .args
+        .pointer(field.at.as_str());
+    match &field.stands {
+        Stands::Default(default) => (default, Tone::Default),
+        Stands::Missing => (&Value::Null, Tone::Refused),
+        Stands::Given | Stands::Null => (held.unwrap_or(&Value::Null), Tone::Given),
+    }
+}
+
 /// Returns the control of `field` of `form`, whose value lies at `place` in the file.
 pub fn control<'a>(
     form: &'a Form,
@@ -28,15 +42,7 @@ pub fn control<'a>(
     let held = form
         .args
         .pointer(field.at.as_str());
-    let typed = looks
-        .typed
-        .filter(|(at, _)| **at == place.at)
-        .map(|(_, text)| text);
-    let (shown, tone) = match &field.stands {
-        Stands::Default(default) => (default, Tone::Default),
-        Stands::Missing => (&Value::Null, Tone::Refused),
-        Stands::Given | Stands::Null => (held.unwrap_or(&Value::Null), Tone::Given),
-    };
+    let (shown, tone) = shown(form, field);
     let tone = match is_wrong {
         true => Tone::Refused,
         false => tone,
@@ -45,7 +51,6 @@ pub fn control<'a>(
         Value::Null => String::new(),
         shown => shown.to_string(),
     };
-    let at = place.at.clone();
     let chain = form
         .chains
         .get(&field.at);
@@ -61,15 +66,21 @@ pub fn control<'a>(
         let place = place.clone();
         move |value: Value| Edit::Put(place.clone(), Some(value))
     };
+    let placeholder = match field.stands {
+        Stands::Null => "null",
+        _ => "",
+    };
+    let well =
+        move |shown: &str, tone| typed_in(placeholder, shown.to_owned(), tone).font(font::MONO);
     // where anything may stand, what is no list and no table is typed, before what it was read as
     if field.is_any && !shown.is_array() && !shown.is_object() {
         let (written, read) = (any::written(shown), |text: &str| Some(any::read(text)));
         let typed = typed_as(
-            (field, at),
-            written,
+            well,
+            &written,
             tone,
-            typed,
-            put,
+            place.clone(),
+            looks,
             read,
             &Number::default(),
         );
@@ -99,7 +110,10 @@ pub fn control<'a>(
                 .on_input(move |text| Message::Edit(put(json!(text))))
                 .boxed()
         }
-        Control::Choice(choices) | Control::Variant(choices) => choice(choices, shown, tone, put),
+        Control::Choice(choices) | Control::Variant(choices) => {
+            let (held, offered, on_pick) = offered(choices, shown, put);
+            pick("", held, offered, tone, on_pick).boxed()
+        }
         // the list is put whole, so one that stands by its default is written with what is added
         Control::List(new) => {
             let mut items = shown
@@ -119,16 +133,16 @@ pub fn control<'a>(
                     .ok()
                     .map(Value::Number)
             };
-            typed_as((field, at), written, tone, typed, put, read, number)
+            typed_as(well, &written, tone, place.clone(), looks, read, number)
         }
         _ => {
             let read = |text: &str| serde_json::from_str(text).ok();
             typed_as(
-                (field, at),
-                written,
+                well,
+                &written,
                 tone,
-                typed,
-                put,
+                place.clone(),
+                looks,
                 read,
                 &Number::default(),
             )
@@ -136,13 +150,13 @@ pub fn control<'a>(
     }
 }
 
-/// Returns a pick of `choices` that holds the one `shown` is, and puts the value of the one picked.
-fn choice<'a>(
+/// Returns what a pick of `choices` holds, the one `shown` is, what it offers, and what puts the
+/// value of the one picked.
+pub fn offered<'a>(
     choices: &'a [Choice],
     shown: &Value,
-    tone: Tone,
     put: impl Fn(Value) -> Edit + 'a,
-) -> Element<'a, Message> {
+) -> (Option<String>, Vec<String>, impl Fn(String) -> Message + 'a) {
     let label = |choice: &Choice| choice.label.clone();
     let held = picked(choices, shown)
         .and_then(|nth| choices.get(nth))
@@ -158,41 +172,47 @@ fn choice<'a>(
             .map(|choice| choice.value.clone());
         Message::Edit(put(value.unwrap_or_default()))
     };
-    pick("", held, offered, tone, on_pick).boxed()
+    (held, offered, on_pick)
 }
 
-/// Returns a field of text, of the field that lies `at` in the file, that is `read` as a value:
-/// each text that reads is put, as it is typed. A number in it is moved by the wheel and the
-/// arrow keys, by the step and within the bounds of `number`.
-fn typed_as<'a>(
-    (field, at): (&'a Field, Pointer),
-    written: String,
+/// Returns a field of text, which `field` draws, that shows `written` and is `read` as the value
+/// at `place`: each text that reads is put as it is typed, and what is typed stays as it was
+/// typed until the field is left. A number that is not read as text is moved by the wheel and
+/// the arrow keys, by the step and within the bounds of `number`.
+pub fn typed_as<'a>(
+    field: impl FnOnce(&str, Tone) -> TextInput<'a, Message>,
+    written: &str,
     tone: Tone,
-    typed: Option<&'a str>,
-    put: impl Fn(Value) -> Edit + 'a,
+    place: Place,
+    looks: Looks<'a>,
     read: impl Fn(&str) -> Option<Value> + 'a,
     number: &Number,
 ) -> Element<'a, Message> {
+    let typed = looks
+        .typed
+        .filter(|(at, _)| **at == place.at)
+        .map(|(_, text)| text);
     // what is typed and does not read is in no file
     let tone = match typed {
         Some(typed) if read(typed).is_none() => Tone::Unsaved,
         _ => tone,
     };
-    let placeholder = match field.stands {
-        Stands::Null => "null",
-        _ => "",
+    let shown = typed.unwrap_or(written);
+    let read = Rc::new(read);
+    let wrote = {
+        let read = Rc::clone(&read);
+        move |text: String| {
+            let edit = read(&text).map(|value| Edit::Put(place.clone(), Some(value)));
+            Message::Wrote(place.at.clone(), text, edit)
+        }
     };
-    let wrote = Rc::new(move |text: String| {
-        let edit = read(&text).map(&put);
-        Message::Wrote(at.clone(), text, edit)
-    });
-    let shown = typed.map_or(written, str::to_owned);
     let moved = {
-        let (shown, wrote, number) = (shown.clone(), Rc::clone(&wrote), *number);
-        move |notches: i32| stepped(&shown, notches.into(), &number).map(|text| wrote(text))
+        let (shown, wrote, number) = (shown.to_owned(), wrote.clone(), *number);
+        move |notches: i32| {
+            let text = stepped(&shown, notches.into(), &number)?;
+            (read(&text)? != json!(text)).then(|| wrote(text))
+        }
     };
-    let input = typed_in(placeholder, shown, tone)
-        .font(font::MONO)
-        .on_input(move |text| wrote(text));
-    leave(notch(input, moved), Message::Left).boxed()
+    let field = field(shown, tone).on_input(wrote);
+    leave(notch(field, moved), Message::Left).boxed()
 }

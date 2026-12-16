@@ -4,14 +4,13 @@ use iced::widget::{button, column, container, mouse_area, row};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{before, literal_of};
 use polaroid_edit::Place;
-use polaroid_form::Control;
 use polaroid_iced::theme::{self, spacing};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::state::Message::Toggle;
-use super::{code, picks};
+use super::{code, picks, value};
 use crate::card::Message;
-use crate::card::form::{Looks, control, form, handle, kind, said, slot, typed, under};
+use crate::card::form::{Looks, form, handle, kind, said, slot, typed, under};
 use crate::{Arg, Call, Line};
 
 /// Returns the call `call` on `line` of the expression `expr` at `place`.
@@ -127,25 +126,11 @@ fn plain<'a>(
                 .as_ref()?,
         ))
     });
-    let drawn = match (call, line, field.control.held()) {
+    let drawn = match (call, line) {
         // a literal is typed bare, as Python takes it for an expression
-        (Some((_, typed)), ..) => literal(typed, &place, looks),
-        (None, Some(line), _) => super::link(line, &form.args, &place, looks),
-        (None, None, Control::Text(_)) => {
-            let held = form
-                .args
-                .as_str()
-                .unwrap_or_default();
-            // text stands in quotes, as Python writes it
-            row![
-                code("\""),
-                typed(held, place.clone(), looks, |text| json!(text)),
-                code("\"")
-            ]
-            .align_y(Center)
-            .boxed()
-        }
-        (None, None, _) => control(form, field, place.clone(), looks, false),
+        (Some((_, typed)), _) => literal(typed, &place, looks),
+        (None, Some(line)) => super::link(line, &form.args, &place, looks),
+        (None, None) => value::view(form, field, place.clone(), looks),
     };
     // on its line an argument has no name, so what is typed there says what it is for
     let says = match (call, line) {

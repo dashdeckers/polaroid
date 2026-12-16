@@ -3,6 +3,7 @@
 mod call;
 mod picks;
 mod state;
+mod value;
 
 use iced::widget::{Text, column, row, text};
 use iced::{Center, Element, Widget, padding};

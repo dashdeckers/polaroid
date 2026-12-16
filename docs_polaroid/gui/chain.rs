@@ -5,7 +5,7 @@ use polaroid_edit::{Edit, List};
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Chain, Editor, Form, Message};
 use polaroid_iced::theme::light;
-use polars::prelude::{Expr, col, lit};
+use polars::prelude::{Expr, RankOptions, RoundMode, col, lit};
 use serde_json::{Value, json};
 
 use crate::carry::carried;
@@ -69,6 +69,17 @@ pub(crate) fn seen(
         .bounds()
         .center();
     Ok((seen.x, seen.y))
+}
+
+/// Returns how wide what `editor` shows as `text` is.
+fn wide(
+    editor: &Editor,
+    text: &str,
+) -> Result<f32> {
+    let seen = simulator(editor.view())
+        .find(text)?
+        .bounds();
+    Ok(seen.width)
 }
 
 #[test]
@@ -185,6 +196,90 @@ fn the_pick_of_a_call_puts_another_method_in_its_place_on_what_it_was_called_on(
     })?;
     // the new call starts from its own defaults
     assert_eq!(big(&editor)?, r#"pl.col("n").add(_)"#);
+    Ok(())
+}
+
+#[test]
+fn a_flag_of_a_call_is_the_word_true_or_false_and_a_press_turns_it() -> Result {
+    let mut editor = chained(col("n").arg_sort(false, false))?;
+    after(&mut editor, |simulator| {
+        simulator.click("False")?;
+        Ok(())
+    })?;
+    assert_eq!(big(&editor)?, r#"pl.col("n").arg_sort(True, …)"#);
+    seen(&editor, "True")?;
+    Ok(())
+}
+
+#[test]
+fn a_number_of_a_call_is_typed_in_a_field_as_wide_as_what_it_holds() -> Result {
+    let mut editor = chained(col("n").round(2, RoundMode::HalfToEven))?;
+    // the name of the column is one letter in a field of code too
+    assert_eq!(wide(&editor, "2")?, wide(&editor, "n")?);
+    after(&mut editor, |simulator| {
+        simulator.click("2")?;
+        simulator.typewrite("1");
+        Ok(())
+    })?;
+    let typed = big(&editor)?;
+    assert!(
+        [
+            r#"pl.col("n").round(12, …)"#,
+            r#"pl.col("n").round(21, …)"#
+        ]
+        .contains(&typed.as_str())
+    );
+    Ok(())
+}
+
+#[test]
+fn a_choice_of_a_call_is_a_pick_as_wide_as_what_it_holds_and_puts_what_is_picked() -> Result {
+    let mut editor = chained(col("n").round(2, RoundMode::HalfToEven))?;
+    let dots = seen(&editor, "…")?;
+    press(&mut editor, &[dots]);
+    // what is held has twice the letters of the name before it, in the same font
+    assert!(wide(&editor, "HalfToEven")? < 3.0 * wide(&editor, "mode=")?);
+    after(&mut editor, |simulator| {
+        simulator.click("HalfToEven")?;
+        simulator.click("HalfAwayFromZero")?;
+        Ok(())
+    })?;
+    let round = &editor
+        .shown()
+        .expressions["big"]
+        .args["Function"]["function"]["Round"];
+    assert_eq!(round, &json!({ "decimals": 2, "mode": "HalfAwayFromZero" }));
+    Ok(())
+}
+
+#[test]
+fn what_may_be_left_out_reads_none_until_it_is_typed_and_its_cross_puts_nothing_back() -> Result {
+    let mut editor = chained(col("n").rank(RankOptions::default(), Some(7)))?;
+    let seed = |editor: &Editor| {
+        editor
+            .shown()
+            .expressions["big"]
+            .args["Function"]["function"]["Rank"]["seed"]
+            .clone()
+    };
+    let dots = seen(&editor, "…")?;
+    press(&mut editor, &[dots]);
+    assert!(seen(&editor, "None").is_err());
+    // the cross stands after the field
+    let held = simulator(editor.view())
+        .find("7")?
+        .bounds();
+    press(
+        &mut editor,
+        &[(held.x + held.width + 10.0, held.center_y())],
+    );
+    assert_eq!(seed(&editor), Value::Null);
+    after(&mut editor, |simulator| {
+        simulator.click("None")?;
+        simulator.typewrite("4");
+        Ok(())
+    })?;
+    assert_eq!(seed(&editor), json!(4));
     Ok(())
 }
 

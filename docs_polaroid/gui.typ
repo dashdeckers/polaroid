@@ -329,7 +329,7 @@ beside its label, as a card has: the one to the left opens what the one down clo
   never out of sight.
   #example("gui/fold.rs", "what_holds_the_fault_is_shown_whatever_was_folded")
 
-#snip("../polaroid_gui/src/card/form/control.rs", item("control"), item("choice"), item("typed_as"))
+#snip("../polaroid_gui/src/card/form/control.rs", item("shown"), item("control"), item("offered"), item("typed_as"))
 
 Each control makes one edit: it puts a value at the place of its field. A text is put as it
 is typed. A number, and what has no control of its own, is typed as text that is read:
@@ -427,17 +427,22 @@ whenever a worker tells what it knows, and is handed to what reads a chain and w
   item("plain"),
   item("laid"),
 )
+#snip("../polaroid_gui/src/card/chain/value.rs", item("view"))
 
 A line reads as Python writes it, and is drawn as near to that as what is edited allows: the
 dot and the namespace, the method in a pick that is outlined only under the cursor, and its
-arguments in brackets, a text in quotes. A field of code has no well, so it shows what it lies
-on, and little room about what it holds (@iced). Lines stand close, a call set in under what
-it is called on, and after each stands its cross. Each thing a person does to a chain is one
+arguments in brackets. A value that is no expression is code as well: a text in quotes, a
+number bare, a flag as `True` or `False`, a choice as the word the file has for it, and `None`
+where nothing is held. A field of code has no well, so it shows what it lies on, and little
+room about what it holds (@iced). It is the field of a card in all but its look: what is typed
+is read, put and kept as there (@gui-number). An object, a list and a data type are the
+card's controls. Lines stand close, a call set in under what it is called on, and after each
+stands its cross. Each thing a person does to a chain is one
 `Put`: of the whole expression where a call comes or goes, and of the one argument where a
 value is typed.
 
 - *A call is on one line while each argument it shows is drawn there:* a text, a number, a
-  tick, a choice, or a call that is one such line itself. A literal is typed bare, as Python
+  flag, a choice, or a call that is one such line itself. A literal is typed bare, as Python
   takes a value where it wants an expression. A call that shows an argument which is more
   than that starts laid out: each argument on a line of its own after its name, with its form
   under it.
@@ -445,6 +450,16 @@ value is typed.
 - *What is typed into a literal is put as the literal it reads as,* with each keystroke, and
   the field shows what was typed until it is left.
   #example("gui/chain.rs", "what_is_typed_into_a_literal_is_put_as_the_literal_it_reads_as")
+- *A flag of a call is the word `True` or `False`, and a press turns it.*
+  #example("gui/chain.rs", "a_flag_of_a_call_is_the_word_true_or_false_and_a_press_turns_it")
+- *A number of a call is typed in a field as wide as what it holds,* as the name of a column
+  is.
+  #example("gui/chain.rs", "a_number_of_a_call_is_typed_in_a_field_as_wide_as_what_it_holds")
+- *A choice of a call is a pick as wide as what it holds, and puts what is picked.*
+  #example("gui/chain.rs", "a_choice_of_a_call_is_a_pick_as_wide_as_what_it_holds_and_puts_what_is_picked")
+- *What may be left out reads `None` until it is typed, and its cross puts nothing back.* The
+  cross stands after what is held, and only while something is.
+  #example("gui/chain.rs", "what_may_be_left_out_reads_none_until_it_is_typed_and_its_cross_puts_nothing_back")
 - *The cross of a line takes its call out and leaves what it was called on.*
   #example("gui/chain.rs", "the_cross_of_a_line_takes_its_call_out_and_leaves_what_it_was_called_on")
 

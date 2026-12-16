@@ -3,12 +3,12 @@
 use iced::advanced::text::IntoFragment;
 use iced::widget::pick_list::Handle;
 use iced::widget::text::Ellipsis;
-use iced::widget::{TextInput, pick_list, text_input};
+use iced::widget::{Button, TextInput, button, pick_list, text, text_input};
 use iced::{Center, Widget};
 
 use crate::roomy::roomy;
 use crate::theme::field::{CODE, PAD, Tone, picked, typed};
-use crate::theme::{font, size, spacing};
+use crate::theme::{self, font, size, spacing};
 use crate::width_of;
 
 /// Returns a field to type in that holds `value`, or shows `placeholder` while it is empty.
@@ -99,4 +99,15 @@ where
         .ellipsis(Ellipsis::None)
         .style(picked(Tone::Given, true));
     roomy(pick, fit(&longest.unwrap_or_default()))
+}
+
+/// Returns a word of code that a press turns into another, as `True` into `False`: it has the
+/// room of a pick of code about it, and no well.
+pub fn word<'a, Message: Clone + 'a>(shown: &'a str) -> Button<'a, Message> {
+    let shown = text(shown)
+        .font(font::MONO)
+        .size(size::TEXT);
+    button(shown.boxed())
+        .padding(CODE)
+        .style(theme::button::word)
 }

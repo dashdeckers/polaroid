@@ -5,7 +5,7 @@ use iced::widget::{column, container, row};
 use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
 use polaroid_iced::theme::field::{CODE, Tone};
 use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
-use polaroid_iced::{board, card, field, fitted, fitted_pick, leave, pick, width_of};
+use polaroid_iced::{board, card, field, fitted, fitted_pick, leave, pick, width_of, word};
 
 use super::{Result, is_alike, shot, simulator};
 
@@ -210,6 +210,34 @@ fn a_pick_of_code_is_never_cut_short() -> Result {
             .any(|half| !is_alike(drawn.at(stem.x + half as f32 / 2.0, stem.y), ground));
         assert!(is_whole, "the pick is cut short at a zoom of {zoom}");
     }
+    Ok(())
+}
+
+#[test]
+fn a_word_of_code_is_in_the_primary_colour_and_outlined_under_the_cursor_and_tells_its_press()
+-> Result {
+    let mut simulator = simulator(row![word("True").on_press(Message::Picked("False"))]);
+    let word = simulator
+        .find("True")?
+        .bounds();
+    let drawn = shot(&mut simulator, &light(), "field-word")?;
+    // the stem of the first letter crosses the middle of the line
+    let is_primary = (0..2 * word.width as usize).any(|half| {
+        let stem = drawn.at(word.x + half as f32 / 2.0, word.center_y());
+        is_alike(stem, LIGHT.primary.color)
+    });
+    assert!(is_primary);
+    // a point on the left outline of the word
+    let ground = drawn.at(400.0, 300.0);
+    assert!(is_alike(drawn.at(0.5, word.center_y()), ground));
+    simulator.point_at(word.center());
+    let drawn = shot(&mut simulator, &light(), "field-word")?;
+    assert!(is_alike(drawn.at(0.5, word.center_y()), LIGHT.outline));
+    simulator.click("True")?;
+    let told: Vec<Message> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Message::Picked("False")]);
     Ok(())
 }
 

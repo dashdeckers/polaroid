@@ -5,42 +5,35 @@ use iced::widget::{button, row, text};
 use iced::{Center, Element, Widget};
 use polaroid_core::names::{Kind, Reference, holes_in, reference};
 use polaroid_edit::{Edit, Place};
-use polaroid_form::{Number, any, stepped};
+use polaroid_form::{Number, any};
+use polaroid_iced::fitted;
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{fitted, leave, notch};
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use super::{Looks, slot, token};
+use super::{Looks, slot, token, typed_as};
 use crate::card::Message;
 use crate::card::chain::code;
 
 /// Returns a field of code that shows `written` and puts what `read` makes of what is typed in
-/// it at `place`; what is typed stays as it was typed until the field is left. A number that
-/// is not read as text is moved by the wheel and the arrow keys.
+/// it at `place`, as `typed_as` has it.
 pub fn typed<'a>(
     written: &str,
     place: Place,
     looks: Looks<'a>,
     read: fn(&str) -> Value,
 ) -> Element<'a, Message> {
-    let shown = looks
-        .typed
-        .filter(|(at, _)| **at == place.at)
-        .map_or(written, |(_, text)| text);
-    let wrote = move |text: String| {
-        let edit = Edit::Put(place.clone(), Some(read(&text)));
-        Message::Wrote(place.at.clone(), text, Some(edit))
-    };
-    let moved = {
-        let (shown, wrote) = (shown.to_owned(), wrote.clone());
-        move |notches: i32| {
-            let text = stepped(&shown, notches.into(), &Number::default())?;
-            (read(&text) != json!(text)).then(|| wrote(text))
-        }
-    };
-    let field = fitted("value", shown, Tone::Given).on_input(wrote);
-    leave(notch(field, moved), Message::Left).boxed()
+    let code = |shown: &str, tone| fitted("value", shown, tone);
+    let read = move |text: &str| Some(read(text));
+    typed_as(
+        code,
+        written,
+        Tone::Given,
+        place,
+        looks,
+        read,
+        &Number::default(),
+    )
 }
 
 /// Returns the tag after a field where anything may stand: what `given`, at `place`, was read

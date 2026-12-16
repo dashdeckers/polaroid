@@ -3,7 +3,7 @@
 use iced::widget::button::{Status, Style};
 use iced::{Color, Theme, border};
 
-use super::{Scheme, opacity, over, radius};
+use super::{Scheme, opacity, over, radius, stroke};
 
 /// Returns the style of a button of what is on, filled with the primary colour.
 pub fn filled(
@@ -84,6 +84,26 @@ pub fn danger(
 ) -> Style {
     let scheme = Scheme::of(theme);
     styled(Color::TRANSPARENT, scheme.error.color, status)
+}
+
+/// Returns the style of a word of code that a press turns: in the primary colour, and outlined
+/// only under the cursor, as a pick of code is.
+pub fn word(
+    theme: &Theme,
+    status: Status,
+) -> Style {
+    let scheme = Scheme::of(theme);
+    let line = match status {
+        Status::Hovered | Status::Pressed => scheme.outline,
+        Status::Active | Status::Disabled => Color::TRANSPARENT,
+    };
+    Style {
+        text_color: scheme.primary.color,
+        border: border::rounded(radius::XS)
+            .color(line)
+            .width(stroke::THIN),
+        ..Style::default()
+    }
 }
 
 /// Returns a pill of `container` with `content` on it, which lies over it while hovered or pressed.
