@@ -325,7 +325,7 @@ It depends on `polaroid_plugin` from crates.io, in the version of the release it
 it is built against the crate that the released program was built with:
 
 ```toml
-polaroid_plugin = "0.2.0"
+polaroid_plugin = "0.3.0"
 polars = { version = "=0.55.2", default-features = false }
 ```
 
