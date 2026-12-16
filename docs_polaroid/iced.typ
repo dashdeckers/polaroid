@@ -389,6 +389,9 @@ longest of what it offers, and has an arrow; this one is given its width and non
 - *What a field of code shows stands in its middle,* the room for the caret half on either
   side of it.
   #example("iced/field.rs", "what_a_field_of_code_shows_stands_in_its_middle")
+- *A pick of code is never cut short.* iced's pick ends what is wider than itself in three
+  dots, and a zoomed board draws a name a hair wider than it was measured.
+  #example("iced/field.rs", "a_pick_of_code_is_never_cut_short")
 - *The menu of a pick of code is as wide as the longest of what it offers,* so that nothing
   it offers is cut short, however little the pick holds.
   #snip("../polaroid_iced/src/roomy.rs", item("roomy"), item("overlay"))

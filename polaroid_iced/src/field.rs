@@ -2,6 +2,7 @@
 
 use iced::advanced::text::IntoFragment;
 use iced::widget::pick_list::Handle;
+use iced::widget::text::Ellipsis;
 use iced::widget::{TextInput, pick_list, text_input};
 use iced::{Center, Widget};
 
@@ -93,7 +94,9 @@ where
         .font(font::MONO)
         .text_size(size::TEXT)
         .handle(Handle::None)
+        // as wide as what it shows, which a zoom that rounds it a hair wider must not cut
         .width(fit(&shown))
+        .ellipsis(Ellipsis::None)
         .style(picked(Tone::Given, true));
     roomy(pick, fit(&longest.unwrap_or_default()))
 }

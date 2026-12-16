@@ -1,10 +1,11 @@
 //! Fields: one to type in and one to pick from, each drawn as its value stands.
 
-use iced::Widget;
-use iced::widget::{column, row};
-use polaroid_iced::theme::field::Tone;
-use polaroid_iced::theme::{LIGHT, light, spacing};
-use polaroid_iced::{field, fitted, fitted_pick, leave, pick};
+use iced::mouse::ScrollDelta;
+use iced::widget::{column, container, row};
+use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
+use polaroid_iced::theme::field::{CODE, Tone};
+use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
+use polaroid_iced::{board, card, field, fitted, fitted_pick, leave, pick, width_of};
 
 use super::{Result, is_alike, shot, simulator};
 
@@ -171,6 +172,44 @@ fn what_a_field_of_code_shows_stands_in_its_middle() -> Result {
         .ok_or("the field shows nothing")?;
     let (before, after) = (first - field.x, field.x + field.width - last);
     assert!((before - after).abs() < 1.0);
+    Ok(())
+}
+
+#[test]
+fn a_pick_of_code_is_never_cut_short() -> Result {
+    const LETTERS: usize = 12;
+    const TALL: f32 = 100.0;
+    let label = "l".repeat(LETTERS);
+    let corner = Point::new(100.0, 100.0);
+    let cards = [card(
+        0,
+        Rectangle::new(corner, Size::new(300.0, TALL)),
+    )];
+    let scene = board(cards, |_| {
+        let pick = fitted_pick("", Some(label.as_str()), vec![label.as_str()], |_| {
+            Message::Picked("")
+        });
+        container(pick)
+            .center_y(Fill)
+            .boxed()
+    });
+    let mut simulator = simulator(scene);
+    // the wheel zooms about a point off the card, so that the pick is not outlined
+    let held = Point::new(90.0, 90.0);
+    simulator.point_at(held);
+    let pitch = width_of("l", size::TEXT, font::MONO);
+    for turn in 1..=20 {
+        simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 0.1 });
+        let zoom = 1.1_f32.powf(0.1 * turn as f32);
+        let drawn = shot(&mut simulator, &light(), "field-zoomed")?;
+        let on_screen = |x: f32, y: f32| held + (corner + Vector::new(x, y) - held) * zoom;
+        let ground = drawn.at(held.x, held.y);
+        // three dots lie low on the line, and the stem of the last letter crosses its middle
+        let stem = on_screen(CODE.left + (LETTERS - 1) as f32 * pitch, TALL / 2.0);
+        let is_whole = (0..(2.0 * pitch * zoom) as usize)
+            .any(|half| !is_alike(drawn.at(stem.x + half as f32 / 2.0, stem.y), ground));
+        assert!(is_whole, "the pick is cut short at a zoom of {zoom}");
+    }
     Ok(())
 }
 
