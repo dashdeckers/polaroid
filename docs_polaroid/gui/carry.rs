@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use crate::chain::seen;
 use crate::chip::middle;
 use crate::iced_tests::kit::{drag, left, moved, shot, simulator};
-use crate::{BAR, Result, after, limit, opened, rows};
+use crate::{BAR, Result, SOUND, after, at_sound, limit, opened, rows};
 
 /// Returns a file with a limit laid open, a filter of a named expression, and a value that
 /// lies on the canvas as a chip.
@@ -146,6 +146,44 @@ fn a_chip_let_go_on_the_canvas_lies_there_and_on_the_sidebar_it_is_taken_off() -
             .document()
             .values["most"],
         json!(7)
+    );
+    Ok(())
+}
+
+#[test]
+fn what_is_let_go_on_the_card_of_a_node_and_on_no_slot_of_it_goes_back() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let before = editor
+        .document()
+        .clone();
+    // a slip on the label of a line lets what it lifted go on its own card, a little further down
+    let label = seen(&editor, "n")?;
+    carried(&mut editor, label, (label.0, label.1 + 9.0))?;
+    assert_eq!(editor.document(), &before);
+    // and a chip carried onto the tile of a node stays where it lay
+    let most = middle(&editor, "most");
+    carried(&mut editor, most, (60.0, 370.0 + BAR))?;
+    assert_eq!(editor.document(), &before);
+    Ok(())
+}
+
+#[test]
+fn a_note_is_canvas_and_a_chip_let_go_on_one_lies_there() -> Result {
+    let args = json!({ "typst": "why", "width": 300 });
+    let note = json!({ "id": "why", "block": "note", "args": args, "ui": at_sound(json!({})) });
+    let (mut editor, _) = opened(json!({
+        "nodes": [note],
+        "values": { "most": 7 },
+        "ui": { "chips": { "most": { "x": 500, "y": 300 } } },
+    }))?;
+    // it is let go 40 points into the sheet, and lies where the cursor showed it
+    let most = middle(&editor, "most");
+    let to = (SOUND.0 + 40.0, SOUND.1 + 40.0);
+    carried(&mut editor, most, to)?;
+    let lies = (to.0 + AWAY.x, to.1 - BAR + AWAY.y);
+    assert_eq!(
+        editor.document().ui["chips"]["most"],
+        json!({ "x": lies.0 as i64, "y": lies.1 as i64 })
     );
     Ok(())
 }

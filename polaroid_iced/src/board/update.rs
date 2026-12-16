@@ -79,6 +79,17 @@ where
                     .update(tree, &event, layout, cursor, renderer, shell, &viewport);
             }
         }
+        if let (Some(on_hover), Event::Mouse(mouse::Event::CursorMoved { .. })) =
+            (&self.on_hover, event)
+        {
+            let card = self
+                .on(hit)
+                .map(|(card, _)| card.key.clone());
+            let over = cursor
+                .position_in(bounds)
+                .map(|at| (at, card));
+            shell.publish(on_hover(over));
+        }
         self.act(tree, event, bounds, cursor, hit, shell);
         self.resize(tree, renderer);
     }

@@ -63,7 +63,7 @@ impl Editor {
         };
         let carry = |message| Message::Carry(message);
         let sidebar = mouse_area(sidebar::view(drawn).map(Message::Sidebar));
-        let canvas = mouse_area(canvas::view(
+        let canvas = canvas::view(
             &self.shown,
             &self.typing,
             &self.glass,
@@ -73,21 +73,12 @@ impl Editor {
             self.peek
                 .as_ref()
                 .filter(|_| !self.carry.is_held()),
-        ));
-        let is_carried = self
-            .carry
-            .carried()
-            .is_some();
-        let (sidebar, canvas) = match is_carried {
-            true => (
-                sidebar
-                    .on_enter(carry(Carried::Sidebar(true)))
-                    .on_exit(carry(Carried::Sidebar(false))),
-                canvas
-                    .on_move(move |at| carry(Carried::Canvas(Some(at))))
-                    .on_exit(carry(Carried::Canvas(None))),
-            ),
-            false => (sidebar, canvas),
+        );
+        let sidebar = match self.carry.carried() {
+            Some(_) => sidebar
+                .on_enter(carry(Carried::Sidebar(true)))
+                .on_exit(carry(Carried::Sidebar(false))),
+            None => sidebar,
         };
         let known = self
             .told

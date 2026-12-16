@@ -11,7 +11,7 @@ use iced_test::selector::id;
 use polaroid_iced::theme::{self, Scheme};
 use polaroid_iced::{View, board, card};
 
-use super::{Result, drag, frame, is_alike, left, now, shot, simulator};
+use super::{Result, drag, frame, is_alike, left, moved, now, shot, simulator};
 
 #[derive(Debug, Clone, PartialEq)]
 enum Message {
@@ -20,6 +20,7 @@ enum Message {
     Named(u32, String),
     Pressed(u32),
     Picked(&'static str),
+    Hovered(Option<(Point, Option<u32>)>),
 }
 
 /// The side of a card of a scene, and how far its corner is from the next one's.
@@ -251,6 +252,36 @@ fn only_the_top_card_under_the_cursor_takes_a_press() {
         [
             Message::Pressed(2),
             Message::Pressed(1)
+        ]
+    );
+}
+
+#[test]
+fn the_cursor_moved_over_the_board_is_told_with_the_card_it_is_on_and_off_the_board_without() {
+    let cards = [card(
+        0,
+        Rectangle::new(corner(0), Size::new(SIDE, SIDE)),
+    )];
+    let scene = board(cards, |_| space().boxed()).on_hover(Message::Hovered);
+    // the board lies 50 points in from the corner of the window, and its card in its own corner
+    let mut simulator = simulator(container(scene).padding(50));
+    for at in [
+        (100.0, 100.0),
+        (300.0, 300.0),
+        (20.0, 20.0),
+    ] {
+        moved(&mut simulator, at);
+    }
+    let told: Vec<Message> = simulator
+        .into_messages()
+        .collect();
+    let on = |at: f32, card| Message::Hovered(Some((Point::new(at, at), card)));
+    assert_eq!(
+        told,
+        [
+            on(50.0, Some(0)),
+            on(250.0, None),
+            Message::Hovered(None)
         ]
     );
 }

@@ -97,6 +97,11 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
 - *Only the top card under the cursor takes a press.* The others see a cursor that something
   lies over.
   #example("iced/board.rs", "only_the_top_card_under_the_cursor_takes_a_press")
+- *The cursor moved over the board is told with the card it is on, and off the board
+  without.* A window that lets something go on the board asks for it: the board alone knows
+  which card lies on top where, so no one else works that out again.
+  #snip("../polaroid_iced/src/board/tell.rs", item("on_hover", body: false))
+  #example("iced/board.rs", "the_cursor_moved_over_the_board_is_told_with_the_card_it_is_on_and_off_the_board_without")
 - *A card that is pressed comes to the top and stays there.* The order is the board's own too:
   later cards lie over earlier ones, a new card over all that were there, and a pressed one over
   all.

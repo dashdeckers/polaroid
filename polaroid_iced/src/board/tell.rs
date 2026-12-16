@@ -24,6 +24,16 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
         self
     }
 
+    /// Tells at each move of the cursor where in the board it is and which card lies under it,
+    /// or that it is off the board.
+    pub fn on_hover(
+        mut self,
+        on_hover: impl Fn(Option<(Point, Option<Key>)>) -> Message + 'a,
+    ) -> Self {
+        self.on_hover = Some(Box::new(on_hover));
+        self
+    }
+
     /// Tells the view once a pan or a zoom has settled.
     pub fn on_view(
         mut self,

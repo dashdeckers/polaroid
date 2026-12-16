@@ -910,6 +910,12 @@ the window losing the focus, have it go back.
 - *A chip let go on the canvas lies there, and on the sidebar it is taken off.* Its entry
   stays, and nothing is checked for either.
   #example("gui/carry.rs", "a_chip_let_go_on_the_canvas_lies_there_and_on_the_sidebar_it_is_taken_off")
+- *What is let go on the card of a node, and on no slot of it, goes back.* The board says
+  which card lies under the cursor (@iced), and the card of a node, tile or laid open, is not
+  canvas: a hand that slips on a card changes nothing.
+  #example("gui/carry.rs", "what_is_let_go_on_the_card_of_a_node_and_on_no_slot_of_it_goes_back")
+- *A note is canvas, and a chip let go on one lies there.*
+  #example("gui/carry.rs", "a_note_is_canvas_and_a_chip_let_go_on_one_lies_there")
 - *What a field holds, let go on the sidebar, is an entry of the file that the field names.*
   That is how an expression written in a card is given a name: it is kept under a free name,
   which the sidebar lists and renames as any entry, and the field holds its pill. With Alt

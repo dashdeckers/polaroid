@@ -8,8 +8,8 @@ mod put;
 
 use std::collections::BTreeSet;
 
-use iced::Widget;
 use iced::widget::space;
+use iced::{Point, Widget};
 use polaroid_core::Name;
 use polaroid_edit::Edit;
 use polaroid_iced::theme::Scheme;
@@ -23,7 +23,7 @@ use crate::tags::Tags;
 use crate::theme::card::LEAST;
 use crate::theme::tile::SIZE;
 use crate::theme::{self};
-use crate::{Card, Key, Message, Shown, glass};
+use crate::{Card, Key, Message, Shown, carry, glass};
 
 /// The id of the canvas's board, by which it is asked to show all its cards.
 pub const BOARD: &str = "canvas";
@@ -154,7 +154,7 @@ pub fn view<'a>(
         from: end(wire.from),
         to: end(wire.to),
     };
-    board(cards.chain(chips), content)
+    let board = board(cards.chain(chips), content)
         .id(BOARD)
         .on_view(Message::View)
         .on_move(move |lies, by| match &lies {
@@ -206,5 +206,22 @@ pub fn view<'a>(
                 .wires
                 .iter()
                 .map(wire),
-        )
+        );
+    // what is carried is let go on the canvas where no card of a node lies, which a note is not
+    let on_canvas = move |(at, lies): (Point, Option<Lies>)| {
+        let node = lies
+            .as_ref()
+            .and_then(Lies::key)
+            .and_then(on_top);
+        node.is_none_or(|(_, card)| card.sheet.is_some())
+            .then_some(at)
+    };
+    match drawn
+        .carry
+        .carried()
+    {
+        Some(_) => board
+            .on_hover(move |over| Message::Carry(carry::Message::Canvas(over.and_then(on_canvas)))),
+        None => board,
+    }
 }
