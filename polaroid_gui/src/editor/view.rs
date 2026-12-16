@@ -7,7 +7,7 @@ use polaroid_iced::theme::{self, size, spacing};
 use polaroid_iced::{apart, split};
 
 use super::{Editor, Message};
-use crate::card::chain::Chains;
+use crate::card::chain::{Chains, Way};
 use crate::carry::Message::{self as Carried, Moved, Released};
 use crate::theme::bar;
 use crate::{canvas, glass, sidebar, toolbar};
@@ -51,6 +51,7 @@ impl Editor {
             chain: Chains {
                 state: &self.chain,
                 methods: &self.told.methods,
+                way: Way::default(),
             },
             carry: &self.carry,
             tags: &self.tags,

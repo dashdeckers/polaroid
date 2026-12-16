@@ -29,7 +29,9 @@ pub fn view<'a>(
             .as_ref()
             .filter(|(of, ..)| of == name)
             .map(|(_, at, text)| (at, text.as_str())),
-        chain: drawn.chain,
+        chain: drawn
+            .chain
+            .within(list.at(name)),
         carry: drawn.carry,
         document,
         // an entry of the sidebar has no place for a chip to lie beside

@@ -50,6 +50,7 @@ pub fn control<'a>(
         .chains
         .get(&field.at);
     if let Some(chain) = chain {
+        let looks = looks.within(&field.at);
         return chain::chain(chain, held.unwrap_or(&Value::Null), &place, looks);
     }
     let name = reference(shown).filter(|named| named.kind != Kind::Hole);

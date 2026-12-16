@@ -135,16 +135,14 @@ pub fn add<'a>(
     place: &Place,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let narrow = {
-        let place = place.clone();
-        move |namespace: &str| Message::Chain(Narrow(place.clone(), namespace.to_owned()))
-    };
+    let way = looks.chain.way;
+    let narrow = move |namespace: &str| Message::Chain(Narrow(way, namespace.to_owned()));
     let narrowed = looks
         .chain
         .state
         .adding
         .as_ref()
-        .filter(|(of, _)| of == place)
+        .filter(|(of, _)| *of == way)
         .and_then(|(_, picked)| {
             namespaces(looks.chain.methods)
                 .into_iter()

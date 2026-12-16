@@ -6,6 +6,7 @@ mod line;
 mod slot;
 
 use std::collections::HashSet;
+use std::hash::Hash;
 
 use iced::widget::{column, container, row, text};
 use iced::{Element, FillPortion, Widget};
@@ -33,6 +34,21 @@ pub struct Looks<'a> {
     pub document: &'a Document,
     pub beside: Option<(i64, i64)>,
     pub help: Help,
+}
+
+impl Looks<'_> {
+    /// Returns them with their chains one step down their way, at `part` of what they draw.
+    pub fn within(
+        self,
+        part: impl Hash,
+    ) -> Self {
+        Self {
+            chain: self
+                .chain
+                .within(part),
+            ..self
+        }
+    }
 }
 
 /// Returns the place that lies `at` under `place`.

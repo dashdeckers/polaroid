@@ -23,7 +23,9 @@ pub fn view<'a>(
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
     let at = under(place, line.at.as_str());
-    let toggle = Message::Chain(Toggle(at.clone()));
+    // a call is told by the name of its method and how many of that name stand before it
+    let looks = looks.within((&call.method.name, call.nth));
+    let toggle = Message::Chain(Toggle(looks.chain.way));
     // a double press on what is only read folds the call onto its line, or lays it out
     let folds = |read: &'a str| {
         mouse_area(code(read))
@@ -45,13 +47,13 @@ pub fn view<'a>(
             .chain
             .state
             .toggled
-            .contains(&at)
+            .contains(&looks.chain.way)
             == call.is_plain();
     if is_laid {
         let args = call
             .args
             .iter()
-            .map(|arg| laid(arg, under(place, arg.at.as_str()), looks));
+            .map(|arg| laid(arg, under(place, arg.at.as_str()), looks.within(&arg.name)));
         return column![
             head,
             container(column(args).spacing(spacing::XXS)).padding(padding::left(spacing::M)),
@@ -66,7 +68,7 @@ pub fn view<'a>(
             .args
             .iter()
             .take(call.shown)
-            .map(|arg| plain(arg, under(place, arg.at.as_str()), looks))
+            .map(|arg| plain(arg, under(place, arg.at.as_str()), looks.within(&arg.name)))
             .collect(),
         (None, false) => vec![folds(&call.written)],
     };
@@ -111,6 +113,7 @@ fn plain<'a>(
     let Some(field) = form.fields.first() else {
         return code("").boxed();
     };
+    let looks = looks.within(&field.at);
     let line = form
         .chains
         .get(&field.at)

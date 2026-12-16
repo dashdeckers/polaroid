@@ -453,8 +453,25 @@ value is typed.
 - *A double press on a bracket lays the arguments of a call out under their names,* and one
   more folds them onto its line again, where an argument that is not drawn there is written.
   Three dots after the arguments say that the line leaves some out, and a press on them lays
-  the call out too. The choice is the editor's, by the place of the call, and no file keeps it.
+  the call out too. The choice is the editor's, and no file keeps it.
   #example("gui/chain.rs", "a_double_press_on_a_bracket_lays_the_arguments_of_a_call_out_under_their_names")
+
+#snip("../polaroid_gui/src/card/chain/state.rs", item("Way"), item("within"))
+
+The file has no more of a call than its place, and that is not the call's own: an expression
+is written from its last call inwards, so a call put on a chain moves each call before it, and
+a node taken out of a list moves each node after it. What is chosen of a call is kept by the
+way down to it instead: from the card or the entry it is in, by each field, call and argument
+over it, and at a call by the name of its method and how many calls of that name stand before
+it in its chain. The namespace picked under a chain is kept by the way down to the chain.
+
+- *A call that is laid out stays so while calls come and go around it.* Of two calls of one
+  name, what was chosen of the first is the second's once the first is taken out.
+  #example("gui/chain.rs", "a_call_that_is_laid_out_stays_so_while_calls_come_and_go_around_it")
+- *A call in an argument stays laid out while the chain around it grows.*
+  #example("gui/chain.rs", "a_call_in_an_argument_stays_laid_out_while_the_chain_around_it_grows")
+- *What is chosen of a call is its card's, whichever nodes come and go before it.*
+  #example("gui/chain.rs", "what_is_chosen_of_a_call_is_its_cards_whichever_nodes_come_and_go_before_it")
 
 #snip(
   "../polaroid_gui/src/card/chain/picks.rs",

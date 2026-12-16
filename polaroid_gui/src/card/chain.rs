@@ -13,7 +13,7 @@ use polaroid_iced::theme::{font, size, spacing};
 use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
-pub use self::state::{Chains, Message, State};
+pub use self::state::{Chains, Message, State, Way};
 use crate::card::form::{self, slot, under};
 use crate::card::{self, Looks};
 use crate::{Chain, Line};

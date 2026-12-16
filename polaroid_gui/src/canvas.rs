@@ -127,6 +127,7 @@ pub fn view<'a>(
                 let typed = typing
                     .as_ref()
                     .filter(|typing| typing.key == key);
+                let chain = chain.within(key);
                 card::view(facts, typed, &shown.frames, tags, chain, drawn.carry, help)
                     .map(move |message| Message::Card(key, message))
                     .boxed()

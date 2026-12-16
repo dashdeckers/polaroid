@@ -41,6 +41,8 @@ pub struct Call {
     pub leaves: bool,
     /// Its arguments on its line as Python writes them.
     pub written: String,
+    /// How many calls of the name of its method stand before it in its chain.
+    pub nth: usize,
 }
 
 /// An argument of a call.
@@ -77,7 +79,8 @@ impl Chain {
         });
         let calls = links
             .iter()
-            .map(|link| {
+            .enumerate()
+            .map(|(at, link)| {
                 let (method, node) = (link.method, part(&link.at));
                 let (shown, leaves) = on_line(method, node, |_| false);
                 let doc = method.doc();
@@ -114,6 +117,10 @@ impl Chain {
                         shown: shown.len(),
                         leaves,
                         written: arguments(methods, method, node),
+                        nth: links[..at]
+                            .iter()
+                            .filter(|before| before.method.name == method.name)
+                            .count(),
                     }),
                 }
             });

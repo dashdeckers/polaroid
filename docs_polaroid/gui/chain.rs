@@ -1,8 +1,9 @@
 //! The chain of an expression: its lines, a call put on, replaced and taken out, its arguments.
 
 use polaroid_builtins::Methods;
+use polaroid_edit::{Edit, List};
 use polaroid_gui::sidebar::Message::Toggle;
-use polaroid_gui::{Chain, Editor, Form};
+use polaroid_gui::{Chain, Editor, Form, Message};
 use polaroid_iced::theme::light;
 use polars::prelude::{Expr, col, lit};
 use serde_json::{Value, json};
@@ -211,21 +212,77 @@ fn a_double_press_on_a_bracket_lays_the_arguments_of_a_call_out_under_their_name
     Ok(())
 }
 
-#[test]
-fn the_plus_under_a_chain_asks_for_a_namespace_and_calls_the_method_picked_from_it() -> Result {
-    let mut editor = over()?;
-    let (plus, line) = seen(&editor, "gt")?;
-    press(&mut editor, &[(plus - 4.0, line + 22.0)]);
-    after(&mut editor, |simulator| {
+/// Presses the plus under the chain of `big`, and picks `base64_encode` of `str` to call.
+fn encoded(editor: &mut Editor) -> Result {
+    // the plus stands under the `gt` of its chain, over what says who uses the entry
+    let ((plus, _), (_, used)) = (seen(editor, "gt")?, seen(editor, "used by nothing")?);
+    press(editor, &[(plus - 4.0, used - 22.0)]);
+    after(editor, |simulator| {
         simulator.click("base")?;
         simulator.click("str")?;
         Ok(())
     })?;
-    after(&mut editor, |simulator| {
+    after(editor, |simulator| {
         simulator.click("method")?;
         simulator.click("base64_encode")?;
         Ok(())
     })?;
+    Ok(())
+}
+
+#[test]
+fn the_plus_under_a_chain_asks_for_a_namespace_and_calls_the_method_picked_from_it() -> Result {
+    let mut editor = over()?;
+    encoded(&mut editor)?;
     assert_eq!(big(&editor)?, r#"pl.col("n").gt(3).str.base64_encode()"#);
+    Ok(())
+}
+
+#[test]
+fn a_call_that_is_laid_out_stays_so_while_calls_come_and_go_around_it() -> Result {
+    let mut editor = chained(
+        col("n")
+            .abs()
+            .gt(lit(3)),
+    )?;
+    let (literal, line) = seen(&editor, "3")?;
+    let bracket = (literal + 12.0, line);
+    press(&mut editor, &[bracket, bracket]);
+    encoded(&mut editor)?;
+    seen(&editor, "other=")?;
+    // the cross of the call before it
+    let (abs, line) = seen(&editor, "abs")?;
+    press(&mut editor, &[(abs + 43.0, line)]);
+    assert_eq!(big(&editor)?, r#"pl.col("n").gt(3).str.base64_encode()"#);
+    seen(&editor, "other=")?;
+    Ok(())
+}
+
+#[test]
+fn a_call_in_an_argument_stays_laid_out_while_the_chain_around_it_grows() -> Result {
+    let inner = col("m").alias("x");
+    let mut editor = chained(col("n").gt(inner))?;
+    let (alias, line) = seen(&editor, "alias")?;
+    let bracket = (alias + 25.0, line);
+    press(&mut editor, &[bracket, bracket]);
+    seen(&editor, "name=")?;
+    encoded(&mut editor)?;
+    assert_eq!(
+        big(&editor)?,
+        r#"pl.col("n").gt(pl.col("m").alias("x")).str.base64_encode()"#
+    );
+    seen(&editor, "name=")?;
+    Ok(())
+}
+
+#[test]
+fn what_is_chosen_of_a_call_is_its_cards_whichever_nodes_come_and_go_before_it() -> Result {
+    let mut editor = filtered()?;
+    let (literal, line) = seen(&editor, "1")?;
+    let bracket = (literal + 12.0, line);
+    press(&mut editor, &[bracket, bracket]);
+    seen(&editor, "other=")?;
+    editor.update(Message::Edit(Edit::Remove(List::File, vec![0])));
+    seen(&editor, "other=")?;
     Ok(())
 }
