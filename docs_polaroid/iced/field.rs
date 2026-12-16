@@ -148,6 +148,33 @@ fn a_field_and_a_pick_of_code_are_as_wide_as_what_they_show() -> Result {
 }
 
 #[test]
+fn what_a_field_of_code_shows_stands_in_its_middle() -> Result {
+    let mut simulator = simulator(row![fitted::<Message>(
+        "value",
+        "0",
+        Tone::Given
+    )]);
+    let field = simulator
+        .find("0")?
+        .bounds();
+    let drawn = shot(&mut simulator, &light(), "field-middle")?;
+    // the nought is looked for on the line through the middle of the field, inside its outline
+    let ground = drawn.at(400.0, 300.0);
+    let is_inked = |x: &f32| !is_alike(drawn.at(*x, field.center_y()), ground);
+    let across = || (4..2 * field.width as usize - 4).map(|half| field.x + half as f32 / 2.0);
+    let first = across()
+        .find(is_inked)
+        .ok_or("the field shows nothing")?;
+    let last = across()
+        .rev()
+        .find(is_inked)
+        .ok_or("the field shows nothing")?;
+    let (before, after) = (first - field.x, field.x + field.width - last);
+    assert!((before - after).abs() < 1.0);
+    Ok(())
+}
+
+#[test]
 fn the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers() -> Result {
     let line = row![fitted_pick(
         "method",

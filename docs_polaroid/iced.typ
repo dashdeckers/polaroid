@@ -386,6 +386,9 @@ longest of what it offers, and has an arrow; this one is given its width and non
 
 - *A field and a pick of code are as wide as what they show.*
   #example("iced/field.rs", "a_field_and_a_pick_of_code_are_as_wide_as_what_they_show")
+- *What a field of code shows stands in its middle,* the room for the caret half on either
+  side of it.
+  #example("iced/field.rs", "what_a_field_of_code_shows_stands_in_its_middle")
 - *The menu of a pick of code is as wide as the longest of what it offers,* so that nothing
   it offers is cut short, however little the pick holds.
   #snip("../polaroid_iced/src/roomy.rs", item("roomy"), item("overlay"))

@@ -1,9 +1,9 @@
 //! Fields: one to type in and one to pick from, drawn alike, each as its value stands.
 
-use iced::Widget;
 use iced::advanced::text::IntoFragment;
 use iced::widget::pick_list::Handle;
 use iced::widget::{TextInput, pick_list, text_input};
+use iced::{Center, Widget};
 
 use crate::roomy::roomy;
 use crate::theme::field::{CODE, PAD, Tone, picked, typed};
@@ -57,8 +57,9 @@ pub fn fitted<'a, Message: Clone + 'a>(
         .style(typed(tone, true))
         .font(font::MONO)
         .size(size::TEXT)
-        // with room for the caret
+        // with room for the caret, half of it on either side of what is shown
         .width(fit(shown) + spacing::XS)
+        .align_x(Center)
 }
 
 /// Returns a pick of code as wide as what it shows and without an arrow, so that the line it
