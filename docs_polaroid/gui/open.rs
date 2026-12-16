@@ -3,13 +3,14 @@
 use iced::Point;
 use iced::keyboard::key::Named;
 use polaroid_core::FrameId;
-use polaroid_gui::Editor;
 use polaroid_gui::theme::tile::{GAP, PAD};
+use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::theme::{control, light};
 use polaroid_work::Ask;
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{drag, shot, simulator};
+use crate::form::laid_open;
+use crate::iced_tests::kit::{drag, focused, shot, simulator};
 use crate::{BAR, Result, SOUND, after, laid, limit, opened, press, rows};
 
 /// Returns a group of two inputs that gives the two outputs `all` and `one`.
@@ -100,6 +101,23 @@ fn what_is_typed_for_an_id_stays_in_its_field_and_is_dropped_when_the_field_is_l
     assert_eq!(editor.document(), &before);
     let mut left = simulator(editor.view());
     left.find("sound")?;
+    Ok(())
+}
+
+#[test]
+fn a_press_takes_the_focus_from_every_field_it_is_not_on() -> Result {
+    let (mut editor, _) = laid_open("with_row_index", json!({ "name": "row", "offset": 3 }))?;
+    editor.update(Message::Command(Command::Names));
+    // in a card either way round, and between a card and the sidebar
+    after(&mut editor, |simulator| {
+        for pressed in [
+            "3", "row", "3", "search", "row",
+        ] {
+            simulator.click(pressed)?;
+            assert_eq!(focused(simulator), 1, "after a press on {pressed}");
+        }
+        Ok(())
+    })?;
     Ok(())
 }
 

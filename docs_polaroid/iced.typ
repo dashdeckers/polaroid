@@ -416,6 +416,17 @@ tree, and asks the field before and after each event whether it has the focus.
 - *A field that never had the focus is not left.*
   #example("iced/field.rs", "a_field_that_never_had_the_focus_is_not_left")
 
+#snip("../polaroid_iced/src/apart.rs", item("apart"), item("update"))
+
+A field of iced gives up the focus when it is handed a press that is not on it. iced's stack
+hands an event to its top layer and, once the event is taken, to no layer under that one: also
+when a widget before the stack took it. A field under a layer then never hears of a press on
+another field, and two fields have a caret. `apart` wraps what lies in layers and hands it
+every event as one that nothing has taken yet; what the layers take of it is told as ever.
+
+- *A field under a layer gives up the focus at a press that another field took.*
+  #example("iced/apart.rs", "a_field_under_a_layer_gives_up_the_focus_at_a_press_that_another_field_took")
+
 #snip("../polaroid_iced/src/notch.rs", item("notch"), item("notches"), item("update"))
 
 `notch` wraps a field and asks what the notches it is turned by tell: of the arrow keys up and

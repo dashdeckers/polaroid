@@ -1,5 +1,6 @@
 //! The window's toolkit: a theme and widgets that know of iced alone, and nothing of pipelines.
 
+mod apart;
 pub mod board;
 mod field;
 mod hint;
@@ -18,6 +19,7 @@ mod switch;
 pub mod table;
 pub mod theme;
 
+pub use apart::{Apart, apart};
 pub use board::{Board, Card, View, Wire, board, card};
 pub use field::{field, fitted, fitted_pick, pick};
 pub use hint::{Help, told};

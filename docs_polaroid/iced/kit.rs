@@ -5,9 +5,12 @@ use std::fs::{self, File};
 use std::io::BufReader;
 use std::path::Path;
 
+use iced::advanced::widget::Operation;
+use iced::advanced::widget::operation::{Outcome, black_box};
 use iced::time::Instant;
 use iced::{Color, Event, Point, Size, Theme, Widget, mouse, window};
-use iced_test::Simulator;
+use iced_test::selector::is_focused;
+use iced_test::{Selector, Simulator};
 
 /// What a test returns, so that it can use `?`.
 pub type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
@@ -73,6 +76,16 @@ pub fn is_alike(
 ) -> bool {
     let apart = |a: f32, b: f32| (a - b).abs();
     apart(one.r, other.r) + apart(one.g, other.g) + apart(one.b, other.b) < 0.02
+}
+
+/// Returns how many of the widgets `simulator` shows have the focus.
+pub fn focused<'a, Message: 'a>(simulator: &mut Simulator<'a, Message>) -> usize {
+    let mut all = is_focused().find_all();
+    simulator.operate(&mut black_box(&mut all));
+    match all.finish() {
+        Outcome::Some(found) => found.len(),
+        _ => 0,
+    }
 }
 
 /// Returns the time a test starts counting from.

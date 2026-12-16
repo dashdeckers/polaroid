@@ -4,6 +4,7 @@ use iced::widget::{container, mouse_area, space, stack};
 use iced::{Element, Fill, Widget, mouse};
 use polaroid_core::names::{Kind, reference};
 use polaroid_edit::{Carried, Onto, Place, Root, Slot, dropped};
+use polaroid_iced::apart;
 use polaroid_iced::theme::{self, radius, spacing};
 use serde_json::Value;
 
@@ -58,7 +59,7 @@ pub fn target<'a>(
         .width(Fill)
         .height(Fill)
         .style(theme::container::slot(is_lit, is_taking));
-    let area = mouse_area(stack![content, mark]);
+    let area = mouse_area(apart(stack![content, mark]));
     let over = |is_over| Message::Carry(carry::Message::Over(onto.clone(), is_over));
     match is_lit {
         true => area

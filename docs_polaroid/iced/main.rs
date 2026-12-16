@@ -1,5 +1,6 @@
 //! The toolkit's tests: each one pins a rule of the handbook, and its name says the rule.
 
+mod apart;
 mod board;
 mod cost;
 mod edges;
@@ -18,4 +19,4 @@ mod table;
 mod theme;
 mod wires;
 
-use self::kit::{Result, drag, frame, is_alike, left, moved, now, shot, simulator};
+use self::kit::{Result, drag, focused, frame, is_alike, left, moved, now, shot, simulator};

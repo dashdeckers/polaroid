@@ -243,6 +243,10 @@ keeps one text with the key of its card, and no state for each card.
 - *What is typed for an id stays in its field, and is dropped when the field is left,* so the
   field shows the id again. An id that the core refuses stays too, and the foot says why.
   #example("gui/open.rs", "what_is_typed_for_an_id_stays_in_its_field_and_is_dropped_when_the_field_is_left")
+- *A press takes the focus from every field it is not on,* in its card, in another and in the
+  sidebar. A slot and the canvas lie in layers, and hear of every press all the same (`apart`,
+  @iced).
+  #example("gui/open.rs", "a_press_takes_the_focus_from_every_field_it_is_not_on")
 - *The switch of an open card switches its node off and on again.* Off is a plain `false`,
   and on takes `enabled` out of the node, since a node is on where its file says nothing.
   #example("gui/open.rs", "the_switch_of_an_open_card_switches_its_node_off_and_on_again")

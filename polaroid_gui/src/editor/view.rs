@@ -3,8 +3,8 @@
 use iced::widget::{column, container, mouse_area, row, stack, text};
 use iced::{Center, Element, Fill, Theme, Widget};
 use polaroid_edit::List;
-use polaroid_iced::split;
 use polaroid_iced::theme::{self, size, spacing};
+use polaroid_iced::{apart, split};
 
 use super::{Editor, Message};
 use crate::card::chain::Chains;
@@ -141,7 +141,7 @@ impl Editor {
                 sidebar,
                 column![
                     crumbs,
-                    stack![canvas, foot, menu]
+                    apart(stack![canvas, foot, menu])
                 ]
             )
             .shown(
