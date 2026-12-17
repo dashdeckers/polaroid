@@ -46,6 +46,23 @@ fn what_was_typed_and_is_carried_to_a_slot_becomes_an_entry_with_no_name_that_bo
 }
 
 #[test]
+fn an_item_of_a_list_let_go_on_another_item_of_it_moves_there_and_names_nothing() -> Result {
+    let lifted = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
+    let first = slot(
+        in_node(1, "/args/predicates/0"),
+        Kind::Expression,
+        Some((300, 0)),
+    );
+    let after = made(&lifted, &first, false)?;
+    assert_eq!(
+        after["nodes"][1]["args"]["predicates"],
+        json!([{ "Column": "n" }, { "$expr": "is_long" }])
+    );
+    assert_eq!(after["expressions"], file()["expressions"]);
+    Ok(())
+}
+
+#[test]
 fn two_entries_that_one_drop_makes_have_a_name_each() -> Result {
     let lifted = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
     let typed = slot(in_node(0, "/args/n"), Kind::Expression, Some((300, 0)));

@@ -289,7 +289,7 @@ the one edit the drop makes, or none where the drop goes back and nothing change
 nothing itself, so a window asks it for every slot in view to know which of them take what
 is carried, and makes the edit of the one the cursor is on.
 
-#snip("../polaroid_edit/src/drop/slot.rs", item("slotted"), item("lies_in"), item("copied"))
+#snip("../polaroid_edit/src/drop/slot.rs", item("slotted"), item("moved"), item("lies_in"), item("copied"))
 
 - *A name let go on an empty slot is put there as a reference, and nothing comes out.*
   #example("edit/drop.rs", "a_name_let_go_on_an_empty_slot_is_put_there_as_a_reference_and_nothing_comes_out")
@@ -313,6 +313,10 @@ is carried, and makes the edit of the one the cursor is on.
   #example("edit/lift.rs", "what_was_typed_and_is_carried_to_a_slot_becomes_an_entry_with_no_name_that_both_name")
 - *Nothing is let go where it came from, nor inside or around it.*
   #example("edit/lift.rs", "nothing_is_let_go_where_it_came_from_nor_inside_or_around_it")
+- *An item of a list let go on another item of it moves there, and names nothing.* The items
+  between close up. Within one list a person means its order, so no entry is made and nothing
+  comes out; a copy is still what the item holds, put in the other's place.
+  #example("edit/lift.rs", "an_item_of_a_list_let_go_on_another_item_of_it_moves_there_and_names_nothing")
 - *A copy is what was carried holds, and leaves where it came from as it was.* A plain value
   is its literal where an expression is taken, and what holds a hole is not copied.
   #example("edit/lift.rs", "a_copy_is_what_was_carried_holds_and_leaves_where_it_came_from_as_it_was")

@@ -1,7 +1,7 @@
 //! A drop on a slot: what is put there, what its source is left with, and what comes out.
 
-use polaroid_core::Document;
 use polaroid_core::names::{Kind, holes_in, reference};
+use polaroid_core::{Document, Pointer};
 use serde_json::{Value, json};
 
 use super::entry::{held, kept_as, named, part};
@@ -9,7 +9,7 @@ use super::hole::back;
 use super::kept::Kept;
 use super::{Carried, Slot, refer};
 use crate::edit::{Around, Edit};
-use crate::place::{List, Root};
+use crate::place::{List, Place, Root};
 
 /// Returns the edit of what is `carried` let go on `slot`, or none where the drop goes back.
 pub fn slotted(
@@ -52,6 +52,10 @@ pub fn slotted(
             let is_kept = is_hole && (is_copy || from.root != slot.place.root);
             if is_near || is_kept || content.is_null() {
                 return None;
+            }
+            // an item let go on another of its list is put in order, and names nothing
+            if !is_copy && let Some(moved) = moved(document, around, from, &slot.place) {
+                return Some(moved);
             }
             let put = match (reference(content), is_copy) {
                 (Some(reference), true) => {
@@ -115,6 +119,42 @@ pub fn slotted(
     }
     kept.put(&slot.place, Some(put));
     Some(kept.whole())
+}
+
+/// Returns the edit that moves the item at `from` of a list to where its item at `to` stands,
+/// those between closing up; none where the two are not items of one list.
+fn moved(
+    document: &Document,
+    around: &Around,
+    from: &Place,
+    to: &Place,
+) -> Option<Edit> {
+    let item = |place: &Place| {
+        let (list, nth) = place
+            .at
+            .as_str()
+            .rsplit_once('/')?;
+        Some((
+            Pointer::from(list),
+            nth.parse::<usize>()
+                .ok()?,
+        ))
+    };
+    let ((list, one), (other_list, other)) = (item(from)?, item(to)?);
+    let place = Place {
+        root: from.root.clone(),
+        at: list,
+    };
+    let mut items = held(document, around, &place)?
+        .as_array()?
+        .clone();
+    let is_one_list =
+        from.root == to.root && place.at == other_list && one.max(other) < items.len();
+    is_one_list.then(|| {
+        let item = items.remove(one);
+        items.insert(other, item);
+        Edit::Put(place, Some(items.into()))
+    })
 }
 
 /// Checks whether the pointer `inner` is `outer` or lies under it.
