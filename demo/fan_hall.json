@@ -853,7 +853,7 @@
                   "left": {
                     "Column": "rms"
                   },
-                  "op": "RustDivide",
+                  "op": "TrueDivide",
                   "right": {
                     "Over": {
                       "function": {
@@ -1167,7 +1167,7 @@
                             "left": {
                               "Column": "hz"
                             },
-                            "op": "RustDivide",
+                            "op": "TrueDivide",
                             "right": {
                               "Literal": {
                                 "$value": "band"
@@ -1678,7 +1678,7 @@
             "options": "NonStrict"
           }
         },
-        "op": "RustDivide",
+        "op": "TrueDivide",
         "right": {
           "Literal": {
             "$value": "rate"
@@ -2059,7 +2059,7 @@
                               }
                             }
                           },
-                          "op": "RustDivide",
+                          "op": "TrueDivide",
                           "right": {
                             "Literal": {
                               "$value": "samples"
