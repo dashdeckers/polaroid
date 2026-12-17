@@ -412,6 +412,10 @@ another: it is in the primary colour, which says that it is pressed and not type
   it offers is cut short, however little the pick holds.
   #snip("../polaroid_iced/src/roomy.rs", item("roomy"), item("overlay"))
   #example("iced/field.rs", "the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers")
+- *The bar of a menu too long for its window lies beside the longest of what it offers.* iced
+  lays the bar that scrolls a menu over its right, so the menu is wider than the longest by
+  that bar.
+  #example("iced/field.rs", "the_bar_of_a_menu_too_long_for_its_window_lies_beside_the_longest_of_what_it_offers")
 
 #snip("../polaroid_iced/src/pointing.rs", item("pointing"), item("mouse_interaction"))
 

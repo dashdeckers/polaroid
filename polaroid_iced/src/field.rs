@@ -41,6 +41,9 @@ where
         .style(picked(tone, false))
 }
 
+/// How wide the bar is that iced lays over the right of a menu too long for its window.
+const BAR: f32 = 10.0;
+
 /// Returns how wide a pick is that shows `shown` as code.
 fn fit(shown: &str) -> f32 {
     width_of(shown, size::TEXT, font::MONO) + CODE.x()
@@ -64,7 +67,8 @@ pub fn fitted<'a, Message: Clone + 'a>(
 }
 
 /// Returns a pick of code as wide as what it shows and without an arrow, so that the line it
-/// stands on reads as it is written. Its menu is as wide as the longest of what it offers.
+/// stands on reads as it is written. Its menu is as wide as the longest of what it offers, and
+/// the bar it is scrolled by.
 pub fn fitted_pick<'a, T, Message>(
     placeholder: &'a str,
     held: Option<T>,
@@ -98,7 +102,7 @@ where
         .width(fit(&shown))
         .ellipsis(Ellipsis::None)
         .style(picked(Tone::Given, true));
-    roomy(pick, fit(&longest.unwrap_or_default()))
+    roomy(pick, fit(&longest.unwrap_or_default()) + BAR)
 }
 
 /// Returns a word of code that a press turns into another, as `True` into `False`: it has the

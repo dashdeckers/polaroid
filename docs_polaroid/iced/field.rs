@@ -261,3 +261,37 @@ fn the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers() -> R
     assert!(!is_alike(drawn.at(100.0, under), drawn.at(400.0, under)));
     Ok(())
 }
+
+#[test]
+fn the_bar_of_a_menu_too_long_for_its_window_lies_beside_the_longest_of_what_it_offers() -> Result {
+    let longest = "a_far_longer_one";
+    let offered = [longest]
+        .into_iter()
+        .chain(["n"; 60])
+        .collect();
+    let line = row![fitted_pick(
+        "method",
+        Some(longest),
+        offered,
+        Message::Picked
+    )];
+    let mut simulator = simulator(line);
+    let pick = simulator
+        .find(longest)?
+        .bounds();
+    simulator.click(longest)?;
+    let drawn = shot(&mut simulator, &light(), "field-menu-bar")?;
+    // the bar is what the menu is drawn as at its right, on the line of the longest
+    let under = pick.y + pick.height + 12.0;
+    // where the menu is drawn another colour than at `from`, going left
+    let edge = |from: f32| {
+        (0..800)
+            .map(|step| from - 0.5 * step as f32)
+            .find(|&x| !is_alike(drawn.at(x, under), drawn.at(from, under)))
+            .ok_or("the picture changes colour")
+    };
+    // a renderer blends the edge of the bar, which has its own colour a point further in
+    let bar = edge(edge(400.0)? - 1.0)?;
+    assert!(pick.x + CODE.left + width_of(longest, size::TEXT, font::MONO) <= bar + 0.5);
+    Ok(())
+}
