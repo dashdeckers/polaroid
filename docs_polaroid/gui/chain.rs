@@ -188,6 +188,52 @@ fn a_call_is_on_one_line_while_each_argument_it_shows_is_drawn_there() -> Result
     Ok(())
 }
 
+/// Says whether a quote stands right before the field of `editor` that holds `typed`.
+fn quoted(
+    editor: &Editor,
+    typed: &str,
+) -> Result<bool> {
+    let field = found(editor, typed)?;
+    let before = |candidate: Candidate<'_>| match candidate {
+        Candidate::Text {
+            content: "\"",
+            bounds,
+            ..
+        } => {
+            let ends = Point::new(bounds.x + bounds.width + 1.0, bounds.center_y());
+            ((ends.x - field.x).abs() <= 2.0 && field.contains(ends)).then_some(bounds)
+        }
+        _ => None,
+    };
+    Ok(simulator(editor.view())
+        .find(before)
+        .is_ok())
+}
+
+#[test]
+fn a_literal_that_is_a_text_stands_in_quotes_which_are_no_part_of_its_field() -> Result {
+    let mut editor = chained(col("n").eq(lit("ab")))?;
+    assert!(quoted(&editor, "ab")?);
+    // what is typed stands in them while it reads as a text, and a number has none
+    after(&mut editor, |simulator| {
+        simulator.click("ab")?;
+        simulator.typewrite("c");
+        Ok(())
+    })?;
+    let line = big(&editor)?;
+    let typed = line
+        .strip_prefix(r#"pl.col("n").eq(""#)
+        .and_then(|rest| rest.strip_suffix(r#"")"#))
+        .ok_or("the literal is a text")?;
+    assert_eq!(typed.len(), 3);
+    assert!(quoted(&editor, typed)?);
+    assert!(!quoted(&over()?, "3")?);
+    // a text that would read as a number is typed in quotes of its own
+    let editor = chained(col("n").eq(lit("3")))?;
+    assert!(!quoted(&editor, r#""3""#)?);
+    Ok(())
+}
+
 #[test]
 fn what_is_typed_into_a_literal_is_put_as_the_literal_it_reads_as() -> Result {
     let mut editor = over()?;

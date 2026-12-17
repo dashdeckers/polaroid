@@ -55,13 +55,30 @@ struct Shape<'a> {
     is_block: bool,
 }
 
-/// Returns the field of the plain literal at `place`, which reads `typed` as Python writes it.
+/// Returns the field of the plain literal at `place`, which reads `typed` as Python writes it,
+/// a text in quotes that are no part of the field.
 pub fn literal<'a>(
     typed_in: &'a str,
     place: &Place,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    typed(typed_in, under(place, "/Literal"), looks, literal_of)
+    let place = under(place, "/Literal");
+    let shown = match looks.typed {
+        Some((at, typed)) if *at == place.at => typed,
+        _ => typed_in,
+    };
+    // what reads as the very text it shows is a text with no quotes of its own
+    let quote = match literal_of(shown)["Scalar"]["String"] == *shown {
+        true => "\"",
+        false => "",
+    };
+    row![
+        code(quote),
+        typed(typed_in, place, looks, literal_of),
+        code(quote)
+    ]
+    .align_y(Center)
+    .boxed()
 }
 
 /// Returns a cross that puts `value` at `place`: nothing takes out what is there.
