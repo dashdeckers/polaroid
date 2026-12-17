@@ -50,7 +50,8 @@ fn a_call_taken_away_leaves_what_it_was_called_on_or_nothing() -> Result {
 }
 
 #[test]
-fn another_call_in_its_place_is_called_on_what_the_old_one_was_with_its_own_defaults() -> Result {
+fn another_call_in_its_place_is_called_on_what_the_old_one_was_and_keeps_the_arguments_both_take()
+-> Result {
     let methods = Methods::default();
     let big = json_of(
         col("a")
@@ -63,8 +64,16 @@ fn another_call_in_its_place_is_called_on_what_the_old_one_was_with_its_own_defa
         &"/Alias/0".into(),
         method(&methods, "", "lt")?,
     );
-    assert_eq!(text(&methods, &below), r#"pl.col("a").lt(_).alias("big")"#);
+    assert_eq!(text(&methods, &below), r#"pl.col("a").lt(1).alias("big")"#);
+    // what the new call does not take goes with the old one
     let sum = replaced(&methods, &big, &"".into(), method(&methods, "", "sum")?);
     assert_eq!(text(&methods, &sum), r#"pl.col("a").gt(1).sum()"#);
+    // an argument of the same name and another schema is at the default of the new call
+    let shifted = json_of(col("a").shift(lit(2)))?;
+    let every = method(&methods, "", "gather_every")?;
+    assert_eq!(
+        replaced(&methods, &shifted, &"".into(), every),
+        every.call(json_of(col("a"))?)
+    );
     Ok(())
 }

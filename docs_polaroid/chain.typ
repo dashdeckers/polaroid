@@ -94,9 +94,11 @@ the result is the core's to say.
   #example("chain/call.rs", "a_call_is_put_on_what_stands_at_a_place_with_its_arguments_at_python_s_defaults")
 - *A call taken away leaves what it was called on, or nothing.*
   #example("chain/call.rs", "a_call_taken_away_leaves_what_it_was_called_on_or_nothing")
-- *Another call in its place is called on what the old one was, with its own defaults.* The
-  arguments of the old call go with it.
-  #example("chain/call.rs", "another_call_in_its_place_is_called_on_what_the_old_one_was_with_its_own_defaults")
+- *Another call in its place is called on what the old one was, and keeps the arguments both
+  take:* one of the same name and schema stays as it was given, as the `other` of `gt` is that
+  of `lt`. The rest of the old call goes with it, and the rest of the new one is at its
+  defaults.
+  #example("chain/call.rs", "another_call_in_its_place_is_called_on_what_the_old_one_was_and_keeps_the_arguments_both_take")
 
 == The methods offered at a place
 

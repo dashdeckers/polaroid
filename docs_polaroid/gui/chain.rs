@@ -290,8 +290,8 @@ fn the_pick_of_a_call_puts_another_method_in_its_place_on_what_it_was_called_on(
         simulator.click("add")?;
         Ok(())
     })?;
-    // the new call starts from its own defaults
-    assert_eq!(big(&editor)?, r#"pl.col("n").add(_)"#);
+    // the new call keeps the argument that both take
+    assert_eq!(big(&editor)?, r#"pl.col("n").add(3)"#);
     Ok(())
 }
 

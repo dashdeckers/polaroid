@@ -39,12 +39,34 @@ pub fn removed(
     expr
 }
 
-/// Returns the expression with a call of `method` in place of the call at `at`, on what it was on.
+/// Returns the expression with a call of `method` in place of the call at `at`, on what it was
+/// on: an argument that both take under one name and schema stays as it was given.
 pub fn replaced(
     methods: &Methods,
     expr: &Value,
     at: &Pointer,
     method: &Method,
 ) -> Value {
-    called(&removed(methods, expr, at), at, method)
+    let mut replaced = called(&removed(methods, expr, at), at, method);
+    let old = expr
+        .pointer(at.as_str())
+        .and_then(|node| Some((node, methods.read(node)?)));
+    if let (Some((old, was)), Some(new)) = (old, replaced.pointer_mut(at.as_str())) {
+        for arg in method
+            .inputs
+            .iter()
+            .chain(&method.options)
+        {
+            let given = was
+                .inputs
+                .iter()
+                .chain(&was.options)
+                .find(|same| (&same.name, &same.schema) == (&arg.name, &arg.schema))
+                .and_then(|same| old.pointer(same.at.as_str()));
+            if let (Some(given), Some(slot)) = (given, new.pointer_mut(arg.at.as_str())) {
+                *slot = given.clone();
+            }
+        }
+    }
+    replaced
 }
