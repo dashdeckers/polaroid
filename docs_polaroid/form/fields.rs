@@ -162,6 +162,10 @@ fn a_list_has_a_field_for_each_item_it_holds_an_expression_is_one_field_and_a_na
     // a name stands where anything is taken, a number too
     let named = self::form("limit", json!({ "n": { "$value": "top" } }));
     assert_eq!(at(&named, "/n").control, Control::Name);
+    // and so does a value under a literal, as it is written where an expression is taken
+    let under = json!([{ "Literal": { "$value": "top" } }]);
+    let named = self::form("filter", json!({ "predicates": under }));
+    assert_eq!(at(&named, "/predicates/0").control, Control::Name);
 }
 
 #[test]

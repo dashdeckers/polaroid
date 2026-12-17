@@ -1325,6 +1325,9 @@ take a line, and a row that gives a default, a field beside its kind or a long c
 - *A reference is no method, and stands wherever a receiver or an argument does:* the call
   around `$x`, `@limit` or `{"$value": ..}` is read as any other.
   #example("builtins/methods/chains.rs", "a_reference_is_no_method_and_may_stand_wherever_a_receiver_or_an_argument_does")
+- *A name under a literal is that name, and no call of `pl.lit`,* so a value reads the same
+  where an expression is taken as where plain JSON is (@core).
+  #example("builtins/methods/chains.rs", "a_name_under_a_literal_is_that_name_and_no_call_of_lit")
 - *Each argument is a part of the node in Polars' schema of an expression,* its schema with it:
   a receiver and an input are an expression, an option is a part of the payload or a field
   beside the kind. A name is one method with a receiver and one without at most.

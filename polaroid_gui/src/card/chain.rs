@@ -8,7 +8,7 @@ mod value;
 use iced::widget::{Button, Text, button, column, container, row, text};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{called, removed};
-use polaroid_core::names::{Kind, reference};
+use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_iced::theme::field::CODE;
 use polaroid_iced::theme::{self, font, size, spacing};
@@ -67,7 +67,7 @@ fn link<'a>(
     let start = under(place, line.at.as_str());
     let named = expr
         .pointer(line.at.as_str())
-        .and_then(reference)
+        .and_then(names::name)
         .filter(|named| named.kind != Kind::Hole);
     let starts = match (&line.call, named) {
         (Some(call), _) => return call::on_line(line, call, expr, place, looks),

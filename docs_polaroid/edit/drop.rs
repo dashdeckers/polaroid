@@ -1,19 +1,21 @@
 //! Drops: what is carried and where it is let go, as the one edit that makes, or none.
 
 use polaroid_core::names::Kind;
-use polaroid_edit::{Around, Carried, Onto, Place, Slot, apply, dropped};
+use polaroid_edit::{Around, Carried, List, Onto, Place, Slot, apply, dropped};
 use serde_json::{Value, json};
 
 use super::{Result, document, in_file, in_node};
 
-/// Returns a file with a number that was typed, a list of two expressions, a hole, and names.
+/// Returns a file with a number that was typed, a list of two expressions, a hole, a value
+/// where an expression is taken, and names.
 pub(crate) fn file() -> Value {
-    let long = json!({ "$expr": "is_long" });
+    let (long, far) = (json!({ "$expr": "is_long" }), json!({ "$value": "far" }));
     json!({
         "nodes": [
             { "id": "a", "block": "limit", "args": { "n": 5 } },
             { "id": "f", "block": "filter", "args": { "predicates": [long, { "Column": "n" }] } },
             { "id": "h", "block": "limit", "args": { "n": { "$arg": "n" } }, "with": { "n": 3 } },
+            { "id": "v", "block": "filter", "args": { "predicates": [{ "Literal": far }] } },
         ],
         "expressions": {
             "is_long": { "Column": "a" },
@@ -119,15 +121,44 @@ fn a_slot_that_holds_a_hole_takes_nothing() -> Result {
 }
 
 #[test]
-fn an_expression_is_no_value_and_a_value_stands_where_an_expression_is_taken() -> Result {
+fn an_expression_is_no_value_and_a_value_stands_under_a_literal_where_an_expression_is_taken()
+-> Result {
     let value = slot(in_node(0, "/args/m"), Kind::Value, None);
     assert_eq!(let_go(&name("is_long"), &value, false)?, None);
     let expression = slot(in_node(1, "/args/other"), Kind::Expression, None);
     let after = made(&name("far"), &expression, false)?;
     assert_eq!(
         after["nodes"][1]["args"]["other"],
-        json!({ "$value": "far" })
+        json!({ "Literal": { "$value": "far" } })
     );
+    Ok(())
+}
+
+#[test]
+fn a_value_under_a_literal_is_the_name_it_is_to_every_drop() -> Result {
+    let held = in_node(3, "/args/predicates/0");
+    let lifted = Carried::Held(held.clone(), Kind::Expression);
+    // where a value is taken it stands bare, and the slot it left holds nothing
+    let value = slot(in_node(0, "/args/m"), Kind::Value, None);
+    let after = made(&lifted, &value, false)?;
+    assert_eq!(after["nodes"][0]["args"]["m"], json!({ "$value": "far" }));
+    assert_eq!(after["nodes"][3]["args"]["predicates"], json!([]));
+    // a name let go on it takes its place, and no entry is made of it
+    let after = made(
+        &name("is_long"),
+        &slot(held, Kind::Expression, Some((300, 0))),
+        false,
+    )?;
+    assert_eq!(
+        after["nodes"][3]["args"]["predicates"],
+        json!([{ "$expr": "is_long" }])
+    );
+    assert_eq!(after["expressions"], file()["expressions"]);
+    // let go on the canvas it is the chip of its value, and the slot keeps it
+    let after = made(&lifted, &Onto::Canvas(List::File, (5, 6)), false)?;
+    assert_eq!(after["ui"]["chips"]["far"], json!({ "x": 5, "y": 6 }));
+    assert_eq!(after["nodes"][3], file()["nodes"][3]);
+    assert_eq!(after["values"], file()["values"]);
     Ok(())
 }
 

@@ -3,12 +3,9 @@
 use polaroid_core::names::reference;
 use serde_json::{Number, Value, json};
 
-/// Returns a plain literal as Python writes it, or the value it names; none for any other node.
+/// Returns a plain literal as Python writes it; none for any other node.
 pub(crate) fn literal(node: &Value) -> Option<String> {
     let value = &node["Literal"];
-    if let Some(named) = reference(value) {
-        return Some(named.to_string());
-    }
     let is_null = value["Scalar"]["Null"].is_string();
     [
         &value["Dyn"]["Int"],

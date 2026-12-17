@@ -488,6 +488,9 @@ value is typed.
   end of the text, and the quotes stand while what it shows reads as a text: a number has
   none. A text that would read as something else is typed in quotes of its own (@chain).
   #example("gui/chain.rs", "a_literal_that_is_a_text_stands_in_quotes_which_are_no_part_of_its_field")
+- *A value under a literal is the pill of its name,* as a name is wherever it stands, and no
+  literal that is typed (@core). It is lifted, let go on and pressed twice as any pill.
+  #example("gui/chain.rs", "a_value_under_a_literal_is_the_pill_of_its_name")
 - *A flag of a call is the word `True` or `False`, and a press turns it.*
   #example("gui/chain.rs", "a_flag_of_a_call_is_the_word_true_or_false_and_a_press_turns_it")
 - *A number of a call is typed in a field as wide as what it holds,* as the name of a column

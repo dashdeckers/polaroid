@@ -6,7 +6,7 @@ mod kept;
 mod slot;
 
 use polaroid_core::Name;
-use polaroid_core::names::{Kind, reference};
+use polaroid_core::names::{self, Kind, reference};
 use serde_json::{Value, json};
 
 use self::entry::{held, kept_as, laid, listed, named, owned, part};
@@ -99,7 +99,7 @@ fn lifted(
     is_copy: bool,
 ) -> Option<Edit> {
     let content = held(document, around, from)?;
-    if let Some(reference) = reference(content) {
+    if let Some(reference) = names::name(content) {
         // a name lifted out of a slot is laid as a chip or listed, and the slot keeps it
         let is_entry = matches!(reference.kind, Kind::Expression | Kind::Value);
         let name = reference
@@ -136,4 +136,20 @@ fn refer(
     name: &Name,
 ) -> Value {
     json!({ kind.key(): name.as_str() })
+}
+
+/// Returns the name `named` as the file writes it in a slot that takes `takes`: a value under
+/// a literal where an expression is taken, and bare elsewhere. Anything else is as it was.
+fn written(
+    named: &Value,
+    takes: Kind,
+) -> Value {
+    let bare = named
+        .get("Literal")
+        .unwrap_or(named);
+    match (reference(bare).map(|named| named.kind), takes) {
+        (Some(Kind::Value), Kind::Expression) => json!({ "Literal": bare }),
+        (Some(Kind::Value), _) => bare.clone(),
+        _ => named.clone(),
+    }
 }

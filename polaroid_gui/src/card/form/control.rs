@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use iced::widget::{TextInput, button, checkbox, row, space, text};
 use iced::{Center, Element, Widget};
-use polaroid_core::names::{Kind, reference};
+use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Number, Stands, any, picked, read, stepped};
 use polaroid_iced::theme::field::{PAD, Tone};
@@ -58,7 +58,7 @@ pub fn control<'a>(
         let looks = looks.within(&field.at);
         return chain::chain(chain, held.unwrap_or(&Value::Null), &place, looks);
     }
-    let name = reference(shown).filter(|named| named.kind != Kind::Hole);
+    let name = names::name(shown).filter(|named| named.kind != Kind::Hole);
     if let (Control::Name, Some(name)) = (field.control.held(), name) {
         return named(name, &place, kind(field.is_expr), looks);
     }

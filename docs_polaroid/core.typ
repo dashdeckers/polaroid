@@ -330,6 +330,10 @@ could be.
 - *Where an expression is taken, a value is written under a literal:*
   `{"Literal": {"$value": "far"}}`. Where plain JSON is taken, such as the `n` of `limit`, it is
   written bare.
+- *A name is a reference, bare or under a literal.* What reads or edits a file asks `name`,
+  so that a value is the same name wherever it stands.
+  #snip("../polaroid_core/src/names.rs", item("name"))
+  #example("core/names/reference.rs", "a_name_is_a_reference_bare_or_under_a_literal")
 - *A reference reads as text:* `@bands.cheap.hi`, `@ladder[0]`, `@bands.keys`, and `$x` for a
   hole. A call reads as the name it calls, and a kernel's call as the kernel's name,
   `utils.agg_lists`. Reasons use this text, and the file has the object.

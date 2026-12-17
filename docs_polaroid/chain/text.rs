@@ -125,7 +125,7 @@ fn a_name_is_written_with_its_sign_and_a_call_of_one_with_what_it_gives_each_hol
     // a value under a literal is the value's name, with the part it reads
     assert_eq!(
         read(json!({ "Literal": { "$value": "top", "at": "/lo" } })),
-        "pl.lit(@top.lo)"
+        "@top.lo"
     );
     let methods = Methods::default();
     let sum = method(&methods, "", "sum")?.call(json!({ "$arg": "x" }));

@@ -1,6 +1,6 @@
 //! A name as it is written: a reference, what it may have, and how it reads as text.
 
-use polaroid_core::names::{Kind, holes_in, reference};
+use polaroid_core::names::{self, Kind, holes_in, reference};
 use serde_json::{Value, json};
 
 use super::{alias, call, document, expr, hole, node, resolved, why};
@@ -60,6 +60,19 @@ fn an_at_that_is_no_pointer_is_no_reference() {
         let named = json!({ "$value": "bands", "at": at });
         assert_eq!(read(&named).map(|(.., at, _)| at), Some(at), "{named}");
     }
+}
+
+#[test]
+fn a_name_is_a_reference_bare_or_under_a_literal() {
+    let bare = json!({ "$value": "bands", "at": "/cheap" });
+    let under = json!({ "Literal": bare });
+    assert_eq!(names::name(&bare), reference(&bare));
+    assert_eq!(names::name(&under), reference(&bare));
+    // a literal of anything else names nothing
+    assert_eq!(
+        names::name(&json!({ "Literal": { "Dyn": { "Int": 1 } } })),
+        None
+    );
 }
 
 #[test]

@@ -7,7 +7,7 @@ use std::fmt;
 use iced::widget::{column, container, row, space};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{literal_of, tag};
-use polaroid_core::names::{Kind, reference};
+use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Number, read};
 use polaroid_iced::theme::{control, spacing};
@@ -213,7 +213,7 @@ fn lift<'a>(
         .filter(|held| is_gripped && !held.is_null() && is_slot(part.holds()))
         // a pill lifts itself
         .filter(|held| {
-            let named = reference(held).map(|named| named.kind);
+            let named = names::name(held).map(|named| named.kind);
             !matches!(named, Some(Kind::Expression | Kind::Value))
         })
         .map(|held| {

@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, LazyLock};
 
-use polaroid_core::names::reference;
+use polaroid_core::names;
 use polaroid_core::schema::{is_expr, json_type};
 use serde_json::Value;
 
@@ -34,7 +34,7 @@ pub(crate) fn control<'a>(
     held: &Value,
 ) -> (Control, &'a Value) {
     let schema = drawn(defs, site);
-    if reference(held).is_some() {
+    if names::name(held).is_some() {
         return (Control::Name, schema);
     }
     if is_expr(defs, site) {

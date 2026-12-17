@@ -303,8 +303,13 @@ is carried, and makes the edit of the one the cursor is on.
   #example("edit/drop.rs", "a_drop_on_what_was_typed_goes_back_where_there_is_no_room_beside_it")
 - *A slot that holds a hole takes nothing,* as a hole pushed out would be a hole of nothing.
   #example("edit/drop.rs", "a_slot_that_holds_a_hole_takes_nothing")
-- *An expression is no value, and a value stands where an expression is taken.*
-  #example("edit/drop.rs", "an_expression_is_no_value_and_a_value_stands_where_an_expression_is_taken")
+- *An expression is no value, and a value stands under a literal where an expression is
+  taken,* as the core reads it there (@core).
+  #example("edit/drop.rs", "an_expression_is_no_value_and_a_value_stands_under_a_literal_where_an_expression_is_taken")
+- *A value under a literal is the name it is to every drop:* carried to where a value is
+  taken it stands bare, a name let go on it takes its place, and let go on the canvas it is
+  the chip of its value.
+  #example("edit/drop.rs", "a_value_under_a_literal_is_the_name_it_is_to_every_drop")
 - *An entry does not name itself.*
   #example("edit/drop.rs", "an_entry_does_not_name_itself")
 - *A name lifted out of a slot leaves it, and stands where it is let go.*

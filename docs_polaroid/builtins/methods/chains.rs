@@ -93,3 +93,18 @@ fn a_reference_is_no_method_and_may_stand_wherever_a_receiver_or_an_argument_doe
     assert_eq!(methods.read(&node), Some(contains));
     Ok(())
 }
+
+#[test]
+fn a_name_under_a_literal_is_that_name_and_no_call_of_lit() -> Result {
+    let methods = Methods::default();
+    let lit = method(&methods, "", "lit")?;
+    assert_eq!(
+        methods.read(&json!({ "Literal": { "Dyn": { "Int": 1 } } })),
+        Some(lit)
+    );
+    assert_eq!(
+        methods.read(&json!({ "Literal": { "$value": "top" } })),
+        None
+    );
+    Ok(())
+}

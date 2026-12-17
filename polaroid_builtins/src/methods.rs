@@ -96,13 +96,15 @@ impl Methods {
         self.methods.iter()
     }
 
-    /// Returns the method `node` is a call of, or none for another reference or a node of no row.
+    /// Returns the method `node` is a call of, or none for another reference, a name under a
+    /// literal, or a node of no row.
     pub fn read(
         &self,
         node: &Value,
     ) -> Option<&Method> {
         self.all()
             .find(|method| method.reads(node))
+            .filter(|_| reference(&node["Literal"]).is_none())
     }
 
     /// Returns the method `name` of `namespace`, with a receiver or without.

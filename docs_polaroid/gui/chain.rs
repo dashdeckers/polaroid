@@ -235,6 +235,35 @@ fn a_literal_that_is_a_text_stands_in_quotes_which_are_no_part_of_its_field() ->
 }
 
 #[test]
+fn a_value_under_a_literal_is_the_pill_of_its_name() -> Result {
+    let mut named = named();
+    named["expressions"]["big"] = written(col("n").gt(lit(3)))?;
+    named["expressions"]["big"]["BinaryExpr"]["right"] = json!({ "Literal": { "$value": "most" } });
+    let (mut editor, _) = Editor::open(document(named)?, None, Vec::new());
+    tell(&mut editor, Toggle("big".into()));
+    assert_eq!(big(&editor)?, r#"pl.col("n").gt(@most)"#);
+    assert!(!quoted(&editor, "@most")?);
+    // it lifts the name: let go on the canvas it is the chip of the value, and no entry is made
+    let pill = seen(&editor, "@most")?;
+    carried(&mut editor, pill, (700.0, 400.0))?;
+    let document = editor.document();
+    assert!(document.ui["chips"]["most"].is_object());
+    assert_eq!(
+        document
+            .values
+            .len(),
+        2
+    );
+    assert_eq!(
+        document
+            .expressions
+            .len(),
+        4
+    );
+    Ok(())
+}
+
+#[test]
 fn what_is_typed_into_a_literal_is_put_as_the_literal_it_reads_as() -> Result {
     let mut editor = over()?;
     after(&mut editor, |simulator| {

@@ -3,7 +3,7 @@
 
 use std::iter;
 
-use polaroid_core::names::{Kind, holes_in, reference};
+use polaroid_core::names::{self, Kind, holes_in, reference};
 use polaroid_core::{Document, Name, Pointer};
 use serde_json::{Value, json};
 
@@ -33,7 +33,7 @@ fn hole(
                 .is_err()
         })
         .filter(|_| is_whole)?;
-    let stem = reference(content).map_or(field.as_str(), |named| named.name);
+    let stem = names::name(content).map_or(field.as_str(), |named| named.name);
     Some(match is_taken(stem) {
         true => numbered(stem, 2, is_taken),
         false => stem.to_owned(),

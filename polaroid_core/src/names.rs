@@ -166,6 +166,12 @@ pub(crate) fn circle(links: impl IntoIterator<Item = impl fmt::Display>) -> Stri
     format!("{first} uses {}", rest.join(", which uses "))
 }
 
+/// Returns the name `value` is where an expression is taken: a reference, or one under a
+/// literal, as a value is written there.
+pub fn name(value: &Value) -> Option<Reference<'_>> {
+    reference(value).or_else(|| lifted(value))
+}
+
 /// Returns the reference that `value` puts under a literal: `{"Literal": {"$arg": "x"}}`.
 fn lifted(value: &Value) -> Option<Reference<'_>> {
     let fields = value

@@ -68,7 +68,8 @@ reads it back.
   #snip("../polaroid_chain/src/text/literal.rs", item("tag"))
   #example("chain/text.rs", "the_tag_of_a_variant_is_written_as_python_has_it")
 - *A name is written with its sign, and a call of one with what it gives each hole:* `@name`
-  for an expression or a value, `$name` for a hole, as the core writes a reference (@core).
+  for an expression or a value, `$name` for a hole, as the core writes a reference (@core). A
+  value under a literal is its name alone.
   #example("chain/text.rs", "a_name_is_written_with_its_sign_and_a_call_of_one_with_what_it_gives_each_hole")
 - *Nothing is an underscore, and a node of no method is its variant in brackets.*
   #example("chain/text.rs", "nothing_is_an_underscore_and_a_node_of_no_method_is_its_variant_in_brackets")

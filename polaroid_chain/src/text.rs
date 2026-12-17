@@ -5,7 +5,7 @@ mod literal;
 
 use polaroid_builtins::{Method, Methods};
 use polaroid_core::Pointer;
-use polaroid_core::names::{Reference, reference};
+use polaroid_core::names::{self, Reference};
 use serde_json::Value;
 
 pub use self::line::on_line;
@@ -65,7 +65,7 @@ fn started(
     methods: &Methods,
     node: &Value,
 ) -> String {
-    match (reference(node), node) {
+    match (names::name(node), node) {
         (Some(called), _) => named(methods, &called),
         (None, Value::Null) => "_".to_owned(),
         (None, Value::String(variant)) => format!("<{variant}>"),
@@ -87,7 +87,7 @@ fn named(
         return called.to_string();
     };
     let given = |value: &Value| {
-        let is_expr = reference(value).is_some() || literal(value).is_some();
+        let is_expr = names::name(value).is_some() || literal(value).is_some();
         match is_expr
             || methods
                 .read(value)
