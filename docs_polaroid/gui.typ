@@ -293,6 +293,10 @@ said on the line of the nearest field, and one about no arg under the form.
 - *What is wrong with an arg is said under the line of its field,* which is outlined as an
   error.
   #example("gui/form.rs", "what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field")
+- *The slot at the place of what is wrong is outlined as an error,* so that an argument deep
+  in an expression shows where it is: the check says the place (@core), and a chain has many
+  lines under the one line of its field.
+  #example("gui/form.rs", "the_slot_at_the_place_of_what_is_wrong_is_outlined_as_an_error")
 
 #snip("../polaroid_gui/src/shown/fold.rs", item("Turn"), item("Of"), item("Fold"), item("Listed"), item("folded"))
 #snip("../polaroid_gui/src/shown/fold/walk.rs", item("listed"), item("add"))

@@ -25,7 +25,8 @@ use crate::{Form, carry};
 
 /// What a form is drawn with beside what it holds: what is typed into the field at a pointer
 /// and no file holds, how a person chose its chains to be drawn, what the cursor carries over
-/// the file, where beside it a chip has room to lie, and whether help shows.
+/// the file, where beside it a chip has room to lie, the place a check found its node wrong
+/// at, and whether help shows.
 #[derive(Clone, Copy)]
 pub struct Looks<'a> {
     pub typed: Option<(&'a Pointer, &'a str)>,
@@ -33,6 +34,7 @@ pub struct Looks<'a> {
     pub carry: &'a carry::State,
     pub document: &'a Document,
     pub beside: Option<(i64, i64)>,
+    pub wrong: Option<&'a Place>,
     pub help: Help,
 }
 

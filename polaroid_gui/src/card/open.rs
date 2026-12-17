@@ -72,6 +72,7 @@ pub fn open<'a>(
                 .y
                 .round() as i64,
         )),
+        wrong: card.fault.as_ref(),
         help,
     };
     let rail = rail(card, looks);

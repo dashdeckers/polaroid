@@ -60,7 +60,8 @@ pub fn is_lit(
 }
 
 /// Returns `content` as the target of a drop `onto` it: outlined while what is carried may be
-/// let go there, and veiled while it would take the drop.
+/// let go there, and veiled while it would take the drop. The slot at the place a check found
+/// its node wrong at is outlined as refused.
 pub fn target<'a>(
     content: Element<'a, Message>,
     onto: Onto,
@@ -68,11 +69,12 @@ pub fn target<'a>(
 ) -> Element<'a, Message> {
     let is_lit = is_lit(&onto, looks);
     let is_taking = looks.carry.target() == Some(&onto);
+    let is_wrong = matches!(&onto, Onto::Slot(slot) if looks.wrong == Some(&slot.place));
     // the outline lies over what fills it, which is as large as it was
     let mark = container(space())
         .width(Fill)
         .height(Fill)
-        .style(theme::container::slot(is_lit, is_taking));
+        .style(theme::container::slot(is_lit, is_taking, is_wrong));
     let area = mouse_area(apart(stack![content, mark]));
     let over = |is_over| Message::Carry(carry::Message::Over(onto.clone(), is_over));
     match is_lit {

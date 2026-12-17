@@ -37,17 +37,21 @@ pub fn sheet(theme: &Theme) -> Style {
 }
 
 /// Returns the style of what lies over a slot: an outline while it `is_lit`, as what is carried
-/// may be let go on it, and a veil of its colour while it `is_taking` the drop.
+/// may be let go on it, and a veil of its colour while it `is_taking` the drop. Else it is
+/// outlined as an error where what it holds `is_wrong`.
 pub fn slot(
     is_lit: bool,
     is_taking: bool,
+    is_wrong: bool,
 ) -> impl Fn(&Theme) -> Style {
     move |theme| {
-        let filled = Scheme::of(theme)
+        let scheme = Scheme::of(theme);
+        let filled = scheme
             .primary
             .color
             .scale_alpha(0.2);
         match (is_lit, is_taking) {
+            (false, _) if is_wrong => ringed(scheme.error.color),
             (false, _) => Style::default(),
             (true, false) => lit(theme),
             (true, true) => lit(theme).background(filled),
@@ -57,12 +61,17 @@ pub fn slot(
 
 /// Returns the style of a line that what is dragged would take the place of: outlined in colour.
 pub fn lit(theme: &Theme) -> Style {
+    ringed(
+        Scheme::of(theme)
+            .primary
+            .color,
+    )
+}
+
+/// Returns the style of what has a thin outline of `color` and nothing else.
+fn ringed(color: Color) -> Style {
     let outline = border::rounded(radius::S)
-        .color(
-            Scheme::of(theme)
-                .primary
-                .color,
-        )
+        .color(color)
         .width(stroke::THIN);
     Style::default().border(outline)
 }

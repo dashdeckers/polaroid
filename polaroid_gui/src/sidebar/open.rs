@@ -36,6 +36,7 @@ pub fn view<'a>(
         document,
         // an entry of the sidebar has no place for a chip to lie beside
         beside: None,
+        wrong: None,
         help,
     };
     // a value is edited as a form of what it holds, and an expression as its chain

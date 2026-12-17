@@ -4,7 +4,7 @@ use iced::Point;
 use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::PAD;
 use polaroid_gui::{Editor, Of, Turn};
-use polaroid_iced::theme::{control, light};
+use polaroid_iced::theme::{container, control, light};
 use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
@@ -259,6 +259,23 @@ fn what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field() -> Result {
         .find(wrong)?
         .bounds();
     assert!(said.y > field.y && said.y < field.y + 2.0 * field.height);
+    Ok(())
+}
+
+#[test]
+fn the_slot_at_the_place_of_what_is_wrong_is_outlined_as_an_error() -> Result {
+    let above = json!({ "BinaryExpr": { "left": { "Column": "n" }, "op": "Gt", "right": null } });
+    let shown = shown(file("filter", json!({ "predicates": [above] })))?;
+    let fault = shown
+        .cards
+        .values()
+        .find_map(|card| card.fault.as_ref())
+        .ok_or("the filter is faulty at a place")?;
+    // the place is that of the argument that holds nothing, deep in its expression
+    assert_eq!(fault.at.as_str(), "/args/predicates/0/BinaryExpr/right");
+    let outline = |is_wrong| container::slot(false, false, is_wrong)(&light()).border;
+    assert!(outline(true).width > 0.0);
+    assert_eq!(outline(false).width, 0.0);
     Ok(())
 }
 

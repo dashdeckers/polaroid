@@ -1,7 +1,7 @@
 //! One card's facts: all that its view needs of its node, and the edits that are made of it.
 
 use iced::{Point, Rectangle, Size};
-use polaroid_core::{Node, NodeId};
+use polaroid_core::{Node, NodeId, State};
 use polaroid_edit::{Edit, Place, Root, Spot};
 use polaroid_iced::Icon;
 use polaroid_work::Known;
@@ -28,6 +28,8 @@ pub struct Card {
     pub status: Status,
     /// Why it is faulty, or what it waits for.
     pub wrong: Option<String>,
+    /// The place of the arg that its check found that with, where it is about one.
+    pub fault: Option<Place>,
     pub inputs: Vec<Input>,
     pub outputs: Vec<Output>,
     /// Which of its outputs it shows, as its `ui` names it: the first where it names none.
@@ -113,10 +115,20 @@ impl Card {
         let kept = before
             .filter(|card| card.is_open && card.block == node.block)
             .map(|card| card.form);
+        let fault = found.and_then(|found| match &found.state {
+            State::Faulty(fault) | State::Incomplete(fault) => fault.at.as_ref(),
+            State::Sound => None,
+        });
         let form = match is_open {
-            true => Form::new(node, path.as_ref(), told, kept),
+            true => Form::new(node, fault, told, kept),
             false => Form::default(),
         };
+        let fault = fault.map(|at| Place {
+            root: Root::Node(spot.clone()),
+            at: format!("/args{}", at.as_str())
+                .as_str()
+                .into(),
+        });
         let input = |(nth, name)| Input {
             name,
             reads: node
@@ -175,6 +187,7 @@ impl Card {
             is_enabled: node.enabled != json!(false) && found.is_none_or(|found| found.is_enabled),
             status,
             wrong,
+            fault,
             inputs: inputs
                 .into_iter()
                 .enumerate()

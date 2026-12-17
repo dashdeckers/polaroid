@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use polaroid_builtins::{Doc, Methods};
 use polaroid_core::schema::expr_defs;
-use polaroid_core::{Node, NodeId, Pointer, State};
+use polaroid_core::{Node, Pointer};
 use polaroid_form::{Control, Facts, Field, fields, nearest};
 use serde_json::{Value, json};
 
@@ -225,14 +225,15 @@ impl Form {
     }
 
     /// Returns the form of `node` by the schema of its block; none until its block is known.
-    /// It is `kept`, the form made of that block before, where the args are still the same.
+    /// It is `kept`, the form made of that block before, where the args are still the same,
+    /// and what is wrong with the node is at `fault` under its args.
     pub(super) fn new(
         node: &Node,
-        path: Option<&NodeId>,
+        fault: Option<&Pointer>,
         told: &Told,
         kept: Option<Form>,
     ) -> Form {
-        let (known, check) = (told.known.as_ref(), told.check.as_ref());
+        let known = told.known.as_ref();
         let offer = known.and_then(|known| {
             let offer = known
                 .blocks
@@ -246,17 +247,6 @@ impl Form {
             Some(form) => form,
             None => Form::under(&told.methods, defs, schema, &node.args),
         };
-        let found = check
-            .zip(path)
-            .and_then(|(check, path)| {
-                check
-                    .nodes
-                    .get(path)
-            });
-        let fault = found.and_then(|found| match &found.state {
-            State::Faulty(fault) | State::Incomplete(fault) => fault.at.as_ref(),
-            State::Sound => None,
-        });
         Form {
             // a fault said at the top is one about no arg that has a line
             faulted: fault
