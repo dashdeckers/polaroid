@@ -1,12 +1,9 @@
 //! Fields: one to type in and one to pick from, drawn alike, each as its value stands.
 
 use iced::advanced::text::IntoFragment;
-use iced::widget::pick_list::Handle;
-use iced::widget::text::Ellipsis;
 use iced::widget::{Button, TextInput, button, pick_list, text, text_input};
 use iced::{Center, Widget};
 
-use crate::roomy::roomy;
 use crate::theme::field::{CODE, PAD, Tone, picked, typed};
 use crate::theme::{self, font, size, spacing};
 use crate::width_of;
@@ -38,11 +35,8 @@ where
         .on_select(on_pick)
         .placeholder(placeholder)
         .padding(PAD)
-        .style(picked(tone, false))
+        .style(picked(tone))
 }
-
-/// How wide the bar is that iced lays over the right of a menu too long for its window.
-pub(crate) const BAR: f32 = 10.0;
 
 /// Returns how wide a pick is that shows `shown` as code.
 pub(crate) fn fit(shown: &str) -> f32 {
@@ -64,45 +58,6 @@ pub fn fitted<'a, Message: Clone + 'a>(
         // with room for the caret, half of it on either side of what is shown
         .width(fit(shown) + spacing::XS)
         .align_x(Center)
-}
-
-/// Returns a pick of code as wide as what it shows and without an arrow, so that the line it
-/// stands on reads as it is written. Its menu is as wide as the longest of what it offers, and
-/// the bar it is scrolled by.
-pub fn fitted_pick<'a, T, Message>(
-    placeholder: &'a str,
-    held: Option<T>,
-    offered: Vec<T>,
-    on_pick: impl Fn(T) -> Message + 'a,
-) -> impl Widget<Message> + 'a
-where
-    T: Clone + PartialEq + ToString + 'a,
-    Message: Clone + 'a,
-{
-    let shown = held
-        .as_ref()
-        .map_or(placeholder.to_owned(), T::to_string);
-    // code is set in a face of one width, so the longest of what is offered is the widest
-    let longest = offered
-        .iter()
-        .map(T::to_string)
-        .max_by_key(|offered| {
-            offered
-                .chars()
-                .count()
-        });
-    let pick = pick_list(held, offered, T::to_string)
-        .on_select(on_pick)
-        .placeholder(placeholder)
-        .padding(CODE)
-        .font(font::MONO)
-        .text_size(size::TEXT)
-        .handle(Handle::None)
-        // as wide as what it shows, which a zoom that rounds it a hair wider must not cut
-        .width(fit(&shown))
-        .ellipsis(Ellipsis::None)
-        .style(picked(Tone::Given, true));
-    roomy(pick, fit(&longest.unwrap_or_default()) + BAR)
 }
 
 /// Returns a word of code that a press turns into another, as `True` into `False`: it has the

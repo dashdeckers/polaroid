@@ -16,15 +16,24 @@ use iced::widget::text::Ellipsis;
 use iced::widget::text_input::Status;
 use iced::{Event, Length, Rectangle, Renderer, Size, Theme, Vector, window};
 
-use crate::field::{BAR, fit};
+use crate::field::fit;
 use crate::theme::field::{CODE, narrowed};
 use crate::theme::{font, size, spacing};
 
-/// Returns a pick of code without an arrow, so that the line it stands on reads as it is
-/// written. It holds `held`, which reads quietly while another is typed in its place, or shows
-/// `placeholder`, and is as wide as that; typed in, it has room for the longer of the two and
-/// for the caret. Its menu is as wide as the longest of what it offers, and the bar it is
-/// scrolled by.
+/// How wide the bar is that iced lays over the right of a menu too long for its window.
+const BAR: f32 = 10.0;
+
+/// Returns where the field of a pick that lies at `bounds` on its line is: about it, on the
+/// room of its outline, which is none of the line's.
+fn outlined(bounds: Rectangle) -> Rectangle {
+    bounds.expand([0.0, CODE.left])
+}
+
+/// Returns a pick of code without an arrow or room at its sides, so that the line it stands on
+/// reads as it is written: its outline lies about it. It holds `held`, which reads quietly
+/// while another is typed in its place, or shows `placeholder`, and is as wide as that; typed
+/// in, it has room for the longer of the two and for the caret. Its menu is as wide as the
+/// longest of what it offers, and the bar it is scrolled by.
 pub fn typed_pick<'a, T, Message>(
     placeholder: &str,
     held: Option<&T>,
@@ -173,7 +182,7 @@ where
             true => fit(&self.shown).max(fit(&typed)) + spacing::XS,
             false => fit(&self.shown),
         };
-        tree.size = state.input.layout(
+        let field = state.input.layout(
             renderer,
             limits,
             input::Layout {
@@ -189,6 +198,7 @@ where
                 is_secure: false,
             },
         );
+        tree.size = Size::new(field.width - CODE.x(), field.height);
     }
 
     fn operate(
@@ -219,7 +229,7 @@ where
         let state = tree
             .state
             .downcast_mut::<State<T>>();
-        let bounds = layout.bounds();
+        let bounds = outlined(layout.bounds());
         let was_focused = state
             .input
             .is_focused();
@@ -310,7 +320,7 @@ where
         _viewport: &Rectangle,
         _renderer: &Renderer,
     ) -> mouse::Interaction {
-        match cursor.is_over(layout.bounds()) {
+        match cursor.is_over(outlined(layout.bounds())) {
             true => mouse::Interaction::Text,
             false => mouse::Interaction::None,
         }
@@ -331,7 +341,7 @@ where
         let state = tree
             .state
             .downcast_ref::<State<T>>();
-        let bounds = layout.bounds();
+        let bounds = outlined(layout.bounds());
         let status = self
             .status
             .unwrap_or(Status::Active);
@@ -389,7 +399,7 @@ where
             *held = None;
             on_pick(picked)
         };
-        let bounds = layout.bounds();
+        let bounds = outlined(layout.bounds());
         let menu = Menu::new(menu, near, marked, &T::to_string, on_pick, None, &self.menu)
             .width(width.max(bounds.width))
             .padding(CODE)

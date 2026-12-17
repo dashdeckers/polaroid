@@ -387,14 +387,15 @@ value that is refused stays outlined as an error while it is typed in.
 - *A pick shows its placeholder until it holds one of what it offers, and tells a pick.*
   #example("iced/field.rs", "a_pick_shows_its_placeholder_until_it_holds_one_of_what_it_offers_and_tells_a_pick")
 
-#snip("../polaroid_iced/src/field.rs", item("fit"), item("fitted"), item("fitted_pick"), item("word"))
+#snip("../polaroid_iced/src/field.rs", item("fit"), item("fitted"), item("word"))
 #snip("../polaroid_iced/src/theme/button.rs", item("word"))
 
 A line of code is read as it is written, so a field and a pick that stand on one are as wide
 as what they show and no wider, a field with room for the caret. They have no well, so what
-they lie on shows through them, and `CODE` about what they hold, which is little; the pick is
-outlined only while the cursor is on it or it is open. iced's own pick is as wide as the
-longest of what it offers, and has an arrow; this one is given its width and none. A word of
+they lie on shows through them. A field has `CODE` about what it holds, which is little; the
+pick is outlined only while the cursor is on it or it is open. iced's own pick is as wide as the
+longest of what it offers, and has an arrow; the pick of code is the toolkit's own, as wide
+as what it shows and with none. A word of
 code is a button with the room and the outline of such a pick, for what a press turns into
 another: it is in the primary colour, which says that it is pressed and not typed.
 
@@ -403,14 +404,20 @@ another: it is in the primary colour, which says that it is pressed and not type
 - *What a field of code shows stands in its middle,* the room for the caret half on either
   side of it.
   #example("iced/field.rs", "what_a_field_of_code_shows_stands_in_its_middle")
-- *A pick of code is never cut short.* iced's pick ends what is wider than itself in three
-  dots, and a zoomed board draws a name a hair wider than it was measured.
+- *A pick of code has no room at its sides, and its outline lies about it and is pressed as
+  it is,* so `pl.` and the data type picked after it read as one word, the outline that
+  shows under the cursor moves nothing on the line, and a plus is no smaller to press than
+  its outline.
+  #snip("../polaroid_iced/src/narrow.rs", item("outlined"), item("layout"))
+  #example("iced/field.rs", "a_pick_of_code_has_no_room_at_its_sides_and_its_outline_lies_about_it_and_is_pressed_as_it_is")
+- *A pick of code is never cut short,* though a zoomed board draws a name a hair wider than
+  it was measured.
   #example("iced/field.rs", "a_pick_of_code_is_never_cut_short")
 - *A word of code is in the primary colour and outlined under the cursor, and tells its press.*
   #example("iced/field.rs", "a_word_of_code_is_in_the_primary_colour_and_outlined_under_the_cursor_and_tells_its_press")
 - *The menu of a pick of code is as wide as the longest of what it offers,* so that nothing
   it offers is cut short, however little the pick holds.
-  #snip("../polaroid_iced/src/roomy.rs", item("roomy"), item("overlay"))
+  #snip("../polaroid_iced/src/narrow.rs", item("overlay"))
   #example("iced/field.rs", "the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers")
 - *The bar of a menu too long for its window lies beside the longest of what it offers.* iced
   lays the bar that scrolls a menu over its right, so the menu is wider than the longest by
@@ -420,12 +427,14 @@ another: it is in the primary colour, which says that it is pressed and not type
 #snip("../polaroid_iced/src/narrow.rs", item("typed_pick"), item("nearest"), item("update"))
 #snip("../polaroid_iced/src/theme/field.rs", item("narrowed"))
 
-Where there is too much to pick from to read it all, the pick is typed in. It is a widget of
-its own on iced's text of one line and iced's menu, in the look of a pick of code. iced's
-combo box offers what has every word typed in the order it was given, so that `lt` and Enter
-take `filter`, which stands before `lt` and has its letters; and it keeps what is typed where
-the caller cannot reorder what is offered without losing it. This pick keeps what is typed
-in it, what it offers of that, and how wide it is meanwhile, and tells a pick alone.
+A pick of code is typed in, so that where there is too much to pick from to read it all,
+what it offers is narrowed. It is a widget of its own on iced's text of one line and iced's
+menu. iced's combo box offers what has every word typed in the order it was given, so that
+`lt` and Enter take `filter`, which stands before `lt` and has its letters, and it keeps what
+is typed where the caller cannot reorder what is offered without losing it; iced's pick
+opens a menu as wide as itself and with the room about its lines that it has about what it
+shows. This pick keeps what is typed in it, what it offers of that, and how wide it is
+meanwhile, and tells a pick alone.
 
 - *A pick that is typed in offers what has every word typed, and Enter and Tab take the
   first.* The words are in any order, whatever stands between them.

@@ -11,7 +11,7 @@ use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Number, read};
 use polaroid_iced::theme::{control, spacing};
-use polaroid_iced::{Sign, fitted, fitted_pick, grip, signed, word};
+use polaroid_iced::{Sign, fitted, grip, signed, typed_pick, word};
 use serde_json::{Value, json};
 
 use super::{call, code, link, listed, plus};
@@ -104,7 +104,7 @@ fn kinded<'a>(
         .as_ref()
         .and_then(|(nth, _)| kinds.get(*nth))
         .map(|kind| kind.label.clone());
-    let offered = kinds
+    let offered: Vec<_> = kinds
         .iter()
         .map(|kind| kind.label.clone())
         .collect();
@@ -116,7 +116,7 @@ fn kinded<'a>(
             .map(|kind| kind.value.clone());
         Message::Edit(Edit::Put(place.clone(), starts))
     };
-    Some(fitted_pick("None", held, offered, on_pick).boxed())
+    Some(typed_pick("None", held.as_ref(), offered, on_pick).boxed())
 }
 
 /// Returns the single value of `part`, which lies at `place`, as code. What has no drawing as
@@ -179,15 +179,16 @@ fn single<'a>(
         }
         Control::Choice(choices) => {
             let (held, offered, on_pick) = offered(choices, shown, put);
-            fitted_pick("None", held, offered, on_pick).boxed()
+            typed_pick("None", held.as_ref(), offered, on_pick).boxed()
         }
         Control::Variant(choices) => {
             let (held, offered, on_pick) = offered(choices, shown, put);
-            let offered = offered
+            let offered: Vec<_> = offered
                 .into_iter()
                 .map(Tag)
                 .collect();
-            fitted_pick("None", held.map(Tag), offered, move |Tag(picked)| {
+            let held = held.map(Tag);
+            typed_pick("None", held.as_ref(), offered, move |Tag(picked)| {
                 on_pick(picked)
             })
             .boxed()
@@ -327,7 +328,7 @@ fn picks<'a>(
             move |value: Value| Edit::Put(at.clone(), Some(value))
         };
         let (picked, offered, on_pick) = offered(choices, value, put);
-        let pick = fitted_pick("None", picked, offered, on_pick);
+        let pick = typed_pick("None", picked.as_ref(), offered, on_pick);
         row![
             pick,
             is_laid.then(|| cross(at, None))

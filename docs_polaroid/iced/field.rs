@@ -6,21 +6,9 @@ use iced::widget::{column, container, row};
 use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
 use polaroid_iced::theme::field::{CODE, Tone};
 use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
-use polaroid_iced::{
-    board,
-    card,
-    field,
-    fitted,
-    fitted_pick,
-    leave,
-    nearest,
-    pick,
-    typed_pick,
-    width_of,
-    word,
-};
+use polaroid_iced::{board, card, field, fitted, leave, nearest, pick, typed_pick, width_of, word};
 
-use super::{Result, is_alike, shot, simulator};
+use super::{Result, drag, focused, is_alike, shot, simulator};
 
 /// The height of a line of fields in a picture.
 const LINE: f32 = 40.0;
@@ -139,9 +127,9 @@ fn a_field_and_a_pick_of_code_are_as_wide_as_what_they_show() -> Result {
     let wide = |shown: &'static str| -> Result<f32> {
         let line = row![
             fitted("value", shown, Tone::Given).on_input(Message::Typed),
-            fitted_pick(
+            typed_pick(
                 "method",
-                Some(shown),
+                Some(&shown),
                 vec![shown, "a_far_longer_one"],
                 Message::Picked
             )
@@ -154,9 +142,9 @@ fn a_field_and_a_pick_of_code_are_as_wide_as_what_they_show() -> Result {
     };
     assert!(wide("n")? < wide("many")?);
     // a pick is as wide as what it shows, whatever else it offers; a field has room for the caret
-    let line = row![fitted_pick(
+    let line = row![typed_pick(
         "method",
-        Some("many"),
+        Some(&"many"),
         vec!["a_far_longer_one"],
         Message::Picked
     )];
@@ -164,7 +152,7 @@ fn a_field_and_a_pick_of_code_are_as_wide_as_what_they_show() -> Result {
     let pick = simulator
         .find("many")?
         .bounds();
-    assert_eq!(pick.width + spacing::XS, wide("many")?);
+    assert_eq!(pick.width + CODE.x() + spacing::XS, wide("many")?);
     Ok(())
 }
 
@@ -196,6 +184,25 @@ fn what_a_field_of_code_shows_stands_in_its_middle() -> Result {
 }
 
 #[test]
+fn a_pick_of_code_has_no_room_at_its_sides_and_its_outline_lies_about_it_and_is_pressed_as_it_is()
+-> Result {
+    let pick = typed_pick("", Some(&"many"), vec!["many"], Message::Picked);
+    let mut simulator = simulator(container(pick).padding(20));
+    let pick = simulator
+        .find("many")?
+        .bounds();
+    assert_eq!(pick.width, width_of("many", size::TEXT, font::MONO));
+    simulator.point_at(pick.center());
+    let drawn = shot(&mut simulator, &light(), "field-pick-outline")?;
+    // a point on the left of the outline, which lies before the pick
+    let outline = (pick.x - CODE.left + 0.5, pick.center_y());
+    assert!(is_alike(drawn.at(outline.0, outline.1), LIGHT.outline));
+    drag(&mut simulator, outline, &[], true);
+    assert_eq!(focused(&mut simulator), 1);
+    Ok(())
+}
+
+#[test]
 fn a_pick_of_code_is_never_cut_short() -> Result {
     const LETTERS: usize = 12;
     const TALL: f32 = 100.0;
@@ -206,7 +213,7 @@ fn a_pick_of_code_is_never_cut_short() -> Result {
         Rectangle::new(corner, Size::new(300.0, TALL)),
     )];
     let scene = board(cards, |_| {
-        let pick = fitted_pick("", Some(label.as_str()), vec![label.as_str()], |_| {
+        let pick = typed_pick("", Some(&label), vec![label.clone()], |_| {
             Message::Picked("")
         });
         container(pick)
@@ -225,7 +232,7 @@ fn a_pick_of_code_is_never_cut_short() -> Result {
         let on_screen = |x: f32, y: f32| held + (corner + Vector::new(x, y) - held) * zoom;
         let ground = drawn.at(held.x, held.y);
         // three dots lie low on the line, and the stem of the last letter crosses its middle
-        let stem = on_screen(CODE.left + (LETTERS - 1) as f32 * pitch, TALL / 2.0);
+        let stem = on_screen((LETTERS - 1) as f32 * pitch, TALL / 2.0);
         let is_whole = (0..(2.0 * pitch * zoom) as usize)
             .any(|half| !is_alike(drawn.at(stem.x + half as f32 / 2.0, stem.y), ground));
         assert!(is_whole, "the pick is cut short at a zoom of {zoom}");
@@ -263,9 +270,9 @@ fn a_word_of_code_is_in_the_primary_colour_and_outlined_under_the_cursor_and_tel
 
 #[test]
 fn the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers() -> Result {
-    let line = row![fitted_pick(
+    let line = row![typed_pick(
         "method",
-        Some("n"),
+        Some(&"n"),
         vec!["n", "a_far_longer_one"],
         Message::Picked
     )];
@@ -285,13 +292,13 @@ fn the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers() -> R
 #[test]
 fn the_bar_of_a_menu_too_long_for_its_window_lies_beside_the_longest_of_what_it_offers() -> Result {
     let longest = "a_far_longer_one";
-    let offered = [longest]
+    let offered: Vec<_> = [longest]
         .into_iter()
         .chain(["n"; 60])
         .collect();
-    let line = row![fitted_pick(
+    let line = row![typed_pick(
         "method",
-        Some(longest),
+        Some(&longest),
         offered,
         Message::Picked
     )];
@@ -312,7 +319,7 @@ fn the_bar_of_a_menu_too_long_for_its_window_lies_beside_the_longest_of_what_it_
     };
     // a renderer blends the edge of the bar, which has its own colour a point further in
     let bar = edge(edge(400.0)? - 1.0)?;
-    assert!(pick.x + CODE.left + width_of(longest, size::TEXT, font::MONO) <= bar + 0.5);
+    assert!(pick.x + width_of(longest, size::TEXT, font::MONO) <= bar + 0.5);
     Ok(())
 }
 
@@ -379,7 +386,7 @@ fn a_pick_that_is_typed_in_is_as_wide_as_what_it_shows_and_has_room_for_what_is_
             .bounds();
         Ok(pick.width)
     };
-    let fit = |shown: &str| width_of(shown, size::TEXT, font::MONO) + CODE.x();
+    let fit = |shown: &str| width_of(shown, size::TEXT, font::MONO);
     assert_eq!(wide("")?, fit("alias"));
     // typed in, it has room for the longer of the two and for the caret
     assert_eq!(wide("a")?, fit("alias") + spacing::XS);

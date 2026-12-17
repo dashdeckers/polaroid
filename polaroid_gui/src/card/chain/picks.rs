@@ -6,7 +6,7 @@ use polaroid_chain::{called, replaced};
 use polaroid_core::Pointer;
 use polaroid_core::names::Kind;
 use polaroid_edit::{Edit, Place};
-use polaroid_iced::{fitted_pick, typed_pick};
+use polaroid_iced::typed_pick;
 use serde_json::{Value, json};
 
 use super::state::Chains;
@@ -36,7 +36,7 @@ pub fn names<'a>(
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
     let document = looks.document;
-    let offered = document
+    let offered: Vec<_> = document
         .expressions
         .keys()
         .chain(
@@ -49,7 +49,7 @@ pub fn names<'a>(
                 .to_owned()
         })
         .collect();
-    fitted_pick("@…", None, offered, move |name: String| {
+    typed_pick("@…", None, offered, move |name: String| {
         let kind = match document
             .values
             .contains_key(name.as_str())

@@ -70,22 +70,13 @@ pub fn narrowed(
 }
 
 /// Returns the style of a list to pick from whose pick stands as `tone`, drawn as a field is.
-pub fn picked(
-    tone: Tone,
-    is_code: bool,
-) -> impl Fn(&Theme, pick_list::Status) -> pick_list::Style {
+pub fn picked(tone: Tone) -> impl Fn(&Theme, pick_list::Status) -> pick_list::Style {
     move |theme, status| {
         let scheme = Scheme::of(theme);
         let is_used = matches!(status, pick_list::Status::Opened { .. });
         let is_hovered = status == pick_list::Status::Hovered;
         let is_disabled = status == pick_list::Status::Disabled;
         let (well, border, text_color) = field(scheme, tone, (is_used, is_hovered, is_disabled));
-        let well = [well, Color::TRANSPARENT][usize::from(is_code)];
-        // a pick of code reads as it is written until the cursor is on it
-        let border = match is_code && !is_used && !is_hovered {
-            true => border.color(Color::TRANSPARENT),
-            false => border,
-        };
         pick_list::Style {
             text_color,
             placeholder_color: scheme.outline,
