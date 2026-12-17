@@ -7,7 +7,7 @@ use iced::widget::canvas::{Frame, Geometry, Path, Program, Stroke};
 use iced::widget::{Button, button, canvas, center};
 use iced::{Point, Radians, Rectangle, Renderer, Size, Theme, Vector, Widget, mouse};
 
-use crate::theme::{self, Scheme, control, stroke};
+use crate::theme::{self, Scheme, control, line, size, stroke};
 
 /// What a sign shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,7 +39,8 @@ pub fn signed<'a, Message: Clone + 'a>(
     sign: Sign,
     is_on: bool,
 ) -> Button<'a, Message> {
-    sized(sign, is_on, control::S)
+    let extent = Size::new(control::S, control::S);
+    sized(sign, is_on, control::SIGN, extent)
 }
 
 /// Returns a round button of `sign` as tall as a pill, its sign as much larger.
@@ -47,27 +48,40 @@ pub fn large<'a, Message: Clone + 'a>(
     sign: Sign,
     is_on: bool,
 ) -> Button<'a, Message> {
-    sized(sign, is_on, control::M)
+    let extent = Size::new(control::M, control::M);
+    sized(
+        sign,
+        is_on,
+        control::SIGN * (control::M / control::S),
+        extent,
+    )
 }
 
-/// Returns a round button of `sign` that is `side` across, its sign in measure with it.
+/// Returns the grip of a value in a line of code: six dots no wider than they are, in a
+/// button as tall as the line.
+pub fn grip<'a, Message: Clone + 'a>() -> Button<'a, Message> {
+    let extent = Size::new(control::GRIP.width, line(size::TEXT));
+    sized(Sign::Grip, false, control::GRIP, extent)
+}
+
+/// Returns a round button of `extent` whose `sign` is drawn as large as `drawn`.
 fn sized<'a, Message: Clone + 'a>(
     sign: Sign,
     is_on: bool,
-    side: f32,
+    drawn: Size,
+    extent: Size,
 ) -> Button<'a, Message> {
     let style = match (sign, is_on) {
         (Sign::Cross, _) => theme::button::danger,
         (_, true) => theme::button::filled,
         (_, false) => theme::button::icon,
     };
-    let scale = side / control::S;
     let drawn = canvas(Drawn(sign, is_on))
-        .width(control::SIGN.width * scale)
-        .height(control::SIGN.height * scale);
+        .width(drawn.width)
+        .height(drawn.height);
     button(center(drawn).boxed())
-        .width(side)
-        .height(side)
+        .width(extent.width)
+        .height(extent.height)
         .padding(0)
         .style(style)
 }

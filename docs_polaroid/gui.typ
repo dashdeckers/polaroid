@@ -496,8 +496,15 @@ value is typed.
   any number of arguments: `.sort_by(pl.col("a"), pl.col("b"), …)`. A list that stands in a
   tuple has its brackets there.
   #example("gui/chain.rs", "on_the_line_of_its_call_a_list_is_its_items_with_a_comma_between_them")
+- *What a call laid out holds is lifted by its grip, which stands close before it, and not by
+  its name.* The grip is the six dots of a line of code (@iced): a space after the name of an
+  argument, a field or an entry, and half a space before what it lifts, so that it reads as
+  part of the value. A press on the name lifts nothing. What holds nothing has no grip, and
+  stands a space after its name.
+  #example("gui/chain.rs", "what_a_call_laid_out_holds_is_lifted_by_its_grip_which_stands_close_before_it_and_not_by_its_name")
 - *A list laid out is an item to a line, between its grip and its cross, over a plus that adds
-  one.* The grip lifts what the item holds, as the name of an argument lifts what that holds.
+  one.* The grip lifts what the item holds, and stands as close before it as that of an
+  argument.
   An empty list is its brackets about its plus, on the line of its name.
   #example("gui/chain.rs", "a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_plus_that_adds_one")
 - *An item that is no single value has no grip, and stands in its brackets.* An object, a
@@ -1010,7 +1017,8 @@ dragged as a card is.
 
 A person carries a name to where it is to be used: an entry of the sidebar by its grip, a chip
 by its face, a name that a field holds by its pill, and what was typed into a field by the
-label of its line, or by its grip where it is an item of a list. The press alone carries nothing: what was pressed on is lifted once the
+label of its line, or by its grip where it is an item of a list or a part of a call that is
+laid out. The press alone carries nothing: what was pressed on is lifted once the
 cursor has moved a few points with the button down, and from then on the cursor shows it, a
 little away from itself so that what it is on stays in sight. Where it is let go, the rule of
 a drop says what follows (@edit-drop), and the window makes that edit or none. Escape, and
@@ -1112,7 +1120,7 @@ what it is: a name as its pill, and anything else as JSON that is typed.
   #example("gui/rail.rs", "a_name_that_is_a_function_is_drawn_with_a_socket_for_each_of_its_holes")
 - *An argument let go on the band of its expression becomes a hole of it.* The band is the
   open entry of the expression, in the sidebar and on a chip laid open; an argument of a call
-  that is laid out is lifted by its name.
+  that is laid out is lifted by the grip before it.
   #example("gui/band.rs", "an_argument_let_go_on_the_band_of_its_expression_becomes_a_hole_of_it")
 - *A field of an open value is carried as the name of that part,* lifted by its label.
   #example("gui/band.rs", "a_field_of_an_open_value_is_carried_as_the_name_of_that_part")

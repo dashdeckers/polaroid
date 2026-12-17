@@ -2,8 +2,8 @@
 
 use iced::Widget;
 use iced::widget::{column, row};
-use polaroid_iced::theme::{LIGHT, control, light};
-use polaroid_iced::{Sign, signed};
+use polaroid_iced::theme::{LIGHT, control, light, line, size};
+use polaroid_iced::{Sign, grip, signed};
 
 use super::{Result, drag, is_alike, shot, simulator};
 
@@ -63,4 +63,22 @@ fn a_sign_is_filled_with_the_primary_colour_while_it_is_on_and_a_cross_is_never(
     }
     assert!(!is_alike(rim(4.0, 1.0), primary));
     Ok(())
+}
+
+#[test]
+fn the_grip_of_a_line_of_code_is_no_wider_than_its_dots_and_as_tall_as_the_line() {
+    let (width, height) = (control::GRIP.width, line(size::TEXT));
+    let mut simulator = simulator(grip().on_press(Sign::Grip));
+    // a press in its last corner is on it, and one past either side of that is not
+    for at in [
+        (width - 1.0, height - 1.0),
+        (width + 1.0, 1.0),
+        (1.0, height + 1.0),
+    ] {
+        drag(&mut simulator, at, &[], true);
+    }
+    let told: Vec<Sign> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Sign::Grip]);
 }

@@ -10,7 +10,7 @@ use polaroid_chain::{literal_of, tag};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Number, read};
 use polaroid_iced::theme::spacing;
-use polaroid_iced::{Sign, fitted, fitted_pick, signed, word};
+use polaroid_iced::{Sign, fitted, fitted_pick, grip, signed, word};
 use serde_json::{Value, json};
 
 use super::{call, code, link, listed, plus};
@@ -217,35 +217,9 @@ fn slotted<'a>(
         .of(slot(drawn, &place, kind(field.is_expr), looks), says)
 }
 
-/// Returns `content` as what lifts what `part`, which lies under `root`, holds, where that is
-/// a slot that holds something.
-fn lifting<'a>(
-    content: Element<'a, Message>,
-    part: Part<'a>,
-    root: &Place,
-    looks: Looks<'a>,
-) -> Element<'a, Message> {
-    let field = part.field;
-    let held = part
-        .form
-        .args
-        .pointer(field.at.as_str())
-        .filter(|held| !held.is_null() && is_slot(part.holds()));
-    match held {
-        Some(held) => {
-            let (place, said) = (
-                under(root, field.at.as_str()),
-                said(held, field.is_expr, looks),
-            );
-            handle(content, &place, kind(field.is_expr), said).boxed()
-        }
-        None => content,
-    }
-}
-
 /// Returns `part`, which lies under `root`, after its `name`, as an argument of a call, a
 /// field of an object and an entry of a map are: the name says what the part is for, and
-/// lifts what it holds.
+/// what the part holds is lifted by its grip.
 pub fn named<'a>(
     name: String,
     part: Part<'a>,
@@ -260,8 +234,7 @@ pub fn named<'a>(
     let name = looks
         .help
         .of(code(name), says);
-    let name = lifting(name, part, root, looks);
-    drawn(Some(name), part, root, looks, is_laid)
+    drawn(Some(name), true, part, root, looks, is_laid)
 }
 
 /// Returns `item` before the cross that takes `part`, which lies under `root`, out of the
@@ -372,13 +345,8 @@ fn shape<'a>(
             let items = items
                 .iter()
                 .map(|&item| match is_laid {
-                    true => {
-                        let grip = signed(Sign::Grip, false).boxed();
-                        // an item that is no slot is not lifted, so it has no grip
-                        let grip = is_slot(item.holds()).then(|| lifting(grip, item, root, looks));
-                        taken(drawn(grip, item, root, looks, true), item, root)
-                    }
-                    false => drawn(None, item, root, looks, false),
+                    true => taken(drawn(None, true, item, root, looks, true), item, root),
+                    false => drawn(None, false, item, root, looks, false),
                 });
             let items = items.chain(adds(longer(new)));
             (text("["), items.collect(), "]".into(), is_block)
@@ -396,7 +364,7 @@ fn shape<'a>(
             let is_block = is_laid && !part.is_plain();
             let items = items
                 .iter()
-                .map(|&item| drawn(None, item, root, looks, is_block));
+                .map(|&item| drawn(None, false, item, root, looks, is_block));
             (text("("), items.collect(), ")".into(), is_block)
         }
         (None, Control::Object, fields) => {
@@ -465,11 +433,13 @@ fn shape<'a>(
 }
 
 /// Returns `part`, which lies under `root`, as code after what stands `before` it: on that
-/// line, or where it `is_laid` and is more than a line, its parts one step in under it. What
-/// may hold nothing and holds something ends in the cross that puts nothing, and a call that
-/// is alone on the line in the sign that lays it out.
+/// line, or where it `is_laid` and is more than a line, its parts one step in under it. Where
+/// it `is_gripped` and is a slot that holds something, the grip that lifts that stands close
+/// before it. What may hold nothing and holds something ends in the cross that puts nothing,
+/// and a call that is alone on the line in the sign that lays it out.
 pub fn drawn<'a>(
     before: Option<Element<'a, Message>>,
+    is_gripped: bool,
     part: Part<'a>,
     root: &Place,
     looks: Looks<'a>,
@@ -478,13 +448,25 @@ pub fn drawn<'a>(
     let field = part.field;
     let place = under(root, field.at.as_str());
     let shape = shape(part, root, looks, is_laid, before.is_none());
+    let grip = part
+        .form
+        .args
+        .pointer(field.at.as_str())
+        .filter(|held| is_gripped && !held.is_null() && is_slot(part.holds()))
+        .map(|held| {
+            let said = said(held, field.is_expr, looks);
+            handle(grip().boxed(), &place, kind(field.is_expr), said)
+        });
+    let open = row![grip, shape.open]
+        .spacing(spacing::XXS)
+        .align_y(Center);
     let (shown, _) = shown(part.form, field);
     let chain = part.chain();
     // the line of a chain has a cross of its own
     let cleared = field.may_be_null && !shown.is_null() && (shape.is_block || chain.is_none());
     let clear = cleared.then(|| cross(place, Some(Value::Null)));
     if shape.is_block {
-        let head = row![before, shape.open, clear]
+        let head = row![before, open, clear]
             .spacing(spacing::XS)
             .align_y(Center);
         return block(head.boxed(), shape.parts, &shape.close);
@@ -494,7 +476,7 @@ pub fn drawn<'a>(
         .filter(|_| is_laid)
         .and_then(|call| call::sign(call, false, looks.within(&field.at)));
     let value = row![
-        shape.open,
+        open,
         listed(shape.parts),
         code(shape.close),
         clear

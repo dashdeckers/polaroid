@@ -262,14 +262,16 @@ sentence. That is said under the thing, where what is said of a fault, over it, 
 
 == Signs
 
-#snip("../polaroid_iced/src/sign.rs", item("Sign"), item("signed"), item("large"), item("sized"))
+#snip("../polaroid_iced/src/sign.rs", item("Sign"), item("signed"), item("large"), item("grip"), item("sized"))
 
 A sign is what a small round button shows in place of a word: the three controls of a card,
 its cross, the sun and moon of a bar, the lens of the glass, and the grip of a line that is dragged.
 It is drawn, each as a few
 lines on a canvas, and not set in a face, so no face has to hold it and it is as crisp as a
 line of the board. `signed` gives the button with no message; what a press tells is the
-caller's. `large` gives one as tall as a pill, its sign as much larger. The styles of buttons are in `theme::button`, and each is one colour of the scheme
+caller's. `large` gives one as tall as a pill, its sign as much larger. `grip` gives the six
+dots for a line of code, where a round button would make the line taller and cost it three
+letters. The styles of buttons are in `theme::button`, and each is one colour of the scheme
 with the colour of its content laid over it while it is hovered or pressed.
 
 #snip("../polaroid_iced/src/theme/button.rs", item("filled", body: false), item("icon", body: false), item("danger", body: false), item("styled"))
@@ -284,6 +286,10 @@ buttons that belong together lie in one pill, whose sides that meet are barely r
 - *A sign is filled with the primary colour while it is on, and a cross is never:* it deletes,
   and is in the colour of an error whatever it is told.
   #example("iced/sign.rs", "a_sign_is_filled_with_the_primary_colour_while_it_is_on_and_a_cross_is_never")
+- *The grip of a line of code is no wider than its dots, and as tall as the line.* A point
+  lies around the dots, so the grip costs its line little more than a letter and none of its
+  height.
+  #example("iced/sign.rs", "the_grip_of_a_line_of_code_is_no_wider_than_its_dots_and_as_tall_as_the_line")
 
 == Icons
 

@@ -33,7 +33,7 @@ pub use menu::{Item, Menu, menu};
 pub use notch::{Notch, notch};
 pub use pointing::{Pointing, pointing};
 pub use scrub::{Scrub, scrub};
-pub use sign::{Sign, large, signed};
+pub use sign::{Sign, grip, large, signed};
 pub use split::{Split, split};
 pub use switch::{Switch, switch};
 pub use table::{Asked, Heading, Table, table};

@@ -16,9 +16,14 @@ use crate::{Result, opened};
 fn an_argument_let_go_on_the_band_of_its_expression_becomes_a_hole_of_it() -> Result {
     let mut editor = over()?;
     turned(&mut editor, "3")?;
-    // an argument that is laid out is lifted by its name, and the band is the entry around it
-    let other = seen(&editor, "other=")?;
-    carried(&mut editor, other, (other.0 - 40.0, other.1))?;
+    // an argument that is laid out is lifted by the grip before it, and the band is the entry
+    // around it
+    let (other, grip) = (seen(&editor, "other=")?, seen(&editor, "3")?);
+    carried(
+        &mut editor,
+        (grip.0 - 16.0, grip.1),
+        (other.0 - 40.0, other.1),
+    )?;
     let big = &editor
         .document()
         .expressions["big"];

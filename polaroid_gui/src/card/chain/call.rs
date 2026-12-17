@@ -67,7 +67,7 @@ pub fn on_line<'a>(
                 };
                 parts
                     .into_iter()
-                    .map(move |part| value::drawn(None, part, &place, looks, false))
+                    .map(move |part| value::drawn(None, false, part, &place, looks, false))
             })
             .collect(),
         (None, false) => vec![code(&call.written).boxed()],

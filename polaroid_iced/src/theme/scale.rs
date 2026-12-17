@@ -64,6 +64,8 @@ pub mod control {
 
     /// A sign in a small control, a point under even so that its lines lie on whole pixels.
     pub const SIGN: Size = Size::new(15.0, 11.0);
+    /// The six dots of a grip in a line of code, with a point around them.
+    pub const GRIP: Size = Size::new(9.0, 11.0);
     pub const S: f32 = 24.0;
     pub const M: f32 = 36.0;
     pub const L: f32 = 40.0;

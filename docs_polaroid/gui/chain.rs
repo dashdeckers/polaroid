@@ -6,7 +6,7 @@ use polaroid_builtins::Methods;
 use polaroid_edit::{Edit, List};
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Chain, Editor, Form, Message};
-use polaroid_iced::theme::light;
+use polaroid_iced::theme::{control, light, spacing};
 use polars::prelude::{DataType, EWMOptions, Expr, Field, RankOptions, RoundMode, col, lit};
 use serde_json::{Value, json};
 
@@ -326,7 +326,7 @@ fn a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_pl
     assert!(first.x == last.x && first.y < last.y);
     // the plus stands a line under the last item, where the grips are
     let line = last.y - first.y;
-    press(&mut editor, &[(first.x - 20.0, last.center_y() + line)]);
+    press(&mut editor, &[(first.x - 6.0, last.center_y() + line)]);
     assert_eq!(breaks(&editor), json!([1.0, 2.5, 0.0]));
     // the cross of an item stands after it
     for _ in 0..3 {
@@ -348,6 +348,27 @@ fn a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_pl
         &[((open.x + close.x + close.width) / 2.0, open.center_y())],
     );
     assert_eq!(breaks(&editor), json!([0.0]));
+    Ok(())
+}
+
+#[test]
+fn what_a_call_laid_out_holds_is_lifted_by_its_grip_which_stands_close_before_it_and_not_by_its_name()
+-> Result {
+    let mut editor = over()?;
+    turned(&mut editor, "3")?;
+    let (name, value) = (found(&editor, "other=")?, found(&editor, "3")?);
+    // a space after the name stands the grip, and half a space after that what it lifts
+    let between = spacing::XS + control::GRIP.width + spacing::XXS;
+    assert_eq!((value.x - name.x - name.width).round(), between);
+    let before = held(&editor).clone();
+    let (at, band) = (name.center(), (name.x - 40.0, name.center_y()));
+    carried(&mut editor, (at.x, at.y), band)?;
+    assert_eq!(held(&editor), &before);
+    // what holds nothing is not lifted, and stands a space after its name
+    let mut editor = chained(col("n").cut(vec![1.0, 2.5], None::<Vec<&str>>, false, false))?;
+    turned(&mut editor, "…")?;
+    let (name, value) = (found(&editor, "labels=")?, found(&editor, "None")?);
+    assert_eq!((value.x - name.x - name.width).round(), spacing::XS);
     Ok(())
 }
 
