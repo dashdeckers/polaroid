@@ -8,6 +8,7 @@ use polaroid_iced::theme::light;
 use polaroid_work::Answer;
 use serde_json::{Value, json};
 
+use crate::chain::turned;
 use crate::entry::tell;
 use crate::iced_tests::kit::{shot, simulator};
 use crate::sidebar::named;
@@ -80,8 +81,7 @@ fn a_call_of_a_kernel_is_a_line_of_its_chain_with_a_field_for_each_kwarg() -> Re
     let [line] = &chain.lines[..] else {
         return Err("a kernel is called on nothing, so its chain is one line".into());
     };
-    // what its line leaves out is an ellipsis, as for any call
-    assert_eq!(line.text, r#"kit.scale(pl.col("n"), …)"#);
+    assert_eq!(line.text, r#"kit.scale(pl.col("n"), by=None)"#);
     let call = line
         .call
         .as_ref()
@@ -106,6 +106,17 @@ fn a_call_of_a_kernel_is_a_line_of_its_chain_with_a_field_for_each_kwarg() -> Re
         ]
     ));
     shot(&mut simulator(editor.view()), &light(), "gui-chain-kernel")?;
+    Ok(())
+}
+
+#[test]
+fn on_its_line_a_call_names_an_option_that_has_to_be_given_and_is_not() -> Result {
+    let call = json!({ "$kernel": "kit.scale", "inputs": [{ "Column": "n" }], "kwargs": {} });
+    let mut editor = kernelled(call)?;
+    // the sidebar has no room for the line, and the sign folds the call onto it all the same
+    turned(&mut editor, "kit.scale")?;
+    let (call, name) = (found(&editor, "kit.scale")?, found(&editor, "by=")?);
+    assert_eq!(call.center_y(), name.center_y());
     Ok(())
 }
 

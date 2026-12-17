@@ -34,14 +34,15 @@ pub fn on_line<'a>(
                 .is_empty()
         })
         .filter(|option| !plain(part(node, &option.at)).starts_with(['{', '[']));
-    // an option that is not at its default is named, so that the line says what is set
+    // an option that is not at its default is named, so that the line says what is set, and
+    // so is one that has to be given and is not
     let set = method
         .options
         .iter()
         .skip(usize::from(first.is_some()))
-        .filter(|option| {
-            node.pointer(option.at.as_str())
-                .is_some_and(|value| value != part(&defaults, &option.at))
+        .filter(|option| match node.pointer(option.at.as_str()) {
+            Some(value) => value != part(&defaults, &option.at),
+            None => !option.is_optional,
         });
     let args: Vec<(&Arg, bool)> = method
         .inputs

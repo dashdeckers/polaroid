@@ -159,6 +159,25 @@ fn a_kernel_is_written_as_a_function_of_its_plugin() {
 }
 
 #[test]
+fn an_option_that_has_to_be_given_and_is_not_stands_under_its_name() {
+    let kwargs = json!({
+        "type": "object",
+        "properties": { "n": { "type": "integer" }, "skip": { "type": "integer" } },
+        "required": ["n"],
+    });
+    let kernels = Kernels::new([kernel(
+        "t.mean",
+        &kwargs,
+        |_, _| Ok(lit(0)),
+    )]);
+    let call = json!({ "$kernel": "t.mean", "inputs": [{ "Column": "a" }], "kwargs": {} });
+    assert_eq!(
+        text(&Methods::new(&kernels), &call),
+        r#"t.mean(pl.col("a"), n=None, …)"#
+    );
+}
+
+#[test]
 fn a_literal_is_typed_as_its_bare_value_and_what_is_typed_is_the_literal_polars_writes() -> Result {
     let typed_as = |expr: Expr| Ok::<_, Box<dyn std::error::Error>>(typed(&json_of(expr)?));
     for (written, expr) in [

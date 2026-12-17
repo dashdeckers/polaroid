@@ -565,6 +565,9 @@ value is typed.
   after its name, as `sort_options=…`, so a folded call hides nothing that a person set
   (@chain).
   #example("gui/chain.rs", "on_its_line_a_call_names_each_option_that_is_not_at_its_default")
+- *On its line a call names an option that has to be given and is not,* as a kwarg that its
+  kernel requires: the fault under the chain names it, and the line shows where it is typed.
+  #example("gui/kernel.rs", "on_its_line_a_call_names_an_option_that_has_to_be_given_and_is_not")
 - *A call whose line is wider than its room starts laid out, until a person folds it.* The
   room is the layout's to know, so such a call is drawn both ways and the toolkit shows the
   one its room allows (@iced). What a person chose by the sign is kept, whatever the room.

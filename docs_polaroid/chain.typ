@@ -43,6 +43,10 @@ reads it back.
   no line:* `.round(3, mode="HalfAwayFromZero")`, `.sort_by(pl.col("b"), sort_options=…)`. So
   a line says which options are set, and leaves out only those that are as Polars has them.
   #example("chain/text.rs", "an_option_that_is_not_at_its_default_stands_under_its_name_and_as_three_dots_where_it_is_no_line")
+- *An option that has to be given and is not stands under its name,* as a kwarg that its
+  kernel requires: `t.mean(pl.col("a"), n=None, …)`. A line leaves out what may be left out,
+  and never what the call cannot do without.
+  #example("chain/text.rs", "an_option_that_has_to_be_given_and_is_not_stands_under_its_name")
 - *The arguments on a line are the inputs that are set or kept, and it says if any is left out.*
   `on_line` is the rule of what a line shows alone, for the window: a folded call shows these
   and the options that are set, and an argument a person edits on the line is kept on it.
