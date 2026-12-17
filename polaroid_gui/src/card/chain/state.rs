@@ -1,6 +1,6 @@
 //! How a person chose the chains of expressions to be drawn, which no file keeps.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use polaroid_builtins::Methods;
@@ -13,8 +13,8 @@ pub struct Way(u64);
 /// What a person chose of how chains are drawn.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct State {
-    /// The calls drawn the other way than they start: laid out, or folded onto their line.
-    pub(super) toggled: HashSet<Way>,
+    /// The calls a person chose to be laid out, or to be folded onto their line.
+    pub(super) laid: HashMap<Way, bool>,
     /// The expression a call is being added to, and the namespace picked for it.
     pub(super) adding: Option<(Way, String)>,
 }
@@ -32,7 +32,7 @@ pub struct Chains<'a> {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Message {
     /// The call this way is laid out, or folded onto its line.
-    Toggle(Way),
+    Lay(Way, bool),
     /// A call is to be added to the expression this way, of a method of this namespace.
     Narrow(Way, String),
 }
@@ -59,14 +59,9 @@ impl State {
         message: Message,
     ) {
         match message {
-            Message::Toggle(call) => {
-                if !self
-                    .toggled
-                    .remove(&call)
-                {
-                    self.toggled
-                        .insert(call);
-                }
+            Message::Lay(call, is_laid) => {
+                self.laid
+                    .insert(call, is_laid);
             }
             Message::Narrow(expr, namespace) => self.adding = Some((expr, namespace)),
         }

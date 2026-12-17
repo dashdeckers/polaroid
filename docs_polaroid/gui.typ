@@ -421,7 +421,13 @@ whenever a worker tells what it knows, and is handed to what reads a chain and w
   #example("gui/kernel.rs", "a_call_of_a_kernel_is_a_line_of_its_chain_with_a_field_for_each_kwarg")
 
 #snip("../polaroid_gui/src/card/chain.rs", item("chain"), item("link"), item("listed"))
-#snip("../polaroid_gui/src/card/chain/call.rs", item("view"))
+#snip(
+  "../polaroid_gui/src/card/chain/call.rs",
+  item("on_line"),
+  item("is_laid"),
+  item("sign"),
+  item("view"),
+)
 #snip(
   "../polaroid_gui/src/card/chain/value.rs",
   item("Tag"),
@@ -498,11 +504,16 @@ value is typed.
 
 #snip("../polaroid_gui/src/card/chain/state.rs", item("State"), item("Message"), item("update"))
 
-- *A double press on a bracket lays the arguments of a call out under their names,* and one
-  more folds them onto its line again, where an argument that is not drawn there is written.
-  Three dots after the arguments say that the line leaves some out, and a press on them lays
-  the call out too. The choice is the editor's, and no file keeps it.
-  #example("gui/chain.rs", "a_double_press_on_a_bracket_lays_the_arguments_of_a_call_out_under_their_names")
+- *The sign after a call lays its arguments out under their names, and folds them onto its
+  line:* the arrows of a card (@gui-form), at the end of the line before its cross. Folded, an
+  argument that is not drawn on a line is written there, and three dots say that the line
+  leaves some out. A call that takes nothing has no sign. The choice is the editor's, and no
+  file keeps it.
+  #example("gui/chain.rs", "the_sign_after_a_call_lays_its_arguments_out_under_their_names_and_folds_them_onto_its_line")
+- *A call alone on the line of an argument has the sign, and is laid out as the chain it is:*
+  its lines one step in under the name, each before its cross, over the plus that adds a
+  call. A call on the line of another has no line of its own, and no sign.
+  #example("gui/chain.rs", "a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_chain_it_is")
 
 #snip("../polaroid_gui/src/card/chain/state.rs", item("Way"), item("within"))
 

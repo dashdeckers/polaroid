@@ -131,6 +131,15 @@ impl Chain {
         }
     }
 
+    /// Returns its call where it is one call and no more, which may stand on the line of what
+    /// takes it.
+    pub fn alone(&self) -> Option<&Call> {
+        match &self.lines[..] {
+            [line] => line.call.as_ref(),
+            _ => None,
+        }
+    }
+
     /// Checks whether it is drawn on the line of what takes it: one line that is plain.
     pub fn is_plain(&self) -> bool {
         match &self.lines[..] {

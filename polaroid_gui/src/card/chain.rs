@@ -5,7 +5,7 @@ mod picks;
 mod state;
 mod value;
 
-use iced::widget::{Button, Text, button, column, row, text};
+use iced::widget::{Button, Text, button, column, container, row, text};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{called, removed};
 use polaroid_core::names::{Kind, reference};
@@ -56,7 +56,7 @@ fn listed<'a>(
         .boxed()
 }
 
-/// Returns what `line` of the expression `expr` at `place` is drawn as, without what removes it.
+/// Returns what `line` of the expression `expr` at `place` is drawn as on one line.
 fn link<'a>(
     line: &'a Line,
     expr: &'a Value,
@@ -70,7 +70,7 @@ fn link<'a>(
         .and_then(reference)
         .filter(|named| named.kind != Kind::Hole);
     let starts = match (&line.call, named) {
-        (Some(call), _) => return call::view(line, call, expr, place, looks),
+        (Some(call), _) => return call::on_line(line, call, expr, place, looks),
         // nothing stands there yet: a function is picked to start from, or a name
         (None, _) if line.text == "_" => row![
             picks::methods(None, None, looks, move |method| {
@@ -88,7 +88,7 @@ fn link<'a>(
 }
 
 /// Returns the chain of the expression `expr` at `place`: its lines, each before what takes it
-/// out, and a line that adds a call.
+/// out, a call before the sign that lays it out too, and a line that adds a call.
 pub fn chain<'a>(
     chain: &'a Chain,
     expr: &'a Value,
@@ -110,14 +110,20 @@ pub fn chain<'a>(
                     "Takes this out of the chain, and leaves what it was called on.",
                 )
             });
+            let drawn = match &line.call {
+                Some(call) => call::view(line, call, expr, place, looks, remove),
+                None => row![
+                    link(line, expr, place, looks),
+                    remove
+                ]
+                .spacing(spacing::XXS)
+                .align_y(Center)
+                .boxed(),
+            };
             let indent = spacing::M * nth.min(1) as f32;
-            row![
-                link(line, expr, place, looks),
-                remove
-            ]
-            .padding(padding::left(indent))
-            .spacing(spacing::XXS)
-            .boxed()
+            container(drawn)
+                .padding(padding::left(indent))
+                .boxed()
         });
     let add = (!expr.is_null()).then(|| {
         row![

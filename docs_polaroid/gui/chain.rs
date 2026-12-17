@@ -83,6 +83,16 @@ fn found(
     Ok(found)
 }
 
+/// Presses the sign of the call whose line `editor` shows to end in a bracket after `last`.
+pub(crate) fn turned(
+    editor: &mut Editor,
+    last: &str,
+) -> Result {
+    let last = found(editor, last)?;
+    press(editor, &[(last.x + last.width + 27.0, last.center_y())]);
+    Ok(())
+}
+
 /// Returns the expression `big` of `editor`, as its file has it.
 fn held(editor: &Editor) -> &Value {
     &editor
@@ -244,8 +254,7 @@ fn a_number_of_a_call_is_typed_in_a_field_as_wide_as_what_it_holds() -> Result {
 #[test]
 fn a_choice_of_a_call_is_a_pick_as_wide_as_what_it_holds_and_puts_what_is_picked() -> Result {
     let mut editor = chained(col("n").round(2, RoundMode::HalfToEven))?;
-    let dots = seen(&editor, "…")?;
-    press(&mut editor, &[dots]);
+    turned(&mut editor, "…")?;
     // what is held has twice the letters of the name before it, in the same font
     assert!(found(&editor, "HalfToEven")?.width < 3.0 * found(&editor, "mode=")?.width);
     after(&mut editor, |simulator| {
@@ -264,8 +273,7 @@ fn a_choice_of_a_call_is_a_pick_as_wide_as_what_it_holds_and_puts_what_is_picked
 fn what_may_be_left_out_reads_none_until_it_is_typed_and_its_cross_puts_nothing_back() -> Result {
     let mut editor = chained(col("n").rank(RankOptions::default(), Some(7)))?;
     let seed = |editor: &Editor| held(editor)["Function"]["function"]["Rank"]["seed"].clone();
-    let dots = seen(&editor, "…")?;
-    press(&mut editor, &[dots]);
+    turned(&mut editor, "…")?;
     assert!(seen(&editor, "None").is_err());
     // the cross stands after the field
     let held = simulator(editor.view())
@@ -310,8 +318,7 @@ fn a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_pl
 -> Result {
     let mut editor = chained(col("n").cut(vec![1.0, 2.5], None::<Vec<&str>>, false, false))?;
     let breaks = |editor: &Editor| held(editor)["Function"]["function"]["Cut"]["breaks"].clone();
-    let dots = seen(&editor, "…")?;
-    press(&mut editor, &[dots]);
+    turned(&mut editor, "…")?;
     let (first, last) = (found(&editor, "1.0")?, found(&editor, "2.5")?);
     assert!(first.x == last.x && first.y < last.y);
     // the plus stands a line under the last item, where the grips are
@@ -344,8 +351,7 @@ fn a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_pl
 #[test]
 fn an_object_is_its_fields_after_their_names_one_step_in_under_its_own() -> Result {
     let mut editor = chained(col("n").ewm_mean(EWMOptions::default()))?;
-    let dots = seen(&editor, "…")?;
-    press(&mut editor, &[dots]);
+    turned(&mut editor, "…")?;
     let (name, field) = (found(&editor, "options=")?, found(&editor, "alpha=")?);
     assert!(name.x < field.x && name.y < field.y);
     after(&mut editor, |simulator| {
@@ -366,8 +372,7 @@ fn what_holds_nothing_and_is_no_single_value_reads_none_before_a_plus_that_start
         .ok_or("Polars has the method")?;
     let called = polaroid_chain::called(&written(col("n"))?, &"".into(), over);
     let mut editor = chained(serde_json::from_value(called)?)?;
-    let dots = seen(&editor, "…")?;
-    press(&mut editor, &[dots]);
+    turned(&mut editor, "…")?;
     let (name, none) = (found(&editor, "order_by=")?, found(&editor, "None")?);
     assert_eq!(name.center_y(), none.center_y());
     press(
@@ -390,8 +395,7 @@ fn a_variant_is_the_pick_of_its_tag_before_what_it_holds_in_brackets() -> Result
         .ok_or("Polars has the method")?;
     let called = polaroid_chain::called(&written(col("n"))?, &"".into(), rolling);
     let mut editor = chained(serde_json::from_value(called)?)?;
-    let dots = seen(&editor, "…")?;
-    press(&mut editor, &[dots]);
+    turned(&mut editor, "…")?;
     let (name, tag, field) = (
         found(&editor, "fn_params=")?,
         found(&editor, "Quantile")?,
@@ -439,23 +443,55 @@ fn a_data_type_that_is_named_outright_reads_pl_and_its_name() -> Result {
 fn the_cross_of_a_line_takes_its_call_out_and_leaves_what_it_was_called_on() -> Result {
     let mut editor = over()?;
     let (literal, line) = seen(&editor, "3")?;
-    // the cross stands after its line
-    press(&mut editor, &[(literal + 30.0, line)]);
+    // the cross stands after its line and the sign of its call
+    press(&mut editor, &[(literal + 56.0, line)]);
     assert_eq!(big(&editor)?, r#"pl.col("n")"#);
     Ok(())
 }
 
 #[test]
-fn a_double_press_on_a_bracket_lays_the_arguments_of_a_call_out_under_their_names() -> Result {
+fn the_sign_after_a_call_lays_its_arguments_out_under_their_names_and_folds_them_onto_its_line()
+-> Result {
     let mut editor = over()?;
     assert!(seen(&editor, "other=").is_err());
-    let (literal, line) = seen(&editor, "3")?;
-    let bracket = (literal + 12.0, line);
-    press(&mut editor, &[bracket, bracket]);
+    let (_, line) = seen(&editor, "3")?;
+    turned(&mut editor, "3")?;
     let (_, name) = seen(&editor, "other=")?;
     let (_, literal) = seen(&editor, "3")?;
     assert!(name == literal && name > line);
     shot(&mut simulator(editor.view()), &light(), "gui-chain-laid")?;
+    // laid out, the sign stands after the bracket that opens the arguments
+    turned(&mut editor, "gt")?;
+    assert!(seen(&editor, "other=").is_err());
+    Ok(())
+}
+
+#[test]
+fn a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_chain_it_is()
+-> Result {
+    let mut editor = chained(col("n").gt(col("m")))?;
+    turned(&mut editor, "m")?;
+    let (other, inner) = (found(&editor, "other=")?, found(&editor, "m")?);
+    assert_eq!(other.center_y(), inner.center_y());
+    turned(&mut editor, "m")?;
+    let (other, name) = (found(&editor, "other=")?, found(&editor, "name=")?);
+    assert!(other.x < name.x && other.y < name.y);
+    // its chain takes a call there, by the plus under its bracket
+    press(&mut editor, &[(name.x + 15.0, name.center_y() + 41.0)]);
+    after(&mut editor, |simulator| {
+        simulator.click("base")?;
+        simulator.click("str")?;
+        Ok(())
+    })?;
+    after(&mut editor, |simulator| {
+        simulator.click("method")?;
+        simulator.click("base64_encode")?;
+        Ok(())
+    })?;
+    assert_eq!(
+        big(&editor)?,
+        r#"pl.col("n").gt(pl.col("m").str.base64_encode())"#
+    );
     Ok(())
 }
 
@@ -492,9 +528,7 @@ fn a_call_that_is_laid_out_stays_so_while_calls_come_and_go_around_it() -> Resul
             .abs()
             .gt(lit(3)),
     )?;
-    let (literal, line) = seen(&editor, "3")?;
-    let bracket = (literal + 12.0, line);
-    press(&mut editor, &[bracket, bracket]);
+    turned(&mut editor, "3")?;
     encoded(&mut editor)?;
     seen(&editor, "other=")?;
     // the cross of the call before it
@@ -509,9 +543,7 @@ fn a_call_that_is_laid_out_stays_so_while_calls_come_and_go_around_it() -> Resul
 fn a_call_in_an_argument_stays_laid_out_while_the_chain_around_it_grows() -> Result {
     let inner = col("m").alias("x");
     let mut editor = chained(col("n").gt(inner))?;
-    let (alias, line) = seen(&editor, "alias")?;
-    let bracket = (alias + 25.0, line);
-    press(&mut editor, &[bracket, bracket]);
+    turned(&mut editor, "x")?;
     seen(&editor, "name=")?;
     encoded(&mut editor)?;
     assert_eq!(
@@ -525,9 +557,7 @@ fn a_call_in_an_argument_stays_laid_out_while_the_chain_around_it_grows() -> Res
 #[test]
 fn what_is_chosen_of_a_call_is_its_cards_whichever_nodes_come_and_go_before_it() -> Result {
     let mut editor = filtered()?;
-    let (literal, line) = seen(&editor, "1")?;
-    let bracket = (literal + 12.0, line);
-    press(&mut editor, &[bracket, bracket]);
+    turned(&mut editor, "1")?;
     seen(&editor, "other=")?;
     editor.update(Message::Edit(Edit::Remove(List::File, vec![0])));
     seen(&editor, "other=")?;

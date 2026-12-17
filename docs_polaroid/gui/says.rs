@@ -4,9 +4,9 @@ use iced::{Event, Point, mouse};
 use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::theme::{LIGHT, light};
 
-use crate::chain::{over, seen};
+use crate::Result;
+use crate::chain::{over, seen, turned};
 use crate::iced_tests::kit::{is_alike, shot, simulator};
-use crate::{Result, press};
 
 /// Checks whether the window of `editor` says something under `at` while the cursor rests there.
 fn is_said_under(
@@ -60,8 +60,7 @@ fn while_help_is_on_the_pick_of_a_call_and_its_argument_say_what_they_are_for() 
     assert!(is_said_under(&editor, method, "gui-says-method")?);
     assert!(is_said_under(&editor, argument, "gui-says-argument")?);
     // laid out, the name of the argument says it
-    let bracket = (argument.0 + 12.0, argument.1);
-    press(&mut editor, &[bracket, bracket]);
+    turned(&mut editor, "3")?;
     let name = seen(&editor, "other=")?;
     assert!(is_said_under(&editor, name, "gui-says-name")?);
     Ok(())

@@ -1,21 +1,45 @@
-//! A call of a chain: on its line while its arguments are plain, or laid out, one to a line.
+//! A call of a chain: on its line, or laid out, an argument to a line under its name.
 
-use iced::widget::{button, mouse_area, row};
+use iced::widget::row;
 use iced::{Center, Element, Widget};
 use polaroid_chain::before;
 use polaroid_edit::Place;
 use polaroid_form::{Control, Field};
-use polaroid_iced::theme;
+use polaroid_iced::theme::spacing;
+use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
-use super::state::Message::Toggle;
+use super::state::Message::Lay;
 use super::{code, listed, picks, value};
 use crate::card::Message;
 use crate::card::form::{Looks, under};
 use crate::{Call, Line};
 
-/// Returns the call `call` on `line` of the expression `expr` at `place`.
-pub fn view<'a>(
+/// Returns the method of `call` on `line` of the expression `expr` at `place`, in the pick
+/// that puts another in its place, up to the bracket of its arguments.
+fn head<'a>(
+    line: &'a Line,
+    call: &'a Call,
+    expr: &'a Value,
+    place: &Place,
+    looks: Looks<'a>,
+) -> Element<'a, Message> {
+    row![
+        code(before(&call.method)),
+        looks.help.of(
+            picks::other(&call.method, expr, place, &line.at, looks),
+            call.says,
+        ),
+        code("(")
+    ]
+    .align_y(Center)
+    .boxed()
+}
+
+/// Returns the call `call` on `line` of the expression `expr` at `place` on one line: the
+/// arguments its line shows, three dots where it leaves some out, and an argument that is
+/// not drawn there as it is written.
+pub fn on_line<'a>(
     line: &'a Line,
     call: &'a Call,
     expr: &'a Value,
@@ -25,40 +49,6 @@ pub fn view<'a>(
     let at = under(place, line.at.as_str());
     // a call is told by the name of its method and how many of that name stand before it
     let looks = looks.within((&call.method.name, call.nth));
-    let toggle = Message::Chain(Toggle(looks.chain.way));
-    // a double press on what is only read folds the call onto its line, or lays it out
-    let folds = |read: &'a str| {
-        mouse_area(code(read))
-            .on_double_click(toggle.clone())
-            .boxed()
-    };
-    let head = row![
-        code(before(&call.method)),
-        looks.help.of(
-            picks::other(&call.method, expr, place, &line.at, looks),
-            call.says,
-        ),
-        folds("(")
-    ]
-    .align_y(Center);
-    let is_laid = call.typed.is_none()
-        && !call.args.is_empty()
-        && looks
-            .chain
-            .state
-            .toggled
-            .contains(&looks.chain.way)
-            == call.is_plain();
-    if is_laid {
-        let args = call
-            .args
-            .iter()
-            .map(|arg| {
-                let (place, looks) = (under(place, arg.at.as_str()), looks.within(&arg.name));
-                value::named(&arg.name, &arg.form, 0, &place, looks)
-            });
-        return value::block(head.boxed(), args.collect(), Some(")"));
-    }
     let args: Vec<_> = match (&call.typed, call.is_plain()) {
         (Some(typed), _) => vec![value::literal(
             typed, &at, looks,
@@ -84,26 +74,101 @@ pub fn view<'a>(
                     .map(move |row| value::view(&arg.form, row, &place, looks))
             })
             .collect(),
-        (None, false) => vec![folds(&call.written)],
+        (None, false) => vec![code(&call.written).boxed()],
     };
-    let more = (call.typed.is_none() && call.leaves).then(|| {
-        let more = button(code("…"))
-            .padding(0)
-            .style(theme::button::icon)
-            .on_press(toggle.clone());
-        looks.help.of(
-            more,
-            "It takes more than its line shows: press to lay all of it out.",
-        )
-    });
+    let more = (call.typed.is_none() && call.leaves).then(|| code("…").boxed());
     row![
-        head,
+        head(line, call, expr, place, looks),
         listed(
             args.into_iter()
                 .chain(more)
         ),
-        folds(")")
+        code(")")
     ]
     .align_y(Center)
     .boxed()
+}
+
+/// Checks whether `call` is laid out where it has a line of its own: as a person chose, and
+/// else where its line cannot draw an argument it shows.
+pub fn is_laid(
+    call: &Call,
+    looks: Looks<'_>,
+) -> bool {
+    let chain = looks
+        .within((&call.method.name, call.nth))
+        .chain;
+    let folds = call.typed.is_none() && !call.args.is_empty();
+    folds
+        && chain
+            .state
+            .laid
+            .get(&chain.way)
+            .copied()
+            .unwrap_or(!call.is_plain())
+}
+
+/// Returns the sign at the end of the line of `call` that lays it out, or folds it onto its
+/// line while it `is_laid`: the arrows of a card. A call that takes nothing has none.
+pub fn sign<'a>(
+    call: &Call,
+    is_laid: bool,
+    looks: Looks<'a>,
+) -> Option<Element<'a, Message>> {
+    let way = looks
+        .within((&call.method.name, call.nth))
+        .chain
+        .way;
+    let (sign, says) = match is_laid {
+        true => (Sign::Down, "Folds its arguments onto its line."),
+        false => (
+            Sign::Left,
+            "Lays its arguments out under their names, one to a line.",
+        ),
+    };
+    (call.typed.is_none() && !call.args.is_empty()).then(|| {
+        let sign = signed(sign, false).on_press(Message::Chain(Lay(way, !is_laid)));
+        looks
+            .help
+            .of(sign, says)
+    })
+}
+
+/// Returns the call `call` on `line` of the expression `expr` at `place`, which has a line of
+/// its own: on that line or laid out under it, before its sign and what `ends` its line.
+pub fn view<'a>(
+    line: &'a Line,
+    call: &'a Call,
+    expr: &'a Value,
+    place: &Place,
+    looks: Looks<'a>,
+    ends: Option<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    let is_laid = is_laid(call, looks);
+    let ended = |starts: Element<'a, Message>| {
+        row![
+            starts,
+            sign(call, is_laid, looks),
+            ends
+        ]
+        .spacing(spacing::XXS)
+        .align_y(Center)
+        .boxed()
+    };
+    if !is_laid {
+        return ended(on_line(line, call, expr, place, looks));
+    }
+    let within = looks.within((&call.method.name, call.nth));
+    let args = call
+        .args
+        .iter()
+        .map(|arg| {
+            let (place, looks) = (under(place, arg.at.as_str()), within.within(&arg.name));
+            value::named(&arg.name, &arg.form, 0, &place, looks)
+        });
+    value::block(
+        ended(head(line, call, expr, place, within)),
+        args.collect(),
+        Some(")"),
+    )
 }

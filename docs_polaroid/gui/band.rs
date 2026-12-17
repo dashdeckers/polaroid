@@ -7,17 +7,15 @@ use polaroid_gui::{Command, Message};
 use serde_json::json;
 
 use crate::carry::{args, carried, file};
-use crate::chain::{over, seen};
+use crate::chain::{over, seen, turned};
 use crate::entry::tell;
 use crate::iced_tests::kit::simulator;
-use crate::{Result, opened, press};
+use crate::{Result, opened};
 
 #[test]
 fn an_argument_let_go_on_the_band_of_its_expression_becomes_a_hole_of_it() -> Result {
     let mut editor = over()?;
-    let (literal, line) = seen(&editor, "3")?;
-    let bracket = (literal + 12.0, line);
-    press(&mut editor, &[bracket, bracket]);
+    turned(&mut editor, "3")?;
     // an argument that is laid out is lifted by its name, and the band is the entry around it
     let other = seen(&editor, "other=")?;
     carried(&mut editor, other, (other.0 - 40.0, other.1))?;

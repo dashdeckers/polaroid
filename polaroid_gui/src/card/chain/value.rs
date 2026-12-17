@@ -13,8 +13,7 @@ use polaroid_iced::theme::spacing;
 use polaroid_iced::{Sign, fitted, fitted_pick, signed, word};
 use serde_json::{Value, json};
 
-use super::{code, link, listed, plus};
-use crate::Form;
+use super::{call, code, link, listed, plus};
 use crate::card::Message;
 use crate::card::form::{
     Looks,
@@ -30,6 +29,7 @@ use crate::card::form::{
     typed_as,
     under,
 };
+use crate::{Chain, Form};
 
 /// The tag of a variant as its pick offers it: `pl` for a data type that is named outright,
 /// as Python has one.
@@ -355,7 +355,8 @@ fn lines<'a>(
 /// `before` it: on that line where it is one line, and else one step in under it, an item of
 /// a list to a line after its grip, a field of an object after its name, what a variant holds
 /// after its tag, and a chain as its lines. A list ends in a plus that adds an item, and what
-/// holds nothing in one that starts it. An object that nothing stands before is in brackets.
+/// holds nothing in one that starts it. An object that nothing stands before is in brackets,
+/// and a call that is alone on the line ends in the sign that lays it out.
 pub fn laid<'a>(
     before: Option<Element<'a, Message>>,
     form: &'a Form,
@@ -369,10 +370,19 @@ pub fn laid<'a>(
     let place = under(root, field.at.as_str());
     let (shown, _) = shown(form, field);
     let parts = form.parts(row);
+    let within = looks.within(&field.at);
+    let alone = form
+        .chains
+        .get(&field.at)
+        .and_then(Chain::alone);
+    // a call that is alone stands on the line of its argument until it is laid out
     let chain = form
         .chains
         .get(&field.at)
-        .filter(|chain| !chain.is_plain());
+        .filter(|chain| match alone {
+            Some(call) => call::is_laid(call, within),
+            None => !chain.is_plain(),
+        });
     let plus = |put: Value| {
         plus()
             .on_press(Message::Edit(Edit::Put(place.clone(), Some(put))))
@@ -388,7 +398,7 @@ pub fn laid<'a>(
     };
     let (open, lines, close) = match (chain, field.control.held(), &parts[..]) {
         (Some(chain), ..) => {
-            let chain = super::chain(chain, shown, &place, looks.within(&field.at));
+            let chain = super::chain(chain, shown, &place, within);
             (None, vec![chain], None)
         }
         (None, Control::List(new), &[_, ..]) => {
@@ -479,7 +489,8 @@ pub fn laid<'a>(
                 .boxed(),
                 _ => view(form, row, root, looks),
             };
-            return row![before, value]
+            let lay = alone.and_then(|call| call::sign(call, false, within));
+            return row![before, value, lay]
                 .spacing(spacing::XS)
                 .align_y(Center)
                 .boxed();
