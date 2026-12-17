@@ -506,6 +506,27 @@ fn what_a_variant_holds_opens_on_the_line_of_its_tag_and_closes_under_its_parts(
 }
 
 #[test]
+fn a_list_that_a_variant_holds_takes_an_item_by_its_plus_also_where_it_holds_nothing() -> Result {
+    let mut editor = chained(col("n").cast(DataType::Struct(Vec::new())))?;
+    turned(&mut editor, "…")?;
+    let (open, close) = (found(&editor, "[")?, found(&editor, "])")?);
+    press(
+        &mut editor,
+        &[((open.x + open.width + close.x) / 2.0, open.center_y())],
+    );
+    let dtype = &held(&editor)["Cast"]["dtype"]["Literal"]["Struct"];
+    assert_eq!(
+        dtype
+            .as_array()
+            .map(Vec::len),
+        Some(1),
+        "{dtype}"
+    );
+    seen(&editor, "name=")?;
+    Ok(())
+}
+
+#[test]
 fn the_cross_of_a_line_takes_its_call_out_and_leaves_what_it_was_called_on() -> Result {
     let mut editor = over()?;
     let (literal, line) = seen(&editor, "3")?;

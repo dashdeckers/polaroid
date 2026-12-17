@@ -396,7 +396,7 @@ fn shape<'a>(
                 Control::Tuple => ("", "", ""),
                 _ => tag(&key),
             };
-            let inner = shape(held, root, looks, is_laid && !part.is_plain(), false);
+            let inner = shape(held, root, looks, is_laid, false);
             let open = row![
                 slotted(part, root, looks),
                 code(open),

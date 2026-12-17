@@ -527,6 +527,10 @@ value is typed.
 - *What a variant holds opens on the line of its tag and closes under its parts:*
   `pl.Struct([`, a field to a line, and `])`, as Python is written.
   #example("gui/chain.rs", "what_a_variant_holds_opens_on_the_line_of_its_tag_and_closes_under_its_parts")
+- *A list that a variant holds takes an item by its plus, also where it holds nothing:*
+  `pl.Struct([ + ])`. What a variant holds is laid out as it is anywhere in a call that is
+  laid out.
+  #example("gui/chain.rs", "a_list_that_a_variant_holds_takes_an_item_by_its_plus_also_where_it_holds_nothing")
 - *A map is its entries after their keys, in braces, each before the cross that takes it
   out:* `"a": 1`, as Python writes a dict. A new key is written in the file: no card and no
   chain names one.
