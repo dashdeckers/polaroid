@@ -4,13 +4,13 @@ use iced::widget::{column, container, mouse_area, row, stack, text};
 use iced::{Center, Element, Fill, Theme, Widget};
 use polaroid_edit::List;
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{apart, split};
+use polaroid_iced::{apart, reserve, split};
 
 use super::{Editor, Message};
 use crate::card::chain::{Chains, Way};
 use crate::carry::Message::{self as Carried, Moved, Released};
 use crate::theme::bar;
-use crate::{canvas, glass, sidebar, toolbar};
+use crate::{Command, canvas, glass, sidebar, toolbar};
 
 impl Editor {
     /// Returns the theme of the window: the light one, or the dark one once the moon was pressed.
@@ -149,12 +149,19 @@ impl Editor {
                 .width(Fill)
                 .height(Fill),
         );
-        match self.carry.is_held() {
+        let window = match self.carry.is_held() {
             true => window
                 .on_move(move |at| carry(Moved(at)))
-                .on_release(carry(Released))
-                .boxed(),
-            false => window.boxed(),
-        }
+                .on_release(carry(Released)),
+            false => window,
+        };
+        // a field has its own steps back, which would be edits anew: the keys are the editor's
+        reserve(window, |key, modifiers| {
+            matches!(
+                Command::of(key, modifiers),
+                Some(Command::Undo | Command::Redo)
+            )
+        })
+        .boxed()
     }
 }

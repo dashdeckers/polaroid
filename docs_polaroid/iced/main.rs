@@ -10,6 +10,7 @@ mod hold;
 mod kit;
 mod menu;
 mod notch;
+mod reserve;
 mod scrub;
 mod select;
 mod sign;

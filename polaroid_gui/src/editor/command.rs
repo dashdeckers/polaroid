@@ -142,7 +142,8 @@ impl Editor {
         Vec::new()
     }
 
-    /// Goes a step back in the edits, or forward again, and the file it brings is checked anew.
+    /// Goes a step back in the edits, or forward again: the file it brings is checked anew, and
+    /// no field holds what was typed before.
     fn go(
         &mut self,
         is_back: bool,
@@ -151,6 +152,11 @@ impl Editor {
             .undo
             .go(is_back, &mut self.document, &mut self.keys);
         self.revision += u64::from(is_gone);
+        if is_gone {
+            self.typing = None;
+            self.sidebar
+                .forget();
+        }
     }
 
     /// Forgets what the runner told and held, as its process is ended.

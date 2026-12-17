@@ -1,14 +1,18 @@
 //! Undo and redo: a step back in the edits, and forward again.
 
+use iced::event::Status;
+use iced::keyboard::key::{NativeCode, Physical};
+use iced::{Event, keyboard};
 use polaroid_core::Document;
 use polaroid_edit::{Edit, List};
 use polaroid_gui::{Command, Editor, Key, Message, Undo};
 use polaroid_work::Ask;
 use serde_json::json;
 
+use crate::form::{args, laid_open};
 use crate::mode::take;
 use crate::run::file;
-use crate::{Result, document, opened};
+use crate::{Result, after, document, opened, simulator};
 
 const UNDO: Message = Message::Command(Command::Undo);
 const REDO: Message = Message::Command(Command::Redo);
@@ -128,6 +132,36 @@ fn a_press_of_the_button_or_of_enter_ends_the_step_though_the_next_edit_puts_at_
     assert_eq!(taken(&editor), 4);
     editor.update(UNDO);
     assert_eq!(taken(&editor), 2);
+    Ok(())
+}
+
+#[test]
+fn undo_and_redo_are_the_editors_while_a_field_has_the_focus_and_the_field_shows_the_file_again()
+-> Result {
+    let (mut editor, _) = laid_open("with_row_index", json!({ "offset": 3 }))?;
+    let key = keyboard::Key::Character("z".into());
+    let pressed = Event::Keyboard(keyboard::Event::KeyPressed {
+        key: key.clone(),
+        modified_key: key,
+        physical_key: Physical::Unidentified(NativeCode::Unidentified),
+        location: keyboard::Location::Standard,
+        modifiers: keyboard::Modifiers::COMMAND,
+        repeat: false,
+        text: None,
+    });
+    after(&mut editor, |simulator| {
+        simulator.click("3")?;
+        simulator.typewrite("1");
+        // the field takes no step back of its own, so the key is left for the command
+        assert_eq!(simulator.simulate([pressed]), [Status::Ignored]);
+        Ok(())
+    })?;
+    assert_ne!(args(&editor)["offset"], 3);
+
+    editor.update(UNDO);
+    assert_eq!(args(&editor)["offset"], 3);
+    let mut undone = simulator(editor.view());
+    undone.find("3")?;
     Ok(())
 }
 

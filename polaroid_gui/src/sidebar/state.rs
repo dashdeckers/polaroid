@@ -119,6 +119,13 @@ impl State {
             .insert(name);
     }
 
+    /// Forgets what is typed into a field and the file does not hold.
+    pub fn forget(&mut self) {
+        self.typed = None;
+        self.written = None;
+        self.kept = None;
+    }
+
     /// Takes in what happened in the sidebar of `document`: returns the edit it makes, if any.
     pub fn update(
         &mut self,
@@ -150,11 +157,7 @@ impl State {
                 let is_free = !text.is_empty() && is_free(&text);
                 self.typed = Some((name, text, is_free));
             }
-            Message::Left | Message::Form(_, card::Message::Left) => {
-                self.typed = None;
-                self.written = None;
-                self.kept = None;
-            }
+            Message::Left | Message::Form(_, card::Message::Left) => self.forget(),
             Message::Keep(nth) => {
                 let name = free_name(document, around, "group");
                 self.kept = Some((nth, name.to_string(), true));
