@@ -3,6 +3,7 @@
 
 use polaroid_gui::carry::AWAY;
 use polaroid_gui::carry::Message::{Back, Copies};
+use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::theme::light;
 use polaroid_work::Ask;
@@ -11,7 +12,7 @@ use serde_json::{Value, json};
 use crate::chain::seen;
 use crate::chip::middle;
 use crate::iced_tests::kit::{drag, left, moved, shot, simulator};
-use crate::{BAR, Result, SOUND, after, at_sound, limit, opened, rows};
+use crate::{BAR, Result, SOUND, after, at_sound, limit, opened, press, rows};
 
 /// Returns a file with a limit laid open, a filter of a named expression, and a value that
 /// lies on the canvas as a chip.
@@ -101,6 +102,20 @@ fn a_chip_let_go_on_a_field_is_used_there_and_what_was_typed_lies_beside_the_car
             .contains_key("value")
     );
     shot(&mut simulator, &light(), "gui-carry-dropped")?;
+    Ok(())
+}
+
+#[test]
+fn a_chip_laid_open_is_carried_by_its_head_as_a_closed_one_by_its_face() -> Result {
+    let (mut editor, _) = opened(file())?;
+    editor.update(Message::Sidebar(Toggle("most".into())));
+    let (head, n) = (seen(&editor, "most")?, seen(&editor, "2")?);
+    carried(&mut editor, head, n)?;
+    assert_eq!(args(&editor, "few")?, json!({ "n": { "$value": "most" } }));
+    // and a double press on its head closes it, as one on its face laid it open
+    seen(&editor, "int")?;
+    press(&mut editor, &[head, head]);
+    assert!(seen(&editor, "int").is_err());
     Ok(())
 }
 

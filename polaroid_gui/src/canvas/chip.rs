@@ -67,14 +67,28 @@ pub fn view<'a>(
     let carrier = Carrier::Name(name.clone());
     let dots = tags::dots(&document.ui, &carrier.tags(document), &[]);
     let named = text(name.as_str()).size(size::TEXT);
+    // it is carried by its face: let go on the canvas it lies there, and on a slot it is used
+    let lifted = Lifted {
+        carried: Carried::Name(name.clone()),
+        text: name
+            .as_str()
+            .to_owned(),
+        is_chip: true,
+    };
+    let lifts = Message::Carry(carry::Message::Pressed(lifted));
+    let toggles = Message::Sidebar(sidebar::Message::Toggle(name.clone()));
     if is_open {
         let list = match chip.is_value {
             true => List::Values,
             false => List::Expressions,
         };
+        // laid open, its head is its face
         let head = row![named.font(font::BOLD), dots]
             .spacing(GAP)
             .align_y(Center);
+        let head = mouse_area(container(head).width(Fill))
+            .on_press(lifts)
+            .on_double_click(toggles);
         let open = sidebar::opened(drawn, list, name).map(Message::Sidebar);
         return container(
             column![
@@ -111,19 +125,11 @@ pub fn view<'a>(
     .center_y(Fill)
     .width(Fill)
     .style(theme::container::raised(corner));
-    // it is carried by its face: let go on the canvas it lies there, and on a slot it is used
-    let lifted = Lifted {
-        carried: Carried::Name(name.clone()),
-        text: name
-            .as_str()
-            .to_owned(),
-        is_chip: true,
-    };
     let face = mouse_area(face)
         .on_enter(Message::Peek(Some(name.clone())))
         .on_exit(Message::Peek(None))
-        .on_press(Message::Carry(carry::Message::Pressed(lifted)))
-        .on_double_click(Message::Sidebar(sidebar::Message::Toggle(name.clone())));
+        .on_press(lifts)
+        .on_double_click(toggles);
     // it says what it holds while the cursor rests on it, where its face does not show all of it
     let is_cut = chip.bounds.width >= tile::SIZE.width;
     let says = (!chip.is_value || is_cut).then_some(chip.text.as_str());

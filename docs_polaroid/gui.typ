@@ -1035,6 +1035,10 @@ dragged as a card is.
   entries are open is the sidebar's to keep, so an entry is open in both at once, with one
   form and one text that is typed and not yet written.
   #example("gui/chip.rs", "a_double_press_on_a_chip_lays_its_entry_open_on_the_canvas_where_it_is_edited")
+- *A chip laid open is carried by its head as a closed one by its face.* Let go on a slot it
+  is used there, and on the canvas it lies there; a double press on its head closes it. Under
+  its head it is a form, which is not what carries it.
+  #example("gui/carry.rs", "a_chip_laid_open_is_carried_by_its_head_as_a_closed_one_by_its_face")
 - *The cards that use the chip the cursor is on are ringed, itself or through a name.* The
   ring is one more mark around the card (@gui-glass), in the colour of the chip's first tag or
   in the primary colour where it has none. A card uses a name where its args, its `enabled`
