@@ -296,6 +296,8 @@ fn what_may_be_left_out_reads_none_until_it_is_typed_and_its_cross_puts_nothing_
 #[test]
 fn on_the_line_of_its_call_a_list_is_its_items_with_a_comma_between_them() -> Result {
     let mut editor = chained(col("n").sort_by([col("a"), col("b")], Default::default()))?;
+    // the sidebar has no room for the line, and the sign folds the call onto it all the same
+    turned(&mut editor, "sort_by")?;
     assert!(seen(&editor, "by=").is_err());
     let (call, first, comma) = (
         found(&editor, "sort_by")?,
@@ -395,7 +397,6 @@ fn a_variant_is_the_pick_of_its_tag_before_what_it_holds_in_brackets() -> Result
         .ok_or("Polars has the method")?;
     let called = polaroid_chain::called(&written(col("n"))?, &"".into(), rolling);
     let mut editor = chained(serde_json::from_value(called)?)?;
-    turned(&mut editor, "…")?;
     let (name, tag, field) = (
         found(&editor, "fn_params=")?,
         found(&editor, "Quantile")?,
@@ -417,6 +418,7 @@ fn a_variant_is_the_pick_of_its_tag_before_what_it_holds_in_brackets() -> Result
 fn a_data_type_that_is_named_outright_reads_pl_and_its_name() -> Result {
     let mut editor = chained(col("n").cast(DataType::Int64))?;
     let dtype = |editor: &Editor| held(editor)["Cast"]["dtype"].clone();
+    turned(&mut editor, "cast")?;
     let (call, pl, name) = (
         found(&editor, "cast")?,
         found(&editor, "pl")?,
@@ -463,6 +465,19 @@ fn the_sign_after_a_call_lays_its_arguments_out_under_their_names_and_folds_them
     // laid out, the sign stands after the bracket that opens the arguments
     turned(&mut editor, "gt")?;
     assert!(seen(&editor, "other=").is_err());
+    Ok(())
+}
+
+#[test]
+fn a_call_whose_line_is_wider_than_its_room_starts_laid_out_until_a_person_folds_it() -> Result {
+    // a comparison has room on a line of the sidebar, and a cast has not
+    seen(&over()?, "3")?;
+    assert!(seen(&over()?, "other=").is_err());
+    let mut editor = chained(col("n").cast(DataType::Int64))?;
+    seen(&editor, "dtype=")?;
+    turned(&mut editor, "cast")?;
+    assert!(seen(&editor, "dtype=").is_err());
+    seen(&editor, "Int64")?;
     Ok(())
 }
 

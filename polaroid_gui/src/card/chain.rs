@@ -101,20 +101,22 @@ pub fn chain<'a>(
         .enumerate()
         .map(|(nth, line)| {
             // a call leaves what it was called on, and what a chain starts from leaves nothing
-            let remove = (line.text != "_").then(|| {
-                let removed = removed(looks.chain.methods, expr, &line.at);
-                let remove = signed(Sign::Cross, false)
-                    .on_press(card::Message::Edit(Edit::Put(place.clone(), Some(removed))));
-                looks.help.of(
-                    remove,
-                    "Takes this out of the chain, and leaves what it was called on.",
-                )
-            });
+            let remove = || {
+                (line.text != "_").then(|| {
+                    let removed = removed(looks.chain.methods, expr, &line.at);
+                    let remove = signed(Sign::Cross, false)
+                        .on_press(card::Message::Edit(Edit::Put(place.clone(), Some(removed))));
+                    looks.help.of(
+                        remove,
+                        "Takes this out of the chain, and leaves what it was called on.",
+                    )
+                })
+            };
             let drawn = match &line.call {
-                Some(call) => call::view(line, call, expr, place, looks, remove),
+                Some(call) => call::view(line, call, expr, place, looks, &remove),
                 None => row![
                     link(line, expr, place, looks),
-                    remove
+                    remove()
                 ]
                 .spacing(spacing::XXS)
                 .align_y(Center)

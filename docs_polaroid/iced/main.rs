@@ -4,6 +4,7 @@ mod apart;
 mod board;
 mod cost;
 mod edges;
+mod either;
 mod field;
 mod hold;
 mod kit;

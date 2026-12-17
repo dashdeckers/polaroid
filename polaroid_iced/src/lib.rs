@@ -2,6 +2,7 @@
 
 mod apart;
 pub mod board;
+mod either;
 mod field;
 mod hint;
 mod hold;
@@ -21,6 +22,7 @@ pub mod theme;
 
 pub use apart::{Apart, apart};
 pub use board::{Board, Card, View, Wire, board, card};
+pub use either::{Either, either};
 pub use field::{field, fitted, fitted_pick, pick, word};
 pub use hint::{Help, told};
 pub use hold::{Hold, hold};

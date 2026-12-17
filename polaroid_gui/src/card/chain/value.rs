@@ -380,7 +380,7 @@ pub fn laid<'a>(
         .chains
         .get(&field.at)
         .filter(|chain| match alone {
-            Some(call) => call::is_laid(call, within),
+            Some(call) => call::laid(call, within) == Some(true),
             None => !chain.is_plain(),
         });
     let plus = |put: Value| {

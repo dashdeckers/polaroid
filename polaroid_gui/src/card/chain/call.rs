@@ -6,7 +6,7 @@ use polaroid_chain::before;
 use polaroid_edit::Place;
 use polaroid_form::{Control, Field};
 use polaroid_iced::theme::spacing;
-use polaroid_iced::{Sign, signed};
+use polaroid_iced::{Sign, either, signed};
 use serde_json::Value;
 
 use super::state::Message::Lay;
@@ -89,23 +89,27 @@ pub fn on_line<'a>(
     .boxed()
 }
 
-/// Checks whether `call` is laid out where it has a line of its own: as a person chose, and
-/// else where its line cannot draw an argument it shows.
-pub fn is_laid(
+/// Returns whether `call` is laid out where it has a line of its own, and nothing where the
+/// room that line has says so: as a person chose, and else laid out where its line cannot
+/// draw an argument it shows. A call that takes nothing is its line.
+pub fn laid(
     call: &Call,
     looks: Looks<'_>,
-) -> bool {
+) -> Option<bool> {
     let chain = looks
         .within((&call.method.name, call.nth))
         .chain;
+    let chosen = chain
+        .state
+        .laid
+        .get(&chain.way)
+        .copied();
     let folds = call.typed.is_none() && !call.args.is_empty();
-    folds
-        && chain
-            .state
-            .laid
-            .get(&chain.way)
-            .copied()
-            .unwrap_or(!call.is_plain())
+    match (folds, call.is_plain()) {
+        (false, _) => Some(false),
+        (true, false) => chosen.or(Some(true)),
+        (true, true) => chosen,
+    }
 }
 
 /// Returns the sign at the end of the line of `call` that lays it out, or folds it onto its
@@ -135,40 +139,45 @@ pub fn sign<'a>(
 }
 
 /// Returns the call `call` on `line` of the expression `expr` at `place`, which has a line of
-/// its own: on that line or laid out under it, before its sign and what `ends` its line.
+/// its own: on that line or laid out under it, before its sign and what `ends` its line. A
+/// call of which nothing else says so is laid out where its line is wider than its room.
 pub fn view<'a>(
     line: &'a Line,
     call: &'a Call,
     expr: &'a Value,
     place: &Place,
     looks: Looks<'a>,
-    ends: Option<Element<'a, Message>>,
+    ends: &dyn Fn() -> Option<Element<'a, Message>>,
 ) -> Element<'a, Message> {
-    let is_laid = is_laid(call, looks);
-    let ended = |starts: Element<'a, Message>| {
+    let ended = |starts: Element<'a, Message>, is_laid: bool| {
         row![
             starts,
             sign(call, is_laid, looks),
-            ends
+            ends()
         ]
         .spacing(spacing::XXS)
         .align_y(Center)
         .boxed()
     };
-    if !is_laid {
-        return ended(on_line(line, call, expr, place, looks));
+    let folded = || ended(on_line(line, call, expr, place, looks), false);
+    let open = || {
+        let within = looks.within((&call.method.name, call.nth));
+        let args = call
+            .args
+            .iter()
+            .map(|arg| {
+                let (place, looks) = (under(place, arg.at.as_str()), within.within(&arg.name));
+                value::named(&arg.name, &arg.form, 0, &place, looks)
+            });
+        value::block(
+            ended(head(line, call, expr, place, within), true),
+            args.collect(),
+            Some(")"),
+        )
+    };
+    match laid(call, looks) {
+        Some(true) => open(),
+        Some(false) => folded(),
+        None => either(folded(), open()).boxed(),
     }
-    let within = looks.within((&call.method.name, call.nth));
-    let args = call
-        .args
-        .iter()
-        .map(|arg| {
-            let (place, looks) = (under(place, arg.at.as_str()), within.within(&arg.name));
-            value::named(&arg.name, &arg.form, 0, &place, looks)
-        });
-    value::block(
-        ended(head(line, call, expr, place, within)),
-        args.collect(),
-        Some(")"),
-    )
 }

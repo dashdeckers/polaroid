@@ -437,6 +437,19 @@ every event as one that nothing has taken yet; what the layers take of it is tol
 - *A field under a layer gives up the focus at a press that another field took.*
   #example("iced/apart.rs", "a_field_under_a_layer_gives_up_the_focus_at_a_press_that_another_field_took")
 
+#snip("../polaroid_iced/src/either.rs", item("either"), item("layout"), item("update"))
+
+A line that is wider than the room it has is cut, and what stands at its end is out of reach.
+Only the layout knows that room, so `either` takes two drawings of the same thing and lays
+out the one its room allows: the first where the width it is given holds all of it, and else
+the other. The one that is not shown keeps its tree and hears of nothing.
+
+- *Either shows the first where the width it is given holds it, and else the other.*
+  #example("iced/either.rs", "either_shows_the_first_where_the_width_it_is_given_holds_it_and_else_the_other")
+- *What holds the focus stays as it is drawn until it is left,* so that what is typed into
+  does not move under the caret for what is typed.
+  #example("iced/either.rs", "what_holds_the_focus_stays_as_it_is_drawn_until_it_is_left")
+
 #snip("../polaroid_iced/src/notch.rs", item("notch"), item("notches"), item("update"))
 
 `notch` wraps a field and asks what the notches it is turned by tell: of the arrow keys up and

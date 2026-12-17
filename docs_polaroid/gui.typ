@@ -424,7 +424,7 @@ whenever a worker tells what it knows, and is handed to what reads a chain and w
 #snip(
   "../polaroid_gui/src/card/chain/call.rs",
   item("on_line"),
-  item("is_laid"),
+  item("laid"),
   item("sign"),
   item("view"),
 )
@@ -510,6 +510,10 @@ value is typed.
   leaves some out. A call that takes nothing has no sign. The choice is the editor's, and no
   file keeps it.
   #example("gui/chain.rs", "the_sign_after_a_call_lays_its_arguments_out_under_their_names_and_folds_them_onto_its_line")
+- *A call whose line is wider than its room starts laid out, until a person folds it.* The
+  room is the layout's to know, so such a call is drawn both ways and the toolkit shows the
+  one its room allows (@iced). What a person chose by the sign is kept, whatever the room.
+  #example("gui/chain.rs", "a_call_whose_line_is_wider_than_its_room_starts_laid_out_until_a_person_folds_it")
 - *A call alone on the line of an argument has the sign, and is laid out as the chain it is:*
   its lines one step in under the name, each before its cross, over the plus that adds a
   call. A call on the line of another has no line of its own, and no sign.
