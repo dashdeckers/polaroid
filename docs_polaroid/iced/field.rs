@@ -1,11 +1,23 @@
 //! Fields: one to type in and one to pick from, each drawn as its value stands.
 
+use iced::keyboard::key::Named;
 use iced::mouse::ScrollDelta;
-use iced::widget::{column, container, row};
+use iced::widget::{column, combo_box, container, row};
 use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
 use polaroid_iced::theme::field::{CODE, Tone};
 use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
-use polaroid_iced::{board, card, field, fitted, fitted_pick, leave, pick, width_of, word};
+use polaroid_iced::{
+    board,
+    card,
+    field,
+    fitted,
+    fitted_pick,
+    leave,
+    pick,
+    typed_pick,
+    width_of,
+    word,
+};
 
 use super::{Result, is_alike, shot, simulator};
 
@@ -18,6 +30,17 @@ enum Message {
     Typed(String),
     Left,
     Picked(&'static str),
+    Narrowed(Option<String>),
+}
+
+/// Returns what a pick that is typed in offers in these tests.
+fn offered() -> combo_box::State<&'static str> {
+    let offered = vec![
+        "alias",
+        "str.len_chars",
+        "str.to_uppercase",
+    ];
+    combo_box::State::new(offered)
 }
 
 #[test]
@@ -293,5 +316,91 @@ fn the_bar_of_a_menu_too_long_for_its_window_lies_beside_the_longest_of_what_it_
     // a renderer blends the edge of the bar, which has its own colour a point further in
     let bar = edge(edge(400.0)? - 1.0)?;
     assert!(pick.x + CODE.left + width_of(longest, size::TEXT, font::MONO) <= bar + 0.5);
+    Ok(())
+}
+
+#[test]
+fn a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_tells_what_is_typed_and_picked()
+-> Result {
+    let offered = offered();
+    let pick = typed_pick(
+        &offered,
+        "+",
+        None,
+        None,
+        Message::Narrowed,
+        Message::Picked,
+    );
+    let mut simulator = simulator(row![pick]);
+    simulator.click("+")?;
+    simulator.typewrite("up str");
+    simulator.find("str.to_uppercase")?;
+    assert!(
+        simulator
+            .find("str.len_chars")
+            .is_err()
+    );
+    // Enter picks the first of what is offered
+    simulator.tap_key(Named::Enter);
+    let told: Vec<Message> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told.len(), 7);
+    assert_eq!(told[5], Message::Narrowed(Some("up str".to_owned())));
+    assert_eq!(told[6], Message::Picked("str.to_uppercase"));
+    Ok(())
+}
+
+#[test]
+fn a_pick_that_is_typed_in_is_as_wide_as_what_it_shows_and_has_room_for_what_is_typed_in_it()
+-> Result {
+    let offered = offered();
+    let wide = |typed: Option<&str>| -> Result<f32> {
+        let pick = typed_pick(
+            &offered,
+            "+",
+            Some(&"alias"),
+            typed,
+            Message::Narrowed,
+            Message::Picked,
+        );
+        let mut simulator = simulator(row![pick]);
+        let pick = simulator
+            .find("alias")?
+            .bounds();
+        Ok(pick.width)
+    };
+    let fit = |shown: &str| width_of(shown, size::TEXT, font::MONO) + CODE.x();
+    assert_eq!(wide(None)?, fit("alias"));
+    // typed in, it has room for the longer of the two and for the caret
+    assert_eq!(wide(Some("a"))?, fit("alias") + spacing::XS);
+    assert_eq!(wide(Some("str.len"))?, fit("str.len") + spacing::XS);
+    Ok(())
+}
+
+#[test]
+fn a_pick_that_is_typed_in_and_left_with_nothing_picked_tells_so_and_shows_what_it_held() -> Result
+{
+    let offered = offered();
+    let pick = typed_pick(
+        &offered,
+        "+",
+        Some(&"alias"),
+        None,
+        Message::Narrowed,
+        Message::Picked,
+    );
+    let other = field("other", "", Tone::Given).on_input(Message::Typed);
+    let mut simulator = simulator(column![pick, other]);
+    simulator.click("alias")?;
+    // while another is typed in its place, what it holds is its placeholder
+    simulator.typewrite("zz");
+    simulator.find("zz")?;
+    simulator.click("other")?;
+    simulator.find("alias")?;
+    let told: Vec<Message> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told.last(), Some(&Message::Narrowed(None)));
     Ok(())
 }

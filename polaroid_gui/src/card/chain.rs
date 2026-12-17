@@ -15,7 +15,7 @@ use polaroid_iced::theme::{self, font, size, spacing};
 use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
-pub use self::state::{Chains, Message, State, Way};
+pub use self::state::{Chains, Message, Offers, State, Way};
 use crate::card::form::{self, slot, under};
 use crate::card::{self, Looks};
 use crate::{Chain, Line};
@@ -73,7 +73,7 @@ fn link<'a>(
         (Some(call), _) => return call::on_line(line, call, expr, place, looks),
         // nothing stands there yet: a function is picked to start from, or a name
         (None, _) if line.text == "_" => row![
-            picks::methods(None, None, looks, move |method| {
+            picks::methods("pl.…", None, false, looks, move |method| {
                 card::Message::Edit(Edit::Put(root.clone(), Some(called(expr, &at, method))))
             }),
             picks::names(start.clone(), looks)

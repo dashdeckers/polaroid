@@ -23,7 +23,7 @@ pub mod theme;
 pub use apart::{Apart, apart};
 pub use board::{Board, Card, View, Wire, board, card};
 pub use either::{Either, either};
-pub use field::{field, fitted, fitted_pick, pick, word};
+pub use field::{field, fitted, fitted_pick, pick, typed_pick, word};
 pub use hint::{Help, told};
 pub use hold::{Hold, hold};
 pub use icon::{Icon, icon};

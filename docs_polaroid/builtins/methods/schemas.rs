@@ -72,6 +72,23 @@ fn every_name_in_a_namespace_is_one_method_with_a_receiver_and_one_without_at_mo
 }
 
 #[test]
+fn a_method_reads_as_its_name_after_its_namespace_and_a_function_after_pl_where_it_has_none() {
+    let methods = Methods::default();
+    let read = |namespace: &str, name: &str, receiver: bool| {
+        methods
+            .find(namespace, name, receiver)
+            .map(ToString::to_string)
+    };
+    assert_eq!(read("", "gt", true).as_deref(), Some("gt"));
+    assert_eq!(
+        read("str", "len_chars", true).as_deref(),
+        Some("str.len_chars")
+    );
+    assert_eq!(read("", "col", false).as_deref(), Some("pl.col"));
+    assert_eq!(read("cs", "all", false).as_deref(), Some("cs.all"));
+}
+
+#[test]
 fn a_field_beside_the_kind_of_a_node_is_an_option_of_its_method() -> crate::Result {
     let node = json_of(col("a").shuffle(Some(7)))?;
     let methods = Methods::default();

@@ -410,8 +410,9 @@ list, as a card has a line for each, and what a call takes is a tree: a part is 
 its form, from which the parts right under it are reached. The methods are Polars' own
 (@builtins-methods) and the kernels of the plugins that loaded: their table is made anew
 whenever a worker tells what it knows, and is handed to what reads a chain and what draws one.
+What the picks of a method offer of them is made once with the table, and not at every draw.
 
-#snip("../polaroid_gui/src/card/chain/state.rs", item("Chains"))
+#snip("../polaroid_gui/src/card/chain/state.rs", item("Chains"), item("Offers"), item("of"))
 
 - *An expression is a line for each call, from what it starts from to its last.*
   #example("gui/chain.rs", "an_expression_is_a_line_for_each_call_from_what_it_starts_from_to_its_last")
@@ -452,7 +453,7 @@ whenever a worker tells what it knows, and is handed to what reads a chain and w
 )
 
 A line reads as Python writes it, and is drawn as near to that as what is edited allows: the
-dot and the namespace, the method in a pick that is outlined only under the cursor, and its
+dot, the method under its full name in a pick that is outlined only under the cursor, and its
 arguments in brackets, a comma between them. A value that is no expression is code as well: a
 text in quotes, a number bare, a flag as `True` or `False`, a choice as the word the file has
 for it, a list in square brackets, a tuple in round ones, an object as its fields after
@@ -585,7 +586,7 @@ is written from its last call inwards, so a call put on a chain moves each call 
 a node taken out of a list moves each node after it. What is chosen of a call is kept by the
 way down to it instead: from the card or the entry it is in, by each field, call and argument
 over it, and at a call by the name of its method and how many calls of that name stand before
-it in its chain. The namespace picked under a chain is kept by the way down to the chain.
+it in its chain. What is typed in the pick of a method is kept by the way down to the pick.
 
 - *A call that is laid out stays so while calls come and go around it.* Of two calls of one
   name, what was chosen of the first is the second's once the first is taken out.
@@ -602,12 +603,18 @@ it in its chain. The namespace picked under a chain is kept by the way down to t
   item("add"),
 )
 
+A method is picked in one step, by typing: its pick offers every method that is called the
+same way under its full name (@chain), and narrows to those that have each word typed, so
+`len str` leaves `str.len_chars` and little else. Enter takes the first, a press any. The
+toolkit draws the pick (@iced) and the editor keeps what is typed in it, which is how wide
+the pick is meanwhile; the edit a pick makes takes that with it, and so does leaving the pick.
+
 - *The pick of a call puts another method in its place, on what it was called on.* It offers
-  the methods that are called the same way: those of its namespace, or the functions.
+  the methods that are called the same way: on an expression, or the functions.
   #example("gui/chain.rs", "the_pick_of_a_call_puts_another_method_in_its_place_on_what_it_was_called_on")
-- *The plus under a chain asks for a namespace and calls the method picked from it* on the
-  whole expression.
-  #example("gui/chain.rs", "the_plus_under_a_chain_asks_for_a_namespace_and_calls_the_method_picked_from_it")
+- *The plus under a chain is typed in to narrow the methods it offers, and calls the one
+  picked* on the whole expression.
+  #example("gui/chain.rs", "the_plus_under_a_chain_is_typed_in_to_narrow_the_methods_it_offers_and_calls_the_one_picked")
 
 #snip("../polaroid_gui/src/shown/form.rs", item("told"))
 

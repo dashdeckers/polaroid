@@ -5,6 +5,8 @@ mod docs;
 mod kernel;
 mod rows;
 
+use std::fmt::{self, Display, Formatter};
+
 use polaroid_core::names::{Kind, reference};
 use polaroid_core::{Kernels, Pointer};
 use serde_json::Value;
@@ -119,6 +121,24 @@ impl Methods {
                         .is_some()
                         == receiver
             })
+    }
+}
+
+/// A method reads as it is picked: its name after its namespace, as Python writes it, and a
+/// function after `pl` where it has none.
+impl Display for Method {
+    fn fmt(
+        &self,
+        f: &mut Formatter<'_>,
+    ) -> fmt::Result {
+        let Method {
+            namespace, name, ..
+        } = self;
+        match (&self.receiver, namespace.as_str()) {
+            (Some(_), "") => write!(f, "{name}"),
+            (None, "") => write!(f, "pl.{name}"),
+            _ => write!(f, "{namespace}.{name}"),
+        }
     }
 }
 

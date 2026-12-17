@@ -1,7 +1,7 @@
 //! An expression as its calls.
 
 use polaroid_builtins::Methods;
-use polaroid_chain::{label, links};
+use polaroid_chain::links;
 use polars::prelude::*;
 use serde_json::json;
 
@@ -19,12 +19,18 @@ fn a_chain_is_its_calls_from_what_it_starts_from_to_its_last_each_with_its_place
     let links = links(&methods, &chain);
     let calls: Vec<(String, &str)> = links
         .iter()
-        .map(|link| (label(link.method), link.at.as_str()))
+        .map(|link| {
+            (
+                link.method
+                    .to_string(),
+                link.at.as_str(),
+            )
+        })
         .collect();
     let contains = "/Alias/0/Function/input/0";
     let expected = [
         ("pl.col", "/Alias/0/Function/input/0/Function/input/0"),
-        ("contains", contains),
+        ("str.contains", contains),
         ("not_", "/Alias/0"),
         ("alias", ""),
     ];

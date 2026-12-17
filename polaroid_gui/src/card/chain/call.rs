@@ -2,7 +2,6 @@
 
 use iced::widget::row;
 use iced::{Center, Element, Widget};
-use polaroid_chain::before;
 use polaroid_edit::Place;
 use polaroid_form::Control;
 use polaroid_iced::theme::spacing;
@@ -24,8 +23,14 @@ fn head<'a>(
     place: &Place,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
+    // a method is called on what stands before its dot, and a function on nothing
+    let dot = call
+        .method
+        .receiver
+        .as_ref()
+        .map(|_| code("."));
     row![
-        code(before(&call.method)),
+        dot,
         looks.help.of(
             picks::other(&call.method, expr, place, &line.at, looks),
             call.says,

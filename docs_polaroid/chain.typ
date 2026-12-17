@@ -95,20 +95,15 @@ the result is the core's to say.
 
 == The methods offered at a place
 
-#snip(
-  "../polaroid_chain/src/fits.rs",
-  item("fits", body: false),
-  item("namespaces", body: false),
-  item("label", body: false),
-  item("before", body: false),
-)
+#snip("../polaroid_chain/src/fits.rs", item("fits"))
 
-- *The methods called on an expression are offered by namespace, the most picked first,* then
-  by name. The expression's own namespace comes first, then each as the table meets it.
-  #example("chain/fits.rs", "the_methods_called_on_an_expression_are_offered_by_namespace_the_most_picked_first")
+A method is offered by what it reads as (@builtins-methods), which is what a person types to
+find it.
+
+- *The methods called on an expression are offered the most picked first, and its own before a
+  namespace's:* `alias`, then those of no namespace by name, then each namespace with its
+  methods by name, from `arr.agg` on.
+  #example("chain/fits.rs", "the_methods_called_on_an_expression_are_offered_the_most_picked_first_and_its_own_before_a_namespaces")
 - *Where nothing stands, the functions are offered under their full names:* `pl.col`, `pl.lit`,
   then the rest by name.
   #example("chain/fits.rs", "where_nothing_stands_the_functions_are_offered_under_their_full_names")
-- *A method stands after a dot and its namespace, and a function after nothing,* which is what
-  a line of the window writes before the pick of its method.
-  #example("chain/fits.rs", "a_method_stands_after_a_dot_and_its_namespace_and_a_function_after_nothing")

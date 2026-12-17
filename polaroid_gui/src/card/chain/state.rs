@@ -1,9 +1,12 @@
-//! How a person chose the chains of expressions to be drawn, which no file keeps.
+//! How a person chose the chains of expressions to be drawn, which no file keeps, and what the
+//! picks of their methods offer.
 
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use polaroid_builtins::Methods;
+use iced::widget::combo_box;
+use polaroid_builtins::{Method, Methods};
+use polaroid_chain::fits;
 
 /// The way down to a chain or a call from whose it is, by each field, call and argument on it:
 /// what tells it from every other that is drawn, and stays as calls come and go around it.
@@ -15,16 +18,25 @@ pub struct Way(u64);
 pub struct State {
     /// The calls a person chose to be laid out, or to be folded onto their line.
     pub(super) laid: HashMap<Way, bool>,
-    /// The expression a call is being added to, and the namespace picked for it.
-    pub(super) adding: Option<(Way, String)>,
+    /// The pick of a method that is typed in, and what is typed in it.
+    pub(super) typing: Option<(Way, String)>,
 }
 
-/// What chains are drawn of: how a person chose them drawn, the methods there are to call, and
-/// the way down to what is being drawn.
+/// What the picks of a method offer: the methods that are called on an expression, and the
+/// functions a chain starts from.
+#[derive(Debug)]
+pub struct Offers {
+    pub(super) methods: combo_box::State<Method>,
+    pub(super) functions: combo_box::State<Method>,
+}
+
+/// What chains are drawn of: how a person chose them drawn, the methods there are to call and
+/// what their picks offer of them, and the way down to what is being drawn.
 #[derive(Clone, Copy)]
 pub struct Chains<'a> {
     pub state: &'a State,
     pub methods: &'a Methods,
+    pub offers: &'a Offers,
     pub way: Way,
 }
 
@@ -33,8 +45,30 @@ pub struct Chains<'a> {
 pub enum Message {
     /// The call this way is laid out, or folded onto its line.
     Lay(Way, bool),
-    /// A call is to be added to the expression this way, of a method of this namespace.
-    Narrow(Way, String),
+    /// This is typed in the pick of a method this way, or no pick is typed in any more.
+    Typed(Option<(Way, String)>),
+}
+
+impl Offers {
+    /// Returns what the picks offer of `methods`.
+    pub fn of(methods: &Methods) -> Offers {
+        let offered = |is_called| {
+            let fits = fits(methods, is_called)
+                .into_iter()
+                .cloned();
+            combo_box::State::new(fits.collect())
+        };
+        Offers {
+            methods: offered(true),
+            functions: offered(false),
+        }
+    }
+}
+
+impl Default for Offers {
+    fn default() -> Offers {
+        Offers::of(&Methods::default())
+    }
 }
 
 impl Chains<'_> {
@@ -63,7 +97,7 @@ impl State {
                 self.laid
                     .insert(call, is_laid);
             }
-            Message::Narrow(expr, namespace) => self.adding = Some((expr, namespace)),
+            Message::Typed(typing) => self.typing = typing,
         }
     }
 }

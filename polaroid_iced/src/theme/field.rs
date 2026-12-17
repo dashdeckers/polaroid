@@ -53,6 +53,22 @@ pub fn typed(
     }
 }
 
+/// Returns the style of a pick of code that is typed in: a field of code that reads as it is
+/// written until the cursor is on it or it is typed in.
+pub fn narrowed(
+    theme: &Theme,
+    status: text_input::Status,
+) -> text_input::Style {
+    let style = typed(Tone::Given, true)(theme, status);
+    let border = match status {
+        text_input::Status::Active => style
+            .border
+            .color(Color::TRANSPARENT),
+        _ => style.border,
+    };
+    text_input::Style { border, ..style }
+}
+
 /// Returns the style of a list to pick from whose pick stands as `tone`, drawn as a field is.
 pub fn picked(
     tone: Tone,

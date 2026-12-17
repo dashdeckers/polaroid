@@ -51,6 +51,7 @@ impl Editor {
             chain: Chains {
                 state: &self.chain,
                 methods: &self.told.methods,
+                offers: &self.told.offers,
                 way: Way::default(),
             },
             carry: &self.carry,

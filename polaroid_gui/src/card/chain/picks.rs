@@ -1,72 +1,48 @@
-//! The picks of a chain: the method of a call, and the namespace and method of one to add.
+//! The picks of a chain: the method of a call, of one to add, and what a chain starts from.
 
-use std::fmt;
-
-use iced::widget::row;
-use iced::{Center, Element, Widget};
+use iced::{Element, Widget};
 use polaroid_builtins::Method;
-use polaroid_chain::{called, fits, label, namespaces, replaced};
+use polaroid_chain::{called, replaced};
 use polaroid_core::Pointer;
 use polaroid_core::names::Kind;
 use polaroid_edit::{Edit, Place};
-use polaroid_iced::fitted_pick;
-use polaroid_iced::theme::spacing;
+use polaroid_iced::{fitted_pick, typed_pick};
 use serde_json::{Value, json};
 
-use super::state::Message::Narrow;
-use super::{code, plus};
+use super::state::Chains;
+use super::state::Message::Typed;
 use crate::card::{Looks, Message};
 
-/// A method as a pick offers it: by its name, or by the full name of a function.
-#[derive(Clone, Copy, PartialEq)]
-struct Offered<'a>(&'a Method);
-
-/// A namespace as a pick offers it: by its name, and the methods of none as `base`.
-#[derive(Clone, Copy, PartialEq)]
-struct Space<'a>(&'a str);
-
-impl fmt::Display for Offered<'_> {
-    fn fmt(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        f.write_str(&label(self.0))
-    }
-}
-
-impl fmt::Display for Space<'_> {
-    fn fmt(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        f.write_str(match self.0 {
-            "" => "base",
-            namespace => namespace,
-        })
-    }
-}
-
-/// Returns a pick of the methods of `namespace`, the functions for none, that holds `held`.
+/// Returns a pick of the methods that are called on an expression, or of the functions where
+/// not `is_called`, by their full names. It holds `held`, or shows `placeholder`, and is typed
+/// in to narrow what it offers.
 pub fn methods<'a>(
-    held: Option<&'a Method>,
-    namespace: Option<&str>,
+    placeholder: &str,
+    held: Option<&Method>,
+    is_called: bool,
     looks: Looks<'a>,
-    on_pick: impl Fn(&'a Method) -> Message + 'a,
+    on_pick: impl Fn(&Method) -> Message + 'a,
 ) -> Element<'a, Message> {
-    let offered = fits(looks.chain.methods, namespace)
-        .into_iter()
-        .map(Offered)
-        .collect();
-    let placeholder = match namespace {
-        Some(_) => "method",
-        None => "pl.…",
+    let Chains {
+        state, offers, way, ..
+    } = looks.chain;
+    let offered = match is_called {
+        true => &offers.methods,
+        false => &offers.functions,
     };
-    fitted_pick(
-        placeholder,
-        held.map(Offered),
-        offered,
-        move |Offered(picked)| on_pick(picked),
-    )
+    // what is typed is told from what is typed in every other pick by the way down to this one
+    let typed = state
+        .typing
+        .as_ref()
+        .filter(|(typing, _)| *typing == way)
+        .map(|(_, typed)| typed.as_str());
+    let on_typed = move |typed: Option<String>| {
+        let typing = typed.map(|typed| (way, typed));
+        Message::Chain(Typed(typing))
+    };
+    typed_pick(offered, placeholder, held, typed, on_typed, move |picked| {
+        on_pick(&picked)
+    })
     .boxed()
 }
 
@@ -111,67 +87,31 @@ pub fn other<'a>(
     at: &Pointer,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let namespace = method
-        .receiver
-        .as_ref()
-        .map(|_| {
-            method
-                .namespace
-                .as_str()
-        });
     let (place, at) = (place.clone(), at.clone());
     let table = looks.chain.methods;
-    methods(Some(method), namespace, looks, move |picked| {
+    let is_called = method
+        .receiver
+        .is_some();
+    methods("", Some(method), is_called, looks, move |picked| {
         let replaced = replaced(table, expr, &at, picked);
         Message::Edit(Edit::Put(place.clone(), Some(replaced)))
     })
 }
 
-/// Returns what calls a method on the expression `expr` at `place`: a plus, and once that is
-/// pressed the namespaces and the methods of the one picked.
+/// Returns what calls a method on the expression `expr` at `place`: a plus that is typed in to
+/// narrow the methods it offers, and calls the one picked.
 pub fn add<'a>(
     expr: &'a Value,
     place: &Place,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let way = looks.chain.way;
-    let narrow = move |namespace: &str| Message::Chain(Narrow(way, namespace.to_owned()));
-    let narrowed = looks
-        .chain
-        .state
-        .adding
-        .as_ref()
-        .filter(|(of, _)| *of == way)
-        .and_then(|(_, picked)| {
-            namespaces(looks.chain.methods)
-                .into_iter()
-                .find(|namespace| namespace == picked)
-        });
-    let Some(namespace) = narrowed else {
-        let plus = plus().on_press(narrow(""));
-        return looks.help.of(
-            plus,
-            "Calls a method on the expression: pick its namespace, then the method.",
-        );
-    };
-    let spaces = namespaces(looks.chain.methods)
-        .into_iter()
-        .map(Space)
-        .collect();
-    let space = fitted_pick("", Some(Space(namespace)), spaces, move |Space(picked)| {
-        narrow(picked)
-    });
     let place = place.clone();
-    let method = methods(None, Some(namespace), looks, move |method| {
+    let add = methods("+", None, true, looks, move |method| {
         let called = called(expr, &Pointer::from(""), method);
         Message::Edit(Edit::Put(place.clone(), Some(called)))
     });
-    row![
-        space.boxed(),
-        code("."),
-        method
-    ]
-    .spacing(spacing::XXS)
-    .align_y(Center)
-    .boxed()
+    looks.help.of(
+        add,
+        "Calls a method on the expression: type to narrow those offered, and pick one.",
+    )
 }

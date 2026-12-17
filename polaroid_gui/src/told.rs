@@ -10,6 +10,7 @@ use polaroid_edit::Around;
 use polaroid_work::{self as work, Answer, Check, Extent, Head, Hover, Known, Rows};
 
 use crate::Picture;
+use crate::card::chain::Offers;
 use crate::sheet::Sheets;
 
 /// How many rows of a frame are asked for at once.
@@ -24,6 +25,8 @@ pub struct Told {
     pub known: Option<Known>,
     /// The methods of an expression: Polars' own, and the kernels of the plugins that loaded.
     pub methods: Methods,
+    /// What the picks of a method offer of them.
+    pub offers: Offers,
     pub check: Option<Check>,
     pub collected: Option<Collected>,
     /// The rows held of each frame of the newest collect: the page that was asked last.
@@ -122,6 +125,7 @@ impl Told {
                         Some((name.as_str(), schema))
                     });
                 self.methods = Methods::with(sound);
+                self.offers = Offers::of(&self.methods);
                 self.known = Some(known);
             }
             Answer::Checked(check) => self.check = Some(check),

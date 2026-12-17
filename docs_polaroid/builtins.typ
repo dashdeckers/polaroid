@@ -1332,6 +1332,10 @@ take a line, and a row that gives a default, a field beside its kind or a long c
   #example("builtins/methods/schemas.rs", "every_option_of_a_method_is_a_part_of_its_node_in_polars_schema")
   #example("builtins/methods/schemas.rs", "a_field_beside_the_kind_of_a_node_is_an_option_of_its_method")
   #example("builtins/methods/schemas.rs", "every_name_in_a_namespace_is_one_method_with_a_receiver_and_one_without_at_most")
+- *A method reads as its name after its namespace, and a function after `pl` where it has
+  none:* `gt`, `str.len_chars`, `pl.col`, `cs.all`. It is what a method is picked by, and what
+  tells it from every other that is called the same way.
+  #example("builtins/methods/schemas.rs", "a_method_reads_as_its_name_after_its_namespace_and_a_function_after_pl_where_it_has_none")
 - *A row that cannot be made is a programmer's mistake:* making the table panics with every
   such row and why, as a registry panics at a mistake in a block.
 - *Nine rows build their node whole,* since their Rust function adds an alias or there is none:

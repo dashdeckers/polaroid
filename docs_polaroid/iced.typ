@@ -417,6 +417,25 @@ another: it is in the primary colour, which says that it is pressed and not type
   that bar.
   #example("iced/field.rs", "the_bar_of_a_menu_too_long_for_its_window_lies_beside_the_longest_of_what_it_offers")
 
+#snip("../polaroid_iced/src/field.rs", item("typed_pick"))
+#snip("../polaroid_iced/src/theme/field.rs", item("narrowed"))
+
+Where there is too much to pick from to read it all, the pick is typed in: it is iced's combo
+box in the look of a pick of code, with the menu of one. iced narrows what it offers to what
+has every word typed, in any order and whatever stands between them, and Enter takes the
+first. It lays a field out before it knows what is typed in it, so the widest the pick has to
+be is told to it: what is typed is the caller's to keep and hand back.
+
+- *A pick that is typed in offers what has every word typed, and tells what is typed and
+  picked.*
+  #example("iced/field.rs", "a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_tells_what_is_typed_and_picked")
+- *A pick that is typed in is as wide as what it shows, and has room for what is typed in
+  it:* for the longer of the two, and for the caret after it.
+  #example("iced/field.rs", "a_pick_that_is_typed_in_is_as_wide_as_what_it_shows_and_has_room_for_what_is_typed_in_it")
+- *A pick that is typed in and left with nothing picked tells so, and shows what it held.*
+  Pressed, it is empty to be typed in, and what it holds is written quietly until something is.
+  #example("iced/field.rs", "a_pick_that_is_typed_in_and_left_with_nothing_picked_tells_so_and_shows_what_it_held")
+
 #snip("../polaroid_iced/src/pointing.rs", item("pointing"), item("mouse_interaction"))
 
 A slider of iced shows the hand that grabs and takes no other pointer. On a board that hand

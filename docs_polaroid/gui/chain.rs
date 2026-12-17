@@ -1,7 +1,7 @@
 //! The chain of an expression: its lines, a call put on, replaced and taken out, its arguments.
 
-use iced::Rectangle;
 use iced::keyboard::key::Named;
+use iced::{Point, Rectangle};
 use iced_test::selector::Candidate;
 use polaroid_builtins::Methods;
 use polaroid_edit::{Edit, List};
@@ -15,7 +15,7 @@ use crate::carry::carried;
 use crate::entry::tell;
 use crate::iced_tests::kit::{shot, simulator};
 use crate::sidebar::named;
-use crate::{Result, after, document, laid, opened, press, rows};
+use crate::{Result, after, document, drag, laid, opened, press, rows};
 
 /// Returns `expr` as a file writes it.
 fn written(expr: Expr) -> Result<Value> {
@@ -636,17 +636,11 @@ fn a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_c
     let (other, name) = (found(&editor, "other=")?, found(&editor, "name=")?);
     assert!(other.x < name.x && other.y < name.y);
     // its chain takes a call there, by the plus under its bracket
-    press(&mut editor, &[(name.x + 15.0, name.center_y() + 41.0)]);
-    after(&mut editor, |simulator| {
-        simulator.click("base")?;
-        simulator.click("str")?;
-        Ok(())
-    })?;
-    after(&mut editor, |simulator| {
-        simulator.click("method")?;
-        simulator.click("base64_encode")?;
-        Ok(())
-    })?;
+    typed(
+        &mut editor,
+        (name.x + 15.0, name.center_y() + 41.0),
+        "str.base64_en",
+    )?;
     assert_eq!(
         big(&editor)?,
         r#"pl.col("n").gt(pl.col("m").str.base64_encode())"#
@@ -654,29 +648,66 @@ fn a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_c
     Ok(())
 }
 
-/// Presses the plus under the chain of `big`, and picks `base64_encode` of `str` to call.
-fn encoded(editor: &mut Editor) -> Result {
-    // the plus stands under the `gt` of its chain, over what says who uses the entry
-    let ((plus, _), (_, used)) = (seen(editor, "gt")?, seen(editor, "used by nothing")?);
-    press(editor, &[(plus - 4.0, used - 22.0)]);
+/// Presses the pick of a method at `at`, types `typed` in it, and takes the first it offers.
+fn typed(
+    editor: &mut Editor,
+    at: (f32, f32),
+    typed: &str,
+) -> Result {
     after(editor, |simulator| {
-        simulator.click("base")?;
-        simulator.click("str")?;
-        Ok(())
-    })?;
-    after(editor, |simulator| {
-        simulator.click("method")?;
-        simulator.click("base64_encode")?;
+        drag(simulator, at, &[], true);
+        simulator.typewrite(typed);
+        simulator.tap_key(Named::Enter);
         Ok(())
     })?;
     Ok(())
 }
 
+/// Returns where the plus under the chain of `big` is pressed, and how wide its pick is.
+fn plus(editor: &Editor) -> Result<((f32, f32), f32)> {
+    // the plus stands under the `gt` of its chain, over what says who uses the entry
+    let ((gt, _), (_, used)) = (seen(editor, "gt")?, seen(editor, "used by nothing")?);
+    let plus = Point::new(gt - 4.0, used - 22.0);
+    let pick = |candidate: Candidate<'_>| match candidate {
+        Candidate::TextInput { bounds, .. } => bounds
+            .contains(plus)
+            .then_some(bounds),
+        _ => None,
+    };
+    let pick = simulator(editor.view()).find(pick)?;
+    Ok(((plus.x, plus.y), pick.width))
+}
+
+/// Types `str.base64_en` in the plus under the chain of `big`, and takes the method it leaves.
+fn encoded(editor: &mut Editor) -> Result {
+    let (plus, _) = plus(editor)?;
+    typed(editor, plus, "str.base64_en")
+}
+
 #[test]
-fn the_plus_under_a_chain_asks_for_a_namespace_and_calls_the_method_picked_from_it() -> Result {
+fn the_plus_under_a_chain_is_typed_in_to_narrow_the_methods_it_offers_and_calls_the_one_picked()
+-> Result {
     let mut editor = over()?;
+    let (plus, narrow) = plus(&editor)?;
+    after(&mut editor, |simulator| {
+        drag(simulator, plus, &[], true);
+        // a method is offered by its full name, and all are until one is typed
+        simulator.find("alias")?;
+        simulator.typewrite("len str");
+        simulator.find("str.len_chars")?;
+        assert!(
+            simulator
+                .find("alias")
+                .is_err()
+        );
+        Ok(())
+    })?;
+    // while it is typed in, the pick has room for what is typed, and no more once one is picked
+    assert!(self::plus(&editor)?.1 > narrow);
     encoded(&mut editor)?;
     assert_eq!(big(&editor)?, r#"pl.col("n").gt(3).str.base64_encode()"#);
+    seen(&editor, "str.base64_encode")?;
+    assert_eq!(self::plus(&editor)?.1, narrow);
     Ok(())
 }
 

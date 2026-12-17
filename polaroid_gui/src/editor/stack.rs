@@ -5,8 +5,8 @@ use polaroid_edit::{Edit, Root};
 use serde_json::json;
 
 use super::Editor;
-use crate::Key;
 use crate::theme::tile::SPREAD;
+use crate::{Key, card};
 
 /// What a card shares with the cards it is stacked with, beside its args: its place, its size,
 /// and whether it is open.
@@ -22,6 +22,9 @@ impl Editor {
         edit: &Edit,
     ) {
         let edit = self.stacked(edit);
+        // what is typed in a pick is taken with the edit it makes
+        self.chain
+            .update(card::chain::Message::Typed(None));
         self.make(&edit);
     }
 

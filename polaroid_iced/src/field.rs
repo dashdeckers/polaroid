@@ -1,13 +1,15 @@
 //! Fields: one to type in and one to pick from, drawn alike, each as its value stands.
 
+use std::fmt::Display;
+
 use iced::advanced::text::IntoFragment;
 use iced::widget::pick_list::Handle;
 use iced::widget::text::Ellipsis;
-use iced::widget::{Button, TextInput, button, pick_list, text, text_input};
+use iced::widget::{Button, TextInput, button, combo_box, pick_list, text, text_input};
 use iced::{Center, Widget};
 
 use crate::roomy::roomy;
-use crate::theme::field::{CODE, PAD, Tone, picked, typed};
+use crate::theme::field::{CODE, PAD, Tone, narrowed, picked, typed};
 use crate::theme::{self, font, size, spacing};
 use crate::width_of;
 
@@ -102,6 +104,47 @@ where
         .width(fit(&shown))
         .ellipsis(Ellipsis::None)
         .style(picked(Tone::Given, true));
+    roomy(pick, fit(&longest.unwrap_or_default()) + BAR)
+}
+
+/// Returns a pick of code that is typed in, and offers those of `offered` that have every word
+/// typed. It holds `held`, which reads quietly while another is typed in its place, or shows
+/// `placeholder`, and is as wide as that; while `typed` is typed in it, it has room for the
+/// longer of the two and for the caret. Its menu is as wide as a pick's. It tells what is typed
+/// in it, and none once it is left with nothing picked.
+pub fn typed_pick<'a, T, Message>(
+    offered: &'a combo_box::State<T>,
+    placeholder: &str,
+    held: Option<&T>,
+    typed: Option<&str>,
+    on_typed: impl Fn(Option<String>) -> Message + 'a,
+    on_pick: impl Fn(T) -> Message + 'a,
+) -> impl Widget<Message> + 'a
+where
+    T: Display + Clone + 'static,
+    Message: Clone + 'a,
+{
+    let shown = held.map_or_else(|| placeholder.to_owned(), T::to_string);
+    let width = fit(&shown);
+    let width = typed.map_or(width, |typed| width.max(fit(typed)) + spacing::XS);
+    let longest = offered
+        .options()
+        .iter()
+        .map(T::to_string)
+        .max_by_key(|offered| {
+            offered
+                .chars()
+                .count()
+        });
+    let pick = combo_box(offered, shown, held, on_pick)
+        .on_close(on_typed(None))
+        .on_input(move |typed| on_typed(Some(typed)))
+        .padding(CODE)
+        .font(font::MONO)
+        .size(size::TEXT)
+        .width(width)
+        .ellipsis(Ellipsis::None)
+        .input_style(narrowed);
     roomy(pick, fit(&longest.unwrap_or_default()) + BAR)
 }
 
