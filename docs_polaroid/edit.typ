@@ -361,6 +361,11 @@ sidebar does not list it, and it goes once nothing names or places it (see
 - *What was typed and is let go on the canvas becomes a chip without a name its slot names.*
   A name lifted out of a slot has its chip laid there, and the slot keeps it.
   #example("edit/lay.rs", "what_was_typed_and_is_let_go_on_the_canvas_becomes_a_chip_without_a_name_its_slot_names")
+- *A chip without a name let go on the slot that names it is written back there.* The slot
+  holds what the entry holds, as a copy of it would be, and the chip leaves the canvas of the
+  slot, so the entry goes where nothing else names it: the way back of the rule above. A
+  name of a person's stays the name its slot names.
+  #example("edit/lay.rs", "a_chip_without_a_name_let_go_on_the_slot_that_names_it_is_written_back_there")
 - *A chip let go on the sidebar is taken off the canvas, and its entry stays.*
   #example("edit/lay.rs", "a_chip_let_go_on_the_sidebar_is_taken_off_the_canvas_and_its_entry_stays")
 - *What was typed and is let go on the sidebar becomes an entry of one's own that its slot

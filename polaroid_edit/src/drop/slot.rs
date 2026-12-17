@@ -4,7 +4,7 @@ use polaroid_core::names::{Kind, holes_in, reference};
 use polaroid_core::{Document, Pointer};
 use serde_json::{Value, json};
 
-use super::entry::{held, kept_as, named, part};
+use super::entry::{held, kept_as, named, owned, part};
 use super::hole::back;
 use super::kept::Kept;
 use super::{Carried, Slot, refer};
@@ -26,10 +26,21 @@ pub fn slotted(
         return Some(back);
     }
     let mut kept = Kept::new(document, around);
+    let list = match &slot.place.root {
+        Root::Node(spot) => spot.list.clone(),
+        Root::File => List::File,
+    };
+    let stands = held(document, around, &slot.place).filter(|stands| !stands.is_null());
     let (kind, put) = match carried {
         Carried::Name(name) => {
             let (kind, body) = named(document, name)?;
-            match is_copy {
+            // what no person named goes back into the slot that names it, and off its canvas
+            let is_unnamed = owned(document, name).is_some();
+            let is_back = is_unnamed && stands == Some(&refer(kind, name));
+            if is_back {
+                kept.lay(&list, name, None);
+            }
+            match is_copy || is_back {
                 // a copy is what the name holds, and the name stays as it was
                 true => (kind, copied(kind, body, slot.takes)?),
                 false => (kind, refer(kind, name)),
@@ -96,7 +107,6 @@ pub fn slotted(
     if is_own || (kind == Kind::Expression && slot.takes == Kind::Value) {
         return None;
     }
-    let stands = held(document, around, &slot.place).filter(|stands| !stands.is_null());
     match stands {
         // a hole is not pushed out, so what holds one takes nothing
         Some(stands)
@@ -108,12 +118,8 @@ pub fn slotted(
         }
         // a name is replaced, and what was typed comes out beside its card as a chip
         Some(stands) if reference(stands).is_none() => {
-            let list = match &slot.place.root {
-                Root::Node(spot) => spot.list.clone(),
-                Root::File => List::File,
-            };
             let name = kept.keep(kept_as(slot.takes, stands), stands.clone());
-            kept.lay(&list, &name, slot.beside?);
+            kept.lay(&list, &name, Some(slot.beside?));
         }
         _ => {}
     }

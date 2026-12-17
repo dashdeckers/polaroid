@@ -56,15 +56,16 @@ impl<'a> Kept<'a> {
         name
     }
 
-    /// Lays the chip of `name` at `at` on the canvas of `list`, where the file keeps such a place.
+    /// Lays the chip of `name` at `at` on the canvas of `list`, or takes it off, where the file
+    /// keeps such a place.
     pub fn lay(
         &mut self,
         list: &List,
         name: &Name,
-        at: (i64, i64),
+        at: Option<(i64, i64)>,
     ) {
         self.edits
-            .extend(laid(list, name, Some(at)));
+            .extend(laid(list, name, at));
     }
 
     /// Puts `value` at `place` as a part of the drop, or takes out what is there.

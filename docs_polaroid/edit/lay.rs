@@ -4,7 +4,7 @@ use polaroid_core::names::Kind;
 use polaroid_edit::{Around, Carried, Edit, List, Onto, apply, dropped};
 use serde_json::json;
 
-use super::drop::{file, let_go, made, name};
+use super::drop::{file, let_go, made, name, slot};
 use super::{Result, document, in_file, in_node};
 
 #[test]
@@ -119,5 +119,38 @@ fn a_chip_without_a_name_let_go_on_the_sidebar_is_listed_under_the_name_it_was_k
             .contains("value")
     };
     assert!(!is_kept("unnamed") && !is_kept("chips"));
+    Ok(())
+}
+
+#[test]
+fn a_chip_without_a_name_let_go_on_the_slot_that_names_it_is_written_back_there() -> Result {
+    let mut kept = file();
+    kept["values"]["value"] = json!(2);
+    kept["nodes"][0]["args"]["n"] = json!({ "$value": "value" });
+    kept["nodes"][2]["with"]["n"] = json!({ "$value": "far" });
+    kept["ui"] = json!({
+        "chips": { "value": { "x": 4, "y": 5 }, "far": { "x": 10, "y": 20 } },
+        "unnamed": ["value"],
+    });
+    let (document, around) = (document(kept)?, Around::default());
+    let field = slot(in_node(0, "/args/n"), Kind::Value, None);
+    let edit = dropped(&document, &around, &name("value"), &field, false);
+    let after = apply(&document, &around, &edit.ok_or("the drop goes back")?)?.document;
+    // the slot holds what was typed again, and the entry is gone as nothing names or places it
+    assert_eq!(after.nodes[0].args["n"], json!(2));
+    assert_eq!(
+        after
+            .values
+            .get("value"),
+        None
+    );
+    assert_eq!(after.ui["chips"].get("value"), None);
+
+    // a name of a person's stays the name its slot names
+    let socket = slot(in_node(2, "/with/n"), Kind::Hole, None);
+    let edit = dropped(&document, &around, &name("far"), &socket, false);
+    let after = apply(&document, &around, &edit.ok_or("the drop is made")?)?.document;
+    assert_eq!(after.nodes[2].with["n"], json!({ "$value": "far" }));
+    assert_eq!(after.values["far"], json!(7));
     Ok(())
 }

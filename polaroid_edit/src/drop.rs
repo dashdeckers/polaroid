@@ -78,7 +78,7 @@ pub fn dropped(
                 true => {
                     let mut kept = Kept::new(document, around);
                     let copy = kept.keep(kind, body.clone());
-                    kept.lay(list, &copy, *at);
+                    kept.lay(list, &copy, Some(*at));
                     Some(kept.whole())
                 }
             }
@@ -123,7 +123,7 @@ fn lifted(
     }
     Some(match at {
         Some((list, at)) => {
-            kept.lay(list, &name, at);
+            kept.lay(list, &name, Some(at));
             kept.whole()
         }
         None => kept.own(),
