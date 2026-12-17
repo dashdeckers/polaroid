@@ -172,7 +172,7 @@ impl<'a> Walk<'a> {
             return;
         };
         let is_head = group.is_some();
-        let parts = group.unwrap_or_else(|| self.form.parts(row));
+        let parts = group.unwrap_or_else(|| self.form.below(row));
         let (listed, under) = self.listed(field, (row, is_head, depth), &parts);
         let is_folded = listed
             .fold

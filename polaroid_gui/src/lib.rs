@@ -46,6 +46,7 @@ pub use self::shown::{
     Listed,
     Of,
     Output,
+    Part,
     Pointed,
     Sheet,
     Shown,

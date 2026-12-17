@@ -392,12 +392,22 @@ characters as the next thing they spell.
   item("Arg"),
   item("new"),
 )
-#snip("../polaroid_gui/src/shown/form.rs", item("under"), item("parts"), item("is_plain"))
+#snip(
+  "../polaroid_gui/src/shown/form.rs",
+  item("under"),
+  item("Part"),
+  item("part"),
+  item("below"),
+  item("parts"),
+  item("is_plain"),
+)
 
 An expression is drawn as a chain (@chain): a line for what it starts from, and a line for
 each call after it. The chain is data before it is drawn, as the form is. A form has one for
 each of its fields that takes an expression, and each argument of a call has a form of its
-own, so a chain lies in a chain as deep as the expression goes. The methods are Polars' own
+own, so a chain lies in a chain as deep as the expression goes. The fields of a form are a
+list, as a card has a line for each, and what a call takes is a tree: a part is a field with
+its form, from which the parts right under it are reached. The methods are Polars' own
 (@builtins-methods) and the kernels of the plugins that loaded: their table is made anew
 whenever a worker tells what it knows, and is handed to what reads a chain and what draws one.
 
@@ -431,15 +441,13 @@ whenever a worker tells what it knows, and is handed to what reads a chain and w
 #snip(
   "../polaroid_gui/src/card/chain/value.rs",
   item("Tag"),
+  item("Shape"),
   item("kinded"),
-  item("ticks"),
-  item("view"),
-  item("flat"),
-  item("around"),
   item("single"),
   item("named"),
-  item("lines"),
-  item("laid"),
+  item("picks"),
+  item("shape"),
+  item("drawn"),
   item("block"),
 )
 
@@ -454,11 +462,13 @@ it lies on, and little room about what it holds (@iced). It is the field of a ca
 its look: what is typed is read, put and kept as there (@gui-number). Lines stand close, a call set in under what it is called on, and after each
 stands its cross.
 
-One function draws a value on a line and one lays it out, and each draws what a value holds
-by itself, so a list of objects of lists is drawn as deep as it goes. What is laid out is a
-block: a line, the lines under it one step in, and what closes them. A call laid out is such
-a block of its arguments, a list of its items, an object of its fields, and a variant of what
-it holds. Each thing a person does to a chain is one
+A value is drawn in two steps. Its shape says what it is, whatever its kind: what opens it,
+its parts, and what closes it. Then the shape is set on one line, a comma between its parts,
+or as a block: the line that opens it, its parts under it one step in, and what closes them.
+A shape draws its parts as values themselves, so a list of objects of lists is drawn as deep
+as it goes, and what a variant holds is of the shape of its tag: `pl.Struct([` opens on one
+line, and `])` closes it. A call laid out is such a block of its arguments, a list of its
+items, an object of its fields, and a variant of what it holds. Each thing a person does to a chain is one
 `Put`: of the whole expression where a call comes or goes, and of the one argument where a
 value is typed.
 
@@ -490,8 +500,8 @@ value is typed.
   one.* The grip lifts what the item holds, as the name of an argument lifts what that holds.
   An empty list is its brackets about its plus, on the line of its name.
   #example("gui/chain.rs", "a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_plus_that_adds_one")
-- *An object is its fields after their names, one step in under its own.* One that has no
-  name, as an item of a list has none, stands in round brackets.
+- *An object is its fields after their names, one step in under its own.* One that nothing
+  stands before, as an item of a tuple, stands in round brackets.
   #example("gui/chain.rs", "an_object_is_its_fields_after_their_names_one_step_in_under_its_own")
 - *What holds nothing and is no single value reads `None` before a plus that starts it:* a
   list, a tuple and an object, from the least they can hold (@form).
@@ -504,6 +514,9 @@ value is typed.
   tag `Literal` is the pick that reads `pl`, which offers the other ways to give a data type.
   A data type inside another is the file's word for it, `pl.List(Int64)`.
   #example("gui/chain.rs", "a_data_type_that_is_named_outright_reads_pl_and_its_name")
+- *What a variant holds opens on the line of its tag and closes under its parts:*
+  `pl.Struct([`, a field to a line, and `])`, as Python is written.
+  #example("gui/chain.rs", "what_a_variant_holds_opens_on_the_line_of_its_tag_and_closes_under_its_parts")
 - *A map is its entries after their keys, in braces, each before the cross that takes it
   out:* `"a": 1`, as Python writes a dict. A new key is written in the file: no card and no
   chain names one.

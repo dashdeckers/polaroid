@@ -10,7 +10,7 @@ use serde_json::Value;
 
 pub use self::line::on_line;
 use self::literal::{literal, plain};
-pub use self::literal::{literal_of, typed};
+pub use self::literal::{literal_of, tag, typed};
 use crate::links::links;
 
 /// Returns an expression on one line as Python writes it, names as `@name`, holes as `$name`.

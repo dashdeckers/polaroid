@@ -6,7 +6,7 @@ use polaroid_edit::{Edit, List};
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Chain, Editor, Form, Message};
 use polaroid_iced::theme::light;
-use polars::prelude::{DataType, EWMOptions, Expr, RankOptions, RoundMode, col, lit};
+use polars::prelude::{DataType, EWMOptions, Expr, Field, RankOptions, RoundMode, col, lit};
 use serde_json::{Value, json};
 
 use crate::carry::carried;
@@ -438,6 +438,25 @@ fn a_data_type_that_is_named_outright_reads_pl_and_its_name() -> Result {
         Ok(())
     })?;
     assert_eq!(dtype(&editor), json!({ "OfExpr": null }));
+    Ok(())
+}
+
+#[test]
+fn what_a_variant_holds_opens_on_the_line_of_its_tag_and_closes_under_its_parts() -> Result {
+    let fields = vec![Field::new(
+        "a".into(),
+        DataType::Int64,
+    )];
+    let mut editor = chained(col("n").cast(DataType::Struct(fields)))?;
+    turned(&mut editor, "…")?;
+    let (tag, open, name, close) = (
+        found(&editor, "Struct")?,
+        found(&editor, "[")?,
+        found(&editor, "name=")?,
+        found(&editor, "])")?,
+    );
+    assert_eq!(tag.center_y(), open.center_y());
+    assert!(open.y < name.y && name.y < close.y);
     Ok(())
 }
 

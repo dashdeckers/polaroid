@@ -4,7 +4,7 @@ use iced::widget::row;
 use iced::{Center, Element, Widget};
 use polaroid_chain::before;
 use polaroid_edit::Place;
-use polaroid_form::{Control, Field};
+use polaroid_form::Control;
 use polaroid_iced::theme::spacing;
 use polaroid_iced::{Sign, either, signed};
 use serde_json::Value;
@@ -13,7 +13,7 @@ use super::state::Message::Lay;
 use super::{code, listed, picks, value};
 use crate::card::Message;
 use crate::card::form::{Looks, under};
-use crate::{Call, Line};
+use crate::{Call, Line, Part};
 
 /// Returns the method of `call` on `line` of the expression `expr` at `place`, in the pick
 /// that puts another in its place, up to the bracket of its arguments.
@@ -59,19 +59,15 @@ pub fn on_line<'a>(
             .take(call.shown)
             .flat_map(|arg| {
                 let (place, looks) = (under(place, arg.at.as_str()), looks.within(&arg.name));
+                let whole = arg.form.part(0);
                 // a list is written as its items, as Python takes any number of arguments
-                let rows = match arg.form.fields[..] {
-                    [
-                        Field {
-                            control: Control::List(_),
-                            ..
-                        },
-                        ..,
-                    ] => arg.form.parts(0),
-                    _ => vec![0],
+                let parts = match whole.map(|whole| &whole.field.control) {
+                    Some(Control::List(_)) => whole.map_or_else(Vec::new, Part::parts),
+                    _ => Vec::from_iter(whole),
                 };
-                rows.into_iter()
-                    .map(move |row| value::view(&arg.form, row, &place, looks))
+                parts
+                    .into_iter()
+                    .map(move |part| value::drawn(None, part, &place, looks, false))
             })
             .collect(),
         (None, false) => vec![code(&call.written).boxed()],
@@ -165,14 +161,21 @@ pub fn view<'a>(
         let args = call
             .args
             .iter()
-            .map(|arg| {
+            .filter_map(|arg| {
                 let (place, looks) = (under(place, arg.at.as_str()), within.within(&arg.name));
-                value::named(format!("{}=", arg.name), &arg.form, 0, &place, looks)
+                let whole = arg.form.part(0)?;
+                Some(value::named(
+                    format!("{}=", arg.name),
+                    whole,
+                    &place,
+                    looks,
+                    true,
+                ))
             });
         value::block(
             ended(head(line, call, expr, place, within), true),
             args.collect(),
-            Some(")"),
+            ")",
         )
     };
     match laid(call, looks) {

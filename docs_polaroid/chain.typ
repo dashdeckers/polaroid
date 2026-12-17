@@ -53,6 +53,12 @@ reads it back.
   quotes only where it would read as one of those without them.
   #snip("../polaroid_chain/src/text/literal.rs", item("typed", body: false), item("literal_of", body: false))
   #example("chain/text.rs", "a_literal_is_typed_as_its_bare_value_and_what_is_typed_is_the_literal_polars_writes")
+- *The tag of a variant is written as Python has it:* `pl` and a dot before a data type that
+  is named outright, which the file tags `Literal`, and else the tag before round brackets.
+  The window draws a variant by it (@gui-chain), and the text of a named data type is made
+  of it.
+  #snip("../polaroid_chain/src/text/literal.rs", item("tag"))
+  #example("chain/text.rs", "the_tag_of_a_variant_is_written_as_python_has_it")
 - *A name is written with its sign, and a call of one with what it gives each hole:* `@name`
   for an expression or a value, `$name` for a hole, as the core writes a reference (@core).
   #example("chain/text.rs", "a_name_is_written_with_its_sign_and_a_call_of_one_with_what_it_gives_each_hole")

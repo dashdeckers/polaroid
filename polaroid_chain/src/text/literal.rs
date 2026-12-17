@@ -29,11 +29,24 @@ pub(super) fn plain(value: &Value) -> String {
         return named.to_string();
     }
     match (value, value["Literal"].as_str()) {
-        (Value::Object(tagged), Some(dtype)) if tagged.len() == 1 => format!("pl.{dtype}"),
+        (Value::Object(tagged), Some(dtype)) if tagged.len() == 1 => {
+            let (tag, open, close) = tag("Literal");
+            format!("{tag}{open}{dtype}{close}")
+        }
         (Value::Null, _) => "None".to_owned(),
         (Value::Bool(true), _) => "True".to_owned(),
         (Value::Bool(false), _) => "False".to_owned(),
         _ => value.to_string(),
+    }
+}
+
+/// Returns the tag of a variant as Python writes it, with what stands between it and what the
+/// variant holds, and after that: `pl.` before a data type that is named outright, which the
+/// file tags `Literal`, and else the tag before round brackets.
+pub fn tag(tag: &str) -> (&str, &'static str, &'static str) {
+    match tag {
+        "Literal" => ("pl", ".", ""),
+        tag => (tag, "(", ")"),
     }
 }
 

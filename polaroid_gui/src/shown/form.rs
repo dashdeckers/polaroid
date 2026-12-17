@@ -25,9 +25,89 @@ pub struct Form {
     pub lines: Vec<Listed>,
 }
 
+/// A field of a form with the form it is of: a place in the tree of what the form holds,
+/// which is walked from the whole to the parts right under each.
+#[derive(Clone, Copy, Debug)]
+pub struct Part<'a> {
+    pub form: &'a Form,
+    pub field: &'a Field,
+    row: usize,
+}
+
+impl<'a> Part<'a> {
+    /// Returns the parts that lie right under it.
+    pub fn parts(self) -> Vec<Part<'a>> {
+        self.form
+            .below(self.row)
+            .into_iter()
+            .filter_map(|row| self.form.part(row))
+            .collect()
+    }
+
+    /// Returns the key it lies under in what holds it; nothing for the whole.
+    pub fn key(self) -> String {
+        self.field
+            .at
+            .keys()
+            .last()
+            .unwrap_or_default()
+    }
+
+    /// Returns the control of what it holds.
+    pub fn holds(self) -> &'a Control {
+        self.field
+            .control
+            .held()
+    }
+
+    /// Returns its chain, where it holds an expression that is drawn as one.
+    pub fn chain(self) -> Option<&'a Chain> {
+        self.form
+            .chains
+            .get(&self.field.at)
+    }
+
+    /// Checks whether it is drawn on one line: a plain value, several of a few, what holds
+    /// no kind yet, a plain chain, or a list, a tuple or a variant that holds only such.
+    pub fn is_plain(self) -> bool {
+        let chain = self.chain();
+        match self.holds() {
+            Control::Text(_)
+            | Control::Number(_)
+            | Control::Flag
+            | Control::Choice(_)
+            | Control::Ticks(_)
+            | Control::Kind(..) => true,
+            // a name is plain, and the call of a kernel is as plain as its chain
+            Control::Name => chain.is_none_or(Chain::is_plain),
+            Control::Expression => chain.is_some_and(Chain::is_plain),
+            Control::List(_) | Control::Tuple | Control::Variant(_) => self
+                .parts()
+                .into_iter()
+                .all(Part::is_plain),
+            _ => false,
+        }
+    }
+}
+
 impl Form {
+    /// Returns the field of `row` as a part of what the form holds.
+    pub fn part(
+        &self,
+        row: usize,
+    ) -> Option<Part<'_>> {
+        let field = self
+            .fields
+            .get(row)?;
+        Some(Part {
+            form: self,
+            field,
+            row,
+        })
+    }
+
     /// Returns the rows of the fields that lie right under the one of `row`.
-    pub fn parts(
+    pub fn below(
         &self,
         row: usize,
     ) -> Vec<usize> {
@@ -50,37 +130,6 @@ impl Form {
             .map_while(|(part, field)| Some((part, under(field)?)))
             .filter_map(|(part, is_right_under)| is_right_under.then_some(part))
             .collect()
-    }
-
-    /// Checks whether the field of `row` is drawn on one line: a plain value, several of a
-    /// few, what holds no kind yet, a plain chain, or a list, a tuple or a variant that holds
-    /// only such.
-    pub fn is_plain(
-        &self,
-        row: usize,
-    ) -> bool {
-        let Some(field) = self.fields.get(row) else {
-            return false;
-        };
-        let chain = self
-            .chains
-            .get(&field.at);
-        match field.control.held() {
-            Control::Text(_)
-            | Control::Number(_)
-            | Control::Flag
-            | Control::Choice(_)
-            | Control::Ticks(_)
-            | Control::Kind(..) => true,
-            // a name is plain, and the call of a kernel is as plain as its chain
-            Control::Name => chain.is_none_or(Chain::is_plain),
-            Control::Expression => chain.is_some_and(Chain::is_plain),
-            Control::List(_) | Control::Tuple | Control::Variant(_) => self
-                .parts(row)
-                .into_iter()
-                .all(|part| self.is_plain(part)),
-            _ => false,
-        }
     }
 
     /// Returns the form of `value` under `schema`, whose references lead into `defs`.

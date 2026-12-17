@@ -1,7 +1,7 @@
 //! An expression on one line, as Python writes it.
 
 use polaroid_builtins::Methods;
-use polaroid_chain::{arguments, literal_of, on_line, text, typed};
+use polaroid_chain::{arguments, literal_of, on_line, tag, text, typed};
 use polaroid_core::Kernels;
 use polaroid_core::kernels::kernel;
 use polars::prelude::*;
@@ -161,6 +161,16 @@ fn a_literal_is_typed_as_its_bare_value_and_what_is_typed_is_the_literal_polars_
     assert_eq!(typed_as(lit("3"))?.as_deref(), Some(r#""3""#));
     assert_eq!(literal_of(r#""3""#), json!({ "Scalar": { "String": "3" } }));
     assert_eq!(typed(&json_of(col("a"))?), None);
+    Ok(())
+}
+
+#[test]
+fn the_tag_of_a_variant_is_written_as_python_has_it() -> Result {
+    assert_eq!(tag("Literal"), ("pl", ".", ""));
+    assert_eq!(tag("Quantile"), ("Quantile", "(", ")"));
+    // the text of a data type that is named outright is made of it
+    let cast = line(col("a").cast(DataType::Int64))?;
+    assert!(cast.contains("pl.Int64"), "{cast}");
     Ok(())
 }
 

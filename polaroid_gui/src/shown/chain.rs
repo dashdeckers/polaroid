@@ -6,7 +6,7 @@ use polaroid_core::Pointer;
 use polaroid_core::schema::expr_defs;
 use serde_json::Value;
 
-use super::Form;
+use super::{Form, Part};
 
 /// An expression as its view needs it: a line for what it starts from, and one for each call.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -160,6 +160,10 @@ impl Call {
                 .args
                 .iter()
                 .take(self.shown)
-                .all(|arg| arg.form.is_plain(0))
+                .all(|arg| {
+                    arg.form
+                        .part(0)
+                        .is_some_and(Part::is_plain)
+                })
     }
 }

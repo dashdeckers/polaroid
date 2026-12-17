@@ -6,7 +6,7 @@ use std::fmt;
 
 use iced::widget::{column, container, row, space};
 use iced::{Center, Element, Widget, padding};
-use polaroid_chain::literal_of;
+use polaroid_chain::{literal_of, tag};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Number, read};
 use polaroid_iced::theme::spacing;
@@ -29,10 +29,9 @@ use crate::card::form::{
     typed_as,
     under,
 };
-use crate::{Chain, Form};
+use crate::{Chain, Part};
 
-/// The tag of a variant as its pick offers it: `pl` for a data type that is named outright,
-/// as Python has one.
+/// The tag of a variant as its pick offers it: as Python writes it.
 #[derive(Clone, PartialEq)]
 struct Tag(String);
 
@@ -41,11 +40,18 @@ impl fmt::Display for Tag {
         &self,
         f: &mut fmt::Formatter<'_>,
     ) -> fmt::Result {
-        f.write_str(match self.0.as_str() {
-            "Literal" => "pl",
-            tag => tag,
-        })
+        f.write_str(tag(&self.0).0)
     }
+}
+
+/// What a value is drawn as: what opens it, its parts, and what closes it. The parts stand on
+/// the line of what opens them, a comma between them, or where it `is_block` each on a line
+/// of its own, one step in.
+struct Shape<'a> {
+    open: Option<Element<'a, Message>>,
+    parts: Vec<Element<'a, Message>>,
+    close: String,
+    is_block: bool,
 }
 
 /// Returns the field of the plain literal at `place`, which reads `typed` as Python writes it.
@@ -57,60 +63,14 @@ pub fn literal<'a>(
     typed(typed_in, under(place, "/Literal"), looks, literal_of)
 }
 
-/// Returns the cross that puts nothing at `place`, where `field` of `form` may hold nothing
-/// and holds something.
-fn cleared<'a>(
-    form: &Form,
-    field: &Field,
-    place: &Place,
-) -> Option<Element<'a, Message>> {
-    let (shown, _) = shown(form, field);
-    (field.may_be_null && !shown.is_null()).then(|| {
-        signed(Sign::Cross, false)
-            .on_press(Message::Edit(Edit::Put(place.clone(), Some(Value::Null))))
-            .boxed()
-    })
-}
-
-/// Returns the one value of the field of `row` of `form`, which lies at `root`, in its slot:
-/// a chain as its one line, and anything else as `single` has it.
-fn slotted<'a>(
-    form: &'a Form,
-    row: usize,
-    root: &Place,
-    looks: Looks<'a>,
+/// Returns a cross that puts `value` at `place`: nothing takes out what is there.
+fn cross<'a>(
+    place: Place,
+    value: Option<Value>,
 ) -> Element<'a, Message> {
-    let Some(field) = form.fields.get(row) else {
-        return code("").boxed();
-    };
-    let place = under(root, field.at.as_str());
-    let (shown, _) = shown(form, field);
-    let line = form
-        .chains
-        .get(&field.at)
-        .and_then(|chain| chain.lines.first());
-    let typed = line.and_then(|line| {
-        line.call
-            .as_ref()?
-            .typed
-            .as_ref()
-    });
-    let drawn = match (typed, line) {
-        // a literal is typed bare, as Python takes it for an expression
-        (Some(typed), _) => literal(typed, &place, looks.within(&field.at)),
-        (None, Some(line)) => link(line, shown, &place, looks.within(&field.at)),
-        (None, None) => single(form, field, place.clone(), looks),
-    };
-    // on its line a value has no name, so what is typed there says what it is for
-    let says = match (typed, line) {
-        (None, Some(_)) => None,
-        _ => field
-            .help
-            .as_deref(),
-    };
-    looks
-        .help
-        .of(slot(drawn, &place, kind(field.is_expr), looks), says)
+    signed(Sign::Cross, false)
+        .on_press(Message::Edit(Edit::Put(place, value)))
+        .boxed()
 }
 
 /// Returns the pick of the kind that `field`, which lies at `place`, holds, where it takes any
@@ -122,14 +82,13 @@ fn kinded<'a>(
     let Control::Kind(kinds, held) = &field.control else {
         return None;
     };
-    let label = |kind: &Choice| kind.label.clone();
     let held = held
         .as_ref()
         .and_then(|(nth, _)| kinds.get(*nth))
-        .map(label);
+        .map(|kind| kind.label.clone());
     let offered = kinds
         .iter()
-        .map(label)
+        .map(|kind| kind.label.clone())
         .collect();
     let place = place.clone();
     let on_pick = move |picked: String| {
@@ -142,130 +101,15 @@ fn kinded<'a>(
     Some(fitted_pick("None", held, offered, on_pick).boxed())
 }
 
-/// Returns a pick for each of the several values that `held` has of the few `choices`, in
-/// the list at `place`: what is picked is put in the place of what was held.
-fn ticks<'a>(
-    choices: &'a [Choice],
-    held: &Value,
-    place: &Place,
-) -> Vec<Element<'a, Message>> {
-    held.as_array()
-        .into_iter()
-        .flatten()
-        .enumerate()
-        .map(|(nth, item)| {
-            let at = under(place, &format!("/{nth}"));
-            let put = move |value: Value| Edit::Put(at.clone(), Some(value));
-            let (picked, offered, on_pick) = offered(choices, item, put);
-            fitted_pick("None", picked, offered, on_pick).boxed()
-        })
-        .collect()
-}
-
-/// Returns what stands before and after what a variant holds in the field of `part` of `form`:
-/// a dot after `pl`, nothing about a tuple, which has brackets of its own, and else brackets.
-fn around(
-    form: &Form,
-    part: usize,
-) -> (&'static str, &'static str) {
-    let Some(field) = form
-        .fields
-        .get(part)
-    else {
-        return ("", "");
-    };
-    let tag = field
-        .at
-        .keys()
-        .last();
-    match (tag.as_deref(), field.control.held()) {
-        (Some("Literal"), Control::Variant(_)) => (".", ""),
-        (_, Control::Tuple) => ("", ""),
-        _ => ("(", ")"),
-    }
-}
-
-/// Returns the field of `row` of `form`, which lies at `root`, on one line, as the line of a
-/// call has it: after the pick of its kind, where it takes any of several.
-pub fn view<'a>(
-    form: &'a Form,
-    row: usize,
-    root: &Place,
-    looks: Looks<'a>,
-) -> Element<'a, Message> {
-    let kind = form
-        .fields
-        .get(row)
-        .and_then(|field| kinded(field, &under(root, field.at.as_str())));
-    match kind {
-        Some(kind) => row![
-            kind,
-            flat(form, row, root, looks)
-        ]
-        .spacing(spacing::XS)
-        .align_y(Center)
-        .boxed(),
-        None => flat(form, row, root, looks),
-    }
-}
-
-/// Returns what the field of `row` of `form`, which lies at `root`, holds on one line: a list
-/// as its items in brackets, a variant as its tag before what it holds, and a single value
-/// before the cross that puts nothing where it may be left out.
-fn flat<'a>(
-    form: &'a Form,
-    row: usize,
-    root: &Place,
-    looks: Looks<'a>,
-) -> Element<'a, Message> {
-    let Some(field) = form.fields.get(row) else {
-        return code("").boxed();
-    };
-    let (shown, _) = shown(form, field);
-    let parts = form.parts(row);
-    let items = |open, close| {
-        let items = parts
-            .iter()
-            .map(|&part| view(form, part, root, looks));
-        row![
-            code(open),
-            listed(items),
-            code(close)
-        ]
-        .align_y(Center)
-        .boxed()
-    };
-    let single = || slotted(form, row, root, looks);
-    let drawn = match (field.control.held(), &parts[..]) {
-        (Control::List(_), _) if shown.is_array() => items("[", "]"),
-        (Control::Tuple, _) if shown.is_array() => items("(", ")"),
-        (Control::Variant(_), &[part]) => {
-            let (open, close) = around(form, part);
-            row![single(), items(open, close)]
-                .align_y(Center)
-                .boxed()
-        }
-        _ => single(),
-    };
-    let cross = cleared(form, field, &under(root, field.at.as_str())).filter(|_| {
-        !form
-            .chains
-            .contains_key(&field.at)
-    });
-    row![drawn, cross]
-        .align_y(Center)
-        .boxed()
-}
-
-/// Returns the single value of `field` of `form`, which lies at `place`, as code. What has no
-/// drawing as code is the card's control.
+/// Returns the single value of `part`, which lies at `place`, as code. What has no drawing as
+/// code is the card's control.
 fn single<'a>(
-    form: &'a Form,
-    field: &'a Field,
+    part: Part<'a>,
     place: Place,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let (shown, tone) = shown(form, field);
+    let field = part.field;
+    let (shown, tone) = shown(part.form, field);
     let put = {
         let place = place.clone();
         move |value: Value| Edit::Put(place.clone(), Some(value))
@@ -276,7 +120,7 @@ fn single<'a>(
         false => "value",
     };
     let typed = |shown: &str, tone| fitted(nothing, shown, tone);
-    match field.control.held() {
+    match part.holds() {
         Control::Text(_) => {
             let read = |text: &str| Some(json!(text));
             let (written, quote) = match shown.as_str() {
@@ -330,39 +174,63 @@ fn single<'a>(
             })
             .boxed()
         }
-        Control::Ticks(choices) => row![
-            code("["),
-            listed(ticks(choices, shown, &place)),
-            code("]")
-        ]
-        .align_y(Center)
-        .boxed(),
-        Control::List(_) | Control::Tuple | Control::Object if shown.is_null() => {
-            code("None").boxed()
-        }
-        Control::Map(_) | Control::Keyed(_) => code("{}").boxed(),
         // what holds no kind yet is the pick of its kind alone
         Control::Kind(..) => space().boxed(),
-        _ => control(form, field, place, looks, false),
+        _ => control(part.form, field, place, looks, false),
     }
 }
 
-/// Returns `content` as what lifts what the field of `row` of `form`, which lies at `root`,
-/// holds, where that is a slot that holds something.
-fn lifting<'a>(
-    content: Element<'a, Message>,
-    form: &'a Form,
-    row: usize,
+/// Returns the one value of `part`, which lies under `root`, in its slot: a chain as its one
+/// line, and anything else as `single` has it.
+fn slotted<'a>(
+    part: Part<'a>,
     root: &Place,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let Some(field) = form.fields.get(row) else {
-        return content;
+    let field = part.field;
+    let place = under(root, field.at.as_str());
+    let (shown, _) = shown(part.form, field);
+    let line = part
+        .chain()
+        .and_then(|chain| chain.lines.first());
+    let typed = line.and_then(|line| {
+        line.call
+            .as_ref()?
+            .typed
+            .as_ref()
+    });
+    let drawn = match (typed, line) {
+        // a literal is typed bare, as Python takes it for an expression
+        (Some(typed), _) => literal(typed, &place, looks.within(&field.at)),
+        (None, Some(line)) => link(line, shown, &place, looks.within(&field.at)),
+        (None, None) => single(part, place.clone(), looks),
     };
-    let held = form
+    // on its line a value has no name, so what is typed there says what it is for
+    let says = match (typed, line) {
+        (None, Some(_)) => None,
+        _ => field
+            .help
+            .as_deref(),
+    };
+    looks
+        .help
+        .of(slot(drawn, &place, kind(field.is_expr), looks), says)
+}
+
+/// Returns `content` as what lifts what `part`, which lies under `root`, holds, where that is
+/// a slot that holds something.
+fn lifting<'a>(
+    content: Element<'a, Message>,
+    part: Part<'a>,
+    root: &Place,
+    looks: Looks<'a>,
+) -> Element<'a, Message> {
+    let field = part.field;
+    let held = part
+        .form
         .args
         .pointer(field.at.as_str())
-        .filter(|held| !held.is_null() && is_slot(field.control.held()));
+        .filter(|held| !held.is_null() && is_slot(part.holds()));
     match held {
         Some(held) => {
             let (place, said) = (
@@ -375,300 +243,277 @@ fn lifting<'a>(
     }
 }
 
-/// Returns the field of `row` of `form`, which lies at `root`, laid out after its `name`, as
-/// an argument of a call and a field of an object are: the name says what the field is for,
-/// and lifts what it holds.
+/// Returns `part`, which lies under `root`, after its `name`, as an argument of a call, a
+/// field of an object and an entry of a map are: the name says what the part is for, and
+/// lifts what it holds.
 pub fn named<'a>(
     name: String,
-    form: &'a Form,
-    row: usize,
+    part: Part<'a>,
     root: &Place,
     looks: Looks<'a>,
+    is_laid: bool,
 ) -> Element<'a, Message> {
-    let says = form
-        .fields
-        .get(row)
-        .and_then(|field| {
-            field
-                .help
-                .as_deref()
-        });
+    let says = part
+        .field
+        .help
+        .as_deref();
     let name = looks
         .help
         .of(code(name), says);
-    let name = lifting(name, form, row, root, looks);
-    laid(Some(name), form, row, root, looks)
+    let name = lifting(name, part, root, looks);
+    drawn(Some(name), part, root, looks, is_laid)
 }
 
-/// Returns the cross that takes what the field of `row` of `form`, which lies at `root`,
-/// holds out of the list or the map it is in, where the file has it.
+/// Returns `item` before the cross that takes `part`, which lies under `root`, out of the
+/// list or the map it is in, where the file has it.
 fn taken<'a>(
-    form: &Form,
-    row: usize,
+    item: Element<'a, Message>,
+    part: Part<'a>,
     root: &Place,
-) -> Option<Element<'a, Message>> {
-    let field = form
-        .fields
-        .get(row)?;
-    form.args
-        .pointer(field.at.as_str())?;
-    let at = under(root, field.at.as_str());
-    let cross = signed(Sign::Cross, false).on_press(Message::Edit(Edit::Put(at, None)));
-    Some(cross.boxed())
+) -> Element<'a, Message> {
+    let at = part
+        .field
+        .at
+        .as_str();
+    let held = part
+        .form
+        .args
+        .pointer(at);
+    row![
+        item,
+        held.map(|_| cross(under(root, at), None))
+    ]
+    .spacing(spacing::XXS)
+    .boxed()
 }
 
-/// Returns the parts of the field of `row` of `form`, which lies at `root`, each laid out:
-/// the fields of an object after their names, and the entries of a map after their keys,
-/// each before what takes it out.
-fn lines<'a>(
-    form: &'a Form,
-    row: usize,
-    root: &Place,
-    looks: Looks<'a>,
+/// Returns a pick for each of the several values that `held` has of the few `choices`, in
+/// the list at `place`: what is picked is put in the place of what was held, and where the
+/// list `is_laid` the cross after a pick takes it out.
+fn picks<'a>(
+    choices: &'a [Choice],
+    held: &[Value],
+    place: &Place,
+    is_laid: bool,
 ) -> Vec<Element<'a, Message>> {
-    let holds = form
-        .fields
-        .get(row)
-        .map(|field| field.control.held());
-    let laid = |part: usize| {
-        let key = form
-            .fields
-            .get(part)
-            .and_then(|field| {
-                field
-                    .at
-                    .keys()
-                    .last()
-            })
-            .unwrap_or_default();
-        match holds {
-            Some(Control::Object) => named(format!("{key}="), form, part, root, looks),
-            // a key is in quotes before a colon, as Python writes a dict
-            Some(Control::Map(_) | Control::Keyed(_)) => row![
-                named(format!("\"{key}\":"), form, part, root, looks),
-                taken(form, part, root)
-            ]
-            .spacing(spacing::XXS)
-            .boxed(),
-            _ => laid(None, form, part, root, looks),
-        }
+    let pick = |(nth, value): (usize, &Value)| {
+        let at = under(place, &format!("/{nth}"));
+        let put = {
+            let at = at.clone();
+            move |value: Value| Edit::Put(at.clone(), Some(value))
+        };
+        let (picked, offered, on_pick) = offered(choices, value, put);
+        let pick = fitted_pick("None", picked, offered, on_pick);
+        row![
+            pick,
+            is_laid.then(|| cross(at, None))
+        ]
+        .spacing(spacing::XXS)
+        .align_y(Center)
+        .boxed()
     };
-    form.parts(row)
-        .into_iter()
-        .map(laid)
+    held.iter()
+        .enumerate()
+        .map(pick)
         .collect()
 }
 
-/// Returns the field of `row` of `form`, which lies at `root`, laid out after what stands
-/// `before` it: on that line where it is one line, and else one step in under it, an item of
-/// a list to a line after its grip, a field of an object after its name, what a variant holds
-/// after its tag, and a chain as its lines. A list ends in a plus that adds an item, and what
-/// holds nothing in one that starts it. An object that nothing stands before is in brackets,
-/// and a call that is alone on the line ends in the sign that lays it out.
-pub fn laid<'a>(
-    before: Option<Element<'a, Message>>,
-    form: &'a Form,
-    row: usize,
+/// Returns what `part`, which lies under `root`, is drawn as. A single value is its slot. A
+/// list, several of a few values, a tuple and a map stand between their brackets, an object
+/// is its fields after their names, in brackets where it `is_bare`, a variant is its tag
+/// before what it holds, and what holds nothing and is no single value reads `None`. Where
+/// it `is_laid`, what is more than a line is a block, a chain as its lines, and a list ends
+/// in a plus that adds an item, as what holds nothing ends in one that starts it.
+fn shape<'a>(
+    part: Part<'a>,
     root: &Place,
     looks: Looks<'a>,
-) -> Element<'a, Message> {
-    let Some(field) = form.fields.get(row) else {
-        return code("").boxed();
-    };
+    is_laid: bool,
+    is_bare: bool,
+) -> Shape<'a> {
+    let field = part.field;
     let place = under(root, field.at.as_str());
-    let (shown, _) = shown(form, field);
-    let parts = form.parts(row);
+    let (shown, _) = shown(part.form, field);
     let within = looks.within(&field.at);
-    let alone = form
-        .chains
-        .get(&field.at)
-        .and_then(Chain::alone);
+    let parts = part.parts();
     // a call that is alone stands on the line of its argument until it is laid out
-    let chain = form
-        .chains
-        .get(&field.at)
-        .filter(|chain| match alone {
-            Some(call) => call::laid(call, within) == Some(true),
-            None => !chain.is_plain(),
+    let chain = part
+        .chain()
+        .filter(|chain| match chain.alone() {
+            Some(call) => is_laid && call::laid(call, within) == Some(true),
+            None => is_laid && !chain.is_plain(),
         });
-    // the pick of its kind stands before what takes any of several
-    let before = match kinded(field, &place) {
-        Some(kind) => Some(
-            row![before, kind]
-                .spacing(spacing::XS)
-                .align_y(Center)
-                .boxed(),
-        ),
-        None => before,
-    };
-    let plus = |put: Value| {
-        plus()
-            .on_press(Message::Edit(Edit::Put(place.clone(), Some(put))))
-            .boxed()
-    };
+    let held = shown
+        .as_array()
+        .map_or(&[][..], Vec::as_slice);
+    let text = |written| Some(code(written).boxed());
+    // the list is put whole, so one that stands by its default is written with what is added
     let longer = |new: &Value| {
-        let mut items = shown
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
-        items.push(new.clone());
-        Value::Array(items)
-    };
-    let holds = |value: &Value| {
-        shown
-            .as_array()
-            .is_some_and(|held| held.contains(value))
-    };
-    // a plus adds what a list starts an item from, and of a few values the first not held
-    let new = match field.control.held() {
-        Control::List(new) => Some(new),
-        Control::Ticks(choices) => choices
+        let longer = held
             .iter()
-            .map(|choice| &choice.value)
-            .find(|value| !holds(value)),
-        _ => None,
+            .chain([new]);
+        Value::from_iter(longer.cloned())
     };
-    let more = new.map(|new| plus(longer(new)));
-    let (open, lines, close) = match (chain, field.control.held(), &parts[..]) {
+    let adds = |new: Value| {
+        let plus = plus().on_press(Message::Edit(Edit::Put(place.clone(), Some(new))));
+        is_laid.then(|| plus.boxed())
+    };
+    let (open, parts, close, is_block) = match (chain, part.holds(), &parts[..]) {
         (Some(chain), ..) => {
             let chain = super::chain(chain, shown, &place, within);
-            (None, vec![chain], None)
+            (None, vec![chain], String::new(), true)
         }
-        (None, Control::List(_), &[_, ..]) => {
-            let items = parts
+        (None, Control::List(_) | Control::Tuple | Control::Object, _) if shown.is_null() => {
+            let starts = adds(field.start.clone());
+            (text("None"), Vec::from_iter(starts), String::new(), false)
+        }
+        (None, Control::List(new), items) => {
+            let is_block = is_laid && !items.is_empty();
+            let items = items
+                .iter()
+                .map(|&item| match is_laid {
+                    true => {
+                        let grip = lifting(signed(Sign::Grip, false).boxed(), item, root, looks);
+                        taken(drawn(Some(grip), item, root, looks, true), item, root)
+                    }
+                    false => drawn(None, item, root, looks, false),
+                });
+            let items = items.chain(adds(longer(new)));
+            (text("["), items.collect(), "]".into(), is_block)
+        }
+        (None, Control::Ticks(choices), _) => {
+            let new = choices
+                .iter()
+                .map(|choice| &choice.value)
+                .find(|value| !held.contains(value));
+            let mut picks = picks(choices, held, &place, is_laid);
+            picks.extend(new.and_then(|new| adds(longer(new))));
+            (text("["), picks, "]".into(), is_laid && !held.is_empty())
+        }
+        (None, Control::Tuple, items) => {
+            let is_block = is_laid && !part.is_plain();
+            let items = items
+                .iter()
+                .map(|&item| drawn(None, item, root, looks, is_block));
+            (text("("), items.collect(), ")".into(), is_block)
+        }
+        (None, Control::Object, fields) => {
+            let is_block = is_laid && !fields.is_empty();
+            let (open, close) = match is_bare && is_block {
+                true => (text("("), ")"),
+                false => (None, ""),
+            };
+            let fields = fields
+                .iter()
+                .map(|&item| named(format!("{}=", item.key()), item, root, looks, is_laid));
+            (open, fields.collect(), close.into(), is_block)
+        }
+        (None, Control::Map(_) | Control::Keyed(_), entries) => {
+            // a key is in quotes before a colon, as Python writes a dict
+            let is_block = is_laid && !entries.is_empty();
+            let entries = entries
                 .iter()
                 .map(|&item| {
-                    let grip = lifting(signed(Sign::Grip, false).boxed(), form, item, root, looks);
-                    row![
-                        laid(Some(grip), form, item, root, looks),
-                        taken(form, item, root)
-                    ]
-                    .spacing(spacing::XXS)
-                    .boxed()
+                    let key = format!("\"{}\":", item.key());
+                    taken(named(key, item, root, looks, is_laid), item, root)
                 });
-            let lines = items
-                .chain(more)
-                .collect();
-            (Some(code("[").boxed()), lines, Some("]"))
+            (text("{"), entries.collect(), "}".into(), is_block)
         }
-        (None, Control::Ticks(choices), _) if shown != &json!([]) && !shown.is_null() => {
-            let items = ticks(choices, shown, &place)
-                .into_iter()
-                .enumerate()
-                .map(|(nth, pick)| {
-                    let at = under(&place, &format!("/{nth}"));
-                    let cross =
-                        signed(Sign::Cross, false).on_press(Message::Edit(Edit::Put(at, None)));
-                    row![pick, cross]
-                        .spacing(spacing::XXS)
-                        .align_y(Center)
-                        .boxed()
-                });
-            let lines = items
-                .chain(more)
-                .collect();
-            (Some(code("[").boxed()), lines, Some("]"))
+        (None, Control::Variant(_), &[held]) => {
+            let key = held.key();
+            let (_, open, close) = match held.holds() {
+                // a tuple has the brackets of its own
+                Control::Tuple => ("", "", ""),
+                _ => tag(&key),
+            };
+            let inner = shape(held, root, looks, is_laid && !part.is_plain(), false);
+            let open = row![
+                slotted(part, root, looks),
+                code(open),
+                inner.open
+            ]
+            .align_y(Center)
+            .boxed();
+            let close = format!("{}{close}", inner.close);
+            (Some(open), inner.parts, close, inner.is_block)
         }
-        (None, Control::Tuple, _) if !form.is_plain(row) => (
-            Some(code("(").boxed()),
-            lines(form, row, root, looks),
-            Some(")"),
+        _ => (
+            Some(slotted(part, root, looks)),
+            Vec::new(),
+            String::new(),
+            false,
         ),
-        (None, Control::Object, &[_, ..]) => {
-            let (open, close) = match before {
-                Some(_) => (None, None),
-                None => (Some(code("(").boxed()), Some(")")),
-            };
-            (open, lines(form, row, root, looks), close)
-        }
-        (None, Control::Map(_) | Control::Keyed(_), &[_, ..]) => (
-            Some(code("{").boxed()),
-            lines(form, row, root, looks),
-            Some("}"),
-        ),
-        (None, Control::Variant(_), &[part]) if !form.is_plain(row) => {
-            let tag = slotted(form, row, root, looks);
-            let (open, close) = around(form, part);
-            // a data type that is named outright is laid out after `pl.`, in its place
-            if close.is_empty() {
-                let before = row![
-                    before,
-                    row![tag, code(open)].align_y(Center)
-                ]
-                .spacing(spacing::XS)
-                .align_y(Center);
-                return laid(Some(before.boxed()), form, part, root, looks);
-            }
-            let holds = form
-                .fields
-                .get(part)
-                .is_some_and(|field| field.control.held() == &Control::Object);
-            let lines = match holds {
-                true => lines(form, part, root, looks),
-                false => vec![laid(
-                    None, form, part, root, looks,
-                )],
-            };
-            (
-                Some(
-                    row![tag, code(open)]
-                        .align_y(Center)
-                        .boxed(),
-                ),
-                lines,
-                Some(close),
-            )
-        }
-        _ => {
-            let value = match (field.control.held(), shown) {
-                // what holds nothing and is no single value is started by a plus
-                (Control::List(_) | Control::Tuple | Control::Object, Value::Null) => row![
-                    code("None"),
-                    plus(field.start.clone())
-                ]
-                .align_y(Center)
-                .boxed(),
-                (Control::List(_) | Control::Ticks(_), _) => row![
-                    code("["),
-                    more,
-                    code("]"),
-                    cleared(form, field, &place)
-                ]
-                .align_y(Center)
-                .boxed(),
-                _ => flat(form, row, root, looks),
-            };
-            let lay = alone.and_then(|call| call::sign(call, false, within));
-            return row![before, value, lay]
-                .spacing(spacing::XS)
-                .align_y(Center)
-                .boxed();
-        }
     };
-    block(
-        row![
-            before,
-            open,
-            cleared(form, field, &place)
-        ]
-        .spacing(spacing::XS)
-        .align_y(Center)
-        .boxed(),
-        lines,
+    // the pick of its kind stands before what takes any of several
+    let open = match (kinded(field, &place), open) {
+        (Some(kind), open) => Some(
+            row![kind, open]
+                .spacing(spacing::XS)
+                .align_y(Center)
+                .boxed(),
+        ),
+        (None, open) => open,
+    };
+    Shape {
+        open,
+        parts,
         close,
-    )
+        is_block,
+    }
 }
 
-/// Returns `head` over `lines` one step in, and under them what closes them.
+/// Returns `part`, which lies under `root`, as code after what stands `before` it: on that
+/// line, or where it `is_laid` and is more than a line, its parts one step in under it. What
+/// may hold nothing and holds something ends in the cross that puts nothing, and a call that
+/// is alone on the line in the sign that lays it out.
+pub fn drawn<'a>(
+    before: Option<Element<'a, Message>>,
+    part: Part<'a>,
+    root: &Place,
+    looks: Looks<'a>,
+    is_laid: bool,
+) -> Element<'a, Message> {
+    let field = part.field;
+    let place = under(root, field.at.as_str());
+    let shape = shape(part, root, looks, is_laid, before.is_none());
+    let (shown, _) = shown(part.form, field);
+    let chain = part.chain();
+    // the line of a chain has a cross of its own
+    let cleared = field.may_be_null && !shown.is_null() && (shape.is_block || chain.is_none());
+    let clear = cleared.then(|| cross(place, Some(Value::Null)));
+    if shape.is_block {
+        let head = row![before, shape.open, clear]
+            .spacing(spacing::XS)
+            .align_y(Center);
+        return block(head.boxed(), shape.parts, &shape.close);
+    }
+    let lay = chain
+        .and_then(Chain::alone)
+        .filter(|_| is_laid)
+        .and_then(|call| call::sign(call, false, looks.within(&field.at)));
+    let value = row![
+        shape.open,
+        listed(shape.parts),
+        code(shape.close),
+        clear
+    ]
+    .align_y(Center);
+    row![before, value, lay]
+        .spacing(spacing::XS)
+        .align_y(Center)
+        .boxed()
+}
+
+/// Returns `head` over `lines` one step in, and under them what closes them, if anything.
 pub fn block<'a>(
     head: Element<'a, Message>,
     lines: Vec<Element<'a, Message>>,
-    close: Option<&'a str>,
+    close: &str,
 ) -> Element<'a, Message> {
     column![
         head,
         container(column(lines).spacing(spacing::XXS)).padding(padding::left(spacing::M)),
-        close.map(code)
+        (!close.is_empty()).then(|| code(close.to_owned()))
     ]
     .spacing(spacing::XXS)
     .boxed()
