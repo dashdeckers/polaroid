@@ -15,7 +15,7 @@ mod tile;
 use iced::widget::text::{Ellipsis, Wrapping};
 use iced::widget::{Button, Text, container, row, stack, text};
 use iced::{Center, Element, Fill, FillPortion, Size, Widget, padding};
-use polaroid_core::{FrameId, Pointer};
+use polaroid_core::{FrameId, Name, Pointer};
 use polaroid_edit::Edit;
 use polaroid_iced::table::Asked;
 use polaroid_iced::theme::{self, font, size, spacing};
@@ -65,6 +65,9 @@ pub enum Message {
     Chain(chain::Message),
     /// This happened to what the cursor carries, which is the editor's as well.
     Carry(carry::Message),
+    /// The pill of this name was pressed twice, for the sidebar to lay its entry open: the
+    /// editor's to do.
+    Open(Name),
 }
 
 /// What a card has the editor do.
@@ -128,6 +131,7 @@ pub fn update(
         | Message::Chain(_)
         | Message::Fold(..)
         | Message::Carry(_)
+        | Message::Open(_)
         | Message::Raise
         | Message::Spread
         | Message::Gallery(_) => {}

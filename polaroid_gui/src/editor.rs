@@ -141,6 +141,10 @@ impl Editor {
             | Message::Sidebar(sidebar::Message::Form(_, card::Message::Chain(message))) => self
                 .chain
                 .update(message),
+            Message::Card(_, card::Message::Open(name))
+            | Message::Sidebar(sidebar::Message::Form(_, card::Message::Open(name))) => self
+                .sidebar
+                .open(name),
             Message::Tags(message)
             | Message::Sidebar(sidebar::Message::Tags(message))
             | Message::Card(_, card::Message::Tags(message)) => {

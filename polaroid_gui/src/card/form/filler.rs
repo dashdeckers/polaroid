@@ -6,12 +6,12 @@ use iced::{Center, Element, Widget};
 use polaroid_core::names::{Kind, Reference, holes_in, reference};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Number, any};
-use polaroid_iced::fitted;
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, size, spacing};
+use polaroid_iced::{fitted, told};
 use serde_json::Value;
 
-use super::{Looks, slot, token, typed_as};
+use super::{Looks, said, slot, token, typed_as};
 use crate::card::Message;
 use crate::card::chain::code;
 
@@ -55,19 +55,30 @@ pub fn tag<'a>(
     ))
 }
 
-/// Returns the name `named` that the slot at `place` holds: its pill, and after it a socket
-/// for each hole of the function it names, in the order they first stand in its body.
+/// Returns the name `named` that the slot at `place` holds: its pill, which says what it names
+/// while the cursor rests on it and tells of a double press, and after it a socket for each
+/// hole of the function it names, in the order they first stand in its body.
 pub fn named<'a>(
     named: Reference<'a>,
     place: &Place,
     kind: Kind,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let pill = token(named.to_string(), place, kind);
     let body = looks
         .document
         .expressions
         .get(named.name);
+    let value = looks
+        .document
+        .values
+        .get(named.name)
+        .and_then(|value| value.pointer(named.at));
+    let says = body
+        .or(value)
+        .map(|names| said(names, body.is_some(), looks));
+    let pill =
+        token(named.to_string(), place, kind).on_double_click(Message::Open(named.name.into()));
+    let pill = told(pill, says);
     let mut holes: Vec<&str> = Vec::new();
     for hole in body
         .into_iter()

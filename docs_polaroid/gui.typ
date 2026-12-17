@@ -888,7 +888,7 @@ a name, a value or a drag that is not done.
 
 === An entry <gui-entry>
 
-#snip("../polaroid_gui/src/sidebar/state.rs", item("update"))
+#snip("../polaroid_gui/src/sidebar/state.rs", item("open"), item("update"))
 
 #snip("../polaroid_gui/src/sidebar/entry.rs", item("view"), item("named"))
 
@@ -1045,6 +1045,13 @@ would take it, which changes nothing.
   #example("gui/token.rs", "a_pill_let_go_on_a_number_changes_nothing_and_on_the_canvas_lays_its_chip_and_stays")
 - *A name in a field is a pill of the name, and the cross of its line takes it out.*
   #example("gui/token.rs", "a_name_in_a_field_is_a_pill_of_the_name_and_the_cross_of_its_line_takes_it_out")
+- *A pill says what it names while the cursor rests on it, as Python writes it:* the
+  expression as code, and a value as JSON, as a chip says what it holds (@gui-chips).
+  #example("gui/token.rs", "a_pill_says_what_it_names_while_the_cursor_rests_on_it_as_python_writes_it")
+- *A double press on a pill lays its entry open in the sidebar, and shows the sidebar,* where
+  what it names is read whole and edited. What was searched for is emptied, so that the entry
+  is listed.
+  #example("gui/token.rs", "a_double_press_on_a_pill_lays_its_entry_open_in_the_sidebar_and_shows_the_sidebar")
 - *Where a chain starts from nothing, a name of the file is picked for it,* beside the pick of
   the functions (@gui-chain).
   #example("gui/token.rs", "where_a_chain_starts_from_nothing_a_name_of_the_file_is_picked_for_it")

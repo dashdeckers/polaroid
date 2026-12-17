@@ -1,10 +1,13 @@
 //! A name in a field: the pill it is shown as, the cross that takes it out, and the pick that
 //! puts one where a chain starts from nothing.
 
+use iced::{Event, Point, mouse};
+use polaroid_gui::sidebar::Message::Search;
 use serde_json::json;
 
 use crate::carry::{args, carried, file};
 use crate::chain::seen;
+use crate::entry::tell;
 use crate::iced_tests::kit::simulator;
 use crate::{BAR, Result, after, opened, press};
 
@@ -60,5 +63,35 @@ fn a_pill_let_go_on_a_number_changes_nothing_and_on_the_canvas_lays_its_chip_and
             .chips
             .contains_key("wide")
     );
+    Ok(())
+}
+
+#[test]
+fn a_pill_says_what_it_names_while_the_cursor_rests_on_it_as_python_writes_it() -> Result {
+    let (editor, _) = opened(file())?;
+    let wide = Point::from(seen(&editor, "@wide")?);
+    let mut simulator = simulator(editor.view());
+    assert!(
+        simulator
+            .find(r#"pl.col("n")"#)
+            .is_err()
+    );
+    simulator.point_at(wide);
+    simulator.simulate([Event::Mouse(
+        mouse::Event::CursorMoved { position: wide },
+    )]);
+    simulator.find(r#"pl.col("n")"#)?;
+    Ok(())
+}
+
+#[test]
+fn a_double_press_on_a_pill_lays_its_entry_open_in_the_sidebar_and_shows_the_sidebar() -> Result {
+    let (mut editor, _) = opened(file())?;
+    // the sidebar is hidden, and what was searched for would leave the entry out
+    tell(&mut editor, Search("most".to_owned()));
+    let wide = seen(&editor, "@wide")?;
+    assert!(seen(&editor, "used by kept").is_err());
+    press(&mut editor, &[wide, wide]);
+    seen(&editor, "used by kept")?;
     Ok(())
 }

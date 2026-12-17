@@ -107,6 +107,18 @@ impl State {
             .contains(name)
     }
 
+    /// Lays the entry `name` open where it is seen: the sidebar shown, and nothing searched
+    /// for that would leave the entry out.
+    pub fn open(
+        &mut self,
+        name: Name,
+    ) {
+        self.is_shown = true;
+        self.query.clear();
+        self.open
+            .insert(name);
+    }
+
     /// Takes in what happened in the sidebar of `document`: returns the edit it makes, if any.
     pub fn update(
         &mut self,

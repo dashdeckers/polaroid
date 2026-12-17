@@ -369,7 +369,7 @@ fn lifting<'a>(
                 under(root, field.at.as_str()),
                 said(held, field.is_expr, looks),
             );
-            handle(content, &place, kind(field.is_expr), said)
+            handle(content, &place, kind(field.is_expr), said).boxed()
         }
         None => content,
     }

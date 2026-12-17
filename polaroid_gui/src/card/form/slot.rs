@@ -1,6 +1,6 @@
 //! A slot of a form: a place that takes what the cursor carries, and what lifts what it holds.
 
-use iced::widget::{container, mouse_area, space, stack};
+use iced::widget::{MouseArea, container, mouse_area, space, stack};
 use iced::{Element, Fill, Widget, mouse};
 use polaroid_core::names::{Kind, reference};
 use polaroid_edit::{Carried, Onto, Place, Root, Slot, dropped};
@@ -115,7 +115,7 @@ pub fn handle<'a>(
     place: &Place,
     kind: Kind,
     text: String,
-) -> Element<'a, Message> {
+) -> MouseArea<'a, Message> {
     let lifted = Lifted {
         carried: Carried::Held(place.clone(), kind),
         text,
@@ -124,7 +124,6 @@ pub fn handle<'a>(
     mouse_area(content)
         .on_press(Message::Carry(carry::Message::Pressed(lifted)))
         .interaction(mouse::Interaction::Grab)
-        .boxed()
 }
 
 /// Returns the name `text` that the slot at `place` holds, as a pill that is lifted out of it.
@@ -132,7 +131,7 @@ pub fn token<'a>(
     text: String,
     place: &Place,
     kind: Kind,
-) -> Element<'a, Message> {
+) -> MouseArea<'a, Message> {
     let pill = container(code(text.clone()))
         .padding([0.0, spacing::S])
         .style(theme::container::raised(radius::FULL));

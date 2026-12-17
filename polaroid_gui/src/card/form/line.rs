@@ -134,7 +134,9 @@ pub(super) fn line<'a>(
         false => label,
     };
     let label = match held.filter(|_| is_slot) {
-        Some(held) => slot::handle(label, &place, takes, slot::said(held, field.is_expr, looks)),
+        Some(held) => {
+            slot::handle(label, &place, takes, slot::said(held, field.is_expr, looks)).boxed()
+        }
         None => label,
     };
     let label = arrowed(label, fold.is_folded, &turn);

@@ -8,7 +8,7 @@ use crate::theme::{self, extent, size, spacing};
 /// Returns `content`, which says `says` over itself while the cursor rests on it, if anything.
 pub fn told<'a, Message: 'a>(
     content: impl Widget<Message> + 'a,
-    says: Option<&'a str>,
+    says: Option<impl text::IntoFragment<'a>>,
 ) -> Element<'a, Message> {
     said(content, says, tooltip::Position::Top)
 }
@@ -35,7 +35,7 @@ impl Help {
 /// Returns `content`, which says `says` on this side of itself while the cursor rests on it.
 fn said<'a, Message: 'a>(
     content: impl Widget<Message> + 'a,
-    says: Option<&'a str>,
+    says: Option<impl text::IntoFragment<'a>>,
     side: tooltip::Position,
 ) -> Element<'a, Message> {
     let Some(says) = says else {
