@@ -424,8 +424,11 @@ whenever a worker tells what it knows, and is handed to what reads a chain and w
 #snip("../polaroid_gui/src/card/chain/call.rs", item("view"))
 #snip(
   "../polaroid_gui/src/card/chain/value.rs",
+  item("Tag"),
   item("view"),
+  item("around"),
   item("single"),
+  item("named"),
   item("laid"),
   item("block"),
 )
@@ -435,21 +438,22 @@ dot and the namespace, the method in a pick that is outlined only under the curs
 arguments in brackets, a comma between them. A value that is no expression is code as well: a
 text in quotes, a number bare, a flag as `True` or `False`, a choice as the word the file has
 for it, a list in square brackets, a tuple in round ones, an object as its fields after
-their names, and `None` where nothing is held. A field of code has no well, so it shows what
+their names, a variant as its tag before what it holds, and `None` where nothing is held. A field of code has no well, so it shows what
 it lies on, and little room about what it holds (@iced). It is the field of a card in all but
-its look: what is typed is read, put and kept as there (@gui-number). A data type is the
-card's control. Lines stand close, a call set in under what it is called on, and after each
+its look: what is typed is read, put and kept as there (@gui-number). Lines stand close, a call set in under what it is called on, and after each
 stands its cross.
 
 One function draws a value on a line and one lays it out, and each draws what a value holds
 by itself, so a list of objects of lists is drawn as deep as it goes. What is laid out is a
 block: a line, the lines under it one step in, and what closes them. A call laid out is such
-a block of its arguments, a list of its items, and an object of its fields. Each thing a person does to a chain is one
+a block of its arguments, a list of its items, an object of its fields, and a variant of what
+it holds. Each thing a person does to a chain is one
 `Put`: of the whole expression where a call comes or goes, and of the one argument where a
 value is typed.
 
 - *A call is on one line while each argument it shows is drawn there:* a text, a number, a
-  flag, a choice, a call that is one such line itself, or a list or a tuple of these. A
+  flag, a choice, a call that is one such line itself, or a list, a tuple or a variant of
+  these. A
   literal is typed bare, as Python takes a value where it wants an expression. A call that
   shows an argument which is more than that starts laid out: each argument on a line of its
   own after its name, and what is more than a line one step in under it.
@@ -481,6 +485,14 @@ value is typed.
 - *What holds nothing and is no single value reads `None` before a plus that starts it:* a
   list, a tuple and an object, from the least they can hold (@form).
   #example("gui/chain.rs", "what_holds_nothing_and_is_no_single_value_reads_none_before_a_plus_that_starts_it")
+- *A variant is the pick of its tag before what it holds in brackets:* `Forward(None)` on a
+  line, and laid out the fields of what it holds one step in under its tag. A tuple it holds
+  has the brackets of its own.
+  #example("gui/chain.rs", "a_variant_is_the_pick_of_its_tag_before_what_it_holds_in_brackets")
+- *A data type that is named outright reads `pl.` and its name,* as Python has it: the file's
+  tag `Literal` is the pick that reads `pl`, which offers the other ways to give a data type.
+  A data type inside another is the file's word for it, `pl.List(Int64)`.
+  #example("gui/chain.rs", "a_data_type_that_is_named_outright_reads_pl_and_its_name")
 - *The cross of a line takes its call out and leaves what it was called on.*
   #example("gui/chain.rs", "the_cross_of_a_line_takes_its_call_out_and_leaves_what_it_was_called_on")
 

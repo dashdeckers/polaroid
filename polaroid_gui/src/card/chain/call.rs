@@ -55,7 +55,7 @@ pub fn view<'a>(
             .iter()
             .map(|arg| {
                 let (place, looks) = (under(place, arg.at.as_str()), looks.within(&arg.name));
-                value::laid(Some(&arg.name), &arg.form, 0, &place, looks)
+                value::named(&arg.name, &arg.form, 0, &place, looks)
             });
         return value::block(head.boxed(), args.collect(), Some(")"));
     }

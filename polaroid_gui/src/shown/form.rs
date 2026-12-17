@@ -53,7 +53,7 @@ impl Form {
     }
 
     /// Checks whether the field of `row` is drawn on one line: a plain value, a plain chain,
-    /// or a list of such.
+    /// or a list, a tuple or a variant that holds only such.
     pub fn is_plain(
         &self,
         row: usize,
@@ -69,7 +69,7 @@ impl Form {
             // a name is plain, and the call of a kernel is as plain as its chain
             Control::Name => chain.is_none_or(Chain::is_plain),
             Control::Expression => chain.is_some_and(Chain::is_plain),
-            Control::List(_) | Control::Tuple => self
+            Control::List(_) | Control::Tuple | Control::Variant(_) => self
                 .parts(row)
                 .into_iter()
                 .all(|part| self.is_plain(part)),

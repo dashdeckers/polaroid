@@ -6,7 +6,7 @@ use polaroid_edit::{Edit, List};
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Chain, Editor, Form, Message};
 use polaroid_iced::theme::light;
-use polars::prelude::{EWMOptions, Expr, RankOptions, RoundMode, col, lit};
+use polars::prelude::{DataType, EWMOptions, Expr, RankOptions, RoundMode, col, lit};
 use serde_json::{Value, json};
 
 use crate::carry::carried;
@@ -379,6 +379,59 @@ fn what_holds_nothing_and_is_no_single_value_reads_none_before_a_plus_that_start
     // what is started has its parts one step in under its name
     let part = found(&editor, "descending=")?;
     assert!(name.x < part.x && name.y < part.y);
+    Ok(())
+}
+
+#[test]
+fn a_variant_is_the_pick_of_its_tag_before_what_it_holds_in_brackets() -> Result {
+    let methods = Methods::default();
+    let rolling = methods
+        .find("", "rolling_quantile", true)
+        .ok_or("Polars has the method")?;
+    let called = polaroid_chain::called(&written(col("n"))?, &"".into(), rolling);
+    let mut editor = chained(serde_json::from_value(called)?)?;
+    let dots = seen(&editor, "…")?;
+    press(&mut editor, &[dots]);
+    let (name, tag, field) = (
+        found(&editor, "fn_params=")?,
+        found(&editor, "Quantile")?,
+        found(&editor, "prob=")?,
+    );
+    assert!(name.center_y() == tag.center_y() && name.x < field.x && name.y < field.y);
+    after(&mut editor, |simulator| {
+        simulator.click("Quantile")?;
+        simulator.click("Skew")?;
+        Ok(())
+    })?;
+    let params = &held(&editor)["Function"]["function"]["RollingExpr"]["options"]["fn_params"];
+    assert_eq!(params, &json!({ "Skew": { "bias": false } }));
+    seen(&editor, "bias=")?;
+    Ok(())
+}
+
+#[test]
+fn a_data_type_that_is_named_outright_reads_pl_and_its_name() -> Result {
+    let mut editor = chained(col("n").cast(DataType::Int64))?;
+    let dtype = |editor: &Editor| held(editor)["Cast"]["dtype"].clone();
+    let (call, pl, name) = (
+        found(&editor, "cast")?,
+        found(&editor, "pl")?,
+        found(&editor, "Int64")?,
+    );
+    assert!(call.center_y() == name.center_y() && pl.x < name.x);
+    after(&mut editor, |simulator| {
+        simulator.click("Int64")?;
+        simulator.click("Float64")?;
+        Ok(())
+    })?;
+    assert_eq!(dtype(&editor), json!({ "Literal": "Float64" }));
+    // the pick that reads `pl` offers the other ways to give a data type
+    after(&mut editor, |simulator| {
+        simulator.click("pl")?;
+        simulator.click("OfExpr")?;
+        Ok(())
+    })?;
+    assert_eq!(dtype(&editor), json!({ "OfExpr": null }));
     Ok(())
 }
 
