@@ -431,10 +431,14 @@ whenever a worker tells what it knows, and is handed to what reads a chain and w
 #snip(
   "../polaroid_gui/src/card/chain/value.rs",
   item("Tag"),
+  item("kinded"),
+  item("ticks"),
   item("view"),
+  item("flat"),
   item("around"),
   item("single"),
   item("named"),
+  item("lines"),
   item("laid"),
   item("block"),
 )
@@ -444,7 +448,8 @@ dot and the namespace, the method in a pick that is outlined only under the curs
 arguments in brackets, a comma between them. A value that is no expression is code as well: a
 text in quotes, a number bare, a flag as `True` or `False`, a choice as the word the file has
 for it, a list in square brackets, a tuple in round ones, an object as its fields after
-their names, a variant as its tag before what it holds, and `None` where nothing is held. A field of code has no well, so it shows what
+their names, a map as its entries after their keys, a variant as its tag before what it
+holds, and `None` where nothing is held. A field of code has no well, so it shows what
 it lies on, and little room about what it holds (@iced). It is the field of a card in all but
 its look: what is typed is read, put and kept as there (@gui-number). Lines stand close, a call set in under what it is called on, and after each
 stands its cross.
@@ -499,6 +504,19 @@ value is typed.
   tag `Literal` is the pick that reads `pl`, which offers the other ways to give a data type.
   A data type inside another is the file's word for it, `pl.List(Int64)`.
   #example("gui/chain.rs", "a_data_type_that_is_named_outright_reads_pl_and_its_name")
+- *A map is its entries after their keys, in braces, each before the cross that takes it
+  out:* `"a": 1`, as Python writes a dict. A new key is written in the file: no card and no
+  chain names one.
+  #example("gui/kernel.rs", "a_map_is_its_entries_after_their_keys_in_braces_each_before_the_cross_that_takes_it_out")
+- *Several of a few values are a pick to a line, over a plus that adds the first not held,*
+  each pick before the cross that takes it out. On the line of a call they are the picks in
+  square brackets.
+  #example("gui/kernel.rs", "several_of_a_few_values_are_a_pick_to_a_line_over_a_plus_that_adds_the_first_not_held")
+- *What takes any of several kinds is the pick of its kind before what it holds,* and a kind
+  that is picked puts what it starts from (@form). Until it holds one, the pick reads `None`.
+  A pair of numbers, a grid and what the walk does not understand are typed as JSON, as on
+  a card (@gui-form).
+  #example("gui/kernel.rs", "what_takes_any_of_several_kinds_is_the_pick_of_its_kind_before_what_it_holds")
 - *The cross of a line takes its call out and leaves what it was called on.*
   #example("gui/chain.rs", "the_cross_of_a_line_takes_its_call_out_and_leaves_what_it_was_called_on")
 

@@ -167,7 +167,7 @@ pub fn view<'a>(
             .iter()
             .map(|arg| {
                 let (place, looks) = (under(place, arg.at.as_str()), within.within(&arg.name));
-                value::named(&arg.name, &arg.form, 0, &place, looks)
+                value::named(format!("{}=", arg.name), &arg.form, 0, &place, looks)
             });
         value::block(
             ended(head(line, call, expr, place, within), true),
