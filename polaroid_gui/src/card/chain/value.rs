@@ -373,8 +373,10 @@ fn shape<'a>(
                 .iter()
                 .map(|&item| match is_laid {
                     true => {
-                        let grip = lifting(signed(Sign::Grip, false).boxed(), item, root, looks);
-                        taken(drawn(Some(grip), item, root, looks, true), item, root)
+                        let grip = signed(Sign::Grip, false).boxed();
+                        // an item that is no slot is not lifted, so it has no grip
+                        let grip = is_slot(item.holds()).then(|| lifting(grip, item, root, looks));
+                        taken(drawn(grip, item, root, looks, true), item, root)
                     }
                     false => drawn(None, item, root, looks, false),
                 });

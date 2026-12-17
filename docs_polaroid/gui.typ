@@ -500,8 +500,11 @@ value is typed.
   one.* The grip lifts what the item holds, as the name of an argument lifts what that holds.
   An empty list is its brackets about its plus, on the line of its name.
   #example("gui/chain.rs", "a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_plus_that_adds_one")
+- *An item that is no single value has no grip, and stands in its brackets.* An object, a
+  list and a tuple are not lifted whole, so nothing stands before one that is an item.
+  #example("gui/chain.rs", "an_item_that_is_no_single_value_has_no_grip_and_stands_in_its_brackets")
 - *An object is its fields after their names, one step in under its own.* One that nothing
-  stands before, as an item of a tuple, stands in round brackets.
+  stands before, as an item of a list or a tuple, stands in round brackets.
   #example("gui/chain.rs", "an_object_is_its_fields_after_their_names_one_step_in_under_its_own")
 - *What holds nothing and is no single value reads `None` before a plus that starts it:* a
   list, a tuple and an object, from the least they can hold (@form).

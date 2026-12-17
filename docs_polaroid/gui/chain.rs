@@ -1,6 +1,7 @@
 //! The chain of an expression: its lines, a call put on, replaced and taken out, its arguments.
 
 use iced::Rectangle;
+use iced_test::selector::Candidate;
 use polaroid_builtins::Methods;
 use polaroid_edit::{Edit, List};
 use polaroid_gui::sidebar::Message::Toggle;
@@ -347,6 +348,28 @@ fn a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_pl
         &[((open.x + close.x + close.width) / 2.0, open.center_y())],
     );
     assert_eq!(breaks(&editor), json!([0.0]));
+    Ok(())
+}
+
+#[test]
+fn an_item_that_is_no_single_value_has_no_grip_and_stands_in_its_brackets() -> Result {
+    let fields = vec![Field::new(
+        "a".into(),
+        DataType::Int64,
+    )];
+    let mut editor = chained(col("n").cast(DataType::Struct(fields)))?;
+    turned(&mut editor, "…")?;
+    let (list, name) = (found(&editor, "[")?, found(&editor, "name=")?);
+    // the bracket of the item has a line of its own, between that of its list and its fields
+    let own = |candidate: Candidate<'_>| match candidate {
+        Candidate::Text {
+            content: "(",
+            bounds,
+            ..
+        } => (list.y < bounds.y && bounds.y < name.y && bounds.x < name.x).then_some(bounds),
+        _ => None,
+    };
+    simulator(editor.view()).find(own)?;
     Ok(())
 }
 
