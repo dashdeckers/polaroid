@@ -1,7 +1,7 @@
 //! An expression on one line, as Python writes it.
 
 use polaroid_builtins::Methods;
-use polaroid_chain::{arguments, literal_of, on_line, tag, text, typed};
+use polaroid_chain::{arguments, is_bare, literal_of, on_line, tag, text, typed};
 use polaroid_core::Kernels;
 use polaroid_core::kernels::kernel;
 use polars::prelude::*;
@@ -196,6 +196,7 @@ fn a_literal_is_typed_as_its_bare_value_and_what_is_typed_is_the_literal_polars_
     // a text that would read as something else is typed in quotes, which are no part of it
     assert_eq!(typed_as(lit("3"))?.as_deref(), Some(r#""3""#));
     assert_eq!(literal_of(r#""3""#), json!({ "Scalar": { "String": "3" } }));
+    assert!(is_bare("hi") && !is_bare("3") && !is_bare("True") && !is_bare(r#""hi""#));
     assert_eq!(typed(&json_of(col("a"))?), None);
     Ok(())
 }

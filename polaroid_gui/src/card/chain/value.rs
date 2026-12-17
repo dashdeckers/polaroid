@@ -6,7 +6,7 @@ use std::fmt;
 
 use iced::widget::{column, container, row, space};
 use iced::{Center, Element, Widget, padding};
-use polaroid_chain::{literal_of, tag};
+use polaroid_chain::{is_bare, literal_of, tag};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Number, read};
@@ -68,7 +68,7 @@ pub fn literal<'a>(
         _ => typed_in,
     };
     // what reads as the very text it shows is a text with no quotes of its own
-    let quote = match literal_of(shown)["Scalar"]["String"] == *shown {
+    let quote = match is_bare(shown) {
         true => "\"",
         false => "",
     };

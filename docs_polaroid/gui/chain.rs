@@ -171,6 +171,33 @@ fn where_nothing_stands_a_chain_is_one_line_that_is_no_call() {
 }
 
 #[test]
+fn a_literal_typed_where_a_chain_starts_is_put_as_python_writes_it() -> Result {
+    let literals = [
+        ("1.5", json!({ "Dyn": { "Float": 1.5 } })),
+        (r#""fan""#, json!({ "Scalar": { "String": "fan" } })),
+    ];
+    for (typed, literal) in literals {
+        let mut named = named();
+        named["expressions"] = json!({ "big": null });
+        let (mut editor, _) = Editor::open(document(named)?, None, Vec::new());
+        tell(&mut editor, Toggle("big".into()));
+        after(&mut editor, |simulator| {
+            simulator.click("pl.…")?;
+            simulator.typewrite(typed);
+            simulator.tap_key(Named::Enter);
+            Ok(())
+        })?;
+        assert_eq!(
+            editor
+                .document()
+                .expressions["big"],
+            json!({ "Literal": literal })
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn a_call_is_on_one_line_while_each_argument_it_shows_is_drawn_there() -> Result {
     let methods = Methods::default();
     let plain = Chain::new(&methods, &written(col("n").gt(lit(3)))?);

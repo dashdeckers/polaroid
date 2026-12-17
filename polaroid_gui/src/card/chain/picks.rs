@@ -6,7 +6,7 @@ use polaroid_chain::{called, replaced};
 use polaroid_core::Pointer;
 use polaroid_core::names::Kind;
 use polaroid_edit::{Edit, Place};
-use polaroid_iced::typed_pick;
+use polaroid_iced::{Narrow, typed_pick};
 use serde_json::{Value, json};
 
 use super::state::Chains;
@@ -21,13 +21,13 @@ pub fn methods<'a>(
     is_called: bool,
     looks: Looks<'a>,
     on_pick: impl Fn(&Method) -> Message + 'a,
-) -> Element<'a, Message> {
+) -> Narrow<'a, Method, Message> {
     let Chains { offers, .. } = looks.chain;
     let offered = match is_called {
         true => &offers.methods,
         false => &offers.functions,
     };
-    typed_pick(placeholder, held, offered, move |picked| on_pick(&picked)).boxed()
+    typed_pick(placeholder, held, offered, move |picked| on_pick(&picked))
 }
 
 /// Returns a pick of the names of the file, which puts the one picked at `place`.
@@ -80,6 +80,7 @@ pub fn other<'a>(
         let replaced = replaced(table, expr, &at, picked);
         Message::Edit(Edit::Put(place.clone(), Some(replaced)))
     })
+    .boxed()
 }
 
 /// Returns what calls a method on the expression `expr` at `place`: a plus that is typed in to

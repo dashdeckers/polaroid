@@ -51,10 +51,14 @@ where
         held: held.unwrap_or_default(),
         offered: offered.into(),
         on_pick: Box::new(on_pick),
+        reads: Box::new(|_| None),
         menu: Box::new(menu::default),
         status: None,
     }
 }
+
+/// What is told of what is typed where that is something of its own, and no word to pick by.
+type Reads<'a, Message> = Box<dyn Fn(&str) -> Option<Message> + 'a>;
 
 /// A pick of code: what it shows and holds, what it offers, and what a pick of it tells.
 pub struct Narrow<'a, T: Clone, Message> {
@@ -64,6 +68,7 @@ pub struct Narrow<'a, T: Clone, Message> {
     held: String,
     offered: Cow<'a, [T]>,
     on_pick: Box<dyn Fn(T) -> Message + 'a>,
+    reads: Reads<'a, Message>,
     menu: menu::StyleFn<'a, Theme>,
     /// How it was drawn last: a frame is asked for when that is no longer so.
     status: Option<Status>,
@@ -114,6 +119,18 @@ pub fn nearest<T: ToString + Clone>(
     near.into_iter()
         .map(|(_, offered)| offered.clone())
         .collect()
+}
+
+impl<'a, T: Clone, Message> Narrow<'a, T, Message> {
+    /// Asks `reads` of what is typed whether it is something of its own, as a number is where
+    /// names are picked: Enter tells what it reads as, and the pick offers nothing meanwhile.
+    pub fn reads(
+        mut self,
+        reads: impl Fn(&str) -> Option<Message> + 'a,
+    ) -> Self {
+        self.reads = Box::new(reads);
+        self
+    }
 }
 
 impl<T: Clone, Message> widget::Meta for Narrow<'_, T, Message> {}
@@ -247,7 +264,11 @@ where
                 .overwrite(text);
         }
         if edit.is_some() || was_focused != is_focused {
-            state.near = nearest(&self.offered, &state.input.value());
+            let typed = state.input.value();
+            state.near = match (self.reads)(&typed) {
+                Some(_) => Vec::new(),
+                None => nearest(&self.offered, &typed),
+            };
             state.marked = Some(0);
             shell.invalidate_layout();
             shell.request_redraw();
@@ -268,13 +289,15 @@ where
             match key {
                 Named::ArrowUp => state.marked = Some((marked + lines - 1) % lines),
                 Named::ArrowDown => state.marked = Some((marked + 1) % lines),
-                // Enter and Tab take the one that is marked
+                // Enter and Tab take what is typed as what it reads as, or the one that is marked
                 _ => {
-                    if let Some(picked) = state
+                    let read = (self.reads)(&state.input.value());
+                    let picked = state
                         .near
                         .get(marked)
-                    {
-                        shell.publish((self.on_pick)(picked.clone()));
+                        .map(|picked| (self.on_pick)(picked.clone()));
+                    if let Some(told) = read.or(picked) {
+                        shell.publish(told);
                         state
                             .input
                             .unfocus();

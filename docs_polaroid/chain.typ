@@ -59,7 +59,7 @@ reads it back.
 - *A literal is typed as its bare value, and what is typed is the literal Polars writes:* a
   number, `True`, `False` and `None` are themselves, and all else is a text, which is in
   quotes only where it would read as one of those without them.
-  #snip("../polaroid_chain/src/text/literal.rs", item("typed", body: false), item("literal_of", body: false))
+  #snip("../polaroid_chain/src/text/literal.rs", item("typed", body: false), item("is_bare"), item("literal_of", body: false))
   #example("chain/text.rs", "a_literal_is_typed_as_its_bare_value_and_what_is_typed_is_the_literal_polars_writes")
 - *The tag of a variant is written as Python has it:* `pl` and a dot before a data type that
   is named outright, which the file tags `Literal`, and else the tag before round brackets.

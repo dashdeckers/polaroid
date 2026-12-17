@@ -352,6 +352,28 @@ fn a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_enter_and_tab_ta
 }
 
 #[test]
+fn what_is_typed_and_reads_as_something_of_its_own_is_told_at_enter_and_nothing_is_offered_meanwhile()
+-> Result {
+    let pick = typed_pick("+", None, &OFFERED[..], Message::Picked)
+        .reads(|typed| (typed == "3").then_some(Message::Picked("three")));
+    let mut simulator = simulator(row![pick]);
+    simulator.click("+")?;
+    simulator.find("alias")?;
+    simulator.typewrite("3");
+    assert!(
+        simulator
+            .find("alias")
+            .is_err()
+    );
+    simulator.tap_key(Named::Enter);
+    let told: Vec<Message> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Message::Picked("three")]);
+    Ok(())
+}
+
+#[test]
 fn what_is_offered_is_the_nearer_the_earlier_the_first_word_typed_stands_in_it_and_the_shorter_of_two_alike()
  {
     let offered = [

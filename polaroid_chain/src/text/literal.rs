@@ -55,10 +55,16 @@ pub fn typed(node: &Value) -> Option<String> {
         .as_str()
         .or(value["Scalar"]["String"].as_str());
     match text {
-        Some(text) if literal_of(text)["Scalar"]["String"] == *text => Some(text.to_owned()),
+        Some(text) if is_bare(text) => Some(text.to_owned()),
         Some(text) => Some(format!("\"{text}\"")),
         None => literal(node),
     }
+}
+
+/// Checks whether `typed` stands for the very text it is: no number, no word of Python's, and
+/// in no quotes.
+pub fn is_bare(typed: &str) -> bool {
+    literal_of(typed)["Scalar"]["String"] == *typed
 }
 
 /// Returns the literal that `typed` stands for: a number, `True`, `False`, `None`, else a text.

@@ -439,6 +439,11 @@ meanwhile, and tells a pick alone.
 - *A pick that is typed in offers what has every word typed, and Enter and Tab take the
   first.* The words are in any order, whatever stands between them.
   #example("iced/field.rs", "a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_enter_and_tab_take_the_first")
+- *What is typed and reads as something of its own is told at Enter, and nothing is offered
+  meanwhile.* The caller says what does: a number where names are picked is no word to pick
+  one by.
+  #snip("../polaroid_iced/src/narrow.rs", item("reads"))
+  #example("iced/field.rs", "what_is_typed_and_reads_as_something_of_its_own_is_told_at_enter_and_nothing_is_offered_meanwhile")
 - *What is offered is the nearer the earlier the first word typed stands in it, and the
   shorter of two alike,* so a name typed in full is the first, before one that starts with
   it and one that has it further in.

@@ -7,13 +7,13 @@ mod value;
 
 use iced::widget::{Button, Text, button, column, container, row, text};
 use iced::{Center, Element, Widget, padding};
-use polaroid_chain::{called, removed};
+use polaroid_chain::{called, is_bare, literal_of, removed};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_iced::theme::field::CODE;
 use polaroid_iced::theme::{self, font, size, spacing};
 use polaroid_iced::{Sign, signed};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 pub use self::state::{Chains, Message, Offers, State, Way};
 use crate::card::form::{self, slot, under};
@@ -75,6 +75,15 @@ fn link<'a>(
         (None, _) if line.text == "_" => row![
             picks::methods("pl.…", None, false, looks, move |method| {
                 card::Message::Edit(Edit::Put(root.clone(), Some(called(expr, &at, method))))
+            })
+            .reads({
+                let start = start.clone();
+                // a literal is written where a chain starts as Python writes it, with no `pl.lit`
+                move |typed| {
+                    let literal = json!({ "Literal": literal_of(typed) });
+                    let put = Edit::Put(start.clone(), Some(literal));
+                    (!is_bare(typed)).then_some(card::Message::Edit(put))
+                }
             }),
             picks::names(start.clone(), looks)
         ]
