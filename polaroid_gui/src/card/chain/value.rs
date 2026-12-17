@@ -7,9 +7,10 @@ use std::fmt;
 use iced::widget::{column, container, row, space};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{literal_of, tag};
+use polaroid_core::names::{Kind, reference};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Number, read};
-use polaroid_iced::theme::spacing;
+use polaroid_iced::theme::{control, spacing};
 use polaroid_iced::{Sign, fitted, fitted_pick, grip, signed, word};
 use serde_json::{Value, json};
 
@@ -453,18 +454,39 @@ pub fn drawn<'a>(
         .args
         .pointer(field.at.as_str())
         .filter(|held| is_gripped && !held.is_null() && is_slot(part.holds()))
+        // a pill lifts itself
+        .filter(|held| {
+            let named = reference(held).map(|named| named.kind);
+            !matches!(named, Some(Kind::Expression | Kind::Value))
+        })
         .map(|held| {
             let said = said(held, field.is_expr, looks);
             handle(grip().boxed(), &place, kind(field.is_expr), said)
         });
-    let open = row![grip, shape.open]
-        .spacing(spacing::XXS)
-        .align_y(Center);
     let (shown, _) = shown(part.form, field);
     let chain = part.chain();
     // the line of a chain has a cross of its own
     let cleared = field.may_be_null && !shown.is_null() && (shape.is_block || chain.is_none());
     let clear = cleared.then(|| cross(place, Some(Value::Null)));
+    // a chain has no line to open on, so its grip stands before its first line, as tall as it
+    let Some(open) = shape.open else {
+        let grip = grip.map(|grip| container(grip).center_y(control::S));
+        let chain = row![grip, column(shape.parts)]
+            .spacing(spacing::XXS)
+            .boxed();
+        return match before {
+            Some(before) => {
+                let head = row![before, clear]
+                    .spacing(spacing::XS)
+                    .align_y(Center);
+                block(head.boxed(), vec![chain], "")
+            }
+            None => chain,
+        };
+    };
+    let open = row![grip, open]
+        .spacing(spacing::XXS)
+        .align_y(Center);
     if shape.is_block {
         let head = row![before, open, clear]
             .spacing(spacing::XS)

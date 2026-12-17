@@ -374,6 +374,28 @@ fn what_a_call_laid_out_holds_is_lifted_by_its_grip_which_stands_close_before_it
 }
 
 #[test]
+fn a_pill_has_no_grip_and_a_chain_that_is_laid_out_has_its_grip_before_its_first_line() -> Result {
+    let mut named = named();
+    named["expressions"]["big"] = written(col("n").gt(lit(3)))?;
+    named["expressions"]["big"]["BinaryExpr"]["right"] = json!({ "$expr": "wide" });
+    let (mut editor, _) = Editor::open(document(named)?, None, Vec::new());
+    tell(&mut editor, Toggle("big".into()));
+    turned(&mut editor, "@wide")?;
+    let (name, pill) = (found(&editor, "other=")?, found(&editor, "@wide")?);
+    // the pill stands nearer to the name than a grip between them would leave it
+    assert!(pill.x - name.x - name.width < spacing::XS + control::GRIP.width + spacing::XXS);
+    // a chain of two lines is laid out under its name, and is lifted from before its first
+    let mut editor = chained(col("n").gt(col("m").abs()))?;
+    let (name, first) = (found(&editor, "other=")?, found(&editor, "m")?);
+    assert!(name.y < first.y);
+    let before = held(&editor).clone();
+    let (grip, band) = (first.x - 73.5, (name.x - 40.0, name.center_y()));
+    carried(&mut editor, (grip, first.center_y()), band)?;
+    assert_ne!(held(&editor), &before);
+    Ok(())
+}
+
+#[test]
 fn an_item_that_is_no_single_value_has_no_grip_and_stands_in_its_brackets() -> Result {
     let fields = vec![Field::new(
         "a".into(),
