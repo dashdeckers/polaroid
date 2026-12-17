@@ -6,7 +6,7 @@ use std::time::Duration;
 use iced::futures::channel::mpsc::{self, UnboundedReceiver};
 use iced::keyboard::Key;
 use iced::keyboard::key::Named;
-use iced::{Subscription, event, keyboard, window};
+use iced::{Subscription, event, keyboard, mouse, window};
 
 use super::figure::stepped;
 use super::{Event, Window};
@@ -38,7 +38,8 @@ pub(super) fn waiting(window: &Window) -> Subscription<Event> {
 }
 
 /// Returns the command whose shortcut was pressed, unless a widget took the key for itself,
-/// and what a carry hears of beside the cursor: Alt, Escape, and the window left.
+/// what a carry hears of beside the cursor: Alt, Escape, and the window left, and the press
+/// that ends a step of undo, whichever widget took it.
 fn pressed(
     event: iced::Event,
     status: event::Status,
@@ -54,6 +55,11 @@ fn pressed(
             key: Key::Named(Named::Escape),
             ..
         }) => carry(Back),
+        iced::Event::Mouse(mouse::Event::ButtonPressed(_))
+        | iced::Event::Keyboard(keyboard::Event::KeyPressed {
+            key: Key::Named(Named::Enter),
+            ..
+        }) => Some(Event::Editor(Message::Pressed)),
         iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) => {
             let command = Command::of(&key, modifiers);
             let command = command.filter(|_| status == event::Status::Ignored)?;

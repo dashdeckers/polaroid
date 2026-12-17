@@ -117,6 +117,7 @@ impl Editor {
                 .draw(*drew, Some(loaded)),
             Message::Edit(edit) => self.edit(&edit),
             Message::Command(command) => asks = self.command(command),
+            Message::Pressed => self.undo.end(),
             Message::Loaded(Some(path)) => asks = self.load(path),
             Message::Named(Some(path)) => asks.push(self.name(path)),
             Message::Loaded(None) | Message::Named(None) => {}

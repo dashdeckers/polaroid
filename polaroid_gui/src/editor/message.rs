@@ -48,6 +48,8 @@ pub enum Message {
     Mode(Mode),
     /// A person told the editor to do this, by a button or by its shortcut.
     Command(Command),
+    /// The button of the mouse was pressed, or Enter, wherever in the window.
+    Pressed,
     /// The file picked to load, or none: it is opened in place of this one.
     Loaded(Option<PathBuf>),
     /// Where a file with no place is to be written, or nowhere.

@@ -839,7 +839,7 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
 
 == Undo <gui-undo>
 
-#snip("../polaroid_gui/src/undo.rs", item("Undo"), item("step"), item("go"))
+#snip("../polaroid_gui/src/undo.rs", item("Undo"), item("step"), item("end"), item("go"))
 
 Every edit replaces the file whole (@edit), so the file before it is kept by keeping its
 pointer, with the keys its nodes had. Undo swaps the file that stands with the newest of
@@ -857,6 +857,12 @@ are no edits and are not undone.
 - *Edits that put at one place, one after the other, are one step,* so a number that is
   dragged or a text that is typed is undone whole. An edit says the place it puts at (@edit).
   #example("gui/undo.rs", "edits_that_put_at_one_place_one_after_the_other_are_one_step")
+- *A press of the button, or of Enter, ends the step, though the next edit puts at its
+  place.* All that is picked, crossed or let go in a chain puts at the chain, so two picks
+  would be one step by their place alone. The window tells the editor of every press,
+  whichever widget took it (@gui-program), and what is typed between two presses stays one
+  step.
+  #example("gui/undo.rs", "a_press_of_the_button_or_of_enter_ends_the_step_though_the_next_edit_puts_at_its_place")
 - *An edit after an undo forgets what was undone.*
   #example("gui/undo.rs", "an_edit_after_an_undo_forgets_what_was_undone")
 - *Undoing back to what was saved makes the file saved again,* since unsaved is that the
@@ -1653,7 +1659,7 @@ another session.
   sizes and faults, and never data.
   #example("gui/log.rs", "a_run_is_logged_from_its_question_to_each_frame_it_gave_and_no_row_of_it")
 
-== The program
+== The program <gui-program>
 
 #snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("backend"), item("update"))
 
@@ -1675,7 +1681,9 @@ file that is opened ends both. Each worker has a number, and what comes from a w
 no longer kept is dropped, so an answer on its way from an ended worker never reaches the
 next file. Delay's wait is a subscription that sleeps on a thread of its own, begun again for
 each file waited for. A key that no widget took for itself is looked up in the table of the
-commands (@gui-commands), and Fit, which is a matter of the board alone, is done here. The
+commands (@gui-commands), and Fit, which is a matter of the board alone, is done here. A press
+of the button or of Enter is told to the editor whichever widget took it, since it ends a
+step of undo (@gui-undo). The
 program reads the clock, which no other part of the window does: it names the log of a
 session (@gui-log) and says when each line of it is written, says when a copy was made
 (@gui-clipboard), and tells the editor how long the window has been open (@gui-modes). The program

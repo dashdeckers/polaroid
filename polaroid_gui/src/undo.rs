@@ -13,7 +13,7 @@ use crate::Keys;
 pub struct Undo {
     back: Vec<(Arc<Document>, Keys)>,
     forward: Vec<(Arc<Document>, Keys)>,
-    /// The one place the newest edit put a value at, so that a drag or typing is one step.
+    /// The one place the newest edit of the step put at, so that a drag or typing is one step.
     last: Option<Place>,
 }
 
@@ -42,6 +42,11 @@ impl Undo {
         self.last = place.cloned();
     }
 
+    /// Ends the step: the edit after this one is a step of its own, wherever it puts.
+    pub fn end(&mut self) {
+        self.last = None;
+    }
+
     /// Swaps `document` and `keys` with a step back, or one forward: says whether there was one.
     pub fn go(
         &mut self,
@@ -49,12 +54,11 @@ impl Undo {
         document: &mut Arc<Document>,
         keys: &mut Keys,
     ) -> bool {
+        self.end();
         let (from, to) = match is_back {
             true => (&mut self.back, &mut self.forward),
             false => (&mut self.forward, &mut self.back),
         };
-        // the edit after this one is a step of its own, wherever it puts
-        self.last = None;
         let Some((before, had)) = from.pop() else {
             return false;
         };

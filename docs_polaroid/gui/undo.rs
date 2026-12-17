@@ -115,6 +115,23 @@ fn edits_that_put_at_one_place_one_after_the_other_are_one_step() -> Result {
 }
 
 #[test]
+fn a_press_of_the_button_or_of_enter_ends_the_step_though_the_next_edit_puts_at_its_place() -> Result
+{
+    let (mut editor, _) = opened(file())?;
+    take(&mut editor, 3);
+    take(&mut editor, 4);
+    editor.update(Message::Pressed);
+    take(&mut editor, 5);
+    take(&mut editor, 6);
+
+    editor.update(UNDO);
+    assert_eq!(taken(&editor), 4);
+    editor.update(UNDO);
+    assert_eq!(taken(&editor), 2);
+    Ok(())
+}
+
+#[test]
 fn an_edit_after_an_undo_forgets_what_was_undone() -> Result {
     let (mut editor, _) = opened(file())?;
     take(&mut editor, 1);
