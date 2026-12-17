@@ -10,7 +10,7 @@ use crate::control::control;
 use crate::field::{Control, Field, Stands};
 use crate::hint::{Facts, Hint};
 use crate::kind::says_nothing;
-use crate::schema::{drawn, keyword};
+use crate::schema::{blank, drawn, keyword};
 
 /// The form walked, what it is told about data, and the fields found so far.
 struct Walk<'a> {
@@ -83,6 +83,12 @@ impl Walk<'_> {
             true => Vec::new(),
             false => keys(control.held(), schema, held),
         };
+        let start = match control.held() {
+            Control::List(_) | Control::Tuple | Control::Object if held.is_null() => {
+                blank(defs, schema, &mut Vec::new())
+            }
+            _ => Value::Null,
+        };
         let text = |keyword: Option<&Value>| {
             keyword
                 .and_then(Value::as_str)
@@ -96,6 +102,7 @@ impl Walk<'_> {
                 control,
                 stands: place.stands(default),
                 may_be_null,
+                start,
                 is_expr: is_expr(defs, place.schema),
                 is_any: says_nothing(drawn(defs, place.schema)),
                 look: hint.look,

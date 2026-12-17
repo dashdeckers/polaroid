@@ -21,6 +21,8 @@ pub struct Field {
     pub stands: Stands,
     /// Whether the place may hold null, so that it has a cross that clears it.
     pub may_be_null: bool,
+    /// The least a list, a tuple or an object holds, while the place holds nothing.
+    pub start: Value,
     /// Whether the place takes an expression, by its schema.
     pub is_expr: bool,
     /// Whether the place takes anything, as its schema says nothing of what it holds.

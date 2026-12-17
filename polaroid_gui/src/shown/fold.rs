@@ -64,7 +64,7 @@ impl Form {
             .and_then(|row| self.fields.get(row))
             .map(|field| field.at.as_str());
         let mut walk = Walk {
-            fields: &self.fields,
+            form: &self,
             chosen: (folds, key),
             fault,
             lines: Vec::new(),

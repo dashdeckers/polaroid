@@ -5,12 +5,13 @@ mod picks;
 mod state;
 mod value;
 
-use iced::widget::{Text, column, row, text};
+use iced::widget::{Button, Text, button, column, row, text};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{called, removed};
 use polaroid_core::names::{Kind, reference};
 use polaroid_edit::{Edit, Place};
-use polaroid_iced::theme::{font, size, spacing};
+use polaroid_iced::theme::field::CODE;
+use polaroid_iced::theme::{self, font, size, spacing};
 use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
@@ -24,6 +25,35 @@ pub(crate) fn code<'a>(written: impl text::IntoFragment<'a>) -> Text<'a> {
     text(written)
         .font(font::MONO)
         .size(size::TEXT)
+}
+
+/// Returns a plus that is pressed to add what comes next: a call, an item, what a place starts as.
+fn plus<'a>() -> Button<'a, card::Message, Text<'a>> {
+    button(text("+").size(size::NOTE))
+        .padding(CODE)
+        .style(theme::button::icon)
+}
+
+/// Returns `items` on one line, a comma after each but the last, as Python writes them.
+fn listed<'a>(
+    items: impl IntoIterator<Item = Element<'a, card::Message>>
+) -> Element<'a, card::Message> {
+    let mut items = items
+        .into_iter()
+        .peekable();
+    let ended = std::iter::from_fn(|| {
+        let item = items.next()?;
+        Some(match items.peek() {
+            Some(_) => row![item, code(",")]
+                .align_y(Center)
+                .boxed(),
+            None => item,
+        })
+    });
+    row(ended)
+        .spacing(spacing::XS)
+        .align_y(Center)
+        .boxed()
 }
 
 /// Returns what `line` of the expression `expr` at `place` is drawn as, without what removes it.

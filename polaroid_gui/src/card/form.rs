@@ -19,7 +19,7 @@ use polaroid_iced::theme::{self, size, spacing};
 pub use self::control::{control, offered, shown, typed_as};
 pub use self::filler::{filler, named, tag, typed};
 use self::line::line;
-pub use self::slot::{handle, is_lit, kind, said, slot, target, token};
+pub use self::slot::{handle, is_lit, is_slot, kind, said, slot, target, token};
 use super::{Message, chain};
 use crate::{Form, carry};
 

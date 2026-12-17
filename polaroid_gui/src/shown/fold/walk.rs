@@ -3,7 +3,7 @@
 use polaroid_form::{Control, Field, Stands};
 
 use super::{Fold, Folds, Listed, Of, Turn};
-use crate::Key;
+use crate::{Form, Key};
 
 /// The most fields that an object shows whole by itself, and the most items that a list does.
 const FEW: usize = 6;
@@ -16,7 +16,7 @@ fn is_set(field: &Field) -> bool {
 
 /// What the lines of a form are worked out of, and the lines so far.
 pub(super) struct Walk<'a> {
-    pub(super) fields: &'a [Field],
+    pub(super) form: &'a Form,
     /// What was chosen of the lines of forms, and the card of this one.
     pub(super) chosen: (&'a Folds, Key),
     /// Where the fault of the form is said.
@@ -25,38 +25,13 @@ pub(super) struct Walk<'a> {
 }
 
 impl<'a> Walk<'a> {
-    /// Returns the rows of the fields that lie right under the one of `row`.
-    fn parts(
-        &self,
-        row: usize,
-    ) -> Vec<usize> {
-        let above = self
-            .fields
-            .get(row)
-            .map_or("", |field| field.at.as_str());
-        let under = |field: &Field| {
-            let at = field.at.as_str();
-            at.strip_prefix(above)
-                .filter(|rest| rest.starts_with('/'))
-                .map(|rest| rest.rfind('/') == Some(0))
-        };
-        let below = self
-            .fields
-            .iter()
-            .enumerate()
-            .skip(row + 1);
-        below
-            .map_while(|(part, field)| Some((part, under(field)?)))
-            .filter_map(|(part, is_right_under)| is_right_under.then_some(part))
-            .collect()
-    }
-
     /// Returns the word of the group that the schema has the field of `row` in.
     fn group(
         &self,
         row: &usize,
     ) -> Option<&'a str> {
         let field = self
+            .form
             .fields
             .get(*row)?;
         field
@@ -81,7 +56,8 @@ impl<'a> Walk<'a> {
         &self,
         row: &usize,
     ) -> Option<&'a Field> {
-        self.fields
+        self.form
+            .fields
             .get(*row)
             .filter(|field| is_set(field) || self.holds(field))
     }
@@ -188,11 +164,15 @@ impl<'a> Walk<'a> {
         group: Option<Vec<usize>>,
         depth: usize,
     ) {
-        let Some(field) = self.fields.get(row) else {
+        let Some(field) = self
+            .form
+            .fields
+            .get(row)
+        else {
             return;
         };
         let is_head = group.is_some();
-        let parts = group.unwrap_or_else(|| self.parts(row));
+        let parts = group.unwrap_or_else(|| self.form.parts(row));
         let (listed, under) = self.listed(field, (row, is_head, depth), &parts);
         let is_folded = listed
             .fold

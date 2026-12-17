@@ -4,6 +4,7 @@ use iced::widget::{container, mouse_area, space, stack};
 use iced::{Element, Fill, Widget, mouse};
 use polaroid_core::names::{Kind, reference};
 use polaroid_edit::{Carried, Onto, Place, Root, Slot, dropped};
+use polaroid_form::Control;
 use polaroid_iced::apart;
 use polaroid_iced::theme::{self, radius, spacing};
 use serde_json::Value;
@@ -12,6 +13,19 @@ use super::Looks;
 use crate::card::Message;
 use crate::card::chain::code;
 use crate::carry::{self, Lifted};
+
+/// Checks whether a place of `control` is a slot: one value, and not a holder of several.
+pub fn is_slot(control: &Control) -> bool {
+    !matches!(
+        control,
+        Control::Object
+            | Control::Tuple
+            | Control::Map(_)
+            | Control::Keyed(_)
+            | Control::List(_)
+            | Control::Grid(_)
+    )
+}
 
 /// Returns what a field takes: an expression where its schema is one, else a value.
 pub fn kind(is_expr: bool) -> Kind {

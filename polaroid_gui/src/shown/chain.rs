@@ -4,7 +4,6 @@ use polaroid_builtins::{Method, Methods};
 use polaroid_chain::{arguments, links, on_line, text, typed};
 use polaroid_core::Pointer;
 use polaroid_core::schema::expr_defs;
-use polaroid_form::Control;
 use serde_json::Value;
 
 use super::Form;
@@ -152,30 +151,6 @@ impl Call {
                 .args
                 .iter()
                 .take(self.shown)
-                .all(Arg::is_plain)
-    }
-}
-
-impl Arg {
-    /// Checks whether it is drawn on the line of its call: one plain field, or a plain chain.
-    pub fn is_plain(&self) -> bool {
-        let [field] = &self.form.fields[..] else {
-            return false;
-        };
-        match field.control.held() {
-            Control::Text(_) | Control::Number(_) | Control::Flag | Control::Choice(_) => true,
-            // a name is plain, and the call of a kernel is as plain as its chain
-            Control::Name => self
-                .form
-                .chains
-                .get(&field.at)
-                .is_none_or(Chain::is_plain),
-            Control::Expression => self
-                .form
-                .chains
-                .get(&field.at)
-                .is_some_and(Chain::is_plain),
-            _ => false,
-        }
+                .all(|arg| arg.form.is_plain(0))
     }
 }

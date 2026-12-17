@@ -1,11 +1,12 @@
 //! The chain of an expression: its lines, a call put on, replaced and taken out, its arguments.
 
+use iced::Rectangle;
 use polaroid_builtins::Methods;
 use polaroid_edit::{Edit, List};
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Chain, Editor, Form, Message};
 use polaroid_iced::theme::light;
-use polars::prelude::{Expr, RankOptions, RoundMode, col, lit};
+use polars::prelude::{EWMOptions, Expr, RankOptions, RoundMode, col, lit};
 use serde_json::{Value, json};
 
 use crate::carry::carried;
@@ -71,15 +72,23 @@ pub(crate) fn seen(
     Ok((seen.x, seen.y))
 }
 
-/// Returns how wide what `editor` shows as `text` is.
-fn wide(
+/// Returns where what `editor` shows as `text` lies.
+fn found(
     editor: &Editor,
     text: &str,
-) -> Result<f32> {
-    let seen = simulator(editor.view())
+) -> Result<Rectangle> {
+    let found = simulator(editor.view())
         .find(text)?
         .bounds();
-    Ok(seen.width)
+    Ok(found)
+}
+
+/// Returns the expression `big` of `editor`, as its file has it.
+fn held(editor: &Editor) -> &Value {
+    &editor
+        .shown()
+        .expressions["big"]
+        .args
 }
 
 #[test]
@@ -215,7 +224,7 @@ fn a_flag_of_a_call_is_the_word_true_or_false_and_a_press_turns_it() -> Result {
 fn a_number_of_a_call_is_typed_in_a_field_as_wide_as_what_it_holds() -> Result {
     let mut editor = chained(col("n").round(2, RoundMode::HalfToEven))?;
     // the name of the column is one letter in a field of code too
-    assert_eq!(wide(&editor, "2")?, wide(&editor, "n")?);
+    assert_eq!(found(&editor, "2")?.width, found(&editor, "n")?.width);
     after(&mut editor, |simulator| {
         simulator.click("2")?;
         simulator.typewrite("1");
@@ -238,30 +247,23 @@ fn a_choice_of_a_call_is_a_pick_as_wide_as_what_it_holds_and_puts_what_is_picked
     let dots = seen(&editor, "…")?;
     press(&mut editor, &[dots]);
     // what is held has twice the letters of the name before it, in the same font
-    assert!(wide(&editor, "HalfToEven")? < 3.0 * wide(&editor, "mode=")?);
+    assert!(found(&editor, "HalfToEven")?.width < 3.0 * found(&editor, "mode=")?.width);
     after(&mut editor, |simulator| {
         simulator.click("HalfToEven")?;
         simulator.click("HalfAwayFromZero")?;
         Ok(())
     })?;
-    let round = &editor
-        .shown()
-        .expressions["big"]
-        .args["Function"]["function"]["Round"];
-    assert_eq!(round, &json!({ "decimals": 2, "mode": "HalfAwayFromZero" }));
+    assert_eq!(
+        held(&editor)["Function"]["function"]["Round"],
+        json!({ "decimals": 2, "mode": "HalfAwayFromZero" })
+    );
     Ok(())
 }
 
 #[test]
 fn what_may_be_left_out_reads_none_until_it_is_typed_and_its_cross_puts_nothing_back() -> Result {
     let mut editor = chained(col("n").rank(RankOptions::default(), Some(7)))?;
-    let seed = |editor: &Editor| {
-        editor
-            .shown()
-            .expressions["big"]
-            .args["Function"]["function"]["Rank"]["seed"]
-            .clone()
-    };
+    let seed = |editor: &Editor| held(editor)["Function"]["function"]["Rank"]["seed"].clone();
     let dots = seen(&editor, "…")?;
     press(&mut editor, &[dots]);
     assert!(seen(&editor, "None").is_err());
@@ -280,6 +282,103 @@ fn what_may_be_left_out_reads_none_until_it_is_typed_and_its_cross_puts_nothing_
         Ok(())
     })?;
     assert_eq!(seed(&editor), json!(4));
+    Ok(())
+}
+
+#[test]
+fn on_the_line_of_its_call_a_list_is_its_items_with_a_comma_between_them() -> Result {
+    let mut editor = chained(col("n").sort_by([col("a"), col("b")], Default::default()))?;
+    assert!(seen(&editor, "by=").is_err());
+    let (call, first, comma) = (
+        found(&editor, "sort_by")?,
+        found(&editor, "a")?,
+        found(&editor, ",")?,
+    );
+    assert!(call.center_y() == first.center_y() && first.x < comma.x);
+    after(&mut editor, |simulator| {
+        simulator.click("a")?;
+        simulator.typewrite("c");
+        Ok(())
+    })?;
+    let typed = &held(&editor)["SortBy"]["by"][0]["Column"];
+    assert!(typed == "ac" || typed == "ca");
+    Ok(())
+}
+
+#[test]
+fn a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_plus_that_adds_one()
+-> Result {
+    let mut editor = chained(col("n").cut(vec![1.0, 2.5], None::<Vec<&str>>, false, false))?;
+    let breaks = |editor: &Editor| held(editor)["Function"]["function"]["Cut"]["breaks"].clone();
+    let dots = seen(&editor, "…")?;
+    press(&mut editor, &[dots]);
+    let (first, last) = (found(&editor, "1.0")?, found(&editor, "2.5")?);
+    assert!(first.x == last.x && first.y < last.y);
+    // the plus stands a line under the last item, where the grips are
+    let line = last.y - first.y;
+    press(&mut editor, &[(first.x - 20.0, last.center_y() + line)]);
+    assert_eq!(breaks(&editor), json!([1.0, 2.5, 0.0]));
+    // the cross of an item stands after it
+    for _ in 0..3 {
+        press(
+            &mut editor,
+            &[(first.x + first.width + 14.0, first.center_y())],
+        );
+    }
+    assert_eq!(breaks(&editor), json!([]));
+    // an empty list is its brackets about its plus, on the line of its name
+    let (name, open, close) = (
+        found(&editor, "breaks=")?,
+        found(&editor, "[")?,
+        found(&editor, "]")?,
+    );
+    assert!(name.center_y() == open.center_y() && open.center_y() == close.center_y());
+    press(
+        &mut editor,
+        &[((open.x + close.x + close.width) / 2.0, open.center_y())],
+    );
+    assert_eq!(breaks(&editor), json!([0.0]));
+    Ok(())
+}
+
+#[test]
+fn an_object_is_its_fields_after_their_names_one_step_in_under_its_own() -> Result {
+    let mut editor = chained(col("n").ewm_mean(EWMOptions::default()))?;
+    let dots = seen(&editor, "…")?;
+    press(&mut editor, &[dots]);
+    let (name, field) = (found(&editor, "options=")?, found(&editor, "alpha=")?);
+    assert!(name.x < field.x && name.y < field.y);
+    after(&mut editor, |simulator| {
+        simulator.click("1")?;
+        simulator.typewrite("2");
+        Ok(())
+    })?;
+    let typed = &held(&editor)["Function"]["function"]["EwmMean"]["options"]["min_periods"];
+    assert!(typed == 12 || typed == 21);
+    Ok(())
+}
+
+#[test]
+fn what_holds_nothing_and_is_no_single_value_reads_none_before_a_plus_that_starts_it() -> Result {
+    let methods = Methods::default();
+    let over = methods
+        .find("", "over", true)
+        .ok_or("Polars has the method")?;
+    let called = polaroid_chain::called(&written(col("n"))?, &"".into(), over);
+    let mut editor = chained(serde_json::from_value(called)?)?;
+    let dots = seen(&editor, "…")?;
+    press(&mut editor, &[dots]);
+    let (name, none) = (found(&editor, "order_by=")?, found(&editor, "None")?);
+    assert_eq!(name.center_y(), none.center_y());
+    press(
+        &mut editor,
+        &[(none.x + none.width + 14.0, none.center_y())],
+    );
+    let started = &held(&editor)["Over"]["order_by"];
+    assert!(started[0].is_null() && started[1]["descending"] == false);
+    // what is started has its parts one step in under its name
+    let part = found(&editor, "descending=")?;
+    assert!(name.x < part.x && name.y < part.y);
     Ok(())
 }
 

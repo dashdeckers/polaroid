@@ -69,6 +69,10 @@ The walk follows the value, and not the schema. A schema that refers to itself, 
   nought or the least number its bounds allow, empty text, the first choice, an object of its
   required parts. A list and a map carry that value for their `+`.
   #example("form/fields.rs", "a_new_item_starts_from_its_default_else_null_where_it_may_be_else_the_least_it_can_hold")
+- *A list, a tuple and an object that hold nothing have the least they can hold to start from,*
+  as the field's `start`: what a person gives the place in one step, where nothing can be
+  typed or picked.
+  #example("form/fields.rs", "a_list_a_tuple_and_an_object_that_hold_nothing_have_the_least_they_can_hold_to_start_from")
 - *A definition that holds itself starts as null inside itself,* so no start goes round.
   #example("form/fields.rs", "a_definition_that_holds_itself_starts_as_null_inside_itself")
 

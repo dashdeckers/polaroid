@@ -392,7 +392,7 @@ characters as the next thing they spell.
   item("Arg"),
   item("new"),
 )
-#snip("../polaroid_gui/src/shown/form.rs", item("under"))
+#snip("../polaroid_gui/src/shown/form.rs", item("under"), item("parts"), item("is_plain"))
 
 An expression is drawn as a chain (@chain): a line for what it starts from, and a line for
 each call after it. The chain is data before it is drawn, as the form is. A form has one for
@@ -420,32 +420,39 @@ whenever a worker tells what it knows, and is handed to what reads a chain and w
   plugin gave, and the expressions it takes as a list.
   #example("gui/kernel.rs", "a_call_of_a_kernel_is_a_line_of_its_chain_with_a_field_for_each_kwarg")
 
-#snip("../polaroid_gui/src/card/chain.rs", item("chain"), item("link"))
+#snip("../polaroid_gui/src/card/chain.rs", item("chain"), item("link"), item("listed"))
+#snip("../polaroid_gui/src/card/chain/call.rs", item("view"))
 #snip(
-  "../polaroid_gui/src/card/chain/call.rs",
+  "../polaroid_gui/src/card/chain/value.rs",
   item("view"),
-  item("plain"),
+  item("single"),
   item("laid"),
+  item("block"),
 )
-#snip("../polaroid_gui/src/card/chain/value.rs", item("view"))
 
 A line reads as Python writes it, and is drawn as near to that as what is edited allows: the
 dot and the namespace, the method in a pick that is outlined only under the cursor, and its
-arguments in brackets. A value that is no expression is code as well: a text in quotes, a
-number bare, a flag as `True` or `False`, a choice as the word the file has for it, and `None`
-where nothing is held. A field of code has no well, so it shows what it lies on, and little
-room about what it holds (@iced). It is the field of a card in all but its look: what is typed
-is read, put and kept as there (@gui-number). An object, a list and a data type are the
-card's controls. Lines stand close, a call set in under what it is called on, and after each
-stands its cross. Each thing a person does to a chain is one
+arguments in brackets, a comma between them. A value that is no expression is code as well: a
+text in quotes, a number bare, a flag as `True` or `False`, a choice as the word the file has
+for it, a list in square brackets, a tuple in round ones, an object as its fields after
+their names, and `None` where nothing is held. A field of code has no well, so it shows what
+it lies on, and little room about what it holds (@iced). It is the field of a card in all but
+its look: what is typed is read, put and kept as there (@gui-number). A data type is the
+card's control. Lines stand close, a call set in under what it is called on, and after each
+stands its cross.
+
+One function draws a value on a line and one lays it out, and each draws what a value holds
+by itself, so a list of objects of lists is drawn as deep as it goes. What is laid out is a
+block: a line, the lines under it one step in, and what closes them. A call laid out is such
+a block of its arguments, a list of its items, and an object of its fields. Each thing a person does to a chain is one
 `Put`: of the whole expression where a call comes or goes, and of the one argument where a
 value is typed.
 
 - *A call is on one line while each argument it shows is drawn there:* a text, a number, a
-  flag, a choice, or a call that is one such line itself. A literal is typed bare, as Python
-  takes a value where it wants an expression. A call that shows an argument which is more
-  than that starts laid out: each argument on a line of its own after its name, with its form
-  under it.
+  flag, a choice, a call that is one such line itself, or a list or a tuple of these. A
+  literal is typed bare, as Python takes a value where it wants an expression. A call that
+  shows an argument which is more than that starts laid out: each argument on a line of its
+  own after its name, and what is more than a line one step in under it.
   #example("gui/chain.rs", "a_call_is_on_one_line_while_each_argument_it_shows_is_drawn_there")
 - *What is typed into a literal is put as the literal it reads as,* with each keystroke, and
   the field shows what was typed until it is left.
@@ -460,6 +467,20 @@ value is typed.
 - *What may be left out reads `None` until it is typed, and its cross puts nothing back.* The
   cross stands after what is held, and only while something is.
   #example("gui/chain.rs", "what_may_be_left_out_reads_none_until_it_is_typed_and_its_cross_puts_nothing_back")
+- *On the line of its call a list is its items, with a comma between them,* as Python takes
+  any number of arguments: `.sort_by(pl.col("a"), pl.col("b"), …)`. A list that stands in a
+  tuple has its brackets there.
+  #example("gui/chain.rs", "on_the_line_of_its_call_a_list_is_its_items_with_a_comma_between_them")
+- *A list laid out is an item to a line, between its grip and its cross, over a plus that adds
+  one.* The grip lifts what the item holds, as the name of an argument lifts what that holds.
+  An empty list is its brackets about its plus, on the line of its name.
+  #example("gui/chain.rs", "a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_plus_that_adds_one")
+- *An object is its fields after their names, one step in under its own.* One that has no
+  name, as an item of a list has none, stands in round brackets.
+  #example("gui/chain.rs", "an_object_is_its_fields_after_their_names_one_step_in_under_its_own")
+- *What holds nothing and is no single value reads `None` before a plus that starts it:* a
+  list, a tuple and an object, from the least they can hold (@form).
+  #example("gui/chain.rs", "what_holds_nothing_and_is_no_single_value_reads_none_before_a_plus_that_starts_it")
 - *The cross of a line takes its call out and leaves what it was called on.*
   #example("gui/chain.rs", "the_cross_of_a_line_takes_its_call_out_and_leaves_what_it_was_called_on")
 

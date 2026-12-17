@@ -26,6 +26,57 @@ pub struct Form {
 }
 
 impl Form {
+    /// Returns the rows of the fields that lie right under the one of `row`.
+    pub fn parts(
+        &self,
+        row: usize,
+    ) -> Vec<usize> {
+        let above = self
+            .fields
+            .get(row)
+            .map_or("", |field| field.at.as_str());
+        let under = |field: &Field| {
+            let at = field.at.as_str();
+            at.strip_prefix(above)
+                .filter(|rest| rest.starts_with('/'))
+                .map(|rest| rest.rfind('/') == Some(0))
+        };
+        let below = self
+            .fields
+            .iter()
+            .enumerate()
+            .skip(row + 1);
+        below
+            .map_while(|(part, field)| Some((part, under(field)?)))
+            .filter_map(|(part, is_right_under)| is_right_under.then_some(part))
+            .collect()
+    }
+
+    /// Checks whether the field of `row` is drawn on one line: a plain value, a plain chain,
+    /// or a list of such.
+    pub fn is_plain(
+        &self,
+        row: usize,
+    ) -> bool {
+        let Some(field) = self.fields.get(row) else {
+            return false;
+        };
+        let chain = self
+            .chains
+            .get(&field.at);
+        match field.control.held() {
+            Control::Text(_) | Control::Number(_) | Control::Flag | Control::Choice(_) => true,
+            // a name is plain, and the call of a kernel is as plain as its chain
+            Control::Name => chain.is_none_or(Chain::is_plain),
+            Control::Expression => chain.is_some_and(Chain::is_plain),
+            Control::List(_) | Control::Tuple => self
+                .parts(row)
+                .into_iter()
+                .all(|part| self.is_plain(part)),
+            _ => false,
+        }
+    }
+
     /// Returns the form of `value` under `schema`, whose references lead into `defs`.
     pub fn under(
         methods: &Methods,

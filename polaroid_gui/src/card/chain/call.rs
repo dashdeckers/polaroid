@@ -1,17 +1,18 @@
 //! A call of a chain: on its line while its arguments are plain, or laid out, one to a line.
 
-use iced::widget::{button, column, container, mouse_area, row};
-use iced::{Center, Element, Widget, padding};
-use polaroid_chain::{before, literal_of};
+use iced::widget::{button, mouse_area, row};
+use iced::{Center, Element, Widget};
+use polaroid_chain::before;
 use polaroid_edit::Place;
-use polaroid_iced::theme::{self, spacing};
+use polaroid_form::{Control, Field};
+use polaroid_iced::theme;
 use serde_json::Value;
 
 use super::state::Message::Toggle;
-use super::{code, picks, value};
+use super::{code, listed, picks, value};
 use crate::card::Message;
-use crate::card::form::{Looks, form, handle, kind, said, slot, typed, under};
-use crate::{Arg, Call, Line};
+use crate::card::form::{Looks, under};
+use crate::{Call, Line};
 
 /// Returns the call `call` on `line` of the expression `expr` at `place`.
 pub fn view<'a>(
@@ -52,22 +53,36 @@ pub fn view<'a>(
         let args = call
             .args
             .iter()
-            .map(|arg| laid(arg, under(place, arg.at.as_str()), looks.within(&arg.name)));
-        return column![
-            head,
-            container(column(args).spacing(spacing::XXS)).padding(padding::left(spacing::M)),
-            folds(")")
-        ]
-        .spacing(spacing::XXS)
-        .boxed();
+            .map(|arg| {
+                let (place, looks) = (under(place, arg.at.as_str()), looks.within(&arg.name));
+                value::laid(Some(&arg.name), &arg.form, 0, &place, looks)
+            });
+        return value::block(head.boxed(), args.collect(), Some(")"));
     }
     let args: Vec<_> = match (&call.typed, call.is_plain()) {
-        (Some(typed), _) => vec![literal(typed, &at, looks)],
+        (Some(typed), _) => vec![value::literal(
+            typed, &at, looks,
+        )],
         (None, true) => call
             .args
             .iter()
             .take(call.shown)
-            .map(|arg| plain(arg, under(place, arg.at.as_str()), looks.within(&arg.name)))
+            .flat_map(|arg| {
+                let (place, looks) = (under(place, arg.at.as_str()), looks.within(&arg.name));
+                // a list is written as its items, as Python takes any number of arguments
+                let rows = match arg.form.fields[..] {
+                    [
+                        Field {
+                            control: Control::List(_),
+                            ..
+                        },
+                        ..,
+                    ] => arg.form.parts(0),
+                    _ => vec![0],
+                };
+                rows.into_iter()
+                    .map(move |row| value::view(&arg.form, row, &place, looks))
+            })
             .collect(),
         (None, false) => vec![folds(&call.written)],
     };
@@ -83,100 +98,12 @@ pub fn view<'a>(
     });
     row![
         head,
-        row(args)
-            .spacing(spacing::XS)
-            .align_y(Center),
-        more,
+        listed(
+            args.into_iter()
+                .chain(more)
+        ),
         folds(")")
     ]
     .align_y(Center)
     .boxed()
-}
-
-/// Returns the field of the plain literal at `place`, which reads `typed` as Python writes it.
-fn literal<'a>(
-    typed_in: &'a str,
-    place: &Place,
-    looks: Looks<'a>,
-) -> Element<'a, Message> {
-    typed(typed_in, under(place, "/Literal"), looks, literal_of)
-}
-
-/// Returns the argument `arg`, which lies at `place`, as it is drawn on the line of its call.
-fn plain<'a>(
-    arg: &'a Arg,
-    place: Place,
-    looks: Looks<'a>,
-) -> Element<'a, Message> {
-    let form = &arg.form;
-    let Some(field) = form.fields.first() else {
-        return code("").boxed();
-    };
-    let looks = looks.within(&field.at);
-    let line = form
-        .chains
-        .get(&field.at)
-        .and_then(|chain| chain.lines.first());
-    let call = line.and_then(|line| {
-        Some((
-            line,
-            line.call
-                .as_ref()?
-                .typed
-                .as_ref()?,
-        ))
-    });
-    let drawn = match (call, line) {
-        // a literal is typed bare, as Python takes it for an expression
-        (Some((_, typed)), _) => literal(typed, &place, looks),
-        (None, Some(line)) => super::link(line, &form.args, &place, looks),
-        (None, None) => value::view(form, field, place.clone(), looks),
-    };
-    // on its line an argument has no name, so what is typed there says what it is for
-    let says = match (call, line) {
-        (None, Some(_)) => None,
-        _ => field
-            .help
-            .as_deref(),
-    };
-    looks
-        .help
-        .of(slot(drawn, &place, kind(field.is_expr), looks), says)
-}
-
-/// Returns the argument `arg`, which lies at `place`, on a line of its own after its name.
-fn laid<'a>(
-    arg: &'a Arg,
-    place: Place,
-    looks: Looks<'a>,
-) -> Element<'a, Message> {
-    let first = arg
-        .form
-        .fields
-        .first();
-    let name = looks.help.of(
-        code(format!("{}=", arg.name)),
-        first.and_then(|field| {
-            field
-                .help
-                .as_deref()
-        }),
-    );
-    // what an argument holds is lifted out of it by its name
-    let name = match (&arg.form.args, first) {
-        (Value::Null, _) | (_, None) => name,
-        (held, Some(field)) => handle(name, &place, kind(field.is_expr), said(held, true, looks)),
-    };
-    match arg.is_plain() {
-        true => row![name, plain(arg, place, looks)]
-            .spacing(spacing::XS)
-            .align_y(Center)
-            .boxed(),
-        false => column![
-            name,
-            container(form(&arg.form, &place, None, looks)).padding(padding::left(spacing::M))
-        ]
-        .spacing(spacing::XS)
-        .boxed(),
-    }
 }

@@ -126,15 +126,7 @@ pub(super) fn line<'a>(
                     .label
                     .is_empty()
         });
-    let is_slot = !matches!(
-        field.control.held(),
-        Control::Object
-            | Control::Tuple
-            | Control::Map(_)
-            | Control::Keyed(_)
-            | Control::List(_)
-            | Control::Grid(_)
-    );
+    let is_slot = slot::is_slot(field.control.held());
     // what a slot holds is lifted out of it by its label, which for an item of a list is a grip
     let takes = slot::kind(field.is_expr);
     let label = match is_item && is_slot {

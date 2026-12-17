@@ -62,7 +62,7 @@ pub(crate) fn started<'a>(
 }
 
 /// Returns the least a place of `schema` can hold: its first choice, or the blank of its type.
-fn blank<'a>(
+pub(crate) fn blank<'a>(
     defs: &'a Value,
     schema: &'a Value,
     inside: &mut Vec<&'a str>,

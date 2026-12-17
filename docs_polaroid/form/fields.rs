@@ -42,6 +42,7 @@ fn at(
         control: Control::Json,
         stands: Stands::Missing,
         may_be_null: false,
+        start: Value::Null,
         is_expr: false,
         is_any: false,
         look: Look::default(),
@@ -346,6 +347,34 @@ fn a_held_value_picks_the_choice_of_the_same_value_and_a_number_by_what_it_is_wo
     assert_eq!(picked(choices, &json!({ "At": 9 })), Some(3));
     assert_eq!(picked(choices, &json!(4.0)), Some(6));
     assert_eq!(picked(choices, &json!("ABC")), None);
+}
+
+#[test]
+fn a_list_a_tuple_and_an_object_that_hold_nothing_have_the_least_they_can_hold_to_start_from() {
+    let start = |schema: Value, held: Value| {
+        plain(schema, held)[0]
+            .start
+            .clone()
+    };
+    let list = json!({ "type": ["array", "null"], "items": { "type": "string" } });
+    let tuple = json!({
+        "type": ["array", "null"],
+        "prefixItems": [{ "type": "string" }, { "type": "boolean" }]
+    });
+    let object = json!({
+        "type": ["object", "null"],
+        "properties": { "name": { "type": "string" }, "rows": { "type": "integer" } },
+        "required": ["name"]
+    });
+    assert_eq!(start(list.clone(), Value::Null), json!([]));
+    assert_eq!(start(tuple, Value::Null), json!(["", false]));
+    assert_eq!(start(object, Value::Null), json!({ "name": "" }));
+    // what holds something is not started, and a single value is typed or picked
+    assert_eq!(start(list, json!(["a"])), Value::Null);
+    assert_eq!(
+        start(json!({ "type": ["integer", "null"] }), Value::Null),
+        Value::Null
+    );
 }
 
 #[test]

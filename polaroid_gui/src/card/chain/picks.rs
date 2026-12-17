@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use iced::widget::{button, row, text};
+use iced::widget::row;
 use iced::{Center, Element, Widget};
 use polaroid_builtins::Method;
 use polaroid_chain::{called, fits, label, namespaces, replaced};
@@ -10,12 +10,11 @@ use polaroid_core::Pointer;
 use polaroid_core::names::Kind;
 use polaroid_edit::{Edit, Place};
 use polaroid_iced::fitted_pick;
-use polaroid_iced::theme::field::CODE;
-use polaroid_iced::theme::{self, size, spacing};
+use polaroid_iced::theme::spacing;
 use serde_json::{Value, json};
 
-use super::code;
 use super::state::Message::Narrow;
+use super::{code, plus};
 use crate::card::{Looks, Message};
 
 /// A method as a pick offers it: by its name, or by the full name of a function.
@@ -149,10 +148,7 @@ pub fn add<'a>(
                 .find(|namespace| namespace == picked)
         });
     let Some(namespace) = narrowed else {
-        let plus = button(text("+").size(size::NOTE))
-            .padding(CODE)
-            .style(theme::button::icon)
-            .on_press(narrow(""));
+        let plus = plus().on_press(narrow(""));
         return looks.help.of(
             plus,
             "Calls a method on the expression: pick its namespace, then the method.",
