@@ -74,6 +74,17 @@ fn a_label_let_go_on_the_rail_of_its_card_makes_a_hole_and_its_socket_puts_it_ba
 }
 
 #[test]
+fn what_says_that_a_carry_would_make_a_hole_lies_over_the_lines_of_its_card_and_moves_none()
+-> Result {
+    let (mut editor, _) = opened(file())?;
+    let label = seen(&editor, "n")?;
+    lifted(&mut editor, label, (label.0 + 6.0, label.1))?;
+    seen(&editor, MAKES)?;
+    assert_eq!(seen(&editor, "n")?, label);
+    Ok(())
+}
+
+#[test]
 fn a_name_that_is_a_function_is_drawn_with_a_socket_for_each_of_its_holes() -> Result {
     let mut called = file();
     called["expressions"]["rate"] = json!({ "Column": { "$arg": "by" } });

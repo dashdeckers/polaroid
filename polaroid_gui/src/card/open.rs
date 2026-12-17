@@ -1,6 +1,6 @@
 //! A card laid open: its plate and controls where its tile has them, its head, and its lines.
 
-use iced::widget::{column, container, opaque, row, scrollable, text};
+use iced::widget::{column, container, opaque, row, scrollable, stack, text};
 use iced::{Element, Fill, Shrink, Size, Theme, Widget};
 use polaroid_core::FrameId;
 use polaroid_edit::{Place, Root};
@@ -12,7 +12,7 @@ use super::form::form;
 use super::gallery::{self, gallery};
 use super::head::head;
 use super::ports::{inputs, outputs};
-use super::rail::rail;
+use super::rail::{makes, rail};
 use super::table::table;
 use super::{Looks, Message, Typing, block, chain, plate};
 use crate::tags::Tags;
@@ -74,11 +74,17 @@ pub fn open<'a>(
         )),
         help,
     };
+    let rail = rail(card, looks);
+    // a card without a rail says over its lines what a carry would make, and moves none of them
+    let makes = rail
+        .is_none()
+        .then(|| makes(card, looks))
+        .flatten();
     let lines = [
         fine(&card.help, theme::text::muted),
         Some(inputs(card, frames).boxed()),
         outputs(card),
-        rail(card, looks),
+        rail,
         Some(form(
             &card.form,
             &args,
@@ -101,6 +107,7 @@ pub fn open<'a>(
     .spacing(GAP);
     // a press on what lies under the head is the card's own, so the card is dragged by its head
     let lines = opaque(hold(scrollable(lines).spacing(spacing::XS)));
+    let lines = stack![lines, makes];
     // the lines scroll in what the table's least leaves them, which is half at the least
     let under = card.bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;
     let room = room(card.bounds.size());

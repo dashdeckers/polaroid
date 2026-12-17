@@ -1100,7 +1100,7 @@ would take it, which changes nothing.
 
 === The rail of a card, and a call <gui-rail>
 
-#snip("../polaroid_gui/src/card/rail.rs", item("rail"))
+#snip("../polaroid_gui/src/card/rail.rs", item("rail"), item("makes"))
 
 A node gives itself a hole where one of its args reads a hole and its `with` has what the
 hole is given. The card of such a node has a rail over its form: a line for each
@@ -1112,12 +1112,16 @@ what it is: a name as its pill, and anything else as JSON that is typed.
   the node gives and no hole reads stands last in the tone of a fault, with a cross that
   takes it out.
   #example("gui/rail.rs", "a_card_has_a_socket_for_each_hole_of_its_node_where_what_the_hole_is_given_is_typed")
-- *A label let go on the rail of its card makes a hole, and its socket puts it back.* A card
-  without holes shows its rail only while something is carried that would become one: the
+- *A label let go on the rail of its card makes a hole, and its socket puts it back.* The
   hole stands where the field's content was, and the rail holds the content. The name of the
   hole on the rail lifts what its socket holds, and let go where the hole stands, the field
   holds it again and the hole is gone (@edit-drop).
   #example("gui/rail.rs", "a_label_let_go_on_the_rail_of_its_card_makes_a_hole_and_its_socket_puts_it_back")
+- *What says that a carry would make a hole lies over the lines of its card, and moves none.*
+  A card without holes has no rail, so while something is carried that would become a hole
+  of it, a line that says so takes the drop in the rail's place. It lies over the top of the
+  card's lines, raised as the card is, so that what is under the cursor stays there.
+  #example("gui/rail.rs", "what_says_that_a_carry_would_make_a_hole_lies_over_the_lines_of_its_card_and_moves_none")
 
 #figure(
   image("../target/tmp/iced-gui-rail/shot-vello_cpu.png", width: 80%),

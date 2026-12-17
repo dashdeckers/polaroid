@@ -1,11 +1,11 @@
 //! The rail of a card: a socket for each hole of its node, with what the node gives it.
 
-use iced::widget::{column, text};
-use iced::{Element, Widget};
+use iced::widget::{column, container, text};
+use iced::{Element, Fill, Widget};
 use polaroid_core::Pointer;
 use polaroid_core::names::Kind;
 use polaroid_edit::{Edit, Onto, Place, Root, holes};
-use polaroid_iced::theme::{self, size, spacing};
+use polaroid_iced::theme::{self, radius, size, spacing};
 use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
@@ -14,12 +14,11 @@ use super::form::{filler, handle, is_lit, said, slot, target};
 use super::{Looks, Message, labelled};
 use crate::Card;
 
-/// What the rail says while it holds nothing and what is carried would become a hole on it.
+/// What a card without a rail says while what is carried would become a hole on it.
 pub const MAKES: &str = "Let go here to make it a hole of this card.";
 
 /// Returns the rail of `card`: a line for each hole of its node, in the order they first
-/// stand in its args, and for what it gives that no hole reads. With neither there is none,
-/// but while what is carried would become a hole on it.
+/// stand in its args, and for what it gives that no hole reads. With neither there is none.
 pub fn rail<'a>(
     card: &'a Card,
     looks: Looks<'a>,
@@ -66,19 +65,27 @@ pub fn rail<'a>(
         .map(socket)
         .collect();
     let onto = Onto::Rail(card.spot.clone());
-    let makes = sockets
-        .is_empty()
-        .then(|| {
-            text(MAKES)
-                .size(size::NOTE)
-                .style(theme::text::muted)
-        });
-    if sockets.is_empty() && !is_lit(&onto, looks) {
-        return None;
-    }
-    let rail = column![
-        column(sockets).spacing(spacing::XS),
-        makes
-    ];
-    Some(target(rail.boxed(), onto, looks))
+    (!sockets.is_empty()).then(|| {
+        let rail = column(sockets).spacing(spacing::XS);
+        target(rail.boxed(), onto, looks)
+    })
+}
+
+/// Returns what takes a drop in place of the rail of `card` where it has none, while what is
+/// carried would become a hole on it: a line that says so, raised to lie over the card's lines.
+pub fn makes<'a>(
+    card: &'a Card,
+    looks: Looks<'a>,
+) -> Option<Element<'a, Message>> {
+    let onto = Onto::Rail(card.spot.clone());
+    is_lit(&onto, looks).then(|| {
+        let said = text(MAKES)
+            .size(size::NOTE)
+            .style(theme::text::muted);
+        let line = container(said)
+            .padding([spacing::XXS, spacing::S])
+            .width(Fill)
+            .style(theme::container::raised(radius::S));
+        target(line.boxed(), onto, looks)
+    })
 }
