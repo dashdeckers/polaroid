@@ -141,6 +141,16 @@ impl Editor {
             | Message::Sidebar(sidebar::Message::Form(_, card::Message::Chain(message))) => self
                 .chain
                 .update(message),
+            Message::Card(key, card::Message::Laid(call, told)) => {
+                self.chain
+                    .update(card::chain::Message::Lay(call, true));
+                return self.update(Message::Card(key, *told));
+            }
+            Message::Sidebar(sidebar::Message::Form(name, card::Message::Laid(call, told))) => {
+                self.chain
+                    .update(card::chain::Message::Lay(call, true));
+                return self.update(Message::Sidebar(sidebar::Message::Form(name, *told)));
+            }
             Message::Card(_, card::Message::Open(name))
             | Message::Sidebar(sidebar::Message::Form(_, card::Message::Open(name))) => self
                 .sidebar

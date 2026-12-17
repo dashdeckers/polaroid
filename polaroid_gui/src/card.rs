@@ -63,6 +63,9 @@ pub enum Message {
     Fold(Of, Turn, bool),
     /// This happened to how a chain of it is drawn, which is the editor's to take in too.
     Chain(chain::Message),
+    /// This was told in the call this way where it is laid out, and chooses it laid out: the
+    /// editor's to take in, before what was told.
+    Laid(chain::Way, Box<Self>),
     /// This happened to what the cursor carries, which is the editor's as well.
     Carry(carry::Message),
     /// The pill of this name was pressed twice, for the sidebar to lay its entry open: the
@@ -129,6 +132,7 @@ pub fn update(
         Message::Asked(Asked::Row(_))
         | Message::Tags(_)
         | Message::Chain(_)
+        | Message::Laid(..)
         | Message::Fold(..)
         | Message::Carry(_)
         | Message::Open(_)

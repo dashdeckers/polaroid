@@ -136,7 +136,8 @@ pub fn sign<'a>(
 
 /// Returns the call `call` on `line` of the expression `expr` at `place`, which has a line of
 /// its own: on that line or laid out under it, before its sign and what `ends` its line. A
-/// call of which nothing else says so is laid out where its line is wider than its room.
+/// call of which nothing else says so is laid out where its line is wider than its room, and
+/// what changes it there chooses it laid out.
 pub fn view<'a>(
     line: &'a Line,
     call: &'a Call,
@@ -172,11 +173,19 @@ pub fn view<'a>(
                     true,
                 ))
             });
+        let way = within.chain.way;
+        // a call that is worked on laid out does not fold onto its line for what it comes to hold
+        let chooses = move |told| match told {
+            Message::Edit(_) | Message::Wrote(.., Some(_)) => Message::Laid(way, Box::new(told)),
+            told => told,
+        };
         value::block(
             ended(head(line, call, expr, place, within), true),
             args.collect(),
             ")",
         )
+        .map(chooses)
+        .boxed()
     };
     match laid(call, looks) {
         Some(true) => open(),

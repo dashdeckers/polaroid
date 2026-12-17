@@ -555,6 +555,11 @@ value is typed.
   room is the layout's to know, so such a call is drawn both ways and the toolkit shows the
   one its room allows (@iced). What a person chose by the sign is kept, whatever the room.
   #example("gui/chain.rs", "a_call_whose_line_is_wider_than_its_room_starts_laid_out_until_a_person_folds_it")
+- *A call that is changed where it is laid out stays laid out.* What its line shows may come
+  to have the room, and a call that folded for it would hide what is being worked on. So a
+  change made in a call that is laid out is told as the choice to lay it out, as a press on
+  its sign is, and then as itself.
+  #example("gui/chain.rs", "a_call_that_is_changed_where_it_is_laid_out_stays_laid_out")
 - *A call alone on the line of an argument has the sign, and is laid out as the chain it is:*
   its lines one step in under the name, each before its cross, over the plus that adds a
   call. A call on the line of another has no line of its own, and no sign.

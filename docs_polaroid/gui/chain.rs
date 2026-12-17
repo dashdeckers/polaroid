@@ -1,6 +1,7 @@
 //! The chain of an expression: its lines, a call put on, replaced and taken out, its arguments.
 
 use iced::Rectangle;
+use iced::keyboard::key::Named;
 use iced_test::selector::Candidate;
 use polaroid_builtins::Methods;
 use polaroid_edit::{Edit, List};
@@ -541,6 +542,25 @@ fn a_call_whose_line_is_wider_than_its_room_starts_laid_out_until_a_person_folds
     turned(&mut editor, "cast")?;
     assert!(seen(&editor, "dtype=").is_err());
     seen(&editor, "Int64")?;
+    Ok(())
+}
+
+#[test]
+fn a_call_that_is_changed_where_it_is_laid_out_stays_laid_out() -> Result {
+    let mut name = "a".repeat(24);
+    let mut editor = chained(col("n").alias(&name))?;
+    seen(&editor, "name=")?;
+    // its line comes to have the room, a letter less at a time
+    while name.len() > 1 {
+        after(&mut editor, |simulator| {
+            simulator.click(name.as_str())?;
+            simulator.tap_key(Named::Backspace);
+            Ok(())
+        })?;
+        name.pop();
+    }
+    assert_eq!(big(&editor)?, r#"pl.col("n").alias("a")"#);
+    seen(&editor, "name=")?;
     Ok(())
 }
 
