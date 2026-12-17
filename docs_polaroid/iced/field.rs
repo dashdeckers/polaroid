@@ -2,7 +2,7 @@
 
 use iced::keyboard::key::Named;
 use iced::mouse::ScrollDelta;
-use iced::widget::{column, combo_box, container, row};
+use iced::widget::{column, container, row};
 use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
 use polaroid_iced::theme::field::{CODE, Tone};
 use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
@@ -13,6 +13,7 @@ use polaroid_iced::{
     fitted,
     fitted_pick,
     leave,
+    nearest,
     pick,
     typed_pick,
     width_of,
@@ -30,18 +31,14 @@ enum Message {
     Typed(String),
     Left,
     Picked(&'static str),
-    Narrowed(Option<String>),
 }
 
-/// Returns what a pick that is typed in offers in these tests.
-fn offered() -> combo_box::State<&'static str> {
-    let offered = vec![
-        "alias",
-        "str.len_chars",
-        "str.to_uppercase",
-    ];
-    combo_box::State::new(offered)
-}
+/// What a pick that is typed in offers in these tests.
+const OFFERED: [&str; 3] = [
+    "alias",
+    "str.len_chars",
+    "str.to_uppercase",
+];
 
 #[test]
 fn a_field_tells_what_is_typed_into_it_and_that_it_is_left_when_it_loses_the_focus() -> Result {
@@ -320,87 +317,91 @@ fn the_bar_of_a_menu_too_long_for_its_window_lies_beside_the_longest_of_what_it_
 }
 
 #[test]
-fn a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_tells_what_is_typed_and_picked()
+fn a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_enter_and_tab_take_the_first()
 -> Result {
-    let offered = offered();
-    let pick = typed_pick(
-        &offered,
-        "+",
-        None,
-        None,
-        Message::Narrowed,
-        Message::Picked,
-    );
-    let mut simulator = simulator(row![pick]);
-    simulator.click("+")?;
-    simulator.typewrite("up str");
-    simulator.find("str.to_uppercase")?;
-    assert!(
-        simulator
-            .find("str.len_chars")
-            .is_err()
-    );
-    // Enter picks the first of what is offered
-    simulator.tap_key(Named::Enter);
-    let told: Vec<Message> = simulator
-        .into_messages()
-        .collect();
-    assert_eq!(told.len(), 7);
-    assert_eq!(told[5], Message::Narrowed(Some("up str".to_owned())));
-    assert_eq!(told[6], Message::Picked("str.to_uppercase"));
+    for key in [Named::Enter, Named::Tab] {
+        let pick = typed_pick("+", None, &OFFERED[..], Message::Picked);
+        let mut simulator = simulator(row![pick]);
+        simulator.click("+")?;
+        simulator.typewrite("up str");
+        simulator.find("str.to_uppercase")?;
+        assert!(
+            simulator
+                .find("str.len_chars")
+                .is_err()
+        );
+        simulator.tap_key(key);
+        let told: Vec<Message> = simulator
+            .into_messages()
+            .collect();
+        assert_eq!(
+            told,
+            [Message::Picked(
+                "str.to_uppercase"
+            )]
+        );
+    }
     Ok(())
+}
+
+#[test]
+fn what_is_offered_is_the_nearer_the_earlier_the_first_word_typed_stands_in_it_and_the_shorter_of_two_alike()
+ {
+    let offered = [
+        "alias",
+        "filter",
+        "arg_max",
+        "lt_eq",
+        "lt",
+        "max",
+        "str.len_chars",
+    ];
+    // a name typed in full is the first, before one that starts with it and one that has it
+    assert_eq!(nearest(&offered, "lt"), ["lt", "lt_eq", "filter"]);
+    assert_eq!(nearest(&offered, "max"), ["max", "arg_max"]);
+    assert_eq!(nearest(&offered, "Chars str"), ["str.len_chars"]);
+    // with nothing typed, all is offered as it was given
+    assert_eq!(nearest(&offered, ""), offered);
 }
 
 #[test]
 fn a_pick_that_is_typed_in_is_as_wide_as_what_it_shows_and_has_room_for_what_is_typed_in_it()
 -> Result {
-    let offered = offered();
-    let wide = |typed: Option<&str>| -> Result<f32> {
-        let pick = typed_pick(
-            &offered,
-            "+",
-            Some(&"alias"),
-            typed,
-            Message::Narrowed,
-            Message::Picked,
-        );
+    let wide = |typed: &str| -> Result<f32> {
+        let pick = typed_pick("+", Some(&"alias"), &OFFERED[..], Message::Picked);
         let mut simulator = simulator(row![pick]);
+        simulator.click("alias")?;
+        simulator.typewrite(typed);
+        // what it holds is its placeholder while nothing is typed in its place
+        let shown = [typed, "alias"][usize::from(typed.is_empty())];
         let pick = simulator
-            .find("alias")?
+            .find(shown)?
             .bounds();
         Ok(pick.width)
     };
     let fit = |shown: &str| width_of(shown, size::TEXT, font::MONO) + CODE.x();
-    assert_eq!(wide(None)?, fit("alias"));
+    assert_eq!(wide("")?, fit("alias"));
     // typed in, it has room for the longer of the two and for the caret
-    assert_eq!(wide(Some("a"))?, fit("alias") + spacing::XS);
-    assert_eq!(wide(Some("str.len"))?, fit("str.len") + spacing::XS);
+    assert_eq!(wide("a")?, fit("alias") + spacing::XS);
+    assert_eq!(wide("str.len")?, fit("str.len") + spacing::XS);
     Ok(())
 }
 
 #[test]
-fn a_pick_that_is_typed_in_and_left_with_nothing_picked_tells_so_and_shows_what_it_held() -> Result
-{
-    let offered = offered();
-    let pick = typed_pick(
-        &offered,
-        "+",
-        Some(&"alias"),
-        None,
-        Message::Narrowed,
-        Message::Picked,
-    );
+fn a_pick_that_is_typed_in_and_left_with_nothing_picked_shows_what_it_held() -> Result {
+    let pick = typed_pick("+", Some(&"alias"), &OFFERED[..], Message::Picked);
     let other = field("other", "", Tone::Given).on_input(Message::Typed);
     let mut simulator = simulator(column![pick, other]);
     simulator.click("alias")?;
-    // while another is typed in its place, what it holds is its placeholder
     simulator.typewrite("zz");
     simulator.find("zz")?;
     simulator.click("other")?;
     simulator.find("alias")?;
-    let told: Vec<Message> = simulator
-        .into_messages()
-        .collect();
-    assert_eq!(told.last(), Some(&Message::Narrowed(None)));
+    assert_eq!(
+        simulator
+            .into_messages()
+            .count(),
+        0
+    );
     Ok(())
 }

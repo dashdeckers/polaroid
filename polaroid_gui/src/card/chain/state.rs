@@ -4,7 +4,6 @@
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use iced::widget::combo_box;
 use polaroid_builtins::{Method, Methods};
 use polaroid_chain::fits;
 
@@ -18,16 +17,14 @@ pub struct Way(u64);
 pub struct State {
     /// The calls a person chose to be laid out, or to be folded onto their line.
     pub(super) laid: HashMap<Way, bool>,
-    /// The pick of a method that is typed in, and what is typed in it.
-    pub(super) typing: Option<(Way, String)>,
 }
 
 /// What the picks of a method offer: the methods that are called on an expression, and the
 /// functions a chain starts from.
 #[derive(Debug)]
 pub struct Offers {
-    pub(super) methods: combo_box::State<Method>,
-    pub(super) functions: combo_box::State<Method>,
+    pub(super) methods: Vec<Method>,
+    pub(super) functions: Vec<Method>,
 }
 
 /// What chains are drawn of: how a person chose them drawn, the methods there are to call and
@@ -45,18 +42,16 @@ pub struct Chains<'a> {
 pub enum Message {
     /// The call this way is laid out, or folded onto its line.
     Lay(Way, bool),
-    /// This is typed in the pick of a method this way, or no pick is typed in any more.
-    Typed(Option<(Way, String)>),
 }
 
 impl Offers {
     /// Returns what the picks offer of `methods`.
     pub fn of(methods: &Methods) -> Offers {
         let offered = |is_called| {
-            let fits = fits(methods, is_called)
+            fits(methods, is_called)
                 .into_iter()
-                .cloned();
-            combo_box::State::new(fits.collect())
+                .cloned()
+                .collect()
         };
         Offers {
             methods: offered(true),
@@ -92,12 +87,8 @@ impl State {
         &mut self,
         message: Message,
     ) {
-        match message {
-            Message::Lay(call, is_laid) => {
-                self.laid
-                    .insert(call, is_laid);
-            }
-            Message::Typed(typing) => self.typing = typing,
-        }
+        let Message::Lay(call, is_laid) = message;
+        self.laid
+            .insert(call, is_laid);
     }
 }

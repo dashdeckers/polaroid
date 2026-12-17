@@ -10,7 +10,6 @@ use polaroid_iced::{fitted_pick, typed_pick};
 use serde_json::{Value, json};
 
 use super::state::Chains;
-use super::state::Message::Typed;
 use crate::card::{Looks, Message};
 
 /// Returns a pick of the methods that are called on an expression, or of the functions where
@@ -23,27 +22,12 @@ pub fn methods<'a>(
     looks: Looks<'a>,
     on_pick: impl Fn(&Method) -> Message + 'a,
 ) -> Element<'a, Message> {
-    let Chains {
-        state, offers, way, ..
-    } = looks.chain;
+    let Chains { offers, .. } = looks.chain;
     let offered = match is_called {
         true => &offers.methods,
         false => &offers.functions,
     };
-    // what is typed is told from what is typed in every other pick by the way down to this one
-    let typed = state
-        .typing
-        .as_ref()
-        .filter(|(typing, _)| *typing == way)
-        .map(|(_, typed)| typed.as_str());
-    let on_typed = move |typed: Option<String>| {
-        let typing = typed.map(|typed| (way, typed));
-        Message::Chain(Typed(typing))
-    };
-    typed_pick(offered, placeholder, held, typed, on_typed, move |picked| {
-        on_pick(&picked)
-    })
-    .boxed()
+    typed_pick(placeholder, held, offered, move |picked| on_pick(&picked)).boxed()
 }
 
 /// Returns a pick of the names of the file, which puts the one picked at `place`.

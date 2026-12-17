@@ -605,7 +605,7 @@ is written from its last call inwards, so a call put on a chain moves each call 
 a node taken out of a list moves each node after it. What is chosen of a call is kept by the
 way down to it instead: from the card or the entry it is in, by each field, call and argument
 over it, and at a call by the name of its method and how many calls of that name stand before
-it in its chain. What is typed in the pick of a method is kept by the way down to the pick.
+it in its chain.
 
 - *A call that is laid out stays so while calls come and go around it.* Of two calls of one
   name, what was chosen of the first is the second's once the first is taken out.
@@ -624,9 +624,8 @@ it in its chain. What is typed in the pick of a method is kept by the way down t
 
 A method is picked in one step, by typing: its pick offers every method that is called the
 same way under its full name (@chain), and narrows to those that have each word typed, so
-`len str` leaves `str.len_chars` and little else. Enter takes the first, a press any. The
-toolkit draws the pick (@iced) and the editor keeps what is typed in it, which is how wide
-the pick is meanwhile; the edit a pick makes takes that with it, and so does leaving the pick.
+`len str` leaves `str.len_chars` and little else, the nearest first. Enter and Tab take the
+first, a press any. The pick is the toolkit's, which keeps what is typed in it (@iced).
 
 - *The pick of a call puts another method in its place, on what it was called on.* It offers
   the methods that are called the same way: on an expression, or the functions.

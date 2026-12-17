@@ -417,24 +417,29 @@ another: it is in the primary colour, which says that it is pressed and not type
   that bar.
   #example("iced/field.rs", "the_bar_of_a_menu_too_long_for_its_window_lies_beside_the_longest_of_what_it_offers")
 
-#snip("../polaroid_iced/src/field.rs", item("typed_pick"))
+#snip("../polaroid_iced/src/narrow.rs", item("typed_pick"), item("nearest"), item("update"))
 #snip("../polaroid_iced/src/theme/field.rs", item("narrowed"))
 
-Where there is too much to pick from to read it all, the pick is typed in: it is iced's combo
-box in the look of a pick of code, with the menu of one. iced narrows what it offers to what
-has every word typed, in any order and whatever stands between them, and Enter takes the
-first. It lays a field out before it knows what is typed in it, so the widest the pick has to
-be is told to it: what is typed is the caller's to keep and hand back.
+Where there is too much to pick from to read it all, the pick is typed in. It is a widget of
+its own on iced's text of one line and iced's menu, in the look of a pick of code. iced's
+combo box offers what has every word typed in the order it was given, so that `lt` and Enter
+take `filter`, which stands before `lt` and has its letters; and it keeps what is typed where
+the caller cannot reorder what is offered without losing it. This pick keeps what is typed
+in it, what it offers of that, and how wide it is meanwhile, and tells a pick alone.
 
-- *A pick that is typed in offers what has every word typed, and tells what is typed and
-  picked.*
-  #example("iced/field.rs", "a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_tells_what_is_typed_and_picked")
+- *A pick that is typed in offers what has every word typed, and Enter and Tab take the
+  first.* The words are in any order, whatever stands between them.
+  #example("iced/field.rs", "a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_enter_and_tab_take_the_first")
+- *What is offered is the nearer the earlier the first word typed stands in it, and the
+  shorter of two alike,* so a name typed in full is the first, before one that starts with
+  it and one that has it further in.
+  #example("iced/field.rs", "what_is_offered_is_the_nearer_the_earlier_the_first_word_typed_stands_in_it_and_the_shorter_of_two_alike")
 - *A pick that is typed in is as wide as what it shows, and has room for what is typed in
   it:* for the longer of the two, and for the caret after it.
   #example("iced/field.rs", "a_pick_that_is_typed_in_is_as_wide_as_what_it_shows_and_has_room_for_what_is_typed_in_it")
-- *A pick that is typed in and left with nothing picked tells so, and shows what it held.*
-  Pressed, it is empty to be typed in, and what it holds is written quietly until something is.
-  #example("iced/field.rs", "a_pick_that_is_typed_in_and_left_with_nothing_picked_tells_so_and_shows_what_it_held")
+- *A pick that is typed in and left with nothing picked shows what it held.* Pressed, it is
+  empty to be typed in, and what it holds is written quietly until something is.
+  #example("iced/field.rs", "a_pick_that_is_typed_in_and_left_with_nothing_picked_shows_what_it_held")
 
 #snip("../polaroid_iced/src/pointing.rs", item("pointing"), item("mouse_interaction"))
 
