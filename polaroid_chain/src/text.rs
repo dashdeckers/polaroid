@@ -121,9 +121,17 @@ pub fn arguments(
             .any(|option| std::ptr::eq(option, arg))
     };
     let mut written = Vec::new();
-    for arg in &shown {
+    for &(arg, is_named) in &shown {
         let value = part(node, &arg.at);
-        match (is_option(*arg), value.as_array()) {
+        match (is_option(arg), value.as_array()) {
+            // an option under its name is written where it is plain, and is three dots else
+            (true, _) if is_named => {
+                let plain = Some(plain(value)).filter(|plain| !plain.starts_with(['{', '[']));
+                let held = plain
+                    .as_deref()
+                    .unwrap_or("…");
+                written.push(format!("{}={held}", arg.name));
+            }
             (true, _) => written.push(plain(value)),
             (false, Some(items)) if arg.is_variadic => {
                 written.extend(
@@ -137,7 +145,7 @@ pub fn arguments(
     }
     let options = shown
         .iter()
-        .filter(|arg| is_option(**arg))
+        .filter(|(arg, _)| is_option(*arg))
         .count();
     if options < method.options.len() {
         written.push("…".to_owned());

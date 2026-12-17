@@ -56,18 +56,28 @@ pub fn on_line<'a>(
         (None, true) => call
             .args
             .iter()
-            .take(call.shown)
-            .flat_map(|arg| {
+            .filter_map(|arg| Some((arg, arg.on_line?)))
+            .flat_map(|(arg, is_named)| {
                 let (place, looks) = (under(place, arg.at.as_str()), looks.within(&arg.name));
                 let whole = arg.form.part(0);
                 // a list is written as its items, as Python takes any number of arguments
                 let parts = match whole.map(|whole| &whole.field.control) {
-                    Some(Control::List(_)) => whole.map_or_else(Vec::new, Part::parts),
+                    Some(Control::List(_)) if !is_named => whole.map_or_else(Vec::new, Part::parts),
                     _ => Vec::from_iter(whole),
                 };
+                let name = is_named.then(|| format!("{}=", arg.name));
                 parts
                     .into_iter()
-                    .map(move |part| value::drawn(None, false, part, &place, looks, false))
+                    .map(move |part| match &name {
+                        // an option that is set and that no line draws is three dots after its name
+                        Some(name) if !part.is_plain() => code(format!("{name}…")).boxed(),
+                        name => {
+                            let name = name
+                                .clone()
+                                .map(|name| code(name).boxed());
+                            value::drawn(name, false, part, &place, looks, false)
+                        }
+                    })
             })
             .collect(),
         (None, false) => vec![code(&call.written).boxed()],

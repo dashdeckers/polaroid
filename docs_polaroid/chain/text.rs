@@ -33,7 +33,7 @@ fn a_chain_is_written_from_what_it_starts_from_with_each_call_after_a_dot_in_its
         .first();
     assert_eq!(
         line(first)?,
-        r#"pl.col("names").list.sort(False, …).list.get(0, …)"#
+        r#"pl.col("names").list.sort(False, …).list.get(0, null_on_oob=True)"#
     );
     assert_eq!(line(len())?, "pl.len()");
     let both = concat_list([col("a"), col("b")])?;
@@ -66,10 +66,27 @@ fn an_input_at_its_default_is_left_off_the_end_and_an_option_left_out_is_three_d
         .contains(lit("x"), true);
     assert_eq!(line(found)?, r#"pl.col("s").str.contains("x", …)"#);
     // a call of no inputs shows its first option where that is plain
-    let cast = col("a").cast(DataType::String);
+    let cast = col("a").strict_cast(DataType::String);
     assert_eq!(line(cast)?, r#"pl.col("a").cast(pl.String, …)"#);
     let sorted = col("a").sort_by([col("b")], SortMultipleOptions::default());
     assert_eq!(line(sorted)?, r#"pl.col("a").sort_by(pl.col("b"), …)"#);
+    Ok(())
+}
+
+#[test]
+fn an_option_that_is_not_at_its_default_stands_under_its_name_and_as_three_dots_where_it_is_no_line()
+-> Result {
+    let rounded = col("a").round(3, RoundMode::HalfAwayFromZero);
+    assert_eq!(
+        line(rounded)?,
+        r#"pl.col("a").round(3, mode="HalfAwayFromZero")"#
+    );
+    let down = SortMultipleOptions::default().with_order_descending(true);
+    let sorted = col("a").sort_by([col("b")], down);
+    assert_eq!(
+        line(sorted)?,
+        r#"pl.col("a").sort_by(pl.col("b"), sort_options=…)"#
+    );
     Ok(())
 }
 
@@ -83,7 +100,7 @@ fn the_arguments_on_a_line_are_the_inputs_that_are_set_or_kept_and_it_says_if_an
         let (shown, leaves) = on_line(slice, &node, |arg| is_kept && arg.name == "length");
         let names: Vec<&str> = shown
             .iter()
-            .map(|arg| arg.name.as_str())
+            .map(|(arg, _)| arg.name.as_str())
             .collect();
         (names, leaves)
     };
@@ -137,7 +154,7 @@ fn a_kernel_is_written_as_a_function_of_its_plugin() {
     let call = json!({ "$kernel": "t.mean", "inputs": [{ "Column": "a" }], "kwargs": { "n": 2 } });
     assert_eq!(
         text(&Methods::new(&kernels), &call),
-        r#"t.mean(pl.col("a"), …)"#
+        r#"t.mean(pl.col("a"), n=2)"#
     );
 }
 

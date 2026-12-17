@@ -35,8 +35,7 @@ pub struct Call {
     pub typed: Option<String>,
     /// Its arguments, the inputs first.
     pub args: Vec<Arg>,
-    /// How many of its arguments its line shows, and whether that leaves any out.
-    pub shown: usize,
+    /// Whether its line leaves any of its arguments out.
     pub leaves: bool,
     /// Its arguments on its line as Python writes them.
     pub written: String,
@@ -51,6 +50,8 @@ pub struct Arg {
     /// Where it is, under the expression.
     pub at: Pointer,
     pub form: Form,
+    /// Whether the line of its call shows it, and then whether under its name.
+    pub on_line: Option<bool>,
 }
 
 impl Chain {
@@ -99,10 +100,15 @@ impl Chain {
                             .get("$defs")
                             .unwrap_or(expr_defs());
                         let form = Form::under(methods, defs, &arg.schema, part(at));
+                        let on_line = shown
+                            .iter()
+                            .find(|(shown, _)| shown.name == arg.name)
+                            .map(|&(_, is_named)| is_named);
                         Arg {
                             form: form.told(&arg.name, doc),
                             name: arg.name.clone(),
                             at: at.clone(),
+                            on_line,
                         }
                     });
                 Line {
@@ -113,7 +119,6 @@ impl Chain {
                         says: doc.map(|doc| doc.says),
                         typed: typed(node),
                         args: args.collect(),
-                        shown: shown.len(),
                         leaves,
                         written: arguments(methods, method, node),
                         nth: links[..at]
@@ -153,13 +158,13 @@ impl Chain {
 }
 
 impl Call {
-    /// Checks whether each argument its line shows is drawn on that line.
+    /// Checks whether each argument its line shows without its name is drawn on that line.
     pub fn is_plain(&self) -> bool {
         self.typed.is_some()
             || self
                 .args
                 .iter()
-                .take(self.shown)
+                .filter(|arg| arg.on_line == Some(false))
                 .all(|arg| {
                     arg.form
                         .part(0)

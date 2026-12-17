@@ -6,12 +6,13 @@ use serde_json::Value;
 use super::literal::plain;
 use super::part;
 
-/// Returns the arguments a call shows on its line, and whether it leaves any out.
+/// Returns the arguments a call shows on its line, each with whether it stands under its name
+/// there, and whether the line leaves any out.
 pub fn on_line<'a>(
     method: &'a Method,
     node: &Value,
     is_kept: impl Fn(&Arg) -> bool,
-) -> (Vec<&'a Arg>, bool) {
+) -> (Vec<(&'a Arg, bool)>, bool) {
     let defaults = method.call(Value::Null);
     let is_set = |input: &Arg| {
         let value = node.pointer(input.at.as_str());
@@ -33,11 +34,22 @@ pub fn on_line<'a>(
                 .is_empty()
         })
         .filter(|option| !plain(part(node, &option.at)).starts_with(['{', '[']));
-    let args: Vec<&Arg> = method
+    // an option that is not at its default is named, so that the line says what is set
+    let set = method
+        .options
+        .iter()
+        .skip(usize::from(first.is_some()))
+        .filter(|option| {
+            node.pointer(option.at.as_str())
+                .is_some_and(|value| value != part(&defaults, &option.at))
+        });
+    let args: Vec<(&Arg, bool)> = method
         .inputs
         .iter()
         .take(shown)
         .chain(first)
+        .map(|arg| (arg, false))
+        .chain(set.map(|option| (option, true)))
         .collect();
     let leaves = args.len() < method.inputs.len() + method.options.len();
     (args, leaves)

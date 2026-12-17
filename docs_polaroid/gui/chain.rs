@@ -272,10 +272,28 @@ fn a_choice_of_a_call_is_a_pick_as_wide_as_what_it_holds_and_puts_what_is_picked
 }
 
 #[test]
+fn on_its_line_a_call_names_each_option_that_is_not_at_its_default() -> Result {
+    let mut editor = chained(col("n").round(2, RoundMode::HalfAwayFromZero))?;
+    // the sidebar has no room for the line, and the sign folds the call onto it all the same
+    turned(&mut editor, "round")?;
+    let (call, name) = (found(&editor, "round")?, found(&editor, "mode=")?);
+    assert!(call.center_y() == name.center_y() && seen(&editor, "…").is_err());
+    after(&mut editor, |simulator| {
+        simulator.click("HalfAwayFromZero")?;
+        simulator.click("HalfToEven")?;
+        Ok(())
+    })?;
+    // at its default it is one of those the three dots leave out
+    assert!(seen(&editor, "mode=").is_err());
+    seen(&editor, "…")?;
+    Ok(())
+}
+
+#[test]
 fn what_may_be_left_out_reads_none_until_it_is_typed_and_its_cross_puts_nothing_back() -> Result {
     let mut editor = chained(col("n").rank(RankOptions::default(), Some(7)))?;
+    // the sidebar has no room for the line, so the call starts laid out
     let seed = |editor: &Editor| held(editor)["Function"]["function"]["Rank"]["seed"].clone();
-    turned(&mut editor, "…")?;
     assert!(seen(&editor, "None").is_err());
     // the cross stands after the field
     let held = simulator(editor.view())
@@ -321,8 +339,8 @@ fn on_the_line_of_its_call_a_list_is_its_items_with_a_comma_between_them() -> Re
 fn a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_plus_that_adds_one()
 -> Result {
     let mut editor = chained(col("n").cut(vec![1.0, 2.5], None::<Vec<&str>>, false, false))?;
+    // the sidebar has no room for the line, so the call starts laid out
     let breaks = |editor: &Editor| held(editor)["Function"]["function"]["Cut"]["breaks"].clone();
-    turned(&mut editor, "…")?;
     let (first, last) = (found(&editor, "1.0")?, found(&editor, "2.5")?);
     assert!(first.x == last.x && first.y < last.y);
     // the plus stands a line under the last item, where the grips are
@@ -366,8 +384,8 @@ fn what_a_call_laid_out_holds_is_lifted_by_its_grip_which_stands_close_before_it
     carried(&mut editor, (at.x, at.y), band)?;
     assert_eq!(held(&editor), &before);
     // what holds nothing is not lifted, and stands a space after its name
-    let mut editor = chained(col("n").cut(vec![1.0, 2.5], None::<Vec<&str>>, false, false))?;
-    turned(&mut editor, "…")?;
+    let editor = chained(col("n").cut(vec![1.0, 2.5], None::<Vec<&str>>, false, false))?;
+    // the sidebar has no room for the line, so the call starts laid out
     let (name, value) = (found(&editor, "labels=")?, found(&editor, "None")?);
     assert_eq!((value.x - name.x - name.width).round(), spacing::XS);
     Ok(())
@@ -401,8 +419,8 @@ fn an_item_that_is_no_single_value_has_no_grip_and_stands_in_its_brackets() -> R
         "a".into(),
         DataType::Int64,
     )];
-    let mut editor = chained(col("n").cast(DataType::Struct(fields)))?;
-    turned(&mut editor, "…")?;
+    let editor = chained(col("n").cast(DataType::Struct(fields)))?;
+    // the sidebar has no room for the line, so the call starts laid out
     let (list, name) = (found(&editor, "[")?, found(&editor, "name=")?);
     // the bracket of the item has a line of its own, between that of its list and its fields
     let own = |candidate: Candidate<'_>| match candidate {
@@ -420,7 +438,7 @@ fn an_item_that_is_no_single_value_has_no_grip_and_stands_in_its_brackets() -> R
 #[test]
 fn an_object_is_its_fields_after_their_names_one_step_in_under_its_own() -> Result {
     let mut editor = chained(col("n").ewm_mean(EWMOptions::default()))?;
-    turned(&mut editor, "…")?;
+    // the sidebar has no room for the line, so the call starts laid out
     let (name, field) = (found(&editor, "options=")?, found(&editor, "alpha=")?);
     assert!(name.x < field.x && name.y < field.y);
     after(&mut editor, |simulator| {
@@ -514,8 +532,8 @@ fn what_a_variant_holds_opens_on_the_line_of_its_tag_and_closes_under_its_parts(
         "a".into(),
         DataType::Int64,
     )];
-    let mut editor = chained(col("n").cast(DataType::Struct(fields)))?;
-    turned(&mut editor, "…")?;
+    let editor = chained(col("n").cast(DataType::Struct(fields)))?;
+    // the sidebar has no room for the line, so the call starts laid out
     let (tag, open, name, close) = (
         found(&editor, "Struct")?,
         found(&editor, "[")?,
@@ -530,7 +548,7 @@ fn what_a_variant_holds_opens_on_the_line_of_its_tag_and_closes_under_its_parts(
 #[test]
 fn a_list_that_a_variant_holds_takes_an_item_by_its_plus_also_where_it_holds_nothing() -> Result {
     let mut editor = chained(col("n").cast(DataType::Struct(Vec::new())))?;
-    turned(&mut editor, "…")?;
+    // the sidebar has no room for the line, so the call starts laid out
     let (open, close) = (found(&editor, "[")?, found(&editor, "])")?);
     press(
         &mut editor,

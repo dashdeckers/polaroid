@@ -39,9 +39,13 @@ reads it back.
 - *An input at its default is left off the end, and an option left out is three dots.* A call of
   no inputs shows its first option where that is plain; a named data type is `pl.String`.
   #example("chain/text.rs", "an_input_at_its_default_is_left_off_the_end_and_an_option_left_out_is_three_dots")
+- *An option that is not at its default stands under its name, and as three dots where it is
+  no line:* `.round(3, mode="HalfAwayFromZero")`, `.sort_by(pl.col("b"), sort_options=…)`. So
+  a line says which options are set, and leaves out only those that are as Polars has them.
+  #example("chain/text.rs", "an_option_that_is_not_at_its_default_stands_under_its_name_and_as_three_dots_where_it_is_no_line")
 - *The arguments on a line are the inputs that are set or kept, and it says if any is left out.*
-  `on_line` is that rule alone, for the window: a folded call shows these, and an argument a
-  person edits on the line is kept on it.
+  `on_line` is the rule of what a line shows alone, for the window: a folded call shows these
+  and the options that are set, and an argument a person edits on the line is kept on it.
   #snip("../polaroid_chain/src/text/line.rs", item("on_line", body: false))
   #example("chain/text.rs", "the_arguments_on_a_line_are_the_inputs_that_are_set_or_kept_and_it_says_if_any_is_left_out")
 - *The arguments of a call are written alone, for its line,* where the window draws the

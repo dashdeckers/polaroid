@@ -559,6 +559,11 @@ value is typed.
   leaves some out. A call that takes nothing has no sign. The choice is the editor's, and no
   file keeps it.
   #example("gui/chain.rs", "the_sign_after_a_call_lays_its_arguments_out_under_their_names_and_folds_them_onto_its_line")
+- *On its line a call names each option that is not at its default,* after what it shows
+  without a name: `.round(2, mode= HalfAwayFromZero)`. One that no line draws is three dots
+  after its name, as `sort_options=…`, so a folded call hides nothing that a person set
+  (@chain).
+  #example("gui/chain.rs", "on_its_line_a_call_names_each_option_that_is_not_at_its_default")
 - *A call whose line is wider than its room starts laid out, until a person folds it.* The
   room is the layout's to know, so such a call is drawn both ways and the toolkit shows the
   one its room allows (@iced). What a person chose by the sign is kept, whatever the room.
