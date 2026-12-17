@@ -503,6 +503,10 @@ value is typed.
   part of the value. A press on the name lifts nothing. What holds nothing has no grip, and
   stands a space after its name.
   #example("gui/chain.rs", "what_a_call_laid_out_holds_is_lifted_by_its_grip_which_stands_close_before_it_and_not_by_its_name")
+- *An item of a list is let go on the grip of another as on the item.* The grip stands in
+  the slot of what it lifts, so the two are one place to let go, and the outline of the slot
+  goes around both.
+  #example("gui/chain.rs", "an_item_of_a_list_is_let_go_on_the_grip_of_another_as_on_the_item")
 - *A pill has no grip, and a chain that is laid out has its grip before its first line.* A
   pill lifts itself. A chain of more than a line has no line after its name to open on, so
   its grip stands one step in under the name, before what the chain starts from.

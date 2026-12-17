@@ -181,12 +181,38 @@ fn single<'a>(
     }
 }
 
+/// Returns the grip that lifts what `part`, which lies at `place`, holds, where it
+/// `is_gripped`: none where that is nothing or no single value.
+fn lift<'a>(
+    is_gripped: bool,
+    part: Part<'a>,
+    place: &Place,
+    looks: Looks<'a>,
+) -> Option<Element<'a, Message>> {
+    let field = part.field;
+    part.form
+        .args
+        .pointer(field.at.as_str())
+        .filter(|held| is_gripped && !held.is_null() && is_slot(part.holds()))
+        // a pill lifts itself
+        .filter(|held| {
+            let named = reference(held).map(|named| named.kind);
+            !matches!(named, Some(Kind::Expression | Kind::Value))
+        })
+        .map(|held| {
+            let said = said(held, field.is_expr, looks);
+            handle(grip().boxed(), place, kind(field.is_expr), said).boxed()
+        })
+}
+
 /// Returns the one value of `part`, which lies under `root`, in its slot: a chain as its one
-/// line, and anything else as `single` has it.
+/// line, and anything else as `single` has it. Where it `is_gripped`, the grip that lifts it
+/// stands close before it in the slot, so that what is let go on the grip is let go on it.
 fn slotted<'a>(
     part: Part<'a>,
     root: &Place,
     looks: Looks<'a>,
+    is_gripped: bool,
 ) -> Element<'a, Message> {
     let field = part.field;
     let place = under(root, field.at.as_str());
@@ -213,9 +239,16 @@ fn slotted<'a>(
             .help
             .as_deref(),
     };
-    looks
+    let drawn = looks
         .help
-        .of(slot(drawn, &place, kind(field.is_expr), looks), says)
+        .of(drawn, says);
+    let gripped = row![
+        lift(is_gripped, part, &place, looks),
+        drawn
+    ]
+    .spacing(spacing::XXS)
+    .align_y(Center);
+    slot(gripped.boxed(), &place, kind(field.is_expr), looks)
 }
 
 /// Returns `part`, which lies under `root`, after its `name`, as an argument of a call, a
@@ -297,13 +330,15 @@ fn picks<'a>(
 /// is its fields after their names, in brackets where it `is_bare`, a variant is its tag
 /// before what it holds, and what holds nothing and is no single value reads `None`. Where
 /// it `is_laid`, what is more than a line is a block, a chain as its lines, and a list ends
-/// in a plus that adds an item, as what holds nothing ends in one that starts it.
+/// in a plus that adds an item, as what holds nothing ends in one that starts it. Where it
+/// `is_gripped`, its slot has the grip that lifts it.
 fn shape<'a>(
     part: Part<'a>,
     root: &Place,
     looks: Looks<'a>,
     is_laid: bool,
     is_bare: bool,
+    is_gripped: bool,
 ) -> Shape<'a> {
     let field = part.field;
     let place = under(root, field.at.as_str());
@@ -397,9 +432,9 @@ fn shape<'a>(
                 Control::Tuple => ("", "", ""),
                 _ => tag(&key),
             };
-            let inner = shape(held, root, looks, is_laid, false);
+            let inner = shape(held, root, looks, is_laid, false, false);
             let open = row![
-                slotted(part, root, looks),
+                slotted(part, root, looks, is_gripped),
                 code(open),
                 inner.open
             ]
@@ -409,7 +444,7 @@ fn shape<'a>(
             (Some(open), inner.parts, close, inner.is_block)
         }
         _ => (
-            Some(slotted(part, root, looks)),
+            Some(slotted(part, root, looks, is_gripped)),
             Vec::new(),
             String::new(),
             false,
@@ -436,8 +471,8 @@ fn shape<'a>(
 /// Returns `part`, which lies under `root`, as code after what stands `before` it: on that
 /// line, or where it `is_laid` and is more than a line, its parts one step in under it. Where
 /// it `is_gripped` and is a slot that holds something, the grip that lifts that stands close
-/// before it. What may hold nothing and holds something ends in the cross that puts nothing,
-/// and a call that is alone on the line in the sign that lays it out.
+/// before it, in its slot. What may hold nothing and holds something ends in the cross that
+/// puts nothing, and a call that is alone on the line in the sign that lays it out.
 pub fn drawn<'a>(
     before: Option<Element<'a, Message>>,
     is_gripped: bool,
@@ -448,29 +483,16 @@ pub fn drawn<'a>(
 ) -> Element<'a, Message> {
     let field = part.field;
     let place = under(root, field.at.as_str());
-    let shape = shape(part, root, looks, is_laid, before.is_none());
-    let grip = part
-        .form
-        .args
-        .pointer(field.at.as_str())
-        .filter(|held| is_gripped && !held.is_null() && is_slot(part.holds()))
-        // a pill lifts itself
-        .filter(|held| {
-            let named = reference(held).map(|named| named.kind);
-            !matches!(named, Some(Kind::Expression | Kind::Value))
-        })
-        .map(|held| {
-            let said = said(held, field.is_expr, looks);
-            handle(grip().boxed(), &place, kind(field.is_expr), said)
-        });
+    let shape = shape(part, root, looks, is_laid, before.is_none(), is_gripped);
     let (shown, _) = shown(part.form, field);
     let chain = part.chain();
     // the line of a chain has a cross of its own
     let cleared = field.may_be_null && !shown.is_null() && (shape.is_block || chain.is_none());
-    let clear = cleared.then(|| cross(place, Some(Value::Null)));
+    let clear = cleared.then(|| cross(place.clone(), Some(Value::Null)));
     // a chain has no line to open on, so its grip stands before its first line, as tall as it
     let Some(open) = shape.open else {
-        let grip = grip.map(|grip| container(grip).center_y(control::S));
+        let grip =
+            lift(is_gripped, part, &place, looks).map(|grip| container(grip).center_y(control::S));
         let chain = row![grip, column(shape.parts)]
             .spacing(spacing::XXS)
             .boxed();
@@ -484,9 +506,6 @@ pub fn drawn<'a>(
             None => chain,
         };
     };
-    let open = row![grip, open]
-        .spacing(spacing::XXS)
-        .align_y(Center);
     if shape.is_block {
         let head = row![before, open, clear]
             .spacing(spacing::XS)

@@ -336,6 +336,23 @@ fn on_the_line_of_its_call_a_list_is_its_items_with_a_comma_between_them() -> Re
 }
 
 #[test]
+fn an_item_of_a_list_is_let_go_on_the_grip_of_another_as_on_the_item() -> Result {
+    let mut editor = chained(col("n").cut(vec![1.0, 2.5], None::<Vec<&str>>, false, false))?;
+    // the sidebar has no room for the line, so the call starts laid out
+    let grip = |text: &str| {
+        let item = found(&editor, text)?;
+        Ok::<_, Box<dyn std::error::Error>>((item.x - 6.0, item.center_y()))
+    };
+    let (first, last) = (grip("1.0")?, grip("2.5")?);
+    carried(&mut editor, last, first)?;
+    assert_eq!(
+        held(&editor)["Function"]["function"]["Cut"]["breaks"],
+        json!([2.5, 1.0])
+    );
+    Ok(())
+}
+
+#[test]
 fn a_list_laid_out_is_an_item_to_a_line_between_its_grip_and_its_cross_over_a_plus_that_adds_one()
 -> Result {
     let mut editor = chained(col("n").cut(vec![1.0, 2.5], None::<Vec<&str>>, false, false))?;
