@@ -454,6 +454,9 @@ that the arrows mark.
   more of them do.*
   #snip("../polaroid_iced/src/narrow.rs", item("overlay"))
   #example("iced/field.rs", "the_list_of_a_pick_of_code_lies_under_it_where_its_lines_fit_there_and_over_it_where_more_of_them_do")
+- *A list that would not end in the window under its pick lies left of there,* by as much
+  as its lines need.
+  #example("iced/field.rs", "a_list_that_would_not_end_in_the_window_under_its_pick_lies_left_of_there")
 - *A list shows eight lines at the most, and the line that is marked is one of them.* The
   arrows move the mark, from the last line to the first and back, and the list goes with it.
   #example("iced/field.rs", "a_list_shows_eight_lines_at_the_most_and_the_line_that_is_marked_is_one_of_them")

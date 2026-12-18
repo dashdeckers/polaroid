@@ -8,6 +8,7 @@ use polaroid_iced::theme::field::{CODE, Tone};
 use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
 use polaroid_iced::{board, card, field, fitted, leave, nearest, pick, typed_pick, width_of, word};
 
+use super::kit::WINDOW;
 use super::{Result, drag, focused, is_alike, shot, simulator};
 
 /// The height of a line of fields in a picture.
@@ -286,6 +287,26 @@ fn the_list_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers() -> R
     let under = pick.y + pick.height + 12.0;
     assert!(pick.x + pick.width < 60.0);
     assert!(!is_alike(drawn.at(100.0, under), drawn.at(400.0, under)));
+    Ok(())
+}
+
+#[test]
+fn a_list_that_would_not_end_in_the_window_under_its_pick_lies_left_of_there() -> Result {
+    let pick = typed_pick(
+        "+",
+        None,
+        vec!["a_name_far_longer_than_the_pick"],
+        Message::Picked,
+    );
+    let mut simulator = simulator(row![space().width(Fill), pick]);
+    let pick = simulator
+        .click("+")?
+        .bounds();
+    let line = simulator
+        .find("a_name_far_longer_than_the_pick")?
+        .bounds();
+    assert!(line.x < pick.x - 100.0);
+    assert!(line.x + line.width <= WINDOW.width);
     Ok(())
 }
 

@@ -446,14 +446,18 @@ where
         state.first = state
             .first
             .clamp(least, state.marked);
-        // it has the room left of its lines that it has over them, so they stand under the pick
+        // it has the room left of its lines that it has over them, so they stand under the pick,
+        // and lies left of there where it would not end in the window
+        let width = EDGE + (longest + BAR).max(pick.width);
         let bounds = Rectangle {
-            x: pick.x - EDGE,
+            x: (pick.x - EDGE)
+                .min(window.width - width)
+                .max(0.0),
             y: match is_under {
                 true => pick.y + pick.height,
                 false => pick.y - tall(shown),
             },
-            width: EDGE + (longest + BAR).max(pick.width),
+            width,
             height: tall(shown),
         };
         let list = List {
