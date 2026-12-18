@@ -16,12 +16,25 @@ pub fn either<'a, Message>(
 ) -> Either<'a, Message> {
     Either {
         parts: [first._boxed(), other._boxed()],
+        is_other: false,
     }
 }
 
 /// Two drawings, of which the one its room allows is laid out, drawn and told of events.
 pub struct Either<'a, Message> {
     parts: [Element<'a, Message>; 2],
+    is_other: bool,
+}
+
+impl<Message> Either<'_, Message> {
+    /// Shows the other whatever the room where `is_other`: a choice that is made while the
+    /// room chose keeps the tree, and with it the focus of what it was made in.
+    pub fn other(
+        self,
+        is_other: bool,
+    ) -> Self {
+        Self { is_other, ..self }
+    }
 }
 
 /// Which of the two is shown, as it was last laid out, and whether that holds the focus.
@@ -87,8 +100,8 @@ impl<Message> Widget<Message, Theme, Renderer> for Either<'_, Message> {
             .state
             .downcast_mut::<State>();
         // what is typed into does not move under the caret for what is typed
-        if !state.is_held {
-            state.shown = usize::from(!fits);
+        if self.is_other || !state.is_held {
+            state.shown = usize::from(self.is_other || !fits);
         }
         let shown = state.shown;
         if shown == 1 {

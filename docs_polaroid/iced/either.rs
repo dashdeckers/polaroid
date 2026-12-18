@@ -30,6 +30,22 @@ fn either_shows_the_first_where_the_width_it_is_given_holds_it_and_else_the_othe
 }
 
 #[test]
+fn the_other_is_shown_whatever_the_room_where_it_is_chosen() -> Result {
+    let drawn = |is_other| container(either(text("first"), text("other")).other(is_other));
+    let mut window = simulator::<()>(drawn(false).width(200));
+    window.find("first")?;
+    // the tree is the one the room chose in
+    let mut window = window.rebuild(drawn(true).width(200));
+    assert!(
+        window
+            .find("first")
+            .is_err()
+    );
+    window.find("other")?;
+    Ok(())
+}
+
+#[test]
 fn what_holds_the_focus_stays_as_it_is_drawn_until_it_is_left() -> Result {
     let drawn = |held: &str| {
         let first = fitted::<()>("first", held, Tone::Given).on_input(|_| ());

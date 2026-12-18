@@ -799,6 +799,35 @@ fn a_call_that_is_changed_where_it_is_laid_out_stays_laid_out() -> Result {
 }
 
 #[test]
+fn what_is_typed_into_a_call_its_room_laid_out_keeps_the_focus_when_that_chooses_it() -> Result {
+    let name = "a".repeat(24);
+    let (before, mut editor) = (
+        chained(col("n").alias(&name))?,
+        chained(col("n").alias(&name))?,
+    );
+    let mut window = simulator(before.view());
+    window.click(name.as_str())?;
+    window.typewrite("b");
+    let told: Vec<Message> = window
+        .drain()
+        .collect();
+    for message in told {
+        editor.update(message);
+    }
+    // the first letter chose the call laid out, and the next is typed into the same field
+    let mut window = window.rebuild(editor.view());
+    window.typewrite("c");
+    let told: Vec<Message> = window
+        .into_messages()
+        .collect();
+    for message in told {
+        editor.update(message);
+    }
+    assert!(big(&editor)?.contains("bc"));
+    Ok(())
+}
+
+#[test]
 fn a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_chain_it_is()
 -> Result {
     let mut editor = chained(col("n").gt(col("m")))?;

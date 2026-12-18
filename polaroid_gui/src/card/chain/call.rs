@@ -202,9 +202,13 @@ pub fn view<'a>(
         .map(chooses)
         .boxed()
     };
-    match laid(call, looks) {
-        Some(true) => open(),
-        Some(false) => folded(),
-        None => either(folded(), open()).boxed(),
+    // a call its room may lay out is drawn both ways also where it is chosen laid out, so that
+    // what is typed into there keeps the focus when that chooses it
+    match (laid(call, looks), call.is_plain()) {
+        (Some(false), _) => folded(),
+        (Some(true), false) => open(),
+        (chosen, _) => either(folded(), open())
+            .other(chosen.is_some())
+            .boxed(),
     }
 }

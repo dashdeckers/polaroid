@@ -530,6 +530,10 @@ the other. The one that is not shown keeps its tree and hears of nothing.
 - *What holds the focus stays as it is drawn until it is left,* so that what is typed into
   does not move under the caret for what is typed.
   #example("iced/either.rs", "what_holds_the_focus_stays_as_it_is_drawn_until_it_is_left")
+- *The other is shown whatever the room where it is chosen.* A choice that is made while the
+  room chose is told to the same widget, so its tree stays, and with it the focus of a field
+  the choice was made in.
+  #example("iced/either.rs", "the_other_is_shown_whatever_the_room_where_it_is_chosen")
 
 #snip("../polaroid_iced/src/notch.rs", item("notch"), item("notches"), item("update"))
 

@@ -603,6 +603,11 @@ value is typed.
   change made in a call that is laid out is told as the choice to lay it out, as a press on
   its sign is, and then as itself.
   #example("gui/chain.rs", "a_call_that_is_changed_where_it_is_laid_out_stays_laid_out")
+- *What is typed into a call its room laid out keeps the focus when that chooses it.* The
+  first letter is such a change, so a call its room may lay out is drawn both ways also
+  where it is chosen laid out, by the widget that chose for the room (@iced), whose tree
+  stays.
+  #example("gui/chain.rs", "what_is_typed_into_a_call_its_room_laid_out_keeps_the_focus_when_that_chooses_it")
 - *A call alone on the line of an argument has the sign, and is laid out as the chain it is:*
   its lines one step in under the name, each before its cross, over the plus that adds a
   call. A call on the line of another has no line of its own, and no sign.
