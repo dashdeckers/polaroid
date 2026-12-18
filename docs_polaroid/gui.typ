@@ -539,6 +539,11 @@ value is typed.
 - *An object is its fields after their names, one step in under its own.* One that nothing
   stands before, as an item of a list or a tuple, stands in round brackets.
   #example("gui/chain.rs", "an_object_is_its_fields_after_their_names_one_step_in_under_its_own")
+- *An object of the one field `inner` reads as what that field holds.* Polars wraps a time
+  zone and a path so, and its schema says no more of that than the name: a time zone reads
+  `"UTC"` as Python writes it, and not `inner="UTC"`. It is started and taken out as an
+  object, by the plus after `None` and the cross of its line.
+  #example("gui/chain.rs", "an_object_of_the_one_field_inner_reads_as_what_that_field_holds")
 - *What holds nothing and is no single value reads `None` before a plus that starts it:* a
   list, a tuple and an object, from the least they can hold (@form).
   #example("gui/chain.rs", "what_holds_nothing_and_is_no_single_value_reads_none_before_a_plus_that_starts_it")

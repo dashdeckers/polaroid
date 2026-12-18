@@ -421,6 +421,10 @@ fn shape<'a>(
                 .map(|&item| drawn(None, false, item, root, looks, is_block));
             (text("("), items.collect(), ")".into(), is_block)
         }
+        // an object of the one field `inner` is what Polars wraps a value in, and reads as it
+        (None, Control::Object, &[inner]) if inner.key() == "inner" => {
+            return shape(inner, root, looks, is_laid, is_bare, is_gripped);
+        }
         (None, Control::Object, fields) => {
             let is_block = is_laid && !fields.is_empty();
             let (open, close) = match is_bare && is_block {

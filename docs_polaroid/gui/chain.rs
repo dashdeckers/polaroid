@@ -8,7 +8,17 @@ use polaroid_edit::{Edit, List};
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Chain, Editor, Form, Message};
 use polaroid_iced::theme::{control, light, spacing};
-use polars::prelude::{DataType, EWMOptions, Expr, Field, RankOptions, RoundMode, col, lit};
+use polars::prelude::{
+    DataType,
+    EWMOptions,
+    Expr,
+    Field,
+    RankOptions,
+    RoundMode,
+    TimeUnit,
+    col,
+    lit,
+};
 use serde_json::{Value, json};
 
 use crate::carry::carried;
@@ -667,6 +677,44 @@ fn what_a_variant_holds_opens_on_the_line_of_its_tag_and_closes_under_its_parts(
     );
     assert_eq!(tag.center_y(), open.center_y());
     assert!(open.y < name.y && name.y < close.y);
+    Ok(())
+}
+
+#[test]
+fn an_object_of_the_one_field_inner_reads_as_what_that_field_holds() -> Result {
+    let naive = DataType::Datetime(TimeUnit::Milliseconds, None);
+    let mut editor = chained(col("n").cast(naive))?;
+    let zone = |editor: &Editor| held(editor)["Cast"]["dtype"]["Literal"]["Datetime"][1].clone();
+    // a time zone that holds nothing is started by its plus, as what Polars wraps one in
+    let none = found(&editor, "None")?;
+    press(
+        &mut editor,
+        &[(none.x + none.width + 10.0, none.center_y())],
+    );
+    assert_eq!(zone(&editor), json!({ "inner": "" }));
+    // it reads as a text in quotes on a line of its own, with no name before it
+    assert!(found(&editor, "inner=").is_err());
+    let unit = found(&editor, "Milliseconds")?;
+    let opens = |candidate: Candidate<'_>| match candidate {
+        Candidate::Text {
+            content: "\"",
+            bounds,
+            ..
+        } => (bounds.y > unit.y).then_some(bounds),
+        _ => None,
+    };
+    let quote = simulator(editor.view()).find(opens)?;
+    after(&mut editor, |simulator| {
+        drag(
+            simulator,
+            (quote.x + quote.width + 4.0, quote.center_y()),
+            &[],
+            true,
+        );
+        simulator.typewrite("UTC");
+        Ok(())
+    })?;
+    assert_eq!(zone(&editor), json!({ "inner": "UTC" }));
     Ok(())
 }
 
