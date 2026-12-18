@@ -81,8 +81,9 @@ fn link<'a>(
                 // a literal is written where a chain starts as Python writes it, with no `pl.lit`
                 move |typed| {
                     let literal = json!({ "Literal": literal_of(typed) });
+                    let written = polaroid_chain::text(looks.chain.methods, &literal);
                     let put = Edit::Put(start.clone(), Some(literal));
-                    (!is_bare(typed)).then_some(card::Message::Edit(put))
+                    (!is_bare(typed)).then_some((written, card::Message::Edit(put)))
                 }
             }),
             picks::names(start.clone(), looks)

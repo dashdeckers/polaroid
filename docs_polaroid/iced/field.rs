@@ -2,7 +2,7 @@
 
 use iced::keyboard::key::Named;
 use iced::mouse::ScrollDelta;
-use iced::widget::{column, container, row};
+use iced::widget::{column, container, row, space};
 use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
 use polaroid_iced::theme::field::{CODE, Tone};
 use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
@@ -269,7 +269,7 @@ fn a_word_of_code_is_in_the_primary_colour_and_outlined_under_the_cursor_and_tel
 }
 
 #[test]
-fn the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers() -> Result {
+fn the_list_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers() -> Result {
     let line = row![typed_pick(
         "method",
         Some(&"n"),
@@ -281,16 +281,106 @@ fn the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers() -> R
         .find("n")?
         .bounds();
     simulator.click("n")?;
-    let drawn = shot(&mut simulator, &light(), "field-menu")?;
-    // under the pick and well right of it there is menu, and far right of that there is none
+    let drawn = shot(&mut simulator, &light(), "field-list")?;
+    // under the pick and well right of it there is list, and far right of that there is none
     let under = pick.y + pick.height + 12.0;
     assert!(pick.x + pick.width < 60.0);
     assert!(!is_alike(drawn.at(100.0, under), drawn.at(400.0, under)));
     Ok(())
 }
 
+/// Returns sixty names for a pick to offer, `n0` the first.
+fn sixty() -> Vec<String> {
+    (0..60)
+        .map(|nth| format!("n{nth}"))
+        .collect()
+}
+
 #[test]
-fn the_bar_of_a_menu_too_long_for_its_window_lies_beside_the_longest_of_what_it_offers() -> Result {
+fn the_list_of_a_pick_of_code_lies_under_it_where_its_lines_fit_there_and_over_it_where_more_of_them_do()
+-> Result {
+    // a pick low in the window whose three lines fit under it, and one they do not fit under
+    for (above, is_under) in [(400.0, true), (560.0, false)] {
+        let pick = typed_pick("+", None, &OFFERED[..], Message::Picked);
+        let mut simulator = simulator(column![space().height(above), pick]);
+        let pick = simulator
+            .click("+")?
+            .bounds();
+        let line = simulator
+            .find("alias")?
+            .bounds();
+        assert_eq!(line.y > pick.y, is_under);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_list_shows_eight_lines_at_the_most_and_the_line_that_is_marked_is_one_of_them() -> Result {
+    let pick = typed_pick("+", None, sixty(), |_| Message::Left);
+    let mut simulator = simulator(row![pick]);
+    simulator.click("+")?;
+    simulator.find("n7")?;
+    assert!(
+        simulator
+            .find("n8")
+            .is_err()
+    );
+    // the mark goes down to the ninth line, and the list with it
+    for _ in 0..8 {
+        simulator.tap_key(Named::ArrowDown);
+    }
+    simulator.find("n8")?;
+    assert!(
+        simulator
+            .find("n0")
+            .is_err()
+    );
+    // and up from the first to the last
+    for _ in 0..9 {
+        simulator.tap_key(Named::ArrowUp);
+    }
+    simulator.find("n59")?;
+    simulator.find("n52")?;
+    Ok(())
+}
+
+#[test]
+fn a_line_that_is_pressed_is_taken_and_the_wheel_moves_the_list_under_the_cursor() -> Result {
+    {
+        let pick = typed_pick("+", None, &OFFERED[..], Message::Picked);
+        let mut simulator = simulator(row![pick]);
+        simulator.click("+")?;
+        simulator.click("str.len_chars")?;
+        let told: Vec<Message> = simulator
+            .into_messages()
+            .collect();
+        assert_eq!(
+            told,
+            [Message::Picked(
+                "str.len_chars"
+            )]
+        );
+    }
+    let pick = typed_pick("+", None, sixty(), |_| Message::Left);
+    let mut simulator = simulator(row![pick]);
+    simulator.click("+")?;
+    let line = simulator
+        .find("n1")?
+        .bounds();
+    simulator.point_at(line.center());
+    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: -3.0 });
+    simulator.find("n10")?;
+    assert!(
+        simulator
+            .find("n2")
+            .is_err()
+    );
+    Ok(())
+}
+
+#[test]
+fn a_bar_beside_the_longest_of_what_a_list_offers_says_where_its_lines_are_of_all_it_has() -> Result
+{
     let longest = "a_far_longer_one";
     let offered: Vec<_> = [longest]
         .into_iter()
@@ -307,19 +397,19 @@ fn the_bar_of_a_menu_too_long_for_its_window_lies_beside_the_longest_of_what_it_
         .find(longest)?
         .bounds();
     simulator.click(longest)?;
-    let drawn = shot(&mut simulator, &light(), "field-menu-bar")?;
-    // the bar is what the menu is drawn as at its right, on the line of the longest
-    let under = pick.y + pick.height + 12.0;
-    // where the menu is drawn another colour than at `from`, going left
-    let edge = |from: f32| {
-        (0..800)
-            .map(|step| from - 0.5 * step as f32)
-            .find(|&x| !is_alike(drawn.at(x, under), drawn.at(from, under)))
-            .ok_or("the picture changes colour")
-    };
-    // a renderer blends the edge of the bar, which has its own colour a point further in
-    let bar = edge(edge(400.0)? - 1.0)?;
-    assert!(pick.x + width_of(longest, size::TEXT, font::MONO) <= bar + 0.5);
+    let drawn = shot(&mut simulator, &light(), "field-list-bar")?;
+    // the bar is what the first line, which is lit, is drawn another colour as, right of its name
+    let (end, first) = (pick.x + pick.width + 2.0, pick.y + pick.height + 12.0);
+    let lit = drawn.at(end, first);
+    let bar = (0..40)
+        .map(|step| end + 0.5 * step as f32)
+        .find(|&x| !is_alike(drawn.at(x, first), lit))
+        .ok_or("the list has a bar")?;
+    assert!(is_alike(drawn.at(bar + 3.0, first), lit));
+    // it is as long as the eight lines that show are of the sixty-one, so the fourth has none
+    let fourth = first + 3.0 * (pick.height + CODE.y());
+    let ground = drawn.at(end, fourth);
+    assert!(is_alike(drawn.at(bar + 1.0, fourth), ground));
     Ok(())
 }
 
@@ -352,14 +442,17 @@ fn a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_enter_and_tab_ta
 }
 
 #[test]
-fn what_is_typed_and_reads_as_something_of_its_own_is_told_at_enter_and_nothing_is_offered_meanwhile()
+fn what_is_typed_and_reads_as_something_of_its_own_is_offered_alone_as_it_will_be_written_and_told_at_enter()
 -> Result {
-    let pick = typed_pick("+", None, &OFFERED[..], Message::Picked)
-        .reads(|typed| (typed == "3").then_some(Message::Picked("three")));
+    let pick = typed_pick("+", None, &OFFERED[..], Message::Picked).reads(|typed| {
+        let read = ("pl.lit(3)".to_owned(), Message::Picked("three"));
+        (typed == "3").then_some(read)
+    });
     let mut simulator = simulator(row![pick]);
     simulator.click("+")?;
     simulator.find("alias")?;
     simulator.typewrite("3");
+    simulator.find("pl.lit(3)")?;
     assert!(
         simulator
             .find("alias")

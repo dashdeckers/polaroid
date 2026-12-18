@@ -173,10 +173,14 @@ fn where_nothing_stands_a_chain_is_one_line_that_is_no_call() {
 #[test]
 fn a_literal_typed_where_a_chain_starts_is_put_as_python_writes_it() -> Result {
     let literals = [
-        ("1.5", json!({ "Dyn": { "Float": 1.5 } })),
-        (r#""fan""#, json!({ "Scalar": { "String": "fan" } })),
+        ("1.5", "pl.lit(1.5)", json!({ "Dyn": { "Float": 1.5 } })),
+        (
+            r#""fan""#,
+            r#"pl.lit("fan")"#,
+            json!({ "Scalar": { "String": "fan" } }),
+        ),
     ];
-    for (typed, literal) in literals {
+    for (typed, offered, literal) in literals {
         let mut named = named();
         named["expressions"] = json!({ "big": null });
         let (mut editor, _) = Editor::open(document(named)?, None, Vec::new());
@@ -184,6 +188,7 @@ fn a_literal_typed_where_a_chain_starts_is_put_as_python_writes_it() -> Result {
         after(&mut editor, |simulator| {
             simulator.click("pl.…")?;
             simulator.typewrite(typed);
+            simulator.find(offered)?;
             simulator.tap_key(Named::Enter);
             Ok(())
         })?;
@@ -631,6 +636,7 @@ fn a_data_type_that_is_named_outright_reads_pl_and_its_name() -> Result {
     assert!(call.center_y() == name.center_y() && pl.x < name.x);
     after(&mut editor, |simulator| {
         simulator.click("Int64")?;
+        simulator.typewrite("float64");
         simulator.click("Float64")?;
         Ok(())
     })?;

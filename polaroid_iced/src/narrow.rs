@@ -1,5 +1,7 @@
 //! A pick of code that is typed in: as wide as what it shows, and what it offers is narrowed
-//! to what has every word typed, the nearest first.
+//! to what has every word typed, the nearest first, in a list under it.
+
+mod list;
 
 use std::borrow::Cow;
 
@@ -11,17 +13,14 @@ use iced::advanced::widget::{self, Tree, tree};
 use iced::advanced::{Shell, Widget, mouse, overlay, renderer};
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Key};
-use iced::overlay::menu::{self, Menu};
-use iced::widget::text::Ellipsis;
 use iced::widget::text_input::Status;
 use iced::{Event, Length, Rectangle, Renderer, Size, Theme, Vector, window};
 
+use self::list::{BAR, LINE, LINES, List, tall};
 use crate::field::fit;
 use crate::theme::field::{CODE, narrowed};
+use crate::theme::menu::EDGE;
 use crate::theme::{font, size, spacing};
-
-/// How wide the bar is that iced lays over the right of a menu too long for its window.
-const BAR: f32 = 10.0;
 
 /// Returns where the field of a pick that lies at `bounds` on its line is: about it, on the
 /// room of its outline, which is none of the line's.
@@ -32,8 +31,8 @@ fn outlined(bounds: Rectangle) -> Rectangle {
 /// Returns a pick of code without an arrow or room at its sides, so that the line it stands on
 /// reads as it is written: its outline lies about it. It holds `held`, which reads quietly
 /// while another is typed in its place, or shows `placeholder`, and is as wide as that; typed
-/// in, it has room for the longer of the two and for the caret. Its menu is as wide as the
-/// longest of what it offers, and the bar it is scrolled by.
+/// in, it has room for the longer of the two and for the caret. Its list is as wide as the
+/// longest of what it offers, and the bar that says where its lines are of all it has.
 pub fn typed_pick<'a, T, Message>(
     placeholder: &str,
     held: Option<&T>,
@@ -52,13 +51,13 @@ where
         offered: offered.into(),
         on_pick: Box::new(on_pick),
         reads: Box::new(|_| None),
-        menu: Box::new(menu::default),
         status: None,
     }
 }
 
-/// What is told of what is typed where that is something of its own, and no word to pick by.
-type Reads<'a, Message> = Box<dyn Fn(&str) -> Option<Message> + 'a>;
+/// What is typed where that is something of its own, and no word to pick by: how it will be
+/// written, and what that tells.
+type Reads<'a, Message> = Box<dyn Fn(&str) -> Option<(String, Message)> + 'a>;
 
 /// A pick of code: what it shows and holds, what it offers, and what a pick of it tells.
 pub struct Narrow<'a, T: Clone, Message> {
@@ -69,21 +68,22 @@ pub struct Narrow<'a, T: Clone, Message> {
     offered: Cow<'a, [T]>,
     on_pick: Box<dyn Fn(T) -> Message + 'a>,
     reads: Reads<'a, Message>,
-    menu: menu::StyleFn<'a, Theme>,
     /// How it was drawn last: a frame is asked for when that is no longer so.
     status: Option<Status>,
 }
 
-/// What a pick keeps: its text, its menu, and what it offers of what is typed in it.
+/// What a pick keeps: its text, and what it offers of what is typed in it.
 struct State<T> {
     input: Input<Renderer>,
-    menu: menu::State,
     /// What it holds, as its text was last told to read while it is not typed in.
     held: Option<String>,
     /// What has every word typed, the nearest first.
     near: Vec<T>,
-    /// The one of them that Enter takes.
-    marked: Option<usize>,
+    /// The lines of its list: those as they are written, or what is typed as it will be.
+    lines: Vec<String>,
+    /// The line that Enter takes, and the first that shows.
+    marked: usize,
+    first: usize,
 }
 
 /// Returns those of `offered` that have every word of `typed`, the nearest first: the earlier
@@ -123,13 +123,36 @@ pub fn nearest<T: ToString + Clone>(
 
 impl<'a, T: Clone, Message> Narrow<'a, T, Message> {
     /// Asks `reads` of what is typed whether it is something of its own, as a number is where
-    /// names are picked: Enter tells what it reads as, and the pick offers nothing meanwhile.
+    /// names are picked: the pick offers it alone meanwhile, as it will be written, and Enter
+    /// tells what it reads as.
     pub fn reads(
         mut self,
-        reads: impl Fn(&str) -> Option<Message> + 'a,
+        reads: impl Fn(&str) -> Option<(String, Message)> + 'a,
     ) -> Self {
         self.reads = Box::new(reads);
         self
+    }
+
+    /// Tells what is typed in the pick of `state` as what it reads as, or else the line that is
+    /// marked, and leaves the pick.
+    fn take(
+        &self,
+        state: &mut State<T>,
+        shell: &mut Shell<'_, Message>,
+    ) {
+        let read = (self.reads)(&state.input.value()).map(|(_, told)| told);
+        let picked = state
+            .near
+            .get(state.marked)
+            .map(|picked| (self.on_pick)(picked.clone()));
+        if let Some(told) = read.or(picked) {
+            shell.publish(told);
+            state
+                .input
+                .unfocus();
+            state.held = None;
+            shell.invalidate_layout();
+        }
     }
 }
 
@@ -151,10 +174,11 @@ where
     fn state(&self) -> tree::State {
         tree::State::new(State::<T> {
             input: Input::new(),
-            menu: menu::State::new(),
             held: None,
             near: Vec::new(),
-            marked: None,
+            lines: Vec::new(),
+            marked: 0,
+            first: 0,
         })
     }
 
@@ -265,11 +289,18 @@ where
         }
         if edit.is_some() || was_focused != is_focused {
             let typed = state.input.value();
-            state.near = match (self.reads)(&typed) {
+            // what reads as something of its own is the one line, and no name is near it
+            let read = (self.reads)(&typed).map(|(written, _)| vec![written]);
+            state.near = match read {
                 Some(_) => Vec::new(),
                 None => nearest(&self.offered, &typed),
             };
-            state.marked = Some(0);
+            let names = state
+                .near
+                .iter()
+                .map(T::to_string);
+            state.lines = read.unwrap_or_else(|| names.collect());
+            (state.marked, state.first) = (0, 0);
             shell.invalidate_layout();
             shell.request_redraw();
         }
@@ -280,31 +311,13 @@ where
             && is_focused
         {
             let lines = state
-                .near
+                .lines
                 .len()
                 .max(1);
-            let marked = state
-                .marked
-                .unwrap_or_default();
             match key {
-                Named::ArrowUp => state.marked = Some((marked + lines - 1) % lines),
-                Named::ArrowDown => state.marked = Some((marked + 1) % lines),
-                // Enter and Tab take what is typed as what it reads as, or the one that is marked
-                _ => {
-                    let read = (self.reads)(&state.input.value());
-                    let picked = state
-                        .near
-                        .get(marked)
-                        .map(|picked| (self.on_pick)(picked.clone()));
-                    if let Some(told) = read.or(picked) {
-                        shell.publish(told);
-                        state
-                            .input
-                            .unfocus();
-                        state.held = None;
-                        shell.invalidate_layout();
-                    }
-                }
+                Named::ArrowUp => state.marked = (state.marked + lines - 1) % lines,
+                Named::ArrowDown => state.marked = (state.marked + 1) % lines,
+                _ => self.take(state, shell),
             }
             shell.capture_event();
             shell.request_redraw();
@@ -393,47 +406,65 @@ where
         &'a mut self,
         tree: &'a mut Tree,
         layout: Layout,
-        renderer: &Renderer,
+        _renderer: &Renderer,
         _viewport: &Rectangle,
         translation: Vector,
         window: Size,
     ) -> Vec<overlay::Element<'a, Message, Theme, Renderer>> {
-        let State {
-            input,
-            menu,
-            held,
-            near,
-            marked,
-        } = tree
+        let state = tree
             .state
             .downcast_mut::<State<T>>();
-        if !input.is_focused() || near.is_empty() {
+        if !state
+            .input
+            .is_focused()
+            || state
+                .lines
+                .is_empty()
+        {
             return Vec::new();
         }
+        let pick = outlined(layout.bounds()) + translation;
         // code is set in a face of one width, so the longest of what is offered is the widest
-        let longest = near
+        let longest = state
+            .lines
             .iter()
-            .map(T::to_string)
-            .max_by_key(|name| name.chars().count());
-        let width = fit(&longest.unwrap_or_default()) + BAR;
-        let on_pick = &self.on_pick;
-        let on_pick = move |picked| {
-            input.unfocus();
-            *held = None;
-            on_pick(picked)
+            .max_by_key(|line| line.chars().count())
+            .map_or(0.0, |line| fit(line));
+        // it lies under its pick where its lines fit there, or where no more of them fit over it
+        let (over, under) = (pick.y, window.height - pick.y - pick.height);
+        let lines = state
+            .lines
+            .len()
+            .min(LINES);
+        let is_under = tall(lines) <= under || over <= under;
+        let room = [over, under][usize::from(is_under)];
+        let shown = lines
+            .min(((room - 2.0 * EDGE) / LINE) as usize)
+            .max(1);
+        // the line that is marked is one of those that show
+        let least = (state.marked + 1).saturating_sub(shown);
+        state.first = state
+            .first
+            .clamp(least, state.marked);
+        // it has the room left of its lines that it has over them, so they stand under the pick
+        let bounds = Rectangle {
+            x: pick.x - EDGE,
+            y: match is_under {
+                true => pick.y + pick.height,
+                false => pick.y - tall(shown),
+            },
+            width: EDGE + (longest + BAR).max(pick.width),
+            height: tall(shown),
         };
-        let bounds = outlined(layout.bounds());
-        let menu = Menu::new(menu, near, marked, &T::to_string, on_pick, None, &self.menu)
-            .width(width.max(bounds.width))
-            .padding(CODE)
-            .font(font::MONO)
-            .text_size(size::TEXT)
-            .ellipsis(Ellipsis::None);
-        vec![menu.overlay(
-            renderer,
-            bounds.position() + translation,
+        let list = List {
+            pick: self,
+            state,
+            bounds,
+            shown,
             window,
-            bounds.height,
+        };
+        vec![overlay::Element::new(
+            Box::new(list),
         )]
     }
 }

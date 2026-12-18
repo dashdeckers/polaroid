@@ -424,8 +424,9 @@ What the picks of a method offer of them is made once with the table, and not at
   functions to start from.
   #example("gui/chain.rs", "where_nothing_stands_a_chain_is_one_line_that_is_no_call")
 - *A literal typed where a chain starts is put as Python writes it:* a number, `True`,
-  `False`, `None` and a text in quotes are no words to pick a function by (@chain), so Enter
-  puts the literal, with no `pl.lit` picked first, and the pick offers nothing meanwhile.
+  `False`, `None` and a text in quotes are no words to pick a function by (@chain), so the
+  pick offers the literal alone meanwhile, as `pl.lit(3)`, and Enter puts it, with no `pl.lit`
+  picked first. What is typed and offers nothing is neither, and Enter puts nothing.
   #example("gui/chain.rs", "a_literal_typed_where_a_chain_starts_is_put_as_python_writes_it")
 - *A field of a card that takes an expression shows its chain,* under the label of the field.
   #example("gui/chain.rs", "a_field_of_a_card_that_takes_an_expression_shows_its_chain")

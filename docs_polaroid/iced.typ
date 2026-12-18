@@ -415,23 +415,18 @@ another: it is in the primary colour, which says that it is pressed and not type
   #example("iced/field.rs", "a_pick_of_code_is_never_cut_short")
 - *A word of code is in the primary colour and outlined under the cursor, and tells its press.*
   #example("iced/field.rs", "a_word_of_code_is_in_the_primary_colour_and_outlined_under_the_cursor_and_tells_its_press")
-- *The menu of a pick of code is as wide as the longest of what it offers,* so that nothing
+- *The list of a pick of code is as wide as the longest of what it offers,* so that nothing
   it offers is cut short, however little the pick holds.
-  #snip("../polaroid_iced/src/narrow.rs", item("overlay"))
-  #example("iced/field.rs", "the_menu_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers")
-- *The bar of a menu too long for its window lies beside the longest of what it offers.* iced
-  lays the bar that scrolls a menu over its right, so the menu is wider than the longest by
-  that bar.
-  #example("iced/field.rs", "the_bar_of_a_menu_too_long_for_its_window_lies_beside_the_longest_of_what_it_offers")
+  #example("iced/field.rs", "the_list_of_a_pick_of_code_is_as_wide_as_the_longest_of_what_it_offers")
 
 #snip("../polaroid_iced/src/narrow.rs", item("typed_pick"), item("nearest"), item("update"))
 #snip("../polaroid_iced/src/theme/field.rs", item("narrowed"))
 
 A pick of code is typed in, so that where there is too much to pick from to read it all,
-what it offers is narrowed. It is a widget of its own on iced's text of one line and iced's
-menu. iced's combo box offers what has every word typed in the order it was given, so that
-`lt` and Enter take `filter`, which stands before `lt` and has its letters, and it keeps what
-is typed where the caller cannot reorder what is offered without losing it; iced's pick
+what it offers is narrowed. It is a widget of its own on iced's text of one line, with a list
+of its own. iced's combo box offers what has every word typed in the order it was given, so
+that `lt` and Enter take `filter`, which stands before `lt` and has its letters, and it keeps
+what is typed where the caller cannot reorder what is offered without losing it; iced's pick
 opens a menu as wide as itself and with the room about its lines that it has about what it
 shows. This pick keeps what is typed in it, what it offers of that, and how wide it is
 meanwhile, and tells a pick alone.
@@ -439,15 +434,37 @@ meanwhile, and tells a pick alone.
 - *A pick that is typed in offers what has every word typed, and Enter and Tab take the
   first.* The words are in any order, whatever stands between them.
   #example("iced/field.rs", "a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_enter_and_tab_take_the_first")
-- *What is typed and reads as something of its own is told at Enter, and nothing is offered
-  meanwhile.* The caller says what does: a number where names are picked is no word to pick
-  one by.
-  #snip("../polaroid_iced/src/narrow.rs", item("reads"))
-  #example("iced/field.rs", "what_is_typed_and_reads_as_something_of_its_own_is_told_at_enter_and_nothing_is_offered_meanwhile")
+- *What is typed and reads as something of its own is offered alone as it will be written,
+  and told at Enter.* The caller says what does, and how it is written: a number where names
+  are picked is no word to pick one by, and the one line says what Enter puts.
+  #snip("../polaroid_iced/src/narrow.rs", item("reads"), item("take"))
+  #example("iced/field.rs", "what_is_typed_and_reads_as_something_of_its_own_is_offered_alone_as_it_will_be_written_and_told_at_enter")
 - *What is offered is the nearer the earlier the first word typed stands in it, and the
   shorter of two alike,* so a name typed in full is the first, before one that starts with
   it and one that has it further in.
   #example("iced/field.rs", "what_is_offered_is_the_nearer_the_earlier_the_first_word_typed_stands_in_it_and_the_shorter_of_two_alike")
+
+What it offers is a list of the pick's own: a sheet of lines drawn as a menu's are
+(@iced-menu), a line as tall as the pick and what it reads under what the pick reads. iced's menu
+opens over its pick wherever there is more room over it than under it, which is in all the
+lower half of a window, shows as many lines as that room has, and does not follow the line
+that the arrows mark.
+
+- *The list of a pick of code lies under it where its lines fit there, and over it where
+  more of them do.*
+  #snip("../polaroid_iced/src/narrow.rs", item("overlay"))
+  #example("iced/field.rs", "the_list_of_a_pick_of_code_lies_under_it_where_its_lines_fit_there_and_over_it_where_more_of_them_do")
+- *A list shows eight lines at the most, and the line that is marked is one of them.* The
+  arrows move the mark, from the last line to the first and back, and the list goes with it.
+  #example("iced/field.rs", "a_list_shows_eight_lines_at_the_most_and_the_line_that_is_marked_is_one_of_them")
+- *A line that is pressed is taken, and the wheel moves the list under the cursor,* by a
+  line at the least, and the line under the cursor is the one that is marked.
+  #snip("../polaroid_iced/src/narrow/list.rs", item("update"))
+  #example("iced/field.rs", "a_line_that_is_pressed_is_taken_and_the_wheel_moves_the_list_under_the_cursor")
+- *A bar beside the longest of what a list offers says where its lines are of all it has,*
+  where it has more than show: the list is wider than the longest by the room of the bar.
+  #snip("../polaroid_iced/src/narrow/list.rs", item("draw"))
+  #example("iced/field.rs", "a_bar_beside_the_longest_of_what_a_list_offers_says_where_its_lines_are_of_all_it_has")
 - *A pick that is typed in is as wide as what it shows, and has room for what is typed in
   it:* for the longer of the two, and for the caret after it.
   #example("iced/field.rs", "a_pick_that_is_typed_in_is_as_wide_as_what_it_shows_and_has_room_for_what_is_typed_in_it")

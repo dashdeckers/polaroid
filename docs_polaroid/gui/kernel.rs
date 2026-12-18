@@ -52,6 +52,7 @@ fn a_kernel_of_a_plugin_that_loaded_is_offered_where_a_chain_starts_and_its_call
     let mut editor = kernelled(Value::Null)?;
     after(&mut editor, |simulator| {
         simulator.click("pl.…")?;
+        simulator.typewrite("kit");
         // a kernel that is refused is not offered
         assert!(
             simulator
