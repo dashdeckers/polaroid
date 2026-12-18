@@ -86,9 +86,9 @@ struct State<T> {
     first: usize,
 }
 
-/// Returns those of `offered` that have every word of `typed`, the nearest first: the earlier
-/// the first word stands in a name the nearer it is, and of two alike the shorter. A word is
-/// letters and digits, of either case, and what stands between two of them is not looked for.
+/// Returns those of `offered` that have every word of `typed`, the nearest first: what has all
+/// that is typed as it is typed, then the earlier the first word stands in a name the nearer it
+/// is, and of two alike the shorter. A word is letters and digits, of either case.
 pub fn nearest<T: ToString + Clone>(
     offered: &[T],
     typed: &str,
@@ -115,7 +115,10 @@ pub fn nearest<T: ToString + Clone>(
         })
         .collect();
     let first = words.first();
-    near.sort_by_key(|(name, _)| first.map(|first| (name.find(first), name.len())));
+    near.sort_by_key(|(name, _)| {
+        let apart = !name.contains(typed.trim());
+        (apart, first.map(|first| (name.find(first), name.len())))
+    });
     near.into_iter()
         .map(|(_, offered)| offered.clone())
         .collect()

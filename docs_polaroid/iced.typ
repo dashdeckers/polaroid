@@ -443,6 +443,9 @@ meanwhile, and tells a pick alone.
   shorter of two alike,* so a name typed in full is the first, before one that starts with
   it and one that has it further in.
   #example("iced/field.rs", "what_is_offered_is_the_nearer_the_earlier_the_first_word_typed_stands_in_it_and_the_shorter_of_two_alike")
+- *What has all that is typed as it is typed is nearer than what has its words apart:* an
+  underscore parts two words, and the letters after it are found in many a name.
+  #example("iced/field.rs", "what_has_all_that_is_typed_as_it_is_typed_is_nearer_than_what_has_its_words_apart")
 
 What it offers is a list of the pick's own: a sheet of lines drawn as a menu's are
 (@iced-menu), a line as tall as the pick and what it reads under what the pick reads. iced's menu

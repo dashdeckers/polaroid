@@ -508,6 +508,18 @@ fn what_is_offered_is_the_nearer_the_earlier_the_first_word_typed_stands_in_it_a
 }
 
 #[test]
+fn what_has_all_that_is_typed_as_it_is_typed_is_nearer_than_what_has_its_words_apart() {
+    let offered = [
+        "pl.concat_arr",
+        "pl.concat_list",
+        "pl.concat_str",
+    ];
+    // the `l` typed is in the `pl` of them all, and `concat_l` in one alone
+    assert_eq!(nearest(&offered, "concat_l")[0], "pl.concat_list");
+    assert_eq!(nearest(&offered, "concat_l").len(), 3);
+}
+
+#[test]
 fn a_pick_that_is_typed_in_is_as_wide_as_what_it_shows_and_has_room_for_what_is_typed_in_it()
 -> Result {
     let wide = |typed: &str| -> Result<f32> {
