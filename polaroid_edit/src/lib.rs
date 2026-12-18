@@ -13,7 +13,7 @@ mod ui;
 
 pub use self::add::{added, copied_in};
 pub use self::apply::apply;
-pub use self::drop::{Carried, Onto, Slot, dropped};
+pub use self::drop::{Carried, Onto, Slot, dropped, written};
 pub use self::edit::{Applied, Around, Came, Edit};
 pub use self::fragment::{Fragment, copied, pasted};
 pub use self::free::{free_id, free_name};

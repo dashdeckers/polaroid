@@ -140,7 +140,7 @@ fn refer(
 
 /// Returns the name `named` as the file writes it in a slot that takes `takes`: a value under
 /// a literal where an expression is taken, and bare elsewhere. Anything else is as it was.
-fn written(
+pub fn written(
     named: &Value,
     takes: Kind,
 ) -> Value {

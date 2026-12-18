@@ -5,7 +5,7 @@ use polaroid_builtins::Method;
 use polaroid_chain::{called, replaced};
 use polaroid_core::Pointer;
 use polaroid_core::names::Kind;
-use polaroid_edit::{Edit, Place};
+use polaroid_edit::{Edit, Place, written};
 use polaroid_iced::{Narrow, typed_pick};
 use serde_json::{Value, json};
 
@@ -57,7 +57,9 @@ pub fn names<'a>(
             true => Kind::Value,
             false => Kind::Expression,
         };
-        Message::Edit(Edit::Put(place.clone(), Some(json!({ kind.key(): name }))))
+        // a chain starts where an expression is taken, and a name is written as one let go there
+        let named = written(&json!({ kind.key(): name }), Kind::Expression);
+        Message::Edit(Edit::Put(place.clone(), Some(named)))
     })
     .boxed()
 }

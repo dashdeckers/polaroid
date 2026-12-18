@@ -1141,6 +1141,8 @@ would take it, which changes nothing.
 - *Where a chain starts from nothing, a name of the file is picked for it,* beside the pick of
   the functions (@gui-chain).
   #example("gui/token.rs", "where_a_chain_starts_from_nothing_a_name_of_the_file_is_picked_for_it")
+- *A value picked where a chain starts stands under a literal, as one let go there does* (@edit).
+  #example("gui/token.rs", "a_value_picked_where_a_chain_starts_stands_under_a_literal_as_one_let_go_there_does")
 
 #figure(
   image("../target/tmp/iced-gui-carry/shot-vello_cpu.png", width: 80%),

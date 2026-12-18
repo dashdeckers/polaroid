@@ -1,6 +1,7 @@
 //! A name in a field: the pill it is shown as, the cross that takes it out, and the pick that
 //! puts one where a chain starts from nothing.
 
+use iced::keyboard::key::Named;
 use iced::{Event, Point, mouse};
 use polaroid_gui::sidebar::Message::Search;
 use serde_json::json;
@@ -42,6 +43,24 @@ fn where_a_chain_starts_from_nothing_a_name_of_the_file_is_picked_for_it() -> Re
     assert_eq!(
         args(&editor, "kept")?["predicates"],
         json!([{ "$expr": "wide" }])
+    );
+    Ok(())
+}
+
+#[test]
+fn a_value_picked_where_a_chain_starts_stands_under_a_literal_as_one_let_go_there_does() -> Result {
+    let mut named = file();
+    named["nodes"][2]["args"]["predicates"] = json!([null]);
+    let (mut editor, _) = opened(named)?;
+    after(&mut editor, |simulator| {
+        simulator.click("@…")?;
+        simulator.typewrite("most");
+        simulator.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    assert_eq!(
+        args(&editor, "kept")?["predicates"],
+        json!([{ "Literal": { "$value": "most" } }])
     );
     Ok(())
 }
