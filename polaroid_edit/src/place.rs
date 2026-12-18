@@ -39,6 +39,19 @@ pub enum Root {
     File,
 }
 
+impl Place {
+    /// Returns the entry of the file the place is in, which an entry does not name.
+    pub fn entry(&self) -> Option<String> {
+        match self.root {
+            Root::File => self
+                .at
+                .keys()
+                .nth(1),
+            Root::Node(_) => None,
+        }
+    }
+}
+
 impl List {
     /// Returns the nodes of the list, or none where neither the file nor a plugin has it.
     pub fn nodes<'a>(

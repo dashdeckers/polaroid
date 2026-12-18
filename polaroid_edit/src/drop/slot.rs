@@ -101,14 +101,7 @@ pub fn slotted(
     // a value stands under a literal where an expression is taken, and bare elsewhere
     let put = written(&put, slot.takes);
     // an entry does not name itself, and an expression is no value
-    let own = match &slot.place.root {
-        Root::File => slot
-            .place
-            .at
-            .keys()
-            .nth(1),
-        Root::Node(_) => None,
-    };
+    let own = slot.place.entry();
     let is_own = own.is_some() && own.as_deref() == names::name(&put).map(|named| named.name);
     if is_own || (kind == Kind::Expression && slot.takes == Kind::Value) {
         return None;

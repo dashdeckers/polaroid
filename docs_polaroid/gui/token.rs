@@ -3,7 +3,8 @@
 
 use iced::keyboard::key::Named;
 use iced::{Event, Point, mouse};
-use polaroid_gui::sidebar::Message::Search;
+use polaroid_gui::sidebar::Message::{Search, Toggle};
+use polaroid_gui::{Command, Message};
 use serde_json::json;
 
 use crate::carry::{args, carried, file};
@@ -62,6 +63,33 @@ fn a_value_picked_where_a_chain_starts_stands_under_a_literal_as_one_let_go_ther
         args(&editor, "kept")?["predicates"],
         json!([{ "Literal": { "$value": "most" } }])
     );
+    Ok(())
+}
+
+#[test]
+fn the_pick_of_the_names_offers_every_name_but_that_of_the_entry_it_stands_in() -> Result {
+    let mut named = file();
+    named["expressions"]["empty"] = json!(null);
+    let (mut editor, _) = opened(named)?;
+    editor.update(Message::Command(Command::Names));
+    tell(&mut editor, Toggle("empty".into()));
+    for (typed, picked) in [
+        ("empty", json!(null)),
+        ("wide", json!({ "$expr": "wide" })),
+    ] {
+        after(&mut editor, |simulator| {
+            simulator.click("@…")?;
+            simulator.typewrite(typed);
+            simulator.tap_key(Named::Enter);
+            Ok(())
+        })?;
+        assert_eq!(
+            editor
+                .document()
+                .expressions["empty"],
+            picked
+        );
+    }
     Ok(())
 }
 

@@ -36,6 +36,8 @@ pub fn names<'a>(
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
     let document = looks.document;
+    // an entry does not name itself
+    let own = place.entry();
     let offered: Vec<_> = document
         .expressions
         .keys()
@@ -48,6 +50,7 @@ pub fn names<'a>(
             name.as_str()
                 .to_owned()
         })
+        .filter(|name| Some(name) != own.as_ref())
         .collect();
     typed_pick("@…", None, offered, move |name: String| {
         let kind = match document

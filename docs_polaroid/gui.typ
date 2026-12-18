@@ -1153,6 +1153,9 @@ would take it, which changes nothing.
   #example("gui/token.rs", "where_a_chain_starts_from_nothing_a_name_of_the_file_is_picked_for_it")
 - *A value picked where a chain starts stands under a literal, as one let go there does* (@edit).
   #example("gui/token.rs", "a_value_picked_where_a_chain_starts_stands_under_a_literal_as_one_let_go_there_does")
+- *The pick of the names offers every name but that of the entry it stands in,* which a drop
+  there refuses (@edit): an entry does not name itself.
+  #example("gui/token.rs", "the_pick_of_the_names_offers_every_name_but_that_of_the_entry_it_stands_in")
 
 #figure(
   image("../target/tmp/iced-gui-carry/shot-vello_cpu.png", width: 80%),
