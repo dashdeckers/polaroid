@@ -942,10 +942,31 @@
                       "Column": "fan"
                     },
                     {
+                      "Literal": {
+                        "Scalar": {
+                          "String": ", "
+                        }
+                      }
+                    },
+                    {
                       "Column": "hall"
                     },
                     {
+                      "Literal": {
+                        "Scalar": {
+                          "String": ": loudest at "
+                        }
+                      }
+                    },
+                    {
                       "Column": "loudest_hz"
+                    },
+                    {
+                      "Literal": {
+                        "Scalar": {
+                          "String": " Hz, "
+                        }
+                      }
                     },
                     {
                       "Column": "loudest_is"
@@ -953,14 +974,9 @@
                   ],
                   "function": {
                     "StringExpr": {
-                      "Format": {
-                        "format": ", : loudest at  Hz, ",
-                        "insertions": [
-                          0,
-                          2,
-                          15,
-                          20
-                        ]
+                      "ConcatHorizontal": {
+                        "delimiter": "",
+                        "ignore_nulls": false
                       }
                     }
                   }
