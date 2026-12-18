@@ -69,9 +69,14 @@ pub fn is_bare(typed: &str) -> bool {
 
 /// Returns the literal that `typed` stands for: a number, `True`, `False`, `None`, else a text.
 pub fn literal_of(typed: &str) -> Value {
-    let quoted = typed
-        .strip_prefix('"')
-        .and_then(|rest| rest.strip_suffix('"'));
+    // quotes of either kind stand about a text, as Python has them
+    let quoted = ['"', '\'']
+        .into_iter()
+        .find_map(|quote| {
+            typed
+                .strip_prefix(quote)?
+                .strip_suffix(quote)
+        });
     match (typed.parse::<Number>(), typed) {
         (Ok(number), _) if number.is_f64() => json!({ "Dyn": { "Float": number } }),
         (Ok(number), _) => json!({ "Dyn": { "Int": number } }),

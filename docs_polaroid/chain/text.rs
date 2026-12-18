@@ -202,6 +202,17 @@ fn a_literal_is_typed_as_its_bare_value_and_what_is_typed_is_the_literal_polars_
 }
 
 #[test]
+fn quotes_of_either_kind_stand_about_a_text_as_python_has_them() -> Result {
+    for quoted in [r#""a b""#, "'a b'"] {
+        assert_eq!(literal_of(quoted), json!({ "Scalar": { "String": "a b" } }));
+        assert!(!is_bare(quoted));
+    }
+    // a text that begins and ends in a quote is typed in quotes of its own
+    assert_eq!(typed(&json_of(lit("'a'"))?).as_deref(), Some(r#""'a'""#));
+    Ok(())
+}
+
+#[test]
 fn the_tag_of_a_variant_is_written_as_python_has_it() -> Result {
     assert_eq!(tag("Literal"), ("pl", ".", ""));
     assert_eq!(tag("Quantile"), ("Quantile", "(", ")"));

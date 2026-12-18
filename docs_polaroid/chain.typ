@@ -61,6 +61,8 @@ reads it back.
   quotes only where it would read as one of those without them.
   #snip("../polaroid_chain/src/text/literal.rs", item("typed", body: false), item("is_bare"), item("literal_of", body: false))
   #example("chain/text.rs", "a_literal_is_typed_as_its_bare_value_and_what_is_typed_is_the_literal_polars_writes")
+- *Quotes of either kind stand about a text, as Python has them.*
+  #example("chain/text.rs", "quotes_of_either_kind_stand_about_a_text_as_python_has_them")
 - *The tag of a variant is written as Python has it:* `pl` and a dot before a data type that
   is named outright, which the file tags `Literal`, and else the tag before round brackets.
   The window draws a variant by it (@gui-chain), and the text of a named data type is made
