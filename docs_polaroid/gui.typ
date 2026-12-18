@@ -881,9 +881,13 @@ are no edits and are not undone.
   #example("gui/undo.rs", "a_press_of_the_button_or_of_enter_ends_the_step_though_the_next_edit_puts_at_its_place")
 - *Undo and redo are the editor's while a field has the focus, and the field shows the file
   again.* A field's own step back would be told as a text typed anew, and so be one more edit:
-  the window reserves the two keys from its widgets (@iced), and a step back or forward
-  forgets what is typed and not left.
+  the canvas and the lists of the sidebar are never handed the two keys (@iced), and a step
+  back or forward forgets what is typed and not left.
+  #snip("../polaroid_gui/src/command.rs", item("steps"))
   #example("gui/undo.rs", "undo_and_redo_are_the_editors_while_a_field_has_the_focus_and_the_field_shows_the_file_again")
+- *A field that writes nothing to the file keeps its own steps back:* in the search of the
+  sidebar the two keys take back what was typed there, and no edit of the file.
+  #example("gui/undo.rs", "a_field_that_writes_nothing_to_the_file_keeps_its_own_steps_back")
 - *An edit after an undo forgets what was undone.*
   #example("gui/undo.rs", "an_edit_after_an_undo_forgets_what_was_undone")
 - *Undoing back to what was saved makes the file saved again,* since unsaved is that the

@@ -103,6 +103,17 @@ impl Command {
         keys.join("\n")
     }
 
+    /// Returns whether `key` pressed with `modifiers` steps back or forward in the file: a field
+    /// that writes the file has its own steps, which would be edits anew, so it is not handed
+    /// these keys.
+    pub fn steps(
+        key: &Key,
+        modifiers: Modifiers,
+    ) -> bool {
+        let command = Command::of(key, modifiers);
+        matches!(command, Some(Command::Undo | Command::Redo))
+    }
+
     /// Returns the command whose shortcut is `key` pressed with `modifiers`, if there is one.
     pub fn of(
         key: &Key,

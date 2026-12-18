@@ -505,9 +505,9 @@ every event as one that nothing has taken yet; what the layers take of it is tol
 #snip("../polaroid_iced/src/reserve.rs", item("reserve"), item("update"))
 
 A field of iced takes the keys of a step back and of one forward for itself while it has the
-focus, and tells the text before as one typed anew. `reserve` wraps what a window shows and
-never hands it the press of a key the window says is reserved, so no widget takes that key
-and it is left for whoever listens beside the widgets.
+focus, and tells the text before as one typed anew. `reserve` wraps a part of what a window
+shows and never hands it the press of a key the window says is reserved, so no widget of it
+takes that key and it is left for whoever listens beside the widgets.
 
 - *A reserved key is not pressed for the field that has the focus.*
   #example("iced/reserve.rs", "a_reserved_key_is_not_pressed_for_the_field_that_has_the_focus")

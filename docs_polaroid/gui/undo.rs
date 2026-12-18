@@ -35,6 +35,20 @@ fn taken(editor: &Editor) -> &serde_json::Value {
         .args["n"]
 }
 
+/// Returns a press of the keys of a step back, as a window hands it to what it shows.
+fn step_back() -> Event {
+    let key = keyboard::Key::Character("z".into());
+    Event::Keyboard(keyboard::Event::KeyPressed {
+        key: key.clone(),
+        modified_key: key,
+        physical_key: Physical::Unidentified(NativeCode::Unidentified),
+        location: keyboard::Location::Standard,
+        modifiers: keyboard::Modifiers::COMMAND,
+        repeat: false,
+        text: None,
+    })
+}
+
 /// Keeps the frame of the limit of `file()` in `editor`, or lets it go.
 fn keep(
     editor: &mut Editor,
@@ -139,21 +153,11 @@ fn a_press_of_the_button_or_of_enter_ends_the_step_though_the_next_edit_puts_at_
 fn undo_and_redo_are_the_editors_while_a_field_has_the_focus_and_the_field_shows_the_file_again()
 -> Result {
     let (mut editor, _) = laid_open("with_row_index", json!({ "offset": 3 }))?;
-    let key = keyboard::Key::Character("z".into());
-    let pressed = Event::Keyboard(keyboard::Event::KeyPressed {
-        key: key.clone(),
-        modified_key: key,
-        physical_key: Physical::Unidentified(NativeCode::Unidentified),
-        location: keyboard::Location::Standard,
-        modifiers: keyboard::Modifiers::COMMAND,
-        repeat: false,
-        text: None,
-    });
     after(&mut editor, |simulator| {
         simulator.click("3")?;
         simulator.typewrite("1");
         // the field takes no step back of its own, so the key is left for the command
-        assert_eq!(simulator.simulate([pressed]), [Status::Ignored]);
+        assert_eq!(simulator.simulate([step_back()]), [Status::Ignored]);
         Ok(())
     })?;
     assert_ne!(args(&editor)["offset"], 3);
@@ -162,6 +166,20 @@ fn undo_and_redo_are_the_editors_while_a_field_has_the_focus_and_the_field_shows
     assert_eq!(args(&editor)["offset"], 3);
     let mut undone = simulator(editor.view());
     undone.find("3")?;
+    Ok(())
+}
+
+#[test]
+fn a_field_that_writes_nothing_to_the_file_keeps_its_own_steps_back() -> Result {
+    let (mut editor, _) = laid_open("with_row_index", json!({ "offset": 3 }))?;
+    editor.update(Message::Command(Command::Names));
+    after(&mut editor, |simulator| {
+        simulator.click("search")?;
+        simulator.typewrite("ab");
+        // the search takes the key for itself, so no command is told of it
+        assert_eq!(simulator.simulate([step_back()]), [Status::Captured]);
+        Ok(())
+    })?;
     Ok(())
 }
 

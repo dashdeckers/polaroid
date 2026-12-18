@@ -134,7 +134,11 @@ impl Editor {
                 sidebar,
                 column![
                     crumbs,
-                    apart(stack![canvas, foot, menu])
+                    apart(stack![
+                        reserve(canvas, Command::steps),
+                        foot,
+                        menu
+                    ])
                 ]
             )
             .shown(
@@ -155,13 +159,6 @@ impl Editor {
                 .on_release(carry(Released)),
             false => window,
         };
-        // a field has its own steps back, which would be edits anew: the keys are the editor's
-        reserve(window, |key, modifiers| {
-            matches!(
-                Command::of(key, modifiers),
-                Some(Command::Undo | Command::Redo)
-            )
-        })
-        .boxed()
+        window.boxed()
     }
 }
