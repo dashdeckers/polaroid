@@ -1161,6 +1161,9 @@ would take it, which changes nothing.
 - *Where a chain starts from nothing, a name of the file is picked for it,* beside the pick of
   the functions (@gui-chain).
   #example("gui/token.rs", "where_a_chain_starts_from_nothing_a_name_of_the_file_is_picked_for_it")
+- *A name where a chain starts is built on as any start is:* a call is added after it, and it
+  is no pill alone. A value there stands under a literal, and is built on alike.
+  #example("gui/token.rs", "a_name_where_a_chain_starts_is_built_on_as_any_start_is")
 - *A value picked where a chain starts stands under a literal, as one let go there does* (@edit).
   #example("gui/token.rs", "a_value_picked_where_a_chain_starts_stands_under_a_literal_as_one_let_go_there_does")
 - *The pick of the names offers every name but that of the entry it stands in,* which a drop

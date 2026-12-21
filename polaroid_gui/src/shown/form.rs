@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use polaroid_builtins::{Doc, Methods};
 use polaroid_core::schema::expr_defs;
-use polaroid_core::{Node, Pointer};
+use polaroid_core::{Node, Pointer, names};
 use polaroid_form::{Control, Facts, Field, fields, nearest};
 use serde_json::{Value, json};
 
@@ -140,7 +140,7 @@ impl Form {
         value: &Value,
     ) -> Form {
         let fields = fields(defs, schema, value, &Facts::default());
-        // an expression that is empty or a call is a chain, and a name only where it is a call
+        // an expression is a chain where empty, a call or a name; a name elsewhere only as a call
         let chains = fields
             .iter()
             .filter_map(|field| {
@@ -153,7 +153,9 @@ impl Form {
                         .is_some()
                 };
                 let is_chain = match field.control.held() {
-                    Control::Expression => held.is_null() || is_read(),
+                    Control::Expression => {
+                        held.is_null() || is_read() || names::name(held).is_some()
+                    }
                     Control::Name => is_read(),
                     _ => false,
                 };

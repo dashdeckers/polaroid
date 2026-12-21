@@ -143,7 +143,7 @@ fn every_argument_of_every_built_in_block_is_drawn_from_its_schema_alone() {
 }
 
 #[test]
-fn a_list_has_a_field_for_each_item_it_holds_an_expression_is_one_field_and_a_name_is_a_name() {
+fn a_list_has_a_field_for_each_item_it_holds_an_expression_is_one_field_and_a_name_where_none_is() {
     let predicates = json!([{ "Column": "a" }, { "$expr": "clean" }]);
     let form = form("filter", json!({ "predicates": predicates }));
     assert_eq!(
@@ -157,15 +157,12 @@ fn a_list_has_a_field_for_each_item_it_holds_an_expression_is_one_field_and_a_na
     );
     assert_eq!(form[1].control, Control::List(Value::Null));
     assert_eq!(form[2].control, Control::Expression);
-    assert_eq!(form[3].control, Control::Name);
+    // a name where an expression is taken is where its chain starts
+    assert_eq!(form[3].control, Control::Expression);
     assert_eq!(form[2].label, "0");
     // a name stands where anything is taken, a number too
     let named = self::form("limit", json!({ "n": { "$value": "top" } }));
     assert_eq!(at(&named, "/n").control, Control::Name);
-    // and so does a value under a literal, as it is written where an expression is taken
-    let under = json!([{ "Literal": { "$value": "top" } }]);
-    let named = self::form("filter", json!({ "predicates": under }));
-    assert_eq!(at(&named, "/predicates/0").control, Control::Name);
 }
 
 #[test]

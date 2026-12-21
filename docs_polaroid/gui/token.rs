@@ -3,6 +3,7 @@
 
 use iced::keyboard::key::Named;
 use iced::{Event, Point, mouse};
+use polaroid_core::Pointer;
 use polaroid_gui::sidebar::Message::{Search, Toggle};
 use polaroid_gui::{Command, Message};
 use serde_json::json;
@@ -45,6 +46,24 @@ fn where_a_chain_starts_from_nothing_a_name_of_the_file_is_picked_for_it() -> Re
         args(&editor, "kept")?["predicates"],
         json!([{ "$expr": "wide" }])
     );
+    Ok(())
+}
+
+#[test]
+fn a_name_where_a_chain_starts_is_built_on_as_any_start_is() -> Result {
+    for named in [
+        json!({ "$expr": "wide" }),
+        json!({ "Literal": { "$value": "most" } }),
+    ] {
+        let mut file = file();
+        file["nodes"][2]["args"]["predicates"] = json!([named]);
+        let (editor, _) = opened(file)?;
+        let kept = &editor.shown().cards[2].form;
+        assert!(
+            kept.chains
+                .contains_key(&Pointer::from("/predicates/0"))
+        );
+    }
     Ok(())
 }
 

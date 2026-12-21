@@ -44,10 +44,11 @@ The walk follows the value, and not the schema. A schema that refers to itself, 
 - *Every argument of every built-in block is drawn from its schema alone.* No block brings a
   control, the walk knows no block, and no place of any of them is left as JSON in text.
   #example("form/fields.rs", "every_argument_of_every_built_in_block_is_drawn_from_its_schema_alone")
-- *A list has a field for each item it holds; an expression is one field; a name is a name.*
-  An expression is drawn as its chain, which is not this crate's, so the walk stops there. A
+- *A list has a field for each item it holds; an expression is one field; a name is a name
+  where no expression is taken.* An expression is drawn as its chain, which is not this crate's,
+  so the walk stops there, and a name where one is taken is where that chain starts. Elsewhere a
   place that holds a reference, bare or under a literal, is a name whatever its schema takes.
-  #example("form/fields.rs", "a_list_has_a_field_for_each_item_it_holds_an_expression_is_one_field_and_a_name_is_a_name")
+  #example("form/fields.rs", "a_list_has_a_field_for_each_item_it_holds_an_expression_is_one_field_and_a_name_where_none_is")
 - *A choice offers each value with its help, and a variant with fields has them once picked.*
   A choice is an `enum` or a `oneOf` of `const`s; a variant is a `oneOf` in which a case is an
   object of one required key, the tag. What a pick writes is in the choice: a tag is written

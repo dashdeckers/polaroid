@@ -34,11 +34,11 @@ pub(crate) fn control<'a>(
     held: &Value,
 ) -> (Control, &'a Value) {
     let schema = drawn(defs, site);
-    if names::name(held).is_some() {
-        return (Control::Name, schema);
-    }
     if is_expr(defs, site) {
         return (Control::Expression, schema);
+    }
+    if names::name(held).is_some() {
+        return (Control::Name, schema);
     }
     match &arms(schema)[..] {
         [] => (plain(defs, schema, held), schema),
