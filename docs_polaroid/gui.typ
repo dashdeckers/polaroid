@@ -59,6 +59,11 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
   file, so opening such a file changes nothing of it.
   #snip("../polaroid_gui/src/shown/places.rs", item("places"), item("columns"))
   #example("gui/shown.rs", "a_node_with_no_place_lies_a_column_right_of_what_it_reads_under_the_last_there")
+- *An edit that would move a card whose node has no place writes where each such card lies.*
+  A wire, a removal or a card placed lays the columns anew, which would move cards the edit
+  never touched. The places are written in the same edit, so an undo takes them back with it,
+  and an edit that moves no card writes none.
+  #example("gui/shown.rs", "an_edit_that_would_move_a_card_with_no_place_writes_where_each_such_card_lies")
 - *Nodes that read each other in a ring are placed all the same.*
   #example("gui/shown.rs", "nodes_that_read_each_other_in_a_ring_are_placed_all_the_same")
 - *A card has the ports of its block, and a card of a group those of the group:* an input for

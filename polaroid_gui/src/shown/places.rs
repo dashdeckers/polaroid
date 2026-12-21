@@ -9,16 +9,6 @@ use crate::theme::tile::{BELOW, BESIDE, EDGE, SIZE};
 
 /// Returns where each of `nodes` lies: where its `ui` says, else under the last in its column.
 pub(super) fn places(nodes: &[Node]) -> Vec<Point> {
-    let said = |node: &Node| {
-        let axis = |name| {
-            Some(
-                node.ui
-                    .get(name)?
-                    .as_f64()? as f32,
-            )
-        };
-        Some(Point::new(axis("x")?, axis("y")?))
-    };
     // the columns are found for the first node that needs one, so a file placed whole finds none
     let mut columns = None;
     let mut tops = HashMap::new();
@@ -39,6 +29,28 @@ pub(super) fn places(nodes: &[Node]) -> Vec<Point> {
         .iter()
         .map(|node| said(node).unwrap_or_else(|| first(node)))
         .collect()
+}
+
+/// Returns the first place of each of `nodes` whose `ui` says none, by its id.
+pub(crate) fn firsts(nodes: &[Node]) -> HashMap<&NodeId, Point> {
+    nodes
+        .iter()
+        .zip(places(nodes))
+        .filter(|(node, _)| said(node).is_none())
+        .map(|(node, place)| (&node.id, place))
+        .collect()
+}
+
+/// Returns where the `ui` of `node` says it lies, if it says.
+fn said(node: &Node) -> Option<Point> {
+    let axis = |name| {
+        Some(
+            node.ui
+                .get(name)?
+                .as_f64()? as f32,
+        )
+    };
+    Some(Point::new(axis("x")?, axis("y")?))
 }
 
 /// Returns the column of each of `nodes`: one right of the last it reads, and a source the first.

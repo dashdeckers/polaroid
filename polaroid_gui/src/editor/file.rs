@@ -8,9 +8,11 @@ use std::sync::Arc;
 use polaroid_core::Document;
 use polaroid_edit::{Edit, apply};
 use polaroid_work::Ask;
+use serde_json::json;
 
 use super::Editor;
 use crate::Told;
+use crate::shown::firsts;
 
 impl Editor {
     /// Returns the title of the window: the name of the file, and a mark while it is unsaved.
@@ -139,7 +141,19 @@ impl Editor {
         edit: &Edit,
     ) {
         let around = self.told.around();
-        match apply(&self.document, &around, edit) {
+        // an edit that would move a card its node gives no place keeps where each such card lies
+        let made = apply(&self.document, &around, edit).and_then(|applied| {
+            match self.pins(&applied.document) {
+                pins if pins.is_empty() => Ok(applied),
+                pins => {
+                    let pinned = pins
+                        .into_iter()
+                        .chain([edit.clone()]);
+                    apply(&self.document, &around, &Edit::All(pinned.collect()))
+                }
+            }
+        });
+        match made {
             Err(why) => self.said = Some(why),
             Ok(applied) => {
                 self.said = None;
@@ -151,5 +165,51 @@ impl Editor {
                 self.revision += u64::from(!edit.is_ui_alone());
             }
         }
+    }
+
+    /// Returns the puts that write where each card shown lies whose node gives no place, if the
+    /// file `after` lays any of them elsewhere; else none.
+    fn pins(
+        &self,
+        after: &Document,
+    ) -> Vec<Edit> {
+        let known = self
+            .told
+            .known
+            .as_ref();
+        let unplaced = |document| {
+            self.chosen
+                .canvas
+                .nodes(document, known)
+                .map(|(_, nodes)| firsts(nodes))
+                .unwrap_or_default()
+        };
+        let (were, are) = (unplaced(&self.document), unplaced(after));
+        let moves = are
+            .iter()
+            .any(|(id, at)| {
+                were.get(id)
+                    .is_some_and(|was| was != at)
+            });
+        if !moves {
+            return Vec::new();
+        }
+        let cards = self
+            .shown
+            .cards
+            .values()
+            .filter(|card| were.contains_key(&card.id));
+        cards
+            .flat_map(|card| {
+                let at = card
+                    .bounds
+                    .position();
+                [
+                    ("/ui/x", at.x),
+                    ("/ui/y", at.y),
+                ]
+                .map(|(to, at)| card.put(to, Some(json!(at.round() as i64))))
+            })
+            .collect()
     }
 }

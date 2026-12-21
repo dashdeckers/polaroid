@@ -32,6 +32,7 @@ pub use self::chip::Chip;
 pub use self::fold::{Fold, Folds, Listed, Of, Turn};
 pub use self::form::{Form, Part};
 pub use self::gallery::{Gallery, Pointed};
+pub(crate) use self::places::firsts;
 use self::places::places;
 pub use self::ports::{Input, Output};
 pub use self::sheet::Sheet;

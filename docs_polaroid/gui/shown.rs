@@ -5,11 +5,11 @@ use polaroid_core::{FrameId, NodeId};
 use polaroid_edit::List;
 use polaroid_gui::theme::card::{LEAST, OPEN};
 use polaroid_gui::theme::tile;
-use polaroid_gui::{Card, Chosen, Keys, Shown, Status, Told};
+use polaroid_gui::{Card, Chosen, Command, Editor, Keys, Message, Shown, Status, Told};
 use polaroid_iced::Wire;
 use serde_json::{Value, json};
 
-use crate::{Result, document, limit, rows, shown, told};
+use crate::{Result, document, limit, opened, rows, shown, told};
 
 /// Returns the card of the node `id` in `shown`.
 fn card<'a>(
@@ -117,6 +117,52 @@ fn a_node_with_no_place_lies_a_column_right_of_what_it_reads_under_the_last_ther
     assert_eq!(place(&shown, "other")?, (edge + step, edge + below));
     assert_eq!(place(&shown, "last")?, (edge + 2.0 * step, edge));
     assert_eq!(place(&shown, "placed")?, (900.0, 900.0));
+    Ok(())
+}
+
+#[test]
+fn an_edit_that_would_move_a_card_with_no_place_writes_where_each_such_card_lies() -> Result {
+    let none = || json!({});
+    let (mut editor, _) = opened(json!({ "nodes": [
+        rows("a", none()),
+        limit("first", json!("a/frame"), none()),
+        limit("second", json!("a/frame"), none()),
+    ] }))?;
+    let places = |editor: &Editor| {
+        editor
+            .shown()
+            .cards
+            .values()
+            .map(|card| {
+                card.bounds
+                    .position()
+            })
+            .collect::<Vec<_>>()
+    };
+    let uis = |editor: &Editor| {
+        editor
+            .document()
+            .nodes
+            .iter()
+            .map(|node| node.ui.clone())
+            .collect::<Vec<_>>()
+    };
+    let lay = places(&editor);
+    // a change of an arg moves no card, so the file still says no place
+    let taken = card(editor.shown(), "first")?.put("/args/n", Some(json!(3)));
+    editor.update(Message::Edit(taken));
+    assert_eq!(uis(&editor), [none(), none(), none()]);
+    // unwired, first would lie in the first column, and second where first lay
+    let unwired = card(editor.shown(), "first")?.put("/inputs/0", Some(Value::Null));
+    editor.update(Message::Edit(unwired));
+    assert_eq!(places(&editor), lay);
+    let said = lay
+        .iter()
+        .map(|at| json!({ "x": at.x as i64, "y": at.y as i64 }));
+    assert_eq!(uis(&editor), said.collect::<Vec<_>>());
+    // the places go back with the edit they were written by
+    editor.update(Message::Command(Command::Undo));
+    assert_eq!(uis(&editor), [none(), none(), none()]);
     Ok(())
 }
 
