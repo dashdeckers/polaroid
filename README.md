@@ -34,7 +34,7 @@ polaroid run plant.json     # writes every target into the file's output directo
 - **One run at a time** per output directory; a second is refused while the first runs.
 - `run --verbose` adds Polars' optimized plans to the log; `run --locate` finds the node that failed when Polars does not say.
 
-To build from source instead: Rust 1.97 or newer, on Linux `libxkbcommon-dev` and `libwayland-dev`, then `cargo build --release --locked --workspace`. Always build the whole workspace: a build of one crate alone can compile Polars a second time. The release link needs about 14 GB of memory. Put `libpolaroid_utils.so` (`.dll`, `.dylib`) and `polaroid_utils/groups` into `plugins/utils/` beside the program.
+To build from source instead: Rust 1.97 or newer, then `cargo build --release --locked --workspace`. Always build the whole workspace: a build of one crate alone can compile Polars a second time. The release link needs about 14 GB of memory. Put `libpolaroid_utils.so` (`.dll`, `.dylib`) and `polaroid_utils/groups` into `plugins/utils/` beside the program.
 
 ## What a run writes
 

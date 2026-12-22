@@ -57,10 +57,6 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Install system libraries
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev
-
       # as the release profile builds them, one crate of Polars needs 10 GB and the link of the
       # program 14 GB, beside what else is built then: more than the 16 GB of the runner
       - name: Add swap
@@ -110,9 +106,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
-
-      - name: Install system libraries
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev
 
       - name: Draw the pictures
         run: "cargo test --locked -p polaroid_gui --test gui -- carry:: rail:: group::a_plate"
