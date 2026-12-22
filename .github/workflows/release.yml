@@ -22,8 +22,11 @@ jobs:
             program: polaroid
             utils: libpolaroid_utils.so
             archive: polaroid-x86_64-linux.tar.gz
+          # a fresh Windows does not have the Visual C++ runtime: with `crt-static` the program and
+          # `utils` each contain it
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+            flags: -C target-feature=+crt-static
             program: polaroid.exe
             utils: polaroid_utils.dll
             archive: polaroid-x86_64-windows.zip
@@ -39,6 +42,8 @@ jobs:
             archive: polaroid-x86_64-macos.tar.gz
     runs-on: ${{ matrix.os }}
     timeout-minutes: 360
+    env:
+      RUSTFLAGS: ${{ matrix.flags }}
     defaults:
       run:
         shell: bash
