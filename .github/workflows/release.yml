@@ -242,7 +242,7 @@ jobs:
       - name: Add the handbook to every archive
         working-directory: dist
         run: |
-          for archive in *.tar.gz; do gunzip "$archive" && tar rf "${archive%.gz}" ./polaroid-handbook.pdf && gzip "${archive%.gz}"; done
+          for archive in *.tar.gz; do gunzip "$archive"; tar rf "${archive%.gz}" ./polaroid-handbook.pdf; gzip "${archive%.gz}"; done
           for archive in *.zip; do zip "$archive" polaroid-handbook.pdf; done
 
       - uses: softprops/action-gh-release@v2
