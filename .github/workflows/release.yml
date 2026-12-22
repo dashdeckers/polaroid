@@ -18,6 +18,7 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
+            glibc: .2.17
             program: polaroid
             utils: libpolaroid_utils.so
             archive: polaroid-x86_64-linux.tar.gz
@@ -57,6 +58,12 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # a program needs the glibc it was linked against or a newer one: Zig links it against 2.17,
+      # the oldest that Rust supports, and not against that of the runner
+      - name: Install Zig
+        if: runner.os == 'Linux'
+        run: pip install cargo-zigbuild==0.25.1 ziglang==0.17.1
+
       # as the release profile builds them, one crate of Polars needs 10 GB and the link of the
       # program 14 GB, beside what else is built then: more than the 16 GB of the runner
       - name: Add swap
@@ -77,7 +84,7 @@ jobs:
 
       # the whole workspace, so that Polars is built once, as it is on a person's machine
       - name: Build
-        run: cargo build --release --locked --workspace --target ${{ matrix.target }}
+        run: cargo ${{ matrix.glibc && 'zigbuild' || 'build' }} --release --locked --workspace --target ${{ matrix.target }}${{ matrix.glibc }}
 
       # the program finds the plugin `utils` in `plugins` beside itself, and it loads by itself
       - name: Package

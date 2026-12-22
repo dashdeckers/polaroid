@@ -16,11 +16,13 @@ Everything below is for release `0.2.0`, which is for Polars `0.55.2`. The full 
 2. On macOS the program is not signed: run `xattr -dr com.apple.quarantine .` once in the unpacked directory.
 3. Open the demo: `polaroid gui demo/fan_hall.json`. It is a pipeline that is also a tutorial: it reads no data file, and its notes lead through the editor step by step. For a pipeline of your own, `polaroid gui plant.json` opens that file, or a new one if it is not there yet. `polaroid` alone, or a double click on the program on Windows, opens the window on a new file; **Load** in the window opens another.
 
+The program runs on Linux with glibc 2.17 or newer (RHEL 7 and newer, but not Alpine or NixOS).
+
 The window needs a desktop session, and on Linux the library `libxkbcommon`; a Wayland desktop also needs `libwayland-client` and `libwayland-egl`, and an X11 desktop `libX11-xcb`, `libxkbcommon-x11`, `libXcursor` and `libXi`. On Windows it draws with DirectX 12. If the window does not open, or its small icons are missing, set the variable `ICED_BACKEND` to `vello-cpu`: it then draws without the graphics card. Press **Run** in the window to execute the file; the cards then show rows and pictures.
 
 ## Install: a worker that only runs pipelines
 
-It is the same archive and the same program: there is no separate headless build. `check` and `run` open no window and need no display, and on Linux the program needs no library beyond glibc and `libgcc_s`.
+It is the same archive and the same program: there is no separate headless build. `check` and `run` open no window and need no display, and on Linux the program needs no library beyond glibc.
 
 ```sh
 polaroid check plant.json   # faults and the columns of every frame, as one line of JSON
