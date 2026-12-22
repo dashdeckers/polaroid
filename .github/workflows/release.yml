@@ -12,17 +12,26 @@ permissions:
 
 jobs:
   build:
+    name: build ${{ matrix.archive }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          # the runners for Linux are named by version, since the one for ARM has no `latest`
+          # the runners for Linux are named by version, since the one for ARM has no `latest`;
+          # `compatibility` runs on every x86_64 processor, `performance` needs AVX2 and is faster
           - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             glibc: .2.17
             program: polaroid
             utils: libpolaroid_utils.so
-            archive: polaroid-x86_64-linux.tar.gz
+            archive: polaroid-x86_64-linux-compatibility.tar.gz
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            glibc: .2.17
+            flags: -C target-cpu=x86-64-v3
+            program: polaroid
+            utils: libpolaroid_utils.so
+            archive: polaroid-x86_64-linux-performance.tar.gz
           # for ARM, LLVM keeps the machine code of the whole program in memory for a step that only
           # shortens code compiled for size: without that step the link needs less than half as much
           - os: ubuntu-24.04-arm
@@ -39,7 +48,13 @@ jobs:
             flags: -C target-feature=+crt-static
             program: polaroid.exe
             utils: polaroid_utils.dll
-            archive: polaroid-x86_64-windows.zip
+            archive: polaroid-x86_64-windows-compatibility.zip
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            flags: -C target-feature=+crt-static -C target-cpu=x86-64-v3
+            program: polaroid.exe
+            utils: polaroid_utils.dll
+            archive: polaroid-x86_64-windows-performance.zip
           - os: macos-latest
             target: aarch64-apple-darwin
             program: polaroid
@@ -166,7 +181,7 @@ jobs:
           body: |
             Unpack the archive for your system and keep its contents together.
 
-            **Which archive.** `aarch64` is for 64-bit ARM processors, such as Apple silicon, and `x86_64` for 64-bit Intel and AMD.
+            **Which archive.** `aarch64` is for 64-bit ARM processors, such as Apple silicon, and `x86_64` for 64-bit Intel and AMD. For Linux and Windows `x86_64` comes in two builds: `compatibility` runs on every such processor, and `performance` is faster but needs AVX2, which most Intel Core processors have had since 2013 and AMD Ryzen from the start. If you do not know, take `compatibility`.
 
             **Open the editor.** On Windows, double-click `polaroid.exe`. On any system, open a terminal in the unpacked directory and run `./polaroid` (`.\polaroid` in PowerShell). The window opens on a new, empty pipeline, and **Load** opens a file. `./polaroid gui demo/fan_hall.json` opens the demo, a pipeline that is also a tutorial.
 

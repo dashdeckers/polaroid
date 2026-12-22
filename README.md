@@ -12,7 +12,7 @@ Everything below is for release `0.2.0`, which is for Polars `0.55.2`. The full 
 
 ## Install: the visual editor
 
-1. Download the archive for your system from the [releases page](https://github.com/dashdeckers/polaroid/releases) and unpack it anywhere. `aarch64` is for 64-bit ARM processors, such as Apple silicon, and `x86_64` for 64-bit Intel and AMD. Keep the `plugins` directory beside the program.
+1. Download the archive for your system from the [releases page](https://github.com/dashdeckers/polaroid/releases) and unpack it anywhere. `aarch64` is for 64-bit ARM processors, such as Apple silicon, and `x86_64` for 64-bit Intel and AMD. For Linux and Windows `x86_64` comes in two builds: `compatibility` runs on every such processor, and `performance` is faster but needs AVX2, which most Intel Core processors have had since 2013 and AMD Ryzen from the start. If you do not know, take `compatibility`. Keep the `plugins` directory beside the program.
 2. On macOS the program is not signed: run `xattr -dr com.apple.quarantine .` once in the unpacked directory.
 3. Open the demo: `polaroid gui demo/fan_hall.json`. It is a pipeline that is also a tutorial: it reads no data file, and its notes lead through the editor step by step. For a pipeline of your own, `polaroid gui plant.json` opens that file, or a new one if it is not there yet. `polaroid` alone, or a double click on the program on Windows, opens the window on a new file; **Load** in the window opens another.
 
