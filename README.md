@@ -12,7 +12,7 @@ Everything below is for release `0.2.0`, which is for Polars `0.55.2`. The full 
 
 ## Install: the visual editor
 
-1. Download the archive for your system from the [releases page](https://github.com/dashdeckers/polaroid/releases) and unpack it anywhere. Keep the `plugins` directory beside the program.
+1. Download the archive for your system from the [releases page](https://github.com/dashdeckers/polaroid/releases) and unpack it anywhere. `aarch64` is for 64-bit ARM processors, such as Apple silicon, and `x86_64` for 64-bit Intel and AMD. Keep the `plugins` directory beside the program.
 2. On macOS the program is not signed: run `xattr -dr com.apple.quarantine .` once in the unpacked directory.
 3. Open the demo: `polaroid gui demo/fan_hall.json`. It is a pipeline that is also a tutorial: it reads no data file, and its notes lead through the editor step by step. For a pipeline of your own, `polaroid gui plant.json` opens that file, or a new one if it is not there yet. `polaroid` alone, or a double click on the program on Windows, opens the window on a new file; **Load** in the window opens another.
 
@@ -36,7 +36,7 @@ polaroid run plant.json     # writes every target into the file's output directo
 - **One run at a time** per output directory; a second is refused while the first runs.
 - `run --verbose` adds Polars' optimized plans to the log; `run --locate` finds the node that failed when Polars does not say.
 
-To build from source instead: Rust 1.97 or newer, then `cargo build --release --locked --workspace`. Always build the whole workspace: a build of one crate alone can compile Polars a second time. The release link needs about 14 GB of memory. Put `libpolaroid_utils.so` (`.dll`, `.dylib`) and `polaroid_utils/groups` into `plugins/utils/` beside the program.
+To build from source instead: Rust 1.97 or newer, then `cargo build --release --locked --workspace`. Always build the whole workspace: a build of one crate alone can compile Polars a second time. The release link needs about 14 GB of memory, and on ARM more than twice as much unless `RUSTFLAGS` is `-C llvm-args=-enable-machine-outliner=never`. Put `libpolaroid_utils.so` (`.dll`, `.dylib`) and `polaroid_utils/groups` into `plugins/utils/` beside the program.
 
 ## What a run writes
 

@@ -16,12 +16,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          # the runners for Linux are named by version, since the one for ARM has no `latest`
+          - os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             glibc: .2.17
             program: polaroid
             utils: libpolaroid_utils.so
             archive: polaroid-x86_64-linux.tar.gz
+          # for ARM, LLVM keeps the machine code of the whole program in memory for a step that only
+          # shortens code compiled for size: without that step the link needs less than half as much
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            glibc: .2.17
+            flags: -C llvm-args=-enable-machine-outliner=never
+            program: polaroid
+            utils: libpolaroid_utils.so
+            archive: polaroid-aarch64-linux.tar.gz
           # a fresh Windows does not have the Visual C++ runtime: with `crt-static` the program and
           # `utils` each contain it
           - os: windows-latest
@@ -155,6 +165,8 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           body: |
             Unpack the archive for your system and keep its contents together.
+
+            **Which archive.** `aarch64` is for 64-bit ARM processors, such as Apple silicon, and `x86_64` for 64-bit Intel and AMD.
 
             **Open the editor.** On Windows, double-click `polaroid.exe`. On any system, open a terminal in the unpacked directory and run `./polaroid` (`.\polaroid` in PowerShell). The window opens on a new, empty pipeline, and **Load** opens a file. `./polaroid gui demo/fan_hall.json` opens the demo, a pipeline that is also a tutorial.
 
