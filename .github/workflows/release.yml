@@ -1,5 +1,5 @@
 # Release the program for Linux, Windows and macOS, and its handbook, when a tag v* is pushed. Started
-# by hand, it builds the same packages and keeps them with the run, and publishes nothing.
+# by hand, it builds and tests the same packages and keeps them with the run, and publishes nothing.
 name: release
 
 on:
@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     name: build ${{ matrix.archive }}
-    strategy:
+    strategy: &systems
       fail-fast: false
       matrix:
         include:
@@ -142,6 +142,69 @@ jobs:
           name: ${{ matrix.archive }}
           path: ${{ matrix.archive }}
 
+  # what a person does first with each archive, on a runner that did not build it
+  test:
+    name: test ${{ matrix.archive }}
+    needs: build
+    strategy: *systems
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    # the window draws in software, as in every test, so that no graphics driver matters
+    env:
+      ICED_BACKEND: vello-cpu
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.archive }}
+
+      - name: Unpack
+        run: if [ "$RUNNER_OS" = Windows ]; then 7z x ${{ matrix.archive }}; else tar xzf ${{ matrix.archive }}; fi
+
+      # the demo needs `utils`, so its run tests the plugin too
+      - name: Run the demo
+        run: ./polaroid run demo/fan_hall.json
+
+      # the runner has AVX2, so one of the first x86_64 processors, an Opteron, is emulated: there
+      # `compatibility` runs and `performance` does not
+      - name: Run the demo on an old processor
+        if: contains(matrix.archive, 'x86_64-linux')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user
+          ${{ contains(matrix.archive, 'performance') && '!' || '' }} qemu-x86_64 -cpu Opteron_G1 ./polaroid run demo/fan_hall.json
+
+      # the runner has the Visual C++ runtime, so the program would start here even if it needed it
+      - name: Check that no file needs the Visual C++ runtime
+        if: runner.os == 'Windows'
+        run: "! grep -ril vcruntime140 ."
+
+      # the Linux runner has no display
+      - name: Set up a display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libxkbcommon-x11-0 libxcursor1 libxi6
+          Xvfb :99 > /dev/null 2>&1 &
+          until [ -e /tmp/.X11-unix/X99 ]; do sleep .1; done
+          echo DISPLAY=:99 >> "$GITHUB_ENV"
+
+      # `kill` fails if the window is no longer open, `grep` if its worker has not checked the demo
+      - name: Open the window
+        run: |
+          ./polaroid gui demo/fan_hall.json &
+          sleep 30
+          kill $!
+          grep checked demo/out/.polaroid_run/logs/*.log
+
+      # CentOS 7 has glibc 2.17, the oldest that the program is for; the files that this run writes
+      # are root's, and no step after it could write them again
+      - name: Run the demo on CentOS 7
+        if: runner.os == 'Linux'
+        run: docker run --rm -v "$PWD:/polaroid" -w /polaroid centos:7 ./polaroid run demo/fan_hall.json
+
   # the handbook as a PDF, with the pictures of the window that tests of it draw
   handbook:
     runs-on: ubuntu-latest
@@ -166,7 +229,7 @@ jobs:
           path: polaroid-handbook.pdf
 
   publish:
-    needs: [build, handbook]
+    needs: [test, handbook]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:

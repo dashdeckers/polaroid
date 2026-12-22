@@ -463,7 +463,8 @@ and the group files into place.
 - A release puts both into `plugins/utils` beside the program, where the plugin loads by itself:
   when a tag `v*` is pushed, the workflow `.github/workflows/release.yml` builds the workspace
   for Linux, Windows and macOS and packs the program, that directory, the demo, the licences and
-  this handbook.
+  this handbook. It publishes them once the demo has run, and the window has opened, from each
+  archive.
 
 Four of the five groups have a hole `enabled` with the default `true`, written on their one
 working node, so a use switches the step off with `"enabled": false` in its `with`, and the step
