@@ -70,3 +70,31 @@ fn a_hidden_side_gives_the_main_part_all_the_room() -> Result {
     );
     Ok(())
 }
+
+#[test]
+fn a_side_on_the_right_is_as_wide_as_a_pane_and_is_dragged_wider_to_the_left() -> Result {
+    let part = |name: &'static str| container(text(name)).width(Fill);
+    let mut scene = simulator(split(part("side"), part("main")).right());
+    for (from, begins) in [
+        (800.0 - extent::XL, 400.0),
+        (400.0, 700.0),
+    ] {
+        assert_eq!(main(&mut scene)?, 0.0);
+        assert_eq!(
+            scene
+                .find("side")?
+                .bounds()
+                .x,
+            from
+        );
+        drag(&mut scene, (from, 300.0), &[(begins, 300.0)], true);
+    }
+    assert_eq!(
+        scene
+            .find("side")?
+            .bounds()
+            .x,
+        800.0 - extent::S
+    );
+    Ok(())
+}

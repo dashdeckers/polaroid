@@ -22,6 +22,7 @@ pub fn split<'a, Message>(
     Split {
         parts: [side._boxed(), main._boxed()],
         is_shown: true,
+        is_right: false,
     }
 }
 
@@ -29,6 +30,8 @@ pub fn split<'a, Message>(
 pub struct Split<'a, Message> {
     parts: [Element<'a, Message>; 2],
     is_shown: bool,
+    /// Whether the side is on the right of the main part.
+    is_right: bool,
 }
 
 /// The width of the side once its edge was dragged, and what the cursor is doing to the edge.
@@ -50,6 +53,12 @@ impl<Message> Split<'_, Message> {
         self
     }
 
+    /// Puts the side on the right of the main part.
+    pub fn right(mut self) -> Self {
+        self.is_right = true;
+        self
+    }
+
     /// Returns how many of the parts are left out: the side, while it is hidden.
     fn hidden(&self) -> usize {
         usize::from(!self.is_shown)
@@ -62,14 +71,15 @@ impl<Message> Split<'_, Message> {
         layout: Layout,
     ) -> Option<Rectangle> {
         let bounds = layout.bounds();
-        let side = tree
+        // the edge is where the part on the left ends
+        let left = tree
             .children
-            .first()?
+            .get(usize::from(self.is_right))?
             .size
             .width;
         self.is_shown
             .then_some(Rectangle {
-                x: bounds.x + side - REACH,
+                x: bounds.x + left - REACH,
                 width: EDGE + 2.0 * REACH,
                 ..bounds
             })
@@ -93,10 +103,17 @@ impl<Message> Split<'_, Message> {
             ),
             false => (0.0, 0.0),
         };
-        [
-            (0.0, side),
-            (side + edge, width - side - edge),
-        ]
+        let main = width - side - edge;
+        match self.is_right {
+            true => [
+                (main + edge, side),
+                (0.0, main),
+            ],
+            false => [
+                (0.0, side),
+                (side + edge, main),
+            ],
+        }
     }
 
     /// Returns the edge as it is drawn, wider and in colour where a press would take it.

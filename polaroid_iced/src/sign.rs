@@ -29,6 +29,8 @@ pub enum Sign {
     /// A sun and a moon: what turns a window light, and dark.
     Sun,
     Moon,
+    /// A line of dots and one that leaves it: a history with its branches.
+    Branch,
 }
 
 /// A sign, and whether what it stands for is on, which fills it.
@@ -210,6 +212,24 @@ impl<Message> Program<Message> for Drawn {
                     path.quadratic_curve_to(middle - Vector::new(0.3 * side, 0.0), middle + horn);
                 });
                 (moon, true)
+            }
+            Sign::Branch => {
+                let [low, high, beside] = [
+                    (-0.3, 0.38),
+                    (-0.3, -0.38),
+                    (0.35, -0.28),
+                ]
+                .map(|(across, down)| middle + Vector::new(across, down) * side);
+                let branch = Path::new(|path| {
+                    path.move_to(low);
+                    path.line_to(high);
+                    path.move_to(low);
+                    path.quadratic_curve_to(Point::new(beside.x, middle.y), beside);
+                    for dot in [low, high, beside] {
+                        path.circle(dot, 0.12 * side);
+                    }
+                });
+                (branch, false)
             }
         };
         let mut frame = Frame::new(renderer, bounds.size());

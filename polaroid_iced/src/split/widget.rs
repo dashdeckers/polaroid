@@ -109,7 +109,10 @@ impl<Message> Widget<Message, Theme, Renderer> for Split<'_, Message> {
             .downcast_mut::<State>();
         match event {
             Event::Mouse(mouse::Event::CursorMoved { position }) if state.is_dragged => {
-                state.width = Some(position.x - bounds.x);
+                state.width = Some(match self.is_right {
+                    true => bounds.x + bounds.width - position.x,
+                    false => position.x - bounds.x,
+                });
                 shell.invalidate_layout();
                 shell.capture_event();
             }

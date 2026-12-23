@@ -8,11 +8,12 @@ use polaroid_iced::{Sign, grip, signed};
 use super::{Result, drag, is_alike, shot, simulator};
 
 /// The signs, in the order a picture shows them.
-const SIGNS: [Sign; 5] = [
+const SIGNS: [Sign; 6] = [
     Sign::Table,
     Sign::Square,
     Sign::Left,
     Sign::Down,
+    Sign::Branch,
     Sign::Cross,
 ];
 
@@ -26,7 +27,7 @@ fn a_sign_is_a_small_round_button_that_tells_its_message_when_it_is_pressed() {
                 .boxed()
         });
     let mut simulator = simulator(row(signs));
-    for nth in [0.5, 1.5, 2.5, 3.5, 4.5] {
+    for nth in [0.5, 1.5, 2.5, 3.5, 4.5, 5.5] {
         drag(
             &mut simulator,
             (nth * control::S, control::S / 2.0),
@@ -57,11 +58,11 @@ fn a_sign_is_filled_with_the_primary_colour_while_it_is_on_and_a_cross_is_never(
     // a point inside the rim of the button, left of what it shows
     let rim = |nth: f32, line: f32| shot.at(nth * control::S + 3.0, (line + 0.5) * control::S);
     let primary = LIGHT.primary.color;
-    for nth in [0.0, 1.0, 2.0, 3.0] {
+    for nth in [0.0, 1.0, 2.0, 3.0, 4.0] {
         assert!(!is_alike(rim(nth, 0.0), primary));
         assert!(is_alike(rim(nth, 1.0), primary));
     }
-    assert!(!is_alike(rim(4.0, 1.0), primary));
+    assert!(!is_alike(rim(5.0, 1.0), primary));
     Ok(())
 }
 
