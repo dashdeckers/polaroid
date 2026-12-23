@@ -20,6 +20,7 @@ path = "../docs_polaroid/gui/main.rs"
 # a figure is shown as the PNG or the SVG that a Run writes
 iced = { workspace = true, features = ["advanced", "image-without-codecs", "svg"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
+wgpu.workspace = true
 indexmap = "2"
 # the program names the log of a session after the time it began
 jiff.workspace = true

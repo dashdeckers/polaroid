@@ -18,7 +18,7 @@ Everything below is for release `0.2.0`, which is for Polars `0.55.2`. The full 
 
 The program runs on Linux with glibc 2.17 or newer (RHEL 7 and newer, but not Alpine or NixOS), on Windows 10 or newer and on macOS 11 or newer.
 
-The window needs a desktop session, and on Linux the library `libxkbcommon`; a Wayland desktop also needs `libwayland-client` and `libwayland-egl`, and an X11 desktop `libX11-xcb`, `libxkbcommon-x11`, `libXcursor` and `libXi`. On Windows it draws with DirectX 12. If the window does not open, or its small icons are missing, set the variable `ICED_BACKEND` to `vello-cpu`: it then draws without the graphics card. Press **Run** in the window to execute the file; the cards then show rows and pictures.
+The window needs a desktop session, and on Linux the library `libxkbcommon`; a Wayland desktop also needs `libwayland-client`, and an X11 desktop `libX11-xcb`, `libxkbcommon-x11`, `libXcursor` and `libXi`. On Windows it draws with DirectX 12, and on Linux with the Vulkan driver of the graphics card, or without the card if there is no such driver or if it fails. If the window does not open, set the variable `ICED_BACKEND` to `vello-cpu`: it then draws without the graphics card. Press **Run** in the window to execute the file; the cards then show rows and pictures.
 
 ## Install: a worker that only runs pipelines
 

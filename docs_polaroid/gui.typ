@@ -1709,7 +1709,9 @@ another session.
 
 == The program <gui-program>
 
-#snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("backend"), item("update"))
+#snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("update"))
+
+#snip("../polaroid_gui/src/run.rs", item("backend"), item("has_gpu"))
 
 #snip("../polaroid_gui/src/run/note.rs", item("begun"), item("note"))
 
@@ -1736,9 +1738,10 @@ program reads the clock, which no other part of the window does: it names the lo
 session (@gui-log) and says when each line of it is written, says when a copy was made
 (@gui-clipboard), and tells the editor how long the window has been open (@gui-modes). The program
 asks the editor for the title of the window (@gui-files).
-On Windows the window draws with DirectX 12, since an old driver makes Vulkan flicker there;
-elsewhere iced picks. The variable `ICED_BACKEND` names another renderer, and `WGPU_BACKEND`
-another graphics API, as for any program of iced.
+On Windows the window draws with DirectX 12, since an old driver makes Vulkan flicker there, and
+on macOS with what iced picks. The variable `ICED_BACKEND` names another renderer, and
+`WGPU_BACKEND` another graphics API where the window does not draw in software, as for any program
+of iced.
 The command line starts it as `polaroid gui [<file>]`, or as `polaroid` alone (@cli). With no
 file the window opens on a new file with no place, which its first Save names; with a file that is
 not there yet, on a new file that its first Save writes there.
@@ -1747,3 +1750,8 @@ not there yet, on a new file that its first Save writes there.
   lost where it cannot be started, where an answer of it does not read, and where its answers
   end; each is told as the reason in place of an answer.
   #example("gui/editor.rs", "a_worker_that_is_lost_is_said_at_the_foot_of_the_window_and_the_cards_stay")
+- *The window never draws with OpenGL,* since wgpu loses the small icons there: the program is built
+  without it. On Linux the window draws with Vulkan if a graphics card has a driver for it, and in
+  software if none has, or if Vulkan cannot open it. A driver for the processor alone does not
+  count, since iced's software is much faster.
+  #example("gui/backend.rs", "the_window_never_draws_with_opengl")

@@ -47,6 +47,7 @@ zink_iced = { path = ".", features = ["fonts", "figure"] }
 iced = { workspace = true, features = ["advanced", "canvas"] }
 iced_test.workspace = true
 iced_runtime.workspace = true
+wgpu.workspace = true
 zink_palette = { path = "../zink_palette" }
 zink_testkit.workspace = true
 png.workspace = true

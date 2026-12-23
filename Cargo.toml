@@ -86,9 +86,11 @@ resvg = "0.48.1"
 web-time = "1.1.0"
 iced_core = { git = "https://github.com/iced-rs/iced", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11" }
 iced_widget = { git = "https://github.com/iced-rs/iced", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11" }
-iced = { git = "https://github.com/iced-rs/iced", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11" }
+iced = { git = "https://github.com/iced-rs/iced", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11", default-features = false, features = ["wgpu-bare", "vello-cpu", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "x11", "wayland", "wayland-dlopen", "wayland-decorations"] }
 iced_test = { git = "https://github.com/iced-rs/iced", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11" }
 iced_runtime = { git = "https://github.com/iced-rs/iced", rev = "98bd48fe011efc0ec5819fee0fa7673a7169ff11" }
+# the graphics APIs iced draws with: not OpenGL, with which it loses the small icons
+wgpu = { version = "30", default-features = false, features = ["dx12", "metal", "parking_lot", "vulkan"] }
 
 # one table of lints for every crate; the plugin boundary states its exception where it is
 [workspace.lints.rust]

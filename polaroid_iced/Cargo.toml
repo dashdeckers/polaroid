@@ -23,6 +23,7 @@ zink_fonts = { workspace = true }
 
 [dev-dependencies]
 iced_test = { workspace = true }
+wgpu = { workspace = true }
 # the tests read back the pictures a simulator writes
 png = { workspace = true }
 

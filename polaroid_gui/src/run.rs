@@ -14,6 +14,8 @@ use std::time::Instant;
 
 use iced::advanced::widget::operate;
 use iced::backend::Api;
+use iced::futures::executor::block_on;
+use iced::wgpu::{Adapter, Backends, DeviceType, Instance, InstanceDescriptor};
 use iced::{Backend, Element, Settings, Task, Widget};
 use polaroid_core::Document;
 use polaroid_iced::board::fit;
@@ -102,13 +104,26 @@ pub fn run(
         .map_err(|e| format!("the window could not be opened: {e}"))
 }
 
-/// Returns what the window draws with: DirectX 12 on Windows, where an old driver makes Vulkan
-/// flicker, unless `ICED_BACKEND` names another.
+/// Returns what the window draws with, unless `ICED_BACKEND` names another.
 fn backend() -> Backend {
     match Backend::default() {
+        // an old driver makes Vulkan flicker there
         Backend::Best if cfg!(windows) => Backend::Hardware(Api::DirectX12),
+        Backend::Best if cfg!(target_os = "linux") && !has_gpu() => Backend::Software,
         named => named,
     }
+}
+
+/// Returns whether a graphics card has a driver for Vulkan, since that of the processor is slow.
+fn has_gpu() -> bool {
+    let vulkan = Instance::new(InstanceDescriptor {
+        backends: Backends::VULKAN,
+        ..InstanceDescriptor::new_without_display_handle()
+    });
+    block_on(vulkan.enumerate_adapters(Backends::VULKAN))
+        .iter()
+        .map(Adapter::get_info)
+        .any(|gpu| gpu.device_type != DeviceType::Cpu)
 }
 
 /// Asks the system for a file where one is needed, tells the editor, and hands on what it asks.

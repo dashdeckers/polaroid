@@ -1,5 +1,6 @@
 //! The window's tests: each one pins a rule of the handbook, and its name says the rule.
 
+mod backend;
 mod band;
 mod bar;
 mod card;
