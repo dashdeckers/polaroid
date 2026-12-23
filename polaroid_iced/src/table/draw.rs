@@ -1,5 +1,7 @@
 //! How a table is drawn: its header, the numbers of its rows, and the cells in view.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use iced::advanced::Renderer as _;
 use iced::advanced::renderer::Quad;
 use iced::advanced::text::{
@@ -17,6 +19,7 @@ use iced::{Color, Font, Point, Rectangle, Renderer, Size, Theme};
 use super::{Table, View};
 use crate::theme::table::{COLUMN, HEADER, PAD, ROW, TEXT};
 use crate::theme::{Scheme, font, opacity, stroke};
+use crate::unseen::unseen;
 
 impl Table<'_> {
     /// Draws in `bounds` the header, the numbers of the rows in view and the cells in view that
@@ -75,6 +78,15 @@ impl Table<'_> {
             fill(renderer, selected, body, fade(primary));
         }
 
+        // all that the texts of the table say, and where and how they are set
+        let mut said = DefaultHasher::new();
+        (
+            rows.clone(),
+            body.x.to_bits(),
+            view.x.to_bits(),
+            self.is_dimmed,
+        )
+            .hash(&mut said);
         // the numbers of the rows stay put, left of whatever is scrolled to
         for row in rows.clone() {
             let number = cell(bounds.x, down(row), body.x - bounds.x);
@@ -93,6 +105,7 @@ impl Table<'_> {
         );
         for (index, column) in headed {
             let (x, numeric) = (along(index), column.is_numeric);
+            (column.name, column.kind, numeric).hash(&mut said);
             let (name, at) = line(column.name, cell(x, bounds.y, COLUMN), numeric, font::BOLD);
             renderer.fill_text(name, at, ink, header);
             let kind = cell(x, body.y - ROW, COLUMN);
@@ -109,10 +122,12 @@ impl Table<'_> {
                 })
             {
                 let text = (held.cell)(row, index);
+                (row, &text).hash(&mut said);
                 let (text, at) = line(&text, cell(x, down(row), COLUMN), numeric, font::SANS);
                 renderer.fill_text(text, at, ink, body);
             }
         }
+        fill(renderer, bounds, bounds, unseen(said.finish()));
     }
 }
 

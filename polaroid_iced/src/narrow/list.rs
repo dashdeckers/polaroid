@@ -10,6 +10,7 @@ use super::{Narrow, State};
 use crate::theme::field::CODE;
 use crate::theme::menu::{self, EDGE};
 use crate::theme::{LINE_HEIGHT, font, line, radius, size, stroke};
+use crate::unseen::unseen;
 
 /// How many lines of a list show at most, and how tall one is: as its pick.
 pub(super) const LINES: usize = 8;
@@ -133,12 +134,13 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
                 ..renderer::Quad::default()
             };
             renderer.fill_quad(sheet, style.background);
-            let showing = lines
+            let showing: Vec<_> = lines
                 .iter()
                 .enumerate()
                 .skip(*first)
-                .take(self.shown);
-            for (nth, written) in showing {
+                .take(self.shown)
+                .collect();
+            for &(nth, written) in &showing {
                 let line = shown(bounds, nth - first);
                 let ink = match nth == *marked {
                     true => style.on_lit,
@@ -169,6 +171,11 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
                 let at = Point::new(bounds.x + EDGE + CODE.left, line.center_y());
                 renderer.fill_text(text, at, ink, line);
             }
+            let over = renderer::Quad {
+                bounds,
+                ..renderer::Quad::default()
+            };
+            renderer.fill_quad(over, unseen(showing));
             if self.shown < lines.len() {
                 let part =
                     |of: usize| (bounds.height - 2.0 * EDGE) * of as f32 / lines.len() as f32;

@@ -20,6 +20,7 @@ mod split;
 mod switch;
 pub mod table;
 pub mod theme;
+mod unseen;
 
 pub use apart::{Apart, apart};
 pub use board::{Board, Card, View, Wire, board, card};

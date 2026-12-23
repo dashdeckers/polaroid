@@ -1,5 +1,6 @@
 //! The toolkit's tests: each one pins a rule of the handbook, and its name says the rule.
 
+mod anew;
 mod apart;
 mod board;
 mod cost;

@@ -606,6 +606,30 @@ and columns, since the text of rows it does not hold is the worker's to give. An
 The numbers of the rows are measured once for a count of rows and kept with the view, and
 not at every event.
 
+== What is drawn anew <iced-anew>
+
+#snip("../polaroid_iced/src/unseen.rs", item("unseen"))
+
+Where no graphics card draws, iced draws anew only what changed. It takes a text to lie right of
+and below the point it is set at, so of a number that ends at its point it drew nothing anew, and
+the old number stayed; of a text with its point in the middle of its height the upper half
+stayed. Over such texts lies a quad that shows nothing and has another colour for other texts, so
+that all it covers is drawn anew.
+
+- *A table is drawn anew as a whole when its numbers change.*
+  #example("iced/anew.rs", "a_table_is_drawn_anew_as_a_whole_when_its_numbers_change")
+- *A table is drawn anew as a whole when it holds other rows,* also where they read the same.
+  #example("iced/anew.rs", "a_table_is_drawn_anew_as_a_whole_when_it_holds_other_rows")
+- *A pick is drawn anew as a whole when it holds another thing.*
+  #example("iced/anew.rs", "a_pick_is_drawn_anew_as_a_whole_when_it_holds_another_thing")
+- *A pick is drawn anew as a whole when its value stands otherwise,* which another ink shows.
+  #example("iced/anew.rs", "a_pick_is_drawn_anew_as_a_whole_when_its_value_stands_otherwise")
+- *The list that iced opens is drawn anew as a whole when it is scrolled.* Nothing tells how far it
+  is, so it is drawn anew each time.
+  #example("iced/anew.rs", "the_list_that_iced_opens_is_drawn_anew_as_a_whole_when_it_is_scrolled")
+- *The list of a pick is drawn anew as a whole when a letter is typed.*
+  #example("iced/anew.rs", "the_list_of_a_pick_is_drawn_anew_as_a_whole_when_a_letter_is_typed")
+
 == What an event costs
 
 The design promises what each event costs on the window's thread, and the toolkit keeps its

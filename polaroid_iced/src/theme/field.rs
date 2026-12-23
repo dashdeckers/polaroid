@@ -17,7 +17,7 @@ pub const PAD: Padding = Padding {
 pub const CODE: Padding = Padding::new(spacing::XXS);
 
 /// How a value stands, which the field that holds it shows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Tone {
     Given,
     /// It is the default, and written quietly.
