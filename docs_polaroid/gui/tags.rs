@@ -40,7 +40,7 @@ fn enter(
 }
 
 /// Has the entry `name` of `editor` carry `tag`, through the picker of its name.
-fn tag(
+pub(crate) fn tag(
     editor: &mut Editor,
     name: &str,
     tag: &str,

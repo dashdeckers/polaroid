@@ -106,9 +106,9 @@ pub fn control<'a>(
             let held = shown
                 .as_str()
                 .unwrap_or_default();
-            typed_in("", held, tone)
-                .on_input(move |text| Message::Edit(put(json!(text))))
-                .boxed()
+            let field =
+                typed_in("", held, tone).on_input(move |text| Message::Edit(put(json!(text))));
+            leave(field, None).boxed()
         }
         Control::Choice(choices) | Control::Variant(choices) => {
             let (held, offered, on_pick) = offered(choices, shown, put);
@@ -214,5 +214,5 @@ pub fn typed_as<'a>(
         }
     };
     let field = field(shown, tone).on_input(wrote);
-    leave(notch(field, moved), Message::Left).boxed()
+    notch(leave(field, Message::Left), moved).boxed()
 }

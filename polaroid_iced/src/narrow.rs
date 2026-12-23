@@ -277,9 +277,13 @@ where
         let was_focused = state
             .input
             .is_focused();
+        // what was typed is gone once the pick is left, so there is no step back into it
         let edit = state
             .input
-            .update(event, bounds, cursor, shell, Binding::from_key_press);
+            .update(event, bounds, cursor, shell, |press| {
+                Binding::from_key_press(press)
+                    .filter(|binding| !matches!(binding, Binding::Undo | Binding::Redo))
+            });
         let is_focused = state
             .input
             .is_focused();

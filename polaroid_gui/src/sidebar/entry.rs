@@ -1,6 +1,6 @@
 //! An entry of a list of the sidebar: its grip, its arrow, its name, and its cross.
 
-use iced::widget::{column, container, mouse_area, row, text};
+use iced::widget::{TextInput, column, container, mouse_area, row, text};
 use iced::{Center, Element, Fill, Widget, mouse, padding};
 use polaroid_core::Name;
 use polaroid_iced::theme::field::Tone;
@@ -121,7 +121,7 @@ pub fn view<'a>(
 fn named<'a>(
     state: &'a State,
     name: &'a Name,
-) -> impl Widget<Message> + 'a {
+) -> TextInput<'a, Message> {
     let typed = state
         .typed
         .as_ref()

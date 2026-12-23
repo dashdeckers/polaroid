@@ -1,5 +1,7 @@
 //! Fields: one to type in and one to pick from, each drawn as its value stands.
 
+use iced::event::Status;
+use iced::keyboard::Modifiers;
 use iced::keyboard::key::Named;
 use iced::mouse::ScrollDelta;
 use iced::widget::{column, container, row, space};
@@ -9,7 +11,7 @@ use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
 use polaroid_iced::{board, card, field, fitted, leave, nearest, pick, typed_pick, width_of, word};
 
 use super::kit::WINDOW;
-use super::{Result, drag, focused, is_alike, shot, simulator};
+use super::{Result, drag, focused, is_alike, pressed, shot, simulator, step_back};
 
 /// The height of a line of fields in a picture.
 const LINE: f32 = 40.0;
@@ -78,6 +80,61 @@ fn a_field_that_never_had_the_focus_is_not_left() -> Result {
             .count(),
         0
     );
+    Ok(())
+}
+
+#[test]
+fn a_field_whose_text_is_replaced_is_a_new_one_with_the_focus_it_had_and_the_caret_at_the_end()
+-> Result {
+    let shown = |text| {
+        let typed = field("id", text, Tone::Given).on_input(Message::Typed);
+        leave(typed, None)
+    };
+    // neither a step back nor a key over what was selected leads into the text before
+    let rubbed_out = pressed(Named::Backspace, Modifiers::empty());
+    for (press, then) in [
+        (step_back(), "ab"),
+        (rubbed_out, "b"),
+    ] {
+        let mut simulator = simulator(shown(""));
+        simulator.click("id")?;
+        simulator.typewrite("sound");
+        simulator.simulate([pressed(
+            Named::Home,
+            Modifiers::SHIFT,
+        )]);
+        simulator
+            .drain()
+            .for_each(drop);
+        let mut simulator = simulator
+            .rebuild(shown("sound"))
+            .rebuild(shown("a"));
+        assert_eq!(focused(&mut simulator), 1);
+        simulator.simulate([press]);
+        simulator.typewrite("b");
+        let told = simulator
+            .into_messages()
+            .last();
+        assert_eq!(told, Some(Message::Typed(then.to_owned())));
+    }
+    Ok(())
+}
+
+#[test]
+fn a_step_back_in_a_field_lets_go_what_is_selected() -> Result {
+    let typed = field("id", "", Tone::Given).on_input(Message::Typed);
+    let mut simulator = simulator(leave(typed, None));
+    simulator.click("id")?;
+    simulator.typewrite("abc");
+    simulator.simulate([
+        pressed(Named::ArrowLeft, Modifiers::SHIFT),
+        step_back(),
+    ]);
+    simulator.typewrite("d");
+    let told = simulator
+        .into_messages()
+        .last();
+    assert_eq!(told, Some(Message::Typed("abd".to_owned())));
     Ok(())
 }
 
@@ -558,5 +615,22 @@ fn a_pick_that_is_typed_in_and_left_with_nothing_picked_shows_what_it_held() -> 
             .count(),
         0
     );
+    Ok(())
+}
+
+#[test]
+fn a_pick_that_is_typed_in_takes_no_step_back_into_what_was_typed_before_it_was_left() -> Result {
+    let pick = typed_pick("+", Some(&"alias"), &OFFERED[..], Message::Picked);
+    let mut simulator = simulator(pick);
+    simulator.click("alias")?;
+    simulator.typewrite("zz");
+    simulator.simulate([pressed(
+        Named::Escape,
+        Modifiers::empty(),
+    )]);
+    simulator.click("alias")?;
+    assert_eq!(simulator.simulate([step_back()]), [Status::Ignored]);
+    simulator.typewrite("zz");
+    simulator.find("zz")?;
     Ok(())
 }

@@ -1,17 +1,21 @@
 //! Undo and redo: a step back in the edits, and forward again.
 
 use iced::event::Status;
-use iced::keyboard::key::{NativeCode, Physical};
-use iced::{Event, keyboard};
+use iced::keyboard::Modifiers;
+use iced::keyboard::key::Named;
 use polaroid_core::Document;
 use polaroid_edit::{Edit, List};
-use polaroid_gui::{Command, Editor, Key, Message, Undo};
+use polaroid_gui::{Command, Editor, Key, Message, Undo, sidebar, tags};
 use polaroid_work::Ask;
-use serde_json::json;
+use serde_json::{Value, json};
 
+use crate::entry::line;
 use crate::form::{args, laid_open};
+use crate::iced_tests::kit::{pressed, step_back};
 use crate::mode::take;
 use crate::run::file;
+use crate::sidebar::listed;
+use crate::tags::{right, tag};
 use crate::{Result, after, document, opened, simulator};
 
 const UNDO: Message = Message::Command(Command::Undo);
@@ -28,25 +32,11 @@ fn keys(editor: &Editor) -> Vec<Key> {
 }
 
 /// Returns how many rows the limit of `file()` takes in `editor` now.
-fn taken(editor: &Editor) -> &serde_json::Value {
+fn taken(editor: &Editor) -> &Value {
     &editor
         .document()
         .nodes[1]
         .args["n"]
-}
-
-/// Returns a press of the keys of a step back, as a window hands it to what it shows.
-fn step_back() -> Event {
-    let key = keyboard::Key::Character("z".into());
-    Event::Keyboard(keyboard::Event::KeyPressed {
-        key: key.clone(),
-        modified_key: key,
-        physical_key: Physical::Unidentified(NativeCode::Unidentified),
-        location: keyboard::Location::Standard,
-        modifiers: keyboard::Modifiers::COMMAND,
-        repeat: false,
-        text: None,
-    })
 }
 
 /// Keeps the frame of the limit of `file()` in `editor`, or lets it go.
@@ -180,6 +170,89 @@ fn a_field_that_writes_nothing_to_the_file_keeps_its_own_steps_back() -> Result 
         assert_eq!(simulator.simulate([step_back()]), [Status::Captured]);
         Ok(())
     })?;
+    Ok(())
+}
+
+#[test]
+fn what_was_selected_in_a_field_of_a_card_is_let_go_when_undo_takes_its_text_back() -> Result {
+    for (at, held, typed, next) in [
+        ("offset", json!(3), json!(314), json!(35)),
+        ("name", json!("row"), json!("row14"), json!("row5")),
+    ] {
+        let open = |arg: &Value| laid_open("with_row_index", json!({ at: arg }));
+        let ((mut undone, _), (written, _)) = (open(&held)?, open(&typed)?);
+        let mut window = simulator(undone.view());
+        window.click(
+            held.as_str()
+                .unwrap_or("3"),
+        )?;
+        window.typewrite("14");
+        window.simulate([pressed(
+            Named::Home,
+            Modifiers::SHIFT,
+        )]);
+        window
+            .drain()
+            .for_each(drop);
+        let mut window = window
+            .rebuild(written.view())
+            .rebuild(undone.view());
+        window.typewrite("5");
+        let told: Vec<Message> = window
+            .into_messages()
+            .collect();
+        for message in told {
+            undone.update(message);
+        }
+        assert_eq!(args(&undone)[at], next);
+    }
+    Ok(())
+}
+
+#[test]
+fn the_search_and_the_field_of_a_new_tag_forget_their_steps_when_they_are_emptied() -> Result {
+    let picking = || -> Result<Editor> {
+        let mut editor = listed()?;
+        // a tag new to the file would be one more line over the field, which is another then
+        tag(&mut editor, "least", "hot")?;
+        let at = line(&editor, "most")?;
+        right(&mut editor, (150.0, at))?;
+        Ok(editor)
+    };
+    let search = |query: &str| Message::Sidebar(sidebar::Message::Search(query.to_owned()));
+    let typed = Message::Tags(tags::Message::Typed("hot".to_owned()));
+    let entered = Message::Tags(tags::Message::Entered);
+    let searches = [
+        listed()?,
+        listed()?,
+        listed()?,
+    ];
+    let pickers = [
+        picking()?,
+        picking()?,
+        picking()?,
+    ];
+    for (field, mut editors, typed, emptied) in [
+        ("search", searches, search("hot"), search("")),
+        ("new tag", pickers, typed, entered),
+    ] {
+        let [before, full, empty] = &mut editors;
+        full.update(typed.clone());
+        empty.update(typed);
+        empty.update(emptied);
+        let mut window = simulator(before.view());
+        window.click(field)?;
+        window.typewrite("hot");
+        window
+            .drain()
+            .for_each(drop);
+        let mut window = window
+            .rebuild(full.view())
+            .rebuild(empty.view());
+        window.click(field)?;
+        window.simulate([step_back()]);
+        window.find(field)?;
+    }
     Ok(())
 }
 

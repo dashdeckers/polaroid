@@ -2,9 +2,9 @@
 
 use iced::widget::{checkbox, column, container, mouse_area, popover, row, text};
 use iced::{Center, Element, Widget};
-use polaroid_iced::field;
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, extent, size, spacing};
+use polaroid_iced::{field, leave};
 
 use super::{Carrier, Message, Tags, all, color, dot, ticked};
 
@@ -38,7 +38,7 @@ fn picker<'a>(
         .on_submit(Message::Entered)
         .width(extent::S);
     let lines = column(ticks)
-        .push(new.boxed())
+        .push(leave(new, None).boxed())
         .spacing(spacing::XS);
     Some(
         container(lines)

@@ -7,9 +7,11 @@ use std::path::Path;
 
 use iced::advanced::widget::Operation;
 use iced::advanced::widget::operation::{Outcome, black_box};
+use iced::keyboard::{self, Key, Modifiers};
 use iced::time::Instant;
 use iced::{Color, Event, Point, Size, Theme, Widget, mouse, window};
 use iced_test::selector::is_focused;
+use iced_test::simulator::press_key;
 use iced_test::{Selector, Simulator};
 
 /// What a test returns, so that it can use `?`.
@@ -86,6 +88,23 @@ pub fn focused<'a, Message: 'a>(simulator: &mut Simulator<'a, Message>) -> usize
         Outcome::Some(found) => found.len(),
         _ => 0,
     }
+}
+
+/// Returns the press of `key` while the keys `held` are down.
+pub fn pressed(
+    key: impl Into<Key>,
+    held: Modifiers,
+) -> Event {
+    let mut press = press_key(key, None);
+    if let Event::Keyboard(keyboard::Event::KeyPressed { modifiers, .. }) = &mut press {
+        *modifiers = held;
+    }
+    press
+}
+
+/// Returns the press of the keys of a step back.
+pub fn step_back() -> Event {
+    pressed(Key::Character("z".into()), Modifiers::COMMAND)
 }
 
 /// Returns the time a test starts counting from.

@@ -900,9 +900,15 @@ are no edits and are not undone.
   back or forward forgets what is typed and not left.
   #snip("../polaroid_gui/src/command.rs", item("steps"))
   #example("gui/undo.rs", "undo_and_redo_are_the_editors_while_a_field_has_the_focus_and_the_field_shows_the_file_again")
+- *What was selected in a field of a card is let go when undo takes its text back,* and the next
+  key types at its end (@iced).
+  #example("gui/undo.rs", "what_was_selected_in_a_field_of_a_card_is_let_go_when_undo_takes_its_text_back")
 - *A field that writes nothing to the file keeps its own steps back:* in the search of the
   sidebar the two keys take back what was typed there, and no edit of the file.
   #example("gui/undo.rs", "a_field_that_writes_nothing_to_the_file_keeps_its_own_steps_back")
+- *The search and the field of a new tag forget their steps when they are emptied,* by the
+  cross and by Enter (@iced).
+  #example("gui/undo.rs", "the_search_and_the_field_of_a_new_tag_forget_their_steps_when_they_are_emptied")
 - *An edit after an undo forgets what was undone.*
   #example("gui/undo.rs", "an_edit_after_an_undo_forgets_what_was_undone")
 - *Undoing back to what was saved makes the file saved again,* since unsaved is that the

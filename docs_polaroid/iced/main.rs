@@ -22,4 +22,17 @@ mod table;
 mod theme;
 mod wires;
 
-use self::kit::{Result, drag, focused, frame, is_alike, left, moved, now, shot, simulator};
+use self::kit::{
+    Result,
+    drag,
+    focused,
+    frame,
+    is_alike,
+    left,
+    moved,
+    now,
+    pressed,
+    shot,
+    simulator,
+    step_back,
+};

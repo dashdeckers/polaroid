@@ -15,7 +15,7 @@ use indexmap::IndexMap;
 use polaroid_core::{Document, Name};
 use polaroid_iced::theme::field::{PAD, Tone};
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{Help, Sign, field, reserve, signed};
+use polaroid_iced::{Help, Sign, field, leave, reserve, signed};
 use polaroid_work::Known;
 
 pub use self::clipboard::NAME;
@@ -74,7 +74,7 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
              off everything; or closes that list.",
         ),
         help.of(
-            search,
+            leave(search, None),
             "Narrows what is listed to what has every word typed here in its name or in one \
              of its tags.",
         ),

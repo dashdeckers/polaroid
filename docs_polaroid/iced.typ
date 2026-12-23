@@ -477,6 +477,9 @@ that the arrows mark.
 - *A pick that is typed in and left with nothing picked shows what it held.* Pressed, it is
   empty to be typed in, and what it holds is written quietly until something is.
   #example("iced/field.rs", "a_pick_that_is_typed_in_and_left_with_nothing_picked_shows_what_it_held")
+- *A pick that is typed in takes no step back into what was typed before it was left,* as that is
+  gone, and a step into it would end the program.
+  #example("iced/field.rs", "a_pick_that_is_typed_in_takes_no_step_back_into_what_was_typed_before_it_was_left")
 
 #snip("../polaroid_iced/src/pointing.rs", item("pointing"), item("mouse_interaction"))
 
@@ -486,7 +489,7 @@ holds shows one of its own, and is that widget to all else. No test reads a poin
 simulator tells none: the gallery's test pins that the slider under it still takes its press
 (@gui-gallery).
 
-#snip("../polaroid_iced/src/leave.rs", item("leave"), item("is_focused"), item("update"))
+#snip("../polaroid_iced/src/leave.rs", item("leave"), item("is_focused"), item("is_step"), item("layout"), item("update"))
 
 iced's field tells what is typed into it and that Enter was pressed, and not that it was
 left. `leave` wraps a field and tells that: it is the field to all else, with the field's own
@@ -496,6 +499,14 @@ tree, and asks the field before and after each event whether it has the focus.
   #example("iced/field.rs", "a_field_tells_what_is_typed_into_it_and_that_it_is_left_when_it_loses_the_focus")
 - *A field that never had the focus is not left.*
   #example("iced/field.rs", "a_field_that_never_had_the_focus_is_not_left")
+- *A field whose text is replaced is a new one, with the focus it had and the caret at the end.*
+  iced's own keeps the steps and the selection of the text before, and a step back, or a key
+  over that selection, ends the program where the new text is shorter. So every field of the
+  window goes through `leave`, also one that has nothing to tell.
+  #example("iced/field.rs", "a_field_whose_text_is_replaced_is_a_new_one_with_the_focus_it_had_and_the_caret_at_the_end")
+- *A step back in a field lets go what is selected.* iced's own keeps the selection, which may lie
+  past the end of the text it leaves, and the next key ends the program there too.
+  #example("iced/field.rs", "a_step_back_in_a_field_lets_go_what_is_selected")
 
 #snip("../polaroid_iced/src/apart.rs", item("apart"), item("update"))
 
