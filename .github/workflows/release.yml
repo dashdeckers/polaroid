@@ -216,7 +216,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Draw the pictures
-        run: "cargo test --locked -p polaroid_gui --test gui -- carry:: rail:: group::a_plate"
+        run: "cargo test --locked -p polaroid_gui --test gui -- carry:: rail:: history:: group::a_plate"
 
       - name: Compile
         run: |
