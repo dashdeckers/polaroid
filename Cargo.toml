@@ -8,6 +8,7 @@ members = [
     "polaroid_edit",
     "polaroid_form",
     "polaroid_gui",
+    "polaroid_history",
     "polaroid_iced",
     "polaroid_library",
     "polaroid_plugin",
@@ -48,6 +49,7 @@ polaroid_core = { path = "polaroid_core", version = "0.3.0" }
 polaroid_edit = { path = "polaroid_edit", version = "0.3.0" }
 polaroid_form = { path = "polaroid_form", version = "0.3.0" }
 polaroid_gui = { path = "polaroid_gui", version = "0.3.0" }
+polaroid_history = { path = "polaroid_history", version = "0.3.0" }
 polaroid_iced = { path = "polaroid_iced", version = "0.3.0" }
 polaroid_library = { path = "polaroid_library", version = "0.3.0" }
 polaroid_plot = { path = "polaroid_plot", version = "0.3.0" }

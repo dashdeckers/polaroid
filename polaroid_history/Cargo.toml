@@ -1,0 +1,26 @@
+[package]
+name = "polaroid_history"
+description = "The history of a pipeline file: checkpoints with messages, branches and labels, in a directory beside it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords = ["polars", "pipeline", "history", "checkpoint"]
+categories = ["data-structures"]
+
+# the tests are the handbook's examples, so they live beside it
+[[test]]
+name = "history"
+path = "../docs_polaroid/history/main.rs"
+
+# crc32fast and zip as `polaroid_builtins` reads a workbook with them, so neither is built for this
+[dependencies]
+crc32fast = "1"
+polaroid_core.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+[lints]
+workspace = true

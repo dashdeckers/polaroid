@@ -138,6 +138,7 @@ The program also links the editor's crates, which a worker never starts.
 | `polaroid_edit` | every edit the window makes to a pipeline file, applied whole or not at all | `serde`, `indexmap` |
 | `polaroid_form` | a form made from a JSON schema and a value | `serde` |
 | `polaroid_chain` | an expression read as a chain of calls | `serde_json` |
+| `polaroid_history` | the checkpoints of a pipeline file, in a directory beside it | `zip`, `serde_json` |
 
 `iced` is pinned to a git revision, not a crates.io release.
 

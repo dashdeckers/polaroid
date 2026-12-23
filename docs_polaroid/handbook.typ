@@ -20,6 +20,7 @@
 #include "edit.typ"
 #include "form.typ"
 #include "chain.typ"
+#include "history.typ"
 #include "work.typ"
 #include "iced.typ"
 #include "gui.typ"

@@ -4227,6 +4227,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "polaroid_history"
+version = "0.3.0"
+dependencies = [
+ "crc32fast",
+ "polaroid_core",
+ "serde",
+ "serde_json",
+ "zip",
+]
+
+[[package]]
 name = "polaroid_iced"
 version = "0.3.0"
 dependencies = [

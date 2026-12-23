@@ -20,6 +20,7 @@
   polaroid_edit: "built",
   polaroid_form: "built",
   polaroid_chain: "built",
+  polaroid_history: "built",
   polaroid_iced: "built",
   polaroid_gui: "built",
   id: "built",
@@ -107,6 +108,7 @@
 #let crates = drawing(
   spacing: (4mm, 8mm),
   piece((3, 0), "polaroid", named(`polaroid`, [the command line and \ the editor, one program]), name: <bin>),
+  piece((0, 1), "polaroid_history", named(`polaroid_history`, [checkpoints of \ a pipeline file]), name: <history>),
   piece((2, 1), "polaroid_gui", named(`polaroid_gui`, [the editor: window, \ canvas, cards]), name: <gui>),
   piece((4, 1), "polaroid_plot", named(`polaroid_plot`, [the block `plot`, over \ Zink's plot spec]), name: <plot>),
   piece((0, 2), "polaroid_chain", named(`polaroid_chain`, [an expression \ as its calls]), name: <chain>),
@@ -181,7 +183,8 @@
 // The crates as the table of concerns lists them, left to right.
 #let crate-columns = (
   ("polaroid_core", "core"), ("polaroid_builtins", "builtins"), ("polaroid_run", "run"), ("polaroid_plot", "plot"),
-  ("polaroid_session", "session"), ("polaroid_work", "work"), ("polaroid_edit", "edit"), ("polaroid_iced", "iced"),
+  ("polaroid_session", "session"), ("polaroid_work", "work"), ("polaroid_edit", "edit"),
+  ("polaroid_history", "history"), ("polaroid_iced", "iced"),
   ("polaroid_gui", "gui"),
   ("polaroid", "polaroid"),
 )
@@ -419,6 +422,7 @@
   ([one picture of a plot, drawn from the kept rows above it], ("polaroid_work", "polaroid_gui"), "child"),
   ([the block `plot`, over Zink's plot spec], ("polaroid_plot",), "polaroid_plot"),
   ([edits of a document], ("polaroid_edit",), "polaroid_edit"),
+  ([the checkpoints of a pipeline file], ("polaroid_history",), "polaroid_history"),
   ([the widgets: theme, board, table], ("polaroid_iced",), "polaroid_iced"),
   ([the methods of expressions], ("polaroid_builtins",), "methods"),
   ([the canvas, the cards and their forms, the window], ("polaroid_gui",), "polaroid_gui"),
