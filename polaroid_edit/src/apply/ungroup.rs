@@ -16,8 +16,8 @@ use crate::ui::{corner, moved};
 /// What a wire inside a group reads once its nodes stand in the list of a card of it.
 struct Leads<'a> {
     card: &'a Node,
-    /// The ids of the group's `input` nodes, in their order.
-    inputs: Vec<&'a NodeId>,
+    /// The nodes of the group, its ports among them.
+    nodes: &'a [Node],
     /// The id each node of the group takes in the list.
     ids: HashMap<&'a NodeId, NodeId>,
 }
@@ -28,27 +28,34 @@ impl Leads<'_> {
         &self,
         frame: &FrameId,
     ) -> Option<FrameId> {
-        let id = match self
-            .inputs
-            .iter()
-            .position(|id| **id == frame.node)
-        {
-            Some(input) => {
-                return self
-                    .card
-                    .inputs
-                    .get(input)?
-                    .clone();
-            }
-            None => self
-                .ids
-                .get(&frame.node),
+        let ports = |block| {
+            self.nodes
+                .iter()
+                .filter(move |node| node.block == block)
         };
-        Some(FrameId::new(
-            id.unwrap_or(&frame.node)
-                .clone(),
-            &frame.output,
-        ))
+        let mut frame = frame;
+        // what reads an output reads what that reads, which may be an output again
+        for _ in self.nodes {
+            let Some(output) = ports("output").find(|port| port.id == frame.node) else {
+                break;
+            };
+            frame = output
+                .inputs
+                .first()?
+                .as_ref()?;
+        }
+        if let Some(input) = ports("input").position(|port| port.id == frame.node) {
+            return self
+                .card
+                .inputs
+                .get(input)?
+                .clone();
+        }
+        // a node of the list under this id may be another one, so the wire is let go
+        let id = self
+            .ids
+            .get(&frame.node)?;
+        Some(FrameId::new(id.clone(), &frame.output))
     }
 }
 
@@ -84,12 +91,7 @@ pub(super) fn ungroup(
         .collect();
     let leads = Leads {
         card: &card,
-        inputs: group
-            .nodes
-            .iter()
-            .filter(|node| node.block == "input")
-            .map(|node| &node.id)
-            .collect(),
+        nodes: &group.nodes,
         ids: fresh(
             inner
                 .iter()

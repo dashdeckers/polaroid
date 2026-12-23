@@ -126,7 +126,8 @@ group. A put changes one place; these change the node and its readers together.
   unwired, with no args, since what the schema of its block defaults is shown and not written.
   #example("edit/nodes.rs", "a_node_added_by_its_block_takes_an_id_that_is_free_and_lies_where_it_is_put")
 - *A group put in as a copy leaves its nodes, and no card of it.* `copied_in` adds a card and
-  ungroups it as one edit, so the nodes follow no later edit of the group.
+  ungroups it as one edit, so the nodes follow no later edit of the group, and are wired to each
+  other alone.
   #example("edit/nodes.rs", "a_group_put_in_as_a_copy_leaves_its_nodes_and_no_card_of_it")
 - *A removed node takes along the wires and the kept frames that read it.* The inputs that read
   it are not wired any more, and a frame of it leaves `keep`. Nodes are removed by where they
@@ -220,6 +221,10 @@ reverse for one card: the group stays in the file, used or not.
 - *What read an ungrouped card reads what its output read, and an unwired end unwires.* A kept
   frame follows, or is let go where nothing is left to keep.
   #example("edit/group.rs", "what_read_an_ungrouped_card_reads_what_its_output_read_and_an_unwired_end_unwires")
+- *What read an output inside the group reads what that read, and a wire to no node is let go:* a
+  node of the list that has the id may be another one. An output that reads an output is followed
+  too.
+  #example("edit/group.rs", "what_read_an_output_inside_the_group_reads_what_that_read_and_a_wire_to_no_node_is_let_go")
 - *A card of a plugin's group is ungrouped too,* which is how a person takes a copy of such a
   group to change. A card of no group is refused.
   #example("edit/group.rs", "a_card_of_a_plugins_group_is_ungrouped_too_and_a_card_of_no_group_is_refused")

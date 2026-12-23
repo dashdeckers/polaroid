@@ -1,7 +1,7 @@
 //! A group made of nodes, and a card of a group turned back into its nodes.
 
 use polaroid_core::Name;
-use polaroid_edit::{Around, Edit, List, apply};
+use polaroid_edit::{Around, Edit, List, apply, copied_in};
 use serde_json::{Value, json};
 
 use super::nodes::{node, spot, wires};
@@ -259,6 +259,60 @@ fn what_read_an_ungrouped_card_reads_what_its_output_read_and_an_unwired_end_unw
     let through = after(through, ungroup(1))?;
     assert_eq!(wires(&through["nodes"])[2], json!(["end", ["src/frame"]]));
     assert_eq!(through["keep"], json!(["src/frame"]));
+    Ok(())
+}
+
+#[test]
+fn what_read_an_output_inside_the_group_reads_what_that_read_and_a_wire_to_no_node_is_let_go()
+-> Result {
+    let mut file = holes(json!({ "n": 1 }));
+    // the list has another node of each id that `peek` reads
+    file["nodes"] = json!([
+        node("out", "scan", json!([])),
+        node("t", "trim", json!(["out/frame"])),
+        node("gone", "scan", json!([])),
+    ]);
+    let again = node("again", "output", json!(["out/frame"]));
+    let peek = node(
+        "peek",
+        "join",
+        json!([
+            "gone/frame",
+            "out/frame",
+            "again/frame"
+        ]),
+    );
+    let inner = &file["groups"]["trim"]["nodes"];
+    file["groups"]["trim"]["nodes"] = json!([
+        inner[0], inner[1], inner[2], again, peek
+    ]);
+    let copy = copied_in(
+        &document(file.clone())?,
+        &List::File,
+        &Name::from("trim"),
+        (0, 0),
+    );
+    let alone = after(file.clone(), ungroup(1))?;
+    assert_eq!(
+        wires(&alone["nodes"]),
+        json!([
+            ["out", []],
+            ["x", ["out/frame"]],
+            [
+                "peek",
+                [null, "x/frame", "x/frame"]
+            ],
+            ["gone", []]
+        ])
+    );
+    let copy = after(file, copy)?;
+    assert_eq!(
+        wires(&copy["nodes"])[4],
+        json!([
+            "peek",
+            [null, "x/frame", "x/frame"]
+        ])
+    );
     Ok(())
 }
 
