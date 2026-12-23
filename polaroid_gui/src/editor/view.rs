@@ -10,7 +10,7 @@ use super::{Editor, Message};
 use crate::card::chain::{Chains, Way};
 use crate::carry::Message::{self as Carried, Moved, Released};
 use crate::theme::bar;
-use crate::{Command, canvas, glass, sidebar, toolbar};
+use crate::{Command, canvas, glass, history, sidebar, toolbar};
 
 impl Editor {
     /// Returns the theme of the window: the light one, or the dark one once the moon was pressed.
@@ -120,6 +120,33 @@ impl Editor {
                 let list = &self.shown.list;
                 canvas::menu::view(at, &self.document, known, takes, list).map(Message::Menu)
             });
+        let history = self
+            .history
+            .is_shown
+            .then(|| {
+                let panel = history::view(&self.history, &self.document, self.scheme, self.help);
+                // no field of it takes a step of undo for its own, nor the keys of Run for Enter
+                reserve(panel, |key, modifiers| {
+                    Command::steps(key, modifiers)
+                        || Command::of(key, modifiers) == Some(Command::Run)
+                })
+                .map(Message::History)
+            });
+        let main = split(
+            sidebar,
+            column![
+                crumbs,
+                apart(stack![
+                    reserve(canvas, Command::steps),
+                    foot,
+                    menu
+                ])
+            ],
+        )
+        .shown(
+            self.sidebar
+                .is_shown,
+        );
         let window = column![
             toolbar::view(
                 self.help,
@@ -130,21 +157,12 @@ impl Editor {
                 |command| self.takes(command),
                 |command| self.is_on(command)
             ),
-            split(
-                sidebar,
-                column![
-                    crumbs,
-                    apart(stack![
-                        reserve(canvas, Command::steps),
-                        foot,
-                        menu
-                    ])
-                ]
-            )
-            .shown(
-                self.sidebar
-                    .is_shown
-            ),
+            split(history, main)
+                .right()
+                .shown(
+                    self.history
+                        .is_shown
+                ),
         ];
         // the window hears of the cursor while the button is down on something that may be carried
         let ghost = self.carry.ghost();

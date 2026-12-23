@@ -63,7 +63,7 @@ them (@gui); there is no crate for cards. The arrows show what each crate uses b
 an arrow is left out where others lead to the same crate. *A crate uses only what its arrows lead
 to*: the session knows the runner; the worker knows the
 session, the runner, the plugins and trust; the editor knows its widgets, the edits, the forms,
-the chains, the worker, trust and the methods of the built-ins. The built-in blocks
+the chains, the history, the worker, trust and the methods of the built-ins. The built-in blocks
 and the plots reach a worker through the program `polaroid`, which hands them in.
 
 #figured(crates)

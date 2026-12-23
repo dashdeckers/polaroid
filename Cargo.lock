@@ -4213,12 +4213,14 @@ dependencies = [
  "polaroid_core",
  "polaroid_edit",
  "polaroid_form",
+ "polaroid_history",
  "polaroid_iced",
  "polaroid_plot",
  "polaroid_trust",
  "polaroid_work",
  "polars",
  "rfd",
+ "sapling-renderdag",
  "serde",
  "serde_json",
  "wgpu",
@@ -5869,6 +5871,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bc984f4f9ceb736a7bb755c3e3bd17dc56370af2600c9780dcc48c66453da34d"
 dependencies = [
  "regex",
+]
+
+[[package]]
+name = "sapling-renderdag"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "569cedff204b3f26a95aeb37391f6173000cfd97ff16b24ff45b17e607654c4c"
+dependencies = [
+ "bitflags",
 ]
 
 [[package]]

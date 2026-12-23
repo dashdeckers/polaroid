@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use polaroid_gui::log::{asked, told};
-use polaroid_gui::{Command, Editor, Log, Message, Mode};
+use polaroid_gui::{Command, Editor, Log, Message, Mode, history};
 use polaroid_work::Ask;
 
 use crate::iced_tests::kit::now;
@@ -120,7 +120,7 @@ fn the_output_directory_is_the_one_the_file_names_beside_itself() -> Result {
 }
 
 #[test]
-fn a_command_a_mode_and_a_file_are_each_a_line_and_what_else_a_person_does_is_none() {
+fn a_command_a_mode_a_file_and_a_checkpoint_are_each_a_line_and_what_else_a_person_does_is_none() {
     let path = PathBuf::from("some/pipeline.json");
     let lines = [
         (Message::Command(Command::Save), "command Save"),
@@ -130,6 +130,7 @@ fn a_command_a_mode_and_a_file_are_each_a_line_and_what_else_a_person_does_is_no
             "load `some/pipeline.json`",
         ),
         (Message::Named(Some(path)), "save as `some/pipeline.json`"),
+        (Message::History(history::Message::Set), "set a checkpoint"),
         (
             Message::Told(Err("the worker has ended".to_owned())),
             "a worker is lost: the worker has ended",
@@ -140,6 +141,8 @@ fn a_command_a_mode_and_a_file_are_each_a_line_and_what_else_a_person_does_is_no
     }
     assert_eq!(told(&Message::Wait(3)), [""; 0]);
     assert_eq!(told(&Message::Loaded(None)), [""; 0]);
+    let typed = history::Message::Typed("less wobble".to_owned());
+    assert_eq!(told(&Message::History(typed)), [""; 0]);
 }
 
 #[test]

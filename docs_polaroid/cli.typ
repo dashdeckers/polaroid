@@ -266,7 +266,8 @@ directory too: its worker then loads no plugin, the sidebar says why, and a word
 cannot be written.
 
 With no file, or with one that is not there yet, the window opens on a new file with no nodes.
-Nothing is written until Save, which asks where to write a file that was given no name.
+Nothing is written until Save or the first checkpoint (@gui-history). Save asks where to write a
+file that was given no name.
 `polaroid` with no arguments does what `gui` alone does, so a double click on the program opens
 the window.
 

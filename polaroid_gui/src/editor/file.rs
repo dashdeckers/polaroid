@@ -61,7 +61,11 @@ impl Editor {
         document: Document,
         path: Option<PathBuf>,
     ) -> Vec<Ask> {
-        let (next, asks) = Editor::open(Arc::new(document), path, self.file.allow());
+        let (mut next, asks) = Editor::open(Arc::new(document), path, self.file.allow());
+        next.history
+            .is_shown = self
+            .history
+            .is_shown;
         // all that is of the old file goes with it, and what is the window's own stays
         *self = Editor {
             mode: self.mode,
@@ -114,11 +118,12 @@ impl Editor {
         path.map_or_else(Vec::new, |path| self.load(path))
     }
 
-    /// Writes the file where it is; why it could not be written is said.
+    /// Writes the file, and where the window stands into its history; why one could not be is said.
     pub(super) fn save(&mut self) {
         self.said = self
             .file
-            .save(&self.document);
+            .save(&self.document)
+            .or_else(|| self.history.rest());
     }
 
     /// Gives the file its place on disk, writes it there, and returns what new workers are asked.
@@ -127,7 +132,10 @@ impl Editor {
         path: PathBuf,
     ) -> Ask {
         self.file.path = Some(path);
+        // its history is the one beside it, though another place was picked just before
+        self.history.stand = None;
         self.save();
+        self.look();
         // what a file reads and writes is found from where it lies, so nothing told before holds
         self.told = Told::default();
         self.is_checking = false;
@@ -135,7 +143,7 @@ impl Editor {
         self.opens()
     }
 
-    /// Makes `edit`, the one way the file changes; one that is refused is said and changes nothing.
+    /// Makes `edit`; one that is refused is said and changes nothing.
     pub(super) fn make(
         &mut self,
         edit: &Edit,
@@ -159,7 +167,7 @@ impl Editor {
                 self.said = None;
                 let before = mem::replace(&mut self.document, Arc::new(applied.document));
                 self.undo
-                    .step(before, &self.keys, edit.place());
+                    .step(before, &self.keys, edit.place(), None);
                 self.keys
                     .follow(&applied.came);
                 self.revision += u64::from(!edit.is_ui_alone());

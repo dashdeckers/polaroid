@@ -29,11 +29,14 @@ polaroid_chain.workspace = true
 polaroid_core.workspace = true
 polaroid_edit.workspace = true
 polaroid_form.workspace = true
+polaroid_history.workspace = true
 polaroid_iced.workspace = true
 polaroid_trust.workspace = true
 polaroid_work.workspace = true
 # the system's own dialogs, to pick the file to load and to name the one to save
 rfd = "0.18.0"
+# the lanes of the graph of a history
+sapling-renderdag = { version = "0.4.1", default-features = false }
 # the Typst of a note is set as an SVG, as a label of a figure is
 zink_svg = { workspace = true }
 zink_text = { workspace = true, features = ["fonts"] }

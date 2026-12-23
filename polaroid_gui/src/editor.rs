@@ -7,6 +7,7 @@ mod collect;
 mod command;
 mod file;
 mod gallery;
+mod history;
 mod message;
 mod open;
 mod rate;
@@ -46,6 +47,7 @@ pub struct Editor {
     file: File,
     keys: Keys,
     undo: Undo,
+    history: crate::history::State,
     told: Told,
     /// Whether a check is out at the worker, so that no second one is asked beside it.
     is_checking: bool,
@@ -204,6 +206,7 @@ impl Editor {
                     self.edit(&edit);
                 }
             }
+            Message::History(message) => self.history(message),
             Message::Wait(steps) => self.wait(steps),
             // a wait counts only for the file that stands, in the mode it was begun in
             Message::Waited(revision) => {

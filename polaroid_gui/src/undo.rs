@@ -7,12 +7,16 @@ use polaroid_core::Document;
 use polaroid_edit::Place;
 
 use crate::Keys;
+use crate::history::Stand;
+
+/// What a step brings back: a file, the keys its nodes had, and where the window stood if it moved.
+type Step = (Arc<Document>, Keys, Option<Stand>);
 
 /// The files to go back and forward to, each with the keys its nodes had: pointers, not copies.
 #[derive(Default)]
 pub struct Undo {
-    back: Vec<(Arc<Document>, Keys)>,
-    forward: Vec<(Arc<Document>, Keys)>,
+    back: Vec<Step>,
+    forward: Vec<Step>,
     /// The one place the newest edit of the step put at, so that a drag or typing is one step.
     last: Option<Place>,
 }
@@ -21,17 +25,18 @@ impl Undo {
     /// How many steps back are kept, the newest ones.
     pub const MOST: usize = 200;
 
-    /// Keeps the file as it was before an edit at `place`, unless the edit before put there too.
+    /// Keeps the file as it was, unless the edit before put at `place` too, and where it `stood`.
     pub fn step(
         &mut self,
         document: Arc<Document>,
         keys: &Keys,
         place: Option<&Place>,
+        stood: Option<Stand>,
     ) {
         self.forward.clear();
         if place.is_none() || place != self.last.as_ref() {
             self.back
-                .push((document, keys.clone()));
+                .push((document, keys.clone(), stood));
             let over = self
                 .back
                 .len()
@@ -47,22 +52,28 @@ impl Undo {
         self.last = None;
     }
 
-    /// Swaps `document` and `keys` with a step back, or one forward: says whether there was one.
+    /// Swaps `document`, `keys` and `stand` with a step back or forward, and says if there was one.
     pub fn go(
         &mut self,
         is_back: bool,
         document: &mut Arc<Document>,
         keys: &mut Keys,
+        stand: &mut Option<Stand>,
     ) -> bool {
         self.end();
         let (from, to) = match is_back {
             true => (&mut self.back, &mut self.forward),
             false => (&mut self.forward, &mut self.back),
         };
-        let Some((before, had)) = from.pop() else {
+        let Some((before, had, stood)) = from.pop() else {
             return false;
         };
-        to.push((mem::replace(document, before), mem::replace(keys, had)));
+        let stood = stood.and_then(|stood| stand.replace(stood));
+        to.push((
+            mem::replace(document, before),
+            mem::replace(keys, had),
+            stood,
+        ));
         true
     }
 }

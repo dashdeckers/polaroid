@@ -49,7 +49,7 @@ impl Editor {
         }
     }
 
-    /// Checks whether what `command` switches is on now: the sidebar, Help, the dark scheme.
+    /// Checks whether what `command` switches is on now, as the sidebar, Help or the history.
     pub fn is_on(
         &self,
         command: Command,
@@ -61,6 +61,10 @@ impl Editor {
             }
             Command::Help => self.help.0,
             Command::Scheme => self.scheme.is_dark,
+            Command::History => {
+                self.history
+                    .is_shown
+            }
             _ => false,
         }
     }
@@ -112,6 +116,11 @@ impl Editor {
                     false => &DARK,
                 };
             }
+            Command::History => {
+                self.history
+                    .is_shown ^= true;
+                self.look();
+            }
             Command::SelectAll => {
                 let shown = &self.shown;
                 let drawn = shown
@@ -148,15 +157,31 @@ impl Editor {
         &mut self,
         is_back: bool,
     ) {
-        let is_gone = self
-            .undo
-            .go(is_back, &mut self.document, &mut self.keys);
-        self.revision += u64::from(is_gone);
+        let is_gone = self.undo.go(
+            is_back,
+            &mut self.document,
+            &mut self.keys,
+            &mut self.history.stand,
+        );
         if is_gone {
-            self.typing = None;
-            self.sidebar
-                .forget();
+            self.turned();
         }
+        // the checkpoint where the window stood then may be deleted since
+        if self
+            .history
+            .here()
+            .is_none()
+        {
+            self.look();
+        }
+    }
+
+    /// Has the file that stands now checked anew, and drops what was typed into the one before.
+    pub(super) fn turned(&mut self) {
+        self.revision += 1;
+        self.typing = None;
+        self.sidebar
+            .forget();
     }
 
     /// Forgets what the runner told and held, as its process is ended.

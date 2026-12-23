@@ -25,6 +25,8 @@ pub enum Command {
     Help,
     /// The window is light where it was dark, or dark.
     Scheme,
+    /// The history of the file is shown, or hidden.
+    History,
     /// The selected cards are removed.
     Delete,
     SelectAll,
@@ -50,7 +52,7 @@ pub enum Command {
 
 impl Command {
     /// Every command, in the order Help lists the shortcuts.
-    pub const ALL: [Command; 24] = [
+    pub const ALL: [Command; 25] = [
         Command::New,
         Command::Reset,
         Command::Load,
@@ -64,6 +66,7 @@ impl Command {
         Command::Names,
         Command::Help,
         Command::Scheme,
+        Command::History,
         Command::Delete,
         Command::SelectAll,
         Command::Group,

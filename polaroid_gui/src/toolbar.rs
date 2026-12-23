@@ -1,4 +1,4 @@
-//! The bar over the canvas: Names and Help, then the modes, Clear, and the files.
+//! The bar over the canvas: Names, Help and the scheme, the modes, Clear, the files, the history.
 
 mod mode;
 
@@ -7,11 +7,11 @@ use std::time::Duration;
 
 use iced::widget::button::{Status, Style};
 use iced::widget::text::IntoFragment;
-use iced::widget::{Button, Text, button, column, container, row, rule, space, text};
+use iced::widget::{Button, Text, button, column, container, row, rule, text};
 use iced::{Center, Element, Fill, Theme, Widget};
 use polaroid_iced::theme::button::{Segment, filled, segment, selected, tonal};
 use polaroid_iced::theme::{control, size, spacing, stroke};
-use polaroid_iced::{Help, Sign, signed};
+use polaroid_iced::{Help, Sign, large, signed};
 
 use self::mode::modes;
 use crate::theme::bar::HEIGHT;
@@ -33,8 +33,8 @@ pub enum Stage {
     Stop,
 }
 
-/// Returns the bar: Names and Help, then the switch, which says the `pace` of its modes, Clear,
-/// the files, the sun or moon.
+/// Returns the bar: Names, Help and the sun or moon, then the switch, which says the `pace` of its
+/// modes, Clear, the files and the history.
 pub fn view<'a>(
     help: Help,
     mode: Mode,
@@ -78,7 +78,10 @@ pub fn view<'a>(
         .height(control::M)
         .style(tonal)
         .on_press(Message::Command(Command::Scheme));
-    let bar = row![
+    let history = large(Sign::Branch, is_on(Command::History))
+        .style(selected(is_on(Command::History)))
+        .on_press(Message::Command(Command::History));
+    let window = row![
         does(
             help,
             Command::Names,
@@ -92,11 +95,16 @@ pub fn view<'a>(
                 .on_press(Message::Command(Command::Help)),
             INTRO.as_str(),
         ),
-        space::horizontal(),
+        help.of(scheme, Command::Scheme.says()),
+    ]
+    .spacing(spacing::XS)
+    .width(Fill);
+    let bar = row![
+        window,
         modes(help, mode, pace, stage),
         clear,
         files,
-        help.of(scheme, Command::Scheme.says()),
+        help.of(history, Command::History.says()),
     ]
     // close enough that the whole row fits a window 800 wide
     .spacing(spacing::S)
@@ -133,7 +141,7 @@ pub fn pill<'a>(content: impl Widget<Message> + 'a) -> Button<'a, Message> {
     let content = container(content).center_y(Fill);
     button(content.boxed())
         .height(control::M)
-        .padding([0.0, spacing::S])
+        .padding([0.0, spacing::XS])
 }
 
 /// Returns what a pill of the bar reads.

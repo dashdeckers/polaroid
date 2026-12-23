@@ -5,9 +5,9 @@
 
 The crate `polaroid_gui` is the editor's window. It shows the nodes of a file as cards, wired and
 ringed as a check found them, on a board that is panned and zoomed, with a bar over it, a sidebar
-beside it and a line at its foot. A card is moved, laid open and closed,
-resized, wired, kept, stopped and removed. Every change of the file goes one way, as an edit
-(@edit).
+on its left, the history of the file on its right and a line at its foot. A card is moved, laid
+open and closed, resized, wired, kept, stopped and removed. Every change of the file goes one way,
+as an edit (@edit), but for a step to a checkpoint (@gui-history).
 
 #snip("../polaroid_gui/src/lib.rs", part("pub use"))
 
@@ -107,7 +107,7 @@ question holds it and copies nothing. `told` is what the workers answered, and `
 from the two. The editor starts no process and opens no dialog: `open` and `update` return what
 is to be asked of a worker, and `update` takes an answer in, so every rule of it is tested with
 a worker on the test's own thread, or with none. Of files it reads and writes the pipeline file
-alone, at a path it is told.
+and its history alone (@history), at a path it is told.
 
 #snip("../polaroid_gui/src/editor/open.rs", item("open", body: false), item("document", body: false))
 #snip("../polaroid_gui/src/editor.rs", item("update"))
@@ -129,7 +129,7 @@ alone, at a path it is told.
 #snip("../polaroid_gui/src/editor/ask.rs", item("ask"))
 #snip("../polaroid_gui/src/told.rs", item("around"))
 
-The file changes one way: a part of the window tells an `Edit` (@edit), and `make` applies it
+A part of the window tells an `Edit` (@edit), and `make` applies it
 to a copy, which replaces the document whole. What a person does to a card goes through
 `edit` first, which makes of it what the cards of a stack share (@gui-stacks). The keys follow where the nodes went. An edit of
 `ui` alone, such as a move, is read by no check, so it does not count in `revision` and nothing
@@ -787,14 +787,16 @@ which file a collect was asked of last and of which frames, so nothing is asked 
 #snip("../polaroid_gui/src/toolbar.rs", item("view"), item("does"), item("pill"), item("title"))
 #snip("../polaroid_gui/src/toolbar/mode.rs", item("modes"))
 
-The bar has Names and Help at its left, and at
+The bar has Names, Help and the sun or the moon at its left, and at
 its right the switch of the modes, Clear, the files in one pill (New, Reset, Load and Save),
-and last the sun or the moon. The switch is the toolkit's (@iced-switch): its stops glow green for Live, amber for
-Delay and in the primary colour for Manual, Delay's stop reads its wait and is dragged to set
-it (@iced-scrub), and its end is a button.
+and last the history (@gui-history). The switch is the toolkit's (@iced-switch): its stops glow
+green for Live, amber for Delay and in the primary colour for Manual, Delay's stop reads its wait
+and is dragged to set it (@iced-scrub), and its end is a button.
 
-- *The bar reads from Names and Help to the files, and fits a window 800 wide.*
-  #example("gui/bar.rs", "the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide")
+- *The bar reads from Names to the history, and fits a window 800 wide.*
+  #example("gui/bar.rs", "the_bar_reads_from_names_to_the_history_and_fits_a_window_800_wide")
+- *The bar fits a window 800 wide in Live after a run too,* when it reads the most.
+  #example("gui/bar.rs", "the_bar_fits_a_window_800_wide_in_live_after_a_run_too")
 - *Choosing Manual runs nothing, and the end of the switch is its button then.* The end reads
   Manual while another mode is chosen and nothing is out; chosen, it reads what a press of it
   does. While a collect is out it reads Stop in every mode, and stopping makes the mode Manual,
@@ -815,12 +817,12 @@ it (@iced-scrub), and its end is a button.
   and its cross say a sentence written where they are drawn, and the label of a field says what its block's schema says of it (@form). The Help
   button itself says in two short sentences what Help does, and under them the shortcuts.
   #example("gui/bar.rs", "while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for")
-- *The moon at the end of the bar turns the window dark, and the sun there light again.* The
+- *The moon beside Help turns the window dark, and the sun there light again.* The
   button shows the scheme a press gives. The editor holds the scheme, the rings of the cards
   are drawn in it, and the program asks the editor for the theme of the window; the file is
   not changed.
   #snip("../polaroid_gui/src/editor/view.rs", item("theme"))
-  #example("gui/bar.rs", "the_moon_at_the_end_of_the_bar_turns_the_window_dark_and_the_sun_there_light_again")
+  #example("gui/bar.rs", "the_moon_beside_help_turns_the_window_dark_and_the_sun_there_light_again")
 
 == The files <gui-files>
 
@@ -829,8 +831,8 @@ it (@iced-scrub), and its end is a button.
 #snip("../polaroid_gui/src/editor/file.rs", item("replace"), item("load"), item("reset"), item("name"))
 
 The editor holds the file as the disk has it: where it is written, the plugins allowed with
-it, and the document as it was last read or written. New, Reset, Load and Save are the last
-four buttons of the bar. The system's own dialogs ask which file to load and where to save, and
+it, and the document as it was last read or written. New, Reset, Load and Save are one pill
+of the bar. The system's own dialogs ask which file to load and where to save, and
 the program around the editor opens them, so the editor is told a path and nothing of a
 dialog. New, Reset and Load discard what is not saved without asking, and closing the window does too.
 
@@ -863,8 +865,8 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
   its place and the file is checked anew.
   #example("gui/file.rs", "a_file_with_no_place_is_named_by_its_first_save_and_opened_there_by_new_workers")
 - *Another file keeps the mode, and what else is the window's own:* the wait of Delay, the
-  scheme, Help, the sidebar and the clipboard. The cards, what was typed and all that the workers
-  told go with the old
+  scheme, Help, the sidebar, the clipboard and whether the history is shown. The cards, what was
+  typed and all that the workers told go with the old
   file.
   #example("gui/file.rs", "another_file_keeps_the_mode_and_what_else_is_the_windows_own")
 
@@ -874,7 +876,8 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
 
 Every edit replaces the file whole (@edit), so the file before it is kept by keeping its
 pointer, with the keys its nodes had. Undo swaps the file that stands with the newest of
-those, and redo swaps back. All that changes a file is an edit, so every change is undone:
+those, and redo swaps back. All that changes a file is an edit, or a step to a checkpoint
+(@gui-history), so every change is undone:
 a value of a form, a wire, a card moved, laid open or removed. A Run, a Save and a Clear
 are no edits and are not undone.
 
@@ -896,15 +899,16 @@ are no edits and are not undone.
   #example("gui/undo.rs", "a_press_of_the_button_or_of_enter_ends_the_step_though_the_next_edit_puts_at_its_place")
 - *Undo and redo are the editor's while a field has the focus, and the field shows the file
   again.* A field's own step back would be told as a text typed anew, and so be one more edit:
-  the canvas and the lists of the sidebar are never handed the two keys (@iced), and a step
-  back or forward forgets what is typed and not left.
+  the canvas, the lists of the sidebar and the history are never handed the two keys (@iced), and
+  a step back or forward forgets what is typed and not left.
   #snip("../polaroid_gui/src/command.rs", item("steps"))
   #example("gui/undo.rs", "undo_and_redo_are_the_editors_while_a_field_has_the_focus_and_the_field_shows_the_file_again")
 - *What was selected in a field of a card is let go when undo takes its text back,* and the next
   key types at its end (@iced).
   #example("gui/undo.rs", "what_was_selected_in_a_field_of_a_card_is_let_go_when_undo_takes_its_text_back")
 - *A field that writes nothing to the file keeps its own steps back:* in the search of the
-  sidebar the two keys take back what was typed there, and no edit of the file.
+  sidebar the two keys take back what was typed there, and no edit of the file. The fields of the
+  history do not (@gui-history).
   #example("gui/undo.rs", "a_field_that_writes_nothing_to_the_file_keeps_its_own_steps_back")
 - *The search and the field of a new tag forget their steps when they are emptied,* by the
   cross and by Enter (@iced).
@@ -919,6 +923,93 @@ are no edits and are not undone.
   #example("gui/undo.rs", "a_node_that_undo_brings_back_is_the_card_it_was")
 - *The newest two hundred steps are kept.*
   #example("gui/undo.rs", "the_newest_two_hundred_steps_are_kept")
+
+== The history <gui-history>
+
+#snip("../polaroid_gui/src/history/state.rs", item("State"), item("Stand"), item("Act"), item("Message"))
+#snip("../polaroid_gui/src/editor/history.rs", item("history"), item("set"), item("visit"))
+
+Undo goes back step by step while the window is open. The history goes back to what a person set
+down as a checkpoint, in any window and in any session (@history). Its panel lies on the right of
+the canvas: a field for what changed, the checkpoints with the newest first, the graph of their
+branches beside them, and under them what can be done with the one that is chosen.
+
+#figure(
+  image("../target/tmp/iced-gui-history/shot-vello_cpu.png", width: 80%),
+  caption: [The history of a file: a branch that began at an earlier checkpoint, which has a label
+    and is chosen.],
+)
+
+- *The button at the end of the bar shows the history on the right, and hides it again.* It is
+  read again as it is shown, so what another window set is there.
+  #example("gui/history.rs", "the_button_at_the_end_of_the_bar_shows_the_history_on_the_right_and_hides_it_again")
+  #example("gui/history.rs", "what_another_window_set_is_there_when_the_history_is_shown_again")
+- *A file with no place has to be saved before it has a history,* as the one lies beside the other.
+  What was typed stays meanwhile.
+  #example("gui/history.rs", "a_file_with_no_place_has_to_be_saved_before_it_has_a_history")
+- *A checkpoint keeps the pipeline with what was typed, and saves the file.* It goes on the branch
+  that ends where the window stands, and begins one where none does; a line beside the button says
+  which. Nothing is set while nothing changed since the checkpoint here, so Enter pressed twice
+  sets one.
+  #example("gui/history.rs", "a_checkpoint_keeps_the_pipeline_with_what_was_typed_and_saves_the_file")
+- *Once a checkpoint is set, the field is empty, and the next text is typed into it.*
+  #example("gui/history.rs", "once_a_checkpoint_is_set_the_field_is_empty_and_the_next_text_is_typed_into_it")
+- *Going to a checkpoint shows the pipeline as it was, and the file changes with Save.* It is
+  checked anew, as the file that undo brings back is, and its nodes are cards of new keys.
+  #example("gui/history.rs", "going_to_a_checkpoint_shows_the_pipeline_as_it_was_and_the_file_changes_with_save")
+- *What no checkpoint has is kept as one before the window goes elsewhere,* so going there never
+  costs work. That one says what was typed in the field, or that it was kept. What a checkpoint had
+  that another window deleted is kept again.
+  #snip("../polaroid_gui/src/history/state.rs", item("go"))
+  #example("gui/history.rs", "what_no_checkpoint_has_is_kept_as_one_before_the_window_goes_elsewhere")
+- *Going back to the checkpoint here takes back what changed since, and keeps that too.*
+  #example("gui/history.rs", "going_back_to_the_checkpoint_here_takes_back_what_changed_since_and_keeps_that_too")
+- *A card laid open to look at is not kept as a checkpoint.*
+  #snip("../polaroid_gui/src/history/state.rs", item("closed"))
+  #example("gui/history.rs", "a_card_laid_open_to_look_at_is_not_kept_as_a_checkpoint")
+- *Undo after going to a checkpoint brings back where the window stood too,* so the next one goes
+  on from there again.
+  #example("gui/history.rs", "undo_after_going_to_a_checkpoint_brings_back_where_the_window_stood_too")
+- *Going to the checkpoint that undo led back to keeps no other one,* as that one has it already.
+  #example("gui/history.rs", "going_to_the_checkpoint_that_undo_led_back_to_keeps_no_other_one")
+- *Undo back to a checkpoint that was deleted stands on the one under it.*
+  #example("gui/history.rs", "undo_back_to_a_checkpoint_that_was_deleted_stands_on_the_one_under_it")
+- *After undo back to the pipeline of the checkpoint here, nothing changed since:* the two are
+  compared as their file has them.
+  #snip("../polaroid_gui/src/history/state.rs", item("is_changed"), item("text"))
+  #example("gui/history.rs", "after_undo_back_to_the_pipeline_of_the_checkpoint_here_nothing_changed_since")
+- *A change of the order alone is kept too,* as that of the names in the sidebar.
+  #example("gui/history.rs", "a_change_of_the_order_alone_is_kept_too")
+- *Undo and Run are the editor's while a field of the history has the focus,* since that of what
+  changed has it from the moment the history is shown. Ctrl+Enter would be Enter to it, and set a
+  checkpoint where a run was asked for.
+  #example("gui/history.rs", "undo_and_run_are_the_editors_while_a_field_of_the_history_has_the_focus")
+- *A branch and a label are named in a field, and Enter or the button puts them on.*
+  #example("gui/history.rs", "a_branch_and_a_label_are_named_in_a_field_and_enter_or_the_button_puts_them_on")
+- *Why a name is refused is said in the panel, and the name stays to be changed.*
+  #example("gui/history.rs", "why_a_name_is_refused_is_said_in_the_panel_and_the_name_stays_to_be_changed")
+- *A long message leaves room for the list, and for what can be done.*
+  #example("gui/history.rs", "a_long_message_leaves_room_for_the_list_and_for_what_can_be_done")
+- *A checkpoint or a name is deleted by a second press alone,* as undo brings neither back.
+  #example("gui/history.rs", "a_checkpoint_or_a_name_is_deleted_by_a_second_press_alone")
+- *Another file shows its own history where that of this one is shown.*
+  #example("gui/history.rs", "another_file_shows_its_own_history_where_that_of_this_one_is_shown")
+- *What another window deleted is said to be gone, and leaves the list, once it is asked for.*
+  #example("gui/history.rs", "what_another_window_deleted_is_said_to_be_gone_and_leaves_the_list_once_it_is_asked_for")
+- *The first line keeps the first lane, and a branch leaves it to the right.* The crate
+  `sapling-renderdag`, which draws the commits of the version control system Sapling, gives it as
+  lines of text: three beside the two lines of each checkpoint, set in the face of one width, each
+  lane in its hue.
+  #snip("../polaroid_gui/src/history/graph.rs", item("lines"))
+  #snip("../polaroid_gui/src/history/graph.rs", item("view"))
+  #example("gui/history.rs", "the_first_line_keeps_the_first_lane_and_a_branch_leaves_it_to_the_right")
+- *A file with its history shown is pictured,* for the eye.
+  #example("gui/history.rs", "a_file_with_its_history_shown_is_pictured")
+
+The panel builds each of its rows at every view: with a thousand checkpoints a message costs about
+five milliseconds more to build and lay out while it is shown, beside the drawing, and about two
+more for each further lane, of which it draws ten. It also compares the pipeline with that of the
+checkpoint here, a millisecond for each hundred kilobytes at most. Hidden, it costs nothing.
 
 == The commands <gui-commands>
 
@@ -1602,7 +1693,7 @@ an SVG of outlines, drawn as a figure is (@gui-gallery).
 
 #snip("../polaroid_gui/src/glass.rs", item("State"), item("Message"), item("update"), item("rings"), item("view"))
 
-The glass is the round button in the lower right corner of the window, as tall as a pill of
+The glass is the round button in the lower right corner of the canvas, as tall as a pill of
 the bar. It finds cards by what they bear: a tag, or what they are to a Run. A mark that is ticked draws a ring in its colour around every card that bears
 it, as wide as the ring of a status and a little outside it, so the two are read together. What is
 ticked is the window's own and is not
@@ -1700,9 +1791,10 @@ another session.
 - *The output directory is the one the file names, beside itself.*
   #snip("../polaroid_gui/src/editor/file.rs", item("output"))
   #example("gui/log.rs", "the_output_directory_is_the_one_the_file_names_beside_itself")
-- *A command, a mode and a file are each a line, and what else a person does is none.* An
+- *A command, a mode, a file and a checkpoint are each a line, and what else a person does is
+  none.* An
   edit is not a line of its own: the check it leads to is.
-  #example("gui/log.rs", "a_command_a_mode_and_a_file_are_each_a_line_and_what_else_a_person_does_is_none")
+  #example("gui/log.rs", "a_command_a_mode_a_file_and_a_checkpoint_are_each_a_line_and_what_else_a_person_does_is_none")
 - *A question is a line that names what is asked, and holds none of the file.*
   #example("gui/log.rs", "a_question_is_a_line_that_names_what_is_asked_and_holds_none_of_the_file")
 - *A check is logged with its count of nodes,* and each fault of the file follows on a line
@@ -1743,8 +1835,8 @@ of the button or of Enter is told to the editor whichever widget took it, since 
 step of undo (@gui-undo). The
 program reads the clock, which no other part of the window does: it names the log of a
 session (@gui-log) and says when each line of it is written, says when a copy was made
-(@gui-clipboard), and tells the editor how long the window has been open (@gui-modes). The program
-asks the editor for the title of the window (@gui-files).
+(@gui-clipboard) and a checkpoint set (@gui-history), and tells the editor how long the window has
+been open (@gui-modes). The program asks the editor for the title of the window (@gui-files).
 On Windows the window draws with DirectX 12, since an old driver makes Vulkan flicker there, and
 on macOS with what iced picks. The variable `ICED_BACKEND` names another renderer, and
 `WGPU_BACKEND` another graphics API where the window does not draw in software, as for any program

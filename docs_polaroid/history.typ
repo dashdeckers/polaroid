@@ -4,7 +4,8 @@
 = The history of a file <history>
 
 The crate `polaroid_history` keeps versions of a pipeline file that a person set down to come back
-to. It stands on the core alone, for the `Document` it keeps, and draws nothing.
+to. It stands on the core alone, for the `Document` it keeps, and draws nothing: the editor's
+panel is `polaroid_gui`'s (@gui-history).
 
 One word for each thing:
 
@@ -94,8 +95,8 @@ there.
 - *A label goes with its checkpoint, and what only it led to begins a branch.*
   #example("history/delete.rs", "a_label_goes_with_its_checkpoint_and_what_only_it_led_to_begins_a_branch")
 - *The next window stands on the nearest checkpoint that is left.* The history remembers what each
-  deleted one stood on, so whoever stood on it finds the way down: the next window, and another one
-  that is open.
+  deleted one stood on, so whoever stood on it finds the way down: the next window, another one that
+  is open, and a step of undo (@gui-history).
   #snip("../polaroid_history/src/store.rs", item("nearest"))
   #example("history/delete.rs", "the_next_window_stands_on_the_nearest_checkpoint_that_is_left")
 - *A deleted checkpoint is gone from the archive, and its number is not given again.*

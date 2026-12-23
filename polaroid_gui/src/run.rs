@@ -196,6 +196,11 @@ fn update(
             .workers
             .truncate(1);
     }
+    if matches!(message, Message::History(_)) {
+        window
+            .editor
+            .dated(clock());
+    }
     let said = told(&message);
     let is_fit = message == Message::Command(Command::Fit);
     let is_other = matches!(message, Message::Command(Command::New) | Message::Loaded(_));

@@ -9,6 +9,7 @@ mod command;
 mod editor;
 mod file;
 pub mod glass;
+pub mod history;
 mod keys;
 pub mod log;
 mod picture;

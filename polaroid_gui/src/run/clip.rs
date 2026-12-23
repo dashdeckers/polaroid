@@ -3,17 +3,18 @@
 
 use iced::Task;
 use iced::widget::operation::focus;
+use iced::widget::operation::text_input::select_all;
 use jiff::Zoned;
 use polaroid_work::Answer;
 
 use super::{Event, Window};
 use crate::clipboard::{self, Clipboard};
-use crate::{Message, sidebar};
+use crate::{Command, Message, history, sidebar};
 
-/// Returns what the system's clock reads, as an entry of the clipboard says when it was copied.
+/// Returns what the system's clock reads, which an entry of the clipboard and a checkpoint say.
 #[expect(
     clippy::disallowed_methods,
-    reason = "the program reads the clock: an entry of the clipboard says when it was copied"
+    reason = "the program reads the clock: a copied entry and a checkpoint say when they were made"
 )]
 pub(super) fn clock() -> String {
     Zoned::now()
@@ -43,10 +44,15 @@ pub(super) fn cells(message: &Message) -> Task<Event> {
     }
 }
 
-/// Gives the focus to the field that names an entry of the clipboard, as a right press opens it.
+/// Gives the focus to the field that `message` opens, to name something or to say what changed.
 pub(super) fn named(message: &Message) -> Task<Event> {
     match message {
         Message::Sidebar(sidebar::Message::Keep(_)) => focus(sidebar::NAME),
+        // what is typed takes the place of the name that was
+        Message::History(history::Message::Ask(Some(_))) => {
+            focus(history::NAME).chain(select_all(history::NAME))
+        }
+        Message::Command(Command::History) => focus(history::MESSAGE),
         _ => Task::none(),
     }
 }

@@ -74,6 +74,7 @@ Ctrl+.: Stop
 Home: Fit
 Ctrl+B: Names
 F1: Help
+Ctrl+Shift+H: History
 Delete: Delete
 Ctrl+A: Select all
 Ctrl+G: Group

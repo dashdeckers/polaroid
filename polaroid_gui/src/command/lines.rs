@@ -81,6 +81,12 @@ impl Command {
                 "Switches the editor between its light and its dark colours, for this session. \
                  The file is not changed.",
             ),
+            Command::History => (
+                "History",
+                "Ctrl+Shift+H",
+                "Shows or hides the history of the pipeline on the right: its checkpoints, each of \
+                 which keeps the pipeline as it was, to come back to. Drag its edge to resize it.",
+            ),
             Command::Delete => (
                 "Delete",
                 "Delete",

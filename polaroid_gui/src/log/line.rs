@@ -3,7 +3,7 @@
 use polaroid_work::{Answer, Ask, Picture};
 
 use crate::toolbar::bytes;
-use crate::{Message, Mode};
+use crate::{Message, Mode, history};
 
 /// Returns the lines of `message` if the log keeps it: a command, a mode, a file, an answer.
 pub fn told(message: &Message) -> Vec<String> {
@@ -17,6 +17,8 @@ pub fn told(message: &Message) -> Vec<String> {
         Message::Trusted(plugin, true, Ok(())) => format!("plugin `{plugin}` allowed"),
         Message::Trusted(plugin, false, Ok(())) => format!("plugin `{plugin}` forgotten"),
         Message::Trusted(plugin, _, Err(why)) => format!("plugin `{plugin}` stays as it is: {why}"),
+        Message::History(history::Message::Set) => "set a checkpoint".to_owned(),
+        Message::History(history::Message::Go(_)) => "go to a checkpoint".to_owned(),
         Message::Told(Err(why)) => format!("a worker is lost: {why}"),
         Message::Told(Ok(answer)) => return answered(answer),
         Message::Drawn(picture, _) => pictured(picture),

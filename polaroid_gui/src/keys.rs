@@ -20,15 +20,24 @@ pub struct Keys {
 impl Keys {
     /// Returns a fresh key for every node of `document`: the file's own, then each group's.
     pub fn new(document: &Document) -> Keys {
+        let mut keys = Keys::default();
+        keys.renew(document);
+        keys
+    }
+
+    /// Gives every node of `document` a fresh key, as it takes the place of the one before.
+    pub fn renew(
+        &mut self,
+        document: &Document,
+    ) {
+        self.of.clear();
         let groups = document
             .groups
             .iter()
             .map(|(name, group)| (List::Group(name.clone()), &group.nodes));
-        let mut keys = Keys::default();
         for (list, nodes) in iter::once((List::File, &document.nodes)).chain(groups) {
-            keys.know(&list, nodes.len());
+            self.know(&list, nodes.len());
         }
-        keys
     }
 
     /// Gives each of the `len` nodes of `list` a fresh key, where the list has none: as a group

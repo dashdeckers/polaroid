@@ -59,8 +59,7 @@ pub(crate) fn take(
     editor: &mut Editor,
     rows: u64,
 ) -> Vec<Ask> {
-    let key = Keys::new(editor.document()).of(&List::File)[1];
-    let few = editor.shown().cards[&key].put("/args/n", Some(json!(rows)));
+    let few = editor.shown().cards[1].put("/args/n", Some(json!(rows)));
     editor.update(Message::Edit(few))
 }
 

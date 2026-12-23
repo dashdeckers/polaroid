@@ -17,6 +17,7 @@ mod form;
 mod gallery;
 mod glass;
 mod group;
+mod history;
 mod kernel;
 mod keys;
 mod live;

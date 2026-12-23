@@ -11,7 +11,7 @@ use polaroid_work::Ask;
 
 use super::message::DELAY;
 use super::{Editor, Mode, Rate};
-use crate::{File, Keys, Shown, Told, Undo, card, carry, glass, sidebar, tags};
+use crate::{File, Keys, Shown, Told, Undo, card, carry, glass, history, sidebar, tags};
 
 impl Editor {
     /// Opens `document` of the file at `path`, `allow` allowed: returns it and what it asks first.
@@ -22,6 +22,7 @@ impl Editor {
     ) -> (Editor, Vec<Ask>) {
         let mut editor = Editor {
             keys: Keys::new(&document),
+            history: history::State::default(),
             file: File::new(path, allow, &document),
             undo: Undo::default(),
             document,
@@ -51,6 +52,7 @@ impl Editor {
             chosen: Default::default(),
             clipboard: Default::default(),
         };
+        editor.look();
         editor.show();
         let asks = iter::once(editor.opens()).chain(editor.ask());
         let asks = asks.collect();

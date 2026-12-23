@@ -131,6 +131,7 @@
     enclose: ((0, 5), (4, 5)), name: <core>),
   edge(<bin>, <gui>, "-|>"),
   edge(<bin>, <plot>, "-|>"),
+  edge(<gui>, <history>, "-|>"),
   edge(<gui>, <iced>, "-|>"),
   edge(<gui>, <edit>, "-|>"),
   edge(<gui>, <form>, "-|>"),

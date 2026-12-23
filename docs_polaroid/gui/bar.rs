@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use iced::{Event, Point, mouse};
+use iced::{Event, Point, Rectangle, mouse};
 use polaroid_gui::toolbar::bytes;
 use polaroid_gui::{Editor, Message};
 use polaroid_iced::theme::{DARK, LIGHT, Scheme, control, light, spacing};
@@ -31,14 +31,14 @@ fn is_said_under(
     Ok(is_alike(shot.at(at.0, at.1 + 24.0), LIGHT.inverse_surface))
 }
 
-/// Returns the middle of the sun or moon, given where what Save reads ends.
-fn moon(save: f32) -> (f32, f32) {
-    let middle = save + 2.0 * spacing::S + control::M / 2.0;
+/// Returns the middle of the sun or moon, given where what Help reads ends.
+fn moon(help: f32) -> (f32, f32) {
+    let middle = help + spacing::XS + spacing::XS + control::M / 2.0;
     (middle, BAR / 2.0)
 }
 
 #[test]
-fn the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide() -> Result {
+fn the_bar_reads_from_names_to_the_history_and_fits_a_window_800_wide() -> Result {
     let (editor, _) = opened(file())?;
     let mut simulator = simulator(editor.view());
     let labels = [
@@ -61,11 +61,32 @@ fn the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide() -
         ends.push(bounds.x + bounds.width);
     }
     assert!(ends.is_sorted());
-    // right of what Save reads: the room in its pill, then the sun or moon with room around it
-    let (x, y) = moon(ends[9]);
-    assert!(x + control::M / 2.0 + spacing::S <= WINDOW.width);
-    assert_eq!(y, BAR / 2.0);
+    // right of what Save reads: the room in its pill, then the history with room around it
+    assert!(ends[9] + spacing::XS + spacing::S + control::M + spacing::S <= WINDOW.width);
     assert!(ends[2] - ends[1] > ends[1] - ends[0]);
+    Ok(())
+}
+
+#[test]
+fn the_bar_fits_a_window_800_wide_in_live_after_a_run_too() -> Result {
+    let (mut editor, mut worker) = ran(file())?;
+    let asks = click(&mut editor, "Live")?;
+    answered(&mut editor, &mut worker, asks);
+    let mut simulator = simulator(editor.view());
+    let mut bounds = |label: &str| -> Result<Rectangle> {
+        let found = simulator.find(label)?;
+        Ok(found.bounds())
+    };
+    let (help, live, save) = (bounds("Help")?, bounds("Live")?, bounds("Save")?);
+    // the moon between Help and the switch gives way first
+    let (moon, _) = moon(help.x + help.width);
+    assert!(
+        moon + control::M / 2.0 + spacing::S <= live.x,
+        "{moon} {live:?}"
+    );
+    assert!(
+        save.x + save.width + spacing::XS + spacing::S + control::M + spacing::S <= WINDOW.width
+    );
     Ok(())
 }
 
@@ -169,12 +190,12 @@ fn while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for() -> Result {
 }
 
 #[test]
-fn the_moon_at_the_end_of_the_bar_turns_the_window_dark_and_the_sun_there_light_again() -> Result {
+fn the_moon_beside_help_turns_the_window_dark_and_the_sun_there_light_again() -> Result {
     let (mut editor, _) = ran(file())?;
-    let save = simulator(editor.view())
-        .find("Save")?
+    let help = simulator(editor.view())
+        .find("Help")?
         .bounds();
-    let moon = moon(save.x + save.width);
+    let moon = moon(help.x + help.width);
     assert!(!Scheme::of(&editor.theme()).is_dark);
     assert_eq!(press(&mut editor, &[moon]), []);
     assert!(Scheme::of(&editor.theme()).is_dark);

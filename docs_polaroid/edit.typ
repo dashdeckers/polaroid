@@ -7,7 +7,7 @@ The crate `polaroid_edit` is how the editor changes a pipeline file. Every chang
 value of one enum, and one function makes it on a copy of the document: the file after it, or a
 sentence that says why it cannot be made. It uses the core's `Document` and nothing of a window,
 and it does no Polars work, so each of its rules is a test of values. The window
-(@gui) makes every change of a file through it.
+(@gui) makes every change of a file through it, but for a step to a checkpoint (@gui-history).
 
 #snip("../polaroid_edit/src/lib.rs", part("pub use"))
 

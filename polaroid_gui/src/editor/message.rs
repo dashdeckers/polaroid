@@ -11,7 +11,7 @@ use polaroid_work::{self as work, Answer};
 use super::Mode;
 use crate::canvas::menu::{self, Pick};
 use crate::told::Loaded;
-use crate::{Canvas, Command, Key, Picture, card, carry, clipboard, glass, sidebar, tags};
+use crate::{Canvas, Command, Key, Picture, card, carry, clipboard, glass, history, sidebar, tags};
 
 /// What happens to the editor: an answer, an edit, a command, or what else a person does.
 #[derive(Clone, Debug, PartialEq)]
@@ -30,6 +30,8 @@ pub enum Message {
     Glass(glass::Message),
     /// Something happened in the sidebar.
     Sidebar(sidebar::Message),
+    /// Something happened in the panel of the history.
+    History(history::Message),
     /// Something happened to the menu of the canvas.
     Menu(menu::Message),
     /// The canvas shows this from now.

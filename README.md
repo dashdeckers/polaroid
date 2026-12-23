@@ -58,6 +58,23 @@ out/
 - A later run replaces the files it writes and leaves every other file alone.
 - A directory that already has other files is refused until a person hands it over with `polaroid hand-over plant.json`. The home directory, a file-system root and the file's own directory are never an output directory.
 
+## What the history keeps
+
+The last button of the editor's bar shows the history of the file: the checkpoints that you set and can go back to, with their branches and labels. It lies beside the pipeline file:
+
+```
+plant.json
+plant.json.history/
+  history.zip         the list of the checkpoints, and the pipeline of each
+  lock                empty
+  .gitignore          keeps the directory out of a git repository
+```
+
+- `history.zip` is an ordinary archive of pipeline files, so any program that unpacks one gets at them.
+- When you move or rename a pipeline file, move or rename its directory with it.
+- `check` and `run` never look at it.
+- A history that polaroid cannot read stays as it is, and no checkpoint is set. Move `history.zip` away to begin a new one.
+
 ## Plugins
 
 A plugin adds **kernels** (functions over columns, written in Rust) and **groups** (reusable pieces of pipeline, written as JSON). It is a directory named after the plugin:
@@ -131,7 +148,7 @@ The program also links the editor's crates, which a worker never starts.
 
 | Crate | Does | Main dependencies |
 |---|---|---|
-| `polaroid_gui` | the window, its cards, the program's `gui` command | `iced`, `image`, `rfd`, `jiff` |
+| `polaroid_gui` | the window, its cards, the program's `gui` command | `iced`, `image`, `rfd`, `jiff`, `sapling-renderdag` |
 | `polaroid_iced` | theme and widgets; knows iced and nothing of pipelines | `iced` |
 | `polaroid_work` | the worker process behind a window: the program started a second time | `polars`, `serde` |
 | `polaroid_session` | keeps the rows of kept frames between edits | `polars` |
