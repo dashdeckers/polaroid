@@ -121,24 +121,33 @@ fn a_pasted_name_the_file_has_is_used_where_it_is_the_same_and_comes_in_under_a_
 }
 
 #[test]
-fn a_pasted_wire_follows_a_pasted_node_stays_on_a_node_of_the_list_and_is_unwired_otherwise()
--> Result {
+fn a_pasted_wire_follows_a_pasted_node_and_is_unwired_otherwise() -> Result {
     let from = document(json!({ "nodes": [
         node("src", "scan", json!([])),
         node("a", "limit", json!(["src/frame"])),
-        node("b", "join", json!(["a/frame", "src/frame", "gone/frame"])),
+        node("b", "join", json!(["src/frame", "a/frame", "gone/frame"])),
     ] }))?;
     let fragment = copied(&from, &List::File, &[1, 2]);
+    // `src` was not copied, so no wire is led to it, though it stands in the list
     let after = paste(&from, &fragment)?;
     let pasted = json!([
-        ["limit_1", ["src/frame"]],
+        ["limit_1", []],
         [
             "join_1",
-            ["limit_1/frame", "src/frame"]
-        ],
+            [null, "limit_1/frame"]
+        ]
     ]);
     assert_eq!(wires(&after["nodes"])[3], pasted[0]);
     assert_eq!(wires(&after["nodes"])[4], pasted[1]);
+    // and the `src` of another file is another node
+    let other = document(json!({ "nodes": [node("src", "table", json!([]))] }))?;
+    let after = paste(&other, &fragment)?;
+    let pasted = json!([
+        ["src", []],
+        ["a", []],
+        ["b", [null, "a/frame"]]
+    ]);
+    assert_eq!(wires(&after["nodes"]), pasted);
     Ok(())
 }
 

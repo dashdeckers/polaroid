@@ -1432,11 +1432,11 @@ clipboard, as the text of a file. A file that does not read or cannot be written
 the foot. Copy, Cut and Paste are commands (@gui-commands), listed first in the menu, each
 where it can be done, so a text field keeps its own keys for them.
 
-- *Paste adds the cards that were copied under free ids, wired as they were, and selects
-  them.* A wire among them follows the new ids, and a wire to a node of the canvas they are
-  pasted on is kept. By its shortcut, their top left lies a step in from the corner of what
-  the canvas shows.
-  #example("gui/clipboard.rs", "paste_adds_the_cards_that_were_copied_under_free_ids_wired_as_they_were_and_selects_them")
+- *Paste adds the cards that were copied under free ids, wired among themselves, and selects
+  them.* A wire among them follows the new ids, and a wire to any other card is let go, also on
+  the canvas they were copied from. By its shortcut, their top left lies a step in from the
+  corner of what the canvas shows.
+  #example("gui/clipboard.rs", "paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_and_selects_them")
 - *A cut takes the cards off the canvas and onto the clipboard.*
   #example("gui/clipboard.rs", "a_cut_takes_the_cards_off_the_canvas_and_onto_the_clipboard")
 - *Paste in the menu adds the cards where the menu was opened.*
@@ -1458,8 +1458,9 @@ where it can be done, so a text field keeps its own keys for them.
   the edit is undone as any other. So the clipboard is what was copied of late, and what is
   worth keeping is given a name.
   #example("gui/clipboard.rs", "an_entry_named_after_a_right_press_is_kept_as_a_group_of_the_file")
-- *What was copied in one file is pasted into another.*
-  #example("gui/clipboard.rs", "what_was_copied_in_one_file_is_pasted_into_another")
+- *What was copied in one file is pasted into another.* A card there that has the id a pasted
+  card read is another card, so the pasted one is not wired to it.
+  #example("gui/clipboard.rs", "what_was_copied_in_one_file_is_pasted_into_another", "a_card_pasted_into_another_file_is_not_wired_to_the_card_there_of_the_id_it_read")
 - *The clipboard is written to a file of the user directory and read from it again.*
   #example("gui/clipboard.rs", "the_clipboard_is_written_to_a_file_of_the_user_directory_and_read_from_it_again")
 

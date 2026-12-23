@@ -66,24 +66,22 @@ fn apart(
     }
 }
 
-/// Returns `nodes` under ids that are free among `among`, each wire following or let go.
+/// Returns `nodes` under ids that are free among `among`, wired to each other and to no other.
 fn wired(
     nodes: &[Node],
     among: &[Node],
 ) -> Vec<Node> {
     let ids = fresh(nodes, among);
-    let leads = |frame: &FrameId| match ids.get(&frame.node) {
-        Some(id) => Some(FrameId::new(id.clone(), &frame.output)),
-        None => among
-            .iter()
-            .any(|node| node.id == frame.node)
-            .then(|| frame.clone()),
-    };
     let pasted = |node: &Node| {
         let mut inputs = node
             .inputs
             .iter()
-            .map(|input| leads(input.as_ref()?))
+            .map(|input| {
+                let frame = input.as_ref()?;
+                // a node of `among` under this id may be another one, so the wire is let go
+                let id = ids.get(&frame.node)?;
+                Some(FrameId::new(id.clone(), &frame.output))
+            })
             .collect();
         trim(&mut inputs);
         Node {

@@ -409,9 +409,10 @@ change itself: it returns the edit, several as one, that `apply` makes or refuse
   otherwise,* `clean_2`, with everything pasted naming the new one. What named it is then no
   longer the same as the file's, and comes in anew as well.
   #example("edit/fragment.rs", "a_pasted_name_the_file_has_is_used_where_it_is_the_same_and_comes_in_under_a_free_name_else")
-- *A pasted wire follows a pasted node, stays on a node of the list, and is unwired otherwise,*
-  so a paste brings no wire to a node that is not there.
-  #example("edit/fragment.rs", "a_pasted_wire_follows_a_pasted_node_stays_on_a_node_of_the_list_and_is_unwired_otherwise")
+- *A pasted wire follows a pasted node, and is unwired otherwise,* so no wire leads out of what
+  was pasted. A node of the list that has the id such a wire names may be another node, so the
+  wire is let go there too.
+  #example("edit/fragment.rs", "a_pasted_wire_follows_a_pasted_node_and_is_unwired_otherwise")
 - *A fragment is moved so that its top left lies where it is pasted,* its nodes as far from
   each other as they were. A node without a place gets none.
   #example("edit/fragment.rs", "a_fragment_is_moved_so_that_its_top_left_lies_where_it_is_pasted")

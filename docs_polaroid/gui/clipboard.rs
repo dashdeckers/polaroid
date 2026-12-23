@@ -14,7 +14,7 @@ use crate::iced_tests::kit::{drag, shot};
 use crate::mode::click;
 use crate::select::shift;
 use crate::tags::right;
-use crate::{BAR, Result, after, limit, opened, rows};
+use crate::{BAR, Result, after, document, limit, opened, rows};
 
 /// Returns a table `a`, a limit `b` of it and a limit `c` of that, in a row 200 apart.
 fn file() -> Value {
@@ -113,6 +113,21 @@ fn what_was_copied_in_one_file_is_pasted_into_another() -> Result {
     Ok(())
 }
 
+#[test]
+fn a_card_pasted_into_another_file_is_not_wired_to_the_card_there_of_the_id_it_read() -> Result {
+    let (mut editor, _) = opened(file())?;
+    copy(&mut editor, &[1], "10:00", false)?;
+    // `b` read the table `a`, and what is called `a` in the other file is a limit
+    let other = json!({ "nodes": [limit("a", Value::Null, json!({ "x": 20, "y": 20 }))] });
+    let path = folder("other").with_extension("json");
+    document(other)?.save(&path)?;
+    editor.update(Message::Loaded(Some(path)));
+    editor.update(Message::Command(Command::Paste));
+    assert_eq!(nodes(&editor)[1], json!(["b", null, 40.0, 40.0]));
+    assert_eq!(editor.shown().wires, []);
+    Ok(())
+}
+
 /// Returns a folder of its own, which is not there yet, for the clipboard of the test `name`.
 fn folder(name: &str) -> PathBuf {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("gui-clipboard-{name}"));
@@ -121,7 +136,7 @@ fn folder(name: &str) -> PathBuf {
 }
 
 #[test]
-fn paste_adds_the_cards_that_were_copied_under_free_ids_wired_as_they_were_and_selects_them()
+fn paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_and_selects_them()
 -> Result {
     let (mut editor, _) = opened(file())?;
     assert!(!editor.takes(Command::Copy) && !editor.takes(Command::Paste));
@@ -130,9 +145,7 @@ fn paste_adds_the_cards_that_were_copied_under_free_ids_wired_as_they_were_and_s
     editor.update(Message::Command(Command::Paste));
     // their top left lies a step in from the corner of what the canvas shows
     let pasted = [
-        json!([
-            "limit_1", "a/frame", 40.0, 40.0
-        ]),
+        json!(["limit_1", null, 40.0, 40.0]),
         json!([
             "limit_2",
             "limit_1/frame",
@@ -180,21 +193,16 @@ fn paste_in_the_menu_adds_the_cards_where_the_menu_was_opened() -> Result {
         }
         Ok(())
     })?;
-    assert_eq!(
-        nodes(&editor)[3],
-        json!([
-            "limit_1", "a/frame", 300.0, 420.0
-        ])
-    );
+    assert_eq!(nodes(&editor)[3], json!(["limit_1", null, 300.0, 420.0]));
     Ok(())
 }
 
 #[test]
 fn the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_pasted() -> Result {
     let (mut editor, _) = opened(file())?;
-    copy(&mut editor, &[1], "10:00", false)?;
+    copy(&mut editor, &[0], "10:00", false)?;
     copy(&mut editor, &[2], "11:00", false)?;
-    assert_eq!(entries(&editor), [["c"], ["b"]]);
+    assert_eq!(entries(&editor), [["c"], ["a"]]);
     editor.update(Message::Command(Command::Names));
     after(&mut editor, |window| {
         shot(window, &light(), "gui-clipboard")?;
@@ -202,11 +210,11 @@ fn the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_paste
         Ok(())
     })?;
     editor.update(Message::Command(Command::Paste));
-    // which is the limit of the table, and not the limit of that
-    assert_eq!(nodes(&editor)[3][1], "a/frame");
+    // which is the table, and not the limit that was copied last
+    assert_eq!(nodes(&editor)[3][0], "table_1");
     let clip = |clip| Message::Sidebar(sidebar::Message::Clip(clip));
     editor.update(clip(Clip::Remove(0)));
-    assert_eq!(entries(&editor), [["b"]]);
+    assert_eq!(entries(&editor), [["a"]]);
     assert_eq!(
         editor
             .clipboard()
