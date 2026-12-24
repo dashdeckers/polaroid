@@ -695,6 +695,11 @@ both how it stands and what its table shows.
   group is on the canvas of the group.
   #snip("../polaroid_gui/src/shown.rs", item("wrong"))
   #example("gui/run.rs", "a_run_of_a_file_with_a_fault_collects_what_is_sound_and_writes_nothing_and_the_foot_names_the_node")
+- *A Run with nothing to collect and nothing to write asks nothing, and says so at the foot.* Where a
+  fault holds the writers back, the foot names its node instead, and what the foot says already, as why
+  a save failed, stays. Rows are shown of kept frames alone, so a file that keeps none and writes none
+  has nothing for a Run to do.
+  #example("gui/run.rs", "a_run_with_nothing_to_collect_and_nothing_to_write_asks_nothing_and_says_so_at_the_foot")
 - *While a collect is out the button reads Stop, and then Run again,* so no second Run is
   asked beside the first.
   #example("gui/run.rs", "while_a_collect_is_out_the_button_reads_stop_and_then_run_again")

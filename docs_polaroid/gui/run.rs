@@ -14,7 +14,7 @@ use polaroid_work::{Answer, Ask, Head, Worker};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{is_alike, shot, simulator};
-use crate::mode::says;
+use crate::mode::{click, says};
 use crate::{Result, SOUND, answered, document, laid, limit, opened, rows, told};
 
 /// Returns a table that is kept and laid open, and a limit of it that is kept too, beside it.
@@ -137,7 +137,8 @@ fn a_run_asks_for_every_kept_frame_but_those_of_a_node_stopped_or_reading_one() 
     // what reads a stopped node is left out with it
     let mut above = file();
     above["nodes"][0]["ui"]["stopped"] = json!(true);
-    assert_eq!(frames(above)?, Vec::<String>::new());
+    let (mut editor, _) = opened(above)?;
+    assert_eq!(run(&mut editor)?, []);
     Ok(())
 }
 
@@ -164,6 +165,40 @@ fn a_run_of_a_file_with_a_fault_collects_what_is_sound_and_writes_nothing_and_th
             .is_some()
     );
     assert!(says(&editor, held));
+    Ok(())
+}
+
+#[test]
+fn a_run_with_nothing_to_collect_and_nothing_to_write_asks_nothing_and_says_so_at_the_foot()
+-> Result {
+    let mut fields = file();
+    fields["keep"] = json!([]);
+    // a writer that waits for a wire is no fault, and writes nothing
+    let mut unwired = written(json!(1));
+    unwired["keep"] = json!([]);
+    unwired["nodes"][1]["inputs"] = json!([null]);
+    let nothing = "There is nothing to run: no frame is kept and no node writes, or each is stopped, \
+                   not enabled or waiting for a wire.";
+    for fields in [fields.clone(), unwired] {
+        let (mut editor, _) = opened(fields)?;
+        assert!(!says(&editor, nothing));
+        assert_eq!(run(&mut editor)?, []);
+        assert!(says(&editor, nothing) && says(&editor, "Run"));
+    }
+
+    // Delay says it once, and waits for no second Run of the same file
+    let (mut editor, _) = opened(fields.clone())?;
+    click(&mut editor, "Every 3.0s")?;
+    assert_eq!(editor.update(Message::Waited(0)), []);
+    assert!(says(&editor, nothing));
+    assert_eq!(editor.waits(), None);
+
+    // what could not be written is said nowhere else, so a Run that Delay starts leaves it
+    let (mut editor, _) = opened(fields)?;
+    click(&mut editor, "Every 3.0s")?;
+    editor.update(Message::Saved(Err("the disk is full".to_owned())));
+    assert_eq!(editor.update(Message::Waited(0)), []);
+    assert!(says(&editor, "the disk is full"));
     Ok(())
 }
 

@@ -8,6 +8,7 @@ use std::time::Duration;
 use polaroid_core::{Document, FrameId, NodeId};
 use polaroid_work::{Ask, Want};
 
+use super::message::NOTHING;
 use super::{Editor, LEAST, STEP};
 use crate::catalog::pictures;
 use crate::toolbar::Stage;
@@ -43,7 +44,8 @@ impl Editor {
 
     /// Returns a whole Run of the file, once it is checked and while no collect is out: every
     /// kept frame, every frame ticked inside a group card, and every writer, but those of a node
-    /// that is stopped or reads one that is. A file with a fault has no writer to ask.
+    /// that is stopped or reads one that is. A file with a fault has no writer to ask,
+    /// and where nothing is left to ask it says so and asks nothing.
     pub(super) fn run(&mut self) -> Option<Ask> {
         let check = self
             .told
@@ -72,8 +74,26 @@ impl Editor {
             .iter()
             .flatten()
             .filter(|writer| !stopped.contains(writer));
-        let (frames, writers) = (frames.cloned(), writers.cloned());
-        Some(self.collect(frames.collect(), writers.collect()))
+        let frames: Vec<FrameId> = frames
+            .cloned()
+            .collect();
+        let writers: Vec<NodeId> = writers
+            .cloned()
+            .collect();
+        if frames.is_empty() && writers.is_empty() {
+            // a fault is at the foot already, and what is said there may be said nowhere else
+            if check
+                .writers
+                .is_ok()
+            {
+                self.said
+                    .get_or_insert_with(|| NOTHING.to_owned());
+            }
+            // so that Delay waits for no second Run of the same file
+            self.ran = Some((self.revision, frames));
+            return None;
+        }
+        Some(self.collect(frames, writers))
     }
 
     /// Returns the column of pictures that the block of the node of `frame` draws, if any.
