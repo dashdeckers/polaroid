@@ -107,6 +107,9 @@ must before the first check has come.
 
 - *A check tells how each node stands, what it reads, and which nodes write.*
   #example("work/check.rs", "a_check_tells_how_each_node_stands_what_it_reads_and_which_nodes_write")
+- *A check tells the writers of a Run, or the fault that keeps it from writing,* as the core
+  answers it (@core): a window asks no writer of a file that the command line refuses.
+  #example("work/check.rs", "a_check_tells_the_writers_of_a_run_or_the_fault_that_keeps_it_from_writing")
 - *A check gives the columns and resolved args of the nodes shown, and of no other.* The columns
   an input reads are given by the input's place, since an input and an output may share a name.
   #example("work/check.rs", "a_check_gives_the_columns_and_resolved_args_of_the_nodes_shown_and_of_no_other")

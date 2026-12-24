@@ -1650,7 +1650,7 @@
       "id": "step_9",
       "block": "note",
       "args": {
-        "typst": "== 9 #h(0.4em) Break it\nLay `found` open and change the name of a column, say `spectrum` to `spectrun`. A check follows every change: the ring of `found` turns pale red, and the tile says what is wrong while the cursor rests on it. `Ctrl+Z` mends it.\n\nA file with a fault is never run in part: Run, and `polaroid run`, refuse it whole.",
+        "typst": "== 9 #h(0.4em) Break it\nLay `found` open and change the name of a column, say `spectrum` to `spectrun`. A check follows every change: the ring of `found` turns pale red, and the tile says what is wrong while the cursor rests on it. `Ctrl+Z` mends it.\n\nWhile a file has a fault, no file is written: Run only collects what is sound, and the foot of the window names the faulty node. `polaroid run` refuses the file whole.",
         "width": 480
       },
       "ui": {

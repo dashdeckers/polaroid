@@ -103,6 +103,7 @@ fn an_answer_is_plain_data_and_a_check_crosses_with_each_node_s_state() -> Resul
         block: "limit".to_owned(),
         inputs: vec![None],
         is_enabled: true,
+        writes: false,
         state,
     };
     let check = Check {
@@ -113,7 +114,7 @@ fn an_answer_is_plain_data_and_a_check_crosses_with_each_node_s_state() -> Resul
             ("n2".into(), found(State::Faulty(fault.clone()))),
         ]
         .into(),
-        writers: Vec::new(),
+        writers: Err(fault),
         holes: Default::default(),
         functions: Default::default(),
         shown: Default::default(),

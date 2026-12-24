@@ -1537,7 +1537,8 @@ question to the next.
   #example("core/pipeline/plan.rs", "the_writes_are_the_sound_nodes_that_write_in_order")
 - *A Run has every writer of a sound file, or the first fault of one that is not:* `writers` returns
   the nodes that write, or that fault, whichever of the writers are sound. An incomplete writer is
-  left out.
+  left out. The command line and the window both ask it, so neither writes a file that the other
+  refuses.
   #example("core/pipeline/plan.rs", "a_run_has_every_writer_of_a_sound_file_or_the_first_fault_of_one_that_is_not")
 - *A pipeline given more args of a node reads its block again into a new pipeline, and is left
   as it was.* A caller that asks one node for the same once more in another way, as a window asks

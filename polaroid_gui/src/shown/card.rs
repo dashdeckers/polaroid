@@ -166,11 +166,7 @@ impl Card {
                     .into(),
             )
         };
-        let writes = check.is_some_and(|(check, path)| {
-            check
-                .writers
-                .contains(path)
-        });
+        let writes = found.is_some_and(|found| found.writes);
         // by its path where it has one, so that what the workers told of its nodes is shown
         let opens = is_group.then(|| path.map_or_else(name, Canvas::Inside));
         let inside = opens

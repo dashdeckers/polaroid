@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use polaroid_core::{Document, Fault, FrameId, Stage as Found};
+use polaroid_core::{Document, Fault, FrameId, NodeId, Stage as Found};
 use polaroid_edit::List;
 use polaroid_gui::card::Message as OnCard;
 use polaroid_gui::theme::ring;
@@ -14,6 +14,7 @@ use polaroid_work::{Answer, Ask, Head, Worker};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{is_alike, shot, simulator};
+use crate::mode::says;
 use crate::{Result, SOUND, answered, document, laid, limit, opened, rows, told};
 
 /// Returns a table that is kept and laid open, and a limit of it that is kept too, beside it.
@@ -22,6 +23,22 @@ pub(crate) fn file() -> Value {
     json!({
         "keep": ["sound/frame", "few/frame"],
         "nodes": [rows("sound", open), limit("few", json!("sound/frame"), beside)],
+    })
+}
+
+/// Returns a kept table that is laid open, a node that writes its rows, and a limit of `most` of
+/// them.
+fn written(most: Value) -> Value {
+    let (open, beside) = laid();
+    json!({
+        "keep": ["sound/frame"],
+        "nodes": [
+            rows("sound", open),
+            { "id": "save", "block": "write_csv", "inputs": ["sound/frame"],
+              "args": { "path": "n.csv" }, "ui": { "x": 20, "y": 420 } },
+            { "id": "few", "block": "limit", "inputs": ["sound/frame"],
+              "args": { "n": most }, "ui": beside },
+        ],
     })
 }
 
@@ -121,6 +138,32 @@ fn a_run_asks_for_every_kept_frame_but_those_of_a_node_stopped_or_reading_one() 
     let mut above = file();
     above["nodes"][0]["ui"]["stopped"] = json!(true);
     assert_eq!(frames(above)?, Vec::<String>::new());
+    Ok(())
+}
+
+#[test]
+fn a_run_of_a_file_with_a_fault_collects_what_is_sound_and_writes_nothing_and_the_foot_names_the_node()
+-> Result {
+    let writers = |asks: &[Ask]| match asks {
+        [Ask::Collect { writers, .. }] => Ok(writers.clone()),
+        _ => Err(format!("a Run asked {asks:?}")),
+    };
+    let held = "Run writes nothing while `few` is faulty.";
+    let (mut editor, _) = opened(written(json!(1)))?;
+    assert!(!says(&editor, held));
+    assert_eq!(writers(&run(&mut editor)?)?, [NodeId::from("save")]);
+
+    let (mut editor, mut worker) = opened(written(json!("many")))?;
+    assert!(says(&editor, held));
+    let asks = run(&mut editor)?;
+    assert_eq!(writers(&asks)?, Vec::<NodeId>::new());
+    answered(&mut editor, &mut worker, asks);
+    assert!(
+        table(&editor)?
+            .rows
+            .is_some()
+    );
+    assert!(says(&editor, held));
     Ok(())
 }
 

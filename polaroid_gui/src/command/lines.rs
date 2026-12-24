@@ -44,7 +44,7 @@ impl Command {
                 "Ctrl+Enter",
                 "Manual: a Check follows a change, and no Run. While this reads Check, it asks \
                  for the Check again; once the file is checked it reads Run, which computes the \
-                 frames the file keeps and writes its files.",
+                 frames the file keeps and, while the file has no fault, writes its files.",
             ),
             Command::Stop => (
                 "Stop",

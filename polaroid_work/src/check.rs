@@ -1,6 +1,6 @@
 //! A check as data: the core's pipeline without its plans, small however large the data is.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
 use polaroid_core::names::{self, Names};
@@ -17,8 +17,8 @@ pub struct Check {
     pub file: Vec<Fault>,
     /// Every node by its path, in the order of the pipeline.
     pub nodes: IndexMap<NodeId, Found>,
-    /// The nodes that write, which a whole Run asks for.
-    pub writers: Vec<NodeId>,
+    /// The nodes that a whole Run has write, or the fault for which it writes nothing.
+    pub writers: Result<Vec<NodeId>, Fault>,
     /// The holes of each group as a schema, or why they cannot be told.
     pub holes: IndexMap<Name, Result<Value, Fault>>,
     /// The holes of each named expression, in the order a call gives them.
@@ -36,6 +36,8 @@ pub struct Found {
     pub inputs: Vec<Option<FrameId>>,
     /// False where its `enabled` resolved to false: it hands its first input on.
     pub is_enabled: bool,
+    /// Whether it is sound, enabled and of a block that writes.
+    pub writes: bool,
     pub state: State,
 }
 
@@ -59,12 +61,17 @@ impl Check {
         shown: &[NodeId],
     ) -> Check {
         let document = names.document;
+        let writes: HashSet<NodeId> = pipeline
+            .writes()
+            .map(|writing| writing.frame.node)
+            .collect();
         let found = |id: &NodeId| {
             let node = pipeline.node(id)?;
             let found = Found {
                 block: node.block.clone(),
                 inputs: node.inputs.clone(),
                 is_enabled: node.enabled,
+                writes: writes.contains(id),
                 state: node.state.clone(),
             };
             Some((id.clone(), found))
@@ -93,9 +100,8 @@ impl Check {
                 .filter_map(found)
                 .collect(),
             writers: pipeline
-                .writes()
-                .map(|writing| writing.frame.node)
-                .collect(),
+                .writers()
+                .map_err(Fault::clone),
             holes: document
                 .groups
                 .keys()

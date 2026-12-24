@@ -85,7 +85,27 @@ fn a_check_tells_how_each_node_stands_what_it_reads_and_which_nodes_write() -> R
         ))]
     );
     assert_eq!(check.nodes[&NodeId::from("loose")].inputs, [None]);
-    assert_eq!(check.writers, [NodeId::from("save")]);
+    let writes = check
+        .nodes
+        .iter()
+        .filter(|(_, found)| found.writes)
+        .map(|(id, _)| id.as_str());
+    assert_eq!(Vec::from_iter(writes), ["save"]);
+    Ok(())
+}
+
+#[test]
+fn a_check_tells_the_writers_of_a_run_or_the_fault_that_keeps_it_from_writing() -> Result {
+    let mut file = file();
+    let refused = checked(&mut worker(), file.clone(), &[])?.writers;
+    let node = refused
+        .err()
+        .and_then(|fault| fault.node);
+    assert_eq!(node, Some("bad".into()));
+    // the limit that waits for a wire is no fault
+    file["nodes"][3]["args"] = json!({ "n": 1 });
+    let check = checked(&mut worker(), file, &[])?;
+    assert_eq!(check.writers, Ok(vec!["save".into()]));
     Ok(())
 }
 

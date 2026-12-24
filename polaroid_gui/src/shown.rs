@@ -99,7 +99,7 @@ pub struct Shown {
     pub values: IndexMap<Name, Form>,
     /// The chain of each expression of the file, for its entry likewise.
     pub expressions: IndexMap<Name, Form>,
-    /// Why the writers of the newest Run did not write, or the fault of the file as a whole.
+    /// Why the writers of the newest Run did not write, or the fault for which none does.
     pub foot: Option<String>,
 }
 
@@ -217,7 +217,8 @@ impl Shown {
     }
 }
 
-/// Returns what is wrong with the file as a whole at `revision`, for the foot of the window.
+/// Returns why no file is written at `revision`, for the foot of the window: what stopped the
+/// newest Run, or the node or the fault of the file as a whole that holds every Run back.
 fn wrong(
     told: &Told,
     revision: u64,
@@ -235,8 +236,18 @@ fn wrong(
     let refused = told
         .check
         .as_ref()
-        .and_then(|check| check.file.first());
+        .and_then(|check| {
+            check
+                .writers
+                .as_ref()
+                .err()
+        });
+    // the card of a node says its fault, so the foot only leads to it
+    let holds = |fault: &Fault| match &fault.node {
+        Some(node) => format!("Run writes nothing while `{node}` is faulty."),
+        None => fault.to_string(),
+    };
     unwritten
-        .or(refused)
         .map(Fault::to_string)
+        .or_else(|| refused.map(holds))
 }

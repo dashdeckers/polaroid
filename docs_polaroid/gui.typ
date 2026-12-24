@@ -682,11 +682,19 @@ both how it stands and what its table shows.
 - *The button reads Check until the newest file is checked, and then Run.* A file that is not
   checked is not run, and the check of it is asked already.
   #example("gui/run.rs", "the_button_reads_check_until_the_newest_file_is_checked_and_then_run")
-- *A Run asks for every kept frame, but those of a node stopped or reading one.* The writers
-  the check found are asked with them, less those that are stopped or below a stop. What is
-  stopped is found by the check, which lists every node by its path after the nodes it reads,
-  so a stop inside a group holds under every card of it (@gui-group).
+- *A Run asks for every kept frame, but those of a node stopped or reading one.* Where the
+  file has no fault, the writers the check found are asked with them, less those that are stopped
+  or below a stop. What is stopped is found by the check, which lists every node by its path after
+  the nodes it reads, so a stop inside a group holds under every card of it (@gui-group).
   #example("gui/run.rs", "a_run_asks_for_every_kept_frame_but_those_of_a_node_stopped_or_reading_one")
+- *A Run of a file with a fault collects what is sound and writes nothing, and the foot names the
+  node.* The check brings the writers of a Run or the fault that refuses it, as `polaroid run` asks
+  it (@cli), so no directory holds files of two states of a pipeline. A Run, by the button or by
+  Delay, still collects the kept frames for a look. The foot names the first faulty node by its path
+  for as long as the file has one, and its card says what is wrong with it: that of a node inside a
+  group is on the canvas of the group.
+  #snip("../polaroid_gui/src/shown.rs", item("wrong"))
+  #example("gui/run.rs", "a_run_of_a_file_with_a_fault_collects_what_is_sound_and_writes_nothing_and_the_foot_names_the_node")
 - *While a collect is out the button reads Stop, and then Run again,* so no second Run is
   asked beside the first.
   #example("gui/run.rs", "while_a_collect_is_out_the_button_reads_stop_and_then_run_again")

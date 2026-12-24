@@ -43,7 +43,7 @@ impl Editor {
 
     /// Returns a whole Run of the file, once it is checked and while no collect is out: every
     /// kept frame, every frame ticked inside a group card, and every writer, but those of a node
-    /// that is stopped or reads one that is.
+    /// that is stopped or reads one that is. A file with a fault has no writer to ask.
     pub(super) fn run(&mut self) -> Option<Ask> {
         let check = self
             .told
@@ -70,6 +70,7 @@ impl Editor {
         let writers = check
             .writers
             .iter()
+            .flatten()
             .filter(|writer| !stopped.contains(writer));
         let (frames, writers) = (frames.cloned(), writers.cloned());
         Some(self.collect(frames.collect(), writers.collect()))
