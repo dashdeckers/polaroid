@@ -481,13 +481,22 @@ that the arrows mark.
   gone, and a step into it would end the program.
   #example("iced/field.rs", "a_pick_that_is_typed_in_takes_no_step_back_into_what_was_typed_before_it_was_left")
 
+`apart`, `hold`, `leave`, `pointing` and `reserve` each wrap a widget and change one thing of it,
+which is said below. To all else each is the widget it wraps, with that widget's own tree: what
+the widget holds there is held on when one of them comes or goes around it.
+
+- *A field keeps the focus when what wraps it comes or goes.*
+  #example("iced/wrap.rs", "a_field_keeps_the_focus_when_what_wraps_it_comes_or_goes")
+
 #snip("../polaroid_iced/src/pointing.rs", item("pointing"), item("mouse_interaction"))
 
 A slider of iced shows the hand that grabs and takes no other pointer. On a board that hand
 means a card that is dragged, so `pointing` shows another pointer wherever the widget it
-holds shows one of its own, and is that widget to all else. No test reads a pointer, as the
-simulator tells none: the gallery's test pins that the slider under it still takes its press
-(@gui-gallery).
+holds shows one of its own, and is that widget to all else: the gallery's test pins that the
+slider under it still takes its press (@gui-gallery).
+
+- *A slider told another pointer shows it under the cursor, and none beside it.*
+  #example("iced/pointing.rs", "a_slider_told_another_pointer_shows_it_under_the_cursor_and_none_beside_it")
 
 #snip("../polaroid_iced/src/leave.rs", item("leave"), item("is_focused"), item("is_step"), item("layout"), item("update"))
 

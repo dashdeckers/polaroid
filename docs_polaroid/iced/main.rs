@@ -11,6 +11,7 @@ mod hold;
 mod kit;
 mod menu;
 mod notch;
+mod pointing;
 mod reserve;
 mod scrub;
 mod select;
@@ -21,6 +22,7 @@ mod switch;
 mod table;
 mod theme;
 mod wires;
+mod wrap;
 
 use self::kit::{
     Result,
