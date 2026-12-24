@@ -481,9 +481,15 @@ that the arrows mark.
   gone, and a step into it would end the program.
   #example("iced/field.rs", "a_pick_that_is_typed_in_takes_no_step_back_into_what_was_typed_before_it_was_left")
 
+#snip("../polaroid_iced/src/wrap.rs", item("wrap"), item("Behaviour"))
+
 `apart`, `hold`, `leave`, `pointing` and `reserve` each wrap a widget and change one thing of it,
 which is said below. To all else each is the widget it wraps, with that widget's own tree: what
 the widget holds there is held on when one of them comes or goes around it.
+
+What is written on `wrap` is such a widget: every function of iced's `Widget` is handed on to what
+it wraps, but for what `Behaviour` holds. That goes to a behaviour, which passes it on too until
+it writes it anew.
 
 - *A field keeps the focus when what wraps it comes or goes.*
   #example("iced/wrap.rs", "a_field_keeps_the_focus_when_what_wraps_it_comes_or_goes")
