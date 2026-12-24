@@ -180,3 +180,27 @@ fn the_writes_are_the_sound_nodes_that_write_in_order() -> Result {
     );
     Ok(())
 }
+
+#[test]
+fn a_run_has_every_writer_of_a_sound_file_or_the_first_fault_of_one_that_is_not() -> Result {
+    let save = |id: &str, inputs: Value| {
+        let path = json!({ "path": format!("{id}.csv") });
+        set(node(id, "write_csv", inputs), "args", path)
+    };
+    let one = || save("one", json!(["rows/frame"]));
+    let open = save("open", json!([null]));
+    let sound = checked(json!({ "nodes": [rows("rows"), one(), open] }))?;
+    assert_eq!(sound.writers(), Ok(vec!["one".into()]));
+
+    let odd = node("odd", "filter", json!(["rows/frame"]));
+    let odd = set(odd, "with", json!({ "tax": 1 }));
+    let below = save("below", json!(["odd/frame"]));
+    let faulty = checked(json!({ "nodes": [rows("rows"), one(), below, odd] }))?;
+    let refused = faulty
+        .writers()
+        .err()
+        .and_then(|fault| fault.node.clone());
+    // `one` is sound and is refused with the rest, and the fault is the one that `below` reads
+    assert_eq!(refused, Some("odd".into()));
+    Ok(())
+}

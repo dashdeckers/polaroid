@@ -12,7 +12,7 @@ use polaroid_trust::User;
 use polars::prelude::DataFrame;
 
 use crate::log::Log;
-use crate::opened::{incomplete, loaded, opened, sound};
+use crate::opened::{incomplete, loaded, opened};
 use crate::plugins::said;
 use crate::print::{self, Status};
 
@@ -42,8 +42,16 @@ pub fn run(
         for line in plugins.lines() {
             log.tell(&line);
         }
-        let pipeline = sound(opened(&document, file, registry, &plugins.kernels))?;
-        ran(file, &pipeline, locate, verbose, &mut log)
+        let pipeline = opened(&document, file, registry, &plugins.kernels);
+        let writers = pipeline
+            .writers()
+            .map_err(|_| {
+                for fault in pipeline.faults() {
+                    print::err(&fault.to_string());
+                }
+                Status::Faults
+            })?;
+        ran(file, &pipeline, &writers, locate, verbose, &mut log)
     });
     match ran {
         Ok(()) => Status::Done,
@@ -51,10 +59,11 @@ pub fn run(
     }
 }
 
-/// Runs the writers of `pipeline` as `run` says; the status is that of the first step that fails.
+/// Runs `writers` of `pipeline` as `run` says; the status is that of the first step that fails.
 fn ran(
     file: &Path,
     pipeline: &Pipeline,
+    writers: &[NodeId],
     locate: bool,
     verbose: bool,
     log: &mut Log,
@@ -70,21 +79,12 @@ fn ran(
     for line in unwritten(pipeline) {
         log.tell(&line);
     }
-    let writes: Vec<Writing> = pipeline
-        .writes()
-        .collect();
-    if writes.is_empty() {
+    if writers.is_empty() {
         print::err("the file has no enabled node that writes: there is nothing to run");
         return Err(Status::Failed);
     }
-    let writers: Vec<NodeId> = writes
-        .iter()
-        .map(|writing| {
-            writing
-                .frame
-                .node
-                .clone()
-        })
+    let writes: Vec<Writing> = pipeline
+        .writes()
         .collect();
     let output = Output::named(pipeline)
         .and_then(|directory| Output::open(&directory, file))
@@ -99,7 +99,7 @@ fn ran(
     let (real, directory) = (output.pipeline(), output.directory());
     log.line(&format!("pipeline file `{}`", real.display()));
     log.line(&format!("output directory `{}`", directory.display()));
-    log.line(&format!("writers {}", quoted(&writers)));
+    log.line(&format!("writers {}", quoted(writers)));
     if verbose {
         plans(log, pipeline, &writes);
     }
@@ -126,7 +126,7 @@ fn ran(
     let ran = polaroid_run::run_with(
         pipeline,
         &[],
-        &writers,
+        writers,
         &output,
         Mode::Swap,
         &HashMap::new(),
@@ -157,7 +157,7 @@ fn ran(
         ));
         return Ok(());
     };
-    failed(&fault, pipeline, &writers, locate, log);
+    failed(&fault, pipeline, writers, locate, log);
     Err(Status::Failed)
 }
 

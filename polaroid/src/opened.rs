@@ -25,21 +25,6 @@ pub fn opened(
     check(document, registry, kernels, directory(file))
 }
 
-/// Returns `pipeline` if it has no fault, else prints each fault and returns 1.
-pub fn sound(pipeline: Pipeline) -> Result<Pipeline, Status> {
-    if pipeline
-        .faults()
-        .next()
-        .is_none()
-    {
-        return Ok(pipeline);
-    }
-    for fault in pipeline.faults() {
-        print::err(&fault.to_string());
-    }
-    Err(Status::Faults)
-}
-
 /// Returns the fault of each incomplete node, in order.
 pub fn incomplete(pipeline: &Pipeline) -> Vec<&Fault> {
     pipeline

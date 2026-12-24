@@ -96,6 +96,18 @@ impl Pipeline {
             })
     }
 
+    /// Returns the nodes that a Run has write, or the first fault of the file: a file with a fault
+    /// writes nothing.
+    pub fn writers(&self) -> Result<Vec<NodeId>, &Fault> {
+        match self.faults().next() {
+            Some(fault) => Err(fault),
+            None => Ok(self
+                .writes()
+                .map(|writing| writing.frame.node)
+                .collect()),
+        }
+    }
+
     /// Returns the plans of the frames of the node `id`, or the fault of it or of a node above.
     fn planned(
         &self,
