@@ -45,6 +45,19 @@ pub(crate) trait Behaviour<Message> {
     ) {
         content.update(tree, event, layout, cursor, renderer, shell, viewport);
     }
+
+    /// Returns the pointer `content` shows.
+    fn mouse_interaction(
+        &self,
+        content: &Element<'_, Message>,
+        tree: &Tree,
+        layout: Layout,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+        renderer: &Renderer,
+    ) -> mouse::Interaction {
+        content.mouse_interaction(tree, layout, cursor, viewport, renderer)
+    }
 }
 
 impl<Message, B> widget::Meta for Wrap<'_, Message, B> {}
@@ -123,8 +136,8 @@ impl<Message, B: Behaviour<Message>> Widget<Message, Theme, Renderer> for Wrap<'
         viewport: &Rectangle,
         renderer: &Renderer,
     ) -> mouse::Interaction {
-        self.content
-            .mouse_interaction(tree, layout, cursor, viewport, renderer)
+        self.behaviour
+            .mouse_interaction(&self.content, tree, layout, cursor, viewport, renderer)
     }
 
     fn draw(
