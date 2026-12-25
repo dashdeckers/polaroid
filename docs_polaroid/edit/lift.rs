@@ -1,11 +1,11 @@
 //! Drops of what a slot held, and copies: what the slot it came from is left with.
 
 use polaroid_core::names::Kind;
-use polaroid_edit::Carried;
+use polaroid_edit::{Around, Carried, apply, dropped};
 use serde_json::{Value, json};
 
 use super::drop::{file, let_go, made, name, slot};
-use super::{Result, in_node};
+use super::{Result, document, in_node};
 
 #[test]
 fn a_name_lifted_out_of_a_slot_leaves_it_and_stands_where_it_is_let_go() -> Result {
@@ -23,6 +23,60 @@ fn a_name_lifted_out_of_a_slot_leaves_it_and_stands_where_it_is_let_go() -> Resu
         after["nodes"][1]["args"]["predicates"],
         json!([{ "Column": "n" }])
     );
+    Ok(())
+}
+
+/// Returns the node of a list of `items` after the first of them was let go on the slot that the
+/// second one has inside.
+fn first_into_second(items: Value) -> Result<Value> {
+    let mut file = file();
+    file["nodes"][1]["args"]["predicates"] = items;
+    file["nodes"][1]["with"] = json!({ "h": 1, "k": 2 });
+    let (document, around) = (document(file)?, Around::default());
+    let first = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
+    let inside = slot(
+        in_node(1, "/args/predicates/1/Alias/0"),
+        Kind::Expression,
+        None,
+    );
+    let edit = dropped(&document, &around, &first, &inside, false).ok_or("it goes back")?;
+    let after = serde_json::to_value(apply(&document, &around, &edit)?.document)?;
+    Ok(after["nodes"][1].clone())
+}
+
+/// Returns what leaves its slot when it is carried: a name, and a hole.
+fn leaving() -> [Value; 2] {
+    [
+        json!({ "$expr": "is_long" }),
+        json!({ "$arg": "h" }),
+    ]
+}
+
+#[test]
+fn what_leaves_a_list_for_a_slot_of_another_item_lands_in_that_item() -> Result {
+    let last = json!({ "Alias": [{ "$arg": "k" }, "last"] });
+    for first in leaving() {
+        let second = json!({ "Alias": [{ "$expr": "rate" }, "second"] });
+        let after = first_into_second(json!([first, second, last]))?;
+        assert_eq!(
+            after["args"]["predicates"],
+            json!([{ "Alias": [first, "second"] }, last])
+        );
+        assert_eq!(after["with"], json!({ "h": 1, "k": 2 }));
+    }
+    Ok(())
+}
+
+#[test]
+fn what_leaves_a_list_for_a_slot_of_its_last_item_lands_there_too() -> Result {
+    for first in leaving() {
+        let last = json!({ "Alias": [{ "$expr": "rate" }, "last"] });
+        let after = first_into_second(json!([first, last]))?;
+        assert_eq!(
+            after["args"]["predicates"],
+            json!([{ "Alias": [first, "last"] }])
+        );
+    }
     Ok(())
 }
 

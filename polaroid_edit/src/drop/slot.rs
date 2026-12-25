@@ -31,6 +31,7 @@ pub fn slotted(
         Root::File => List::File,
     };
     let stands = held(document, around, &slot.place).filter(|stands| !stands.is_null());
+    let mut emptied = None;
     let (kind, put) = match carried {
         Carried::Name(name) => {
             let (kind, body) = named(document, name)?;
@@ -83,7 +84,7 @@ pub fn slotted(
                     copied(kind, body, slot.takes)?
                 }
                 (Some(_), false) => {
-                    kept.put(from, None);
+                    emptied = Some(from);
                     content.clone()
                 }
                 (None, true) => copied(*kind, content, slot.takes)?,
@@ -123,6 +124,10 @@ pub fn slotted(
         _ => {}
     }
     kept.put(&slot.place, Some(put));
+    // a list closes up over what leaves it, so the slot is filled first
+    if let Some(from) = emptied {
+        kept.put(from, None);
+    }
     Some(kept.whole())
 }
 
