@@ -51,6 +51,14 @@ pub fn slotted(
         Carried::Held(from, kind) => {
             let content = held(document, around, from)?;
             let holds = Holds::of(content);
+            // what a call takes lies four keys deep at least, and is read by its place: that stays
+            let is_taken = *kind == Kind::Expression
+                && from
+                    .at
+                    .keys()
+                    .count()
+                    > 3;
+            let left = is_taken.then_some(Value::Null);
             // a name is of the kind it names, whatever slot holds it
             let kind = &match &holds {
                 Holds::Name(named) => named.kind,
@@ -90,7 +98,7 @@ pub fn slotted(
                 }
                 // a name moves, and a hole moves within what has it
                 (Holds::Name(_), false, _) | (Holds::Hole, false, true) => {
-                    emptied = Some(from);
+                    emptied = Some((from, left));
                     content.clone()
                 }
                 (Holds::Typed, true, _) => copied(*kind, content, slot.takes)?,
@@ -128,8 +136,8 @@ pub fn slotted(
     }
     kept.put(&slot.place, Some(put));
     // a list closes up over what leaves it, so the slot is filled first
-    if let Some(from) = emptied {
-        kept.put(from, None);
+    if let Some((from, left)) = emptied {
+        kept.put(from, left);
     }
     Some(kept.whole())
 }

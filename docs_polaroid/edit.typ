@@ -335,6 +335,11 @@ node or its function leaves every `with` that gave it (see "What an edit takes a
   and the list closes up over what left it then, so the items after it keep what they hold.
   #example("edit/lift.rs", "what_leaves_a_list_for_a_slot_of_another_item_lands_in_that_item")
   #example("edit/lift.rs", "what_leaves_a_list_for_a_slot_of_its_last_item_lands_there_too")
+- *What leaves a call leaves its place there empty,* as a new call has it: a call reads what it
+  takes by its place, so the arguments after it keep theirs. The check outlines the empty one
+  until it is filled, or taken out where a call takes any number. An item leaves the list of a
+  field, and what a socket holds leaves the socket.
+  #example("edit/lift.rs", "what_leaves_a_call_leaves_its_place_there_empty")
 - *What was typed and is carried to a slot becomes an entry with no name that both name.*
   #example("edit/lift.rs", "what_was_typed_and_is_carried_to_a_slot_becomes_an_entry_with_no_name_that_both_name")
 - *Nothing is let go where it came from, nor inside or around it.*

@@ -178,7 +178,7 @@ fn what_was_typed_around_a_hole_is_moved_within_its_card_and_within_its_function
     )?;
     assert_eq!(
         function["expressions"]["rate"],
-        json!({ "BinaryExpr": { "op": "Plus", "right": { "Column": { "$arg": "by" } } } })
+        json!({ "BinaryExpr": { "left": null, "op": "Plus", "right": { "Column": { "$arg": "by" } } } })
     );
     assert_eq!(function["nodes"], holed()["nodes"]);
     Ok(())

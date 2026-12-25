@@ -82,6 +82,35 @@ fn what_leaves_a_list_for_a_slot_of_its_last_item_lands_there_too() -> Result {
 }
 
 #[test]
+fn what_leaves_a_call_leaves_its_place_there_empty() -> Result {
+    let (column, name) = (json!({ "Column": "n" }), json!({ "$expr": "is_long" }));
+    let clip = |least: &Value| {
+        let bounds = json!({ "Clip": { "has_min": true, "has_max": true } });
+        json!({ "Function": { "input": [column, least, { "$expr": "rate" }], "function": bounds } })
+    };
+    let named = |inner: &Value| json!({ "Alias": [inner, "m"] });
+    let sum =
+        |right: &Value| json!({ "BinaryExpr": { "left": column, "op": "Plus", "right": right } });
+    for (at, before, left) in [
+        ("Function/input/1", clip(&name), clip(&Value::Null)),
+        ("Alias/0", named(&name), named(&Value::Null)),
+        ("BinaryExpr/right", sum(&name), sum(&Value::Null)),
+    ] {
+        let mut file = file();
+        file["nodes"][1]["args"]["predicates"] = json!([before]);
+        let (document, around) = (document(file)?, Around::default());
+        let place = in_node(1, &format!("/args/predicates/0/{at}"));
+        let lifted = Carried::Held(place, Kind::Expression);
+        let other = slot(in_node(0, "/args/m"), Kind::Expression, None);
+        let edit = dropped(&document, &around, &lifted, &other, false).ok_or("it goes back")?;
+        let after = serde_json::to_value(apply(&document, &around, &edit)?.document)?;
+        assert_eq!(after["nodes"][0]["args"]["m"], name);
+        assert_eq!(after["nodes"][1]["args"]["predicates"], json!([left]));
+    }
+    Ok(())
+}
+
+#[test]
 fn what_was_typed_and_is_carried_to_a_slot_becomes_an_entry_with_no_name_that_both_name() -> Result
 {
     let lifted = Carried::Held(in_node(0, "/args/n"), Kind::Value);
