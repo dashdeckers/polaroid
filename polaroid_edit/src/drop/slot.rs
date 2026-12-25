@@ -5,6 +5,7 @@ use polaroid_core::{Document, Pointer};
 use serde_json::{Value, json};
 
 use super::entry::{held, kept_as, named, owned, part};
+use super::holds::Holds;
 use super::hole::back;
 use super::kept::Kept;
 use super::{Carried, Slot, refer, written};
@@ -30,7 +31,7 @@ pub fn slotted(
         Root::Node(spot) => spot.list.clone(),
         Root::File => List::File,
     };
-    let stands = held(document, around, &slot.place).filter(|stands| !stands.is_null());
+    let stands = held(document, around, &slot.place);
     let mut emptied = None;
     let (kind, put) = match carried {
         Carried::Name(name) => {
@@ -49,9 +50,10 @@ pub fn slotted(
         }
         Carried::Held(from, kind) => {
             let content = held(document, around, from)?;
+            let holds = Holds::of(content);
             // a name is of the kind it names, whatever slot holds it
-            let kind = &match names::name(content).map(|named| named.kind) {
-                Some(named @ (Kind::Expression | Kind::Value)) => named,
+            let kind = &match &holds {
+                Holds::Name(named) => named.kind,
                 _ => kept_as(*kind, content),
             };
             let (one, other) = (
@@ -62,19 +64,22 @@ pub fn slotted(
             );
             let is_near =
                 from.root == slot.place.root && (lies_in(one, other) || lies_in(other, one));
-            // a hole is given by its own node alone, so it is not copied and does not leave it
-            let is_hole = names::name(content)
-                .is_some_and(|named| !matches!(named.kind, Kind::Expression | Kind::Value));
-            let is_kept = is_hole && (is_copy || from.root != slot.place.root);
-            if is_near || is_kept || content.is_null() {
+            if is_near || matches!(holds, Holds::Nothing) {
                 return None;
             }
             // an item let go on another of its list is put in order, and names nothing
             if !is_copy && let Some(moved) = moved(document, around, from, &slot.place) {
                 return Some(moved);
             }
-            let put = match (names::name(content), is_copy) {
-                (Some(reference), true) => {
+            // a hole keeps to the args of its card, to what the card gives, or to its entry
+            let is_home = from.root == slot.place.root
+                && from.entry() == slot.place.entry()
+                && lies_in(one, "/with") == lies_in(other, "/with");
+            // a name stands in any slot, and a value typed around a hole is no expression
+            let is_raw = (*kind, slot.takes) == (Kind::Value, Kind::Expression)
+                && names::name(content).is_none();
+            let put = match (holds, is_copy, is_home && !is_raw) {
+                (Holds::Name(reference), true, _) => {
                     let (kind, body) = named(
                         document,
                         &reference
@@ -83,18 +88,21 @@ pub fn slotted(
                     )?;
                     copied(kind, body, slot.takes)?
                 }
-                (Some(_), false) => {
+                // a name moves, and a hole moves within what has it
+                (Holds::Name(_), false, _) | (Holds::Hole, false, true) => {
                     emptied = Some(from);
                     content.clone()
                 }
-                (None, true) => copied(*kind, content, slot.takes)?,
+                (Holds::Typed, true, _) => copied(*kind, content, slot.takes)?,
                 // what was typed becomes an entry without a name, which both slots name
-                (None, false) => part(from).unwrap_or_else(|| {
+                (Holds::Typed, false, _) => part(from).unwrap_or_else(|| {
                     let name = kept.keep(*kind, content.clone());
                     let named = refer(*kind, &name);
                     kept.put(from, Some(named.clone()));
                     named
                 }),
+                // what holds a hole is not copied, and does not leave what has the hole
+                (Holds::Nothing | Holds::Hole, ..) => return None,
             };
             (*kind, put)
         }
@@ -107,21 +115,16 @@ pub fn slotted(
     if is_own || (kind == Kind::Expression && slot.takes == Kind::Value) {
         return None;
     }
-    match stands {
+    match stands.map(|stands| (Holds::of(stands), stands)) {
         // a hole is not pushed out, so what holds one takes nothing
-        Some(stands)
-            if holes_in(stands)
-                .next()
-                .is_some() =>
-        {
-            return None;
-        }
-        // a name is replaced, and what was typed comes out beside its card as a chip
-        Some(stands) if names::name(stands).is_none() => {
+        Some((Holds::Hole, _)) => return None,
+        // what was typed comes out beside its card as a chip
+        Some((Holds::Typed, stands)) => {
             let name = kept.keep(kept_as(slot.takes, stands), stands.clone());
             kept.lay(&list, &name, Some(slot.beside?));
         }
-        _ => {}
+        // a name is replaced, and an empty slot is filled
+        Some((Holds::Nothing | Holds::Name(_), _)) | None => {}
     }
     kept.put(&slot.place, Some(put));
     // a list closes up over what leaves it, so the slot is filled first

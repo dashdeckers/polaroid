@@ -44,11 +44,12 @@ fn first_into_second(items: Value) -> Result<Value> {
     Ok(after["nodes"][1].clone())
 }
 
-/// Returns what leaves its slot when it is carried: a name, and a hole.
-fn leaving() -> [Value; 2] {
+/// Returns what leaves its slot when it is carried: a name, a hole, and what was typed around one.
+fn leaving() -> [Value; 3] {
     [
         json!({ "$expr": "is_long" }),
         json!({ "$arg": "h" }),
+        json!({ "Column": { "$arg": "h" } }),
     ]
 }
 

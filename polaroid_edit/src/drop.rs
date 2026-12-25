@@ -1,15 +1,17 @@
 //! A drop: what the cursor carries, let go somewhere, as the one edit that makes.
 
 mod entry;
+mod holds;
 mod hole;
 mod kept;
 mod slot;
 
 use polaroid_core::Name;
-use polaroid_core::names::{self, Kind, reference};
+use polaroid_core::names::{Kind, reference};
 use serde_json::{Value, json};
 
 use self::entry::{held, kept_as, laid, listed, named, owned, part};
+use self::holds::Holds;
 use self::hole::{banded, hollowed};
 use self::kept::Kept;
 use self::slot::slotted;
@@ -99,21 +101,19 @@ fn lifted(
     is_copy: bool,
 ) -> Option<Edit> {
     let content = held(document, around, from)?;
-    if let Some(reference) = names::name(content) {
+    match Holds::of(content) {
         // a name lifted out of a slot is laid as a chip or listed, and the slot keeps it
-        let is_entry = matches!(reference.kind, Kind::Expression | Kind::Value);
-        let name = reference
-            .name
-            .into();
-        return match at {
-            Some((list, at)) => laid(list, &name, Some(at)),
-            None => owned(document, &name),
+        Holds::Name(named) => {
+            let name = named.name.into();
+            return match at {
+                Some((list, at)) => laid(list, &name, Some(at)),
+                None => owned(document, &name),
+            };
         }
-        .filter(|_| is_entry);
-    }
-    // a part of a value goes back, as it is named where it lies
-    if content.is_null() || part(from).is_some() {
-        return None;
+        // a part of a value is named where it lies, so only what else was typed is kept
+        Holds::Typed if part(from).is_none() => {}
+        // an entry made of what holds a hole would take the hole from what has it
+        Holds::Nothing | Holds::Hole | Holds::Typed => return None,
     }
     let kind = kept_as(kind, content);
     let mut kept = Kept::new(document, around);

@@ -1,11 +1,11 @@
 //! Holes that a drop makes on the rail of a card and puts back, and parts of a value.
 
 use polaroid_core::names::Kind;
-use polaroid_edit::{Carried, List, Onto, Spot};
-use serde_json::json;
+use polaroid_edit::{Around, Carried, List, Onto, Place, Spot, apply, dropped};
+use serde_json::{Value, json};
 
-use super::drop::{let_go, made, slot};
-use super::{Result, in_file, in_node};
+use super::drop::{file, let_go, made, slot};
+use super::{Result, document, in_file, in_node};
 
 /// Returns the rail of the card of the node that stands at `at` in the file.
 fn rail(at: usize) -> Onto {
@@ -59,7 +59,7 @@ fn what_a_socket_holds_let_go_where_its_hole_stands_is_put_back_and_the_hole_is_
 }
 
 #[test]
-fn a_hole_is_moved_within_its_node_alone_and_is_not_copied() -> Result {
+fn what_holds_a_hole_is_moved_within_what_has_it_alone_and_is_not_copied() -> Result {
     let hole = Carried::Held(in_node(2, "/args/n"), Kind::Value);
     let other = |node| slot(in_node(node, "/args/m"), Kind::Value, None);
     let after = made(&hole, &other(2), false)?;
@@ -67,6 +67,136 @@ fn a_hole_is_moved_within_its_node_alone_and_is_not_copied() -> Result {
     assert_eq!(after["nodes"][2]["with"], json!({ "n": 3 }));
     assert_eq!(let_go(&hole, &other(0), false)?, None);
     assert_eq!(let_go(&hole, &other(2), true)?, None);
+    // what its node gives a hole is no part of its args
+    let socket = slot(in_node(2, "/with/n"), Kind::Hole, Some((300, 0)));
+    assert_eq!(let_go(&hole, &socket, false)?, None);
+
+    // the hole of a function is moved within its body, and into no other entry
+    let hole = Carried::Held(in_file("/expressions/rate/Column"), Kind::Value);
+    let inside = |entry: &str| {
+        let at = format!("/expressions/{entry}/other");
+        slot(in_file(&at), Kind::Value, None)
+    };
+    let after = made(&hole, &inside("rate"), false)?;
+    assert_eq!(
+        after["expressions"]["rate"],
+        json!({ "other": { "$arg": "by" } })
+    );
+    assert_eq!(let_go(&hole, &inside("is_long"), false)?, None);
+
+    // a hole that the group of the card gives is held to its side of the card as well
+    let mut grouped = file();
+    grouped["nodes"][2]["args"]["n"] = json!({ "$arg": "g" });
+    grouped["nodes"][2]["with"] = json!({ "k": { "$arg": "g" } });
+    let (grouped, around) = (document(grouped)?, Around::default());
+    let given = Carried::Held(in_node(2, "/with/k"), Kind::Hole);
+    let empty = slot(in_node(2, "/args/m"), Kind::Expression, None);
+    assert_eq!(dropped(&grouped, &around, &given, &empty, false), None);
+    let read = Carried::Held(in_node(2, "/args/n"), Kind::Value);
+    let empty = slot(in_node(2, "/with/j"), Kind::Hole, None);
+    assert_eq!(dropped(&grouped, &around, &read, &empty, false), None);
+
+    // a name that hands a hole on is moved as the hole is, and its chip is not laid
+    let mut handed = file();
+    handed["nodes"][2]["args"]["n"] = json!({ "$expr": "rate", "with": { "by": { "$arg": "n" } } });
+    let (document, around) = (document(handed)?, Around::default());
+    let call = Carried::Held(in_node(2, "/args/n"), Kind::Expression);
+    let to = |node| slot(in_node(node, "/args/m"), Kind::Expression, None);
+    let canvas = Onto::Canvas(List::File, (1, 2));
+    assert!(dropped(&document, &around, &call, &to(2), false).is_some());
+    assert_eq!(dropped(&document, &around, &call, &to(0), false), None);
+    assert_eq!(dropped(&document, &around, &call, &canvas, false), None);
+    Ok(())
+}
+
+/// Returns the file with an item typed around a hole of its node, and an expression typed around
+/// a hole that a call of it gives.
+fn holed() -> Value {
+    let mut holed = file();
+    holed["nodes"][0]["args"]["m"] = json!({ "$expr": "rate", "with": { "by": "n" } });
+    holed["nodes"][1]["args"]["predicates"][1] = json!({ "Column": { "$arg": "least" } });
+    holed["nodes"][1]["with"] = json!({ "least": "n" });
+    holed["expressions"]["rate"] =
+        json!({ "BinaryExpr": { "left": { "Column": { "$arg": "by" } }, "op": "Plus" } });
+    holed
+}
+
+#[test]
+fn what_was_typed_around_a_hole_makes_no_entry_of_its_own() -> Result {
+    let (document, around) = (document(holed())?, Around::default());
+    let item = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
+    let piece = Carried::Held(
+        in_file("/expressions/rate/BinaryExpr/left"),
+        Kind::Expression,
+    );
+    let empty = slot(in_node(2, "/args/m"), Kind::Expression, None);
+    for onto in [
+        Onto::Canvas(List::File, (1, 2)),
+        Onto::Sidebar,
+        empty,
+    ] {
+        for is_copy in [false, true] {
+            assert_eq!(dropped(&document, &around, &item, &onto, is_copy), None);
+            assert_eq!(dropped(&document, &around, &piece, &onto, is_copy), None);
+        }
+    }
+    // among the items of its list it moves as any item, and its node gives the hole as before
+    let first = slot(in_node(1, "/args/predicates/0"), Kind::Expression, None);
+    let moved = dropped(&document, &around, &item, &first, false).ok_or("it goes back")?;
+    let after = serde_json::to_value(apply(&document, &around, &moved)?.document)?;
+    assert_eq!(
+        after["nodes"][1]["args"]["predicates"],
+        json!([{ "Column": { "$arg": "least" } }, { "$expr": "is_long" }])
+    );
+    assert_eq!(after["nodes"][1]["with"], json!({ "least": "n" }));
+    Ok(())
+}
+
+#[test]
+fn what_was_typed_around_a_hole_is_moved_within_its_card_and_within_its_function() -> Result {
+    let (document, around) = (document(holed())?, Around::default());
+    let after = |from: Place, to: Place| -> Result<Value> {
+        let carried = Carried::Held(from, Kind::Expression);
+        let onto = slot(to, Kind::Expression, None);
+        let edit = dropped(&document, &around, &carried, &onto, false).ok_or("it goes back")?;
+        Ok(serde_json::to_value(
+            apply(&document, &around, &edit)?.document,
+        )?)
+    };
+    let card = after(in_node(1, "/args/predicates/1"), in_node(1, "/args/m"))?;
+    assert_eq!(
+        card["nodes"][1]["args"],
+        json!({ "predicates": [{ "$expr": "is_long" }], "m": { "Column": { "$arg": "least" } } })
+    );
+    assert_eq!(card["nodes"][1]["with"], json!({ "least": "n" }));
+    assert_eq!(card["expressions"], holed()["expressions"]);
+    // every call of the function gives the hole as before
+    let body = "/expressions/rate/BinaryExpr";
+    let function = after(
+        in_file(&format!("{body}/left")),
+        in_file(&format!("{body}/right")),
+    )?;
+    assert_eq!(
+        function["expressions"]["rate"],
+        json!({ "BinaryExpr": { "op": "Plus", "right": { "Column": { "$arg": "by" } } } })
+    );
+    assert_eq!(function["nodes"], holed()["nodes"]);
+    Ok(())
+}
+
+#[test]
+fn a_value_typed_around_a_hole_goes_back_where_an_expression_is_taken() -> Result {
+    let mut listed = file();
+    listed["nodes"][2]["args"]["bounds"] = json!([1, { "$arg": "n" }]);
+    let (document, around) = (document(listed)?, Around::default());
+    let bounds = Carried::Held(in_node(2, "/args/bounds"), Kind::Value);
+    let onto = |takes| slot(in_node(2, "/args/m"), takes, None);
+    let expression = onto(Kind::Expression);
+    assert_eq!(
+        dropped(&document, &around, &bounds, &expression, false),
+        None
+    );
+    assert!(dropped(&document, &around, &bounds, &onto(Kind::Value), false).is_some());
     Ok(())
 }
 

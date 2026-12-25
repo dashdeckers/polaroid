@@ -1129,7 +1129,8 @@ the window losing the focus, have it go back.
 - *What a field holds, let go on the sidebar, is an entry of the file that the field names.*
   That is how an expression written in a card is given a name: it is kept under a free name,
   which the sidebar lists and renames as any entry, and the field holds its pill. With Alt
-  the field stays as it was. A name goes back, as it is listed there already (@edit).
+  the field stays as it was. A name goes back, as it is listed there already (@edit), and so
+  does what holds a hole (@edit-drop).
   #example("gui/carry.rs", "what_a_field_holds_let_go_on_the_sidebar_is_an_entry_of_the_file_that_the_field_names")
 - *An entry carried by its grip onto the canvas lies there as a chip.* Let go on another line
   of its list, it takes that place as before (@gui-entry).
@@ -1154,6 +1155,8 @@ would take it, which changes nothing.
   #example("gui/carry.rs", "while_something_is_carried_it_is_pictured_and_escape_sends_it_back_unchanged")
 - *A pill let go on a number changes nothing, and let go on the canvas it lays its chip and
   stays:* an expression is no value, so the number takes none, and the field keeps the name.
+  The pill of a call that hands a hole on lays no chip, as it is moved as a hole is
+  (@edit-drop).
   #example("gui/token.rs", "a_pill_let_go_on_a_number_changes_nothing_and_on_the_canvas_lays_its_chip_and_stays")
 - *A name in a field is a pill of the name, and the cross of its line takes it out.*
   #example("gui/token.rs", "a_name_in_a_field_is_a_pill_of_the_name_and_the_cross_of_its_line_takes_it_out")

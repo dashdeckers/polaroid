@@ -1,7 +1,7 @@
 //! Drops: what is carried and where it is let go, as the one edit that makes, or none.
 
 use polaroid_core::names::Kind;
-use polaroid_edit::{Around, Carried, List, Onto, Place, Slot, apply, dropped};
+use polaroid_edit::{Around, Carried, List, Onto, Place, Slot, Spot, apply, dropped};
 use serde_json::{Value, json};
 
 use super::{Result, document, in_file, in_node};
@@ -159,6 +159,52 @@ fn a_value_under_a_literal_is_the_name_it_is_to_every_drop() -> Result {
     assert_eq!(after["ui"]["chips"]["far"], json!({ "x": 5, "y": 6 }));
     assert_eq!(after["nodes"][3], file()["nodes"][3]);
     assert_eq!(after["values"], file()["values"]);
+    Ok(())
+}
+
+#[test]
+fn a_call_of_a_kernel_is_what_was_typed_to_every_drop() -> Result {
+    let call = json!({ "$kernel": "kit.scale", "inputs": [{ "Column": "n" }] });
+    let named = json!({ "$expr": "expression" });
+    let mut called = file();
+    called["nodes"][1]["args"]["predicates"][1] = call.clone();
+    let (document, around) = (document(called)?, Around::default());
+    let after = |carried: &Carried, onto: &Onto, is_copy: bool| -> Result<Value> {
+        let edit = dropped(&document, &around, carried, onto, is_copy).ok_or("it goes back")?;
+        let after = apply(&document, &around, &edit)?.document;
+        Ok(serde_json::to_value(after)?)
+    };
+    let held = in_node(1, "/args/predicates/1");
+    let lifted = Carried::Held(held.clone(), Kind::Expression);
+    // let go on the canvas it is a chip without a name, which its slot names
+    let laid = after(&lifted, &Onto::Canvas(List::File, (1, 2)), false)?;
+    assert_eq!(laid["expressions"]["expression"], call);
+    assert_eq!(laid["nodes"][1]["args"]["predicates"][1], named);
+    // carried to a slot it is an entry that both slots name, and a copy is the call once more
+    let other = slot(in_node(0, "/args/m"), Kind::Expression, None);
+    let both = after(&lifted, &other, false)?;
+    assert_eq!(both["expressions"]["expression"], call);
+    assert_eq!(both["nodes"][0]["args"]["m"], named);
+    assert_eq!(both["nodes"][1]["args"]["predicates"][1], named);
+    let copy = after(&lifted, &other, true)?;
+    assert_eq!(copy["nodes"][0]["args"]["m"], call);
+    assert_eq!(copy["expressions"], file()["expressions"]);
+    // on the rail its hole is named after the field, and not after the kernel
+    let rail = Onto::Rail(Spot {
+        list: List::File,
+        at: 1,
+    });
+    let given = after(&lifted, &rail, false)?;
+    assert_eq!(given["nodes"][1]["with"], json!({ "predicates": call }));
+    // a name let go on it pushes it out beside its card, and goes back where there is no room
+    let beside = |at| slot(held.clone(), Kind::Expression, at);
+    let pushed = after(&name("is_long"), &beside(Some((300, 0))), false)?;
+    assert_eq!(pushed["expressions"]["expression"], call);
+    assert_eq!(
+        pushed["ui"]["chips"]["expression"],
+        json!({ "x": 300, "y": 0 })
+    );
+    assert!(after(&name("is_long"), &beside(None), false).is_err());
     Ok(())
 }
 

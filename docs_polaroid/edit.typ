@@ -294,6 +294,13 @@ the one edit the drop makes, or none where the drop goes back and nothing change
 nothing itself, so a window asks it for every slot in view to know which of them take what
 is carried, and makes the edit of the one the cursor is on.
 
+#snip("../polaroid_edit/src/drop/holds.rs", item("Holds"), item("of"))
+
+A drop asks each side once what it holds, the slot that is carried from and the slot that is
+let go on: nothing, a name, what was typed, or what holds a hole. In the rules below a name and
+what was typed hold no hole. What holds one has a rule of its own, since a hole that leaves its
+node or its function leaves every `with` that gave it (see "What an edit takes along" above).
+
 #snip("../polaroid_edit/src/drop/slot.rs", item("slotted"), item("moved"), item("lies_in"), item("copied"))
 
 - *A name let go on an empty slot is put there as a reference, and nothing comes out.*
@@ -315,6 +322,11 @@ is carried, and makes the edit of the one the cursor is on.
   taken it stands bare, a name let go on it takes its place, and let go on the canvas it is
   the chip of its value.
   #example("edit/drop.rs", "a_value_under_a_literal_is_the_name_it_is_to_every_drop")
+- *A call of a kernel is what was typed, to every drop:* it names no entry of the file, so let
+  go on the canvas it is a chip without a name its slot names, its hole on the rail is named
+  after the field, and a name let go on it pushes it out beside its card, or goes back where
+  there is no room.
+  #example("edit/drop.rs", "a_call_of_a_kernel_is_what_was_typed_to_every_drop")
 - *An entry does not name itself.*
   #example("edit/drop.rs", "an_entry_does_not_name_itself")
 - *A name lifted out of a slot leaves it, and stands where it is let go.*
@@ -353,8 +365,18 @@ it back by carrying what the rail gives to where the hole stands.
   #example("edit/hole.rs", "a_hole_is_named_after_what_its_field_named_or_after_the_field")
 - *What a socket holds, let go where its hole stands, is put back, and the hole is gone.*
   #example("edit/hole.rs", "what_a_socket_holds_let_go_where_its_hole_stands_is_put_back_and_the_hole_is_gone")
-- *A hole is moved within its node alone, and is not copied.*
-  #example("edit/hole.rs", "a_hole_is_moved_within_its_node_alone_and_is_not_copied")
+- *What holds a hole is moved within what has it alone, and is not copied:* a hole, a name that
+  hands one on, and what was typed around one. It is moved within the args of its node or
+  within the body of its function, into no other node and no other entry, and not between the
+  args of its node and what the node gives. A hole that the group of the card has is held to
+  the card as well.
+  #example("edit/hole.rs", "what_holds_a_hole_is_moved_within_what_has_it_alone_and_is_not_copied")
+  #example("edit/hole.rs", "what_was_typed_around_a_hole_is_moved_within_its_card_and_within_its_function")
+  Let go on the canvas or on the sidebar it goes back, with Alt held too: an entry made of it
+  would take the hole along, and every `with` that gave the hole would go. A list or an object
+  typed around a hole goes back where an expression is taken.
+  #example("edit/hole.rs", "what_was_typed_around_a_hole_makes_no_entry_of_its_own")
+  #example("edit/hole.rs", "a_value_typed_around_a_hole_goes_back_where_an_expression_is_taken")
 - *A piece of a body, let go on its band, becomes a hole that every use is given:* the
   expression is a function from then on, and each place that names it gives the hole the
   piece, so nothing reads differently. The band of another expression takes it not.

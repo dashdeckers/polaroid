@@ -3,12 +3,13 @@
 
 use std::iter;
 
-use polaroid_core::names::{self, Kind, holes_in, reference};
+use polaroid_core::names::{Kind, holes_in, reference};
 use polaroid_core::{Document, Name, Pointer};
 use serde_json::{Value, json};
 
 use super::Slot;
 use super::entry::held;
+use super::holds::Holds;
 use crate::edit::{Around, Edit};
 use crate::free::numbered;
 use crate::place::{Place, Root, Spot};
@@ -22,18 +23,17 @@ fn hole(
     under: &[String],
     is_taken: impl Fn(&str) -> bool,
 ) -> Option<String> {
-    let is_whole = !content.is_null()
-        && holes_in(content)
-            .next()
-            .is_none();
     let field = under
         .iter()
         .rfind(|key| {
             key.parse::<usize>()
                 .is_err()
-        })
-        .filter(|_| is_whole)?;
-    let stem = names::name(content).map_or(field.as_str(), |named| named.name);
+        })?;
+    let stem = match Holds::of(content) {
+        Holds::Name(named) => named.name,
+        Holds::Typed => field.as_str(),
+        Holds::Nothing | Holds::Hole => return None,
+    };
     Some(match is_taken(stem) {
         true => numbered(stem, 2, is_taken),
         false => stem.to_owned(),
