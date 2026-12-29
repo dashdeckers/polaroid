@@ -278,6 +278,35 @@ fn an_edit_that_is_refused_is_said_at_the_foot_and_leaves_the_file_as_it_was() -
 }
 
 #[test]
+fn the_foot_says_each_kind_of_thing_on_a_line_of_its_own_and_none_hides_another() -> Result {
+    let twice = json!({ "nodes": [rows("a", json!({})), rows("a", json!({ "x": 400 }))] });
+    let (mut editor, _) = opened(twice)?;
+    editor.update(Message::Saved(Err("the disk is full".to_owned())));
+    editor.update(Message::Told(Err("the worker has ended".to_owned())));
+    let foot = editor
+        .shown()
+        .foot
+        .as_deref()
+        .ok_or("the file has a fault")?;
+    let mut simulator = simulator(editor.view());
+    let mut tops = Vec::new();
+    for line in [
+        "the disk is full",
+        "the worker has ended",
+        foot,
+    ] {
+        tops.push(
+            simulator
+                .find(line)?
+                .bounds()
+                .y,
+        );
+    }
+    assert!(tops.is_sorted_by(|over, under| over < under));
+    Ok(())
+}
+
+#[test]
 fn what_is_wrong_with_a_node_is_said_while_the_cursor_rests_on_its_tile() -> Result {
     let (editor, _) = opened(file())?;
     let shown = shown(file())?;

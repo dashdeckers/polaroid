@@ -5,9 +5,8 @@
 
 The crate `polaroid_gui` is the editor's window. It shows the nodes of a file as cards, wired and
 ringed as a check found them, on a board that is panned and zoomed, with a bar over it, a sidebar
-beside it and a line at its foot. A card is moved, laid open and closed,
-resized, wired, kept, stopped and removed. Every change of the file goes one way, as an edit
-(@edit).
+beside it and what there is to tell at its foot. A card is moved, laid open and closed, resized,
+wired, kept, stopped and removed. Every change of the file goes one way, as an edit (@edit).
 
 #snip("../polaroid_gui/src/lib.rs", part("pub use"))
 
@@ -135,6 +134,10 @@ alone, at a path it is told.
   #example("gui/editor.rs", "no_card_is_ringed_before_a_check_came_and_a_check_of_an_older_file_rings_until_the_newest")
 - *The fault of a file refused as a whole is said at the foot of the window.*
   #example("gui/editor.rs", "the_fault_of_a_file_refused_as_a_whole_is_said_at_the_foot_of_the_window")
+- *The foot says each kind of thing on a line of its own, and none hides another:* the newest of
+  what is told once, as why an edit was refused, over why the worker is lost, over why no file is
+  written.
+  #example("gui/editor.rs", "the_foot_says_each_kind_of_thing_on_a_line_of_its_own_and_none_hides_another")
 - *A file for another Polars is taken for this one by a button at the foot,* "Take it for Polars
   0.55.2". The press is an edit of the version alone: the nodes are checked then, and those that
   this Polars does not read are red. Undo takes it back.

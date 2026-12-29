@@ -1,4 +1,4 @@
-//! The window as the editor draws it: the bar, the canvas, and a line at the foot.
+//! The window as the editor draws it: the bar, the canvas, and what is told at the foot.
 
 use iced::event::Status;
 use iced::keyboard::key::Named;
@@ -25,18 +25,23 @@ impl Editor {
         }
     }
 
-    /// Returns the window: the canvas, over a line for the latest thing to tell of the file.
+    /// Returns the window: the canvas, and at its foot each kind of thing there is to tell, on a
+    /// line of its own.
     pub fn view(&self) -> Element<'_, Message> {
         let foot = [
             &self.said,
             &self.lost,
             &self.shown.foot,
-        ]
-        .into_iter()
-        .find_map(Option::as_deref);
-        let foot = text(foot.unwrap_or_default())
-            .size(size::NOTE)
-            .style(theme::text::error);
+        ];
+        let foot = foot
+            .into_iter()
+            .flatten()
+            .map(|line| {
+                text(line)
+                    .size(size::NOTE)
+                    .style(theme::text::error)
+                    .boxed()
+            });
         let glass = glass::view(&self.glass, self.help).map(Message::Glass);
         let mend = self
             .shown
@@ -51,7 +56,7 @@ impl Editor {
                     .of(pressed, says)
             });
         let foot = row![
-            container(foot).width(Fill),
+            column(foot).width(Fill),
             mend,
             glass
         ]
