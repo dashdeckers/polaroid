@@ -1454,7 +1454,7 @@ lists them; and last the commands of the clipboard and of the selected cards tha
 now (@gui-clipboard, @gui-select). A list that offers nothing is left out. A line stands for a
 `Pick`, and the edit is made of it only once it is picked, so a view makes no edit for each
 block. While a group is shown its ends, `input` and `output`, come first among the groups, and
-no chip is offered (@gui-group).
+no chip is offered (@gui-group). In a plugin's group it lists commands alone.
 
 - *A right press on the background opens the menu, and a block picked is added where it was
   opened,* under an id that is free, closed and unwired. The pick closes the menu.
@@ -1555,6 +1555,12 @@ while it is the one shown or on the way out of it.
 - *A group a plugin brings is shown under its card, and no edit changes it:* why not is said
   at the foot. Its nodes get keys when they are first shown, as no edit tells of them.
   #example("gui/group.rs", "a_group_a_plugin_brings_is_shown_under_its_card_and_no_edit_changes_it")
+- *In a plugin's group Copy is offered, and no command that changes the group.* The menu has the
+  commands of the selected cards alone, and does not open while none is selected; a card has no
+  arrow and no square. One that the plugin's file has open is drawn open, and a change in it is
+  answered at the foot. A copy is pasted into the file, where its cards can be laid open and
+  changed.
+  #example("gui/group.rs", "in_a_plugins_group_copy_is_offered_and_no_command_that_changes_the_group")
 
 == Stacks <gui-stacks>
 

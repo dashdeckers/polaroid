@@ -56,6 +56,7 @@ pub enum Message {
 /// each as a card and as a copy, the expressions and values of `document` as the sidebar lists
 /// them, and the commands it `takes` now. Among the nodes of a group, which `list` says, its
 /// ends are offered with the groups, and no chip, as the chips lie beside the file's.
+/// Among those of a plugin's group nothing is added, so the commands stand alone.
 pub fn view(
     at: Point,
     document: &Document,
@@ -156,6 +157,7 @@ pub fn view(
             chips(sidebar::List::Functions),
             chips(sidebar::List::Values),
         ])
+        .filter(|_| list.is_own())
         .chain(commands)
         .filter(|(_, items): &(_, Vec<_>)| !items.is_empty())
         .map(|(label, items)| (label.to_owned(), items));

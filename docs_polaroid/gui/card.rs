@@ -25,7 +25,7 @@ fn file(sound: Value) -> Value {
 }
 
 /// Returns the middle of the control that is `nth` from the top beside a plate at `corner`.
-fn control(
+pub(crate) fn control(
     corner: (f32, f32),
     nth: u8,
 ) -> (f32, f32) {

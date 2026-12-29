@@ -38,14 +38,20 @@ impl Editor {
                 .shows()
                 .is_some(),
             Command::Leave => self.chosen.canvas != Canvas::File,
-            Command::Copy | Command::Cut => self
+            Command::Copy => self
                 .cards()
                 .next()
                 .is_some(),
+            // a cut is a copy and a delete
+            Command::Cut => self.takes(Command::Copy) && self.takes(Command::Delete),
             Command::Paste => self
                 .clipboard
                 .chosen()
-                .is_some(),
+                .is_some_and(|_| {
+                    self.shown
+                        .list
+                        .is_own()
+                }),
             _ => true,
         }
     }

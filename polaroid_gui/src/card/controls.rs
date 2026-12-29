@@ -21,14 +21,20 @@ pub fn controls(
     // a node that gives no frame has nothing to stop
     let stop = signed(Sign::Square, card.is_stopped)
         .on_press(Message::Edit(card.set("/ui/stopped", !card.is_stopped)));
+    let is_own = card
+        .spot
+        .list
+        .is_own();
     let stop = card
         .shown()
+        .filter(|_| is_own)
         .map(|_| stop);
     let arrow = match card.is_open {
         true => Sign::Down,
         false => Sign::Left,
     };
     let arrow = signed(arrow, false).on_press(Message::Edit(card.set("/ui/open", !card.is_open)));
+    let arrow = is_own.then_some(arrow);
     column![
         help.of(
             kept(shown.and_then(keep)),
@@ -40,7 +46,7 @@ pub fn controls(
             kept(stop),
             "Stop here: a Run leaves this node out, and every node that reads it."
         ),
-        help.of(arrow, "Lays the card open, or closes it to its tile.")
+        help.of(kept(arrow), "Lays the card open, or closes it to its tile.")
     ]
     .spacing(spacing::XXS)
 }

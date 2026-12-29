@@ -40,14 +40,13 @@ impl Editor {
         &self,
         command: Command,
     ) -> Option<Edit> {
+        let list = &self.shown.list;
+        if !list.is_own() {
+            return None;
+        }
         let cards: Vec<&Card> = self
             .cards()
             .collect();
-        let list = || {
-            self.shown
-                .list
-                .clone()
-        };
         let places = || {
             cards
                 .iter()
@@ -60,9 +59,9 @@ impl Editor {
                 .iter()
                 .filter_map(|lies| match lies {
                     Lies::Card(_) => None,
-                    Lies::Chip(name) => laid(&self.shown.list, name, None),
+                    Lies::Chip(name) => laid(list, name, None),
                 });
-            let edits = iter::once(Edit::Remove(list(), places())).chain(chips);
+            let edits = iter::once(Edit::Remove(list.clone(), places())).chain(chips);
             return (!selected.is_empty()).then(|| Edit::All(edits.collect()));
         }
         let first = cards.first()?;
@@ -75,7 +74,7 @@ impl Editor {
         Some(match command {
             Command::Group => {
                 let name = free_name(&self.document, &self.told.around(), "group");
-                Edit::Group(list(), places(), name)
+                Edit::Group(list.clone(), places(), name)
             }
             Command::Ungroup
                 if cards.len() == 1

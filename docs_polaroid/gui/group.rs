@@ -3,16 +3,19 @@
 use std::sync::Arc;
 
 use iced::keyboard::key::Named;
-use iced::{Point, Rectangle, Size};
+use iced::{Point, Rectangle, Size, event};
+use polaroid_core::Document;
 use polaroid_edit::{Edit, List};
 use polaroid_gui::theme::tile::SIZE;
-use polaroid_gui::{Canvas, Command, Editor, Message, Status};
+use polaroid_gui::{Canvas, Command, Editor, Message, Status, clipboard};
 use polaroid_iced::View;
 use polaroid_iced::theme::{LIGHT, light};
 use polaroid_work::{Answer, Ask, Worker};
 use serde_json::{Value, json};
 
+use crate::card::control;
 use crate::iced_tests::kit::{drag, is_alike, shot, simulator};
+use crate::mode::says;
 use crate::open::{is_whole, windowed};
 use crate::select::shift;
 use crate::tags::right;
@@ -409,8 +412,9 @@ fn inside_a_group_the_menu_offers_its_ends_and_what_is_picked_is_added_to_the_gr
     Ok(())
 }
 
-#[test]
-fn a_group_a_plugin_brings_is_shown_under_its_card_and_no_edit_changes_it() -> Result {
+/// Returns the editor of the file whose card `t` is of the group `own.trim` a plugin brings, its
+/// canvas showing that group, and the file.
+fn brought() -> Result<(Editor, Arc<Document>)> {
     let mut fields = file(json!({}));
     let group = serde_json::from_value(fields["groups"]["trim"].take())?;
     fields["nodes"][1]["block"] = json!("own.trim");
@@ -425,14 +429,87 @@ fn a_group_a_plugin_brings_is_shown_under_its_card_and_no_edit_changes_it() -> R
     editor.update(Message::View(View::default()));
     editor.update(Message::Told(Ok(Answer::Known(known))));
     press(&mut editor, &[on(1), on(1)]);
+    editor.update(Message::View(View::default()));
+    Ok((editor, document))
+}
+
+#[test]
+fn a_group_a_plugin_brings_is_shown_under_its_card_and_no_edit_changes_it() -> Result {
+    let (mut editor, document) = brought()?;
     assert_eq!(*editor.canvas(), Canvas::Inside("t".into()));
     assert_eq!(editor.shown().list, List::Library("own.trim".into()));
     assert_eq!(stand(&editor).len(), 3);
-    editor.update(Message::View(View::default()));
     let (x, y) = under(on(1));
     dragged(&mut editor, (x, y), (x, y + 100.0));
     assert!(Arc::ptr_eq(&document, editor.document()));
     let mut window = simulator(editor.view());
     window.find("the group `own.trim` of a plugin is not the file's to change")?;
+    Ok(())
+}
+
+#[test]
+fn in_a_plugins_group_copy_is_offered_and_no_command_that_changes_the_group() -> Result {
+    let (mut editor, _) = brought()?;
+    // with nothing selected the menu would be empty, and is not opened
+    let beside = under((300.0, 420.0 + BAR));
+    right(&mut editor, beside)?;
+    after(&mut editor, |window| {
+        assert_eq!(window.tap_key(Named::Enter), event::Status::Ignored);
+        Ok(())
+    })?;
+    // the places of the square and of the arrow of a tile are empty
+    let tile = under((220.0, 20.0 + BAR));
+    for nth in [1, 2] {
+        press(&mut editor, &[control(tile, nth)]);
+        assert!(!says(
+            &editor,
+            "the group `own.trim` of a plugin is not the file's to change"
+        ));
+    }
+    editor.update(Message::Command(Command::SelectAll));
+    for command in [
+        Command::Copy,
+        Command::Keep,
+        Command::Leave,
+    ] {
+        assert!(editor.takes(command), "{command:?}");
+    }
+    let changing = [
+        Command::Delete,
+        Command::Group,
+        Command::Ungroup,
+        Command::OpenClose,
+        Command::StopHere,
+        Command::Cut,
+    ];
+    for command in changing {
+        assert!(!editor.takes(command), "{command:?}");
+    }
+    // the blocks would come first: the first list is that of the clipboard, and Copy its first line
+    right(&mut editor, beside)?;
+    let mut window = simulator(editor.view());
+    for key in [
+        Named::ArrowDown,
+        Named::ArrowRight,
+        Named::Enter,
+    ] {
+        window.tap_key(key);
+    }
+    let told: Vec<_> = window
+        .into_messages()
+        .map(|message| message.command())
+        .collect();
+    assert_eq!(told, [Some(Command::Copy)]);
+    editor.update(Message::Clipboard(clipboard::Message::Copy(
+        "now".to_owned(),
+        false,
+    )));
+    let copied = &editor
+        .clipboard()
+        .entries[0]
+        .fragment;
+    assert_eq!(copied.nodes.len(), 3);
+    // what was copied cannot be pasted there
+    assert!(!editor.takes(Command::Paste));
     Ok(())
 }

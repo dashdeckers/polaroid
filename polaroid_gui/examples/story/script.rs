@@ -910,6 +910,12 @@ fn menu(story: &Window) -> Vec<(String, Vec<(String, String)>)> {
             chips(sidebar::List::Functions),
             chips(sidebar::List::Values),
         ])
+        .filter(|_| {
+            editor
+                .shown()
+                .list
+                .is_own()
+        })
         .chain(commands)
         .filter(|(_, lines)| !lines.is_empty())
         .collect()

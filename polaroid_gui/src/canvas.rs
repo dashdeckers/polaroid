@@ -180,7 +180,6 @@ pub fn view<'a>(
             let is_alike = key.1.kind.is_some() && key.1.kind == on.1.kind;
             is_alike.then_some(Message::Stack(key.0, on.0))
         })
-        .on_menu(|at| Message::Menu(menu::Message::At(at)))
         .on_unwire(move |key, input| of(key, &|card| card.wire(input, None)))
         .wires(
             shown
@@ -188,6 +187,11 @@ pub fn view<'a>(
                 .iter()
                 .map(wire),
         );
+    // nothing is added to a plugin's group: its menu has the commands of what is selected alone
+    let board = match shown.list.is_own() || !selected.is_empty() {
+        true => board.on_menu(|at| Message::Menu(menu::Message::At(at))),
+        false => board,
+    };
     // what is carried is let go on the canvas where no card of a node lies, which a note is not
     let on_canvas = move |(at, lies): (Point, Option<Lies>)| {
         let node = lies

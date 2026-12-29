@@ -72,6 +72,11 @@ impl List {
         }
     }
 
+    /// Checks whether the nodes of the list are the file's to change: a plugin's group is not.
+    pub fn is_own(&self) -> bool {
+        !matches!(self, List::Library(_))
+    }
+
     /// Returns the nodes of the list where the file has it; a plugin's group is none of its own.
     pub(crate) fn own<'a>(
         &self,
