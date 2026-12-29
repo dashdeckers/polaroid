@@ -13,7 +13,7 @@ use super::state::Way;
 use super::{code, link, listed, picks, value};
 use crate::card::Message;
 use crate::card::form::{Looks, under};
-use crate::{Call, Line, Part};
+use crate::{Call, Chain, Line, Part};
 
 /// Returns the method of `call` on `line` of the expression `expr` at `place`, in the pick
 /// that puts another in its place, or the pill of a function, up to the bracket of its arguments.
@@ -172,13 +172,31 @@ pub fn view<'a>(
             .filter_map(|arg| {
                 let (place, looks) = (under(place, arg.at.as_str()), within.within(&arg.name));
                 let whole = arg.form.part(0)?;
-                Some(value::named(
-                    format!("{}=", arg.name),
-                    whole,
-                    &place,
-                    looks,
-                    true,
-                ))
+                // where a method takes a number nothing may stand, and a socket may be left open
+                let (is_cleared, puts) = match call.method {
+                    Some(_) => (whole.field.is_expr, Some(Value::Null)),
+                    None => (true, None),
+                };
+                // what may be null has a cross of its own, and so has the line of a function
+                let is_bare = !whole
+                    .field
+                    .may_be_null
+                    && whole
+                        .chain()
+                        .and_then(Chain::alone)
+                        .is_none();
+                let cross = (is_cleared && is_bare && value::is_pill(&arg.form.args))
+                    .then(|| value::cross(place.clone(), puts));
+                let name = format!("{}=", arg.name);
+                Some(
+                    row![
+                        value::named(name, whole, &place, looks, true),
+                        cross
+                    ]
+                    .spacing(spacing::XXS)
+                    .align_y(Center)
+                    .boxed(),
+                )
             });
         value::block(
             ended(head(line, call, expr, place, within), true),

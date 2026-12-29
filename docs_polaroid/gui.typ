@@ -606,6 +606,11 @@ value is typed.
 - *What may be left out reads `None` until it is typed, and its cross puts nothing back.* The
   cross stands after what is held, and only while something is.
   #example("gui/chain.rs", "what_may_be_left_out_reads_none_until_it_is_typed_and_its_cross_puts_nothing_back")
+- *A pill where an expression is taken has a cross after it, and something else is typed in its
+  place.* So has a pill in a socket of a function, whose cross takes out what is given. A pill
+  where a method takes a number or a text has none, as nothing may stand there: another is let go
+  on it.
+  #example("gui/chain.rs", "a_pill_where_an_expression_is_taken_has_a_cross_after_it_and_something_else_is_typed_in_its_place")
 - *On the line of its call a list is its items, with a comma between them,* as Python takes
   any number of arguments: `.sort_by(pl.col("a"), pl.col("b"), …)`. A list that stands in a
   tuple has its brackets there.

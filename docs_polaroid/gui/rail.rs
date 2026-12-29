@@ -7,7 +7,7 @@ use polars::prelude::{col, lit};
 use serde_json::{Value, json};
 
 use crate::carry::{args, carried, file, lifted};
-use crate::chain::seen;
+use crate::chain::{cleared, numbered, seen};
 use crate::chip::middle;
 use crate::iced_tests::kit::{left, moved, shot, simulator};
 use crate::{Result, after, opened};
@@ -157,6 +157,17 @@ fn what_a_socket_of_a_call_is_given_is_written_as_its_hole_takes_it() -> Result 
     assert_eq!(
         call["with"]["most"],
         json!({ "Literal": { "$value": "most" } })
+    );
+
+    // the cross of the pill leaves the hole open, and a number is typed there
+    cleared(&mut editor, "@most")?;
+    let call = &args(&editor, "kept")?["predicates"][0];
+    assert_eq!(call["with"], json!({}));
+    numbered(&mut editor)?;
+    let call = &args(&editor, "kept")?["predicates"][0];
+    assert_eq!(
+        call["with"]["most"],
+        json!({ "Literal": { "Dyn": { "Int": 256 } } })
     );
     Ok(())
 }

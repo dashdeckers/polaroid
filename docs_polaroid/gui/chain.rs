@@ -109,6 +109,28 @@ pub(crate) fn turned(
     Ok(())
 }
 
+/// Presses the cross after the pill that `editor` shows as `name`.
+pub(crate) fn cleared(
+    editor: &mut Editor,
+    name: &str,
+) -> Result {
+    let name = found(editor, name)?;
+    let after = name.x + name.width + spacing::S + spacing::XXS + control::S / 2.0;
+    press(editor, &[(after, name.center_y())]);
+    Ok(())
+}
+
+/// Types 256 in the pick that `editor` shows where an expression is taken, and takes it.
+pub(crate) fn numbered(editor: &mut Editor) -> Result {
+    after(editor, |simulator| {
+        simulator.click("pl.…")?;
+        simulator.typewrite("256");
+        simulator.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    Ok(())
+}
+
 /// Returns the expression `big` of `editor`, as its file has it.
 fn held(editor: &Editor) -> &Value {
     &editor
@@ -516,6 +538,26 @@ fn what_is_typed_where_nothing_stood_keeps_the_focus_when_its_grip_comes() -> Re
     assert_eq!(
         held(&editor)["Function"]["function"]["Rank"]["seed"],
         json!(45)
+    );
+    Ok(())
+}
+
+#[test]
+fn a_pill_where_an_expression_is_taken_has_a_cross_after_it_and_something_else_is_typed_in_its_place()
+-> Result {
+    let mut over = written(col("n").gt(lit(3)))?;
+    over["BinaryExpr"]["right"] = json!({ "Literal": { "$value": "most" } });
+    let mut named = named();
+    named["expressions"] = json!({ "big": over });
+    let (mut editor, _) = Editor::open(document(named)?, None, Vec::new());
+    tell(&mut editor, Toggle("big".into()));
+    turned(&mut editor, "@most")?;
+    cleared(&mut editor, "@most")?;
+    assert_eq!(held(&editor)["BinaryExpr"]["right"], Value::Null);
+    numbered(&mut editor)?;
+    assert_eq!(
+        held(&editor)["BinaryExpr"]["right"],
+        json!({ "Literal": { "Dyn": { "Int": 256 } } })
     );
     Ok(())
 }

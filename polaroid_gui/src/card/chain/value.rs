@@ -207,6 +207,12 @@ fn single<'a>(
     }
 }
 
+/// Checks whether `held` is drawn as a pill, which lifts itself.
+pub fn is_pill(held: &Value) -> bool {
+    let named = names::name(held).map(|named| named.kind);
+    matches!(named, Some(Kind::Expression | Kind::Value))
+}
+
 /// Returns the grip that lifts what `part`, which lies at `place`, holds, where it
 /// `is_gripped`: none where that is nothing or no single value.
 fn lift<'a>(
@@ -220,11 +226,7 @@ fn lift<'a>(
         .args
         .pointer(field.at.as_str())
         .filter(|held| is_gripped && !held.is_null() && is_slot(part.holds()))
-        // a pill lifts itself
-        .filter(|held| {
-            let named = names::name(held).map(|named| named.kind);
-            !matches!(named, Some(Kind::Expression | Kind::Value))
-        })
+        .filter(|held| !is_pill(held))
         .map(|held| {
             let said = said(held, field.is_expr, looks);
             handle(grip().boxed(), place, kind(field.is_expr), said).boxed()
