@@ -321,6 +321,9 @@ said on the line of the nearest field, and one about no arg under the form.
 - *What is wrong with an arg is said under the line of its field,* which is outlined as an
   error.
   #example("gui/form.rs", "what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field")
+- *A line keeps its field whatever is said under it.* A check follows each keystroke, so a fault
+  comes and goes while a person types, and the focus and the caret stay.
+  #example("gui/form.rs", "a_line_keeps_its_field_whatever_is_said_under_it")
 - *The slot at the place of what is wrong is outlined as an error,* so that an argument deep
   in an expression shows where it is: the check says the place (@core), and a chain has many
   lines under the one line of its field.

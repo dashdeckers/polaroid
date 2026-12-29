@@ -2,6 +2,7 @@
 
 use iced::Point;
 use iced::keyboard::key::Named;
+use iced::keyboard::{Key, Modifiers};
 use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::PAD;
 use polaroid_gui::{Command, Editor, Message, Of, Turn};
@@ -11,8 +12,8 @@ use serde_json::{Value, json};
 
 use crate::chain::seen;
 use crate::fold::turn;
-use crate::iced_tests::kit::{drag, shot, simulator};
-use crate::{BAR, Result, SOUND, after, laid, opened, press, rows, shown};
+use crate::iced_tests::kit::{drag, focused, pressed, shot, simulator};
+use crate::{BAR, Result, SOUND, after, answered, laid, opened, press, rows, shown};
 
 /// Where the cross at the end of a line of the form of the card laid open stands.
 pub(crate) const CROSS: f32 = SOUND.0 + OPEN.width - PAD - control::S / 2.0;
@@ -369,6 +370,41 @@ fn what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field() -> Result {
         .find(wrong)?
         .bounds();
     assert!(said.y > field.y && said.y < field.y + 2.0 * field.height);
+    Ok(())
+}
+
+#[test]
+fn a_line_keeps_its_field_whatever_is_said_under_it() -> Result {
+    let (open, _) = laid();
+    let empty = json!({ "nodes": [{ "id": "open", "block": "table", "args": {}, "ui": open }] });
+    // a fault that comes under the empty rows of a table, and one that goes as it is mended
+    for (fields, found, aside, typed) in [
+        (empty, "rows", 200.0, "["),
+        (file("limit", json!({ "n": "many" })), "\"many\"", 10.0, "2"),
+    ] {
+        let (before, _) = opened(fields.clone())?;
+        let (mut editor, mut worker) = opened(fields)?;
+        let mut window = simulator(before.view());
+        let at = window
+            .find(found)?
+            .bounds();
+        drag(&mut window, (at.x + aside, at.center_y()), &[], true);
+        assert_eq!(focused(&mut window), 1);
+        window.simulate([pressed(
+            Key::Character("a".into()),
+            Modifiers::COMMAND,
+        )]);
+        window.typewrite(typed);
+        let told: Vec<_> = window
+            .drain()
+            .collect();
+        for message in told {
+            let asks = editor.update(message);
+            answered(&mut editor, &mut worker, asks);
+        }
+        let mut window = window.rebuild(editor.view());
+        assert_eq!(focused(&mut window), 1, "after {typed}");
+    }
     Ok(())
 }
 

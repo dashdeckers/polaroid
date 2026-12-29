@@ -105,17 +105,13 @@ pub fn form<'a>(
         let place = under(place, field.at.as_str());
         let is_item = form.is_item(field);
         let line = line((form, listed), place, (is_item, wrong.is_some()), looks);
-        let line = match wrong {
-            Some(wrong) => column![
-                line,
-                text(wrong)
-                    .size(size::NOTE)
-                    .style(theme::text::error)
-            ]
-            .spacing(spacing::XXS)
-            .boxed(),
-            None => line,
-        };
+        let wrong = wrong.map(|wrong| {
+            text(wrong)
+                .size(size::NOTE)
+                .style(theme::text::error)
+        });
+        // one shape with a fault and without, as a field moved in the tree is a new one
+        let line = column![line, wrong].spacing(spacing::XXS);
         let look = &field.look;
         let wide = FillPortion(
             look.span
