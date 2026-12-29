@@ -43,7 +43,7 @@ impl Editor {
                     self.edit(&Edit::Remove(list, places));
                 }
             }
-            Message::Unkept(why) => self.said = Some(why),
+            Message::Unkept(why) => self.said.failed = Some(why),
             message => self
                 .clipboard
                 .update(message),

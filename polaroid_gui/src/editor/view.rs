@@ -29,9 +29,17 @@ impl Editor {
     /// line of its own.
     pub fn view(&self) -> Element<'_, Message> {
         let foot = [
-            &self.said,
-            &self.lost,
-            &self.shown.foot,
+            self.said.run,
+            self.said
+                .refused
+                .as_deref(),
+            self.said
+                .failed
+                .as_deref(),
+            self.lost.as_deref(),
+            self.shown
+                .foot
+                .as_deref(),
         ];
         let foot = foot
             .into_iter()

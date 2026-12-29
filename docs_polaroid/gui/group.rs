@@ -292,8 +292,13 @@ fn an_edit_inside_a_group_changes_the_group_and_a_canvas_whose_card_is_gone_show
 #[test]
 fn a_frame_inside_a_group_card_is_kept_by_the_window_alone_and_a_run_collects_it() -> Result {
     let (mut editor, mut worker) = inside(json!({}))?;
+    let nothing = "There is nothing to run: no frame is kept and no node writes, or each is stopped, \
+                   not enabled or waiting for a wire.";
+    assert_eq!(run(&mut editor, &mut worker), Vec::<String>::new());
+    assert!(says(&editor, nothing));
     editor.update(Message::Command(Command::SelectAll));
     tell(&mut editor, &mut worker, &[Command::Keep]);
+    assert!(!says(&editor, nothing));
     assert_eq!(
         editor
             .document()

@@ -10,6 +10,7 @@ use polaroid_edit::{Changed, Edit, Place, apply};
 use polaroid_work::Ask;
 
 use super::Editor;
+use super::said::Said;
 use crate::shown::placed;
 use crate::tags;
 
@@ -110,7 +111,7 @@ impl Editor {
         match Document::load(&path) {
             Ok(document) => self.replace(document, Some(path)),
             Err(fault) => {
-                self.said = Some(fault.to_string());
+                self.said.failed = Some(fault.to_string());
                 Vec::new()
             }
         }
@@ -136,13 +137,16 @@ impl Editor {
         path: PathBuf,
     ) -> Vec<Ask> {
         let is_moved = self.file.path() != Some(path.as_path());
-        self.said = self
+        let written = self
             .file
-            .save(path, &self.document)
-            .err()
-            .map(|fault| fault.to_string());
+            .save(path, &self.document);
+        if let Err(fault) = written {
+            self.said.failed = Some(fault.to_string());
+            return Vec::new();
+        }
+        self.said = Said::default();
         // its plugins and its output directory are found from where it lies, so it is opened anew
-        match is_moved && self.said.is_none() {
+        match is_moved {
             true => self.reopen(None),
             false => Vec::new(),
         }
@@ -169,11 +173,11 @@ impl Editor {
             apply(&self.document, &around, &Edit::All(whole.collect()))
         });
         match made {
-            Err(why) => self.said = Some(why),
+            Err(why) => self.said.refused = Some(why),
             Ok(applied) if applied.changed == Changed::Nothing => {}
             Ok(mut applied) => {
                 placed(&mut applied.document, &applied.came);
-                self.said = None;
+                self.said = Said::default();
                 let before = mem::replace(&mut self.document, Arc::new(applied.document));
                 self.undo
                     .step(before, &self.keys, self.revision, place);

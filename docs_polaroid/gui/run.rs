@@ -7,14 +7,26 @@ use polaroid_core::{Document, Fault, FrameId, NodeId, Stage as Found};
 use polaroid_edit::List;
 use polaroid_gui::card::Message as OnCard;
 use polaroid_gui::theme::ring;
-use polaroid_gui::{Chosen, Collected, Editor, Keys, Message, PAGE, Shown, Status, Table, Told};
+use polaroid_gui::{
+    Chosen,
+    Collected,
+    Command,
+    Editor,
+    Keys,
+    Message,
+    PAGE,
+    Shown,
+    Status,
+    Table,
+    Told,
+};
 use polaroid_iced::table::Asked;
 use polaroid_iced::theme::{LIGHT, light};
 use polaroid_work::{Answer, Ask, Head, Worker};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{is_alike, shot, simulator};
-use crate::mode::{click, says};
+use crate::mode::{click, says, take};
 use crate::{Result, SOUND, answered, document, laid, limit, opened, rows, told};
 
 /// Returns a table that is kept and laid open, and a limit of it that is kept too, beside it.
@@ -412,5 +424,33 @@ fn why_the_writers_of_a_run_did_not_write_is_said_at_the_foot_of_the_window() ->
     let foot = |revision| Shown::new(&document, &Chosen::default(), &keys, &told, revision).foot;
     assert_eq!(foot(0).as_deref(), Some("the disk is full"));
     assert_eq!(foot(1), None);
+    Ok(())
+}
+
+#[test]
+fn what_the_foot_says_of_a_run_goes_with_the_next_collect_and_once_the_file_is_changed() -> Result {
+    let stopped = "The Run was stopped, and what the runner held is gone.";
+    let full = "the disk is full";
+    let (mut editor, mut worker) = opened(written(json!(1)))?;
+    run(&mut editor)?;
+    editor.update(Message::Saved(Err(full.to_owned())));
+    click(&mut editor, "Stop")?;
+    assert!(says(&editor, stopped) && says(&editor, full));
+    let asks = run(&mut editor)?;
+    assert!(!says(&editor, stopped) && says(&editor, full));
+    answered(&mut editor, &mut worker, asks);
+    assert!(says(
+        &editor,
+        "the file is not saved yet, so there is no directory to write into"
+    ));
+
+    // a step back changes the file as an edit does
+    let (mut editor, mut worker) = opened(file())?;
+    let check = take(&mut editor, 1);
+    answered(&mut editor, &mut worker, check);
+    run(&mut editor)?;
+    click(&mut editor, "Stop")?;
+    editor.update(Message::Command(Command::Undo));
+    assert!(!says(&editor, stopped));
     Ok(())
 }

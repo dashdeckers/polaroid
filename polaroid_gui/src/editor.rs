@@ -11,6 +11,7 @@ mod message;
 mod open;
 mod over;
 mod rate;
+mod said;
 mod select;
 mod sheet;
 mod show;
@@ -35,6 +36,7 @@ pub use self::message::Message;
 use self::message::{CHANGED, LEAST, MOST, STEP};
 use self::over::Open;
 use self::rate::Rate;
+use self::said::Said;
 use crate::canvas::menu;
 use crate::card::{self, Instruction, Typing};
 use crate::clipboard::Clipboard;
@@ -67,9 +69,8 @@ pub struct Editor {
     shown: Shown,
     /// What is typed into a field of a card and the file does not hold.
     typing: Option<Typing>,
-    /// The latest thing to tell at the foot of the window, as why an edit was refused, until
-    /// an edit is made.
-    said: Option<String>,
+    /// What is told once at the foot of the window, as why an edit was refused.
+    said: Said,
     /// Why a worker was lost, if one was.
     lost: Option<String>,
     scheme: &'static Scheme,
@@ -122,7 +123,7 @@ impl Editor {
                     .knows(&known) => {}
             Message::Told(Ok(answer)) => {
                 if is_ended {
-                    self.said = Some(CHANGED.to_owned());
+                    self.said.run = Some(CHANGED);
                     self.end();
                 }
                 // forms are made by the blocks and kernels known, so none is kept past them
@@ -163,7 +164,7 @@ impl Editor {
             Message::Loaded(Some(path)) => asks = self.load(path),
             Message::Named(Some(path)) => asks = self.save(path),
             Message::Loaded(None) | Message::Named(None) => {}
-            Message::Trusted(_, _, Err(why)) => self.said = Some(why),
+            Message::Trusted(_, _, Err(why)) => self.said.failed = Some(why),
             Message::Trusted(plugin, is_allowed, Ok(())) => {
                 asks = self.reopen((!is_allowed).then_some(&plugin));
             }
@@ -275,7 +276,7 @@ impl Editor {
             Message::Card(key, card::Message::Gallery(message)) => self.gallery(key, message),
             Message::Stepped(frame, row) => self.step(frame, row),
             Message::Sheet(markup, set) => self.sheet(markup, set),
-            Message::Saved(Err(why)) => self.said = Some(why),
+            Message::Saved(Err(why)) => self.said.failed = Some(why),
             Message::Saved(Ok(())) => return asks,
             Message::Card(key, message) => {
                 // a card that is gone by the time its message comes says nothing

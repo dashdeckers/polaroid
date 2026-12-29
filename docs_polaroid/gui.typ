@@ -134,9 +134,10 @@ alone, at a path it is told.
   #example("gui/editor.rs", "no_card_is_ringed_before_a_check_came_and_a_check_of_an_older_file_rings_until_the_newest")
 - *The fault of a file refused as a whole is said at the foot of the window.*
   #example("gui/editor.rs", "the_fault_of_a_file_refused_as_a_whole_is_said_at_the_foot_of_the_window")
-- *The foot says each kind of thing on a line of its own, and none hides another:* the newest of
-  what is told once, as why an edit was refused, over why the worker is lost, over why no file is
-  written.
+- *The foot says each kind of thing on a line of its own, and none hides another:* what became of a
+  Run, why an edit was refused and why something else could not be done, as a Save, over why the
+  worker is lost, over why no file is written. Of two things of one kind the newer is said.
+  #snip("../polaroid_gui/src/editor/said.rs", item("Said"))
   #example("gui/editor.rs", "the_foot_says_each_kind_of_thing_on_a_line_of_its_own_and_none_hides_another")
 - *A file for another Polars is taken for this one by a button at the foot,* "Take it for Polars
   0.55.2". The press is an edit of the version alone: the nodes are checked then, and those that
@@ -785,9 +786,9 @@ both how it stands and what its table shows.
   #snip("../polaroid_gui/src/shown.rs", item("wrong"))
   #example("gui/run.rs", "a_run_of_a_file_with_a_fault_collects_what_is_sound_and_writes_nothing_and_the_foot_names_the_node")
 - *A Run with nothing to collect and nothing to write asks nothing, and says so at the foot.* Where a
-  fault holds the writers back, the foot names its node instead, and what the foot says already, as why
-  a save failed, stays. Rows are shown of kept frames alone, so a file that keeps none and writes none
-  has nothing for a Run to do.
+  fault holds the writers back, the foot names its node instead, and why a save failed stays. Rows
+  are shown of kept frames alone, so a file that keeps none and writes none has nothing for a Run to
+  do.
   #example("gui/run.rs", "a_run_with_nothing_to_collect_and_nothing_to_write_asks_nothing_and_says_so_at_the_foot")
 - *While a collect is out the button reads Stop, and then Run again,* so no second Run is
   asked beside the first.
@@ -810,6 +811,10 @@ both how it stands and what its table shows.
   #example("gui/group.rs", "the_card_of_a_group_ran_if_a_node_inside_it_did")
 - *Why the writers of a Run did not write is said at the foot of the window.*
   #example("gui/run.rs", "why_the_writers_of_a_run_did_not_write_is_said_at_the_foot_of_the_window")
+- *What the foot says of a Run goes with the next collect, and once the file is changed:* that it
+  was stopped, that the plugins are others, or that there was nothing to run. Undo and Redo change
+  the file as an edit does, and a frame that is kept inside a group card changes what a Run asks.
+  #example("gui/run.rs", "what_the_foot_says_of_a_run_goes_with_the_next_collect_and_once_the_file_is_changed")
 
 #snip("../polaroid_gui/src/shown/table.rs", item("Table"))
 #snip("../polaroid_gui/src/card/table.rs", item("table"), item("cell"))

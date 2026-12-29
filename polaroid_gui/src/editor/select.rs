@@ -129,6 +129,8 @@ impl Editor {
             .iter()
             .filter_map(tick)
             .collect();
+        // a tick changes what a Run asks, as an edit does
+        self.said.run = None;
         match is_kept {
             true => self
                 .chosen

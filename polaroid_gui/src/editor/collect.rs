@@ -92,10 +92,9 @@ impl Editor {
         if !frames.is_empty() || !writers.is_empty() {
             return Some(self.collect(frames, writers));
         }
-        // a fault is at the foot already, and what is said there may be said nowhere else
+        // a fault is at the foot already
         if let Some(Check { writers: Ok(_), .. }) = &self.told.check {
-            self.said
-                .get_or_insert_with(|| NOTHING.to_owned());
+            self.said.run = Some(NOTHING);
         }
         None
     }
@@ -180,6 +179,7 @@ impl Editor {
         writers: Vec<NodeId>,
     ) -> Ask {
         self.is_collecting = true;
+        self.said.run = None;
         // the frame of a plot comes without its pictures, of which a gallery asks one at a time
         let want = |frame: FrameId| Want {
             without: Vec::from_iter(

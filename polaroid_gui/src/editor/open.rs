@@ -12,6 +12,7 @@ use polaroid_iced::theme::LIGHT;
 use polaroid_work::Ask;
 
 use super::message::DELAY;
+use super::said::Said;
 use super::{Editor, Mode, Rate};
 use crate::shown::placed;
 use crate::{File, Keys, Shown, Told, Undo, card, carry, glass, sidebar, tags};
@@ -40,7 +41,7 @@ impl Editor {
             delay: DELAY,
             shown: Shown::default(),
             typing: None,
-            said: None,
+            said: Said::default(),
             lost: None,
             scheme: &LIGHT,
             help: Help::default(),

@@ -5,6 +5,7 @@ use polaroid_iced::theme::{DARK, LIGHT};
 use polaroid_work::{Answer, Ask};
 
 use super::message::STOPPED;
+use super::said::Said;
 use super::{Editor, Message, Mode};
 use crate::{Canvas, Command, File, Lies, Shown};
 
@@ -135,7 +136,7 @@ impl Editor {
             Command::Redo => self.go(false),
             Command::Run => return Vec::from_iter(self.run()),
             Command::Stop => {
-                self.said = Some(STOPPED.to_owned());
+                self.said.run = Some(STOPPED);
                 self.end();
             }
             Command::Clear => self.end(),
@@ -187,7 +188,7 @@ impl Editor {
     }
 
     /// Goes a step back in the edits, or forward again: the file it brings has the number it had,
-    /// and no field holds what was typed before.
+    /// no field holds what was typed before, and the foot tells nothing of the file before.
     fn go(
         &mut self,
         is_back: bool,
@@ -199,7 +200,7 @@ impl Editor {
             &mut self.revision,
         );
         if is_gone {
-            self.typing = None;
+            (self.typing, self.said) = (None, Said::default());
             self.sidebar
                 .forget();
         }
