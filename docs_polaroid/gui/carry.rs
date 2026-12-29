@@ -5,6 +5,8 @@ use iced::event::Status;
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
 use iced::{Event, Point};
+use polaroid_edit::Edit;
+use polaroid_edit::List::File;
 use polaroid_gui::carry::AWAY;
 use polaroid_gui::sidebar::List;
 use polaroid_gui::sidebar::Message::Toggle;
@@ -377,6 +379,31 @@ fn what_is_let_go_outside_the_window_goes_back_and_the_next_press_drops_nothing(
         Ok(())
     })?;
     press(&mut editor, &[bare]);
+    assert_eq!(editor.document(), &before);
+    Ok(())
+}
+
+#[test]
+fn what_is_carried_goes_back_when_the_file_changes_under_it() -> Result {
+    let laid = json!({ "x": 20, "y": 20, "open": true, "w": 370, "h": 290 });
+    let (one, few) = (
+        limit("one", Value::Null, json!({ "x": 20, "y": 340 })),
+        limit("few", Value::Null, laid),
+    );
+    let (mut editor, _) = opened(json!({ "nodes": [one, few] }))?;
+    let before = editor
+        .document()
+        .clone();
+    editor.update(Message::Edit(Edit::Remove(File, vec![0])));
+    let label = seen(&editor, "n")?;
+    lifted(&mut editor, label, (700.0, 500.0))?;
+    // the node that comes back stands where the one stood that the 2 was lifted out of
+    editor.update(Message::Command(Command::Undo));
+    after(&mut editor, |simulator| {
+        moved(simulator, (700.0, 500.0));
+        simulator.simulate([left(false)]);
+        Ok(())
+    })?;
     assert_eq!(editor.document(), &before);
     Ok(())
 }

@@ -201,6 +201,7 @@ impl Editor {
         );
         if is_gone {
             (self.typing, self.said) = (None, Said::default());
+            self.carry.lapse();
             self.sidebar
                 .forget();
         }

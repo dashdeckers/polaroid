@@ -1357,6 +1357,9 @@ and so it does at Escape and when the window loses the focus.
   #example("gui/carry.rs", "a_press_that_does_not_move_carries_nothing")
 - *What is let go outside the window goes back, and the next press drops nothing.*
   #example("gui/carry.rs", "what_is_let_go_outside_the_window_goes_back_and_the_next_press_drops_nothing")
+- *What is carried goes back when the file changes under it,* as by Delete or Ctrl+Z pressed
+  meanwhile: the place it was lifted from may be another's then.
+  #example("gui/carry.rs", "what_is_carried_goes_back_when_the_file_changes_under_it")
 - *With Alt held, a drop is a copy of what the name holds,* and the name is used nowhere new.
   #example("gui/carry.rs", "with_alt_held_a_drop_is_a_copy_of_what_the_name_holds")
 

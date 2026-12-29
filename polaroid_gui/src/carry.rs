@@ -119,6 +119,13 @@ impl State {
             .as_ref()
     }
 
+    /// Sends what is held back, as the file it was lifted from has changed. An edit told before the
+    /// cursor has moved is of the press itself, as of the field it left, and ends nothing.
+    pub fn lapse(&mut self) {
+        self.held
+            .take_if(|held| held.from.is_some());
+    }
+
     /// Takes in what happened; at a release, returns what was carried and where it was let go,
     /// the canvas panned and zoomed to `view`.
     pub fn update(

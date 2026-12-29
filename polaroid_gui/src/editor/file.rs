@@ -183,6 +183,7 @@ impl Editor {
             Ok(mut applied) => {
                 placed(&mut applied.document, &applied.came);
                 self.said = Said::default();
+                self.carry.lapse();
                 let before = mem::replace(&mut self.document, Arc::new(applied.document));
                 self.undo
                     .step(before, &self.keys, self.revision, place);
