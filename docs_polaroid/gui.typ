@@ -272,12 +272,12 @@ state for each card.
 - *An id typed is given with Enter, and what read its node reads it still.* The field is
   outlined as a warning while it holds another id than the node's.
   #example("gui/open.rs", "an_id_typed_is_given_with_enter_and_what_read_its_node_reads_it_still")
-- *An id typed is given when its field is left too, and one the core refuses is dropped then,* so
+- *An id typed is given when its field is left too, and one that is refused is dropped then,* so
   the field shows the id again, and the foot says why. After Enter such an id stays in its field,
   to be mended.
-  #example("gui/open.rs", "an_id_typed_is_given_when_its_field_is_left_too_and_one_the_core_refuses_is_dropped_then")
+  #example("gui/open.rs", "an_id_typed_is_given_when_its_field_is_left_too_and_one_that_is_refused_is_dropped_then")
 - *A command is done to what is typed, as if its field were left:* a Save holds an id that is
-  still in its field, and Undo takes it back. An id the core refuses is not in the file, and the
+  still in its field, and Undo takes it back. An id that is refused is not in the file, and the
   command is done without it, so a Save that writes takes the reason from the foot. A name typed
   for an entry or a tag is given with Enter alone.
   #example("gui/open.rs", "a_command_is_done_to_what_is_typed_as_if_its_field_were_left")

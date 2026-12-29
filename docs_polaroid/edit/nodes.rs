@@ -316,12 +316,27 @@ fn a_renamed_output_node_renames_its_output_of_every_card_and_an_input_node_none
 
 #[test]
 fn a_node_renamed_to_an_id_the_core_refuses_is_refused_in_the_cores_words() -> Result {
-    let why = refused(file(), Edit::RenameNode(spot(List::File, 0), "b".into()))?;
-    assert_eq!(why, "two nodes have the id `b`");
     let why = refused(file(), Edit::RenameNode(spot(List::File, 0), "x/y".into()))?;
     assert_eq!(why, "the id `x/y` holds a `/`");
     let why = refused(file(), Edit::RenameNode(spot(List::File, 9), "z".into()))?;
     assert_eq!(why, "the file has no node 9");
+    Ok(())
+}
+
+#[test]
+fn a_node_cannot_be_given_the_id_of_another_node_of_its_list() -> Result {
+    let given = |list, at, id: &str| Edit::RenameNode(spot(list, at), id.into());
+    assert_eq!(
+        refused(file(), given(List::File, 0, "b"))?,
+        "the id `b` is taken"
+    );
+    assert_eq!(
+        refused(file(), given(trim(), 0, "out"))?,
+        "the id `out` is taken"
+    );
+    // its own id is that of no other, and a node of another list is no other of this one
+    assert!(after(file(), given(List::File, 0, "a")).is_ok());
+    assert!(after(file(), given(List::File, 0, "out")).is_ok());
     Ok(())
 }
 

@@ -81,12 +81,23 @@ pub(super) fn remove(
     Ok(Came::of(list, stay.map(Some)))
 }
 
-/// Gives the node at `spot` the id `id`, in every wire and kept frame that names it.
+/// Gives the node at `spot` the id `id`, in every wire and kept frame that names it, unless
+/// another node of its list has it.
 pub(super) fn rename(
     document: &mut Document,
     spot: &Spot,
     id: &NodeId,
 ) -> Result<Came, String> {
+    let nodes = spot
+        .list
+        .nodes_mut(document)?;
+    let is_taken = nodes
+        .iter()
+        .enumerate()
+        .any(|(at, node)| at != spot.at && node.id == *id);
+    if is_taken {
+        return Err(format!("the id `{id}` is taken"));
+    }
     let node = spot.node_mut(document)?;
     let before = node.clone();
     node.id = id.clone();

@@ -146,6 +146,9 @@ group. A put changes one place; these change the node and its readers together.
 - *A renamed node is read under its new id by every wire and kept frame of its list.* A node of
   the same id in another list is another node. An id the core refuses is refused in its words.
   #example("edit/nodes.rs", "a_renamed_node_is_read_under_its_new_id_by_every_wire_and_kept_frame_of_its_list", "a_node_renamed_to_an_id_the_core_refuses_is_refused_in_the_cores_words")
+- *A node cannot be given the id of another node of its list:* "the id `b` is taken". A node of
+  another list may have it.
+  #example("edit/nodes.rs", "a_node_cannot_be_given_the_id_of_another_node_of_its_list")
 - *Of two nodes with one id, the one that stays keeps the wires and the kept frames.* Such a
   file is refused by the core, and this is how a person mends it: removing or renaming either
   node leaves the readers with the other.

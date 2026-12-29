@@ -111,7 +111,7 @@ fn ids(document: &Document) -> Vec<&str> {
 }
 
 #[test]
-fn an_id_typed_is_given_when_its_field_is_left_too_and_one_the_core_refuses_is_dropped_then()
+fn an_id_typed_is_given_when_its_field_is_left_too_and_one_that_is_refused_is_dropped_then()
 -> Result {
     let leave = |editor: &mut Editor, field| {
         after(editor, |simulator| {
@@ -141,10 +141,10 @@ fn an_id_typed_is_given_when_its_field_is_left_too_and_one_the_core_refuses_is_d
             })?;
         }
         assert!(!says(&editor, "sound"));
-        assert_eq!(says(&editor, "two nodes have the id `soundx`"), is_entered);
+        assert_eq!(says(&editor, "the id `soundx` is taken"), is_entered);
         leave(&mut editor, field)?;
         assert_eq!(editor.document(), &before);
-        assert!(says(&editor, "sound") && says(&editor, "two nodes have the id `soundx`"));
+        assert!(says(&editor, "sound") && says(&editor, "the id `soundx` is taken"));
     }
     Ok(())
 }

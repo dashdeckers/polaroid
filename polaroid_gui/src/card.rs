@@ -157,7 +157,7 @@ pub fn update(
             *typing = typed(Some(at), text, None);
             return edit.map(Instruction::Edit);
         }
-        // what is typed stays in the field until it is left, also where the core refuses the id
+        // what is typed stays in the field until it is left, also where the id is refused
         Message::Entered => {
             return typing
                 .as_mut()
