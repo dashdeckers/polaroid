@@ -235,6 +235,7 @@ impl Editor {
             }
             Message::Carry(message)
             | Message::Card(_, card::Message::Carry(message))
+            | Message::Sidebar(sidebar::Message::Carry(message))
             | Message::Sidebar(sidebar::Message::Form(_, card::Message::Carry(message))) => {
                 match self.carried(message) {
                     Some(edit) => self.edit(&edit),
@@ -263,7 +264,6 @@ impl Editor {
                 (self.chosen.canvas, self.open) = (canvas, None);
             }
             Message::Sidebar(message) => {
-                self.gripped(&message);
                 let around = self.told.around();
                 let edit = self
                     .sidebar

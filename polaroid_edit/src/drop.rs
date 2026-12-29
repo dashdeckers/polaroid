@@ -41,6 +41,8 @@ pub enum Onto {
     Rail(Spot),
     /// The band of an expression that is laid open, where a piece of its body becomes a hole.
     Band(Name),
+    /// The line of an entry of the sidebar, whose place in the file a name takes.
+    Line(Name),
 }
 
 /// A slot: a place that takes an expression or a value.
@@ -89,6 +91,29 @@ pub fn dropped(
         (Carried::Held(from, kind), Onto::Canvas(list, at)) => {
             lifted(document, around, (from, *kind), Some((list, *at)), is_copy)
         }
+        (Carried::Name(name), Onto::Line(over)) => {
+            let places = |name: &Name| {
+                [
+                    document
+                        .expressions
+                        .get_index_of(name),
+                    document
+                        .values
+                        .get_index_of(name),
+                    document
+                        .groups
+                        .get_index_of(name),
+                ]
+            };
+            // an entry takes the place of one that the same field of the file holds
+            let to = places(name)
+                .into_iter()
+                .zip(places(over))
+                .find_map(|(from, to)| from.and(to))
+                .filter(|_| name != over)?;
+            Some(Edit::Order(name.clone(), to))
+        }
+        (Carried::Held(..), Onto::Line(_)) => None,
     }
 }
 

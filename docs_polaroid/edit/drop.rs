@@ -222,3 +222,17 @@ fn an_entry_does_not_name_itself() -> Result {
     );
     Ok(())
 }
+
+#[test]
+fn a_name_let_go_on_the_line_of_another_takes_its_place_in_the_file() -> Result {
+    let line = |name: &str| Onto::Line(name.into());
+    let after = made(&name("far"), &line("limits"), false)?;
+    let values = after["values"]
+        .as_object()
+        .ok_or("the file has values")?;
+    assert_eq!(Vec::from_iter(values.keys()), ["limits", "far"]);
+    for back in ["far", "rate"] {
+        assert_eq!(let_go(&name("far"), &line(back), false)?, None, "{back}");
+    }
+    Ok(())
+}

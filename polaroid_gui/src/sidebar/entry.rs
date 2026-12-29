@@ -3,19 +3,21 @@
 use iced::widget::{TextInput, column, container, mouse_area, row, text};
 use iced::{Center, Element, Fill, Widget, mouse, padding};
 use polaroid_core::Name;
+use polaroid_edit::{Carried, Onto};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, control, size, spacing};
 use polaroid_iced::{Sign, field, leave, signed};
 
 use super::{Drawn, List, Message, State, open};
 use crate::Canvas;
+use crate::carry::{self, Lifted};
 use crate::tags::{self, Carrier};
 
 /// How far what lies under the line of an entry is set in for each sign beside its name.
 const INDENT: f32 = control::S + spacing::XS;
 
-/// Returns the entry `name` of `list`: its line, gripped where its list `is_ordered`, and under
-/// it what an open one shows.
+/// Returns the entry `name` of `list`: its line, which takes a name in its place where its
+/// list `is_ordered`, and under it what an open one shows.
 pub fn view<'a>(
     drawn: Drawn<'a>,
     list: List,
@@ -33,8 +35,13 @@ pub fn view<'a>(
     let is_open = state
         .open
         .contains(name);
+    let lifted = Lifted {
+        carried: Carried::Name(name.clone()),
+        text: name.to_string(),
+        lies: None,
+    };
     let grip = mouse_area(signed(Sign::Grip, false))
-        .on_press(Message::Grab(name.clone()))
+        .on_press(Message::Carry(carry::Message::Pressed(lifted)))
         .interaction(mouse::Interaction::Grab);
     let says = match is_ordered {
         true => {
@@ -97,19 +104,21 @@ pub fn view<'a>(
         container(open::view(drawn, list, name)).padding(padding::left(2.0 * INDENT).right(INDENT))
     });
     let line = column![line, under].spacing(spacing::XS);
-    // while one of its list is dragged, the line the cursor is on says so
-    match state
-        .drag
-        .as_ref()
-        .filter(|_| is_ordered)
-    {
-        Some((_, over)) if over == name => mouse_area(container(line).style(theme::container::lit))
-            .on_enter(Message::Over(name.clone()))
+    // in the order of the file, the line that the cursor is on says that its place would be taken
+    let onto = Onto::Line(name.clone());
+    let is_over = drawn.carry.target() == Some(&onto);
+    let is_taken = is_ordered
+        && drawn
+            .carry
+            .takes(&onto, document);
+    let area = mouse_area(container(line).style(theme::container::slot(is_over, false, false)));
+    let over = |is_over| Message::Carry(carry::Message::Over(onto.clone(), is_over));
+    match is_taken {
+        true => area
+            .on_enter(over(true))
+            .on_exit(over(false))
             .boxed(),
-        Some(_) => mouse_area(line)
-            .on_enter(Message::Over(name.clone()))
-            .boxed(),
-        None => line.boxed(),
+        false => area.boxed(),
     }
 }
 

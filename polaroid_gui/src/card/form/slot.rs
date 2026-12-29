@@ -3,7 +3,7 @@
 use iced::widget::{MouseArea, container, mouse_area, space, stack};
 use iced::{Element, Fill, Widget, mouse};
 use polaroid_core::names::{Kind, reference};
-use polaroid_edit::{Carried, Onto, Place, Root, Slot, dropped};
+use polaroid_edit::{Carried, Onto, Place, Root, Slot};
 use polaroid_form::Control;
 use polaroid_iced::apart;
 use polaroid_iced::theme::{self, radius, spacing};
@@ -42,18 +42,6 @@ pub fn said(
     }
 }
 
-/// Checks whether what is carried may be let go `onto`.
-pub fn is_lit(
-    onto: &Onto,
-    looks: Looks<'_>,
-) -> bool {
-    let carry = looks.carry;
-    carry
-        .carried()
-        .and_then(|carried| dropped(looks.document, &carry.around, carried, onto, carry.is_copy))
-        .is_some()
-}
-
 /// Returns `content` as the target of a drop `onto` it: outlined while what is carried may be
 /// let go there, and veiled while it would take the drop. The slot at the place a check found
 /// its node wrong at is outlined as refused.
@@ -62,7 +50,9 @@ pub fn target<'a>(
     onto: Onto,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let is_lit = is_lit(&onto, looks);
+    let is_lit = looks
+        .carry
+        .takes(&onto, looks.document);
     let is_taking = looks.carry.target() == Some(&onto);
     let is_wrong = matches!(&onto, Onto::Slot(slot) if looks.wrong == Some(&slot.place));
     // the outline lies over what fills it, which is as large as it was

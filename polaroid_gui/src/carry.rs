@@ -2,7 +2,8 @@
 
 use iced::widget::{container, pin, text};
 use iced::{Element, Point, Vector, Widget};
-use polaroid_edit::{Around, Carried, List, Onto};
+use polaroid_core::Document;
+use polaroid_edit::{Around, Carried, List, Onto, dropped};
 use polaroid_iced::View;
 use polaroid_iced::theme::{self, DRAG, font, radius, size, spacing};
 
@@ -72,10 +73,29 @@ impl State {
     }
 
     /// Returns what is carried, once the cursor has moved far enough with it.
-    pub fn carried(&self) -> Option<&Carried> {
-        let held = self.held.as_ref()?;
-        held.at
-            .map(|_| &held.lifted.carried)
+    pub fn lifted(&self) -> Option<&Lifted> {
+        self.held
+            .as_ref()
+            .filter(|held| held.at.is_some())
+            .map(|held| &held.lifted)
+    }
+
+    /// Checks whether what is carried may be let go `onto` a place of `document`.
+    pub fn takes(
+        &self,
+        onto: &Onto,
+        document: &Document,
+    ) -> bool {
+        self.lifted()
+            // a chip is taken off the canvas by the whole sidebar, and takes the place of no line
+            .filter(|lifted| {
+                lifted
+                    .lies
+                    .is_none()
+                    || !matches!(onto, Onto::Line(_))
+            })
+            .and_then(|lifted| dropped(document, &self.around, &lifted.carried, onto, self.is_copy))
+            .is_some()
     }
 
     /// Returns what takes the drop: the innermost of the places the cursor is on.

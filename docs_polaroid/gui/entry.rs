@@ -1,13 +1,14 @@
 //! The entries of the sidebar: added, laid open, renamed, deleted, sorted and dragged.
 
 use iced::keyboard::key::Named;
-use iced::{Event, Point, mouse};
+use polaroid_gui::carry::Message::Back;
 use polaroid_gui::sidebar::{self, List};
 use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::theme::light;
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{drag, left, shot, simulator};
+use crate::carry::{carried, lifted};
+use crate::iced_tests::kit::{left, moved, shot, simulator};
 use crate::mode::{click, says};
 use crate::sidebar::{listed, listed_in, named, search};
 use crate::{Result, after, document, press};
@@ -57,24 +58,8 @@ fn carry(
     name: &str,
     onto: &str,
 ) -> Result {
-    let from = (GRIP, line(editor, name)?);
-    let to = Point::new(100.0, line(editor, onto)?);
-    after(editor, |simulator| {
-        drag(simulator, from, &[], false);
-        Ok(())
-    })?;
-    after(editor, |simulator| {
-        simulator.point_at(to);
-        simulator.simulate([Event::Mouse(
-            mouse::Event::CursorMoved { position: to },
-        )]);
-        Ok(())
-    })?;
-    after(editor, |simulator| {
-        simulator.point_at(to);
-        simulator.simulate([left(false)]);
-        Ok(())
-    })?;
+    let (from, to) = (line(editor, name)?, line(editor, onto)?);
+    carried(editor, (GRIP, from), (100.0, to))?;
     Ok(())
 }
 
@@ -241,7 +226,32 @@ fn an_entry_dragged_by_its_grip_onto_another_line_takes_its_place_in_the_file() 
     );
     // onto a line of another list, or let go where it was, it stays
     carry(&mut editor, "most", "trim")?;
+    carry(&mut editor, "least", "trim")?;
     carry(&mut editor, "most", "most")?;
+    assert_eq!(
+        listed_in(editor.document(), List::Values),
+        ["most", "least"]
+    );
+    Ok(())
+}
+
+#[test]
+fn an_entry_that_was_let_go_elsewhere_or_sent_back_moves_in_no_list() -> Result {
+    let mut editor = listed()?;
+    let (most, least) = (line(&editor, "most")?, line(&editor, "least")?);
+    carried(&mut editor, (GRIP, most), (700.0, 500.0))?;
+    press(&mut editor, &[(ARROW, least)]);
+    assert_eq!(
+        listed_in(editor.document(), List::Values),
+        ["most", "least"]
+    );
+    lifted(&mut editor, (GRIP, most), (100.0, least))?;
+    editor.update(Message::Carry(Back));
+    after(&mut editor, |simulator| {
+        moved(simulator, (100.0, least));
+        simulator.simulate([left(false)]);
+        Ok(())
+    })?;
     assert_eq!(
         listed_in(editor.document(), List::Values),
         ["most", "least"]

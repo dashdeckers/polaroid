@@ -9,7 +9,7 @@ use polaroid_iced::theme::{self, radius, size, spacing};
 use serde_json::Value;
 
 use super::chain::{code, cross};
-use super::form::{filler, handle, is_lit, said, slot, target};
+use super::form::{filler, handle, said, slot, target};
 use super::{Looks, Message, labelled};
 use crate::Card;
 
@@ -75,7 +75,10 @@ pub fn makes<'a>(
     looks: Looks<'a>,
 ) -> Option<Element<'a, Message>> {
     let onto = Onto::Rail(card.spot.clone());
-    is_lit(&onto, looks).then(|| {
+    let is_lit = looks
+        .carry
+        .takes(&onto, looks.document);
+    is_lit.then(|| {
         let said = text(MAKES)
             .size(size::NOTE)
             .style(theme::text::muted);

@@ -112,7 +112,7 @@ impl Editor {
                 .get(&self.chosen.canvas)
                 .copied(),
         );
-        let sidebar = match self.carry.carried() {
+        let sidebar = match self.carry.lifted() {
             Some(_) => sidebar
                 .on_enter(carry(Carried::Sidebar(true)))
                 .on_exit(carry(Carried::Sidebar(false))),

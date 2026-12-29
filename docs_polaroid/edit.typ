@@ -307,10 +307,10 @@ alone and shown as the fault it is.
 )
 
 A person carries an entry by its name, or what a slot holds, and lets it go on a slot, on the
-canvas or on the sidebar. `dropped` is the whole rule of that: it reads the file and returns
-the one edit the drop makes, or none where the drop goes back and nothing changes. It changes
-nothing itself, so a window asks it for every slot in view to know which of them take what
-is carried, and makes the edit of the one the cursor is on.
+canvas, on the sidebar or on the line of an entry there. `dropped` is the whole rule of that: it
+reads the file and returns the one edit the drop makes, or none where the drop goes back and
+nothing changes. It changes nothing itself, so a window asks it for every slot in view to know
+which of them take what is carried, and makes the edit of the one the cursor is on.
 
 #snip("../polaroid_edit/src/drop/holds.rs", item("Holds"), item("of"))
 
@@ -347,6 +347,9 @@ node or its function leaves every `with` that gave it (see "What an edit takes a
   #example("edit/drop.rs", "a_call_of_a_kernel_is_what_was_typed_to_every_drop")
 - *An entry does not name itself.*
   #example("edit/drop.rs", "an_entry_does_not_name_itself")
+- *A name let go on the line of another takes its place in the file.* Both are expressions, or
+  values, or groups; else it goes back, and so does a name let go on its own line.
+  #example("edit/drop.rs", "a_name_let_go_on_the_line_of_another_takes_its_place_in_the_file")
 - *A name lifted out of a slot leaves it, and stands where it is let go.*
   #example("edit/lift.rs", "a_name_lifted_out_of_a_slot_leaves_it_and_stands_where_it_is_let_go")
 - *What leaves a list for a slot of another item lands in that item.* The slot is filled first,

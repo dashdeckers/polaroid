@@ -1166,7 +1166,7 @@ lists what the file names: its expressions, those of them that have a hole as fu
 values and its groups. It is read from the file each time it is drawn, so an edit, an undo or
 another file needs nothing done for it; what the sidebar keeps of its own is whether it is
 shown, what is searched for, which entries and plugins lie open, whether the tags are listed, and
-a name, a value or a drag that is not done.
+a name or a value that is not done.
 
 - *The sidebar lists what the file names in four lists, in the order of the file.*
   #example("gui/sidebar.rs", "the_sidebar_lists_what_the_file_names_in_four_lists_in_the_order_of_the_file")
@@ -1225,8 +1225,11 @@ itself never writes the file: its `update` hands the edit to the editor.
   `sorted` and the title of the list, so the next window lists it the same.
   #example("gui/entry.rs", "a_list_is_in_the_order_of_the_file_or_by_name_which_the_file_keeps")
 - *An entry dragged by its grip onto another line takes its place in the file.* The line the
-  cursor is on is outlined while the drag lasts.
+  cursor is on is outlined while the drag lasts. It is carried as anything is (@gui-carry), and the
+  rule of a drop has the line (@edit-drop).
   #example("gui/entry.rs", "an_entry_dragged_by_its_grip_onto_another_line_takes_its_place_in_the_file")
+- *An entry that was let go elsewhere, or sent back, moves in no list.*
+  #example("gui/entry.rs", "an_entry_that_was_let_go_elsewhere_or_sent_back_moves_in_no_list")
 - *No entry is dragged in a list by name, or while something is searched:* neither shows the
   order of the file, which a drag changes.
   #example("gui/entry.rs", "no_entry_is_dragged_in_a_list_by_name_or_while_something_is_searched")
@@ -1315,7 +1318,7 @@ little away from itself so that what it is on stays in sight. Where it is let go
 a drop says what follows (@edit-drop), and the window makes that edit or none. Escape, and
 the window losing the focus, have it go back.
 
-#snip("../polaroid_gui/src/editor/carry.rs", item("carried"), item("gripped"))
+#snip("../polaroid_gui/src/editor/carry.rs", item("carried"))
 
 - *A chip let go on a field is used there, and what was typed lies beside the card:*
   to the right of it, as a chip without a name.

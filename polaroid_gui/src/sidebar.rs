@@ -9,7 +9,7 @@ mod open;
 mod plugins;
 mod state;
 
-use iced::widget::{button, column, container, mouse_area, row, scrollable, text};
+use iced::widget::{button, column, container, row, scrollable, text};
 use iced::{Center, Element, Fill, Widget, padding};
 use indexmap::IndexMap;
 use polaroid_core::{Document, Name};
@@ -97,17 +97,10 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
     // the room of the scrollbar, whether it shows or not
     .padding(padding::right(spacing::M));
     let lists = reserve(scrollable(lists), Command::is_reserved);
-    let sheet = container(column![search, lists].spacing(spacing::M))
+    container(column![search, lists].spacing(spacing::M))
         .padding(padding::all(spacing::M).right(0.0))
         .style(theme::container::sheet)
         .width(Fill)
-        .height(Fill);
-    // a drag ends where the button is let go, and one that left the sidebar is on no line
-    match &state.drag {
-        Some((name, _)) => mouse_area(sheet)
-            .on_release(Message::Drop)
-            .on_exit(Message::Over(name.clone()))
-            .boxed(),
-        None => sheet.boxed(),
-    }
+        .height(Fill)
+        .boxed()
 }

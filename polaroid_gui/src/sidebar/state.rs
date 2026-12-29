@@ -7,9 +7,9 @@ use polaroid_core::{Document, Name, Pointer};
 use polaroid_edit::{Around, Edit, List as Nodes, free_name, pasted};
 use serde_json::Value;
 
-use super::{List, list};
+use super::List;
 use crate::clipboard::Clipboard;
-use crate::{Canvas, card, clipboard, tags};
+use crate::{Canvas, card, carry, clipboard, tags};
 
 /// What the sidebar keeps that the file does not.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -22,8 +22,6 @@ pub struct State {
     pub(super) plugins: BTreeSet<String>,
     /// The entry whose name is typed anew, what is typed, and whether nothing else has that name.
     pub(super) typed: Option<(Name, String, bool)>,
-    /// The entry dragged by its grip, and the entry whose line the cursor is on.
-    pub(crate) drag: Option<(Name, Name)>,
     /// The entry into whose form this was typed at this pointer, and the file does not hold it.
     pub(super) written: Option<(Name, Pointer, String)>,
     /// Whether the tags of the file are listed over what it names.
@@ -52,12 +50,8 @@ pub enum Message {
     Entered,
     /// The field that was typed into lost the focus.
     Left,
-    /// The grip of this entry was pressed.
-    Grab(Name),
-    /// The cursor came onto the line of this entry while another is dragged.
-    Over(Name),
-    /// The button was let go in the sidebar.
-    Drop,
+    /// This happened to what the cursor carries, which is the editor's to take in.
+    Carry(carry::Message),
     /// This happened in the form of this entry: a value's, or an expression's chain.
     Form(Name, card::Message),
     /// The button beside the search was pressed, which lists the tags or closes that list.
@@ -89,7 +83,6 @@ impl Default for State {
             open: BTreeSet::new(),
             plugins: BTreeSet::new(),
             typed: None,
-            drag: None,
             written: None,
             is_listing: false,
             kept: None,
@@ -206,7 +199,8 @@ impl State {
             | Message::Trust(..)
             | Message::Look
             | Message::Show(_)
-            | Message::Clip(_) => {}
+            | Message::Clip(_)
+            | Message::Carry(_) => {}
             Message::Entered => {
                 let (from, to, _) = self
                     .typed
@@ -217,19 +211,6 @@ impl State {
                 self.open
                     .insert(to.clone());
                 return Some(Edit::RenameName(from, to));
-            }
-            Message::Grab(name) => self.drag = Some((name.clone(), name)),
-            Message::Over(over) => {
-                if let Some((_, place)) = &mut self.drag {
-                    *place = over;
-                }
-            }
-            Message::Drop => {
-                let (name, over) = self
-                    .drag
-                    .take()
-                    .filter(|(name, over)| name != over)?;
-                return Some(Edit::Order(name, list::place(document, &over)?));
             }
         }
         None
