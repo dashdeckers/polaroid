@@ -25,7 +25,8 @@ impl Editor {
                     .cards()
                     .map(|card| card.spot.at)
                     .collect();
-                let fragment = copied(&self.document, &self.shown.list, &places);
+                let around = self.told.around();
+                let fragment = copied(&self.document, &around, &self.shown.list, &places);
                 if fragment
                     .nodes
                     .is_empty()

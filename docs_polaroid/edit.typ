@@ -228,7 +228,7 @@ reverse for one card: the group stays in the file, used or not.
   too.
   #example("edit/group.rs", "what_read_an_output_inside_the_group_reads_what_that_read_and_a_wire_to_no_node_is_let_go")
 - *A card of a plugin's group is ungrouped too,* which is how a person takes a copy of such a
-  group to change. A card of no group is refused.
+  group to change, its holes filled. A card of no group is refused.
   #example("edit/group.rs", "a_card_of_a_plugins_group_is_ungrouped_too_and_a_card_of_no_group_is_refused")
 
 == What an edit takes along
@@ -441,6 +441,9 @@ change itself: it returns the edit, several as one, that `apply` makes or refuse
 - *A copy takes the nodes with every name they need, and nothing else:* the expressions and
   values they name, the groups of their cards, and what those name in turn.
   #example("edit/fragment.rs", "a_copy_takes_the_nodes_with_every_name_they_need_and_nothing_else")
+- *A copy takes the nodes of a plugin's group too,* which no edit changes: a copy only reads. The
+  holes stay as the group has them; to ungroup its card fills them.
+  #example("edit/fragment.rs", "a_copy_takes_the_nodes_of_a_plugins_group_too")
 - *A paste puts the names the file lacks, then adds the nodes under fresh ids.*
   #example("edit/fragment.rs", "a_paste_puts_the_names_the_file_lacks_then_adds_the_nodes_under_fresh_ids")
 - *A pasted name the file has is used where it is the same, and comes in under a free name

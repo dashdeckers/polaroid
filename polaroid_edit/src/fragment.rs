@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use self::paste::pasted;
+use crate::edit::Around;
 use crate::file::names;
 use crate::place::List;
 use crate::questions::users;
@@ -82,11 +83,12 @@ impl Fragment {
 /// Returns the nodes at these places with the names they need, to keep on the clipboard.
 pub fn copied(
     document: &Document,
+    around: &Around,
     list: &List,
     at: &[usize],
 ) -> Fragment {
     let nodes = list
-        .own(document)
+        .nodes(document, around)
         .unwrap_or_default()
         .iter()
         .enumerate()
