@@ -277,11 +277,16 @@ something at its end, as its shortcut.
 
 #snip("../polaroid_iced/src/hint.rs", item("told"), item("Help"), item("of"), item("said"))
 
-`told` wraps a widget so that it says a line over itself while the cursor rests on it, and is
-the widget alone where there is nothing to say. A tile says so what is wrong with its node
-(@gui). `Help` is the one place that decides whether what a thing is for is said: a window
-holds one, hands it to all it draws, and each thing wraps itself with `Help::of` and its
-sentence. That is said under the thing, where what is said of a fault, over it, is not hidden.
+`told` wraps a widget so that it says a line over itself while the cursor rests on it. Where
+there is nothing to say it shows nothing, and wraps the widget all the same. A tile says so what
+is wrong with its node (@gui). `Help` is the one place that decides whether what a thing is for
+is said: a window holds one, hands it to all it draws, and each thing wraps itself with
+`Help::of` and its sentence. That is said under the thing, where what is said of a fault, over
+it, is not hidden.
+
+- *A field keeps the focus when something comes to be said of it,* and when it goes: iced knows a
+  field again by its place in the tree, so what wraps it is there with help on and with help off.
+  #example("iced/hint.rs", "a_field_keeps_the_focus_when_something_comes_to_be_said_of_it")
 
 == Signs
 

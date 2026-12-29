@@ -8,6 +8,7 @@ mod edges;
 mod either;
 mod field;
 mod hear;
+mod hint;
 mod kit;
 mod menu;
 mod notch;

@@ -32,19 +32,19 @@ impl Help {
     }
 }
 
-/// Returns `content`, which says `says` on this side of itself while the cursor rests on it.
+/// Returns `content`, which says `says` on this side of itself while the cursor rests on it, and
+/// keeps what it holds, as the focus of a field, when that comes or goes.
 fn said<'a, Message: 'a>(
     content: impl Widget<Message> + 'a,
     says: Option<impl text::IntoFragment<'a>>,
     side: tooltip::Position,
 ) -> Element<'a, Message> {
-    let Some(says) = says else {
-        return content.boxed();
-    };
-    let says = container(text(says).size(size::NOTE))
-        .width(extent::L)
-        .padding(spacing::S)
-        .style(theme::container::tooltip);
+    let says = says.map(|says| {
+        container(text(says).size(size::NOTE))
+            .width(extent::L)
+            .padding(spacing::S)
+            .style(theme::container::tooltip)
+    });
     tooltip(content, says)
         .position(side)
         .gap(spacing::XS)
