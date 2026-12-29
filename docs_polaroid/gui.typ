@@ -1832,8 +1832,9 @@ word, which is "load"; a loaded one has "unload" and a refused one "forget", whi
 word back.
 
 - *The plugins found are listed below the rest, each with how it stands and how much it
-  brings:* "loaded" or "waits for your word", then how many functions and groups it brings,
-  or why it is refused. What was found that is no plugin is said under them.
+  brings:* "loaded" and how many functions and groups it brings, or why it is refused. One
+  that waits is not opened, so its line has its groups alone, and that its functions are read
+  once it is loaded. What was found that is no plugin is said under them.
   #example("gui/plugins.rs", "the_plugins_found_are_listed_below_the_rest_each_with_how_it_stands_and_how_much_it_brings")
 - *A plugin laid open shows each function and group it brings.* A function is a kernel, by
   the name an expression calls it by: it is picked where an expression begins, among the

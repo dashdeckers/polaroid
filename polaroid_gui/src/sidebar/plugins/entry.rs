@@ -53,10 +53,10 @@ pub(super) fn entry<'a>(
         .keys()
         .filter_map(|group| own(group))
         .collect();
-    let (stands, label, is_allowed) = match &library.standing {
-        Standing::Loaded => ("loaded", "unload", false),
-        Standing::Waiting => ("waits for your word", "load", true),
-        Standing::Refused(why) => (why.as_str(), "forget", false),
+    let (label, is_allowed) = match &library.standing {
+        Standing::Loaded => ("unload", false),
+        Standing::Waiting => ("load", true),
+        Standing::Refused(_) => ("forget", false),
     };
     let word = library
         .asked
@@ -87,17 +87,19 @@ pub(super) fn entry<'a>(
     ]
     .spacing(spacing::XS)
     .align_y(Center);
+    let brings = counted(groups.len(), "group");
     let stands = match &library.standing {
+        Standing::Loaded => {
+            let functions = counted(kernels.len(), "function");
+            quiet(format!("loaded · {functions} · {brings}"))
+        }
+        // its library is not opened, so what functions it has is not known
+        Standing::Waiting => quiet(format!(
+            "waits for your word · {brings} · its functions are read once it is loaded"
+        )),
         Standing::Refused(why) => text(why)
             .size(size::NOTE)
             .style(theme::text::error),
-        _ => {
-            let brings = [
-                counted(kernels.len(), "function"),
-                counted(groups.len(), "group"),
-            ];
-            quiet(format!("{stands} · {}", brings.join(" · ")))
-        }
     };
     let listed = |title: &'a str, says: &'a str, names: Vec<&'a str>| {
         let names = names

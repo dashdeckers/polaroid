@@ -74,7 +74,7 @@ fn the_plugins_found_are_listed_below_the_rest_each_with_how_it_stands_and_how_m
     for said in [
         "Plugins",
         "utils",
-        "waits for your word · 0 functions · 0 groups",
+        "waits for your word · 0 groups · its functions are read once it is loaded",
         "loaded · 1 function · 1 group",
         REFUSED,
     ] {
