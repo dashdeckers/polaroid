@@ -5,6 +5,7 @@
 use std::fs;
 
 use iced::advanced::widget::operation::focusable::focus;
+use iced::advanced::widget::operation::text_input::select_all;
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Key};
 use iced::{Event, mouse, window};
@@ -83,7 +84,7 @@ impl Window {
             ),
             _ => false,
         };
-        let names = matches!(message, Message::Sidebar(sidebar::Message::Keep(_)));
+        let focused = message.focuses();
         let ends = self
             .editor
             .ends(&message);
@@ -132,9 +133,10 @@ impl Window {
         if let Some(why) = unkept {
             self.tell(Message::Clipboard(clipboard::Message::Unkept(why)));
         }
-        if names {
+        if let Some(id) = focused {
             self.with(|ui, renderer, _| {
-                ui.operate(renderer, &mut focus::<()>(sidebar::NAME.into()))
+                ui.operate(renderer, &mut focus::<()>(id.into()));
+                ui.operate(renderer, &mut select_all::<()>(id.into()));
             });
         }
     }

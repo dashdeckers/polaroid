@@ -1,6 +1,9 @@
 //! A card laid open: its head, and the lines of its inputs and its outputs.
 
+use std::path::Path;
+
 use iced::Point;
+use iced::keyboard::Key;
 use iced::keyboard::key::Named;
 use polaroid_core::{Document, FrameId};
 use polaroid_gui::theme::tile::{GAP, PAD};
@@ -13,6 +16,7 @@ use crate::file::place;
 use crate::form::laid_open;
 use crate::iced_tests::kit::{drag, focused, shot, simulator};
 use crate::mode::{click, says, take};
+use crate::window::Window;
 use crate::{BAR, Result, SOUND, after, answered, document, laid, limit, opened, press, rows};
 
 /// Returns a group of two inputs that gives the two outputs `all` and `one`.
@@ -205,6 +209,127 @@ fn a_press_takes_the_focus_from_every_field_it_is_not_on() -> Result {
         }
         Ok(())
     })?;
+    Ok(())
+}
+
+/// Returns a window on `fields`, written in a folder for the test `name`.
+pub(crate) fn windowed(
+    name: &str,
+    fields: Value,
+) -> Result<Window> {
+    let path = place(name)?;
+    document(fields)?.save(&path)?;
+    Ok(Window::open(
+        &path,
+        Err("no user".to_owned()),
+        Path::new(env!("CARGO_TARGET_TMPDIR")),
+    ))
+}
+
+/// Returns the middle of the first text `text` that `window` shows, or of the first field that
+/// holds it.
+pub(crate) fn middle(
+    window: &mut Window,
+    text: &str,
+    is_field: bool,
+) -> Result<Point> {
+    let seen = window
+        .look()
+        .into_iter()
+        .find(|seen| seen.text == text && seen.is_field == is_field);
+    Ok(seen
+        .ok_or_else(|| format!("`{text}` is shown"))?
+        .bounds
+        .center())
+}
+
+/// Presses the right button at `at` in `window`.
+pub(crate) fn right(
+    window: &mut Window,
+    at: Point,
+) {
+    window.move_to(at);
+    window.event_right(true);
+    window.event_right(false);
+}
+
+/// Returns what each field of `window` that has the focus holds, or its placeholder.
+pub(crate) fn typed_in(window: &mut Window) -> Vec<String> {
+    window
+        .look()
+        .into_iter()
+        .filter(|seen| seen.is_focused)
+        .map(|seen| seen.text)
+        .collect()
+}
+
+#[test]
+fn what_opens_over_the_window_takes_the_focus_from_the_field_under_it() -> Result {
+    let file = crate::carry::file;
+    // a point of the canvas under the cards
+    let background = |window: &mut Window| {
+        let board = window.board();
+        Point::new(board.center_x(), board.y + board.height - 60.0)
+    };
+    // the lens is in the lower right corner of the window
+    let lens = |window: &mut Window| {
+        let size = window.size();
+        Point::new(size.width - 26.0, size.height - 26.0)
+    };
+    for (what, focused) in [
+        ("menu", vec![]),
+        ("lens", vec![]),
+        ("picker", vec!["new tag"]),
+    ] {
+        let mut window = windowed(&format!("over-{what}"), file())?;
+        let before = window.document();
+        let field = middle(&mut window, "2", true)?;
+        window.click(field);
+        assert_eq!(typed_in(&mut window), ["2"]);
+        match what {
+            "menu" => {
+                let at = background(&mut window);
+                right(&mut window, at);
+            }
+            "lens" => {
+                let at = lens(&mut window);
+                window.click(at);
+            }
+            _ => {
+                let at = middle(&mut window, "wide", false)?;
+                right(&mut window, at);
+            }
+        }
+        assert_eq!(typed_in(&mut window), focused, "{what}");
+        window.typewrite("x");
+        assert_eq!(window.document(), before, "{what}");
+    }
+
+    // an id typed is given
+    let mut window = windowed("over-id", file())?;
+    let field = middle(&mut window, "few", true)?;
+    window.click(field);
+    window.key(Key::Named(Named::End), None);
+    window.typewrite("y");
+    assert_eq!(window.document()["nodes"][1]["id"], "few");
+    let at = background(&mut window);
+    right(&mut window, at);
+    assert_eq!(window.document()["nodes"][1]["id"], "fewy");
+    middle(&mut window, "fewy", true)?;
+
+    // and a name typed for an entry is dropped
+    let mut window = windowed("over-name", file())?;
+    let name = middle(&mut window, "wide", false)?;
+    window.double_click(name);
+    let field = middle(&mut window, "wide", true)?;
+    window.click(field);
+    window.key(Key::Named(Named::End), None);
+    window.typewrite("r");
+    middle(&mut window, "wider", true)?;
+    let at = background(&mut window);
+    right(&mut window, at);
+    middle(&mut window, "wide", true)?;
+    assert_eq!(window.document()["expressions"], file()["expressions"]);
     Ok(())
 }
 

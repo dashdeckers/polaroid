@@ -77,17 +77,22 @@ impl Editor {
         }
     }
 
+    /// Makes the edit that an id typed waits to make, if one does.
+    pub(super) fn give(&mut self) {
+        if let Some(typing) = &mut self.typing
+            && let Some(edit) = typing.edit.take()
+        {
+            self.edit(&edit);
+        }
+    }
+
     /// Does `command` if it can be done now, and returns what it asks.
     pub(super) fn command(
         &mut self,
         command: Command,
     ) -> Vec<Ask> {
         // a command is done to what is typed, as if its field were left
-        if let Some(typing) = &mut self.typing
-            && let Some(edit) = typing.edit.take()
-        {
-            self.edit(&edit);
-        }
+        self.give();
         match command {
             _ if !self.takes(command) => {}
             Command::New => return self.replace(File::empty(), None),

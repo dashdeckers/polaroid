@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use iced::keyboard::Key;
 use iced::keyboard::key::Named;
 use iced::{Event, mouse};
 use polaroid_gui::clipboard::{Clipboard, Entry, FILE, LIMIT, Message as Clip};
@@ -12,6 +13,7 @@ use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, shot};
 use crate::mode::click;
+use crate::open::{middle, windowed};
 use crate::select::shift;
 use crate::tags::right;
 use crate::{BAR, Result, after, document, limit, opened, rows};
@@ -282,6 +284,31 @@ fn an_entry_named_after_a_right_press_is_kept_as_a_group_of_the_file() -> Result
     );
     assert_eq!(entries(&editor), [["b", "c"]]);
     assert_eq!(nodes(&editor).len(), 3);
+    Ok(())
+}
+
+#[test]
+fn what_is_typed_after_a_right_press_on_an_entry_takes_the_place_of_the_name_proposed() -> Result {
+    let mut window = windowed("kept-copy", file())?;
+    window.command(Command::SelectAll);
+    window.command(Command::Copy);
+    let time = window
+        .editor()
+        .clipboard()
+        .entries[0]
+        .time
+        .clone();
+    let entry = middle(&mut window, &time, false)?;
+    crate::open::right(&mut window, entry);
+    window.typewrite("fft");
+    window.key(Key::Named(Named::Enter), None);
+    let document = window.document();
+    let groups: Vec<_> = document["groups"]
+        .as_object()
+        .ok_or("the file has groups")?
+        .keys()
+        .collect();
+    assert_eq!(groups, ["fft"]);
     Ok(())
 }
 

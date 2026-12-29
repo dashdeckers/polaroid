@@ -1,6 +1,7 @@
 //! A menu: the group under the cursor opens beside it, and the cursor may cross others to it.
 
 use iced::event::Status;
+use iced::keyboard::Key;
 use iced::keyboard::key::Named;
 use iced::{Event, Point, mouse};
 use iced_test::Simulator;
@@ -159,6 +160,14 @@ fn the_arrow_keys_move_along_the_lists_enter_tells_and_escape_closes() -> Result
     ];
     assert_eq!(told, picked);
     Ok(())
+}
+
+#[test]
+fn while_a_menu_is_open_every_key_is_its_own() {
+    let mut simulator = simulator(offered((100.0, 100.0)));
+    let taken = simulator.tap_key(Key::Character("s".into()));
+    assert_eq!(taken, Status::Captured);
+    assert_eq!(told(simulator), []);
 }
 
 #[test]

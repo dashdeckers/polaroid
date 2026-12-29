@@ -1,5 +1,7 @@
 //! Tags: what a name or a node carries, picked at a right press, and the list of them.
 
+use iced::keyboard::Key;
+use iced::keyboard::key::Named;
 use iced::{Event, Point, mouse};
 use polaroid_edit::{List, Spot};
 use polaroid_gui::tags::{self, Carrier, PALETTE};
@@ -10,6 +12,7 @@ use serde_json::{Value, json};
 use crate::entry::{line, tell};
 use crate::iced_tests::kit::{shot, simulator};
 use crate::mode::says;
+use crate::open::{middle, typed_in, windowed};
 use crate::sidebar::{listed, named, search};
 use crate::{Result, SOUND, after, document, press};
 
@@ -76,6 +79,30 @@ fn a_right_press_on_the_name_of_an_entry_opens_the_picker_of_its_tags_and_a_pres
     press(&mut editor, &[(600.0, 500.0)]);
     enter(&mut editor, "cold");
     assert_eq!(kept(&editor, "/tags"), json!({ "most": ["hot"] }));
+    Ok(())
+}
+
+#[test]
+fn the_picker_of_tags_opens_with_the_caret_in_its_field_and_keeps_it_there_when_a_tag_is_entered()
+-> Result {
+    let mut window = windowed("picker", named())?;
+    let most = middle(&mut window, "most", false)?;
+    crate::open::right(&mut window, most);
+    assert_eq!(typed_in(&mut window), ["new tag"]);
+    window.typewrite("slow");
+    window.key(Key::Named(Named::Enter), None);
+    assert_eq!(window.document()["ui"]["tags"], json!({ "most": ["slow"] }));
+    assert_eq!(typed_in(&mut window), ["new tag"]);
+    window.told();
+    window.typewrite("er");
+    let typed = Message::Sidebar(sidebar::Message::Tags(tags::Message::Typed(
+        "er".to_owned(),
+    )));
+    assert!(
+        window
+            .told()
+            .contains(&format!("{typed:?}"))
+    );
     Ok(())
 }
 

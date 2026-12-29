@@ -96,6 +96,18 @@ impl Editor {
         message: Message,
     ) -> Vec<Ask> {
         let mut asks = Vec::new();
+        // a field that loses the focus to what opens is not told of it, and is left here
+        if message
+            .focuses()
+            .is_some()
+        {
+            self.give();
+            self.typing = None;
+            self.sidebar
+                .forget();
+            self.tags
+                .update(tags::Message::Left, &self.document);
+        }
         match message {
             // a worker started beside others tells what they told
             Message::Told(Ok(Answer::Known(known)))
@@ -189,10 +201,7 @@ impl Editor {
                 return asks;
             }
             Message::Menu(menu::Message::Pick(pick)) => asks = self.pick(&pick),
-            Message::Menu(menu::Message::At(at)) => {
-                self.menu = at;
-                return asks;
-            }
+            Message::Menu(menu::Message::At(at)) => self.menu = at,
             Message::Selected(keys) => {
                 self.selected = BTreeSet::from_iter(keys);
                 return asks;

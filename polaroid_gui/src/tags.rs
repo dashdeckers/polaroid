@@ -26,6 +26,8 @@ pub const PALETTE: [u32; 9] = [
 
 /// The kind that the `ui` of a file keeps the colours of tags under.
 pub const TAGS: &str = "tags";
+/// The id of the field of the picker that a new tag is typed in.
+pub const NEW: &str = "new-tag";
 /// The colour of a tag whose colour the file does not write.
 pub const GREY: Color = Color::from_rgb8(0x80, 0x80, 0x80);
 

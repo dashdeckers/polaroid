@@ -2,7 +2,6 @@
 //! to the system's clipboard, as are the cells copied of a table.
 
 use iced::Task;
-use iced::widget::operation::focus;
 use jiff::Zoned;
 use polaroid_work::Answer;
 
@@ -39,14 +38,6 @@ pub(super) fn clips(message: &Message) -> Option<bool> {
 pub(super) fn cells(message: &Message) -> Task<Event> {
     match message {
         Message::Told(Ok(Answer::Copied(text))) => iced::clipboard::write(text.clone()).discard(),
-        _ => Task::none(),
-    }
-}
-
-/// Gives the focus to the field that names an entry of the clipboard, as a right press opens it.
-pub(super) fn named(message: &Message) -> Task<Event> {
-    match message {
-        Message::Sidebar(sidebar::Message::Keep(_)) => focus(sidebar::NAME),
         _ => Task::none(),
     }
 }

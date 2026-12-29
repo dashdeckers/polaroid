@@ -153,7 +153,6 @@ impl<'a, T: Clone, Message> Narrow<'a, T, Message> {
             state
                 .input
                 .unfocus();
-            state.held = None;
             shell.invalidate_layout();
         }
     }
@@ -293,6 +292,8 @@ where
             state
                 .input
                 .overwrite(text);
+            // so `diff` has it read what it holds again, whatever takes the focus from it
+            state.held = None;
         }
         if edit.is_some() || was_focused != is_focused {
             let typed = state.input.value();

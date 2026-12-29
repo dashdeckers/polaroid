@@ -10,7 +10,8 @@ use super::{Menu, State};
 
 impl<Message: Clone> Menu<Message> {
     /// Takes in `event`: the cursor opens the group it is on, a press tells the item under it
-    /// or closes the menu beside the lists, and the arrow keys, Enter and Escape do the same.
+    /// or closes the menu beside the lists, and the arrow keys, Enter and Escape do the same. Any
+    /// other key is taken and does nothing.
     pub(super) fn handle(
         &self,
         state: &mut State,
@@ -19,12 +20,10 @@ impl<Message: Clone> Menu<Message> {
         cursor: mouse::Cursor,
         shell: &mut Shell<'_, Message>,
     ) {
-        if let Event::Keyboard(keyboard::Event::KeyPressed {
-            key: Key::Named(key),
-            ..
-        }) = event
-        {
-            self.key(state, *key, shell);
+        if let Event::Keyboard(keyboard::Event::KeyPressed { key, .. }) = event {
+            if let Key::Named(key) = key {
+                self.key(state, *key, shell);
+            }
             shell.capture_event();
             shell.request_redraw();
             return;

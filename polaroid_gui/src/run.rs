@@ -16,6 +16,8 @@ use iced::advanced::widget::operate;
 use iced::backend::Api;
 use iced::futures::executor::block_on;
 use iced::wgpu::{Adapter, Backends, DeviceType, Instance, InstanceDescriptor};
+use iced::widget::operation::focus;
+use iced::widget::operation::text_input::select_all;
 use iced::{Backend, Element, Settings, Task, Widget};
 use polaroid_core::Document;
 use polaroid_iced::board::fit;
@@ -23,7 +25,7 @@ use polaroid_iced::theme;
 use polaroid_trust::User;
 use polaroid_work::{Answer, Child};
 
-use self::clip::{cells, clips, clock, named};
+use self::clip::{cells, clips, clock};
 use self::figure::{loading, saved};
 use self::note::{begun, now};
 use crate::canvas::BOARD;
@@ -193,7 +195,7 @@ fn update(
     };
     let saved = figure.map(|figure| Task::perform(saved(figure), Message::Saved));
     let clips = clips(&message);
-    let (cells, named) = (cells(&message), named(&message));
+    let (cells, focused) = (cells(&message), message.focuses());
     // Stop and Clear end the runner's process, the one way to stop Polars and free what it holds
     if window
         .editor
@@ -227,7 +229,7 @@ fn update(
         saved.map_or_else(Task::none, |saved| saved.map(Event::Editor)),
         clips.map_or_else(Task::none, |is_copy| window.keep(is_copy)),
         cells,
-        named,
+        focused.map_or_else(Task::none, |id| focus(id).chain(select_all(id))),
     ])
 }
 

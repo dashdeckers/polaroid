@@ -268,6 +268,14 @@ state for each card.
   sidebar. A slot and the canvas lie in layers, and hear of every press all the same (`apart`,
   @iced).
   #example("gui/open.rs", "a_press_takes_the_focus_from_every_field_it_is_not_on")
+- *What opens over the window takes the focus from the field under it.* A right press is no press a
+  field gives the focus up at, and a press on the lens is taken in a layer over the canvas. So a
+  message says which widget is to have the focus once it is taken in, and the program gives
+  it: the board, which is no field, for the menu of the canvas and for the lens. The field is left
+  then as at a press beside it: an id typed there is given, and a name that is not entered is
+  dropped.
+  #snip("../polaroid_gui/src/editor/message.rs", item("focuses"))
+  #example("gui/open.rs", "what_opens_over_the_window_takes_the_focus_from_the_field_under_it")
 - *The switch of an open card switches its node off and on again.* Off is a plain `false`,
   and on takes `enabled` out of the node, since a node is on where its file says nothing.
   #example("gui/open.rs", "the_switch_of_an_open_card_switches_its_node_off_and_on_again")
@@ -1328,6 +1336,8 @@ something carries it and gone with the last. A change of tags is an edit of `ui`
   closes it.* The picker is iced's popover under what was pressed: a tick for each tag in
   use, and a field for a new one.
   #example("gui/tags.rs", "a_right_press_on_the_name_of_an_entry_opens_the_picker_of_its_tags_and_a_press_beside_closes_it")
+- *The picker of tags opens with the caret in its field, and keeps it there when a tag is entered.*
+  #example("gui/tags.rs", "the_picker_of_tags_opens_with_the_caret_in_its_field_and_keeps_it_there_when_a_tag_is_entered")
 - *A tag new to the file takes the hue the fewest tags have,* of a palette of nine, and of
   those the first.
   #example("gui/tags.rs", "a_tag_new_to_the_file_takes_the_hue_the_fewest_tags_have")
@@ -1498,7 +1508,7 @@ Which card is on top is the window's own to know, with the canvas and the ticks,
 
 #snip("../polaroid_gui/src/clipboard.rs", item("Entry"), item("Clipboard"), item("Message"), item("update"))
 #snip("../polaroid_gui/src/editor/clip.rs", item("clip"), item("paste"))
-#snip("../polaroid_gui/src/run/clip.rs", item("clips"), item("cells"), item("named"), item("keep"))
+#snip("../polaroid_gui/src/run/clip.rs", item("clips"), item("cells"), item("keep"))
 
 A copy is the selected nodes with the expressions, values and groups they name (@edit), and
 the time the clock read. It is added to the clipboard of the person, which the sidebar lists
@@ -1529,16 +1539,16 @@ where it can be done, so a text field keeps its own keys for them.
 - *The clipboard holds the newest fifty entries.* A copy beyond that lets go of the oldest, and
   so does a file that holds more as it is read.
   #example("gui/clipboard.rs", "the_clipboard_holds_the_newest_fifty_entries")
-- *An entry named after a right press is kept as a group of the file.* A right press on an
-  entry puts a field in its place, with the focus and a name that is free. Enter makes a group
-  of that name of the nodes of the entry, with the expressions, values and groups they name,
-  as a paste brings them: wired as they were among themselves, and a wire to another node let
-  go. The group is listed under Groups, to be laid on a canvas as a card (@gui-menu). The field
-  is red while the name is empty, another's, or one the entry brings itself, and Enter keeps
-  nothing then; leaving the field keeps nothing either. The entry stays on the clipboard, and
-  the edit is undone as any other. So the clipboard is what was copied of late, and what is
-  worth keeping is given a name.
-  #example("gui/clipboard.rs", "an_entry_named_after_a_right_press_is_kept_as_a_group_of_the_file")
+- *An entry named after a right press is kept as a group of the file.* A right press on an entry
+  puts a field in its place, with the focus and a name that is free, selected whole: what is typed
+  takes its place. Enter makes a group of that name of the nodes of the entry, with the
+  expressions, values and groups they name, as a paste brings them: wired as they were among
+  themselves, and a wire to another node let go. The group is listed under Groups, to be laid on a
+  canvas as a card (@gui-menu). The field is red while the name is empty, another's, or one the
+  entry brings itself, and Enter keeps nothing then; leaving the field keeps nothing either. The
+  entry stays on the clipboard, and the edit is undone as any other. So the clipboard is what was
+  copied of late, and what is worth keeping is given a name.
+  #example("gui/clipboard.rs", "an_entry_named_after_a_right_press_is_kept_as_a_group_of_the_file", "what_is_typed_after_a_right_press_on_an_entry_takes_the_place_of_the_name_proposed")
 - *What was copied in one file is pasted into another.* A card there that has the id a pasted
   card read is another card, so the pasted one is not wired to it.
   #example("gui/clipboard.rs", "what_was_copied_in_one_file_is_pasted_into_another", "a_card_pasted_into_another_file_is_not_wired_to_the_card_there_of_the_id_it_read")
@@ -1828,11 +1838,11 @@ since Polars lists a folder to its end, and a new one in its place answers it. E
 number, and what comes from a worker that is no longer kept is dropped, so an answer on its way
 from an ended worker never reaches the next file. Delay's wait is a subscription that sleeps on
 a thread of its own, begun again for each file waited for. Fit, which is a matter of the board
-alone, is done here. The keys are heard in the window itself (@gui-commands), and so under a
-simulator. A press of the button or of Enter is told to the editor whichever widget took it, since
-it ends a step of undo (@gui-undo). The
-program reads the clock, which no other part of the window does: it names the log of a
-session (@gui-log) and says when each line of it is written, says when a copy was made
+alone, is done here. The program gives the focus to what a message names (`focuses`), and selects
+it whole. The keys are heard in the window itself (@gui-commands), and so under a simulator. A press
+of the button or of Enter is told to the editor whichever widget took it, since it ends a step of
+undo (@gui-undo). The program reads the clock, which no other part of the window does: it names the
+log of a session (@gui-log) and says when each line of it is written, says when a copy was made
 (@gui-clipboard), and tells the editor how long the window has been open (@gui-modes). The program
 asks the editor for the title of the window (@gui-files).
 On Windows the window draws with DirectX 12, since an old driver makes Vulkan flicker there, and

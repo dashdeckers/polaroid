@@ -247,6 +247,9 @@ something at its end, as its shortcut.
 - *The arrow keys move along the lists, Enter tells and Escape closes.* Up and down go around
   the ends of a list, right and Enter go into the items of a group, and left goes back.
   #example("iced/menu.rs", "the_arrow_keys_move_along_the_lists_enter_tells_and_escape_closes")
+- *While a menu is open every key is its own.* A key that moves nothing in it is taken all the same,
+  so that none is pressed for what lies behind the menu.
+  #example("iced/menu.rs", "while_a_menu_is_open_every_key_is_its_own")
 - *The lists are moved to lie inside the room, and the items open on the side that has it.*
   #example("iced/menu.rs", "the_lists_are_moved_to_lie_inside_the_room_and_the_items_open_on_the_side_that_has_it")
 
@@ -475,7 +478,8 @@ that the arrows mark.
   it:* for the longer of the two, and for the caret after it.
   #example("iced/field.rs", "a_pick_that_is_typed_in_is_as_wide_as_what_it_shows_and_has_room_for_what_is_typed_in_it")
 - *A pick that is typed in and left with nothing picked shows what it held.* Pressed, it is
-  empty to be typed in, and what it holds is written quietly until something is.
+  empty to be typed in, and what it holds is written quietly until something is. It is so too
+  where the program gives the focus to something else.
   #example("iced/field.rs", "a_pick_that_is_typed_in_and_left_with_nothing_picked_shows_what_it_held")
 - *A pick that is typed in takes no step back into what was typed before it was left,* as that is
   gone, and a step into it would end the program.

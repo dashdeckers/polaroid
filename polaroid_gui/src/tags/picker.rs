@@ -6,7 +6,7 @@ use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, extent, size, spacing};
 use polaroid_iced::{field, leave};
 
-use super::{Carrier, Message, Tags, all, color, dot, ticked};
+use super::{Carrier, Message, NEW, Tags, all, color, dot, ticked};
 
 /// Returns the picker of the tags of `carrier`, where it is the one that is open.
 fn picker<'a>(
@@ -34,6 +34,7 @@ fn picker<'a>(
             .boxed()
         });
     let new = field("new tag", typed, Tone::Given)
+        .id(NEW)
         .on_input(Message::Typed)
         .on_submit(Message::Entered)
         .width(extent::S);

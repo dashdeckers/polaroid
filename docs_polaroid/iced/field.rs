@@ -1,5 +1,6 @@
 //! Fields: one to type in and one to pick from, each drawn as its value stands.
 
+use iced::advanced::widget::operation::focusable::focus;
 use iced::event::Status;
 use iced::keyboard::Modifiers;
 use iced::keyboard::key::Named;
@@ -601,13 +602,23 @@ fn a_pick_that_is_typed_in_is_as_wide_as_what_it_shows_and_has_room_for_what_is_
 
 #[test]
 fn a_pick_that_is_typed_in_and_left_with_nothing_picked_shows_what_it_held() -> Result {
-    let pick = typed_pick("+", Some(&"alias"), &OFFERED[..], Message::Picked);
-    let other = field("other", "", Tone::Given).on_input(Message::Typed);
-    let mut simulator = simulator(column![pick, other]);
+    let drawn = || {
+        let pick = typed_pick("+", Some(&"alias"), &OFFERED[..], Message::Picked);
+        let other = field("other", "", Tone::Given).on_input(Message::Typed);
+        column![pick, other]
+    };
+    let mut simulator = simulator(drawn());
     simulator.click("alias")?;
     simulator.typewrite("zz");
     simulator.find("zz")?;
     simulator.click("other")?;
+    simulator.find("alias")?;
+
+    // the program gives the focus to something else, and the window is drawn anew after it
+    simulator.click("alias")?;
+    simulator.typewrite("zz");
+    simulator.operate(&mut focus::<()>("another".into()));
+    let mut simulator = simulator.rebuild(drawn());
     simulator.find("alias")?;
     assert_eq!(
         simulator
