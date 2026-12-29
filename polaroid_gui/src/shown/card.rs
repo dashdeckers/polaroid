@@ -72,12 +72,7 @@ impl Card {
         given: &Given,
         before: Option<Card>,
     ) -> Card {
-        let Given {
-            document,
-            told,
-            revision,
-            ..
-        } = *given;
+        let Given { document, told, .. } = *given;
         let (known, check) = (told.known.as_ref(), told.check.as_ref());
         let (inputs, outputs) = ports(node, given.nodes, document, known);
         let path = given
@@ -134,7 +129,7 @@ impl Card {
             .map(|output| Output::new(&node.id, path.as_ref(), output, given))
             .collect();
         let shows = shows.unwrap_or_default();
-        let (status, wrong) = stands(found, &outputs, told, revision);
+        let (status, wrong) = stands(found, path.as_ref(), &outputs, given);
         let gallery = outputs
             .get(shows)
             .filter(|_| is_open)

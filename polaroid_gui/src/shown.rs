@@ -20,7 +20,7 @@ mod wires;
 use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
-use polaroid_core::{Document, Fault, FrameId, Name, Node};
+use polaroid_core::{Document, Fault, FrameId, Name, Node, NodeId};
 use polaroid_edit::{Edit, List, Place, Root, Spot};
 use polaroid_iced::Wire;
 use polaroid_work::Extent;
@@ -79,6 +79,8 @@ struct Given<'a> {
     nodes: &'a [Node],
     told: &'a Told,
     revision: u64,
+    /// The paths of the nodes that ran for the file as it stands.
+    ran: &'a HashSet<NodeId>,
 }
 
 /// What the canvas shows of the nodes of one list, each a card.
@@ -134,12 +136,14 @@ impl Shown {
             .canvas
             .nodes(document, known)
             .unwrap_or_default();
+        let ran = told.ran(revision);
         let given = Given {
             document,
             chosen,
             nodes,
             told,
             revision,
+            ran: &ran,
         };
         // the cards of another list are other cards, and hand nothing on
         let mut before: Vec<Option<Card>> = match self.list == list {

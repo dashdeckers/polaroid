@@ -239,7 +239,7 @@ fn when_a_collect_comes_the_first_rows_of_each_frame_it_gave_are_asked() -> Resu
 }
 
 #[test]
-fn a_card_whose_frame_ran_is_ringed_green_and_one_that_failed_red_in_the_full_colours() -> Result {
+fn a_card_whose_node_ran_is_ringed_green_and_one_that_failed_red_in_the_full_colours() -> Result {
     let (editor, _) = ran(file())?;
     let mut simulator = simulator(editor.view());
     let shot = shot(&mut simulator, &light(), "gui-ran")?;
@@ -269,6 +269,39 @@ fn a_card_whose_frame_ran_is_ringed_green_and_one_that_failed_red_in_the_full_co
     );
     // a collect of an older file says nothing of the file shown
     assert_eq!(stands(1)?, (Status::Checked, None));
+    Ok(())
+}
+
+#[test]
+fn a_node_ran_if_it_gave_a_frame_if_it_wrote_or_if_one_that_ran_reads_it() -> Result {
+    let document = document(written(json!(1)))?;
+    let keys = Keys::new(&document);
+    let stand = |told: &Told| -> Vec<Status> {
+        Shown::new(&document, &Chosen::default(), &keys, told, 0)
+            .cards
+            .values()
+            .map(|card| card.status)
+            .collect()
+    };
+    let (ran, checked) = (Status::Ran, Status::Checked);
+    // `sound` is read by `save`, which writes, and by `few`
+    let wrote = |written| {
+        let mut told = collected(&document, HashMap::new(), written)?;
+        if let Some(collected) = &mut told.collected {
+            collected.writers = vec!["save".into()];
+        }
+        Ok::<_, Box<dyn std::error::Error>>(told)
+    };
+    assert_eq!(stand(&wrote(Ok(()))?), [ran, ran, checked]);
+    let unwritten = Fault::new(Found::Output, "the disk is full");
+    assert_eq!(stand(&wrote(Err(unwritten))?), [checked; 3]);
+    let head = Head {
+        height: 1,
+        columns: Default::default(),
+    };
+    let frames = [(FrameId::new("few".into(), "frame"), Ok(head))];
+    let gave = collected(&document, frames.into(), Ok(()))?;
+    assert_eq!(stand(&gave), [ran, checked, ran]);
     Ok(())
 }
 

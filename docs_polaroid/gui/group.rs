@@ -330,6 +330,17 @@ fn a_frame_inside_a_group_card_is_kept_by_the_window_alone_and_a_run_collects_it
 }
 
 #[test]
+fn the_card_of_a_group_ran_if_a_node_inside_it_did() -> Result {
+    let (mut editor, mut worker) = opened(file(json!({ "keep": ["c/frame"] })))?;
+    assert_eq!(run(&mut editor, &mut worker), ["c/frame"]);
+    let ran = |ids: [&'static str; 3]| ids.map(|id| (id, Status::Ran));
+    assert_eq!(stand(&editor), ran(["a", "t", "c"]));
+    press(&mut editor, &[on(1), on(1)]);
+    assert_eq!(stand(&editor), ran(["in", "first", "out"]));
+    Ok(())
+}
+
+#[test]
 fn a_node_stopped_inside_a_group_is_left_out_of_a_run_with_all_that_reads_the_card_of_it() -> Result
 {
     let keep = json!(["a/frame", "c/frame"]);

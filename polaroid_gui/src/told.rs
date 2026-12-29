@@ -220,6 +220,51 @@ impl Told {
             .filter(|collected| collected.revision == revision)
     }
 
+    /// Returns the paths of the nodes that ran for the file as it stood at `revision`: each that
+    /// gave a frame or wrote, all that these read, and the cards of the groups they are in.
+    pub(crate) fn ran(
+        &self,
+        revision: u64,
+    ) -> HashSet<NodeId> {
+        let Some(held) = self.of(revision) else {
+            return HashSet::new();
+        };
+        // a frame of a group card is given by the node of its name inside
+        let gave = held
+            .frames
+            .iter()
+            .filter(|(_, gave)| gave.is_ok())
+            .map(|(frame, _)| NodeId::from(&*frame.to_string()));
+        let wrote = held
+            .writers
+            .iter()
+            .filter(|_| held.written.is_ok())
+            .cloned();
+        let mut todo: Vec<NodeId> = gave
+            .chain(wrote)
+            .collect();
+        let nodes = self
+            .check
+            .as_ref()
+            .map(|check| &check.nodes);
+        let mut ran = HashSet::new();
+        while let Some(path) = todo.pop() {
+            if ran.insert(path.clone()) {
+                let found = nodes.and_then(|nodes| nodes.get(&path));
+                let reads = found
+                    .into_iter()
+                    .flat_map(|found| &found.inputs)
+                    .flatten();
+                todo.extend(reads.map(|frame| frame.node.clone()));
+                let card = path
+                    .as_str()
+                    .rsplit_once('/');
+                todo.extend(card.map(|(card, _)| card.into()));
+            }
+        }
+        ran
+    }
+
     /// Returns what surrounds the file, by which an edit is judged; nothing until a worker told.
     pub fn around(&self) -> Around {
         let Some(known) = &self.known else {
