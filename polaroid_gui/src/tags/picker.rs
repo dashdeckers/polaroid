@@ -1,4 +1,4 @@
-//! The picker of tags: a tick for each tag in use, and a field for a new one.
+//! The picker of tags: a field for a new one, and a tick for each tag in use.
 
 use iced::widget::column;
 use iced::{Element, Widget};
@@ -27,8 +27,9 @@ pub fn picker<'a>(
         .id(NEW)
         .on_input(Message::Typed)
         .on_submit(Message::Entered);
-    column(ticks)
-        .push(leave(new, None).boxed())
+    // first, so that a tag more moves neither the field nor its place in the tree
+    column![leave(new, None)]
+        .extend(ticks)
         .spacing(spacing::XS)
         .width(extent::S)
         .boxed()

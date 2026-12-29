@@ -10,7 +10,7 @@ use polaroid_iced::theme::{extent, light, spacing};
 use serde_json::{Value, json};
 
 use crate::entry::{line, tell};
-use crate::iced_tests::kit::{shot, simulator};
+use crate::iced_tests::kit::{focused, shot, simulator};
 use crate::mode::says;
 use crate::open::{middle, typed_in, windowed};
 use crate::sidebar::{listed, named, search};
@@ -131,6 +131,35 @@ fn the_picker_of_tags_opens_with_the_caret_in_its_field_and_keeps_it_there_when_
         window
             .told()
             .contains(&format!("{typed:?}"))
+    );
+    Ok(())
+}
+
+#[test]
+fn the_field_for_a_new_tag_keeps_its_place_and_the_caret_when_a_tag_is_added() -> Result {
+    let picking = || -> Result<Editor> {
+        let mut editor = listed()?;
+        let most = line(&editor, "most")?;
+        right(&mut editor, (150.0, most))?;
+        Ok(editor)
+    };
+    let typed = |text: &str| Message::Tags(tags::Message::Typed(text.to_owned()));
+    // a field is found by what is typed in it
+    let (mut before, mut editor) = (picking()?, picking()?);
+    before.update(typed("warm"));
+    let mut window = simulator(before.view());
+    let field = window
+        .click("warm")?
+        .bounds();
+    enter(&mut editor, "warm");
+    editor.update(typed("cool"));
+    let mut window = window.rebuild(editor.view());
+    assert_eq!(focused(&mut window), 1);
+    assert_eq!(
+        window
+            .find("cool")?
+            .bounds(),
+        field
     );
     Ok(())
 }

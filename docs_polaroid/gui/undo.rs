@@ -16,7 +16,7 @@ use crate::iced_tests::kit::{pressed, step_back};
 use crate::mode::take;
 use crate::run::file;
 use crate::sidebar::listed;
-use crate::tags::{right, tag};
+use crate::tags::right;
 use crate::{Result, after, document, opened, simulator};
 
 const UNDO: Message = Message::Command(Command::Undo);
@@ -212,8 +212,6 @@ fn what_was_selected_in_a_field_of_a_card_is_let_go_when_undo_takes_its_text_bac
 fn the_search_and_the_field_of_a_new_tag_forget_their_steps_when_they_are_emptied() -> Result {
     let picking = || -> Result<Editor> {
         let mut editor = listed()?;
-        // a tag new to the file would be one more line over the field, which is another then
-        tag(&mut editor, "least", "hot")?;
         let at = line(&editor, "most")?;
         right(&mut editor, (150.0, at))?;
         Ok(editor)

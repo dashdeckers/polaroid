@@ -88,15 +88,15 @@ impl Message {
     }
 
     /// Returns the widget that is to have the focus once the editor took it in, if one is: the
-    /// name of a copy that is kept, the field of the picker of tags that opens or that a tag was
-    /// entered in, and the board, which is no field, as a menu opens over the window and as a tag
-    /// that is renamed goes to another line.
+    /// name of a copy that is kept, the field of the picker of tags that opens, and the board,
+    /// which is no field, as a menu opens over the window and as a tag that is renamed goes to
+    /// another line.
     pub fn focuses(&self) -> Option<&'static str> {
         match self {
             Message::Sidebar(sidebar::Message::Keep(_)) => Some(sidebar::NAME),
             Message::Card(_, card::Message::Tag) => Some(tags::NEW),
             Message::Tags(told) | Message::Sidebar(sidebar::Message::Tags(told)) => match told {
-                tags::Message::Pick(_) | tags::Message::Entered => Some(tags::NEW),
+                tags::Message::Pick(_) => Some(tags::NEW),
                 tags::Message::Renamed => Some(BOARD),
                 _ => None,
             },

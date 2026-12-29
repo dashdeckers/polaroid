@@ -1375,8 +1375,11 @@ something carries it and gone with the last. A change of tags is an edit of `ui`
 #snip("../polaroid_gui/src/shown/marks.rs", item("through"))
 
 - *A right press on the name of an entry opens the picker of its tags, and a press beside
-  closes it.* The picker (@gui-opened) is a tick for each tag in use, and a field for a new one.
+  closes it.* The picker (@gui-opened) is a field for a new one, and a tick for each tag in use.
   #example("gui/tags.rs", "a_right_press_on_the_name_of_an_entry_opens_the_picker_of_its_tags_and_a_press_beside_closes_it")
+- *The field for a new tag keeps its place and the caret when a tag is added,* so several are typed
+  one after the other: it stands over the tags, and a tag more is a line under it.
+  #example("gui/tags.rs", "the_field_for_a_new_tag_keeps_its_place_and_the_caret_when_a_tag_is_added")
 - *A right press on a chip opens the picker of its name,* as one on its entry does.
   #example("gui/chip.rs", "a_right_press_on_a_chip_opens_the_picker_of_its_name")
 - *A press anywhere on a line of ticks ticks it:* on its box, its dot or its name, here and in the
