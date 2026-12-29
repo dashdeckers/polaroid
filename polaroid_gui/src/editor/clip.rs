@@ -63,7 +63,7 @@ impl Editor {
             return;
         };
         let at = at.unwrap_or_else(|| {
-            self.board
+            self.board()
                 .at(Point::new(SPREAD, SPREAD))
         });
         let fragment = entry

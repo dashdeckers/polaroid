@@ -21,9 +21,10 @@ impl Editor {
             Message::Back => self.sidebar.drag = None,
             _ => {}
         }
+        let view = self.board();
         let (Lifted { carried, lies, .. }, onto) = self
             .carry
-            .update(message, self.board)?;
+            .update(message, view)?;
         let carry = &self.carry;
         // a chip dragged over the canvas takes the selected along, as a card does
         if let (Carried::Name(name), Some(lies), Onto::Canvas(_, (x, y)), false) =

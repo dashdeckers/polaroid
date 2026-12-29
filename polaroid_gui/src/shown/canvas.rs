@@ -7,7 +7,7 @@ use polaroid_edit::List;
 use polaroid_work::Known;
 
 /// What the canvas shows: the file, the inside of a group card, or a group no card stands for.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Canvas {
     #[default]
     File,

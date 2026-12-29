@@ -17,7 +17,7 @@ mod stack;
 mod view;
 mod zoom;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -35,7 +35,7 @@ use self::rate::Rate;
 use crate::canvas::menu;
 use crate::card::{self, Instruction, Typing};
 use crate::clipboard::Clipboard;
-use crate::{Chosen, File, Keys, Lies, Shown, Told, Undo, glass, sidebar, tags};
+use crate::{Canvas, Chosen, File, Keys, Lies, Shown, Told, Undo, glass, sidebar, tags};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -76,8 +76,8 @@ pub struct Editor {
     carry: crate::carry::State,
     /// The chip the cursor is on, whose users are ringed.
     peek: Option<Name>,
-    /// Where the canvas is panned and zoomed to.
-    board: View,
+    /// Where the canvas shown is panned and zoomed to, and each canvas on the way out of it.
+    boards: HashMap<Canvas, View>,
     /// Where the menu of the canvas is open: at this point of it, which is this among the cards.
     menu: Option<(Point, Point)>,
     /// The cards and chips a person selected, which move as one and take a command together.
@@ -199,7 +199,11 @@ impl Editor {
                 }
             }
             Message::View(view) => {
-                self.board = view;
+                self.boards.insert(
+                    self.canvas()
+                        .clone(),
+                    view,
+                );
                 return asks;
             }
             Message::Peek(name) => {

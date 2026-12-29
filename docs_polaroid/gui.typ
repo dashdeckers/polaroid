@@ -1469,8 +1469,8 @@ cards, and the path of each node, by which the workers told of it. The inside of
 is the group as it stands under that card, `t/first` for the node `first` of the group that
 `t` stands for; a group shown by its name alone has no path, and no worker tells of its
 nodes. A check is asked in detail for every path, so a card inside is laid open as one of the
-file is. The chips lie among the file's own cards alone, and one pan and zoom serves every
-canvas.
+file is. The chips lie among the file's own cards alone. Each canvas has its own pan and zoom, kept
+while it is the one shown or on the way out of it.
 
 - *A double press on the card of a group shows its nodes, as they stand under that card.* The
   card of a group is laid open by its arrow, or by Enter while it is selected. An output there
@@ -1485,6 +1485,9 @@ canvas.
   by its name, then each card on the way with the name of its group. Leave, Alt+ArrowUp, goes
   one step out. Why the holes of the group shown cannot be told is said beside them.
   #example("gui/group.rs", "the_crumbs_say_the_way_from_the_file_and_a_step_pressed_or_leave_shows_what_is_further_out")
+- *A group is shown from the corner of its cards, and what is further out where it was left.* The
+  corner lies where the first card of a new file does, at full size, each time a group is entered.
+  #example("gui/group.rs", "a_group_is_shown_from_the_corner_of_its_cards_and_what_is_further_out_where_it_was_left")
 - *An edit inside a group changes the group, and a canvas whose card is gone shows the file:*
   the nearest canvas out of it that is left, after a delete, an ungroup or an undo.
   #example("gui/group.rs", "an_edit_inside_a_group_changes_the_group_and_a_canvas_whose_card_is_gone_shows_the_file")

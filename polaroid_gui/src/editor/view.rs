@@ -94,7 +94,7 @@ impl Editor {
                 .as_ref()
                 .filter(|_| !self.carry.is_held()),
         )
-        .view(self.board);
+        .view(self.board());
         let sidebar = match self.carry.carried() {
             Some(_) => sidebar
                 .on_enter(carry(Carried::Sidebar(true)))

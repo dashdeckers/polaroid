@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use polaroid_core::Document;
+use polaroid_iced::Help;
 use polaroid_iced::theme::LIGHT;
-use polaroid_iced::{Help, View};
 use polaroid_work::Ask;
 
 use super::message::DELAY;
@@ -45,7 +45,7 @@ impl Editor {
             chain: card::chain::State::default(),
             carry: carry::State::default(),
             peek: None,
-            board: View::default(),
+            boards: Default::default(),
             menu: None,
             selected: Default::default(),
             chosen: Default::default(),

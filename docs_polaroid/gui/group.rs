@@ -3,10 +3,11 @@
 use std::sync::Arc;
 
 use iced::keyboard::key::Named;
-use iced::{Point, Rectangle};
+use iced::{Point, Rectangle, Vector};
 use polaroid_edit::{Edit, List};
 use polaroid_gui::theme::tile::SIZE;
 use polaroid_gui::{Canvas, Command, Editor, Message, Status};
+use polaroid_iced::View;
 use polaroid_iced::theme::{LIGHT, light};
 use polaroid_work::{Answer, Ask, Worker};
 use serde_json::{Value, json};
@@ -208,6 +209,37 @@ fn the_crumbs_say_the_way_from_the_file_and_a_step_pressed_or_leave_shows_what_i
     assert!(editor.takes(Command::Leave));
     editor.update(Message::Command(Command::Leave));
     assert_eq!(*editor.canvas(), Canvas::File);
+    Ok(())
+}
+
+#[test]
+fn a_group_is_shown_from_the_corner_of_its_cards_and_what_is_further_out_where_it_was_left()
+-> Result {
+    let mut far = file(json!({}));
+    for nth in 0..3 {
+        far["groups"]["trim"]["nodes"][nth]["ui"] = json!({ "x": 2020 + 200 * nth, "y": 1020 });
+    }
+    let (mut editor, _) = opened(far)?;
+    let from = |x, y| View {
+        pan: Vector::new(x, y),
+        zoom: 1.0,
+    };
+    // the file is dragged 100 right and 50 down, and the card of the group with it
+    dragged(&mut editor, (400.0, 400.0), (500.0, 450.0));
+    let (x, y) = on(1);
+    press(&mut editor, &[(x + 100.0, y + 50.0); 2]);
+    assert_eq!(*editor.canvas(), Canvas::Inside("t".into()));
+    // the first card of the group lies where that of a new file does
+    assert_eq!(editor.board(), from(-2000.0, -1000.0));
+    simulator(editor.view()).find("first")?;
+
+    dragged(&mut editor, (400.0, 400.0), (300.0, 400.0));
+    editor.update(Message::Command(Command::Leave));
+    assert_eq!(editor.board(), from(100.0, 50.0));
+
+    // a group that is entered again is shown from its corner again
+    press(&mut editor, &[(x + 100.0, y + 50.0); 2]);
+    assert_eq!(editor.board(), from(-2000.0, -1000.0));
     Ok(())
 }
 

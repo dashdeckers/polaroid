@@ -115,9 +115,9 @@ impl Editor {
             .path()
             .map(PathBuf::from);
         // it is the same file, so the canvas stays where it is
-        let board = self.board;
+        let boards = mem::take(&mut self.boards);
         let asks = path.map_or_else(Vec::new, |path| self.load(path));
-        self.board = board;
+        self.boards = boards;
         asks
     }
 
