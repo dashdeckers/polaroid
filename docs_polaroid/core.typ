@@ -238,7 +238,7 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     #example("core/document.rs", "defaults_that_are_not_an_object_or_nest_too_deeply_are_refused_when_the_file_is_read")
 - *A file for another version of Polars is read as it is.* `check` refuses it as a whole, with a
   fault at stage `File`: "the file is for Polars 0.20.0, and this is Polars 0.55.2". No file is
-  converted.
+  converted by itself; the window offers to take it for this one (@gui).
   #example("core/document.rs", "a_file_of_another_version_of_polars_is_read_as_it_is")
 - *A file that cannot be read or written is a fault of the file:* its path, then the reason the
   system gave.

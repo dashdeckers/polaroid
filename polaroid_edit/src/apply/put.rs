@@ -65,6 +65,7 @@ fn in_file(
             .is_some_and(|key| key == "defaults");
     match field {
         "ui" => put_in(&mut document.ui, rest, value, Value::Null),
+        "polars" => through(&mut document.polars, rest, value, Value::Null),
         "directory" => through(&mut document.directory, rest, value, Value::Null),
         "expressions" => through(&mut document.expressions, rest, value, object),
         "values" => through(&mut document.values, rest, value, object),

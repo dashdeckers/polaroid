@@ -3,6 +3,7 @@
 use iced::widget::{column, container, mouse_area, row, stack, text};
 use iced::{Center, Element, Fill, Theme, Widget};
 use polaroid_edit::List;
+use polaroid_iced::theme::button::tonal;
 use polaroid_iced::theme::{self, size, spacing};
 use polaroid_iced::{apart, reserve, split};
 
@@ -34,10 +35,24 @@ impl Editor {
             .size(size::NOTE)
             .style(theme::text::error);
         let glass = glass::view(&self.glass, &self.document, self.help).map(Message::Glass);
+        let mend = self
+            .shown
+            .mend
+            .as_ref()
+            .map(|(label, edit)| {
+                let says = "Changes the file as the button says. Undo takes it back.";
+                let pressed = toolbar::pill(toolbar::title(label.as_str()))
+                    .style(tonal)
+                    .on_press(Message::Edit(edit.clone()));
+                self.help
+                    .of(pressed, says)
+            });
         let foot = row![
             container(foot).width(Fill),
+            mend,
             glass
         ]
+        .spacing(spacing::S)
         .padding(spacing::S)
         .align_y(Center);
         let foot = container(foot).align_bottom(Fill);

@@ -10,9 +10,11 @@ use polaroid_gui::theme::{ring, tile};
 use polaroid_gui::{Command, Editor, Message, Status};
 use polaroid_iced::theme::{LIGHT, light};
 use polaroid_work::{Ask, Worker};
+use polars::VERSION;
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, is_alike, shot, simulator};
+use crate::mode::{click, says};
 use crate::{BAR, Result, answered, document, limit, opened, rows, shown};
 
 /// Returns the edit that puts `value` at `at` of the node that stands at `node` of the file.
@@ -286,6 +288,75 @@ fn the_fault_of_a_file_refused_as_a_whole_is_said_at_the_foot_of_the_window() ->
         .ok_or("the file has a fault")?;
     let mut simulator = simulator(editor.view());
     simulator.find(foot.as_str())?;
+    Ok(())
+}
+
+#[test]
+fn a_file_for_another_polars_is_taken_for_this_one_by_a_button_at_the_foot() -> Result {
+    let old = json!({ "polars": "0.20.0", "nodes": [rows("a", json!({}))] });
+    let old = Arc::new(serde_json::from_value(old)?);
+    let (mut editor, asks) = Editor::open(old, None, Vec::new());
+    let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
+    answered(&mut editor, &mut worker, asks);
+    assert!(
+        editor
+            .shown()
+            .foot
+            .is_some()
+    );
+
+    let label = format!("Take it for Polars {VERSION}");
+    let asks = click(&mut editor, &label)?;
+    assert_eq!(
+        editor
+            .document()
+            .polars,
+        VERSION
+    );
+    answered(&mut editor, &mut worker, asks);
+    assert_eq!(editor.shown().foot, None);
+    assert!(!says(&editor, &label));
+
+    editor.update(Message::Command(Command::Undo));
+    assert_eq!(
+        editor
+            .document()
+            .polars,
+        "0.20.0"
+    );
+    assert!(says(&editor, &label));
+    Ok(())
+}
+
+#[test]
+fn a_kept_frame_of_no_node_is_let_go_of_by_a_button_at_the_foot() -> Result {
+    let keep = [
+        "a/frame", "zz/frame", "yy/frame",
+    ];
+    let file = json!({ "nodes": [rows("a", json!({}))], "keep": keep });
+    let (mut editor, mut worker) = opened(file)?;
+    for label in [
+        "Let go of zz/frame",
+        "Let go of yy/frame",
+    ] {
+        assert!(
+            editor
+                .shown()
+                .foot
+                .is_some()
+        );
+        let asks = click(&mut editor, label)?;
+        answered(&mut editor, &mut worker, asks);
+    }
+    let kept: Vec<_> = editor
+        .document()
+        .keep
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    assert_eq!(kept, ["a/frame"]);
+    assert_eq!(editor.shown().mend, None);
+    assert_eq!(editor.shown().foot, None);
     Ok(())
 }
 

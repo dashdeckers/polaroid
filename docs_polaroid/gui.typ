@@ -122,6 +122,13 @@ alone, at a path it is told.
   #example("gui/editor.rs", "no_card_is_ringed_before_a_check_came_and_a_check_of_an_older_file_rings_until_the_newest")
 - *The fault of a file refused as a whole is said at the foot of the window.*
   #example("gui/editor.rs", "the_fault_of_a_file_refused_as_a_whole_is_said_at_the_foot_of_the_window")
+- *A file for another Polars is taken for this one by a button at the foot,* "Take it for Polars
+  0.55.2". The press is an edit of the version alone: the nodes are checked then, and those that
+  this Polars does not read are red. Undo takes it back.
+  #example("gui/editor.rs", "a_file_for_another_polars_is_taken_for_this_one_by_a_button_at_the_foot")
+- *A kept frame of no node is let go of by a button at the foot,* "Let go of zz/frame", as no card
+  stands for it. Where there are more, the button names the next.
+  #example("gui/editor.rs", "a_kept_frame_of_no_node_is_let_go_of_by_a_button_at_the_foot")
 
 == An edit
 

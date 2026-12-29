@@ -93,12 +93,14 @@ In a node a put reaches `args`, `with`, `inputs`, `enabled` and `ui`:
   has no node 4", "the group `kit.trim` of a plugin is not the file's to change".
   #example("edit/put.rs", "a_put_at_a_node_that_does_not_stand_there_or_stands_in_a_plugins_group_is_refused")
 
-In the file a put reaches `expressions`, `values`, `groups`, `directory` and `ui`:
+In the file a put reaches `expressions`, `values`, `groups`, `directory`, `polars` and `ui`:
 
 - *An expression, a value, a default of a group and the directory are put as the file writes
   them.* A new entry stands last in its list. What is read back must be what the file can hold,
   so a directory that is no text is refused as serde says it.
   #example("edit/put.rs", "an_expression_a_value_a_default_of_a_group_and_the_directory_are_put_as_the_file_writes_them")
+- *The version of Polars is put as text and never taken out,* as every file says which it is for.
+  #example("edit/put.rs", "the_version_of_polars_is_put_as_text_and_never_taken_out")
 - *Nothing put at a name removes the entry.* A group is put whole or by one of its defaults; its
   nodes are places of their own, in the list of the group. A group put whole, or removed, is a
   list made anew, and `Came` says so.

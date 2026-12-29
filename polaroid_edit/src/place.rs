@@ -35,7 +35,7 @@ pub struct Place {
 pub enum Root {
     /// A node: its `args`, its `with`, an input, `enabled`, or what the editor keeps in `ui`.
     Node(Spot),
-    /// The file: an expression, a value, a group, the directory, or its `ui`.
+    /// The file: an expression, a value, a group, the directory, its Polars, or its `ui`.
     File,
 }
 

@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use polaroid_core::Name;
 use polaroid_edit::{Around, Came, Edit, List, Place, Root, Spot, apply};
+use polars::VERSION;
 use serde_json::{Value, json};
 
 use super::{Result, after, applied, document, in_file, in_node, put, refused};
@@ -328,4 +329,25 @@ fn an_edit_is_of_ui_alone_when_each_put_of_it_is_into_ui_and_its_place_is_its_fi
         Some(&in_file("/ui/tags/clean"))
     );
     assert_eq!(Edit::All(vec![]).place(), None);
+}
+
+#[test]
+fn the_version_of_polars_is_put_as_text_and_never_taken_out() -> Result {
+    let old = serde_json::from_value(json!({ "polars": "0.20.0", "nodes": [] }))?;
+    let taken = apply(
+        &old,
+        &Around::default(),
+        &put(in_file("/polars"), json!(VERSION)),
+    )?;
+    assert_eq!(
+        taken
+            .document
+            .polars,
+        VERSION
+    );
+    for value in [None, Some(json!(3))] {
+        let why = refused(json!({ "nodes": [] }), Edit::Put(in_file("/polars"), value))?;
+        assert!(why.starts_with("nothing is put at `/polars`: "), "{why}");
+    }
+    Ok(())
 }

@@ -21,9 +21,10 @@ use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
 use polaroid_core::{Document, Fault, FrameId, Name, Node};
-use polaroid_edit::{List, Spot};
+use polaroid_edit::{Edit, List, Place, Root, Spot};
 use polaroid_iced::Wire;
 use polaroid_work::Extent;
+use polars::VERSION;
 
 pub use self::canvas::{Canvas, node, paths};
 pub use self::card::Card;
@@ -101,6 +102,8 @@ pub struct Shown {
     pub expressions: IndexMap<Name, Form>,
     /// Why the writers of the newest Run did not write, or the fault for which none does.
     pub foot: Option<String>,
+    /// What a press at the foot does to a file refused as a whole, and the edit that does it.
+    pub mend: Option<(String, Edit)>,
 }
 
 impl Shown {
@@ -213,6 +216,29 @@ impl Shown {
             stacks,
             list,
             foot: wrong(told, revision),
+            mend: match document.polars == VERSION {
+                true => document
+                    .keep
+                    .iter()
+                    .find(|frame| {
+                        document
+                            .nodes
+                            .iter()
+                            .all(|node| node.id != frame.node)
+                    })
+                    .map(|frame| {
+                        let edit = Edit::Keep(frame.clone(), false);
+                        (format!("Let go of {frame}"), edit)
+                    }),
+                false => {
+                    let place = Place {
+                        root: Root::File,
+                        at: "/polars".into(),
+                    };
+                    let edit = Edit::Put(place, Some(VERSION.into()));
+                    Some((format!("Take it for Polars {VERSION}"), edit))
+                }
+            },
         }
     }
 }
