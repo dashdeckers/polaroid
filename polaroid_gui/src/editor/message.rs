@@ -51,6 +51,8 @@ pub enum Message {
     Command(Command),
     /// The button of the mouse was pressed, or Enter, wherever in the window.
     Pressed,
+    /// Escape was pressed: what lies open closes, and what is carried goes back.
+    Back,
     /// The file picked to load, or none: it is opened in place of this one.
     Loaded(Option<PathBuf>),
     /// Where a file with no place is to be written, or nowhere.

@@ -23,7 +23,7 @@ pub struct State {
     /// The entry whose name is typed anew, what is typed, and whether nothing else has that name.
     pub(super) typed: Option<(Name, String, bool)>,
     /// The entry dragged by its grip, and the entry whose line the cursor is on.
-    pub(super) drag: Option<(Name, Name)>,
+    pub(crate) drag: Option<(Name, Name)>,
     /// The entry into whose form this was typed at this pointer, and the file does not hold it.
     pub(super) written: Option<(Name, Pointer, String)>,
     /// Whether the tags of the file are listed over what it names.

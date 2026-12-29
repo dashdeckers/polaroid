@@ -3,15 +3,16 @@
 use std::cell::Cell;
 use std::time::Duration;
 
+use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
 use iced::mouse::ScrollDelta;
 use iced::widget::{button, container, pick_list, space, text, text_input};
-use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget};
+use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, window};
 use iced_test::selector::id;
 use polaroid_iced::theme::{self, Scheme};
 use polaroid_iced::{View, board, card};
 
-use super::{Result, drag, frame, is_alike, left, moved, now, shot, simulator};
+use super::{Result, drag, frame, is_alike, left, moved, now, pressed, shot, simulator};
 
 #[derive(Debug, Clone, PartialEq)]
 enum Message {
@@ -175,6 +176,27 @@ fn a_drag_goes_on_through_a_view_built_in_its_middle() {
             Vector::new(70.0, 10.0)
         )]
     );
+}
+
+#[test]
+fn escape_and_the_window_left_end_a_drag_with_nothing_changed() {
+    for ends in [
+        pressed(Named::Escape, Modifiers::empty()),
+        Event::Window(window::Event::Unfocused),
+    ] {
+        let built = Cell::new(0);
+        let mut simulator = simulator(scene(0..2, &built));
+        drag(&mut simulator, (50.0, 80.0), &[(90.0, 100.0)], false);
+        simulator.simulate([ends]);
+        moved(&mut simulator, (95.0, 100.0));
+        simulator.simulate([left(false)]);
+        assert_eq!(
+            simulator
+                .into_messages()
+                .count(),
+            0
+        );
+    }
 }
 
 #[test]

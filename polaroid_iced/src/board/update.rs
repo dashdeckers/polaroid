@@ -5,7 +5,8 @@ use std::hash::Hash;
 use iced::advanced::layout::Layout;
 use iced::advanced::widget::Tree;
 use iced::advanced::{Shell, Widget, mouse};
-use iced::{Event, Rectangle, Renderer, keyboard};
+use iced::keyboard::key::Named;
+use iced::{Event, Rectangle, Renderer, keyboard, window};
 
 use super::Board;
 use super::card::{Hit, Spot};
@@ -37,9 +38,16 @@ where
             .downcast_mut::<State<Key>>();
         match event {
             Event::Keyboard(keyboard::Event::ModifiersChanged(held)) => state.modifiers = *held,
-            // a gesture still under way at a press lost its release
-            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
+            // Escape and the window left end a gesture, and a press one that lost its release
+            Event::Keyboard(keyboard::Event::KeyPressed {
+                key: keyboard::Key::Named(Named::Escape),
+                ..
+            })
+            | Event::Window(window::Event::Unfocused)
+            | Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
                 (state.gesture, state.stack) = (None, None);
+                self.string(state);
+                shell.request_redraw();
             }
             _ => {}
         }

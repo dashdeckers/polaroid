@@ -13,8 +13,11 @@ impl Editor {
         &mut self,
         message: Message,
     ) -> Option<Edit> {
-        if let Message::Pressed(_) = &message {
-            self.carry.around = self.told.around();
+        match &message {
+            Message::Pressed(_) => self.carry.around = self.told.around(),
+            // an entry dragged by its grip is carried too, and keeps its line
+            Message::Back => self.sidebar.drag = None,
+            _ => {}
         }
         let (carried, onto) = self
             .carry

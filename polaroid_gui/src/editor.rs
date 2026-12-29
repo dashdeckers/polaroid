@@ -136,6 +136,14 @@ impl Editor {
             Message::Edit(edit) => self.edit(&edit),
             Message::Command(command) => asks = self.command(command),
             Message::Pressed => self.undo.end(),
+            Message::Back => {
+                self.menu = None;
+                self.tags
+                    .update(tags::Message::Pick(None), &self.document);
+                self.glass
+                    .update(glass::Message::Open(false));
+                self.carried(crate::carry::Message::Back);
+            }
             Message::Loaded(Some(path)) => asks = self.load(path),
             Message::Named(Some(path)) => asks = self.save(path),
             Message::Loaded(None) | Message::Named(None) => {}

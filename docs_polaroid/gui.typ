@@ -1231,6 +1231,11 @@ would take it, which changes nothing.
   The one the cursor is on is veiled in the same colour: where several lie in one another, the
   innermost takes the drop.
   #example("gui/carry.rs", "while_something_is_carried_it_is_pictured_and_escape_sends_it_back_unchanged")
+- *Escape closes what lies open and sends back what is carried or dragged.* The menu of the canvas,
+  the picker of tags and the list of the lens close, a carry ends, and the board drops a drag of a
+  card or of a wire. An entry dragged by its grip keeps its line. It is one message of the editor,
+  told by the window whatever took the key.
+  #example("gui/carry.rs", "escape_closes_what_lies_open_and_sends_back_what_is_carried_or_dragged")
 - *A pill let go on a number changes nothing, and let go on the canvas it lays its chip and
   stays:* an expression is no value, so the number takes none, and the field keeps the name.
   The pill of a call that hands a hole on lays no chip, as it is moved as a hole is

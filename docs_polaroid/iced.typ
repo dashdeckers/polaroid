@@ -82,6 +82,9 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
   build its view while a card is held; the card stays under the cursor and is told as if nothing
   had come.
   #example("iced/board.rs", "a_drag_goes_on_through_a_view_built_in_its_middle")
+- *Escape, and the window left, end a drag with nothing changed.* The gesture is dropped as a press
+  drops one that lost its release, and the release that follows tells nothing.
+  #example("iced/board.rs", "escape_and_the_window_left_end_a_drag_with_nothing_changed")
 - *A press that a card takes drags nothing.* A card's own widgets see an event first, and the
   board makes a drag or a pan only of a press that none of them took.
   #example("iced/board.rs", "a_press_that_a_card_takes_drags_nothing")

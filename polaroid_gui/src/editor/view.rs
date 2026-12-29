@@ -182,11 +182,11 @@ impl Editor {
             Event::Keyboard(keyboard::Event::ModifiersChanged(held)) => {
                 Some(Message::Carry(Copies(held.alt())))
             }
-            Event::Window(window::Event::Unfocused)
-            | Event::Keyboard(keyboard::Event::KeyPressed {
+            Event::Window(window::Event::Unfocused) => Some(Message::Carry(Back)),
+            Event::Keyboard(keyboard::Event::KeyPressed {
                 key: Key::Named(Named::Escape),
                 ..
-            }) => Some(Message::Carry(Back)),
+            }) => Some(Message::Back),
             Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. })
                 if status == Status::Ignored =>
             {

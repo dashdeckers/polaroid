@@ -2,9 +2,11 @@
 //! is let go.
 
 use iced::Event;
+use iced::event::Status;
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
 use polaroid_gui::carry::AWAY;
+use polaroid_gui::sidebar::List;
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::theme::light;
@@ -13,7 +15,11 @@ use serde_json::{Value, json};
 
 use crate::chain::seen;
 use crate::chip::middle;
+use crate::entry::line;
 use crate::iced_tests::kit::{drag, left, moved, shot, simulator};
+use crate::mode::says;
+use crate::sidebar::{listed, listed_in};
+use crate::tags::right;
 use crate::{BAR, Result, SOUND, after, at_sound, limit, opened, press, rows};
 
 /// Returns a file with a limit laid open, a filter of a named expression, and a value that
@@ -85,6 +91,15 @@ pub(crate) fn args(
         .clone())
 }
 
+/// Presses Escape in the window of `editor`.
+fn escape(editor: &mut Editor) -> Result {
+    after(editor, |simulator| {
+        simulator.tap_key(Named::Escape);
+        Ok(())
+    })?;
+    Ok(())
+}
+
 #[test]
 fn a_chip_let_go_on_a_field_is_used_there_and_what_was_typed_lies_beside_the_card() -> Result {
     let (mut editor, _) = opened(file())?;
@@ -132,15 +147,64 @@ fn while_something_is_carried_it_is_pictured_and_escape_sends_it_back_unchanged(
         Ok(())
     })?;
     shot(&mut simulator(editor.view()), &light(), "gui-carry")?;
-    after(&mut editor, |simulator| {
-        simulator.tap_key(Named::Escape);
-        Ok(())
-    })?;
+    escape(&mut editor)?;
     after(&mut editor, |simulator| {
         simulator.simulate([left(false)]);
         Ok(())
     })?;
     assert_eq!(args(&editor, "few")?, json!({ "n": 2 }));
+    Ok(())
+}
+
+#[test]
+fn escape_closes_what_lies_open_and_sends_back_what_is_carried_or_dragged() -> Result {
+    let (mut editor, _) = opened(file())?;
+    // an open menu takes every key, and tells nothing of its lines
+    right(&mut editor, (300.0, 500.0))?;
+    let arrow = |editor: &Editor| simulator(editor.view()).tap_key(Named::ArrowDown);
+    assert_eq!(arrow(&editor), Status::Captured);
+    escape(&mut editor)?;
+    assert_eq!(arrow(&editor), Status::Ignored);
+
+    // the plate of the table, and the lens in the corner of the window
+    let plate = (60.0, 380.0 + BAR);
+    right(&mut editor, plate)?;
+    assert!(says(&editor, "new tag"));
+    escape(&mut editor)?;
+    assert!(!says(&editor, "new tag"));
+    press(&mut editor, &[(774.0, 574.0)]);
+    assert!(says(&editor, "Source"));
+    escape(&mut editor)?;
+    assert!(!says(&editor, "Source"));
+
+    after(&mut editor, |simulator| {
+        drag(simulator, plate, &[(plate.0 + 100.0, plate.1)], false);
+        simulator.tap_key(Named::Escape);
+        simulator.simulate([left(false)]);
+        Ok(())
+    })?;
+    assert_eq!(
+        editor
+            .document()
+            .nodes[0]
+            .ui["x"],
+        json!(20)
+    );
+
+    // the grip of an entry stands at the start of its line
+    let mut editor = listed()?;
+    let (most, least) = (line(&editor, "most")?, line(&editor, "least")?);
+    lifted(&mut editor, (24.0, most), (100.0, least))?;
+    escape(&mut editor)?;
+    after(&mut editor, |simulator| {
+        moved(simulator, (100.0, least));
+        simulator.simulate([left(false)]);
+        Ok(())
+    })?;
+    assert_eq!(
+        listed_in(editor.document(), List::Values),
+        ["most", "least"]
+    );
     Ok(())
 }
 
