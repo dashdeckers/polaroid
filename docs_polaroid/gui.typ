@@ -883,9 +883,12 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
   no file picked changes nothing.
   #example("gui/file.rs", "a_file_that_is_loaded_is_opened_in_place_of_the_one_shown")
 - *Reset opens the file again as it lies on disk, and what was not saved is lost.* It is a
-  load of the file's own place, so the steps to take back go with it. It takes no press while
-  nothing is unsaved, and a file with no place has nothing to go back to.
+  load of the file's own place, so the steps to take back go with it. A file with no place has
+  nothing to go back to.
   #example("gui/file.rs", "reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost")
+- *Reset takes a press on a saved file too, and reads what another program wrote.* The window does
+  not watch the disk, so it cannot know. A file that is gone is said, and what is open stays.
+  #example("gui/file.rs", "reset_takes_a_press_on_a_saved_file_too_and_reads_what_another_program_wrote")
 - *A file that does not read is said, and what is open stays,* so a file that did not read is
   never written over.
   #example("gui/file.rs", "a_file_that_does_not_read_is_said_and_what_is_open_stays")
@@ -993,7 +996,7 @@ those of the clipboard too.
   #example("gui/command.rs", "every_command_has_a_name_of_its_own_and_says_what_it_is_for")
 - *A command that cannot be done now does nothing.* Its button takes no press and its key
   does nothing: Save of a file that is saved, Stop with no collect out, Clear with nothing
-  held or in the middle of a Run, Reset of a file that is saved or has no place.
+  held or in the middle of a Run, Reset of a file with no place.
   #example("gui/command.rs", "a_command_that_cannot_be_done_now_does_nothing")
 - *Run asks the check again until the file is checked, and runs it then.* It is Manual's
   button, whatever that reads, but for Stop, which is a command of its own: a key pressed

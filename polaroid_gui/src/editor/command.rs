@@ -19,7 +19,7 @@ impl Editor {
             Command::Save => {
                 self.is_unsaved() || matches!(&self.typing, Some(typing) if typing.edit.is_some())
             }
-            Command::Reset => self.is_named() && self.is_unsaved(),
+            Command::Reset => self.is_named(),
             Command::Run => !self.is_collecting,
             Command::Stop => self.is_collecting,
             // a Run under way is ended by Stop alone, so that Clear never ends one while it writes

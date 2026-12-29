@@ -199,7 +199,6 @@ fn a_file_that_is_not_there_yet_is_unsaved_until_save_writes_it() -> Result {
 #[test]
 fn reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost() -> Result {
     let (mut editor, path) = at("reset")?;
-    assert!(!editor.takes(Command::Reset));
     take(&mut editor, 1);
     let asks = click(&mut editor, "Reset")?;
     let open = Ask::Open {
@@ -214,8 +213,7 @@ fn reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost(
             .args["n"],
         json!(2)
     );
-    // nothing is left to reset or to take back, and a file with no place has none to go to
-    assert!(!editor.takes(Command::Reset));
+    // a file with no place has none to go to
     click(&mut editor, "New")?;
     assert!(
         editor
@@ -223,6 +221,27 @@ fn reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost(
             .ends_with('*')
             && !editor.takes(Command::Reset)
     );
+    Ok(())
+}
+
+#[test]
+fn reset_takes_a_press_on_a_saved_file_too_and_reads_what_another_program_wrote() -> Result {
+    let (mut editor, path) = at("outside")?;
+    let other = document(json!({ "nodes": [crate::rows("alone", json!({}))] }))?;
+    other.save(&path)?;
+    let asks = click(&mut editor, "Reset")?;
+    let open = Ask::Open {
+        file: Some(path.clone()),
+        allow: Vec::new(),
+    };
+    assert_eq!(asks.first(), Some(&open));
+    assert_eq!(editor.document(), &other);
+
+    fs::remove_file(&path)?;
+    assert_eq!(click(&mut editor, "Reset")?, []);
+    let why = "No such file or directory (os error 2)";
+    assert!(says(&editor, &format!("{}: {why}", path.display())));
+    assert_eq!(editor.document(), &other);
     Ok(())
 }
 

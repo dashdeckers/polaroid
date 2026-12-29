@@ -108,12 +108,11 @@ fn every_command_has_a_name_of_its_own_and_says_what_it_is_for() {
 #[test]
 fn a_command_that_cannot_be_done_now_does_nothing() -> Result {
     let (mut editor, path) = crate::file::at("idle")?;
-    // nothing is out to stop, nothing is held to clear, and nothing is changed to save or reset
+    // nothing is out to stop, nothing is held to clear, and nothing is changed to save
     for command in [
         Command::Stop,
         Command::Clear,
         Command::Save,
-        Command::Reset,
     ] {
         assert!(!editor.takes(command), "{command:?}");
         assert_eq!(tell(&mut editor, command), []);
@@ -125,6 +124,9 @@ fn a_command_that_cannot_be_done_now_does_nothing() -> Result {
     std::fs::remove_file(&path)?;
     tell(&mut editor, Command::Save);
     assert!(!path.exists());
+    // a file with no place has none to be read from again
+    let (editor, _) = opened(file())?;
+    assert!(!editor.takes(Command::Reset));
     Ok(())
 }
 
