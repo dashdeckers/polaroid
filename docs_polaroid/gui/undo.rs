@@ -1,10 +1,12 @@
 //! Undo and redo: a step back in the edits, and forward again.
 
+use std::sync::Arc;
+
 use iced::event::Status;
 use iced::keyboard::Modifiers;
 use iced::keyboard::key::Named;
 use polaroid_core::Document;
-use polaroid_edit::{Edit, List};
+use polaroid_edit::{Around, Edit, List, Spot, apply};
 use polaroid_gui::{Command, Editor, Key, Message, Undo, sidebar, tags};
 use polaroid_work::Ask;
 use serde_json::{Value, json};
@@ -268,6 +270,46 @@ fn an_edit_after_an_undo_forgets_what_was_undone() -> Result {
             .len(),
         1
     );
+    Ok(())
+}
+
+#[test]
+fn an_edit_that_leaves_the_file_as_it_is_written_is_none() -> Result {
+    let (mut editor, mut worker) = laid_open("with_row_index", json!({ "offset": 3 }))?;
+    // an edit, taken back: there is a step forward
+    let asks = after(&mut editor, |simulator| {
+        simulator.click("3")?;
+        simulator.typewrite("1");
+        Ok(())
+    })?;
+    crate::answered(&mut editor, &mut worker, asks);
+    let asks = editor.update(UNDO);
+    crate::answered(&mut editor, &mut worker, asks);
+    let stood = Arc::clone(editor.document());
+    // an edit that is refused, and the foot says why
+    let spot = Spot {
+        list: List::File,
+        at: 1,
+    };
+    let twice = Edit::RenameNode(spot, "sound".into());
+    let why = apply(&stood, &Around::default(), &twice)
+        .err()
+        .ok_or("a second node of an id is refused")?;
+    assert_eq!(editor.update(Message::Edit(twice)), []);
+
+    // Delete at the end of a text tells the text that stands there
+    let asks = after(&mut editor, |simulator| {
+        simulator.click("3")?;
+        simulator.tap_key(Named::End);
+        simulator.tap_key(Named::Delete);
+        Ok(())
+    })?;
+    assert_eq!(asks, []);
+    // the file is the very one that stood, which the star of the title goes by
+    assert!(Arc::ptr_eq(&stood, editor.document()));
+    simulator(editor.view()).find(why.as_str())?;
+    editor.update(REDO);
+    assert_ne!(args(&editor)["offset"], 3);
     Ok(())
 }
 

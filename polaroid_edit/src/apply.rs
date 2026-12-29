@@ -7,7 +7,7 @@ mod pointer;
 mod put;
 mod tidy;
 mod ungroup;
-mod walk;
+pub(crate) mod walk;
 pub(crate) mod wires;
 
 use polaroid_core::Document;
@@ -17,6 +17,7 @@ use self::nodes::{add, keep, remove, rename};
 use self::put::put;
 use self::tidy::tidy;
 use self::ungroup::ungroup;
+use crate::changed::Changed;
 use crate::edit::{Applied, Around, Came, Edit};
 
 /// Applies `edit` to a copy of `document`: the file after it, or why it cannot be made.
@@ -36,6 +37,7 @@ pub fn apply(
     match (document.refused(is_block), after.refused(is_block)) {
         (None, Some(fault)) => Err(fault.why),
         _ => Ok(Applied {
+            changed: Changed::of(document, &after),
             document: after,
             came,
         }),

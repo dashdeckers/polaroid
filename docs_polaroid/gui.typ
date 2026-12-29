@@ -143,10 +143,11 @@ alone, at a path it is told.
 
 The file changes one way: a part of the window tells an `Edit` (@edit), and `make` applies it
 to a copy, which replaces the document whole. What a person does to a card goes through
-`edit` first, which makes of it what the cards of a stack share (@gui-stacks). The keys follow where the nodes went. An edit of
-`ui` alone, such as a move, is read by no check, so it does not count in `revision` and nothing
-is asked for it. What surrounds the file, by which an edit is judged, is made from what the
-worker knows; until it told, nothing surrounds it.
+`edit` first, which makes of it what the cards of a stack share (@gui-stacks). The keys follow
+where the nodes went. An edit says what it changed (@edit), and `make` goes by that alone. One
+of nothing is none. One of `ui` alone, such as a move, is read by no check, so `revision` stays
+as it is and nothing is asked for it. What surrounds the file, by which an edit is judged, is
+made from what the worker knows; until it told, nothing surrounds it.
 
 - *An edit that a check reads is followed by a check of the file as it stands.*
   #example("gui/editor.rs", "an_edit_that_a_check_reads_is_followed_by_a_check_of_the_file_as_it_stands")
@@ -1023,6 +1024,11 @@ are no edits and are not undone.
   #example("gui/undo.rs", "the_search_and_the_field_of_a_new_tag_forget_their_steps_when_they_are_emptied")
 - *An edit after an undo forgets what was undone.*
   #example("gui/undo.rs", "an_edit_after_an_undo_forgets_what_was_undone")
+- *An edit that leaves the file as it is written is none:* it is no step and forgets no step
+  forward, the title gets no star, nothing is asked, and what the foot says stays. A wire drawn
+  where it lies, a value put where it stands, as by Delete at the end of a number, and the
+  release of a card that is gone are such edits.
+  #example("gui/undo.rs", "an_edit_that_leaves_the_file_as_it_is_written_is_none")
 - *Undoing back to what was saved makes the file saved again,* since unsaved is that the
   file is not the very one last written (@gui-files), and undo brings that very one back.
   #example("gui/undo.rs", "undoing_back_to_what_was_saved_makes_the_file_saved_again")

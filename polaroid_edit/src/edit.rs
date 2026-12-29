@@ -7,6 +7,7 @@ use polaroid_core::{Document, FrameId, Group, Name, Node, NodeId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::changed::Changed;
 use crate::place::{List, Place, Spot};
 
 /// One change of the file.
@@ -34,11 +35,12 @@ pub enum Edit {
     All(Vec<Edit>),
 }
 
-/// What an edit made: the file after it, and where its nodes and names came from.
+/// What an edit made: the file after it, where its nodes and names came from, and what it changed.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Applied {
     pub document: Document,
     pub came: Came,
+    pub changed: Changed,
 }
 
 /// For each list an edit changed, where each node now in it stood before; and the names renamed.
@@ -64,21 +66,6 @@ impl Edit {
                 .iter()
                 .find_map(Edit::place),
             _ => None,
-        }
-    }
-
-    /// Checks whether the edit changes `ui` alone, which no check reads.
-    pub fn is_ui_alone(&self) -> bool {
-        match self {
-            Edit::Put(place, _) => place
-                .at
-                .keys()
-                .next()
-                .is_some_and(|field| field == "ui"),
-            Edit::All(edits) => edits
-                .iter()
-                .all(Edit::is_ui_alone),
-            _ => false,
         }
     }
 }

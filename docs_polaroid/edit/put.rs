@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use polaroid_core::Name;
-use polaroid_edit::{Around, Came, Edit, List, Place, Root, Spot, apply};
+use polaroid_edit::{Around, Came, Changed, Edit, List, Place, Root, Spot, apply};
 use polars::VERSION;
 use serde_json::{Value, json};
 
@@ -316,13 +316,45 @@ fn an_all_makes_each_edit_on_what_the_one_before_left_or_none_of_them() -> Resul
 }
 
 #[test]
-fn an_edit_is_of_ui_alone_when_each_put_of_it_is_into_ui_and_its_place_is_its_first() {
+fn an_edit_says_what_it_changed_nothing_ui_alone_or_what_the_core_reads() -> Result {
+    let file = || {
+        let mut file = one(json!({ "args": { "n": 1 }, "ui": { "x": 1 } }));
+        file["ui"] = json!({ "tags": {} });
+        file["values"] = json!({ "low": 1, "high": 2 });
+        file
+    };
+    let changed = |edit: Edit| applied(file(), &edit).map(|applied| applied.changed);
+    // a value put where it stands, and several edits of none
+    assert_eq!(
+        changed(put(in_node(0, "/args/n"), json!(1)))?,
+        Changed::Nothing
+    );
+    assert_eq!(changed(Edit::All(vec![]))?, Changed::Nothing);
+    // `ui`, of a node and of the file
+    let x = put(in_node(0, "/ui/x"), json!(2));
+    let tags = put(in_file("/ui/tags/clean"), json!(["a"]));
+    assert_eq!(changed(x.clone())?, Changed::Ui);
+    assert_eq!(changed(tags.clone())?, Changed::Ui);
+    assert_eq!(changed(Edit::All(vec![x.clone(), tags]))?, Changed::Ui);
+    // all else, with `ui` or without
+    let args = put(in_node(0, "/args/n"), json!(2));
+    assert_eq!(changed(args.clone())?, Changed::File);
+    assert_eq!(changed(Edit::All(vec![x, args]))?, Changed::File);
+    // an order too, which leaves two files equal as documents and written otherwise
+    assert_eq!(changed(Edit::Order("high".into(), 0))?, Changed::File);
+    // and a frame kept: what reads it is planned from its rows
+    let frame = "a/frame"
+        .to_owned()
+        .try_into()?;
+    assert_eq!(changed(Edit::Keep(frame, true))?, Changed::File);
+    Ok(())
+}
+
+#[test]
+fn the_place_of_an_edit_is_the_place_of_its_put_or_of_the_first_in_an_all() {
     let x = put(in_node(0, "/ui/x"), json!(1));
     let tags = put(in_file("/ui/tags/clean"), json!(["a"]));
     let args = put(in_node(0, "/args/n"), json!(1));
-    assert!(x.is_ui_alone() && tags.is_ui_alone() && !args.is_ui_alone());
-    assert!(Edit::All(vec![x.clone(), tags.clone()]).is_ui_alone());
-    assert!(!Edit::All(vec![x.clone(), args.clone()]).is_ui_alone());
     assert_eq!(args.place(), Some(&in_node(0, "/args/n")));
     assert_eq!(
         Edit::All(vec![tags, x]).place(),

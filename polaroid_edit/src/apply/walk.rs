@@ -4,7 +4,7 @@ use polaroid_core::{Document, Node};
 use serde_json::Value;
 
 /// Returns each node of the file and of its groups.
-pub(super) fn nodes(document: &mut Document) -> impl Iterator<Item = &mut Node> {
+pub(crate) fn nodes(document: &mut Document) -> impl Iterator<Item = &mut Node> {
     let inner = document
         .groups
         .values_mut()

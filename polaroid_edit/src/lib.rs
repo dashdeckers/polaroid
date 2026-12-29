@@ -2,6 +2,7 @@
 
 mod add;
 mod apply;
+mod changed;
 mod drop;
 mod edit;
 mod file;
@@ -13,6 +14,7 @@ mod ui;
 
 pub use self::add::{added, copied_in};
 pub use self::apply::apply;
+pub use self::changed::Changed;
 pub use self::drop::{Carried, Onto, Slot, dropped, laid, written};
 pub use self::edit::{Applied, Around, Came, Edit};
 pub use self::fragment::{Fragment, copied, pasted};

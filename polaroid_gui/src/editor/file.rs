@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use polaroid_core::Document;
-use polaroid_edit::{Edit, Place, apply};
+use polaroid_edit::{Changed, Edit, Place, apply};
 use polaroid_work::Ask;
 use serde_json::json;
 
@@ -140,8 +140,9 @@ impl Editor {
         }
     }
 
-    /// Makes `edit`, the one way the file changes; one that is refused is said and changes nothing.
-    /// Undo joins it with the edit before where a person put both at one `place`.
+    /// Makes `edit`, the one way the file changes: one that is refused is said, and one that
+    /// leaves the file as it is written is none. Undo joins it with the edit before where a person
+    /// put both at one `place`.
     pub(super) fn make(
         &mut self,
         edit: &Edit,
@@ -162,6 +163,7 @@ impl Editor {
         });
         match made {
             Err(why) => self.said = Some(why),
+            Ok(applied) if applied.changed == Changed::Nothing => {}
             Ok(applied) => {
                 self.said = None;
                 let before = mem::replace(&mut self.document, Arc::new(applied.document));
@@ -169,7 +171,7 @@ impl Editor {
                     .step(before, &self.keys, place);
                 self.keys
                     .follow(&applied.came);
-                self.revision += u64::from(!edit.is_ui_alone());
+                self.revision += u64::from(applied.changed == Changed::File);
             }
         }
     }

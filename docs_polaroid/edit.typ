@@ -51,10 +51,18 @@ whatever a window holds for a card stays with the card. An edit that moves no no
 and then every node stands where it stood.
 #example("edit/put.rs", "a_put_that_moves_no_node_says_that_every_node_stands_where_it_stood")
 
-*An edit is of `ui` alone when each `Put` of it is into `ui`,* of a node or of the file. No check
-reads `ui`, so such an edit asks for none. The place of an edit is the place of its `Put`, or of
-the first in an `All`; undo joins the steps of one scrub by it.
-#example("edit/put.rs", "an_edit_is_of_ui_alone_when_each_put_of_it_is_into_ui_and_its_place_is_its_first")
+#snip("../polaroid_edit/src/changed.rs", item("Changed"), item("of"))
+
+*An edit says what it changed: nothing, `ui` alone, or what the core reads.* It is read off the
+file before and the file after, as they are written, and never off the shape of the edit. The
+core carries `ui`, of a node or of the file, and never reads it (@core), so no check reads it
+and an edit of `ui` alone asks for none. An edit of nothing, as a value put where it stands, is
+none to its caller.
+#example("edit/put.rs", "an_edit_says_what_it_changed_nothing_ui_alone_or_what_the_core_reads")
+
+*The place of an edit is the place of its `Put`, or of the first in an `All`;* undo joins the
+steps of one scrub by it.
+#example("edit/put.rs", "the_place_of_an_edit_is_the_place_of_its_put_or_of_the_first_in_an_all")
 
 == Put
 
