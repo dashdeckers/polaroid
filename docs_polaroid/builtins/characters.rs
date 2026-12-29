@@ -36,7 +36,7 @@ fn a_character_written_as_a_number_or_as_any_other_text_is_refused() {
             .err()
     };
     let why = |given: &str| {
-        let example = "write one ASCII character as text, such as \";\"";
+        let example = "write one ASCII character as text, such as \";\" or \"\\t\"";
         fault_at(
             "/options",
             &format!("`/serialize_options/separator`: {example}, not {given}"),
@@ -61,7 +61,7 @@ fn a_number_at_a_character_of_scan_csv_is_refused_also_in_a_comments_single() {
             .err()
     };
     let why = |place: &str, given: &str| {
-        let example = "write one ASCII character as text, such as \";\"";
+        let example = "write one ASCII character as text, such as \";\" or \"\\t\"";
         fault_at("/options", &format!("`{place}`: {example}, not {given}"))
     };
     let single = json!({ "comment_prefix": { "Single": 35 } });
@@ -88,7 +88,7 @@ fn the_schema_shows_a_text_of_one_ascii_character_where_a_character_is_written()
         let description = polars(field).and_then(|own| own.get("description"));
         json!({
             "type": "string",
-            "pattern": "^[\\x00-\\x7F]$",
+            "pattern": r"^([\x00-\x7F]|\\[tnr])$",
             "description": description,
             "default": default,
         })
@@ -106,6 +106,31 @@ fn the_schema_shows_a_text_of_one_ascii_character_where_a_character_is_written()
         .unwrap_or_default();
     null["default"] = json!("");
     assert_eq!(at("/options/serialize_options/null"), Some(&null));
+}
+
+#[test]
+fn a_tab_and_the_ends_of_a_line_are_written_as_their_escapes() -> Result {
+    let read = |text: &str| -> Result<u8> {
+        let options: CsvParseOptions = filled(json!({ "separator": text }))?;
+        Ok(options.separator)
+    };
+    for (escape, byte) in [
+        (r"\t", b'\t'),
+        (r"\n", b'\n'),
+        (r"\r", b'\r'),
+    ] {
+        assert_eq!(read(escape)?, byte);
+        // the character itself is read too, and a backslash alone is one
+        assert_eq!(read(&char::from(byte).to_string())?, byte);
+    }
+    assert_eq!(read(r"\")?, b'\\');
+    let registry = registry();
+    let shown = registry
+        .schema("scan_csv")
+        .and_then(|schema| field(registry.defs(), schema, &Pointer::from("/options/eol_char")))
+        .and_then(|found| found.get("default"));
+    assert_eq!(shown, Some(&json!(r"\n")));
+    Ok(())
 }
 
 #[test]
@@ -143,7 +168,7 @@ fn unshown<T: Python + JsonSchema>() -> Vec<&'static str> {
         .into_generator()
         .into_root_schema_for::<Filled<T>>();
     let schema = schema.as_value();
-    let text = json!("^[\\x00-\\x7F]$");
+    let text = json!(r"^([\x00-\x7F]|\\[tnr])$");
     T::characters()
         .iter()
         .filter(|place| {

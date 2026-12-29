@@ -3,7 +3,8 @@
 use schemars::Schema;
 use serde_json::{Map, Value, json};
 
-/// Turns the text of one ASCII character at each of `places` into its byte, as Polars reads it.
+/// Turns the text of one ASCII character at each of `places` into its byte, as Polars reads it:
+/// the character, or the escape of a tab or of an end of a line, which no key types.
 pub(crate) fn bytes(
     given: &mut Value,
     places: &[&str],
@@ -21,8 +22,11 @@ pub(crate) fn bytes(
             .map(str::as_bytes)
         {
             Some(&[byte]) => byte,
+            Some(br"\t") => b'\t',
+            Some(br"\n") => b'\n',
+            Some(br"\r") => b'\r',
             _ => {
-                let example = "write one ASCII character as text, such as \";\"";
+                let example = "write one ASCII character as text, such as \";\" or \"\\t\"";
                 return Err(format!("`{place}`: {example}, not {found}"));
             }
         };
@@ -31,7 +35,7 @@ pub(crate) fn bytes(
     Ok(())
 }
 
-/// Turns the byte at each of `places` into its text of one character, as a file writes it.
+/// Turns the byte at each of `places` into its text, as `bytes` reads it.
 pub(crate) fn texts(
     options: &mut Value,
     places: &[&str],
@@ -44,7 +48,12 @@ pub(crate) fn texts(
             .as_u64()
             .and_then(|byte| u8::try_from(byte).ok())
         {
-            *found = Value::from(char::from(byte).to_string());
+            *found = match byte {
+                b'\t' => json!(r"\t"),
+                b'\n' => json!(r"\n"),
+                b'\r' => json!(r"\r"),
+                byte => json!(char::from(byte)),
+            };
         }
     }
 }
@@ -70,7 +79,7 @@ pub(crate) fn texted(
             false => json!("string"),
         };
         found.insert("type".to_owned(), kind);
-        found.insert("pattern".to_owned(), json!("^[\\x00-\\x7F]$"));
+        found.insert("pattern".to_owned(), json!(r"^([\x00-\x7F]|\\[tnr])$"));
     }
 }
 

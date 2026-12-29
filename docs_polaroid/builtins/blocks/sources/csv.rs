@@ -84,6 +84,16 @@ fn the_separator_the_quote_and_the_end_of_a_line_are_characters() -> Result {
 }
 
 #[test]
+fn a_file_with_tabs_between_its_fields_is_read() -> Result {
+    let scratch = Scratch::new();
+    let path = csv(&scratch, "tabs.tsv", "a\tb\n1\tx y\n")?;
+    let options = json!({ "separator": r"\t" });
+    let read = scanned("scan_csv", json!({ "path": path, "options": options }))?;
+    assert_eq!(texts(&read, "b")?, [Some("x y")]);
+    Ok(())
+}
+
+#[test]
 fn a_quote_of_null_turns_quoting_off() -> Result {
     let scratch = Scratch::new();
     let path = csv(&scratch, "cases.csv", "a\n\"x\"\n")?;

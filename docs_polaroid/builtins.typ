@@ -1508,15 +1508,15 @@ A new block with an options type of Polars adds the impl of `Python` for that ty
   #example("builtins/python.rs", "check_extension_of_csv_is_on_as_python_says_and_the_schema_shows_it")
 
 *A character is a text of one ASCII character, as in Python, where Polars keeps a byte:* a CSV's
-separator and quote are written `";"` and `"'"`, never `59` and `39`. An options type names the
-places of its characters in `Python::characters`, and `Filled` turns the text at each place into
-Polars' byte before it reads Polars' type. One form only: a number there is refused, with a text
-that says to write the character, and so is `null`, *unless the options type declares the place
-in `Python::nulls`,* as the quote of `scan_csv`, which `null` turns off. A test puts `null` at
-each place in Python's defaults and tries to read them, for every options type, and fails where
-Polars and the declared places disagree. *A place may lie inside a variant,* such as
-`/comment_prefix/Single` of `CsvParseOptions`; a file that chooses another variant has nothing
-there, and nothing is turned.
+separator and quote are written `";"` and `"'"`, never `59` and `39`. A tab and the ends of a line,
+which no key types, are written as their escapes. An options type names the places of its
+characters in `Python::characters`, and `Filled` turns the text at each place into Polars' byte
+before it reads Polars' type. A number there is refused, with a text that says to write the
+character, and so is `null`, *unless the options type declares the place in `Python::nulls`,* as
+the quote of `scan_csv`, which `null` turns off. A test puts `null` at each place in Python's
+defaults and tries to read them, for every options type, and fails where Polars and the declared
+places disagree. *A place may lie inside a variant,* such as `/comment_prefix/Single` of
+`CsvParseOptions`; a file that chooses another variant has nothing there, and nothing is turned.
 
 #snip("../polaroid_builtins/src/python.rs", part("impl Python for CsvWriterOptions", end: "quote_char"))
 #snip("../polaroid_builtins/src/python.rs", part("impl Python for CsvParseOptions", end: "quote_char\"]"))
@@ -1524,21 +1524,27 @@ there, and nothing is turned.
 
 - *A character is read as Polars' byte.*
   #example("builtins/characters.rs", "a_character_is_written_as_a_text_of_one_ascii_character_and_read_as_polars_byte")
-- *A number, `null`, or a text that is not exactly one ASCII character, is refused at the
-  options:* a byte above 127 would make a CSV file that is not UTF-8 text. A number is refused at
-  every place, inside a variant too.
+- *A tab and the ends of a line are written as their escapes,* `"\\t"`, `"\\n"` and `"\\r"` in the
+  file and `\t` in the window, as no key types them into a field. The character itself is read too,
+  and a default is shown as its escape. This holds at the places of characters alone: a text, such
+  as `line_terminator` of `write_csv` or a comment's `Multi`, is taken as it is written.
+  #example("builtins/characters.rs", "a_tab_and_the_ends_of_a_line_are_written_as_their_escapes")
+  #example("builtins/blocks/sources/csv.rs", "a_file_with_tabs_between_its_fields_is_read")
+- *A number, `null`, or a text that is not exactly one ASCII character and no escape, is refused at
+  the options:* a byte above 127 would make a CSV file that is not UTF-8 text. A number is refused
+  at every place, inside a variant too.
   #example("builtins/characters.rs", "a_character_written_as_a_number_or_as_any_other_text_is_refused")
   #example("builtins/characters.rs", "a_number_at_a_character_of_scan_csv_is_refused_also_in_a_comments_single")
 - *A character where Polars reads `null` may be `null`, and the schema shows a text or `null`
   there.* The places declared as `nulls` are those where Polars reads `null`.
   #example("builtins/characters.rs", "a_character_where_polars_reads_null_may_be_null_and_the_schema_shows_it")
   #example("builtins/characters.rs", "the_declared_nulls_are_where_polars_reads_null_for_every_options_type")
-- *The schema shows a text of one ASCII character at each place, with Polars' description of
-  the field, and Polars' own schema everywhere else, but for the defaults.* The object on the way,
-  `SerializeOptions`, is copied into the block's schema rather than changed among the shared
-  `$defs`, and so is each choice of `anyOf` or `oneOf` on the way to a place inside a variant, as
-  `CommentPrefix` is. A choice tried and left is not copied, and a type that names itself is
-  followed once.
+- *The schema shows a text of one ASCII character, or an escape, at each place, with Polars'
+  description of the field, and Polars' own schema everywhere else, but for the defaults.* The
+  object on the way, `SerializeOptions`, is copied into the block's schema rather than changed
+  among the shared `$defs`, and so is each choice of `anyOf` or `oneOf` on the way to a place inside
+  a variant, as `CommentPrefix` is. A choice tried and left is not copied, and a type that names
+  itself is followed once.
   #example("builtins/characters.rs", "the_schema_shows_a_text_of_one_ascii_character_where_a_character_is_written")
 - *Every place an options type names as a character is a text in its schema,* for every options
   type the built-ins use, found as the core finds a place in a schema. The schema cannot refuse a
