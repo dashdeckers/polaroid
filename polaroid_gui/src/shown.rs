@@ -49,8 +49,8 @@ use crate::{Key, Keys, Told};
 pub struct Chosen {
     /// What the canvas shows: the file, or a group.
     pub canvas: Canvas,
-    /// The frames kept inside group cards, which the file cannot keep.
-    pub ticked: HashSet<FrameId>,
+    /// The frames kept inside group cards, which the file cannot keep, as `Keys::tick` gives them.
+    pub ticked: HashSet<(Vec<Key>, String)>,
     /// The cards brought to the top of their stacks, the last of them last.
     pub raised: Vec<Key>,
     /// The row whose picture the gallery of each frame shows: the first where it has none.
@@ -75,6 +75,7 @@ pub struct Chosen {
 struct Given<'a> {
     document: &'a Document,
     chosen: &'a Chosen,
+    keys: &'a Keys,
     /// The nodes of the canvas.
     nodes: &'a [Node],
     told: &'a Told,
@@ -140,6 +141,7 @@ impl Shown {
         let given = Given {
             document,
             chosen,
+            keys,
             nodes,
             told,
             revision,

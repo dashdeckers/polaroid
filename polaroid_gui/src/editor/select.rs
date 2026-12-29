@@ -1,6 +1,6 @@
 //! The selection: what a person picked, what a command makes of it, and the menu's picks.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::iter;
 
 use polaroid_core::FrameId;
@@ -121,15 +121,23 @@ impl Editor {
                 .map(|frame| Edit::Keep(frame, is_kept));
             return self.edit(&Edit::All(keeps.collect()));
         }
+        let tick = |frame| {
+            self.keys
+                .tick(&self.document, &self.told, frame)
+        };
+        let ticks: HashSet<_> = frames
+            .iter()
+            .filter_map(tick)
+            .collect();
         match is_kept {
             true => self
                 .chosen
                 .ticked
-                .extend(frames),
+                .extend(ticks),
             false => self
                 .chosen
                 .ticked
-                .retain(|frame| !frames.contains(frame)),
+                .retain(|tick| !ticks.contains(tick)),
         }
     }
 

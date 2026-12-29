@@ -40,11 +40,11 @@ impl Output {
                 .document
                 .keep
                 .contains(path);
-            keeps
-                || given
-                    .chosen
-                    .ticked
-                    .contains(path)
+            let tick = given
+                .keys
+                .tick(given.document, given.told, path);
+            let ticked = &given.chosen.ticked;
+            keeps || tick.is_some_and(|tick| ticked.contains(&tick))
         };
         Output {
             is_kept: path

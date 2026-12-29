@@ -3,8 +3,10 @@
 use std::collections::HashMap;
 use std::iter;
 
-use polaroid_core::Document;
+use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Came, List, Spot};
+
+use crate::{Canvas, Told};
 
 /// A card's own number: given when its node is first seen, never changed, never used twice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -105,5 +107,33 @@ impl Keys {
         self.of
             .get(list)
             .map_or(&[], Vec::as_slice)
+    }
+
+    /// Returns `frame` by what stays when a node is renamed: the key of each card on the way to its
+    /// node, of the node itself last, and the output.
+    pub(crate) fn tick(
+        &self,
+        document: &Document,
+        told: &Told,
+        frame: &FrameId,
+    ) -> Option<(Vec<Key>, String)> {
+        let mut canvas = Canvas::File;
+        let key = |id: &str| {
+            let (list, nodes) = canvas.nodes(document, told.known.as_ref())?;
+            let at = nodes
+                .iter()
+                .position(|node| node.id.as_str() == id)?;
+            canvas = Canvas::Inside(canvas.path(&id.into())?);
+            self.of(&list)
+                .get(at)
+                .copied()
+        };
+        let way: Option<Vec<Key>> = frame
+            .node
+            .as_str()
+            .split('/')
+            .map(key)
+            .collect();
+        Some((way?, frame.output.clone()))
     }
 }

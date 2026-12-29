@@ -1626,6 +1626,10 @@ while it is the one shown or on the way out of it.
   cannot keep it, as the core refuses a kept frame of a node inside a group; so the tick is
   gone with the window, and it holds for the card the group was shown under.
   #example("gui/group.rs", "a_frame_inside_a_group_card_is_kept_by_the_window_alone_and_a_run_collects_it")
+- *A frame kept inside a group card stays kept when its node or a card on the way to it is renamed.*
+  The window holds it by the keys of the cards (@gui), as a kept frame of the file follows its node.
+  #snip("../polaroid_gui/src/keys.rs", item("tick"))
+  #example("gui/group.rs", "a_frame_kept_inside_a_group_card_stays_kept_when_its_node_or_a_card_on_the_way_to_it_is_renamed")
 - *A node stopped inside a group is left out of a Run, with all that reads the card of it.*
   #example("gui/group.rs", "a_node_stopped_inside_a_group_is_left_out_of_a_run_with_all_that_reads_the_card_of_it")
 - *A group no card stands for is shown from the sidebar, and no worker tells of its nodes:* a
@@ -1634,7 +1638,7 @@ while it is the one shown or on the way out of it.
 - *Inside a group the menu offers its ends, and what is picked is added to the group.*
   #example("gui/group.rs", "inside_a_group_the_menu_offers_its_ends_and_what_is_picked_is_added_to_the_group")
 - *A group a plugin brings is shown under its card, and no edit changes it:* why not is said
-  at the foot. Its nodes get keys when they are first shown, as no edit tells of them.
+  at the foot. Its nodes get keys as a worker tells of the group, since no edit does.
   #example("gui/group.rs", "a_group_a_plugin_brings_is_shown_under_its_card_and_no_edit_changes_it")
 - *The nodes of a group a plugin brings have places too, so ungrouped they lie where the card
   lay.* A plugin writes none, so each is given one as the worker tells of the group.

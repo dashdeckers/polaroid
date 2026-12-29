@@ -53,21 +53,28 @@ impl Editor {
             .as_ref()
             .filter(|_| self.stage() == Stage::Run)?;
         let stopped = stopped(&self.document, &self.told);
-        // what was ticked on a card that is gone since is not asked for
-        let ticked = self
-            .chosen
-            .ticked
-            .iter()
-            .filter(|frame| {
-                check
-                    .nodes
-                    .contains_key(&frame.node)
-            });
+        let ticks = &self.chosen.ticked;
+        // a node has the path the check knows it by now, whatever it was when it was ticked
+        let ticked: Vec<FrameId> = check
+            .nodes
+            .keys()
+            .flat_map(|path| {
+                ticks
+                    .iter()
+                    .filter_map(move |ticked| {
+                        let frame = FrameId::new(path.clone(), &ticked.1);
+                        let tick = self
+                            .keys
+                            .tick(&self.document, &self.told, &frame)?;
+                        (tick == *ticked).then_some(frame)
+                    })
+            })
+            .collect();
         let frames = self
             .document
             .keep
             .iter()
-            .chain(ticked)
+            .chain(&ticked)
             .filter(|frame| !stopped.contains(&frame.node));
         let writers = check
             .writers

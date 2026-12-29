@@ -24,6 +24,7 @@ use std::time::Duration;
 
 use iced::Point;
 use polaroid_core::{Document, Name};
+use polaroid_edit::List;
 use polaroid_iced::theme::Scheme;
 use polaroid_iced::{Help, View};
 use polaroid_work::{Answer, Ask};
@@ -125,8 +126,13 @@ impl Editor {
                     self.end();
                 }
                 // forms are made by the blocks and kernels known, so none is kept past them
-                if matches!(answer, Answer::Known(_)) {
+                if let Answer::Known(known) = &answer {
                     self.shown = Shown::default();
+                    for (name, group) in &known.groups {
+                        let list = List::Library(name.as_str().into());
+                        self.keys
+                            .know(&list, group.nodes.len());
+                    }
                 }
                 if let Answer::Collected { frames, .. } = &answer {
                     self.is_collecting = false;

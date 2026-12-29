@@ -330,6 +330,63 @@ fn a_frame_inside_a_group_card_is_kept_by_the_window_alone_and_a_run_collects_it
 }
 
 #[test]
+fn a_frame_kept_inside_a_group_card_stays_kept_when_its_node_or_a_card_on_the_way_to_it_is_renamed()
+-> Result {
+    let (mut editor, mut worker) = inside(json!({}))?;
+    let select = |editor: &mut Editor, at| {
+        after(editor, |window| {
+            window.simulate(shift());
+            drag(window, at, &[], true);
+            Ok(())
+        })
+    };
+    // the press says where in the id the letter goes: at its start, which no tile beside it covers
+    let rename = |editor: &mut Editor, worker: &mut Worker, id: &str| {
+        editor.update(Message::Command(Command::OpenClose));
+        let asks = after(editor, |window| {
+            let field = window
+                .find(id)?
+                .bounds();
+            drag(window, (field.x + 4.0, field.center_y()), &[], true);
+            window.typewrite("x");
+            window.tap_key(Named::Enter);
+            Ok(())
+        })?;
+        answered(editor, worker, asks);
+        Ok::<_, Box<dyn std::error::Error>>(())
+    };
+    select(&mut editor, under(on(1)))?;
+    tell(&mut editor, &mut worker, &[Command::Keep]);
+    assert_eq!(run(&mut editor, &mut worker), ["t/first/frame"]);
+
+    rename(&mut editor, &mut worker, "first")?;
+    let node = editor
+        .document()
+        .groups["trim"]
+        .nodes[1]
+        .id
+        .clone();
+    assert_ne!(node.as_str(), "first");
+    let inside = format!("t/{node}/frame");
+    assert_eq!(run(&mut editor, &mut worker), [inside.as_str()]);
+
+    tell(&mut editor, &mut worker, &[Command::Leave]);
+    select(&mut editor, on(1))?;
+    rename(&mut editor, &mut worker, "t")?;
+    let card = editor
+        .document()
+        .nodes[1]
+        .id
+        .clone();
+    assert_ne!(card.as_str(), "t");
+    let renamed = format!("{card}/{node}/frame");
+    assert_eq!(run(&mut editor, &mut worker), [renamed]);
+    tell(&mut editor, &mut worker, &[Command::Undo]);
+    assert_eq!(run(&mut editor, &mut worker), [inside]);
+    Ok(())
+}
+
+#[test]
 fn the_card_of_a_group_ran_if_a_node_inside_it_did() -> Result {
     let (mut editor, mut worker) = opened(file(json!({ "keep": ["c/frame"] })))?;
     assert_eq!(run(&mut editor, &mut worker), ["c/frame"]);
