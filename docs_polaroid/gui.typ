@@ -375,13 +375,16 @@ beside its label, as a card has: the one to the left opens what the one down clo
   Many is more than six. Its line has a button that says how many fields are left out and
   shows them, each where the schema has it, and hides them again; the button of the args as
   a whole is the last line of the form. A field is set where the file holds it, where it is
-  missing, and where its schema pins it. An object of few fields shows them all.
+  missing, and where its schema pins it. An object of few fields shows them all, unless
+  it stands by its default.
   #example("gui/fold.rs", "an_object_of_many_fields_shows_those_that_are_set_and_the_rest_once_it_is_asked_for")
-- *A line is folded with all under it, says what is set there, and starts folded over
-  nothing.* Folded, it says the fields that are set under it, and a list how many items it
-  has. A line under which nothing is set is folded until a person opens it or asks for its
-  rest, so the options of a block are one line until they are wanted.
-  #example("gui/fold.rs", "a_line_is_folded_with_all_under_it_says_what_is_set_there_and_starts_folded_over_nothing")
+- *An object that stands by its default offers its fields by the button, however few they are.* So
+  the `options` that a file leaves out are opened at the same place of their line in every block.
+  One that the file holds shows its few fields, also where it holds none of them.
+  #example("gui/fold.rs", "an_object_that_stands_by_its_default_offers_its_fields_by_the_button_however_few_they_are")
+- *A line is folded with all under it and says what is set there:* the fields that are set under
+  it, and a list how many items it has. A list that is not set is folded until a person opens it.
+  #example("gui/fold.rs", "a_line_is_folded_with_all_under_it_and_says_what_is_set_there")
 - *A list of more than twelve items starts folded,* so a column of numbers is one line
   until it is opened, and a table of long lists is laid open as fast as a short one.
   #example("gui/fold.rs", "a_list_of_more_than_twelve_items_starts_folded_and_says_how_many_it_has")

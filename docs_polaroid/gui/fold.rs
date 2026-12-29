@@ -246,8 +246,45 @@ fn the_fields_of_a_group_stand_under_its_word_which_shows_those_set_and_offers_t
 }
 
 #[test]
-fn a_line_is_folded_with_all_under_it_says_what_is_set_there_and_starts_folded_over_nothing()
+fn an_object_that_stands_by_its_default_offers_its_fields_by_the_button_however_few_they_are()
 -> Result {
+    let mut editor = open(
+        "write_csv",
+        json!(["rows/frame"]),
+        json!({ "path": "rows.csv" }),
+    )?;
+    let options = |rest| Fold {
+        is_folded: None,
+        rest: Some(rest),
+    };
+    assert_eq!(
+        listed(&editor, &field("/options"))?.fold,
+        options((6, false))
+    );
+    after(&mut editor, |window| {
+        window.click("6 more")?;
+        Ok(())
+    })?;
+    let shown = listed(&editor, &field("/options"))?.fold;
+    assert_eq!(
+        (shown.is_folded, shown.rest),
+        (Some(false), Some((6, true)))
+    );
+    assert_eq!(lines(&editor)?.len(), 9);
+    // one that the file holds shows its few fields, also where it holds none of them
+    let args = json!({ "path": "rows.csv", "options": {} });
+    let held = open("write_csv", json!(["rows/frame"]), args)?;
+    assert_eq!(
+        listed(&held, &field("/options"))?
+            .fold
+            .rest,
+        None
+    );
+    Ok(())
+}
+
+#[test]
+fn a_line_is_folded_with_all_under_it_and_says_what_is_set_there() -> Result {
     let mut editor = plot(line())?;
     turn(&mut editor, field("/layers/0"), Turn::Folded, true)?;
     let layer = listed(&editor, &field("/layers/0"))?;
@@ -276,15 +313,6 @@ fn a_line_is_folded_with_all_under_it_says_what_is_set_there_and_starts_folded_o
     assert_eq!(listed(&editor, &group("/theme"))?.says, "width, format");
     assert_eq!(listed(&editor, &field("/figures"))?.fold, Fold::default());
     assert!(!lists(&editor, "/width")?);
-    turn(&mut editor, group("/x_axis"), Turn::Whole, true)?;
-    let axis = Fold {
-        is_folded: Some(true),
-        rest: None,
-    };
-    assert_eq!(listed(&editor, &field("/x_axis"))?.fold, axis);
-    assert!(!lists(&editor, "/x_axis/label")?);
-    turn(&mut editor, field("/x_axis"), Turn::Folded, false)?;
-    assert!(lists(&editor, "/x_axis/label")?);
     Ok(())
 }
 

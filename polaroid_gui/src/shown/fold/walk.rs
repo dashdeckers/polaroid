@@ -5,7 +5,8 @@ use polaroid_form::{Control, Field, Stands};
 use super::{Fold, Folds, Listed, Of, Turn};
 use crate::{Form, Key};
 
-/// The most fields that an object shows whole by itself, and the most items that a list does.
+/// The most fields that an object that is set shows whole by itself, and the most items that a
+/// list does.
 const FEW: usize = 6;
 const SHORT: usize = 12;
 
@@ -64,10 +65,10 @@ impl<'a> Walk<'a> {
 
     /// Returns the line of `field`, or of the head of the group it is the first of, over the
     /// rows of `parts`, and those of them that it shows. An object of more than a few fields,
-    /// and every group, shows the fields that are set and the rest once it is chosen whole. A
-    /// line is folded with all under it, by itself while nothing is set there and while it is
-    /// a list of more than a dozen items; what holds the fault is never folded, and neither is
-    /// the form as a whole.
+    /// one that is not set, and every group show the fields that are set and the rest once it
+    /// is chosen whole. A line is folded with all under it, by itself while nothing is set
+    /// there and while it is a list of more than a dozen items; what holds the fault is never
+    /// folded, and neither is the form as a whole.
     fn listed(
         &self,
         field: &Field,
@@ -95,7 +96,8 @@ impl<'a> Walk<'a> {
                     .is_none()
             })
             .count();
-        let is_many = is_head || field.control.held() == &Control::Object && own.count() > FEW;
+        let is_object = field.control.held() == &Control::Object;
+        let is_many = is_head || is_object && (!is_set(field) || own.count() > FEW);
         let has_rest = is_many && left > 0;
         let of = match is_head {
             true => Of::Group(field.at.clone()),

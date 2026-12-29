@@ -82,14 +82,13 @@ fn an_open_card_has_a_line_for_each_field_of_its_args_and_a_tile_has_no_form() -
     ];
     assert_eq!(forms, [vec![], lines.to_vec()]);
 
-    // a field is set in under the object it is of, which is folded while nothing is set in it
+    // a field is set in under the object it is of, which offers its fields while it stands by
+    // its default
     let (mut editor, _) = laid_open("unique", json!({}))?;
-    turn(
-        &mut editor,
-        Of::Field("/options".into()),
-        Turn::Folded,
-        false,
-    )?;
+    after(&mut editor, |simulator| {
+        simulator.click("3 more")?;
+        Ok(())
+    })?;
     let mut simulator = simulator(editor.view());
     let above = simulator
         .find("options")?
@@ -220,12 +219,10 @@ fn a_tick_writes_whether_it_is_set() -> Result {
 #[test]
 fn a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out() -> Result {
     let (mut editor, _) = laid_open("unique", json!({}))?;
-    turn(
-        &mut editor,
-        Of::Field("/options".into()),
-        Turn::Folded,
-        false,
-    )?;
+    after(&mut editor, |simulator| {
+        simulator.click("3 more")?;
+        Ok(())
+    })?;
     after(&mut editor, |simulator| {
         simulator.click("Any")?;
         simulator.click("First")?;
@@ -242,12 +239,9 @@ fn a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out() -> 
 fn an_edit_of_a_part_of_a_default_writes_that_default_whole_with_the_change_in_it() -> Result {
     let sort = || -> Result<(Editor, f32)> {
         let (mut editor, _) = laid_open("sort", json!({ "by": [] }))?;
-        for of in [
-            "/options",
-            "/options/descending",
-        ] {
-            turn(&mut editor, Of::Field(of.into()), Turn::Folded, false)?;
-        }
+        let of = |at: &str| Of::Field(at.into());
+        turn(&mut editor, of("/options"), Turn::Whole, true)?;
+        turn(&mut editor, of("/options/descending"), Turn::Folded, false)?;
         // the one item of the list stands between its label and that of the field after it
         let (above, under) = (
             seen(&editor, "descending")?.1,
