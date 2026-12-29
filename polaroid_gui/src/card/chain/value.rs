@@ -9,7 +9,7 @@ use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{is_bare, literal_of, tag};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
-use polaroid_form::{Choice, Control, Field, Number};
+use polaroid_form::{Choice, Control, Field, Number, any};
 use polaroid_iced::theme::{control, spacing};
 use polaroid_iced::{Sign, fitted, grip, signed, typed_pick, word};
 use serde_json::{Value, json};
@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use super::{call, code, link, listed, plus};
 use crate::card::Message;
 use crate::card::form::{
+    self,
     Looks,
     control,
     handle,
@@ -129,6 +130,16 @@ fn single<'a>(
 ) -> Element<'a, Message> {
     let field = part.field;
     let (shown, tone) = shown(part.form, field);
+    // where anything may stand, what is no list and no object is typed, before what it was read as
+    if field.is_any && !shown.is_array() && !shown.is_object() {
+        return row![
+            typed("value", &any::written(shown), &place, looks, any::read),
+            form::tag(shown, &place, looks)
+        ]
+        .spacing(spacing::XXS)
+        .align_y(Center)
+        .boxed();
+    }
     let put = {
         let place = place.clone();
         move |value: Value| Edit::Put(place.clone(), Some(value))
@@ -244,7 +255,13 @@ fn slotted<'a>(
     let drawn = match (typed, line) {
         // a literal is typed bare, as Python takes it for an expression
         (Some(typed), _) => literal(typed, &place, looks.within(&field.at)),
-        (None, Some(line)) => link(line, shown, &place, looks.within(&field.at)),
+        (None, Some(line)) => {
+            let looks = looks.within(&field.at);
+            match &line.call {
+                Some(call) => call::on_line(line, call, shown, &place, looks),
+                None => link(line, shown, &place, looks),
+            }
+        }
         (None, None) => single(part, place.clone(), looks),
     };
     // on its line a value has no name, so what is typed there says what it is for

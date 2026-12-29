@@ -4,7 +4,7 @@ use polaroid_core::names::{self, Kind, holes_in};
 use polaroid_core::{Document, Pointer};
 use serde_json::{Value, json};
 
-use super::entry::{held, kept_as, named, owned, part};
+use super::entry::{held, named, owned, part};
 use super::holds::Holds;
 use super::hole::back;
 use super::kept::Kept;
@@ -62,18 +62,19 @@ pub fn slotted(
         Carried::Held(from, kind) => {
             let content = held(document, around, from)?;
             let holds = Holds::of(content);
-            // what a call takes lies four keys deep at least, and is read by its place: that stays
+            // what a method takes lies four keys deep at least, and is read by its place: that
+            // stays, and what a function is given is read by its name
+            let keys: Vec<String> = from
+                .at
+                .keys()
+                .collect();
             let is_taken = *kind == Kind::Expression
-                && from
-                    .at
-                    .keys()
-                    .count()
-                    > 3;
+                && matches!(&keys[..], [_, _, .., above, _] if above != "with");
             let left = is_taken.then_some(Value::Null);
             // a name is of the kind it names, whatever slot holds it
             let kind = &match &holds {
                 Holds::Name(named) => named.kind,
-                _ => kept_as(*kind, content),
+                _ => *kind,
             };
             let (one, other) = (
                 from.at.as_str(),
@@ -139,7 +140,7 @@ pub fn slotted(
         Some((Holds::Hole, _)) => return None,
         // what was typed comes out beside its card as a chip
         Some((Holds::Typed, stands)) => {
-            let name = kept.keep(kept_as(slot.takes, stands), stands.clone());
+            let name = kept.keep(slot.takes, stands.clone());
             kept.lay(&list, &name, Some(slot.beside?));
         }
         // a name is replaced, and an empty slot is filled

@@ -120,7 +120,7 @@ impl Card {
             State::Sound => None,
         });
         let form = match is_open {
-            true => Form::new(node, fault, told, kept),
+            true => Form::new(node, fault, given, kept),
             false => Form::default(),
         };
         let mut rail: Vec<Socket> = Vec::new();
@@ -175,7 +175,7 @@ impl Card {
                         .with
                         .get(&hole)
                         .unwrap_or(&Value::Null);
-                    let form = Form::under(&told.methods, defs, &schema, given);
+                    let form = Form::under(document, &told.methods, defs, &schema, given);
                     rail.push(Socket {
                         hole,
                         form,

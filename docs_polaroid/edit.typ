@@ -411,7 +411,7 @@ it back by carrying what the rail gives to where the hole stands.
   piece, so nothing reads differently. The band of another expression takes it not.
   #example("edit/hole.rs", "a_piece_of_a_body_let_go_on_its_band_becomes_a_hole_that_every_use_is_given")
 
-#snip("../polaroid_edit/src/drop/entry.rs", item("held"), item("part"), item("kept_as"), item("named"), item("laid"))
+#snip("../polaroid_edit/src/drop/entry.rs", item("held"), item("part"), item("named"), item("laid"))
 #snip("../polaroid_edit/src/drop/kept.rs", item("Kept"), item("keep"), item("own"), item("whole"))
 
 An entry without a name is an expression or a value as any other, listed in `ui.unnamed`: the

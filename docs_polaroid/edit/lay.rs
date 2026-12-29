@@ -147,7 +147,7 @@ fn a_chip_without_a_name_let_go_on_the_slot_that_names_it_is_written_back_there(
     assert_eq!(after.ui["chips"].get("value"), None);
 
     // a name of a person's stays the name its slot names
-    let socket = slot(in_node(2, "/with/n"), Kind::Hole, None);
+    let socket = slot(in_node(2, "/with/n"), Kind::Value, None);
     let edit = dropped(&document, &around, &name("far"), &socket, false);
     let after = apply(&document, &around, &edit.ok_or("the drop is made")?)?.document;
     assert_eq!(after.nodes[2].with["n"], json!({ "$value": "far" }));

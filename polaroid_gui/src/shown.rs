@@ -122,8 +122,8 @@ impl Shown {
         Shown::default().after(document, chosen, keys, told, revision)
     }
 
-    /// Returns what is shown after it, as `new` does, by the same blocks and kernels: the forms
-    /// of cards whose args still stand are kept.
+    /// Returns what is shown after it, as `new` does, by the same blocks and kernels: the form
+    /// of a card is kept while its args and the expressions of the file still stand.
     pub fn after(
         self,
         document: &Document,
@@ -147,8 +147,13 @@ impl Shown {
             revision,
             ran: &ran,
         };
-        // the cards of another list are other cards, and hand nothing on
-        let mut before: Vec<Option<Card>> = match self.list == list {
+        // the cards of another list hand nothing on, and a call shows what its function's body has
+        let expressions = self
+            .expressions
+            .iter()
+            .map(|(name, form)| (name, &form.args));
+        let is_kept = self.list == list && expressions.eq(&document.expressions);
+        let mut before: Vec<Option<Card>> = match is_kept {
             true => self
                 .cards
                 .into_values()
@@ -211,12 +216,12 @@ impl Shown {
             values: document
                 .values
                 .iter()
-                .map(|(name, value)| (name.clone(), Form::any(&told.methods, value)))
+                .map(|(name, value)| (name.clone(), Form::any(document, &told.methods, value)))
                 .collect(),
             expressions: document
                 .expressions
                 .iter()
-                .map(|(name, expr)| (name.clone(), Form::chained(&told.methods, expr)))
+                .map(|(name, expr)| (name.clone(), Form::chained(document, &told.methods, expr)))
                 .collect(),
             cards,
             stacks,

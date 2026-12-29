@@ -1450,13 +1450,17 @@ given on the rail is drawn as a line of the form is, by what the hole takes.
   caption: [A card with a hole it gives a number, and something given that no hole reads.],
 )
 
-#snip("../polaroid_gui/src/card/form/filler.rs", item("named"), item("filler"), item("typed"))
+#snip("../polaroid_gui/src/card/form/filler.rs", item("named"), item("typed"))
 
 - *A name that is a function is drawn with a socket for each of its holes,* in the order they
-  first stand in its body: its pill, and in brackets what each hole is given, under the
-  name of the hole. Each is a slot, so a name is carried into it as into a field, and the
-  pill lifts the whole call.
+  first stand in its body. It is laid out as any call is (@gui-chain): its pill, and under it each
+  socket on a line of its own after the name of its hole. Folded, it is written on its line. Each
+  is a slot, so a name is carried into it as into a field, and the pill lifts the whole call. What
+  is let go on the pill takes the place of the call, by what that place takes.
   #example("gui/rail.rs", "a_name_that_is_a_function_is_drawn_with_a_socket_for_each_of_its_holes")
+- *What a socket of a call is given is written as its hole takes it.* A value carried where an
+  expression is taken stands under a literal.
+  #example("gui/rail.rs", "what_a_socket_of_a_call_is_given_is_written_as_its_hole_takes_it")
 - *An argument let go on the band of its expression becomes a hole of it.* The band is the
   open entry of the expression, in the sidebar and on a chip laid open; an argument of a call
   that is laid out is lifted by the grip before it. It is veiled while the cursor is on it,

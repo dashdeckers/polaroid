@@ -177,11 +177,13 @@ fn an_item_of_a_list_has_no_number_and_is_lifted_by_the_grip_before_it() -> Resu
 }
 
 #[test]
-fn where_nothing_stands_a_chain_is_one_line_that_is_no_call() {
-    let [line] = &Chain::new(&Methods::default(), &Value::Null).lines[..] else {
+fn where_nothing_stands_a_chain_is_one_line_that_is_no_call() -> Result {
+    let empty = document(json!({ "nodes": [] }))?;
+    let [line] = &Chain::new(&empty, &Methods::default(), &Value::Null, true).lines[..] else {
         panic!("nothing is one line");
     };
     assert_eq!((line.text.as_str(), &line.call), ("_", &None));
+    Ok(())
 }
 
 #[test]
@@ -218,9 +220,14 @@ fn a_literal_typed_where_a_chain_starts_is_put_as_python_writes_it() -> Result {
 
 #[test]
 fn a_call_is_on_one_line_while_each_argument_it_shows_is_drawn_there() -> Result {
-    let methods = Methods::default();
-    let plain = Chain::new(&methods, &written(col("n").gt(lit(3)))?);
-    let nested = Chain::new(&methods, &written(col("n").gt(col("m").sum()))?);
+    let (empty, methods) = (document(json!({ "nodes": [] }))?, Methods::default());
+    let plain = Chain::new(&empty, &methods, &written(col("n").gt(lit(3)))?, true);
+    let nested = Chain::new(
+        &empty,
+        &methods,
+        &written(col("n").gt(col("m").sum()))?,
+        true,
+    );
     let is_plain = |chain: &Chain| {
         chain
             .lines

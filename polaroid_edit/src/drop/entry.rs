@@ -64,19 +64,6 @@ pub fn part(place: &Place) -> Option<Value> {
     is_part.then(|| json!({ Kind::Value.key(): name, "at": at.as_str() }))
 }
 
-/// Returns what `content` out of a slot that takes `kind` is kept as. A socket takes whatever
-/// its hole is given, so what it holds is an expression where it is an object, else a value.
-pub fn kept_as(
-    kind: Kind,
-    content: &Value,
-) -> Kind {
-    match (kind, content) {
-        (Kind::Hole, Value::Object(_)) => Kind::Expression,
-        (Kind::Hole, _) => Kind::Value,
-        (kind, _) => kind,
-    }
-}
-
 /// Returns what the entry `name` is and holds: an expression, or a value.
 pub fn named<'a>(
     document: &'a Document,

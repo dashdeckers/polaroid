@@ -91,7 +91,10 @@ fn what_leaves_a_call_leaves_its_place_there_empty() -> Result {
     let named = |inner: &Value| json!({ "Alias": [inner, "m"] });
     let sum =
         |right: &Value| json!({ "BinaryExpr": { "left": column, "op": "Plus", "right": right } });
+    // a socket is read by its name, so it goes with what it holds
+    let rate = |with: Value| json!({ "$expr": "rate", "with": with });
     for (at, before, left) in [
+        ("with/by", rate(json!({ "by": name })), rate(json!({}))),
         ("Function/input/1", clip(&name), clip(&Value::Null)),
         ("Alias/0", named(&name), named(&Value::Null)),
         ("BinaryExpr/right", sum(&name), sum(&Value::Null)),

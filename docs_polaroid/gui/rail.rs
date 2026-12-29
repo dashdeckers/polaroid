@@ -128,5 +128,35 @@ fn a_name_that_is_a_function_is_drawn_with_a_socket_for_each_of_its_holes() -> R
             .values["value"],
         json!("nn")
     );
+
+    // where a number is taken, a function is a call too, and what takes its place stands bare
+    let mut called = file();
+    called["expressions"]["same"] = json!({ "Literal": { "$arg": "x" } });
+    called["nodes"][1]["args"]["n"] = json!({ "$expr": "same", "with": { "x": 5 } });
+    let (mut editor, _) = opened(called)?;
+    seen(&editor, "x=")?;
+    let (most, same) = (middle(&editor, "most"), seen(&editor, "@same")?);
+    carried(&mut editor, most, same)?;
+    assert_eq!(args(&editor, "few")?, json!({ "n": { "$value": "most" } }));
+    Ok(())
+}
+
+#[test]
+fn what_a_socket_of_a_call_is_given_is_written_as_its_hole_takes_it() -> Result {
+    let mut called = file();
+    let mut far = serde_json::to_value(col("n").gt(lit(1)))?;
+    far["BinaryExpr"]["right"] = json!({ "$arg": "most" });
+    called["expressions"]["far"] = far;
+    let least = serde_json::to_value(lit(3))?;
+    called["nodes"][2]["args"]["predicates"] =
+        json!([{ "$expr": "far", "with": { "most": least } }]);
+    let (mut editor, _) = opened(called)?;
+    let (most, three) = (middle(&editor, "most"), seen(&editor, "3")?);
+    carried(&mut editor, most, three)?;
+    let call = &args(&editor, "kept")?["predicates"][0];
+    assert_eq!(
+        call["with"]["most"],
+        json!({ "Literal": { "$value": "most" } })
+    );
     Ok(())
 }

@@ -68,7 +68,7 @@ fn what_holds_a_hole_is_moved_within_what_has_it_alone_and_is_not_copied() -> Re
     assert_eq!(let_go(&hole, &other(0), false)?, None);
     assert_eq!(let_go(&hole, &other(2), true)?, None);
     // what its node gives a hole is no part of its args
-    let socket = slot(in_node(2, "/with/n"), Kind::Hole, Some((300, 0)));
+    let socket = slot(in_node(2, "/with/n"), Kind::Value, Some((300, 0)));
     assert_eq!(let_go(&hole, &socket, false)?, None);
 
     // the hole of a function is moved within its body, and into no other entry
@@ -89,11 +89,11 @@ fn what_holds_a_hole_is_moved_within_what_has_it_alone_and_is_not_copied() -> Re
     grouped["nodes"][2]["args"]["n"] = json!({ "$arg": "g" });
     grouped["nodes"][2]["with"] = json!({ "k": { "$arg": "g" } });
     let (grouped, around) = (document(grouped)?, Around::default());
-    let given = Carried::Held(in_node(2, "/with/k"), Kind::Hole);
+    let given = Carried::Held(in_node(2, "/with/k"), Kind::Value);
     let empty = slot(in_node(2, "/args/m"), Kind::Expression, None);
     assert_eq!(dropped(&grouped, &around, &given, &empty, false), None);
     let read = Carried::Held(in_node(2, "/args/n"), Kind::Value);
-    let empty = slot(in_node(2, "/with/j"), Kind::Hole, None);
+    let empty = slot(in_node(2, "/with/j"), Kind::Value, None);
     assert_eq!(dropped(&grouped, &around, &read, &empty, false), None);
 
     // a name that hands a hole on is moved as the hole is, and its chip is not laid

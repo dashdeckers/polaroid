@@ -10,13 +10,13 @@ use serde_json::Value;
 
 use super::state::Message::Lay;
 use super::state::Way;
-use super::{code, listed, picks, value};
+use super::{code, link, listed, picks, value};
 use crate::card::Message;
 use crate::card::form::{Looks, under};
 use crate::{Call, Line, Part};
 
 /// Returns the method of `call` on `line` of the expression `expr` at `place`, in the pick
-/// that puts another in its place, up to the bracket of its arguments.
+/// that puts another in its place, or the pill of a function, up to the bracket of its arguments.
 fn head<'a>(
     line: &'a Line,
     call: &'a Call,
@@ -24,18 +24,25 @@ fn head<'a>(
     place: &Place,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    // a method is called on what stands before its dot, and a function on nothing
-    let dot = call
-        .method
-        .receiver
-        .as_ref()
-        .map(|_| code("."));
+    let called = match &call.method {
+        Some(method) => {
+            let pick = picks::other(method, expr, place, &line.at, looks);
+            // a method is called on what stands before its dot, and a function on nothing
+            let dot = method
+                .receiver
+                .as_ref()
+                .map(|_| code("."));
+            row![
+                dot,
+                looks
+                    .help
+                    .of(pick, call.says)
+            ]
+        }
+        None => row![link(line, expr, place, looks)],
+    };
     row![
-        dot,
-        looks.help.of(
-            picks::other(&call.method, expr, place, &line.at, looks),
-            call.says,
-        ),
+        called.align_y(Center),
         code("(")
     ]
     .align_y(Center)
@@ -54,7 +61,7 @@ pub fn on_line<'a>(
 ) -> Element<'a, Message> {
     let at = under(place, line.at.as_str());
     // a call is told by the name of its method and how many of that name stand before it
-    let looks = looks.within((&call.method.name, call.nth));
+    let looks = looks.within((&call.name, call.nth));
     let args: Vec<_> = match (&call.typed, call.is_plain()) {
         (Some(typed), _) => vec![value::literal(
             typed, &at, looks,
@@ -141,7 +148,7 @@ pub fn view<'a>(
     looks: Looks<'a>,
     ends: &dyn Fn() -> Option<Element<'a, Message>>,
 ) -> Element<'a, Message> {
-    let within = looks.within((&call.method.name, call.nth));
+    let within = looks.within((&call.name, call.nth));
     let says = (
         "Folds its arguments onto its line.",
         "Lays its arguments out under their names, one to a line.",

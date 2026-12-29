@@ -57,7 +57,8 @@ fn listed<'a>(
         .boxed()
 }
 
-/// Returns what `line` of the expression `expr` at `place` is drawn as on one line.
+/// Returns what `line`, which the expression `expr` at `place` starts from, is drawn as but for
+/// the arguments of a function: a name as its pill.
 fn link<'a>(
     line: &'a Line,
     expr: &'a Value,
@@ -66,14 +67,14 @@ fn link<'a>(
 ) -> Element<'a, card::Message> {
     let (root, at) = (place.clone(), line.at.clone());
     let start = under(place, line.at.as_str());
+    let kind = form::kind(line.is_expr);
     let named = expr
         .pointer(line.at.as_str())
         .and_then(names::name)
         .filter(|named| named.kind != Kind::Hole);
-    let starts = match (&line.call, named) {
-        (Some(call), _) => return call::on_line(line, call, expr, place, looks),
+    let starts = match named {
         // nothing stands there yet: a function is picked to start from, or a name
-        (None, _) if line.text == "_" => row![
+        _ if line.text == "_" => row![
             picks::methods("pl.…", None, false, looks, move |method| {
                 card::Message::Edit(Edit::Put(root.clone(), Some(called(expr, &at, method))))
             })
@@ -92,11 +93,11 @@ fn link<'a>(
         ]
         .spacing(spacing::XS)
         .boxed(),
-        (None, Some(name)) => form::named(name, &start, Kind::Expression, looks),
-        (None, None) => code(&line.text).boxed(),
+        Some(name) => form::named(name, &start, kind, looks),
+        None => code(&line.text).boxed(),
     };
     // what a chain starts from is a slot of its own, which takes another in its place
-    slot(starts, &start, Kind::Expression, looks)
+    slot(starts, &start, kind, looks)
 }
 
 /// Returns the chain of the expression `expr` at `place`: its lines, each before what takes it

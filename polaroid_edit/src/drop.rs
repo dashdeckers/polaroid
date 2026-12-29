@@ -11,7 +11,7 @@ use polaroid_core::names::{Kind, reference};
 use serde_json::{Value, json};
 
 pub use self::entry::laid;
-use self::entry::{held, kept_as, listed, named, owned, part};
+use self::entry::{held, listed, named, owned, part};
 use self::holds::Holds;
 use self::hole::{banded, hollowed};
 use self::kept::Kept;
@@ -24,8 +24,7 @@ use crate::place::{List, Place, Spot};
 pub enum Carried {
     /// An entry of the sidebar or a chip of the canvas, by its name.
     Name(Name),
-    /// What a slot that takes this kind holds, lifted out of it; a socket takes what its hole
-    /// is given, which is the kind of a hole.
+    /// What a slot that takes this kind holds, lifted out of it.
     Held(Place, Kind),
 }
 
@@ -141,7 +140,6 @@ fn lifted(
         // an entry made of what holds a hole would take the hole from what has it
         Holds::Nothing | Holds::Hole | Holds::Typed => return None,
     }
-    let kind = kept_as(kind, content);
     let mut kept = Kept::new(document, around);
     let name = kept.keep(kind, content.clone());
     if !is_copy {
