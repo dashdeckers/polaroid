@@ -894,10 +894,13 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
   #example("gui/file.rs", "a_file_that_does_not_read_is_said_and_what_is_open_stays")
 - *Save takes no press until the file is changed, and writes it then.* An id that waits in its
   field is a change too. A file is unsaved while the document of the editor is not the very one
-  last read or written, or while it was never on the disk. The title of the window is the name of
-  the file, a star after it while it is unsaved, and nothing of the program.
-  #snip("../polaroid_gui/src/file.rs", item("title"))
+  last read or written, or while it was never on the disk.
   #example("gui/file.rs", "save_takes_no_press_until_the_file_is_changed_and_writes_it_then")
+- *The title of the window says the folder of the file after its name:*
+  `pipeline.json* — /data/north`, with the star while it is unsaved, and nothing of the program. A
+  file with no place is `untitled*`.
+  #snip("../polaroid_gui/src/file.rs", item("title"))
+  #example("gui/file.rs", "the_title_of_the_window_says_the_folder_of_the_file_after_its_name")
 - *A file that cannot be written says why and stays unsaved.*
   #example("gui/file.rs", "a_file_that_cannot_be_written_says_why_and_stays_unsaved")
 - *A first Save that fails leaves the file with no place,* so the next Save asks for one again. A

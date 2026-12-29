@@ -15,7 +15,8 @@ use crate::Told;
 use crate::shown::firsts;
 
 impl Editor {
-    /// Returns the title of the window: the name of the file, and a mark while it is unsaved.
+    /// Returns the title of the window: the name of the file, a mark while it is unsaved, and its
+    /// folder.
     pub fn title(&self) -> String {
         self.file
             .title(&self.document)

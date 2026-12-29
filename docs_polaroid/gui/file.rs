@@ -29,6 +29,20 @@ pub(crate) fn at(name: &str) -> Result<(Editor, PathBuf)> {
     Ok((editor, path))
 }
 
+/// Returns the title of the file at `path`, with `mark` after its name.
+pub(crate) fn titled(
+    path: &Path,
+    mark: &str,
+) -> Result<String> {
+    let name = path
+        .file_name()
+        .ok_or("no name")?;
+    let folder = path
+        .parent()
+        .ok_or("no folder")?;
+    Ok(format!("{}{mark} — {}", name.display(), folder.display()))
+}
+
 #[test]
 fn new_opens_an_empty_file_with_no_place_and_new_workers_are_asked_to_open_it() -> Result {
     let (mut editor, _) = opened(file())?;
@@ -65,7 +79,7 @@ fn a_file_that_is_loaded_is_opened_in_place_of_the_one_shown() -> Result {
     take(&mut editor, 1);
     let asks = editor.update(Message::Loaded(Some(path.clone())));
     let open = Ask::Open {
-        file: Some(path),
+        file: Some(path.clone()),
         allow: Vec::new(),
     };
     assert_eq!(asks.first(), Some(&open));
@@ -76,7 +90,7 @@ fn a_file_that_is_loaded_is_opened_in_place_of_the_one_shown() -> Result {
             .len(),
         1
     );
-    assert_eq!(editor.title(), "pipeline.json");
+    assert_eq!(editor.title(), titled(&path, "")?);
     // no file was picked
     assert_eq!(editor.update(Message::Loaded(None)), []);
     assert_eq!(
@@ -110,14 +124,14 @@ fn a_file_that_does_not_read_is_said_and_what_is_open_stays() -> Result {
 #[test]
 fn save_takes_no_press_until_the_file_is_changed_and_writes_it_then() -> Result {
     let (mut editor, path) = at("saved")?;
-    assert_eq!(editor.title(), "pipeline.json");
+    assert_eq!(editor.title(), titled(&path, "")?);
     click(&mut editor, "Save")?;
     assert_eq!(&Document::load(&path)?, &*document(file())?);
 
     take(&mut editor, 1);
-    assert_eq!(editor.title(), "pipeline.json*");
+    assert_eq!(editor.title(), titled(&path, "*")?);
     click(&mut editor, "Save")?;
-    assert_eq!(editor.title(), "pipeline.json");
+    assert_eq!(editor.title(), titled(&path, "")?);
     assert_eq!(&Document::load(&path)?, &**editor.document());
     assert_ne!(&Document::load(&path)?, &*document(file())?);
     Ok(())
@@ -131,7 +145,7 @@ fn a_file_that_cannot_be_written_says_why_and_stays_unsaved() -> Result {
     fs::remove_file(&path)?;
     fs::create_dir(&path)?;
     click(&mut editor, "Save")?;
-    assert_eq!(editor.title(), "pipeline.json*");
+    assert_eq!(editor.title(), titled(&path, "*")?);
     assert!(says(
         &editor,
         &format!("{}: Is a directory (os error 21)", path.display())
@@ -157,8 +171,26 @@ fn a_file_with_no_place_is_named_by_its_first_save_and_opened_there_by_new_worke
     };
     assert_eq!(asks.first(), Some(&open));
     assert!(matches!(asks[..], [_, Ask::Check { .. }]));
-    assert_eq!(editor.title(), "pipeline.json");
+    assert_eq!(editor.title(), titled(&path, "")?);
     assert_eq!(&Document::load(&path)?, &**editor.document());
+    Ok(())
+}
+
+#[test]
+fn the_title_of_the_window_says_the_folder_of_the_file_after_its_name() -> Result {
+    let folders = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    for name in ["north", "south"] {
+        let (editor, _) = at(name)?;
+        let folder = folders.join(format!("gui-file-{name}"));
+        assert_eq!(
+            editor.title(),
+            format!("pipeline.json — {}", folder.display())
+        );
+    }
+    // a bare name starts where the program does
+    let (editor, _) = Editor::open(document(file())?, Some("bare.json".into()), Vec::new());
+    let here = std::env::current_dir()?;
+    assert_eq!(editor.title(), format!("bare.json* — {}", here.display()));
     Ok(())
 }
 
@@ -189,10 +221,10 @@ fn a_first_save_that_fails_leaves_the_file_with_no_place() -> Result {
 fn a_file_that_is_not_there_yet_is_unsaved_until_save_writes_it() -> Result {
     let path = place("absent")?;
     let (mut editor, _) = Editor::open(document(file())?, Some(path.clone()), Vec::new());
-    assert_eq!(editor.title(), "pipeline.json*");
+    assert_eq!(editor.title(), titled(&path, "*")?);
     assert_eq!(click(&mut editor, "Save")?, []);
     assert_eq!(&Document::load(&path)?, &**editor.document());
-    assert_eq!(editor.title(), "pipeline.json");
+    assert_eq!(editor.title(), titled(&path, "")?);
     Ok(())
 }
 

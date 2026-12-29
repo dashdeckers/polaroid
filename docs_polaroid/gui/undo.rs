@@ -10,6 +10,7 @@ use polaroid_work::Ask;
 use serde_json::{Value, json};
 
 use crate::entry::line;
+use crate::file::{at, titled};
 use crate::form::{args, laid_open};
 use crate::iced_tests::kit::{pressed, step_back};
 use crate::mode::take;
@@ -276,13 +277,13 @@ fn an_edit_after_an_undo_forgets_what_was_undone() -> Result {
 
 #[test]
 fn undoing_back_to_what_was_saved_makes_the_file_saved_again() -> Result {
-    let (mut editor, _) = crate::file::at("undone")?;
+    let (mut editor, path) = at("undone")?;
     take(&mut editor, 1);
-    assert_eq!(editor.title(), "pipeline.json*");
+    assert_eq!(editor.title(), titled(&path, "*")?);
     editor.update(UNDO);
-    assert_eq!(editor.title(), "pipeline.json");
+    assert_eq!(editor.title(), titled(&path, "")?);
     editor.update(REDO);
-    assert_eq!(editor.title(), "pipeline.json*");
+    assert_eq!(editor.title(), titled(&path, "*")?);
     Ok(())
 }
 

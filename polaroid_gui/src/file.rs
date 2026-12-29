@@ -1,6 +1,6 @@
 //! The pipeline file on disk: where it is written, and what of it was last read or written.
 
-use std::path::{Path, PathBuf};
+use std::path::{Path, PathBuf, absolute};
 use std::sync::Arc;
 
 use indexmap::IndexMap;
@@ -50,6 +50,8 @@ impl File {
         allow: Vec<String>,
         document: &Arc<Document>,
     ) -> File {
+        // a path a person typed starts where the program does, and the title says the whole of it
+        let path = path.map(|path| absolute(&path).unwrap_or(path));
         let is_there = path
             .as_deref()
             .is_some_and(Path::exists);
@@ -121,21 +123,26 @@ impl File {
             .into_owned()
     }
 
-    /// Returns the title of its window: the name of the file, and a mark while it is unsaved.
+    /// Returns the title of its window: the name of the file, a mark while it is unsaved, and its
+    /// folder.
     pub fn title(
         &self,
         document: &Arc<Document>,
     ) -> String {
-        let name = self
-            .path
-            .as_ref()
-            .and_then(|path| path.file_name())
-            .map_or("untitled".into(), |name| name.to_string_lossy());
         let mark = match self.is_unsaved(document) {
             true => "*",
             false => "",
         };
-        format!("{name}{mark}")
+        let place = self
+            .path()
+            .and_then(|path| {
+                path.file_name()
+                    .zip(path.parent())
+            });
+        match place {
+            Some((name, folder)) => format!("{}{mark} — {}", name.display(), folder.display()),
+            None => format!("untitled{mark}"),
+        }
     }
 
     /// Writes `document` at `path`, which is its place once that is done, or returns why it could
