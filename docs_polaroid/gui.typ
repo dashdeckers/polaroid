@@ -835,7 +835,7 @@ which file a collect was asked of last and of which frames, so nothing is asked 
   What the runner that was ended still tells is dropped by the program (@gui-files).
   #example("gui/mode.rs", "stop_ends_the_collect_and_the_mode_becomes_manual_and_the_window_says_what_is_gone")
 - *Clear says the bytes held and gives them back, and nothing is asked until an edit.*
-  #snip("../polaroid_gui/src/toolbar.rs", item("bytes"))
+  #snip("../polaroid_gui/src/toolbar.rs", item("figures"), item("bytes"))
   #example("gui/mode.rs", "clear_says_the_bytes_held_and_gives_them_back_and_nothing_is_asked_until_an_edit")
   #example("gui/mode.rs", "bytes_are_said_in_the_unit_that_keeps_them_short")
 - *While a collect is out, Clear takes no press,* so that it never ends a Run in the middle
@@ -857,6 +857,11 @@ it (@iced-scrub), and its end is a button.
 
 - *The bar reads from Names and Help to the files, and fits a window 800 wide.*
   #example("gui/bar.rs", "the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide")
+- *No button of the bar moves when a text on it changes.* The bytes beside Clear and the end of
+  the switch have the room of the longest they read, and the other stops are as wide as the end
+  (@iced-switch). A time and a count of bytes are said in three figures, which keeps that room
+  small: it holds a Run of up to 9999 seconds.
+  #example("gui/bar.rs", "no_button_of_the_bar_moves_when_a_text_on_it_changes")
 - *Choosing Manual runs nothing, and the end of the switch is its button then.* The end reads
   Manual while another mode is chosen and nothing is out; chosen, it reads what a press of it
   does. While a collect is out it reads Stop in every mode, and stopping makes the mode Manual,

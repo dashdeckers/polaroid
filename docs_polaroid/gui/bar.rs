@@ -2,18 +2,20 @@
 
 use std::time::Duration;
 
-use iced::{Event, Point, mouse};
+use iced::{Event, Point, Rectangle, mouse};
+use polaroid_gui::theme::bar::{END, HELD};
 use polaroid_gui::toolbar::bytes;
 use polaroid_gui::{Editor, Message};
-use polaroid_iced::theme::{DARK, LIGHT, Scheme, control, light, spacing};
-use polaroid_work::Ask;
+use polaroid_iced::theme::{DARK, LIGHT, Scheme, control, font, light, size, spacing};
+use polaroid_iced::width_of;
+use polaroid_work::{Answer, Ask};
 use serde_json::json;
 
 use crate::chain::seen;
 use crate::form::{CROSS, laid_open};
 use crate::iced_tests::kit::{WINDOW, drag, frame, is_alike, left, now, shot, simulator};
 use crate::mode::{click, collects, says, take};
-use crate::run::{file, ran};
+use crate::run::{file, ran, run};
 use crate::{BAR, Result, SOUND, answered, document, opened, press};
 
 /// Checks whether the window of `editor` shows what is said under `at` while the cursor rests
@@ -36,7 +38,7 @@ fn is_said_under(
 
 /// Returns the middle of the sun or moon, given where what Save reads ends.
 fn moon(save: f32) -> (f32, f32) {
-    let middle = save + 2.0 * spacing::S + control::M / 2.0;
+    let middle = save + spacing::S + spacing::XS + control::M / 2.0;
     (middle, BAR / 2.0)
 }
 
@@ -90,9 +92,59 @@ fn the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide() -
     assert!(ends.is_sorted());
     // right of what Save reads: the room in its pill, then the sun or moon with room around it
     let (x, y) = moon(ends[9]);
-    assert!(x + control::M / 2.0 + spacing::S <= WINDOW.width);
+    // the sum is the window's width, but for the error of the floats
+    assert!(x + control::M / 2.0 + spacing::XS <= WINDOW.width + 0.01);
     assert_eq!(y, BAR / 2.0);
     assert!(ends[2] - ends[1] > ends[1] - ends[0]);
+    Ok(())
+}
+
+/// Returns where the texts of the bar of `editor` lie, of which Delay's stop reads `every`.
+fn lie(
+    editor: &Editor,
+    every: &str,
+) -> Result<Vec<Rectangle>> {
+    let mut simulator = simulator(editor.view());
+    let mut lie = Vec::new();
+    for label in [
+        "Live", every, "Clear", "New", "Save",
+    ] {
+        lie.push(
+            simulator
+                .find(label)?
+                .bounds(),
+        );
+    }
+    Ok(lie)
+}
+
+#[test]
+fn no_button_of_the_bar_moves_when_a_text_on_it_changes() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    let before = lie(&editor, "Every 3.0s")?;
+    // a Run of 1234 seconds, after which the runner holds as many bytes as take the most room
+    let asks = run(&mut editor)?;
+    editor.clocked(Duration::ZERO);
+    for ask in asks {
+        worker.answer(ask, &mut |mut answer| {
+            if let Answer::Collected { size, .. } = &mut answer {
+                *size = 99_900_000;
+            }
+            editor.update(Message::Told(Ok(answer)));
+        });
+    }
+    editor.clocked(Duration::from_secs(1234));
+    // let go over no stop, the drag chooses none, and the end reads Manual only in another mode
+    scrubbed(&mut editor, "Every 3.0s", 6000.0)?;
+    click(&mut editor, "Every 60.0s")?;
+    for long in ["Manual", "1234s", "99.9 MB"] {
+        assert!(says(&editor, long), "{long}");
+    }
+    assert_eq!(lie(&editor, "Every 60.0s")?, before);
+    // a text too wide for its room would be squeezed there, and move nothing
+    let time = spacing::XS + width_of("1234s", size::FINE, font::SANS);
+    assert!(width_of("Manual", size::TITLE, font::SANS) + time <= END);
+    assert!(width_of("99.9 MB", size::FINE, font::SANS) <= HELD);
     Ok(())
 }
 

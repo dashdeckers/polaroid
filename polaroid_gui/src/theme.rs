@@ -64,6 +64,10 @@ pub mod bar {
 
     /// How tall the bar is, so the canvas begins at a place that is known.
     pub const HEIGHT: f32 = control::M + 2.0 * spacing::S;
+    /// The room of the bytes beside Clear: `99.9 MB`, the longest they read, fills it.
+    pub const HELD: f32 = 41.0;
+    /// The room of the end of the switch: `Manual 1000s`, the longest it reads, fills it.
+    pub const END: f32 = 85.6;
 }
 
 /// The roles that the modes glow in on their switch: live, delayed, and by hand.

@@ -262,6 +262,8 @@ fn bytes_are_said_in_the_unit_that_keeps_them_short() {
         0,
         999,
         1_000,
+        225_000,
+        999_600,
         1_500_000,
         2_000_000_000,
     ]
@@ -269,7 +271,7 @@ fn bytes_are_said_in_the_unit_that_keeps_them_short() {
     assert_eq!(
         said,
         [
-            "0 B", "999 B", "1.0 kB", "1.5 MB", "2.0 GB"
+            "0 B", "999 B", "1.00 kB", "225 kB", "1.00 MB", "1.50 MB", "2.00 GB"
         ]
     );
 }

@@ -7,7 +7,8 @@ use iced::widget::{container, row, text};
 use polaroid_iced::theme::{size, spacing};
 use polaroid_iced::{Help, Switch, scrub, switch};
 
-use super::{Stage, title};
+use super::{Stage, figures, title};
+use crate::theme::bar::END;
 use crate::theme::mode::{self, delay, manual};
 use crate::{Command, Message, Mode};
 
@@ -47,7 +48,8 @@ pub fn modes<'a>(
             .align_y(Center)
     };
     let live = beside("Live", rate.map(|rate| format!("{rate:.0}/s")));
-    let end = beside(end, took.map(|took| format!("{:.2}s", took.as_secs_f32())));
+    let took = took.map(|took| format!("{}s", figures(took.as_secs_f64())));
+    let end = beside(end, took).width(END);
     // its stops are in the order of the modes
     switch(mode as usize)
         .stop(

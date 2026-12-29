@@ -8,13 +8,13 @@ use std::time::Duration;
 use iced::widget::button::{Status, Style};
 use iced::widget::text::IntoFragment;
 use iced::widget::{Button, Text, button, column, container, row, rule, space, text};
-use iced::{Center, Element, Fill, Theme, Widget};
+use iced::{Center, Element, Fill, Right, Theme, Widget};
 use polaroid_iced::theme::button::{Segment, filled, segment, selected, tonal};
 use polaroid_iced::theme::{control, size, spacing, stroke};
 use polaroid_iced::{Help, Sign, signed};
 
 use self::mode::modes;
-use crate::theme::bar::HEIGHT;
+use crate::theme::bar::{HEIGHT, HELD};
 use crate::{Command, Message, Mode};
 
 /// What the Help button says: what Help does, and under it the shortcuts.
@@ -46,7 +46,10 @@ pub fn view<'a>(
 ) -> Element<'a, Message> {
     let cleared = row![
         title("Clear"),
-        text(bytes(held)).size(size::FINE)
+        text(bytes(held))
+            .size(size::FINE)
+            .width(HELD)
+            .align_x(Right)
     ]
     .spacing(spacing::XS)
     .align_y(Center);
@@ -99,8 +102,8 @@ pub fn view<'a>(
         help.of(scheme, Command::Scheme.says()),
     ]
     // close enough that the whole row fits a window 800 wide
-    .spacing(spacing::S)
-    .padding([0.0, spacing::S])
+    .spacing(spacing::XS)
+    .padding([0.0, spacing::XS])
     .align_y(Center)
     .height(Fill);
     container(column![
@@ -143,19 +146,30 @@ pub fn title<'a>(label: impl IntoFragment<'a>) -> Text<'a> {
         .center()
 }
 
-/// Returns a count of bytes in the unit that keeps it short, as `1.5 MB`.
+/// Returns `number` in three figures, or whole where it has more: `0.31`, `12.3`, `1234`.
+fn figures(number: f64) -> String {
+    // from here on, rounding would give a figure more
+    let decimals = match number {
+        ..9.995 => 2,
+        ..99.95 => 1,
+        _ => 0,
+    };
+    format!("{number:.decimals$}")
+}
+
+/// Returns a count of bytes in three figures and the unit that needs no more, as `1.50 MB`.
 pub fn bytes(count: u64) -> String {
     let larger = ["kB", "MB", "GB", "TB"];
     let (scaled, unit) = larger
         .into_iter()
         .fold((count as f64, "B"), |(scaled, unit), larger| {
-            match scaled >= 1000.0 {
+            match scaled >= 999.5 {
                 true => (scaled / 1000.0, larger),
                 false => (scaled, unit),
             }
         });
     match unit {
         "B" => format!("{count} B"),
-        _ => format!("{scaled:.1} {unit}"),
+        _ => format!("{} {unit}", figures(scaled)),
     }
 }
