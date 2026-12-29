@@ -17,7 +17,7 @@ use crate::mode::click;
 use crate::open::{middle, windowed};
 use crate::select::shift;
 use crate::tags::right;
-use crate::{BAR, Result, after, document, limit, opened, rows};
+use crate::{BAR, Result, after, document, dragged, limit, opened, rows};
 
 /// Returns a table `a`, a limit `b` of it and a limit `c` of that, in a row 200 apart.
 fn file() -> Value {
@@ -145,15 +145,16 @@ fn paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_a
     assert!(!editor.takes(Command::Copy) && !editor.takes(Command::Paste));
     copy(&mut editor, &[1, 2], "10:00", false)?;
     assert_eq!(entries(&editor), [["b", "c"]]);
+    // the canvas is dragged 30 left and 20 up, and their top left lies a step in from its corner
+    dragged(&mut editor, (600.0, 400.0), (570.0, 380.0));
     editor.update(Message::Command(Command::Paste));
-    // their top left lies a step in from the corner of what the canvas shows
     let pasted = [
-        json!(["limit_1", null, 40.0, 40.0]),
+        json!(["limit_1", null, 70.0, 60.0]),
         json!([
             "limit_2",
             "limit_1/frame",
-            240.0,
-            40.0
+            270.0,
+            60.0
         ]),
     ];
     assert_eq!(nodes(&editor)[3..], pasted);

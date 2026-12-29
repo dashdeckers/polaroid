@@ -69,10 +69,7 @@ where
             }),
             (None, true) => Some(Gesture::Select { from: at, to: at }),
             // what would be told to no one is not begun: the press pans
-            _ => Some(Gesture::Pan {
-                last: pressed,
-                is_moved: false,
-            }),
+            _ => Some(Gesture::Pan { pressed, by: None }),
         };
         shell.capture_event();
     }
@@ -121,13 +118,12 @@ where
                     .as_ref()
                     .map(|on_wire| on_wire(Wire { from, to }))
             }
+            (Some(Gesture::Pan { by: Some(_), .. }), _) => self
+                .on_view
+                .as_ref()
+                .map(|on_view| on_view(self.view)),
             // a pan that never moved was a click on no card, which lets all go
-            (
-                Some(Gesture::Pan {
-                    is_moved: false, ..
-                }),
-                None,
-            ) => {
+            (Some(Gesture::Pan { .. }), None) => {
                 self.select(shell, |_| false);
                 None
             }

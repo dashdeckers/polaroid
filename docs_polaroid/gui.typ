@@ -900,17 +900,17 @@ the program around the editor opens them, so the editor is told a path and nothi
 dialog. New, Reset and Load discard what is not saved without asking, and closing the window does too.
 
 - *New opens an empty file with no place, and new workers are asked to open it.* The file has
-  no nodes and is for the Polars the editor is built with. Opening is the first thing asked,
-  and the program starts both workers anew for it, so nothing of the old file is told to the
-  new one.
+  no nodes and is for the Polars the editor is built with. It is shown from the corner of the
+  canvas, wherever the file before was read. Opening is the first thing asked, and the program
+  starts both workers anew for it, so nothing of the old file is told to the new one.
   #snip("../polaroid_gui/src/file.rs", item("empty"))
   #example("gui/file.rs", "new_opens_an_empty_file_with_no_place_and_new_workers_are_asked_to_open_it")
 - *A file that is loaded is opened in place of the one shown.* A dialog that is closed with
   no file picked changes nothing.
   #example("gui/file.rs", "a_file_that_is_loaded_is_opened_in_place_of_the_one_shown")
 - *Reset opens the file again as it lies on disk, and what was not saved is lost.* It is a
-  load of the file's own place, so the steps to take back go with it. A file with no place has
-  nothing to go back to.
+  load of the file's own place, so the steps to take back go with it. The canvas stays where it
+  is. A file with no place has nothing to go back to.
   #example("gui/file.rs", "reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost")
 - *Reset takes a press on a saved file too, and reads what another program wrote.* The window does
   not watch the disk, so it cannot know. A file that is gone is said, and what is open stays.
@@ -1868,14 +1868,14 @@ file that is opened ends both. A check that is asked while another is out ends t
 since Polars lists a folder to its end, and a new one in its place answers it. Each worker has a
 number, and what comes from a worker that is no longer kept is dropped, so an answer on its way
 from an ended worker never reaches the next file. Delay's wait is a subscription that sleeps on
-a thread of its own, begun again for each file waited for. Fit, which is a matter of the board
-alone, is done here. The program gives the focus to what a message names (`focuses`), and selects
-it whole. The keys are heard in the window itself (@gui-commands), and so under a simulator. A press
-of the button or of Enter is told to the editor whichever widget took it, since it ends a step of
-undo (@gui-undo). The program reads the clock, which no other part of the window does: it names the
-log of a session (@gui-log) and says when each line of it is written, says when a copy was made
-(@gui-clipboard), and tells the editor how long the window has been open (@gui-modes). The program
-asks the editor for the title of the window (@gui-files).
+a thread of its own, begun again for each file waited for. Fit, for which the board alone knows its
+size, is asked of the board here. The program gives the focus to what a message names (`focuses`),
+and selects it whole. The keys are heard in the window itself (@gui-commands), and so under a
+simulator. A press of the button or of Enter is told to the editor whichever widget took it, since
+it ends a step of undo (@gui-undo). The program reads the clock, which no other part of the window
+does: it names the log of a session (@gui-log) and says when each line of it is written, says when
+a copy was made (@gui-clipboard), and tells the editor how long the window has been open
+(@gui-modes). The program asks the editor for the title of the window (@gui-files).
 On Windows the window draws with DirectX 12, since an old driver makes Vulkan flicker there, and
 on macOS with what iced picks. The variable `ICED_BACKEND` names another renderer, and
 `WGPU_BACKEND` another graphics API where the window does not draw in software, as for any program

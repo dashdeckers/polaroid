@@ -20,7 +20,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use iced::advanced::widget::Id;
-use iced::advanced::widget::operation::Operation;
+use iced::advanced::widget::operation::{Operation, Outcome, black_box};
 use iced::keyboard::Modifiers;
 use iced::mouse::Cursor;
 use iced::{Event, Point, Rectangle, Renderer, Size, Theme, window};
@@ -59,8 +59,6 @@ pub struct Window {
     /// When the window was opened, from which the editor is told the time.
     opened: Instant,
     size: Size,
-    /// Where the board of the canvas is panned and zoomed to, as it last told.
-    view: View,
     /// The blocks and the groups of the plugins that the worker last said it knows.
     known: (Vec<String>, Vec<String>),
     /// Where the cursor was when the menu of the canvas opened, while that is open.
@@ -137,7 +135,6 @@ impl Window {
             is_late: false,
             opened: Instant::now(),
             size: WINDOW,
-            view: View::default(),
             known: Default::default(),
             menu: None,
             cache: Some(Cache::default()),
@@ -160,9 +157,18 @@ impl Window {
         }
         window.answer(asks);
         // the window opens with all its cards in view
-        window.with(|ui, renderer, _| ui.operate(renderer, &mut fit::<()>("canvas")));
+        window.fit();
         window.settle();
         window
+    }
+
+    /// Asks the board of the canvas for the view that shows all its cards, and tells the editor.
+    fn fit(&mut self) {
+        let mut fit = fit("canvas");
+        self.with(|ui, renderer, _| ui.operate(renderer, &mut black_box(&mut fit)));
+        if let Outcome::Some(view) = fit.finish() {
+            self.tell(Message::View(view));
+        }
     }
 
     /// Does `act` on the window as it is built now, and keeps what its widgets hold after it.
@@ -297,7 +303,7 @@ impl Window {
         }
     }
 
-    /// Draws frames until the window tells nothing more, as a board does while it settles.
+    /// Draws frames until the window tells nothing more.
     fn settle(&mut self) {
         for frame in 0..40 {
             let now = Instant::now() + Duration::from_millis(16 * frame);
@@ -334,7 +340,9 @@ impl Window {
 
     /// Returns how far the canvas is zoomed in.
     pub fn zoom(&self) -> f32 {
-        self.view.zoom
+        self.editor
+            .board()
+            .zoom
     }
 
     /// Returns the blocks and the groups of the plugins that the worker knows.
@@ -365,7 +373,7 @@ impl Window {
         let corner = self
             .board()
             .position();
-        let View { pan, zoom } = self.view;
+        let View { pan, zoom } = self.editor.board();
         Rectangle::new(
             Point::new(
                 corner.x + pan.x + bounds.x * zoom,

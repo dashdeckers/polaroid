@@ -25,7 +25,7 @@ use crate::theme::tile::SIZE;
 use crate::theme::{self};
 use crate::{Card, Key, Message, Shown, carry, glass};
 
-/// The id of the canvas's board, by which it is asked to show all its cards.
+/// The id of the canvas's board, by which it is asked for the view that shows all its cards.
 pub const BOARD: &str = "canvas";
 
 /// What lies on the canvas: the card of a node, or the chip of a name.

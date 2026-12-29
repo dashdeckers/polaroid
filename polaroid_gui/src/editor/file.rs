@@ -114,7 +114,11 @@ impl Editor {
             .file
             .path()
             .map(PathBuf::from);
-        path.map_or_else(Vec::new, |path| self.load(path))
+        // it is the same file, so the canvas stays where it is
+        let board = self.board;
+        let asks = path.map_or_else(Vec::new, |path| self.load(path));
+        self.board = board;
+        asks
     }
 
     /// Writes the file at `path`, and returns what new workers are asked where that is another

@@ -40,7 +40,7 @@ where
             .state
             .downcast_ref::<State<Key>>();
         let onto = state
-            .view
+            .view(self.view)
             .onto(bounds.position());
         let (local, seen) = (cursor * onto.inverse(), clip * onto.inverse());
         let hit = self
@@ -101,7 +101,7 @@ where
             .state
             .downcast_ref::<State<Key>>();
         let onto = state
-            .view
+            .view(self.view)
             .onto(bounds.position());
         let (local, seen) = (cursor * onto.inverse(), *viewport * onto.inverse());
         let hit = self

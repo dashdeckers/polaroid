@@ -1,4 +1,4 @@
-//! What a board keeps between views: its view, the state and order of its cards, a gesture.
+//! What a board keeps between views: the state and order of its cards, a gesture.
 
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -14,9 +14,8 @@ use iced::{Color, Point, Rectangle, Size, Vector};
 
 use super::{Card, View};
 
-/// What a board keeps between views: its view, the state and order of its cards, a gesture.
+/// What a board keeps between views: the state and order of its cards, a gesture.
 pub(super) struct State<Key> {
-    pub view: View,
     /// Each card that is given, by its key.
     pub slots: HashMap<Key, Slot>,
     /// The keys of the cards in view, in the order of the widget tree's children: their states.
@@ -30,12 +29,11 @@ pub(super) struct State<Key> {
     /// The card of several selected that was pressed last, and where: let go there, it is
     /// selected alone.
     pub picked: Option<(Key, Point)>,
-    /// Where each wire starts and ends among the cards, the drawing of those, and its colour.
+    /// Where each wire starts and ends among the cards, the drawing of those, and the colour
+    /// and the view it is of.
     pub ends: Vec<(Point, Point)>,
     pub wires: Cache,
-    pub ink: Cell<Color>,
-    /// The view changed and is not told yet: when it is settled, once a redraw gave the time.
-    pub unsettled: Option<Option<Instant>>,
+    pub drawn: Cell<(Color, View)>,
     pub modifiers: Modifiers,
 }
 
@@ -56,8 +54,8 @@ pub(super) struct Stack<Key> {
 
 /// What a press that no card took has begun.
 pub(super) enum Gesture<Key> {
-    /// The view is dragged: where the cursor last was, and whether it has moved since the press.
-    Pan { last: Point, is_moved: bool },
+    /// The view was taken hold of here, and is dragged this far once the cursor moved.
+    Pan { pressed: Point, by: Option<Vector> },
     /// A box is dragged between these two points among the cards, to select what it touches.
     Select { from: Point, to: Point },
     /// A card was pressed here, and is dragged this far among the cards once it is past a click,
@@ -81,7 +79,6 @@ pub(super) enum Gesture<Key> {
 impl<Key> Default for State<Key> {
     fn default() -> Self {
         Self {
-            view: View::default(),
             slots: HashMap::new(),
             shown: Vec::new(),
             top: 0,
@@ -91,18 +88,22 @@ impl<Key> Default for State<Key> {
             picked: None,
             ends: Vec::new(),
             wires: Cache::new(),
-            ink: Cell::new(Color::TRANSPARENT),
-            unsettled: None,
+            drawn: Cell::new((Color::TRANSPARENT, View::default())),
             modifiers: Modifiers::empty(),
         }
     }
 }
 
 impl<Key: Eq + Hash> State<Key> {
-    /// Notes that the view changed: the wires are drawn anew, and the view told once it settled.
-    pub fn stir(&mut self) {
-        self.wires.clear();
-        self.unsettled = Some(None);
+    /// Returns where a board that is given `view` is panned to now: a drag takes the view along.
+    pub fn view(
+        &self,
+        view: View,
+    ) -> View {
+        match self.gesture {
+            Some(Gesture::Pan { by: Some(by), .. }) => view.panned(by),
+            _ => view,
+        }
     }
 
     /// Returns whether the dragged card has lain long enough on the card of `key` to stack with it.

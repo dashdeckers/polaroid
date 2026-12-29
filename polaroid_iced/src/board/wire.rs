@@ -64,20 +64,20 @@ where
         bounds: Rectangle,
     ) {
         let scheme = Scheme::of(theme);
-        // the wires kept are of one colour: another theme has them drawn anew
+        let view = state.view(self.view);
+        // the wires kept are of one colour and one view: another has them drawn anew
+        let drawn = (scheme.outline, view);
         if state
-            .ink
-            .replace(scheme.outline)
-            != scheme.outline
+            .drawn
+            .replace(drawn)
+            != drawn
         {
             state.wires.clear();
         }
-        let seen = state
-            .view
-            .seen(bounds.size());
+        let seen = view.seen(bounds.size());
         let among = |frame: &mut Frame| {
-            frame.translate(state.view.pan);
-            frame.scale(state.view.zoom);
+            frame.translate(view.pan);
+            frame.scale(view.zoom);
         };
         let wires = state
             .wires

@@ -59,7 +59,7 @@ where
             .gesture
             .is_none();
         let onto = state
-            .view
+            .view(self.view)
             .onto(bounds.position());
         let local = cursor * onto.inverse();
         let mut hit = self
@@ -145,7 +145,7 @@ where
         state: &State<Key>,
         local: mouse::Cursor,
     ) -> Option<Hit> {
-        let at = local.position()?;
+        let (at, view) = (local.position()?, state.view(self.view));
         self.built
             .iter()
             .enumerate()
@@ -153,7 +153,7 @@ where
             .find_map(|(index, built)| {
                 let spot = built
                     .card
-                    .spot(state.place(&built.card), at, state.view.zoom)?;
+                    .spot(state.place(&built.card), at, view.zoom)?;
                 Some((index, spot))
             })
     }

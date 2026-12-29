@@ -1,16 +1,20 @@
 //! The board under a simulator: which cards are built, who takes a press, drags, pans and zooms.
 
 use std::cell::Cell;
+use std::ops::Range;
 use std::time::Duration;
 
+use iced::advanced::widget::Operation;
+use iced::advanced::widget::operation::{Outcome, black_box};
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
 use iced::mouse::ScrollDelta;
 use iced::widget::{button, column, container, pick_list, scrollable, space, text, text_input};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, window};
 use iced_test::selector::id;
+use polaroid_iced::board::fit;
 use polaroid_iced::theme::{self, Scheme};
-use polaroid_iced::{View, board, card};
+use polaroid_iced::{Board, View, board, card};
 
 use super::{Result, drag, frame, is_alike, left, moved, now, pressed, shot, simulator};
 
@@ -37,7 +41,7 @@ fn corner(key: u32) -> Point {
 fn scene<'a>(
     keys: impl IntoIterator<Item = u32>,
     built: &'a Cell<usize>,
-) -> impl Widget<Message> + 'a {
+) -> Board<'a, u32, Message> {
     let cards = keys
         .into_iter()
         .map(|key| card(key, Rectangle::new(corner(key), Size::new(SIDE, SIDE))));
@@ -343,12 +347,7 @@ fn a_card_that_is_pressed_comes_to_the_top_and_stays_there() {
 fn the_wheel_zooms_about_the_cursor_and_pans_while_ctrl_is_held() {
     let built = Cell::new(0);
     let mut simulator = simulator(scene(0..2, &built));
-    let start = now();
-    let settle = |simulator: &mut iced_test::Simulator<'_, Message>| {
-        simulator.simulate([
-            frame(start),
-            frame(start + Duration::from_secs(1)),
-        ]);
+    let told = |simulator: &mut iced_test::Simulator<'_, Message>| {
         simulator
             .drain()
             .collect::<Vec<_>>()
@@ -357,7 +356,7 @@ fn the_wheel_zooms_about_the_cursor_and_pans_while_ctrl_is_held() {
     let held = Point::new(200.0, 100.0);
     simulator.point_at(held);
     simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 1.0 });
-    let [Message::Viewed(zoomed)] = settle(&mut simulator)[..] else {
+    let [Message::Viewed(zoomed)] = told(&mut simulator)[..] else {
         panic!("the view is told once");
     };
     assert_eq!(zoomed.zoom, 1.1);
@@ -377,12 +376,12 @@ fn the_wheel_zooms_about_the_cursor_and_pans_while_ctrl_is_held() {
             keyboard::Event::ModifiersChanged(held),
         )]);
         simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 1.0 });
-        let [Message::Viewed(panned)] = settle(&mut simulator)[..] else {
+        let [Message::Viewed(panned)] = told(&mut simulator)[..] else {
             panic!("the view is told once");
         };
         assert_eq!((panned.zoom, panned.pan - zoomed.pan), (1.1, pan));
         simulator.scroll(ScrollDelta::Lines { x: 0.0, y: -1.0 });
-        settle(&mut simulator);
+        told(&mut simulator);
     }
 }
 
@@ -421,54 +420,73 @@ fn the_wheel_over_a_selected_card_is_the_cards_first() -> Result {
 }
 
 #[test]
-fn the_view_is_told_once_it_has_lain_still_with_no_hand_on_it() {
+fn a_board_shows_its_cards_from_the_view_it_is_given() -> Result {
+    let built = Cell::new(0);
+    let from = |x, y, zoom| {
+        let pan = Vector::new(x, y);
+        scene(0..2, &built).view(View { pan, zoom })
+    };
+    let lies = |simulator: &mut iced_test::Simulator<'_, Message>| -> Result<Rectangle> {
+        Ok(simulator
+            .find("press 1")?
+            .bounds())
+    };
+    let mut simulator = simulator(from(0.0, 0.0, 1.0));
+    let plain = lies(&mut simulator)?;
+    // a drag that no one is told of stands until the window gives its view again
+    drag(&mut simulator, (120.0, 120.0), &[(150.0, 160.0)], true);
+    let dragged = lies(&mut simulator)?;
+    let moved = plain.position() + Vector::new(30.0, 40.0);
+    assert!(
+        dragged
+            .position()
+            .distance(moved)
+            < 0.01
+    );
+
+    let mut simulator = simulator.rebuild(from(10.0, 20.0, 2.0));
+    let given = lies(&mut simulator)?;
+    let corner = Point::new(10.0 + 2.0 * plain.x, 20.0 + 2.0 * plain.y);
+    assert!(
+        given
+            .position()
+            .distance(corner)
+            < 0.01
+    );
+    Ok(())
+}
+
+#[test]
+fn a_pan_is_told_once_at_its_release_and_a_turn_of_the_wheel_as_it_comes() {
     let built = Cell::new(0);
     let mut simulator = simulator(scene(0..2, &built));
-    let start = now();
-    let short = Duration::from_millis(100);
-
-    drag(&mut simulator, (120.0, 120.0), &[(150.0, 160.0)], false);
-    simulator.simulate([
-        frame(start),
-        frame(start + 10 * short),
-    ]);
+    drag(
+        &mut simulator,
+        (120.0, 120.0),
+        &[(130.0, 120.0), (150.0, 160.0)],
+        false,
+    );
     assert_eq!(
         simulator
             .drain()
             .count(),
         0
     );
-
-    // let go, it is told after a rest, and a step of the wheel before then starts the rest anew
-    simulator.simulate([
-        left(false),
-        frame(start + 10 * short),
-        frame(start + 11 * short),
-    ]);
-    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 0.0 });
-    simulator.simulate([
-        frame(start + 12 * short),
-        frame(start + 13 * short),
-    ]);
-    assert_eq!(
-        simulator
-            .drain()
-            .count(),
-        0
-    );
-    simulator.simulate([
-        frame(start + 14 * short),
-        frame(start + 15 * short),
-    ]);
+    simulator.simulate([left(false)]);
+    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 1.0 });
 
     let told: Vec<_> = simulator
         .into_messages()
         .collect();
-    let view = View {
-        pan: Vector::new(30.0, 40.0),
-        zoom: 1.0,
+    let [
+        Message::Viewed(panned),
+        Message::Viewed(zoomed),
+    ] = told[..]
+    else {
+        panic!("each is told once");
     };
-    assert_eq!(told, [Message::Viewed(view)]);
+    assert_eq!((panned.pan, panned.zoom), (Vector::new(30.0, 40.0), 1.0));
+    assert_eq!(zoomed.zoom, 1.1);
 }
 
 #[test]
@@ -570,29 +588,24 @@ fn what_a_card_holds_is_found_where_it_is_drawn_on_a_board_away_from_the_corner(
 }
 
 #[test]
-fn a_board_asked_to_fit_shows_all_its_cards_in_its_middle() {
+fn a_board_asked_for_a_fit_tells_the_view_that_shows_all_its_cards_in_its_middle() {
     let built = Cell::new(0);
-    let mut simulator = simulator(scene(0..300, &built));
-    built.set(0);
-    simulator.operate(&mut polaroid_iced::board::fit("board"));
-    assert_eq!(built.get(), 300);
-
-    let start = now();
-    simulator.simulate([
-        frame(start),
-        frame(start + Duration::from_secs(1)),
-    ]);
-    let told: Vec<_> = simulator
-        .into_messages()
-        .collect();
-    let [Message::Viewed(view)] = told[..] else {
-        panic!("the view is told once");
+    let whole = |keys: Range<u32>| {
+        let mut fit = fit("board");
+        simulator(scene(keys, &built)).operate(&mut black_box(&mut fit));
+        match fit.finish() {
+            Outcome::Some(view) => view,
+            _ => panic!("the board tells the view"),
+        }
     };
+    let view = whole(0..300);
     // twenty columns and fifteen rows, with room around them: the height decides
     let all = Size::new(19.0 * APART + SIDE, 14.0 * APART + SIDE);
     assert_eq!(view.zoom, 520.0 / all.height);
     let middle = view.at(Point::new(400.0, 300.0));
     assert!(middle.distance(Point::new(all.width / 2.0, all.height / 2.0)) < 0.01);
+
+    assert_eq!(whole(0..0), View::default());
 }
 
 #[test]
@@ -602,18 +615,13 @@ fn a_press_on_a_card_pans_where_no_move_is_told_and_one_on_a_port_where_no_wire_
     let mut simulator = simulator(told);
     drag(&mut simulator, (50.0, 80.0), &[(80.0, 120.0)], true);
     drag(&mut simulator, (128.0, 90.0), &[(138.0, 90.0)], true);
-    let start = now();
-    simulator.simulate([
-        frame(start),
-        frame(start + Duration::from_secs(1)),
-    ]);
 
     let told: Vec<_> = simulator
         .into_messages()
         .collect();
-    let view = View {
-        pan: Vector::new(40.0, 40.0),
-        zoom: 1.0,
+    let view = |x| {
+        let pan = Vector::new(x, 40.0);
+        Message::Viewed(View { pan, zoom: 1.0 })
     };
-    assert_eq!(told, [Message::Viewed(view)]);
+    assert_eq!(told, [view(30.0), view(40.0)]);
 }

@@ -86,7 +86,7 @@ pub fn run(
             window.hand(asks),
             window.sheets(),
             // the cards of a file lie anywhere, so it is opened with all of them in view
-            operate(fit(BOARD)),
+            operate(fit(BOARD)).map(|view| Event::Editor(Message::View(view))),
         ]);
         (window, begun)
     };
@@ -217,13 +217,13 @@ fn update(
         window.log = begun();
     }
     let shown = match is_other || is_fit {
-        true => operate(fit(BOARD)),
+        true => operate(fit(BOARD)).map(Message::View),
         false => Task::none(),
     };
     window.note(said, &asks);
     Task::batch([
         window.hand(asks),
-        shown,
+        shown.map(Event::Editor),
         asked.map(Event::Editor),
         window.sheets(),
         saved.map_or_else(Task::none, |saved| saved.map(Event::Editor)),

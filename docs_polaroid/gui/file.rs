@@ -5,13 +5,14 @@ use std::path::{Path, PathBuf};
 
 use polaroid_core::Document;
 use polaroid_gui::{Command, Editor, Message, Mode};
+use polaroid_iced::View;
 use polaroid_work::Ask;
 use serde_json::json;
 
 use crate::iced_tests::kit::{focused, simulator};
 use crate::mode::{click, says, take};
 use crate::run::file;
-use crate::{Result, document, opened};
+use crate::{Result, document, dragged, opened};
 
 /// Returns a place for the file `name` of a test, in a folder of its own that is empty.
 pub(crate) fn place(name: &str) -> Result<PathBuf> {
@@ -47,7 +48,10 @@ pub(crate) fn titled(
 #[test]
 fn new_opens_an_empty_file_with_no_place_and_new_workers_are_asked_to_open_it() -> Result {
     let (mut editor, _) = opened(file())?;
+    dragged(&mut editor, (600.0, 500.0), (570.0, 480.0));
+    assert_ne!(editor.board(), View::default());
     let asks = click(&mut editor, "New")?;
+    assert_eq!(editor.board(), View::default());
     let open = Ask::Open {
         file: None,
         allow: Vec::new(),
@@ -259,7 +263,10 @@ fn a_file_that_is_not_there_yet_is_unsaved_until_save_writes_it() -> Result {
 fn reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost() -> Result {
     let (mut editor, path) = at("reset")?;
     take(&mut editor, 1);
+    dragged(&mut editor, (600.0, 500.0), (570.0, 480.0));
+    let left = editor.board();
     let asks = click(&mut editor, "Reset")?;
+    assert_eq!(editor.board(), left);
     let open = Ask::Open {
         file: Some(path),
         allow: Vec::new(),

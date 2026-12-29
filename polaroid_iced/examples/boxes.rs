@@ -20,8 +20,8 @@ fn main() -> iced::Result {
         .run()
 }
 
-/// Where each box lies, which are selected, the wires between them, and what was told last:
-/// the view by the board, and what its table asked for by the first box.
+/// Where each box lies, which are selected, the wires between them, the view they are shown
+/// from, and what the table in the first box asked for last.
 struct Boxes {
     places: Vec<Rectangle>,
     selected: Vec<usize>,
@@ -109,7 +109,7 @@ impl Boxes {
                 .retain(|wire| wire.to != (key, input)),
             Message::Viewed(view) => self.view = view,
             Message::Table(asked) => self.asked = Some(asked),
-            Message::Fit => return operate(board::fit("board")),
+            Message::Fit => return operate(board::fit("board")).map(Message::Viewed),
         }
         Task::none()
     }
@@ -167,6 +167,7 @@ impl Boxes {
                 .boxed()
         })
         .id("board")
+        .view(self.view)
         .wires(
             self.wires
                 .iter()

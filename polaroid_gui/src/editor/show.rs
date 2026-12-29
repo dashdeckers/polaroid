@@ -2,6 +2,8 @@
 
 use std::mem;
 
+use polaroid_iced::View;
+
 use super::{Editor, Mode};
 use crate::{Canvas, Lies, Shown, glass};
 
@@ -14,6 +16,11 @@ impl Editor {
     /// Returns what the canvas shows: the file, or a group.
     pub fn canvas(&self) -> &Canvas {
         &self.chosen.canvas
+    }
+
+    /// Returns where the canvas is panned and zoomed to.
+    pub fn board(&self) -> View {
+        self.board
     }
 
     /// Returns the glass, which says what it rings each card by.

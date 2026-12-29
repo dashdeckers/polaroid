@@ -1,4 +1,4 @@
-//! What a board makes of time passing: a view that has settled, a drag that has rested on a card.
+//! What a board makes of time passing: a drag that has rested on a card.
 
 use std::hash::Hash;
 
@@ -15,29 +15,14 @@ impl<Key, Message> Board<'_, Key, Message>
 where
     Key: Clone + Eq + Hash + 'static,
 {
-    /// Tells the view once it has lain still with no hand on it, and arms the stack of a drag
-    /// that has lain on its card a while: the time is that of the frame drawn at `now`.
+    /// Arms the stack of a drag that has lain on its card a while: the time is that of the frame
+    /// drawn at `now`.
     pub(super) fn frame(
         &self,
         state: &mut State<Key>,
         now: Instant,
         shell: &mut Shell<'_, Message>,
     ) {
-        match (&state.gesture, state.unsettled) {
-            (None, Some(Some(until))) if now >= until => {
-                state.unsettled = None;
-                if let Some(on_view) = &self.on_view {
-                    shell.publish(on_view(state.view));
-                }
-            }
-            (None, Some(Some(until))) => shell.request_redraw_at(until),
-            (None, Some(None)) => {
-                let until = now + motion::SHORT;
-                state.unsettled = Some(Some(until));
-                shell.request_redraw_at(until);
-            }
-            _ => {}
-        }
         let waiting = state
             .stack
             .as_mut()

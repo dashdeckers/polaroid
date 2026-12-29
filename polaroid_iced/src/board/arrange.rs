@@ -70,7 +70,7 @@ where
         self.string(state);
 
         let seen = state
-            .view
+            .view(self.view)
             .seen(tree.size);
         let mut built: Vec<_> = self
             .cards
@@ -143,7 +143,7 @@ where
         size: Size,
     ) -> bool {
         let seen = state
-            .view
+            .view(self.view)
             .seen(size);
         let is_seen = |card: &Card<Key>| {
             state

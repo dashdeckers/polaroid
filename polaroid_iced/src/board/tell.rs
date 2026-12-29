@@ -34,7 +34,7 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
         self
     }
 
-    /// Tells the view once a pan or a zoom has settled.
+    /// Tells the view that a turn of the wheel makes, and that of a pan at its release.
     pub fn on_view(
         mut self,
         on_view: impl Fn(View) -> Message + 'a,

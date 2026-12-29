@@ -31,8 +31,8 @@ where
             .state
             .downcast_mut::<State<Key>>();
         let is_taken = shell.is_event_captured() || !cursor.is_over(bounds);
-        let inverse = state
-            .view
+        let view = state.view(self.view);
+        let inverse = view
             .onto(bounds.position())
             .inverse();
         match (event, &mut state.gesture) {
@@ -67,12 +67,8 @@ where
             }
             (
                 Event::Mouse(mouse::Event::CursorMoved { position }),
-                Some(Gesture::Pan { last, is_moved }),
-            ) => {
-                state.view.pan += *position - *last;
-                (*last, *is_moved) = (*position, true);
-                state.stir();
-            }
+                Some(Gesture::Pan { pressed, by }),
+            ) => *by = Some(*position - *pressed),
             (
                 Event::Mouse(mouse::Event::CursorMoved { position }),
                 Some(Gesture::Drag {
@@ -82,7 +78,7 @@ where
                 if by.is_none() && pressed.distance(*position) < DRAG {
                     return;
                 }
-                *by = Some((*position - *pressed) * (1.0 / state.view.zoom));
+                *by = Some((*position - *pressed) * (1.0 / view.zoom));
                 let key = key.clone();
                 let on = self.under(state, &key);
                 // a card it comes to lie on arms a stack once it has lain there a while
@@ -104,7 +100,7 @@ where
                 Event::Mouse(mouse::Event::CursorMoved { position }),
                 Some(Gesture::Resize { key, pressed, size }),
             ) => {
-                let by = (*position - *pressed) * (1.0 / state.view.zoom);
+                let by = (*position - *pressed) * (1.0 / view.zoom);
                 let card = state
                     .slots
                     .get(key)
@@ -122,6 +118,8 @@ where
                 Some(Gesture::Wire { to, .. } | Gesture::Select { to, .. }),
             ) => *to = *position * inverse,
             (Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)), Some(_)) => {
+                // the drag ends here, and the view stays where it took it
+                self.view = view;
                 self.finish(state, hit, shell);
             }
             (Event::Mouse(mouse::Event::WheelScrolled { delta }), _) if !is_taken => {
@@ -130,17 +128,17 @@ where
                     ScrollDelta::Pixels { x, y } => (Vector::new(x, y), y / PAGE),
                 };
                 let held = state.modifiers;
-                match (cursor.position_in(bounds), held.command(), held.shift()) {
-                    (_, true, true) => state.view.pan += Vector::new(x + y, 0.0),
-                    (_, true, false) => state.view.pan += Vector::new(x, y),
-                    (Some(at), false, _) => {
-                        state.view = state
-                            .view
-                            .zoomed(at, steps);
-                    }
+                let turned = match (cursor.position_in(bounds), held.command(), held.shift()) {
+                    (_, true, true) => view.panned(Vector::new(x + y, 0.0)),
+                    (_, true, false) => view.panned(Vector::new(x, y)),
+                    (Some(at), false, _) => view.zoomed(at, steps),
                     (None, false, _) => return,
+                };
+                // a drag under way goes on from the view that is told without it
+                self.view = turned.panned(self.view.pan - view.pan);
+                if let Some(on_view) = &self.on_view {
+                    shell.publish(on_view(self.view));
                 }
-                state.stir();
                 shell.capture_event();
             }
             (Event::Window(window::Event::RedrawRequested(now)), _) => {

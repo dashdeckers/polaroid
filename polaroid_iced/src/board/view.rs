@@ -69,6 +69,17 @@ impl View {
                 .inverse()
     }
 
+    /// Returns it panned `by` further.
+    pub(super) fn panned(
+        self,
+        by: Vector,
+    ) -> Self {
+        Self {
+            pan: self.pan + by,
+            ..self
+        }
+    }
+
     /// Returns it zoomed by `steps` of the wheel, what is `held` from the corner staying there.
     pub(super) fn zoomed(
         self,

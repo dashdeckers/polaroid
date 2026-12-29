@@ -84,8 +84,7 @@ pub mod extent {
     pub const XXL: f32 = 480.0;
 }
 
-/// How long things take: a slide, or the rest before a board tells its view; and the rest before
-/// a dragged card stacks.
+/// How long things take: a slide, and the rest before a dragged card stacks.
 pub mod motion {
     use std::time::Duration;
 

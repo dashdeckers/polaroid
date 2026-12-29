@@ -76,7 +76,7 @@ pub struct Editor {
     carry: crate::carry::State,
     /// The chip the cursor is on, whose users are ringed.
     peek: Option<Name>,
-    /// Where the canvas is panned and zoomed to, as its board told last.
+    /// Where the canvas is panned and zoomed to.
     board: View,
     /// Where the menu of the canvas is open: at this point of it, which is this among the cards.
     menu: Option<(Point, Point)>,

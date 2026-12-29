@@ -1,10 +1,11 @@
-//! The operations of a board: it passes each to its cards in view, and one has it show them all.
+//! The operations of a board: it passes each to its cards in view, and one asks it for a view.
 
 use std::any::Any;
 use std::hash::Hash;
 
 use iced::advanced::Widget;
-use iced::advanced::layout::{Layout, Limits};
+use iced::advanced::layout::Layout;
+use iced::advanced::widget::operation::Outcome;
 use iced::advanced::widget::{Id, Operation, Tree};
 use iced::{Rectangle, Renderer};
 
@@ -12,21 +13,24 @@ use super::placed::Placed;
 use super::state::State;
 use super::{Board, View};
 
-/// Returns the operation that has the board of `id` show all its cards.
-pub fn fit<T>(id: impl Into<Id>) -> impl Operation<T> {
-    Fit(id.into())
+/// Returns the operation that asks the board of `id` for the view that shows all its cards.
+pub fn fit(id: impl Into<Id>) -> impl Operation<View> {
+    Fit {
+        id: id.into(),
+        view: None,
+    }
 }
 
-/// The operation that asks the board of an id to show all its cards.
-struct Fit(Id);
+/// The operation that asks the board of an id for a view, and the view once it is told.
+struct Fit {
+    id: Id,
+    view: Option<View>,
+}
 
-/// What a board holds out to an operation: whether it is asked to show all its cards.
-struct Asked(bool);
-
-impl<T> Operation<T> for Fit {
+impl Operation<View> for Fit {
     fn traverse(
         &mut self,
-        operate: &mut dyn FnMut(&mut dyn Operation<T>),
+        operate: &mut dyn FnMut(&mut dyn Operation<View>),
     ) {
         operate(self);
     }
@@ -37,9 +41,16 @@ impl<T> Operation<T> for Fit {
         _bounds: Rectangle,
         state: &mut dyn Any,
     ) {
-        if let (true, Some(asked)) = (id == Some(&self.0), state.downcast_mut::<Asked>()) {
-            asked.0 = true;
+        if id == Some(&self.id) {
+            self.view = state
+                .downcast_ref::<View>()
+                .copied();
         }
+    }
+
+    fn finish(&self) -> Outcome<View> {
+        self.view
+            .map_or(Outcome::None, Outcome::Some)
     }
 }
 
@@ -47,7 +58,7 @@ impl<Key, Message> Board<'_, Key, Message>
 where
     Key: Clone + Eq + Hash + 'static,
 {
-    /// Shows all the cards if `operation` asks for it, then passes it to the cards in view.
+    /// Holds out to `operation` the view that shows all the cards, then passes it to those in view.
     pub(super) fn pass(
         &mut self,
         tree: &mut Tree,
@@ -57,28 +68,20 @@ where
         operation: &mut dyn Operation,
     ) {
         let bounds = layout.bounds();
-        let mut asked = Asked(false);
-        operation.custom(self.id.as_ref(), bounds, &mut asked);
-        let all = self
+        let mut whole = self
             .cards
             .iter()
             .map(|card| card.bounds)
-            .reduce(|all, bounds| all.union(&bounds));
-        if let (true, Some(all)) = (asked.0, all) {
-            let state = tree
-                .state
-                .downcast_mut::<State<Key>>();
-            state.view = View::showing(all, bounds.size());
-            state.stir();
-            self.arrange(tree, renderer, &Limits::new(bounds.size(), bounds.size()));
-        }
+            .reduce(|all, bounds| all.union(&bounds))
+            .map_or_else(View::default, |all| View::showing(all, bounds.size()));
+        operation.custom(self.id.as_ref(), bounds, &mut whole);
         let state = tree
             .state
             .downcast_ref::<State<Key>>();
         operation.container(self.id.as_ref(), bounds, viewport);
         // the cards are laid out among themselves, and an operation asks where on the screen
         let onto = state
-            .view
+            .view(self.view)
             .onto(bounds.position());
         let seen = *viewport * onto.inverse();
         operation.traverse(&mut |operation| {

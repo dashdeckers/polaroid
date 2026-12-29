@@ -1,7 +1,6 @@
 //! What an event costs on a board of 300 boxes: counted as cards built and messages told.
 
 use std::cell::Cell;
-use std::time::Duration;
 
 use iced::mouse::ScrollDelta;
 use iced::widget::{container, text};
@@ -9,7 +8,7 @@ use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, mouse};
 use iced_test::Simulator;
 use polaroid_iced::{View, Wire, board, card, theme};
 
-use super::{drag, frame, left, now, simulator};
+use super::{drag, left, moved, simulator};
 
 #[derive(Debug, Clone, PartialEq)]
 enum Message {
@@ -128,7 +127,7 @@ fn a_corner_dragged_is_one_message_at_its_release_and_builds_no_box_while_it_is_
 }
 
 #[test]
-fn a_pan_or_a_zoom_builds_boxes_when_it_brings_some_in_and_is_one_message_once_it_settles() {
+fn a_pan_builds_boxes_when_it_brings_some_in_and_is_one_message_as_a_turn_of_the_wheel_is() {
     let built = Cell::new(0);
     let mut simulator = simulator(boxes(&built));
     built.set(0);
@@ -136,20 +135,19 @@ fn a_pan_or_a_zoom_builds_boxes_when_it_brings_some_in_and_is_one_message_once_i
         &mut simulator,
         (120.0, 120.0),
         &steps((120.0, 120.0), (0.5, 0.5)),
-        true,
+        false,
     );
     assert_eq!(cost(&mut simulator, &built), (vec![], 0));
 
-    // a step of the wheel out brings a row in: the thirty boxes then in view are built, once
-    simulator.point_at(Point::ORIGIN);
-    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: -1.0 });
+    // a step further up brings a row in: the thirty boxes then in view are built, once
+    moved(&mut simulator, (120.0, 60.0));
     assert_eq!(cost(&mut simulator, &built), (vec![], 30));
+    simulator.simulate([left(false)]);
+    let view = |pan| Message::Viewed(View { pan, zoom: 1.0 });
+    let panned = view(Vector::new(0.0, -60.0));
+    assert_eq!(cost(&mut simulator, &built), (vec![panned], 0));
 
-    let start = now();
-    simulator.simulate([
-        frame(start),
-        frame(start + Duration::from_secs(1)),
-    ]);
+    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 0.0 });
     let (told, built) = cost(&mut simulator, &built);
     assert!(matches!(told[..], [Message::Viewed(_)]) && built == 0);
 }

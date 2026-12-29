@@ -12,7 +12,6 @@ use iced::{Event, mouse, window};
 use iced_test::core::shell;
 use polaroid_gui::card::gallery;
 use polaroid_gui::{Command, Message, card, clipboard, sidebar};
-use polaroid_iced::board::fit;
 use polaroid_work::Ask;
 
 use super::{Window, worker};
@@ -26,9 +25,6 @@ impl Window {
         message: Message,
     ) {
         let said = format!("{message:?}");
-        if let Message::View(view) = &message {
-            self.view = *view;
-        }
         // the menu of the canvas tells nothing of its lines, so where it opened is kept
         if said.starts_with("Menu(") {
             self.menu = said
@@ -106,7 +102,7 @@ impl Window {
         }
         self.answer(asks);
         if is_other || is_fit {
-            self.with(|ui, renderer, _| ui.operate(renderer, &mut fit::<()>("canvas")));
+            self.fit();
         }
         if let Some(copy) = copy {
             self.tell(Message::Clipboard(copy));

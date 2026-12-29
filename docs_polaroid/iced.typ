@@ -57,10 +57,11 @@ nodes builds the two dozen cards of its window.
 
 #snip("../polaroid_iced/src/board/state.rs", item("State"), item("Gesture"))
 
-*The view and a gesture are the board's own,* kept in iced's widget tree as a scroll position
-is a scrollable's, so they outlive the view being built again. The window gives each card's
-place as the file has it; while a card is dragged the board draws it at that place and the
-drag, and tells the drag at its release. The window never holds a copy of a drag.
+*A gesture is the board's own,* kept in iced's widget tree as a scroll position is a
+scrollable's, so it outlives the view being built again. The window gives each card's place as
+the file has it, and the view to show them from. While a card or the view is dragged the board
+draws it at that place and the drag, and tells the drag at its release. The window never holds a
+copy of a drag, and the board none of a place or a view.
 
 - *Only the cards in view are built, and one more when a pan brings it in.* A place is known
   before anything is laid out, so what is in view is found by comparing rectangles. A pan that
@@ -116,10 +117,13 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
 - *The wheel over a selected card is the card's first.* What the card does not take zooms, as it
   does over every other card.
   #example("iced/board.rs", "the_wheel_over_a_selected_card_is_the_cards_first")
-- *The view is told once it has lain still with no hand on it.* A window needs the view to put a
-  new card under the cursor, and nothing of it while it changes. No clock is read: the time is
-  that of the frames iced draws.
-  #example("iced/board.rs", "the_view_is_told_once_it_has_lain_still_with_no_hand_on_it")
+- *A board shows its cards from the view it is given.* A drag of the view that no one is told of
+  is gone once the window builds its view again.
+  #snip("../polaroid_iced/src/board.rs", part("/// Shows the cards from", end: ") -> Self {"))
+  #example("iced/board.rs", "a_board_shows_its_cards_from_the_view_it_is_given")
+- *A pan is told once at its release, and a turn of the wheel as it comes.* A window needs the view
+  to put a new card under the cursor.
+  #example("iced/board.rs", "a_pan_is_told_once_at_its_release_and_a_turn_of_the_wheel_as_it_comes")
 - *A card is drawn where the view puts it, as large as it is zoomed.* The test reads the pixels
   of the software renderer, which every test of the toolkit draws with.
   #example("iced/board.rs", "a_card_is_drawn_where_the_view_puts_it_as_large_as_it_is_zoomed")
@@ -134,11 +138,11 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
   so a place among the cards is not the same as a place on the screen.
   #snip("../polaroid_iced/src/board/placed.rs", item("Placed"))
   #example("iced/board.rs", "what_a_card_holds_is_found_where_it_is_drawn_on_a_board_away_from_the_corner")
-- *A board asked to fit shows all its cards in its middle.* The window changes the view by an
-  operation, as it scrolls a scrollable by one, and holds no view of its own to set. The cards
-  are never drawn larger than they are for it.
+- *A board asked for a fit tells the view that shows all its cards in its middle.* The board alone
+  knows its size, so the window asks it by an operation, and gives it the view it tells. The cards
+  are never drawn larger than they are for it, and a board with none tells the view of its corner.
   #snip("../polaroid_iced/src/board/operate.rs", item("fit", body: false))
-  #example("iced/board.rs", "a_board_asked_to_fit_shows_all_its_cards_in_its_middle")
+  #example("iced/board.rs", "a_board_asked_for_a_fit_tells_the_view_that_shows_all_its_cards_in_its_middle")
 
 === Wires and ports
 
@@ -707,8 +711,9 @@ next, of which 24 reach into the window: a test counts the boxes built and the m
 - *A corner dragged is one message at its release, and builds no box while it is held.* The one
   box is laid out again at each step, and at the release the boxes in view once.
   #example("iced/cost.rs", "a_corner_dragged_is_one_message_at_its_release_and_builds_no_box_while_it_is_held")
-- *A pan or a zoom builds boxes when it brings some in, and is one message once it settles.*
-  #example("iced/cost.rs", "a_pan_or_a_zoom_builds_boxes_when_it_brings_some_in_and_is_one_message_once_it_settles")
+- *A pan builds boxes when it brings some in, and is one message, as a turn of the wheel is.* On the
+  message the window builds its view, and with it the boxes in view, once.
+  #example("iced/cost.rs", "a_pan_builds_boxes_when_it_brings_some_in_and_is_one_message_as_a_turn_of_the_wheel_is")
 
 That a drag goes on through a view built in its middle is pinned with the board's own rules
 above. The same board is a window to try by hand, with a table of a million rows in its first
