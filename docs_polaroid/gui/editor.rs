@@ -210,6 +210,26 @@ fn an_edit_that_comes_while_a_check_is_out_is_checked_at_once_and_no_file_twice(
 }
 
 #[test]
+fn a_step_back_or_forward_while_a_check_is_out_ends_it_too() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    let (undo, redo) = (
+        Message::Command(Command::Undo),
+        Message::Command(Command::Redo),
+    );
+    // the check held is of the file that the step back brings, and that of the edit is out
+    editor.update(put(1, "/args/n", json!(2)));
+    let asks = editor.update(undo.clone());
+    assert_eq!(asks, [checked(0, editor.document())]);
+    let asks = editor.update(redo);
+    assert_eq!(asks, [checked(1, editor.document())]);
+    // once it is answered, the one held is of the file that the step back leaves
+    assert_eq!(then(&mut editor, &mut worker, asks), []);
+    let asks = editor.update(undo);
+    assert_eq!(asks, [checked(0, editor.document())]);
+    Ok(())
+}
+
+#[test]
 fn a_tile_dragged_is_put_where_it_was_let_go_in_whole_numbers_and_nothing_is_asked() -> Result {
     let (mut editor, _) = opened(file())?;
     let before = Arc::clone(editor.document());

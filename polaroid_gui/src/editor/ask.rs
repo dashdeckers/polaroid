@@ -27,9 +27,15 @@ impl Editor {
         }
     }
 
-    /// Returns a check of the file as it stands, unless it was asked or the newest held is of it.
+    /// Returns a check of the file as it stands, unless it is the one asked last. One that is out
+    /// of another file is ended by it, also where a step back brought a file whose check is held.
     pub(super) fn ask(&mut self) -> Option<Ask> {
-        if self.is_checked() || self.checking == Some(self.revision) {
+        let is_asked = match self.checking {
+            Some(asked) => asked == self.revision,
+            // a check that is held with none asked was handed in, and none is out
+            None => self.is_checked(),
+        };
+        if is_asked {
             return None;
         }
         self.checking = Some(self.revision);

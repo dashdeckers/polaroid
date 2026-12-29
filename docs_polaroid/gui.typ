@@ -164,6 +164,9 @@ made from what the worker knows; until it told, nothing surrounds it.
   on the way to a file, holds up nothing that is typed after it. Where each check takes longer
   than the next edit is away, an answer comes once the edits rest.
   #example("gui/editor.rs", "an_edit_that_comes_while_a_check_is_out_is_checked_at_once_and_no_file_twice")
+- *A step back or forward while a check is out ends it too.* The check of the file it brings is
+  asked, though the one held be of it, since what is asked is what ends the check that is out.
+  #example("gui/editor.rs", "a_step_back_or_forward_while_a_check_is_out_ends_it_too")
 - *A tile dragged is put where it was let go, in whole numbers, and nothing is asked.* The
   board tells the move once, at its release, and the canvas makes the edit of it: the `x` and
   the `y` of the node's `ui`, put as one.
@@ -1006,7 +1009,7 @@ Clear are no edits and are not undone.
   number is of the file again. A number is given once, to a file never seen, and the newest
   check and the newest collect are each of the number they were asked under. So a step back to
   the file of the newest collect shows what it gave, a step across edits of `ui` alone asks
-  nothing, and a step to a file of another number asks for its check, since one check is held.
+  nothing, and a step to a file of another number asks for its check, whichever one is held.
   A value typed back by hand makes a file never seen, as the star of the title has it.
   #example("gui/undo.rs", "a_step_back_or_forward_brings_back_the_number_of_its_file")
 - *Edits that put at one place, one after the other, are one step,* so a number that is
