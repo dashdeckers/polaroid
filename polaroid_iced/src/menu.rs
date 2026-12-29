@@ -9,7 +9,9 @@ use iced::advanced::widget::{Meta, Tree, tree};
 use iced::advanced::{Shell, Widget, mouse, renderer};
 use iced::{Event, Fill, Length, Point, Rectangle, Renderer, Size, Theme};
 
+pub(crate) use self::draw::{BAR, bar};
 use self::lists::Hit;
+pub(crate) use self::lists::turned;
 use crate::theme::font;
 use crate::theme::menu::{GAP, MARK, SIDE, TEXT};
 use crate::width_of;
@@ -83,21 +85,25 @@ impl<Message> Menu<Message> {
     /// Returns the items of the group at `group`, or none for a group it has not.
     fn items_of(
         &self,
-        group: usize,
+        group: Option<usize>,
     ) -> &[Item<Message>] {
-        self.groups
-            .get(group)
+        group
+            .and_then(|group| {
+                self.groups
+                    .get(group)
+            })
             .map_or(&[], |(_, items)| items)
     }
 }
 
-/// What a menu keeps: the group whose items are shown, the item of it that is lit, and where
-/// the cursor last was.
+/// What a menu keeps: the group whose items are shown, the item of it that is lit, where the
+/// cursor last was, and the first line in sight of the groups and of the items.
 #[derive(Default)]
 struct State {
     open: Option<usize>,
     item: Option<usize>,
     last: Option<Point>,
+    first: (usize, usize),
 }
 
 impl<Message> Meta for Menu<Message> {}
@@ -154,7 +160,7 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Menu<Message> {
             .downcast_ref::<State>();
         let hit = cursor
             .position_over(bounds)
-            .map(|point| self.hit(state.open, point, bounds));
+            .map(|point| self.hit(state, point, bounds));
         match hit {
             Some(Hit::Group(_) | Hit::Item(_)) => mouse::Interaction::Pointer,
             // over a list, what lies under it is not under the cursor

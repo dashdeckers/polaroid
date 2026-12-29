@@ -3,20 +3,18 @@
 use iced::advanced::text::{self, Alignment, Renderer as _};
 use iced::advanced::{Overlay, Renderer as _, Shell, Text, mouse, renderer, widget};
 use iced::alignment::Vertical;
-use iced::mouse::ScrollDelta;
-use iced::{Event, Point, Rectangle, Renderer, Size, Theme, border};
+use iced::{Event, Point, Rectangle, Renderer, Size, Theme};
 
 use super::{Narrow, State};
+use crate::menu::{bar, turned};
 use crate::theme::field::CODE;
 use crate::theme::menu::{self, EDGE};
-use crate::theme::{LINE_HEIGHT, font, line, radius, size, stroke};
+use crate::theme::{LINE_HEIGHT, font, line, size, stroke};
 use crate::unseen::unseen;
 
 /// How many lines of a list show at most, and how tall one is: as its pick.
 pub(super) const LINES: usize = 8;
 pub(super) const LINE: f32 = line(size::TEXT) + CODE.top + CODE.bottom;
-/// The room at the right of a list for the bar that says where its lines are of all it has.
-pub(super) const BAR: f32 = 10.0;
 
 /// The list of a pick: where it lies in its window, and how many of its lines show.
 pub(super) struct List<'a, T: Clone, Message> {
@@ -72,11 +70,8 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
         let Some(over) = cursor.position_over(self.bounds) else {
             return;
         };
-        let turned = match event {
-            Event::Mouse(mouse::Event::WheelScrolled { delta }) => match delta {
-                ScrollDelta::Lines { y, .. } => *y,
-                ScrollDelta::Pixels { y, .. } => y / LINE,
-            },
+        let moved = match event {
+            Event::Mouse(mouse::Event::WheelScrolled { delta }) => turned(*delta, LINE),
             Event::Mouse(
                 mouse::Event::CursorMoved { .. } | mouse::Event::ButtonPressed(mouse::Button::Left),
             ) => 0.0,
@@ -85,10 +80,6 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
         let state = &mut *self.state;
         // the wheel moves it by a line at the least, and the line under the cursor is marked
         let last = state.lines.len() - self.shown;
-        let moved = turned
-            .abs()
-            .ceil()
-            .copysign(turned);
         state.first = (state.first as f32 - moved).clamp(0.0, last as f32) as usize;
         let line = ((over.y - self.bounds.y - EDGE) / LINE).clamp(0.0, (self.shown - 1) as f32);
         state.marked = state.first + line as usize;
@@ -176,21 +167,8 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
                 ..renderer::Quad::default()
             };
             renderer.fill_quad(over, unseen(showing));
-            if self.shown < lines.len() {
-                let part =
-                    |of: usize| (bounds.height - 2.0 * EDGE) * of as f32 / lines.len() as f32;
-                let bar = renderer::Quad {
-                    bounds: Rectangle {
-                        x: bounds.x + bounds.width - (BAR + stroke::MEDIUM) / 2.0,
-                        y: bounds.y + EDGE + part(*first),
-                        width: stroke::MEDIUM,
-                        height: part(self.shown),
-                    },
-                    border: border::rounded(radius::FULL),
-                    ..renderer::Quad::default()
-                };
-                renderer.fill_quad(bar, style.aside);
-            }
+            let shown = *first..first + self.shown;
+            bar(renderer, bounds, style.aside, shown, lines.len());
         });
     }
 }

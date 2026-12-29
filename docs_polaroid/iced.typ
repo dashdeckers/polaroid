@@ -256,7 +256,7 @@ the board tells the keys of all that are selected after a gesture changed them.
 == The menu <iced-menu>
 
 #snip("../polaroid_iced/src/menu.rs", item("Item"), item("menu"), item("Menu"), item("State"))
-#snip("../polaroid_iced/src/menu/lists.rs", item("heads_for"), item("is_between"))
+#snip("../polaroid_iced/src/menu/lists.rs", item("seen"), item("turned"), item("heads_for"), item("is_between"))
 
 `menu` is a list of groups at a point of the room it is given, which is all it lies over: the
 canvas, in the window. The group under the cursor opens its items in a second list beside
@@ -281,6 +281,12 @@ something at its end, as its shortcut.
   #example("iced/menu.rs", "while_a_menu_is_open_every_key_is_its_own")
 - *The lists are moved to lie inside the room, and the items open on the side that has it.*
   #example("iced/menu.rs", "the_lists_are_moved_to_lie_inside_the_room_and_the_items_open_on_the_side_that_has_it")
+- *A list longer than its room shows the lines that fit, and the wheel and the keys move it.* A bar
+  at its right says which of its lines are in sight, and the line the keys light is one of them.
+  #example("iced/menu.rs", "a_list_longer_than_its_room_shows_the_lines_that_fit_and_the_wheel_and_the_keys_move_it")
+- *The items are no wider than the side they open on, so the groups stay in sight.* A line that is
+  longer is cut at its end.
+  #example("iced/menu.rs", "the_items_are_no_wider_than_the_side_they_open_on_so_the_groups_stay_in_sight")
 
 == What is said under the cursor
 

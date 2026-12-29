@@ -1,8 +1,11 @@
 //! Where the lists of a menu lie in its room, and what of them is at a point.
 
+use std::ops::Range;
+
+use iced::mouse::ScrollDelta;
 use iced::{Point, Rectangle, Size};
 
-use super::Menu;
+use super::{Menu, State};
 use crate::theme::menu::{EDGE, LINE};
 
 /// What of a menu is at a point.
@@ -17,74 +20,102 @@ pub(super) enum Hit {
 }
 
 impl<Message> Menu<Message> {
+    /// Returns which of the groups are in sight in `bounds` as `state` has it, and which items of
+    /// the one that is open: of each as many as have room, and one at the least.
+    pub(super) fn seen(
+        &self,
+        state: &State,
+        bounds: Rectangle,
+    ) -> (Range<usize>, Range<usize>) {
+        let room = ((bounds.height - 2.0 * EDGE) / LINE) as usize;
+        let seen = |first: usize, lines: usize| {
+            let shown = lines.min(room.max(1));
+            let first = first.min(lines - shown);
+            first..first + shown
+        };
+        let items = self
+            .items_of(state.open)
+            .len();
+        (
+            seen(state.first.0, self.groups.len()),
+            seen(state.first.1, items),
+        )
+    }
+
     /// Returns the list of the groups, moved up and left as far as it takes to lie in `bounds`.
     pub(super) fn list(
         &self,
+        state: &State,
         bounds: Rectangle,
     ) -> Rectangle {
-        let size = Size::new(self.width, tall(self.groups.len()));
+        let (groups, _) = self.seen(state, bounds);
+        let size = Size::new(self.width, tall(groups.len()));
         let at = Point::new(bounds.x + self.at.x, bounds.y + self.at.y);
         within(Rectangle::new(at, size), bounds)
     }
 
-    /// Returns the list of the items of the group at `group`: beside its line, on the side that
-    /// has the room, its first item level with its group.
+    /// Returns the list of the items of the group that is open: beside its line, on the side that
+    /// has the room and no wider than that, its first item level with its group.
     pub(super) fn items(
         &self,
-        group: usize,
+        state: &State,
         bounds: Rectangle,
-    ) -> Rectangle {
-        let list = self.list(bounds);
+    ) -> Option<Rectangle> {
+        let group = state.open?;
+        let (groups, items) = self.seen(state, bounds);
+        let list = self.list(state, bounds);
+        let left = list.x - bounds.x;
+        let right = bounds.width - left - list.width;
         let width = self
             .widths
-            .get(group)
-            .copied()
-            .unwrap_or_default();
-        let lines = self
-            .items_of(group)
-            .len();
-        let x = match list.x + list.width + width <= bounds.x + bounds.width {
+            .get(group)?
+            .min(left.max(right));
+        let x = match width <= right {
             true => list.x + list.width - 1.0,
             false => list.x - width + 1.0,
         };
-        let at = Point::new(x, list.y + group as f32 * LINE);
-        within(Rectangle::new(at, Size::new(width, tall(lines))), bounds)
+        let at = Point::new(x, list.y + (group as f32 - groups.start as f32) * LINE);
+        let size = Size::new(width, tall(items.len()));
+        Some(within(Rectangle::new(at, size), bounds))
     }
 
-    /// Returns what of the menu is at `point` while the group at `open` is open.
+    /// Returns what of the menu is at `point` as `state` has it.
     pub(super) fn hit(
         &self,
-        open: Option<usize>,
+        state: &State,
         point: Point,
         bounds: Rectangle,
     ) -> Hit {
-        let line = |list: Rectangle, lines: usize| {
+        let line = |list: Rectangle, mut seen: Range<usize>| {
             let line = ((point.y - list.y - EDGE) / LINE).floor();
-            (line >= 0.0 && (line as usize) < lines).then_some(line as usize)
+            seen.nth(line as usize)
+                .filter(|_| line >= 0.0)
         };
-        let items = open
-            .map(|group| (self.items(group, bounds), self.items_of(group)))
-            .filter(|(items, _)| items.contains(point));
-        let list = self.list(bounds);
-        match items {
-            Some((items, held)) => line(items, held.len()).map_or(Hit::Edge, Hit::Item),
-            None if list.contains(point) => {
-                line(list, self.groups.len()).map_or(Hit::Edge, Hit::Group)
-            }
+        let (groups, items) = self.seen(state, bounds);
+        let over = self
+            .items(state, bounds)
+            .filter(|list| list.contains(point));
+        let list = self.list(state, bounds);
+        match over {
+            Some(list) => line(list, items).map_or(Hit::Edge, Hit::Item),
+            None if list.contains(point) => line(list, groups).map_or(Hit::Edge, Hit::Group),
             None => Hit::Beside,
         }
     }
 
     /// Returns whether a cursor that was at `from` and is at `point` heads for the items of
-    /// the group at `open`: it is in the triangle of where it was and their two near corners.
+    /// the group that is open: it is in the triangle of where it was and their two near corners.
     pub(super) fn heads_for(
         &self,
-        open: usize,
+        state: &State,
         from: Point,
         point: Point,
         bounds: Rectangle,
     ) -> bool {
-        let (items, list) = (self.items(open, bounds), self.list(bounds));
+        let Some(items) = self.items(state, bounds) else {
+            return false;
+        };
+        let list = self.list(state, bounds);
         let near = match items.x > list.x {
             true => items.x,
             false => items.x + items.width,
@@ -95,6 +126,18 @@ impl<Message> Menu<Message> {
         ];
         is_between(point, from, corners)
     }
+}
+
+/// Returns by how many whole lines of the height `line` the wheel moves a list up.
+pub(crate) fn turned(
+    delta: ScrollDelta,
+    line: f32,
+) -> f32 {
+    let by = match delta {
+        ScrollDelta::Lines { y, .. } => y,
+        ScrollDelta::Pixels { y, .. } => y / line,
+    };
+    by.signum() * by.abs().ceil()
 }
 
 /// Returns the height of a list of `lines`.

@@ -1,15 +1,17 @@
 //! How a menu is drawn: each list a raised sheet of lines, the lit one on a mark.
 
+use std::ops::Range;
+
 use iced::advanced::graphics::geometry::Renderer as _;
 use iced::advanced::text::{self, Renderer as _};
 use iced::advanced::{Renderer as _, Text, renderer};
 use iced::alignment::Vertical;
 use iced::widget::canvas::{Frame, Path};
-use iced::{Point, Rectangle, Renderer, Size, Theme, Vector};
+use iced::{Color, Point, Rectangle, Renderer, Size, Theme, Vector, border};
 
 use super::{Menu, State};
 use crate::theme::menu::{self, ARROW, EDGE, LINE, MARK, SIDE, Style, TEXT};
-use crate::theme::{LINE_HEIGHT, font, stroke};
+use crate::theme::{LINE_HEIGHT, font, radius, spacing, stroke};
 
 /// A line as it is drawn: what it reads, what is said at its end, and whether it is lit and
 /// opens a list.
@@ -40,12 +42,13 @@ impl<Message> Menu<Message> {
                 is_lit: state.open == Some(group),
                 opens: true,
             });
-        list(renderer, &style, self.list(bounds), groups);
-        let Some(group) = state.open else {
+        let (shown, seen) = self.seen(state, bounds);
+        list(renderer, &style, self.list(state, bounds), shown, groups);
+        let Some(area) = self.items(state, bounds) else {
             return;
         };
         let items = self
-            .items_of(group)
+            .items_of(state.open)
             .iter()
             .enumerate()
             .map(|(item, held)| Drawn {
@@ -56,17 +59,19 @@ impl<Message> Menu<Message> {
             });
         // over the list of the groups, where the two meet
         renderer.with_layer(bounds, |renderer| {
-            list(renderer, &style, self.items(group, bounds), items);
+            list(renderer, &style, area, seen, items);
         });
     }
 }
 
-/// Draws a list of `lines` in `area`.
+/// Draws those of the `lines` of a list that are `shown`, in `area`, with a bar where there are
+/// more.
 fn list<'a>(
     renderer: &mut Renderer,
     style: &Style,
     area: Rectangle,
-    lines: impl Iterator<Item = Drawn<'a>>,
+    shown: Range<usize>,
+    lines: impl ExactSizeIterator<Item = Drawn<'a>>,
 ) {
     let sheet = renderer::Quad {
         bounds: area,
@@ -75,7 +80,12 @@ fn list<'a>(
         ..renderer::Quad::default()
     };
     renderer.fill_quad(sheet, style.background);
-    for (index, drawn) in lines.enumerate() {
+    let all = lines.len();
+    for (index, drawn) in lines
+        .skip(shown.start)
+        .take(shown.len())
+        .enumerate()
+    {
         let line = Rectangle {
             x: area.x + stroke::THIN,
             y: area.y + EDGE + index as f32 * LINE,
@@ -99,7 +109,7 @@ fn list<'a>(
         }
         let written = |content: &str, align_x| Text {
             content: content.to_owned(),
-            bounds: line.size(),
+            bounds: Size::new(line.width - SIDE - spacing::S, LINE),
             size: TEXT.into(),
             line_height: LINE_HEIGHT,
             font: font::SANS,
@@ -107,7 +117,7 @@ fn list<'a>(
             align_y: Vertical::Center,
             shaping: text::Shaping::default(),
             wrapping: text::Wrapping::None,
-            ellipsis: text::Ellipsis::None,
+            ellipsis: text::Ellipsis::End,
             hint_factor: None,
         };
         let (middle, end) = (line.y + LINE / 2.0, line.x + line.width - SIDE);
@@ -135,4 +145,34 @@ fn list<'a>(
             });
         }
     }
+    bar(renderer, area, style.aside, shown, all);
+}
+
+/// The room at the right of a list for the bar that says which of its lines are in sight.
+pub(crate) const BAR: f32 = 10.0;
+
+/// Draws the bar of a list in `area` of which so many of `all` lines are `shown`; a list that
+/// shows them all has none.
+pub(crate) fn bar(
+    renderer: &mut Renderer,
+    area: Rectangle,
+    ink: Color,
+    shown: Range<usize>,
+    all: usize,
+) {
+    if shown.len() == all {
+        return;
+    }
+    let part = |of: usize| (area.height - 2.0 * EDGE) * of as f32 / all as f32;
+    let bar = renderer::Quad {
+        bounds: Rectangle {
+            x: area.x + area.width - (BAR + stroke::MEDIUM) / 2.0,
+            y: area.y + EDGE + part(shown.start),
+            width: stroke::MEDIUM,
+            height: part(shown.len()),
+        },
+        border: border::rounded(radius::FULL),
+        ..renderer::Quad::default()
+    };
+    renderer.fill_quad(bar, ink);
 }

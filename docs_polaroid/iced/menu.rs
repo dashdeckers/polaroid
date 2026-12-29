@@ -3,6 +3,7 @@
 use iced::event::Status;
 use iced::keyboard::Key;
 use iced::keyboard::key::Named;
+use iced::mouse::ScrollDelta;
 use iced::{Event, Point, mouse};
 use iced_test::Simulator;
 use polaroid_iced::theme::menu::{EDGE, LINE, MARK, SIDE, TEXT};
@@ -190,5 +191,71 @@ fn the_lists_are_moved_to_lie_inside_the_room_and_the_items_open_on_the_side_tha
     press(&mut simulator);
     let picked = ["scan_csv", "note"].map(Message::Picked);
     assert_eq!(told(simulator), picked);
+    Ok(())
+}
+
+#[test]
+fn a_list_longer_than_its_room_shows_the_lines_that_fit_and_the_wheel_and_the_keys_move_it()
+-> Result {
+    let all = "abcdefghijklmnopqrstuvwxyz0123456789";
+    let items = (0..all.len()).map(|nth| Item {
+        label: all[nth..=nth].to_owned(),
+        aside: String::new(),
+        message: Message::Picked(&all[nth..=nth]),
+    });
+    let groups = vec![("All".to_owned(), items.collect())];
+    let mut simulator = simulator(menu(Point::new(100.0, 100.0), groups).on_close(Message::Closed));
+    // the items fill the room as whole lines, and end where it ends
+    let shown = ((WINDOW.height - 2.0 * EDGE) / LINE) as usize;
+    let top = WINDOW.height - shown as f32 * LINE - 2.0 * EDGE;
+    let beside = 100.0 + width_of("All", TEXT, font::SANS) + 2.0 * SIDE + MARK + 10.0;
+    let wheel = |y: f32| {
+        Event::Mouse(mouse::Event::WheelScrolled {
+            delta: ScrollDelta::Lines { x: 0.0, y },
+        })
+    };
+    moved(&mut simulator, (110.0, middle(100.0, 0)));
+    moved(&mut simulator, (beside, middle(top, 3)));
+    simulator.simulate([wheel(-2.0)]);
+    press(&mut simulator);
+    // no further than the last line, and a key past it goes around to the first
+    simulator.simulate([wheel(-100.0)]);
+    moved(&mut simulator, (beside, middle(top, shown - 1)));
+    press(&mut simulator);
+    simulator.tap_key(Named::ArrowDown);
+    simulator.tap_key(Named::Enter);
+    moved(&mut simulator, (beside, middle(top, 0)));
+    press(&mut simulator);
+    assert_eq!(told(simulator), ["f", "9", "a", "a"].map(Message::Picked));
+    Ok(())
+}
+
+#[test]
+fn the_items_are_no_wider_than_the_side_they_open_on_so_the_groups_stay_in_sight() -> Result {
+    let long = concat!(
+        "a name that is longer than the window is wide, and that goes on and on, ",
+        "until no side of any list in any window of this size has the room for it, ",
+        "nor would a window that is wider by half have the room for all of it",
+    );
+    assert!(width_of(long, TEXT, font::SANS) > WINDOW.width);
+    let item = |label: &'static str| Item {
+        label: label.to_owned(),
+        aside: String::new(),
+        message: Message::Picked(label),
+    };
+    let groups = vec![
+        ("Long".to_owned(), vec![item(long), item("short")]),
+        ("Last".to_owned(), vec![item("note")]),
+    ];
+    let mut simulator = simulator(menu(Point::new(300.0, 100.0), groups).on_close(Message::Closed));
+    moved(&mut simulator, (310.0, middle(100.0, 0)));
+    // the items end at the edge of the room, and the second group is not under them
+    moved(&mut simulator, (WINDOW.width - 5.0, middle(100.0, 0)));
+    press(&mut simulator);
+    moved(&mut simulator, (310.0, middle(100.0, 0)));
+    moved(&mut simulator, (310.0, middle(100.0, 1)));
+    simulator.tap_key(Named::ArrowRight);
+    simulator.tap_key(Named::Enter);
+    assert_eq!(told(simulator), [long, "note"].map(Message::Picked));
     Ok(())
 }

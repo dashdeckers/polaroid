@@ -16,8 +16,9 @@ use iced::keyboard::{self, Key};
 use iced::widget::text_input::Status;
 use iced::{Event, Length, Rectangle, Renderer, Size, Theme, Vector, window};
 
-use self::list::{BAR, LINE, LINES, List, tall};
+use self::list::{LINE, LINES, List, tall};
 use crate::field::fit;
+use crate::menu::BAR;
 use crate::theme::field::{CODE, narrowed};
 use crate::theme::menu::EDGE;
 use crate::theme::{font, size, spacing};
