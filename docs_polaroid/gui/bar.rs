@@ -15,7 +15,7 @@ use crate::chain::seen;
 use crate::form::{CROSS, laid_open};
 use crate::iced_tests::kit::{WINDOW, drag, frame, is_alike, left, now, shot, simulator};
 use crate::mode::{click, collects, says, take};
-use crate::run::{file, ran, run};
+use crate::run::{file, ran, run, table};
 use crate::{BAR, Result, SOUND, answered, document, opened, press};
 
 /// Checks whether the window of `editor` shows what is said under `at` while the cursor rests
@@ -157,6 +157,32 @@ fn choosing_manual_runs_nothing_and_the_end_of_the_switch_is_its_button_then() -
     assert_eq!(click(&mut editor, "Manual")?, []);
     assert!(says(&editor, "Run") && !says(&editor, "Manual"));
     assert_eq!(collects(&click(&mut editor, "Run")?).len(), 1);
+    Ok(())
+}
+
+#[test]
+fn in_live_and_delay_the_end_of_the_switch_reads_manual_also_while_a_collect_is_out() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    let asks = click(&mut editor, "Live")?;
+    assert_eq!(collects(&asks).len(), 1);
+    assert!(says(&editor, "Manual") && !says(&editor, "Stop"));
+    // the press ends nothing: what is out comes and is shown
+    assert_eq!(click(&mut editor, "Manual")?, []);
+    assert!(says(&editor, "Stop"));
+    answered(&mut editor, &mut worker, asks);
+    assert!(says(&editor, "Run"));
+    assert!(
+        table(&editor)?
+            .rows
+            .is_some()
+    );
+
+    let (mut editor, _) = opened(file())?;
+    click(&mut editor, "Every 3.0s")?;
+    // the program tells it once the wait is over
+    let asks = editor.update(Message::Waited(0));
+    assert_eq!(collects(&asks).len(), 1);
+    assert!(says(&editor, "Manual") && !says(&editor, "Stop"));
     Ok(())
 }
 

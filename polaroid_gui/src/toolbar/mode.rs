@@ -13,7 +13,8 @@ use crate::theme::mode::{self, delay, manual};
 use crate::{Command, Message, Mode};
 
 /// Returns the switch with `mode` chosen, the wait of Delay on it, beside Live how many reruns
-/// a second it manages, and its end reading `stage` beside how long the newest Run `took`.
+/// a second it manages, and its end reading Manual, or `stage` once that is chosen, beside how
+/// long the newest Run `took`.
 pub fn modes<'a>(
     help: Help,
     mode: Mode,
@@ -26,14 +27,13 @@ pub fn modes<'a>(
         Stage::Check => ("Check", Command::Run),
         Stage::Run => ("Run", Command::Run),
     };
-    let (pressed, says) = (Message::Command(command), command.says());
-    let (end, chosen, says) = match mode == Mode::Manual || stage == Stage::Stop {
-        true => (action, pressed.clone(), says),
-        false => (
+    let (end, says) = match mode {
+        Mode::Manual => (action, command.says()),
+        _ => (
             "Manual",
-            Message::Mode(Mode::Manual),
             "Manual: a Check follows a change, and no Run. Once chosen, this end is a button: \
-             Check, and once the file is checked, Run. Beside it, how long the last Run took.",
+             Check, once the file is checked Run, and while a Run is out Stop. Beside it, how \
+             long the last Run took.",
         ),
     };
     let every = format!("Every {:.1}s", wait.as_secs_f32());
@@ -71,5 +71,10 @@ pub fn modes<'a>(
             Message::Mode(Mode::Delay),
             delay,
         )
-        .button(help.of(end, says), chosen, pressed, manual)
+        .button(
+            help.of(end, says),
+            Message::Mode(Mode::Manual),
+            Message::Command(command),
+            manual,
+        )
 }

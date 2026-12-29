@@ -99,8 +99,6 @@ fn choosing_live_collects_the_kept_frames_that_open_cards_show() -> Result {
     // the limit is kept too, and is a tile
     let asks = click(&mut editor, "Live")?;
     assert_eq!(collects(&asks), [["sound/frame"]]);
-    // in Live the end of the switch stops while a collect is out, and is Manual otherwise
-    assert!(says(&editor, "Stop"));
     answered(&mut editor, &mut worker, asks);
     assert!(!says(&editor, "Run") && !says(&editor, "Stop"));
     Ok(())
@@ -221,7 +219,7 @@ fn delay_waits_while_a_whole_run_would_ask_for_what_was_not_collected_yet() -> R
 fn stop_ends_the_collect_and_the_mode_becomes_manual_and_the_window_says_what_is_gone() -> Result {
     let (mut editor, _) = opened(file())?;
     click(&mut editor, "Live")?;
-    assert_eq!(click(&mut editor, "Stop")?, []);
+    assert_eq!(editor.update(Message::Command(Command::Stop)), []);
     // Manual's button is back, and nothing is collected by itself
     assert!(says(&editor, "Run"));
     assert!(says(
@@ -261,7 +259,7 @@ fn clear_says_the_bytes_held_and_gives_them_back_and_the_mode_becomes_manual() -
 fn what_a_stop_or_a_clear_let_go_is_asked_again_once_live_or_delay_is_chosen_again() -> Result {
     let (mut editor, mut worker) = opened(file())?;
     click(&mut editor, "Live")?;
-    click(&mut editor, "Stop")?;
+    editor.update(Message::Command(Command::Stop));
     let asks = click(&mut editor, "Live")?;
     assert_eq!(collects(&asks), [["sound/frame"]]);
     answered(&mut editor, &mut worker, asks);

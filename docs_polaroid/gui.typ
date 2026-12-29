@@ -846,7 +846,7 @@ let go can be asked again.
   #example("gui/mode.rs", "an_editor_starts_in_manual_and_collects_nothing_by_itself")
 - *Choosing Live collects the kept frames that open cards show,* with no writer, as Live
   writes nothing anywhere. The one button is Manual's: in the other modes the end of the
-  switch reads Manual, and Stop while a collect is out.
+  switch reads Manual.
   #example("gui/mode.rs", "choosing_live_collects_the_kept_frames_that_open_cards_show")
 - *In Live an edit is collected once its check came, and nothing twice.*
   #example("gui/mode.rs", "in_live_an_edit_is_collected_once_its_check_came_and_nothing_twice")
@@ -919,11 +919,14 @@ it (@iced-scrub), and its end is a button.
   (@iced-switch). A time and a count of bytes are said in three figures, which keeps that room
   small: it holds a Run of up to 9999 seconds.
   #example("gui/bar.rs", "no_button_of_the_bar_moves_when_a_text_on_it_changes")
-- *Choosing Manual runs nothing, and the end of the switch is its button then.* The end reads
-  Manual while another mode is chosen and nothing is out; chosen, it reads what a press of it
-  does. While a collect is out it reads Stop in every mode, and stopping makes the mode Manual,
-  so the thumb goes where the press was.
+- *Choosing Manual runs nothing, and the end of the switch is its button then.* It reads what a
+  press of it does: Check, Run, or Stop while a collect is out.
   #example("gui/bar.rs", "choosing_manual_runs_nothing_and_the_end_of_the_switch_is_its_button_then")
+- *In Live and Delay the end of the switch reads Manual, also while a collect is out.* There a
+  collect comes by itself, so a button that changed with it would change under the cursor.
+  Choosing Manual ends nothing: what is out comes and is shown, and the end reads Stop until then.
+  The shortcut of Stop is taken in every mode.
+  #example("gui/bar.rs", "in_live_and_delay_the_end_of_the_switch_reads_manual_also_while_a_collect_is_out")
 - *Check asks for no check beside the one that is out,* which is of the file as it stands.
   #example("gui/bar.rs", "check_asks_for_no_check_beside_the_one_that_is_out")
 - *Delay's wait is dragged up to a minute at the most, and down to half a second at the least,*
