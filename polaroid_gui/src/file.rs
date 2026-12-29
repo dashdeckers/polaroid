@@ -1,10 +1,10 @@
 //! The pipeline file on disk: where it is written, and what of it was last read or written.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use indexmap::IndexMap;
-use polaroid_core::Document;
+use polaroid_core::{Document, Fault};
 use polaroid_work::Ask;
 use rfd::AsyncFileDialog;
 use serde_json::Value;
@@ -12,11 +12,12 @@ use serde_json::Value;
 /// The pipeline file on disk, as the window knows it.
 pub struct File {
     /// Where it is written; none until a new file is first saved.
-    pub path: Option<PathBuf>,
+    path: Option<PathBuf>,
     /// The plugins allowed with it, which the workers are told as they open it.
     allow: Vec<String>,
-    /// The document as last read or written; the file is unsaved while the editor's is another.
-    saved: Arc<Document>,
+    /// The document as last read or written, none for a file that was not there yet; the file is
+    /// unsaved while the editor's is another.
+    saved: Option<Arc<Document>>,
 }
 
 /// Asks the system's dialog for a pipeline file to load, or with `is_new` for where to save one.
@@ -42,17 +43,26 @@ pub async fn asked(is_new: bool) -> Option<PathBuf> {
 }
 
 impl File {
-    /// Returns the file at `path`, read as `document`, with the plugins `allow` allowed.
+    /// Returns the file at `path`, read as `document` if it is there, with the plugins `allow`
+    /// allowed.
     pub fn new(
         path: Option<PathBuf>,
         allow: Vec<String>,
         document: &Arc<Document>,
     ) -> File {
+        let is_there = path
+            .as_deref()
+            .is_some_and(Path::exists);
         File {
             path,
             allow,
-            saved: Arc::clone(document),
+            saved: is_there.then(|| Arc::clone(document)),
         }
+    }
+
+    /// Returns where it is written, or none for a new file that was never saved.
+    pub fn path(&self) -> Option<&Path> {
+        self.path.as_deref()
     }
 
     /// Returns a file that is on no disk yet: no nodes, for the Polars the editor is built with.
@@ -96,7 +106,9 @@ impl File {
         &self,
         document: &Arc<Document>,
     ) -> bool {
-        self.path.is_none() || !Arc::ptr_eq(document, &self.saved)
+        self.saved
+            .as_ref()
+            .is_none_or(|saved| !Arc::ptr_eq(document, saved))
     }
 
     /// Returns what the file is called where its nodes are told from a group's: its name
@@ -126,18 +138,16 @@ impl File {
         format!("{name}{mark}")
     }
 
-    /// Writes `document` where the file is, and returns why it could not; one with no path waits.
+    /// Writes `document` at `path`, which is its place once that is done, or returns why it could
+    /// not be written there.
     pub fn save(
         &mut self,
+        path: PathBuf,
         document: &Arc<Document>,
-    ) -> Option<String> {
-        let written = document.save(self.path.as_ref()?);
-        match written {
-            Ok(()) => {
-                self.saved = Arc::clone(document);
-                None
-            }
-            Err(fault) => Some(fault.to_string()),
-        }
+    ) -> Result<(), Fault> {
+        document.save(&path)?;
+        self.path = Some(path);
+        self.saved = Some(Arc::clone(document));
+        Ok(())
     }
 }

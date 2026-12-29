@@ -29,7 +29,7 @@ impl Editor {
     /// Checks whether the file has a place on disk; one that has none is named by its first Save.
     pub fn is_named(&self) -> bool {
         self.file
-            .path
+            .path()
             .is_some()
     }
 
@@ -37,8 +37,7 @@ impl Editor {
     pub fn output(&self) -> Option<PathBuf> {
         let beside = self
             .file
-            .path
-            .as_ref()?
+            .path()?
             .parent()?;
         Some(
             beside.join(
@@ -75,9 +74,9 @@ impl Editor {
         asks
     }
 
-    /// Opens the file anew in new workers, as a process that runs loads and unloads no plugin
-    /// and looks for none again; the plugin `unloaded` is no longer allowed for this window
-    /// alone either.
+    /// Opens the file anew in new workers, as after a word on a plugin or at another place: a
+    /// process that runs loads and unloads no plugin and looks for none again. The plugin
+    /// `unloaded` is no longer allowed for this window alone either.
     pub(super) fn reopen(
         &mut self,
         unloaded: Option<&str>,
@@ -109,30 +108,28 @@ impl Editor {
     pub(super) fn reset(&mut self) -> Vec<Ask> {
         let path = self
             .file
-            .path
-            .clone();
+            .path()
+            .map(PathBuf::from);
         path.map_or_else(Vec::new, |path| self.load(path))
     }
 
-    /// Writes the file where it is; why it could not be written is said.
-    pub(super) fn save(&mut self) {
-        self.said = self
-            .file
-            .save(&self.document);
-    }
-
-    /// Gives the file its place on disk, writes it there, and returns what new workers are asked.
-    pub(super) fn name(
+    /// Writes the file at `path`, and returns what new workers are asked where that is another
+    /// place than it had; why it could not be written is said, and its place stays.
+    pub(super) fn save(
         &mut self,
         path: PathBuf,
-    ) -> Ask {
-        self.file.path = Some(path);
-        self.save();
+    ) -> Vec<Ask> {
+        let is_moved = self.file.path() != Some(path.as_path());
+        self.said = self
+            .file
+            .save(path, &self.document)
+            .err()
+            .map(|fault| fault.to_string());
         // what a file reads and writes is found from where it lies, so nothing told before holds
-        self.told = Told::default();
-        self.is_checking = false;
-        self.is_collecting = false;
-        self.opens()
+        match is_moved && self.said.is_none() {
+            true => self.reopen(None),
+            false => Vec::new(),
+        }
     }
 
     /// Makes `edit`, the one way the file changes; one that is refused is said and changes nothing.

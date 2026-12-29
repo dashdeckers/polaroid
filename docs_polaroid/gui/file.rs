@@ -163,6 +163,40 @@ fn a_file_with_no_place_is_named_by_its_first_save_and_opened_there_by_new_worke
 }
 
 #[test]
+fn a_first_save_that_fails_leaves_the_file_with_no_place() -> Result {
+    let path = place("refused")?;
+    let (mut editor, _) = opened(file())?;
+    click(&mut editor, "New")?;
+    let nowhere = path.with_file_name("nowhere/pipeline.json");
+    assert_eq!(editor.update(Message::Named(Some(nowhere.clone()))), []);
+    let why = "No such file or directory (os error 2)";
+    assert!(says(&editor, &format!("{}: {why}", nowhere.display())));
+    assert!(!editor.is_named());
+    assert_eq!(editor.output(), None);
+    assert_eq!(editor.title(), "untitled*");
+
+    let asks = editor.update(Message::Named(Some(path.clone())));
+    let open = Ask::Open {
+        file: Some(path.clone()),
+        allow: Vec::new(),
+    };
+    assert_eq!(asks.first(), Some(&open));
+    assert_eq!(&Document::load(&path)?, &**editor.document());
+    Ok(())
+}
+
+#[test]
+fn a_file_that_is_not_there_yet_is_unsaved_until_save_writes_it() -> Result {
+    let path = place("absent")?;
+    let (mut editor, _) = Editor::open(document(file())?, Some(path.clone()), Vec::new());
+    assert_eq!(editor.title(), "pipeline.json*");
+    assert_eq!(click(&mut editor, "Save")?, []);
+    assert_eq!(&Document::load(&path)?, &**editor.document());
+    assert_eq!(editor.title(), "pipeline.json");
+    Ok(())
+}
+
+#[test]
 fn reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost() -> Result {
     let (mut editor, path) = at("reset")?;
     assert!(!editor.takes(Command::Reset));

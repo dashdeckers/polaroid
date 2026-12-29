@@ -96,7 +96,12 @@ impl Editor {
             // the program does these, as each asks the system, the board or the clock
             Command::Load | Command::Fit | Command::Copy | Command::Cut => {}
             Command::Paste => self.paste(None),
-            Command::Save => self.save(),
+            // the program asks the system for the place of a file that has none
+            Command::Save => {
+                if let Some(path) = self.file.path() {
+                    return self.save(path.to_path_buf());
+                }
+            }
             Command::Undo => self.go(true),
             Command::Redo => self.go(false),
             // a check that is out and never answered is asked again, beside it

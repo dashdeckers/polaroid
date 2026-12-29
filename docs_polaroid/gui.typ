@@ -865,7 +865,7 @@ it (@iced-scrub), and its end is a button.
 
 #snip("../polaroid_gui/src/file.rs", item("File"), item("is_unsaved"), item("save"), item("asked"))
 
-#snip("../polaroid_gui/src/editor/file.rs", item("replace"), item("load"), item("reset"), item("name"))
+#snip("../polaroid_gui/src/editor/file.rs", item("replace"), item("load"), item("reset"), item("save"))
 
 The editor holds the file as the disk has it: where it is written, the plugins allowed with
 it, and the document as it was last read or written. New, Reset, Load and Save are the last
@@ -891,12 +891,18 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
   #example("gui/file.rs", "a_file_that_does_not_read_is_said_and_what_is_open_stays")
 - *Save takes no press until the file is changed, and writes it then.* An id that waits in its
   field is a change too. A file is unsaved while the document of the editor is not the very one
-  last read or written, or while it has no place. The title of the window is the name of the
-  file, a star after it while it is unsaved, and nothing of the program.
+  last read or written, or while it was never on the disk. The title of the window is the name of
+  the file, a star after it while it is unsaved, and nothing of the program.
   #snip("../polaroid_gui/src/file.rs", item("title"))
   #example("gui/file.rs", "save_takes_no_press_until_the_file_is_changed_and_writes_it_then")
 - *A file that cannot be written says why and stays unsaved.*
   #example("gui/file.rs", "a_file_that_cannot_be_written_says_why_and_stays_unsaved")
+- *A first Save that fails leaves the file with no place,* so the next Save asks for one again. A
+  file takes its place once it is written there.
+  #example("gui/file.rs", "a_first_save_that_fails_leaves_the_file_with_no_place")
+- *A file that is not there yet is unsaved until Save writes it,* as one the program is started
+  with.
+  #example("gui/file.rs", "a_file_that_is_not_there_yet_is_unsaved_until_save_writes_it")
 - *A file with no place is named by its first Save, and opened there by new workers.* What a
   file reads and writes is found from where it lies (@work), so the workers open it again at
   its place and the file is checked anew.
