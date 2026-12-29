@@ -31,7 +31,7 @@ use polaroid_work::{Answer, Ask};
 pub use self::collect::Mode;
 pub use self::gallery::PACE;
 pub use self::message::Message;
-use self::message::{LEAST, STEP};
+use self::message::{LEAST, MOST, STEP};
 use self::over::Open;
 use self::rate::Rate;
 use crate::canvas::menu;

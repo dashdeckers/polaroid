@@ -864,10 +864,10 @@ it (@iced-scrub), and its end is a button.
   #example("gui/bar.rs", "choosing_manual_runs_nothing_and_the_end_of_the_switch_is_its_button_then")
 - *Check asks for no check beside the one that is out,* which is of the file as it stands.
   #example("gui/bar.rs", "check_asks_for_no_check_beside_the_one_that_is_out")
-- *Delay's wait is dragged up for longer, and down to no less than half a second,* a tenth of
-  a second a step.
+- *Delay's wait is dragged up to a minute at the most, and down to half a second at the least,*
+  a tenth of a second a step.
   #snip("../polaroid_gui/src/editor/collect.rs", item("wait"))
-  #example("gui/bar.rs", "delays_wait_is_dragged_up_for_longer_and_down_to_no_less_than_half_a_second")
+  #example("gui/bar.rs", "delays_wait_is_dragged_up_to_a_minute_at_the_most_and_down_to_half_a_second_at_the_least")
 - *Clear reads beside its name how much memory the runner holds,* in fine print, so the pill
   is one line as the others are.
   #example("gui/bar.rs", "clear_reads_beside_its_name_how_much_memory_the_runner_holds")

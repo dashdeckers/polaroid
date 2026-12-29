@@ -9,7 +9,7 @@ use polaroid_core::{Document, FrameId, NodeId};
 use polaroid_work::{Ask, Want};
 
 use super::message::NOTHING;
-use super::{Editor, LEAST, STEP};
+use super::{Editor, LEAST, MOST, STEP};
 use crate::catalog::pictures;
 use crate::toolbar::Stage;
 use crate::{Card, Told, node};
@@ -27,19 +27,19 @@ pub enum Mode {
 }
 
 impl Editor {
-    /// Makes Delay wait `steps` longer, or shorter where they are under none, and never too short.
+    /// Makes Delay wait `steps` longer, or shorter where they are under none, within its bounds.
     pub(super) fn wait(
         &mut self,
         steps: i32,
     ) {
         let longer = STEP * steps.unsigned_abs();
-        self.delay = match steps > 0 {
+        let wait = match steps > 0 {
             true => self.delay + longer,
             false => self
                 .delay
-                .saturating_sub(longer)
-                .max(LEAST),
+                .saturating_sub(longer),
         };
+        self.delay = wait.clamp(LEAST, MOST);
     }
 
     /// Returns a whole Run of the file, once it is checked and while no collect is out: every

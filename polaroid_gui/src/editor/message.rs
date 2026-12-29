@@ -108,9 +108,10 @@ impl Message {
     }
 }
 
-/// The wait of Delay at every start, the least it is dragged to, and a step of the drag.
+/// Delay's wait at every start, the least and the most it is dragged to, and a step of the drag.
 pub(super) const DELAY: Duration = Duration::from_secs(3);
 pub(super) const LEAST: Duration = Duration::from_millis(500);
+pub(super) const MOST: Duration = Duration::from_secs(60);
 pub(super) const STEP: Duration = Duration::from_millis(100);
 
 /// What is said at the foot once a Run was stopped.

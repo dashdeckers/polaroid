@@ -40,6 +40,30 @@ fn moon(save: f32) -> (f32, f32) {
     (middle, BAR / 2.0)
 }
 
+/// Drags what reads `every` up by `up` points in the window of `editor`, and lets it go; tells
+/// the editor what came of that, and returns it.
+fn scrubbed(
+    editor: &mut Editor,
+    every: &str,
+    up: f32,
+) -> Result<Vec<Message>> {
+    let mut simulator = simulator(editor.view());
+    let middle = simulator
+        .find(every)?
+        .bounds()
+        .center();
+    let (x, y) = (middle.x, middle.y);
+    drag(&mut simulator, (x, y), &[(x, y), (x, y - up)], false);
+    simulator.simulate([frame(now()), left(false)]);
+    let told: Vec<Message> = simulator
+        .into_messages()
+        .collect();
+    for message in &told {
+        editor.update(message.clone());
+    }
+    Ok(told)
+}
+
 #[test]
 fn the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide() -> Result {
     let (editor, _) = opened(file())?;
@@ -101,30 +125,19 @@ fn check_asks_for_no_check_beside_the_one_that_is_out() -> Result {
 }
 
 #[test]
-fn delays_wait_is_dragged_up_for_longer_and_down_to_no_less_than_half_a_second() -> Result {
+fn delays_wait_is_dragged_up_to_a_minute_at_the_most_and_down_to_half_a_second_at_the_least()
+-> Result {
     let (mut editor, _) = opened(file())?;
-    let mut simulator = simulator(editor.view());
-    let middle = simulator
-        .find("Every 3.0s")?
-        .bounds()
-        .center();
-    let (x, y) = (middle.x, middle.y);
-    // three steps of six pixels, each a tenth of a second
-    drag(&mut simulator, (x, y), &[(x, y), (x, y - 18.0)], false);
-    simulator.simulate([frame(now()), left(false)]);
-    let told: Vec<Message> = simulator
-        .into_messages()
-        .collect();
-    // let go on its stop, which chooses it
+    // three steps of six pixels, each a tenth of a second, let go on its stop, which chooses it
     let delay = Message::Mode(polaroid_gui::Mode::Delay);
+    let told = scrubbed(&mut editor, "Every 3.0s", 18.0)?;
     assert_eq!(told, [Message::Wait(3), delay]);
-    for message in told {
-        editor.update(message);
-    }
     assert!(says(&editor, "Every 3.3s"));
     assert_eq!(editor.waits(), Some((Duration::from_millis(3300), 0)));
-    editor.update(Message::Wait(-100));
+    scrubbed(&mut editor, "Every 3.3s", -600.0)?;
     assert!(says(&editor, "Every 0.5s"));
+    scrubbed(&mut editor, "Every 0.5s", 6000.0)?;
+    assert!(says(&editor, "Every 60.0s"));
     Ok(())
 }
 
