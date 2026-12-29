@@ -264,8 +264,8 @@ place it is in.
   beside its `$ref`, such as a `minimum`.
 - *Polars' own schema of an expression is in its defs as `Expr`,* and `expr_defs()` returns them.
 - *A schema says whether it takes an expression or null, and its type but for null:* `is_expr`,
-  `takes_null` and `json_type`; `follow` returns what is behind its `$ref`. A form asks these
-  first of every place it draws (@form).
+  also where it is one part of an `allOf`, `takes_null` and `json_type`; `follow` returns what is
+  behind its `$ref`. A form asks these first of every place it draws (@form).
   #example("core/schema.rs", "a_schema_says_whether_it_takes_an_expression_or_null_and_its_type_but_for_null")
 - *A schema may bring its own `$defs`,* as the schema of a kernel's kwargs does. It stays so,
   and each `$ref` in it is followed into its own defs when a place is asked, so a schema whose
@@ -438,6 +438,11 @@ hole.
 - *`holes` checks the function alone,* with its holes left open: every name it uses must be
   there, every call in it whole, and none may lead back to it. What is wrong is a fault at stage
   `Args` with no node.
+- *`taken` returns what each hole of a value takes, also where the check refuses it.* A window
+  draws what a hole is given by it, before a check has answered. What is refused ends the walk, so
+  a hole that first stands after it takes anything.
+  #snip("../polaroid_core/src/names/holes.rs", item("taken"))
+  #example("core/names/holes.rs", "taken_returns_what_each_hole_of_a_value_takes_also_where_the_check_refuses_it")
 
 === Kernels
 

@@ -1,6 +1,7 @@
 //! The holes of a function: each takes the schema of its place, and a function is checked alone.
 
-use polaroid_core::names::holes;
+use polaroid_core::names::{holes, taken};
+use polaroid_core::schema::expr_defs;
 use polaroid_core::{Document, Fault, Stage};
 use serde_json::{Value, json};
 
@@ -134,6 +135,24 @@ fn a_hole_in_two_places_of_different_kinds_is_refused() {
         json!({}),
     );
     assert_eq!(why(resolved(&shop, &out)), why_of);
+}
+
+#[test]
+fn taken_returns_what_each_hole_of_a_value_takes_also_where_the_check_refuses_it() {
+    let shop = document(shop());
+    let expression = json!({ "$ref": "#/$defs/Expr" });
+    let taken = |value: &Value| taken(&shop, expr_defs(), &expression, value);
+    let both = json!({ "Alias": [hole("x", ""), hole("x", "")] });
+    // the name of the alias is refused, and what first stands after it takes anything
+    let refused = binary(both, "Plus", hole("y", ""));
+    let found = [
+        ("x".to_owned(), expression.clone()),
+        ("y".to_owned(), json!({})),
+    ];
+    assert_eq!(taken(&refused), found);
+    let under = json!({ "Literal": hole("z", "") });
+    assert_eq!(taken(&under), [("z".to_owned(), json!({}))]);
+    assert_eq!(taken(&lit(2)), []);
 }
 
 #[test]

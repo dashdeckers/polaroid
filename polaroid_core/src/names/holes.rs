@@ -2,12 +2,14 @@
 
 mod walk;
 
+use indexmap::IndexSet;
 use serde_json::{Map, Value, json};
 
 use self::walk::{Walk, anything};
 use super::{Kind, Names, reference, references};
-use crate::document::Group;
+use crate::document::{Document, Group};
 use crate::fault::{Fault, Pointer, Stage};
+use crate::kernels::Kernels;
 use crate::schema::{EXPR, expr_defs};
 
 /// Each hole in the order it first appears, with the schemas of its places.
@@ -18,6 +20,27 @@ pub fn holes_in(value: &Value) -> impl Iterator<Item = &str> {
     references(value)
         .filter(|reference| reference.kind == Kind::Hole)
         .map(|hole| hole.name)
+}
+
+/// Returns what each hole of `value` takes, in the order they first stand in it: the schemas of
+/// its places, where `value` stands under `schema`, whose references lead into `defs`. A hole
+/// takes anything where its places say nothing of it, as those among the options of a kernel
+/// do, and where it first stands after a place that a check refuses, which ends the walk.
+pub fn taken(
+    document: &Document,
+    defs: &Value,
+    schema: &Value,
+    value: &Value,
+) -> Vec<(String, Value)> {
+    let holes: IndexSet<&str> = holes_in(value).collect();
+    let names = Names {
+        document,
+        kernels: &Kernels::default(),
+    };
+    let mut found = Places::new();
+    // where two places take different kinds the check says so, and the first is what is drawn
+    let _ = stand(names, defs, value, Some(schema), &"".into(), &mut found);
+    typed(holes, &found)
 }
 
 /// Adds each hole in `value` at `at` to `found`, with the schema of its place in `schema`.

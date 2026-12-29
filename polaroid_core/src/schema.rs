@@ -75,11 +75,17 @@ pub fn open<'a>(
     optional(schema).map_or(schema, |some| follow(defs, some))
 }
 
-/// Checks whether `schema` is a `$ref` to Polars' `Expr`, nullable or not.
+/// Checks whether `schema` is a `$ref` to Polars' `Expr`, nullable or not, or an `allOf` with
+/// such a part.
 pub fn is_expr(
     defs: &Value,
     schema: &Value,
 ) -> bool {
+    if let Some(parts) = schema["allOf"].as_array() {
+        return parts
+            .iter()
+            .any(|part| is_expr(defs, part));
+    }
     let some = optional(follow(defs, schema)).unwrap_or(&Value::Null);
     schema["$ref"] == EXPR || some["$ref"] == EXPR
 }

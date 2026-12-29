@@ -3,6 +3,7 @@
 use polaroid_gui::Editor;
 use polaroid_gui::card::rail::MAKES;
 use polaroid_iced::theme::light;
+use polars::prelude::{col, lit};
 use serde_json::{Value, json};
 
 use crate::carry::{args, carried, file, lifted};
@@ -43,6 +44,26 @@ fn a_card_has_a_socket_for_each_hole_of_its_node_where_what_the_hole_is_given_is
     })?;
     assert!([json!(12), json!(21)].contains(&given(&editor, "few")?["n"]));
     shot(&mut simulator(editor.view()), &light(), "gui-rail")?;
+    Ok(())
+}
+
+#[test]
+fn a_socket_is_drawn_as_the_field_its_hole_stands_in() -> Result {
+    let mut holed = file();
+    let over = serde_json::to_value(col("n").gt(lit(1)))?;
+    holed["nodes"][2]["args"]["predicates"] = json!([{ "$arg": "over" }]);
+    holed["nodes"][2]["with"] = json!({ "over": over });
+    let (editor, _) = opened(holed)?;
+    let mut simulator = simulator(editor.view());
+    simulator.find("gt")?;
+    assert!(
+        simulator
+            .find(
+                over.to_string()
+                    .as_str()
+            )
+            .is_err()
+    );
     Ok(())
 }
 

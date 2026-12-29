@@ -3,15 +3,13 @@
 use iced::widget::{column, container, text};
 use iced::{Element, Fill, Widget};
 use polaroid_core::Pointer;
-use polaroid_core::names::Kind;
-use polaroid_edit::{Onto, Place, Root, holes};
+use polaroid_edit::{Onto, Place, Root};
 use polaroid_iced::theme::{self, radius, size, spacing};
-use serde_json::Value;
 
 use super::chain::{code, cross};
-use super::form::{filler, handle, said, slot, target};
+use super::form::{form, handle, kind, said, target};
 use super::{Looks, Message, labelled};
-use crate::Card;
+use crate::{Card, Socket};
 
 /// What a card without a rail says while what is carried would become a hole on it.
 pub const MAKES: &str = "Let go here to make it a hole of this card.";
@@ -22,43 +20,37 @@ pub fn rail<'a>(
     card: &'a Card,
     looks: Looks<'a>,
 ) -> Option<Element<'a, Message>> {
-    let around = &looks.carry.around;
-    let node = card
-        .spot
-        .node(looks.document, around)?;
-    let holes = holes(looks.document, around, &card.spot);
-    let stray = node
-        .with
-        .keys()
-        .filter(|given| !holes.contains(given));
-    let socket = |(hole, is_read): (&String, bool)| {
+    let socket = |socket: &'a Socket| {
         let place = Place {
             root: Root::Node(card.spot.clone()),
-            at: Pointer::from("/with").join(hole),
+            at: Pointer::from("/with").join(&socket.hole),
         };
-        let given = node
-            .with
-            .get(hole)
-            .unwrap_or(&Value::Null);
-        let label = match is_read {
-            true => code(format!("${hole}")),
-            false => code(format!("${hole}")).style(theme::text::error),
+        let given = &socket.form.args;
+        let is_expr = socket
+            .form
+            .part(0)
+            .is_some_and(|whole| whole.field.is_expr);
+        let label = code(format!("${}", socket.hole));
+        let label = match socket.is_read {
+            true => label,
+            false => label.style(theme::text::error),
         };
         // what a socket holds is lifted out of it by the name of its hole
         let label = match given.is_null() {
             true => label.boxed(),
-            false => handle(label.boxed(), &place, Kind::Hole, said(given, true, looks)).boxed(),
+            false => {
+                let (takes, said) = (kind(is_expr), said(given, is_expr, looks));
+                handle(label.boxed(), &place, takes, said).boxed()
+            }
         };
         // what no hole reads is only there to be taken out
-        let cross = (!is_read).then(|| cross(place.clone(), None));
-        let filled = slot(filler(given, &place, looks), &place, Kind::Hole, looks);
-        labelled(0, label, filled, cross)
+        let cross = (!socket.is_read).then(|| cross(place.clone(), None));
+        let looks = looks.within(("/with", &socket.hole));
+        labelled(0, label, form(&socket.form, &place, None, looks), cross)
     };
-    let read = holes
+    let sockets: Vec<_> = card
+        .rail
         .iter()
-        .map(|hole| (hole, true));
-    let sockets: Vec<_> = read
-        .chain(stray.map(|given| (given, false)))
         .map(socket)
         .collect();
     let onto = Onto::Rail(card.spot.clone());

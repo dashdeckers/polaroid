@@ -68,6 +68,7 @@ fn a_schema_says_whether_it_takes_an_expression_or_null_and_its_type_but_for_nul
     let maybe = json!({ "anyOf": [expr, { "type": "null" }] });
     assert!(is_expr(defs, &expr) && is_expr(defs, &maybe));
     assert!(!is_expr(defs, &json!({ "type": "string" })));
+    assert!(is_expr(defs, &json!({ "allOf": [expr, maybe] })));
     assert!(takes_null(defs, &maybe) && !takes_null(defs, &expr));
     let whole = json!({ "type": ["integer", "null"] });
     assert!(takes_null(defs, &whole));

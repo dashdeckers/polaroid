@@ -1418,18 +1418,22 @@ whether it would take it, which changes nothing.
 
 === The rail of a card, and a call <gui-rail>
 
+#snip("../polaroid_gui/src/shown/card.rs", item("Socket"))
 #snip("../polaroid_gui/src/card/rail.rs", item("rail"), item("makes"))
 
 A node gives itself a hole where one of its args reads a hole and its `with` has what the
 hole is given. The card of such a node has a rail over its form: a line for each
-hole, with the name of the hole and what it is given, which is a slot as a field is. A socket
-takes an expression or a value, whichever its hole is given, so what it holds is drawn by
-what it is: a name as its pill, and anything else as JSON that is typed.
+hole, with the name of the hole and what it is given, which is a slot as a field is. What it is
+given on the rail is drawn as a line of the form is, by what the hole takes.
 
 - *A card has a socket for each hole of its node, where what the hole is given is typed.* What
   the node gives and no hole reads stands last in the tone of a fault, with a cross that
   takes it out.
   #example("gui/rail.rs", "a_card_has_a_socket_for_each_hole_of_its_node_where_what_the_hole_is_given_is_typed")
+- *A socket is drawn as the field its hole stands in.* On the rail a number has the bounds of its
+  field, and an expression is its chain. Where nothing says what a hole takes, its socket takes a
+  value, and an expression let go there goes back.
+  #example("gui/rail.rs", "a_socket_is_drawn_as_the_field_its_hole_stands_in")
 - *A label let go on the rail of its card makes a hole, and its socket puts it back.* The
   hole stands where the field's content was, and the rail holds the content. The name of the
   hole on the rail lifts what its socket holds, and let go where the hole stands, the field

@@ -19,7 +19,7 @@ pub use self::fill::fill;
 pub use self::given::{Given, gives};
 pub(crate) use self::given::{defaults, said};
 pub(crate) use self::holes::{Places, blanked, defaulted, object, stand, typed};
-pub use self::holes::{hole_names, holes_in};
+pub use self::holes::{hole_names, holes_in, taken};
 pub use self::literal::series;
 pub(crate) use self::named::unread;
 use self::part::is_pointer;

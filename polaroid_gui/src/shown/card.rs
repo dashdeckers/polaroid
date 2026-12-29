@@ -1,6 +1,7 @@
 //! One card's facts: all that its view needs of its node, and the edits that are made of it.
 
 use iced::{Point, Rectangle, Size};
+use polaroid_core::names::taken;
 use polaroid_core::{FrameId, Node, NodeId, State, always_enabled};
 use polaroid_edit::{Edit, Place, Root, Spot};
 use polaroid_iced::Icon;
@@ -41,6 +42,8 @@ pub struct Card {
     pub writes: bool,
     /// Its form where it is open; a tile has none.
     pub form: Form,
+    /// What it gives the holes of its node, where it is open; a tile has none.
+    pub rail: Vec<Socket>,
     /// The tags it has through the names its node uses.
     pub through: Vec<String>,
     /// The table of the output it shows, where it is open and the columns are told.
@@ -59,6 +62,16 @@ pub struct Card {
     pub kind: Option<usize>,
     /// How many cards lie at its place as one stack, itself among them.
     pub stack: usize,
+}
+
+/// What a card gives a hole of its node.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Socket {
+    pub hole: String,
+    /// What the hole is given, as the field it stands in would hold it.
+    pub form: Form,
+    /// Whether an arg of its node reads the hole.
+    pub is_read: bool,
 }
 
 impl Card {
@@ -110,6 +123,67 @@ impl Card {
             true => Form::new(node, fault, told, kept),
             false => Form::default(),
         };
+        let mut rail: Vec<Socket> = Vec::new();
+        if is_open {
+            let anything = json!(true);
+            let defs = known.map_or(&Value::Null, |known| &known.defs);
+            let offer = known.and_then(|known| {
+                known
+                    .blocks
+                    .get(&node.block)
+            });
+            let schema = offer.map_or(&anything, |offer| &offer.schema);
+            let read = taken(document, defs, schema, &node.args)
+                .into_iter()
+                .chain(taken(
+                    document,
+                    defs,
+                    &json!({ "type": "boolean" }),
+                    &node.enabled,
+                ))
+                .map(|(hole, schema)| (hole, schema, true));
+            // a card of a group gives what the group reads, as the check found its holes
+            let group = told
+                .check
+                .as_ref()
+                .and_then(|check| {
+                    check
+                        .holes
+                        .get(node.block.as_str())?
+                        .as_ref()
+                        .ok()
+                });
+            let stray = node
+                .with
+                .keys()
+                .map(|hole| {
+                    let schema = group.and_then(|holes| holes["properties"].get(hole));
+                    (
+                        hole.clone(),
+                        schema
+                            .unwrap_or(&anything)
+                            .clone(),
+                        false,
+                    )
+                });
+            for (hole, schema, is_read) in read.chain(stray) {
+                if rail
+                    .iter()
+                    .all(|socket| socket.hole != hole)
+                {
+                    let given = node
+                        .with
+                        .get(&hole)
+                        .unwrap_or(&Value::Null);
+                    let form = Form::under(&told.methods, defs, &schema, given);
+                    rail.push(Socket {
+                        hole,
+                        form,
+                        is_read,
+                    });
+                }
+            }
+        }
         let fault = fault.map(|at| Place {
             root: Root::Node(spot.clone()),
             at: format!("/args{}", at.as_str())
@@ -193,6 +267,7 @@ impl Card {
             is_stopped: is_set("stopped"),
             writes,
             form,
+            rail,
             through: Vec::new(),
             table,
             gallery,

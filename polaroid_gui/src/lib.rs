@@ -51,6 +51,7 @@ pub use self::shown::{
     Pointed,
     Sheet,
     Shown,
+    Socket,
     Status,
     Table,
     Turn,

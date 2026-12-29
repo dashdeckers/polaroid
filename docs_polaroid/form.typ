@@ -198,9 +198,9 @@ a notch is one of the last digit, and a digit that comes to nought stays.
 
 #snip("../polaroid_form/src/any.rs", item("read"), item("written"), item("kind"), item("turned"))
 
-A named value, a socket and the rows of a `table` have no schema to say what a `3` typed
-there is. The rule is JSON's, with text for all that JSON does not read, so that text needs no
-quotes: digits alone are a whole number, a point or an exponent makes a float, `true` and
+A named value, a hole that takes anything and the rows of a `table` have no schema to say what a
+`3` typed there is. The rule is JSON's, with text for all that JSON does not read, so that text
+needs no quotes: digits alone are a whole number, a point or an exponent makes a float, `true` and
 `false` are flags, and `03` and `abc` are text. A field is marked where its schema says nothing.
 
 - *Where anything may stand, what is typed is what JSON reads, and else text.*
