@@ -183,15 +183,18 @@ pub(super) fn line<'a>(
         (false, false) if is_name => Some(None),
         (false, false) => None,
     };
-    let cross = cleared.map(|value| {
-        let says = match &value {
-            Some(_) => "Writes null here, in place of what stands.",
-            None => "Takes this out.",
-        };
-        looks
-            .help
-            .of(cross(place.clone(), value), says)
-    });
+    // the whole of a form is taken out where it is held: at the head of its entry, or on the rail
+    let cross = cleared
+        .filter(|_| listed.row > 0)
+        .map(|value| {
+            let says = match &value {
+                Some(_) => "Writes null here, in place of what stands.",
+                None => "Takes this out.",
+            };
+            looks
+                .help
+                .of(cross(place.clone(), value), says)
+        });
     let control = match (is_slot, rest(listed, &turn)) {
         (false, Some(rest)) => rest,
         (true, _) => {

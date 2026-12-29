@@ -1435,6 +1435,10 @@ given on the rail is drawn as a line of the form is, by what the hole takes.
   the node gives and no hole reads stands last in the tone of a fault, with a cross that
   takes it out.
   #example("gui/rail.rs", "a_card_has_a_socket_for_each_hole_of_its_node_where_what_the_hole_is_given_is_typed")
+- *The cross of a socket leaves its hole open.* It stands while the node gives the hole anything,
+  null too. In a group, the group then has the hole, and the card of the group gives it. On the
+  file's own canvas nothing gives it, which the check says.
+  #example("gui/rail.rs", "the_cross_of_a_socket_leaves_its_hole_open")
 - *A socket is drawn as the field its hole stands in.* On the rail a number has the bounds of its
   field, and an expression is its chain. Where nothing says what a hole takes, its socket takes a
   value, and an expression let go there goes back.

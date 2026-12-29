@@ -2,7 +2,8 @@
 
 use polaroid_gui::Editor;
 use polaroid_gui::card::rail::MAKES;
-use polaroid_iced::theme::light;
+use polaroid_gui::theme::tile::{GAP, PAD};
+use polaroid_iced::theme::{control, light};
 use polars::prelude::{col, lit};
 use serde_json::{Value, json};
 
@@ -10,7 +11,7 @@ use crate::carry::{args, carried, file, lifted};
 use crate::chain::{cleared, numbered, seen};
 use crate::chip::middle;
 use crate::iced_tests::kit::{left, moved, shot, simulator};
-use crate::{Result, after, opened};
+use crate::{Result, after, opened, press};
 
 /// Returns what the node `id` of the file of `editor` gives its holes.
 fn given(
@@ -64,6 +65,33 @@ fn a_socket_is_drawn_as_the_field_its_hole_stands_in() -> Result {
             )
             .is_err()
     );
+    Ok(())
+}
+
+#[test]
+fn the_cross_of_a_socket_leaves_its_hole_open() -> Result {
+    for held in [
+        json!(2),
+        json!({ "$value": "most" }),
+    ] {
+        let mut holed = file();
+        holed["nodes"][1]["args"]["n"] = json!({ "$arg": "n" });
+        holed["nodes"][1]["with"] = json!({ "n": held });
+        let (mut editor, _) = opened(holed)?;
+        let (_, line) = seen(&editor, "$n")?;
+        let card = editor.shown().cards[1].bounds;
+        let cross = card.x + card.width - PAD - control::S / 2.0;
+        // the line of what is given has no cross of its own beside that of the socket
+        let before = editor
+            .document()
+            .clone();
+        press(&mut editor, &[(cross - control::S - GAP, line)]);
+        assert_eq!(editor.document(), &before);
+        press(&mut editor, &[(cross, line)]);
+        assert_eq!(args(&editor, "few")?, json!({ "n": { "$arg": "n" } }));
+        assert_eq!(given(&editor, "few")?, json!({}));
+        seen(&editor, "$n")?;
+    }
     Ok(())
 }
 

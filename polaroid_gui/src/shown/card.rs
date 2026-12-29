@@ -72,6 +72,8 @@ pub struct Socket {
     pub form: Form,
     /// Whether an arg of its node reads the hole.
     pub is_read: bool,
+    /// Whether the node gives the hole anything, null too.
+    pub is_given: bool,
 }
 
 impl Card {
@@ -171,14 +173,12 @@ impl Card {
                     .iter()
                     .all(|socket| socket.hole != hole)
                 {
-                    let given = node
-                        .with
-                        .get(&hole)
-                        .unwrap_or(&Value::Null);
-                    let form = Form::under(document, &told.methods, defs, &schema, given);
+                    let given = node.with.get(&hole);
+                    let held = given.unwrap_or(&Value::Null);
                     rail.push(Socket {
+                        form: Form::under(document, &told.methods, defs, &schema, held),
+                        is_given: given.is_some(),
                         hole,
-                        form,
                         is_read,
                     });
                 }

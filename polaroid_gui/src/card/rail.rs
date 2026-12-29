@@ -43,8 +43,14 @@ pub fn rail<'a>(
                 handle(label.boxed(), &place, takes, said).boxed()
             }
         };
-        // what no hole reads is only there to be taken out
-        let cross = (!socket.is_read).then(|| cross(place.clone(), None));
+        // a hole that is given nothing is left open
+        let cross = socket
+            .is_given
+            .then(|| {
+                looks
+                    .help
+                    .of(cross(place.clone(), None), "Takes out what is given here.")
+            });
         let looks = looks.within(("/with", &socket.hole));
         labelled(0, label, form(&socket.form, &place, None, looks), cross)
     };
