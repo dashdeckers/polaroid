@@ -80,9 +80,10 @@ pub fn run(
         let begun = Task::batch([
             window.hand(asks),
             window.sheets(),
+            // the cards of a file lie anywhere, so it is opened with all of them in view
+            operate(fit(BOARD)),
         ]);
-        // the cards of a file lie anywhere, so it is opened with all of them in view
-        (window, begun.chain(operate(fit(BOARD))))
+        (window, begun)
     };
     iced::application(boot, update, view)
         .subscription(listen::waiting)
@@ -213,9 +214,8 @@ fn update(
     };
     window.note(said, &asks);
     Task::batch([
-        window
-            .hand(asks)
-            .chain(shown),
+        window.hand(asks),
+        shown,
         asked.map(Event::Editor),
         window.sheets(),
         saved.map_or_else(Task::none, |saved| saved.map(Event::Editor)),
