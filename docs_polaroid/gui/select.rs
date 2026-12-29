@@ -1,4 +1,4 @@
-//! The selection: cards picked with Shift, moved together, and what a command makes of them.
+//! The selection: cards that are pressed, moved together, and what a command makes of them.
 
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
@@ -7,6 +7,7 @@ use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::theme::light;
 use serde_json::{Value, json};
 
+use crate::form::laid_open;
 use crate::iced_tests::kit::{drag, shot, simulator};
 use crate::tags::right;
 use crate::{BAR, Result, after, dragged, limit, opened, rows};
@@ -85,6 +86,25 @@ fn tell(
     for command in commands {
         editor.update(Message::Command(*command));
     }
+}
+
+#[test]
+fn a_press_in_the_form_of_an_open_card_selects_the_card() -> Result {
+    let args = json!({ "name": "row", "offset": 3 });
+    let (mut editor, _) = laid_open("with_row_index", args)?;
+    after(&mut editor, |simulator| {
+        simulator.click("3")?;
+        Ok(())
+    })?;
+    assert_eq!(selected(&editor), ["open"]);
+    // the field takes the press, so Shift does not let the card go
+    after(&mut editor, |simulator| {
+        simulator.simulate(shift());
+        simulator.click("3")?;
+        Ok(())
+    })?;
+    assert_eq!(selected(&editor), ["open"]);
+    Ok(())
 }
 
 #[test]

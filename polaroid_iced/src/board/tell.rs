@@ -100,8 +100,8 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
     }
 }
 
-impl<Key: Clone, Message> Board<'_, Key, Message> {
-    /// Tells the cards that `picks` holds for, unless they are as many as are selected now.
+impl<Key: Clone + PartialEq, Message> Board<'_, Key, Message> {
+    /// Tells the cards that `picks` holds for, unless they are the ones selected now.
     pub(super) fn select(
         &self,
         shell: &mut Shell<'_, Message>,
@@ -115,7 +115,7 @@ impl<Key: Clone, Message> Board<'_, Key, Message> {
                 .collect()
         };
         let (picked, was) = (keys(&picks), keys(&|card| card.is_selected));
-        if let (true, Some(on_select)) = (picked.len() != was.len(), &self.on_select) {
+        if let (true, Some(on_select)) = (picked != was, &self.on_select) {
             shell.publish(on_select(picked));
         }
     }

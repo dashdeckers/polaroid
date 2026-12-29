@@ -1414,6 +1414,8 @@ close, Keep and Stop
 here, which have keys alone. A plain key is a command only while no field and no
 table has the focus.
 
+- *A press in the form of an open card selects the card.*
+  #example("gui/select.rs", "a_press_in_the_form_of_an_open_card_selects_the_card")
 - *The cards pressed with Shift are selected, and go along with one of them that is dragged.*
   The board tells one move, and the editor moves each selected card by it, as one edit. A card
   that is not selected goes alone. Select all selects every card.

@@ -85,8 +85,9 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
 - *Escape, and the window left, end a drag with nothing changed.* The gesture is dropped as a press
   drops one that lost its release, and the release that follows tells nothing.
   #example("iced/board.rs", "escape_and_the_window_left_end_a_drag_with_nothing_changed")
-- *A press that a card takes drags nothing.* A card's own widgets see an event first, and the
-  board makes a drag or a pan only of a press that none of them took.
+- *A press that a card takes drags nothing.* A press selects and raises its card first. Then the
+  card's own widgets see it, and the board makes a drag or a pan only of a press that none of
+  them took.
   #example("iced/board.rs", "a_press_that_a_card_takes_drags_nothing")
 - *A press on a card pans where no move is told, and one on a port where no wire is.* A gesture
   whose end would be told to no one is not begun, so a board that only shows is panned by a
@@ -197,7 +198,14 @@ width of its border or the roundness of its corners; the other renderer scales a
 Which cards are selected is the window's to keep: it gives each card as selected or not, and
 the board tells the keys of all that are selected after a gesture changed them.
 
-- *A press with Shift selects a card, or lets it go.*
+- *A press on a card selects it alone, and a click on one of the selected ones too.* A drag of a
+  selected card keeps them all, so the board waits for the release to tell which it is.
+  #example("iced/select.rs", "a_press_on_a_card_selects_it_alone_and_a_click_on_one_of_the_selected_ones_too")
+- *A press that a card takes selects and raises the card too.* A field, a button or a table on a
+  card takes the press after the card had it.
+  #example("iced/select.rs", "a_press_that_a_card_takes_selects_and_raises_the_card_too")
+- *A press with Shift selects a card, or lets it go.* It lets go only where nothing on the card
+  takes the press.
   #example("iced/select.rs", "a_press_with_shift_selects_a_card_or_lets_it_go")
 - *A box dragged with Shift from no card adds the cards it touches.*
   #example("iced/select.rs", "a_box_dragged_with_shift_from_no_card_adds_the_cards_it_touches")

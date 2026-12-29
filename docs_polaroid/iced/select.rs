@@ -1,7 +1,7 @@
-//! The selection of a board under a simulator: Shift and a press, Shift and a box, and a drag.
+//! The selection of a board under a simulator: a press, Shift and a press or a box, and a drag.
 
 use iced::keyboard::{self, Modifiers};
-use iced::widget::{container, text};
+use iced::widget::{button, container, text};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, mouse};
 use polaroid_iced::theme::{self, Scheme};
 use polaroid_iced::{board, card};
@@ -13,6 +13,7 @@ enum Message {
     Selected(Vec<u32>),
     Moved(u32, Vector),
     Menu(Point, Point),
+    Pressed(u32),
 }
 
 /// Returns a board of cards 0 to 3 in a row, 100 wide and 150 apart from 100 on, those of
@@ -46,6 +47,79 @@ fn shift<'a, Message: 'a>(
     simulator.simulate([Event::Keyboard(
         keyboard::Event::ModifiersChanged(held),
     )]);
+}
+
+#[test]
+fn a_press_on_a_card_selects_it_alone_and_a_click_on_one_of_the_selected_ones_too() {
+    let mut pressing = simulator(selecting(&[1, 2]));
+    drag(&mut pressing, (150.0, 150.0), &[], true);
+    drag(&mut pressing, (300.0, 150.0), &[], true);
+    let told: Vec<_> = pressing
+        .into_messages()
+        .collect();
+    assert_eq!(
+        told,
+        [
+            Message::Selected(vec![0]),
+            Message::Selected(vec![1])
+        ]
+    );
+
+    let mut dragging = simulator(selecting(&[1, 2]));
+    drag(&mut dragging, (300.0, 150.0), &[(340.0, 150.0)], true);
+    let told: Vec<_> = dragging
+        .into_messages()
+        .collect();
+    assert_eq!(
+        told,
+        [Message::Moved(
+            1,
+            Vector::new(40.0, 0.0)
+        )]
+    );
+}
+
+#[test]
+fn a_press_that_a_card_takes_selects_and_raises_the_card_too() {
+    let bounds = Rectangle::new(Point::ORIGIN, Size::new(100.0, 100.0));
+    let pile = || {
+        let cards = [
+            card(1, bounds),
+            card(2, bounds + Vector::new(50.0, 0.0)),
+        ];
+        board(cards, |&key| {
+            let press = button(text!("press {key}")).on_press(Message::Pressed(key));
+            container(press)
+                .width(Fill)
+                .height(Fill)
+                .align_bottom(Fill)
+                .boxed()
+        })
+        .on_select(Message::Selected)
+    };
+    let mut simulator = simulator(pile());
+    // on the button of the first card, left of the second
+    drag(&mut simulator, (25.0, 90.0), &[], true);
+    let told: Vec<_> = simulator
+        .drain()
+        .collect();
+    assert_eq!(
+        told,
+        [
+            Message::Selected(vec![1]),
+            Message::Pressed(1)
+        ]
+    );
+
+    // the first is on top where the two buttons overlap
+    let mut simulator = simulator.rebuild(pile());
+    drag(&mut simulator, (55.0, 90.0), &[], true);
+    assert_eq!(
+        simulator
+            .into_messages()
+            .last(),
+        Some(Message::Pressed(1))
+    );
 }
 
 #[test]

@@ -1,4 +1,5 @@
-//! What a board makes of an event: its cards see it first, then what none took is a gesture.
+//! What a board makes of an event: a press selects and raises its card, then the cards see it, and
+//! what none of them took is a gesture.
 
 use std::hash::Hash;
 
@@ -11,13 +12,15 @@ use iced::{Event, Rectangle, Renderer, keyboard, window};
 use super::Board;
 use super::card::{Hit, Spot};
 use super::scaled::seen;
-use super::state::State;
+use super::state::{State, rotate};
+use crate::theme::DRAG;
 
 impl<Key, Message> Board<'_, Key, Message>
 where
     Key: Clone + Eq + Hash + 'static,
 {
-    /// Gives `event` to the cards in view, then makes of it what no card took.
+    /// Selects and raises the card of a press, gives `event` to the cards in view, then makes of it
+    /// what no card took.
     #[expect(
         clippy::too_many_arguments,
         reason = "all that `Widget::update` is given"
@@ -45,7 +48,7 @@ where
             })
             | Event::Window(window::Event::Unfocused)
             | Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
-                (state.gesture, state.stack) = (None, None);
+                (state.gesture, state.stack, state.picked) = (None, None, None);
                 self.string(state);
                 shell.request_redraw();
             }
@@ -59,9 +62,30 @@ where
             .view
             .onto(bounds.position());
         let local = cursor * onto.inverse();
-        let hit = self
+        let mut hit = self
             .hit(state, local)
             .filter(|_| cursor.is_over(bounds));
+        // a press is the card's first, whatever on it takes the press: it is selected and raised
+        if let Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) = event
+            && let (Some(pressed), Some((index, spot))) = (cursor.position(), hit)
+            && let Some((card, _)) = self.on(hit)
+        {
+            let is_added = state
+                .modifiers
+                .shift();
+            match card.is_selected {
+                true if is_added => {}
+                true => state.picked = Some((card.key.clone(), pressed)),
+                false => self.select(shell, |other| {
+                    other.key == card.key || is_added && other.is_selected
+                }),
+            }
+            state.raise(index);
+            rotate(&mut self.built, index);
+            rotate(&mut tree.children, index);
+            hit = Some((self.built.len() - 1, spot));
+            shell.request_redraw();
+        }
         // with Ctrl the wheel pans whatever is under the cursor, and during a gesture it zooms
         if !is_wheel
             || is_free
@@ -86,6 +110,15 @@ where
                     .content
                     .update(tree, &event, layout, cursor, renderer, shell, &viewport);
             }
+        }
+        // let go where it was pressed, one of several selected is selected alone
+        if let Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)) = event
+            && let Some((key, pressed)) = state.picked.take()
+            && cursor
+                .position()
+                .is_some_and(|at| at.distance(pressed) < DRAG)
+        {
+            self.select(shell, |card| card.key == key);
         }
         if let (Some(on_hover), Event::Mouse(mouse::Event::CursorMoved { .. })) =
             (&self.on_hover, event)

@@ -7,7 +7,6 @@ use polaroid_iced::theme::light;
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, frame, left, now, shot};
-use crate::select::shift;
 use crate::{BAR, Result, after, dragged, limit, opened, rows};
 
 /// Returns where the tile at `nth` of a row lies, 200 apart.
@@ -82,13 +81,12 @@ fn rest(
     Ok(())
 }
 
-/// Tells `editor` each of `commands` of the stack at 1 of the row, which is pressed with Shift.
+/// Tells `editor` each of `commands` of the stack at 1 of the row, which is pressed.
 fn tell(
     editor: &mut Editor,
     commands: &[Command],
 ) -> Result {
     after(editor, |window| {
-        window.simulate(shift());
         drag(window, on(1), &[], true);
         Ok(())
     })?;

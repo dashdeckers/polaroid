@@ -27,6 +27,9 @@ pub(super) struct State<Key> {
     pub stack: Option<Stack<Key>>,
     /// The last press of the left button, by which the next is told to be a second in a row.
     pub click: Option<mouse::Click>,
+    /// The card of several selected that was pressed last, and where: let go there, it is
+    /// selected alone.
+    pub picked: Option<(Key, Point)>,
     /// Where each wire starts and ends among the cards, the drawing of those, and its colour.
     pub ends: Vec<(Point, Point)>,
     pub wires: Cache,
@@ -85,6 +88,7 @@ impl<Key> Default for State<Key> {
             gesture: None,
             stack: None,
             click: None,
+            picked: None,
             ends: Vec::new(),
             wires: Cache::new(),
             ink: Cell::new(Color::TRANSPARENT),
@@ -173,12 +177,7 @@ impl<Key: Eq + Hash> State<Key> {
         {
             slot.z = self.top;
         }
-        if let Some(above) = self
-            .shown
-            .get_mut(index..)
-        {
-            above.rotate_left(1);
-        }
+        rotate(&mut self.shown, index);
     }
 }
 
@@ -192,4 +191,14 @@ pub(super) fn between(
         corner,
         Size::new((to.x - from.x).abs(), (to.y - from.y).abs()),
     )
+}
+
+/// Moves what is at `index` of `list` to its end, keeping the order of the rest.
+pub(super) fn rotate<T>(
+    list: &mut [T],
+    index: usize,
+) {
+    if let Some(above) = list.get_mut(index..) {
+        above.rotate_left(1);
+    }
 }

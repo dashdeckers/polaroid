@@ -3,7 +3,6 @@
 use std::hash::Hash;
 
 use iced::Point;
-use iced::advanced::widget::Tree;
 use iced::advanced::{Shell, mouse, shell};
 
 use super::card::{Hit, Port, Spot};
@@ -16,9 +15,8 @@ where
 {
     /// Begins the gesture of a press at a point of the window, which is `at` among the cards.
     pub(super) fn begin(
-        &mut self,
+        &self,
         state: &mut State<Key>,
-        children: &mut [Tree],
         hit: Option<Hit>,
         (pressed, at): (Point, Point),
         shell: &mut Shell<'_, Message>,
@@ -52,9 +50,9 @@ where
                 pressed,
                 size: card.bounds.size(),
             }),
-            // with Shift a press selects a card, or lets it go if it was
+            // with Shift a press lets a selected card go
             (Some((card, _)), true) => {
-                self.select(shell, |other| other.is_selected != (other.key == card.key));
+                self.select(shell, |other| other.is_selected && other.key != card.key);
                 None
             }
             (Some((card, Spot::Held)), false) if let Some(on_double_press) = twice => {
@@ -74,12 +72,6 @@ where
                 is_moved: false,
             }),
         };
-        // a card that is pressed comes to the top
-        if let Some((index, _)) = hit {
-            state.raise(index);
-            rotate(&mut self.built, index);
-            rotate(children, index);
-        }
         shell.capture_event();
     }
 
@@ -132,7 +124,7 @@ where
                 Some(Gesture::Pan {
                     is_moved: false, ..
                 }),
-                _,
+                None,
             ) => {
                 self.select(shell, |_| false);
                 None
@@ -150,15 +142,5 @@ where
             shell.publish(told);
         }
         self.string(state);
-    }
-}
-
-/// Moves what is at `index` of `list` to its end, keeping the order of the rest.
-fn rotate<T>(
-    list: &mut [T],
-    index: usize,
-) {
-    if let Some(above) = list.get_mut(index..) {
-        above.rotate_left(1);
     }
 }

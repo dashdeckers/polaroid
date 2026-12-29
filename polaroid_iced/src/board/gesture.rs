@@ -40,13 +40,7 @@ where
                 let Some(pressed) = cursor.position() else {
                     return;
                 };
-                self.begin(
-                    state,
-                    &mut tree.children,
-                    hit,
-                    (pressed, pressed * inverse),
-                    shell,
-                );
+                self.begin(state, hit, (pressed, pressed * inverse), shell);
             }
             (Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)), None)
                 if !is_taken =>

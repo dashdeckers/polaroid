@@ -224,7 +224,9 @@ fn a_tile_dragged_is_put_where_it_was_let_go_in_whole_numbers_and_nothing_is_ask
     let moved: Vec<Message> = simulator
         .into_messages()
         .collect();
-    let [moved] = <[Message; 1]>::try_from(moved).map_err(|_| "a drag tells one edit")?;
+    let [selected, moved] =
+        <[Message; 2]>::try_from(moved).map_err(|_| "a drag tells a selection and one edit")?;
+    assert!(matches!(selected, Message::Selected(_)));
 
     assert_eq!(editor.update(moved), []);
     let after = editor.document();
