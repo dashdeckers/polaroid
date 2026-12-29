@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use crate::iced_tests::kit::{shot, simulator};
 use crate::mode::{click, says};
 use crate::run::file;
-use crate::{Result, document};
+use crate::{Result, document, press};
 
 /// Returns a file that names two expressions, a function, two values and a group.
 pub(crate) fn named() -> Value {
@@ -125,6 +125,24 @@ fn names_hides_the_sidebar_and_shows_it_again_and_the_canvas_has_its_room() -> R
     assert_eq!(beside - canvas(&editor)?, extent::XL + 1.0);
     editor.update(Message::Command(Command::Names));
     assert!(says(&editor, "Expressions"));
+    Ok(())
+}
+
+#[test]
+fn the_plus_of_a_list_stays_where_it_is_however_long_the_lists_grow() -> Result {
+    let mut editor = listed()?;
+    // the first plus is that of the expressions
+    let plus = simulator(editor.view())
+        .find("+")?
+        .bounds()
+        .center();
+    let before = listed_in(editor.document(), List::Expressions).len();
+    // each entry added lies open, so these are taller than the window
+    for _ in 0..12 {
+        press(&mut editor, &[(plus.x, plus.y)]);
+    }
+    let after = listed_in(editor.document(), List::Expressions).len();
+    assert_eq!(after, before + 12);
     Ok(())
 }
 

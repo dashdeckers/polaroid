@@ -1079,6 +1079,10 @@ a name, a value or a drag that is not done.
   command (@gui-commands), with Ctrl+B for its key, and its button is lit while the sidebar
   shows.
   #example("gui/sidebar.rs", "names_hides_the_sidebar_and_shows_it_again_and_the_canvas_has_its_room")
+- *The plus of a list stays where it is, however long the lists grow.* The scroll bar lies in
+  the room at the edge of the sidebar, which is kept while there is no bar, so no line is
+  narrower for it.
+  #example("gui/sidebar.rs", "the_plus_of_a_list_stays_where_it_is_however_long_the_lists_grow")
 - *Another file keeps the sidebar as it is, shown or hidden.*
   #example("gui/sidebar.rs", "another_file_keeps_the_sidebar_as_it_is_shown_or_hidden")
 - *A file with its names listed is pictured,* for the eye.
