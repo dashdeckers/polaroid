@@ -1,33 +1,65 @@
 //! Where the cards lie: where the file says, and a first place for a node it says nothing of.
 
+use std::cell::LazyCell;
 use std::collections::HashMap;
+use std::iter;
 
-use iced::Point;
+use iced::{Point, Rectangle};
 use polaroid_core::{Node, NodeId};
 
-use crate::theme::tile::{BELOW, BESIDE, EDGE, SIZE};
+use super::card::area;
+use crate::theme::tile::{BELOW, BESIDE, EDGE};
 
-/// Returns where each of `nodes` lies: where its `ui` says, else under the last in its column.
+/// Returns where each of `nodes` lies: where its `ui` says, else beside the cards it is wired
+/// with, under the last there.
 pub(super) fn places(nodes: &[Node]) -> Vec<Point> {
-    // the columns are found for the first node that needs one, so a file placed whole finds none
-    let mut columns = None;
-    let mut tops = HashMap::new();
-    let mut first = |node: &Node| {
-        let column = columns
-            .get_or_insert_with(|| self::columns(nodes))
-            .get(&node.id)
-            .copied()
-            .unwrap_or_default();
-        let top = tops
-            .entry(column)
-            .or_insert(EDGE);
-        let place = Point::new(EDGE + column as f32 * (SIZE.width + BESIDE), *top);
-        *top += SIZE.height + BELOW;
-        place
-    };
-    nodes
+    let mut cards: Vec<Option<Rectangle>> = nodes
         .iter()
-        .map(|node| said(node).unwrap_or_else(|| first(node)))
+        .map(|node| Some(Rectangle::new(said(node)?, area(node))))
+        .collect();
+    let around = cards
+        .iter()
+        .flatten()
+        .copied()
+        .reduce(|all, card| all.union(&card));
+    let mut unplaced: Vec<usize> = (0..nodes.len())
+        .filter(|at| cards[*at].is_none())
+        .collect();
+    // what a card reads is laid before it, and a file placed whole finds no columns
+    let columns = LazyCell::new(|| columns(nodes));
+    unplaced.sort_by_key(|at| columns[&nodes[*at].id]);
+    for at in unplaced {
+        let size = area(&nodes[at]);
+        let lie = || iter::zip(nodes, &cards).filter_map(|(node, card)| Some((node, (*card)?)));
+        let reads = |node: &Node, id: &NodeId| {
+            node.inputs
+                .iter()
+                .flatten()
+                .any(|frame| frame.node == *id)
+        };
+        // right of all it reads, and what reads nothing left of all that read it
+        let right = lie()
+            .filter(|(node, _)| reads(&nodes[at], &node.id))
+            .map(|(_, card)| card.x + card.width + BESIDE)
+            .reduce(f32::max);
+        let left = lie()
+            .filter(|(node, _)| reads(node, &nodes[at].id))
+            .map(|(_, card)| card.x - BESIDE - size.width)
+            .reduce(f32::min);
+        let x = right
+            .or(left)
+            .unwrap_or_else(|| around.map_or(EDGE, |all| all.x.min(EDGE)));
+        let y = lie()
+            .filter(|(_, card)| card.x < x + size.width + BELOW && x < card.x + card.width + BELOW)
+            .map(|(_, card)| card.y + card.height + BELOW)
+            .reduce(f32::max)
+            .unwrap_or_else(|| around.map_or(EDGE, |all| all.y));
+        cards[at] = Some(Rectangle::new(Point::new(x, y), size));
+    }
+    cards
+        .iter()
+        .flatten()
+        .map(Rectangle::position)
         .collect()
 }
 

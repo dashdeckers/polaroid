@@ -64,6 +64,11 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
   file, so opening such a file changes nothing of it.
   #snip("../polaroid_gui/src/shown/places.rs", item("places"), item("columns"))
   #example("gui/shown.rs", "a_node_with_no_place_lies_a_column_right_of_what_it_reads_under_the_last_there")
+- *Beside cards that have a place it lies clear of them:* right of what it reads, or left of what
+  reads it, and under the last card of the column it falls in, however far down that is. An open
+  card counts as large as it is. So lie a node that was added by hand to a file the editor
+  wrote, and the ends of a new group.
+  #example("gui/shown.rs", "beside_cards_that_have_a_place_it_lies_clear_of_them")
 - *An edit that would move a card whose node has no place writes where each such card lies.*
   A wire, a removal or a card placed lays the columns anew, which would move cards the edit
   never touched. The places are written in the same edit, so an undo takes them back with it,

@@ -92,21 +92,11 @@ impl Card {
         });
         let ui = |key: &str| node.ui.get(key);
         let is_set = |key: &str| ui(key).and_then(Value::as_bool) == Some(true);
-        let side = |key: &str, open: f32, least: f32| {
-            let side = ui(key).and_then(Value::as_f64);
-            side.map_or(open, |side| least.max(side as f32))
-        };
         let is_open = is_set("open");
         let sheet = Sheet::new(node, given).filter(|_| !is_open);
-        let size = match is_open {
-            true => Size::new(
-                side("w", card::OPEN.width, card::LEAST.width),
-                side("h", card::OPEN.height, card::LEAST.height),
-            ),
-            false => sheet
-                .as_ref()
-                .map_or(tile::SIZE, Sheet::size),
-        };
+        let size = sheet
+            .as_ref()
+            .map_or_else(|| area(node), Sheet::size);
         let shows = ui("frame")
             .and_then(Value::as_str)
             .and_then(|shown| {
@@ -255,6 +245,21 @@ impl Card {
         is_set: bool,
     ) -> Edit {
         self.put(at, is_set.then(|| json!(true)))
+    }
+}
+
+/// Returns how large the card of `node` lies: as a tile, or where it is open, as its `ui` says.
+pub(super) fn area(node: &Node) -> Size {
+    let side = |key: &str, open: f32, least: f32| {
+        let side = node.ui[key].as_f64();
+        side.map_or(open, |side| least.max(side as f32))
+    };
+    match node.ui["open"] == true {
+        true => Size::new(
+            side("w", card::OPEN.width, card::LEAST.width),
+            side("h", card::OPEN.height, card::LEAST.height),
+        ),
+        false => tile::SIZE,
     }
 }
 

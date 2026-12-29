@@ -103,7 +103,6 @@ fn a_node_with_no_place_lies_a_column_right_of_what_it_reads_under_the_last_ther
         rows("a", none()),
         rows("b", json!({ "x": 7 })),
         limit("other", json!("a/frame"), json!(null)),
-        limit("placed", json!("a/frame"), json!({ "x": 900, "y": 900 })),
     ] }))?;
     let (step, below) = (
         tile::SIZE.width + tile::BESIDE,
@@ -116,7 +115,31 @@ fn a_node_with_no_place_lies_a_column_right_of_what_it_reads_under_the_last_ther
     assert_eq!(place(&shown, "first")?, (edge + step, edge));
     assert_eq!(place(&shown, "other")?, (edge + step, edge + below));
     assert_eq!(place(&shown, "last")?, (edge + 2.0 * step, edge));
-    assert_eq!(place(&shown, "placed")?, (900.0, 900.0));
+    Ok(())
+}
+
+#[test]
+fn beside_cards_that_have_a_place_it_lies_clear_of_them() -> Result {
+    let lies = |nth: i64| json!({ "x": 300 + 220 * nth, "y": 100 });
+    let shown = shown(json!({ "nodes": [
+        rows("a", lies(0)),
+        limit("b", json!("a/frame"), lies(1)),
+        limit("added", json!("a/frame"), json!({})),
+        limit("last", json!("b/frame"), json!({})),
+        rows("source", json!({})),
+        limit("open", json!("source/frame"), json!({ "x": 20, "y": 600, "open": true })),
+        limit("under", json!("source/frame"), json!({})),
+    ] }))?;
+    let step = tile::SIZE.width + tile::BESIDE;
+    // right of `a` lies `b`, so what reads `a` too lies under that
+    let under = 100.0 + tile::SIZE.height + tile::BELOW;
+    assert_eq!(place(&shown, "added")?, (300.0 + step, under));
+    assert_eq!(place(&shown, "last")?, (520.0 + step, 100.0));
+    // a source lies left of the card that reads it
+    assert_eq!(place(&shown, "source")?, (20.0 - step, 100.0));
+    // an open card is in the way as large as it is
+    let under = 600.0 + OPEN.height + tile::BELOW;
+    assert_eq!(place(&shown, "under")?, (20.0, under));
     Ok(())
 }
 
