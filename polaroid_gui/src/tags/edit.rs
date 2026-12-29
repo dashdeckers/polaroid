@@ -1,6 +1,7 @@
 //! The edits of tags: one carried or no longer, one named anew or taken off everything, a hue,
 //! and the colours that fit the tags in use.
 
+use indexmap::IndexSet;
 use polaroid_core::{Document, Pointer};
 use polaroid_edit::{Edit, Place, Root};
 use serde_json::{Map, Value, json};
@@ -88,13 +89,14 @@ pub(crate) fn fitted(document: &Document) -> Vec<Edit> {
 }
 
 /// Returns the edit that calls the tag `old` `new` wherever it is carried, or with no `new`
-/// takes it off everything; none where `new` is empty or another tag.
+/// takes it off everything, and is one with `new` where that is a tag too; none where `new` is
+/// empty or `old` itself.
 pub fn retagged(
     document: &Document,
     old: &str,
     new: Option<&str>,
 ) -> Option<Edit> {
-    if new.is_some_and(|new| new.is_empty() || all(document).contains_key(new)) {
+    if new.is_some_and(|new| new.is_empty() || new == old) {
         return None;
     }
     let carried = carriers(document).filter_map(|carrier| {
@@ -105,16 +107,17 @@ pub fn retagged(
         };
         tags.contains(&old)
             .then(|| {
-                let tags: Vec<&str> = tags
+                let tags: IndexSet<&str> = tags
                     .into_iter()
                     .filter_map(renamed)
                     .collect();
-                Edit::Put(carrier.place(), (!tags.is_empty()).then(|| json!(tags)))
+                let tags = (!tags.is_empty()).then(|| Value::from_iter(tags));
+                Edit::Put(carrier.place(), tags)
             })
     });
     let hue = &document.ui["colors"]["tags"][old];
     let moved = new
-        .filter(|_| !hue.is_null())
+        .filter(|new| !hue.is_null() && !all(document).contains_key(*new))
         .map(|new| paint(new, Some(hue.clone())));
     Some(Edit::All(
         carried

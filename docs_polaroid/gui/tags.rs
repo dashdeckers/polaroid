@@ -1,7 +1,7 @@
 //! Tags: what a name or a node carries, picked at a right press, and the list of them.
 
-use iced::keyboard::Key;
 use iced::keyboard::key::Named;
+use iced::keyboard::{Key, Modifiers};
 use iced::{Event, Point, Vector, mouse};
 use polaroid_edit::{List, Spot};
 use polaroid_gui::tags::{self, Carrier, PALETTE};
@@ -10,7 +10,7 @@ use polaroid_iced::theme::{extent, light, spacing};
 use serde_json::{Value, json};
 
 use crate::entry::{CROSS, line, tell};
-use crate::iced_tests::kit::{drag, focused, shot, simulator};
+use crate::iced_tests::kit::{drag, focused, pressed, shot, simulator};
 use crate::mode::{click, says};
 use crate::open::{middle, typed_in, windowed};
 use crate::select::shift;
@@ -383,21 +383,54 @@ fn the_tags_of_the_file_are_listed_and_one_named_anew_is_called_so_everywhere() 
     Ok(())
 }
 
+/// Types `new` over the name of the tag `old` in the list of tags of `editor`, and presses Enter.
+fn rename(
+    editor: &mut Editor,
+    old: &str,
+    new: &str,
+) -> Result {
+    after(editor, |window| {
+        window.click(old)?;
+        window.simulate([pressed(
+            Key::Character("a".into()),
+            Modifiers::COMMAND,
+        )]);
+        window.typewrite(new);
+        window.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    Ok(())
+}
+
 #[test]
-fn a_tag_is_not_named_as_another_or_as_nothing() -> Result {
+fn two_tags_given_one_name_are_one() -> Result {
     let mut editor = tagged()?;
+    tag(&mut editor, "most", "cold")?;
     tag(&mut editor, "least", "cold")?;
+    rename(&mut editor, "hot", "cold")?;
+    assert_eq!(
+        kept(&editor, "/tags"),
+        json!({ "most": ["cold"], "least": ["cold"] })
+    );
+    let sound = &editor
+        .document()
+        .nodes[0];
+    assert_eq!(sound.ui["tags"], json!(["cold"]));
+    assert_eq!(
+        kept(&editor, "/colors/tags"),
+        json!({ "cold": format!("#{:06x}", PALETTE[1]) })
+    );
+    Ok(())
+}
+
+#[test]
+fn a_tag_is_not_named_as_nothing() -> Result {
+    let mut editor = tagged()?;
     let before = editor
         .document()
         .clone();
-    for refused in ["cold", " "] {
-        editor.update(Message::Tags(tags::Message::Named(
-            "hot".to_owned(),
-            refused.to_owned(),
-        )));
-        editor.update(Message::Tags(tags::Message::Renamed));
-        assert_eq!(editor.document(), &before, "{refused}");
-    }
+    rename(&mut editor, "hot", " ")?;
+    assert_eq!(editor.document(), &before);
     Ok(())
 }
 

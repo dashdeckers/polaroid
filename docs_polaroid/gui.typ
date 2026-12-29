@@ -1485,8 +1485,11 @@ many carry it.
 - *Enter names the tag and leaves its field.* The list is in the order of the names, so another tag
   may stand in its line then. The board is given the focus, as where a menu opens.
   #example("gui/tags.rs", "enter_names_the_tag_and_leaves_its_field")
-- *A tag is not named as another or as nothing.*
-  #example("gui/tags.rs", "a_tag_is_not_named_as_another_or_as_nothing")
+- *Two tags given one name are one.* What carried either carries it once, in the colour the name
+  had.
+  #example("gui/tags.rs", "two_tags_given_one_name_are_one")
+- *A tag is not named as nothing.*
+  #example("gui/tags.rs", "a_tag_is_not_named_as_nothing")
 - *The dot of a listed tag gives it the next hue, and a tag taken off is on nothing.*
   #example("gui/tags.rs", "the_dot_of_a_listed_tag_gives_it_the_next_hue_and_a_tag_taken_off_is_on_nothing")
 - *The picker of a card and the list of tags are pictured,* for the eye.
