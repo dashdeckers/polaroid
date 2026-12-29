@@ -18,7 +18,7 @@ use crate::carry::{self, Lifted};
 pub fn is_slot(control: &Control) -> bool {
     !matches!(
         control,
-        Control::Object | Control::Tuple | Control::Map(_) | Control::List(_) | Control::Grid(_)
+        Control::Object | Control::Tuple | Control::Map(_) | Control::List(_)
     )
 }
 

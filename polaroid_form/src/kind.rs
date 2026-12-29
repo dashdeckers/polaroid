@@ -90,32 +90,3 @@ pub(crate) fn fits(
         _ => false,
     }
 }
-
-/// Returns the columns of `held` where it is two or more rows of the same keys and plain cells.
-pub(crate) fn columns(held: &Value) -> Option<Vec<String>> {
-    let rows = held
-        .as_array()
-        .filter(|rows| rows.len() > 1)?
-        .iter()
-        .map(Value::as_object)
-        .collect::<Option<Vec<_>>>()?;
-    let first = rows.first()?;
-    let is_like = rows
-        .iter()
-        .all(|row| {
-            let is_plain = |cell: &Value| !cell.is_array() && !cell.is_object();
-            row.len() == first.len()
-                && first
-                    .keys()
-                    .all(|key| row.contains_key(key))
-                && row
-                    .values()
-                    .all(is_plain)
-        });
-    is_like.then(|| {
-        first
-            .keys()
-            .cloned()
-            .collect()
-    })
-}

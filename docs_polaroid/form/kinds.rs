@@ -1,4 +1,4 @@
-//! A place of several kinds: any JSON, the arms of an `anyOf`, rows as a grid, an `allOf`.
+//! A place of several kinds: any JSON, the arms of an `anyOf`, a list of objects, an `allOf`.
 
 use polaroid_form::{Control, Field, Format, Stands, fields};
 use serde_json::{Value, json};
@@ -130,29 +130,18 @@ fn an_any_of_offers_each_arm_and_the_value_held_picks_the_arm_whose_fields_follo
 }
 
 #[test]
-fn two_or_more_rows_of_the_same_keys_and_plain_cells_are_a_grid_with_no_field_for_a_cell() {
-    let grid = |rows: Value| {
+fn a_list_of_objects_is_a_list_whatever_its_rows_hold() {
+    for rows in [
+        json!([{ "a": 1 }]),
+        json!([{ "a": 1 }, { "a": 2 }]),
+        json!([{ "a": 1 }, { "b": [1] }]),
+    ] {
         let form = form(json!({}), rows);
-        (
-            form[0]
-                .control
-                .held()
-                .clone(),
-            form.len(),
-        )
-    };
-    let columns = Control::Grid(vec!["a".to_owned(), "b".to_owned()]);
-    let rows = json!([{ "a": 1, "b": "x" }, { "b": null, "a": 2.5 }]);
-    assert_eq!(grid(rows), (columns, 1));
-    let list = Control::List(Value::Null);
-    assert_eq!(grid(json!([{ "a": 1 }])).0, list);
-    assert_eq!(grid(json!([{ "a": 1 }, { "b": 1 }])).0, list);
-    assert_eq!(grid(json!([{ "a": 1 }, { "a": [1] }])).0, list);
-    assert_eq!(grid(json!([{ "a": 1 }, 2])).0, list);
-    // a list whose schema says what an item is stays a list
-    let bands = json!({ "type": "array", "items": { "$ref": "#/$defs/Band" } });
-    let form = form(bands, json!([{ "lo": 1 }, { "lo": 2 }]));
-    assert_eq!(form[0].control, Control::List(json!({ "lo": 0.0 })));
+        let held = held(&form);
+        assert_eq!(held[0], ("", &Control::List(Value::Null)));
+        assert_eq!(held[1], ("/0", &Control::Map(Value::Null)));
+        assert_eq!(held[2].0, "/0/a");
+    }
 }
 
 #[test]

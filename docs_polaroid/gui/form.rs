@@ -521,3 +521,27 @@ fn a_name_that_another_entry_has_is_not_written() -> Result {
     assert_eq!(args(&editor), &held);
     Ok(())
 }
+
+#[test]
+fn the_rows_of_a_table_stay_a_list_of_lines_whatever_is_typed_in_them() -> Result {
+    let rows = json!({ "rows": [{ "temp": 41 }, { "temp": 42 }] });
+    let mut editor = source("table", rows)?;
+    // the last finds the line of a cell again, after the rows have come to have other keys
+    for (shown, typed) in [
+        ("42", "0"),
+        ("temp", "s"),
+        ("420", "x"),
+    ] {
+        after(&mut editor, |simulator| {
+            simulator.click(shown)?;
+            simulator.tap_key(Named::End);
+            simulator.typewrite(typed);
+            Ok(())
+        })?;
+    }
+    assert_eq!(
+        args(&editor)["rows"],
+        json!([{ "temps": 41 }, { "temp": "420x" }])
+    );
+    Ok(())
+}

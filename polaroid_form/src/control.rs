@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use crate::choice::{choices, is_tagged};
 use crate::field::{Choice, Control, Format};
-use crate::kind::{arms, columns, fits, kind, says_nothing};
+use crate::kind::{arms, fits, kind, says_nothing};
 use crate::number::Number;
 use crate::pair::pair;
 use crate::schema::{drawn, start};
@@ -41,7 +41,7 @@ pub(crate) fn control<'a>(
         return (Control::Name, schema);
     }
     match &arms(schema)[..] {
-        [] => (plain(defs, schema, held), schema),
+        [] => (plain(defs, schema), schema),
         arms => {
             // every place that takes anything offers the same kinds, and a long list has many
             let kinds = match says_nothing(schema) {
@@ -65,7 +65,6 @@ pub(crate) fn control<'a>(
 fn plain(
     defs: &Value,
     schema: &Value,
-    held: &Value,
 ) -> Control {
     match choices(defs, schema) {
         offered if offered.is_empty() => {}
@@ -74,19 +73,15 @@ fn plain(
     }
     let items = &schema["items"];
     let ticks = choices(defs, drawn(defs, items));
-    let columns = columns(held).filter(|_| says_nothing(items));
-    match (json_type(schema), columns) {
-        ("boolean", _) => Control::Flag,
-        ("integer" | "number", _) => Control::Number(Number::of(schema)),
-        ("string", _) => Control::Text(Format::of(schema)),
-        ("array", _) if schema["prefixItems"].is_array() => {
-            pair(defs, schema).unwrap_or(Control::Tuple)
-        }
-        ("array", _) if !ticks.is_empty() && !is_tagged(&ticks) => Control::Ticks(ticks),
-        ("array", Some(columns)) => Control::Grid(columns),
-        ("array", None) => Control::List(start(defs, items)),
-        ("object", _) if schema["properties"].is_object() => Control::Object,
-        ("object", _) => Control::Map(start(defs, &schema["additionalProperties"])),
+    match json_type(schema) {
+        "boolean" => Control::Flag,
+        "integer" | "number" => Control::Number(Number::of(schema)),
+        "string" => Control::Text(Format::of(schema)),
+        "array" if schema["prefixItems"].is_array() => pair(defs, schema).unwrap_or(Control::Tuple),
+        "array" if !ticks.is_empty() && !is_tagged(&ticks) => Control::Ticks(ticks),
+        "array" => Control::List(start(defs, items)),
+        "object" if schema["properties"].is_object() => Control::Object,
+        "object" => Control::Map(start(defs, &schema["additionalProperties"])),
         _ => Control::Json,
     }
 }

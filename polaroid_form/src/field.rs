@@ -86,8 +86,6 @@ pub enum Control {
     Expression,
     /// A reference: a named expression or value, a hole, a call, a kernel's call.
     Name,
-    /// Rows of the same keys and plain cells, under any JSON: a grid of these columns.
-    Grid(Vec<String>),
     /// Any of several kinds: those offered, and the one held with the control of what it holds.
     Kind(Arc<[Choice]>, Option<(usize, Box<Control>)>),
     /// A schema the walk does not understand: the JSON as text.

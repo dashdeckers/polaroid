@@ -416,6 +416,10 @@ not is kept beside the file, outlined as a warning, until the field is left.
 - *A name that another entry has is not written:* it is outlined as a warning until it is
   another, or until the field is left.
   #example("gui/form.rs", "a_name_that_another_entry_has_is_not_written")
+- *The rows of a table stay a list of lines whatever is typed in them:* a line for each row, and
+  under it one for each cell after the field of its key. The plus of the rows adds a row, and
+  the plus of a row a cell.
+  #example("gui/form.rs", "the_rows_of_a_table_stay_a_list_of_lines_whatever_is_typed_in_them")
 - *A field that holds nothing has no cross.* One that shows a default which is not null has
   one, since null is another value there.
   #example("gui/form.rs", "a_field_that_holds_nothing_has_no_cross")
@@ -642,8 +646,8 @@ value is typed.
   #example("gui/kernel.rs", "several_of_a_few_values_are_a_pick_to_a_line_over_a_plus_that_adds_the_first_not_held")
 - *What takes any of several kinds is the pick of its kind before what it holds,* and a kind
   that is picked puts what it starts from (@form). Until it holds one, the pick reads `None`.
-  A pair of numbers, a grid and what the walk does not understand are typed as JSON, as on
-  a card (@gui-form).
+  A pair of numbers and what the walk does not understand are typed as JSON, as on a card
+  (@gui-form).
   #example("gui/kernel.rs", "what_takes_any_of_several_kinds_is_the_pick_of_its_kind_before_what_it_holds")
 - *The cross of a line takes its call out and leaves what it was called on.*
   #example("gui/chain.rs", "the_cross_of_a_line_takes_its_call_out_and_leaves_what_it_was_called_on")

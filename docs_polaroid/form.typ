@@ -6,7 +6,7 @@
 The crate `polaroid_form` is how the editor knows what to draw for a value: one walk over a
 JSON Schema and the value under it gives the lines of a form as plain data. It has no window and
 does no Polars work, so each of its rules is a test of values. The chapter has
-the walk, several kinds, grids and pairs, a block's own marks, where a fault is said,
+the walk, several kinds and pairs, a block's own marks, where a fault is said,
 the numbers, and where anything may stand.
 
 #snip("../polaroid_form/src/lib.rs", part("pub use"))
@@ -81,7 +81,7 @@ The walk follows the value, and not the schema. A schema that refers to itself, 
 - *A definition that holds itself starts as null inside itself,* so no start goes round.
   #example("form/fields.rs", "a_definition_that_holds_itself_starts_as_null_inside_itself")
 
-== Several kinds, grids and pairs
+== Several kinds and pairs
 
 - *A place that takes anything offers each kind, and is laid out as what it holds:* text, a
   whole number, a number, a flag, a list, a table. A named value has no schema, so its form is
@@ -98,9 +98,9 @@ The walk follows the value, and not the schema. A schema that refers to itself, 
   enough to say what kind of thing a hole takes; a form must not, since it would write a value
   of the wrong arm.
   #example("form/kinds.rs", "an_any_of_offers_each_arm_and_the_value_held_picks_the_arm_whose_fields_follow")
-- *Two or more rows of the same keys and plain cells are a grid,* where the schema says
-  nothing of an item. A grid has no field for a cell: the window draws the cells from the value.
-  #example("form/kinds.rs", "two_or_more_rows_of_the_same_keys_and_plain_cells_are_a_grid_with_no_field_for_a_cell")
+- *A list of objects is a list whatever its rows hold,* so its lines stay the same while a cell
+  or a key is typed.
+  #example("form/kinds.rs", "a_list_of_objects_is_a_list_whatever_its_rows_hold")
 - *A schema in several parts is drawn by its first.* A hole that stands in two places has both
   schemas as an `allOf`; the core judges the rest.
   #example("form/kinds.rs", "a_schema_in_several_parts_is_drawn_by_its_first")
