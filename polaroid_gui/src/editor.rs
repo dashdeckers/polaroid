@@ -43,8 +43,13 @@ use crate::{Canvas, Chosen, File, Keys, Lies, Shown, Told, Undo, glass, sidebar,
 pub struct Editor {
     /// The file as it stands now; replaced whole by every edit.
     document: Arc<Document>,
-    /// The count of edits a check reads; a question carries it, and its answer brings it back.
+    /// The number of the file that stands; a question carries it, and its answer brings it back.
+    /// Files that differ in `ui` alone have one number, and a step back or forward brings the
+    /// number with its file.
     revision: u64,
+    /// The newest number given: an edit of what the core reads makes a file never seen, which
+    /// takes the next.
+    newest: u64,
     file: File,
     keys: Keys,
     undo: Undo,

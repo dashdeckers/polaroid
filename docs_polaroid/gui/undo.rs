@@ -16,10 +16,10 @@ use crate::file::{at, titled};
 use crate::form::{args, laid_open};
 use crate::iced_tests::kit::{pressed, step_back};
 use crate::mode::take;
-use crate::run::file;
+use crate::run::{file, ran};
 use crate::sidebar::listed;
 use crate::tags::right;
-use crate::{Result, after, document, opened, simulator};
+use crate::{Result, SOUND, after, document, dragged, laid, opened, rows, simulator};
 
 const UNDO: Message = Message::Command(Command::Undo);
 const REDO: Message = Message::Command(Command::Redo);
@@ -85,16 +85,54 @@ fn undo_brings_back_the_file_before_the_newest_edit_and_redo_the_edit_again() ->
 }
 
 #[test]
-fn the_file_that_undo_brings_back_is_checked_anew() -> Result {
-    let (mut editor, mut worker) = opened(file())?;
-    let asks = take(&mut editor, 1);
+fn a_step_back_or_forward_brings_back_the_number_of_its_file() -> Result {
+    let (open, beside) = laid();
+    let x = beside["x"]
+        .as_f64()
+        .ok_or("the tile has a place")?;
+    let from = (x as f32 + 40.0, SOUND.1 + 40.0);
+    let few = json!({
+        "id": "few", "block": "limit", "inputs": ["sound/frame"], "args": { "n": 46 }, "ui": open,
+    });
+    let fields =
+        json!({ "keep": ["sound/frame", "few/frame"], "nodes": [rows("sound", beside), few] });
+    let (mut editor, mut worker) = ran(fields.clone())?;
+    let stands = |editor: &Editor| -> Vec<_> {
+        editor
+            .shown()
+            .cards
+            .values()
+            .map(|card| card.status)
+            .collect()
+    };
+    // how the two cards stand once the frame of each was collected
+    let gave = stands(&editor);
+
+    // a tile moved is of `ui` alone: the step back has the number of the file that stands
+    assert_eq!(
+        dragged(&mut editor, from, (from.0 + 30.0, from.1 + 40.0)),
+        []
+    );
+    assert_eq!(editor.update(UNDO), []);
+    assert_eq!(stands(&editor), gave);
+
+    // a value typed makes a file never seen, which takes the next number
+    let asks = after(&mut editor, |simulator| {
+        simulator.click("46")?;
+        simulator.typewrite("1");
+        Ok(())
+    })?;
+    assert!(matches!(asks.as_slice(), [Ask::Check { revision: 1, .. }]));
     crate::answered(&mut editor, &mut worker, asks);
+    assert_ne!(stands(&editor), gave);
+
+    // the file that ran comes back under its number; the one check held is of the file left
     let asks = editor.update(UNDO);
     assert_eq!(
         asks,
         [Ask::Check {
-            revision: 2,
-            document: document(file())?,
+            revision: 0,
+            document: document(fields)?,
             shown: editor
                 .document()
                 .nodes
@@ -103,6 +141,11 @@ fn the_file_that_undo_brings_back_is_checked_anew() -> Result {
                 .collect(),
         }]
     );
+    assert_eq!(stands(&editor), gave);
+    crate::answered(&mut editor, &mut worker, asks);
+    let asks = editor.update(REDO);
+    assert!(matches!(asks.as_slice(), [Ask::Check { revision: 1, .. }]));
+    assert_ne!(stands(&editor), gave);
     Ok(())
 }
 

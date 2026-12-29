@@ -174,16 +174,18 @@ impl Editor {
         Vec::new()
     }
 
-    /// Goes a step back in the edits, or forward again: the file it brings is checked anew, and
-    /// no field holds what was typed before.
+    /// Goes a step back in the edits, or forward again: the file it brings has the number it had,
+    /// and no field holds what was typed before.
     fn go(
         &mut self,
         is_back: bool,
     ) {
-        let is_gone = self
-            .undo
-            .go(is_back, &mut self.document, &mut self.keys);
-        self.revision += u64::from(is_gone);
+        let is_gone = self.undo.go(
+            is_back,
+            &mut self.document,
+            &mut self.keys,
+            &mut self.revision,
+        );
         if is_gone {
             self.typing = None;
             self.sidebar

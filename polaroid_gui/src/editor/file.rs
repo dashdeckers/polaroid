@@ -168,10 +168,13 @@ impl Editor {
                 self.said = None;
                 let before = mem::replace(&mut self.document, Arc::new(applied.document));
                 self.undo
-                    .step(before, &self.keys, place);
+                    .step(before, &self.keys, self.revision, place);
                 self.keys
                     .follow(&applied.came);
-                self.revision += u64::from(applied.changed == Changed::File);
+                if applied.changed == Changed::File {
+                    self.newest += 1;
+                    self.revision = self.newest;
+                }
             }
         }
     }

@@ -783,7 +783,8 @@ both how it stands and what its table shows.
   #example("gui/run.rs", "when_a_collect_comes_the_first_rows_of_each_frame_it_gave_are_asked")
 - *A card whose frame ran is ringed green and one that failed red, in the full colours,* where
   a check alone rings in the pale ones. A collect of an older file says nothing of the file
-  shown, so an edit takes the full colours back to the pale ones of its check.
+  shown, so an edit takes the full colours back to the pale ones of its check. A step back to
+  the file of that collect brings them again (@gui-undo).
   #example("gui/run.rs", "a_card_whose_frame_ran_is_ringed_green_and_one_that_failed_red_in_the_full_colours")
 - *Why the writers of a Run did not write is said at the foot of the window.*
   #example("gui/run.rs", "why_the_writers_of_a_run_did_not_write_is_said_at_the_foot_of_the_window")
@@ -984,18 +985,22 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
 #snip("../polaroid_gui/src/undo.rs", item("Undo"), item("step"), item("end"), item("go"))
 
 Every edit replaces the file whole (@edit), so the file before it is kept by keeping its
-pointer, with the keys its nodes had. Undo swaps the file that stands with the newest of
-those, and redo swaps back. All that changes a file is an edit, so every change is undone:
-a value of a form, a wire, a card moved, laid open or removed. A Run, a Save and a Clear
-are no edits and are not undone.
+pointer, with the keys its nodes had and its number. Undo swaps the file that stands with the
+newest of those, and redo swaps back. All that changes a file is an edit, so every change is
+undone: a value of a form, a wire, a card moved, laid open or removed. A Run, a Save and a
+Clear are no edits and are not undone.
 
 - *Undo brings back the file before the newest edit, and redo the edit again.*
   #snip("../polaroid_gui/src/editor/file.rs", item("make"))
   #snip("../polaroid_gui/src/editor/command.rs", item("go"))
   #example("gui/undo.rs", "undo_brings_back_the_file_before_the_newest_edit_and_redo_the_edit_again")
-- *The file that undo brings back is checked anew,* as one never seen: what was told of it
-  before is not kept.
-  #example("gui/undo.rs", "the_file_that_undo_brings_back_is_checked_anew")
+- *A step back or forward brings back the number of its file,* and what was told under that
+  number is of the file again. A number is given once, to a file never seen, and the newest
+  check and the newest collect are each of the number they were asked under. So a step back to
+  the file of the newest collect shows what it gave, a step across edits of `ui` alone asks
+  nothing, and a step to a file of another number asks for its check, since one check is held.
+  A value typed back by hand makes a file never seen, as the star of the title has it.
+  #example("gui/undo.rs", "a_step_back_or_forward_brings_back_the_number_of_its_file")
 - *Edits that put at one place, one after the other, are one step,* so a number that is
   dragged or a text that is typed is undone whole. An edit says the place it puts at (@edit).
   It is the place a person put at, also where a default is put whole before it (@gui-form).

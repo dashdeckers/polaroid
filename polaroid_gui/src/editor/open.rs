@@ -27,6 +27,7 @@ impl Editor {
             undo: Undo::default(),
             document,
             revision: 0,
+            newest: 0,
             told: Told::default(),
             checking: None,
             is_collecting: false,
