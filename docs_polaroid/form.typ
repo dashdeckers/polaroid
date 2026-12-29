@@ -143,6 +143,11 @@ whose facts are not known yet changes nothing.
   `"keys": {"columns": "frame"}`: what `rename` wants. A key the input no longer has stays, so
   that it can be seen and taken out.
   #example("form/hints.rs", "a_map_keyed_by_columns_has_a_line_for_each_column_and_for_each_key_it_holds_besides")
+- *A part its block refuses has a line only where the file holds a value there,* with
+  `"refused": ["slice"]` on the object it is a part of: Polars' options have parts that a block
+  takes no value for. A value a file holds there is shown, so that it can be seen and taken out.
+  #example("form/hints.rs", "a_part_its_block_refuses_has_a_line_only_where_the_file_holds_a_value_there")
+  #example("form/fields.rs", "the_forms_of_the_built_in_blocks_have_no_line_for_an_option_those_blocks_refuse")
 - *A field says where it stands,* with `pinned`, `group`, `beside`, `span` and `note`, which the
   walk hands on as `Look`. *A mark the walk does not know is passed over,* so a block written
   for a newer editor opens in this one. Marks that do not read as marks are none.

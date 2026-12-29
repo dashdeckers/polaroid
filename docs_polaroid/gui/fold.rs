@@ -157,7 +157,7 @@ fn an_object_of_many_fields_shows_those_that_are_set_and_the_rest_once_it_is_ask
     // an object in which nothing is set offers its fields and has nothing to fold
     let options = Fold {
         is_folded: None,
-        rest: Some((10, false)),
+        rest: Some((9, false)),
     };
     assert_eq!(listed(&editor, &field("/options"))?.fold, options);
     after(&mut editor, |window| {

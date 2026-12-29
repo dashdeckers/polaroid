@@ -230,14 +230,33 @@ fn an_object_left_out_shows_its_parts_with_their_defaults_and_what_a_default_hol
         (Control::Flag, Stands::Default(json!(false)))
     );
     // a part that may be null and is left out is one line, whatever it would hold
-    let join = self::form("join", json!({}));
-    assert_eq!(at(&join, "/options/slice").control, Control::Tuple);
+    let number = json!({ "type": "number" });
+    let range = json!({ "type": ["array", "null"], "prefixItems": [number, number] });
+    let schema = json!({ "type": "object", "properties": { "range": range } });
+    let ranged = plain(schema, json!({}));
+    assert_eq!(at(&ranged, "/range").control, Control::Tuple);
     assert_eq!(
-        at(&join, "/options/slice/0")
+        at(&ranged, "/range/0")
             .at
             .as_str(),
         "/none"
     );
+}
+
+#[test]
+fn the_forms_of_the_built_in_blocks_have_no_line_for_an_option_those_blocks_refuse() {
+    let refused = [
+        ("join", "/options/slice"),
+        ("sort", "/options/limit"),
+        ("top_k", "/options/limit"),
+        ("bottom_k", "/options/limit"),
+        ("scan_csv", "/options/try_parse_dates"),
+    ];
+    for (block, option) in refused {
+        let form = form(block, json!({ "options": {} }));
+        assert!(places(&form).contains(&"/options"), "{block}");
+        assert!(!places(&form).contains(&option), "{block}");
+    }
 }
 
 #[test]

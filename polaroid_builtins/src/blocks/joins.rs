@@ -17,6 +17,7 @@ pub struct Join {
     pub right_on: Vec<Expr>,
     /// Polars' options of a join: `how`, `suffix`, `validation`, `coalesce`, `build_side` and more.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "refused": ["slice"] }))]
     pub options: Filled<JoinArgs>,
 }
 

@@ -31,6 +31,8 @@ pub(crate) struct Hint {
     /// The field that picks the column whose least and most bound this one.
     pub(crate) extent: Option<Pointer>,
     pub(crate) keys: Option<Keys>,
+    /// The parts of it that its block takes no value for.
+    pub(crate) refused: Vec<String>,
     #[serde(flatten)]
     pub(crate) look: Look,
 }

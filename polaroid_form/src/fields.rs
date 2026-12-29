@@ -137,6 +137,18 @@ impl Walk<'_> {
                     whole => whole.clone(),
                 },
             };
+            // a part that is refused is drawn only to be taken out
+            let is_held = inner.is_in_file
+                && inner
+                    .value
+                    .is_some_and(|value| !value.is_null());
+            if hint
+                .refused
+                .contains(&key)
+                && !is_held
+            {
+                continue;
+            }
             self.field(&inner, &at.join(&key), &key);
         }
     }

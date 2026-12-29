@@ -14,6 +14,7 @@ pub struct Sort {
     pub by: Vec<Expr>,
     /// Polars' options: `descending` and `nulls_last`, one for each key or one for all.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "refused": ["limit"] }))]
     pub options: Filled<SortMultipleOptions>,
 }
 
@@ -26,6 +27,7 @@ pub struct TopK {
     pub by: Vec<Expr>,
     /// Polars' sort options: `descending` turns a key around; `nulls_last` is always on.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "refused": ["limit"] }))]
     pub options: Filled<SortMultipleOptions>,
 }
 
@@ -38,6 +40,7 @@ pub struct BottomK {
     pub by: Vec<Expr>,
     /// Polars' sort options: `descending` turns a key around; `nulls_last` is always on.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "refused": ["limit"] }))]
     pub options: Filled<SortMultipleOptions>,
 }
 

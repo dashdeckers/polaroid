@@ -29,6 +29,7 @@ pub struct ScanCsv {
     pub path: ScanPath,
     /// Polars' options: the separator, quote, end of line and comment, nulls, the encoding.
     #[serde(default)]
+    #[schemars(extend("x-form" = { "refused": ["try_parse_dates"] }))]
     pub options: Filled<CsvParseOptions>,
     /// Reads `path` as a glob if it has a `*`, a `?` or a `[`; off, it reads it as plain text.
     #[serde(default = "yes")]

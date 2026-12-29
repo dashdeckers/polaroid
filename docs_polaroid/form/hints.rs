@@ -232,3 +232,22 @@ fn a_field_says_where_it_stands_and_a_mark_the_walk_does_not_know_is_passed_over
     // marks that do not read as marks are none
     assert_eq!(look(json!({ "pinned": "yes", "span": 4 })), Look::default());
 }
+
+#[test]
+fn a_part_its_block_refuses_has_a_line_only_where_the_file_holds_a_value_there() {
+    let schema = json!({ "type": "object", "properties": { "options": {
+        "type": "object",
+        "properties": { "dates": { "type": "boolean" }, "how": { "type": "string" } },
+        "default": { "dates": false },
+        "x-form": { "refused": ["dates"] },
+    } } });
+    let has_line = |value: Value| {
+        fields(&json!({}), &schema, &value, &Facts::default())
+            .iter()
+            .any(|field| field.at.as_str() == "/options/dates")
+    };
+    assert!(!has_line(json!({})));
+    assert!(!has_line(json!({ "options": {} })));
+    assert!(!has_line(json!({ "options": { "dates": null } })));
+    assert!(has_line(json!({ "options": { "dates": true } })));
+}
