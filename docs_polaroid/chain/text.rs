@@ -198,7 +198,35 @@ fn a_literal_is_typed_as_its_bare_value_and_what_is_typed_is_the_literal_polars_
     assert_eq!(literal_of(r#""3""#), json!({ "Scalar": { "String": "3" } }));
     assert!(is_bare("hi") && !is_bare("3") && !is_bare("True") && !is_bare(r#""hi""#));
     assert_eq!(typed(&json_of(col("a"))?), None);
+    // nothing is `None`, so a text of no letters is typed in quotes
+    assert_eq!(typed_as(lit(NULL))?.as_deref(), Some(""));
+    assert_eq!(typed_as(lit(""))?.as_deref(), Some(r#""""#));
+    for nothing in ["", "None"] {
+        assert_eq!(
+            json!({ "Literal": literal_of(nothing) }),
+            json_of(lit(NULL))?
+        );
+    }
     Ok(())
+}
+
+#[test]
+fn a_number_is_read_as_python_writes_it() {
+    let float = |number: f64| json!({ "Dyn": { "Float": number } });
+    for (typed, literal) in [
+        (".5", float(0.5)),
+        ("-.5", float(-0.5)),
+        ("2.", float(2.0)),
+        ("1_0.5", float(10.5)),
+        ("1_000", json!({ "Dyn": { "Int": 1000 } })),
+    ] {
+        assert_eq!(literal_of(typed), literal, "{typed}");
+    }
+    for text in [
+        ".", "-", "1_", "_1", "1__0", "007", "+5", "+.5", "inf", "1.2.3",
+    ] {
+        assert!(is_bare(text), "{text}");
+    }
 }
 
 #[test]

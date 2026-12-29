@@ -75,7 +75,7 @@ pub fn literal<'a>(
     };
     row![
         code(quote),
-        typed(typed_in, place, looks, literal_of),
+        typed("None", typed_in, &place, looks, literal_of),
         code(quote)
     ]
     .align_y(Center)

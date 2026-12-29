@@ -15,21 +15,22 @@ use super::{Looks, said, slot, token, typed_as};
 use crate::card::Message;
 use crate::card::chain::code;
 
-/// Returns a field of code that shows `written` and puts what `read` makes of what is typed in
-/// it at `place`, as `typed_as` has it.
+/// Returns a field of code that shows `written`, or `placeholder` while it is empty, and puts what
+/// `read` makes of what is typed in it at `place`, as `typed_as` has it.
 pub fn typed<'a>(
+    placeholder: &'a str,
     written: &str,
-    place: Place,
+    place: &Place,
     looks: Looks<'a>,
     read: fn(&str) -> Value,
 ) -> Element<'a, Message> {
-    let code = |shown: &str, tone| fitted("value", shown, tone);
+    let code = |shown: &str, tone| fitted(placeholder, shown, tone);
     let read = move |text: &str| Some(read(text));
     typed_as(
         code,
         written,
         Tone::Given,
-        place,
+        place.clone(),
         looks,
         read,
         &Number::default(),
@@ -136,7 +137,7 @@ pub fn filler<'a>(
         Some(hole) if hole.kind == Kind::Hole => code(hole.to_string()).boxed(),
         Some(name) => named(name, place, Kind::Hole, looks),
         None => row![
-            typed(&any::written(given), place.clone(), looks, any::read),
+            typed("value", &any::written(given), place, looks, any::read),
             tag(given, place, looks)
         ]
         .spacing(spacing::XXS)

@@ -48,7 +48,7 @@ pub fn tag(tag: &str) -> (&str, &'static str, &'static str) {
 }
 
 /// Returns a plain literal as a person types it: a text in quotes only where it would read as
-/// something else without them.
+/// something else without them, and nothing for `None`.
 pub fn typed(node: &Value) -> Option<String> {
     let value = &node["Literal"];
     let text = value["Dyn"]["Str"]
@@ -57,6 +57,7 @@ pub fn typed(node: &Value) -> Option<String> {
     match text {
         Some(text) if is_bare(text) => Some(text.to_owned()),
         Some(text) => Some(format!("\"{text}\"")),
+        None if value["Scalar"]["Null"].is_string() => Some(String::new()),
         None => literal(node),
     }
 }
@@ -67,7 +68,8 @@ pub fn is_bare(typed: &str) -> bool {
     literal_of(typed)["Scalar"]["String"] == *typed
 }
 
-/// Returns the literal that `typed` stands for: a number, `True`, `False`, `None`, else a text.
+/// Returns the literal that `typed` stands for: a number as Python writes it, `True`, `False`,
+/// `None` or nothing at all, else a text.
 pub fn literal_of(typed: &str) -> Value {
     // quotes of either kind stand about a text, as Python has them
     let quoted = ['"', '\'']
@@ -77,12 +79,25 @@ pub fn literal_of(typed: &str) -> Value {
                 .strip_prefix(quote)?
                 .strip_suffix(quote)
         });
-    match (typed.parse::<Number>(), typed) {
-        (Ok(number), _) if number.is_f64() => json!({ "Dyn": { "Float": number } }),
-        (Ok(number), _) => json!({ "Dyn": { "Int": number } }),
-        (Err(_), "True") => json!({ "Scalar": { "Boolean": true } }),
-        (Err(_), "False") => json!({ "Scalar": { "Boolean": false } }),
-        (Err(_), "None") => json!({ "Scalar": { "Null": "Null" } }),
-        (Err(_), _) => json!({ "Scalar": { "String": quoted.unwrap_or(typed) } }),
+    let digit = |at: char| at.is_ascii_digit();
+    let is_parted = typed
+        .match_indices('_')
+        .all(|(at, _)| typed[..at].ends_with(digit) && typed[at + 1..].starts_with(digit));
+    let digits = typed.replace('_', "");
+    // Python has the point at either end of a number too, and JSON has it between digits alone
+    let number = match digits.contains('.') && !digits.starts_with('+') {
+        true => digits
+            .parse()
+            .ok()
+            .and_then(Number::from_f64),
+        false => digits.parse().ok(),
+    };
+    match (number.filter(|_| is_parted), typed) {
+        (Some(number), _) if number.is_f64() => json!({ "Dyn": { "Float": number } }),
+        (Some(number), _) => json!({ "Dyn": { "Int": number } }),
+        (None, "True") => json!({ "Scalar": { "Boolean": true } }),
+        (None, "False") => json!({ "Scalar": { "Boolean": false } }),
+        (None, "" | "None") => json!({ "Scalar": { "Null": "Null" } }),
+        (None, _) => json!({ "Scalar": { "String": quoted.unwrap_or(typed) } }),
     }
 }

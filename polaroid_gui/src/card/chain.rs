@@ -84,7 +84,8 @@ fn link<'a>(
                     let literal = json!({ "Literal": literal_of(typed) });
                     let written = polaroid_chain::text(looks.chain.methods, &literal);
                     let put = Edit::Put(start.clone(), Some(literal));
-                    (!is_bare(typed)).then_some((written, card::Message::Edit(put)))
+                    (!typed.is_empty() && !is_bare(typed))
+                        .then_some((written, card::Message::Edit(put)))
                 }
             }),
             picks::names(start.clone(), looks)

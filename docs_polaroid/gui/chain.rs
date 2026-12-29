@@ -13,6 +13,7 @@ use polars::prelude::{
     EWMOptions,
     Expr,
     Field,
+    NULL,
     RankOptions,
     RoundMode,
     TimeUnit,
@@ -322,6 +323,18 @@ fn what_is_typed_into_a_literal_is_put_as_the_literal_it_reads_as() -> Result {
         ]
         .contains(&typed.as_str())
     );
+    Ok(())
+}
+
+#[test]
+fn a_literal_of_nothing_reads_none_until_it_is_typed() -> Result {
+    let mut editor = chained(col("n").eq(lit(NULL)))?;
+    after(&mut editor, |simulator| {
+        simulator.click("None")?;
+        simulator.typewrite("5");
+        Ok(())
+    })?;
+    assert_eq!(big(&editor)?, r#"pl.col("n").eq(5)"#);
     Ok(())
 }
 

@@ -506,6 +506,9 @@ value is typed.
 - *What is typed into a literal is put as the literal it reads as,* with each keystroke, and
   the field shows what was typed until it is left.
   #example("gui/chain.rs", "what_is_typed_into_a_literal_is_put_as_the_literal_it_reads_as")
+- *A literal of nothing reads `None` until it is typed,* as an option that is left out does: the
+  word is the placeholder of an empty field.
+  #example("gui/chain.rs", "a_literal_of_nothing_reads_none_until_it_is_typed")
 - *A literal that is a text stands in quotes, which are no part of its field:* `pl.lit("ab")`,
   as its line writes it. The field holds the text alone, so what is typed at its end is the
   end of the text, and the quotes stand while what it shows reads as a text: a number has

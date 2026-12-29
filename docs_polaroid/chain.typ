@@ -57,10 +57,14 @@ reads it back.
   #snip("../polaroid_chain/src/text.rs", item("arguments", body: false))
   #example("chain/text.rs", "the_arguments_of_a_call_are_written_alone_for_its_line")
 - *A literal is typed as its bare value, and what is typed is the literal Polars writes:* a
-  number, `True`, `False` and `None` are themselves, and all else is a text, which is in
-  quotes only where it would read as one of those without them.
+  number, `True`, `False` and `None` are themselves, nothing typed is `None`, as the word is,
+  and all else is a text, which is in quotes only where it would read as one of those without
+  them.
   #snip("../polaroid_chain/src/text/literal.rs", item("typed", body: false), item("is_bare"), item("literal_of", body: false))
   #example("chain/text.rs", "a_literal_is_typed_as_its_bare_value_and_what_is_typed_is_the_literal_polars_writes")
+- *A number is read as Python writes it:* `.5`, `2.` and `1_000` are numbers, and `007` is a
+  text.
+  #example("chain/text.rs", "a_number_is_read_as_python_writes_it")
 - *Quotes of either kind stand about a text, as Python has them.*
   #example("chain/text.rs", "quotes_of_either_kind_stand_about_a_text_as_python_has_them")
 - *The tag of a variant is written as Python has it:* `pl` and a dot before a data type that
