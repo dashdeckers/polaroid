@@ -19,11 +19,6 @@ polaroid_core.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 
-# a form is told the columns of an input as Polars' schema
-[dependencies.polars]
-version = "=0.55.2"
-default-features = false
-
 # the tests draw the form of every built-in block
 [dev-dependencies]
 polaroid_builtins = { path = "../polaroid_builtins" }

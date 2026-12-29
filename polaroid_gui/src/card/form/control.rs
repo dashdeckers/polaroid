@@ -100,7 +100,7 @@ pub fn control<'a>(
             .font(font::MONO)
             .size(size::TEXT)
             .boxed(),
-        Control::Object | Control::Tuple | Control::Keyed(_) => space().boxed(),
+        Control::Object | Control::Tuple => space().boxed(),
         Control::Flag => checkbox(shown == &json!(true))
             .on_toggle(move |is_set| Message::Edit(put(json!(is_set))))
             .boxed(),

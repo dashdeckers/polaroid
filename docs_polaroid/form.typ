@@ -6,7 +6,7 @@
 The crate `polaroid_form` is how the editor knows what to draw for a value: one walk over a
 JSON Schema and the value under it gives the lines of a form as plain data. It has no window and
 does no Polars work, so each of its rules is a test of values. The chapter has
-the walk, several kinds, grids and pairs, a block's own marks and the data, where a fault is said,
+the walk, several kinds, grids and pairs, a block's own marks, where a fault is said,
 the numbers, and where anything may stand.
 
 #snip("../polaroid_form/src/lib.rs", part("pub use"))
@@ -109,40 +109,13 @@ The walk follows the value, and not the schema. A schema that refers to itself, 
 - *Two parts that allow the same few numbers are a pair that stops only at those.*
   #example("form/pair.rs", "two_parts_that_allow_the_same_few_numbers_are_a_pair_that_stops_only_at_those")
 
-== A block's own marks, and the data
-
-#snip("../polaroid_form/src/hint.rs", item("Facts"))
+== A block's own marks
 
 A block shapes its form in its schema and nowhere else: by the standard keywords the walk reads
 above, and by one keyword of polaroid's own, `x-form`, written beside the field it is about. A
 kernel's options and a group's holes are schemas too, so they are shaped the same way. No block
 brings a control, and nothing here knows a block.
 
-Some marks ask about the data: which columns an input has, what a column holds. The walk is told
-that as `Facts`, and decides nothing by itself: the columns come from a check, the values and
-the least and most of a column from a small query of the worker beside a collect (@work). A mark
-whose facts are not known yet changes nothing.
-
-- *Until the data is known, every mark leaves the control its schema gives:* a column is typed,
-  a pick of values is a list, bounds from the data are none. A mark that points at a field that
-  picks no column is passed over, as inside a group's hole, where that other field is not.
-  #example("form/hints.rs", "until_the_data_is_known_every_mark_leaves_the_control_its_schema_gives")
-- *A column is picked among those of its input,* with `"column": {"of": "left"}`. Each is
-  offered with its type as its help. With a `kind` (`number`, `text`, `time`, `flag`, `list`) a
-  column of another kind is greyed, and with `apart` so is a column that another field of the
-  same mark holds, among the fields at the top of the form. A list of columns is ticks.
-  #example("form/hints.rs", "a_column_is_picked_among_those_of_its_input_greyed_where_of_another_kind_or_held_apart")
-- *The values of the column another field holds are a choice, or ticks on a list, once it holds
-  one,* with `"values": "/column"`: a pick that hangs on an earlier pick. Until that field holds
-  a column, the control is `Waits` with the pointer of that field.
-  #example("form/hints.rs", "the_values_of_the_column_another_field_holds_are_a_choice_or_ticks_once_it_holds_one")
-- *The least and most of a column bound a number, and make a tuple of two a pair,* with
-  `"extent": "/column"`: a slider over the data's own range, on whole steps for a whole column.
-  #example("form/hints.rs", "the_least_and_most_of_a_column_bound_a_number_and_make_a_tuple_of_two_a_pair")
-- *A map keyed by columns has a line for each column, and for each key it holds besides,* with
-  `"keys": {"columns": "frame"}`: what `rename` wants. A key the input no longer has stays, so
-  that it can be seen and taken out.
-  #example("form/hints.rs", "a_map_keyed_by_columns_has_a_line_for_each_column_and_for_each_key_it_holds_besides")
 - *A part its block refuses has a line only where the file holds a value there,* with
   `"refused": ["slice"]` on the object it is a part of: Polars' options have parts that a block
   takes no value for. A value a file holds there is shown, so that it can be seen and taken out.

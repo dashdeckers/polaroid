@@ -89,7 +89,6 @@ fn offered<'a>(
             .as_str()
             .map_or(label, str::to_owned),
         help: help.clone(),
-        is_greyed: false,
     };
     if let Some(value) = case.get("const") {
         return Some(vec![choice(

@@ -82,10 +82,6 @@ pub enum Control {
     Pair(Number, Vec<Json>),
     /// A map, with the value a new key gets.
     Map(Value),
-    /// A map with a line for each of these keys, held or not, and no `+`.
-    Keyed(Vec<String>),
-    /// Nothing to offer until the field at this pointer holds a column.
-    Waits(Pointer),
     /// Polars' expression, drawn as a chain.
     Expression,
     /// A reference: a named expression or value, a hole, a call, a kernel's call.
@@ -132,6 +128,4 @@ pub struct Choice {
     pub value: Value,
     pub label: String,
     pub help: Option<String>,
-    /// Whether it is offered greyed: a column of another kind, or one another field holds.
-    pub is_greyed: bool,
 }

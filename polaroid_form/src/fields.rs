@@ -4,20 +4,15 @@ use polaroid_core::Pointer;
 use polaroid_core::schema::{is_expr, step, takes_null};
 use serde_json::Value;
 
-mod hinted;
-
 use crate::control::control;
 use crate::field::{Control, Field, Stands};
-use crate::hint::{Facts, Hint};
+use crate::hint::Hint;
 use crate::kind::says_nothing;
 use crate::schema::{blank, drawn, keyword};
 
-/// The form walked, what it is told about data, and the fields found so far.
+/// The form walked, and the fields found so far.
 struct Walk<'a> {
     defs: &'a Value,
-    schema: &'a Value,
-    value: &'a Value,
-    facts: &'a Facts,
     found: Vec<Field>,
 }
 
@@ -37,13 +32,9 @@ pub fn fields(
     defs: &Value,
     schema: &Value,
     value: &Value,
-    facts: &Facts,
 ) -> Vec<Field> {
     let mut walk = Walk {
         defs,
-        schema,
-        value,
-        facts,
         found: Vec::new(),
     };
     let root = At {
@@ -73,7 +64,6 @@ impl Walk<'_> {
             .unwrap_or(&Value::Null);
         let (control, schema) = control(defs, place.schema, held);
         let hint = Hint::of(defs, place.schema);
-        let control = self.hinted(control, schema, &hint, at);
         let may_be_null = takes_null(defs, place.schema);
         let is_given = place.is_in_file
             && place
@@ -190,17 +180,6 @@ fn keys(
                     .cloned()
             })
             .collect(),
-        (Control::Keyed(columns), _) => {
-            let held = held
-                .as_object()
-                .into_iter()
-                .flat_map(|entries| entries.keys());
-            columns
-                .iter()
-                .chain(held.filter(|key| !columns.contains(key)))
-                .cloned()
-                .collect()
-        }
         (Control::Variant(_), Value::Object(tagged)) => tagged
             .keys()
             .take(1)

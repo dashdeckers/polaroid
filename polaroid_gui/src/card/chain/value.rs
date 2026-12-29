@@ -431,7 +431,7 @@ fn shape<'a>(
                 .map(|&item| named(format!("{}=", item.key()), item, root, looks, is_laid));
             (open, fields.collect(), close.into(), is_block)
         }
-        (None, Control::Map(_) | Control::Keyed(_), entries) => {
+        (None, Control::Map(_), entries) => {
             // a key is in quotes before a colon, as Python writes a dict
             let is_block = is_laid && !entries.is_empty();
             let entries = entries

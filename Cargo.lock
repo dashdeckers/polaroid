@@ -4193,7 +4193,6 @@ version = "0.3.0"
 dependencies = [
  "polaroid_builtins",
  "polaroid_core",
- "polars",
  "serde",
  "serde_json",
 ]

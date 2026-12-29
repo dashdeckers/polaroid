@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use polaroid_builtins::{Doc, Methods};
 use polaroid_core::schema::expr_defs;
 use polaroid_core::{Node, Pointer, names};
-use polaroid_form::{Control, Facts, Field, fields, nearest};
+use polaroid_form::{Control, Field, fields, nearest};
 use serde_json::{Value, json};
 
 use super::{Chain, Listed};
@@ -173,7 +173,7 @@ impl Form {
         schema: &Value,
         value: &Value,
     ) -> Form {
-        let fields = fields(defs, schema, value, &Facts::default());
+        let fields = fields(defs, schema, value);
         // an expression is a chain where empty, a call or a name; a name elsewhere only as a call
         let chains = fields
             .iter()

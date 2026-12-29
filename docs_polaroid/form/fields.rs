@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use polaroid_builtins::blocks;
 use polaroid_core::Registry;
-use polaroid_form::{Choice, Control, Facts, Field, Format, Look, Stands, fields, picked};
+use polaroid_form::{Choice, Control, Field, Format, Look, Stands, fields, picked};
 use serde_json::{Value, json};
 
 /// The registry of the built-in blocks, made once.
@@ -19,7 +19,7 @@ fn form(
         .schema(name)
         .cloned()
         .unwrap_or_default();
-    fields(BUILT_IN.defs(), &schema, &args, &Facts::default())
+    fields(BUILT_IN.defs(), &schema, &args)
 }
 
 /// Returns the form of `value` under a schema that brings no defs.
@@ -27,7 +27,7 @@ fn plain(
     schema: Value,
     value: Value,
 ) -> Vec<Field> {
-    fields(&json!({}), &schema, &value, &Facts::default())
+    fields(&json!({}), &schema, &value)
 }
 
 /// Returns the field at `at`, or a field of nothing where the form has none there.
@@ -423,11 +423,6 @@ fn a_definition_that_holds_itself_starts_as_null_inside_itself() {
         "required": ["on"],
     });
     let list = json!({ "type": "array", "items": { "$ref": "#/$defs/Twig" } });
-    let form = fields(
-        &json!({ "Twig": twig }),
-        &list,
-        &json!([]),
-        &Facts::default(),
-    );
+    let form = fields(&json!({ "Twig": twig }), &list, &json!([]));
     assert_eq!(form[0].control, Control::List(json!({ "on": null })));
 }
