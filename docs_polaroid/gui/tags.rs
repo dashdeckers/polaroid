@@ -384,7 +384,7 @@ fn the_tags_of_the_file_are_listed_and_one_named_anew_is_called_so_everywhere() 
 }
 
 /// Types `new` over the name of the tag `old` in the list of tags of `editor`, and presses Enter.
-fn rename(
+pub(crate) fn rename(
     editor: &mut Editor,
     old: &str,
     new: &str,

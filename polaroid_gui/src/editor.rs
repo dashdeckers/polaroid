@@ -199,9 +199,9 @@ impl Editor {
             Message::Card(key, card::Message::Tag) => self.open = Some(Open::Card(key)),
             Message::Tags(message) | Message::Sidebar(sidebar::Message::Tags(message)) => {
                 let carrier = self.carrier();
-                let edit = self
-                    .tags
-                    .update(message, &self.document, carrier.as_ref());
+                let edit =
+                    self.tags
+                        .update(message, &self.document, carrier.as_ref(), &mut self.glass);
                 if let Some(edit) = edit {
                     self.edit(&edit);
                 }
@@ -281,7 +281,7 @@ impl Editor {
         // after the match, as a tag that is renamed takes the name typed there
         if is_left {
             self.tags
-                .update(tags::Message::Left, &self.document, None);
+                .update(tags::Message::Left, &self.document, None, &mut self.glass);
         }
         self.show();
         asks.extend(self.ask());

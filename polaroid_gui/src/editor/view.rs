@@ -37,7 +37,7 @@ impl Editor {
         let foot = text(foot.unwrap_or_default())
             .size(size::NOTE)
             .style(theme::text::error);
-        let glass = glass::view(&self.glass, &self.document, self.help).map(Message::Glass);
+        let glass = glass::view(&self.glass, self.help).map(Message::Glass);
         let mend = self
             .shown
             .mend

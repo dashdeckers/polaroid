@@ -4,14 +4,16 @@ use iced::Color;
 use polaroid_edit::List;
 use polaroid_gui::glass::{self, Mark, Role};
 use polaroid_gui::tags::PALETTE;
-use polaroid_gui::{Editor, Keys, Message};
+use polaroid_gui::{Command, Editor, Keys, Message};
 use polaroid_iced::theme::{Scheme, control, light, spacing};
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{WINDOW, is_alike, shot, simulator};
-use crate::mode::says;
+use crate::iced_tests::kit::{WINDOW, drag, is_alike, shot, simulator};
+use crate::mode::{click, says};
+use crate::select::shift;
 use crate::sidebar::named;
-use crate::{Result, document, opened, press};
+use crate::tags::rename;
+use crate::{Result, SOUND, after, document, opened, press};
 
 /// Returns `named()` with a tag on its value, which its limit uses, and one on its table.
 fn marked() -> Value {
@@ -123,6 +125,43 @@ fn a_mark_ticked_again_rings_nothing_any_more() -> Result {
     let kept = || [Mark::Role(Role::Kept)];
     assert_ne!(ringed(&mut editor, kept()), [vec![], vec![]]);
     assert_eq!(ringed(&mut editor, kept()), [vec![], vec![]]);
+    Ok(())
+}
+
+#[test]
+fn a_tag_named_anew_keeps_its_tick() -> Result {
+    let (mut editor, _) = opened(marked())?;
+    ringed(&mut editor, [Mark::Tag("hot".to_owned())]);
+    editor.update(Message::Command(Command::Names));
+    click(&mut editor, "tags")?;
+    rename(&mut editor, "hot", "warm")?;
+    assert_eq!(ringed(&mut editor, []), [vec![hue(0)], vec![]]);
+    // the limit has `cold` of the value it uses
+    rename(&mut editor, "warm", "cold")?;
+    assert_eq!(ringed(&mut editor, []), [vec![hue(1)], vec![hue(1)]]);
+    Ok(())
+}
+
+#[test]
+fn a_tag_that_is_gone_and_comes_again_is_not_ticked() -> Result {
+    let (mut editor, _) = opened(marked())?;
+    let hot = ringed(&mut editor, [Mark::Tag("hot".to_owned())]);
+    assert_eq!(hot, [vec![hue(0)], vec![]]);
+    after(&mut editor, |window| {
+        window.simulate(shift());
+        drag(window, (SOUND.0 + 40.0, SOUND.1 + 40.0), &[], true);
+        Ok(())
+    })?;
+    editor.update(Message::Command(Command::Delete));
+    assert_eq!(
+        editor
+            .document()
+            .nodes
+            .len(),
+        1
+    );
+    editor.update(Message::Command(Command::Undo));
+    assert_eq!(ringed(&mut editor, []), [vec![], vec![]]);
     Ok(())
 }
 

@@ -64,6 +64,8 @@ impl Editor {
             &self.told,
             self.revision,
         );
+        self.glass
+            .follow(&self.document);
         let (canvas, shown) = (&self.chosen.canvas, &self.shown);
         // what is further out is shown again as it was left, and what is left for it is forgotten
         let way = canvas.way();

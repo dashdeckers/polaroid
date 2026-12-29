@@ -49,6 +49,31 @@ impl State {
         }
     }
 
+    /// Has the tick of the tag `old`, where it has one, be that of `new`, which it is named.
+    pub(crate) fn rename(
+        &mut self,
+        old: String,
+        new: &str,
+    ) {
+        if self
+            .ticked
+            .remove(&Mark::Tag(old))
+        {
+            self.ticked
+                .insert(Mark::Tag(new.to_owned()));
+        }
+    }
+
+    /// Drops the tick of each mark that is not listed for `document`: of a tag nothing carries.
+    pub(crate) fn follow(
+        &mut self,
+        document: &Document,
+    ) {
+        let listed = listed(document);
+        self.ticked
+            .retain(|mark| listed.contains(mark));
+    }
+
     /// Returns the colour of each ticked mark that `card` of `document` bears.
     pub fn rings(
         &self,
@@ -66,19 +91,14 @@ impl State {
     }
 }
 
-/// Returns the glass: a round button, lit while a listed mark is ticked, which opens its menu.
+/// Returns the glass: a round button, lit while a mark is ticked, which opens its menu.
 pub fn view<'a>(
     state: &'a State,
-    document: &'a Document,
     help: Help,
 ) -> Element<'a, Message> {
-    let is_lit = listed(document)
-        .iter()
-        .any(|mark| {
-            state
-                .ticked
-                .contains(mark)
-        });
+    let is_lit = !state
+        .ticked
+        .is_empty();
     help.of(
         large(Sign::Lens, is_lit).on_press(Message::Open),
         "The glass: tick a tag, or what a node is to a Run, and every card that bears it is \

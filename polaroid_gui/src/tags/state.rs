@@ -6,6 +6,7 @@ use polaroid_core::{Document, Name};
 use polaroid_edit::Edit;
 
 use super::{Carrier, retagged, ticked};
+use crate::glass;
 
 /// What is typed for tags.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -37,12 +38,13 @@ pub enum Message {
 
 impl State {
     /// Takes in what happened to the tags of `document`, while the picker is open for `carrier`:
-    /// returns the edit it makes, if any.
+    /// returns the edit it makes, if any. A tag that is named anew keeps its tick in `glass`.
     pub fn update(
         &mut self,
         message: Message,
         document: &Document,
         carrier: Option<&Carrier>,
+        glass: &mut glass::State,
     ) -> Option<Edit> {
         match message {
             Message::Pick(_) => {}
@@ -57,7 +59,9 @@ impl State {
             Message::Left => self.naming = None,
             Message::Renamed => {
                 let (old, new) = self.naming.take()?;
-                return retagged(document, &old, Some(new.trim()));
+                let edit = retagged(document, &old, Some(new.trim()))?;
+                glass.rename(old, new.trim());
+                return Some(edit);
             }
             Message::Edit(edit) => return Some(edit),
         }

@@ -1841,7 +1841,7 @@ an SVG of outlines, drawn as a figure is (@gui-gallery).
 
 #snip("../polaroid_gui/src/glass/mark.rs", item("Role"), item("Mark"), item("line"), item("is_on"), item("listed"))
 
-#snip("../polaroid_gui/src/glass.rs", item("State"), item("Message"), item("update"), item("rings"), item("view"), item("menu"))
+#snip("../polaroid_gui/src/glass.rs", item("State"), item("Message"), item("update"), item("rename"), item("follow"), item("rings"), item("view"), item("menu"))
 
 The glass is the round button in the lower right corner of the window, as tall as a pill of
 the bar. It finds cards by what they bear: a tag, or what they are to a Run. A mark that is ticked draws a ring in its colour around every card that bears
@@ -1862,6 +1862,11 @@ block on its card does not.
   #example("gui/glass.rs", "a_ticked_role_rings_what_is_kept_or_stopped_or_reads_no_frame_or_writes")
 - *A mark ticked again rings nothing any more.*
   #example("gui/glass.rs", "a_mark_ticked_again_rings_nothing_any_more")
+- *A tag named anew keeps its tick.* Where it is one with another tag then, that one is ticked.
+  #example("gui/glass.rs", "a_tag_named_anew_keeps_its_tick")
+- *A tag that is gone and comes again is not ticked.* A tick goes with its tag, and an undo that
+  brings the tag back does not bring the tick.
+  #example("gui/glass.rs", "a_tag_that_is_gone_and_comes_again_is_not_ticked")
 - *The glass is lit while a mark is ticked, and its menu opens at a press and closes beside.*
   #example("gui/glass.rs", "the_glass_is_lit_while_a_mark_is_ticked_and_its_menu_opens_at_a_press_and_closes_beside")
 - *The menu of the glass lies over its button, and as far from the edge of the window.*
