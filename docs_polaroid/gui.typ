@@ -1855,11 +1855,13 @@ block on its card does not.
   #example("gui/glass.rs", "the_glass_lists_the_tags_of_the_file_and_after_a_line_what_a_node_is_to_a_run")
 - *A ticked tag rings the card that carries it, and the one that uses a name that does.*
   #example("gui/glass.rs", "a_ticked_tag_rings_the_card_that_carries_it_and_the_one_that_uses_a_name_that_does")
-- *A ticked role rings what is kept, or stopped, or reads no frame, or writes.* Kept is
-  purple, stopped brown, a source blue and a sink orange, and these are not picked: neither
-  is the green or the red that a card is ringed in as its node stands. Whether a
-  node writes is what the newest check found.
+- *A ticked role rings what is kept, or stopped, or reads no frame, or writes.* Kept is magenta,
+  stopped slate, a source indigo and a sink ochre, and these are not picked. Whether a node writes
+  is what the newest check found.
   #example("gui/glass.rs", "a_ticked_role_rings_what_is_kept_or_stopped_or_reads_no_frame_or_writes")
+- *No role has the hue of a tag.* Nor has one the green or the red that a card is ringed in as its
+  node stands.
+  #example("gui/glass.rs", "no_role_has_the_hue_of_a_tag")
 - *A mark ticked again rings nothing any more.*
   #example("gui/glass.rs", "a_mark_ticked_again_rings_nothing_any_more")
 - *A tag named anew keeps its tick.* Where it is one with another tag then, that one is ticked.

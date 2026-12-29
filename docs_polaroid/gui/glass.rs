@@ -91,8 +91,8 @@ fn a_ticked_tag_rings_the_card_that_carries_it_and_the_one_that_uses_a_name_that
     Ok(())
 }
 
-#[test]
-fn a_ticked_role_rings_what_is_kept_or_stopped_or_reads_no_frame_or_writes() -> Result {
+/// Returns what the four roles, all ticked, ring of a table, a stopped limit and a sink.
+fn roles() -> Result<Vec<Vec<Color>>> {
     let mut marked = marked();
     let sink = json!({ "id": "out", "block": "write_csv", "inputs": ["few/frame"] });
     marked["nodes"]
@@ -107,14 +107,34 @@ fn a_ticked_role_rings_what_is_kept_or_stopped_or_reads_no_frame_or_writes() -> 
         Role::Source,
         Role::Sink,
     ];
-    let rings = ringed(&mut editor, roles.map(Mark::Role));
+    Ok(ringed(&mut editor, roles.map(Mark::Role)))
+}
+
+#[test]
+fn a_ticked_role_rings_what_is_kept_or_stopped_or_reads_no_frame_or_writes() -> Result {
+    let [kept, stopped, source, sink] = [
+        0xD000F0, 0x66789C, 0x6366F1, 0xA87900,
+    ]
+    .map(Color::from_packed_rgb8);
     assert_eq!(
-        rings,
+        roles()?,
         [
-            vec![hue(4), hue(0)],
-            vec![hue(4), hue(5)],
-            vec![hue(1)]
+            vec![kept, source],
+            vec![kept, stopped],
+            vec![sink]
         ]
+    );
+    Ok(())
+}
+
+#[test]
+fn no_role_has_the_hue_of_a_tag() -> Result {
+    let tags = PALETTE.map(Color::from_packed_rgb8);
+    assert!(
+        roles()?
+            .iter()
+            .flatten()
+            .all(|ring| !tags.contains(ring))
     );
     Ok(())
 }

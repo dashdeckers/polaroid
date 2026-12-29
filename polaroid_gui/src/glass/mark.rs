@@ -5,7 +5,7 @@ use polaroid_core::Document;
 use serde_json::Value;
 
 use crate::Card;
-use crate::tags::{self, Carrier, PALETTE};
+use crate::tags::{self, Carrier};
 
 /// What a node is to a Run: what it keeps, where it stops, what it reads and what it writes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -32,19 +32,13 @@ impl Mark {
         &self,
         ui: &Value,
     ) -> (&str, Color) {
-        let hue = |at: usize| {
-            let hue = PALETTE
-                .get(at % PALETTE.len())
-                .copied();
-            Color::from_packed_rgb8(hue.unwrap_or_default())
-        };
         match self {
             Mark::Tag(tag) => (tag, tags::color(ui, tag)),
-            // neither in the green nor in the red that a card is ringed in as its node stands
-            Mark::Role(Role::Kept) => ("Keep", hue(4)),
-            Mark::Role(Role::Stopped) => ("Stop", hue(5)),
-            Mark::Role(Role::Source) => ("Source", hue(0)),
-            Mark::Role(Role::Sink) => ("Sink", hue(1)),
+            // no hue of a tag, and not the green or the red that a card is ringed in as it stands
+            Mark::Role(Role::Kept) => ("Keep", Color::from_packed_rgb8(0xD000F0)),
+            Mark::Role(Role::Stopped) => ("Stop", Color::from_packed_rgb8(0x66789C)),
+            Mark::Role(Role::Source) => ("Source", Color::from_packed_rgb8(0x6366F1)),
+            Mark::Role(Role::Sink) => ("Sink", Color::from_packed_rgb8(0xA87900)),
         }
     }
 
