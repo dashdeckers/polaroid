@@ -377,6 +377,7 @@ beside its label, as a card has: the one to the left opens what the one down clo
   #example("gui/fold.rs", "what_holds_the_fault_is_shown_whatever_was_folded")
 
 #snip("../polaroid_gui/src/card/form/control.rs", item("shown"), item("control"), item("offered"), item("typed_as"))
+#snip("../polaroid_gui/src/card/form/key.rs", item("key"))
 
 Each control makes one edit: it puts a value at the place of its field. A text is put as it
 is typed. A number, and what has no control of its own, is typed as text that is read:
@@ -407,12 +408,20 @@ not is kept beside the file, outlined as a warning, until the field is left.
   is a slot has no number: before it stands a grip, which lifts it as a label lifts what its
   field holds, and it is as wide as its line (@gui-chain).
   #example("gui/form.rs", "the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out")
+- *The plus of a map adds an entry to name, and the cross of an entry takes it out.* The label
+  of an entry is the field of its key, after the grip that lifts what the entry holds. A key is
+  put with each keystroke, the map whole and each entry at its place. While an entry has no name
+  the plus takes no press.
+  #example("gui/form.rs", "the_plus_of_a_map_adds_an_entry_to_name_and_the_cross_of_an_entry_takes_it_out")
+- *A name that another entry has is not written:* it is outlined as a warning until it is
+  another, or until the field is left.
+  #example("gui/form.rs", "a_name_that_another_entry_has_is_not_written")
 - *A field that holds nothing has no cross.* One that shows a default which is not null has
   one, since null is another value there.
   #example("gui/form.rs", "a_field_that_holds_nothing_has_no_cross")
-- *What has no control of its own is typed as JSON:* a map, a pair, an expression that
-  reads as no call, and what the walk does not understand. An expression that reads is drawn
-  as its chain (@gui-chain), and a name as it is written.
+- *What has no control of its own is typed as JSON:* a pair, an expression that reads as
+  no call, and what the walk does not understand. An expression that reads is drawn as its chain
+  (@gui-chain), and a name as it is written.
   #example("gui/form.rs", "what_has_no_control_of_its_own_is_typed_as_json")
 - *The forms of two blocks are pictured,* for the eye.
   #example("gui/form.rs", "the_forms_of_two_blocks_are_pictured")
@@ -624,8 +633,8 @@ value is typed.
   laid out.
   #example("gui/chain.rs", "a_list_that_a_variant_holds_takes_an_item_by_its_plus_also_where_it_holds_nothing")
 - *A map is its entries after their keys, in braces, each before the cross that takes it
-  out:* `"a": 1`, as Python writes a dict. A new key is written in the file: no card and no
-  chain names one.
+  out:* `"a": 1`, as Python writes a dict. A new key is written in the file: no chain
+  names one, and on a card a map has a plus (@gui-form).
   #example("gui/kernel.rs", "a_map_is_its_entries_after_their_keys_in_braces_each_before_the_cross_that_takes_it_out")
 - *Several of a few values are a pick to a line, over a plus that adds the first not held,*
   each pick before the cross that takes it out. On the line of a call they are the picks in
@@ -1347,7 +1356,7 @@ what it is: a name as its pill, and anything else as JSON that is typed.
   open entry of the expression, in the sidebar and on a chip laid open; an argument of a call
   that is laid out is lifted by the grip before it.
   #example("gui/band.rs", "an_argument_let_go_on_the_band_of_its_expression_becomes_a_hole_of_it")
-- *A field of an open value is carried as the name of that part,* lifted by its label.
+- *A field of an open value is carried as the name of that part,* lifted by its grip.
   #example("gui/band.rs", "a_field_of_an_open_value_is_carried_as_the_name_of_that_part")
 
 #figure(

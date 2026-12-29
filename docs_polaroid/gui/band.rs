@@ -38,8 +38,12 @@ fn a_field_of_an_open_value_is_carried_as_the_name_of_that_part() -> Result {
     let (mut editor, _) = opened(parted)?;
     editor.update(Message::Command(Command::Names));
     tell(&mut editor, Toggle("limits".into()));
-    let (top, n) = (seen(&editor, "top")?, seen(&editor, "2")?);
-    carried(&mut editor, top, n)?;
+    // the grip stands close before the field of the key
+    let key = simulator(editor.view())
+        .find("top")?
+        .bounds();
+    let n = seen(&editor, "2")?;
+    carried(&mut editor, (key.x - 16.0, key.center_y()), n)?;
     assert_eq!(
         args(&editor, "few")?["n"],
         json!({ "$value": "limits", "at": "/top" })

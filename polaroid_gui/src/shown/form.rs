@@ -106,12 +106,11 @@ impl Form {
         })
     }
 
-    /// Checks whether `field` is taken out as an item of a list is: an item, or a list that is
-    /// the whole form.
-    pub fn is_item(
+    /// Returns the field that `field` lies right under; the whole form lies under itself.
+    pub fn above(
         &self,
         field: &Field,
-    ) -> bool {
+    ) -> Option<&Field> {
         let above = field
             .at
             .as_str()
@@ -120,6 +119,15 @@ impl Form {
         self.fields
             .iter()
             .find(|field| field.at.as_str() == above)
+    }
+
+    /// Checks whether `field` is taken out as an item of a list is: an item, or a list that is
+    /// the whole form.
+    pub fn is_item(
+        &self,
+        field: &Field,
+    ) -> bool {
+        self.above(field)
             .is_some_and(|above| matches!(above.control.held(), Control::List(_)))
     }
 

@@ -100,7 +100,7 @@ pub fn control<'a>(
             .font(font::MONO)
             .size(size::TEXT)
             .boxed(),
-        Control::Object | Control::Tuple | Control::Map(_) | Control::Keyed(_) => space().boxed(),
+        Control::Object | Control::Tuple | Control::Keyed(_) => space().boxed(),
         Control::Flag => checkbox(shown == &json!(true))
             .on_toggle(move |is_set| Message::Edit(put(json!(is_set))))
             .boxed(),
@@ -121,16 +121,30 @@ pub fn control<'a>(
         }
         // the list is put whole, so one that stands by its default is written with what is added
         Control::List(new) => {
-            let mut items = shown
-                .as_array()
-                .cloned()
-                .unwrap_or_default();
-            items.push(new.clone());
-            button(text("+").size(size::NOTE))
-                .padding(PAD)
-                .style(theme::button::icon)
-                .on_press(Message::Edit(put(Value::Array(items))))
-                .boxed()
+            let longer = move || {
+                let mut items = shown
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default();
+                items.push(new.clone());
+                put(Value::Array(items))
+            };
+            plus(Some(longer)).boxed()
+        }
+        // a new entry has no name until one is typed, and only one waits for its name
+        Control::Map(new) => {
+            let is_free = shown
+                .get("")
+                .is_none();
+            let longer = move || {
+                let mut entries = shown
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default();
+                entries.insert(String::new(), new.clone());
+                put(Value::Object(entries))
+            };
+            plus(is_free.then_some(longer)).boxed()
         }
         Control::Number(number) => {
             let read = numeral(number, field.may_be_null);
@@ -149,6 +163,15 @@ pub fn control<'a>(
             )
         }
     }
+}
+
+/// Returns the plus that makes the edit `adds` returns; it takes no press where there is none.
+fn plus<'a>(adds: Option<impl Fn() -> Edit + 'a>) -> impl Widget<Message> + 'a {
+    let on_press = adds.map(|adds| move || Message::Edit(adds()));
+    button(text("+").size(size::NOTE))
+        .padding(PAD)
+        .style(theme::button::icon)
+        .on_press_maybe_with(on_press)
 }
 
 /// Returns how what is typed into the field of a `number` is read: as that number, and nothing

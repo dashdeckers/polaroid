@@ -466,3 +466,58 @@ fn in_a_field_of_several_lines_enter_begins_the_next() -> Result {
     assert_eq!(args(&editor)["typst"], json!("= Wheel\nThe order"));
     Ok(())
 }
+
+/// Returns the names of the entries of `schema_overrides` that the node laid open has.
+fn typed(editor: &Editor) -> Vec<&str> {
+    args(editor)["schema_overrides"]
+        .as_object()
+        .into_iter()
+        .flat_map(|entries| entries.keys())
+        .map(String::as_str)
+        .collect()
+}
+
+#[test]
+fn the_plus_of_a_map_adds_an_entry_to_name_and_the_cross_of_an_entry_takes_it_out() -> Result {
+    let held = json!({ "path": "a.csv", "schema_overrides": { "score": "Float64" } });
+    let mut editor = source("scan_csv", held)?;
+    // the second press finds an entry that waits for its name, and adds none
+    for _ in 0..2 {
+        after(&mut editor, |simulator| {
+            simulator.click("+")?;
+            Ok(())
+        })?;
+        assert_eq!(typed(&editor), ["score", ""]);
+    }
+    after(&mut editor, |simulator| {
+        simulator.click("score")?;
+        simulator.tap_key(Named::End);
+        simulator.typewrite("s1");
+        Ok(())
+    })?;
+    assert_eq!(typed(&editor), ["scores1", ""]);
+    after(&mut editor, |simulator| {
+        let entry = simulator
+            .find("scores1")?
+            .bounds();
+        drag(simulator, (CROSS, entry.center_y()), &[], true);
+        Ok(())
+    })?;
+    assert_eq!(typed(&editor), [""]);
+    Ok(())
+}
+
+#[test]
+fn a_name_that_another_entry_has_is_not_written() -> Result {
+    let held =
+        json!({ "path": "a.csv", "schema_overrides": { "score": "Float64", "scores": "Int64" } });
+    let mut editor = source("scan_csv", held.clone())?;
+    after(&mut editor, |simulator| {
+        simulator.click("score")?;
+        simulator.tap_key(Named::End);
+        simulator.typewrite("s");
+        Ok(())
+    })?;
+    assert_eq!(args(&editor), &held);
+    Ok(())
+}

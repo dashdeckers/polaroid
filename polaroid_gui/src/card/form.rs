@@ -2,6 +2,7 @@
 
 mod control;
 mod filler;
+mod key;
 mod line;
 mod slot;
 
@@ -102,9 +103,7 @@ pub fn form<'a>(
             continue;
         };
         let wrong = wrong.filter(|_| form.faulted == Some(listed.row) && !listed.is_head);
-        let place = under(place, field.at.as_str());
-        let is_item = form.is_item(field);
-        let line = line((form, listed), place, (is_item, wrong.is_some()), looks);
+        let line = line((form, listed), place, wrong.is_some(), looks);
         let wrong = wrong.map(|wrong| {
             text(wrong)
                 .size(size::NOTE)

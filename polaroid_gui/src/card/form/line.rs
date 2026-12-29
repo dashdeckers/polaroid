@@ -9,7 +9,8 @@ use polaroid_iced::theme::{self, control as side, size, spacing};
 use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
-use super::{Looks, control, shown, slot};
+use super::key::key;
+use super::{Looks, control, shown, slot, under};
 use crate::card::chain::cross;
 use crate::card::controls::kept;
 use crate::card::{Message, labelled};
@@ -72,13 +73,14 @@ fn rest<'a>(
     }
 }
 
-/// Returns the line of `form` that is `listed`, whose value lies at `place`: the label of its
-/// field, set in as deep as it lies, its control, and its cross; or the word of its group. A
-/// chain lies under its label, as wide as the form.
+/// Returns the line of `form` that is `listed`, where the form lies at `root`: the label of its
+/// field, set in as deep as it lies, its control, and its cross; or the word of its group. The
+/// label of an entry of a map is the field of its key. A chain lies under its label, as wide as
+/// the form.
 pub(super) fn line<'a>(
     (form, listed): (&'a Form, &'a Listed),
-    place: Place,
-    (is_item, is_wrong): (bool, bool),
+    root: &Place,
+    is_wrong: bool,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
     let Some(field) = form
@@ -87,6 +89,7 @@ pub(super) fn line<'a>(
     else {
         return space().boxed();
     };
+    let place = under(root, field.at.as_str());
     let (depth, fold) = (listed.depth, listed.fold);
     let group = field
         .look
@@ -118,25 +121,52 @@ pub(super) fn line<'a>(
             .help
             .as_deref(),
     );
+    let is_item = form.is_item(field);
+    // the whole form is no entry, though it lies under itself
+    let entries = form
+        .above(field)
+        .filter(|above| above.at != field.at && matches!(above.control.held(), Control::Map(_)))
+        .and_then(|above| {
+            let (entries, _) = shown(form, above);
+            Some((above, entries.as_object()?))
+        });
+    let is_entry = entries.is_some();
     let held = form
         .args
         .pointer(field.at.as_str())
         .filter(|held| {
             !held.is_null()
-                && !field
-                    .label
-                    .is_empty()
+                && (is_entry
+                    || !field
+                        .label
+                        .is_empty())
         });
     let is_slot = slot::is_slot(field.control.held());
-    // what a slot holds is lifted out of it by its label, which for an item of a list is a grip
+    // what a slot holds is lifted out of it by its label, which for an item or an entry is a grip
     let takes = slot::kind(field.is_expr);
-    let label = match is_item && is_slot {
-        true => signed(Sign::Grip, false).boxed(),
-        false => label,
+    let label = match (is_item || is_entry, is_slot) {
+        (true, true) => signed(Sign::Grip, false).boxed(),
+        (true, false) if is_entry => space().boxed(),
+        _ => label,
     };
     let label = match held.filter(|_| is_slot) {
         Some(held) => {
             slot::handle(label, &place, takes, slot::said(held, field.is_expr, looks)).boxed()
+        }
+        None => label,
+    };
+    let label = match entries {
+        Some((above, entries)) => {
+            let name = field
+                .at
+                .keys()
+                .last()
+                .unwrap_or_default();
+            let key = key(name, entries, under(root, above.at.as_str()), looks);
+            row![label, key]
+                .spacing(spacing::XXS)
+                .align_y(Center)
+                .boxed()
         }
         None => label,
     };
@@ -147,7 +177,7 @@ pub(super) fn line<'a>(
     // the call of a kernel is a chain, whose line has a cross of its own
     let is_name = field.control.held() == &Control::Name && !is_chain;
     let (shown, _) = shown(form, field);
-    let cleared = match (is_item, field.may_be_null && !shown.is_null()) {
+    let cleared = match (is_item || is_entry, field.may_be_null && !shown.is_null()) {
         (true, _) => Some(None),
         (false, true) => Some(Some(Value::Null)),
         (false, false) if is_name => Some(None),
