@@ -12,6 +12,7 @@ use polaroid_work::{self as work, Answer, Check, Extent, Head, Hover, Known, Row
 use crate::Picture;
 use crate::card::chain::Offers;
 use crate::sheet::Sheets;
+use crate::shown::settled;
 
 /// How many rows of a frame are asked for at once.
 pub const PAGE: usize = 200;
@@ -114,7 +115,11 @@ impl Told {
         answer: Answer,
     ) {
         match answer {
-            Answer::Known(known) => {
+            Answer::Known(mut known) => {
+                // a group a plugin brings is shown and ungrouped as one of the file
+                for (_, group) in &mut known.groups {
+                    settled(&mut group.nodes);
+                }
                 let sound = known
                     .kernels
                     .iter()

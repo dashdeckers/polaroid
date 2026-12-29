@@ -174,6 +174,32 @@ fn paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_a
 }
 
 #[test]
+fn cards_whose_file_gives_them_no_place_are_pasted_as_far_from_each_other_as_they_are_seen()
+-> Result {
+    let (mut editor, _) = opened(json!({ "nodes": [
+        rows("a", json!({})),
+        limit("b", json!("a/frame"), json!({})),
+    ] }))?;
+    editor.update(Message::Command(Command::SelectAll));
+    editor.update(Message::Clipboard(Clip::Copy("10:00".to_owned(), false)));
+    editor.update(Message::Command(Command::Paste));
+    let lie: Vec<_> = editor
+        .shown()
+        .cards
+        .values()
+        .map(|card| {
+            card.bounds
+                .position()
+        })
+        .collect();
+    assert_eq!(lie[3] - lie[2], lie[1] - lie[0]);
+    // and where the canvas shows them, not in the first column of the file
+    assert_ne!(lie[2].x, lie[0].x);
+    assert!(nodes(&editor)[2][2].is_number());
+    Ok(())
+}
+
+#[test]
 fn a_cut_takes_the_cards_off_the_canvas_and_onto_the_clipboard() -> Result {
     let (mut editor, _) = opened(file())?;
     copy(&mut editor, &[2], "10:00", true)?;

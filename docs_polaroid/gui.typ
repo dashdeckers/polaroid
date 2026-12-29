@@ -60,8 +60,7 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
   an edit names it (@edit).
   #example("gui/shown.rs", "a_card_is_a_tile_where_its_node_says_and_stands_where_its_node_stands")
 - *A node with no place lies a column right of what it reads, under the last there.* A file
-  written by hand is drawn so, a source in the first column. The place is not written into the
-  file, so opening such a file changes nothing of it.
+  written by hand is drawn so, a source in the first column.
   #snip("../polaroid_gui/src/shown/places.rs", item("places"), item("columns"))
   #example("gui/shown.rs", "a_node_with_no_place_lies_a_column_right_of_what_it_reads_under_the_last_there")
 - *Beside cards that have a place it lies clear of them:* right of what it reads, or left of what
@@ -69,11 +68,15 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
   card counts as large as it is. So lie a node that was added by hand to a file the editor
   wrote, and the ends of a new group.
   #example("gui/shown.rs", "beside_cards_that_have_a_place_it_lies_clear_of_them")
-- *An edit that would move a card whose node has no place writes where each such card lies.*
-  A wire, a removal or a card placed lays the columns anew, which would move cards the edit
-  never touched. The places are written in the same edit, so an undo takes them back with it,
-  and an edit that moves no card writes none.
-  #example("gui/shown.rs", "an_edit_that_would_move_a_card_with_no_place_writes_where_each_such_card_lies")
+- *A node with no place is given one as its file is opened, and the file on disk stays as it is.*
+  From then on every node of the window has a place, and no part of it asks what to do without
+  one: a node that an edit adds with none is given it in that edit. The title has no star and
+  there is nothing to undo. The first save after an edit writes the places.
+  #snip("../polaroid_gui/src/shown/places.rs", item("placed"), item("settled"))
+  #example("gui/file.rs", "a_node_with_no_place_is_given_one_as_its_file_is_opened_and_the_file_on_disk_stays_as_it_is")
+- *An edit moves no card it does not name,* on the canvas shown or on another. A wire that comes
+  or goes lays no column anew.
+  #example("gui/shown.rs", "an_edit_moves_no_card_it_does_not_name")
 - *Nodes that read each other in a ring are placed all the same.*
   #example("gui/shown.rs", "nodes_that_read_each_other_in_a_ring_are_placed_all_the_same")
 - *A card has the ports of its block, and a card of a group those of the group:* an input for
@@ -1587,6 +1590,9 @@ while it is the one shown or on the way out of it.
 - *A group a plugin brings is shown under its card, and no edit changes it:* why not is said
   at the foot. Its nodes get keys when they are first shown, as no edit tells of them.
   #example("gui/group.rs", "a_group_a_plugin_brings_is_shown_under_its_card_and_no_edit_changes_it")
+- *The nodes of a group a plugin brings have places too, so ungrouped they lie where the card
+  lay.* A plugin writes none, so each is given one as the worker tells of the group.
+  #example("gui/group.rs", "the_nodes_of_a_group_a_plugin_brings_have_places_too_so_ungrouped_they_lie_where_the_card_lay")
 - *In a plugin's group Copy is offered, and no command that changes the group.* The menu has the
   commands of the selected cards alone, and does not open while none is selected; a card has no
   arrow and no square. One that the plugin's file has open is drawn open, and a change in it is
@@ -1648,6 +1654,8 @@ where it can be done, so a text field keeps its own keys for them.
   the canvas they were copied from. By its shortcut, their top left lies a step in from the
   corner of what the canvas shows.
   #example("gui/clipboard.rs", "paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_and_selects_them")
+- *Cards whose file gives them no place are pasted as far from each other as they are seen.*
+  #example("gui/clipboard.rs", "cards_whose_file_gives_them_no_place_are_pasted_as_far_from_each_other_as_they_are_seen")
 - *A cut takes the cards off the canvas and onto the clipboard.*
   #example("gui/clipboard.rs", "a_cut_takes_the_cards_off_the_canvas_and_onto_the_clipboard")
 - *A cut leaves the selected chips where they lie.*

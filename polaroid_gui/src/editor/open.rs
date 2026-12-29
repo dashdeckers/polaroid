@@ -12,15 +12,18 @@ use polaroid_work::Ask;
 
 use super::message::DELAY;
 use super::{Editor, Mode, Rate};
+use crate::shown::placed;
 use crate::{File, Keys, Shown, Told, Undo, card, carry, glass, sidebar, tags};
 
 impl Editor {
     /// Opens `document` of the file at `path`, `allow` allowed: returns it and what it asks first.
+    /// Each node has a place from then on.
     pub fn open(
-        document: Arc<Document>,
+        mut document: Arc<Document>,
         path: Option<PathBuf>,
         allow: Vec<String>,
     ) -> (Editor, Vec<Ask>) {
+        placed(Arc::make_mut(&mut document));
         let mut editor = Editor {
             keys: Keys::new(&document),
             file: File::new(path, allow, &document),

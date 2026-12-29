@@ -7,13 +7,13 @@ use polaroid_core::Document;
 use polaroid_gui::{Command, Editor, Message, Mode};
 use polaroid_iced::View;
 use polaroid_work::Ask;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{focused, simulator};
 use crate::mode::{click, says, take};
 use crate::open::{is_whole, windowed};
 use crate::run::file;
-use crate::{Result, document, dragged, opened, rows};
+use crate::{Result, document, dragged, limit, opened, rows};
 
 /// Returns a place for the file `name` of a test, in a folder of its own that is empty.
 pub(crate) fn place(name: &str) -> Result<PathBuf> {
@@ -73,6 +73,47 @@ fn new_opens_an_empty_file_with_no_place_and_new_workers_are_asked_to_open_it() 
         0
     );
     assert_eq!(editor.title(), "untitled*");
+    Ok(())
+}
+
+#[test]
+fn a_node_with_no_place_is_given_one_as_its_file_is_opened_and_the_file_on_disk_stays_as_it_is()
+-> Result {
+    let path = place("placed")?;
+    let fields = json!({ "nodes": [
+        rows("a", json!({})),
+        limit("b", json!("a/frame"), json!({ "tags": ["hot"] })),
+    ] });
+    document(fields)?.save(&path)?;
+    let written = fs::read_to_string(&path)?;
+    let (mut editor, _) = opened(file())?;
+    editor.update(Message::Loaded(Some(path.clone())));
+    let uis = |document: &Document| -> Vec<Value> {
+        document
+            .nodes
+            .iter()
+            .map(|node| node.ui.clone())
+            .collect()
+    };
+    let given = [
+        json!({ "x": 20, "y": 20 }),
+        json!({ "tags": ["hot"], "x": 272, "y": 20 }),
+    ];
+    assert_eq!(uis(editor.document()), given);
+    assert!(
+        !editor
+            .title()
+            .contains('*')
+    );
+    // there is no step to go back
+    editor.update(Message::Command(Command::Undo));
+    assert_eq!(uis(editor.document()), given);
+    assert_eq!(fs::read_to_string(&path)?, written);
+    // the first save after an edit writes the places
+    let few = editor.shown().cards[1].put("/args/n", Some(json!(1)));
+    editor.update(Message::Edit(few));
+    editor.update(Message::Command(Command::Save));
+    assert_eq!(uis(&Document::load(&path)?), given);
     Ok(())
 }
 
@@ -347,7 +388,7 @@ fn reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost(
 #[test]
 fn reset_takes_a_press_on_a_saved_file_too_and_reads_what_another_program_wrote() -> Result {
     let (mut editor, path) = at("outside")?;
-    let other = document(json!({ "nodes": [crate::rows("alone", json!({}))] }))?;
+    let other = document(json!({ "nodes": [crate::rows("alone", json!({ "x": 20, "y": 20 }))] }))?;
     other.save(&path)?;
     let asks = click(&mut editor, "Reset")?;
     let open = Ask::Open {

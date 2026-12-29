@@ -9,7 +9,9 @@ use polaroid_gui::{Card, Chosen, Command, Editor, Keys, Message, Shown, Status, 
 use polaroid_iced::Wire;
 use serde_json::{Value, json};
 
-use crate::{Result, document, limit, opened, rows, shown, told};
+use crate::iced_tests::kit::drag;
+use crate::select::shift;
+use crate::{BAR, Result, after, document, limit, opened, press, rows, shown, told};
 
 /// Returns the card of the node `id` in `shown`.
 fn card<'a>(
@@ -144,12 +146,11 @@ fn beside_cards_that_have_a_place_it_lies_clear_of_them() -> Result {
 }
 
 #[test]
-fn an_edit_that_would_move_a_card_with_no_place_writes_where_each_such_card_lies() -> Result {
-    let none = || json!({});
+fn an_edit_moves_no_card_it_does_not_name() -> Result {
     let (mut editor, _) = opened(json!({ "nodes": [
-        rows("a", none()),
-        limit("first", json!("a/frame"), none()),
-        limit("second", json!("a/frame"), none()),
+        rows("a", json!({})),
+        limit("b", json!("a/frame"), json!({})),
+        limit("c", json!("b/frame"), json!({})),
     ] }))?;
     let places = |editor: &Editor| {
         editor
@@ -162,30 +163,23 @@ fn an_edit_that_would_move_a_card_with_no_place_writes_where_each_such_card_lies
             })
             .collect::<Vec<_>>()
     };
-    let uis = |editor: &Editor| {
-        editor
-            .document()
-            .nodes
-            .iter()
-            .map(|node| node.ui.clone())
-            .collect::<Vec<_>>()
-    };
     let lay = places(&editor);
-    // a change of an arg moves no card, so the file still says no place
-    let taken = card(editor.shown(), "first")?.put("/args/n", Some(json!(3)));
-    editor.update(Message::Edit(taken));
-    assert_eq!(uis(&editor), [none(), none(), none()]);
-    // unwired, first would lie in the first column, and second where first lay
-    let unwired = card(editor.shown(), "first")?.put("/inputs/0", Some(Value::Null));
-    editor.update(Message::Edit(unwired));
+    // a group of `b` alone, whose card stands where `b` stood
+    let on = (60.0 + tile::SIZE.width + tile::BESIDE, 60.0 + BAR);
+    after(&mut editor, |window| {
+        window.simulate(shift());
+        drag(window, on, &[], true);
+        Ok(())
+    })?;
+    editor.update(Message::Command(Command::Group));
     assert_eq!(places(&editor), lay);
-    let said = lay
-        .iter()
-        .map(|at| json!({ "x": at.x as i64, "y": at.y as i64 }));
-    assert_eq!(uis(&editor), said.collect::<Vec<_>>());
-    // the places go back with the edit they were written by
-    editor.update(Message::Command(Command::Undo));
-    assert_eq!(uis(&editor), [none(), none(), none()]);
+    // all in it is taken away, its ends too, so its card reads nothing and `c` reads nothing
+    press(&mut editor, &[on, on]);
+    editor.update(Message::Command(Command::SelectAll));
+    editor.update(Message::Command(Command::Delete));
+    editor.update(Message::Command(Command::Leave));
+    assert_eq!(wires(editor.shown()), []);
+    assert_eq!(places(&editor), lay);
     Ok(())
 }
 

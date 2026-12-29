@@ -424,7 +424,8 @@ fn brought() -> Result<(Editor, Arc<Document>)> {
     known
         .groups
         .insert("own.trim".to_owned(), group);
-    let (mut editor, _) = Editor::open(Arc::clone(&document), None, Vec::new());
+    let (mut editor, _) = Editor::open(document, None, Vec::new());
+    let document = Arc::clone(editor.document());
     editor.update(Message::Command(Command::Names));
     editor.update(Message::View(View::default()));
     editor.update(Message::Told(Ok(Answer::Known(known))));
@@ -511,5 +512,41 @@ fn in_a_plugins_group_copy_is_offered_and_no_command_that_changes_the_group() ->
     assert_eq!(copied.nodes.len(), 3);
     // what was copied cannot be pasted there
     assert!(!editor.takes(Command::Paste));
+    Ok(())
+}
+
+#[test]
+fn the_nodes_of_a_group_a_plugin_brings_have_places_too_so_ungrouped_they_lie_where_the_card_lay()
+-> Result {
+    let mut fields = file(json!({}));
+    let mut group = fields["groups"]["trim"].take();
+    for node in group["nodes"]
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+    {
+        node["ui"] = Value::Null;
+    }
+    fields["nodes"][1]["block"] = json!("own.trim");
+    fields["groups"] = json!({});
+    let document = document(fields)?;
+    let (mut known, _) = told(&document)?;
+    known
+        .groups
+        .insert("own.trim".to_owned(), serde_json::from_value(group)?);
+    let (mut editor, _) = Editor::open(document, None, Vec::new());
+    editor.update(Message::Command(Command::Names));
+    editor.update(Message::View(View::default()));
+    editor.update(Message::Told(Ok(Answer::Known(known))));
+    after(&mut editor, |window| {
+        window.simulate(shift());
+        drag(window, on(1), &[], true);
+        Ok(())
+    })?;
+    editor.update(Message::Command(Command::Ungroup));
+    let node = &editor
+        .document()
+        .nodes[1];
+    assert_eq!((node.id.as_str(), &node.ui), ("first", &lies(1)));
     Ok(())
 }

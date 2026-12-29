@@ -1,11 +1,12 @@
-//! Where the cards lie: where the file says, and a first place for a node it says nothing of.
+//! Where the cards lie: where the file says, and the place a node is given that it says none of.
 
 use std::cell::LazyCell;
 use std::collections::HashMap;
 use std::iter;
 
 use iced::{Point, Rectangle};
-use polaroid_core::{Node, NodeId};
+use polaroid_core::{Document, Node, NodeId};
+use serde_json::json;
 
 use super::card::area;
 use crate::theme::tile::{BELOW, BESIDE, EDGE};
@@ -63,14 +64,28 @@ pub(super) fn places(nodes: &[Node]) -> Vec<Point> {
         .collect()
 }
 
-/// Returns the first place of each of `nodes` whose `ui` says none, by its id.
-pub(crate) fn firsts(nodes: &[Node]) -> HashMap<&NodeId, Point> {
-    nodes
-        .iter()
-        .zip(places(nodes))
-        .filter(|(node, _)| said(node).is_none())
-        .map(|(node, place)| (&node.id, place))
-        .collect()
+/// Gives each node of `document` that has no place the one it is seen at: in the file's own list
+/// and in each group.
+pub(crate) fn placed(document: &mut Document) {
+    settled(&mut document.nodes);
+    for (_, group) in &mut document.groups {
+        settled(&mut group.nodes);
+    }
+}
+
+/// Gives each of `nodes` that has no place the one it is seen at, in whole numbers.
+pub(crate) fn settled(nodes: &mut [Node]) {
+    let places = places(nodes);
+    for (node, at) in iter::zip(nodes, places) {
+        if said(node).is_none() {
+            // what stands there beside an object is no `ui` of an editor's
+            if !node.ui.is_object() {
+                node.ui = json!({});
+            }
+            node.ui["x"] = json!(at.x.round() as i64);
+            node.ui["y"] = json!(at.y.round() as i64);
+        }
+    }
 }
 
 /// Returns where the `ui` of `node` says it lies, if it says.

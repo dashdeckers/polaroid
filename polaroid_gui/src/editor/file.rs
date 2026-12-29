@@ -8,11 +8,10 @@ use std::sync::Arc;
 use polaroid_core::Document;
 use polaroid_edit::{Changed, Edit, Place, apply};
 use polaroid_work::Ask;
-use serde_json::json;
 
 use super::Editor;
 use crate::Told;
-use crate::shown::firsts;
+use crate::shown::placed;
 
 impl Editor {
     /// Returns the title of the window: the name of the file, a mark while it is unsaved, and its
@@ -148,23 +147,11 @@ impl Editor {
         edit: &Edit,
         place: Option<&Place>,
     ) {
-        let around = self.told.around();
-        // an edit that would move a card its node gives no place keeps where each such card lies
-        let made = apply(&self.document, &around, edit).and_then(|applied| {
-            match self.pins(&applied.document) {
-                pins if pins.is_empty() => Ok(applied),
-                pins => {
-                    let pinned = pins
-                        .into_iter()
-                        .chain([edit.clone()]);
-                    apply(&self.document, &around, &Edit::All(pinned.collect()))
-                }
-            }
-        });
-        match made {
+        match apply(&self.document, &self.told.around(), edit) {
             Err(why) => self.said = Some(why),
             Ok(applied) if applied.changed == Changed::Nothing => {}
-            Ok(applied) => {
+            Ok(mut applied) => {
+                placed(&mut applied.document);
                 self.said = None;
                 let before = mem::replace(&mut self.document, Arc::new(applied.document));
                 self.undo
@@ -177,51 +164,5 @@ impl Editor {
                 }
             }
         }
-    }
-
-    /// Returns the puts that write where each card shown lies whose node gives no place, if the
-    /// file `after` lays any of them elsewhere; else none.
-    fn pins(
-        &self,
-        after: &Document,
-    ) -> Vec<Edit> {
-        let known = self
-            .told
-            .known
-            .as_ref();
-        let unplaced = |document| {
-            self.chosen
-                .canvas
-                .nodes(document, known)
-                .map(|(_, nodes)| firsts(nodes))
-                .unwrap_or_default()
-        };
-        let (were, are) = (unplaced(&self.document), unplaced(after));
-        let moves = are
-            .iter()
-            .any(|(id, at)| {
-                were.get(id)
-                    .is_some_and(|was| was != at)
-            });
-        if !moves {
-            return Vec::new();
-        }
-        let cards = self
-            .shown
-            .cards
-            .values()
-            .filter(|card| were.contains_key(&card.id));
-        cards
-            .flat_map(|card| {
-                let at = card
-                    .bounds
-                    .position();
-                [
-                    ("/ui/x", at.x),
-                    ("/ui/y", at.y),
-                ]
-                .map(|(to, at)| card.put(to, Some(json!(at.round() as i64))))
-            })
-            .collect()
     }
 }
