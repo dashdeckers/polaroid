@@ -838,6 +838,9 @@ it (@iced-scrub), and its end is a button.
   and its cross say a sentence written where they are drawn, and the label of a field says what its block's schema says of it (@form). The Help
   button itself says in two short sentences what Help does, and under them the shortcuts.
   #example("gui/bar.rs", "while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for")
+- *While Help is on, the cross of a line of a form says what it does:* that it takes this out,
+  or that it writes null.
+  #example("gui/bar.rs", "while_help_is_on_the_cross_of_a_line_of_a_form_says_what_it_does")
 - *The moon at the end of the bar turns the window dark, and the sun there light again.* The
   button shows the scheme a press gives. The editor holds the scheme, the rings of the cards
   are drawn in it, and the program asks the editor for the theme of the window; the file is

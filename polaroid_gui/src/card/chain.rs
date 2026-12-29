@@ -16,6 +16,7 @@ use polaroid_iced::{Sign, signed};
 use serde_json::{Value, json};
 
 pub use self::state::{Chains, Message, Offers, State, Way};
+pub use self::value::cross;
 use crate::card::form::{self, slot, under};
 use crate::card::{self, Looks};
 use crate::{Chain, Line};

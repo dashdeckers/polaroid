@@ -4,12 +4,11 @@ use iced::widget::{column, container, text};
 use iced::{Element, Fill, Widget};
 use polaroid_core::Pointer;
 use polaroid_core::names::Kind;
-use polaroid_edit::{Edit, Onto, Place, Root, holes};
+use polaroid_edit::{Onto, Place, Root, holes};
 use polaroid_iced::theme::{self, radius, size, spacing};
-use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
-use super::chain::code;
+use super::chain::{code, cross};
 use super::form::{filler, handle, is_lit, said, slot, target};
 use super::{Looks, Message, labelled};
 use crate::Card;
@@ -51,9 +50,7 @@ pub fn rail<'a>(
             false => handle(label.boxed(), &place, Kind::Hole, said(given, true, looks)).boxed(),
         };
         // what no hole reads is only there to be taken out
-        let cross = (!is_read).then(|| {
-            signed(Sign::Cross, false).on_press(Message::Edit(Edit::Put(place.clone(), None)))
-        });
+        let cross = (!is_read).then(|| cross(place.clone(), None));
         let filled = slot(filler(given, &place, looks), &place, Kind::Hole, looks);
         labelled(0, label, filled, cross)
     };

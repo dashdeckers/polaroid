@@ -7,7 +7,10 @@ use polaroid_gui::toolbar::bytes;
 use polaroid_gui::{Editor, Message};
 use polaroid_iced::theme::{DARK, LIGHT, Scheme, control, light, spacing};
 use polaroid_work::Ask;
+use serde_json::json;
 
+use crate::chain::seen;
+use crate::form::{CROSS, laid_open};
 use crate::iced_tests::kit::{WINDOW, drag, frame, is_alike, left, now, shot, simulator};
 use crate::mode::{click, collects, says, take};
 use crate::run::{file, ran};
@@ -165,6 +168,16 @@ fn while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for() -> Result {
     assert!(is_said_under(&editor, (help.x, help.y), "gui-help-keys")?);
     click(&mut editor, "Help")?;
     assert!(!is_said_under(&editor, reset, "gui-help-off")?);
+    Ok(())
+}
+
+#[test]
+fn while_help_is_on_the_cross_of_a_line_of_a_form_says_what_it_does() -> Result {
+    let (mut editor, _) = laid_open("drop", json!({ "columns": [5] }))?;
+    let cross = (CROSS, seen(&editor, "5")?.1);
+    assert!(!is_said_under(&editor, cross, "gui-help-cross-off")?);
+    click(&mut editor, "Help")?;
+    assert!(is_said_under(&editor, cross, "gui-help-cross")?);
     Ok(())
 }
 

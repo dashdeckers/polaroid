@@ -3,13 +3,14 @@
 use iced::widget::text::{Ellipsis, Wrapping};
 use iced::widget::{button, column, container, row, space, text};
 use iced::{Center, Element, Fill, Widget, padding};
-use polaroid_edit::{Edit, Place};
+use polaroid_edit::Place;
 use polaroid_form::Control;
 use polaroid_iced::theme::{self, control as side, size, spacing};
 use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
 use super::{Looks, control, shown, slot};
+use crate::card::chain::cross;
 use crate::card::controls::kept;
 use crate::card::{Message, labelled};
 use crate::{Form, Listed, Of, Turn};
@@ -153,7 +154,13 @@ pub(super) fn line<'a>(
         (false, false) => None,
     };
     let cross = cleared.map(|value| {
-        signed(Sign::Cross, false).on_press(Message::Edit(Edit::Put(place.clone(), value)))
+        let says = match &value {
+            Some(_) => "Writes null here, in place of what stands.",
+            None => "Takes this out.",
+        };
+        looks
+            .help
+            .of(cross(place.clone(), value), says)
     });
     let control = match (is_slot, rest(listed, &turn)) {
         (false, Some(rest)) => rest,

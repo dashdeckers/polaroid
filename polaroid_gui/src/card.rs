@@ -13,7 +13,7 @@ mod table;
 mod tile;
 
 use iced::widget::text::{Ellipsis, Wrapping};
-use iced::widget::{Button, Text, container, row, stack, text};
+use iced::widget::{Text, container, row, stack, text};
 use iced::{Center, Element, Fill, FillPortion, Size, Widget, padding};
 use polaroid_core::{FrameId, Name, Pointer};
 use polaroid_edit::Edit;
@@ -232,7 +232,7 @@ fn labelled<'a>(
     depth: usize,
     label: Element<'a, Message>,
     control: Element<'a, Message>,
-    sign: Option<Button<'a, Message>>,
+    sign: Option<Element<'a, Message>>,
 ) -> Element<'a, Message> {
     row![
         container(label).width(FillPortion(LABEL)),

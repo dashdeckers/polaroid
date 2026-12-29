@@ -82,7 +82,7 @@ pub fn literal<'a>(
 }
 
 /// Returns a cross that puts `value` at `place`: nothing takes out what is there.
-fn cross<'a>(
+pub fn cross<'a>(
     place: Place,
     value: Option<Value>,
 ) -> Element<'a, Message> {
