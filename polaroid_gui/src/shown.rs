@@ -250,9 +250,7 @@ fn wrong(
     revision: u64,
 ) -> Option<String> {
     let unwritten = told
-        .collected
-        .as_ref()
-        .filter(|collected| collected.revision == revision)
+        .of(revision)
         .and_then(|collected| {
             collected
                 .written

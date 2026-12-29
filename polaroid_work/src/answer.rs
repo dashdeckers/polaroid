@@ -1,6 +1,6 @@
 //! The answers of a worker, as plain data; rows travel beside them as Arrow.
 
-use polaroid_core::{Fault, FrameId};
+use polaroid_core::{Fault, FrameId, NodeId};
 use polars::prelude::{DataFrame, Schema};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -18,6 +18,8 @@ pub enum Answer {
     Collected {
         revision: u64,
         frames: Vec<(FrameId, Result<Head, Fault>)>,
+        /// The writers that were asked, which `written` is of.
+        writers: Vec<NodeId>,
         facts: Vec<Column>,
         written: Result<(), Fault>,
         /// The bytes held in kept frames now.

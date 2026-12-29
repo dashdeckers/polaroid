@@ -220,6 +220,7 @@ fn collected(
             facts,
             written,
             size,
+            ..
         } => Ok(Collected {
             frames: frames
                 .into_iter()

@@ -135,8 +135,6 @@ impl Editor {
             Command::Redo => self.go(false),
             Command::Run => return Vec::from_iter(self.run()),
             Command::Stop => {
-                // so that the same collect does not start again by itself
-                self.mode = Mode::Manual;
                 self.said = Some(STOPPED.to_owned());
                 self.end();
             }
@@ -207,8 +205,10 @@ impl Editor {
         }
     }
 
-    /// Forgets what the runner told and held, as its process is ended.
+    /// Forgets what the runner told and held, as its process is ended, and goes to Manual.
     pub(super) fn end(&mut self) {
+        // so that nothing that was let go starts again by itself
+        self.mode = Mode::Manual;
         self.is_collecting = false;
         self.told.forget();
     }

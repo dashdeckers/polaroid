@@ -94,7 +94,9 @@ impl Editor {
         if let Some(had) = &mut self.told.collected {
             had.frames
                 .retain(|_, gave| gave.is_ok());
-            had.written = Ok(());
+            if had.written.is_err() {
+                (had.writers, had.written) = (Vec::new(), Ok(()));
+            }
         }
         self.checking = None;
         vec![self.opens()]

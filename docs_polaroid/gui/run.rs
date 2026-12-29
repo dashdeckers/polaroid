@@ -68,6 +68,7 @@ fn collected(
     let collected = Collected {
         revision: 0,
         frames,
+        writers: Vec::new(),
         written,
         size: 0,
     };
@@ -186,18 +187,17 @@ fn a_run_with_nothing_to_collect_and_nothing_to_write_asks_nothing_and_says_so_a
         assert!(says(&editor, nothing) && says(&editor, "Run"));
     }
 
-    // Delay says it once, and waits for no second Run of the same file
+    // Delay waits for nothing where nothing is to run
     let (mut editor, _) = opened(fields.clone())?;
     click(&mut editor, "Every 3.0s")?;
-    assert_eq!(editor.update(Message::Waited(0)), []);
-    assert!(says(&editor, nothing));
     assert_eq!(editor.waits(), None);
-
-    // what could not be written is said nowhere else, so a Run that Delay starts leaves it
-    let (mut editor, _) = opened(fields)?;
-    click(&mut editor, "Every 3.0s")?;
-    editor.update(Message::Saved(Err("the disk is full".to_owned())));
     assert_eq!(editor.update(Message::Waited(0)), []);
+    assert!(!says(&editor, nothing));
+
+    // what could not be written is said nowhere else, so a Run leaves it
+    let (mut editor, _) = opened(fields)?;
+    editor.update(Message::Saved(Err("the disk is full".to_owned())));
+    assert_eq!(run(&mut editor)?, []);
     assert!(says(&editor, "the disk is full"));
     Ok(())
 }

@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use iced::widget::image::Allocation;
 use indexmap::IndexMap;
 use polaroid_builtins::Methods;
-use polaroid_core::{Fault, FrameId};
+use polaroid_core::{Fault, FrameId, NodeId};
 use polaroid_edit::Around;
 use polaroid_work::{self as work, Answer, Check, Extent, Head, Hover, Known, Rows};
 
@@ -63,6 +63,8 @@ pub type Loaded = (Picture, Allocation);
 pub struct Collected {
     pub revision: u64,
     pub frames: HashMap<FrameId, Result<Head, Fault>>,
+    /// The writers of the newest Run that had any, which `written` is of.
+    pub writers: Vec<NodeId>,
     pub written: Result<(), Fault>,
     /// The bytes the runner holds in kept frames.
     pub size: u64,
@@ -78,9 +80,9 @@ impl Told {
         loaded: Option<Loaded>,
     ) {
         // a picture of a collect that another has replaced is of no frame shown
-        if !self.is_newest(drew.revision) {
+        let Some(_) = self.of(drew.revision) else {
             return;
-        }
+        };
         let key = (drew.frame, drew.row);
         self.drawing
             .remove(&key);
@@ -135,6 +137,7 @@ impl Told {
             Answer::Collected {
                 revision,
                 frames,
+                writers,
                 written,
                 size,
                 ..
@@ -148,7 +151,11 @@ impl Told {
                     Some(held) if held.revision == revision => {
                         held.frames
                             .extend(frames);
-                        (held.written, held.size) = (written, size);
+                        held.size = size;
+                        // Live asks no writer, and says nothing of those of a Run
+                        if !writers.is_empty() {
+                            (held.writers, held.written) = (writers, written);
+                        }
                     }
                     held => {
                         // held rows stay until the new page comes: no table is empty in between
@@ -157,6 +164,7 @@ impl Told {
                         *held = Some(Collected {
                             revision,
                             frames,
+                            writers,
                             written,
                             size,
                         });
@@ -164,7 +172,11 @@ impl Told {
                 }
             }
             // rows of a collect that another has replaced are of no frame shown
-            Answer::Rows(rows) if self.is_newest(rows.revision) => {
+            Answer::Rows(rows)
+                if self
+                    .of(rows.revision)
+                    .is_some() =>
+            {
                 self.rows
                     .insert(rows.frame.clone(), rows);
             }
@@ -198,14 +210,14 @@ impl Told {
             .map_or(0, |collected| collected.size)
     }
 
-    /// Checks whether the newest collect is the one at `revision`.
-    fn is_newest(
+    /// Returns what was collected of the file as it stood at `revision`, if anything was.
+    pub fn of(
         &self,
         revision: u64,
-    ) -> bool {
+    ) -> Option<&Collected> {
         self.collected
             .as_ref()
-            .is_some_and(|collected| collected.revision == revision)
+            .filter(|collected| collected.revision == revision)
     }
 
     /// Returns what surrounds the file, by which an edit is judged; nothing until a worker told.

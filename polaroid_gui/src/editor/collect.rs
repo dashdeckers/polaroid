@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use polaroid_core::{Document, FrameId, NodeId};
-use polaroid_work::{Ask, Want};
+use polaroid_work::{Ask, Check, Want};
 
 use super::message::NOTHING;
 use super::{Editor, LEAST, MOST, STEP};
@@ -42,11 +42,11 @@ impl Editor {
         self.delay = wait.clamp(LEAST, MOST);
     }
 
-    /// Returns a whole Run of the file, once it is checked and while no collect is out: every
-    /// kept frame, every frame ticked inside a group card, and every writer, but those of a node
-    /// that is stopped or reads one that is. A file with a fault has no writer to ask,
-    /// and where nothing is left to ask it says so and asks nothing.
-    pub(super) fn run(&mut self) -> Option<Ask> {
+    /// Returns the frames and the writers of a whole Run of the file, once it is checked and while
+    /// no collect is out: every kept frame, every frame ticked inside a group card, and every
+    /// writer, but those of a node that is stopped or reads one that is. A file with a fault has
+    /// no writer to ask.
+    fn whole(&self) -> Option<(Vec<FrameId>, Vec<NodeId>)> {
         let check = self
             .told
             .check
@@ -74,26 +74,44 @@ impl Editor {
             .iter()
             .flatten()
             .filter(|writer| !stopped.contains(writer));
-        let frames: Vec<FrameId> = frames
-            .cloned()
-            .collect();
-        let writers: Vec<NodeId> = writers
-            .cloned()
-            .collect();
-        if frames.is_empty() && writers.is_empty() {
-            // a fault is at the foot already, and what is said there may be said nowhere else
-            if check
-                .writers
-                .is_ok()
-            {
-                self.said
-                    .get_or_insert_with(|| NOTHING.to_owned());
-            }
-            // so that Delay waits for no second Run of the same file
-            self.ran = Some((self.revision, frames));
-            return None;
+        let (frames, writers) = (frames.cloned(), writers.cloned());
+        Some((frames.collect(), writers.collect()))
+    }
+
+    /// Returns a whole Run of the file, if there is one to ask now; where nothing is to be
+    /// collected or written it says so.
+    pub(super) fn run(&mut self) -> Option<Ask> {
+        let (frames, writers) = self.whole()?;
+        if !frames.is_empty() || !writers.is_empty() {
+            return Some(self.collect(frames, writers));
         }
-        Some(self.collect(frames, writers))
+        // a fault is at the foot already, and what is said there may be said nowhere else
+        if let Some(Check { writers: Ok(_), .. }) = &self.told.check {
+            self.said
+                .get_or_insert_with(|| NOTHING.to_owned());
+        }
+        None
+    }
+
+    /// Checks whether `frames` were collected and `writers` asked already of the file as it stands.
+    fn is_collected(
+        &self,
+        frames: &[FrameId],
+        writers: &[NodeId],
+    ) -> bool {
+        let Some(held) = self
+            .told
+            .of(self.revision)
+        else {
+            return frames.is_empty() && writers.is_empty();
+        };
+        let (gave, asked) = (&held.frames, &held.writers);
+        frames
+            .iter()
+            .all(|frame| gave.contains_key(frame))
+            && writers
+                .iter()
+                .all(|writer| asked.contains(writer))
     }
 
     /// Returns the column of pictures that the block of the node of `frame` draws, if any.
@@ -109,7 +127,7 @@ impl Editor {
     }
 
     /// Returns what Live collects now: the kept frames that open cards show, once the file is
-    /// checked, unless just these were asked of it already.
+    /// checked, unless all of them were collected of it already.
     pub(super) fn live(&mut self) -> Option<Ask> {
         let is_due = self.mode == Mode::Live && self.stage() == Stage::Run;
         let stopped = stopped(&self.document, &self.told);
@@ -135,18 +153,15 @@ impl Editor {
             })
             .filter(|frame| !frames.is_empty() && !frames.contains(frame));
         frames.extend(Vec::from_iter(plots.cloned()));
-        let is_new = self.ran != Some((self.revision, frames.clone()));
-        (is_due && is_new && !frames.is_empty()).then(|| self.collect(frames, Vec::new()))
+        let is_new = !self.is_collected(&frames, &[]);
+        (is_due && is_new).then(|| self.collect(frames, Vec::new()))
     }
 
-    /// Returns how long Delay waits now, and for which file: the one that stands, once it is
-    /// checked, unless a collect of it was asked already.
+    /// Returns how long Delay waits now, and for which file: the one that stands, while a whole Run
+    /// of it would ask for what was not collected yet.
     pub fn waits(&self) -> Option<(Duration, u64)> {
-        let is_run = self
-            .ran
-            .as_ref()
-            .is_some_and(|(revision, _)| *revision == self.revision);
-        let is_due = self.mode == Mode::Delay && self.stage() == Stage::Run && !is_run;
+        let (frames, writers) = self.whole()?;
+        let is_due = self.mode == Mode::Delay && !self.is_collected(&frames, &writers);
         is_due.then_some((self.delay, self.revision))
     }
 
@@ -158,7 +173,6 @@ impl Editor {
         writers: Vec<NodeId>,
     ) -> Ask {
         self.is_collecting = true;
-        self.ran = Some((self.revision, frames.clone()));
         // the frame of a plot comes without its pictures, of which a gallery asks one at a time
         let want = |frame: FrameId| Want {
             without: Vec::from_iter(

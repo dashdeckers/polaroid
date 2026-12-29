@@ -36,9 +36,10 @@ impl Editor {
                 .drawing
                 .is_empty();
         let shown = self
-            .ran
+            .told
+            .collected
             .as_ref()
-            .map(|(revision, _)| *revision)
+            .map(|collected| collected.revision)
             .filter(|_| !is_out);
         // only in Live does a change lead to a rerun by itself
         let is_live = self.mode == Mode::Live;

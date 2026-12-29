@@ -758,7 +758,7 @@ options of `sort`, is found by its key.
 
 #snip("../polaroid_gui/src/toolbar.rs", item("Stage"))
 #snip("../polaroid_gui/src/editor/ask.rs", item("stage"))
-#snip("../polaroid_gui/src/editor/collect.rs", item("run"), item("collect"), item("stopped"))
+#snip("../polaroid_gui/src/editor/collect.rs", item("whole"), item("run"), item("collect"), item("stopped"))
 
 A bar lies over the canvas (@gui-bar), and the end of its switch is the one button. A Run
 collects the frames the file keeps and has its writers write, in the second worker, so a check
@@ -827,12 +827,13 @@ under its head at the least, and the table has the rest.
 
 == The modes <gui-modes>
 
-#snip("../polaroid_gui/src/editor/collect.rs", item("Mode"), item("live"), item("waits"))
+#snip("../polaroid_gui/src/editor/collect.rs", item("Mode"), item("live"), item("waits"), item("is_collected"))
 
 In every mode an edit is followed by a check at once. The modes differ in the collect that
 follows: Live collects at once what open cards show and writes nothing, Delay asks a whole Run
-once no edit came for its wait, and Manual asks nothing but by its button. The editor holds
-which file a collect was asked of last and of which frames, so nothing is asked twice.
+once no edit came for its wait, and Manual asks nothing but by its button. What a mode would ask is
+compared with what was collected of the file as it stands, so nothing is asked twice, and what was
+let go can be asked again.
 
 - *An editor starts in Manual, and collects nothing by itself.*
   #example("gui/mode.rs", "an_editor_starts_in_manual_and_collects_nothing_by_itself")
@@ -871,15 +872,22 @@ which file a collect was asked of last and of which frames, so nothing is asked 
   sleeps that long and says which file it waited for, and a wait for a file that an edit has
   replaced counts for nothing.
   #example("gui/mode.rs", "in_delay_a_whole_run_is_asked_once_the_wait_for_the_newest_file_is_over")
+- *Delay waits while a whole Run would ask for what was not collected yet:* after an edit, after it
+  is chosen on a file that did not run, and after a stop is taken away. A Run that failed or did not
+  write is not asked again by itself until the file is opened anew, as by its first Save, and where
+  nothing is to run it waits for nothing.
+  #example("gui/mode.rs", "delay_waits_while_a_whole_run_would_ask_for_what_was_not_collected_yet")
 - *Stop ends the collect, the mode becomes Manual, and the window says what is gone.* Stop
   ends the runner's process, which is the one way to stop Polars, so all the runner held goes
   with it; the mode becomes Manual so that the same collect does not start again by itself.
   What the runner that was ended still tells is dropped by the program (@gui-files).
   #example("gui/mode.rs", "stop_ends_the_collect_and_the_mode_becomes_manual_and_the_window_says_what_is_gone")
-- *Clear says the bytes held and gives them back, and nothing is asked until an edit.*
+- *Clear says the bytes held and gives them back, and the mode becomes Manual,* as after a Stop.
   #snip("../polaroid_gui/src/toolbar.rs", item("figures"), item("bytes"))
-  #example("gui/mode.rs", "clear_says_the_bytes_held_and_gives_them_back_and_nothing_is_asked_until_an_edit")
+  #example("gui/mode.rs", "clear_says_the_bytes_held_and_gives_them_back_and_the_mode_becomes_manual")
   #example("gui/mode.rs", "bytes_are_said_in_the_unit_that_keeps_them_short")
+- *What a Stop or a Clear let go is asked again once Live or Delay is chosen again.*
+  #example("gui/mode.rs", "what_a_stop_or_a_clear_let_go_is_asked_again_once_live_or_delay_is_chosen_again")
 - *While a collect is out, Clear takes no press,* so that it never ends a Run in the middle
   of writing: Stop comes first.
   #example("gui/mode.rs", "while_a_collect_is_out_clear_takes_no_press")
@@ -1906,8 +1914,8 @@ word back.
   The window adds and removes no plugin and names no directory: how a plugin is added and removed
   is told with the plugins directories (@trust), and a person who did so has the window look
   again, as a word on a plugin does. What failed is let go of, so that the next Run asks it again.
-  Where the plugins changed, the runner is ended, as it holds what others made, and the foot says
-  so.
+  Where the plugins changed, the runner is ended, as it holds what others made, the mode becomes
+  Manual, and the foot says so.
   #example("gui/plugins.rs", "look_again_has_a_new_worker_find_the_plugins_and_what_was_run_stays_unless_they_changed")
 - *A plugin that waits has "load", one loaded beside the file has "unload", and one refused
   after a word has "forget".* No other has a button. The press tells the program the library

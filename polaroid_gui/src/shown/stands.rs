@@ -27,10 +27,7 @@ pub(super) fn stands(
 ) -> (Status, Option<String>) {
     let why = |fault: &Fault| Some(fault.why.clone());
     // a collect of an older file says nothing of the file shown
-    let collected = told
-        .collected
-        .as_ref()
-        .filter(|collected| collected.revision == revision);
+    let collected = told.of(revision);
     let mut gave = outputs
         .iter()
         .filter_map(|output| {

@@ -55,8 +55,8 @@ impl Command {
             Command::Clear => (
                 "Clear",
                 "",
-                "Lets go of all that the runner holds, which takes this much memory. Nothing is \
-                 computed again until the mode next asks.",
+                "Lets go of all that the runner holds, which takes this much memory. The mode is \
+                 Manual then, so nothing is computed again until you ask.",
             ),
             Command::Fit => (
                 "Fit",

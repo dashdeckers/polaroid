@@ -38,7 +38,6 @@ impl Editor {
             rate: Rate::default(),
             mode: Mode::default(),
             delay: DELAY,
-            ran: None,
             shown: Shown::default(),
             typing: None,
             said: None,

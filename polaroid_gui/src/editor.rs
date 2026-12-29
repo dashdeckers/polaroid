@@ -23,7 +23,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use iced::Point;
-use polaroid_core::{Document, FrameId, Name};
+use polaroid_core::{Document, Name};
 use polaroid_iced::theme::Scheme;
 use polaroid_iced::{Help, View};
 use polaroid_work::{Answer, Ask};
@@ -61,8 +61,6 @@ pub struct Editor {
     mode: Mode,
     /// How long Delay waits after the check of the newest file.
     delay: Duration,
-    /// The file that a collect was asked of last, and the frames asked of it.
-    ran: Option<(u64, Vec<FrameId>)>,
     rate: Rate,
     /// What follows from the file and the answers; made again when either changes.
     shown: Shown,

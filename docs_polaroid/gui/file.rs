@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use polaroid_core::Document;
 use polaroid_gui::{Command, Editor, Message, Mode, Status};
@@ -264,6 +265,9 @@ fn a_file_with_no_place_is_named_by_its_first_save_and_what_was_run_stays() -> R
             .rows
             .is_some()
     );
+    // its writer was refused, and has a place now
+    editor.update(Message::Mode(Mode::Delay));
+    assert_eq!(editor.waits(), Some((Duration::from_secs(3), 0)));
     Ok(())
 }
 

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use polaroid_edit::List;
 use polaroid_gui::toolbar::bytes;
-use polaroid_gui::{Editor, Keys, Message, Mode, Status};
+use polaroid_gui::{Command, Editor, Keys, Message, Mode, Status};
 use polaroid_iced::theme::light;
 use polaroid_work::{Answer, Ask, Worker};
 use serde_json::json;
@@ -202,6 +202,22 @@ fn in_delay_a_whole_run_is_asked_once_the_wait_for_the_newest_file_is_over() -> 
 }
 
 #[test]
+fn delay_waits_while_a_whole_run_would_ask_for_what_was_not_collected_yet() -> Result {
+    let mut fields = file();
+    fields["nodes"][1]["ui"]["stopped"] = json!(true);
+    let (mut editor, _) = ran(fields)?;
+    click(&mut editor, "Every 3.0s")?;
+    assert_eq!(editor.waits(), None);
+    // all are made what the first is not: both are stopped, and then neither
+    editor.update(Message::Command(Command::SelectAll));
+    editor.update(Message::Command(Command::StopHere));
+    assert_eq!(editor.waits(), None);
+    editor.update(Message::Command(Command::StopHere));
+    assert_eq!(editor.waits(), Some((Duration::from_secs(3), 0)));
+    Ok(())
+}
+
+#[test]
 fn stop_ends_the_collect_and_the_mode_becomes_manual_and_the_window_says_what_is_gone() -> Result {
     let (mut editor, _) = opened(file())?;
     click(&mut editor, "Live")?;
@@ -216,7 +232,7 @@ fn stop_ends_the_collect_and_the_mode_becomes_manual_and_the_window_says_what_is
 }
 
 #[test]
-fn clear_says_the_bytes_held_and_gives_them_back_and_nothing_is_asked_until_an_edit() -> Result {
+fn clear_says_the_bytes_held_and_gives_them_back_and_the_mode_becomes_manual() -> Result {
     let (mut editor, mut worker) = opened(file())?;
     // greyed while nothing is held
     assert!(says(&editor, "Clear") && !says(&editor, "40 B"));
@@ -233,13 +249,26 @@ fn clear_says_the_bytes_held_and_gives_them_back_and_nothing_is_asked_until_an_e
     assert!(size > 0 && says(&editor, &bytes(size)));
 
     assert_eq!(click(&mut editor, "Clear")?, []);
-    assert!(!says(&editor, &bytes(size)));
+    assert!(!says(&editor, &bytes(size)) && says(&editor, "Run"));
     assert_eq!(click(&mut editor, "Clear")?, []);
     let check = take(&mut editor, 1);
-    assert_eq!(
-        collects(&then(&mut editor, &mut worker, check)),
-        [["sound/frame"]]
-    );
+    assert_eq!(then(&mut editor, &mut worker, check), []);
+    assert_eq!(collects(&click(&mut editor, "Live")?), [["sound/frame"]]);
+    Ok(())
+}
+
+#[test]
+fn what_a_stop_or_a_clear_let_go_is_asked_again_once_live_or_delay_is_chosen_again() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
+    click(&mut editor, "Live")?;
+    click(&mut editor, "Stop")?;
+    let asks = click(&mut editor, "Live")?;
+    assert_eq!(collects(&asks), [["sound/frame"]]);
+    answered(&mut editor, &mut worker, asks);
+    click(&mut editor, "Clear")?;
+    assert_eq!(editor.waits(), None);
+    click(&mut editor, "Every 3.0s")?;
+    assert_eq!(editor.waits(), Some((Duration::from_secs(3), 0)));
     Ok(())
 }
 

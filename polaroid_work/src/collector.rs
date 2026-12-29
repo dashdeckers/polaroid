@@ -70,6 +70,7 @@ impl Worker {
                         .map(head),
                 )
                 .collect(),
+            writers: writers.clone(),
             facts: facts
                 .into_iter()
                 .filter_map(told)
