@@ -220,6 +220,11 @@ reverse for one card: the group stays in the file, used or not.
 - *An ungrouped node takes a fresh id where its own is taken, and lies where the card lay,*
   the nodes as far from each other as in the group.
   #example("edit/group.rs", "an_ungrouped_node_takes_a_fresh_id_where_its_own_is_taken_and_lies_where_the_card_lay")
+- *A place worked out for a card or a node is written as a whole number,* as the window writes
+  the place of a card that is let go: the top left of what a group took, and where an ungrouped
+  or a pasted node lies. A place that holds a fraction is rounded where its node is moved, so the
+  distance of two nodes can change by one at the most.
+  #example("edit/group.rs", "a_place_worked_out_for_a_card_or_a_node_is_written_as_a_whole_number")
 - *What read an ungrouped card reads what its output read, and an unwired end unwires.* A kept
   frame follows, or is let go where nothing is left to keep.
   #example("edit/group.rs", "what_read_an_ungrouped_card_reads_what_its_output_read_and_an_unwired_end_unwires")

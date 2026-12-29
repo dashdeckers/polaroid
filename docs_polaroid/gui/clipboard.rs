@@ -112,7 +112,7 @@ fn what_was_copied_in_one_file_is_pasted_into_another() -> Result {
     click(&mut editor, "New")?;
     assert_eq!(entries(&editor), [["b"]]);
     editor.update(Message::Command(Command::Paste));
-    assert_eq!(nodes(&editor), [json!(["b", null, 40.0, 40.0])]);
+    assert_eq!(nodes(&editor), [json!(["b", null, 40, 40])]);
     Ok(())
 }
 
@@ -126,7 +126,7 @@ fn a_card_pasted_into_another_file_is_not_wired_to_the_card_there_of_the_id_it_r
     document(other)?.save(&path)?;
     editor.update(Message::Loaded(Some(path)));
     editor.update(Message::Command(Command::Paste));
-    assert_eq!(nodes(&editor)[1], json!(["b", null, 40.0, 40.0]));
+    assert_eq!(nodes(&editor)[1], json!(["b", null, 40, 40]));
     assert_eq!(editor.shown().wires, []);
     Ok(())
 }
@@ -149,12 +149,12 @@ fn paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_a
     dragged(&mut editor, (600.0, 400.0), (570.0, 380.0));
     editor.update(Message::Command(Command::Paste));
     let pasted = [
-        json!(["limit_1", null, 70.0, 60.0]),
+        json!(["limit_1", null, 70, 60]),
         json!([
             "limit_2",
             "limit_1/frame",
-            270.0,
-            60.0
+            270,
+            60
         ]),
     ];
     assert_eq!(nodes(&editor)[3..], pasted);
@@ -211,7 +211,7 @@ fn paste_in_the_menu_adds_the_cards_where_the_menu_was_opened() -> Result {
         }
         Ok(())
     })?;
-    assert_eq!(nodes(&editor)[3], json!(["limit_1", null, 300.0, 420.0]));
+    assert_eq!(nodes(&editor)[3], json!(["limit_1", null, 300, 420]));
     Ok(())
 }
 

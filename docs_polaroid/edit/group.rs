@@ -27,9 +27,9 @@ fn file() -> Value {
     let mut a = node("a", "limit", json!(["src/frame"]));
     a["args"] = json!({ "n": { "$arg": "n" } });
     a["with"] = json!({ "n": 3 });
-    a["ui"] = json!({ "x": 200.0, "y": 50.0 });
+    a["ui"] = json!({ "x": 200, "y": 50 });
     let mut b = node("b", "filter", json!(["a/frame", "src/frame"]));
-    b["ui"] = json!({ "x": 400.0, "y": 20.0 });
+    b["ui"] = json!({ "x": 400, "y": 20 });
     json!({
         "nodes": [
             node("src", "scan", json!([])),
@@ -94,7 +94,7 @@ fn a_group_takes_the_nodes_and_a_card_of_it_stands_where_the_first_of_them_stood
     assert_eq!(ids, ["src", "part_1", "c", "d"]);
     assert_eq!(file["nodes"][1]["block"], "part");
     // the card lies at the top left of what it took, and what a node gave itself stays its own
-    assert_eq!(file["nodes"][1]["ui"], json!({ "x": 200.0, "y": 20.0 }));
+    assert_eq!(file["nodes"][1]["ui"], json!({ "x": 200, "y": 20 }));
     assert_eq!(file["nodes"][1].get("with"), None);
     assert_eq!(
         file["groups"]["part"]["nodes"][1]["with"],
@@ -229,8 +229,22 @@ fn an_ungrouped_node_takes_a_fresh_id_where_its_own_is_taken_and_lies_where_the_
         ["y", ["limit_1/frame"]]
     ]);
     assert_eq!(wires(&file["nodes"]), alone);
-    assert_eq!(file["nodes"][1]["ui"], json!({ "x": 300.0, "y": 115.0 }));
-    assert_eq!(file["nodes"][2]["ui"], json!({ "x": 340.0, "y": 100.0 }));
+    assert_eq!(file["nodes"][1]["ui"], json!({ "x": 300, "y": 115 }));
+    assert_eq!(file["nodes"][2]["ui"], json!({ "x": 340, "y": 100 }));
+    Ok(())
+}
+
+#[test]
+fn a_place_worked_out_for_a_card_or_a_node_is_written_as_a_whole_number() -> Result {
+    let mut fields = file();
+    fields["nodes"][1]["ui"] = json!({ "x": 200.4, "y": 50 });
+    let there = applied(fields, &part(&[1, 2]))?.document;
+    // the card stands at the least of what it took
+    assert_eq!(there.nodes[1].ui, json!({ "x": 200, "y": 20 }));
+    // a place with a fraction is rounded where its node is moved, here by less than one
+    let back = apply(&there, &Around::default(), &ungroup(1))?.document;
+    assert_eq!(back.nodes[1].ui, json!({ "x": 200, "y": 50 }));
+    assert_eq!(back.nodes[2].ui, json!({ "x": 400, "y": 20 }));
     Ok(())
 }
 

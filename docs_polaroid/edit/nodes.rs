@@ -414,9 +414,9 @@ fn a_group_put_in_as_a_copy_leaves_its_nodes_and_no_card_of_it() -> Result {
     let after = after(grouped, edit)?;
     // each node where it lay in the group, moved to where the copy was put; `b` is taken
     let copied = json!([
-        { "id": "limit_1", "block": "limit", "args": {}, "ui": { "x": 300.0, "y": 200.0 } },
+        { "id": "limit_1", "block": "limit", "args": {}, "ui": { "x": 300, "y": 200 } },
         { "id": "e", "block": "limit", "inputs": ["limit_1/frame"], "args": {},
-          "ui": { "x": 400.0, "y": 220.0 } },
+          "ui": { "x": 400, "y": 220 } },
     ]);
     assert_eq!(
         json!([

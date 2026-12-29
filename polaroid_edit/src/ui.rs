@@ -1,7 +1,7 @@
 //! What `ui` keeps under the name of an expression, a value or a group.
 
 use polaroid_core::Node;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Moves what `ui` keeps under the name `from` to `to`, or drops it where the name is gone.
 pub(crate) fn kept(
@@ -54,14 +54,19 @@ pub(crate) fn corner<'a>(nodes: impl IntoIterator<Item = &'a Node> + Clone) -> O
     least("x").zip(least("y"))
 }
 
-/// Moves the place of `node` by `by`, where it has one.
+/// Moves the place of `node` by `by`, where it has one, to the nearest whole numbers.
 pub(crate) fn moved(
     node: &mut Node,
     (right, down): (f64, f64),
 ) {
     for (key, by) in [("x", right), ("y", down)] {
         if let Some(at) = node.ui[key].as_f64() {
-            node.ui[key] = (at + by).into();
+            node.ui[key] = whole(at + by);
         }
     }
+}
+
+/// Returns the place `at` as a file writes it: the nearest whole number.
+pub(crate) fn whole(at: f64) -> Value {
+    json!(at.round() as i64)
 }

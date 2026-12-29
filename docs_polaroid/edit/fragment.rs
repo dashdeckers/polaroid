@@ -172,9 +172,9 @@ fn a_fragment_is_moved_so_that_its_top_left_lies_where_it_is_pasted() -> Result 
     let moved = serde_json::to_value(moved)?;
     assert_eq!(
         moved["nodes"][0]["ui"],
-        json!({ "x": 100.0, "y": 130.0, "open": true })
+        json!({ "x": 100, "y": 130, "open": true })
     );
-    assert_eq!(moved["nodes"][1]["ui"], json!({ "x": 130.0, "y": 100.0 }));
+    assert_eq!(moved["nodes"][1]["ui"], json!({ "x": 130, "y": 100 }));
     assert_eq!(moved["nodes"][2].get("ui"), None);
     Ok(())
 }

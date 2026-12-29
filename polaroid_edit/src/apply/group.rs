@@ -16,7 +16,7 @@ use crate::edit::Came;
 use crate::file::names;
 use crate::free::numbered;
 use crate::place::List;
-use crate::ui::corner;
+use crate::ui::{corner, whole};
 
 /// Moves the nodes at `places` of `list` into a new group `name`, and puts a card of it there.
 pub(super) fn group(
@@ -152,7 +152,10 @@ fn card(
     );
     Node {
         with,
-        ui: lies.map_or(Value::Null, |(x, y)| json!({ "x": x, "y": y })),
+        ui: lies.map_or(
+            Value::Null,
+            |(x, y)| json!({ "x": whole(x), "y": whole(y) }),
+        ),
         ..plain(id, name.as_str(), inputs)
     }
 }
