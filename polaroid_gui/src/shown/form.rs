@@ -52,6 +52,22 @@ impl<'a> Part<'a> {
             .unwrap_or_default()
     }
 
+    /// Returns what it is called: the last of its keys that is no number, else the whole's label.
+    pub fn called(self) -> String {
+        let is_name = |key: &String| {
+            key.parse::<usize>()
+                .is_err()
+        };
+        let named = self
+            .field
+            .at
+            .keys()
+            .filter(is_name)
+            .last();
+        let whole = &self.form.fields[0].label;
+        named.unwrap_or_else(|| whole.clone())
+    }
+
     /// Returns the control of what it holds.
     pub fn holds(self) -> &'a Control {
         self.field
@@ -215,8 +231,9 @@ impl Form {
         }
     }
 
-    /// Returns the form with what `doc` says of each argument as the help of its field: of the
-    /// argument `name` itself, and of each part of it that Python takes as an argument of its own.
+    /// Returns the form as that of the argument `name`, with what `doc` says of each argument as
+    /// the help of its field: of `name` itself, and of each part of it that Python takes as an
+    /// argument of its own.
     pub(super) fn told(
         mut self,
         name: &str,
@@ -235,6 +252,7 @@ impl Form {
                 field.help = Some(says.to_owned());
             }
         }
+        self.fields[0].label = name.to_owned();
         self
     }
 

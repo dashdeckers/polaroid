@@ -391,7 +391,8 @@ it back by carrying what the rail gives to where the hole stands.
   rail of another card takes it not, and what holds a hole becomes none.
   #example("edit/hole.rs", "what_a_field_holds_let_go_on_the_rail_of_its_card_becomes_a_hole_the_node_gives_it")
 - *A hole is named after what its field named, or after the field,* with a number where the
-  node has that hole already.
+  node has that hole already. An argument of a call is called as the chain writes it: `index`, and
+  not the key the file has it under.
   #example("edit/hole.rs", "a_hole_is_named_after_what_its_field_named_or_after_the_field")
 - *What a socket holds, let go where its hole stands, is put back, and the hole is gone.*
   #example("edit/hole.rs", "what_a_socket_holds_let_go_where_its_hole_stands_is_put_back_and_the_hole_is_gone")

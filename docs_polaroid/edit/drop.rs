@@ -137,7 +137,7 @@ fn an_expression_is_no_value_and_a_value_stands_under_a_literal_where_an_express
 #[test]
 fn a_value_under_a_literal_is_the_name_it_is_to_every_drop() -> Result {
     let held = in_node(3, "/args/predicates/0");
-    let lifted = Carried::Held(held.clone(), Kind::Expression);
+    let lifted = Carried::Held(held.clone(), Kind::Expression, "predicates".into());
     // where a value is taken it stands bare, and the slot it left holds nothing
     let value = slot(in_node(0, "/args/m"), Kind::Value, None);
     let after = made(&lifted, &value, false)?;
@@ -175,7 +175,7 @@ fn a_call_of_a_kernel_is_what_was_typed_to_every_drop() -> Result {
         Ok(serde_json::to_value(after)?)
     };
     let held = in_node(1, "/args/predicates/1");
-    let lifted = Carried::Held(held.clone(), Kind::Expression);
+    let lifted = Carried::Held(held.clone(), Kind::Expression, "predicates".into());
     // let go on the canvas it is a chip without a name, which its slot names
     let laid = after(&lifted, &Onto::Canvas(List::File, (1, 2)), false)?;
     assert_eq!(laid["expressions"]["expression"], call);

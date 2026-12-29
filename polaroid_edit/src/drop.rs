@@ -24,8 +24,9 @@ use crate::place::{List, Place, Spot};
 pub enum Carried {
     /// An entry of the sidebar or a chip of the canvas, by its name.
     Name(Name),
-    /// What a slot that takes this kind holds, lifted out of it.
-    Held(Place, Kind),
+    /// What a slot that takes this kind holds, lifted out of it, and what the window calls that
+    /// slot: after its field, or after the argument of a call.
+    Held(Place, Kind, String),
 }
 
 /// Where it is let go.
@@ -68,9 +69,13 @@ pub fn dropped(
         (Carried::Name(name), Onto::Sidebar) => document.ui["chips"]
             .get(name.as_str())
             .and_then(|_| listed(document, name)),
-        (Carried::Held(from, _), Onto::Rail(spot)) => hollowed(document, around, from, spot),
-        (Carried::Held(from, _), Onto::Band(name)) => banded(document, around, from, name),
-        (Carried::Held(from, kind), Onto::Sidebar) => {
+        (Carried::Held(from, _, called), Onto::Rail(spot)) => {
+            hollowed(document, around, from, called, spot)
+        }
+        (Carried::Held(from, _, called), Onto::Band(name)) => {
+            banded(document, around, from, called, name)
+        }
+        (Carried::Held(from, kind, _), Onto::Sidebar) => {
             lifted(document, around, (from, *kind), None, is_copy)
         }
         (Carried::Name(_), Onto::Rail(_) | Onto::Band(_)) => None,
@@ -87,7 +92,7 @@ pub fn dropped(
                 }
             }
         }
-        (Carried::Held(from, kind), Onto::Canvas(list, at)) => {
+        (Carried::Held(from, kind, _), Onto::Canvas(list, at)) => {
             lifted(document, around, (from, *kind), Some((list, *at)), is_copy)
         }
         (Carried::Name(name), Onto::Line(over)) => {

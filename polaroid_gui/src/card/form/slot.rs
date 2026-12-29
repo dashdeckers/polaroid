@@ -2,7 +2,7 @@
 
 use iced::widget::{MouseArea, container, mouse_area, space, stack};
 use iced::{Element, Fill, Widget, mouse};
-use polaroid_core::names::{Kind, reference};
+use polaroid_core::names::{Kind, Reference, reference};
 use polaroid_edit::{Carried, Onto, Place, Slot};
 use polaroid_form::Control;
 use polaroid_iced::apart;
@@ -89,16 +89,17 @@ pub fn slot<'a>(
     target(content, Onto::Slot(slot), looks)
 }
 
-/// Returns `content` as what lifts what the slot at `place` holds, which the cursor shows as
-/// `text`.
+/// Returns `content` as what lifts what the slot at `place`, `called` so, holds, which the
+/// cursor shows as `text`.
 pub fn handle<'a>(
     content: Element<'a, Message>,
     place: &Place,
     kind: Kind,
+    called: String,
     text: String,
 ) -> MouseArea<'a, Message> {
     let lifted = Lifted {
-        carried: Carried::Held(place.clone(), kind),
+        carried: Carried::Held(place.clone(), kind, called),
         text,
         lies: None,
     };
@@ -107,14 +108,20 @@ pub fn handle<'a>(
         .interaction(mouse::Interaction::Grab)
 }
 
-/// Returns the name `text` that the slot at `place` holds, as a pill that is lifted out of it.
+/// Returns the name `named` that the slot at `place` holds, as a pill that is lifted out of it.
 pub fn token<'a>(
-    text: String,
+    named: &Reference,
     place: &Place,
     kind: Kind,
 ) -> MouseArea<'a, Message> {
+    let (called, text) = (
+        named
+            .name
+            .to_owned(),
+        named.to_string(),
+    );
     let pill = container(code(text.clone()))
         .padding([0.0, spacing::S])
         .style(theme::container::raised(radius::FULL));
-    handle(pill.boxed(), place, kind, text)
+    handle(pill.boxed(), place, kind, called, text)
 }

@@ -27,7 +27,7 @@ fn an_argument_let_go_on_the_band_of_its_expression_becomes_a_hole_of_it() -> Re
     let big = &editor
         .document()
         .expressions["big"];
-    assert_eq!(Vec::from_iter(holes_in(big)), ["right"]);
+    assert_eq!(Vec::from_iter(holes_in(big)), ["other"]);
     Ok(())
 }
 

@@ -9,7 +9,11 @@ use super::{Result, document, in_node};
 
 #[test]
 fn a_name_lifted_out_of_a_slot_leaves_it_and_stands_where_it_is_let_go() -> Result {
-    let lifted = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
+    let lifted = Carried::Held(
+        in_node(1, "/args/predicates/0"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     let after = made(
         &lifted,
         &slot(in_node(0, "/args/m"), Kind::Expression, None),
@@ -33,7 +37,11 @@ fn first_into_second(items: Value) -> Result<Value> {
     file["nodes"][1]["args"]["predicates"] = items;
     file["nodes"][1]["with"] = json!({ "h": 1, "k": 2 });
     let (document, around) = (document(file)?, Around::default());
-    let first = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
+    let first = Carried::Held(
+        in_node(1, "/args/predicates/0"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     let inside = slot(
         in_node(1, "/args/predicates/1/Alias/0"),
         Kind::Expression,
@@ -103,7 +111,7 @@ fn what_leaves_a_call_leaves_its_place_there_empty() -> Result {
         file["nodes"][1]["args"]["predicates"] = json!([before]);
         let (document, around) = (document(file)?, Around::default());
         let place = in_node(1, &format!("/args/predicates/0/{at}"));
-        let lifted = Carried::Held(place, Kind::Expression);
+        let lifted = Carried::Held(place, Kind::Expression, "input".into());
         let other = slot(in_node(0, "/args/m"), Kind::Expression, None);
         let edit = dropped(&document, &around, &lifted, &other, false).ok_or("it goes back")?;
         let after = serde_json::to_value(apply(&document, &around, &edit)?.document)?;
@@ -116,7 +124,7 @@ fn what_leaves_a_call_leaves_its_place_there_empty() -> Result {
 #[test]
 fn what_was_typed_and_is_carried_to_a_slot_becomes_an_entry_with_no_name_that_both_name() -> Result
 {
-    let lifted = Carried::Held(in_node(0, "/args/n"), Kind::Value);
+    let lifted = Carried::Held(in_node(0, "/args/n"), Kind::Value, "n".into());
     let after = made(
         &lifted,
         &slot(in_node(1, "/args/k"), Kind::Value, None),
@@ -134,7 +142,11 @@ fn what_was_typed_and_is_carried_to_a_slot_becomes_an_entry_with_no_name_that_bo
 
 #[test]
 fn an_item_of_a_list_let_go_on_another_item_of_it_moves_there_and_names_nothing() -> Result {
-    let lifted = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
+    let lifted = Carried::Held(
+        in_node(1, "/args/predicates/1"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     let first = slot(
         in_node(1, "/args/predicates/0"),
         Kind::Expression,
@@ -151,7 +163,11 @@ fn an_item_of_a_list_let_go_on_another_item_of_it_moves_there_and_names_nothing(
 
 #[test]
 fn two_entries_that_one_drop_makes_have_a_name_each() -> Result {
-    let lifted = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
+    let lifted = Carried::Held(
+        in_node(1, "/args/predicates/1"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     let typed = slot(in_node(0, "/args/n"), Kind::Expression, Some((300, 0)));
     let after = made(&lifted, &typed, false)?;
     let expressions = &after["expressions"];
@@ -166,7 +182,11 @@ fn two_entries_that_one_drop_makes_have_a_name_each() -> Result {
 
 #[test]
 fn nothing_is_let_go_where_it_came_from_nor_inside_or_around_it() -> Result {
-    let lifted = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
+    let lifted = Carried::Held(
+        in_node(1, "/args/predicates/1"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     for near in [
         "/args/predicates/1",
         "/args/predicates",
@@ -193,7 +213,11 @@ fn a_copy_is_what_was_carried_holds_and_leaves_where_it_came_from_as_it_was() ->
     assert_eq!(copied(&name("far"), Kind::Value)?, json!(7));
     let literal = json!({ "Literal": { "Dyn": { "Int": 7 } } });
     assert_eq!(copied(&name("far"), Kind::Expression)?, literal);
-    let lifted = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
+    let lifted = Carried::Held(
+        in_node(1, "/args/predicates/0"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     assert_eq!(copied(&lifted, Kind::Expression)?, json!({ "Column": "a" }));
     // what holds a hole is not copied
     assert_eq!(let_go(&name("rate"), &empty(Kind::Expression), true)?, None);

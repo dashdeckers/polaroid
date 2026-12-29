@@ -107,7 +107,8 @@ impl Chain {
                             at: at
                                 .join("with")
                                 .join(&hole),
-                            form: Form::under(document, methods, expr_defs(), &schema, given),
+                            form: Form::under(document, methods, expr_defs(), &schema, given)
+                                .told(&hole, None),
                             name: hole,
                             on_line: Some(true),
                         }

@@ -15,26 +15,20 @@ use crate::free::numbered;
 use crate::place::{Place, Root, Spot};
 use crate::questions::{holes, users};
 
-/// Returns the name of the hole that `content`, which lies at the keys `under` what has the
-/// hole, becomes there: after what it named or after its field, with a number where that
-/// `is_taken`. Nothing becomes no hole, and neither does what holds one.
+/// Returns the name of the hole that `content` becomes: after what it named or after what its
+/// slot is `called`, with a number where that `is_taken`. Nothing becomes no hole, and neither
+/// does what holds one.
 fn hole(
     content: &Value,
-    under: &[String],
+    called: &str,
     is_taken: impl Fn(&str) -> bool,
 ) -> Option<String> {
-    let field = under
-        .iter()
-        .rfind(|key| {
-            key.parse::<usize>()
-                .is_err()
-        })?;
     let stem = match Holds::of(content) {
         Holds::Name(named) => named.name,
-        Holds::Typed => field.as_str(),
+        Holds::Typed => called,
         Holds::Nothing | Holds::Hole => return None,
     };
-    Some(match is_taken(stem) {
+    (!called.is_empty()).then(|| match is_taken(stem) {
         true => numbered(stem, 2, is_taken),
         false => stem.to_owned(),
     })
@@ -46,17 +40,11 @@ pub fn hollowed(
     document: &Document,
     around: &Around,
     from: &Place,
+    called: &str,
     spot: &Spot,
 ) -> Option<Edit> {
     let content = held(document, around, from)?;
     let node = spot.node(document, around)?;
-    let keys: Vec<String> = from
-        .at
-        .keys()
-        .collect();
-    let [field, under @ ..] = keys.as_slice() else {
-        return None;
-    };
     let holes = holes(document, around, spot);
     let is_taken = |name: &str| {
         node.with
@@ -65,8 +53,12 @@ pub fn hollowed(
                 .iter()
                 .any(|hole| hole == name)
     };
-    let is_field = from.root == Root::Node(spot.clone()) && field == "args";
-    let name = hole(content, under, is_taken).filter(|_| is_field)?;
+    let is_field = from.root == Root::Node(spot.clone())
+        && from
+            .at
+            .as_str()
+            .starts_with("/args/");
+    let name = hole(content, called, is_taken).filter(|_| is_field)?;
     let socket = Place {
         root: from.root.clone(),
         at: Pointer::from("/with").join(&name),
@@ -83,22 +75,24 @@ pub fn banded(
     document: &Document,
     around: &Around,
     from: &Place,
+    called: &str,
     name: &Name,
 ) -> Option<Edit> {
     let content = held(document, around, from)?;
     let body = document
         .expressions
         .get(name)?;
-    let keys: Vec<String> = from
-        .at
-        .keys()
-        .collect();
-    let [list, entry, under @ ..] = keys.as_slice() else {
-        return None;
-    };
-    let is_piece = from.root == Root::File && list == "expressions" && entry == name.as_str();
+    // the pointer to what lies in the body ends in a stroke, so that it leads no other name
+    let inside = Pointer::from("/expressions")
+        .join(name.as_str())
+        .join("");
+    let is_piece = from.root == Root::File
+        && from
+            .at
+            .as_str()
+            .starts_with(inside.as_str());
     let is_taken = |hole: &str| holes_in(body).any(|taken| taken == hole);
-    let hole = hole(content, under, is_taken).filter(|_| is_piece)?;
+    let hole = hole(content, called, is_taken).filter(|_| is_piece)?;
     let given = users(document, name)
         .into_iter()
         .map(|user| {

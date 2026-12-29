@@ -17,20 +17,24 @@ fn rail(at: usize) -> Onto {
 
 #[test]
 fn what_a_field_holds_let_go_on_the_rail_of_its_card_becomes_a_hole_the_node_gives_it() -> Result {
-    let typed = Carried::Held(in_node(0, "/args/n"), Kind::Value);
+    let typed = Carried::Held(in_node(0, "/args/n"), Kind::Value, "n".into());
     let after = made(&typed, &rail(0), false)?;
     assert_eq!(after["nodes"][0]["args"]["n"], json!({ "$arg": "n" }));
     assert_eq!(after["nodes"][0]["with"], json!({ "n": 5 }));
     // the rail of another card takes it not, and a hole is no hole of a hole
     assert_eq!(let_go(&typed, &rail(1), false)?, None);
-    let hole = Carried::Held(in_node(2, "/args/n"), Kind::Value);
+    let hole = Carried::Held(in_node(2, "/args/n"), Kind::Value, "n".into());
     assert_eq!(let_go(&hole, &rail(2), false)?, None);
     Ok(())
 }
 
 #[test]
 fn a_hole_is_named_after_what_its_field_named_or_after_the_field() -> Result {
-    let named = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
+    let named = Carried::Held(
+        in_node(1, "/args/predicates/0"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     let after = made(&named, &rail(1), false)?;
     let long = json!({ "$expr": "is_long" });
     assert_eq!(
@@ -39,7 +43,11 @@ fn a_hole_is_named_after_what_its_field_named_or_after_the_field() -> Result {
     );
     assert_eq!(after["nodes"][1]["with"], json!({ "is_long": long }));
     // an item of a list has no name of its own, so its list names the hole
-    let typed = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
+    let typed = Carried::Held(
+        in_node(1, "/args/predicates/1"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     let after = made(&typed, &rail(1), false)?;
     assert_eq!(
         after["nodes"][1]["with"],
@@ -50,7 +58,7 @@ fn a_hole_is_named_after_what_its_field_named_or_after_the_field() -> Result {
 
 #[test]
 fn what_a_socket_holds_let_go_where_its_hole_stands_is_put_back_and_the_hole_is_gone() -> Result {
-    let given = Carried::Held(in_node(2, "/with/n"), Kind::Value);
+    let given = Carried::Held(in_node(2, "/with/n"), Kind::Value, "n".into());
     let stands = slot(in_node(2, "/args/n"), Kind::Value, None);
     let after = made(&given, &stands, false)?;
     assert_eq!(after["nodes"][2]["args"], json!({ "n": 3 }));
@@ -60,7 +68,7 @@ fn what_a_socket_holds_let_go_where_its_hole_stands_is_put_back_and_the_hole_is_
 
 #[test]
 fn what_holds_a_hole_is_moved_within_what_has_it_alone_and_is_not_copied() -> Result {
-    let hole = Carried::Held(in_node(2, "/args/n"), Kind::Value);
+    let hole = Carried::Held(in_node(2, "/args/n"), Kind::Value, "n".into());
     let other = |node| slot(in_node(node, "/args/m"), Kind::Value, None);
     let after = made(&hole, &other(2), false)?;
     assert_eq!(after["nodes"][2]["args"], json!({ "m": { "$arg": "n" } }));
@@ -72,7 +80,11 @@ fn what_holds_a_hole_is_moved_within_what_has_it_alone_and_is_not_copied() -> Re
     assert_eq!(let_go(&hole, &socket, false)?, None);
 
     // the hole of a function is moved within its body, and into no other entry
-    let hole = Carried::Held(in_file("/expressions/rate/Column"), Kind::Value);
+    let hole = Carried::Held(
+        in_file("/expressions/rate/Column"),
+        Kind::Value,
+        "Column".into(),
+    );
     let inside = |entry: &str| {
         let at = format!("/expressions/{entry}/other");
         slot(in_file(&at), Kind::Value, None)
@@ -89,10 +101,10 @@ fn what_holds_a_hole_is_moved_within_what_has_it_alone_and_is_not_copied() -> Re
     grouped["nodes"][2]["args"]["n"] = json!({ "$arg": "g" });
     grouped["nodes"][2]["with"] = json!({ "k": { "$arg": "g" } });
     let (grouped, around) = (document(grouped)?, Around::default());
-    let given = Carried::Held(in_node(2, "/with/k"), Kind::Value);
+    let given = Carried::Held(in_node(2, "/with/k"), Kind::Value, "k".into());
     let empty = slot(in_node(2, "/args/m"), Kind::Expression, None);
     assert_eq!(dropped(&grouped, &around, &given, &empty, false), None);
-    let read = Carried::Held(in_node(2, "/args/n"), Kind::Value);
+    let read = Carried::Held(in_node(2, "/args/n"), Kind::Value, "n".into());
     let empty = slot(in_node(2, "/with/j"), Kind::Value, None);
     assert_eq!(dropped(&grouped, &around, &read, &empty, false), None);
 
@@ -100,7 +112,7 @@ fn what_holds_a_hole_is_moved_within_what_has_it_alone_and_is_not_copied() -> Re
     let mut handed = file();
     handed["nodes"][2]["args"]["n"] = json!({ "$expr": "rate", "with": { "by": { "$arg": "n" } } });
     let (document, around) = (document(handed)?, Around::default());
-    let call = Carried::Held(in_node(2, "/args/n"), Kind::Expression);
+    let call = Carried::Held(in_node(2, "/args/n"), Kind::Expression, "n".into());
     let to = |node| slot(in_node(node, "/args/m"), Kind::Expression, None);
     let canvas = Onto::Canvas(List::File, (1, 2));
     assert!(dropped(&document, &around, &call, &to(2), false).is_some());
@@ -124,10 +136,15 @@ fn holed() -> Value {
 #[test]
 fn what_was_typed_around_a_hole_makes_no_entry_of_its_own() -> Result {
     let (document, around) = (document(holed())?, Around::default());
-    let item = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
+    let item = Carried::Held(
+        in_node(1, "/args/predicates/1"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     let piece = Carried::Held(
         in_file("/expressions/rate/BinaryExpr/left"),
         Kind::Expression,
+        "left".into(),
     );
     let empty = slot(in_node(2, "/args/m"), Kind::Expression, None);
     for onto in [
@@ -156,7 +173,7 @@ fn what_was_typed_around_a_hole_makes_no_entry_of_its_own() -> Result {
 fn what_was_typed_around_a_hole_is_moved_within_its_card_and_within_its_function() -> Result {
     let (document, around) = (document(holed())?, Around::default());
     let after = |from: Place, to: Place| -> Result<Value> {
-        let carried = Carried::Held(from, Kind::Expression);
+        let carried = Carried::Held(from, Kind::Expression, "left".into());
         let onto = slot(to, Kind::Expression, None);
         let edit = dropped(&document, &around, &carried, &onto, false).ok_or("it goes back")?;
         Ok(serde_json::to_value(
@@ -189,7 +206,7 @@ fn a_value_typed_around_a_hole_goes_back_where_an_expression_is_taken() -> Resul
     let mut listed = file();
     listed["nodes"][2]["args"]["bounds"] = json!([1, { "$arg": "n" }]);
     let (document, around) = (document(listed)?, Around::default());
-    let bounds = Carried::Held(in_node(2, "/args/bounds"), Kind::Value);
+    let bounds = Carried::Held(in_node(2, "/args/bounds"), Kind::Value, "bounds".into());
     let onto = |takes| slot(in_node(2, "/args/m"), takes, None);
     let expression = onto(Kind::Expression);
     assert_eq!(
@@ -202,7 +219,7 @@ fn a_value_typed_around_a_hole_goes_back_where_an_expression_is_taken() -> Resul
 
 #[test]
 fn a_part_of_a_value_is_named_where_it_lies_and_the_value_keeps_it() -> Result {
-    let part = Carried::Held(in_file("/values/limits/most"), Kind::Value);
+    let part = Carried::Held(in_file("/values/limits/most"), Kind::Value, "most".into());
     let after = made(
         &part,
         &slot(in_node(0, "/args/m"), Kind::Value, None),
@@ -222,7 +239,11 @@ fn a_part_of_a_value_is_named_where_it_lies_and_the_value_keeps_it() -> Result {
 
 #[test]
 fn a_piece_of_a_body_let_go_on_its_band_becomes_a_hole_that_every_use_is_given() -> Result {
-    let piece = Carried::Held(in_file("/expressions/is_long/Column"), Kind::Value);
+    let piece = Carried::Held(
+        in_file("/expressions/is_long/Column"),
+        Kind::Value,
+        "Column".into(),
+    );
     let after = made(&piece, &Onto::Band("is_long".into()), false)?;
     assert_eq!(
         after["expressions"]["is_long"],
@@ -242,11 +263,15 @@ fn what_every_call_gives_a_hole_goes_back_where_it_stands_and_what_they_give_dif
     called["nodes"][0]["enabled"] = json!({ "$expr": "is_long" });
     let (before, around) = (document(called)?, Around::default());
     let at = "/expressions/is_long/Column";
-    let piece = Carried::Held(in_file(at), Kind::Value);
+    let piece = Carried::Held(in_file(at), Kind::Value, "Column".into());
     let band = Onto::Band("is_long".into());
     let edit = dropped(&before, &around, &piece, &band, false).ok_or("a hole is made")?;
     let holed = apply(&before, &around, &edit)?.document;
-    let given = Carried::Held(in_node(1, "/args/predicates/0/with/Column"), Kind::Value);
+    let given = Carried::Held(
+        in_node(1, "/args/predicates/0/with/Column"),
+        Kind::Value,
+        "Column".into(),
+    );
     let hole = slot(in_file(at), Kind::Value, None);
     let edit = dropped(&holed, &around, &given, &hole, false).ok_or("it goes back")?;
     assert_eq!(apply(&holed, &around, &edit)?.document, before);

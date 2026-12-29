@@ -38,14 +38,18 @@ fn a_name_let_go_on_the_canvas_lays_its_chip_there_and_a_copy_is_a_new_chip_with
 fn what_was_typed_and_is_let_go_on_the_canvas_becomes_a_chip_without_a_name_its_slot_names()
 -> Result {
     let canvas = Onto::Canvas(List::File, (40, 50));
-    let typed = Carried::Held(in_node(0, "/args/n"), Kind::Value);
+    let typed = Carried::Held(in_node(0, "/args/n"), Kind::Value, "n".into());
     let after = made(&typed, &canvas, false)?;
     assert_eq!(after["values"]["value"], json!(5));
     assert_eq!(after["nodes"][0]["args"]["n"], json!({ "$value": "value" }));
     assert_eq!(after["ui"]["chips"]["value"], json!({ "x": 40, "y": 50 }));
 
     // a name lifted out of a slot has its chip laid there, and the slot keeps it
-    let named = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
+    let named = Carried::Held(
+        in_node(1, "/args/predicates/0"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     let after = made(&named, &canvas, false)?;
     assert_eq!(after["ui"]["chips"]["is_long"], json!({ "x": 40, "y": 50 }));
     assert_eq!(after["nodes"], file()["nodes"]);
@@ -65,7 +69,11 @@ fn a_chip_let_go_on_the_sidebar_is_taken_off_the_canvas_and_its_entry_stays() ->
 #[test]
 fn what_was_typed_and_is_let_go_on_the_sidebar_becomes_an_entry_of_ones_own_its_slot_names()
 -> Result {
-    let typed = Carried::Held(in_node(1, "/args/predicates/1"), Kind::Expression);
+    let typed = Carried::Held(
+        in_node(1, "/args/predicates/1"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     let after = made(&typed, &Onto::Sidebar, false)?;
     assert_eq!(after["expressions"]["expression"], json!({ "Column": "n" }));
     let slot = &after["nodes"][1]["args"]["predicates"][1];
@@ -82,9 +90,13 @@ fn what_was_typed_and_is_let_go_on_the_sidebar_becomes_an_entry_of_ones_own_its_
     assert_eq!(after["nodes"], file()["nodes"]);
 
     // a name lifted out of a slot is listed there already, and a part of a value is no entry
-    let named = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
+    let named = Carried::Held(
+        in_node(1, "/args/predicates/0"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     assert_eq!(let_go(&named, &Onto::Sidebar, false)?, None);
-    let part = Carried::Held(in_file("/values/limits/most"), Kind::Value);
+    let part = Carried::Held(in_file("/values/limits/most"), Kind::Value, "most".into());
     assert_eq!(let_go(&part, &Onto::Sidebar, false)?, None);
     Ok(())
 }
@@ -95,7 +107,11 @@ fn a_name_that_no_person_gave_lifted_out_of_a_slot_onto_the_sidebar_is_listed_fr
     let mut kept = file();
     kept["ui"]["unnamed"] = json!(["is_long"]);
     let (document, around) = (document(kept)?, Around::default());
-    let named = Carried::Held(in_node(1, "/args/predicates/0"), Kind::Expression);
+    let named = Carried::Held(
+        in_node(1, "/args/predicates/0"),
+        Kind::Expression,
+        "predicates".into(),
+    );
     let edit = dropped(&document, &around, &named, &Onto::Sidebar, false);
     let after = apply(&document, &around, &edit.ok_or("the drop goes back")?)?.document;
     assert_eq!(after.ui["unnamed"], json!([]));

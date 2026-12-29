@@ -228,8 +228,8 @@ fn lift<'a>(
         .filter(|held| is_gripped && !held.is_null() && is_slot(part.holds()))
         .filter(|held| !is_pill(held))
         .map(|held| {
-            let said = said(held, field.is_expr, looks);
-            handle(grip().boxed(), place, kind(field.is_expr), said).boxed()
+            let (kind, said) = (kind(field.is_expr), said(held, field.is_expr, looks));
+            handle(grip().boxed(), place, kind, part.called(), said).boxed()
         })
 }
 

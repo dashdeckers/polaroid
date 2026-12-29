@@ -21,7 +21,7 @@ pub fn slotted(
     is_copy: bool,
 ) -> Option<Edit> {
     // what a socket holds goes back where its hole stands, and the hole is gone with it
-    if let Carried::Held(from, _) = carried
+    if let Carried::Held(from, ..) = carried
         && let Some(back) = back(document, around, from, slot)
     {
         return Some(back);
@@ -59,7 +59,7 @@ pub fn slotted(
                 false => (kind, refer(kind, name)),
             }
         }
-        Carried::Held(from, kind) => {
+        Carried::Held(from, kind, _) => {
             let content = held(document, around, from)?;
             let holds = Holds::of(content);
             // what a method takes lies four keys deep at least, and is read by its place: that

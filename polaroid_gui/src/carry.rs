@@ -107,7 +107,7 @@ impl State {
     ) -> bool {
         self.lifted()
             .is_some_and(
-                |lifted| matches!(&lifted.carried, Carried::Held(from, _) if from == place),
+                |lifted| matches!(&lifted.carried, Carried::Held(from, ..) if from == place),
             )
     }
 

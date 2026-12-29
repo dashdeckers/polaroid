@@ -83,12 +83,10 @@ pub(super) fn line<'a>(
     is_wrong: bool,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let Some(field) = form
-        .fields
-        .get(listed.row)
-    else {
+    let Some(part) = form.part(listed.row) else {
         return space().boxed();
     };
+    let field = part.field;
     let place = under(root, field.at.as_str());
     let (depth, fold) = (listed.depth, listed.fold);
     let group = field
@@ -151,7 +149,8 @@ pub(super) fn line<'a>(
     };
     let label = match held.filter(|_| is_slot) {
         Some(held) => {
-            slot::handle(label, &place, takes, slot::said(held, field.is_expr, looks)).boxed()
+            let said = slot::said(held, field.is_expr, looks);
+            slot::handle(label, &place, takes, part.called(), said).boxed()
         }
         None => label,
     };
