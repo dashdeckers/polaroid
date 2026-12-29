@@ -1,4 +1,4 @@
-//! The head of an open card: its id in a field, the switch of its node, and its cross.
+//! The head of an open card: its id in a field, the switch where it can be off, and its cross.
 
 use iced::widget::{row, toggler};
 use iced::{Center, Fill, Widget};
@@ -31,8 +31,17 @@ pub fn head<'a>(
         .width(Fill);
     // a node is on where its file says nothing, so switching it on takes `enabled` out
     let off = |is_on: bool| (!is_on).then(|| json!(false));
-    let switch = toggler(card.is_enabled)
-        .on_toggle(move |is_on| Message::Edit(card.put("/enabled", off(is_on))));
+    let switch = card
+        .has_switch
+        .then(|| {
+            let switch = toggler(card.is_enabled)
+                .on_toggle(move |is_on| Message::Edit(card.put("/enabled", off(is_on))));
+            help.of(
+                switch,
+                "Switches the node off, or on again: one that is off hands its first input on as \
+                 it is, and writes nothing.",
+            )
+        });
     let list = card
         .spot
         .list
@@ -45,11 +54,7 @@ pub fn head<'a>(
             "The id of the node, by which others read its frame. A new one is given with Enter, or \
              when the field is left."
         ),
-        help.of(
-            switch,
-            "Switches the node off, or on again: one that is off hands its first input on as it \
-             is, and writes nothing."
-        ),
+        switch,
         help.of(cross, "Removes the node from the file.")
     ]
     .spacing(GAP)

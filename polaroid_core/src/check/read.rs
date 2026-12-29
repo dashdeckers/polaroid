@@ -8,6 +8,7 @@ use std::path::Path;
 use indexmap::IndexMap;
 use serde_json::Value;
 
+pub use self::enabled::always_enabled;
 use self::enabled::enabled;
 use super::flat::{Flat, Found, Kind};
 use super::path;

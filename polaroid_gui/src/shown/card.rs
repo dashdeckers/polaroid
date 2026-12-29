@@ -1,7 +1,7 @@
 //! One card's facts: all that its view needs of its node, and the edits that are made of it.
 
 use iced::{Point, Rectangle, Size};
-use polaroid_core::{Node, NodeId, State};
+use polaroid_core::{Node, NodeId, State, always_enabled};
 use polaroid_edit::{Edit, Place, Root, Spot};
 use polaroid_iced::Icon;
 use polaroid_work::Known;
@@ -25,6 +25,8 @@ pub struct Card {
     pub is_open: bool,
     /// False where its node is switched off, and hands its first input on.
     pub is_enabled: bool,
+    /// Whether its head has a switch: its node can be switched off, or is off.
+    pub has_switch: bool,
     pub status: Status,
     /// Why it is faulty, or what it waits for.
     pub wrong: Option<String>,
@@ -159,6 +161,18 @@ impl Card {
             .groups
             .contains_key(node.block.as_str())
             || groups.is_some_and(|groups| groups.contains_key(&node.block));
+        // off by a plain `false`, or by a name that a check resolved to it
+        let is_enabled = node.enabled != json!(false) && found.is_none_or(|found| found.is_enabled);
+        let ports = known
+            .and_then(|known| {
+                known
+                    .blocks
+                    .get(&node.block)
+            })
+            .map(|offer| (offer.inputs.len(), offer.outputs.len()));
+        // a block no worker told of has a switch, as the core lets it be off
+        let is_always_on =
+            (is_group || ports.is_some()) && always_enabled(&node.block, ports).is_some();
         let name = || {
             Canvas::Group(
                 node.block
@@ -179,8 +193,8 @@ impl Card {
             help: known.and_then(|known| help(known, &node.block)),
             bounds: Rectangle::new(place, size),
             is_open,
-            // off by a plain `false`, or by a name that a check resolved to it
-            is_enabled: node.enabled != json!(false) && found.is_none_or(|found| found.is_enabled),
+            is_enabled,
+            has_switch: !is_enabled || !is_always_on,
             status,
             wrong,
             fault,

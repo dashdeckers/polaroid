@@ -12,6 +12,22 @@ pub(super) fn flag() -> Value {
     json!({ "type": "boolean" })
 }
 
+/// Returns why a node of `block`, which has `ports`, so many inputs and so many outputs, is always
+/// enabled, or none where it can be switched off. A use of a group has no ports of its own.
+pub fn always_enabled(
+    block: &str,
+    ports: Option<(usize, usize)>,
+) -> Option<String> {
+    match ports {
+        None => Some("a use of a group is always enabled".to_owned()),
+        Some((0, _)) => Some(format!("`{block}` has no input to pass on")),
+        Some((_, 1)) => None,
+        Some((_, n)) => Some(format!(
+            "`{block}` has {n} outputs, and a node that is not enabled has one"
+        )),
+    }
+}
+
 /// Returns whether `flat` is enabled, or why its `enabled` is refused.
 pub(super) fn enabled(
     flat: &Flat,
@@ -25,20 +41,13 @@ pub(super) fn enabled(
     if node.enabled == Value::Bool(true) {
         return Ok(true);
     }
-    if let Kind::Use(..) = flat.kind {
-        return refused("a use of a group is always enabled".to_owned());
-    }
-    let Some((inputs, outputs)) = registry.ports(block) else {
-        return Ok(true);
+    let ports = match (flat.kind, registry.ports(block)) {
+        (Kind::Use(..), _) => None,
+        (Kind::Block, Some((inputs, outputs))) => Some((inputs.len(), outputs.len())),
+        (Kind::Block, None) => return Ok(true),
     };
-    match (inputs.len(), outputs.len()) {
-        (0, _) => return refused(format!("`{block}` has no input to pass on")),
-        (_, 1) => {}
-        (_, n) => {
-            return refused(format!(
-                "`{block}` has {n} outputs, and a node that is not enabled has one"
-            ));
-        }
+    if let Some(why) = always_enabled(block, ports) {
+        return refused(why);
     }
     let defs = registry.defs();
     let given = given(names, &flat.id, node, above);

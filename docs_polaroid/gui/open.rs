@@ -354,12 +354,16 @@ fn what_opens_over_the_window_takes_the_focus_from_the_field_under_it() -> Resul
 
 #[test]
 fn the_switch_of_an_open_card_switches_its_node_off_and_on_again() -> Result {
-    let (open, _) = laid();
-    let (mut editor, mut worker) = opened(json!({ "nodes": [rows("sound", open)] }))?;
+    let (open, beside) = laid();
+    let nodes = json!([
+        limit("few", json!("sound/frame"), open),
+        rows("sound", beside)
+    ]);
+    let (mut editor, mut worker) = opened(json!({ "nodes": nodes }))?;
     // the switch stands right of the field of the id
     let switch = |editor: &Editor| {
         let id = simulator(editor.view())
-            .find("sound")?
+            .find("few")?
             .bounds();
         Ok::<_, Box<dyn std::error::Error>>((id.x + id.width + GAP + 16.0, id.center_y()))
     };
@@ -384,6 +388,43 @@ fn the_switch_of_an_open_card_switches_its_node_off_and_on_again() -> Result {
             .enabled,
         json!(true)
     );
+    Ok(())
+}
+
+#[test]
+fn a_card_whose_node_is_always_on_has_no_switch() -> Result {
+    let (open, _) = laid();
+    let off = |mut node: Value| {
+        node["enabled"] = json!(false);
+        node
+    };
+    let few = || limit("few", json!(null), open.clone());
+    let sound = || rows("sound", open.clone());
+    let both = || json!({ "id": "both", "block": "pair", "ui": open });
+    // the field of the id is as wide as the switch beside it leaves it
+    let width = |node: Value| -> Result<f32> {
+        let id = node["id"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        let file = json!({ "groups": { "pair": pair() }, "nodes": [node] });
+        let (editor, _) = opened(file)?;
+        Ok(simulator(editor.view())
+            .find(id.as_str())?
+            .bounds()
+            .width)
+    };
+    let beside_a_switch = width(few())?;
+    assert!(width(sound())? > beside_a_switch);
+    assert!(width(both())? > beside_a_switch);
+    // a wire that a table has no input for gives it none
+    let mut stray = sound();
+    stray["inputs"] = json!([null]);
+    assert!(width(stray)? > beside_a_switch);
+    // one that a file has off can be switched on, and the core lets an unknown block be off
+    assert_eq!(width(off(sound()))?, beside_a_switch);
+    let odd = json!({ "id": "odd", "block": "no_such_block", "ui": open });
+    assert_eq!(width(odd)?, beside_a_switch);
     Ok(())
 }
 

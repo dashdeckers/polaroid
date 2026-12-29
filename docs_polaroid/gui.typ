@@ -283,6 +283,11 @@ state for each card.
 - *The switch of an open card switches its node off and on again.* Off is a plain `false`,
   and on takes `enabled` out of the node, since a node is on where its file says nothing.
   #example("gui/open.rs", "the_switch_of_an_open_card_switches_its_node_off_and_on_again")
+- *A card whose node is always on has no switch:* that of a source, of a node with several outputs
+  and of a group, as the core refuses to have them off (`always_enabled`, @core). One that a file
+  has off all the same keeps its switch, so that it can be put right, and so does one whose block
+  is not known.
+  #example("gui/open.rs", "a_card_whose_node_is_always_on_has_no_switch")
 
 #snip("../polaroid_gui/src/card/ports.rs", item("inputs"), item("outputs"))
 
