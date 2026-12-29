@@ -71,7 +71,7 @@ pub struct Editor {
     typing: Option<Typing>,
     /// What is told once at the foot of the window, as why an edit was refused.
     said: Said,
-    /// Why a worker was lost, if one was.
+    /// Why a worker was lost, if one was, until the file is opened anew.
     lost: Option<String>,
     scheme: &'static Scheme,
     help: Help,

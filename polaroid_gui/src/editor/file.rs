@@ -80,7 +80,7 @@ impl Editor {
 
     /// Opens the file anew in a new checker, as after a word on a plugin or at another place: a
     /// library that was loaded stays in a process until it ends. The plugin `unloaded` is no longer
-    /// allowed for this window alone either.
+    /// allowed for this window alone either. Where a worker was lost, the runner is a new one too.
     pub(super) fn reopen(
         &mut self,
         unloaded: Option<&str>,
@@ -88,6 +88,11 @@ impl Editor {
         if let Some(plugin) = unloaded {
             self.file
                 .disallow(plugin);
+        }
+        // one that was lost may be the runner, so both are started anew and nothing is held
+        if self.lost.is_some() {
+            self.lost = None;
+            self.end();
         }
         // what is known and what was run stay, until a new worker knows of other plugins
         self.told.check = None;

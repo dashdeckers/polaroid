@@ -1957,7 +1957,7 @@ word back.
   is told with the plugins directories (@trust), and a person who did so has the window look
   again, as a word on a plugin does. What failed is let go of, so that the next Run asks it again.
   Where the plugins changed, the runner is ended, as it holds what others made, the mode becomes
-  Manual, and the foot says so.
+  Manual, and the foot says so. Where a worker was lost, the runner is a new one too (@gui-program).
   #example("gui/plugins.rs", "look_again_has_a_new_worker_find_the_plugins_and_what_was_run_stays_unless_they_changed")
 - *A plugin that waits has "load", one loaded beside the file has "unload", and one refused
   after a word has "forget".* No other has a button. The press tells the program the library
@@ -2058,8 +2058,9 @@ The first checks and the second runs, and the file is opened in each as it is st
 a second one that stays while the file is opened anew. Their answers are read on threads of their
 own and come to the window as events. Stop, Clear and plugins that changed end the second worker and
 start another in its place. Another file ends both. A file that is opened anew ends the first, and
-the second too where it holds nothing of the file. A check that is asked while another is out ends
-the first worker, since Polars lists a folder to its end, and a new one in its place answers it.
+the second too where it holds nothing of the file or a worker was lost. A check that is asked while
+another is out ends the first worker, since Polars lists a folder to its end, and a new one in its
+place answers it.
 Each worker has a number, and what comes from a worker that is no longer kept is dropped, so an answer on
 its way from an ended worker never reaches the next file.
 Delay's wait is a subscription that sleeps on a thread of its own, begun again for each file waited
@@ -2082,6 +2083,10 @@ not there yet, on a new file that its first Save writes there.
   lost where it cannot be started, where an answer of it does not read, and where its answers
   end; each is told as the reason in place of an answer.
   #example("gui/editor.rs", "a_worker_that_is_lost_is_said_at_the_foot_of_the_window_and_the_cards_stay")
+- *A file opened anew after a worker was lost is opened in two new workers.* The one lost may be the
+  runner, so what was run is let go of and the mode becomes Manual, as when a Run is stopped. "look
+  again" opens the file anew, and the foot no longer says that a worker is lost.
+  #example("gui/plugins.rs", "a_file_opened_anew_after_a_worker_was_lost_is_opened_in_two_new_workers")
 - *The window never draws with OpenGL,* since wgpu loses the small icons there: the program is built
   without it. On Linux the window draws with Vulkan if a graphics card has a driver for it, and in
   software if none has, or if Vulkan cannot open it. A driver for the processor alone does not
