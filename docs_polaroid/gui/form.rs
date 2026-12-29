@@ -286,6 +286,38 @@ fn the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out() -> Re
 }
 
 #[test]
+fn a_field_that_holds_nothing_has_no_cross() -> Result {
+    let crossed = |editor: &mut Editor, label: &str| -> Result {
+        let (_, line) = seen(editor, label)?;
+        press(editor, &[(CROSS, line)]);
+        Ok(())
+    };
+    let (mut editor, _) = laid_open("slice", json!({ "offset": 1 }))?;
+    let before = editor
+        .document()
+        .clone();
+    crossed(&mut editor, "length")?;
+    assert_eq!(editor.document(), &before);
+
+    let (mut editor, _) = laid_open("slice", json!({ "offset": 1, "length": 2 }))?;
+    crossed(&mut editor, "length")?;
+    assert_eq!(args(&editor), &json!({ "offset": 1, "length": null }));
+
+    // a default that is not null is something to cross
+    let mut fields = file("scan_csv", json!({}));
+    // so tall that no scrollbar takes the end of its lines
+    fields["nodes"][1]["ui"]["h"] = json!(900);
+    let (mut editor, _) = opened(fields)?;
+    turn(&mut editor, Of::Field("".into()), Turn::Whole, true)?;
+    let options = || Of::Field("/options".into());
+    turn(&mut editor, options(), Turn::Folded, false)?;
+    turn(&mut editor, options(), Turn::Whole, true)?;
+    crossed(&mut editor, "quote_char")?;
+    assert_eq!(args(&editor), &json!({ "options": { "quote_char": null } }));
+    Ok(())
+}
+
+#[test]
 fn what_has_no_control_of_its_own_is_typed_as_json() -> Result {
     let (mut editor, _) = laid_open("drop", json!({ "columns": [5] }))?;
     after(&mut editor, |simulator| {

@@ -359,10 +359,13 @@ not is kept beside the file, outlined as a warning, until the field is left.
   #example("gui/form.rs", "an_edit_of_a_part_of_a_default_writes_that_default_whole_with_the_change_in_it")
 - *The plus of a list adds an item, and the cross of an item takes it out.* The list is put
   whole when an item is added, so one that stood by its default is written with it. A field
-  that may be null has a cross too, which makes it null. An item that is a slot has no number:
-  before it stands a grip, which lifts it as a label lifts what its field holds, and it is as
-  wide as its line (@gui-chain).
+  that may be null has a cross too while it holds something, which makes it null. An item that
+  is a slot has no number: before it stands a grip, which lifts it as a label lifts what its
+  field holds, and it is as wide as its line (@gui-chain).
   #example("gui/form.rs", "the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out")
+- *A field that holds nothing has no cross.* One that shows a default which is not null has
+  one, since null is another value there.
+  #example("gui/form.rs", "a_field_that_holds_nothing_has_no_cross")
 - *What has no control of its own is typed as JSON:* a map, a pair, an expression that
   reads as no call, and what the walk does not understand. An expression that reads is drawn
   as its chain (@gui-chain), and a name as it is written.

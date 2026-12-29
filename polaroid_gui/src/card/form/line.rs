@@ -4,12 +4,12 @@ use iced::widget::text::{Ellipsis, Wrapping};
 use iced::widget::{button, column, container, row, space, text};
 use iced::{Center, Element, Fill, Widget, padding};
 use polaroid_edit::{Edit, Place};
-use polaroid_form::{Control, Stands};
+use polaroid_form::Control;
 use polaroid_iced::theme::{self, control as side, size, spacing};
 use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
-use super::{Looks, control, slot};
+use super::{Looks, control, shown, slot};
 use crate::card::controls::kept;
 use crate::card::{Message, labelled};
 use crate::{Form, Listed, Of, Turn};
@@ -145,7 +145,8 @@ pub(super) fn line<'a>(
         .contains_key(&field.at);
     // the call of a kernel is a chain, whose line has a cross of its own
     let is_name = field.control.held() == &Control::Name && !is_chain;
-    let cleared = match (is_item, field.may_be_null && field.stands != Stands::Null) {
+    let (shown, _) = shown(form, field);
+    let cleared = match (is_item, field.may_be_null && !shown.is_null()) {
         (true, _) => Some(None),
         (false, true) => Some(Some(Value::Null)),
         (false, false) if is_name => Some(None),

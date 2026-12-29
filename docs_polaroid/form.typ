@@ -39,7 +39,7 @@ The walk follows the value, and not the schema. A schema that refers to itself, 
   #example("form/fields.rs", "a_form_is_the_value_itself_then_a_field_for_each_part_with_its_label_help_and_default")
 - *A part stands given, null, left out for its default, or missing though required.* A part
   that is not required and has no default is left out for nothing. A place that may be null
-  says so, since such a place is cleared by a cross.
+  says so, since such a place is cleared by a cross while it shows something.
   #example("form/fields.rs", "a_part_stands_given_null_left_out_for_its_default_or_missing_though_required")
 - *Every argument of every built-in block is drawn from its schema alone.* No block brings a
   control, the walk knows no block, and no place of any of them is left as JSON in text.
