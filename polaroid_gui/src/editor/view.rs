@@ -5,14 +5,14 @@ use iced::keyboard::key::Named;
 use iced::keyboard::{self, Key};
 use iced::widget::{column, container, mouse_area, row, stack, text};
 use iced::{Center, Element, Event, Fill, Theme, Widget, window};
-use polaroid_edit::List;
+use polaroid_edit::{List, Onto};
 use polaroid_iced::theme::button::tonal;
 use polaroid_iced::theme::{self, size, spacing};
 use polaroid_iced::{aim, apart, hear, reserve, split};
 
 use super::{Editor, Message};
 use crate::card::chain::{Chains, Way};
-use crate::carry::Message::{self as Carried, Back, Copies, Moved, Released};
+use crate::carry::Message::{Back, Copies, Dropped, Moved};
 use crate::theme::bar;
 use crate::{Command, canvas, glass, sidebar, toolbar};
 
@@ -112,11 +112,12 @@ impl Editor {
                 .get(&self.chosen.canvas)
                 .copied(),
         );
-        let sidebar = match self.carry.lifted() {
-            Some(_) => sidebar
-                .on_enter(carry(Carried::Sidebar(true)))
-                .on_exit(carry(Carried::Sidebar(false))),
-            None => sidebar,
+        let sidebar = match self
+            .carry
+            .takes(&Onto::Sidebar, &self.document)
+        {
+            true => sidebar.on_release(carry(Dropped(Onto::Sidebar))),
+            false => sidebar,
         };
         let known = self
             .told
@@ -186,9 +187,7 @@ impl Editor {
             .height(Fill),
         );
         let window = match self.carry.is_held() {
-            true => window
-                .on_move(move |at| carry(Moved(at)))
-                .on_release(carry(Released)),
+            true => window.on_move(move |at| carry(Moved(at))),
             false => window,
         };
         // the keys are heard here, around all that may take one for itself

@@ -201,9 +201,11 @@ pub fn view<'a>(
         node.is_none_or(|(_, card)| card.sheet.is_some())
             .then_some(at)
     };
-    match carry.lifted() {
-        Some(_) => board
-            .on_hover(move |over| Message::Carry(carry::Message::Canvas(over.and_then(on_canvas)))),
-        None => board,
+    match carry.is_held() {
+        true => board.on_release(move |over| {
+            let at = over.and_then(on_canvas);
+            Message::Carry(at.map_or(carry::Message::Back, carry::Message::Canvas))
+        }),
+        false => board,
     }
 }

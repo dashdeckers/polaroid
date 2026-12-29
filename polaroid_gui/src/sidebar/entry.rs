@@ -112,11 +112,11 @@ pub fn view<'a>(
             .carry
             .takes(&onto, document);
     let area = mouse_area(container(line).style(theme::container::slot(is_over, false, false)));
-    let over = |is_over| Message::Carry(carry::Message::Over(onto.clone(), is_over));
+    let over = Message::Carry(carry::Message::Over(onto.clone()));
     match is_taken {
         true => area
-            .on_enter(over(true))
-            .on_exit(over(false))
+            .on_move(move |_| over.clone())
+            .on_release(Message::Carry(carry::Message::Dropped(onto)))
             .boxed(),
         false => area.boxed(),
     }

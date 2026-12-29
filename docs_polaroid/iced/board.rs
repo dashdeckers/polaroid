@@ -21,7 +21,7 @@ enum Message {
     Named(u32, String),
     Pressed(u32),
     Picked(&'static str),
-    Hovered(Option<(Point, Option<u32>)>),
+    Released(Option<(Point, Option<u32>)>),
 }
 
 /// The side of a card of a scene, and how far its corner is from the next one's.
@@ -281,33 +281,37 @@ fn only_the_top_card_under_the_cursor_takes_a_press() {
 }
 
 #[test]
-fn the_cursor_moved_over_the_board_is_told_with_the_card_it_is_on_and_off_the_board_without() {
+fn the_button_let_go_is_told_with_where_on_the_board_it_was_and_the_card_there_and_off_the_board_without()
+ {
     let cards = [card(
         0,
         Rectangle::new(corner(0), Size::new(SIDE, SIDE)),
     )];
     let scene = board(cards, |_| space().boxed())
         .view(Some(View::default()))
-        .on_hover(Message::Hovered);
+        .on_release(Message::Released);
     // the board lies 50 points in from the corner of the window, and its card in its own corner
     let mut simulator = simulator(container(scene).padding(50));
     for at in [
         (100.0, 100.0),
         (300.0, 300.0),
         (20.0, 20.0),
+        (-20.0, 20.0),
     ] {
         moved(&mut simulator, at);
+        simulator.simulate([left(false)]);
     }
     let told: Vec<Message> = simulator
         .into_messages()
         .collect();
-    let on = |at: f32, card| Message::Hovered(Some((Point::new(at, at), card)));
+    let on = |at: f32, card| Message::Released(Some((Point::new(at, at), card)));
     assert_eq!(
         told,
         [
             on(50.0, Some(0)),
             on(250.0, None),
-            Message::Hovered(None)
+            Message::Released(None),
+            Message::Released(None)
         ]
     );
 }

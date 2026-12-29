@@ -631,6 +631,24 @@ fn a_pill_has_no_grip_and_a_chain_that_is_laid_out_has_its_grip_before_its_first
 }
 
 #[test]
+fn a_part_of_an_expression_let_go_on_itself_goes_back() -> Result {
+    let mut editor = over()?;
+    turned(&mut editor, "3")?;
+    let before = held(&editor).clone();
+    // from its grip onto what the grip lifts, which the band lies around
+    let (three, line) = seen(&editor, "3")?;
+    carried(&mut editor, (three - 16.0, line), (three, line))?;
+    assert_eq!(held(&editor), &before);
+    // a chain that is laid out goes back from any of its lines
+    let mut editor = chained(col("n").gt(col("m").abs()))?;
+    let before = held(&editor).clone();
+    let (first, abs) = (found(&editor, "m")?, seen(&editor, "abs")?);
+    carried(&mut editor, (first.x - 73.5, first.center_y()), abs)?;
+    assert_eq!(held(&editor), &before);
+    Ok(())
+}
+
+#[test]
 fn an_item_that_is_no_single_value_has_no_grip_and_stands_in_its_brackets() -> Result {
     let fields = vec![Field::new(
         "a".into(),

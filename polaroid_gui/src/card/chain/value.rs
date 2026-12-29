@@ -533,6 +533,14 @@ pub fn drawn<'a>(
         let chain = row![grip, column(shape.parts)]
             .spacing(spacing::XXS)
             .boxed();
+        // let go on its own lines it goes back, as it does on its slot where it is on one line
+        let chain = match looks
+            .carry
+            .is_from(&place)
+        {
+            true => slot(chain, &place, kind(field.is_expr), looks),
+            false => chain,
+        };
         return match before {
             Some(before) => {
                 let head = row![before, lay, clear]

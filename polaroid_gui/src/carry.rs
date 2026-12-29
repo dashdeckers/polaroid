@@ -3,7 +3,7 @@
 use iced::widget::{container, pin, text};
 use iced::{Element, Point, Vector, Widget};
 use polaroid_core::Document;
-use polaroid_edit::{Around, Carried, List, Onto, dropped};
+use polaroid_edit::{Around, Carried, List, Onto, Place, dropped};
 use polaroid_iced::View;
 use polaroid_iced::theme::{self, DRAG, font, radius, size, spacing};
 
@@ -28,19 +28,18 @@ pub struct Lifted {
 pub enum Message {
     /// The button was pressed on this.
     Pressed(Lifted),
-    /// The cursor moved to this point of the window.
+    /// The cursor moved over this place that takes what is carried. The innermost tells first.
+    Over(Onto),
+    /// The cursor moved to this point of the window, which is told after every place it is on.
     Moved(Point),
-    /// The cursor came onto this place that takes what is carried, or left it.
-    Over(Onto, bool),
-    /// The cursor is at this point of the canvas's board, or off it.
-    Canvas(Option<Point>),
-    /// The cursor came onto the sidebar, or left it.
-    Sidebar(bool),
     /// Alt was pressed or let go: while it is held, a drop is a copy.
     Copies(bool),
-    /// The button was let go.
-    Released,
-    /// Escape was pressed or the window lost the focus: what is carried goes back.
+    /// The button was let go on this place that takes what is carried. The innermost tells first.
+    Dropped(Onto),
+    /// The button was let go at this point of the board, where what is carried comes to lie.
+    Canvas(Point),
+    /// The button was let go where nothing takes what is carried, Escape was pressed or the
+    /// window lost the focus: it goes back.
     Back,
 }
 
@@ -51,10 +50,10 @@ struct Held {
     from: Option<Point>,
     /// Where the cursor is, once it has moved far enough to carry.
     at: Option<Point>,
-    /// The places the cursor is on that take what is carried.
-    over: Vec<Onto>,
-    canvas: Option<Point>,
-    is_on_sidebar: bool,
+    /// The innermost place that told that the cursor is on it, since the cursor moved last.
+    told: Option<Onto>,
+    /// The innermost place the cursor is on, which the drop would be told of.
+    over: Option<Onto>,
 }
 
 /// What the cursor holds, whether a drop is a copy, and what surrounds the file it is judged by.
@@ -87,31 +86,37 @@ impl State {
         document: &Document,
     ) -> bool {
         self.lifted()
-            // a chip is taken off the canvas by the whole sidebar, and takes the place of no line
-            .filter(|lifted| {
-                lifted
+            // the sidebar takes a chip off the canvas, and an entry it lists already on a line alone
+            .filter(|lifted| match (onto, &lifted.carried) {
+                (Onto::Line(_), _) => lifted
                     .lies
-                    .is_none()
-                    || !matches!(onto, Onto::Line(_))
+                    .is_none(),
+                (Onto::Sidebar, Carried::Name(_)) => lifted
+                    .lies
+                    .is_some(),
+                _ => true,
             })
             .and_then(|lifted| dropped(document, &self.around, &lifted.carried, onto, self.is_copy))
             .is_some()
     }
 
-    /// Returns what takes the drop: the innermost of the places the cursor is on.
+    /// Checks whether what is carried was lifted out of `place`.
+    pub fn is_from(
+        &self,
+        place: &Place,
+    ) -> bool {
+        self.lifted()
+            .is_some_and(
+                |lifted| matches!(&lifted.carried, Carried::Held(from, _) if from == place),
+            )
+    }
+
+    /// Returns the innermost place under the cursor, which the drop would be told of.
     pub fn target(&self) -> Option<&Onto> {
         self.held
             .as_ref()?
             .over
-            .iter()
-            .max_by_key(|onto| match onto {
-                Onto::Slot(slot) => slot
-                    .place
-                    .at
-                    .as_str()
-                    .len(),
-                _ => 0,
-            })
+            .as_ref()
     }
 
     /// Takes in what happened; at a release, returns what was carried and where it was let go,
@@ -121,62 +126,52 @@ impl State {
         message: Message,
         view: View,
     ) -> Option<(Lifted, Onto)> {
-        let held = self.held.as_mut();
-        match (message, held) {
-            (Message::Pressed(lifted), _) => {
+        match message {
+            Message::Pressed(lifted) => {
                 self.held = Some(Held {
                     lifted,
                     from: None,
                     at: None,
-                    over: Vec::new(),
-                    canvas: None,
-                    is_on_sidebar: false,
+                    told: None,
+                    over: None,
                 });
             }
-            (Message::Copies(is_copy), _) => self.is_copy = is_copy,
-            (Message::Back, _) => self.held = None,
-            (Message::Moved(point), Some(held)) => {
+            Message::Copies(is_copy) => self.is_copy = is_copy,
+            Message::Back => self.held = None,
+            Message::Over(onto) => {
+                self.held
+                    .as_mut()?
+                    .told
+                    .get_or_insert(onto);
+            }
+            Message::Moved(point) => {
+                let held = self.held.as_mut()?;
                 let from = *held
                     .from
                     .get_or_insert(point);
                 if held.at.is_some() || from.distance(point) > DRAG {
                     held.at = Some(point);
                 }
+                held.over = held.told.take();
             }
-            (Message::Over(onto, is_over), Some(held)) => {
-                held.over
-                    .retain(|over| over != &onto);
-                if is_over {
-                    held.over.push(onto);
-                }
+            // the first that tells of a release takes what is held, and the others find nothing
+            Message::Dropped(onto) => {
+                let held = self.held.take()?;
+                return held
+                    .at
+                    .map(|_| (held.lifted, onto));
             }
-            (Message::Canvas(point), Some(held)) => held.canvas = point,
-            (Message::Sidebar(is_on), Some(held)) => held.is_on_sidebar = is_on,
-            (Message::Released, Some(_)) => {
-                let onto = self
-                    .target()
-                    .cloned();
+            Message::Canvas(point) => {
                 let held = self.held.take()?;
                 let by = held.at? - held.from?;
-                let Lifted { carried, lies, .. } = &held.lifted;
-                let is_held = matches!(carried, Carried::Held(..));
-                let onto = match (onto, held.canvas, held.is_on_sidebar) {
-                    (Some(onto), ..) => onto,
-                    // a chip goes as far as the cursor went, and a new one lies where it is shown
-                    (None, Some(point), _) => {
-                        let at = match lies {
-                            Some(lies) => *lies + by * (1.0 / view.zoom),
-                            None => view.at(point + AWAY),
-                        };
-                        Onto::Canvas(List::File, (at.x.round() as i64, at.y.round() as i64))
-                    }
-                    // an entry that the sidebar lists already goes back
-                    (None, None, true) if lies.is_some() || is_held => Onto::Sidebar,
-                    _ => return None,
+                // a chip goes as far as the cursor went, and a new one lies where it is shown
+                let at = match held.lifted.lies {
+                    Some(lies) => lies + by * (1.0 / view.zoom),
+                    None => view.at(point + AWAY),
                 };
-                return Some((held.lifted, onto));
+                let at = (at.x.round() as i64, at.y.round() as i64);
+                return Some((held.lifted, Onto::Canvas(List::File, at)));
             }
-            (_, None) => {}
         }
         None
     }

@@ -7,7 +7,7 @@ use iced::advanced::layout::Layout;
 use iced::advanced::widget::Tree;
 use iced::advanced::{Shell, Widget, mouse};
 use iced::keyboard::key::Named;
-use iced::{Event, Rectangle, Renderer, Size, keyboard, window};
+use iced::{Event, Rectangle, Renderer, Size, keyboard, touch, window};
 
 use super::Board;
 use super::card::{Hit, Spot};
@@ -130,8 +130,13 @@ where
         {
             self.select(shell, |card| card.key == key);
         }
-        if let (Some(on_hover), Event::Mouse(mouse::Event::CursorMoved { .. })) =
-            (&self.on_hover, event)
+        let is_let_go = matches!(
+            event,
+            Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left))
+                | Event::Touch(touch::Event::FingerLifted { .. })
+        );
+        if let Some(on_release) = &self.on_release
+            && is_let_go
         {
             let card = self
                 .on(hit)
@@ -139,7 +144,7 @@ where
             let over = cursor
                 .position_in(bounds)
                 .map(|at| (at, card));
-            shell.publish(on_hover(over));
+            shell.publish(on_release(over));
         }
         self.act(tree, event, bounds, cursor, hit, shell);
         self.resize(tree, renderer);

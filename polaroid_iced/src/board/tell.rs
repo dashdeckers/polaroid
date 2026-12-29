@@ -24,13 +24,13 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
         self
     }
 
-    /// Tells at each move of the cursor where in the board it is and which card lies under it,
-    /// or that it is off the board.
-    pub fn on_hover(
+    /// Tells where on the board the button was let go and which card lies there, or that it was
+    /// let go off the board, outside the window too. What the cards hold is told of it before.
+    pub fn on_release(
         mut self,
-        on_hover: impl Fn(Option<(Point, Option<Key>)>) -> Message + 'a,
+        on_release: impl Fn(Option<(Point, Option<Key>)>) -> Message + 'a,
     ) -> Self {
-        self.on_hover = Some(Box::new(on_hover));
+        self.on_release = Some(Box::new(on_release));
         self
     }
 

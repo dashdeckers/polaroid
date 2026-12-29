@@ -43,7 +43,7 @@ pub fn board<'a, Key, Message>(
         built: Vec::new(),
         on_move: None,
         on_double_press: None,
-        on_hover: None,
+        on_release: None,
         on_view: None,
         on_resize: None,
         on_select: None,
@@ -65,7 +65,7 @@ pub struct Board<'a, Key, Message> {
     built: Vec<Built<'a, Key, Message>>,
     on_move: Option<Box<dyn Fn(Key, Vector) -> Message + 'a>>,
     on_double_press: Option<Box<dyn Fn(Key) -> Message + 'a>>,
-    on_hover: Option<Hovers<'a, Key, Message>>,
+    on_release: Option<Releases<'a, Key, Message>>,
     on_view: Option<Box<dyn Fn(View) -> Message + 'a>>,
     on_resize: Option<Box<dyn Fn(Key, Size) -> Message + 'a>>,
     on_select: Option<Box<dyn Fn(Vec<Key>) -> Message + 'a>>,
@@ -75,9 +75,9 @@ pub struct Board<'a, Key, Message> {
     on_menu: Option<Box<dyn Fn(Point) -> Message + 'a>>,
 }
 
-/// What gives the message for where in the board the cursor is and the card under it, or for
-/// the cursor off the board.
-type Hovers<'a, Key, Message> = Box<dyn Fn(Option<(Point, Option<Key>)>) -> Message + 'a>;
+/// What gives the message for where on the board the button was let go and the card there, or for
+/// a release off the board.
+type Releases<'a, Key, Message> = Box<dyn Fn(Option<(Point, Option<Key>)>) -> Message + 'a>;
 
 /// What gives the message for a card stacked on another, if the two stack.
 type Stacks<'a, Key, Message> = Box<dyn Fn(Key, Key) -> Option<Message> + 'a>;

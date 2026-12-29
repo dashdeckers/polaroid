@@ -327,6 +327,24 @@ fn a_press_that_does_not_move_carries_nothing() -> Result {
 }
 
 #[test]
+fn what_is_let_go_outside_the_window_goes_back_and_the_next_press_drops_nothing() -> Result {
+    let (mut editor, _) = opened(file())?;
+    let before = editor
+        .document()
+        .clone();
+    let most = middle(&editor, "most");
+    carried(&mut editor, most, (-40.0, 300.0))?;
+    let bare = (700.0, 500.0);
+    after(&mut editor, |simulator| {
+        moved(simulator, bare);
+        Ok(())
+    })?;
+    press(&mut editor, &[bare]);
+    assert_eq!(editor.document(), &before);
+    Ok(())
+}
+
+#[test]
 fn with_alt_held_a_drop_is_a_copy_of_what_the_name_holds() -> Result {
     let (mut editor, _) = opened(file())?;
     let (most, n) = (middle(&editor, "most"), seen(&editor, "2")?);

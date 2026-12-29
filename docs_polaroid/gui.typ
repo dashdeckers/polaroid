@@ -1314,9 +1314,10 @@ by its face, a name that a field holds by its pill, and what was typed into a fi
 label of its line, or by its grip where it is an item of a list or a part of a call that is
 laid out. The press alone carries nothing: what was pressed on is lifted once the
 cursor has moved a few points with the button down, and from then on the cursor shows it, a
-little away from itself so that what it is on stays in sight. Where it is let go, the rule of
-a drop says what follows (@edit-drop), and the window makes that edit or none. Escape, and
-the window losing the focus, have it go back.
+little away from itself so that what it is on stays in sight. Where it is let go, each place
+under the cursor that takes it is asked, the innermost first, and the rule of a drop says what
+follows (@edit-drop). Let go where nothing takes it, inside the window or out of it, it goes back,
+and so it does at Escape and when the window loses the focus.
 
 #snip("../polaroid_gui/src/editor/carry.rs", item("carried"))
 
@@ -1347,6 +1348,8 @@ the window losing the focus, have it go back.
   #example("gui/carry.rs", "an_entry_carried_by_its_grip_onto_the_canvas_lies_there_as_a_chip")
 - *A press that does not move carries nothing.*
   #example("gui/carry.rs", "a_press_that_does_not_move_carries_nothing")
+- *What is let go outside the window goes back, and the next press drops nothing.*
+  #example("gui/carry.rs", "what_is_let_go_outside_the_window_goes_back_and_the_next_press_drops_nothing")
 - *With Alt held, a drop is a copy of what the name holds,* and the name is used nowhere new.
   #example("gui/carry.rs", "with_alt_held_a_drop_is_a_copy_of_what_the_name_holds")
 
@@ -1438,8 +1441,12 @@ what it is: a name as its pill, and anything else as JSON that is typed.
   #example("gui/rail.rs", "a_name_that_is_a_function_is_drawn_with_a_socket_for_each_of_its_holes")
 - *An argument let go on the band of its expression becomes a hole of it.* The band is the
   open entry of the expression, in the sidebar and on a chip laid open; an argument of a call
-  that is laid out is lifted by the grip before it.
+  that is laid out is lifted by the grip before it. It is veiled while the cursor is on it,
+  wherever the argument was lifted.
   #example("gui/band.rs", "an_argument_let_go_on_the_band_of_its_expression_becomes_a_hole_of_it")
+- *A part of an expression let go on itself goes back:* on its pill or its grip, on the slot it
+  was lifted out of, and on its own lines where it is laid out.
+  #example("gui/chain.rs", "a_part_of_an_expression_let_go_on_itself_goes_back")
 - *A field of an open value is carried as the name of that part,* lifted by its grip.
   #example("gui/band.rs", "a_field_of_an_open_value_is_carried_as_the_name_of_that_part")
 
