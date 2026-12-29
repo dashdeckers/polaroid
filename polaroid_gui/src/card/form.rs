@@ -5,7 +5,6 @@ mod filler;
 mod line;
 mod slot;
 
-use std::collections::HashSet;
 use std::hash::Hash;
 
 use iced::widget::{column, container, row, text};
@@ -74,12 +73,6 @@ pub fn form<'a>(
     wrong: Option<&'a str>,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let lists: HashSet<&str> = form
-        .fields
-        .iter()
-        .filter(|field| matches!(field.control.held(), Control::List(_)))
-        .map(|field| field.at.as_str())
-        .collect();
     let is_bare = form
         .fields
         .first()
@@ -109,13 +102,8 @@ pub fn form<'a>(
             continue;
         };
         let wrong = wrong.filter(|_| form.faulted == Some(listed.row) && !listed.is_head);
-        let above = field
-            .at
-            .as_str()
-            .rsplit_once('/')
-            .map_or("", |(above, _)| above);
         let place = under(place, field.at.as_str());
-        let is_item = lists.contains(above);
+        let is_item = form.is_item(field);
         let line = line((form, listed), place, (is_item, wrong.is_some()), looks);
         let line = match wrong {
             Some(wrong) => column![

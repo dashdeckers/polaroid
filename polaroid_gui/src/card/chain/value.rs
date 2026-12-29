@@ -358,9 +358,9 @@ fn shape<'a>(
     is_bare: bool,
     is_gripped: bool,
 ) -> Shape<'a> {
-    let field = part.field;
+    let Part { form, field, .. } = part;
     let place = under(root, field.at.as_str());
-    let (shown, _) = shown(part.form, field);
+    let (shown, _) = shown(form, field);
     let within = looks.within(&field.at);
     let parts = part.parts();
     // a call that is alone stands on the line of its argument until it is laid out
@@ -387,7 +387,7 @@ fn shape<'a>(
     };
     let (open, parts, close, is_block) = match (chain, part.holds(), &parts[..]) {
         (Some(chain), ..) => {
-            let chain = super::chain(chain, shown, &place, within);
+            let chain = super::chain(chain, shown, &place, within, form.has_cross(field));
             (None, vec![chain], String::new(), true)
         }
         (None, Control::List(_) | Control::Tuple | Control::Object, _) if shown.is_null() => {

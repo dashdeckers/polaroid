@@ -56,7 +56,8 @@ pub fn control<'a>(
         .get(&field.at);
     if let Some(chain) = chain {
         let looks = looks.within(&field.at);
-        return chain::chain(chain, held.unwrap_or(&Value::Null), &place, looks);
+        let held = held.unwrap_or(&Value::Null);
+        return chain::chain(chain, held, &place, looks, form.has_cross(field));
     }
     let name = names::name(shown).filter(|named| named.kind != Kind::Hole);
     if let (Control::Name, Some(name)) = (field.control.held(), name) {

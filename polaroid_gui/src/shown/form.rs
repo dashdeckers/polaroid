@@ -106,6 +106,32 @@ impl Form {
         })
     }
 
+    /// Checks whether `field` is taken out as an item of a list is: an item, or a list that is
+    /// the whole form.
+    pub fn is_item(
+        &self,
+        field: &Field,
+    ) -> bool {
+        let above = field
+            .at
+            .as_str()
+            .rsplit_once('/')
+            .map_or("", |(above, _)| above);
+        self.fields
+            .iter()
+            .find(|field| field.at.as_str() == above)
+            .is_some_and(|above| matches!(above.control.held(), Control::List(_)))
+    }
+
+    /// Checks whether the line of `field` has a cross that takes out what it holds: that of an
+    /// item of a list, and of what may be null.
+    pub fn has_cross(
+        &self,
+        field: &Field,
+    ) -> bool {
+        field.may_be_null || self.is_item(field)
+    }
+
     /// Returns the rows of the fields that lie right under the one of `row`.
     pub fn below(
         &self,

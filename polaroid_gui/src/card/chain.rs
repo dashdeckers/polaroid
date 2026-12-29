@@ -98,12 +98,14 @@ fn link<'a>(
 }
 
 /// Returns the chain of the expression `expr` at `place`: its lines, each before what takes it
-/// out, a call before the sign that lays it out too, and a line that adds a call.
+/// out, a call before the sign that lays it out too, and a line that adds a call. Where the
+/// place `has_cross` of its own, that one takes out a line that would leave nothing.
 pub fn chain<'a>(
     chain: &'a Chain,
     expr: &'a Value,
     place: &Place,
     looks: Looks<'a>,
+    has_cross: bool,
 ) -> Element<'a, card::Message> {
     let lines = chain
         .lines
@@ -112,8 +114,9 @@ pub fn chain<'a>(
         .map(|(nth, line)| {
             // a call leaves what it was called on, and what a chain starts from leaves nothing
             let remove = || {
-                (line.text != "_").then(|| {
-                    let removed = removed(looks.chain.methods, expr, &line.at);
+                let removed = removed(looks.chain.methods, expr, &line.at);
+                let is_kept = line.text == "_" || has_cross && removed.is_null();
+                (!is_kept).then(|| {
                     let remove = signed(Sign::Cross, false)
                         .on_press(card::Message::Edit(Edit::Put(place.clone(), Some(removed))));
                     looks.help.of(

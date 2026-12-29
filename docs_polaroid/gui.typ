@@ -588,6 +588,10 @@ value is typed.
   #example("gui/kernel.rs", "what_takes_any_of_several_kinds_is_the_pick_of_its_kind_before_what_it_holds")
 - *The cross of a line takes its call out and leaves what it was called on.*
   #example("gui/chain.rs", "the_cross_of_a_line_takes_its_call_out_and_leaves_what_it_was_called_on")
+- *An expression of one line has the one cross of its place,* where that has one: the cross of
+  the item, or of the field that may be null. Elsewhere, as in an entry of the sidebar, the
+  line has the cross, which leaves nothing.
+  #example("gui/chain.rs", "an_expression_of_one_line_has_the_one_cross_of_its_place")
 
 #snip("../polaroid_gui/src/card/chain/state.rs", item("State"), item("Message"), item("update"))
 

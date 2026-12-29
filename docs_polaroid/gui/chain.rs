@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 
 use crate::carry::carried;
 use crate::entry::tell;
+use crate::form::{CROSS, args};
 use crate::iced_tests::kit::{shot, simulator};
 use crate::sidebar::named;
 use crate::{Result, after, document, drag, laid, opened, press, rows};
@@ -133,18 +134,18 @@ fn an_expression_is_a_line_for_each_call_from_what_it_starts_from_to_its_last() 
     Ok(())
 }
 
-/// Returns an editor on a filter laid open, which keeps the rows where `n` is over one.
-fn filtered() -> Result<Editor> {
+/// Returns an editor on a filter laid open, which keeps the rows where `predicate` holds.
+fn filtered(predicate: Expr) -> Result<Editor> {
     let (open, beside) = laid();
     let over = json!({ "id": "over", "block": "filter", "inputs": ["sound/frame"], "ui": open });
     let mut fields = json!({ "nodes": [rows("sound", beside), over] });
-    fields["nodes"][1]["args"] = json!({ "predicates": [written(col("n").gt(lit(1)))?] });
+    fields["nodes"][1]["args"] = json!({ "predicates": [written(predicate)?] });
     Ok(opened(fields)?.0)
 }
 
 #[test]
 fn a_field_of_a_card_that_takes_an_expression_shows_its_chain() -> Result {
-    let editor = filtered()?;
+    let editor = filtered(col("n").gt(lit(1)))?;
     let over = &editor.shown().cards[1].form;
     assert_eq!(
         lines(over, "/predicates/0"),
@@ -159,7 +160,7 @@ fn a_field_of_a_card_that_takes_an_expression_shows_its_chain() -> Result {
 
 #[test]
 fn an_item_of_a_list_has_no_number_and_is_lifted_by_the_grip_before_it() -> Result {
-    let mut editor = filtered()?;
+    let mut editor = filtered(col("n").gt(lit(1)))?;
     assert!(seen(&editor, "0").is_err());
     let (first, line) = seen(&editor, "pl.col")?;
     // let go on the canvas, it lies there as a chip, which the list names from then on
@@ -750,6 +751,21 @@ fn the_cross_of_a_line_takes_its_call_out_and_leaves_what_it_was_called_on() -> 
 }
 
 #[test]
+fn an_expression_of_one_line_has_the_one_cross_of_its_place() -> Result {
+    let mut editor = filtered(col("n"))?;
+    let before = editor
+        .document()
+        .clone();
+    let (end, line) = seen(&editor, ")")?;
+    // where the line of a longer chain has a cross of its own
+    press(&mut editor, &[(end + 43.0, line)]);
+    assert_eq!(editor.document(), &before);
+    press(&mut editor, &[(CROSS, line)]);
+    assert_eq!(args(&editor)["predicates"], json!([]));
+    Ok(())
+}
+
+#[test]
 fn the_sign_after_a_call_lays_its_arguments_out_under_their_names_and_folds_them_onto_its_line()
 -> Result {
     let mut editor = over()?;
@@ -937,7 +953,7 @@ fn a_call_in_an_argument_stays_laid_out_while_the_chain_around_it_grows() -> Res
 
 #[test]
 fn what_is_chosen_of_a_call_is_its_cards_whichever_nodes_come_and_go_before_it() -> Result {
-    let mut editor = filtered()?;
+    let mut editor = filtered(col("n").gt(lit(1)))?;
     turned(&mut editor, "1")?;
     seen(&editor, "other=")?;
     editor.update(Message::Edit(Edit::Remove(List::File, vec![0])));
