@@ -44,12 +44,12 @@ impl Editor {
         let foot = foot
             .into_iter()
             .flatten()
-            .map(|line| {
-                text(line)
-                    .size(size::NOTE)
-                    .style(theme::text::error)
-                    .boxed()
-            });
+            .collect::<Vec<_>>()
+            .join("\n");
+        // one text, always there, as iced's software drawing loses one that comes before an icon
+        let foot = text(foot)
+            .size(size::NOTE)
+            .style(theme::text::error);
         let glass = glass::view(&self.glass, self.help).map(Message::Glass);
         let mend = self
             .shown
@@ -64,7 +64,7 @@ impl Editor {
                     .of(pressed, says)
             });
         let foot = row![
-            column(foot).width(Fill),
+            container(foot).width(Fill),
             mend,
             glass
         ]

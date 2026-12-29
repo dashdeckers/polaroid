@@ -273,7 +273,7 @@ fn an_edit_that_is_refused_is_said_at_the_foot_and_leaves_the_file_as_it_was() -
     assert_eq!(editor.update(Message::Edit(twice)), []);
     assert!(Arc::ptr_eq(editor.document(), &before));
     let mut simulator = simulator(editor.view());
-    simulator.find(why.as_str())?;
+    simulator.find(format!("{why}\nRun writes nothing while `bad` is faulty."))?;
     Ok(())
 }
 
@@ -288,21 +288,13 @@ fn the_foot_says_each_kind_of_thing_on_a_line_of_its_own_and_none_hides_another(
         .foot
         .as_deref()
         .ok_or("the file has a fault")?;
-    let mut simulator = simulator(editor.view());
-    let mut tops = Vec::new();
-    for line in [
+    let lines = [
         "the disk is full",
         "the worker has ended",
         foot,
-    ] {
-        tops.push(
-            simulator
-                .find(line)?
-                .bounds()
-                .y,
-        );
-    }
-    assert!(tops.is_sorted_by(|over, under| over < under));
+    ]
+    .join("\n");
+    simulator(editor.view()).find(lines)?;
     Ok(())
 }
 
@@ -420,7 +412,7 @@ fn a_worker_that_is_lost_is_said_at_the_foot_of_the_window_and_the_cards_stay() 
     let (mut editor, _) = opened(file())?;
     editor.update(Message::Told(Err("the worker has ended".to_owned())));
     let mut simulator = simulator(editor.view());
-    simulator.find("the worker has ended")?;
+    simulator.find("the worker has ended\nRun writes nothing while `bad` is faulty.")?;
     simulator.find("sound")?;
     Ok(())
 }

@@ -210,7 +210,7 @@ fn a_run_with_nothing_to_collect_and_nothing_to_write_asks_nothing_and_says_so_a
     let (mut editor, _) = opened(fields)?;
     editor.update(Message::Saved(Err("the disk is full".to_owned())));
     assert_eq!(run(&mut editor)?, []);
-    assert!(says(&editor, "the disk is full"));
+    assert!(says(&editor, &format!("{nothing}\nthe disk is full")));
     Ok(())
 }
 
@@ -435,13 +435,13 @@ fn what_the_foot_says_of_a_run_goes_with_the_next_collect_and_once_the_file_is_c
     run(&mut editor)?;
     editor.update(Message::Saved(Err(full.to_owned())));
     click(&mut editor, "Stop")?;
-    assert!(says(&editor, stopped) && says(&editor, full));
+    assert!(says(&editor, &format!("{stopped}\n{full}")));
     let asks = run(&mut editor)?;
     assert!(!says(&editor, stopped) && says(&editor, full));
     answered(&mut editor, &mut worker, asks);
     assert!(says(
         &editor,
-        "the file is not saved yet, so there is no directory to write into"
+        "the disk is full\nthe file is not saved yet, so there is no directory to write into"
     ));
 
     // a step back changes the file as an edit does
