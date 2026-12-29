@@ -13,7 +13,7 @@ resized, wired, kept, stopped and removed. Every change of the file goes one way
 
 == Keys
 
-#snip("../polaroid_gui/src/keys.rs", item("Key"), item("Keys"), item("new", body: false), item("follow", body: false), item("of", body: false))
+#snip("../polaroid_gui/src/keys.rs", item("Key"), item("Keys"), item("new", body: false), item("anew", body: false), item("follow", body: false), item("of", body: false))
 
 A card is known by a key, a number given to its node when the file is opened. All that the
 window keeps of a card, and the board that draws it, go by the key, so a node renamed is the same
@@ -27,6 +27,10 @@ tell apart and mend. A worker never sees a key: it is told of nodes by their ids
   that, so nothing is guessed from ids.
   #snip("../polaroid_gui/src/keys.rs", item("follow"))
   #example("gui/keys.rs", "through_an_edit_a_node_that_stays_keeps_its_key_and_a_new_one_gets_a_key_never_used")
+- *A file that is opened gives its nodes keys that no card of the file before it has.* So nothing
+  that the window or the board keeps of a card is taken for that of a card of the next file, the
+  caret in its field among it.
+  #example("gui/file.rs", "a_file_that_is_opened_gives_its_nodes_keys_that_no_card_of_the_file_before_it_has")
 
 == What is shown
 

@@ -8,6 +8,7 @@ use polaroid_gui::{Command, Editor, Message, Mode};
 use polaroid_work::Ask;
 use serde_json::json;
 
+use crate::iced_tests::kit::{focused, simulator};
 use crate::mode::{click, says, take};
 use crate::run::file;
 use crate::{Result, document, opened};
@@ -100,6 +101,32 @@ fn a_file_that_is_loaded_is_opened_in_place_of_the_one_shown() -> Result {
             .len(),
         1
     );
+    Ok(())
+}
+
+#[test]
+fn a_file_that_is_opened_gives_its_nodes_keys_that_no_card_of_the_file_before_it_has() -> Result {
+    let path = place("keys")?;
+    let file = json!({ "nodes": [crate::rows("alone", crate::laid().0)] });
+    document(file.clone())?.save(&path)?;
+    let ((before, _), (mut editor, _)) = (opened(file.clone())?, opened(file)?);
+    let mut window = simulator(before.view());
+    window.click("alone")?;
+    assert_eq!(focused(&mut window), 1);
+    editor.update(Message::Loaded(Some(path)));
+    let mut window = window.rebuild(editor.view());
+    window.find("alone")?;
+    assert_eq!(focused(&mut window), 0);
+    let mut keys = before
+        .shown()
+        .cards
+        .keys();
+    assert!(!keys.any(|key| {
+        editor
+            .shown()
+            .cards
+            .contains_key(key)
+    }));
     Ok(())
 }
 
