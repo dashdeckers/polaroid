@@ -8,10 +8,10 @@ pub mod put;
 
 use std::collections::BTreeSet;
 
+use iced::Widget;
 use iced::widget::space;
-use iced::{Point, Widget};
 use polaroid_core::Name;
-use polaroid_edit::Edit;
+use polaroid_edit::{Carried, Edit, List};
 use polaroid_iced::theme::Scheme;
 use polaroid_iced::{Board, Wire, board, card};
 
@@ -192,18 +192,27 @@ pub fn view<'a>(
         true => board.on_menu(|at| Message::Menu(menu::Message::At(at))),
         false => board,
     };
-    // what is carried is let go on the canvas where no card of a node lies, which a note is not
-    let on_canvas = move |(at, lies): (Point, Option<Lies>)| {
-        let node = lies
-            .as_ref()
-            .and_then(Lies::key)
-            .and_then(on_top);
-        node.is_none_or(|(_, card)| card.sheet.is_some())
-            .then_some(at)
+    // the canvas is bare where nothing lies, or a note, or the chip that is carried itself
+    let lifted = carry.lifted();
+    let is_bare = move |lies: &Lies| match lies {
+        Lies::Card(key) => on_top(*key).is_some_and(|(_, card)| card.sheet.is_some()),
+        Lies::Chip(name) => lifted.is_some_and(|lifted| {
+            lifted
+                .lies
+                .is_some()
+                && lifted.carried == Carried::Name(name.clone())
+        }),
     };
     match carry.is_held() {
         true => board.on_release(move |over| {
-            let at = over.and_then(on_canvas);
+            let at = over
+                .filter(|(_, lies)| {
+                    shown.list == List::File
+                        && lies
+                            .as_ref()
+                            .is_none_or(is_bare)
+                })
+                .map(|(at, _)| at);
             Message::Carry(at.map_or(carry::Message::Back, carry::Message::Canvas))
         }),
         false => board,

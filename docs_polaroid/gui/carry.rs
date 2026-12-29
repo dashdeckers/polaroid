@@ -8,7 +8,7 @@ use iced::{Event, Point};
 use polaroid_gui::carry::AWAY;
 use polaroid_gui::sidebar::List;
 use polaroid_gui::sidebar::Message::Toggle;
-use polaroid_gui::{Command, Editor, Message};
+use polaroid_gui::{Canvas, Command, Editor, Message};
 use polaroid_iced::theme::{extent, light};
 use polaroid_work::Ask;
 use serde_json::{Value, json};
@@ -290,6 +290,43 @@ fn a_note_is_canvas_and_a_chip_let_go_on_one_lies_there() -> Result {
         editor.document().ui["chips"]["most"],
         json!({ "x": lies.0.round() as i64, "y": lies.1.round() as i64 })
     );
+    Ok(())
+}
+
+#[test]
+fn what_is_let_go_on_a_chip_and_on_no_slot_of_it_goes_back_unless_it_is_that_chip() -> Result {
+    let mut fields = file();
+    fields["ui"]["chips"]["wide"] = json!({ "x": 440, "y": 370 });
+    let (mut editor, _) = opened(fields)?;
+    let before = editor
+        .document()
+        .clone();
+    let (most, wide) = (middle(&editor, "most"), middle(&editor, "wide"));
+    carried(&mut editor, most, wide)?;
+    assert_eq!(editor.document(), &before);
+    // laid open, it has room under its lines that is no slot of it
+    editor.update(Message::Sidebar(Toggle("wide".into())));
+    carried(&mut editor, most, (700.0, 500.0 + BAR))?;
+    assert_eq!(editor.document(), &before);
+    // a small way leaves the chip that is carried on itself, and it is moved
+    carried(&mut editor, most, (most.0 + 10.0, most.1 + 6.0))?;
+    assert_eq!(
+        editor.document().ui["chips"]["most"],
+        json!({ "x": 250, "y": 386 })
+    );
+    Ok(())
+}
+
+#[test]
+fn what_is_let_go_on_the_canvas_of_a_group_goes_back() -> Result {
+    let mut editor = listed()?;
+    let before = editor
+        .document()
+        .clone();
+    editor.update(Message::Show(Canvas::Group("trim".into())));
+    let most = line(&editor, "most")?;
+    carried(&mut editor, (24.0, most), (700.0, 500.0))?;
+    assert_eq!(editor.document(), &before);
     Ok(())
 }
 

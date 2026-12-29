@@ -1337,6 +1337,13 @@ and so it does at Escape and when the window loses the focus.
   #example("gui/carry.rs", "what_is_let_go_on_the_card_of_a_node_and_on_no_slot_of_it_goes_back")
 - *A note is canvas, and a chip let go on one lies there.*
   #example("gui/carry.rs", "a_note_is_canvas_and_a_chip_let_go_on_one_lies_there")
+- *What is let go on a chip, and on no slot of it, goes back, unless it is that chip.* A chip is no
+  canvas, closed or laid open; one that is moved by less than its own width lies on itself at the
+  release, and is moved.
+  #example("gui/carry.rs", "what_is_let_go_on_a_chip_and_on_no_slot_of_it_goes_back_unless_it_is_that_chip")
+- *What is let go on the canvas of a group goes back.* The chips lie among the file's own cards
+  alone, so one laid from a group would be seen nowhere.
+  #example("gui/carry.rs", "what_is_let_go_on_the_canvas_of_a_group_goes_back")
 - *What a field holds, let go on the sidebar, is an entry of the file that the field names.*
   That is how an expression written in a card is given a name: it is kept under a free name,
   which the sidebar lists and renames as any entry, and the field holds its pill. With Alt
