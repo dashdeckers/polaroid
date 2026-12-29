@@ -1533,6 +1533,13 @@ command only while no field and no table has the focus.
   adds can be opened with Enter or deleted. Ungroup is taken only for one selected card of a
   group.
   #example("gui/select.rs", "group_leaves_one_card_of_a_new_group_selected_ungroup_its_nodes_and_delete_none")
+- *What an edit brings goes a step on while its corner lies on that of a card,* or less than half
+  a step from it: right and down, all that came keeping its distances. So a second paste does
+  not land on the first, nor a node that comes out of a group on the card beside it. Cards may
+  still overlap, and a large open one can cover a tile. What came is selected, so one drag takes
+  it on.
+  #snip("../polaroid_gui/src/shown/places.rs", item("aside"))
+  #example("gui/select.rs", "what_an_edit_brings_goes_a_step_on_while_its_corner_lies_on_that_of_a_card")
 - *The selected cards are opened, kept and stopped together, as the first of them is not:* a
   selection of one kept card and one that is not is let go, and kept at the next press.
   #example("gui/select.rs", "the_selected_cards_are_opened_kept_and_stopped_together_as_the_first_of_them_is_not")
@@ -1652,7 +1659,7 @@ where it can be done, so a text field keeps its own keys for them.
 - *Paste adds the cards that were copied under free ids, wired among themselves, and selects
   them.* A wire among them follows the new ids, and a wire to any other card is let go, also on
   the canvas they were copied from. By its shortcut, their top left lies a step in from the
-  corner of what the canvas shows.
+  corner of what the canvas shows, and a step on where a card lies there (@gui-select).
   #example("gui/clipboard.rs", "paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_and_selects_them")
 - *Cards whose file gives them no place are pasted as far from each other as they are seen.*
   #example("gui/clipboard.rs", "cards_whose_file_gives_them_no_place_are_pasted_as_far_from_each_other_as_they_are_seen")

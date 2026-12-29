@@ -4,12 +4,13 @@ use std::cell::LazyCell;
 use std::collections::HashMap;
 use std::iter;
 
-use iced::{Point, Rectangle};
+use iced::{Point, Rectangle, Vector};
 use polaroid_core::{Document, Node, NodeId};
+use polaroid_edit::{Came, List, Spot};
 use serde_json::json;
 
 use super::card::area;
-use crate::theme::tile::{BELOW, BESIDE, EDGE};
+use crate::theme::tile::{BELOW, BESIDE, EDGE, SPREAD};
 
 /// Returns where each of `nodes` lies: where its `ui` says, else beside the cards it is wired
 /// with, under the last there.
@@ -64,28 +65,83 @@ pub(super) fn places(nodes: &[Node]) -> Vec<Point> {
         .collect()
 }
 
-/// Gives each node of `document` that has no place the one it is seen at: in the file's own list
-/// and in each group.
-pub(crate) fn placed(document: &mut Document) {
-    settled(&mut document.nodes);
-    for (_, group) in &mut document.groups {
-        settled(&mut group.nodes);
+/// Gives each node of `document` that has no place the one it is seen at, in the file's own list
+/// and in each group, and moves what `came` new on where it lies on the corner of a card.
+pub(crate) fn placed(
+    document: &mut Document,
+    came: &Came,
+) {
+    let from = |list: List| {
+        came.nodes
+            .get(&list)
+            .map_or(&[][..], Vec::as_slice)
+    };
+    settled(&mut document.nodes, from(List::File));
+    for (name, group) in &mut document.groups {
+        settled(&mut group.nodes, from(List::Group(name.clone())));
     }
 }
 
-/// Gives each of `nodes` that has no place the one it is seen at, in whole numbers.
-pub(crate) fn settled(nodes: &mut [Node]) {
+/// Gives each of `nodes` that has no place the one it is seen at. Those that came `from` nowhere
+/// go on where one of them lies on the corner of a card.
+pub(crate) fn settled(
+    nodes: &mut [Node],
+    from: &[Option<Spot>],
+) {
+    let lie = |is_new: bool| -> Vec<Point> {
+        iter::zip(&*nodes, from)
+            .filter(|(_, from)| from.is_none() == is_new)
+            .filter_map(|(node, _)| said(node))
+            .collect()
+    };
+    let by = aside(&lie(true), &lie(false));
+    // what came together keeps its distances
+    for (node, from) in iter::zip(&mut *nodes, from) {
+        if let (Some(at), None) = (said(node), from) {
+            put(node, at + by);
+        }
+    }
     let places = places(nodes);
     for (node, at) in iter::zip(nodes, places) {
         if said(node).is_none() {
-            // what stands there beside an object is no `ui` of an editor's
-            if !node.ui.is_object() {
-                node.ui = json!({});
-            }
-            node.ui["x"] = json!(at.x.round() as i64);
-            node.ui["y"] = json!(at.y.round() as i64);
+            put(node, at);
         }
     }
+}
+
+/// Writes into the `ui` of `node` that it lies at `at`, in whole numbers.
+fn put(
+    node: &mut Node,
+    at: Point,
+) {
+    // what stands there beside an object is no `ui` of an editor's
+    if !node.ui.is_object() {
+        node.ui = json!({});
+    }
+    node.ui["x"] = json!(at.x.round() as i64);
+    node.ui["y"] = json!(at.y.round() as i64);
+}
+
+/// Returns how far what comes to lie at `brought` goes on, a step right and down at a time, until
+/// none of it lies within half a step of one of `there`, corner from corner.
+fn aside(
+    brought: &[Point],
+    there: &[Point],
+) -> Vector {
+    let is_near = |off: Vector| off.x.abs() < SPREAD / 2.0 && off.y.abs() < SPREAD / 2.0;
+    let is_on = |at: Point| {
+        there
+            .iter()
+            .any(|lies| is_near(at - *lies))
+    };
+    let mut by = Vector::ZERO;
+    while brought
+        .iter()
+        .any(|at| is_on(*at + by))
+    {
+        by += Vector::new(SPREAD, SPREAD);
+    }
+    by
 }
 
 /// Returns where the `ui` of `node` says it lies, if it says.

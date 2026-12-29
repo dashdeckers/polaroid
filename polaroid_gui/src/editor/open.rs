@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use iced::Point;
 use polaroid_core::Document;
+use polaroid_edit::Came;
 use polaroid_iced::Help;
 use polaroid_iced::theme::LIGHT;
 use polaroid_work::Ask;
@@ -23,7 +24,7 @@ impl Editor {
         path: Option<PathBuf>,
         allow: Vec<String>,
     ) -> (Editor, Vec<Ask>) {
-        placed(Arc::make_mut(&mut document));
+        placed(Arc::make_mut(&mut document), &Came::default());
         let mut editor = Editor {
             keys: Keys::new(&document),
             file: File::new(path, allow, &document),

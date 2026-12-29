@@ -118,7 +118,7 @@ impl Told {
             Answer::Known(mut known) => {
                 // a group a plugin brings is shown and ungrouped as one of the file
                 for (_, group) in &mut known.groups {
-                    settled(&mut group.nodes);
+                    settled(&mut group.nodes, &[]);
                 }
                 let sound = known
                     .kernels

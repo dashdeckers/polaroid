@@ -52,7 +52,7 @@ impl Editor {
 
     /// Adds what the chosen entry of the clipboard holds to the canvas shown, under ids that
     /// are free, and selects it: its top left at `at` among the cards, or else a step in from
-    /// the corner of what the canvas shows.
+    /// the corner of what the canvas shows; and a step on where a card lies there.
     pub(super) fn paste(
         &mut self,
         at: Option<Point>,

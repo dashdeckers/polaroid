@@ -5,7 +5,9 @@ use std::time::Duration;
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
 use iced::mouse::ScrollDelta;
-use iced::{Event, Point};
+use iced::{Event, Point, Vector};
+use polaroid_gui::clipboard::Message as Clip;
+use polaroid_gui::theme::tile;
 use polaroid_gui::{Command, Editor, Lies, Message};
 use polaroid_iced::theme::light;
 use serde_json::{Value, json};
@@ -212,6 +214,37 @@ fn group_leaves_one_card_of_a_new_group_selected_ungroup_its_nodes_and_delete_no
     ] {
         assert!(!editor.takes(command), "{command:?}");
     }
+    Ok(())
+}
+
+#[test]
+fn what_an_edit_brings_goes_a_step_on_while_its_corner_lies_on_that_of_a_card() -> Result {
+    let mut editor = picking(&[1])?;
+    editor.update(Message::Clipboard(Clip::Copy("10:00".to_owned(), false)));
+    tell(&mut editor, &[Command::Paste, Command::Paste]);
+    let pasted = lie(&editor);
+    let ((_, first), (second, at)) = (pasted[3], pasted[4]);
+    assert_eq!(at - first, Vector::new(tile::SPREAD, tile::SPREAD));
+    // the second is no card of a stack, so it is the one selected
+    assert_eq!(selected(&editor), [second]);
+
+    // `c` is put where `b` stood, and what comes out of the group goes on together
+    let mut editor = picking(&[0, 1])?;
+    tell(&mut editor, &[Command::Group]);
+    dragged(&mut editor, on(2), on(1));
+    editor.update(Message::Selected(Vec::new()));
+    after(&mut editor, |window| {
+        window.simulate(shift());
+        drag(window, on(0), &[], true);
+        Ok(())
+    })?;
+    tell(&mut editor, &[Command::Ungroup]);
+    let lie_now = [
+        ("a", Point::new(60.0, 60.0)),
+        ("b", Point::new(260.0, 60.0)),
+        ("c", Point::new(220.0, 20.0)),
+    ];
+    assert_eq!(lie(&editor), lie_now);
     Ok(())
 }
 

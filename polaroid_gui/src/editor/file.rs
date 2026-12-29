@@ -151,7 +151,7 @@ impl Editor {
             Err(why) => self.said = Some(why),
             Ok(applied) if applied.changed == Changed::Nothing => {}
             Ok(mut applied) => {
-                placed(&mut applied.document);
+                placed(&mut applied.document, &applied.came);
                 self.said = None;
                 let before = mem::replace(&mut self.document, Arc::new(applied.document));
                 self.undo
