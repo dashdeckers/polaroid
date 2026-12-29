@@ -3,15 +3,16 @@
 use polaroid_builtins::{Arg, Method};
 use serde_json::Value;
 
-use super::literal::plain;
 use super::part;
 
 /// Returns the arguments a call shows on its line, each with whether it stands under its name
-/// there, and whether the line leaves any out.
+/// there, and whether the line leaves any out. The first option of a method of no inputs needs
+/// no name where the line `draws` it.
 pub fn on_line<'a>(
     method: &'a Method,
     node: &Value,
     is_kept: impl Fn(&Arg) -> bool,
+    draws: impl Fn(&Arg) -> bool,
 ) -> (Vec<(&'a Arg, bool)>, bool) {
     let defaults = method.call(Value::Null);
     let is_set = |input: &Arg| {
@@ -24,7 +25,6 @@ pub fn on_line<'a>(
         .iter()
         .rposition(is_set)
         .map_or(0, |last| last + 1);
-    // a method of no inputs shows its first option where that is plain
     let first = method
         .options
         .first()
@@ -33,7 +33,7 @@ pub fn on_line<'a>(
                 .inputs
                 .is_empty()
         })
-        .filter(|option| !plain(part(node, &option.at)).starts_with(['{', '[']));
+        .filter(|option| draws(option));
     // an option that is not at its default is named, so that the line says what is set, and
     // so is one that has to be given and is not
     let set = method

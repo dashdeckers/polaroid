@@ -691,6 +691,11 @@ value is typed.
   after its name, as `sort_options=…`, so a folded call hides nothing that a person set
   (@chain).
   #example("gui/chain.rs", "on_its_line_a_call_names_each_option_that_is_not_at_its_default")
+- *A call of no inputs shows its first option without a name wherever its line draws it:*
+  `.cast(pl.List(Int64), …)` as `.cast(pl.Int64, …)`. One that no line draws, as a `pl.Struct`
+  with its fields, is three dots after its name. A list stays under its name, as Python takes it
+  in brackets: `.struct.rename_fields(names=["a"])`.
+  #example("gui/chain.rs", "a_call_of_no_inputs_shows_its_first_option_without_a_name_wherever_its_line_draws_it")
 - *On its line a call names an option that has to be given and is not,* as a kwarg that its
   kernel requires: the fault under the chain names it, and the line shows where it is typed.
   #example("gui/kernel.rs", "on_its_line_a_call_names_an_option_that_has_to_be_given_and_is_not")

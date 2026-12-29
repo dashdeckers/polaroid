@@ -3,7 +3,7 @@
 mod line;
 mod literal;
 
-use polaroid_builtins::{Method, Methods};
+use polaroid_builtins::{Arg, Method, Methods};
 use polaroid_core::Pointer;
 use polaroid_core::names::{self, Reference};
 use serde_json::Value;
@@ -113,7 +113,10 @@ pub fn arguments(
     if let Some(literal) = literal(node) {
         return literal;
     }
-    let (shown, _) = on_line(method, node, |_| false);
+    // what is neither an object nor a list is a line
+    let line = |value: &Value| Some(plain(value)).filter(|plain| !plain.starts_with(['{', '[']));
+    let draws = |option: &Arg| line(part(node, &option.at)).is_some();
+    let (shown, _) = on_line(method, node, |_| false, draws);
     let is_option = |arg| {
         method
             .options
@@ -126,10 +129,7 @@ pub fn arguments(
         match (is_option(arg), value.as_array()) {
             // an option under its name is written where it is plain, and is three dots else
             (true, _) if is_named => {
-                let plain = Some(plain(value)).filter(|plain| !plain.starts_with(['{', '[']));
-                let held = plain
-                    .as_deref()
-                    .unwrap_or("…");
+                let held = line(value).unwrap_or_else(|| "…".to_owned());
                 written.push(format!("{}={held}", arg.name));
             }
             (true, _) => written.push(plain(value)),

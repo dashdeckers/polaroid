@@ -49,7 +49,9 @@ reads it back.
   #example("chain/text.rs", "an_option_that_has_to_be_given_and_is_not_stands_under_its_name")
 - *The arguments on a line are the inputs that are set or kept, and it says if any is left out.*
   `on_line` is the rule of what a line shows alone, for the window: a folded call shows these
-  and the options that are set, and an argument a person edits on the line is kept on it.
+  and the options that are set, and an argument a person edits on the line is kept on it. The
+  first option of a call of no inputs stands without its name where the caller can draw it on the
+  line, which the text and the window each answer for themselves.
   #snip("../polaroid_chain/src/text/line.rs", item("on_line", body: false))
   #example("chain/text.rs", "the_arguments_on_a_line_are_the_inputs_that_are_set_or_kept_and_it_says_if_any_is_left_out")
 - *The arguments of a call are written alone, for its line,* where the window draws the

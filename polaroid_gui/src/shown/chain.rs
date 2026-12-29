@@ -4,6 +4,7 @@ use polaroid_builtins::{Method, Methods};
 use polaroid_chain::{arguments, links, on_line, text, typed};
 use polaroid_core::Pointer;
 use polaroid_core::schema::expr_defs;
+use polaroid_form::Control;
 use serde_json::Value;
 
 use super::{Form, Part};
@@ -82,13 +83,12 @@ impl Chain {
             .enumerate()
             .map(|(at, link)| {
                 let (method, node) = (link.method, part(&link.at));
-                let (shown, leaves) = on_line(method, node, |_| false);
                 let doc = method.doc();
                 let places = link
                     .inputs
                     .iter()
                     .chain(&link.options);
-                let args = method
+                let mut args: Vec<Arg> = method
                     .inputs
                     .iter()
                     .chain(&method.options)
@@ -100,17 +100,31 @@ impl Chain {
                             .get("$defs")
                             .unwrap_or(expr_defs());
                         let form = Form::under(methods, defs, &arg.schema, part(at));
-                        let on_line = shown
-                            .iter()
-                            .find(|(shown, _)| shown.name == arg.name)
-                            .map(|&(_, is_named)| is_named);
                         Arg {
                             form: form.told(&arg.name, doc),
                             name: arg.name.clone(),
                             at: at.clone(),
-                            on_line,
+                            on_line: None,
                         }
-                    });
+                    })
+                    .collect();
+                // a list without its name is its bare items, which only an input takes
+                let draws = |option: &polaroid_builtins::Arg| {
+                    args.iter()
+                        .find(|arg| arg.name == option.name)
+                        .and_then(|arg| arg.form.part(0))
+                        .is_some_and(|whole| {
+                            let is_list = matches!(whole.field.control, Control::List(_));
+                            whole.is_plain() && !is_list
+                        })
+                };
+                let (shown, leaves) = on_line(method, node, |_| false, draws);
+                for arg in &mut args {
+                    arg.on_line = shown
+                        .iter()
+                        .find(|(shown, _)| shown.name == arg.name)
+                        .map(|&(_, is_named)| is_named);
+                }
                 Line {
                     at: link.at.clone(),
                     text: text(methods, node),
@@ -118,7 +132,7 @@ impl Chain {
                         method: method.clone(),
                         says: doc.map(|doc| doc.says),
                         typed: typed(node),
-                        args: args.collect(),
+                        args,
                         leaves,
                         written: arguments(methods, method, node),
                         nth: links[..at]

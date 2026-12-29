@@ -421,6 +421,39 @@ fn on_its_line_a_call_names_each_option_that_is_not_at_its_default() -> Result {
 }
 
 #[test]
+fn a_call_of_no_inputs_shows_its_first_option_without_a_name_wherever_its_line_draws_it() -> Result
+{
+    // whether the line shows the option, and then whether under its name
+    let first = |expr| -> Result<Option<bool>> {
+        let editor = chained(expr)?;
+        let big = &editor
+            .shown()
+            .expressions["big"];
+        let last = big.chains[&"".into()]
+            .lines
+            .last()
+            .and_then(|line| line.call.as_ref())
+            .ok_or("the last line is a call")?;
+        Ok(last.args[0].on_line)
+    };
+    let cast = |dtype: DataType| first(col("n").cast(dtype));
+    let list = DataType::List(Box::new(DataType::Int64));
+    assert_eq!(cast(DataType::Int64)?, Some(false));
+    assert_eq!(cast(list)?, Some(false));
+    let fields = vec![Field::new(
+        "a".into(),
+        DataType::Int64,
+    )];
+    assert_eq!(cast(DataType::Struct(fields))?, Some(true));
+    // a list without its name is its bare items, which Python refuses here
+    let renamed = col("n")
+        .struct_()
+        .rename_fields(["a"]);
+    assert_eq!(first(renamed)?, Some(true));
+    Ok(())
+}
+
+#[test]
 fn what_may_be_left_out_reads_none_until_it_is_typed_and_its_cross_puts_nothing_back() -> Result {
     let mut editor = chained(col("n").rank(RankOptions::default(), Some(7)))?;
     // the sidebar has no room for the line, so the call starts laid out

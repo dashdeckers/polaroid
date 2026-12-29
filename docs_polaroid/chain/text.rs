@@ -97,7 +97,12 @@ fn the_arguments_on_a_line_are_the_inputs_that_are_set_or_kept_and_it_says_if_an
     let slice = method(&methods, "", "slice")?;
     let node = json_of(col("a").slice(lit(1), lit(NULL)))?;
     let names = |is_kept: bool| {
-        let (shown, leaves) = on_line(slice, &node, |arg| is_kept && arg.name == "length");
+        let (shown, leaves) = on_line(
+            slice,
+            &node,
+            |arg| is_kept && arg.name == "length",
+            |_| true,
+        );
         let names: Vec<&str> = shown
             .iter()
             .map(|(arg, _)| arg.name.as_str())
@@ -107,6 +112,17 @@ fn the_arguments_on_a_line_are_the_inputs_that_are_set_or_kept_and_it_says_if_an
     assert_eq!(names(false), (vec!["offset"], true));
     // an argument a person edits on the line stays on it, at its default or not
     assert_eq!(names(true), (vec!["offset", "length"], false));
+    // the first option of a call of no inputs needs no name where the line draws it
+    let cast = method(&methods, "", "cast")?;
+    let node = json_of(col("a").strict_cast(DataType::Int64))?;
+    for is_drawn in [true, false] {
+        let (shown, _) = on_line(cast, &node, |_| false, |_| is_drawn);
+        let named: Vec<bool> = shown
+            .iter()
+            .map(|(_, is_named)| *is_named)
+            .collect();
+        assert_eq!(named, [!is_drawn]);
+    }
     Ok(())
 }
 
