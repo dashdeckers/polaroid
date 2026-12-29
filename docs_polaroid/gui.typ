@@ -1339,10 +1339,12 @@ and so it does at Escape and when the window loses the focus.
   #example("gui/carry.rs", "what_is_let_go_on_the_card_of_a_node_and_on_no_slot_of_it_goes_back")
 - *A note is canvas, and a chip let go on one lies there.*
   #example("gui/carry.rs", "a_note_is_canvas_and_a_chip_let_go_on_one_lies_there")
-- *What is let go on a chip, and on no slot of it, goes back, unless it is that chip.* A chip is no
-  canvas, closed or laid open; one that is moved by less than its own width lies on itself at the
-  release, and is moved.
-  #example("gui/carry.rs", "what_is_let_go_on_a_chip_and_on_no_slot_of_it_goes_back_unless_it_is_that_chip")
+- *What is let go on a chip, and on no slot of it, goes back, unless it is that chip or moves it.* A
+  chip is no canvas, closed or laid open; one that is moved by less than its own width lies on
+  itself at the release, and is moved. A chip that is carried takes the selected along where it is
+  one of them, so let go on one of those it moves them all; a copy takes none along, and goes back
+  there.
+  #example("gui/carry.rs", "what_is_let_go_on_a_chip_and_on_no_slot_of_it_goes_back_unless_it_is_that_chip_or_moves_it")
 - *What is let go on the canvas of a group goes back.* The chips lie among the file's own cards
   alone, so one laid from a group would be seen nowhere.
   #example("gui/carry.rs", "what_is_let_go_on_the_canvas_of_a_group_goes_back")

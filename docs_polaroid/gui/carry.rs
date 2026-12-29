@@ -8,9 +8,10 @@ use iced::{Event, Point};
 use polaroid_edit::Edit;
 use polaroid_edit::List::File;
 use polaroid_gui::carry::AWAY;
+use polaroid_gui::carry::Message::Copies;
 use polaroid_gui::sidebar::List;
 use polaroid_gui::sidebar::Message::Toggle;
-use polaroid_gui::{Canvas, Command, Editor, Message};
+use polaroid_gui::{Canvas, Command, Editor, Lies, Message};
 use polaroid_iced::theme::{extent, light};
 use polaroid_work::Ask;
 use serde_json::{Value, json};
@@ -296,7 +297,8 @@ fn a_note_is_canvas_and_a_chip_let_go_on_one_lies_there() -> Result {
 }
 
 #[test]
-fn what_is_let_go_on_a_chip_and_on_no_slot_of_it_goes_back_unless_it_is_that_chip() -> Result {
+fn what_is_let_go_on_a_chip_and_on_no_slot_of_it_goes_back_unless_it_is_that_chip_or_moves_it()
+-> Result {
     let mut fields = file();
     fields["ui"]["chips"]["wide"] = json!({ "x": 440, "y": 370 });
     let (mut editor, _) = opened(fields)?;
@@ -316,6 +318,36 @@ fn what_is_let_go_on_a_chip_and_on_no_slot_of_it_goes_back_unless_it_is_that_chi
         editor.document().ui["chips"]["most"],
         json!({ "x": 250, "y": 386 })
     );
+    editor.update(Message::Sidebar(Toggle("wide".into())));
+    let chip = |name: &str| Lies::Chip(name.into());
+    let places = |editor: &Editor| {
+        ["most", "wide"].map(|name| {
+            editor.shown().chips[name]
+                .bounds
+                .position()
+        })
+    };
+    // both are selected, so the one it is let go on goes along
+    editor.update(Message::Selected(vec![chip("most"), chip("wide")]));
+    let (most, wide) = (middle(&editor, "most"), middle(&editor, "wide"));
+    let from = places(&editor);
+    carried(&mut editor, most, wide)?;
+    let to = places(&editor);
+    assert_ne!(to[0], from[0]);
+    assert_eq!(to[0] - from[0], to[1] - from[1]);
+    // one that is not selected moves itself alone
+    editor.update(Message::Selected(vec![chip("wide")]));
+    let before = editor
+        .document()
+        .clone();
+    let (most, wide) = (middle(&editor, "most"), middle(&editor, "wide"));
+    carried(&mut editor, most, wide)?;
+    assert_eq!(editor.document(), &before);
+    // a copy takes none of the selected along
+    editor.update(Message::Selected(vec![chip("most"), chip("wide")]));
+    editor.update(Message::Carry(Copies(true)));
+    carried(&mut editor, most, wide)?;
+    assert_eq!(editor.document(), &before);
     Ok(())
 }
 

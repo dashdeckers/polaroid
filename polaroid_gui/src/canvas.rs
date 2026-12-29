@@ -192,16 +192,17 @@ pub fn view<'a>(
         true => board.on_menu(|at| Message::Menu(menu::Message::At(at))),
         false => board,
     };
-    // the canvas is bare where nothing lies, or a note, or the chip that is carried itself
+    // the canvas is bare where nothing lies, or a note, or the chip carried, or one that it moves
     let lifted = carry.lifted();
     let is_bare = move |lies: &Lies| match lies {
         Lies::Card(key) => on_top(*key).is_some_and(|(_, card)| card.sheet.is_some()),
-        Lies::Chip(name) => lifted.is_some_and(|lifted| {
-            lifted
-                .lies
-                .is_some()
-                && lifted.carried == Carried::Name(name.clone())
-        }),
+        Lies::Chip(_) => match lifted.map(|lifted| (&lifted.carried, lifted.lies)) {
+            Some((Carried::Name(name), Some(_))) => {
+                let chip = &Lies::Chip(name.clone());
+                lies == chip || !carry.is_copy && selected.contains(chip) && selected.contains(lies)
+            }
+            _ => false,
+        },
     };
     match carry.is_held() {
         true => board.on_release(move |over| {
