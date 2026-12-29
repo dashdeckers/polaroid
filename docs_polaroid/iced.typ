@@ -153,8 +153,10 @@ cards there are, and it is drawn also when a card it ends at is out of view.
 - *A wire is dragged from an output to an input of another card, and a right press unwires.* The
   board tells the wire that was let go on an input and the input that took a right press, and
   changes nothing itself: the wires it draws are the ones it is given. A press within a port's
-  width of its edge is on the port.
+  width of its edge is on the port, and on the nearest where two are near.
   #example("iced/wires.rs", "a_wire_is_dragged_from_an_output_to_an_input_of_another_card_and_a_right_press_unwires")
+- *A port is no smaller to a press on the screen when it is zoomed far out.*
+  #example("iced/wires.rs", "a_port_is_no_smaller_to_a_press_on_the_screen_when_it_is_zoomed_far_out")
 - *A press on a port is not given to what the card holds,* so a port that lies on a field or a
   button of its card still starts a wire.
   #example("iced/wires.rs", "a_press_on_a_port_is_not_given_to_what_the_card_holds")
@@ -177,6 +179,8 @@ cards there are, and it is drawn also when a card it ends at is out of view.
   that one card out at the size the grip makes it, and no other; the window is told the size once,
   when the grip is let go.
   #example("iced/edges.rs", "a_grip_dragged_resizes_its_card_to_no_less_than_its_least_and_is_told_at_its_release")
+- *A grip is no smaller to a press on the screen when its card is zoomed far out.*
+  #example("iced/edges.rs", "a_grip_is_no_smaller_to_a_press_on_the_screen_when_its_card_is_zoomed_far_out")
 - *The ring of a card is no thinner on the screen when it is zoomed far out.* A ring is the
   status of what the card stands for, in a colour the window gives, and is to be told apart on
   a card a few pixels wide.

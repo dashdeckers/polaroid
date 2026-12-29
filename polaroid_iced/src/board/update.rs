@@ -152,7 +152,7 @@ where
             .find_map(|(index, built)| {
                 let spot = built
                     .card
-                    .spot(state.place(&built.card), at)?;
+                    .spot(state.place(&built.card), at, state.view.zoom)?;
                 Some((index, spot))
             })
     }

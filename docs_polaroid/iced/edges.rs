@@ -66,6 +66,22 @@ fn a_grip_dragged_resizes_its_card_to_no_less_than_its_least_and_is_told_at_its_
 }
 
 #[test]
+fn a_grip_is_no_smaller_to_a_press_on_the_screen_when_its_card_is_zoomed_far_out() {
+    let mut simulator = simulator(edged());
+    simulator.point_at(Point::ORIGIN);
+    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: -15.0 });
+    // fifteen steps out the corner lies at (71.8, 47.9)
+    drag(&mut simulator, (62.0, 40.0), &[(72.0, 50.0)], true);
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    assert!(
+        matches!(told[..], [(7, size)] if size.width > 200.0 && size.height > 100.0),
+        "{told:?}"
+    );
+}
+
+#[test]
 fn the_ring_of_a_card_is_no_thinner_on_the_screen_when_it_is_zoomed_far_out() -> Result {
     let mut simulator = simulator(edged());
     let theme = theme::light();

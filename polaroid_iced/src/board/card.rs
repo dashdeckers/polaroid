@@ -2,7 +2,7 @@
 
 use iced::{Color, Point, Rectangle, Size, Vector};
 
-use crate::theme::board::{GRIP, PORT};
+use crate::theme::board::{GRIP, PORT, TARGET};
 
 /// A card of a board: its key, which no other card of the board has, and where it lies.
 #[derive(Clone)]
@@ -121,18 +121,25 @@ impl<Key> Card<Key> {
         )
     }
 
-    /// Returns where on it `at` is while it lies at `place`, if on it at all.
+    /// Returns where on it `at` is while it lies at `place`, if on it at all. Zoomed far out, its
+    /// ports and its grip keep a least width on the screen, and leave half the card to be held.
     pub(super) fn spot(
         &self,
         place: Rectangle,
         at: Point,
+        zoom: f32,
     ) -> Option<Spot> {
+        let least = (TARGET / zoom).min(place.width / 2.0);
+        let (reach, grip) = ((2.0 * PORT).max(least / 2.0), GRIP.max(least));
         let port = self
             .ports(place)
-            .find_map(|(port, lies)| (lies.distance(at) <= 2.0 * PORT).then_some(Spot::Port(port)));
-        let corner = Point::new(place.x + place.width - GRIP, place.y + place.height - GRIP);
+            .map(|(port, lies)| (lies.distance(at), Spot::Port(port)))
+            .filter(|(apart, _)| *apart <= reach)
+            .min_by(|(one, _), (other, _)| one.total_cmp(other))
+            .map(|(_, port)| port);
+        let corner = Point::new(place.x + place.width - grip, place.y + place.height - grip);
         let is_grip =
-            self.least.is_some() && Rectangle::new(corner, Size::new(GRIP, GRIP)).contains(at);
+            self.least.is_some() && Rectangle::new(corner, Size::new(grip, grip)).contains(at);
         port.or(is_grip.then_some(Spot::Grip))
             .or(place
                 .contains(at)

@@ -9,6 +9,8 @@ pub const PAGE: f32 = 40.0;
 pub const MARGIN: f32 = 40.0;
 /// Half the width of a port on a card's edge; a press twice as far from its middle is on it.
 pub const PORT: f32 = 5.0;
+/// How wide a port and a grip are to a press on the screen at the least, however far out.
+pub const TARGET: f32 = 12.0;
 /// How far, at the least, a wire runs level out of a port before it turns.
 pub const BEND: f32 = 40.0;
 /// The side of the corner of a card that resizes it, and the radius of each dot drawn there.

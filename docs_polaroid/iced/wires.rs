@@ -1,6 +1,7 @@
 //! The wires of a board under a simulator: dragged between ports, unwired, and where drawn.
 
-use iced::widget::{button, container, text};
+use iced::mouse::ScrollDelta;
+use iced::widget::{button, container, space, text};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, mouse};
 use polaroid_iced::theme::{self, Scheme};
 use polaroid_iced::{Wire, board, card};
@@ -98,6 +99,39 @@ fn a_wire_is_dragged_from_an_output_to_an_input_of_another_card_and_a_right_pres
             Message::Unwired(2, 0)
         ]
     );
+}
+
+#[test]
+fn a_port_is_no_smaller_to_a_press_on_the_screen_when_it_is_zoomed_far_out() {
+    // fifteen steps out the output of card 1 lies at (47.9, 35.9), and what is pressed is 5 below
+    let far = ScrollDelta::Lines { x: 0.0, y: -15.0 };
+    let mut below = simulator(wired(50.0, []));
+    below.point_at(Point::ORIGIN);
+    below.scroll(far);
+    drag(&mut below, (47.9, 40.9), &[(95.8, 40.9)], true);
+    let told: Vec<_> = below
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Message::Wired(WIRE)]);
+
+    // of two inputs within reach the nearest is the one, here the second, at (95.8, 38.3)
+    let bounds = Rectangle::new(Point::new(100.0, 100.0), Size::new(100.0, 100.0));
+    let cards = [
+        card(1, bounds).outputs([50.0]),
+        card(2, bounds + Vector::new(300.0, 0.0)).inputs([40.0, 60.0]),
+    ];
+    let mut near = simulator(board(cards, |_| space().boxed()).on_wire(Message::Wired));
+    near.point_at(Point::ORIGIN);
+    near.scroll(far);
+    drag(&mut near, (47.9, 35.9), &[(95.8, 37.3)], true);
+    let told: Vec<_> = near
+        .into_messages()
+        .collect();
+    let second = Wire {
+        from: (1, 0),
+        to: (2, 1),
+    };
+    assert_eq!(told, [Message::Wired(second)]);
 }
 
 #[test]
