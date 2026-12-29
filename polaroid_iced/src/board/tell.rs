@@ -34,7 +34,8 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
         self
     }
 
-    /// Tells the view that a turn of the wheel makes, and that of a pan at its release.
+    /// Tells the view that a turn of the wheel makes, that of a pan at its release, and the one
+    /// it shows all its cards from where it is given none.
     pub fn on_view(
         mut self,
         on_view: impl Fn(View) -> Message + 'a,

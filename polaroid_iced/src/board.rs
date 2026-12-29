@@ -23,7 +23,6 @@ use iced::advanced::layout::{Layout, Limits};
 use iced::advanced::widget::{Id, Meta, Operation, Tree, tree};
 use iced::advanced::{Shell, Widget, mouse, overlay, renderer};
 use iced::{Element, Event, Fill, Length, Point, Rectangle, Renderer, Size, Theme, Vector};
-pub use operate::fit;
 use state::State;
 pub use view::View;
 pub use wire::Wire;
@@ -35,7 +34,7 @@ pub fn board<'a, Key, Message>(
 ) -> Board<'a, Key, Message> {
     Board {
         id: None,
-        view: View::default(),
+        view: None,
         cards: cards
             .into_iter()
             .collect(),
@@ -58,7 +57,7 @@ pub fn board<'a, Key, Message>(
 /// Cards to pan and zoom, of which the ones in view are built; it keeps a drag, and no view.
 pub struct Board<'a, Key, Message> {
     id: Option<Id>,
-    view: View,
+    view: Option<View>,
     cards: Vec<Card<Key>>,
     content: Content<'a, Key, Message>,
     wires: Vec<Wire<Key>>,
@@ -93,7 +92,7 @@ struct Built<'a, Key, Message> {
 }
 
 impl<'a, Key, Message> Board<'a, Key, Message> {
-    /// Names it, for an operation such as [`fit`] to find it by.
+    /// Names it, for an operation to find it by.
     pub fn id(
         mut self,
         id: impl Into<Id>,
@@ -102,10 +101,10 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
         self
     }
 
-    /// Shows the cards from `view`; a board that is given none shows them from its corner.
+    /// Shows the cards from `view`; a board that is given none shows them all.
     pub fn view(
         mut self,
-        view: View,
+        view: Option<View>,
     ) -> Self {
         self.view = view;
         self

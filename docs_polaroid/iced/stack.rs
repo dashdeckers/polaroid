@@ -5,7 +5,7 @@ use std::time::Duration;
 use iced::widget::{container, text};
 use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
 use polaroid_iced::theme::{self, Scheme};
-use polaroid_iced::{board, card};
+use polaroid_iced::{View, board, card};
 
 use super::{Result, drag, frame, is_alike, left, now, shot, simulator};
 
@@ -29,6 +29,7 @@ fn stacking() -> impl Widget<Message> {
             .style(theme::container::card)
             .boxed()
     })
+    .view(Some(View::default()))
     .on_stack(|dragged, under| (under != 2).then_some(Message::Stacked(dragged, under)))
     .on_move(Message::Moved)
 }

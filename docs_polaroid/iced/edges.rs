@@ -4,7 +4,7 @@ use iced::mouse::ScrollDelta;
 use iced::widget::{container, text};
 use iced::{Color, Fill, Point, Rectangle, Size, Widget};
 use polaroid_iced::theme::{self, Scheme};
-use polaroid_iced::{board, card};
+use polaroid_iced::{View, board, card};
 
 use super::{Result, drag, is_alike, left, shot, simulator};
 
@@ -30,6 +30,7 @@ fn edged() -> impl Widget<(u32, Size)> {
             .style(theme::container::card)
             .boxed()
     })
+    .view(Some(View::default()))
     .on_resize(|key, size| (key, size))
 }
 

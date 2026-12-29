@@ -1,6 +1,5 @@
 //! A window of 300 plain boxes on a board, wired in a chain: the toolkit to try by hand.
 
-use iced::advanced::widget::operate;
 use iced::widget::{button, column, container, row, text};
 use iced::{Element, Fill, Point, Rectangle, Size, Task, Vector, Widget};
 use polaroid_iced::theme::{self, LIGHT, spacing};
@@ -26,7 +25,7 @@ struct Boxes {
     places: Vec<Rectangle>,
     selected: Vec<usize>,
     wires: Vec<Wire<usize>>,
-    view: View,
+    view: Option<View>,
     asked: Option<Asked>,
 }
 
@@ -57,7 +56,7 @@ impl Boxes {
             places: Vec::from_iter((0..BOXES).map(place)),
             selected: Vec::new(),
             wires: Vec::from_iter((0..BOXES - 1).map(wire)),
-            view: View::default(),
+            view: Some(View::default()),
             asked: None,
         }
     }
@@ -107,9 +106,9 @@ impl Boxes {
             Message::Unwired(key, input) => self
                 .wires
                 .retain(|wire| wire.to != (key, input)),
-            Message::Viewed(view) => self.view = view,
+            Message::Viewed(view) => self.view = Some(view),
             Message::Table(asked) => self.asked = Some(asked),
-            Message::Fit => return operate(board::fit("board")).map(Message::Viewed),
+            Message::Fit => self.view = None,
         }
         Task::none()
     }
@@ -166,7 +165,6 @@ impl Boxes {
                 .style(theme::container::card)
                 .boxed()
         })
-        .id("board")
         .view(self.view)
         .wires(
             self.wires
@@ -182,7 +180,9 @@ impl Boxes {
         let told = text!(
             "{BOXES} boxes, {} selected, zoomed {:.2}, the table asked {:?}",
             self.selected.len(),
-            self.view.zoom,
+            self.view
+                .unwrap_or_default()
+                .zoom,
             self.asked
         );
         let head = row![

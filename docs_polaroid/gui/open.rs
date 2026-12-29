@@ -243,6 +243,25 @@ pub(crate) fn middle(
         .center())
 }
 
+/// Returns whether `window` shows all the cards of its canvas, each whole.
+pub(crate) fn is_whole(window: &mut Window) -> bool {
+    let board = window.board();
+    let cards: Vec<_> = window
+        .editor()
+        .shown()
+        .cards
+        .values()
+        .map(|card| card.bounds)
+        .collect();
+    cards
+        .into_iter()
+        .all(|bounds| {
+            window
+                .onto(bounds)
+                .is_within(&board)
+        })
+}
+
 /// Presses the right button at `at` in `window`.
 pub(crate) fn right(
     window: &mut Window,

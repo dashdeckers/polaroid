@@ -1,7 +1,7 @@
 //! The window's toolkit: a theme and widgets that know of iced alone, and nothing of pipelines.
 
 mod apart;
-pub mod board;
+mod board;
 mod either;
 mod field;
 mod hear;

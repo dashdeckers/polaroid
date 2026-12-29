@@ -11,8 +11,9 @@ use serde_json::json;
 
 use crate::iced_tests::kit::{focused, simulator};
 use crate::mode::{click, says, take};
+use crate::open::{is_whole, windowed};
 use crate::run::file;
-use crate::{Result, document, dragged, opened};
+use crate::{Result, document, dragged, opened, rows};
 
 /// Returns a place for the file `name` of a test, in a folder of its own that is empty.
 pub(crate) fn place(name: &str) -> Result<PathBuf> {
@@ -256,6 +257,59 @@ fn a_file_that_is_not_there_yet_is_unsaved_until_save_writes_it() -> Result {
     assert_eq!(click(&mut editor, "Save")?, []);
     assert_eq!(&Document::load(&path)?, &**editor.document());
     assert_eq!(editor.title(), titled(&path, "")?);
+    Ok(())
+}
+
+#[test]
+fn a_file_is_shown_with_all_its_cards_as_it_is_opened_and_fit_shows_them_again() -> Result {
+    let far = |x| {
+        json!({ "nodes": [
+            rows("near", json!({ "x": 20, "y": 20 })),
+            rows("far", json!({ "x": x, "y": 1500 })),
+        ] })
+    };
+    let mut window = windowed("whole", far(3000))?;
+    let whole = window
+        .editor()
+        .board();
+    assert!(is_whole(&mut window));
+    window.wheel(5.0);
+    assert!(!is_whole(&mut window));
+    window.command(Command::Fit);
+    assert_eq!(
+        window
+            .editor()
+            .board(),
+        whole
+    );
+
+    let path = place("whole-loaded")?;
+    document(far(-3000))?.save(&path)?;
+    window.load(&path);
+    assert!(
+        window
+            .editor()
+            .board()
+            != whole
+            && is_whole(&mut window)
+    );
+
+    // an empty canvas stands at its corner, and stays there as the first cards come
+    for command in [
+        Command::SelectAll,
+        Command::Copy,
+        Command::New,
+        Command::Paste,
+    ] {
+        window.command(command);
+    }
+    assert_eq!(
+        window
+            .editor()
+            .board(),
+        View::default()
+    );
+    assert_eq!(window.document()["nodes"][0]["ui"]["x"], 3060.0);
     Ok(())
 }
 

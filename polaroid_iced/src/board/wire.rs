@@ -64,7 +64,7 @@ where
         bounds: Rectangle,
     ) {
         let scheme = Scheme::of(theme);
-        let view = state.view(self.view);
+        let view = state.view(self.given(bounds.size()));
         // the wires kept are of one colour and one view: another has them drawn anew
         let drawn = (scheme.outline, view);
         if state

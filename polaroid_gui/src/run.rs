@@ -12,7 +12,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
 
-use iced::advanced::widget::operate;
 use iced::backend::Api;
 use iced::futures::executor::block_on;
 use iced::wgpu::{Adapter, Backends, DeviceType, Instance, InstanceDescriptor};
@@ -20,7 +19,6 @@ use iced::widget::operation::focus;
 use iced::widget::operation::text_input::select_all;
 use iced::{Backend, Element, Settings, Task, Widget};
 use polaroid_core::Document;
-use polaroid_iced::board::fit;
 use polaroid_iced::theme;
 use polaroid_trust::User;
 use polaroid_work::{Answer, Child};
@@ -28,7 +26,6 @@ use polaroid_work::{Answer, Child};
 use self::clip::{cells, clips, clock};
 use self::figure::{loading, saved};
 use self::note::{begun, now};
-use crate::canvas::BOARD;
 use crate::card::{self, gallery};
 use crate::file::asked;
 use crate::log::told;
@@ -85,8 +82,6 @@ pub fn run(
         let begun = Task::batch([
             window.hand(asks),
             window.sheets(),
-            // the cards of a file lie anywhere, so it is opened with all of them in view
-            operate(fit(BOARD)).map(|view| Event::Editor(Message::View(view))),
         ]);
         (window, begun)
     };
@@ -206,24 +201,17 @@ fn update(
             .truncate(1);
     }
     let said = told(&message);
-    let is_fit = message == Message::Command(Command::Fit);
     let is_other = matches!(message, Message::Command(Command::New) | Message::Loaded(_));
     let asks = window
         .editor
         .update(message);
-    // another file is another session with a log of its own, and is shown with all its cards
-    let is_other = is_other && !asks.is_empty();
-    if is_other {
+    // another file is another session with a log of its own
+    if is_other && !asks.is_empty() {
         window.log = begun();
     }
-    let shown = match is_other || is_fit {
-        true => operate(fit(BOARD)).map(Message::View),
-        false => Task::none(),
-    };
     window.note(said, &asks);
     Task::batch([
         window.hand(asks),
-        shown.map(Event::Editor),
         asked.map(Event::Editor),
         window.sheets(),
         saved.map_or_else(Task::none, |saved| saved.map(Event::Editor)),

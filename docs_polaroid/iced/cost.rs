@@ -39,6 +39,7 @@ fn boxes(built: &Cell<usize>) -> impl Widget<Message> + '_ {
             .style(theme::container::card)
             .boxed()
     })
+    .view(Some(View::default()))
     .wires(wires)
     .on_move(Message::Moved)
     .on_resize(Message::Resized)

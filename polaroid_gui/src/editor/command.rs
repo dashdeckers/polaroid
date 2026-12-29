@@ -97,8 +97,13 @@ impl Editor {
             _ if !self.takes(command) => {}
             Command::New => return self.replace(File::empty(), None),
             Command::Reset => return self.reset(),
-            // the program does these, as each asks the system, the board or the clock
-            Command::Load | Command::Fit | Command::Copy | Command::Cut => {}
+            // the program does these, as each asks the system or the clock
+            Command::Load | Command::Copy | Command::Cut => {}
+            // the board shows all the cards of a canvas it is given no view of
+            Command::Fit => {
+                self.boards
+                    .remove(&self.chosen.canvas);
+            }
             Command::Paste => self.paste(None),
             // the program asks the system for the place of a file that has none
             Command::Save => {

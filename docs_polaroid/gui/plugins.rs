@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use polaroid_gui::sidebar::Message::{Trust, Unfold};
 use polaroid_gui::{Editor, Message};
+use polaroid_iced::View;
 use polaroid_iced::theme::light;
 use polaroid_work::{Answer, Ask, Library, Standing};
 use serde_json::json;
@@ -54,6 +55,7 @@ fn found(allow: &[&str]) -> Result<Editor> {
         .map(ToString::to_string)
         .collect();
     let (mut editor, _) = Editor::open(document, None, allow);
+    editor.update(Message::View(View::default()));
     editor.update(Message::Told(Ok(Answer::Known(known))));
     Ok(editor)
 }

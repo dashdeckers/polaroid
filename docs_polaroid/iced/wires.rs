@@ -4,7 +4,7 @@ use iced::mouse::ScrollDelta;
 use iced::widget::{button, container, space, text};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, mouse};
 use polaroid_iced::theme::{self, Scheme};
-use polaroid_iced::{Wire, board, card};
+use polaroid_iced::{View, Wire, board, card};
 
 use super::{Result, drag, is_alike, shot, simulator};
 
@@ -57,6 +57,7 @@ fn wired(
                 .boxed()
         },
     )
+    .view(Some(View::default()))
     .wires(wires)
     .on_wire(Message::Wired)
     .on_unwire(Message::Unwired)
@@ -132,7 +133,11 @@ fn a_port_is_no_smaller_to_a_press_on_the_screen_when_it_is_zoomed_far_out() {
         card(1, bounds).outputs([50.0]),
         card(2, bounds + Vector::new(300.0, 0.0)).inputs([40.0, 60.0]),
     ];
-    let mut near = simulator(board(cards, |_| space().boxed()).on_wire(Message::Wired));
+    let mut near = simulator(
+        board(cards, |_| space().boxed())
+            .view(Some(View::default()))
+            .on_wire(Message::Wired),
+    );
     near.point_at(Point::ORIGIN);
     near.scroll(far);
     drag(&mut near, (47.9, 35.9), &[(95.8, 37.3)], true);

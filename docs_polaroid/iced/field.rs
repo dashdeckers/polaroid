@@ -9,7 +9,19 @@ use iced::widget::{column, container, row, space};
 use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
 use polaroid_iced::theme::field::{CODE, Tone};
 use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
-use polaroid_iced::{board, card, field, fitted, leave, nearest, pick, typed_pick, width_of, word};
+use polaroid_iced::{
+    View,
+    board,
+    card,
+    field,
+    fitted,
+    leave,
+    nearest,
+    pick,
+    typed_pick,
+    width_of,
+    word,
+};
 
 use super::kit::WINDOW;
 use super::{Result, drag, focused, is_alike, pressed, shot, simulator, step_back};
@@ -278,7 +290,8 @@ fn a_pick_of_code_is_never_cut_short() -> Result {
         container(pick)
             .center_y(Fill)
             .boxed()
-    });
+    })
+    .view(Some(View::default()));
     let mut simulator = simulator(scene);
     // the wheel zooms about a point off the card, so that the pick is not outlined
     let held = Point::new(90.0, 90.0);

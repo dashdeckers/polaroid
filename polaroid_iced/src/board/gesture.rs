@@ -31,7 +31,8 @@ where
             .state
             .downcast_mut::<State<Key>>();
         let is_taken = shell.is_event_captured() || !cursor.is_over(bounds);
-        let view = state.view(self.view);
+        let given = self.given(bounds.size());
+        let view = state.view(given);
         let inverse = view
             .onto(bounds.position())
             .inverse();
@@ -119,7 +120,7 @@ where
             ) => *to = *position * inverse,
             (Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)), Some(_)) => {
                 // the drag ends here, and the view stays where it took it
-                self.view = view;
+                self.view = Some(view);
                 self.finish(state, hit, shell);
             }
             (Event::Mouse(mouse::Event::WheelScrolled { delta }), _) if !is_taken => {
@@ -135,9 +136,10 @@ where
                     (None, false, _) => return,
                 };
                 // a drag under way goes on from the view that is told without it
-                self.view = turned.panned(self.view.pan - view.pan);
+                let turned = turned.panned(given.pan - view.pan);
+                self.view = Some(turned);
                 if let Some(on_view) = &self.on_view {
-                    shell.publish(on_view(self.view));
+                    shell.publish(on_view(turned));
                 }
                 shell.capture_event();
             }

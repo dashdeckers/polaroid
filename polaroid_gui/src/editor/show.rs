@@ -2,11 +2,9 @@
 
 use std::mem;
 
-use iced::Point;
 use polaroid_iced::View;
 
 use super::{Editor, Mode};
-use crate::theme::tile::EDGE;
 use crate::{Canvas, Lies, Shown, glass};
 
 impl Editor {
@@ -20,7 +18,7 @@ impl Editor {
         &self.chosen.canvas
     }
 
-    /// Returns where the canvas is panned and zoomed to.
+    /// Returns where the canvas is panned and zoomed to: not at all until its board has told.
     pub fn board(&self) -> View {
         self.boards
             .get(&self.chosen.canvas)
@@ -70,19 +68,6 @@ impl Editor {
         let way = canvas.way();
         self.boards
             .retain(|canvas, _| way.contains(canvas));
-        self.boards
-            .entry(canvas.clone())
-            .or_insert_with(|| {
-                let cards = shown
-                    .cards
-                    .values()
-                    .map(|card| card.bounds);
-                let all = cards.reduce(|all, bounds| all.union(&bounds));
-                all.map_or_else(View::default, |all| View {
-                    pan: Point::new(EDGE, EDGE) - all.position(),
-                    zoom: 1.0,
-                })
-            });
         self.selected
             .retain(|lies| match lies {
                 Lies::Card(key) => {

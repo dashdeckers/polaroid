@@ -40,11 +40,11 @@ where
             .state
             .downcast_ref::<State<Key>>();
         let onto = state
-            .view(self.view)
+            .view(self.given(bounds.size()))
             .onto(bounds.position());
         let (local, seen) = (cursor * onto.inverse(), clip * onto.inverse());
         let hit = self
-            .hit(state, local)
+            .hit(state, local, bounds.size())
             .filter(|_| {
                 state
                     .gesture
@@ -101,11 +101,11 @@ where
             .state
             .downcast_ref::<State<Key>>();
         let onto = state
-            .view(self.view)
+            .view(self.given(bounds.size()))
             .onto(bounds.position());
         let (local, seen) = (cursor * onto.inverse(), *viewport * onto.inverse());
         let hit = self
-            .hit(state, local)
+            .hit(state, local, bounds.size())
             .filter(|_| cursor.is_over(bounds));
         let over = hit.and_then(|(index, _)| {
             self.built

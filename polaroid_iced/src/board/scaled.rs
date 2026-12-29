@@ -29,10 +29,11 @@ where
         let state = tree
             .state
             .downcast_ref::<State<Key>>();
-        let view = state.view(self.view);
+        let bounds = layout.bounds();
+        let view = state.view(self.given(bounds.size()));
         let scale = Transformation::scale(view.zoom);
         // what opens lays itself out from the window's corner, as far from it as its card is drawn
-        let corner = layout.position() + translation + view.pan;
+        let corner = bounds.position() + translation + view.pan;
         let moved = (corner - Point::ORIGIN) * scale.inverse();
         let seen = *viewport * scale.inverse() - moved;
         self.built

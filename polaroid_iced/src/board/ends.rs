@@ -121,7 +121,8 @@ where
             (Some(Gesture::Pan { by: Some(_), .. }), _) => self
                 .on_view
                 .as_ref()
-                .map(|on_view| on_view(self.view)),
+                .zip(self.view)
+                .map(|(on_view, view)| on_view(view)),
             // a pan that never moved was a click on no card, which lets all go
             (Some(Gesture::Pan { .. }), None) => {
                 self.select(shell, |_| false);

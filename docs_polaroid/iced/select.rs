@@ -4,7 +4,7 @@ use iced::keyboard::{self, Modifiers};
 use iced::widget::{button, container, text};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, mouse};
 use polaroid_iced::theme::{self, Scheme};
-use polaroid_iced::{Wire, board, card};
+use polaroid_iced::{View, Wire, board, card};
 
 use super::{Result, drag, is_alike, shot, simulator};
 
@@ -35,6 +35,7 @@ fn selecting(selected: &'static [u32]) -> impl Widget<Message> {
             .style(theme::container::card)
             .boxed()
     })
+    .view(Some(View::default()))
     .on_select(Message::Selected)
     .on_move(Message::Moved)
     .on_wire(Message::Wired)
@@ -101,6 +102,7 @@ fn a_press_that_a_card_takes_selects_and_raises_the_card_too() {
                 .align_bottom(Fill)
                 .boxed()
         })
+        .view(Some(View::default()))
         .on_select(Message::Selected)
     };
     let mut simulator = simulator(pile());

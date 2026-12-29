@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use iced::keyboard::key::Named;
-use iced::{Point, Rectangle, Vector};
+use iced::{Point, Rectangle, Size};
 use polaroid_edit::{Edit, List};
 use polaroid_gui::theme::tile::SIZE;
 use polaroid_gui::{Canvas, Command, Editor, Message, Status};
@@ -13,6 +13,7 @@ use polaroid_work::{Answer, Ask, Worker};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, is_alike, shot, simulator};
+use crate::open::{is_whole, windowed};
 use crate::select::shift;
 use crate::tags::right;
 use crate::{BAR, Result, after, answered, document, dragged, limit, opened, press, rows, told};
@@ -56,10 +57,11 @@ fn file(more: Value) -> Value {
 }
 
 /// Returns the editor of the file with `more`, its canvas showing the group of the card `t`:
-/// that card was pressed twice.
+/// that card was pressed twice, and the group is shown at the corner of the canvas.
 fn inside(more: Value) -> Result<(Editor, Worker)> {
     let (mut editor, worker) = opened(file(more))?;
     press(&mut editor, &[on(1), on(1)]);
+    editor.update(Message::View(View::default()));
     Ok((editor, worker))
 }
 
@@ -213,33 +215,40 @@ fn the_crumbs_say_the_way_from_the_file_and_a_step_pressed_or_leave_shows_what_i
 }
 
 #[test]
-fn a_group_is_shown_from_the_corner_of_its_cards_and_what_is_further_out_where_it_was_left()
--> Result {
+fn a_group_is_shown_with_all_its_cards_and_what_is_further_out_where_it_was_left() -> Result {
     let mut far = file(json!({}));
     for nth in 0..3 {
-        far["groups"]["trim"]["nodes"][nth]["ui"] = json!({ "x": 2020 + 200 * nth, "y": 1020 });
+        far["groups"]["trim"]["nodes"][nth]["ui"] = json!({ "x": 2020 + 2000 * nth, "y": 1020 });
     }
-    let (mut editor, _) = opened(far)?;
-    let from = |x, y| View {
-        pan: Vector::new(x, y),
-        zoom: 1.0,
-    };
-    // the file is dragged 100 right and 50 down, and the card of the group with it
-    dragged(&mut editor, (400.0, 400.0), (500.0, 450.0));
-    let (x, y) = on(1);
-    press(&mut editor, &[(x + 100.0, y + 50.0); 2]);
-    assert_eq!(*editor.canvas(), Canvas::Inside("t".into()));
-    // the first card of the group lies where that of a new file does
-    assert_eq!(editor.board(), from(-2000.0, -1000.0));
-    simulator(editor.view()).find("first")?;
-
-    dragged(&mut editor, (400.0, 400.0), (300.0, 400.0));
-    editor.update(Message::Command(Command::Leave));
-    assert_eq!(editor.board(), from(100.0, 50.0));
-
-    // a group that is entered again is shown from its corner again
-    press(&mut editor, &[(x + 100.0, y + 50.0); 2]);
-    assert_eq!(editor.board(), from(-2000.0, -1000.0));
+    let mut window = windowed("group-whole", far)?;
+    window.wheel(1.0);
+    let left = window
+        .editor()
+        .board();
+    let plate = Rectangle::new(Point::new(260.0, 60.0), Size::ZERO);
+    // a group that is entered again is shown whole again
+    for _ in 0..2 {
+        let at = window
+            .onto(plate)
+            .position();
+        window.double_click(at);
+        assert_eq!(
+            *window
+                .editor()
+                .canvas(),
+            Canvas::Inside("t".into())
+        );
+        assert!(is_whole(&mut window));
+        window.wheel(3.0);
+        assert!(!is_whole(&mut window));
+        window.command(Command::Leave);
+        assert_eq!(
+            window
+                .editor()
+                .board(),
+            left
+        );
+    }
     Ok(())
 }
 
@@ -413,11 +422,13 @@ fn a_group_a_plugin_brings_is_shown_under_its_card_and_no_edit_changes_it() -> R
         .insert("own.trim".to_owned(), group);
     let (mut editor, _) = Editor::open(Arc::clone(&document), None, Vec::new());
     editor.update(Message::Command(Command::Names));
+    editor.update(Message::View(View::default()));
     editor.update(Message::Told(Ok(Answer::Known(known))));
     press(&mut editor, &[on(1), on(1)]);
     assert_eq!(*editor.canvas(), Canvas::Inside("t".into()));
     assert_eq!(editor.shown().list, List::Library("own.trim".into()));
     assert_eq!(stand(&editor).len(), 3);
+    editor.update(Message::View(View::default()));
     let (x, y) = under(on(1));
     dragged(&mut editor, (x, y), (x, y + 100.0));
     assert!(Arc::ptr_eq(&document, editor.document()));

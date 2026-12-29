@@ -7,7 +7,7 @@ use iced::advanced::layout::Layout;
 use iced::advanced::widget::Tree;
 use iced::advanced::{Shell, Widget, mouse};
 use iced::keyboard::key::Named;
-use iced::{Event, Rectangle, Renderer, keyboard, window};
+use iced::{Event, Rectangle, Renderer, Size, keyboard, window};
 
 use super::Board;
 use super::card::{Hit, Spot};
@@ -36,6 +36,12 @@ where
         viewport: &Rectangle,
     ) {
         let bounds = layout.bounds();
+        // the view it takes for itself is told once, and held until the window gives it
+        if let (None, Some(on_view)) = (self.view, &self.on_view) {
+            let view = self.given(bounds.size());
+            shell.publish(on_view(view));
+            self.view = Some(view);
+        }
         let state = tree
             .state
             .downcast_mut::<State<Key>>();
@@ -59,11 +65,11 @@ where
             .gesture
             .is_none();
         let onto = state
-            .view(self.view)
+            .view(self.given(bounds.size()))
             .onto(bounds.position());
         let local = cursor * onto.inverse();
         let mut hit = self
-            .hit(state, local)
+            .hit(state, local, bounds.size())
             .filter(|_| cursor.is_over(bounds));
         // a press off its ports is the card's first, whatever takes it: it is selected and raised
         if let Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) = event
@@ -144,8 +150,9 @@ where
         &self,
         state: &State<Key>,
         local: mouse::Cursor,
+        size: Size,
     ) -> Option<Hit> {
-        let (at, view) = (local.position()?, state.view(self.view));
+        let (at, view) = (local.position()?, state.view(self.given(size)));
         self.built
             .iter()
             .enumerate()

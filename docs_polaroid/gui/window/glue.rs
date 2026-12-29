@@ -19,7 +19,7 @@ use super::{Window, worker};
 impl Window {
     /// Tells the editor `message` as the program does, with what the program itself does of
     /// it: a word on a plugin is written, a copy is stamped, a figure is written, the clipboard
-    /// is kept, the runner is ended, and the canvas is fitted.
+    /// is kept, and the runner is ended.
     pub(super) fn tell(
         &mut self,
         message: Message,
@@ -84,12 +84,9 @@ impl Window {
         let ends = self
             .editor
             .ends(&message);
-        let is_fit = message == Message::Command(Command::Fit);
-        let is_other = matches!(message, Message::Command(Command::New) | Message::Loaded(_));
         let asks = self
             .editor
             .update(message);
-        let is_other = is_other && !asks.is_empty();
         if ends {
             // the runner's process is ended with all it was asked, and a new one opens the file
             self.worker = worker(&self.user);
@@ -101,9 +98,6 @@ impl Window {
                 .push("the runner is ended, and a new one is started".to_owned());
         }
         self.answer(asks);
-        if is_other || is_fit {
-            self.fit();
-        }
         if let Some(copy) = copy {
             self.tell(Message::Clipboard(copy));
         }

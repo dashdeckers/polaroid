@@ -12,7 +12,6 @@ mod glue;
 mod hand;
 mod seen;
 
-use std::any::Any;
 use std::collections::VecDeque;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -20,7 +19,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use iced::advanced::widget::Id;
-use iced::advanced::widget::operation::{Operation, Outcome, black_box};
+use iced::advanced::widget::operation::Operation;
 use iced::keyboard::Modifiers;
 use iced::mouse::Cursor;
 use iced::{Event, Point, Rectangle, Renderer, Size, Theme, window};
@@ -33,7 +32,6 @@ use polaroid_core::Document;
 use polaroid_gui::clipboard::{self, Clipboard};
 use polaroid_gui::{Editor, Message, log, sheet};
 use polaroid_iced::View;
-use polaroid_iced::board::fit;
 use polaroid_trust::User;
 use polaroid_work::{Answer, Ask, Worker};
 use serde_json::Value;
@@ -86,11 +84,11 @@ impl Operation for Where {
         operate(self);
     }
 
-    fn custom(
+    fn container(
         &mut self,
         id: Option<&Id>,
         bounds: Rectangle,
-        _state: &mut dyn Any,
+        _viewport: &Rectangle,
     ) {
         if id == Some(&Id::new("canvas")) {
             self.0 = Some(bounds);
@@ -156,19 +154,8 @@ impl Window {
                 .update(Message::Clipboard(read));
         }
         window.answer(asks);
-        // the window opens with all its cards in view
-        window.fit();
         window.settle();
         window
-    }
-
-    /// Asks the board of the canvas for the view that shows all its cards, and tells the editor.
-    fn fit(&mut self) {
-        let mut fit = fit("canvas");
-        self.with(|ui, renderer, _| ui.operate(renderer, &mut black_box(&mut fit)));
-        if let Outcome::Some(view) = fit.finish() {
-            self.tell(Message::View(view));
-        }
     }
 
     /// Does `act` on the window as it is built now, and keeps what its widgets hold after it.

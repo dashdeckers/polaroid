@@ -43,7 +43,7 @@ pub enum Message {
     Carry(carry::Message),
     /// The cursor came onto the chip of this name, or left the one it was on.
     Peek(Option<Name>),
-    /// The canvas was panned or zoomed to this.
+    /// The canvas is panned and zoomed to this.
     View(View),
     /// This mode was chosen on the switch of the bar.
     Mode(Mode),

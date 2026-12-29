@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use polaroid_gui::card::gallery::Message::{Play, Row};
 use polaroid_gui::{Command, Editor, Gallery, Key, Message, Mode, PACE, Picture, card};
+use polaroid_iced::View;
 use polaroid_iced::theme::light;
 use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
@@ -38,6 +39,7 @@ fn file() -> Value {
 /// Returns the editor of `file()` before a Run, and the worker that knows the block `plot`.
 pub(crate) fn checked() -> Result<(Editor, Worker)> {
     let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+    editor.update(Message::View(View::default()));
     editor.update(Message::Command(Command::Names));
     let blocks = [
         polaroid_builtins::blocks(),

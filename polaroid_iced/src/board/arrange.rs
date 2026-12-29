@@ -8,7 +8,7 @@ use iced::advanced::widget::Tree;
 use iced::{Fill, Renderer, Size};
 
 use super::state::{Gesture, Slot, State};
-use super::{Board, Built, Card};
+use super::{Board, Built, Card, View};
 
 impl<Key, Message> Board<'_, Key, Message>
 where
@@ -70,7 +70,7 @@ where
         self.string(state);
 
         let seen = state
-            .view(self.view)
+            .view(self.given(tree.size))
             .seen(tree.size);
         let mut built: Vec<_> = self
             .cards
@@ -112,6 +112,21 @@ where
             .unzip();
     }
 
+    /// Returns the view it is given; a board of `size` that is given none shows all its cards.
+    pub(super) fn given(
+        &self,
+        size: Size,
+    ) -> View {
+        self.view
+            .unwrap_or_else(|| {
+                self.cards
+                    .iter()
+                    .map(|card| card.bounds)
+                    .reduce(|all, bounds| all.union(&bounds))
+                    .map_or_else(View::default, |all| View::showing(all, size))
+            })
+    }
+
     /// Lays out again, at the size it has now, the card whose grip is dragged.
     pub(super) fn resize(
         &mut self,
@@ -143,7 +158,7 @@ where
         size: Size,
     ) -> bool {
         let seen = state
-            .view(self.view)
+            .view(self.given(size))
             .seen(size);
         let is_seen = |card: &Card<Key>| {
             state

@@ -1,18 +1,14 @@
 //! The board under a simulator: which cards are built, who takes a press, drags, pans and zooms.
 
 use std::cell::Cell;
-use std::ops::Range;
 use std::time::Duration;
 
-use iced::advanced::widget::Operation;
-use iced::advanced::widget::operation::{Outcome, black_box};
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
 use iced::mouse::ScrollDelta;
 use iced::widget::{button, column, container, pick_list, scrollable, space, text, text_input};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, window};
 use iced_test::selector::id;
-use polaroid_iced::board::fit;
 use polaroid_iced::theme::{self, Scheme};
 use polaroid_iced::{Board, View, board, card};
 
@@ -56,7 +52,7 @@ fn scene<'a>(
             .height(Fill)
             .boxed()
     })
-    .id("board")
+    .view(Some(View::default()))
     .on_move(Message::Moved)
     .on_view(Message::Viewed)
 }
@@ -134,6 +130,7 @@ fn a_card_pressed_twice_in_a_row_on_what_it_holds_is_told_and_drags_nothing() {
         Rectangle::new(Point::ORIGIN, Size::new(SIDE, SIDE)),
     )];
     let told = board(cards, |_| text("still").boxed())
+        .view(Some(View::default()))
         .on_move(Message::Moved)
         .on_double_press(Message::Pressed);
     let mut simulator = simulator(told);
@@ -259,6 +256,7 @@ fn pile() -> impl Widget<Message> {
             .height(Fill)
             .boxed()
     })
+    .view(Some(View::default()))
 }
 
 #[test]
@@ -288,7 +286,9 @@ fn the_cursor_moved_over_the_board_is_told_with_the_card_it_is_on_and_off_the_bo
         0,
         Rectangle::new(corner(0), Size::new(SIDE, SIDE)),
     )];
-    let scene = board(cards, |_| space().boxed()).on_hover(Message::Hovered);
+    let scene = board(cards, |_| space().boxed())
+        .view(Some(View::default()))
+        .on_hover(Message::Hovered);
     // the board lies 50 points in from the corner of the window, and its card in its own corner
     let mut simulator = simulator(container(scene).padding(50));
     for at in [
@@ -328,6 +328,7 @@ fn a_card_that_is_pressed_comes_to_the_top_and_stays_there() {
                 .align_bottom(Fill)
                 .boxed()
         })
+        .view(Some(View::default()))
     };
     let mut simulator = simulator(pile());
     // a press on the first card where it holds nothing, left of the second
@@ -394,6 +395,7 @@ fn the_wheel_over_a_selected_card_is_the_cards_first() -> Result {
             let lines = (0..40).map(|line| text!("line {line}").boxed());
             scrollable(column(lines)).boxed()
         })
+        .view(Some(View::default()))
         .on_view(Message::Viewed);
         let mut simulator = simulator(long);
         simulator.point_at(bounds.center());
@@ -424,7 +426,7 @@ fn a_board_shows_its_cards_from_the_view_it_is_given() -> Result {
     let built = Cell::new(0);
     let from = |x, y, zoom| {
         let pan = Vector::new(x, y);
-        scene(0..2, &built).view(View { pan, zoom })
+        scene(0..2, &built).view(Some(View { pan, zoom }))
     };
     let lies = |simulator: &mut iced_test::Simulator<'_, Message>| -> Result<Rectangle> {
         Ok(simulator
@@ -498,7 +500,8 @@ fn a_card_is_drawn_where_the_view_puts_it_as_large_as_it_is_zoomed() -> Result {
             .height(Fill)
             .style(theme::container::card)
             .boxed()
-    });
+    })
+    .view(Some(View::default()));
     let mut simulator = simulator::<Message>(plain);
     let theme = theme::light();
     let scheme = Scheme::of(&theme);
@@ -530,7 +533,8 @@ fn what_a_card_opens_is_panned_and_zoomed_with_it() {
             .on_select(Message::Picked)
             .placeholder("kind")
             .boxed()
-    });
+    })
+    .view(Some(View::default()));
     let mut simulator = simulator(picking);
     drag(&mut simulator, (20.0, 20.0), &[(70.0, 50.0)], true);
     simulator.point_at(Point::ORIGIN);
@@ -588,30 +592,41 @@ fn what_a_card_holds_is_found_where_it_is_drawn_on_a_board_away_from_the_corner(
 }
 
 #[test]
-fn a_board_asked_for_a_fit_tells_the_view_that_shows_all_its_cards_in_its_middle() {
+fn a_board_that_is_given_no_view_shows_all_its_cards_and_tells_from_where() {
     let built = Cell::new(0);
-    let whole = |keys: Range<u32>| {
-        let mut fit = fit("board");
-        simulator(scene(keys, &built)).operate(&mut black_box(&mut fit));
-        match fit.finish() {
-            Outcome::Some(view) => view,
-            _ => panic!("the board tells the view"),
-        }
+    let told = |keys, view| {
+        let mut simulator = simulator(scene(keys, &built).view(view));
+        // two events that come before the window builds its view again
+        simulator.simulate([frame(now()), frame(now())]);
+        simulator
+            .into_messages()
+            .collect::<Vec<_>>()
     };
-    let view = whole(0..300);
+    let [Message::Viewed(whole)] = told(0..300, None)[..] else {
+        panic!("the view is told once");
+    };
+    assert_eq!(built.get(), 300);
     // twenty columns and fifteen rows, with room around them: the height decides
     let all = Size::new(19.0 * APART + SIDE, 14.0 * APART + SIDE);
-    assert_eq!(view.zoom, 520.0 / all.height);
-    let middle = view.at(Point::new(400.0, 300.0));
+    assert_eq!(whole.zoom, 520.0 / all.height);
+    let middle = whole.at(Point::new(400.0, 300.0));
     assert!(middle.distance(Point::new(all.width / 2.0, all.height / 2.0)) < 0.01);
 
-    assert_eq!(whole(0..0), View::default());
+    assert_eq!(told(0..300, Some(whole)), []);
+    assert_eq!(
+        told(0..0, None),
+        [Message::Viewed(
+            View::default()
+        )]
+    );
 }
 
 #[test]
 fn a_press_on_a_card_pans_where_no_move_is_told_and_one_on_a_port_where_no_wire_is() {
     let cards = [card(0, Rectangle::new(Point::ORIGIN, Size::new(SIDE, SIDE))).outputs([50.0])];
-    let told = board(cards, |_| text("still").boxed()).on_view(Message::Viewed);
+    let told = board(cards, |_| text("still").boxed())
+        .view(Some(View::default()))
+        .on_view(Message::Viewed);
     let mut simulator = simulator(told);
     drag(&mut simulator, (50.0, 80.0), &[(80.0, 120.0)], true);
     drag(&mut simulator, (128.0, 90.0), &[(138.0, 90.0)], true);

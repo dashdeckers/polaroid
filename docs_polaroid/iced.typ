@@ -121,6 +121,12 @@ copy of a drag, and the board none of a place or a view.
   is gone once the window builds its view again.
   #snip("../polaroid_iced/src/board.rs", part("/// Shows the cards from", end: ") -> Self {"))
   #example("iced/board.rs", "a_board_shows_its_cards_from_the_view_it_is_given")
+- *A board that is given no view shows all its cards, and tells from where.* The board alone knows
+  its size, so it works that view out itself, from the first draw on, and tells it once, at the
+  first event that reaches it. The cards lie in its middle and are never drawn larger than they are
+  for it, and a board with none tells the view of its corner.
+  #snip("../polaroid_iced/src/board/arrange.rs", item("given"))
+  #example("iced/board.rs", "a_board_that_is_given_no_view_shows_all_its_cards_and_tells_from_where")
 - *A pan is told once at its release, and a turn of the wheel as it comes.* A window needs the view
   to put a new card under the cursor.
   #example("iced/board.rs", "a_pan_is_told_once_at_its_release_and_a_turn_of_the_wheel_as_it_comes")
@@ -138,11 +144,6 @@ copy of a drag, and the board none of a place or a view.
   so a place among the cards is not the same as a place on the screen.
   #snip("../polaroid_iced/src/board/placed.rs", item("Placed"))
   #example("iced/board.rs", "what_a_card_holds_is_found_where_it_is_drawn_on_a_board_away_from_the_corner")
-- *A board asked for a fit tells the view that shows all its cards in its middle.* The board alone
-  knows its size, so the window asks it by an operation, and gives it the view it tells. The cards
-  are never drawn larger than they are for it, and a board with none tells the view of its corner.
-  #snip("../polaroid_iced/src/board/operate.rs", item("fit", body: false))
-  #example("iced/board.rs", "a_board_asked_for_a_fit_tells_the_view_that_shows_all_its_cards_in_its_middle")
 
 === Wires and ports
 

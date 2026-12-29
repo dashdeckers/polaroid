@@ -908,6 +908,10 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
 - *A file that is loaded is opened in place of the one shown.* A dialog that is closed with
   no file picked changes nothing.
   #example("gui/file.rs", "a_file_that_is_loaded_is_opened_in_place_of_the_one_shown")
+- *A file is shown with all its cards as it is opened, and Fit shows them again,* since the cards of
+  a file may lie anywhere. The editor holds no view of the canvas then, and the board takes the one
+  that shows them all (@iced). An empty canvas stays at its corner as the first cards come.
+  #example("gui/file.rs", "a_file_is_shown_with_all_its_cards_as_it_is_opened_and_fit_shows_them_again")
 - *Reset opens the file again as it lies on disk, and what was not saved is lost.* It is a
   load of the file's own place, so the steps to take back go with it. The canvas stays where it
   is. A file with no place has nothing to go back to.
@@ -1485,9 +1489,9 @@ while it is the one shown or on the way out of it.
   by its name, then each card on the way with the name of its group. Leave, Alt+ArrowUp, goes
   one step out. Why the holes of the group shown cannot be told is said beside them.
   #example("gui/group.rs", "the_crumbs_say_the_way_from_the_file_and_a_step_pressed_or_leave_shows_what_is_further_out")
-- *A group is shown from the corner of its cards, and what is further out where it was left.* The
-  corner lies where the first card of a new file does, at full size, each time a group is entered.
-  #example("gui/group.rs", "a_group_is_shown_from_the_corner_of_its_cards_and_what_is_further_out_where_it_was_left")
+- *A group is shown with all its cards, and what is further out where it was left.* They are drawn no
+  larger than at full size, and are shown whole each time a group is entered.
+  #example("gui/group.rs", "a_group_is_shown_with_all_its_cards_and_what_is_further_out_where_it_was_left")
 - *An edit inside a group changes the group, and a canvas whose card is gone shows the file:*
   the nearest canvas out of it that is left, after a delete, an ungroup or an undo.
   #example("gui/group.rs", "an_edit_inside_a_group_changes_the_group_and_a_canvas_whose_card_is_gone_shows_the_file")
@@ -1860,25 +1864,23 @@ first reads in the note the words it plays, so a note that says another thing fa
 #snip("../polaroid_gui/src/run/listen.rs", item("waiting"), item("pressed"), item("waited"))
 
 `run` is the program around the editor, and all of the window that is not tested by a
-simulator: it starts the two workers, hands each what the editor asks of it, hands the editor
-what they answer, opens the system's dialogs for a file to load and for where to save, and
-shows a file that is opened with every card in view, since the cards of a file may lie
-anywhere. A worker is this very program started again (@work), kept beside the editor so
-that it ends with the window. The first checks and the second runs, and the file is opened in
-each as it is started. Their answers are read on threads of their own and come to the window
-as events. Stop and Clear end the second worker and start another in its place, and a
-file that is opened ends both. A check that is asked while another is out ends the first worker,
-since Polars lists a folder to its end, and a new one in its place answers it. Each worker has a
-number, and what comes from a worker that is no longer kept is dropped, so an answer on its way
-from an ended worker never reaches the next file. Delay's wait is a subscription that sleeps on
-a thread of its own, begun again for each file waited for. Fit, for which the board alone knows its
-size, is asked of the board here. The program gives the focus to what a message names (`focuses`),
-and selects it whole. The keys are heard in the window itself (@gui-commands), and so under a
-simulator. A press of the button or of Enter is told to the editor whichever widget took it, since
-it ends a step of undo (@gui-undo). The program reads the clock, which no other part of the window
-does: it names the log of a session (@gui-log) and says when each line of it is written, says when
-a copy was made (@gui-clipboard), and tells the editor how long the window has been open
-(@gui-modes). The program asks the editor for the title of the window (@gui-files).
+simulator: it starts the two workers, hands each what the editor asks of it, hands the editor what
+they answer, and opens the system's dialogs for a file to load and for where to save. A worker is
+this very program started again (@work), kept beside the editor so that it ends with the window.
+The first checks and the second runs, and the file is opened in each as it is started. Their
+answers are read on threads of their own and come to the window as events. Stop and Clear end the
+second worker and start another in its place, and a file that is opened ends both. A check that is
+asked while another is out ends the first worker, since Polars lists a folder to its end, and a new
+one in its place answers it. Each worker has a number, and what comes from a worker that is no
+longer kept is dropped, so an answer on its way from an ended worker never reaches the next file.
+Delay's wait is a subscription that sleeps on a thread of its own, begun again for each file waited
+for. The program gives the focus to what a message names (`focuses`), and selects it whole. The
+keys are heard in the window itself (@gui-commands), and so under a simulator. A press of the
+button or of Enter is told to the editor whichever widget took it, since it ends a step of undo
+(@gui-undo). The program reads the clock, which no other part of the window does: it names the log
+of a session (@gui-log) and says when each line of it is written, says when a copy was made
+(@gui-clipboard), and tells the editor how long the window has been open (@gui-modes). The program
+asks the editor for the title of the window (@gui-files).
 On Windows the window draws with DirectX 12, since an old driver makes Vulkan flicker there, and
 on macOS with what iced picks. The variable `ICED_BACKEND` names another renderer, and
 `WGPU_BACKEND` another graphics API where the window does not draw in software, as for any program
