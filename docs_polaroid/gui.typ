@@ -280,6 +280,11 @@ state for each card.
   the field shows the id again, and the foot says why. After Enter such an id stays in its field,
   to be mended.
   #example("gui/open.rs", "an_id_typed_is_given_when_its_field_is_left_too_and_one_that_is_refused_is_dropped_then")
+- *Why the file refuses what was entered goes from the foot when its field is left,* as what was
+  refused is dropped then. What is refused only as the field is left is said from then on, until the
+  file is changed or another field is left. It is so for the fields of the sidebar too. What opens
+  over the window takes such a reason away as well, since it leaves whatever field there is.
+  #example("gui/open.rs", "why_the_file_refuses_what_was_entered_goes_from_the_foot_when_its_field_is_left")
 - *A command is done to what is typed, as if its field were left:* a Save holds an id that is
   still in its field, and Undo takes it back. An id that is refused is not in the file, and the
   command is done without it, so a Save that writes takes the reason from the foot. A name typed

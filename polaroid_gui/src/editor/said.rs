@@ -6,7 +6,7 @@
 pub(super) struct Said {
     /// What became of a Run, until the next collect is asked.
     pub(super) run: Option<&'static str>,
-    /// Why an edit was refused.
+    /// Why an edit was refused, until a field is left.
     pub(super) refused: Option<String>,
     /// Why something else could not be done.
     pub(super) failed: Option<String>,

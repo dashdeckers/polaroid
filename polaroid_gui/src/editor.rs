@@ -108,6 +108,18 @@ impl Editor {
         let is_left = message
             .focuses()
             .is_some();
+        // what a field held goes with it, and why it was refused too
+        if is_left
+            || matches!(
+                message,
+                Message::Card(_, card::Message::Left)
+                    | Message::Sidebar(
+                        sidebar::Message::Left | sidebar::Message::Form(_, card::Message::Left),
+                    )
+            )
+        {
+            self.said.refused = None;
+        }
         if is_left {
             self.give();
             self.typing = None;

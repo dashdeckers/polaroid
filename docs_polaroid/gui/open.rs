@@ -144,8 +144,54 @@ fn an_id_typed_is_given_when_its_field_is_left_too_and_one_that_is_refused_is_dr
         assert_eq!(says(&editor, "the id `soundx` is taken"), is_entered);
         leave(&mut editor, field)?;
         assert_eq!(editor.document(), &before);
-        assert!(says(&editor, "sound") && says(&editor, "the id `soundx` is taken"));
+        assert!(says(&editor, "sound"));
+        // one that was refused at Enter is not asked for again
+        assert_eq!(says(&editor, "the id `soundx` is taken"), !is_entered);
     }
+    Ok(())
+}
+
+#[test]
+fn why_the_file_refuses_what_was_entered_goes_from_the_foot_when_its_field_is_left() -> Result {
+    let taken = "the id `soundx` is taken";
+    let (mut editor, _) = opened(sounds())?;
+    let field = typed(&mut editor, "x")?;
+    after(&mut editor, |simulator| {
+        drag(simulator, field, &[], true);
+        simulator.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    assert!(says(&editor, taken));
+    // a press into the field, and one on the canvas, which takes the focus from it
+    let left = [field, (700.0, 500.0)];
+    press(&mut editor, &left);
+    assert!(!says(&editor, taken));
+
+    // what is given only as the field is left is refused then, and the next that is left ends it
+    typed(&mut editor, "x")?;
+    press(&mut editor, &left);
+    assert!(says(&editor, taken));
+    // why something else could not be done is of no field, and stays
+    let full = "the disk is full";
+    editor.update(Message::Saved(Err(full.to_owned())));
+    press(&mut editor, &left);
+    assert!(!says(&editor, taken) && says(&editor, full));
+
+    // what opens over the window leaves the field too
+    let mut window = windowed("over-refused", sounds())?;
+    let field = middle(&mut window, "sound", true)?;
+    window.click(field);
+    window.key(Key::Named(Named::End), None);
+    window.typewrite("x");
+    window.key(Key::Named(Named::Enter), None);
+    middle(&mut window, taken, false)?;
+    let board = window.board();
+    right(
+        &mut window,
+        Point::new(board.center_x(), board.y + board.height - 60.0),
+    );
+    middle(&mut window, "sound", true)?;
+    assert!(middle(&mut window, taken, false).is_err());
     Ok(())
 }
 
