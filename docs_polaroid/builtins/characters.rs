@@ -82,20 +82,30 @@ fn the_schema_shows_a_text_of_one_ascii_character_where_a_character_is_written()
             .defs()
             .pointer(&format!("/SerializeOptions/properties/{field}"))
     };
-    // a text with Polars' description of the field, and Polars' own schema everywhere else
-    let text = |field: &str| {
+    // a text with Polars' description of the field, and Polars' own schema everywhere else, each
+    // with its default
+    let text = |field: &str, default: &str| {
         let description = polars(field).and_then(|own| own.get("description"));
-        json!({ "type": "string", "pattern": "^[\\x00-\\x7F]$", "description": description })
+        json!({
+            "type": "string",
+            "pattern": "^[\\x00-\\x7F]$",
+            "description": description,
+            "default": default,
+        })
     };
     assert_eq!(
         at("/options/serialize_options/separator"),
-        Some(&text("separator"))
+        Some(&text("separator", ","))
     );
     assert_eq!(
         at("/options/serialize_options/quote_char"),
-        Some(&text("quote_char"))
+        Some(&text("quote_char", "\""))
     );
-    assert_eq!(at("/options/serialize_options/null"), polars("null"));
+    let mut null = polars("null")
+        .cloned()
+        .unwrap_or_default();
+    null["default"] = json!("");
+    assert_eq!(at("/options/serialize_options/null"), Some(&null));
 }
 
 #[test]

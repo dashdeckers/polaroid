@@ -1489,13 +1489,16 @@ A new block with an options type of Polars adds the impl of `Python` for that ty
   string \"yes\", expected a boolean". Options of the wrong kind as a whole have no place inside,
   and the text is serde's reason alone.
   #example("builtins/filled.rs", "a_value_of_the_wrong_kind_is_refused_at_the_options_with_serdes_reason")
-- *The schema is Polars' own with no field required.* An object inside it keeps its `required`,
-  since its schema is one of the shared `$defs`, such as `StatisticsOptions` or `AsOfOptions`,
-  though a pipeline file may give it in part too. The core never reads `required`, only the keys a
-  schema lists, so only a reader outside the core, such as an editor, could be misled by it. *Each
-  field of the options shows Python's default,* the one a node gets, written as a pipeline file
-  writes it: `check_extension` shows `true`, where Polars' own schema says `false`.
+- *The schema is Polars' own with no field required.* The core never reads `required`, only the keys
+  a schema lists; the editor reads it. *Each field of the options shows Python's default,* the one
+  a node gets, written as a pipeline file writes it: `check_extension` shows `true`, where Polars'
+  own schema says `false`.
   #example("builtins/filled.rs", "the_schema_is_polars_own_with_pythons_defaults_and_no_field_required")
+- *An object inside the options shows its own defaults too, and requires none of its fields,*
+  since a pipeline file may give it in part: its schema is a copy of the shared one of the
+  `$defs`, which stays as it is. A variant that is not the default, as `AsOf` of a join, keeps its
+  `required`.
+  #example("builtins/filled.rs", "an_object_inside_the_options_shows_its_own_defaults_too_and_requires_none_of_its_fields")
 - *The schema shows the default a node gets, for every options type the built-ins use:* the
   defaults it shows, read as a node's options, are `python()`.
   #example("builtins/python.rs", "the_schema_shows_the_default_a_node_gets_for_every_options_type_used")
@@ -1531,10 +1534,11 @@ there, and nothing is turned.
   #example("builtins/characters.rs", "a_character_where_polars_reads_null_may_be_null_and_the_schema_shows_it")
   #example("builtins/characters.rs", "the_declared_nulls_are_where_polars_reads_null_for_every_options_type")
 - *The schema shows a text of one ASCII character at each place, with Polars' description of
-  the field, and Polars' own schema everywhere else.* The object on the way, `SerializeOptions`,
-  is copied into the block's schema rather than changed among the shared `$defs`, and so is each
-  choice of `anyOf` or `oneOf` on the way to a place inside a variant, as `CommentPrefix` is. A
-  choice tried and left is not copied, and a type that names itself is followed once.
+  the field, and Polars' own schema everywhere else, but for the defaults.* The object on the way,
+  `SerializeOptions`, is copied into the block's schema rather than changed among the shared
+  `$defs`, and so is each choice of `anyOf` or `oneOf` on the way to a place inside a variant, as
+  `CommentPrefix` is. A choice tried and left is not copied, and a type that names itself is
+  followed once.
   #example("builtins/characters.rs", "the_schema_shows_a_text_of_one_ascii_character_where_a_character_is_written")
 - *Every place an options type names as a character is a text in its schema,* for every options
   type the built-ins use, found as the core finds a place in a schema. The schema cannot refuse a

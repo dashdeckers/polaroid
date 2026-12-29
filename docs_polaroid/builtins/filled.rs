@@ -202,3 +202,22 @@ fn the_schema_is_polars_own_with_pythons_defaults_and_no_field_required() -> Res
     );
     Ok(())
 }
+
+#[test]
+fn an_object_inside_the_options_shows_its_own_defaults_too_and_requires_none_of_its_fields()
+-> Result {
+    let registry = registry();
+    let inner = |block: &str, at: &str| {
+        registry
+            .schema(block)
+            .and_then(|schema| field(registry.defs(), schema, &Pointer::from(at)))
+            .ok_or("no schema")
+    };
+    let csv = inner("write_csv", "/options/serialize_options")?;
+    let parquet = inner("write_parquet", "/options/statistics")?;
+    assert_eq!((csv.get("required"), parquet.get("required")), (None, None));
+    assert_eq!(csv["properties"]["separator"]["default"], ",");
+    assert_eq!(csv["properties"]["quote_style"]["default"], "Necessary");
+    assert_eq!(parquet["properties"]["distinct_count"]["default"], false);
+    Ok(())
+}

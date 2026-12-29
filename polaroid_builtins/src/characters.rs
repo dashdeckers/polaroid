@@ -85,7 +85,9 @@ fn below(
     let mut place = at.to_owned();
     for step in steps {
         place.push_str(&step);
-        copied(schema, &place, defs);
+        if let Some(Value::Object(found)) = schema.pointer_mut(&place) {
+            copied(found, defs);
+        }
     }
     Some(place)
 }
@@ -138,20 +140,21 @@ fn steps(
         })
 }
 
-/// Replaces the `$ref` at `at` with a copy of the schema it names; `$defs` stay as they are.
-fn copied(
-    schema: &mut Schema,
-    at: &str,
+/// Replaces the `$ref` of `found` with a copy of the schema it names, under what is written
+/// beside it; `$defs` stay as they are.
+pub(crate) fn copied(
+    found: &mut Map<String, Value>,
     defs: &Map<String, Value>,
 ) {
-    let def = schema
-        .pointer(at)
-        .and_then(|found| found.get("$ref"))
+    let def = found
+        .get("$ref")
         .and_then(Value::as_str)
         .and_then(|path| path.strip_prefix("#/$defs/"))
         .and_then(|name| defs.get(name))
         .cloned();
-    if let (Some(def), Some(found)) = (def, schema.pointer_mut(at)) {
+    if let Some(Value::Object(mut def)) = def {
+        found.remove("$ref");
+        def.append(found);
         *found = def;
     }
 }

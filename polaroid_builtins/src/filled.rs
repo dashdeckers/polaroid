@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use serde_path_to_error::Segment;
 
 use crate::Python;
-use crate::characters::{bytes, texted, texts};
+use crate::characters::{bytes, copied, texted, texts};
 
 /// Polars' options `T` in a block's args: a node may leave out any field of it, or all of it.
 pub struct Filled<T>(pub T);
@@ -64,7 +64,6 @@ impl<T: Python + JsonSchema> JsonSchema for Filled<T> {
     /// Returns the schema of `T` with Python's defaults, no field required, and characters as text.
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
         let mut schema = T::json_schema(generator);
-        schema.remove("required");
         let mut python = serde_json::to_value(T::python()).unwrap_or_default();
         for place in T::characters() {
             texted(
@@ -75,17 +74,32 @@ impl<T: Python + JsonSchema> JsonSchema for Filled<T> {
             );
         }
         texts(&mut python, T::characters());
-        if let (Some(properties), Value::Object(python)) = (schema.get_mut("properties"), python) {
-            for (key, default) in python {
-                if let Some(property) = properties
-                    .get_mut(&key)
-                    .and_then(Value::as_object_mut)
-                {
-                    property.insert("default".to_owned(), default);
-                }
-            }
+        if let Value::Object(python) = &python {
+            show(schema.ensure_object(), python, generator.definitions());
         }
         schema
+    }
+}
+
+/// Shows each field of `python` as the default of its property in `schema`, none of them
+/// required, and so at every depth, since `lay` takes an object inside it in part too.
+fn show(
+    schema: &mut Map<String, Value>,
+    python: &Map<String, Value>,
+    defs: &Map<String, Value>,
+) {
+    schema.remove("required");
+    let Some(Value::Object(properties)) = schema.get_mut("properties") else {
+        return;
+    };
+    for (key, default) in python {
+        if let Some(Value::Object(property)) = properties.get_mut(key) {
+            if let Value::Object(fields) = default {
+                copied(property, defs);
+                show(property, fields, defs);
+            }
+            property.insert("default".to_owned(), default.clone());
+        }
     }
 }
 
