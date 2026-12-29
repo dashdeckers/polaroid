@@ -45,6 +45,8 @@ where
                     to: at,
                 })
             }
+            // a wire is taken at its output, and an input drags nothing
+            (Some((_, Spot::Port(Port::Input(_)))), _) if is_wired => None,
             (Some((card, Spot::Grip)), _) => Some(Gesture::Resize {
                 key: card.key.clone(),
                 pressed,

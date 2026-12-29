@@ -155,6 +155,8 @@ cards there are, and it is drawn also when a card it ends at is out of view.
   changes nothing itself: the wires it draws are the ones it is given. A press within a port's
   width of its edge is on the port, and on the nearest where two are near.
   #example("iced/wires.rs", "a_wire_is_dragged_from_an_output_to_an_input_of_another_card_and_a_right_press_unwires")
+- *A drag from an input moves nothing.* The press selects its card.
+  #example("iced/wires.rs", "a_drag_from_an_input_moves_nothing")
 - *A port is no smaller to a press on the screen when it is zoomed far out.*
   #example("iced/wires.rs", "a_port_is_no_smaller_to_a_press_on_the_screen_when_it_is_zoomed_far_out")
 - *A press on a port is not given to what the card holds,* so a port that lies on a field or a

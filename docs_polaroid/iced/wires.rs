@@ -102,6 +102,18 @@ fn a_wire_is_dragged_from_an_output_to_an_input_of_another_card_and_a_right_pres
 }
 
 #[test]
+fn a_drag_from_an_input_moves_nothing() {
+    let mut simulator = simulator(wired(50.0, []));
+    drag(&mut simulator, (400.0, 150.0), &[(460.0, 150.0)], true);
+    assert_eq!(
+        simulator
+            .into_messages()
+            .count(),
+        0
+    );
+}
+
+#[test]
 fn a_port_is_no_smaller_to_a_press_on_the_screen_when_it_is_zoomed_far_out() {
     // fifteen steps out the output of card 1 lies at (47.9, 35.9), and what is pressed is 5 below
     let far = ScrollDelta::Lines { x: 0.0, y: -15.0 };
