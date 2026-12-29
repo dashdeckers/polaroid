@@ -16,7 +16,9 @@ impl Editor {
         command: Command,
     ) -> bool {
         match command {
-            Command::Save => self.is_unsaved(),
+            Command::Save => {
+                self.is_unsaved() || matches!(&self.typing, Some(typing) if typing.edit.is_some())
+            }
             Command::Reset => self.is_named() && self.is_unsaved(),
             Command::Run => !self.is_collecting,
             Command::Stop => self.is_collecting,
@@ -81,6 +83,12 @@ impl Editor {
         &mut self,
         command: Command,
     ) -> Vec<Ask> {
+        // a command is done to what is typed, as if its field were left
+        if let Some(typing) = &mut self.typing
+            && let Some(edit) = typing.edit.take()
+        {
+            self.edit(&edit);
+        }
         match command {
             _ if !self.takes(command) => {}
             Command::New => return self.replace(File::empty(), None),

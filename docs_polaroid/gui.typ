@@ -238,16 +238,23 @@ a card that is closed and not stopped says nothing of either.
 
 A card tells what happens on it as a message of its own, which the canvas hands on with the
 key of the card. Most of them are an edit. The others are of a field that is typed in, the
-one thing of a card that the file does not hold: what is typed for an id before Enter, or for
-an arg while it reads as no value (@gui-form). Only one field has the focus, so the editor
-keeps one text with the key of its card, and no state for each card.
+one thing of a card that the file does not hold: what is typed for an id before it is given,
+kept with the edit it waits to make, or for an arg while it reads as no value (@gui-form).
+Only one field has the focus, so the editor keeps one text with the key of its card, and no
+state for each card.
 
 - *An id typed is given with Enter, and what read its node reads it still.* The field is
   outlined as a warning while it holds another id than the node's.
   #example("gui/open.rs", "an_id_typed_is_given_with_enter_and_what_read_its_node_reads_it_still")
-- *What is typed for an id stays in its field, and is dropped when the field is left,* so the
-  field shows the id again. An id that the core refuses stays too, and the foot says why.
-  #example("gui/open.rs", "what_is_typed_for_an_id_stays_in_its_field_and_is_dropped_when_the_field_is_left")
+- *An id typed is given when its field is left too, and one the core refuses is dropped then,* so
+  the field shows the id again, and the foot says why. After Enter such an id stays in its field,
+  to be mended.
+  #example("gui/open.rs", "an_id_typed_is_given_when_its_field_is_left_too_and_one_the_core_refuses_is_dropped_then")
+- *A command is done to what is typed, as if its field were left:* a Save holds an id that is
+  still in its field, and Undo takes it back. An id the core refuses is not in the file, and the
+  command is done without it, so a Save that writes takes the reason from the foot. A name typed
+  for an entry or a tag is given with Enter alone.
+  #example("gui/open.rs", "a_command_is_done_to_what_is_typed_as_if_its_field_were_left")
 - *A press takes the focus from every field it is not on,* in its card, in another and in the
   sidebar. A slot and the canvas lie in layers, and hear of every press all the same (`apart`,
   @iced).
@@ -882,10 +889,10 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
 - *A file that does not read is said, and what is open stays,* so a file that did not read is
   never written over.
   #example("gui/file.rs", "a_file_that_does_not_read_is_said_and_what_is_open_stays")
-- *Save takes no press until the file is changed, and writes it then.* A file is unsaved
-  while the document of the editor is not the very one last read or written, or while it has
-  no place. The title of the window is the name of the file, a star after it while it is
-  unsaved, and nothing of the program.
+- *Save takes no press until the file is changed, and writes it then.* An id that waits in its
+  field is a change too. A file is unsaved while the document of the editor is not the very one
+  last read or written, or while it has no place. The title of the window is the name of the
+  file, a star after it while it is unsaved, and nothing of the program.
   #snip("../polaroid_gui/src/file.rs", item("title"))
   #example("gui/file.rs", "save_takes_no_press_until_the_file_is_changed_and_writes_it_then")
 - *A file that cannot be written says why and stays unsaved.*
@@ -929,8 +936,8 @@ are no edits and are not undone.
   #example("gui/undo.rs", "a_press_of_the_button_or_of_enter_ends_the_step_though_the_next_edit_puts_at_its_place")
 - *Undo and redo are the editor's while a field has the focus, and the field shows the file
   again.* A field's own step back would be told as a text typed anew, and so be one more edit:
-  the canvas and the lists of the sidebar are never handed the two keys (@iced), and a step
-  back or forward forgets what is typed and not left.
+  the canvas and the lists of the sidebar are never handed the two keys (@iced). An id that is
+  typed is given first, so a step back takes it back, and then no field holds what was typed.
   #snip("../polaroid_gui/src/command.rs", item("steps"))
   #example("gui/undo.rs", "undo_and_redo_are_the_editors_while_a_field_has_the_focus_and_the_field_shows_the_file_again")
 - *What was selected in a field of a card is let go when undo takes its text back,* and the next

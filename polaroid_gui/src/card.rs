@@ -88,6 +88,8 @@ pub struct Typing {
     /// The arg the field is of; none for the field of the id.
     pub at: Option<Pointer>,
     pub text: String,
+    /// The edit that an id typed waits to make, until Enter or until its field is left.
+    pub edit: Option<Edit>,
 }
 
 /// Takes in what happened on `card`, which is that of `key`: returns what the editor is to do.
@@ -97,7 +99,14 @@ pub fn update(
     card: &Card,
     message: Message,
 ) -> Option<Instruction> {
-    let typed = |at, text| Some(Typing { key, at, text });
+    let typed = |at, text, edit| {
+        Some(Typing {
+            key,
+            at,
+            text,
+            edit,
+        })
+    };
     match message {
         Message::Edit(edit) => return Some(Instruction::Edit(edit)),
         Message::Keep(frame, is_kept) => return Some(Instruction::Keep(frame, is_kept)),
@@ -139,24 +148,29 @@ pub fn update(
         | Message::Raise
         | Message::Spread
         | Message::Gallery(_) => {}
-        Message::Typed(text) => *typing = typed(None, text),
-        Message::Wrote(at, text, edit) => {
-            *typing = typed(Some(at), text);
-            return edit.map(Instruction::Edit);
+        Message::Typed(text) => {
+            let edit = (text != card.id.as_str())
+                .then(|| Edit::RenameNode(card.spot.clone(), text.as_str().into()));
+            *typing = typed(None, text, edit);
         }
-        Message::Left => {
-            *typing = typing
-                .take()
-                .filter(|typing| typing.key != key)
+        Message::Wrote(at, text, edit) => {
+            *typing = typed(Some(at), text, None);
+            return edit.map(Instruction::Edit);
         }
         // what is typed stays in the field until it is left, also where the core refuses the id
         Message::Entered => {
-            let id = typing
-                .as_ref()
-                .filter(|typing| typing.key == key && typing.at.is_none())?;
-            let spot = card.spot.clone();
-            let id = id.text.as_str();
-            return Some(Instruction::Edit(Edit::RenameNode(spot, id.into())));
+            return typing
+                .as_mut()
+                .filter(|typing| typing.key == key)?
+                .edit
+                .take()
+                .map(Instruction::Edit);
+        }
+        Message::Left => {
+            return typing
+                .take_if(|typing| typing.key == key)?
+                .edit
+                .map(Instruction::Edit);
         }
     }
     None

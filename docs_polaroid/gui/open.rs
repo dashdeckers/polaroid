@@ -2,16 +2,18 @@
 
 use iced::Point;
 use iced::keyboard::key::Named;
-use polaroid_core::FrameId;
+use polaroid_core::{Document, FrameId};
 use polaroid_gui::theme::tile::{GAP, PAD};
-use polaroid_gui::{Command, Editor, Message};
+use polaroid_gui::{Card, Command, Editor, Message};
 use polaroid_iced::theme::{control, light};
-use polaroid_work::Ask;
+use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
+use crate::file::place;
 use crate::form::laid_open;
 use crate::iced_tests::kit::{drag, focused, shot, simulator};
-use crate::{BAR, Result, SOUND, after, laid, limit, opened, press, rows};
+use crate::mode::{click, says, take};
+use crate::{BAR, Result, SOUND, after, answered, document, laid, limit, opened, press, rows};
 
 /// Returns a group of two inputs that gives the two outputs `all` and `one`.
 fn pair() -> Value {
@@ -67,40 +69,125 @@ fn an_id_typed_is_given_with_enter_and_what_read_its_node_reads_it_still() -> Re
     Ok(())
 }
 
-#[test]
-fn what_is_typed_for_an_id_stays_in_its_field_and_is_dropped_when_the_field_is_left() -> Result {
-    let (open, _) = laid();
-    let (mut editor, _) = opened(json!({ "nodes": [rows("sound", open)] }))?;
-    let before = editor
-        .document()
-        .clone();
-    // the field is found by the id while it shows it, and pressed there again once it does not
+/// Returns the nodes `sound`, laid open, and `soundx`, which reads it.
+fn sounds() -> Value {
+    let (open, beside) = laid();
+    json!({ "nodes": [
+        rows("sound", open),
+        limit("soundx", json!("sound/frame"), beside)
+    ] })
+}
+
+/// Types `letter` at the end of the id `sound` in `editor`, and returns where its field is.
+fn typed(
+    editor: &mut Editor,
+    letter: &str,
+) -> Result<(f32, f32)> {
     let mut field = Point::ORIGIN;
-    after(&mut editor, |simulator| {
+    after(editor, |simulator| {
         field = simulator
             .click("sound")?
             .bounds()
             .center();
-        simulator.typewrite("x");
+        simulator.tap_key(Named::End);
+        simulator.typewrite(letter);
         Ok(())
     })?;
-    let mut typed = simulator(editor.view());
-    assert!(
-        typed
-            .find("sound")
-            .is_err()
-    );
-    drop(typed);
+    Ok((field.x, field.y))
+}
 
-    after(&mut editor, |simulator| {
-        drag(simulator, (field.x, field.y), &[], true);
-        // a press on the canvas takes the focus from the field
-        drag(simulator, (700.0, 500.0), &[], true);
-        Ok(())
-    })?;
+/// Returns the ids of the nodes of `document`.
+fn ids(document: &Document) -> Vec<&str> {
+    document
+        .nodes
+        .iter()
+        .map(|node| node.id.as_str())
+        .collect()
+}
+
+#[test]
+fn an_id_typed_is_given_when_its_field_is_left_too_and_one_the_core_refuses_is_dropped_then()
+-> Result {
+    let leave = |editor: &mut Editor, field| {
+        after(editor, |simulator| {
+            drag(simulator, field, &[], true);
+            // a press on the canvas takes the focus from the field
+            drag(simulator, (700.0, 500.0), &[], true);
+            Ok(())
+        })
+    };
+    let (mut editor, _) = opened(sounds())?;
+    let field = typed(&mut editor, "y")?;
+    assert_eq!(ids(editor.document()), ["sound", "soundx"]);
+    leave(&mut editor, field)?;
+    assert_eq!(ids(editor.document()), ["soundy", "soundx"]);
+
+    for is_entered in [false, true] {
+        let (mut editor, _) = opened(sounds())?;
+        let before = editor
+            .document()
+            .clone();
+        let field = typed(&mut editor, "x")?;
+        if is_entered {
+            after(&mut editor, |simulator| {
+                drag(simulator, field, &[], true);
+                simulator.tap_key(Named::Enter);
+                Ok(())
+            })?;
+        }
+        assert!(!says(&editor, "sound"));
+        assert_eq!(says(&editor, "two nodes have the id `soundx`"), is_entered);
+        leave(&mut editor, field)?;
+        assert_eq!(editor.document(), &before);
+        assert!(says(&editor, "sound") && says(&editor, "two nodes have the id `soundx`"));
+    }
+    Ok(())
+}
+
+#[test]
+fn a_command_is_done_to_what_is_typed_as_if_its_field_were_left() -> Result {
+    let open = |name| {
+        let path = place(name)?;
+        let document = document(sounds())?;
+        document.save(&path)?;
+        let (mut editor, asks) = Editor::open(document, Some(path.clone()), Vec::new());
+        let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
+        answered(&mut editor, &mut worker, asks);
+        Ok::<_, Box<dyn std::error::Error>>((editor, path))
+    };
+    let (mut editor, path) = open("typed")?;
+    assert!(!editor.takes(Command::Save));
+    typed(&mut editor, "y")?;
+    assert!(editor.takes(Command::Save));
+    click(&mut editor, "Save")?;
+    assert_eq!(ids(&Document::load(&path)?), ["soundy", "soundx"]);
+
+    let (mut editor, _) = open("undone-id")?;
+    let before = editor
+        .document()
+        .clone();
+    typed(&mut editor, "y")?;
+    editor.update(Message::Command(Command::Undo));
     assert_eq!(editor.document(), &before);
-    let mut left = simulator(editor.view());
-    left.find("sound")?;
+    let is_open = |card: &Card| card.id.as_str() == "sound" && card.is_open;
+    assert!(
+        editor
+            .shown()
+            .cards
+            .values()
+            .any(is_open)
+    );
+    editor.update(Message::Command(Command::Redo));
+    assert_eq!(ids(editor.document()), ["soundy", "soundx"]);
+
+    // an id that is refused keeps no command from the rest of the file
+    let (mut editor, path) = open("refused-id")?;
+    take(&mut editor, 1);
+    typed(&mut editor, "x")?;
+    click(&mut editor, "Save")?;
+    let saved = Document::load(&path)?;
+    assert_eq!(ids(&saved), ["sound", "soundx"]);
+    assert_eq!(saved.nodes[1].args["n"], json!(1));
     Ok(())
 }
 

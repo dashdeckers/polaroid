@@ -13,7 +13,7 @@ use crate::run::file;
 use crate::{Result, document, opened};
 
 /// Returns a place for the file `name` of a test, in a folder of its own that is empty.
-fn place(name: &str) -> Result<PathBuf> {
+pub(crate) fn place(name: &str) -> Result<PathBuf> {
     let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("gui-file-{name}"));
     let _ = fs::remove_dir_all(&folder);
     fs::create_dir_all(&folder)?;

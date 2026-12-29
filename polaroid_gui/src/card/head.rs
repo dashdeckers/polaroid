@@ -42,7 +42,8 @@ pub fn head<'a>(
     row![
         help.of(
             leave(id, Message::Left),
-            "The id of the node, by which others read its frame. A new one is given with Enter."
+            "The id of the node, by which others read its frame. A new one is given with Enter, or \
+             when the field is left."
         ),
         help.of(
             switch,
