@@ -347,6 +347,9 @@ node or its function leaves every `with` that gave it (see "What an edit takes a
   #example("edit/drop.rs", "a_call_of_a_kernel_is_what_was_typed_to_every_drop")
 - *An entry does not name itself.*
   #example("edit/drop.rs", "an_entry_does_not_name_itself")
+- *A whole entry takes a drop while it holds nothing.* What it holds is changed in its own form,
+  and is not pushed out by a drop.
+  #example("edit/drop.rs", "a_whole_entry_takes_a_drop_while_it_holds_nothing")
 - *A name let go on the line of another takes its place in the file.* Both are expressions, or
   values, or groups; else it goes back, and so does a name let go on its own line.
   #example("edit/drop.rs", "a_name_let_go_on_the_line_of_another_takes_its_place_in_the_file")

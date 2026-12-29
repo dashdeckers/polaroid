@@ -1206,6 +1206,8 @@ itself never writes the file: its `update` hands the edit to the editor.
 - *The plus of a list adds an empty entry under a free name and lays it open.* It is
   `expression` or `value`, numbered where that is taken, and holds null.
   #example("gui/entry.rs", "the_plus_of_a_list_adds_an_empty_entry_under_a_free_name_and_lays_it_open")
+- *A name let go on an empty entry is what the entry refers to.*
+  #example("gui/entry.rs", "a_name_let_go_on_an_empty_entry_is_what_the_entry_refers_to")
 - *The functions and the groups have no plus:* each is made of something else.
   #example("gui/entry.rs", "the_functions_and_the_groups_have_no_plus")
 - *The arrow of an entry lays it open and closes it, and so does a double press on its
@@ -1367,9 +1369,9 @@ and so it does at Escape and when the window loses the focus.
 
 A slot is a place of a form that takes an expression or a value: a field that is not a list
 or an object of other fields, an argument on the line of a call, and what a chain starts
-from. The whole of an entry is none, and a field takes an expression where its schema is
-Polars' expression. While something is carried, each slot asks the rule of a drop whether it
-would take it, which changes nothing.
+from. The whole of an entry is one while the entry is empty, and a field takes an expression where
+its schema is Polars' expression. While something is carried, each slot asks the rule of a drop
+whether it would take it, which changes nothing.
 
 - *While something is carried, it is pictured, and Escape sends it back unchanged.* The
   cursor shows it, and each slot that takes it is outlined.

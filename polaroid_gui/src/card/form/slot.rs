@@ -3,7 +3,7 @@
 use iced::widget::{MouseArea, container, mouse_area, space, stack};
 use iced::{Element, Fill, Widget, mouse};
 use polaroid_core::names::{Kind, reference};
-use polaroid_edit::{Carried, Onto, Place, Root, Slot};
+use polaroid_edit::{Carried, Onto, Place, Slot};
 use polaroid_form::Control;
 use polaroid_iced::apart;
 use polaroid_iced::theme::{self, radius, spacing};
@@ -74,22 +74,13 @@ pub fn target<'a>(
     }
 }
 
-/// Returns `content` as the slot at `place` that takes `takes`. The whole of an entry is no slot.
+/// Returns `content` as the slot at `place` that takes `takes`.
 pub fn slot<'a>(
     content: Element<'a, Message>,
     place: &Place,
     takes: Kind,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let is_entry = place.root == Root::File
-        && place
-            .at
-            .keys()
-            .count()
-            < 3;
-    if is_entry {
-        return content;
-    }
     let slot = Slot {
         place: place.clone(),
         takes,

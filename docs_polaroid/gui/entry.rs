@@ -8,6 +8,7 @@ use polaroid_iced::theme::light;
 use serde_json::{Value, json};
 
 use crate::carry::{carried, lifted};
+use crate::chain::seen;
 use crate::iced_tests::kit::{left, moved, shot, simulator};
 use crate::mode::{click, says};
 use crate::sidebar::{listed, listed_in, named, search};
@@ -95,6 +96,28 @@ fn the_plus_of_a_list_adds_an_empty_entry_under_a_free_name_and_lays_it_open() -
     assert!(
         values[3].contains('x') && values[3].len() == 8,
         "{values:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_name_let_go_on_an_empty_entry_is_what_the_entry_refers_to() -> Result {
+    let mut editor = listed()?;
+    tell(&mut editor, sidebar::Message::Add(List::Expressions));
+    let (wide, empty) = (line(&editor, "wide")?, seen(&editor, "@…")?);
+    carried(&mut editor, (GRIP, wide), empty)?;
+    let document = editor.document();
+    assert_eq!(
+        document.expressions["expression"],
+        json!({ "$expr": "wide" })
+    );
+    assert_eq!(
+        listed_in(document, List::Expressions),
+        [
+            "wide",
+            "Wide open",
+            "expression"
+        ]
     );
     Ok(())
 }

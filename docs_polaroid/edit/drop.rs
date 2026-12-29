@@ -224,6 +224,23 @@ fn an_entry_does_not_name_itself() -> Result {
 }
 
 #[test]
+fn a_whole_entry_takes_a_drop_while_it_holds_nothing() -> Result {
+    let mut emptied = file();
+    emptied["expressions"]["empty"] = Value::Null;
+    let (document, around) = (document(emptied)?, Around::default());
+    let onto = |entry: &str| {
+        let whole = slot(in_file(entry), Kind::Expression, Some((300, 0)));
+        dropped(&document, &around, &name("is_long"), &whole, false)
+    };
+    let edit = onto("/expressions/empty").ok_or("the drop goes back")?;
+    let after = apply(&document, &around, &edit)?.document;
+    assert_eq!(after.expressions["empty"], json!({ "$expr": "is_long" }));
+    assert_eq!(onto("/expressions/rate"), None);
+    assert_eq!(onto("/expressions/is_long"), None);
+    Ok(())
+}
+
+#[test]
 fn a_name_let_go_on_the_line_of_another_takes_its_place_in_the_file() -> Result {
     let line = |name: &str| Onto::Line(name.into());
     let after = made(&name("far"), &line("limits"), false)?;

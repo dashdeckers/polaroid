@@ -32,6 +32,17 @@ pub fn slotted(
         Root::File => List::File,
     };
     let stands = held(document, around, &slot.place);
+    // the whole of an entry is taken by nothing but its first content
+    let is_entry = slot.place.root == Root::File
+        && slot
+            .place
+            .at
+            .keys()
+            .count()
+            == 2;
+    if is_entry && stands.is_some_and(|stands| !stands.is_null()) {
+        return None;
+    }
     let mut emptied = None;
     let (kind, put) = match carried {
         Carried::Name(name) => {
