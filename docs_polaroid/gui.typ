@@ -354,6 +354,9 @@ not is kept beside the file, outlined as a warning, until the field is left.
 - *A pick writes the value of what is picked, also under an object left out,* which the edit
   makes on the way.
   #example("gui/form.rs", "a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out")
+- *An edit of a part of a default writes that default whole with the change in it:* a tick on
+  the one item of `descending`, which is left out, writes `[true]`.
+  #example("gui/form.rs", "an_edit_of_a_part_of_a_default_writes_that_default_whole_with_the_change_in_it")
 - *The plus of a list adds an item, and the cross of an item takes it out.* The list is put
   whole when an item is added, so one that stood by its default is written with it. A field
   that may be null has a cross too, which makes it null. An item that is a slot has no number:
@@ -900,6 +903,7 @@ are no edits and are not undone.
   #example("gui/undo.rs", "the_file_that_undo_brings_back_is_checked_anew")
 - *Edits that put at one place, one after the other, are one step,* so a number that is
   dragged or a text that is typed is undone whole. An edit says the place it puts at (@edit).
+  It is the place a person put at, also where a default is put whole before it (@gui-form).
   #example("gui/undo.rs", "edits_that_put_at_one_place_one_after_the_other_are_one_step")
 - *A press of the button, or of Enter, ends the step, though the next edit puts at its
   place.* All that is picked, crossed or let go in a chain puts at the chain, so two picks
@@ -1425,7 +1429,8 @@ Which card is on top is the window's own to know, with the canvas and the ticks,
 - *A move, an open and an edit of the args go to every card of a stack,* as does a resize:
   every edit a person makes goes through `stacked`, which makes a put into the args, the
   place, the size or the open of a stacked card for each card of its stack, so no view knows
-  of stacks.
+  of stacks, nor of defaults: `stacked` puts a default whole before the put into a part of it
+  (@gui-form).
   #example("gui/stack.rs", "a_move_an_open_and_an_edit_of_the_args_go_to_every_card_of_a_stack")
 - *A stop and a delete go to the card on top of a stack alone,* as do a wire, a rename, a
   tick and a tag.

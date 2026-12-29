@@ -19,6 +19,9 @@ pub struct Field {
     pub help: Option<String>,
     pub control: Control,
     pub stands: Stands,
+    /// The default it is a part of, where that is left out and only written whole: the place of
+    /// that default, and the default.
+    pub whole: Option<(Pointer, Value)>,
     /// Whether the place may hold null, so that it has a cross that clears it.
     pub may_be_null: bool,
     /// The least a list, a tuple or an object holds, while the place holds nothing.

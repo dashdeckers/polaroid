@@ -3,14 +3,18 @@
 use iced::Point;
 use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::PAD;
-use polaroid_gui::{Editor, Of, Turn};
+use polaroid_gui::{Command, Editor, Message, Of, Turn};
 use polaroid_iced::theme::{container, control, light};
 use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
+use crate::chain::seen;
 use crate::fold::turn;
 use crate::iced_tests::kit::{drag, shot, simulator};
-use crate::{BAR, Result, SOUND, after, laid, opened, rows, shown};
+use crate::{BAR, Result, SOUND, after, laid, opened, press, rows, shown};
+
+/// Where the cross at the end of a line of the form of the card laid open stands.
+pub(crate) const CROSS: f32 = SOUND.0 + OPEN.width - PAD - control::S / 2.0;
 
 /// Returns a file of a table beside the node `block` with `args`, laid open and tall.
 fn file(
@@ -205,6 +209,63 @@ fn a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out() -> 
 }
 
 #[test]
+fn an_edit_of_a_part_of_a_default_writes_that_default_whole_with_the_change_in_it() -> Result {
+    let sort = || -> Result<(Editor, f32)> {
+        let (mut editor, _) = laid_open("sort", json!({ "by": [] }))?;
+        for of in [
+            "/options",
+            "/options/descending",
+        ] {
+            turn(&mut editor, Of::Field(of.into()), Turn::Folded, false)?;
+        }
+        // the one item of the list stands between its label and that of the field after it
+        let (above, under) = (
+            seen(&editor, "descending")?.1,
+            seen(&editor, "nulls_last")?.1,
+        );
+        Ok((editor, (above + under) / 2.0))
+    };
+    let undo = Message::Command(Command::Undo);
+    let (mut editor, line) = sort()?;
+    press(&mut editor, &[(SOUND.0 + 69.0, line)]);
+    assert_eq!(args(&editor)["options"], json!({ "descending": [true] }));
+    editor.update(undo.clone());
+    assert_eq!(args(&editor), &json!({ "by": [] }));
+
+    let (mut editor, line) = sort()?;
+    press(&mut editor, &[(CROSS, line)]);
+    assert_eq!(args(&editor)["options"], json!({ "descending": [] }));
+
+    // two digits typed into what the default holds are one step, as in any field
+    let path = json!({ "path": "o.parquet" });
+    let (mut editor, _) = laid_open("write_parquet", path.clone())?;
+    let options = || Of::Field("/options".into());
+    turn(&mut editor, options(), Turn::Folded, false)?;
+    turn(&mut editor, options(), Turn::Whole, true)?;
+    let of = Of::Field("/options/compression".into());
+    turn(&mut editor, of, Turn::Folded, false)?;
+    let (above, under) = (
+        seen(&editor, "compression")?.1,
+        seen(&editor, "statistics")?.1,
+    );
+    let level = (seen(&editor, "o.parquet")?.0, (above + under) / 2.0);
+    for _ in 0..2 {
+        after(&mut editor, |simulator| {
+            drag(simulator, level, &[], true);
+            simulator.typewrite("1");
+            Ok(())
+        })?;
+    }
+    assert_eq!(
+        args(&editor)["options"],
+        json!({ "compression": { "Zstd": 11 } })
+    );
+    editor.update(undo);
+    assert_eq!(args(&editor), &path);
+    Ok(())
+}
+
+#[test]
 fn the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out() -> Result {
     let (mut editor, _) = laid_open("drop", json!({ "columns": [5] }))?;
     after(&mut editor, |simulator| {
@@ -217,9 +278,7 @@ fn the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out() -> Re
         let item = simulator
             .find("5")?
             .bounds();
-        // the cross stands at the end of the line of its item
-        let cross = SOUND.0 + OPEN.width - PAD - control::S / 2.0;
-        drag(simulator, (cross, item.center_y()), &[], true);
+        drag(simulator, (CROSS, item.center_y()), &[], true);
         Ok(())
     })?;
     assert_eq!(args(&editor)["columns"], json!([null]));

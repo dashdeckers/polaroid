@@ -1,7 +1,10 @@
 //! Stacks as the editor keeps them one: what goes to every card of a stack, and its badge.
 
+use std::slice;
+
 use iced::Vector;
 use polaroid_edit::{Edit, Root};
+use polaroid_form::nearest;
 use serde_json::json;
 
 use super::Editor;
@@ -21,11 +24,11 @@ impl Editor {
         &mut self,
         edit: &Edit,
     ) {
-        let edit = self.stacked(edit);
-        self.make(&edit);
+        self.make(&self.stacked(edit), edit.place());
     }
 
-    /// Returns `edit` with each put that a stack shares made for every card of the stack.
+    /// Returns `edit` with each put that a stack shares made for every card of the stack, and
+    /// each into a part of a default that is left out made after a put of that default, whole.
     fn stacked(
         &self,
         edit: &Edit,
@@ -47,24 +50,37 @@ impl Editor {
                         .get(spot.at),
                     _ => None,
                 };
-                let stack = key
-                    .filter(|_| at.starts_with("/args") || SHARED.contains(&at))
-                    .and_then(|key| {
-                        shown
-                            .stacks
-                            .get(&shown.base(*key))
-                    });
-                let Some(stack) = stack else {
+                let cards = &shown.cards;
+                let Some((key, card)) = key.and_then(|key| cards.get_key_value(key)) else {
                     return edit.clone();
                 };
-                let cards = stack
+                let stack = shown
+                    .stacks
+                    .get(&shown.base(*key))
+                    .filter(|_| at.starts_with("/args") || SHARED.contains(&at))
+                    .map_or(slice::from_ref(key), Vec::as_slice);
+                let fields = &card.form.fields;
+                let whole = at
+                    .strip_prefix("/args")
+                    .and_then(|at| {
+                        fields
+                            .get(nearest(fields, &at.into()))?
+                            .whole
+                            .clone()
+                    })
+                    .map(|(at, whole)| (format!("/args{}", at.as_str()), Some(whole)));
+                let puts: Vec<_> = whole
+                    .into_iter()
+                    .chain([(at.to_owned(), value.clone())])
+                    .collect();
+                let edits = stack
                     .iter()
-                    .filter_map(|key| shown.cards.get(key));
-                Edit::All(
-                    cards
-                        .map(|card| card.put(at, value.clone()))
-                        .collect(),
-                )
+                    .filter_map(|key| cards.get(key))
+                    .flat_map(|card| {
+                        puts.iter()
+                            .map(move |(at, value)| card.put(at, value.clone()))
+                    });
+                Edit::All(edits.collect())
             }
             edit => edit.clone(),
         }
@@ -167,6 +183,6 @@ impl Editor {
             });
         // each card has a place of its own here, so this is no edit of the stack as one
         let edit = Edit::All(puts.collect());
-        self.make(&edit);
+        self.make(&edit, edit.place());
     }
 }

@@ -41,6 +41,7 @@ fn at(
         help: None,
         control: Control::Json,
         stands: Stands::Missing,
+        whole: None,
         may_be_null: false,
         start: Value::Null,
         is_expr: false,
@@ -237,6 +238,27 @@ fn an_object_left_out_shows_its_parts_with_their_defaults_and_what_a_default_hol
             .as_str(),
         "/none"
     );
+}
+
+#[test]
+fn a_part_of_a_default_that_is_only_written_whole_has_that_default_with_it() {
+    let whole = |block: &str, args: Value, place: &str| at(&form(block, args), place).whole;
+    let sort = json!({ "by": [] });
+    assert_eq!(
+        whole("sort", sort.clone(), "/options/descending/0"),
+        Some(("/options/descending".into(), json!([false])))
+    );
+    assert_eq!(whole("sort", sort, "/options/descending"), None);
+    let flags = json!({ "empty_as_null": true, "keep_nulls": true });
+    assert_eq!(
+        whole("explode", json!({ "columns": [] }), "/options/keep_nulls"),
+        Some(("/options".into(), flags))
+    );
+    let separator = "/options/serialize_options/separator";
+    assert_eq!(whole("write_csv", json!({}), separator), None);
+    // a list the file has is put into as it stands
+    let given = json!({ "by": [], "options": { "descending": [true] } });
+    assert_eq!(whole("sort", given, "/options/descending/0"), None);
 }
 
 #[test]

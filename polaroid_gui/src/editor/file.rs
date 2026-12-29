@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use polaroid_core::Document;
-use polaroid_edit::{Edit, apply};
+use polaroid_edit::{Edit, Place, apply};
 use polaroid_work::Ask;
 use serde_json::json;
 
@@ -136,9 +136,11 @@ impl Editor {
     }
 
     /// Makes `edit`, the one way the file changes; one that is refused is said and changes nothing.
+    /// Undo joins it with the edit before where a person put both at one `place`.
     pub(super) fn make(
         &mut self,
         edit: &Edit,
+        place: Option<&Place>,
     ) {
         let around = self.told.around();
         // an edit that would move a card its node gives no place keeps where each such card lies
@@ -159,7 +161,7 @@ impl Editor {
                 self.said = None;
                 let before = mem::replace(&mut self.document, Arc::new(applied.document));
                 self.undo
-                    .step(before, &self.keys, edit.place());
+                    .step(before, &self.keys, place);
                 self.keys
                     .follow(&applied.came);
                 self.revision += u64::from(!edit.is_ui_alone());

@@ -28,6 +28,8 @@ struct At<'a> {
     is_required: bool,
     /// Whether what it stands in is written in the file, and not shown for a default.
     is_in_file: bool,
+    /// The default it is a part of and is written with, and where that lies.
+    whole: Option<(Pointer, Value)>,
 }
 
 /// Returns the fields of a form: what to draw for `value` under `schema`, the value itself first.
@@ -49,6 +51,7 @@ pub fn fields(
         value: Some(value),
         is_required: true,
         is_in_file: true,
+        whole: None,
     };
     walk.field(&root, &"".into(), "");
     walk.found
@@ -72,13 +75,14 @@ impl Walk<'_> {
         let hint = Hint::of(defs, place.schema);
         let control = self.hinted(control, schema, &hint, at);
         let may_be_null = takes_null(defs, place.schema);
+        let is_given = place.is_in_file
+            && place
+                .value
+                .is_some();
         // an object left out is drawn open only where the file wrote what it stands in
-        let is_left_open = place
-            .value
-            .is_none()
-            && place.is_in_file
-            && !may_be_null;
-        let is_shut = control.held() == &Control::Object && !held.is_object() && !is_left_open;
+        let is_left_open = place.is_in_file && !is_given && !may_be_null;
+        let is_object = control.held() == &Control::Object;
+        let is_shut = is_object && !held.is_object() && !is_left_open;
         let parts = match is_shut {
             true => Vec::new(),
             false => keys(control.held(), schema, held),
@@ -101,6 +105,7 @@ impl Walk<'_> {
                 help: text(keyword(defs, place.schema, "description")),
                 control,
                 stands: place.stands(default),
+                whole: place.whole.clone(),
                 may_be_null,
                 start,
                 is_expr: is_expr(defs, place.schema),
@@ -111,6 +116,8 @@ impl Walk<'_> {
             let Some(part) = step(defs, schema, &key) else {
                 continue;
             };
+            // a field of an object that has a default of its own is left out by itself
+            let is_apart = is_object && keyword(defs, part, "default").is_some();
             let inner = At {
                 schema: part,
                 value: match held {
@@ -123,10 +130,12 @@ impl Walk<'_> {
                 is_required: schema["required"]
                     .as_array()
                     .is_some_and(|required| required.contains(&key.as_str().into())),
-                is_in_file: place.is_in_file
-                    && place
-                        .value
-                        .is_some(),
+                is_in_file: is_given,
+                whole: match &place.whole {
+                    None if is_given || is_apart || held.is_null() => None,
+                    None => Some((at.clone(), held.clone())),
+                    whole => whole.clone(),
+                },
             };
             self.field(&inner, &at.join(&key), &key);
         }

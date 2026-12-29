@@ -61,6 +61,10 @@ The walk follows the value, and not the schema. A schema that refers to itself, 
   and no deeper: what a part's default holds is drawn too and stands as left out. A part that
   may be null and is left out is one line.
   #example("form/fields.rs", "an_object_left_out_shows_its_parts_with_their_defaults_and_what_a_default_holds_is_no_ones")
+- *A part of a default that is only written whole has that default with it,* as the field's
+  `whole`: an item of a list, an entry of a map, and a field of an object to which its own
+  schema gives no default.
+  #example("form/fields.rs", "a_part_of_a_default_that_is_only_written_whole_has_that_default_with_it")
 - *A map has a field for each entry, and a tuple one for each part.*
   #example("form/fields.rs", "a_map_has_a_field_for_each_entry_and_a_tuple_one_for_each_part")
 - *A list of a few values is ticks, and a string says what it is for by its `format`:* `path`,
