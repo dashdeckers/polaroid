@@ -957,9 +957,10 @@ are no edits and are not undone.
   #example("gui/undo.rs", "a_press_of_the_button_or_of_enter_ends_the_step_though_the_next_edit_puts_at_its_place")
 - *Undo and redo are the editor's while a field has the focus, and the field shows the file
   again.* A field's own step back would be told as a text typed anew, and so be one more edit:
-  the canvas and the lists of the sidebar are never handed the two keys (@iced). An id that is
-  typed is given first, so a step back takes it back, and then no field holds what was typed.
-  #snip("../polaroid_gui/src/command.rs", item("steps"))
+  the canvas and the lists of the sidebar are never handed the two keys (@iced). Ctrl+Enter is
+  kept from them too, since a field takes Enter with whatever is held. An id that is typed is
+  given first, so a step back takes it back, and then no field holds what was typed.
+  #snip("../polaroid_gui/src/command.rs", item("is_reserved"))
   #example("gui/undo.rs", "undo_and_redo_are_the_editors_while_a_field_has_the_focus_and_the_field_shows_the_file_again")
 - *What was selected in a field of a card is let go when undo takes its text back,* and the next
   key types at its end (@iced).
@@ -998,10 +999,18 @@ those of the clipboard too.
 - *A shortcut is the key of its command, whichever case the key types.* A key and what is
   held with it are written as the table writes a shortcut, and looked up there.
   #example("gui/command.rs", "a_shortcut_is_the_key_of_its_command_whichever_case_the_key_types")
-- *A key that is no shortcut is no command.* The program takes a key for a command only
-  where no widget took it for itself, so a field that is typed into keeps its letters, and
-  its own undo, copy and paste.
+- *A key that is no shortcut is no command.* The window takes a key for a command only
+  where no widget took it for itself.
   #example("gui/command.rs", "a_key_that_is_no_shortcut_is_no_command")
+- *A key that a field has for its text is no command while a field or a table has the focus.*
+  Delete, Enter, Home, `K`, `S` and Ctrl+A, Ctrl+C, Ctrl+X and Ctrl+V write, select or move in a
+  text, and a field does not take each of them at every press: Ctrl+X with nothing selected is left
+  alone. So the window asks its widgets at the press whether one has the focus (`hear`, @iced). A
+  shortcut that means nothing to a field, as Ctrl+S and F1, is a command wherever the caret is.
+  #example("gui/command.rs", "a_key_that_a_field_has_for_its_text_is_no_command_while_a_field_or_a_table_has_the_focus")
+- *A key is heard in the window itself: Enter opens or closes what is selected, and Ctrl+Enter runs
+  the file, also from a field of a card.*
+  #example("gui/command.rs", "a_key_is_heard_in_the_window_itself_enter_opens_or_closes_what_is_selected_and_ctrl_enter_runs_the_file_also_from_a_field_of_a_card")
 - *Help lists the shortcut of every command that has one,* under what its button says.
   #example("gui/command.rs", "help_lists_the_shortcut_of_every_command_that_has_one")
 - *Every command has a name of its own and says what it is for.*
@@ -1387,7 +1396,8 @@ gesture changes that, and draws a halo around each (@iced). A card that is gone 
 no more. The commands of the selected cards are lines of the one table: Delete, Group and
 Ungroup, which the menu lists after those of the clipboard while they can be done, and Open or
 close, Keep and Stop
-here, which have keys alone. A plain key is a command only while no field has the focus.
+here, which have keys alone. A plain key is a command only while no field and no
+table has the focus.
 
 - *The cards pressed with Shift are selected, and go along with one of them that is dragged.*
   The board tells one move, and the editor moves each selected card by it, as one edit. A card
@@ -1790,6 +1800,8 @@ first reads in the note the words it plays, so a note that says another thing fa
 - *In the demo, a double press on `raw` leads inside and Alt with the arrow up leads out, as
   note 3 says.*
   #example("gui/demo.rs", "in_the_demo_a_double_press_on_raw_leads_inside_and_alt_with_the_arrow_up_leads_out_as_note_3_says")
+- *Ctrl+Enter runs the demo, as its first note says.*
+  #example("gui/demo.rs", "ctrl_enter_runs_the_demo_as_its_first_note_says")
 
 == The program <gui-program>
 
@@ -1815,10 +1827,10 @@ file that is opened ends both. A check that is asked while another is out ends t
 since Polars lists a folder to its end, and a new one in its place answers it. Each worker has a
 number, and what comes from a worker that is no longer kept is dropped, so an answer on its way
 from an ended worker never reaches the next file. Delay's wait is a subscription that sleeps on
-a thread of its own, begun again for each file waited for. A key that no widget took for itself
-is looked up in the table of the commands (@gui-commands), and Fit, which is a matter of the
-board alone, is done here. A press of the button or of Enter is told to the editor whichever
-widget took it, since it ends a step of undo (@gui-undo). The
+a thread of its own, begun again for each file waited for. Fit, which is a matter of the board
+alone, is done here. The keys are heard in the window itself (@gui-commands), and so under a
+simulator. A press of the button or of Enter is told to the editor whichever widget took it, since
+it ends a step of undo (@gui-undo). The
 program reads the clock, which no other part of the window does: it names the log of a
 session (@gui-log) and says when each line of it is written, says when a copy was made
 (@gui-clipboard), and tells the editor how long the window has been open (@gui-modes). The program

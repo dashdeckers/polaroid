@@ -1,8 +1,10 @@
 //! What the cursor carries: a chip, a name of the sidebar and what a slot holds, and where each
 //! is let go.
 
+use iced::Event;
+use iced::keyboard::key::Named;
+use iced::keyboard::{self, Modifiers};
 use polaroid_gui::carry::AWAY;
-use polaroid_gui::carry::Message::{Back, Copies};
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::theme::light;
@@ -130,7 +132,10 @@ fn while_something_is_carried_it_is_pictured_and_escape_sends_it_back_unchanged(
         Ok(())
     })?;
     shot(&mut simulator(editor.view()), &light(), "gui-carry")?;
-    editor.update(Message::Carry(Back));
+    after(&mut editor, |simulator| {
+        simulator.tap_key(Named::Escape);
+        Ok(())
+    })?;
     after(&mut editor, |simulator| {
         simulator.simulate([left(false)]);
         Ok(())
@@ -240,7 +245,11 @@ fn a_press_that_does_not_move_carries_nothing() -> Result {
 fn with_alt_held_a_drop_is_a_copy_of_what_the_name_holds() -> Result {
     let (mut editor, _) = opened(file())?;
     let (most, n) = (middle(&editor, "most"), seen(&editor, "2")?);
-    editor.update(Message::Carry(Copies(true)));
+    after(&mut editor, |simulator| {
+        let alt = keyboard::Event::ModifiersChanged(Modifiers::ALT);
+        simulator.simulate([Event::Keyboard(alt)]);
+        Ok(())
+    })?;
     carried(&mut editor, most, n)?;
     assert_eq!(args(&editor, "few")?, json!({ "n": 7 }));
     Ok(())

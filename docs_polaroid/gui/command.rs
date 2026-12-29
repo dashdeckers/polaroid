@@ -4,16 +4,41 @@ use std::collections::HashSet;
 
 use iced::keyboard::key::Named;
 use iced::keyboard::{Key, Modifiers};
-use polaroid_gui::{Command, Editor, Message};
+use iced_test::Simulator;
+use polaroid_gui::theme::tile::PAD;
+use polaroid_gui::{Command, Editor, Message, card};
 use polaroid_work::Ask;
+use serde_json::json;
 
+use crate::form::laid_open;
+use crate::iced_tests::kit::{drag, pressed, simulator};
 use crate::mode::{collects, says};
 use crate::run::{file, ran};
-use crate::{Result, document, opened};
+use crate::{BAR, Result, after, document, opened};
 
 /// Returns the key that types `letter`.
 fn letter(letter: &str) -> Key {
     Key::Character(letter.into())
+}
+
+/// Selects the first card of `editor`.
+fn select_first(editor: &mut Editor) -> Result {
+    let first = editor
+        .shown()
+        .cards
+        .keys()
+        .next()
+        .copied();
+    editor.update(Message::Selected(vec![first.ok_or("the file has a card")?]));
+    Ok(())
+}
+
+/// Returns the commands that `window` told.
+fn commands(window: Simulator<'_, Message>) -> Vec<Command> {
+    window
+        .into_messages()
+        .filter_map(|message| message.command())
+        .collect()
 }
 
 /// Does `command` in `editor` as a press or a shortcut does, and returns what is asked.
@@ -40,7 +65,11 @@ fn a_shortcut_is_the_key_of_its_command_whichever_case_the_key_types() {
         (Modifiers::empty(), Key::Named(Named::F1), Command::Help),
     ];
     for (modifiers, key, command) in shortcuts {
-        assert_eq!(Command::of(&key, modifiers), Some(command), "{key:?}");
+        assert_eq!(
+            Command::of(&key, modifiers, false),
+            Some(command),
+            "{key:?}"
+        );
     }
 }
 
@@ -57,8 +86,126 @@ fn a_key_that_is_no_shortcut_is_no_command() {
         (ctrl, Key::Unidentified),
     ];
     for (modifiers, key) in others {
-        assert_eq!(Command::of(&key, modifiers), None, "{key:?}");
+        assert_eq!(Command::of(&key, modifiers, false), None, "{key:?}");
     }
+}
+
+#[test]
+fn a_key_that_a_field_has_for_its_text_is_no_command_while_a_field_or_a_table_has_the_focus()
+-> Result {
+    let (none, ctrl, shift) = (Modifiers::empty(), Modifiers::CTRL, Modifiers::SHIFT);
+    let of_text = [
+        (none, Named::Delete.into()),
+        (none, Named::Enter.into()),
+        (none, Named::Home.into()),
+        (none, letter("k")),
+        (none, letter("s")),
+        (ctrl, letter("a")),
+        (ctrl, letter("c")),
+        (ctrl, letter("x")),
+        (ctrl, letter("v")),
+    ];
+    for (held, key) in of_text {
+        assert!(Command::of(&key, held, false).is_some(), "{key:?}");
+        assert_eq!(Command::of(&key, held, true), None, "{key:?}");
+    }
+    let others = [
+        (ctrl, letter("n")),
+        (ctrl, letter("o")),
+        (ctrl, letter("s")),
+        (ctrl, letter("z")),
+        (ctrl | shift, letter("z")),
+        (ctrl, Named::Enter.into()),
+        (ctrl, letter(".")),
+        (ctrl, letter("b")),
+        (none, Named::F1.into()),
+        (ctrl, letter("g")),
+        (ctrl | shift, letter("g")),
+        (Modifiers::ALT, Named::ArrowUp.into()),
+    ];
+    for (held, key) in others {
+        let command = Command::of(&key, held, false);
+        assert!(command.is_some(), "{key:?}");
+        assert_eq!(Command::of(&key, held, true), command);
+    }
+
+    // a card is selected, and nothing is in the field that is typed in
+    let (mut editor, _) = laid_open("with_row_index", json!({ "offset": 3 }))?;
+    select_first(&mut editor)?;
+    let mut window = simulator(editor.view());
+    window.click("3")?;
+    window.simulate(["x", "c"].map(|key| pressed(letter(key), Modifiers::COMMAND)));
+    assert_eq!(commands(window), []);
+
+    let (editor, _) = ran(file())?;
+    let card = editor
+        .shown()
+        .cards
+        .values()
+        .next()
+        .ok_or("the file has a card")?
+        .bounds;
+    // the table is the last thing in the card
+    let table = (card.center_x(), card.y + card.height - PAD - 10.0 + BAR);
+    let keys = || {
+        [
+            pressed(letter("a"), Modifiers::COMMAND),
+            pressed(Named::Home, Modifiers::empty()),
+        ]
+    };
+    let mut window = simulator(editor.view());
+    drag(&mut window, table, &[], true);
+    window.simulate(keys());
+    assert_eq!(commands(window), []);
+    let mut window = simulator(editor.view());
+    drag(&mut window, table, &[], true);
+    drag(&mut window, (700.0, 500.0), &[], true);
+    window.simulate(keys());
+    assert_eq!(
+        commands(window),
+        [
+            Command::SelectAll,
+            Command::Fit
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_key_is_heard_in_the_window_itself_enter_opens_or_closes_what_is_selected_and_ctrl_enter_runs_the_file_also_from_a_field_of_a_card()
+-> Result {
+    let (mut editor, _) = laid_open("with_row_index", json!({ "offset": 3 }))?;
+    select_first(&mut editor)?;
+    after(&mut editor, |simulator| {
+        simulator.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    assert_eq!(
+        editor
+            .document()
+            .nodes[0]
+            .ui["open"],
+        json!(true)
+    );
+
+    // the field of an id has an Enter of its own
+    let (editor, _) = laid_open("with_row_index", json!({ "offset": 3 }))?;
+    let mut window = simulator(editor.view());
+    window.click("open")?;
+    window.simulate([pressed(
+        Named::Enter,
+        Modifiers::COMMAND,
+    )]);
+    let told: Vec<Message> = window
+        .into_messages()
+        .collect();
+    assert!(told.contains(&Message::Command(Command::Run)));
+    assert!(
+        !told
+            .iter()
+            .any(|message| matches!(message, Message::Card(_, card::Message::Entered)))
+    );
+    Ok(())
 }
 
 #[test]

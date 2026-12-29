@@ -35,7 +35,7 @@ impl<Message> Behaviour<Message> for Reserve {
         shell: &mut Shell<'_, Message>,
         viewport: &Rectangle,
     ) {
-        // a key that is reserved is pressed for whoever listens beside the widgets
+        // a key that is reserved is pressed for whoever listens around the widgets
         if let Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) = event
             && (self.is_reserved)(key, *modifiers)
         {

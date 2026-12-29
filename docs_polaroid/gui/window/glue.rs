@@ -1,15 +1,16 @@
 //! What the program does beside the editor, done here by hand: `tell` as `update` of
-//! `polaroid_gui/src/run.rs` does it, and `give` as `pressed` of `run/listen.rs` hears the keys.
+//! `polaroid_gui/src/run.rs` does it, and `give` tells the press that ends a step of undo, as
+//! `pressed` of `run/listen.rs` does.
 
 use std::fs;
 
 use iced::advanced::widget::operation::focusable::focus;
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Key};
-use iced::{Event, event, mouse, window};
+use iced::{Event, mouse, window};
 use iced_test::core::shell;
 use polaroid_gui::card::gallery;
-use polaroid_gui::{Command, Message, card, carry, clipboard, sidebar};
+use polaroid_gui::{Command, Message, card, clipboard, sidebar};
 use polaroid_iced::board::fit;
 use polaroid_work::Ask;
 
@@ -144,7 +145,7 @@ impl Window {
         events: &[Event],
     ) -> bool {
         let mut bus = shell::Bus::new();
-        let statuses = self.with(|ui, renderer, cursor| {
+        self.with(|ui, renderer, cursor| {
             ui.update(
                 &window::Headless,
                 &shell::Waker::noop(),
@@ -152,38 +153,21 @@ impl Window {
                 cursor,
                 renderer,
                 &mut bus,
-            )
-            .1
+            );
         });
         let mut told: Vec<Message> = bus
             .drain()
             .map(|(message, _)| message)
             .collect();
         // what the program listens for beside its widgets
-        for (event, status) in events
-            .iter()
-            .zip(statuses)
-        {
-            match event {
-                Event::Keyboard(keyboard::Event::ModifiersChanged(held)) => {
-                    told.push(Message::Carry(carry::Message::Copies(held.alt())));
-                }
-                Event::Window(window::Event::Unfocused)
-                | Event::Keyboard(keyboard::Event::KeyPressed {
-                    key: Key::Named(Named::Escape),
-                    ..
-                }) => told.push(Message::Carry(carry::Message::Back)),
-                Event::Mouse(mouse::Event::ButtonPressed(_))
-                | Event::Keyboard(keyboard::Event::KeyPressed {
-                    key: Key::Named(Named::Enter),
-                    ..
-                }) => told.push(Message::Pressed),
-                Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. })
-                    if status == event::Status::Ignored =>
-                {
-                    told.extend(Command::of(key, *modifiers).map(Message::Command));
-                }
-                _ => {}
+        for event in events {
+            if let Event::Mouse(mouse::Event::ButtonPressed(_))
+            | Event::Keyboard(keyboard::Event::KeyPressed {
+                key: Key::Named(Named::Enter),
+                ..
+            }) = event
+            {
+                told.push(Message::Pressed);
             }
         }
         let is_told = !told.is_empty();

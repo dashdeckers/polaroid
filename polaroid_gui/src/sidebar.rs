@@ -99,7 +99,7 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
     .spacing(spacing::M);
     // the scrollbar beside what is listed, not over it
     let lists = scrollable(lists).spacing(spacing::XS);
-    let lists = reserve(lists, Command::steps);
+    let lists = reserve(lists, Command::is_reserved);
     let sheet = container(column![search, lists].spacing(spacing::M))
         .padding(spacing::M)
         .style(theme::container::sheet)

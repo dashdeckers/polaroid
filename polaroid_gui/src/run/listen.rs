@@ -1,4 +1,5 @@
-//! What the window listens for beside its widgets: the end of Delay's wait, and the keys.
+//! What the window listens for beside its widgets: the end of Delay's wait, and the press that ends
+//! a step of undo.
 
 use std::thread;
 use std::time::Duration;
@@ -10,11 +11,10 @@ use iced::{Subscription, event, keyboard, mouse, window};
 
 use super::figure::stepped;
 use super::{Event, Window};
-use crate::carry::Message::{Back, Copies};
-use crate::{Command, Message};
+use crate::Message;
 
 /// Returns the wait of Delay, begun again for each file waited for, the pace of a gallery
-/// that plays, begun again for each row it shows, and the keys pressed.
+/// that plays, begun again for each row it shows, and the press that ends a step of undo.
 pub(super) fn waiting(window: &Window) -> Subscription<Event> {
     let wait = match window
         .editor
@@ -37,34 +37,19 @@ pub(super) fn waiting(window: &Window) -> Subscription<Event> {
     ])
 }
 
-/// Returns the command whose shortcut was pressed, unless a widget took the key for itself,
-/// what a carry hears of beside the cursor: Alt, Escape, and the window left, and the press
-/// that ends a step of undo, whichever widget took it.
+/// Returns the press that ends a step of undo, whichever widget took it: of a button of the mouse,
+/// or of Enter.
 fn pressed(
     event: iced::Event,
-    status: event::Status,
+    _: event::Status,
     _: window::Id,
 ) -> Option<Event> {
-    let carry = |message| Some(Event::Editor(Message::Carry(message)));
     match event {
-        iced::Event::Keyboard(keyboard::Event::ModifiersChanged(modifiers)) => {
-            carry(Copies(modifiers.alt()))
-        }
-        iced::Event::Window(window::Event::Unfocused)
-        | iced::Event::Keyboard(keyboard::Event::KeyPressed {
-            key: Key::Named(Named::Escape),
-            ..
-        }) => carry(Back),
         iced::Event::Mouse(mouse::Event::ButtonPressed(_))
         | iced::Event::Keyboard(keyboard::Event::KeyPressed {
             key: Key::Named(Named::Enter),
             ..
         }) => Some(Event::Editor(Message::Pressed)),
-        iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) => {
-            let command = Command::of(&key, modifiers);
-            let command = command.filter(|_| status == event::Status::Ignored)?;
-            Some(Event::Editor(Message::Command(command)))
-        }
         _ => None,
     }
 }

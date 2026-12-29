@@ -151,12 +151,10 @@ fn undo_and_redo_are_the_editors_while_a_field_has_the_focus_and_the_field_shows
         assert_eq!(simulator.simulate([step_back()]), [Status::Ignored]);
         Ok(())
     })?;
-    assert_ne!(args(&editor)["offset"], 3);
-
-    editor.update(UNDO);
     assert_eq!(args(&editor)["offset"], 3);
-    let mut undone = simulator(editor.view());
-    undone.find("3")?;
+    simulator(editor.view()).find("3")?;
+    editor.update(REDO);
+    assert_ne!(args(&editor)["offset"], 3);
     Ok(())
 }
 

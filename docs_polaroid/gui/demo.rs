@@ -7,7 +7,7 @@ use std::path::Path;
 use iced::keyboard::key::Named;
 use iced::keyboard::{Key, Modifiers};
 use polaroid_edit::List;
-use polaroid_gui::Command;
+use polaroid_gui::{Command, Message};
 use serde_json::Value;
 
 use super::Result;
@@ -100,6 +100,21 @@ fn in_the_demo_a_double_press_on_raw_leads_inside_and_alt_with_the_arrow_up_lead
             .shown()
             .list,
         List::File
+    );
+    Ok(())
+}
+
+#[test]
+fn ctrl_enter_runs_the_demo_as_its_first_note_says() -> Result {
+    assert!(said("step_1")?.contains("`Ctrl+Enter`"));
+    let mut window = demo();
+    window.hold(Modifiers::COMMAND);
+    window.key(Key::Named(Named::Enter), None);
+    let run = format!("{:?}", Message::Command(Command::Run));
+    assert!(
+        window
+            .told()
+            .contains(&run)
     );
     Ok(())
 }

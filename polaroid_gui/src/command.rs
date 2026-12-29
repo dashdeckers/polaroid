@@ -103,21 +103,24 @@ impl Command {
         keys.join("\n")
     }
 
-    /// Returns whether `key` pressed with `modifiers` steps back or forward in the file: a field
-    /// that writes the file has its own steps, which would be edits anew, so it is not handed
-    /// these keys.
-    pub fn steps(
+    /// Returns whether `key` pressed with `modifiers` is the window's own in a field that writes the
+    /// file too, which is not handed it: a step back or forward, which it would tell as an edit
+    /// anew, and Run, which it would take for Enter.
+    pub fn is_reserved(
         key: &Key,
         modifiers: Modifiers,
     ) -> bool {
-        let command = Command::of(key, modifiers);
-        matches!(command, Some(Command::Undo | Command::Redo))
+        let command = Command::of(key, modifiers, true);
+        matches!(command, Some(Command::Undo | Command::Redo | Command::Run))
     }
 
     /// Returns the command whose shortcut is `key` pressed with `modifiers`, if there is one.
+    /// While `is_typing`, with the focus in a field or on a table, a key that a field has for its
+    /// text is none.
     pub fn of(
         key: &Key,
         modifiers: Modifiers,
+        is_typing: bool,
     ) -> Option<Command> {
         let key = match key.as_ref() {
             Key::Character(key) => key.to_uppercase(),
@@ -133,8 +136,14 @@ impl Command {
         .into_iter()
         .filter_map(|(is_held, held)| is_held.then_some(held))
         .collect();
+        let pressed = format!("{held}{key}");
+        // a field writes, selects or moves with these, also where it leaves one alone
+        let is_text = matches!(
+            pressed.as_str(),
+            "Delete" | "Enter" | "Home" | "K" | "S" | "Ctrl+A" | "Ctrl+C" | "Ctrl+X" | "Ctrl+V"
+        );
         Command::ALL
             .into_iter()
-            .find(|command| command.line().1 == format!("{held}{key}"))
+            .find(|command| command.line().1 == pressed && !(is_typing && is_text))
     }
 }

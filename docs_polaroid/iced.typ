@@ -483,9 +483,9 @@ that the arrows mark.
 
 #snip("../polaroid_iced/src/wrap.rs", item("wrap"), item("Behaviour"))
 
-`apart`, `hold`, `leave`, `pointing` and `reserve` each wrap a widget and change one thing of it,
-which is said below. To all else each is the widget it wraps, with that widget's own tree: what
-the widget holds there is held on when one of them comes or goes around it.
+`apart`, `hear`, `hold`, `leave`, `pointing` and `reserve` each wrap a widget and change one thing
+of it, which is said below. To all else each is the widget it wraps, with that widget's own tree:
+what the widget holds there is held on when one of them comes or goes around it.
 
 What is written on `wrap` is such a widget: every function of iced's `Widget` is handed on to what
 it wraps, but for what `Behaviour` holds. That goes to a behaviour, which passes it on too until
@@ -539,10 +539,21 @@ every event as one that nothing has taken yet; what the layers take of it is tol
 A field of iced takes the keys of a step back and of one forward for itself while it has the
 focus, and tells the text before as one typed anew. `reserve` wraps a part of what a window
 shows and never hands it the press of a key the window says is reserved, so no widget of it
-takes that key and it is left for whoever listens beside the widgets.
+takes that key and it is left for whoever listens around the widgets.
 
 - *A reserved key is not pressed for the field that has the focus.*
   #example("iced/reserve.rs", "a_reserved_key_is_not_pressed_for_the_field_that_has_the_focus")
+
+#snip("../polaroid_iced/src/hear.rs", item("hear"), item("update"))
+
+`hear` listens around a widget. It is told of every event once the widget has had it, with whether
+something took it, and it asks the widget, before that one has a key, whether something in it has
+the focus: a key that takes the focus away was still pressed there. It keeps nothing from one event
+to the next.
+
+- *What listens around a widget hears every event after the widget, and whether a key was pressed
+  while something in it had the focus.*
+  #example("iced/hear.rs", "what_listens_around_a_widget_hears_every_event_after_the_widget_and_whether_a_key_was_pressed_while_something_in_it_had_the_focus")
 
 #snip("../polaroid_iced/src/either.rs", item("either"), item("layout"), item("update"))
 
