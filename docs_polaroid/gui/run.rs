@@ -28,7 +28,7 @@ pub(crate) fn file() -> Value {
 
 /// Returns a kept table that is laid open, a node that writes its rows, and a limit of `most` of
 /// them.
-fn written(most: Value) -> Value {
+pub(crate) fn written(most: Value) -> Value {
     let (open, beside) = laid();
     json!({
         "keep": ["sound/frame"],

@@ -35,8 +35,8 @@ pub fn view<'a>(
         space::horizontal(),
         help.of(
             look,
-            "Looks for plugins again, after one was added or removed: the file is opened anew \
-             in new workers.",
+            "Looks for plugins again, after one was added, removed or built again. What was run \
+             stays, unless the plugins have changed.",
         ),
     ]
     .align_y(Center);

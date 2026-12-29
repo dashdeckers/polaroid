@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use polaroid_gui::sidebar::Message::{Trust, Unfold};
-use polaroid_gui::{Editor, Message};
+use polaroid_gui::{Command, Editor, Message, Status};
 use polaroid_iced::View;
 use polaroid_iced::theme::light;
 use polaroid_work::{Answer, Ask, Library, Standing};
@@ -11,8 +11,9 @@ use serde_json::json;
 
 use crate::iced_tests::kit::{shot, simulator};
 use crate::mode::says;
+use crate::run::{file, ran, run};
 use crate::sidebar::{named, search};
-use crate::{Result, after, document, told};
+use crate::{Result, after, answered, document, told};
 
 /// Why the plugin `bad`, which a person allowed, is refused.
 const REFUSED: &str = "was built with Polars 0.54.0, and polaroid uses Polars 0.55.2";
@@ -31,6 +32,7 @@ fn found(allow: &[&str]) -> Result<Editor> {
         name: name.to_owned(),
         standing,
         asked: is_asked.then(|| library(name)),
+        built: None,
     };
     known.libraries = vec![
         plugin("utils", Standing::Waiting, true),
@@ -111,22 +113,60 @@ fn a_plugin_laid_open_shows_each_function_and_group_it_brings() -> Result {
 }
 
 #[test]
-fn look_again_opens_the_file_anew_in_new_workers_which_find_its_plugins_anew() -> Result {
-    let mut editor = found(&[])?;
-    let pressed = after(&mut editor, |window| {
+fn look_again_has_a_new_worker_find_the_plugins_and_what_was_run_stays_unless_they_changed()
+-> Result {
+    let (mut editor, mut worker) = ran(file())?;
+    editor.update(Message::Command(Command::Names));
+    let asks = after(&mut editor, |window| {
         window.click("look again")?;
         Ok(())
     })?;
     assert!(
         matches!(
-            &pressed[..],
+            &asks[..],
             [
                 Ask::Open { .. },
                 Ask::Check { .. }
             ]
         ),
-        "{pressed:?}"
+        "{asks:?}"
     );
+    answered(&mut editor, &mut worker, asks);
+    let is_run = |editor: &Editor| {
+        let cards = &editor.shown().cards;
+        cards
+            .values()
+            .all(|card| card.status == Status::Ran)
+    };
+    assert!(is_run(&editor));
+
+    // a plugin that was not there before, with a group that says no places
+    let (mut known, _) = told(editor.document())?;
+    known.libraries = vec![Library {
+        name: "kit".to_owned(),
+        standing: Standing::Loaded,
+        asked: None,
+        built: None,
+    }];
+    let group = json!({ "nodes": [{ "id": "in", "block": "input" }] });
+    known
+        .groups
+        .insert("kit.clean".to_owned(), serde_json::from_value(group)?);
+    let other = Message::Told(Ok(Answer::Known(known)));
+    assert!(editor.ends(&other));
+    editor.update(other.clone());
+    assert!(!is_run(&editor) && !editor.holds());
+    assert!(says(
+        &editor,
+        "The plugins have changed, and what the runner held is gone."
+    ));
+
+    // the plugins of the last Run are no others when a worker tells of them again
+    let asks = run(&mut editor)?;
+    answered(&mut editor, &mut worker, asks);
+    assert!(is_run(&editor) && !editor.ends(&other));
+    editor.update(other);
+    assert!(is_run(&editor));
     Ok(())
 }
 
@@ -153,7 +193,7 @@ fn a_plugin_that_waits_has_load_one_loaded_beside_the_file_has_unload_and_one_re
 }
 
 #[test]
-fn a_word_on_a_plugin_that_was_written_opens_the_file_anew_in_new_workers_and_checks_it() -> Result
+fn a_word_on_a_plugin_that_was_written_opens_the_file_anew_in_a_new_worker_and_checks_it() -> Result
 {
     let mut editor = found(&[])?;
     let asks = editor.update(Message::Trusted("utils".to_owned(), true, Ok(())));
@@ -167,7 +207,8 @@ fn a_word_on_a_plugin_that_was_written_opens_the_file_anew_in_new_workers_and_ch
         ),
         "{asks:?}"
     );
-    assert!(!says(&editor, "Plugins"));
+    // the list stays until the new one comes
+    assert!(says(&editor, "Plugins"));
     Ok(())
 }
 

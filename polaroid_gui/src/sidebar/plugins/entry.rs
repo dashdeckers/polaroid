@@ -70,7 +70,7 @@ pub(super) fn entry<'a>(
             help.of(
                 word,
                 "Loads this plugin for every file that reaches its library, until the library \
-                 changes; or forgets that. Both workers start anew.",
+                 changes; or forgets that. What was run is let go of then.",
             )
         });
     let named = container(text(name).size(size::TEXT))

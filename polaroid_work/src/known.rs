@@ -1,6 +1,7 @@
 //! What a worker can offer once a file's plugins are decided: blocks, groups, kernels, plugins.
 
 use std::path::PathBuf;
+use std::time::SystemTime;
 
 use indexmap::IndexMap;
 use polaroid_core::{Group, Kernels, Registry};
@@ -95,6 +96,9 @@ pub struct Library {
     pub standing: Standing,
     /// Its library where a person decides on it: none where it loads by itself or has none.
     pub asked: Option<PathBuf>,
+    /// How long its library is and when it was last written, by which one that was built again is
+    /// told from the one before; none where it has none.
+    pub built: Option<(u64, SystemTime)>,
 }
 
 /// How a plugin stands: loaded, waiting for a person's word, or refused and why.

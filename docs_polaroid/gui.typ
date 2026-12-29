@@ -986,10 +986,11 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
 - *A file that is not there yet is unsaved until Save writes it,* as one the program is started
   with.
   #example("gui/file.rs", "a_file_that_is_not_there_yet_is_unsaved_until_save_writes_it")
-- *A file with no place is named by its first Save, and opened there by new workers.* What a
-  file reads and writes is found from where it lies (@work), so the workers open it again at
-  its place and the file is checked anew.
-  #example("gui/file.rs", "a_file_with_no_place_is_named_by_its_first_save_and_opened_there_by_new_workers")
+- *A file with no place is named by its first Save, and what was run stays.* Its plugins and its
+  output directory are found from where it lies, so it is opened there anew and checked. What ran
+  before had no relative source (@core), so it is what the file would give at its place. What was
+  refused for want of a place is let go of, and the next Run asks it.
+  #example("gui/file.rs", "a_file_with_no_place_is_named_by_its_first_save_and_what_was_run_stays")
 - *Another file keeps the mode, and what else is the window's own:* the wait of Delay, the
   scheme, Help, the sidebar and the clipboard. The cards, what was typed and all that the workers
   told go with the old
@@ -1064,7 +1065,7 @@ Clear are no edits and are not undone.
 #snip("../polaroid_gui/src/command.rs", item("Command"), item("keys"), item("of"))
 #snip("../polaroid_gui/src/command/lines.rs", item("line"))
 
-#snip("../polaroid_gui/src/editor/command.rs", item("takes"), item("ends"), item("command"))
+#snip("../polaroid_gui/src/editor/command.rs", item("takes"), item("holds"), item("ends"), item("command"))
 
 A command is what a person tells the editor to do, and each is one line of one table: its
 name, its shortcut, and the sentence Help says of it. A button of the bar reads the name and
@@ -1901,11 +1902,13 @@ word back.
   the name an expression calls it by: it is picked where an expression begins, among the
   functions of Polars. Which plugins are laid open is the window's own.
   #example("gui/plugins.rs", "a_plugin_laid_open_shows_each_function_and_group_it_brings")
-- *"look again" opens the file anew in new workers, which find its plugins anew.* The window
-  adds and removes no plugin and names no directory: how a plugin is added and removed is
-  told with the plugins directories (@trust), and a person who did so has the window look
-  again, as a word on a plugin does.
-  #example("gui/plugins.rs", "look_again_opens_the_file_anew_in_new_workers_which_find_its_plugins_anew")
+- *"look again" has a new worker find the plugins, and what was run stays unless they changed.*
+  The window adds and removes no plugin and names no directory: how a plugin is added and removed
+  is told with the plugins directories (@trust), and a person who did so has the window look
+  again, as a word on a plugin does. What failed is let go of, so that the next Run asks it again.
+  Where the plugins changed, the runner is ended, as it holds what others made, and the foot says
+  so.
+  #example("gui/plugins.rs", "look_again_has_a_new_worker_find_the_plugins_and_what_was_run_stays_unless_they_changed")
 - *A plugin that waits has "load", one loaded beside the file has "unload", and one refused
   after a word has "forget".* No other has a button. The press tells the program the library
   and the word.
@@ -1917,10 +1920,10 @@ went.
 
 #snip("../polaroid_gui/src/editor/file.rs", item("reopen"))
 
-- *A word on a plugin that was written opens the file anew in new workers, and checks it.*
-  A library once loaded stays in a process until it ends, so both workers are ended and
-  started again, as for another file.
-  #example("gui/plugins.rs", "a_word_on_a_plugin_that_was_written_opens_the_file_anew_in_new_workers_and_checks_it")
+- *A word on a plugin that was written opens the file anew in a new worker, and checks it.*
+  A library once loaded stays in a process until it ends, so the checker is started again at once,
+  and the runner once the plugins are found to be others.
+  #example("gui/plugins.rs", "a_word_on_a_plugin_that_was_written_opens_the_file_anew_in_a_new_worker_and_checks_it")
 - *A plugin that is unloaded is no longer allowed for the window alone,* where `--allow`
   named it as the window was opened.
   #example("gui/plugins.rs", "a_plugin_that_is_unloaded_is_no_longer_allowed_for_the_window_alone")
@@ -2001,12 +2004,14 @@ first reads in the note the words it plays, so a note that says another thing fa
 simulator: it starts the two workers, hands each what the editor asks of it, hands the editor what
 they answer, and opens the system's dialogs for a file to load and for where to save. A worker is
 this very program started again (@work), kept beside the editor so that it ends with the window.
-The first checks and the second runs, and the file is opened in each as it is started. Their
-answers are read on threads of their own and come to the window as events. Stop and Clear end the
-second worker and start another in its place, and a file that is opened ends both. A check that is
-asked while another is out ends the first worker, since Polars lists a folder to its end, and a new
-one in its place answers it. Each worker has a number, and what comes from a worker that is no
-longer kept is dropped, so an answer on its way from an ended worker never reaches the next file.
+The first checks and the second runs, and the file is opened in each as it is started, and again in
+a second one that stays while the file is opened anew. Their answers are read on threads of their
+own and come to the window as events. Stop, Clear and plugins that changed end the second worker and
+start another in its place. Another file ends both. A file that is opened anew ends the first, and
+the second too where it holds nothing of the file. A check that is asked while another is out ends
+the first worker, since Polars lists a folder to its end, and a new one in its place answers it.
+Each worker has a number, and what comes from a worker that is no longer kept is dropped, so an answer on
+its way from an ended worker never reaches the next file.
 Delay's wait is a subscription that sleeps on a thread of its own, begun again for each file waited
 for. The program gives the focus to what a message names (`focuses`), and selects it whole. The
 keys are heard in the window itself (@gui-commands), and so under a simulator. A press of the

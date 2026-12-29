@@ -4,7 +4,7 @@ use polaroid_work::{Answer, Ask, Library, Standing, Worker};
 use polars::VERSION;
 use serde_json::json;
 
-use crate::{Result, Scratch, answer, keep};
+use crate::{Result, Scratch, answer, collected, frame, keep, rows};
 
 /// Returns the plugin `name` as it stands `standing`.
 fn library(
@@ -15,6 +15,7 @@ fn library(
         name: name.to_owned(),
         standing,
         asked: None,
+        built: None,
     }
 }
 
@@ -94,8 +95,14 @@ fn a_plugin_beside_the_file_waits_for_a_person_and_loads_once_allow_names_it() -
             .is_some_and(|asked| asked.starts_with(&beside)),
         "{asked:?}"
     );
+    let built = waiting
+        .libraries
+        .first()
+        .and_then(|utils| utils.built);
+    assert!(built.is_some());
     let utils = |standing| Library {
         asked: asked.clone(),
+        built,
         ..library("utils", standing)
     };
     assert_eq!(waiting.libraries, [utils(Standing::Waiting)]);
@@ -126,16 +133,17 @@ fn a_plugin_a_person_allowed_and_polaroid_refuses_is_told_with_its_library() -> 
     let scratch = Scratch::new()?;
     scratch.install("copy")?;
     let (_, waiting) = scratch.opened(&[])?;
-    let asked = waiting
+    let copy = waiting
         .libraries
-        .first()
-        .and_then(|copy| copy.asked.clone());
-    assert!(asked.is_some());
+        .into_iter()
+        .next()
+        .ok_or("the plugin is found")?;
+    assert!(copy.asked.is_some());
     let (_, allowed) = scratch.opened(&["copy"])?;
     let why = "is named `copy`, but its library describes the plugin `utils`";
     let refused = Library {
-        asked,
-        ..library("copy", Standing::Refused(why.to_owned()))
+        standing: Standing::Refused(why.to_owned()),
+        ..copy
     };
     assert_eq!(allowed.libraries, [refused]);
     Ok(())
@@ -205,5 +213,42 @@ fn a_worker_with_no_user_directory_opens_with_the_program_s_blocks_and_says_why_
                 .is_empty()
     );
     assert_eq!(known.unused, [why]);
+    Ok(())
+}
+
+#[test]
+fn a_file_opened_again_keeps_the_rows_that_were_collected_while_its_plugins_are_the_same() -> Result
+{
+    let scratch = Scratch::new()?;
+    kit(&scratch)?;
+    let mut worker = scratch.worker()?;
+    let open = |file| Ask::Open {
+        file,
+        allow: Vec::new(),
+    };
+    let page = Ask::Rows {
+        frame: frame("rows/frame")?,
+        from: 0,
+        len: 50,
+    };
+    answer(&mut worker, open(None))?;
+    collected(
+        &mut worker,
+        json!({ "nodes": [rows()] }),
+        &["rows/frame"],
+        |_| (),
+    )?;
+    let named = open(Some(scratch.path("work/pipeline.json")));
+    answer(&mut worker, named.clone())?;
+    assert!(matches!(
+        answer(&mut worker, page.clone())?,
+        Answer::Rows(_)
+    ));
+
+    let mut group = keep();
+    group["polars"] = json!(VERSION);
+    scratch.write("user/plugins/kit/groups/more.json", group.to_string())?;
+    answer(&mut worker, named)?;
+    assert!(matches!(answer(&mut worker, page)?, Answer::Refused(_)));
     Ok(())
 }

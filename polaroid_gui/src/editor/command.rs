@@ -2,7 +2,7 @@
 
 use polaroid_iced::Help;
 use polaroid_iced::theme::{DARK, LIGHT};
-use polaroid_work::Ask;
+use polaroid_work::{Answer, Ask};
 
 use super::message::STOPPED;
 use super::{Editor, Message, Mode};
@@ -72,13 +72,27 @@ impl Editor {
         }
     }
 
+    /// Checks whether the runner holds or collects something of the file shown.
+    pub fn holds(&self) -> bool {
+        self.is_collecting
+            || self
+                .told
+                .collected
+                .is_some()
+    }
+
     /// Checks whether `message` ends the runner's process, which the program does as it comes.
+    /// The runner of a file whose plugins are others than those it ran with is ended too.
     pub fn ends(
         &self,
         message: &Message,
     ) -> bool {
         match message {
             Message::Command(command @ (Command::Stop | Command::Clear)) => self.takes(*command),
+            Message::Told(Ok(Answer::Known(known))) => {
+                let told = &self.told;
+                self.holds() && !told.knows(known)
+            }
             _ => false,
         }
     }

@@ -11,7 +11,7 @@ use polaroid_work::Ask;
 
 use super::Editor;
 use crate::shown::placed;
-use crate::{Told, tags};
+use crate::tags;
 
 impl Editor {
     /// Returns the title of the window: the name of the file, a mark while it is unsaved, and its
@@ -77,9 +77,9 @@ impl Editor {
         asks
     }
 
-    /// Opens the file anew in new workers, as after a word on a plugin or at another place: a
-    /// process that runs loads and unloads no plugin and looks for none again. The plugin
-    /// `unloaded` is no longer allowed for this window alone either.
+    /// Opens the file anew in a new checker, as after a word on a plugin or at another place: a
+    /// library that was loaded stays in a process until it ends. The plugin `unloaded` is no longer
+    /// allowed for this window alone either.
     pub(super) fn reopen(
         &mut self,
         unloaded: Option<&str>,
@@ -88,8 +88,15 @@ impl Editor {
             self.file
                 .disallow(plugin);
         }
-        self.told = Told::default();
-        (self.checking, self.is_collecting) = (None, false);
+        // what is known and what was run stay, until a new worker knows of other plugins
+        self.told.check = None;
+        // a refusal may be for want of a place or a plugin that is there by now
+        if let Some(had) = &mut self.told.collected {
+            had.frames
+                .retain(|_, gave| gave.is_ok());
+            had.written = Ok(());
+        }
+        self.checking = None;
         vec![self.opens()]
     }
 
@@ -120,7 +127,7 @@ impl Editor {
         asks
     }
 
-    /// Writes the file at `path`, and returns what new workers are asked where that is another
+    /// Writes the file at `path`, and returns what a new checker is asked where that is another
     /// place than it had; why it could not be written is said, and its place stays.
     pub(super) fn save(
         &mut self,
@@ -132,7 +139,7 @@ impl Editor {
             .save(path, &self.document)
             .err()
             .map(|fault| fault.to_string());
-        // what a file reads and writes is found from where it lies, so nothing told before holds
+        // its plugins and its output directory are found from where it lies, so it is opened anew
         match is_moved && self.said.is_none() {
             true => self.reopen(None),
             false => Vec::new(),

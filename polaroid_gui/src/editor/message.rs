@@ -117,6 +117,9 @@ pub(super) const STEP: Duration = Duration::from_millis(100);
 /// What is said at the foot once a Run was stopped.
 pub(super) const STOPPED: &str = "The Run was stopped, and what the runner held is gone.";
 
+/// What is said at the foot once the plugins are others than those of the last Run.
+pub(super) const CHANGED: &str = "The plugins have changed, and what the runner held is gone.";
+
 /// What is said at the foot once a Run found nothing to collect and nothing to write.
 pub(super) const NOTHING: &str = "There is nothing to run: no frame is kept and no node writes, or \
                                   each is stopped, not enabled or waiting for a wire.";

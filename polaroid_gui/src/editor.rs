@@ -31,7 +31,7 @@ use polaroid_work::{Answer, Ask};
 pub use self::collect::Mode;
 pub use self::gallery::PACE;
 pub use self::message::Message;
-use self::message::{LEAST, MOST, STEP};
+use self::message::{CHANGED, LEAST, MOST, STEP};
 use self::over::Open;
 use self::rate::Rate;
 use crate::canvas::menu;
@@ -114,15 +114,18 @@ impl Editor {
             self.sidebar
                 .forget();
         }
+        let is_ended = self.ends(&message);
         match message {
             // a worker started beside others tells what they told
             Message::Told(Ok(Answer::Known(known)))
                 if self
                     .told
-                    .known
-                    .as_ref()
-                    == Some(&known) => {}
+                    .knows(&known) => {}
             Message::Told(Ok(answer)) => {
+                if is_ended {
+                    self.said = Some(CHANGED.to_owned());
+                    self.end();
+                }
                 // forms are made by the blocks and kernels known, so none is kept past them
                 if matches!(answer, Answer::Known(_)) {
                     self.shown = Shown::default();

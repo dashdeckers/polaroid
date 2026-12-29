@@ -58,7 +58,8 @@ pub struct Drawn {
 /// A picture of pixels, and what keeps them loaded in the window.
 pub type Loaded = (Picture, Allocation);
 
-/// What was collected of one state of the file: what each frame gave, and whether its writers wrote.
+/// What was collected of one state of the file: what each frame gave, and whether its writers
+/// wrote.
 pub struct Collected {
     pub revision: u64,
     pub frames: HashMap<FrameId, Result<Head, Fault>>,
@@ -115,11 +116,8 @@ impl Told {
         answer: Answer,
     ) {
         match answer {
-            Answer::Known(mut known) => {
-                // a group a plugin brings is shown and ungrouped as one of the file
-                for (_, group) in &mut known.groups {
-                    settled(&mut group.nodes, &[]);
-                }
+            Answer::Known(known) => {
+                let known = laid(known);
                 let sound = known
                     .kernels
                     .iter()
@@ -175,6 +173,15 @@ impl Told {
         }
     }
 
+    /// Checks whether `known` is what is held already, with the places its groups were given.
+    pub(crate) fn knows(
+        &self,
+        known: &Known,
+    ) -> bool {
+        let known = laid(known.clone());
+        self.known.as_ref() == Some(&known)
+    }
+
     /// Forgets the newest collect, its rows and its pictures, as a runner that is ended does.
     pub fn forget(&mut self) {
         self.collected = None;
@@ -219,4 +226,13 @@ impl Told {
                 .collect::<IndexMap<_, _>>(),
         }
     }
+}
+
+/// Returns `known` with a place for each node of the groups its plugins bring, which are shown and
+/// ungrouped as those of the file.
+fn laid(mut known: Known) -> Known {
+    for (_, group) in &mut known.groups {
+        settled(&mut group.nodes, &[]);
+    }
+    known
 }

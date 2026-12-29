@@ -191,7 +191,7 @@ fn update(
     let saved = figure.map(|figure| Task::perform(saved(figure), Message::Saved));
     let clips = clips(&message);
     let (cells, focused) = (cells(&message), message.focuses());
-    // Stop and Clear end the runner's process, the one way to stop Polars and free what it holds
+    // Stop, Clear and other plugins end the runner, the one way to stop Polars and free its rows
     if window
         .editor
         .ends(&message)

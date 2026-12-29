@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use polaroid_core::Document;
-use polaroid_gui::{Command, Editor, Message, Mode};
+use polaroid_gui::{Command, Editor, Message, Mode, Status};
 use polaroid_iced::View;
 use polaroid_work::Ask;
 use serde_json::{Value, json};
@@ -12,8 +12,8 @@ use serde_json::{Value, json};
 use crate::iced_tests::kit::{focused, simulator};
 use crate::mode::{click, says, take};
 use crate::open::{is_whole, windowed};
-use crate::run::file;
-use crate::{Result, document, dragged, limit, opened, rows};
+use crate::run::{file, ran, table, written};
+use crate::{Result, answered, document, dragged, limit, opened, rows};
 
 /// Returns a place for the file `name` of a test, in a folder of its own that is empty.
 pub(crate) fn place(name: &str) -> Result<PathBuf> {
@@ -227,7 +227,7 @@ fn a_file_that_cannot_be_written_says_why_and_stays_unsaved() -> Result {
 }
 
 #[test]
-fn a_file_with_no_place_is_named_by_its_first_save_and_opened_there_by_new_workers() -> Result {
+fn a_file_with_no_place_is_named_by_its_first_save_and_what_was_run_stays() -> Result {
     let path = place("named")?;
     let (mut editor, _) = opened(file())?;
     click(&mut editor, "New")?;
@@ -246,6 +246,24 @@ fn a_file_with_no_place_is_named_by_its_first_save_and_opened_there_by_new_worke
     assert!(matches!(asks[..], [_, Ask::Check { .. }]));
     assert_eq!(editor.title(), titled(&path, "")?);
     assert_eq!(&Document::load(&path)?, &**editor.document());
+
+    let unsaved = "the file is not saved yet, so there is no directory to write into";
+    let (mut editor, mut worker) = ran(written(json!(1)))?;
+    assert!(says(&editor, unsaved));
+    let asks = editor.update(Message::Named(Some(place("kept")?)));
+    answered(&mut editor, &mut worker, asks);
+    assert!(!says(&editor, unsaved));
+    let sound = editor
+        .shown()
+        .cards
+        .values()
+        .next();
+    assert!(sound.is_some_and(|card| card.status == Status::Ran));
+    assert!(
+        table(&editor)?
+            .rows
+            .is_some()
+    );
     Ok(())
 }
 

@@ -10,6 +10,7 @@ use polaroid_trust::User;
 use crate::answer::Answer;
 use crate::ask::Ask;
 use crate::collector::Collected;
+use crate::known::Known;
 use crate::reader::Reader;
 
 /// A worker: the blocks and the plugins of the file opened, and the rows it collected.
@@ -20,6 +21,8 @@ pub struct Worker {
     pub(crate) kernels: Kernels,
     /// The file opened: a relative source starts beside it, and a Run takes its output directory.
     pub(crate) file: Option<PathBuf>,
+    /// What was told of the file opened; none before the first.
+    pub(crate) known: Option<Known>,
     pub(crate) session: Session,
     pub(crate) collected: Collected,
     pub(crate) reader: Reader,
@@ -35,6 +38,7 @@ impl Worker {
             registry: Registry::new(blocks.clone()),
             kernels: Kernels::default(),
             file: None,
+            known: None,
             session: Session::default(),
             collected: Collected::default(),
             reader: Reader::default(),

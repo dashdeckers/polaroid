@@ -103,8 +103,8 @@ loops is not guarded against. The contents are never read.
   column holds (@work).
   #example("session/preview.rs", "kept_gives_the_rows_of_each_kept_frame_as_the_newest_preview_left_them")
 - *`clear` drops every kept frame, and `size` sums what Polars estimates of each:* the worker
-  clears when it opens a file's plugins anew, and the window shows the size beside Clear. Two kept
-  frames that share buffers may be counted twice.
+  clears when a file is opened with other plugins, and the window shows the size beside Clear. Two
+  kept frames that share buffers may be counted twice.
   #example("session/preview.rs", "clear_drops_every_kept_frame", "size_is_the_sum_of_what_polars_estimates", "a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not")
 - *Each thing a kept frame's rows could go stale behind makes it not current:* a file changed,
   replaced by one of the same size, touched, or written just now; a node above changed and changed

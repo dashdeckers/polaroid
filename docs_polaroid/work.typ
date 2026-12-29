@@ -98,6 +98,11 @@ holes of groups and of named expressions come with each check.
 - *A worker with no user directory opens with the program's blocks, and says why it has no
   plugin.*
   #example("work/open.rs", "a_worker_with_no_user_directory_opens_with_the_program_s_blocks_and_says_why_it_has_no_plugin")
+- *A file opened again keeps the rows that were collected while its plugins are the same.* Each
+  plugin says how long its library is and when it was written, so one that was built again is
+  another. Rows are held by their revision and not by their file: whoever opens another file in the
+  same worker collects it before it asks for rows, and asks for those of that collect alone.
+  #example("work/open.rs", "a_file_opened_again_keeps_the_rows_that_were_collected_while_its_plugins_are_the_same")
 
 == A check as data
 

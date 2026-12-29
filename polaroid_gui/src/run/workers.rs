@@ -39,8 +39,9 @@ impl Window {
         }
     }
 
-    /// Starts a worker in place of each that is missing, and hands each of `asks` to its worker: a
-    /// check to a new one where another is out, whose worker is ended.
+    /// Starts a worker in place of each that is missing, tells a runner that stays where the file
+    /// lies, and hands each of `asks` to its worker: a check to a new one where another is out,
+    /// whose worker is ended.
     pub(super) fn hand(
         &mut self,
         asks: Vec<Ask>,
@@ -48,14 +49,21 @@ impl Window {
         let (opened, asks): (Vec<Ask>, Vec<Ask>) = asks
             .into_iter()
             .partition(|ask| matches!(ask, Ask::Open { .. }));
-        // a file that is opened is opened by new workers, as each is started
+        let mut begun = Vec::new();
+        // a file opened anew is checked by a new worker, and a runner that holds rows of it stays
         if !opened.is_empty() {
-            self.workers.clear();
+            let runner = self
+                .workers
+                .drain(..)
+                .nth(1)
+                .filter(|_| self.editor.holds())
+                .inspect(|(_, worker)| worker.ask(self.editor.opens()));
+            begun.push(self.start());
+            self.workers
+                .extend(runner);
             self.is_checking = false;
         }
-        let mut begun: Vec<_> = (self.workers.len()..2)
-            .map(|_| self.start())
-            .collect();
+        begun.extend((self.workers.len()..2).map(|_| self.start()));
         for ask in asks {
             // a check never waits for a Run: all that is of a collect is the second worker's
             let to = match ask {

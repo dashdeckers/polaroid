@@ -1,5 +1,6 @@
 //! What a checker answers: a file's surroundings opened, and a document checked from there.
 
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use polaroid_core::names::Names;
@@ -29,13 +30,16 @@ impl Worker {
             Err(why) => (Vec::new(), vec![why.clone()], Kernels::default()),
         };
         let known = Known::new(&registry, &kernels, libraries, unused);
+        // rows collected with other blocks and kernels are of no use to these
+        if self.known.as_ref() != Some(&known) {
+            self.session.clear();
+            self.collected = Collected::default();
+            self.reader.clear();
+        }
         self.registry = registry;
         self.kernels = kernels;
         self.file = file;
-        // rows collected with other blocks and kernels are of no use to these
-        self.session.clear();
-        self.collected = Collected::default();
-        self.reader.clear();
+        self.known = Some(known.clone());
         Answer::Known(known)
     }
 
@@ -105,6 +109,15 @@ fn libraries(
                 .library()
                 .filter(|_| !trusted(user, plugin.directory()))
                 .map(Path::to_path_buf),
+            built: plugin
+                .library()
+                .and_then(|library| {
+                    let file = fs::metadata(library).ok()?;
+                    let written = file
+                        .modified()
+                        .ok()?;
+                    Some((file.len(), written))
+                }),
         })
         .collect()
 }
