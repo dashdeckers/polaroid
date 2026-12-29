@@ -129,11 +129,7 @@ pub fn control<'a>(
                 .boxed()
         }
         Control::Number(number) => {
-            let read = move |text: &str| {
-                read(text, number)
-                    .ok()
-                    .map(Value::Number)
-            };
+            let read = numeral(number, field.may_be_null);
             typed_as(well, &written, tone, place.clone(), looks, read, number)
         }
         _ => {
@@ -148,6 +144,20 @@ pub fn control<'a>(
                 &Number::default(),
             )
         }
+    }
+}
+
+/// Returns how what is typed into the field of a `number` is read: as that number, and nothing
+/// typed as null where the field `may_be_null`.
+pub fn numeral(
+    number: &Number,
+    may_be_null: bool,
+) -> impl Fn(&str) -> Option<Value> {
+    move |text| match may_be_null && text.is_empty() {
+        true => Some(Value::Null),
+        false => read(text, number)
+            .ok()
+            .map(Value::Number),
     }
 }
 

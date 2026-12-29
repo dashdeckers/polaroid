@@ -1,6 +1,7 @@
 //! The form of an open card: a line for each field of its node's args, and the edits they make.
 
 use iced::Point;
+use iced::keyboard::key::Named;
 use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::PAD;
 use polaroid_gui::{Command, Editor, Message, Of, Turn};
@@ -138,6 +139,24 @@ fn what_is_typed_and_reads_as_no_value_is_not_written_and_is_dropped_when_its_fi
     })?;
     let mut left = simulator(editor.view());
     left.find("3")?;
+    Ok(())
+}
+
+#[test]
+fn a_number_that_may_be_null_is_null_once_its_field_is_emptied() -> Result {
+    let emptied = |digit: &str| -> Result<Value> {
+        let (mut editor, _) = laid_open("slice", json!({ "offset": 1, "length": 2 }))?;
+        after(&mut editor, |simulator| {
+            simulator.click(digit)?;
+            simulator.tap_key(Named::End);
+            simulator.tap_key(Named::Backspace);
+            Ok(())
+        })?;
+        Ok(args(&editor).clone())
+    };
+    assert_eq!(emptied("2")?, json!({ "offset": 1, "length": null }));
+    // the offset is no number once it is emptied, and may not be null
+    assert_eq!(emptied("1")?, json!({ "offset": 1, "length": 2 }));
     Ok(())
 }
 

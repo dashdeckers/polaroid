@@ -349,6 +349,9 @@ not is kept beside the file, outlined as a warning, until the field is left.
   #example("gui/form.rs", "a_number_typed_is_written_with_each_keystroke_that_reads_and_a_check_follows")
 - *What is typed and reads as no value is not written, and is dropped when its field is left.*
   #example("gui/form.rs", "what_is_typed_and_reads_as_no_value_is_not_written_and_is_dropped_when_its_field_is_left")
+- *A number that may be null is null once its field is emptied,* as its cross makes it, on a
+  card and in a call.
+  #example("gui/form.rs", "a_number_that_may_be_null_is_null_once_its_field_is_emptied")
 - *A tick writes whether it is set.*
   #example("gui/form.rs", "a_tick_writes_whether_it_is_set")
 - *A pick writes the value of what is picked, also under an object left out,* which the edit

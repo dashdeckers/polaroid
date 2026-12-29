@@ -9,7 +9,7 @@ use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{is_bare, literal_of, tag};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
-use polaroid_form::{Choice, Control, Field, Number, read};
+use polaroid_form::{Choice, Control, Field, Number};
 use polaroid_iced::theme::{control, spacing};
 use polaroid_iced::{Sign, fitted, grip, signed, typed_pick, word};
 use serde_json::{Value, json};
@@ -22,6 +22,7 @@ use crate::card::form::{
     handle,
     is_slot,
     kind,
+    numeral,
     offered,
     said,
     shown,
@@ -156,11 +157,7 @@ fn single<'a>(
             .boxed()
         }
         Control::Number(number) => {
-            let read = move |text: &str| {
-                read(text, number)
-                    .ok()
-                    .map(Value::Number)
-            };
+            let read = numeral(number, field.may_be_null);
             let written = match shown {
                 Value::Null => String::new(),
                 shown => shown.to_string(),
