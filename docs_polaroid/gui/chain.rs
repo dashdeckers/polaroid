@@ -445,6 +445,40 @@ fn what_may_be_left_out_reads_none_until_it_is_typed_and_its_cross_puts_nothing_
 }
 
 #[test]
+fn what_is_typed_where_nothing_stood_keeps_the_focus_when_its_grip_comes() -> Result {
+    let emptied = || -> Result<Editor> {
+        let mut editor = chained(col("n").rank(RankOptions::default(), Some(7)))?;
+        // the cross stands after the field
+        let held = found(&editor, "7")?;
+        press(
+            &mut editor,
+            &[(held.x + held.width + 10.0, held.center_y())],
+        );
+        Ok(editor)
+    };
+    let (before, mut editor) = (emptied()?, emptied()?);
+    let mut window = simulator(before.view());
+    window.click("None")?;
+    window.typewrite("4");
+    for message in window.drain() {
+        editor.update(message);
+    }
+    let mut window = window.rebuild(editor.view());
+    window.typewrite("5");
+    let told: Vec<Message> = window
+        .into_messages()
+        .collect();
+    for message in told {
+        editor.update(message);
+    }
+    assert_eq!(
+        held(&editor)["Function"]["function"]["Rank"]["seed"],
+        json!(45)
+    );
+    Ok(())
+}
+
+#[test]
 fn on_the_line_of_its_call_a_list_is_its_items_with_a_comma_between_them() -> Result {
     let mut editor = chained(col("n").sort_by([col("a"), col("b")], Default::default()))?;
     // the sidebar has no room for the line, and the sign folds the call onto it all the same

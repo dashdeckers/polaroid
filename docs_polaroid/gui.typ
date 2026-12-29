@@ -563,6 +563,9 @@ value is typed.
   part of the value. A press on the name lifts nothing. What holds nothing has no grip, and
   stands a space after its name.
   #example("gui/chain.rs", "what_a_call_laid_out_holds_is_lifted_by_its_grip_which_stands_close_before_it_and_not_by_its_name")
+- *What is typed where nothing stood keeps the focus when its grip comes.* The first letter puts a
+  value there, and what holds a value has a grip.
+  #example("gui/chain.rs", "what_is_typed_where_nothing_stood_keeps_the_focus_when_its_grip_comes")
 - *An item of a list is let go on the grip of another as on the item.* The grip stands in
   the slot of what it lifts, so the two are one place to let go, and the outline of the slot
   goes around both.

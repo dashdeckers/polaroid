@@ -257,12 +257,10 @@ fn slotted<'a>(
     let drawn = looks
         .help
         .of(drawn, says);
-    let gripped = row![
-        lift(is_gripped, part, &place, looks),
-        drawn
-    ]
-    .spacing(spacing::XXS)
-    .align_y(Center);
+    let grip = lift(is_gripped, part, &place, looks)
+        .map(|grip| container(grip).padding(padding::right(spacing::XXS)));
+    // the grip has its place also where there is none, as a field moved in the tree is a new one
+    let gripped = row![container(grip), drawn].align_y(Center);
     slot(gripped.boxed(), &place, kind(field.is_expr), looks)
 }
 
