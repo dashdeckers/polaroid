@@ -255,16 +255,15 @@ fn the_selected_cards_are_opened_kept_and_stopped_together_as_the_first_of_them_
 }
 
 #[test]
-fn the_menu_lists_the_commands_of_the_selected_cards_first_with_their_shortcuts() -> Result {
+fn the_menu_lists_the_commands_of_the_selected_cards_last_with_their_shortcuts() -> Result {
     let mut editor = picking(&[0, 1])?;
     // on a selected card, under its plate: it has the menu as the background has it
     let (x, y) = on(1);
     right(&mut editor, (x, y + 65.0))?;
     let mut window = simulator(editor.view());
-    // under the commands of the clipboard, which take the selected cards too
+    // the last list, and the second line of it
     let group = [
-        Named::ArrowDown,
-        Named::ArrowDown,
+        Named::ArrowUp,
         Named::ArrowRight,
         Named::ArrowDown,
     ];

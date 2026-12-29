@@ -77,6 +77,23 @@ fn a_right_press_on_the_background_opens_the_menu_and_a_block_picked_is_added_wh
 }
 
 #[test]
+fn the_blocks_come_first_so_a_card_that_is_selected_leaves_each_at_its_line() -> Result {
+    let (mut editor, _) = opened(named())?;
+    let add = [&SELECT[..], &[Named::Enter]].concat();
+    picked(&mut editor, 0.0, &add)?;
+    assert_eq!(
+        editor
+            .selected()
+            .len(),
+        1
+    );
+    picked(&mut editor, 200.0, &add)?;
+    let beside = Point::new(AMONG.x + 200.0, AMONG.y);
+    assert_eq!(last(&editor), Some(("select_2", "select", beside)));
+    Ok(())
+}
+
+#[test]
 fn the_menu_offers_each_group_as_a_card_and_as_a_copy_and_each_name_as_a_chip() -> Result {
     let mut file = named();
     file["groups"]["trim"]["nodes"] =
@@ -95,11 +112,31 @@ fn the_menu_offers_each_group_as_a_card_and_as_a_copy_and_each_name_as_a_chip() 
         Named::ArrowDown,
         Named::Enter,
     ];
+    // what was added is selected, and its commands and the clipboard's are the last two lists
+    let commands = [Named::ArrowUp; 2];
     // each beside the last, as a card has no menu; the copy of a node takes an id that is free
     let beside = |by: f32| Point::new(AMONG.x + by, AMONG.y);
-    picked(&mut editor, 200.0, &[&groups[..], &copy[..]].concat())?;
+    picked(
+        &mut editor,
+        200.0,
+        &[
+            &commands[..],
+            &groups[..],
+            &copy[..],
+        ]
+        .concat(),
+    )?;
     assert_eq!(last(&editor), Some(("limit_1", "limit", beside(200.0))));
-    picked(&mut editor, -200.0, &[&groups[..1], &card[..]].concat())?;
+    picked(
+        &mut editor,
+        -200.0,
+        &[
+            &commands[..],
+            &groups[..1],
+            &card[..],
+        ]
+        .concat(),
+    )?;
     let chip = editor.shown().chips["most"]
         .bounds
         .position();

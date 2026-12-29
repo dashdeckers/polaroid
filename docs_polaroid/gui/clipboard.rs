@@ -200,8 +200,10 @@ fn paste_in_the_menu_adds_the_cards_where_the_menu_was_opened() -> Result {
     right(&mut editor, (300.0, 420.0 + BAR))?;
     after(&mut editor, |window| {
         shot(window, &light(), "gui-clipboard-menu")?;
+        // the list above that of the selected card
         for key in [
-            Named::ArrowDown,
+            Named::ArrowUp,
+            Named::ArrowUp,
             Named::ArrowRight,
             Named::Enter,
         ] {

@@ -1430,18 +1430,21 @@ many carry it.
 #snip("../polaroid_gui/src/catalog.rs", item("CATEGORIES"), item("category"))
 
 A right press on the background of the canvas opens the toolkit's menu there (@iced-menu).
-It lists the commands of the clipboard and of the selected cards that can be done now
-(@gui-clipboard, @gui-select), then the blocks a worker told of by the categories of the catalog, with "Other" for what
+It lists the blocks a worker told of by the categories of the catalog, with "Other" for what
 the catalog has no line for; then the groups of the file and of the plugins, each as a card
 and "as a copy"; then the expressions, the functions and the values in the order the sidebar
-lists them. A list that offers nothing is left out. A line stands for a `Pick`, and the
-edit is made of it only once it is picked, so a view makes no edit for each block. While a
-group is shown its ends, `input` and `output`, come first among the groups, and no chip is
-offered (@gui-group).
+lists them; and last the commands of the clipboard and of the selected cards that can be done
+now (@gui-clipboard, @gui-select). A list that offers nothing is left out. A line stands for a
+`Pick`, and the edit is made of it only once it is picked, so a view makes no edit for each
+block. While a group is shown its ends, `input` and `output`, come first among the groups, and
+no chip is offered (@gui-group).
 
 - *A right press on the background opens the menu, and a block picked is added where it was
   opened,* under an id that is free, closed and unwired. The pick closes the menu.
   #example("gui/menu.rs", "a_right_press_on_the_background_opens_the_menu_and_a_block_picked_is_added_where_it_was_opened")
+- *The blocks come first, so a card that is selected leaves each at its line.* A block just added is
+  selected, and the next is picked at the same line.
+  #example("gui/menu.rs", "the_blocks_come_first_so_a_card_that_is_selected_leaves_each_at_its_line")
 - *The menu offers each group as a card and as a copy, and each name as a chip.* The copy is
   the nodes of the group and follows no later edit of it (@edit); the chip is laid as one
   dragged from the sidebar is (@gui-carry).
@@ -1481,11 +1484,11 @@ command only while no field and no table has the focus.
 - *The selected cards are opened, kept and stopped together, as the first of them is not:* a
   selection of one kept card and one that is not is let go, and kept at the next press.
   #example("gui/select.rs", "the_selected_cards_are_opened_kept_and_stopped_together_as_the_first_of_them_is_not")
-- *The menu lists the commands of the selected cards first, with their shortcuts,* after those
+- *The menu lists the commands of the selected cards last, with their shortcuts,* after those
   of the clipboard. A right
   press on a selected card opens it as one on the background does, but on its plate, which
   opens the picker of its tags.
-  #example("gui/select.rs", "the_menu_lists_the_commands_of_the_selected_cards_first_with_their_shortcuts")
+  #example("gui/select.rs", "the_menu_lists_the_commands_of_the_selected_cards_last_with_their_shortcuts")
 
 == A group on the canvas <gui-group>
 
@@ -1582,7 +1585,7 @@ clock for a
 copy and tells the editor with it, reads the file as the window opens, and writes it after
 each message that changes what the clipboard holds; a copy it also hands to the system's
 clipboard, as the text of a file. A file that does not read or cannot be written is said at
-the foot. Copy, Cut and Paste are commands (@gui-commands), listed first in the menu, each
+the foot. Copy, Cut and Paste are commands (@gui-commands), listed in the menu, each
 where it can be done, so a text field keeps its own keys for them.
 
 - *Paste adds the cards that were copied under free ids, wired among themselves, and selects

@@ -23,7 +23,7 @@ pub enum Pick {
     Command(Command),
 }
 
-/// The commands that the menu lists first, each where it can be done: of the clipboard, and
+/// The commands that the menu lists last, each where it can be done: of the clipboard, and
 /// of the selected cards.
 const COMMANDS: [(&str, [Command; 3]); 2] = [
     (
@@ -52,10 +52,10 @@ pub enum Message {
     Pick(Pick),
 }
 
-/// Returns the menu at `at` of the window: the commands it `takes` now, the blocks that are
-/// `known` by category, the groups, each as a card and as a copy, and the expressions and
-/// values of `document` as the sidebar lists them. Among the nodes of a group, which `list`
-/// says, its ends are offered with the groups, and no chip, as the chips lie beside the file's.
+/// Returns the menu at `at` of the window: the blocks that are `known` by category, the groups,
+/// each as a card and as a copy, the expressions and values of `document` as the sidebar lists
+/// them, and the commands it `takes` now. Among the nodes of a group, which `list` says, its
+/// ends are offered with the groups, and no chip, as the chips lie beside the file's.
 pub fn view(
     at: Point,
     document: &Document,
@@ -144,9 +144,7 @@ pub fn view(
                 .collect(),
         )
     });
-    let lists = commands
-        .into_iter()
-        .chain(categories)
+    let lists = categories
         .chain([
             (OTHER, other.collect()),
             (
@@ -157,8 +155,8 @@ pub fn view(
             chips(sidebar::List::Expressions),
             chips(sidebar::List::Functions),
             chips(sidebar::List::Values),
-        ]);
-    let lists = lists
+        ])
+        .chain(commands)
         .filter(|(_, items): &(_, Vec<_>)| !items.is_empty())
         .map(|(label, items)| (label.to_owned(), items));
     menu(at, lists.collect()).on_close(crate::Message::Back)

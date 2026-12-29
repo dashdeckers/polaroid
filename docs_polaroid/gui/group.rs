@@ -384,7 +384,7 @@ fn inside_a_group_the_menu_offers_its_ends_and_what_is_picked_is_added_to_the_gr
     let (mut editor, _) = inside(json!({}))?;
     right(&mut editor, under((300.0, 420.0 + BAR)))?;
     let told = after(&mut editor, |window| {
-        // the ends come first in the list of the groups, the sixth list while nothing is selected
+        // the ends come first in the list of the groups, the sixth list
         for _ in 0..6 {
             window.tap_key(Named::ArrowDown);
         }

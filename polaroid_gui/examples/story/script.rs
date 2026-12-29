@@ -896,9 +896,7 @@ fn menu(story: &Window) -> Vec<(String, Vec<(String, String)>)> {
             names.collect(),
         )
     };
-    commands
-        .into_iter()
-        .chain(categories)
+    categories
         .chain([
             (OTHER.to_owned(), other.collect()),
             (
@@ -912,6 +910,7 @@ fn menu(story: &Window) -> Vec<(String, Vec<(String, String)>)> {
             chips(sidebar::List::Functions),
             chips(sidebar::List::Values),
         ])
+        .chain(commands)
         .filter(|(_, lines)| !lines.is_empty())
         .collect()
 }
