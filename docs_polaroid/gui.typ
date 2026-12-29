@@ -625,8 +625,8 @@ value is typed.
   value there, and what holds a value has a grip.
   #example("gui/chain.rs", "what_is_typed_where_nothing_stood_keeps_the_focus_when_its_grip_comes")
 - *An item of a list is let go on the grip of another as on the item.* The grip stands in
-  the slot of what it lifts, so the two are one place to let go, and the outline of the slot
-  goes around both.
+  the slot of what it lifts, in a chain and on a card, so the two are one place to let go, and
+  the outline of the slot goes around both.
   #example("gui/chain.rs", "an_item_of_a_list_is_let_go_on_the_grip_of_another_as_on_the_item")
 - *A pill has no grip, and a chain that is laid out has its grip before its first line.* A
   pill lifts itself. A chain of more than a line has no line after its name to open on, so

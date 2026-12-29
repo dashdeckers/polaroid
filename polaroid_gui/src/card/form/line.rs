@@ -194,27 +194,34 @@ pub(super) fn line<'a>(
                 .help
                 .of(cross(place.clone(), value), says)
         });
-    let control = match (is_slot, rest(listed, &turn)) {
-        (false, Some(rest)) => rest,
-        (true, _) => {
-            let control = control(form, field, place.clone(), looks, is_wrong);
-            slot(control, &place, takes, looks)
-        }
-        (false, None) => control(form, field, place.clone(), looks, is_wrong),
+    let control = match rest(listed, &turn).filter(|_| !is_slot) {
+        Some(rest) => rest,
+        None => control(form, field, place.clone(), looks, is_wrong),
+    };
+    if is_item && is_slot {
+        // what is let go on the grip of an item is let go on the item
+        let item = row![
+            label,
+            container(control).width(Fill)
+        ]
+        .spacing(spacing::XXS);
+        return row![
+            slot(item.boxed(), &place, takes, looks),
+            kept(cross)
+        ]
+        .padding(padding::left(depth as f32 * spacing::M))
+        .spacing(spacing::XXS)
+        .boxed();
+    }
+    let control = match is_slot {
+        true => slot(control, &place, takes, looks),
+        false => control,
     };
     let is_alone = field
         .label
         .is_empty()
         && cross.is_none();
     match (is_chain, is_alone) {
-        _ if is_item && is_slot => row![
-            label,
-            container(control).width(Fill),
-            kept(cross)
-        ]
-        .padding(padding::left(depth as f32 * spacing::M))
-        .spacing(spacing::XXS)
-        .boxed(),
         (true, true) => control,
         (true, false) => column![
             labelled(depth, label, text("").boxed(), cross),

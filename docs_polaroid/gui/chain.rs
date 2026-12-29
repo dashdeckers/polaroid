@@ -598,6 +598,20 @@ fn an_item_of_a_list_is_let_go_on_the_grip_of_another_as_on_the_item() -> Result
         held(&editor)["Function"]["function"]["Cut"]["breaks"],
         json!([2.5, 1.0])
     );
+
+    // so it is in a list of a card
+    let (one, other) = (written(col("one"))?, written(col("other"))?);
+    let mut editor = filtered(col("one"))?;
+    let both = editor.shown().cards[1].put("/args/predicates", Some(json!([one, other])));
+    editor.update(Message::Edit(both));
+    let grip = seen(&editor, "pl.col")?.0 - 40.0;
+    let (first, last) = (seen(&editor, "one")?.1, seen(&editor, "other")?.1);
+    carried(&mut editor, (grip, last), (grip, first))?;
+    let predicates = &editor
+        .document()
+        .nodes[1]
+        .args["predicates"];
+    assert_eq!(predicates, &json!([other, one]));
     Ok(())
 }
 
