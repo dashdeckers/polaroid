@@ -80,7 +80,7 @@ fn an_opened_worker_knows_each_block_s_ports_and_schema_and_the_groups_of_the_us
 #[test]
 fn a_plugin_beside_the_file_waits_for_a_person_and_loads_once_allow_names_it() -> Result {
     let scratch = Scratch::new()?;
-    scratch.install()?;
+    scratch.install("utils")?;
     let (_, waiting) = scratch.opened(&[])?;
     // its library is a person's to decide on, which one of the user's own directory is not
     let asked = waiting
@@ -122,6 +122,26 @@ fn a_plugin_beside_the_file_waits_for_a_person_and_loads_once_allow_names_it() -
 }
 
 #[test]
+fn a_plugin_a_person_allowed_and_polaroid_refuses_is_told_with_its_library() -> Result {
+    let scratch = Scratch::new()?;
+    scratch.install("copy")?;
+    let (_, waiting) = scratch.opened(&[])?;
+    let asked = waiting
+        .libraries
+        .first()
+        .and_then(|copy| copy.asked.clone());
+    assert!(asked.is_some());
+    let (_, allowed) = scratch.opened(&["copy"])?;
+    let why = "is named `copy`, but its library describes the plugin `utils`";
+    let refused = Library {
+        asked,
+        ..library("copy", Standing::Refused(why.to_owned()))
+    };
+    assert_eq!(allowed.libraries, [refused]);
+    Ok(())
+}
+
+#[test]
 fn a_name_in_allow_that_is_no_plugin_beside_the_file_refuses_the_open() -> Result {
     let scratch = Scratch::new()?;
     let mut worker = scratch.worker()?;
@@ -140,7 +160,7 @@ fn a_name_in_allow_that_is_no_plugin_beside_the_file_refuses_the_open() -> Resul
 fn a_file_never_saved_opens_with_the_plugins_of_the_user_alone() -> Result {
     let scratch = Scratch::new()?;
     kit(&scratch)?;
-    scratch.install()?;
+    scratch.install("utils")?;
     let mut worker = scratch.worker()?;
     let open = Ask::Open {
         file: None,

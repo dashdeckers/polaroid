@@ -53,18 +53,15 @@ pub(super) fn entry<'a>(
         .keys()
         .filter_map(|group| own(group))
         .collect();
-    let (stands, word) = match &library.standing {
-        Standing::Loaded => ("loaded", Some(("unload", false))),
-        Standing::Waiting => ("waits for your word", Some(("load", true))),
-        Standing::Refused(why) => (why.as_str(), None),
+    let (stands, label, is_allowed) = match &library.standing {
+        Standing::Loaded => ("loaded", "unload", false),
+        Standing::Waiting => ("waits for your word", "load", true),
+        Standing::Refused(why) => (why.as_str(), "forget", false),
     };
-    let word = word
-        .zip(
-            library
-                .asked
-                .as_ref(),
-        )
-        .map(|((label, is_allowed), asked)| {
+    let word = library
+        .asked
+        .as_ref()
+        .map(|asked| {
             let trust = Message::Trust(library.name.clone(), asked.clone(), is_allowed);
             let word = button(text(label).size(size::NOTE))
                 .padding(PAD)

@@ -62,15 +62,19 @@ impl Scratch {
         Ok(fs::write(path, contents)?)
     }
 
-    /// Puts the library of `polaroid_utils` that cargo built beside the pipeline file in `work`.
-    fn install(&self) -> Result {
+    /// Puts the library of `polaroid_utils` that cargo built beside the pipeline file in `work`, as
+    /// the plugin `plugin`.
+    fn install(
+        &self,
+        plugin: &str,
+    ) -> Result {
         let name = format!("{DLL_PREFIX}polaroid_utils{DLL_SUFFIX}");
         let exe = std::env::current_exe()?;
         let built = exe
             .parent()
             .ok_or("the test runs in cargo's target directory")?
             .join(&name);
-        self.write(&format!("work/plugins/utils/{name}"), fs::read(built)?)
+        self.write(&format!("work/plugins/{plugin}/{name}"), fs::read(built)?)
     }
 
     /// Returns a worker over the built-in blocks, whose user directory is `user` in here.

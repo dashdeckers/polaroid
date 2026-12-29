@@ -14,13 +14,16 @@ use crate::mode::says;
 use crate::sidebar::{named, search};
 use crate::{Result, after, document, told};
 
+/// Why the plugin `bad`, which a person allowed, is refused.
+const REFUSED: &str = "was built with Polars 0.54.0, and polaroid uses Polars 0.55.2";
+
 /// Returns where the library of the made-up plugin `name` lies beside the file.
 fn library(name: &str) -> PathBuf {
     PathBuf::from(format!("/work/plugins/{name}/lib{name}.so"))
 }
 
-/// Returns an editor, `allow` allowed, that was told of four plugins: one that waits, one of the
-/// user's own that is loaded, one beside the file that is loaded, and one that is refused.
+/// Returns an editor, `allow` allowed, that was told of four plugins: one of the user's own that is
+/// loaded, and three beside the file, of which one waits, one is loaded and one is refused.
 fn found(allow: &[&str]) -> Result<Editor> {
     let document = document(named())?;
     let (mut known, _) = told(&document)?;
@@ -33,11 +36,7 @@ fn found(allow: &[&str]) -> Result<Editor> {
         plugin("utils", Standing::Waiting, true),
         plugin("kit", Standing::Loaded, false),
         plugin("own", Standing::Loaded, true),
-        plugin(
-            "bad",
-            Standing::Refused("it has two libraries".to_owned()),
-            true,
-        ),
+        plugin("bad", Standing::Refused(REFUSED.to_owned()), true),
     ];
     let clean = serde_json::from_value(json!({ "nodes": [] }))?;
     known
@@ -77,7 +76,7 @@ fn the_plugins_found_are_listed_below_the_rest_each_with_how_it_stands_and_how_m
         "utils",
         "waits for your word · 0 functions · 0 groups",
         "loaded · 1 function · 1 group",
-        "it has two libraries",
+        REFUSED,
     ] {
         assert!(says(&editor, said), "{said}");
     }
@@ -132,11 +131,13 @@ fn look_again_opens_the_file_anew_in_new_workers_which_find_its_plugins_anew() -
 }
 
 #[test]
-fn a_plugin_that_waits_has_load_and_one_loaded_beside_the_file_has_unload() -> Result {
+fn a_plugin_that_waits_has_load_one_loaded_beside_the_file_has_unload_and_one_refused_after_a_word_has_forget()
+-> Result {
     let mut editor = found(&[])?;
     for (word, plugin, is_allowed) in [
         ("load", "utils", true),
         ("unload", "own", false),
+        ("forget", "bad", false),
     ] {
         // searched for, so that it is in the window
         search(&mut editor, plugin);

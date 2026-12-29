@@ -1828,7 +1828,8 @@ Below what the file names, the sidebar lists the plugins a worker found for the 
 same facts `polaroid plugins` prints. A plugin is an entry as a name of the file is: an
 arrow, its name, and the button of a person's word on it. A plugin of the user's own
 directory or of the program's loads by itself. One beside the file waits for a person's
-word, which is "load"; a loaded one has "unload", which forgets that word.
+word, which is "load"; a loaded one has "unload" and a refused one "forget", which take that
+word back.
 
 - *The plugins found are listed below the rest, each with how it stands and how much it
   brings:* "loaded" or "waits for your word", then how many functions and groups it brings,
@@ -1843,9 +1844,10 @@ word, which is "load"; a loaded one has "unload", which forgets that word.
   told with the plugins directories (@trust), and a person who did so has the window look
   again, as a word on a plugin does.
   #example("gui/plugins.rs", "look_again_opens_the_file_anew_in_new_workers_which_find_its_plugins_anew")
-- *A plugin that waits has "load", one loaded beside the file has "unload", and no other has
-  either.* The press tells the program the library and the word.
-  #example("gui/plugins.rs", "a_plugin_that_waits_has_load_and_one_loaded_beside_the_file_has_unload")
+- *A plugin that waits has "load", one loaded beside the file has "unload", and one refused
+  after a word has "forget".* No other has a button. The press tells the program the library
+  and the word.
+  #example("gui/plugins.rs", "a_plugin_that_waits_has_load_one_loaded_beside_the_file_has_unload_and_one_refused_after_a_word_has_forget")
 
 The editor writes no permission and runs no plugin code. The program writes the word into
 the person's directory with `polaroid_trust` in its `update`, and tells the editor how that

@@ -86,6 +86,9 @@ holes of groups and of named expressions come with each check.
   with its library, which is a person's to allow or to forget; a plugin in the user's
   directory or beside the program loads by itself and is told with none.
   #example("work/open.rs", "a_plugin_beside_the_file_waits_for_a_person_and_loads_once_allow_names_it")
+- *A plugin a person allowed and polaroid refuses is told with its library,* so that the word
+  can be taken back.
+  #example("work/open.rs", "a_plugin_a_person_allowed_and_polaroid_refuses_is_told_with_its_library")
 - *A name in `allow` that is no plugin beside the file refuses the open,* with the command
   line's sentence, and the worker stands as it stood.
   #example("work/open.rs", "a_name_in_allow_that_is_no_plugin_beside_the_file_refuses_the_open")
