@@ -139,8 +139,6 @@ impl Editor {
             Message::Pressed => self.undo.end(),
             Message::Back => {
                 self.open = None;
-                self.glass
-                    .update(glass::Message::Open(false));
                 self.carried(crate::carry::Message::Back);
             }
             Message::Loaded(Some(path)) => asks = self.load(path),
@@ -155,6 +153,7 @@ impl Editor {
                 self.clip(message);
             }
             Message::Mode(mode) => self.mode = mode,
+            Message::Glass(glass::Message::Open) => self.open = Some(Open::Glass),
             Message::Glass(message) => self
                 .glass
                 .update(message),

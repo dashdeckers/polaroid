@@ -100,7 +100,7 @@ impl Message {
                 tags::Message::Renamed => Some(BOARD),
                 _ => None,
             },
-            Message::Menu(menu::Message::At(_)) | Message::Glass(glass::Message::Open(true)) => {
+            Message::Menu(menu::Message::At(_)) | Message::Glass(glass::Message::Open) => {
                 Some(BOARD)
             }
             _ => None,

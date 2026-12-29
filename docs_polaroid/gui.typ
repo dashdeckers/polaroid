@@ -1339,13 +1339,14 @@ what it is: a name as its pill, and anything else as JSON that is typed.
 
 #snip("../polaroid_gui/src/editor/over.rs", item("Open"), item("over"))
 
-The menu of the canvas (@gui-menu) and the picker of tags (@gui-tags) lie over the whole window,
-one at a time: the editor holds which one is open and for what. A right press anywhere closes what
-was open, and where it was (`aim`, @iced-menu) is the point where the next one opens.
+The menu of the canvas (@gui-menu), the picker of tags (@gui-tags) and the menu of the glass
+(@gui-glass) lie over the whole window, one at a time: the editor holds which one is open and for
+what. A right press anywhere closes what was open, and where it was (`aim`, @iced-menu) is the point
+where the next one opens.
 
-- *A press beside the picker closes it and does nothing else:* the selection stays, and no button
-  under it is pressed.
-  #example("gui/select.rs", "a_press_beside_the_picker_closes_it_and_does_nothing_else")
+- *A press beside what lies open closes it and does nothing else:* the selection stays, and no
+  button under it is pressed.
+  #example("gui/select.rs", "a_press_beside_what_lies_open_closes_it_and_does_nothing_else")
 - *The picker opens at the press and at its full size, whatever the zoom.* It is moved to lie in the
   window, and scrolls where it is taller than its room.
   #example("gui/tags.rs", "the_picker_opens_at_the_press_and_at_its_full_size_whatever_the_zoom")
@@ -1748,7 +1749,7 @@ an SVG of outlines, drawn as a figure is (@gui-gallery).
 
 #snip("../polaroid_gui/src/glass/mark.rs", item("Role"), item("Mark"), item("line"), item("is_on"), item("listed"))
 
-#snip("../polaroid_gui/src/glass.rs", item("State"), item("Message"), item("update"), item("rings"), item("view"))
+#snip("../polaroid_gui/src/glass.rs", item("State"), item("Message"), item("update"), item("rings"), item("view"), item("menu"))
 
 The glass is the round button in the lower right corner of the window, as tall as a pill of
 the bar. It finds cards by what they bear: a tag, or what they are to a Run. A mark that is ticked draws a ring in its colour around every card that bears
@@ -1771,6 +1772,8 @@ block on its card does not.
   #example("gui/glass.rs", "a_mark_ticked_again_rings_nothing_any_more")
 - *The glass is lit while a mark is ticked, and its menu opens at a press and closes beside.*
   #example("gui/glass.rs", "the_glass_is_lit_while_a_mark_is_ticked_and_its_menu_opens_at_a_press_and_closes_beside")
+- *The menu of the glass lies over its button, and as far from the edge of the window.*
+  #example("gui/glass.rs", "the_menu_of_the_glass_lies_over_its_button_and_as_far_from_the_edge_of_the_window")
 - *The glass and the rings of its marks are pictured,* for the eye.
   #example("gui/glass.rs", "the_glass_and_the_rings_of_its_marks_are_pictured")
 

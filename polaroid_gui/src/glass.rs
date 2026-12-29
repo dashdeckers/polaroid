@@ -4,28 +4,27 @@ mod mark;
 
 use std::collections::BTreeSet;
 
-use iced::widget::{column, container, popover, rule};
+use iced::widget::{column, rule};
 use iced::{Color, Element, Widget};
 use polaroid_core::Document;
-use polaroid_iced::theme::{self, extent, spacing, stroke};
+use polaroid_iced::theme::{extent, spacing, stroke};
 use polaroid_iced::{Help, Sign, large};
 
 pub use self::mark::{Mark, Role, listed};
 use crate::Card;
 use crate::tags::tick;
 
-/// The marks that are ticked, and whether the menu of the glass is open.
+/// The marks that are ticked.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct State {
     ticked: BTreeSet<Mark>,
-    is_open: bool,
 }
 
 /// What happens to the glass.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Message {
-    /// Its menu is opened, or closed.
-    Open(bool),
+    /// The glass was pressed, for its menu: the editor's to open.
+    Open,
     /// This mark is ticked, or no longer.
     Tick(Mark),
 }
@@ -37,7 +36,7 @@ impl State {
         message: Message,
     ) {
         match message {
-            Message::Open(is_open) => self.is_open = is_open,
+            Message::Open => {}
             Message::Tick(mark) => {
                 if !self
                     .ticked
@@ -67,20 +66,31 @@ impl State {
     }
 }
 
-/// Returns the glass: a round button, lit while a listed mark is ticked, and over it its menu.
+/// Returns the glass: a round button, lit while a listed mark is ticked, which opens its menu.
 pub fn view<'a>(
     state: &'a State,
     document: &'a Document,
     help: Help,
 ) -> Element<'a, Message> {
-    let marks = listed(document);
-    let is_lit = marks
+    let is_lit = listed(document)
         .iter()
         .any(|mark| {
             state
                 .ticked
                 .contains(mark)
         });
+    help.of(
+        large(Sign::Lens, is_lit).on_press(Message::Open),
+        "The glass: tick a tag, or what a node is to a Run, and every card that bears it is \
+         ringed in its colour.",
+    )
+}
+
+/// Returns the menu of the glass: a line to tick for each mark listed.
+pub fn menu<'a>(
+    state: &'a State,
+    document: &'a Document,
+) -> Element<'a, Message> {
     let line = |mark: Mark| {
         let (name, hue) = mark.line(&document.ui);
         let is_on = state
@@ -89,7 +99,7 @@ pub fn view<'a>(
         tick(is_on, hue, name.to_owned(), Message::Tick(mark))
     };
     // tags are a person's own and what a node is to a Run is not, so a line parts them
-    let (tags, roles): (Vec<_>, Vec<_>) = marks
+    let (tags, roles): (Vec<_>, Vec<_>) = listed(document)
         .into_iter()
         .partition(|mark| matches!(mark, Mark::Tag(_)));
     let parts = (!tags.is_empty()).then(|| rule::horizontal(stroke::THIN).boxed());
@@ -102,24 +112,8 @@ pub fn view<'a>(
                 .into_iter()
                 .map(line),
         );
-    let menu = state
-        .is_open
-        .then(|| {
-            let lines = column(lines)
-                .spacing(spacing::XS)
-                .width(extent::S);
-            container(lines)
-                .padding(spacing::S)
-                .style(theme::container::card)
-        });
-    let button = large(Sign::Lens, is_lit).on_press(Message::Open(!state.is_open));
-    let button = help.of(
-        button,
-        "The glass: tick a tag, or what a node is to a Run, and every card that bears it is \
-         ringed in its colour.",
-    );
-    popover(button, menu)
-        .position(popover::Position::Top)
-        .on_close(Message::Open(false))
+    column(lines)
+        .spacing(spacing::XS)
+        .width(extent::S)
         .boxed()
 }

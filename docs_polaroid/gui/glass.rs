@@ -5,10 +5,10 @@ use polaroid_edit::List;
 use polaroid_gui::glass::{self, Mark, Role};
 use polaroid_gui::tags::PALETTE;
 use polaroid_gui::{Editor, Keys, Message};
-use polaroid_iced::theme::{Scheme, light};
+use polaroid_iced::theme::{Scheme, control, light, spacing};
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{is_alike, shot, simulator};
+use crate::iced_tests::kit::{WINDOW, is_alike, shot, simulator};
 use crate::mode::says;
 use crate::sidebar::named;
 use crate::{Result, document, opened, press};
@@ -149,6 +149,26 @@ fn the_glass_is_lit_while_a_mark_is_ticked_and_its_menu_opens_at_a_press_and_clo
     press(&mut editor, &[(300.0, 500.0)]);
     press(&mut editor, &[first]);
     assert_eq!(ringed(&mut editor, []), [vec![], vec![hue(1)]]);
+    Ok(())
+}
+
+#[test]
+fn the_menu_of_the_glass_lies_over_its_button_and_as_far_from_the_edge_of_the_window() -> Result {
+    let (mut editor, _) = opened(marked())?;
+    press(&mut editor, &[(774.0, 574.0)]);
+    let last = simulator(editor.view())
+        .find("Stop")?
+        .bounds();
+    // the sheet has a border of room of its own around its lines
+    let right = last.x + last.width + spacing::S;
+    assert_eq!(right, WINDOW.width - spacing::S);
+    // the button is under the end of the sheet: a press there opens the menu again
+    let half = control::M / 2.0;
+    let button = (right - half, last.y + last.height + spacing::S + half);
+    press(&mut editor, &[(300.0, 500.0)]);
+    assert!(!says(&editor, "Sink"));
+    press(&mut editor, &[button]);
+    assert!(says(&editor, "Sink"));
     Ok(())
 }
 

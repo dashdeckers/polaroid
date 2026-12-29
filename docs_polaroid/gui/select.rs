@@ -284,13 +284,20 @@ fn the_menu_lists_the_commands_of_the_selected_cards_first_with_their_shortcuts(
 }
 
 #[test]
-fn a_press_beside_the_picker_closes_it_and_does_nothing_else() -> Result {
+fn a_press_beside_what_lies_open_closes_it_and_does_nothing_else() -> Result {
     let mut editor = picking(&[0, 1])?;
-    right(&mut editor, on(0))?;
-    press(&mut editor, &[(600.0, 500.0)]);
+    let beside = (600.0, 500.0);
+    // the menu of the glass, a picker of tags, and the menu of the canvas
+    press(&mut editor, &[(774.0, 574.0)]);
+    press(&mut editor, &[beside]);
     assert_eq!(selected(&editor), ["a", "b"]);
-    // it is closed, so the next press is the canvas' own
-    press(&mut editor, &[(600.0, 500.0)]);
+    for at in [on(0), (100.0, 500.0)] {
+        right(&mut editor, at)?;
+        press(&mut editor, &[beside]);
+        assert_eq!(selected(&editor), ["a", "b"]);
+    }
+    // each is closed, so the next press is the canvas' own
+    press(&mut editor, &[beside]);
     assert!(selected(&editor).is_empty());
     Ok(())
 }
