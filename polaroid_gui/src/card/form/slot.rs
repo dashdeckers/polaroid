@@ -121,7 +121,7 @@ pub fn handle<'a>(
     let lifted = Lifted {
         carried: Carried::Held(place.clone(), kind),
         text,
-        is_chip: false,
+        lies: None,
     };
     mouse_area(content)
         .on_press(Message::Carry(carry::Message::Pressed(lifted)))

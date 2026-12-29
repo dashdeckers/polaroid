@@ -1147,9 +1147,9 @@ expression is made when what is shown is made, as a card's is.
 An expression or a value lies on the canvas as a chip where the file says so: under its name
 in `ui.chips`. A chip is a card of the board as the card of a node is, so it is raised, selected
 and zoomed as one, and the board tells of each by what lies there: the key of a card, or the name
-of a chip. A chip that is closed is not dragged by the board: a press on it lifts it, and it
-lies where it is let go, or is used where a slot takes it (@gui-carry). One laid open is
-dragged as a card is.
+of a chip. A chip that is closed is not dragged by the board: a press on it lifts it, and let go
+on the canvas it lies as far off as the cursor went, or is used where a slot takes it
+(@gui-carry). One laid open is dragged as a card is.
 
 - *An expression and a value the file places lie on the canvas as chips.* A place under a
   name the file does not have is no chip.
@@ -1199,9 +1199,10 @@ the window losing the focus, have it go back.
 - *A chip let go on a field is used there, and what was typed lies beside the card:*
   to the right of it, as a chip without a name.
   #example("gui/carry.rs", "a_chip_let_go_on_a_field_is_used_there_and_what_was_typed_lies_beside_the_card")
-- *A chip let go on the canvas lies there, and on the sidebar it is taken off.* Its entry
-  stays, and nothing is checked for either.
-  #example("gui/carry.rs", "a_chip_let_go_on_the_canvas_lies_there_and_on_the_sidebar_it_is_taken_off")
+- *A chip let go on the canvas went as far as the cursor, the selected ones with it, and on the
+  sidebar it is taken off.* An entry carried from the sidebar lies where the cursor shows it. Its
+  entry stays, and nothing is checked for either.
+  #example("gui/carry.rs", "a_chip_let_go_on_the_canvas_went_as_far_as_the_cursor_the_selected_ones_with_it_and_on_the_sidebar_it_is_taken_off")
 - *What is let go on the card of a node, and on no slot of it, goes back.* The board says
   which card lies under the cursor (@iced), and the card of a node, tile or laid open, is not
   canvas: a hand that slips on a card changes nothing.

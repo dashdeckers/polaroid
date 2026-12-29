@@ -18,8 +18,8 @@ pub struct Lifted {
     pub carried: Carried,
     /// What the cursor shows of it.
     pub text: String,
-    /// Whether it is a chip of the canvas, which the sidebar takes back.
-    pub is_chip: bool,
+    /// Where it lies among the cards if it is a chip of the canvas, which the sidebar takes back.
+    pub lies: Option<Point>,
 }
 
 /// What happens to what the cursor carries.
@@ -100,7 +100,7 @@ impl State {
         &mut self,
         message: Message,
         view: View,
-    ) -> Option<(Carried, Onto)> {
+    ) -> Option<(Lifted, Onto)> {
         let held = self.held.as_mut();
         match (message, held) {
             (Message::Pressed(lifted), _) => {
@@ -137,27 +137,31 @@ impl State {
                     .target()
                     .cloned();
                 let held = self.held.take()?;
-                held.at?;
-                let is_held = matches!(held.lifted.carried, Carried::Held(..));
+                let by = held.at? - held.from?;
+                let Lifted { carried, lies, .. } = &held.lifted;
+                let is_held = matches!(carried, Carried::Held(..));
                 let onto = match (onto, held.canvas, held.is_on_sidebar) {
                     (Some(onto), ..) => onto,
-                    // the chip comes to lie where the cursor shows it
+                    // a chip goes as far as the cursor went, and a new one lies where it is shown
                     (None, Some(point), _) => {
-                        let at = view.at(point + AWAY);
+                        let at = match lies {
+                            Some(lies) => *lies + by * (1.0 / view.zoom),
+                            None => view.at(point + AWAY),
+                        };
                         Onto::Canvas(List::File, (at.x.round() as i64, at.y.round() as i64))
                     }
                     // an entry that the sidebar lists already goes back
-                    (None, None, true) if held.lifted.is_chip || is_held => Onto::Sidebar,
+                    (None, None, true) if lies.is_some() || is_held => Onto::Sidebar,
                     _ => return None,
                 };
-                return Some((held.lifted.carried, onto));
+                return Some((held.lifted, onto));
             }
             (_, None) => {}
         }
         None
     }
 
-    /// Returns what is carried as the cursor shows it, where a chip let go there would lie.
+    /// Returns what is carried as the cursor shows it, a little away from the cursor.
     pub fn ghost<'a, Message: 'a>(&'a self) -> Element<'a, Message> {
         let held = self
             .held

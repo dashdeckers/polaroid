@@ -4,7 +4,7 @@ mod chip;
 pub mod crumbs;
 pub mod menu;
 mod peek;
-mod put;
+pub mod put;
 
 use std::collections::BTreeSet;
 

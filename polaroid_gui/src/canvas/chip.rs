@@ -52,7 +52,10 @@ pub fn view<'a>(
         text: name
             .as_str()
             .to_owned(),
-        is_chip: true,
+        lies: Some(
+            chip.bounds
+                .position(),
+        ),
     };
     let lifts = Message::Carry(carry::Message::Pressed(lifted));
     let toggles = Message::Sidebar(sidebar::Message::Toggle(name.clone()));

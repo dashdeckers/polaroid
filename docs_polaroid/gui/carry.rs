@@ -1,15 +1,15 @@
 //! What the cursor carries: a chip, a name of the sidebar and what a slot holds, and where each
 //! is let go.
 
-use iced::Event;
 use iced::event::Status;
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
+use iced::{Event, Point};
 use polaroid_gui::carry::AWAY;
 use polaroid_gui::sidebar::List;
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Command, Editor, Message};
-use polaroid_iced::theme::light;
+use polaroid_iced::theme::{extent, light};
 use polaroid_work::Ask;
 use serde_json::{Value, json};
 
@@ -209,16 +209,21 @@ fn escape_closes_what_lies_open_and_sends_back_what_is_carried_or_dragged() -> R
 }
 
 #[test]
-fn a_chip_let_go_on_the_canvas_lies_there_and_on_the_sidebar_it_is_taken_off() -> Result {
+fn a_chip_let_go_on_the_canvas_went_as_far_as_the_cursor_the_selected_ones_with_it_and_on_the_sidebar_it_is_taken_off()
+-> Result {
     let (mut editor, _) = opened(file())?;
     let most = middle(&editor, "most");
-    // it comes to lie where the cursor shows it, a little away from itself
-    let to = (300.0 - AWAY.x, 450.0 - AWAY.y + BAR);
-    let asked = carried(&mut editor, most, to)?;
+    editor.update(Message::Command(Command::SelectAll));
+    let asked = carried(&mut editor, most, (most.0 + 60.0, most.1 + 70.0))?;
     assert_eq!(
         editor.document().ui["chips"]["most"],
         json!({ "x": 300, "y": 450 })
     );
+    let few = &editor
+        .document()
+        .nodes[1]
+        .ui;
+    assert_eq!((&few["x"], &few["y"]), (&json!(80), &json!(90)));
     assert!(asked.is_empty());
 
     editor.update(Message::Command(Command::Names));
@@ -260,14 +265,14 @@ fn a_note_is_canvas_and_a_chip_let_go_on_one_lies_there() -> Result {
         "values": { "most": 7 },
         "ui": { "chips": { "most": { "x": 500, "y": 300 } } },
     }))?;
-    // it is let go 40 points into the sheet, and lies where the cursor showed it
+    // it is let go 40 points into the sheet
     let most = middle(&editor, "most");
     let to = (SOUND.0 + 40.0, SOUND.1 + 40.0);
     carried(&mut editor, most, to)?;
-    let lies = (to.0 + AWAY.x, to.1 - BAR + AWAY.y);
+    let lies = (500.0 + to.0 - most.0, 300.0 + to.1 - most.1);
     assert_eq!(
         editor.document().ui["chips"]["most"],
-        json!({ "x": lies.0 as i64, "y": lies.1 as i64 })
+        json!({ "x": lies.0.round() as i64, "y": lies.1.round() as i64 })
     );
     Ok(())
 }
@@ -325,11 +330,13 @@ fn an_entry_carried_by_its_grip_onto_the_canvas_lies_there_as_a_chip() -> Result
     editor.update(Message::Command(Command::Names));
     let wide = seen(&editor, "wide")?;
     carried(&mut editor, (wide.0 - 60.0, wide.1), (700.0, 500.0))?;
-    assert!(
-        editor
-            .shown()
-            .chips
-            .contains_key("wide")
+    // where the cursor shows it, a little away from itself; the canvas begins beside the sidebar
+    let lies = Point::new(700.0 - extent::XL - 1.0, 500.0 - BAR) + AWAY;
+    assert_eq!(
+        editor.shown().chips["wide"]
+            .bounds
+            .position(),
+        Point::new(lies.x.round(), lies.y.round())
     );
     Ok(())
 }
