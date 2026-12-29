@@ -172,6 +172,12 @@ impl Chain {
 }
 
 impl Call {
+    /// Checks whether it has arguments to lay out: a plain literal and a call that takes
+    /// nothing are their line.
+    pub fn folds(&self) -> bool {
+        self.typed.is_none() && !self.args.is_empty()
+    }
+
     /// Checks whether each argument its line shows without its name is drawn on that line.
     pub fn is_plain(&self) -> bool {
         self.typed.is_some()

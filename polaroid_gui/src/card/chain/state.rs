@@ -15,7 +15,8 @@ pub struct Way(u64);
 /// What a person chose of how chains are drawn.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct State {
-    /// The calls a person chose to be laid out, or to be folded onto their line.
+    /// What a person chose to be laid out, or to be folded onto its line: a call under its
+    /// name, or the chain of an argument.
     pub(super) laid: HashMap<Way, bool>,
 }
 
@@ -40,7 +41,7 @@ pub struct Chains<'a> {
 /// What happens to how a chain is drawn.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Message {
-    /// The call this way is laid out, or folded onto its line.
+    /// What lies this way is laid out, or folded onto its line.
     Lay(Way, bool),
 }
 
@@ -67,6 +68,14 @@ impl Default for Offers {
 }
 
 impl Chains<'_> {
+    /// Returns whether a person chose what their way leads to laid out, if they chose.
+    pub fn laid(self) -> Option<bool> {
+        self.state
+            .laid
+            .get(&self.way)
+            .copied()
+    }
+
     /// Returns them one step down their way, at `part` of what they draw.
     pub fn within(
         self,

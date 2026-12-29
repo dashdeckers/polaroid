@@ -537,7 +537,7 @@ What the picks of a method offer of them is made once with the table, and not at
 #snip(
   "../polaroid_gui/src/card/chain/call.rs",
   item("on_line"),
-  item("laid"),
+  item("chosen"),
   item("sign"),
   item("view"),
 )
@@ -709,7 +709,8 @@ value is typed.
 - *A call that is changed where it is laid out stays laid out.* What its line shows may come
   to have the room, and a call that folded for it would hide what is being worked on. So a
   change made in a call that is laid out is told as the choice to lay it out, as a press on
-  its sign is, and then as itself.
+  its sign is, and then as itself. The same holds for the chain of an argument, and for all
+  that a call lies in.
   #example("gui/chain.rs", "a_call_that_is_changed_where_it_is_laid_out_stays_laid_out")
 - *What is typed into a call its room laid out keeps the focus when that chooses it.* The
   first letter is such a change, so a call its room may lay out is drawn both ways also
@@ -718,8 +719,14 @@ value is typed.
   #example("gui/chain.rs", "what_is_typed_into_a_call_its_room_laid_out_keeps_the_focus_when_that_chooses_it")
 - *A call alone on the line of an argument has the sign, and is laid out as the chain it is:*
   its lines one step in under the name, each before its cross, over the plus that adds a
-  call. A call on the line of another has no line of its own, and no sign.
+  call. The sign after the name folds it onto the line again; for an item of a list, which has
+  no name, it stands right of its lines, level with the first. The call has a sign of its own
+  there, which lays its arguments out. A call on the line of another has no line of its own,
+  and no sign.
   #example("gui/chain.rs", "a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_chain_it_is")
+- *A call alone in a variant has its sign on the line of the variant:* at its end, and once the
+  call is laid out after the bracket behind the tag, `OfExpr(`.
+  #example("gui/chain.rs", "a_call_alone_in_a_variant_has_its_sign_on_the_line_of_the_variant")
 
 #snip("../polaroid_gui/src/card/chain/state.rs", item("Way"), item("within"))
 

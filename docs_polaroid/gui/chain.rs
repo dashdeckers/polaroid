@@ -10,6 +10,7 @@ use polaroid_gui::{Chain, Editor, Form, Message};
 use polaroid_iced::theme::{control, light, spacing};
 use polars::prelude::{
     DataType,
+    DataTypeExpr,
     EWMOptions,
     Expr,
     Field,
@@ -17,6 +18,7 @@ use polars::prelude::{
     RankOptions,
     RoundMode,
     TimeUnit,
+    coalesce,
     col,
     lit,
 };
@@ -931,18 +933,65 @@ fn a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_c
     let (other, inner) = (found(&editor, "other=")?, found(&editor, "m")?);
     assert_eq!(other.center_y(), inner.center_y());
     turned(&mut editor, "m")?;
-    let (other, name) = (found(&editor, "other=")?, found(&editor, "name=")?);
-    assert!(other.x < name.x && other.y < name.y);
-    // its chain takes a call there, by the plus under its bracket
+    let (other, inner) = (found(&editor, "other=")?, found(&editor, "m")?);
+    assert!(other.x < inner.x && other.y < inner.y);
+    // the arguments of the call are a choice of their own
+    assert!(seen(&editor, "name=").is_err());
+    // the sign after the name folds the chain onto the line of its argument, and the next lays it out
+    let after_name = other.x + other.width + spacing::XS + control::S / 2.0;
+    press(&mut editor, &[(after_name, other.center_y())]);
+    let (other, inner) = (found(&editor, "other=")?, found(&editor, "m")?);
+    assert_eq!(other.center_y(), inner.center_y());
+    turned(&mut editor, "m")?;
+    // its chain takes a call there, by the plus on the line under it
+    let inner = found(&editor, "m")?;
     typed(
         &mut editor,
-        (name.x + 15.0, name.center_y() + 41.0),
+        (inner.x - 39.0, inner.center_y() + 24.0),
         "str.base64_en",
     )?;
     assert_eq!(
         big(&editor)?,
         r#"pl.col("n").gt(pl.col("m").str.base64_encode())"#
     );
+
+    // an item of a list has no name, so the sign that folds its chain stands right of its lines
+    let mut editor = filtered(coalesce(&[col("a")]))?;
+    turned(&mut editor, "a")?;
+    seen(&editor, "exprs=")?;
+    // how far the bracket that closes the list lies under the item
+    let under =
+        |editor: &Editor| -> Result<f32> { Ok(seen(editor, "]")?.1 - seen(editor, "a")?.1) };
+    let folded = under(&editor)?;
+    turned(&mut editor, "a")?;
+    assert!(under(&editor)? > folded);
+    shot(&mut simulator(editor.view()), &light(), "gui-chain-item")?;
+    // it stands after the sign of the call
+    let item = found(&editor, "a")?;
+    press(
+        &mut editor,
+        &[(item.x + item.width + 53.0, item.center_y())],
+    );
+    assert_eq!(under(&editor)?, folded);
+    Ok(())
+}
+
+#[test]
+fn a_call_alone_in_a_variant_has_its_sign_on_the_line_of_the_variant() -> Result {
+    let dtype = DataTypeExpr::OfExpr(Box::new(col("m")));
+    let mut editor = filtered(col("n").strict_cast(dtype))?;
+    turned(&mut editor, "…")?;
+    let (tag, inner) = (found(&editor, "OfExpr")?, found(&editor, "m")?);
+    assert_eq!(tag.center_y(), inner.center_y());
+    // the bracket of the variant stands between that of the call and the sign
+    let bracket = found(&editor, "(")?.width;
+    let sign = inner.x + inner.width + bracket + 27.0;
+    press(&mut editor, &[(sign, inner.center_y())]);
+    let (tag, inner) = (found(&editor, "OfExpr")?, found(&editor, "m")?);
+    assert!(tag.y < inner.y);
+    turned(&mut editor, "OfExpr")?;
+    let (tag, inner) = (found(&editor, "OfExpr")?, found(&editor, "m")?);
+    assert_eq!(tag.center_y(), inner.center_y());
     Ok(())
 }
 

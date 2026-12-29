@@ -358,12 +358,15 @@ fn shape<'a>(
     let (shown, _) = shown(form, field);
     let within = looks.within(&field.at);
     let parts = part.parts();
-    // a call that is alone stands on the line of its argument until it is laid out
+    // a call that is alone stands on the line of its argument until the argument is laid out
     let chain = part
         .chain()
-        .filter(|chain| match chain.alone() {
-            Some(call) => is_laid && call::laid(call, within) == Some(true),
-            None => is_laid && !chain.is_plain(),
+        .filter(|chain| {
+            let chosen = chain
+                .alone()
+                .filter(|call| call.folds())
+                .and_then(|_| within.chain.laid());
+            is_laid && chosen.unwrap_or(!chain.is_plain())
         });
     let held = shown
         .as_array()
@@ -382,7 +385,9 @@ fn shape<'a>(
     };
     let (open, parts, close, is_block) = match (chain, part.holds(), &parts[..]) {
         (Some(chain), ..) => {
-            let chain = super::chain(chain, shown, &place, within, form.has_cross(field));
+            let chain = super::chain(chain, shown, &place, within, form.has_cross(field))
+                .map(call::chosen(within.chain.way))
+                .boxed();
             (None, vec![chain], String::new(), true)
         }
         (None, Control::List(_) | Control::Tuple | Control::Object, _) if shown.is_null() => {
@@ -489,7 +494,8 @@ fn shape<'a>(
 /// line, or where it `is_laid` and is more than a line, its parts one step in under it. Where
 /// it `is_gripped` and is a slot that holds something, the grip that lifts that stands close
 /// before it, in its slot. What may hold nothing and holds something ends in the cross that
-/// puts nothing, and a call that is alone on the line in the sign that lays it out.
+/// puts nothing, and a call that is alone, itself or in a variant, has the sign that lays it out
+/// as a chain or folds it.
 pub fn drawn<'a>(
     before: Option<Element<'a, Message>>,
     is_gripped: bool,
@@ -506,6 +512,20 @@ pub fn drawn<'a>(
     // the line of a chain has a cross of its own
     let cleared = field.may_be_null && !shown.is_null() && (shape.is_block || chain.is_none());
     let clear = cleared.then(|| cross(place.clone(), Some(Value::Null)));
+    // a call that a variant holds has its sign on the line of the variant
+    let mut held = part;
+    while let (Control::Variant(_), &[inner]) = (held.holds(), &held.parts()[..]) {
+        held = inner;
+    }
+    let says = (
+        "Folds it onto one line.",
+        "Lays it out as a chain: its line over the plus that adds a call.",
+    );
+    let lay = held
+        .chain()
+        .and_then(Chain::alone)
+        .filter(|call| is_laid && call.folds())
+        .map(|_| call::sign(shape.is_block, looks.within(&held.field.at), says));
     // a chain has no line to open on, so its grip stands before its first line, as tall as it
     let Some(open) = shape.open else {
         let grip =
@@ -515,24 +535,22 @@ pub fn drawn<'a>(
             .boxed();
         return match before {
             Some(before) => {
-                let head = row![before, clear]
+                let head = row![before, lay, clear]
                     .spacing(spacing::XS)
                     .align_y(Center);
                 block(head.boxed(), vec![chain], "")
             }
-            None => chain,
+            None => row![chain, lay]
+                .spacing(spacing::XXS)
+                .boxed(),
         };
     };
     if shape.is_block {
-        let head = row![before, open, clear]
+        let head = row![before, open, lay, clear]
             .spacing(spacing::XS)
             .align_y(Center);
         return block(head.boxed(), shape.parts, &shape.close);
     }
-    let lay = chain
-        .and_then(Chain::alone)
-        .filter(|_| is_laid)
-        .and_then(|call| call::sign(call, false, looks.within(&field.at)));
     let value = row![
         open,
         listed(shape.parts),
