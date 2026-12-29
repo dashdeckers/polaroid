@@ -1380,6 +1380,9 @@ many carry it.
 - *The tags of the file are listed, and one named anew is called so everywhere* it is
   carried, with its colour.
   #example("gui/tags.rs", "the_tags_of_the_file_are_listed_and_one_named_anew_is_called_so_everywhere")
+- *Enter names the tag and leaves its field.* The list is in the order of the names, so another tag
+  may stand in its line then. The board is given the focus, as where a menu opens.
+  #example("gui/tags.rs", "enter_names_the_tag_and_leaves_its_field")
 - *A tag is not named as another or as nothing.*
   #example("gui/tags.rs", "a_tag_is_not_named_as_another_or_as_nothing")
 - *The dot of a listed tag gives it the next hue, and a tag taken off is on nothing.*

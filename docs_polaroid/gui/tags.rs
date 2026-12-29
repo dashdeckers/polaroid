@@ -260,6 +260,28 @@ fn a_tag_is_not_named_as_another_or_as_nothing() -> Result {
 }
 
 #[test]
+fn enter_names_the_tag_and_leaves_its_field() -> Result {
+    let mut file = named();
+    file["ui"]["tags"] = json!({ "most": ["hot"], "least": ["cold"] });
+    let mut window = windowed("renamed", file)?;
+    let tags = middle(&mut window, "tags", false)?;
+    window.click(tags);
+    let cold = middle(&mut window, "cold", true)?;
+    window.click(cold);
+    window.key(Key::Named(Named::Home), None);
+    window.typewrite("s");
+    assert_eq!(typed_in(&mut window), ["scold"]);
+    window.key(Key::Named(Named::Enter), None);
+    // the tag `hot` stands in the line where the caret was
+    assert_eq!(typed_in(&mut window), Vec::<String>::new());
+    let renamed = json!({ "most": ["hot"], "least": ["scold"] });
+    assert_eq!(window.document()["ui"]["tags"], renamed);
+    window.typewrite("x");
+    assert_eq!(window.document()["ui"]["tags"], renamed);
+    Ok(())
+}
+
+#[test]
 fn the_dot_of_a_listed_tag_gives_it_the_next_hue_and_a_tag_taken_off_is_on_nothing() -> Result {
     let mut editor = tagged()?;
     let hot = line(&editor, "hot")?;

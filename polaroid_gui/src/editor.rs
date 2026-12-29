@@ -97,16 +97,14 @@ impl Editor {
     ) -> Vec<Ask> {
         let mut asks = Vec::new();
         // a field that loses the focus to what opens is not told of it, and is left here
-        if message
+        let is_left = message
             .focuses()
-            .is_some()
-        {
+            .is_some();
+        if is_left {
             self.give();
             self.typing = None;
             self.sidebar
                 .forget();
-            self.tags
-                .update(tags::Message::Left, &self.document);
         }
         match message {
             // a worker started beside others tells what they told
@@ -259,6 +257,11 @@ impl Editor {
                     None => {}
                 }
             }
+        }
+        // after the match, as a tag that is renamed takes the name typed there
+        if is_left {
+            self.tags
+                .update(tags::Message::Left, &self.document);
         }
         self.show();
         asks.extend(self.ask());
