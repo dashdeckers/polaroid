@@ -1,7 +1,7 @@
 //! One card's facts: all that its view needs of its node, and the edits that are made of it.
 
 use iced::{Point, Rectangle, Size};
-use polaroid_core::{Node, NodeId, State, always_enabled};
+use polaroid_core::{FrameId, Node, NodeId, State, always_enabled};
 use polaroid_edit::{Edit, Place, Root, Spot};
 use polaroid_iced::Icon;
 use polaroid_work::Known;
@@ -237,6 +237,15 @@ impl Card {
             at: at.into(),
         };
         Edit::Put(place, value)
+    }
+
+    /// Returns the edit that has its input `nth` read `frame`, or nothing.
+    pub fn wire(
+        &self,
+        nth: usize,
+        frame: Option<&FrameId>,
+    ) -> Edit {
+        self.put(&format!("/inputs/{nth}"), Some(json!(frame)))
     }
 
     /// Returns the edit that sets what its node's `ui` says at `at`, where to say nothing is no.

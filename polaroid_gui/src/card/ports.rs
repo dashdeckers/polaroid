@@ -3,9 +3,9 @@
 use iced::widget::{button, column, row, space, text};
 use iced::{Center, Element, Fill, Widget};
 use polaroid_core::FrameId;
-use polaroid_iced::pick;
 use polaroid_iced::theme::field::{PAD, Tone};
 use polaroid_iced::theme::{self, size, spacing};
+use polaroid_iced::{Sign, pick, signed};
 use serde_json::json;
 
 use super::controls::keep;
@@ -13,7 +13,8 @@ use super::{Message, labelled};
 use crate::Card;
 use crate::theme::tile::GAP;
 
-/// Returns a line for each input of `card`: its name, and a pick of the frame it reads.
+/// Returns a line for each input of `card`: its name, a pick of the frame it reads, and a
+/// cross that has it read nothing.
 pub fn inputs<'a>(
     card: &'a Card,
     frames: &'a [FrameId],
@@ -36,12 +37,17 @@ pub fn inputs<'a>(
                 Some(_) => Tone::Given,
                 None => Tone::Refused,
             };
-            let wire = move |frame: FrameId| {
-                Message::Edit(card.put(&format!("/inputs/{nth}"), Some(json!(frame))))
-            };
+            let wire = move |frame: FrameId| Message::Edit(card.wire(nth, Some(&frame)));
+            let cross = reads
+                .is_some()
+                .then(|| {
+                    signed(Sign::Cross, false)
+                        .on_press(Message::Edit(card.wire(nth, None)))
+                        .boxed()
+                });
             let name = text(&input.name).size(size::NOTE);
             let reads = pick("unwired", reads, offered(), tone, wire);
-            labelled(0, name.boxed(), reads.boxed(), None)
+            labelled(0, name.boxed(), reads.boxed(), cross)
         });
     column(lines).spacing(spacing::XS)
 }

@@ -6,6 +6,7 @@ use iced::Point;
 use iced::keyboard::Key;
 use iced::keyboard::key::Named;
 use polaroid_core::{Document, FrameId};
+use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::{GAP, PAD};
 use polaroid_gui::{Card, Command, Editor, Message};
 use polaroid_iced::theme::{control, light};
@@ -458,6 +459,33 @@ fn an_input_of_an_open_card_picks_the_frame_it_reads_from_those_of_the_other_nod
         ))]
     );
     assert!(matches!(asks.as_slice(), [Ask::Check { revision: 1, .. }]));
+    Ok(())
+}
+
+#[test]
+fn the_cross_of_an_input_unwires_it() -> Result {
+    let (open, beside) = laid();
+    let nodes = json!([
+        limit("few", json!("sound/frame"), open),
+        rows("sound", beside)
+    ]);
+    let (mut editor, _) = opened(json!({ "nodes": nodes }))?;
+    after(&mut editor, |simulator| {
+        let line = simulator
+            .find("sound/frame")?
+            .bounds();
+        // the cross stands at the end of the line
+        let cross = SOUND.0 + OPEN.width - PAD - control::S / 2.0;
+        drag(simulator, (cross, line.center_y()), &[], true);
+        Ok(())
+    })?;
+    assert_eq!(
+        editor
+            .document()
+            .nodes[0]
+            .inputs,
+        []
+    );
     Ok(())
 }
 

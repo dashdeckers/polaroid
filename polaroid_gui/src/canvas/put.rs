@@ -75,5 +75,5 @@ pub fn wired(
         .get(*output)?
         .frame;
     let to = card(to)?;
-    Some(to.put(&format!("/inputs/{input}"), Some(json!(frame))))
+    Some(to.wire(*input, Some(frame)))
 }

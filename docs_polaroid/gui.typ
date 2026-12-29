@@ -299,6 +299,9 @@ card is selected (@gui-select): the card is dragged by its head and its plate.
 - *An input of an open card picks the frame it reads from those of the other nodes.* An input
   that reads nothing is outlined as an error.
   #example("gui/open.rs", "an_input_of_an_open_card_picks_the_frame_it_reads_from_those_of_the_other_nodes")
+- *The cross of an input unwires it,* as a right press on its port does. An input that reads
+  nothing has none.
+  #example("gui/open.rs", "the_cross_of_an_input_unwires_it")
 - *Each of several outputs has a line whose name shows it and whose table keeps it.* The name
   of the output shown is filled, and the small table beside the plate is left out, since each
   line has its own.

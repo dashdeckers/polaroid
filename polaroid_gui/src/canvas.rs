@@ -14,7 +14,6 @@ use polaroid_core::Name;
 use polaroid_edit::Edit;
 use polaroid_iced::theme::Scheme;
 use polaroid_iced::{Board, Wire, board, card};
-use serde_json::Value;
 
 use self::put::{moved, whole, wired};
 use crate::card::{self, Typing};
@@ -182,11 +181,7 @@ pub fn view<'a>(
             is_alike.then_some(Message::Stack(key.0, on.0))
         })
         .on_menu(|at| Message::Menu(menu::Message::At(at)))
-        .on_unwire(move |key, input| {
-            of(key, &|card| {
-                card.put(&format!("/inputs/{input}"), Some(Value::Null))
-            })
-        })
+        .on_unwire(move |key, input| of(key, &|card| card.wire(input, None)))
         .wires(
             shown
                 .wires
