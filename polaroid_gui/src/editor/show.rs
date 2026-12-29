@@ -3,7 +3,7 @@
 use std::mem;
 
 use super::{Editor, Mode};
-use crate::{Canvas, Shown, glass};
+use crate::{Canvas, Lies, Shown, glass};
 
 impl Editor {
     /// Returns what it shows now of the file and of what the workers told.
@@ -55,11 +55,16 @@ impl Editor {
         );
         let shown = &self.shown;
         self.selected
-            .retain(|key| {
-                shown
-                    .cards
-                    .contains_key(key)
-                    && shown.base(*key) == *key
+            .retain(|lies| match lies {
+                Lies::Card(key) => {
+                    shown
+                        .cards
+                        .contains_key(key)
+                        && shown.base(*key) == *key
+                }
+                Lies::Chip(name) => shown
+                    .chips
+                    .contains_key(name),
             });
     }
 }

@@ -12,7 +12,7 @@ use super::Mode;
 use crate::canvas::BOARD;
 use crate::canvas::menu::{self, Pick};
 use crate::told::Loaded;
-use crate::{Canvas, Command, Key, Picture, card, carry, clipboard, glass, sidebar, tags};
+use crate::{Canvas, Command, Key, Lies, Picture, card, carry, clipboard, glass, sidebar, tags};
 
 /// What happens to the editor: an answer, an edit, a command, or what else a person does.
 #[derive(Clone, Debug, PartialEq)]
@@ -37,8 +37,8 @@ pub enum Message {
     Show(Canvas),
     /// The first card rested on the second, which is of its kind, and was let go there.
     Stack(Key, Key),
-    /// These cards are the selected ones now.
-    Selected(Vec<Key>),
+    /// These cards and chips are the selected ones now.
+    Selected(Vec<Lies>),
     /// Something happened to what the cursor carries.
     Carry(carry::Message),
     /// The cursor came onto the chip of this name, or left the one it was on.

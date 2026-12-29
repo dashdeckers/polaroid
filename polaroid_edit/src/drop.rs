@@ -10,7 +10,8 @@ use polaroid_core::Name;
 use polaroid_core::names::{Kind, reference};
 use serde_json::{Value, json};
 
-use self::entry::{held, kept_as, laid, listed, named, owned, part};
+pub use self::entry::laid;
+use self::entry::{held, kept_as, listed, named, owned, part};
 use self::holds::Holds;
 use self::hole::{banded, hollowed};
 use self::kept::Kept;

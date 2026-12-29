@@ -6,7 +6,7 @@ use iced::keyboard::key::Named;
 use iced::keyboard::{Key, Modifiers};
 use iced_test::Simulator;
 use polaroid_gui::theme::tile::PAD;
-use polaroid_gui::{Command, Editor, Message, card};
+use polaroid_gui::{Command, Editor, Lies, Message, card};
 use polaroid_work::Ask;
 use serde_json::json;
 
@@ -28,7 +28,8 @@ fn select_first(editor: &mut Editor) -> Result {
         .cards
         .keys()
         .next()
-        .copied();
+        .copied()
+        .map(Lies::Card);
     editor.update(Message::Selected(vec![first.ok_or("the file has a card")?]));
     Ok(())
 }

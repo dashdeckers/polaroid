@@ -84,9 +84,10 @@ impl Command {
             Command::Delete => (
                 "Delete",
                 "Delete",
-                "Removes the selected cards, and unwires what read them.",
+                "Removes the selected cards, and unwires what read them. Selected chips are \
+                 taken off the canvas.",
             ),
-            Command::SelectAll => ("Select all", "Ctrl+A", "Selects every card of the canvas."),
+            Command::SelectAll => ("Select all", "Ctrl+A", "Selects every card and chip."),
             Command::Group => (
                 "Group",
                 "Ctrl+G",

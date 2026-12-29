@@ -3,7 +3,7 @@
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
 use iced::{Event, Point};
-use polaroid_gui::{Command, Editor, Message};
+use polaroid_gui::{Command, Editor, Lies, Message};
 use polaroid_iced::theme::light;
 use serde_json::{Value, json};
 
@@ -56,7 +56,7 @@ fn selected(editor: &Editor) -> Vec<&str> {
         .filter(|(key, _)| {
             editor
                 .selected()
-                .contains(*key)
+                .contains(&Lies::Card(**key))
         })
         .map(|(_, card)| card.id.as_str())
         .collect()

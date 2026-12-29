@@ -7,10 +7,11 @@ use iced::keyboard::Key;
 use iced::keyboard::key::Named;
 use iced::{Event, mouse};
 use polaroid_gui::clipboard::{Clipboard, Entry, FILE, LIMIT, Message as Clip};
-use polaroid_gui::{Command, Editor, Message, sidebar};
+use polaroid_gui::{Command, Editor, Lies, Message, sidebar};
 use polaroid_iced::theme::light;
 use serde_json::{Value, json};
 
+use crate::chip::placed;
 use crate::iced_tests::kit::{drag, shot};
 use crate::mode::click;
 use crate::open::{middle, windowed};
@@ -160,8 +161,9 @@ fn paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_a
     let selected: Vec<_> = editor
         .selected()
         .iter()
+        .filter_map(Lies::key)
         .map(|key| {
-            cards[key]
+            cards[&key]
                 .id
                 .as_str()
         })
@@ -176,6 +178,17 @@ fn a_cut_takes_the_cards_off_the_canvas_and_onto_the_clipboard() -> Result {
     copy(&mut editor, &[2], "10:00", true)?;
     assert_eq!(entries(&editor), [["c"]]);
     assert_eq!(nodes(&editor).len(), 2);
+    Ok(())
+}
+
+#[test]
+fn a_cut_leaves_the_selected_chips_where_they_lie() -> Result {
+    let (mut editor, _) = opened(placed())?;
+    let lay = editor.document().ui["chips"].clone();
+    editor.update(Message::Command(Command::SelectAll));
+    editor.update(Message::Clipboard(Clip::Copy("10:00".to_owned(), true)));
+    assert_eq!(nodes(&editor), [Value::Null; 0]);
+    assert_eq!(editor.document().ui["chips"], lay);
     Ok(())
 }
 

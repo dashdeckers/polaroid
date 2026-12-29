@@ -35,7 +35,7 @@ use self::rate::Rate;
 use crate::canvas::menu;
 use crate::card::{self, Instruction, Typing};
 use crate::clipboard::Clipboard;
-use crate::{Chosen, File, Key, Keys, Shown, Told, Undo, glass, sidebar, tags};
+use crate::{Chosen, File, Keys, Lies, Shown, Told, Undo, glass, sidebar, tags};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -80,8 +80,8 @@ pub struct Editor {
     board: View,
     /// Where the menu of the canvas is open: at this point of it, which is this among the cards.
     menu: Option<(Point, Point)>,
-    /// The cards a person selected, which go along with one of them and take a command together.
-    selected: BTreeSet<Key>,
+    /// The cards and chips a person selected, which move as one and take a command together.
+    selected: BTreeSet<Lies>,
     /// Which canvas is shown, what is ticked inside group cards and which cards are on top of
     /// their stacks: gone with the window.
     chosen: Chosen,
@@ -210,8 +210,8 @@ impl Editor {
             }
             Message::Menu(menu::Message::Pick(pick)) => asks = self.pick(&pick),
             Message::Menu(menu::Message::At(at)) => self.menu = at,
-            Message::Selected(keys) => {
-                self.selected = BTreeSet::from_iter(keys);
+            Message::Selected(lies) => {
+                self.selected = BTreeSet::from_iter(lies);
                 return asks;
             }
             Message::Show(canvas) | Message::Sidebar(sidebar::Message::Show(canvas)) => {

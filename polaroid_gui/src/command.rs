@@ -25,7 +25,7 @@ pub enum Command {
     Help,
     /// The window is light where it was dark, or dark.
     Scheme,
-    /// The selected cards are removed.
+    /// The selected cards are removed, and the selected chips taken off the canvas.
     Delete,
     SelectAll,
     /// The selected cards become a group, and one card of it.

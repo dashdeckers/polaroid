@@ -29,7 +29,7 @@ use crate::{Card, Key, Message, Shown, carry, glass};
 pub const BOARD: &str = "canvas";
 
 /// What lies on the canvas: the card of a node, or the chip of a name.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Lies {
     Card(Key),
     Chip(Name),
@@ -37,7 +37,7 @@ pub enum Lies {
 
 impl Lies {
     /// Returns the key of the card it is; none for a chip.
-    fn key(&self) -> Option<Key> {
+    pub fn key(&self) -> Option<Key> {
         match self {
             Lies::Card(key) => Some(*key),
             Lies::Chip(_) => None,
@@ -53,7 +53,7 @@ pub fn view<'a>(
     typing: &'a Option<Typing>,
     glass: &'a glass::State,
     scheme: &Scheme,
-    selected: &'a BTreeSet<Key>,
+    selected: &'a BTreeSet<Lies>,
     drawn: Drawn<'a>,
     peek: Option<&Name>,
 ) -> Board<'a, Lies, Message> {
@@ -102,7 +102,7 @@ pub fn view<'a>(
                 .outputs(spread(facts.outputs.len()))
                 .ring(theme::ring(facts.status, scheme))
                 .marks(marks)
-                .selected(selected.contains(key));
+                .selected(selected.contains(&Lies::Card(*key)));
             match facts.is_open {
                 true => card.resizable(LEAST),
                 false => card,
@@ -117,7 +117,9 @@ pub fn view<'a>(
         .chips
         .iter()
         .map(move |(name, facts)| {
-            card(Lies::Chip(name.clone()), chip::bounds(facts, is_open(name)))
+            let lies = Lies::Chip(name.clone());
+            let is_selected = selected.contains(&lies);
+            card(lies, chip::bounds(facts, is_open(name))).selected(is_selected)
         });
     let content = move |lies: &Lies| {
         let card = lies
@@ -158,21 +160,8 @@ pub fn view<'a>(
     let board = board(cards.chain(chips), content)
         .id(BOARD)
         .on_view(Message::View)
-        .on_move(move |lies, by| match &lies {
-            Lies::Chip(name) => {
-                let chip = shown
-                    .chips
-                    .get(name);
-                Message::Edit(chip.map_or_else(nothing, |chip| chip::moved(name, chip, by)))
-            }
-            Lies::Card(key) => Message::Edit(moved(shown, selected, *key, by)),
-        })
-        .on_select(|lies| {
-            let cards = lies
-                .iter()
-                .filter_map(Lies::key);
-            Message::Selected(cards.collect())
-        })
+        .on_move(move |lies, by| Message::Edit(moved(shown, selected, &lies, by)))
+        .on_select(Message::Selected)
         .on_resize(move |key, size| {
             of(key, &|card| {
                 whole(card, ["/ui/w", "/ui/h"], [size.width, size.height])

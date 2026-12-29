@@ -1,18 +1,19 @@
-//! The selection: the cards a person picked, what a command makes of them, and the menu's picks.
+//! The selection: what a person picked, what a command makes of it, and the menu's picks.
 
 use std::collections::BTreeSet;
+use std::iter;
 
 use polaroid_core::FrameId;
-use polaroid_edit::{Edit, free_name};
+use polaroid_edit::{Edit, free_name, laid};
 use polaroid_work::Ask;
 
 use super::Editor;
 use crate::canvas::menu::{self, Pick};
-use crate::{Canvas, Card, Command, Key, Output};
+use crate::{Canvas, Card, Command, Key, Lies, Output};
 
 impl Editor {
-    /// Returns the keys of the cards that are selected.
-    pub fn selected(&self) -> &BTreeSet<Key> {
+    /// Returns the cards and chips that are selected.
+    pub fn selected(&self) -> &BTreeSet<Lies> {
         &self.selected
     }
 
@@ -24,7 +25,7 @@ impl Editor {
             .keys()
             .filter(|key| {
                 self.selected
-                    .contains(*key)
+                    .contains(&Lies::Card(**key))
             })
             .filter_map(|key| {
                 shown
@@ -33,7 +34,7 @@ impl Editor {
             })
     }
 
-    /// Returns the edit `command` makes of the selected cards; none where it makes none now.
+    /// Returns the edit `command` makes of what is selected; none where it makes none now.
     pub(super) fn of_selected(
         &self,
         command: Command,
@@ -41,7 +42,6 @@ impl Editor {
         let cards: Vec<&Card> = self
             .cards()
             .collect();
-        let first = cards.first()?;
         let list = || {
             self.shown
                 .list
@@ -53,6 +53,18 @@ impl Editor {
                 .map(|card| card.spot.at)
                 .collect()
         };
+        if command == Command::Delete {
+            let selected = &self.selected;
+            let chips = selected
+                .iter()
+                .filter_map(|lies| match lies {
+                    Lies::Card(_) => None,
+                    Lies::Chip(name) => laid(&self.shown.list, name, None),
+                });
+            let edits = iter::once(Edit::Remove(list(), places())).chain(chips);
+            return (!selected.is_empty()).then(|| Edit::All(edits.collect()));
+        }
+        let first = cards.first()?;
         let each = |edit: &dyn Fn(&Card) -> Edit| {
             let edits = cards
                 .iter()
@@ -60,7 +72,6 @@ impl Editor {
             Edit::All(edits.collect())
         };
         Some(match command {
-            Command::Delete => Edit::Remove(list(), places()),
             Command::Group => {
                 let name = free_name(&self.document, &self.told.around(), "group");
                 Edit::Group(list(), places(), name)
@@ -138,9 +149,10 @@ impl Editor {
         };
         let before = keys(self);
         self.edit(edit);
-        let brought: BTreeSet<Key> = keys(self)
+        let brought: BTreeSet<Lies> = keys(self)
             .difference(&before)
             .copied()
+            .map(Lies::Card)
             .collect();
         if !brought.is_empty() {
             self.selected = brought;

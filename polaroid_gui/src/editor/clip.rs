@@ -1,10 +1,9 @@
 //! The clipboard as the editor uses it: the selected cards copied, and an entry pasted.
 
 use iced::Point;
-use polaroid_edit::{copied, pasted};
+use polaroid_edit::{Edit, copied, pasted};
 
 use super::Editor;
-use crate::Command;
 use crate::clipboard::{Clipboard, Entry, Message};
 use crate::theme::tile::SPREAD;
 
@@ -35,11 +34,12 @@ impl Editor {
                 }
                 self.clipboard
                     .add(Entry { time, fragment });
-                let cut = self
-                    .of_selected(Command::Delete)
-                    .filter(|_| is_cut);
-                if let Some(cut) = cut {
-                    self.edit(&cut);
+                if is_cut {
+                    let list = self
+                        .shown
+                        .list
+                        .clone();
+                    self.edit(&Edit::Remove(list, places));
                 }
             }
             Message::Unkept(why) => self.said = Some(why),

@@ -2,13 +2,13 @@
 
 use std::collections::BTreeSet;
 
-use iced::Vector;
-use polaroid_edit::Edit;
+use iced::{Rectangle, Vector};
+use polaroid_edit::{Edit, laid};
 use polaroid_iced::Wire;
 use serde_json::json;
 
 use super::Lies;
-use crate::{Card, Key, Shown};
+use crate::{Card, Shown};
 
 /// Returns the edit that puts `values` at the places `at` of the node of `card`, in whole numbers.
 pub fn whole(
@@ -24,27 +24,38 @@ pub fn whole(
     Edit::All(puts.collect())
 }
 
-/// Returns the edit that moves the card of `key` by `by`, and the other `selected` cards along
-/// with it where it is one of them.
+/// Returns the edit that moves what `lies` there by `by`, and the other `selected` cards and
+/// chips along with it where it is one of them.
 pub fn moved(
     shown: &Shown,
-    selected: &BTreeSet<Key>,
-    key: Key,
+    selected: &BTreeSet<Lies>,
+    lies: &Lies,
     by: Vector,
 ) -> Edit {
-    let goes = |card: &Key| *card == key || selected.contains(&key) && selected.contains(card);
-    let moves = shown
+    let goes = |other: &Lies| other == lies || selected.contains(lies) && selected.contains(other);
+    let to = |bounds: Rectangle| bounds.position() + by;
+    let cards = shown
         .cards
         .iter()
-        .filter(|(card, _)| goes(card))
+        .filter(|(key, _)| goes(&Lies::Card(**key)))
         .map(|(_, card)| {
-            let at = card
-                .bounds
-                .position()
-                + by;
+            let at = to(card.bounds);
             whole(card, ["/ui/x", "/ui/y"], [at.x, at.y])
         });
-    Edit::All(moves.collect())
+    let chips = shown
+        .chips
+        .iter()
+        .filter(|(name, _)| goes(&Lies::Chip((*name).clone())))
+        .filter_map(|(name, chip)| {
+            let at = to(chip.bounds);
+            let at = (at.x.round() as i64, at.y.round() as i64);
+            laid(&shown.list, name, Some(at))
+        });
+    Edit::All(
+        cards
+            .chain(chips)
+            .collect(),
+    )
 }
 
 /// Returns the edit that has the input where `wire` ends read the frame it starts from.

@@ -1,14 +1,14 @@
 //! Chips: the entries of the sidebar that the file places on the canvas.
 
 use iced::Point;
-use polaroid_gui::Editor;
 use polaroid_gui::theme::tile;
+use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::theme::{LIGHT, light};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{is_alike, moved, shot, simulator};
 use crate::sidebar::named;
-use crate::{BAR, Result, after, opened, press, shown};
+use crate::{BAR, Result, after, dragged, limit, opened, press, shown};
 
 /// Returns the file of names with two of them placed on the canvas, and one it does not name.
 pub(crate) fn placed() -> Value {
@@ -110,6 +110,64 @@ fn a_double_press_on_a_chip_lays_its_entry_open_on_the_canvas_where_it_is_edited
         )
     );
     shot(&mut simulator(editor.view()), &light(), "gui-chip-open")?;
+    Ok(())
+}
+
+#[test]
+fn a_selected_chip_goes_along_with_a_card_that_is_dragged_and_delete_takes_it_off_the_canvas()
+-> Result {
+    let (mut editor, _) = opened(placed())?;
+    let nodes = editor
+        .document()
+        .nodes
+        .len();
+    editor.update(Message::Command(Command::SelectAll));
+    dragged(&mut editor, (60.0, 60.0 + BAR), (90.0, 100.0 + BAR));
+    let chips = &editor.document().ui["chips"];
+    assert_eq!(chips["wide"], json!({ "x": 430, "y": 390 }));
+    assert_eq!(chips["most"], json!({ "x": 70, "y": 390 }));
+
+    // the background, and then the chip alone
+    let most = middle(&editor, "most");
+    press(&mut editor, &[(300.0, 500.0)]);
+    press(&mut editor, &[most]);
+    editor.update(Message::Command(Command::Delete));
+    assert!(
+        !editor
+            .shown()
+            .chips
+            .contains_key("most")
+    );
+    let document = editor.document();
+    assert_eq!(document.values["most"], json!(7));
+    assert_eq!(document.nodes.len(), nodes);
+
+    // of two without a name, a node reads the one
+    let mut few = limit("few", Value::Null, json!({ "x": 20, "y": 20 }));
+    few["args"]["n"] = json!({ "$value": "read" });
+    let (mut editor, _) = opened(json!({
+        "nodes": [few],
+        "values": { "read": 2, "free": 3 },
+        "ui": {
+            "unnamed": ["read", "free"],
+            "chips": { "read": { "x": 40, "y": 350 }, "free": { "x": 400, "y": 350 } },
+        },
+    }))?;
+    let (read, free) = (middle(&editor, "read"), middle(&editor, "free"));
+    for at in [read, free] {
+        press(&mut editor, &[at]);
+        editor.update(Message::Command(Command::Delete));
+    }
+    assert!(
+        editor
+            .shown()
+            .chips
+            .is_empty()
+    );
+    let values = &editor
+        .document()
+        .values;
+    assert!(values.contains_key("read") && !values.contains_key("free"));
     Ok(())
 }
 

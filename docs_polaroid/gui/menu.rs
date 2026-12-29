@@ -3,7 +3,7 @@
 use iced::Point;
 use iced::event::Status;
 use iced::keyboard::key::Named;
-use polaroid_gui::Editor;
+use polaroid_gui::{Editor, Lies};
 use polaroid_iced::theme::light;
 use serde_json::json;
 
@@ -64,8 +64,9 @@ fn a_right_press_on_the_background_opens_the_menu_and_a_block_picked_is_added_wh
     let selected: Vec<_> = editor
         .selected()
         .iter()
+        .filter_map(Lies::key)
         .map(|key| {
-            cards[key]
+            cards[&key]
                 .id
                 .as_str()
         })

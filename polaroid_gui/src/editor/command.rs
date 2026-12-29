@@ -6,7 +6,7 @@ use polaroid_work::Ask;
 
 use super::message::STOPPED;
 use super::{Editor, Message, Mode};
-use crate::{Canvas, Command, File};
+use crate::{Canvas, Command, File, Lies, Shown};
 
 impl Editor {
     /// Checks whether `command` can be done now; one that cannot takes no press and no key.
@@ -23,10 +23,10 @@ impl Editor {
             Command::Stop => self.is_collecting,
             // a Run under way is ended by Stop alone, so that Clear never ends one while it writes
             Command::Clear => !self.is_collecting && self.told.held() > 0,
-            Command::SelectAll => !self
-                .shown
-                .cards
-                .is_empty(),
+            Command::SelectAll => {
+                let Shown { cards, chips, .. } = &self.shown;
+                !(cards.is_empty() && chips.is_empty())
+            }
             Command::Delete
             | Command::Group
             | Command::Ungroup
@@ -129,12 +129,18 @@ impl Editor {
             }
             Command::SelectAll => {
                 let shown = &self.shown;
-                let drawn = shown
+                let cards = shown
                     .cards
                     .keys()
-                    .filter(|key| shown.base(**key) == **key);
-                self.selected = drawn
-                    .copied()
+                    .filter(|key| shown.base(**key) == **key)
+                    .map(|key| Lies::Card(*key));
+                let chips = shown
+                    .chips
+                    .keys()
+                    .cloned()
+                    .map(Lies::Chip);
+                self.selected = cards
+                    .chain(chips)
                     .collect();
             }
             Command::Keep => {

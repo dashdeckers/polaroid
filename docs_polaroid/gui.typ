@@ -1142,11 +1142,11 @@ expression is made when what is shown is made, as a card's is.
 
 #snip("../polaroid_gui/src/shown/chip.rs", item("Chip"), item("chips"))
 #snip("../polaroid_gui/src/canvas.rs", item("Lies"))
-#snip("../polaroid_gui/src/canvas/chip.rs", item("bounds"), item("moved"), item("view"))
+#snip("../polaroid_gui/src/canvas/chip.rs", item("bounds"), item("view"))
 
 An expression or a value lies on the canvas as a chip where the file says so: under its name
-in `ui.chips`. A chip is a card of the board as the card of a node is, so it is raised and
-zoomed as one, and the board tells of each by what lies there: the key of a card, or the name
+in `ui.chips`. A chip is a card of the board as the card of a node is, so it is raised, selected
+and zoomed as one, and the board tells of each by what lies there: the key of a card, or the name
 of a chip. A chip that is closed is not dragged by the board: a press on it lifts it, and it
 lies where it is let go, or is used where a slot takes it (@gui-carry). One laid open is
 dragged as a card is.
@@ -1165,6 +1165,10 @@ dragged as a card is.
   entries are open is the sidebar's to keep, so an entry is open in both at once, with one
   form and one text that is typed and not yet written.
   #example("gui/chip.rs", "a_double_press_on_a_chip_lays_its_entry_open_on_the_canvas_where_it_is_edited")
+- *A selected chip goes along with a card that is dragged, and Delete takes it off the canvas.*
+  Its entry stays, and the sidebar lists it. One without a name goes if nothing uses it, and
+  else it stays under its pill.
+  #example("gui/chip.rs", "a_selected_chip_goes_along_with_a_card_that_is_dragged_and_delete_takes_it_off_the_canvas")
 - *A chip laid open is carried by its head as a closed one by its face.* Let go on a slot it
   is used there, and on the canvas it lies there; a double press on its head closes it. Under
   its head it is a form, which is not what carries it.
@@ -1406,19 +1410,19 @@ offered (@gui-group).
 #snip("../polaroid_gui/src/editor/select.rs", item("of_selected"), item("bring"), item("pick"))
 #snip("../polaroid_gui/src/canvas/put.rs", item("moved"))
 
-The editor keeps which cards are selected, by their keys; the board tells it whenever a
-gesture changes that, and draws a halo around each (@iced). A card that is gone is selected
-no more. The commands of the selected cards are lines of the one table: Delete, Group and
-Ungroup, which the menu lists after those of the clipboard while they can be done, and Open or
-close, Keep and Stop
-here, which have keys alone. A plain key is a command only while no field and no
-table has the focus.
+The editor keeps which cards and chips are selected; the board tells it whenever a gesture
+changes that, and draws a halo around each (@iced). What is gone is selected no more. The
+commands of the selected cards are lines of the one table: Delete, Group and Ungroup, which the
+menu lists after those of the clipboard while they can be done, and Open or close, Keep and Stop
+here, which have keys alone. Of these Delete alone does something to a chip. A plain key is a
+command only while no field and no table has the focus.
 
-- *A press in the form of an open card selects the card.*
+- *A press in the form of an open card selects the card.* A closed chip takes every press on it,
+  so Shift adds it and does not let it go.
   #example("gui/select.rs", "a_press_in_the_form_of_an_open_card_selects_the_card")
 - *The cards pressed with Shift are selected, and go along with one of them that is dragged.*
   The board tells one move, and the editor moves each selected card by it, as one edit. A card
-  that is not selected goes alone. Select all selects every card.
+  that is not selected goes alone. Select all selects every card and every chip.
   #example("gui/select.rs", "the_cards_pressed_with_shift_are_selected_and_go_along_with_one_of_them_that_is_dragged")
 - *Group leaves one card of a new group selected, Ungroup its nodes, and Delete none.* The
   group is `group`, or `group_2` where that is taken (@edit). What an edit brings onto the
@@ -1537,6 +1541,8 @@ where it can be done, so a text field keeps its own keys for them.
   #example("gui/clipboard.rs", "paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_and_selects_them")
 - *A cut takes the cards off the canvas and onto the clipboard.*
   #example("gui/clipboard.rs", "a_cut_takes_the_cards_off_the_canvas_and_onto_the_clipboard")
+- *A cut leaves the selected chips where they lie.*
+  #example("gui/clipboard.rs", "a_cut_leaves_the_selected_chips_where_they_lie")
 - *Paste in the menu adds the cards where the menu was opened.*
   #example("gui/clipboard.rs", "paste_in_the_menu_adds_the_cards_where_the_menu_was_opened")
 - *The sidebar lists what was copied, newest first, and the entry pressed is the one
