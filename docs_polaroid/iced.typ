@@ -85,9 +85,9 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
 - *Escape, and the window left, end a drag with nothing changed.* The gesture is dropped as a press
   drops one that lost its release, and the release that follows tells nothing.
   #example("iced/board.rs", "escape_and_the_window_left_end_a_drag_with_nothing_changed")
-- *A press that a card takes drags nothing.* A press selects and raises its card first. Then the
-  card's own widgets see it, and the board makes a drag or a pan only of a press that none of
-  them took.
+- *A press that a card takes drags nothing.* A press selects and raises its card first, but on a
+  port. Then the card's own widgets see it, and the board makes a drag or a pan only of a press
+  that none of them took.
   #example("iced/board.rs", "a_press_that_a_card_takes_drags_nothing")
 - *A press on a card pans where no move is told, and one on a port where no wire is.* A gesture
   whose end would be told to no one is not begun, so a board that only shows is panned by a
@@ -155,7 +155,8 @@ cards there are, and it is drawn also when a card it ends at is out of view.
   changes nothing itself: the wires it draws are the ones it is given. A press within a port's
   width of its edge is on the port, and on the nearest where two are near.
   #example("iced/wires.rs", "a_wire_is_dragged_from_an_output_to_an_input_of_another_card_and_a_right_press_unwires")
-- *A drag from an input moves nothing.* The press selects its card.
+- *A drag from an input moves nothing.* A wire is taken at its output, and what is selected
+  stays so.
   #example("iced/wires.rs", "a_drag_from_an_input_moves_nothing")
 - *A port is no smaller to a press on the screen when it is zoomed far out.*
   #example("iced/wires.rs", "a_port_is_no_smaller_to_a_press_on_the_screen_when_it_is_zoomed_far_out")
@@ -213,6 +214,9 @@ the board tells the keys of all that are selected after a gesture changed them.
 - *A press that a card takes selects and raises the card too.* A field, a button or a table on a
   card takes the press after the card had it.
   #example("iced/select.rs", "a_press_that_a_card_takes_selects_and_raises_the_card_too")
+- *A press on a port selects nothing.* A wire is drawn between two cards, and is no choice of
+  either: what was selected stays so while it is dragged and after.
+  #example("iced/select.rs", "a_press_on_a_port_selects_nothing")
 - *A press with Shift selects a card, or lets it go.* It lets go only where nothing on the card
   takes the press.
   #example("iced/select.rs", "a_press_with_shift_selects_a_card_or_lets_it_go")

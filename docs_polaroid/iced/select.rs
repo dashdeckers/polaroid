@@ -4,7 +4,7 @@ use iced::keyboard::{self, Modifiers};
 use iced::widget::{button, container, text};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, mouse};
 use polaroid_iced::theme::{self, Scheme};
-use polaroid_iced::{board, card};
+use polaroid_iced::{Wire, board, card};
 
 use super::{Result, drag, is_alike, shot, simulator};
 
@@ -12,16 +12,21 @@ use super::{Result, drag, is_alike, shot, simulator};
 enum Message {
     Selected(Vec<u32>),
     Moved(u32, Vector),
+    Wired(Wire<u32>),
     Menu(Point, Point),
     Pressed(u32),
 }
 
 /// Returns a board of cards 0 to 3 in a row, 100 wide and 150 apart from 100 on, those of
-/// `selected` selected, each a sheet of paper named by its key.
+/// `selected` selected, each a sheet of paper named by its key, an input and an output 20 below
+/// its top.
 fn selecting(selected: &'static [u32]) -> impl Widget<Message> {
     let cards = (0..4).map(|key| {
         let corner = Point::new(100.0 + 150.0 * key as f32, 100.0);
-        card(key, Rectangle::new(corner, Size::new(100.0, 100.0))).selected(selected.contains(&key))
+        card(key, Rectangle::new(corner, Size::new(100.0, 100.0)))
+            .inputs([20.0])
+            .outputs([20.0])
+            .selected(selected.contains(&key))
     });
     board(cards, |key| {
         container(text!("card {key}"))
@@ -32,6 +37,7 @@ fn selecting(selected: &'static [u32]) -> impl Widget<Message> {
     })
     .on_select(Message::Selected)
     .on_move(Message::Moved)
+    .on_wire(Message::Wired)
     .on_menu(Message::Menu)
 }
 
@@ -120,6 +126,24 @@ fn a_press_that_a_card_takes_selects_and_raises_the_card_too() {
             .last(),
         Some(Message::Pressed(1))
     );
+}
+
+#[test]
+fn a_press_on_a_port_selects_nothing() {
+    let mut simulator = simulator(selecting(&[0, 3]));
+    // from the output of card 1 to the input of card 2, neither of them selected
+    drag(&mut simulator, (350.0, 120.0), &[(400.0, 120.0)], true);
+    // a click on the input of card 3, one of the two that are selected
+    drag(&mut simulator, (550.0, 120.0), &[], true);
+
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    let wire = Wire {
+        from: (1, 0),
+        to: (2, 0),
+    };
+    assert_eq!(told, [Message::Wired(wire)]);
 }
 
 #[test]

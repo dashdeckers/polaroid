@@ -65,9 +65,10 @@ where
         let mut hit = self
             .hit(state, local)
             .filter(|_| cursor.is_over(bounds));
-        // a press is the card's first, whatever on it takes the press: it is selected and raised
+        // a press off its ports is the card's first, whatever takes it: it is selected and raised
         if let Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) = event
             && let (Some(pressed), Some((index, spot))) = (cursor.position(), hit)
+            && !matches!(spot, Spot::Port(_))
             && let Some((card, _)) = self.on(hit)
         {
             let is_added = state
