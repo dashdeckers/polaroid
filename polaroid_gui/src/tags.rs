@@ -14,6 +14,7 @@ use polaroid_edit::{List, Place, Root, Spot};
 use serde_json::Value;
 
 pub use self::dots::{dot, dots, tick};
+pub(crate) use self::edit::fitted;
 pub use self::edit::{repainted, retagged, ticked};
 pub use self::list::list;
 pub use self::picker::picker;

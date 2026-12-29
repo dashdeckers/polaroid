@@ -152,10 +152,11 @@ alone, at a path it is told.
 The file changes one way: a part of the window tells an `Edit` (@edit), and `make` applies it
 to a copy, which replaces the document whole. What a person does to a card goes through
 `edit` first, which makes of it what the cards of a stack share (@gui-stacks). The keys follow
-where the nodes went. An edit says what it changed (@edit), and `make` goes by that alone. One
-of nothing is none. One of `ui` alone, such as a move, is read by no check, so `revision` stays
-as it is and nothing is asked for it. What surrounds the file, by which an edit is judged, is
-made from what the worker knows; until it told, nothing surrounds it.
+where the nodes went. The colours of the tags are made to fit in the same edit (@gui-tags). An
+edit says what it changed (@edit), and `make` goes by that alone. One of nothing is none. One of
+`ui` alone, such as a move, is read by no check, so `revision` stays as it is and nothing is
+asked for it. What surrounds the file, by which an edit is judged, is made from what the worker
+knows; until it told, nothing surrounds it.
 
 - *An edit that a check reads is followed by a check of the file as it stands.*
   #example("gui/editor.rs", "an_edit_that_a_check_reads_is_followed_by_a_check_of_the_file_as_it_stands")
@@ -1416,7 +1417,7 @@ where the next one opens.
 
 #snip("../polaroid_gui/src/tags.rs", item("Carrier"), item("place"), item("tags"), item("carriers"), item("all"), item("color"))
 
-#snip("../polaroid_gui/src/tags/edit.rs", item("ticked"), item("retagged"), item("repainted"))
+#snip("../polaroid_gui/src/tags/edit.rs", item("ticked"), item("fitted"), item("retagged"), item("repainted"))
 
 #snip("../polaroid_gui/src/tags/state.rs", item("State"), item("Message"), item("update"))
 
@@ -1424,7 +1425,9 @@ A tag is a word that a name or a node of the file carries, for a person to find 
 things by. A node keeps its tags in its own `ui`, and the file keeps those of an expression,
 a value or a group in its `ui` by the name, with the colour of each tag. Tags are not held
 anywhere else: which tags there are is read from what carries them, so a tag is there while
-something carries it and gone with the last. A change of tags is an edit of `ui` alone
+something carries it and gone with the last. The colours are made to fit the tags in use after
+every edit of the file, whatever it changes, and in the same step of undo. A tag that a file
+written by hand gives no colour is grey until then. A change of tags is an edit of `ui` alone
 (@edit): it is undone, it leaves the file unsaved, and it asks no check.
 
 #snip("../polaroid_gui/src/tags/picker.rs", item("picker"))
@@ -1449,8 +1452,15 @@ something carries it and gone with the last. A change of tags is an edit of `ui`
 - *A tag new to the file takes the hue the fewest tags have,* of a palette of nine, and of
   those the first.
   #example("gui/tags.rs", "a_tag_new_to_the_file_takes_the_hue_the_fewest_tags_have")
-- *A tag that nothing carries any more leaves the file with its colour.*
+- *A tag that nothing carries any more leaves the file with its colour.* It may be unticked, or
+  what carried it deleted.
   #example("gui/tags.rs", "a_tag_that_nothing_carries_any_more_leaves_the_file_with_its_colour")
+- *A tag that comes with a pasted card takes a hue as a new one does.* The clipboard holds no
+  colours.
+  #example("gui/tags.rs", "a_tag_that_comes_with_a_pasted_card_takes_a_hue_as_a_new_one_does")
+- *A file whose colours are no object is edited all the same.* What a person wrote there stays, and
+  the tags are grey.
+  #example("gui/tags.rs", "a_file_whose_colours_are_no_object_is_edited_all_the_same")
 - *A change of tags asks no check, leaves the file unsaved, and is undone.*
   #example("gui/tags.rs", "a_change_of_tags_asks_no_check_and_leaves_the_file_unsaved_and_is_undone")
 - *A card is tagged at a right press on its plate, and keeps its tags in its own `ui`.* Each

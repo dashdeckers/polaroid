@@ -5,14 +5,15 @@ use iced::keyboard::key::Named;
 use iced::{Event, Point, Vector, mouse};
 use polaroid_edit::{List, Spot};
 use polaroid_gui::tags::{self, Carrier, PALETTE};
-use polaroid_gui::{Command, Editor, Keys, Message, sidebar};
+use polaroid_gui::{Command, Editor, Keys, Message, clipboard, sidebar};
 use polaroid_iced::theme::{extent, light, spacing};
 use serde_json::{Value, json};
 
-use crate::entry::{line, tell};
-use crate::iced_tests::kit::{focused, shot, simulator};
-use crate::mode::says;
+use crate::entry::{CROSS, line, tell};
+use crate::iced_tests::kit::{drag, focused, shot, simulator};
+use crate::mode::{click, says};
 use crate::open::{middle, typed_in, windowed};
+use crate::select::shift;
 use crate::sidebar::{listed, named, search};
 use crate::{Result, SOUND, after, document, press};
 
@@ -192,6 +193,62 @@ fn a_tag_that_nothing_carries_any_more_leaves_the_file_with_its_colour() -> Resu
     editor.update(Message::Tags(tags::Message::Edit(off)));
     assert_eq!(kept(&editor, "/tags"), json!({}));
     assert_eq!(kept(&editor, "/colors/tags"), json!({}));
+    tag(&mut editor, "least", "hot")?;
+    let hue = kept(&editor, "/colors/tags/hot");
+    assert_ne!(hue, Value::Null);
+    let at = line(&editor, "least")?;
+    press(&mut editor, &[(CROSS, at)]);
+    assert_eq!(kept(&editor, "/tags"), json!({}));
+    assert_eq!(kept(&editor, "/colors/tags"), json!({}));
+    // one step back brings the entry and the colour of its tag
+    editor.update(Message::Command(Command::Undo));
+    assert_eq!(kept(&editor, "/tags"), json!({ "least": ["hot"] }));
+    assert_eq!(kept(&editor, "/colors/tags/hot"), hue);
+    Ok(())
+}
+
+#[test]
+fn a_tag_that_comes_with_a_pasted_card_takes_a_hue_as_a_new_one_does() -> Result {
+    let (mut editor, _) = crate::opened(named())?;
+    let plate = (SOUND.0 + 40.0, SOUND.1 + 40.0);
+    right(&mut editor, plate)?;
+    enter(&mut editor, "hot");
+    press(&mut editor, &[(300.0, 500.0)]);
+    after(&mut editor, |window| {
+        window.simulate(shift());
+        drag(window, plate, &[], true);
+        Ok(())
+    })?;
+    // the program reads the clock for a copy, so the copy is told and not pressed
+    let copy = clipboard::Message::Copy("10:00".to_owned(), false);
+    editor.update(Message::Clipboard(copy));
+    click(&mut editor, "New")?;
+    assert_eq!(kept(&editor, "/colors"), Value::Null);
+    editor.update(Message::Command(Command::Paste));
+    let pasted = &editor
+        .document()
+        .nodes[0];
+    assert_eq!(pasted.ui["tags"], json!(["hot"]));
+    assert_eq!(
+        kept(&editor, "/colors/tags"),
+        json!({ "hot": format!("#{:06x}", PALETTE[0]) })
+    );
+    Ok(())
+}
+
+#[test]
+fn a_file_whose_colours_are_no_object_is_edited_all_the_same() -> Result {
+    for colours in [
+        json!("blue"),
+        json!({ "tags": [] }),
+    ] {
+        let mut named = named();
+        named["ui"] = json!({ "colors": colours });
+        let (mut editor, _) = Editor::open(document(named)?, None, Vec::new());
+        tag(&mut editor, "most", "hot")?;
+        assert_eq!(kept(&editor, "/tags/most"), json!(["hot"]));
+        assert_eq!(kept(&editor, "/colors"), colours);
+    }
     Ok(())
 }
 

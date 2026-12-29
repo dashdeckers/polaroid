@@ -1,10 +1,9 @@
-//! The edits of tags: one carried or no longer, one named anew or taken off everything, a hue.
-
-use std::iter;
+//! The edits of tags: one carried or no longer, one named anew or taken off everything, a hue,
+//! and the colours that fit the tags in use.
 
 use polaroid_core::{Document, Pointer};
 use polaroid_edit::{Edit, Place, Root};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::{Carrier, PALETTE, TAGS, all, carriers};
 
@@ -30,41 +29,62 @@ fn paint(
     )
 }
 
-/// Returns the edit by which `carrier` carries `tag`, or no longer: a tag new to the file takes
-/// the hue the fewest tags have, and one that nothing carries any more leaves the file.
+/// Returns the edit by which `carrier` carries `tag`, or no longer.
 pub fn ticked(
     document: &Document,
     carrier: &Carrier,
     tag: &str,
     is_on: bool,
 ) -> Edit {
-    let all = all(document);
-    let before = carrier.tags(document);
-    let mut tags = before.clone();
+    let mut tags = carrier.tags(document);
     tags.retain(|carried| *carried != tag);
     if is_on {
         tags.push(tag);
     }
-    let carried = (!tags.is_empty()).then(|| json!(tags));
-    let having = |hue: &u32| {
-        all.keys()
-            .filter(|tag| document.ui["colors"]["tags"][**tag] == hex(*hue))
-            .count()
-    };
-    let fresh = PALETTE
+    Edit::Put(carrier.place(), (!tags.is_empty()).then(|| json!(tags)))
+}
+
+/// Returns the edits that make the colours the `ui` of `document` keeps those of its tags in
+/// use: a tag without one takes the hue the fewest have, and one that nothing carries has none.
+/// There are none where a person wrote something else than an object for the colours.
+pub(crate) fn fitted(document: &Document) -> Vec<Edit> {
+    let all = all(document);
+    let colors = &document.ui["colors"];
+    let kept = &colors[TAGS];
+    if [&document.ui, colors, kept]
+        .iter()
+        .any(|at| !at.is_null() && !at.is_object())
+    {
+        return Vec::new();
+    }
+    let mut held: Vec<Value> = all
+        .keys()
+        .map(|tag| kept[*tag].clone())
+        .collect();
+    let fresh: Vec<Edit> = all
+        .keys()
+        .filter(|tag| kept[**tag].is_null())
+        .map(|tag| {
+            let having = |hue: &u32| {
+                held.iter()
+                    .filter(|held| **held == hex(*hue))
+                    .count()
+            };
+            let hue = PALETTE
+                .into_iter()
+                .min_by_key(having)
+                .map(hex);
+            held.extend(hue.clone());
+            paint(tag, hue)
+        })
+        .collect();
+    kept.as_object()
         .into_iter()
-        .min_by_key(having)
-        .map(hex);
-    let colour = match (is_on, all.get(tag)) {
-        (true, None) => Some(paint(tag, fresh)),
-        (false, Some(1)) if before.contains(&tag) => Some(paint(tag, None)),
-        _ => None,
-    };
-    Edit::All(
-        iter::once(Edit::Put(carrier.place(), carried))
-            .chain(colour)
-            .collect(),
-    )
+        .flat_map(Map::keys)
+        .filter(|tag| !all.contains_key(tag.as_str()))
+        .map(|tag| paint(tag, None))
+        .chain(fresh)
+        .collect()
 }
 
 /// Returns the edit that calls the tag `old` `new` wherever it is carried, or with no `new`
@@ -98,7 +118,6 @@ pub fn retagged(
         .map(|new| paint(new, Some(hue.clone())));
     Some(Edit::All(
         carried
-            .chain([paint(old, None)])
             .chain(moved)
             .collect(),
     ))

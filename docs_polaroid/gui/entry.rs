@@ -15,7 +15,7 @@ use crate::{Result, after, document, press};
 /// How far from the left of the window the grip, the arrow and the cross of a line are.
 const GRIP: f32 = 24.0;
 const ARROW: f32 = 52.0;
-const CROSS: f32 = 296.0;
+pub(crate) const CROSS: f32 = 296.0;
 
 /// Returns how high the middle of the line of `name` is in the window of `editor`.
 pub(crate) fn line(

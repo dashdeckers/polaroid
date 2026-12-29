@@ -10,8 +10,8 @@ use polaroid_edit::{Changed, Edit, Place, apply};
 use polaroid_work::Ask;
 
 use super::Editor;
-use crate::Told;
 use crate::shown::placed;
+use crate::{Told, tags};
 
 impl Editor {
     /// Returns the title of the window: the name of the file, a mark while it is unsaved, and its
@@ -147,7 +147,19 @@ impl Editor {
         edit: &Edit,
         place: Option<&Place>,
     ) {
-        match apply(&self.document, &self.told.around(), edit) {
+        let around = self.told.around();
+        // the colours of tags fit what an edit leaves, and are no change of their own
+        let made = apply(&self.document, &around, edit).and_then(|applied| {
+            let hues = tags::fitted(&applied.document);
+            if applied.changed == Changed::Nothing || hues.is_empty() {
+                return Ok(applied);
+            }
+            let whole = [edit.clone()]
+                .into_iter()
+                .chain(hues);
+            apply(&self.document, &around, &Edit::All(whole.collect()))
+        });
+        match made {
             Err(why) => self.said = Some(why),
             Ok(applied) if applied.changed == Changed::Nothing => {}
             Ok(mut applied) => {
