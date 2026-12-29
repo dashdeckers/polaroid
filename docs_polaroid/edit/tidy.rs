@@ -74,6 +74,12 @@ fn a_hole_that_leaves_a_function_leaves_the_with_of_every_call_of_it() -> Result
         file["nodes"][2]["args"]["predicate"]["with"],
         json!({ "most": 1 })
     );
+    // a call that gives nothing more has no `with`
+    let file = after(self::file(), put(in_file("/expressions/clean"), json!([])))?;
+    assert_eq!(
+        file["nodes"][2]["args"]["predicate"],
+        json!({ "$expr": "clean" })
+    );
     Ok(())
 }
 

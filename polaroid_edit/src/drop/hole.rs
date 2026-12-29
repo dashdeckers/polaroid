@@ -120,7 +120,8 @@ pub fn banded(
 }
 
 /// Returns the edit that puts what the socket at `from` holds back where its hole stands, at
-/// `slot`; none where `slot` does not hold the hole of that socket.
+/// `slot`; none where `slot` does not hold the hole of that socket, or where another call gives
+/// that hole something else.
 pub fn back(
     document: &Document,
     around: &Around,
@@ -128,12 +129,32 @@ pub fn back(
     slot: &Slot,
 ) -> Option<Edit> {
     let content = held(document, around, from)?;
-    let stands = held(document, around, &slot.place).and_then(reference)?;
-    let keys: Vec<String> = from
-        .at
-        .keys()
-        .collect();
-    let is_socket =
-        from.root == slot.place.root && stands.kind == Kind::Hole && keys == ["with", stands.name];
-    is_socket.then(|| Edit::Put(slot.place.clone(), Some(content.clone())))
+    let hole = held(document, around, &slot.place)
+        .and_then(reference)
+        .filter(|stands| stands.kind == Kind::Hole)?;
+    let is_open = holes_in(content)
+        .next()
+        .is_some();
+    let mut sockets = match slot.place.entry() {
+        // a hole in what a call gives is of what the call stands in, and not of the function
+        Some(_) if is_open => return None,
+        // a hole of a function is given by each of its calls
+        Some(function) => users(document, &Name::from(function.as_str())),
+        None => vec![Place {
+            at: "".into(),
+            ..slot.place.clone()
+        }],
+    };
+    for socket in &mut sockets {
+        socket.at = socket
+            .at
+            .join("with")
+            .join(hole.name);
+    }
+    // where the calls give it different things, one of them alone does not go back
+    let is_back = sockets.contains(from)
+        && sockets
+            .iter()
+            .all(|socket| held(document, around, socket) == Some(content));
+    is_back.then(|| Edit::Put(slot.place.clone(), Some(content.clone())))
 }

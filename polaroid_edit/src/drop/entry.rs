@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 use crate::edit::{Around, Edit};
 use crate::place::{List, Place, Root};
 
-/// Returns what stands at `place`: in the args or the `with` of a node, or in an expression or
-/// a value of the file.
+/// Returns what stands at `place`: in the args, the `with` or the `enabled` of a node, or in an
+/// expression or a value of the file.
 pub fn held<'a>(
     document: &'a Document,
     around: &'a Around,
@@ -25,6 +25,7 @@ pub fn held<'a>(
                 "with" => node
                     .with
                     .get(&keys.next()?)?,
+                "enabled" => &node.enabled,
                 _ => return None,
             }
         }

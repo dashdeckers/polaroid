@@ -260,7 +260,8 @@ alone and shown as the fault it is.
 - *A hole that leaves a group leaves the `with` of every card of it,* in the file and in each
   group.
   #example("edit/tidy.rs", "a_hole_that_leaves_a_group_leaves_the_with_of_every_card_of_it")
-- *A hole that leaves a function leaves the `with` of every call of it.*
+- *A hole that leaves a function leaves the `with` of every call of it.* A call that gives nothing
+  more has no `with`.
   #example("edit/tidy.rs", "a_hole_that_leaves_a_function_leaves_the_with_of_every_call_of_it")
 - *What `ui` keeps under a name goes with the name:* its tags and where its chip lies.
   #example("edit/tidy.rs", "what_ui_keeps_under_a_name_goes_with_the_name")
@@ -410,6 +411,9 @@ it back by carrying what the rail gives to where the hole stands.
   expression is a function from then on, and each place that names it gives the hole the
   piece, so nothing reads differently. The band of another expression takes it not.
   #example("edit/hole.rs", "a_piece_of_a_body_let_go_on_its_band_becomes_a_hole_that_every_use_is_given")
+- *What every call gives a hole goes back where it stands, and what they give differently does
+  not.* The expression is no function from then on, if it has no other hole.
+  #example("edit/hole.rs", "what_every_call_gives_a_hole_goes_back_where_it_stands_and_what_they_give_differently_does_not")
 
 #snip("../polaroid_edit/src/drop/entry.rs", item("held"), item("part"), item("named"), item("laid"))
 #snip("../polaroid_edit/src/drop/kept.rs", item("Kept"), item("keep"), item("own"), item("whole"))

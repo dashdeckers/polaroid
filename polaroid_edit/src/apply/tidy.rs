@@ -28,7 +28,8 @@ pub(super) fn tidy(
     while loose(before, after) {}
 }
 
-/// Drops each entry of a `with` whose hole the edit took out of a node, a group or a function.
+/// Drops each entry of a `with` whose hole the edit took out of a node, a group or a function, and
+/// the `with` of a call that this leaves empty.
 fn given(
     before: &Document,
     after: &mut Document,
@@ -94,8 +95,13 @@ fn given(
             let is_call = reference(value).is_some_and(|call| {
                 call.kind == Kind::Expression && call.name == function.as_str()
             });
-            if let (true, Some(Value::Object(with))) = (is_call, value.get_mut("with")) {
+            if let (true, Some(call)) = (is_call, value.as_object_mut())
+                && let Some(Value::Object(with)) = call.get_mut("with")
+            {
                 less(with, &gone);
+                if with.is_empty() {
+                    call.shift_remove("with");
+                }
             }
         };
         parts(after).for_each(|part| each(part, &mut ungive));

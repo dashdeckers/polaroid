@@ -234,3 +234,33 @@ fn a_piece_of_a_body_let_go_on_its_band_becomes_a_hole_that_every_use_is_given()
     assert_eq!(let_go(&piece, &Onto::Band("rate".into()), false)?, None);
     Ok(())
 }
+
+#[test]
+fn what_every_call_gives_a_hole_goes_back_where_it_stands_and_what_they_give_differently_does_not()
+-> Result {
+    let mut called = file();
+    called["nodes"][0]["enabled"] = json!({ "$expr": "is_long" });
+    let (before, around) = (document(called)?, Around::default());
+    let at = "/expressions/is_long/Column";
+    let piece = Carried::Held(in_file(at), Kind::Value);
+    let band = Onto::Band("is_long".into());
+    let edit = dropped(&before, &around, &piece, &band, false).ok_or("a hole is made")?;
+    let holed = apply(&before, &around, &edit)?.document;
+    let given = Carried::Held(in_node(1, "/args/predicates/0/with/Column"), Kind::Value);
+    let hole = slot(in_file(at), Kind::Value, None);
+    let edit = dropped(&holed, &around, &given, &hole, false).ok_or("it goes back")?;
+    assert_eq!(apply(&holed, &around, &edit)?.document, before);
+
+    let calls = |one: &Value, other: &Value| {
+        let mut holed = holed.clone();
+        holed.nodes[0].enabled["with"]["Column"] = one.clone();
+        holed.nodes[1].args["predicates"][0]["with"]["Column"] = other.clone();
+        dropped(&holed, &around, &given, &hole, false)
+    };
+    assert!(calls(&json!("a"), &json!("a")).is_some());
+    assert_eq!(calls(&json!("b"), &json!("a")), None);
+    // what holds a hole is of what the call stands in, and stands for nothing in the body
+    let open = json!({ "$arg": "by" });
+    assert_eq!(calls(&open, &open), None);
+    Ok(())
+}

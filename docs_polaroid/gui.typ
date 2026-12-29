@@ -1473,7 +1473,8 @@ given on the rail is drawn as a line of the form is, by what the hole takes.
 - *An argument let go on the band of its expression becomes a hole of it.* The band is the
   open entry of the expression, in the sidebar and on a chip laid open; an argument of a call
   that is laid out is lifted by the grip before it. It is veiled while the cursor is on it,
-  wherever the argument was lifted.
+  wherever the argument was lifted. What a call gives it, let go on the hole in the band, is put
+  back (@edit-drop).
   #example("gui/band.rs", "an_argument_let_go_on_the_band_of_its_expression_becomes_a_hole_of_it")
 - *A part of an expression let go on itself goes back:* on its pill or its grip, on the slot it
   was lifted out of, and on its own lines where it is laid out.
