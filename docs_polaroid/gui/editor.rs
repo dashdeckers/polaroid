@@ -14,7 +14,7 @@ use polars::VERSION;
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, is_alike, shot, simulator};
-use crate::mode::{click, says};
+use crate::mode::{click, says, then};
 use crate::{BAR, Result, answered, document, limit, opened, rows, shown};
 
 /// Returns the edit that puts `value` at `at` of the node that stands at `node` of the file.
@@ -187,21 +187,23 @@ fn an_edit_that_a_check_reads_is_followed_by_a_check_of_the_file_as_it_stands() 
 }
 
 #[test]
-fn while_a_check_is_out_no_other_is_asked_and_its_answer_is_followed_by_one_of_the_newest_file()
--> Result {
+fn an_edit_that_comes_while_a_check_is_out_is_checked_at_once_and_no_file_twice() -> Result {
     let (mut editor, mut worker) = opened(file())?;
-    let first = editor.update(put(1, "/args/n", json!(2)));
-    assert_eq!(editor.update(put(1, "/args/n", json!(3))), []);
-    assert_eq!(editor.update(put(1, "/args/n", json!(4))), []);
-
-    let mut asks = Vec::new();
-    for ask in first {
-        worker.answer(ask, &mut |answer| {
-            asks.extend(editor.update(Message::Told(Ok(answer))))
-        });
+    for (revision, rows) in [(1, 2), (2, 3), (3, 4)] {
+        let asks = editor.update(put(1, "/args/n", json!(rows)));
+        assert_eq!(
+            asks,
+            [checked(
+                revision,
+                editor.document()
+            )]
+        );
     }
+    // while the newest is out, what is no edit asks for no other, and neither does its answer
+    assert_eq!(editor.update(Message::Pressed), []);
     let newest = checked(3, editor.document());
-    assert_eq!(asks, [newest]);
+    assert_eq!(then(&mut editor, &mut worker, vec![newest]), []);
+    assert_eq!(editor.update(Message::Pressed), []);
     Ok(())
 }
 

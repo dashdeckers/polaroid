@@ -11,7 +11,7 @@ use crate::toolbar::Stage;
 
 impl Editor {
     /// Checks whether the newest check held is of the file as it stands.
-    fn is_checked(&self) -> bool {
+    pub(super) fn is_checked(&self) -> bool {
         self.told
             .check
             .as_ref()
@@ -27,12 +27,12 @@ impl Editor {
         }
     }
 
-    /// Returns a check of the file as it stands, unless one is out or the newest held is of it.
+    /// Returns a check of the file as it stands, unless it was asked or the newest held is of it.
     pub(super) fn ask(&mut self) -> Option<Ask> {
-        if self.is_checked() || self.is_checking {
+        if self.is_checked() || self.checking == Some(self.revision) {
             return None;
         }
-        self.is_checking = true;
+        self.checking = Some(self.revision);
         Some(Ask::Check {
             revision: self.revision,
             document: Arc::clone(&self.document),

@@ -47,8 +47,8 @@ pub struct Editor {
     keys: Keys,
     undo: Undo,
     told: Told,
-    /// Whether a check is out at the worker, so that no second one is asked beside it.
-    is_checking: bool,
+    /// The revision a check was asked of last, so that none is checked twice.
+    checking: Option<u64>,
     /// Whether a collect is out at the runner.
     is_collecting: bool,
     mode: Mode,
@@ -64,7 +64,7 @@ pub struct Editor {
     /// The latest thing to tell at the foot of the window, as why an edit was refused, until
     /// an edit is made.
     said: Option<String>,
-    /// Why the worker is lost, if it is: nothing is checked from then on.
+    /// Why a worker was lost, if one was.
     lost: Option<String>,
     scheme: &'static Scheme,
     help: Help,
@@ -97,13 +97,19 @@ impl Editor {
     ) -> Vec<Ask> {
         let mut asks = Vec::new();
         match message {
+            // a worker started beside others tells what they told
+            Message::Told(Ok(Answer::Known(known)))
+                if self
+                    .told
+                    .known
+                    .as_ref()
+                    == Some(&known) => {}
             Message::Told(Ok(answer)) => {
                 let is_collected = matches!(answer, Answer::Collected { .. });
                 // forms are made by the blocks and kernels known, so none is kept past them
                 if matches!(answer, Answer::Known(_)) {
                     self.shown = Shown::default();
                 }
-                self.is_checking &= !matches!(answer, Answer::Checked(_));
                 self.is_collecting &= !is_collected;
                 self.told
                     .take(answer);

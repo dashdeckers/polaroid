@@ -256,7 +256,7 @@ said when a child ends: its answers end, for whatever reason it did.
 - *A child answers what a worker on a thread answers, and rows cross its pipe.*
   #example("work/child.rs", "a_child_answers_what_a_worker_on_a_thread_answers_and_rows_cross_its_pipe")
 - *Dropping a child ends its process, whatever it is doing, and its answers end.* This is Stop
-  and Clear: there is no question that stops.
+  and Clear, and the end of a check that an edit overtakes: there is no question that stops.
   #example("work/child.rs", "dropping_a_child_ends_its_process_whatever_it_is_doing_and_its_answers_end")
 - *A child that dies ends its answers, and another is started in its place.* A question to one
   that has ended is not asked, and the end of the answers is what says so.

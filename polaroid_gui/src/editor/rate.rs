@@ -42,7 +42,7 @@ impl Editor {
             .filter(|_| !is_out);
         // only in Live does a change lead to a rerun by itself
         let is_live = self.mode == Mode::Live;
-        let is_under_way = is_out || is_live && self.is_checking;
+        let is_under_way = is_out || is_live && !self.is_checked();
         let rate = &mut self.rate;
         let ended = (shown.is_some() && shown != rate.shown).then_some(now);
         if ended.is_some() {

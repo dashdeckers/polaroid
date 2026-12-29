@@ -6,7 +6,6 @@ use polaroid_work::Ask;
 
 use super::message::STOPPED;
 use super::{Editor, Message, Mode};
-use crate::toolbar::Stage;
 use crate::{Canvas, Command, File};
 
 impl Editor {
@@ -104,8 +103,6 @@ impl Editor {
             }
             Command::Undo => self.go(true),
             Command::Redo => self.go(false),
-            // a check that is out and never answered is asked again, beside it
-            Command::Run if self.stage() == Stage::Check => self.is_checking = false,
             Command::Run => return Vec::from_iter(self.run()),
             Command::Stop => {
                 // so that the same collect does not start again by itself

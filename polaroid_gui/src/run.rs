@@ -46,6 +46,8 @@ struct Window {
     /// The person's directory, where a word on a plugin is written, or why there is none.
     user: Result<User, String>,
     workers: Vec<(u64, Child)>,
+    /// Whether the worker that checks has a check to answer.
+    is_checking: bool,
     /// How many workers were started, which numbers the next.
     started: u64,
     /// When the window was opened, from which the editor is told the time.
@@ -71,6 +73,7 @@ pub fn run(
             program: program.clone(),
             user: user.clone(),
             workers: Vec::new(),
+            is_checking: false,
             started: 0,
             opened: now(),
             log: begun(),
@@ -155,7 +158,10 @@ fn update(
                 None => Message::Told(Ok(Answer::Picture(drew))),
             }
         }
-        Event::Told(worker, told) if window.keeps(worker) => Message::Told(told),
+        Event::Told(worker, told) if window.keeps(worker) => {
+            window.is_checking &= !matches!(told, Ok(Answer::Checked(_)));
+            Message::Told(told)
+        }
         // a worker that was ended tells no more, whatever was on its way
         Event::Told(..) => return Task::none(),
     };

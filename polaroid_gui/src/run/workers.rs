@@ -1,6 +1,6 @@
 //! The workers of the window: started with the file open in them, asked, and listened to.
 
-use std::thread;
+use std::{mem, thread};
 
 use iced::Task;
 use iced::futures::channel::mpsc::{self, UnboundedReceiver};
@@ -39,7 +39,8 @@ impl Window {
         }
     }
 
-    /// Starts a worker in place of each that is missing, and hands each of `asks` to its worker.
+    /// Starts a worker in place of each that is missing, and hands each of `asks` to its worker: a
+    /// check to a new one where another is out, whose worker is ended.
     pub(super) fn hand(
         &mut self,
         asks: Vec<Ask>,
@@ -50,8 +51,9 @@ impl Window {
         // a file that is opened is opened by new workers, as each is started
         if !opened.is_empty() {
             self.workers.clear();
+            self.is_checking = false;
         }
-        let begun: Vec<_> = (self.workers.len()..2)
+        let mut begun: Vec<_> = (self.workers.len()..2)
             .map(|_| self.start())
             .collect();
         for ask in asks {
@@ -60,6 +62,14 @@ impl Window {
                 Ask::Check { .. } => 0,
                 _ => 1,
             };
+            if to == 0 && mem::replace(&mut self.is_checking, true) {
+                begun.push(self.start());
+                // the new one is the last and takes the place, if it could be started
+                if self.workers.len() > 2 {
+                    self.workers
+                        .swap_remove(0);
+                }
+            }
             if let Some((_, worker)) = self.workers.get(to) {
                 worker.ask(ask);
             }

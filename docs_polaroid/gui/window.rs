@@ -180,7 +180,8 @@ impl Window {
         done
     }
 
-    /// Hands `asks` to the worker, which answers them at once unless it is late.
+    /// Hands `asks` to the worker, which answers them at once unless it is late. A check that waits
+    /// goes where one of a newer file comes, as the program ends its worker then.
     fn answer(
         &mut self,
         asks: Vec<Ask>,
@@ -190,6 +191,13 @@ impl Window {
             .map(|ask| format!("ASK {}", log::asked(ask)));
         self.told
             .extend(asked);
+        if asks
+            .iter()
+            .any(|ask| matches!(ask, Ask::Check { .. }))
+        {
+            self.asked
+                .retain(|ask| !matches!(ask, Ask::Check { .. }));
+        }
         self.asked
             .extend(asks);
         if !self.is_late {

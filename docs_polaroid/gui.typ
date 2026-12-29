@@ -47,7 +47,8 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
   long list it is the costliest thing shown, while most of what happens changes no args: an
   answer, a card moved, a row of a gallery. So the card that stood at a place hands its form to
   the one that stands there next, which keeps it where block and args are the same. The
-  editor hands nothing on once a worker told what blocks it knows, as forms are made by those.
+  editor hands nothing on once a worker told what blocks it knows, as forms are made by those; a
+  worker that tells just what is held changes nothing.
   #example("gui/shown.rs", "what_is_shown_after_an_edit_or_an_answer_is_what_is_made_anew")
 
 - *A card is a tile where its node says, and stands where its node stands.* The place is the
@@ -145,10 +146,11 @@ worker knows; until it told, nothing surrounds it.
 
 - *An edit that a check reads is followed by a check of the file as it stands.*
   #example("gui/editor.rs", "an_edit_that_a_check_reads_is_followed_by_a_check_of_the_file_as_it_stands")
-- *While a check is out no other is asked, and its answer is followed by one of the newest
-  file.* So a worker is asked for the newest state only, and all between is skipped, however
-  fast the edits come.
-  #example("gui/editor.rs", "while_a_check_is_out_no_other_is_asked_and_its_answer_is_followed_by_one_of_the_newest_file")
+- *An edit that comes while a check is out is checked at once, and no file twice.* The program ends
+  the worker of the check that is out (@gui-program), so one that takes long, as of the path `/`
+  on the way to a file, holds up nothing that is typed after it. Where each check takes longer
+  than the next edit is away, an answer comes once the edits rest.
+  #example("gui/editor.rs", "an_edit_that_comes_while_a_check_is_out_is_checked_at_once_and_no_file_twice")
 - *A tile dragged is put where it was let go, in whole numbers, and nothing is asked.* The
   board tells the move once, at its release, and the canvas makes the edit of it: the `x` and
   the `y` of the node's `ui`, put as one.
@@ -843,8 +845,8 @@ it (@iced-scrub), and its end is a button.
   does. While a collect is out it reads Stop in every mode, and stopping makes the mode Manual,
   so the thumb goes where the press was.
   #example("gui/bar.rs", "choosing_manual_runs_nothing_and_the_end_of_the_switch_is_its_button_then")
-- *Check asks for the check again,* beside one that may be out and never answered.
-  #example("gui/bar.rs", "check_asks_for_the_check_again")
+- *Check asks for no check beside the one that is out,* which is of the file as it stands.
+  #example("gui/bar.rs", "check_asks_for_no_check_beside_the_one_that_is_out")
 - *Delay's wait is dragged up for longer, and down to no less than half a second,* a tenth of
   a second a step.
   #snip("../polaroid_gui/src/editor/collect.rs", item("wait"))
@@ -1008,10 +1010,10 @@ those of the clipboard too.
   does nothing: Save of a file that is saved, Stop with no collect out, Clear with nothing
   held or in the middle of a Run, Reset of a file with no place.
   #example("gui/command.rs", "a_command_that_cannot_be_done_now_does_nothing")
-- *Run asks the check again until the file is checked, and runs it then.* It is Manual's
+- *Run runs once the file is checked, and asks for nothing before.* It is Manual's
   button, whatever that reads, but for Stop, which is a command of its own: a key pressed
   twice never ends the Run it began.
-  #example("gui/command.rs", "run_asks_the_check_again_until_the_file_is_checked_and_runs_it_then")
+  #example("gui/command.rs", "run_runs_once_the_file_is_checked_and_asks_for_nothing_before")
 - *Stop and Clear end the runner only where they are taken.* The editor says so of
   a message before it takes it in, and the program ends the runner's process then.
   #example("gui/command.rs", "stop_and_clear_end_the_runner_only_where_they_are_taken")
@@ -1809,13 +1811,14 @@ anywhere. A worker is this very program started again (@work), kept beside the e
 that it ends with the window. The first checks and the second runs, and the file is opened in
 each as it is started. Their answers are read on threads of their own and come to the window
 as events. Stop and Clear end the second worker and start another in its place, and a
-file that is opened ends both. Each worker has a number, and what comes from a worker that is
-no longer kept is dropped, so an answer on its way from an ended worker never reaches the
-next file. Delay's wait is a subscription that sleeps on a thread of its own, begun again for
-each file waited for. A key that no widget took for itself is looked up in the table of the
-commands (@gui-commands), and Fit, which is a matter of the board alone, is done here. A press
-of the button or of Enter is told to the editor whichever widget took it, since it ends a
-step of undo (@gui-undo). The
+file that is opened ends both. A check that is asked while another is out ends the first worker,
+since Polars lists a folder to its end, and a new one in its place answers it. Each worker has a
+number, and what comes from a worker that is no longer kept is dropped, so an answer on its way
+from an ended worker never reaches the next file. Delay's wait is a subscription that sleeps on
+a thread of its own, begun again for each file waited for. A key that no widget took for itself
+is looked up in the table of the commands (@gui-commands), and Fit, which is a matter of the
+board alone, is done here. A press of the button or of Enter is told to the editor whichever
+widget took it, since it ends a step of undo (@gui-undo). The
 program reads the clock, which no other part of the window does: it names the log of a
 session (@gui-log) and says when each line of it is written, says when a copy was made
 (@gui-clipboard), and tells the editor how long the window has been open (@gui-modes). The program

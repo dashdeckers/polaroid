@@ -85,7 +85,7 @@ fn choosing_manual_runs_nothing_and_the_end_of_the_switch_is_its_button_then() -
 }
 
 #[test]
-fn check_asks_for_the_check_again() -> Result {
+fn check_asks_for_no_check_beside_the_one_that_is_out() -> Result {
     // a worker that never answers
     let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
     assert!(matches!(
@@ -96,8 +96,7 @@ fn check_asks_for_the_check_again() -> Result {
         ]
     ));
     assert_eq!(editor.update(Message::Mode(polaroid_gui::Mode::Manual)), []);
-    let asks = click(&mut editor, "Check")?;
-    assert!(matches!(asks[..], [Ask::Check { .. }]));
+    assert_eq!(click(&mut editor, "Check")?, []);
     Ok(())
 }
 

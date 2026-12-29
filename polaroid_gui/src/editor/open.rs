@@ -27,7 +27,7 @@ impl Editor {
             document,
             revision: 0,
             told: Told::default(),
-            is_checking: false,
+            checking: None,
             is_collecting: false,
             rate: Rate::default(),
             mode: Mode::default(),

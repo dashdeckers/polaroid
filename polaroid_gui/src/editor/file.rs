@@ -87,7 +87,7 @@ impl Editor {
                 .disallow(plugin);
         }
         self.told = Told::default();
-        (self.is_checking, self.is_collecting) = (false, false);
+        (self.checking, self.is_collecting) = (None, false);
         vec![self.opens()]
     }
 

@@ -131,12 +131,9 @@ fn a_command_that_cannot_be_done_now_does_nothing() -> Result {
 }
 
 #[test]
-fn run_asks_the_check_again_until_the_file_is_checked_and_runs_it_then() -> Result {
+fn run_runs_once_the_file_is_checked_and_asks_for_nothing_before() -> Result {
     let (mut editor, _) = Editor::open(document(file())?, None, Vec::new());
-    assert!(matches!(
-        tell(&mut editor, Command::Run)[..],
-        [Ask::Check { revision: 0, .. }]
-    ));
+    assert_eq!(tell(&mut editor, Command::Run), []);
 
     let (mut editor, _) = opened(file())?;
     let asks = tell(&mut editor, Command::Run);
