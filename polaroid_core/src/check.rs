@@ -11,7 +11,7 @@ mod targets;
 mod unfold;
 mod why;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
@@ -25,14 +25,16 @@ use crate::names::Names;
 use crate::pipeline::{Checked, Pipeline, State};
 use crate::registry::Registry;
 
-/// Returns the pipeline of `document`, with a fault for each thing that is wrong.
+/// Returns the pipeline of `document`, with a fault for each thing that is wrong. A file with no
+/// place yet has no `pipeline_directory`, and its relative sources are refused.
 pub fn check(
     document: &Document,
     registry: &Registry,
     kernels: &Kernels,
-    pipeline_directory: &Path,
+    pipeline_directory: Option<&Path>,
 ) -> Pipeline {
-    let pipeline_directory = pipeline_directory.to_path_buf();
+    let beside = pipeline_directory;
+    let pipeline_directory = beside.map_or_else(PathBuf::new, Path::to_path_buf);
     let is_block = |name: &str| {
         registry
             .ports(name)
@@ -48,7 +50,7 @@ pub fn check(
     let directory = file::directory(document);
     let unfolded = unfold::unfold(document, registry);
     let names = Names { document, kernels };
-    let read = read::read(&unfolded.nodes, names, registry, &pipeline_directory);
+    let read = read::read(&unfolded.nodes, names, registry, beside);
     let alone = [&unfolded.faults, &read.faults];
     let graph = graph::graph(&unfolded.nodes, &alone, registry);
     let mut precedence = vec![

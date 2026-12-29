@@ -74,7 +74,7 @@ pub(crate) fn checked(fields: Value) -> Result<Pipeline> {
         &document(fields)?,
         &registry(),
         &kernels(),
-        Path::new(""),
+        Some(Path::new("")),
     ))
 }
 

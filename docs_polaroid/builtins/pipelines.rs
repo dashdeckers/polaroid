@@ -25,7 +25,7 @@ pub(crate) fn checked_in(
         &document,
         &registry(),
         &Kernels::default(),
-        pipeline_directory,
+        Some(pipeline_directory),
     ))
 }
 

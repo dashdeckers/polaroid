@@ -117,6 +117,7 @@ must before the first check has come.
   object, which is what a form of a card of a group and of a call is walked from (@form).
   #example("work/check.rs", "a_check_gives_the_holes_of_each_group_and_of_each_named_expression")
 - *A relative source starts at the directory of the file opened,* as it does for `polaroid run`.
+  One of a file never saved is refused, since it has no directory (@core).
   #example("work/check.rs", "a_relative_source_starts_at_the_directory_of_the_file_opened")
 
 == A collect

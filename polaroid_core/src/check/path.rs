@@ -56,15 +56,27 @@ fn inside(
     }
 }
 
-/// Returns why a source is refused: an empty `path`, or one that Polars reads as a URL.
-pub(super) fn local(path: &Path) -> Option<String> {
+/// Returns why a source is refused: an empty `path`, one that Polars reads as a URL, or a relative
+/// one where the file has no `directory`.
+pub(super) fn local(
+    path: &Path,
+    directory: Option<&Path>,
+) -> Option<String> {
     let text = path.to_string_lossy();
     if text.is_empty() {
-        return Some("the source is empty, and must name a file, a directory or a glob".into());
+        Some("the source is empty, and must name a file, a directory or a glob".into())
+    } else if text.contains("://") || text.starts_with("file:") {
+        Some(format!(
+            "the source `{text}` names a scheme, and a block reads files on this machine only"
+        ))
+    } else if directory.is_none() && path.is_relative() {
+        Some(format!(
+            "the file is not saved yet, so the source `{text}` has no directory to start from: save \
+             the file, or give the whole path"
+        ))
+    } else {
+        None
     }
-    (text.contains("://") || text.starts_with("file:")).then(|| {
-        format!("the source `{text}` names a scheme, and a block reads files on this machine only")
-    })
 }
 
 /// Returns the names of a relative source after those of `directory`, as globs, if it begins so.

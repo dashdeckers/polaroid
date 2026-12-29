@@ -38,7 +38,7 @@ fn plugged(
         &document,
         &registry,
         &kernels(found, &[]),
-        Path::new(""),
+        Some(Path::new("")),
     ))
 }
 

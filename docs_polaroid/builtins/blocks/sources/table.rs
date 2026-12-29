@@ -97,7 +97,12 @@ fn a_table_given_as_a_value_of_the_file_reads_the_named_value() -> Result {
         "nodes": [node("scan", "table", json!([]), json!({ "rows": { "$value": "limits" } }))],
     });
     let document: Document = serde_json::from_value(file)?;
-    let pipeline = check(&document, &registry(), &Kernels::default(), Path::new(""));
+    let pipeline = check(
+        &document,
+        &registry(),
+        &Kernels::default(),
+        Some(Path::new("")),
+    );
     assert_eq!(
         framed(&pipeline, "scan")?,
         df!("name" => ["a", "b"], "limit" => [3.0, 4.5])?

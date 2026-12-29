@@ -62,7 +62,7 @@ fn checked(
             .into_iter()
             .chain([block::<Frame, _, _>("frame")]),
     );
-    Ok(check(&document, &registry, table, Path::new("")))
+    Ok(check(&document, &registry, table, Some(Path::new(""))))
 }
 
 /// Returns a node `id` of `block` that reads the frame of `from`, with `args`.

@@ -22,7 +22,7 @@ pub fn opened(
     registry: &Registry,
     kernels: &Kernels,
 ) -> Pipeline {
-    check(document, registry, kernels, directory(file))
+    check(document, registry, kernels, Some(directory(file)))
 }
 
 /// Returns the fault of each incomplete node, in order.

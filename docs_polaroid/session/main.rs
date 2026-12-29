@@ -187,7 +187,7 @@ fn checked_with(
         file.extend(fields.clone());
     }
     let document: Document = serde_json::from_value(file)?;
-    let pipeline = check(&document, registry, kernels, directory);
+    let pipeline = check(&document, registry, kernels, Some(directory));
     if let Some(fault) = pipeline
         .faults()
         .next()

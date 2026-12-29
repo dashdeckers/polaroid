@@ -15,7 +15,12 @@ fn with(
     table: &Kernels,
     fields: Value,
 ) -> Result<Pipeline> {
-    Ok(check(&document(fields)?, &registry(), table, Path::new("")))
+    Ok(check(
+        &document(fields)?,
+        &registry(),
+        table,
+        Some(Path::new("")),
+    ))
 }
 
 /// Returns a call of `name` on the column `n` with `kwargs`.

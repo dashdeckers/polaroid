@@ -4,7 +4,7 @@ use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use polaroid_core::{FrameId, Group, Kernels, Name, Pipeline, check};
+use polaroid_core::{FrameId, Group, Kernels, Name, Pipeline, Stage, check};
 use serde_json::{Value, json};
 
 use super::alone;
@@ -14,10 +14,10 @@ use crate::check::{document, fault_at, node};
 /// The result of a test that may fail in Polars or in writing a file.
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
 
-/// Returns the pipeline of `nodes`, checked in `pipeline_directory`.
+/// Returns the pipeline of `nodes`, checked in `pipeline_directory`, or with no place where none.
 fn checked_in(
     nodes: Value,
-    pipeline_directory: &Path,
+    pipeline_directory: Option<&Path>,
 ) -> Result<Pipeline> {
     let file = document(json!({ "nodes": nodes }))?;
     Ok(check(
@@ -34,7 +34,7 @@ fn handed(
     pipeline_directory: &str,
 ) -> Result<(String, Vec<(PathBuf, bool)>)> {
     let echo = alone("echo", "echo", args);
-    let pipeline = checked_in(json!([echo]), Path::new(pipeline_directory))?;
+    let pipeline = checked_in(json!([echo]), Some(Path::new(pipeline_directory)))?;
     let [plan] = &pipeline.plans(&[FrameId::new(
         "echo".into(),
         "frame",
@@ -102,7 +102,7 @@ fn the_rules_that_read_a_path_as_text_judge_it_as_written() -> Result {
         alone("url", "echo", json!({ "path": "file:trips.csv" })),
         alone("empty", "echo", json!({ "path": "" })),
     ]);
-    let pipeline = checked_in(nodes, Path::new("/data/plant"))?;
+    let pipeline = checked_in(nodes, Some(Path::new("/data/plant")))?;
     let why = "the source `file:trips.csv` names a scheme, and a block reads files on this machine \
                only";
     assert_eq!(
@@ -118,6 +118,32 @@ fn the_rules_that_read_a_path_as_text_judge_it_as_written() -> Result {
 }
 
 #[test]
+fn a_relative_source_of_a_file_with_no_place_is_refused() -> Result {
+    let relative = |path: &str| {
+        format!(
+            "the file is not saved yet, so the source `{path}` has no directory to start from: save \
+             the file, or give the whole path"
+        )
+    };
+    for (path, why) in [
+        ("trips.csv", Some(relative("trips.csv"))),
+        ("../trips.csv", Some(relative("../trips.csv"))),
+        ("eu/*.csv", Some(relative("eu/*.csv"))),
+        ("/elsewhere/trips.csv", None),
+        (
+            "",
+            Some("the source is empty, and must name a file, a directory or a glob".to_owned()),
+        ),
+    ] {
+        let echo = alone("echo", "echo", json!({ "path": path }));
+        let pipeline = checked_in(json!([echo]), None)?;
+        let fault = fault_at(&pipeline, "echo").map(|(stage, _, said)| (stage, said));
+        assert_eq!(fault, why.map(|why| (Stage::Args, why)), "{path}");
+    }
+    Ok(())
+}
+
+#[test]
 fn two_pipelines_in_two_directories_are_checked_in_one_process_and_each_reads_its_own_file()
 -> Result {
     let scratch = Scratch::new();
@@ -129,7 +155,7 @@ fn two_pipelines_in_two_directories_are_checked_in_one_process_and_each_reads_it
         fs::create_dir(&directory)?;
         fs::write(directory.join("in.csv"), format!("n\n{n}\n"))?;
         let scan = alone("scan", "scan", json!({ "path": "in.csv" }));
-        read.push(checked_in(json!([scan]), &directory)?);
+        read.push(checked_in(json!([scan]), Some(&directory))?);
     }
     for (pipeline, n) in read
         .iter()
@@ -165,7 +191,7 @@ fn a_relative_path_in_a_group_of_a_plugin_starts_at_the_pipeline_files_directory
         &file,
         &registry,
         &Kernels::default(),
-        Path::new("/data/plant"),
+        Some(Path::new("/data/plant")),
     );
     let plan = pipeline
         .plans(&[FrameId::new(

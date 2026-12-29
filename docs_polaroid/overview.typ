@@ -156,12 +156,12 @@ main types are re-exported at the root. The working parts that other crates need
 #snip("../polaroid_core/src/lib.rs", part("pub mod"))
 
 A caller gives `check` a `Document`, a `Registry`, the `Kernels` it may call and the pipeline's
-directory, where a relative path the file reads starts, and gets a `Pipeline` back. Everything else
-is asked of the pipeline: its faults, the order of its nodes, a node as it was read with its
-state, the columns of a frame, the plans of the frames asked, the writes, and what is up and down
-stream of a node. `polaroid_run` creates every target itself, collects each level of kept frames
-and then the rest in one call, and moves the results into the output directory when the whole run
-succeeded, as "Running" says.
+directory, where a relative path the file reads starts, or none for a file with no place yet, and
+gets a `Pipeline` back. Everything else is asked of the pipeline: its faults, the order of its
+nodes, a node as it was read with its state, the columns of a frame, the plans of the frames asked,
+the writes, and what is up and down stream of a node. `polaroid_run` creates every target itself,
+collects each level of kept frames and then the rest in one call, and moves the results into the
+output directory when the whole run succeeded, as "Running" says.
 
 #figured(surface)
 

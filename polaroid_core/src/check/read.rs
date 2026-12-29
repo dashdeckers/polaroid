@@ -47,7 +47,7 @@ pub(super) fn read(
     nodes: &[Flat],
     names: Names,
     registry: &Registry,
-    pipeline_directory: &Path,
+    pipeline_directory: Option<&Path>,
 ) -> Read {
     let mut read = Read {
         nodes: Vec::new(),
@@ -136,7 +136,7 @@ fn block(
     names: Names,
     registry: &Registry,
     above: Option<&Given>,
-    pipeline_directory: &Path,
+    pipeline_directory: Option<&Path>,
 ) -> (Typed, Option<Fault>) {
     let node = flat.stored;
     let Some(schema) = registry.schema(&node.block) else {
@@ -146,9 +146,11 @@ fn block(
         Ok(args) => args,
         Err(fault) => return (Typed::default(), Some(fault)),
     };
-    let (block, fault) = match registry.read(&node.block, &args, pipeline_directory) {
+    let beside = pipeline_directory.unwrap_or(Path::new(""));
+    let (block, fault) = match registry.read(&node.block, &args, beside) {
         Ok(block) => {
-            let refused = refused(&block).map(|why| Fault::new(Stage::Args, why));
+            let refused =
+                refused(&block, pipeline_directory).map(|why| Fault::new(Stage::Args, why));
             (Some(block), refused)
         }
         Err(fault) => {
@@ -167,8 +169,12 @@ fn block(
     (typed, fault)
 }
 
-/// Returns why a path of `block` is refused: a target outside its directory, a source empty or URL.
-fn refused(block: &Erased) -> Option<String> {
+/// Returns why a path of `block` is refused: a target outside its directory, or a source that is
+/// empty, a URL, or relative where there is no `pipeline_directory`.
+fn refused(
+    block: &Erased,
+    pipeline_directory: Option<&Path>,
+) -> Option<String> {
     let target = block
         .target()
         .and_then(|(target, _)| path::target(target).err());
@@ -176,7 +182,7 @@ fn refused(block: &Erased) -> Option<String> {
         block
             .reads()
             .iter()
-            .find_map(|(source, _)| path::local(source))
+            .find_map(|(source, _)| path::local(source, pipeline_directory))
     })
 }
 

@@ -3,8 +3,9 @@
 = The core <core>
 
 The core is one pure function. `check(document, registry, kernels, pipeline_directory)` takes a
-pipeline file, the blocks it may use, the kernels it may call and the directory the file is in,
-and returns a `Pipeline`: a Polars plan for each frame, and a fault for each thing that is wrong.
+pipeline file, the blocks it may use, the kernels it may call and the directory the file is in, or
+none for a file with no place yet, and returns a `Pipeline`: a Polars plan for each frame, and a
+fault for each thing that is wrong.
 
 - *`check` is total.* Every document gives a `Pipeline`, and anything wrong in it is a fault in
   the pipeline. `check` never panics, and the same input always gives the same result.
@@ -705,6 +706,11 @@ many files, and a block that panics. The runner's tests (@run) use some of them 
   `~/trips.csv` is a directory `~` in the pipeline's directory.
   #snip("../polaroid_core/src/block.rs", item("read_from", body: false))
   #example("core/check/read/directory.rs", "a_relative_path_starts_at_the_pipelines_directory_a_tilde_too_and_an_absolute_one_is_kept", "two_pipelines_in_two_directories_are_checked_in_one_process_and_each_reads_its_own_file")
+- *A relative source of a file with no place is refused,* at stage `Args`: "the file is not saved
+  yet, so the source `trips.csv` has no directory to start from: save the file, or give the whole
+  path". The program hands `check` no directory then. The empty directory is another thing: it is
+  that of a file given by its bare name, in the working directory.
+  #example("core/check/read/directory.rs", "a_relative_source_of_a_file_with_no_place_is_refused")
 - *The directory is escaped where a path is a glob,* `data [old]` as `data [[]old[]]`, so that
   Polars reads the directory's name as a name and only the path's own `*`, `?` or `[` as a glob.
   A directory whose name is no text is not escaped, and Polars refuses it, so a glob in it is a
@@ -894,9 +900,10 @@ block behind one type, with the files it reads as written and the file it writes
 
 == Checking
 
-`check` takes a document, a registry, a table of kernels and the pipeline's directory, and returns a
-`Pipeline`. It runs its steps in one order: the file as a whole, unfolding the groups, reading the
-args, the graph, the targets and the columns. The pipeline has what they find.
+`check` takes a document, a registry, a table of kernels and the pipeline's directory, or none for a
+file with no place yet, and returns a `Pipeline`. It runs its steps in one order: the file as a
+whole, unfolding the groups, reading the args, the graph, the targets and the columns. The pipeline
+has what they find.
 
 #snip("../polaroid_core/src/check.rs", item("check", body: false))
 #snip(

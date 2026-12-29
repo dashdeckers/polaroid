@@ -84,7 +84,7 @@ fn a_frame_below_the_plot_asked_beside_it_draws_its_pictures_and_fails_the_colle
         &document,
         &super::registry(),
         &polaroid_core::Kernels::default(),
-        std::path::Path::new(""),
+        Some(std::path::Path::new("")),
     );
     let without = HashMap::from([(frame("plot"), vec![PlSmallStr::from("plot")])]);
     let both = [frame("plot"), frame("below")];

@@ -29,7 +29,7 @@ fn with_kernel(
         &document(fields)?,
         &registry(),
         &kernels,
-        Path::new(""),
+        Some(Path::new("")),
     ))
 }
 

@@ -35,7 +35,7 @@ fn plugins<'a>(
         &document(fields)?,
         &registry,
         &kernels(),
-        Path::new(""),
+        Some(Path::new("")),
     ))
 }
 
@@ -183,7 +183,12 @@ fn adding_a_plugin_again_replaces_its_groups() -> Result<()> {
         node("gone", "kit.keep", json!([])),
         node("here", "kit.other", json!([])),
     ] });
-    let pipeline = check(&document(fields)?, &registry, &kernels(), Path::new(""));
+    let pipeline = check(
+        &document(fields)?,
+        &registry,
+        &kernels(),
+        Some(Path::new("")),
+    );
     assert_eq!(
         faults(&pipeline),
         ["gone: the plugin `kit` has no group `keep`"]

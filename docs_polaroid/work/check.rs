@@ -190,7 +190,7 @@ fn a_relative_source_starts_at_the_directory_of_the_file_opened() -> Result {
     assert_eq!(read(checked(&mut opened, file(), &["in"])?), Ok(n));
     assert_eq!(
         read(checked(&mut worker(), file(), &["in"])?),
-        Err(Stage::Columns)
+        Err(Stage::Args)
     );
     Ok(())
 }

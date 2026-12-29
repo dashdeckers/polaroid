@@ -31,7 +31,12 @@ fn a_note_checks_sound_with_no_inputs_and_no_frames_and_is_written_back_as_it_wa
     let path = temporary();
     fs::write(&path, &text)?;
     let document = Document::load(&path)?;
-    let pipeline = check(&document, &registry(), &Kernels::default(), Path::new(""));
+    let pipeline = check(
+        &document,
+        &registry(),
+        &Kernels::default(),
+        Some(Path::new("")),
+    );
     assert_eq!(
         pipeline
             .faults()
@@ -135,7 +140,12 @@ fn a_note_inside_a_group_is_a_node_of_the_group_like_any_other() -> Result {
         ] } },
     });
     let document: Document = serde_json::from_value(file)?;
-    let pipeline = check(&document, &registry(), &Kernels::default(), Path::new(""));
+    let pipeline = check(
+        &document,
+        &registry(),
+        &Kernels::default(),
+        Some(Path::new("")),
+    );
     assert_eq!(
         pipeline
             .faults()

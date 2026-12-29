@@ -69,7 +69,7 @@ fn a_ref_back_into_its_own_def_is_cut_and_one_that_names_no_def_takes_anything()
         &document(json!({ "nodes": [keep("k", call)] }))?,
         &registry(),
         &table,
-        Path::new(""),
+        Some(Path::new("")),
     );
     assert_eq!(
         pipeline
@@ -106,7 +106,7 @@ fn a_deep_schema_whose_defs_are_shared_is_checked_at_once_and_its_hole_cuts_the_
         ],
         "groups": { "g": { "nodes": [keep("f", call(json!({ "$arg": "x" })))] } },
     });
-    let pipeline = check(&document(file)?, &registry(), &table, Path::new(""));
+    let pipeline = check(&document(file)?, &registry(), &table, Some(Path::new("")));
     assert_eq!(
         pipeline
             .faults()
@@ -151,7 +151,7 @@ fn a_refusal_covers_each_name_of_its_family_that_has_no_entry_of_its_own() -> Re
     ]);
     let call = |name: &str| json!({ "$kernel": name, "inputs": [{ "Column": "n" }] });
     let file = json!({ "nodes": [keep("own", call("off.sum")), keep("other", call("off.max"))] });
-    let pipeline = check(&document(file)?, &registry(), &table, Path::new(""));
+    let pipeline = check(&document(file)?, &registry(), &table, Some(Path::new("")));
     let faults: Vec<String> = pipeline
         .faults()
         .map(|fault| fault.why.clone())

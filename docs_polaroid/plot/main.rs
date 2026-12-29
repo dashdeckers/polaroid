@@ -48,7 +48,7 @@ fn checked(
         &document,
         &registry(),
         &Kernels::default(),
-        Path::new(""),
+        Some(Path::new("")),
     ))
 }
 

@@ -58,7 +58,7 @@ fn used(
         &document,
         &utils()?,
         &Kernels::default(),
-        Path::new(""),
+        Some(Path::new("")),
     ))
 }
 

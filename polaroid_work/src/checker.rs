@@ -49,8 +49,7 @@ impl Worker {
         let beside = self
             .file
             .as_deref()
-            .map(directory)
-            .unwrap_or(Path::new(""));
+            .map(directory);
         check(document, &self.registry, &self.kernels, beside)
     }
 
