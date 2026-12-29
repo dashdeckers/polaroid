@@ -123,6 +123,22 @@ fn a_chip_let_go_on_a_field_is_used_there_and_what_was_typed_lies_beside_the_car
 }
 
 #[test]
+fn what_was_typed_goes_a_step_on_where_a_chip_lies_there_already() -> Result {
+    let mut fields = file();
+    // where the card `few` lays what a drop pushes out of it
+    fields["values"]["least"] = json!(3);
+    fields["ui"]["chips"]["least"] = json!({ "x": 406, "y": 20 });
+    let (mut editor, _) = opened(fields)?;
+    let (most, n) = (middle(&editor, "most"), seen(&editor, "2")?);
+    carried(&mut editor, most, n)?;
+    assert_eq!(
+        editor.document().ui["chips"]["value"],
+        json!({ "x": 446, "y": 60 })
+    );
+    Ok(())
+}
+
+#[test]
 fn a_chip_laid_open_is_carried_by_its_head_as_a_closed_one_by_its_face() -> Result {
     let (mut editor, _) = opened(file())?;
     editor.update(Message::Sidebar(Toggle("most".into())));

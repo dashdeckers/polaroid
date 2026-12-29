@@ -34,7 +34,7 @@ pub use self::fold::{Fold, Folds, Listed, Of, Turn};
 pub use self::form::{Form, Part};
 pub use self::gallery::{Gallery, Pointed};
 use self::places::places;
-pub(crate) use self::places::{placed, settled};
+pub(crate) use self::places::{aside, placed, said, settled};
 pub use self::ports::{Input, Output};
 pub use self::sheet::Sheet;
 use self::stacks::{kinds, stacks};

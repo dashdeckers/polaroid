@@ -1,7 +1,7 @@
 //! A card laid open: its plate and controls where its tile has them, its head, and its lines.
 
 use iced::widget::{column, container, opaque, row, scrollable, stack, text};
-use iced::{Element, Fill, Shrink, Size, Theme, Widget};
+use iced::{Element, Fill, Point, Rectangle, Shrink, Size, Theme, Widget};
 use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Place, Root};
 use polaroid_iced::Help;
@@ -15,6 +15,7 @@ use super::ports::{inputs, outputs};
 use super::rail::{makes, rail};
 use super::table::table;
 use super::{Looks, Message, Typing, block, chain, plate};
+use crate::shown::{aside, said};
 use crate::theme::tile::{GAP, PAD, PLATE};
 use crate::{Card, carry};
 
@@ -59,18 +60,22 @@ pub fn open<'a>(
         root: Root::Node(card.spot.clone()),
         at: "/args".into(),
     };
+    // what a drop pushes out of a field lies right of the card, a step on where a chip lies
+    let Rectangle { x, y, width, .. } = card.bounds;
+    let beside = Point::new(x + width + spacing::L, y);
+    let chips = document.ui["chips"].as_object();
+    let chips: Vec<Point> = chips
+        .into_iter()
+        .flatten()
+        .filter_map(|(_, at)| said(at))
+        .collect();
+    let beside = beside + aside(&[beside], &chips);
     let looks = Looks {
         typed: typed.and_then(|typed| Some((typed.at.as_ref()?, typed.text.as_str()))),
         chain,
         carry,
         document,
-        // what a drop pushes out of a field comes to lie to the right of the card
-        beside: Some((
-            (card.bounds.x + card.bounds.width + spacing::L).round() as i64,
-            card.bounds
-                .y
-                .round() as i64,
-        )),
+        beside: Some((beside.x.round() as i64, beside.y.round() as i64)),
         wrong: card.fault.as_ref(),
         help,
     };

@@ -7,7 +7,7 @@ use std::iter;
 use iced::{Point, Rectangle, Vector};
 use polaroid_core::{Document, Node, NodeId};
 use polaroid_edit::{Came, List, Spot};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::card::area;
 use crate::theme::tile::{BELOW, BESIDE, EDGE, SPREAD};
@@ -17,7 +17,7 @@ use crate::theme::tile::{BELOW, BESIDE, EDGE, SPREAD};
 pub(super) fn places(nodes: &[Node]) -> Vec<Point> {
     let mut cards: Vec<Option<Rectangle>> = nodes
         .iter()
-        .map(|node| Some(Rectangle::new(said(node)?, area(node))))
+        .map(|node| Some(Rectangle::new(said(&node.ui)?, area(node))))
         .collect();
     let around = cards
         .iter()
@@ -91,19 +91,19 @@ pub(crate) fn settled(
     let lie = |is_new: bool| -> Vec<Point> {
         iter::zip(&*nodes, from)
             .filter(|(_, from)| from.is_none() == is_new)
-            .filter_map(|(node, _)| said(node))
+            .filter_map(|(node, _)| said(&node.ui))
             .collect()
     };
     let by = aside(&lie(true), &lie(false));
     // what came together keeps its distances
     for (node, from) in iter::zip(&mut *nodes, from) {
-        if let (Some(at), None) = (said(node), from) {
+        if let (Some(at), None) = (said(&node.ui), from) {
             put(node, at + by);
         }
     }
     let places = places(nodes);
     for (node, at) in iter::zip(nodes, places) {
-        if said(node).is_none() {
+        if said(&node.ui).is_none() {
             put(node, at);
         }
     }
@@ -124,7 +124,7 @@ fn put(
 
 /// Returns how far what comes to lie at `brought` goes on, a step right and down at a time, until
 /// none of it lies within half a step of one of `there`, corner from corner.
-fn aside(
+pub(crate) fn aside(
     brought: &[Point],
     there: &[Point],
 ) -> Vector {
@@ -144,16 +144,12 @@ fn aside(
     by
 }
 
-/// Returns where the `ui` of `node` says it lies, if it says.
-fn said(node: &Node) -> Option<Point> {
-    let axis = |name| {
-        Some(
-            node.ui
-                .get(name)?
-                .as_f64()? as f32,
-        )
-    };
-    Some(Point::new(axis("x")?, axis("y")?))
+/// Returns where `ui` says that its card or its chip lies, if it says.
+pub(crate) fn said(ui: &Value) -> Option<Point> {
+    Some(Point::new(
+        ui["x"].as_f64()? as f32,
+        ui["y"].as_f64()? as f32,
+    ))
 }
 
 /// Returns the column of each of `nodes`: one right of the last it reads, and a source the first.

@@ -1265,6 +1265,9 @@ the window losing the focus, have it go back.
 - *A chip let go on a field is used there, and what was typed lies beside the card:*
   to the right of it, as a chip without a name.
   #example("gui/carry.rs", "a_chip_let_go_on_a_field_is_used_there_and_what_was_typed_lies_beside_the_card")
+- *What was typed goes a step on where a chip lies there already,* right and down, as a card
+  that is pasted on another does (@gui-select).
+  #example("gui/carry.rs", "what_was_typed_goes_a_step_on_where_a_chip_lies_there_already")
 - *A chip let go on the canvas went as far as the cursor, the selected ones with it, and on the
   sidebar it is taken off.* An entry carried from the sidebar lies where the cursor shows it. Its
   entry stays, and nothing is checked for either.

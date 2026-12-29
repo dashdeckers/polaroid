@@ -1,6 +1,6 @@
 //! The chips of the canvas: entries of the sidebar that lie among the cards.
 
-use iced::{Point, Rectangle, Size};
+use iced::{Rectangle, Size};
 use indexmap::IndexMap;
 use polaroid_builtins::Methods;
 use polaroid_chain::text;
@@ -9,6 +9,7 @@ use polaroid_iced::theme::{font, size};
 use polaroid_iced::width_of;
 use serde_json::Value;
 
+use super::places::said;
 use crate::theme::chip::{GAP, HEIGHT, PAD};
 use crate::theme::tile;
 
@@ -45,10 +46,9 @@ pub fn chips(
             false => 0.0,
         };
         let width = width_of(name.as_str(), size::TEXT, font::SANS) + held + 2.0 * PAD;
-        let at = Point::new(at["x"].as_f64()? as f32, at["y"].as_f64()? as f32);
         let size = Size::new(width.min(tile::SIZE.width), HEIGHT);
         let chip = Chip {
-            bounds: Rectangle::new(at, size),
+            bounds: Rectangle::new(said(at)?, size),
             text,
             is_value,
         };
