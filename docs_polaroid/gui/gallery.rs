@@ -35,8 +35,8 @@ fn file() -> Value {
     })
 }
 
-/// Returns the editor of `file()` after a Run, and the worker that knows the block `plot`.
-pub(crate) fn run() -> Result<(Editor, Worker)> {
+/// Returns the editor of `file()` before a Run, and the worker that knows the block `plot`.
+pub(crate) fn checked() -> Result<(Editor, Worker)> {
     let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
     editor.update(Message::Command(Command::Names));
     let blocks = [
@@ -46,6 +46,12 @@ pub(crate) fn run() -> Result<(Editor, Worker)> {
     .concat();
     let mut worker = Worker::new(blocks, Err("no user".to_owned()));
     answered(&mut editor, &mut worker, asks);
+    Ok((editor, worker))
+}
+
+/// Returns the editor of `file()` after a Run, and the worker that knows the block `plot`.
+pub(crate) fn run() -> Result<(Editor, Worker)> {
+    let (mut editor, mut worker) = checked()?;
     let asks = editor.update(Message::Command(Command::Run));
     answered(&mut editor, &mut worker, asks);
     Ok((editor, worker))
@@ -85,14 +91,7 @@ pub(crate) fn gallery(editor: &Editor) -> Result<&Gallery> {
 #[test]
 fn a_plot_is_collected_without_its_pictures_and_its_gallery_shows_the_figure_of_the_first_row()
 -> Result {
-    let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
-    let blocks = [
-        polaroid_builtins::blocks(),
-        polaroid_plot::blocks(),
-    ]
-    .concat();
-    let mut worker = Worker::new(blocks, Err("no user".to_owned()));
-    answered(&mut editor, &mut worker, asks);
+    let (mut editor, mut worker) = checked()?;
     assert_eq!(gallery(&editor)?.rows, None);
     let asks = editor.update(Message::Command(Command::Run));
     let without: Vec<_> = asks

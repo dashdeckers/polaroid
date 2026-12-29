@@ -1,12 +1,12 @@
 //! A chip: an entry of the sidebar that lies on the canvas, closed on one line or laid open.
 
 use iced::widget::text::Ellipsis;
-use iced::widget::{column, container, mouse_area, row, scrollable, text};
+use iced::widget::{column, container, mouse_area, opaque, row, scrollable, text};
 use iced::{Center, Element, Fill, Rectangle, Widget};
 use polaroid_core::Name;
 use polaroid_edit::Carried;
 use polaroid_iced::theme::{self, font, radius, size, spacing};
-use polaroid_iced::{hold, told};
+use polaroid_iced::told;
 
 use crate::carry::{self, Lifted};
 use crate::sidebar::{self, Drawn, List};
@@ -72,18 +72,14 @@ pub fn view<'a>(
             .on_press(lifts)
             .on_double_click(toggles);
         let open = sidebar::opened(drawn, list, name).map(Message::Sidebar);
-        return container(
-            column![
-                head,
-                hold(scrollable(open).height(Fill))
-            ]
-            .spacing(spacing::S),
-        )
-        .padding(PAD)
-        .width(Fill)
-        .height(Fill)
-        .style(theme::container::card)
-        .boxed();
+        // a press and a wheel on its form are the form's, as on the lines of a card laid open
+        let open = opaque(scrollable(open).height(Fill)).capture_scroll(true);
+        return container(column![head, open].spacing(spacing::S))
+            .padding(PAD)
+            .width(Fill)
+            .height(Fill)
+            .style(theme::container::card)
+            .boxed();
     }
     let held = chip
         .is_value

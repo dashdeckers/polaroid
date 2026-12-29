@@ -1,16 +1,21 @@
 //! The selection: cards that are pressed, moved together, and what a command makes of them.
 
+use std::time::Duration;
+
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
+use iced::mouse::ScrollDelta;
 use iced::{Event, Point};
 use polaroid_gui::{Command, Editor, Lies, Message};
 use polaroid_iced::theme::light;
 use serde_json::{Value, json};
 
+use crate::chain::seen;
 use crate::form::laid_open;
-use crate::iced_tests::kit::{drag, shot, simulator};
+use crate::gallery::checked;
+use crate::iced_tests::kit::{drag, frame, now, shot, simulator};
 use crate::tags::right;
-use crate::{BAR, Result, after, dragged, limit, opened, rows};
+use crate::{BAR, Result, SOUND, after, dragged, limit, opened, press, rows};
 
 /// Returns a table `a`, a limit `b` of it and a limit `c` of that, in a row 200 apart.
 fn file() -> Value {
@@ -88,6 +93,24 @@ fn tell(
     }
 }
 
+/// Returns whether a notch of the wheel at `at` in the window of `editor` tells another view.
+fn zooms(
+    editor: &Editor,
+    at: (f32, f32),
+) -> bool {
+    let mut simulator = simulator(editor.view());
+    simulator.point_at(Point::from(at));
+    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: 1.0 });
+    let start = now();
+    simulator.simulate([
+        frame(start),
+        frame(start + Duration::from_secs(1)),
+    ]);
+    simulator
+        .into_messages()
+        .any(|message| matches!(message, Message::View(_)))
+}
+
 #[test]
 fn a_press_in_the_form_of_an_open_card_selects_the_card() -> Result {
     let args = json!({ "name": "row", "offset": 3 });
@@ -104,6 +127,29 @@ fn a_press_in_the_form_of_an_open_card_selects_the_card() -> Result {
         Ok(())
     })?;
     assert_eq!(selected(&editor), ["open"]);
+    Ok(())
+}
+
+#[test]
+fn the_wheel_over_the_lines_of_an_open_card_is_the_cards_while_it_is_selected_and_the_canvass_else()
+-> Result {
+    let (mut editor, _) = laid_open("limit", json!({ "n": 2 }))?;
+    let head = (SOUND.0 + 30.0, SOUND.1 + 30.0);
+    // what the block says of itself is the first of the lines, which are all in view
+    let line = seen(&editor, "Keeps the first `n` rows.")?;
+    assert!(zooms(&editor, line));
+    press(&mut editor, &[head]);
+    assert!(!zooms(&editor, line));
+    assert!(zooms(&editor, head));
+
+    // a figure has the wheel also where none is drawn yet
+    let (mut editor, _) = checked()?;
+    press(&mut editor, &[head]);
+    let figure = seen(
+        &editor,
+        "No figure yet: a Run gives the rows it is drawn of.",
+    )?;
+    assert!(!zooms(&editor, figure));
     Ok(())
 }
 

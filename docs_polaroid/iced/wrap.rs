@@ -2,7 +2,7 @@
 
 use iced::mouse::Interaction;
 use polaroid_iced::theme::field::Tone;
-use polaroid_iced::{apart, field, hold, leave, pointing, reserve};
+use polaroid_iced::{apart, field, leave, pointing, reserve};
 
 use super::{Result, focused, simulator};
 
@@ -14,7 +14,6 @@ fn a_field_keeps_the_focus_when_what_wraps_it_comes_or_goes() -> Result {
     // each of them is the field's own tree, so what the field holds there is held on
     let mut simulator = simulator
         .rebuild(apart(typed()))
-        .rebuild(hold(typed()))
         .rebuild(pointing(typed(), Interaction::Pointer))
         .rebuild(reserve(typed(), |_, _| false))
         .rebuild(leave(typed(), None))

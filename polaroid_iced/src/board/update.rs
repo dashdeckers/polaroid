@@ -86,12 +86,15 @@ where
             hit = Some((self.built.len() - 1, spot));
             shell.request_redraw();
         }
-        // with Ctrl the wheel pans whatever is under the cursor, and during a gesture it zooms
+        // the wheel is a selected card's own, but with Ctrl it pans, and during a gesture it zooms
         if !is_wheel
             || is_free
                 && !state
                     .modifiers
                     .command()
+                && self
+                    .on(hit)
+                    .is_some_and(|(card, _)| card.is_selected)
         {
             let (event, viewport) = (seen(event, onto.inverse()), *viewport * onto.inverse());
             for (index, (built, tree)) in self

@@ -113,6 +113,9 @@ drag, and tells the drag at its release. The window never holds a copy of a drag
 - *The wheel zooms about the cursor, and pans while Ctrl is held,* across with Shift too.
   #snip("../polaroid_iced/src/board/view.rs", item("View"), item("at", body: false))
   #example("iced/board.rs", "the_wheel_zooms_about_the_cursor_and_pans_while_ctrl_is_held")
+- *The wheel over a selected card is the card's first.* What the card does not take zooms, as it
+  does over every other card.
+  #example("iced/board.rs", "the_wheel_over_a_selected_card_is_the_cards_first")
 - *The view is told once it has lain still with no hand on it.* A window needs the view to put a
   new card under the cursor, and nothing of it while it changes. No clock is read: the time is
   that of the frames iced draws.
@@ -498,9 +501,9 @@ that the arrows mark.
 
 #snip("../polaroid_iced/src/wrap.rs", item("wrap"), item("Behaviour"))
 
-`apart`, `hear`, `hold`, `leave`, `pointing` and `reserve` each wrap a widget and change one thing
-of it, which is said below. To all else each is the widget it wraps, with that widget's own tree:
-what the widget holds there is held on when one of them comes or goes around it.
+`apart`, `hear`, `leave`, `pointing` and `reserve` each wrap a widget and change one thing of it,
+which is said below. To all else each is the widget it wraps, with that widget's own tree: what
+the widget holds there is held on when one of them comes or goes around it.
 
 What is written on `wrap` is such a widget: every function of iced's `Widget` is handed on to what
 it wraps, but for what `Behaviour` holds. That goes to a behaviour, which passes it on too until
@@ -600,18 +603,6 @@ nothing, the keys and the wheel are the field's and its surroundings' as ever.
   #example("iced/notch.rs", "a_field_tells_the_notches_of_the_arrow_keys_and_of_the_wheel_over_it_ten_for_one_with_shift")
 - *Without the focus, and where a notch tells nothing, the wheel and the keys are as ever.*
   #example("iced/notch.rs", "without_the_focus_and_where_a_notch_tells_nothing_the_wheel_and_the_keys_are_as_ever")
-
-#snip("../polaroid_iced/src/hold.rs", item("hold"), item("update"))
-
-`hold` wraps what scrolls and takes the wheel turned over it while it has more than is in view.
-iced's scrollable leaves the wheel at its end once it has lain still, and on a board the wheel
-would zoom then: held, a wheel turned over lines that scroll is theirs alone, as it is over a
-table.
-
-- *What scrolls takes the wheel over it at its end too.*
-  #example("iced/hold.rs", "what_scrolls_takes_the_wheel_over_it_at_its_end_too")
-- *What is all in view leaves the wheel to what it lies on.*
-  #example("iced/hold.rs", "what_is_all_in_view_leaves_the_wheel_to_what_it_lies_on")
 
 == The table
 

@@ -4,8 +4,8 @@ use iced::widget::{column, container, opaque, row, scrollable, stack, text};
 use iced::{Element, Fill, Shrink, Size, Theme, Widget};
 use polaroid_core::FrameId;
 use polaroid_edit::{Place, Root};
+use polaroid_iced::Help;
 use polaroid_iced::theme::{self, line, size, spacing};
-use polaroid_iced::{Help, hold};
 
 use super::controls::controls;
 use super::form::form;
@@ -106,8 +106,8 @@ pub fn open<'a>(
             .flatten(),
     )
     .spacing(GAP);
-    // a press on what lies under the head is the card's own, so the card is dragged by its head
-    let lines = opaque(hold(scrollable(lines).spacing(spacing::XS)));
+    // a press and a wheel on the lines are theirs, so the card is dragged by its head
+    let lines = opaque(scrollable(lines).spacing(spacing::XS)).capture_scroll(true);
     let lines = stack![lines, makes];
     // the lines scroll in what the table's least leaves them, which is half at the least
     let under = card.bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;

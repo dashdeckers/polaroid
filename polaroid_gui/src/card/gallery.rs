@@ -63,10 +63,10 @@ pub fn gallery<'a>(
     };
     let shown = help.of(
         container(shown).center_x(Fill),
-        "The figure of the row shown, drawn by the runner from its last Run. The wheel shows \
-         less or more of it about the cursor, a drag moves it, and a double press shows all \
-         of it again; under the plot or beside it they change that axis alone. It is faded \
-         while it is of an older file than the one shown, except in Live.",
+        "The figure of the row shown, drawn by the runner from its last Run. While the \
+         card is selected the wheel shows less or more of it about the cursor. A drag moves it, \
+         and a double press shows all of it again; under the plot or beside it they change that \
+         axis alone. It is faded while it is of an older file than the one shown, except in Live.",
     );
     let said = gallery
         .said
@@ -138,6 +138,8 @@ pub fn gallery<'a>(
     ]
     .spacing(spacing::S)
     .align_y(Center);
-    // a press on a gallery is the gallery's own: the card is not dragged by its slider
-    opaque(column![shown, said, foot].spacing(spacing::S)).boxed()
+    // a press and a wheel on a gallery are its own: the card is not dragged by its slider
+    opaque(column![shown, said, foot].spacing(spacing::S))
+        .capture_scroll(true)
+        .boxed()
 }

@@ -284,9 +284,8 @@ state for each card.
 
 Under the head an open card says what its block says of itself, and has a line for each
 input and, where its node gives several frames, for each output. These lines scroll where the
-card is too small for them, and the wheel over them is theirs alone then, at their end too
-(`hold`, @iced); a press among them is the card's own: the card is dragged by its head and its
-plate.
+card is too small for them. A press and a wheel on them are theirs alone, the wheel while the
+card is selected (@gui-select): the card is dragged by its head and its plate.
 
 - *An input of an open card picks the frame it reads from those of the other nodes.* An input
   that reads nothing is outlined as an error.
@@ -1149,7 +1148,8 @@ in `ui.chips`. A chip is a card of the board as the card of a node is, so it is 
 and zoomed as one, and the board tells of each by what lies there: the key of a card, or the name
 of a chip. A chip that is closed is not dragged by the board: a press on it lifts it, and let go
 on the canvas it lies as far off as the cursor went, or is used where a slot takes it
-(@gui-carry). One laid open is dragged as a card is.
+(@gui-carry). One laid open is dragged by its edge and carried by its head, and a press and a
+wheel on its form are the form's, as on the lines of a card.
 
 - *An expression and a value the file places lie on the canvas as chips.* A place under a
   name the file does not have is no chip.
@@ -1421,6 +1421,10 @@ command only while no field and no table has the focus.
 - *A press in the form of an open card selects the card.* A closed chip takes every press on it,
   so Shift adds it and does not let it go.
   #example("gui/select.rs", "a_press_in_the_form_of_an_open_card_selects_the_card")
+- *The wheel over the lines of an open card is the card's while it is selected, and the canvas's
+  else.* So is the wheel over its figure. Over its head, its edge and a table that is all in view
+  the wheel is always the canvas's.
+  #example("gui/select.rs", "the_wheel_over_the_lines_of_an_open_card_is_the_cards_while_it_is_selected_and_the_canvass_else")
 - *The cards pressed with Shift are selected, and go along with one of them that is dragged.*
   The board tells one move, and the editor moves each selected card by it, as one edit. A card
   that is not selected goes alone. Select all selects every card and every chip.
@@ -1650,10 +1654,10 @@ gallery shows and where the cursor is are the window's own and in no file, and a
 for every row of the gallery, so Play and the slider go through the rows in it.
 
 - *A wheel over the figure asks for less of it about the cursor, once the last picture
-  came.* A line of the wheel leaves 0.85 of an axis, and what is under the cursor stays under
-  it. While a picture is on its way the view goes on changing and nothing more is asked; when
-  it came, the view that is shown by then is asked once. Show all, which the foot has while a
-  part is shown, and a double press on the figure show all of it again.
+  came.* The card is selected then. A line of the wheel leaves 0.85 of an axis, and what is under
+  the cursor stays under it. While a picture is on its way the view goes on changing and nothing
+  more is asked; when it came, the view that is shown by then is asked once. Show all, which the
+  foot has while a part is shown, and a double press on the figure show all of it again.
   #example("gui/zoom.rs", "a_wheel_over_the_figure_asks_for_less_of_it_about_the_cursor_once_the_last_picture_came")
 - *A drag moves the figure with the cursor, along the axes it was held on.* In the plot area
   the cursor is on both axes; under it or beside it, where the ticks are, on the one axis

@@ -6,7 +6,7 @@ use std::time::Duration;
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
 use iced::mouse::ScrollDelta;
-use iced::widget::{button, container, pick_list, space, text, text_input};
+use iced::widget::{button, column, container, pick_list, scrollable, space, text, text_input};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, window};
 use iced_test::selector::id;
 use polaroid_iced::theme::{self, Scheme};
@@ -384,6 +384,40 @@ fn the_wheel_zooms_about_the_cursor_and_pans_while_ctrl_is_held() {
         simulator.scroll(ScrollDelta::Lines { x: 0.0, y: -1.0 });
         settle(&mut simulator);
     }
+}
+
+#[test]
+fn the_wheel_over_a_selected_card_is_the_cards_first() -> Result {
+    let bounds = Rectangle::new(Point::ORIGIN, Size::new(SIDE, SIDE));
+    for is_selected in [false, true] {
+        let cards = [card(0, bounds).selected(is_selected)];
+        let long = board(cards, |_| {
+            let lines = (0..40).map(|line| text!("line {line}").boxed());
+            scrollable(column(lines)).boxed()
+        })
+        .on_view(Message::Viewed);
+        let mut simulator = simulator(long);
+        simulator.point_at(bounds.center());
+        simulator.scroll(ScrollDelta::Lines { x: 0.0, y: -1.0 });
+        let start = now();
+        simulator.simulate([
+            frame(start),
+            frame(start + Duration::from_secs(1)),
+        ]);
+        // the first line is out of view once the lines are scrolled
+        let is_scrolled = simulator
+            .find("line 0")?
+            .visible_bounds()
+            .is_none();
+        let views = simulator
+            .into_messages()
+            .count();
+        assert_eq!(
+            (is_scrolled, views),
+            (is_selected, usize::from(!is_selected))
+        );
+    }
+    Ok(())
 }
 
 #[test]
