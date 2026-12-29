@@ -2,7 +2,7 @@
 
 use iced::advanced::layout::{Layout, Limits};
 use iced::advanced::renderer::Style;
-use iced::advanced::widget::{Meta, Tree, tree};
+use iced::advanced::widget::{Meta, Operation, Tree, tree};
 use iced::advanced::{Shell, Widget};
 use iced::event::Status;
 use iced::widget::Action;
@@ -32,6 +32,20 @@ impl Widget<Asked, Theme, Renderer> for Table<'_> {
         limits: &Limits,
     ) {
         tree.size = limits.resolve(Length::Fill, Length::Fill, Size::ZERO);
+    }
+
+    fn operate(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout,
+        _viewport: &Rectangle,
+        _renderer: &Renderer,
+        operation: &mut dyn Operation,
+    ) {
+        let view = tree
+            .state
+            .downcast_mut::<View>();
+        operation.focusable(None, layout.bounds(), view);
     }
 
     fn update(

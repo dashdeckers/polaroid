@@ -613,9 +613,12 @@ and columns, since the text of rows it does not hold is the worker's to give. An
 - *A table that is all in view leaves the wheel to what it lies on,* which on a board zooms.
   #example("iced/table.rs", "a_table_that_is_all_in_view_leaves_the_wheel_to_what_it_lies_on")
 - *The cells selected are asked to be copied, as their rows and columns.* A drag selects from the
-  cell pressed to the one reached, and Ctrl+C asks for them while the latest press was on the
-  table.
+  cell pressed to the one reached, and Ctrl+C asks for them while the table has the focus.
   #example("iced/table.rs", "the_cells_selected_are_asked_to_be_copied_as_their_rows_and_columns")
+- *A table has the focus from a press on it until a press beside it, or until something else is
+  given the focus.* It answers as a field does to whoever asks which widget has the focus, and so a
+  key pressed then is no key of what lies around it. It has no keys of its own but Ctrl+C.
+  #example("iced/table.rs", "a_table_has_the_focus_from_a_press_on_it_until_a_press_beside_it_or_until_something_else_is_given_the_focus")
 - *A press on a cell asks for its row, and on the header for none.*
   #example("iced/table.rs", "a_press_on_a_cell_asks_for_its_row_and_on_the_header_for_none")
 - *A dimmed table still scrolls and asks for a pressed row.* A table is dimmed while its rows are

@@ -3,6 +3,7 @@
 use std::cell::Cell;
 use std::ops::Range;
 
+use iced::advanced::widget::operation::Focusable;
 use iced::keyboard::Modifiers;
 use iced::{Point, Rectangle, Size};
 
@@ -25,7 +26,8 @@ pub struct View {
     /// From the cell pressed to the one the cursor reached.
     pub(super) selection: Option<(At, At)>,
     pub(super) is_selecting: bool,
-    /// Whether the latest press was on this table, which Ctrl+C then copies from.
+    /// Whether this table has the focus, from a press on it until another widget has it: Ctrl+C
+    /// then copies from it.
     pub(super) is_active: bool,
     pub(super) modifiers: Modifiers,
     /// The rows it asked for last, which it does not ask for again.
@@ -40,6 +42,20 @@ impl View {
     pub(super) fn span(&self) -> Option<(Range<usize>, Range<usize>)> {
         let ((r0, c0), (r1, c1)) = self.selection?;
         Some((r0.min(r1)..r0.max(r1) + 1, c0.min(c1)..c0.max(c1) + 1))
+    }
+}
+
+impl Focusable for View {
+    fn is_focused(&self) -> bool {
+        self.is_active
+    }
+
+    fn focus(&mut self) {
+        self.is_active = true;
+    }
+
+    fn unfocus(&mut self) {
+        self.is_active = false;
     }
 }
 

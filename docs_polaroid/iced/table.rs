@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::Path;
 
+use iced::advanced::widget::operation::focusable::focus;
 use iced::event::Status;
 use iced::keyboard::{self, Key, Modifiers};
 use iced::mouse::ScrollDelta;
@@ -12,7 +13,7 @@ use iced_test::Simulator;
 use iced_test::simulator::press_key;
 use polaroid_iced::{Asked, Heading, Table, table, theme};
 
-use super::{Result, drag, frame, now, simulator};
+use super::{Result, drag, focused, frame, now, simulator};
 
 /// Returns a table of this many columns and rows, of which it holds the first `held`: a cell
 /// says its row and its column.
@@ -119,6 +120,22 @@ fn the_cells_selected_are_asked_to_be_copied_as_their_rows_and_columns() {
 
     // a press beside the table takes Ctrl+C from it
     drag(&mut simulator, (700.0, 400.0), &[], true);
+    assert_eq!(copied(&mut simulator), []);
+}
+
+#[test]
+fn a_table_has_the_focus_from_a_press_on_it_until_a_press_beside_it_or_until_something_else_is_given_the_focus()
+ {
+    let mut simulator = simulator(scene(cells(3, 40, 40)));
+    assert_eq!(focused(&mut simulator), 0);
+    drag(&mut simulator, cell(0, 0), &[], true);
+    assert_eq!(focused(&mut simulator), 1);
+    drag(&mut simulator, (700.0, 400.0), &[], true);
+    assert_eq!(focused(&mut simulator), 0);
+
+    drag(&mut simulator, cell(2, 1), &[], true);
+    simulator.operate(&mut focus::<()>("another".into()));
+    assert_eq!(focused(&mut simulator), 0);
     assert_eq!(copied(&mut simulator), []);
 }
 
