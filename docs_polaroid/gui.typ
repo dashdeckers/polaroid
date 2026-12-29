@@ -1714,6 +1714,18 @@ another session.
   sizes and faults, and never data.
   #example("gui/log.rs", "a_run_is_logged_from_its_question_to_each_frame_it_gave_and_no_row_of_it")
 
+== The demo <gui-demo>
+
+`demo/fan_hall.json` is a tour in eleven notes: a note says what to press and what comes of it.
+The tests here do what a note says, in a window that has no screen (`gui/window.rs`). Each test
+first reads in the note the words it plays, so a note that says another thing fails its test.
+
+- *In the demo, F1 turns Help on, as the welcome says.*
+  #example("gui/demo.rs", "in_the_demo_f1_turns_help_on_as_the_welcome_says")
+- *In the demo, a double press on `raw` leads inside and Alt with the arrow up leads out, as
+  note 3 says.*
+  #example("gui/demo.rs", "in_the_demo_a_double_press_on_raw_leads_inside_and_alt_with_the_arrow_up_leads_out_as_note_3_says")
+
 == The program <gui-program>
 
 #snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("update"))

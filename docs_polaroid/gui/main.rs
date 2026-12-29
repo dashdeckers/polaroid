@@ -9,6 +9,7 @@ mod chain;
 mod chip;
 mod clipboard;
 mod command;
+mod demo;
 mod editor;
 mod entry;
 mod file;
@@ -38,6 +39,12 @@ mod tags;
 mod token;
 mod undo;
 mod value;
+#[allow(
+    dead_code,
+    unused_imports,
+    reason = "the tests here use only some of it"
+)]
+mod window;
 mod zoom;
 
 use std::collections::VecDeque;
