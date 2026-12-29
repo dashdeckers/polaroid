@@ -4,6 +4,7 @@ use std::mem;
 
 use polaroid_iced::View;
 
+use super::over::Open;
 use super::{Editor, Mode};
 use crate::{Canvas, Lies, Shown, glass};
 
@@ -80,5 +81,13 @@ impl Editor {
                     .chips
                     .contains_key(name),
             });
+        // a picker of tags goes with what it is open for
+        if let Some(Open::Entry(_) | Open::Card(_)) = self.open
+            && self
+                .carrier()
+                .is_none()
+        {
+            self.open = None;
+        }
     }
 }

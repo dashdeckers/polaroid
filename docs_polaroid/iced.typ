@@ -236,9 +236,8 @@ the board tells the keys of all that are selected after a gesture changed them.
 - *A halo tints what lies around a selected card,* and leaves the ring of its status to be seen.
   #example("iced/select.rs", "a_halo_tints_what_lies_around_a_selected_card")
 - *A right press on the background or on a selected card tells where to open a menu:* the
-  point of the board, where a window lays a menu over it, and that point among the cards,
-  where what the menu adds is to lie. A card that is not selected has no menu of the board;
-  what it holds may take the press for itself.
+  point among the cards, where what the menu adds is to lie. A card that is not selected has no
+  menu of the board; what it holds may take the press for itself.
   #example("iced/select.rs", "a_right_press_on_the_background_or_on_a_selected_card_tells_where_to_open_a_menu")
 
 === A card dropped on another
@@ -259,7 +258,7 @@ the board tells the keys of all that are selected after a gesture changed them.
 #snip("../polaroid_iced/src/menu/lists.rs", item("seen"), item("turned"), item("heads_for"), item("is_between"))
 
 `menu` is a list of groups at a point of the room it is given, which is all it lies over: the
-canvas, in the window. The group under the cursor opens its items in a second list beside
+whole window, in the editor. The group under the cursor opens its items in a second list beside
 it. It reads no line by a number it did not check, and it has keys. A line may say
 something at its end, as its shortcut.
 
@@ -287,6 +286,16 @@ something at its end, as its shortcut.
 - *The items are no wider than the side they open on, so the groups stay in sight.* A line that is
   longer is cut at its end.
   #example("iced/menu.rs", "the_items_are_no_wider_than_the_side_they_open_on_so_the_groups_stay_in_sight")
+
+#snip("../polaroid_iced/src/aim.rs", item("aim"), item("update"))
+
+What opens at a press has to know where in the window the press was, and what is pressed may lie in
+a list that scrolls or on a zoomed board. `aim` around all of it tells the point of every right
+press, and takes none.
+
+- *What aims tells where a right press is before what it holds hears of the press.* A left press is
+  told by what lies there alone.
+  #example("iced/aim.rs", "what_aims_tells_where_a_right_press_is_before_what_it_holds_hears_of_the_press")
 
 == What is said under the cursor
 

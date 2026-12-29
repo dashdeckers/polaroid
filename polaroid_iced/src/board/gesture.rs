@@ -5,7 +5,7 @@ use std::hash::Hash;
 use iced::advanced::widget::Tree;
 use iced::advanced::{Shell, mouse, shell};
 use iced::mouse::ScrollDelta;
-use iced::{Event, Point, Rectangle, Vector, window};
+use iced::{Event, Rectangle, Vector, window};
 
 use super::Board;
 use super::card::{Card, Hit, Port, Spot};
@@ -55,9 +55,7 @@ where
                     (on, Some(at)) if on.is_none_or(|(card, _)| card.is_selected) => self
                         .on_menu
                         .as_ref()
-                        .map(|on_menu| {
-                            on_menu(at - (bounds.position() - Point::ORIGIN), at * inverse)
-                        }),
+                        .map(|on_menu| on_menu(at * inverse)),
                     _ => None,
                 };
                 if let Some(told) = told {

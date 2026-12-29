@@ -91,10 +91,10 @@ impl<'a, Key, Message> Board<'a, Key, Message> {
     }
 
     /// Tells a right press on the background or on a selected card, to have a menu opened:
-    /// where in the board it is, and where among the cards.
+    /// where among the cards it is.
     pub fn on_menu(
         mut self,
-        on_menu: impl Fn(Point, Point) -> Message + 'a,
+        on_menu: impl Fn(Point) -> Message + 'a,
     ) -> Self {
         self.on_menu = Some(Box::new(on_menu));
         self

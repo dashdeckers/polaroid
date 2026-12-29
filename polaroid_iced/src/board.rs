@@ -72,7 +72,7 @@ pub struct Board<'a, Key, Message> {
     on_stack: Option<Stacks<'a, Key, Message>>,
     on_wire: Option<Box<dyn Fn(Wire<Key>) -> Message + 'a>>,
     on_unwire: Option<Box<dyn Fn(Key, usize) -> Message + 'a>>,
-    on_menu: Option<Box<dyn Fn(Point, Point) -> Message + 'a>>,
+    on_menu: Option<Box<dyn Fn(Point) -> Message + 'a>>,
 }
 
 /// What gives the message for where in the board the cursor is and the card under it, or for

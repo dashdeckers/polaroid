@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+use iced::Point;
 use polaroid_core::{FrameId, Name};
 use polaroid_edit::Edit;
 use polaroid_iced::View;
@@ -31,6 +32,8 @@ pub enum Message {
     Glass(glass::Message),
     /// Something happened in the sidebar.
     Sidebar(sidebar::Message),
+    /// The right button was pressed at this point of the window, before what lies there hears it.
+    Aimed(Point),
     /// Something happened to the menu of the canvas.
     Menu(menu::Message),
     /// The canvas shows this from now.
@@ -51,7 +54,8 @@ pub enum Message {
     Command(Command),
     /// The button of the mouse was pressed, or Enter, wherever in the window.
     Pressed,
-    /// Escape was pressed: what lies open closes, and what is carried goes back.
+    /// Escape was pressed, or a press fell beside what lies open: that closes, and what is
+    /// carried goes back.
     Back,
     /// The file picked to load, or none: it is opened in place of this one.
     Loaded(Option<PathBuf>),
@@ -90,15 +94,15 @@ impl Message {
     pub fn focuses(&self) -> Option<&'static str> {
         match self {
             Message::Sidebar(sidebar::Message::Keep(_)) => Some(sidebar::NAME),
-            Message::Tags(told)
-            | Message::Sidebar(sidebar::Message::Tags(told))
-            | Message::Card(_, card::Message::Tags(told)) => match told {
-                tags::Message::Pick(Some(_)) | tags::Message::Entered => Some(tags::NEW),
+            Message::Card(_, card::Message::Tag) => Some(tags::NEW),
+            Message::Tags(told) | Message::Sidebar(sidebar::Message::Tags(told)) => match told {
+                tags::Message::Pick(_) | tags::Message::Entered => Some(tags::NEW),
                 tags::Message::Renamed => Some(BOARD),
                 _ => None,
             },
-            Message::Menu(menu::Message::At(Some(_)))
-            | Message::Glass(glass::Message::Open(true)) => Some(BOARD),
+            Message::Menu(menu::Message::At(_)) | Message::Glass(glass::Message::Open(true)) => {
+                Some(BOARD)
+            }
             _ => None,
         }
     }

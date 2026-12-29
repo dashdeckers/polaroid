@@ -19,7 +19,6 @@ use serde_json::Value;
 use self::put::{moved, whole, wired};
 use crate::card::{self, Typing};
 use crate::sidebar::{self, Drawn};
-use crate::tags::Tags;
 use crate::theme::card::LEAST;
 use crate::theme::tile::SIZE;
 use crate::theme::{self};
@@ -57,11 +56,8 @@ pub fn view<'a>(
     drawn: Drawn<'a>,
     peek: Option<&Name>,
 ) -> Board<'a, Lies, Message> {
-    let (chain, help) = (drawn.chain, drawn.help);
-    let tags = Tags {
-        state: drawn.tags,
-        document: drawn.document,
-    };
+    let (chain, help, carry) = (drawn.chain, drawn.help, drawn.carry);
+    let document = drawn.document;
     let spread =
         |ports: usize| (1..=ports).map(move |port| SIZE.height * port as f32 / (ports + 1) as f32);
     let peeked = peek
@@ -72,8 +68,8 @@ pub fn view<'a>(
         })
         .map(|name| {
             (
-                peek::using(tags.document, name),
-                peek::hue(tags.document, name, scheme),
+                peek::using(document, name),
+                peek::hue(document, name, scheme),
             )
         });
     // a stack is one card to the board, by the first of its cards, and shows the one on top
@@ -92,7 +88,7 @@ pub fn view<'a>(
         .filter(|key| shown.base(**key) == **key)
         .filter_map(move |key| Some((key, on_top(*key)?.1)))
         .map(move |(key, facts)| {
-            let mut marks = glass.rings(facts, tags.document);
+            let mut marks = glass.rings(facts, document);
             let using = peeked
                 .as_ref()
                 .filter(|(nodes, _)| peek::is_among(&facts.spot, nodes));
@@ -130,7 +126,7 @@ pub fn view<'a>(
                     .as_ref()
                     .filter(|typing| typing.key == key);
                 let chain = chain.within(key);
-                card::view(facts, typed, &shown.frames, tags, chain, drawn.carry, help)
+                card::view(facts, typed, &shown.frames, document, chain, carry, help)
                     .map(move |message| Message::Card(key, message))
                     .boxed()
             });
@@ -185,7 +181,7 @@ pub fn view<'a>(
             let is_alike = key.1.kind.is_some() && key.1.kind == on.1.kind;
             is_alike.then_some(Message::Stack(key.0, on.0))
         })
-        .on_menu(|at, among| Message::Menu(menu::Message::At(Some((at, among)))))
+        .on_menu(|at| Message::Menu(menu::Message::At(at)))
         .on_unwire(move |key, input| {
             of(key, &|card| {
                 card.put(&format!("/inputs/{input}"), Some(Value::Null))
@@ -206,10 +202,7 @@ pub fn view<'a>(
         node.is_none_or(|(_, card)| card.sheet.is_some())
             .then_some(at)
     };
-    match drawn
-        .carry
-        .carried()
-    {
+    match carry.carried() {
         Some(_) => board
             .on_hover(move |over| Message::Carry(carry::Message::Canvas(over.and_then(on_canvas)))),
         None => board,

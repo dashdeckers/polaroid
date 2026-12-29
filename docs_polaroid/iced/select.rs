@@ -13,7 +13,7 @@ enum Message {
     Selected(Vec<u32>),
     Moved(u32, Vector),
     Wired(Wire<u32>),
-    Menu(Point, Point),
+    Menu(Point),
     Pressed(u32),
 }
 
@@ -272,8 +272,8 @@ fn a_right_press_on_the_background_or_on_a_selected_card_tells_where_to_open_a_m
         .into_messages()
         .collect();
     let menus = [
-        Message::Menu(Point::new(50.0, 50.0), Point::new(40.0, 30.0)),
-        Message::Menu(Point::new(300.0, 150.0), Point::new(290.0, 130.0)),
+        Message::Menu(Point::new(40.0, 30.0)),
+        Message::Menu(Point::new(290.0, 130.0)),
     ];
     assert_eq!(told, menus);
 }

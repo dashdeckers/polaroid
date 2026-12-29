@@ -14,7 +14,7 @@ use crate::chain::seen;
 use crate::form::laid_open;
 use crate::gallery::checked;
 use crate::iced_tests::kit::{drag, frame, now, shot, simulator};
-use crate::tags::right;
+use crate::tags::{enter, right};
 use crate::{BAR, Result, SOUND, after, dragged, limit, opened, press, rows};
 
 /// Returns a table `a`, a limit `b` of it and a limit `c` of that, in a row 200 apart.
@@ -280,5 +280,41 @@ fn the_menu_lists_the_commands_of_the_selected_cards_first_with_their_shortcuts(
         editor.update(message);
     }
     assert_eq!(selected(&editor), ["group_1"]);
+    Ok(())
+}
+
+#[test]
+fn a_press_beside_the_picker_closes_it_and_does_nothing_else() -> Result {
+    let mut editor = picking(&[0, 1])?;
+    right(&mut editor, on(0))?;
+    press(&mut editor, &[(600.0, 500.0)]);
+    assert_eq!(selected(&editor), ["a", "b"]);
+    // it is closed, so the next press is the canvas' own
+    press(&mut editor, &[(600.0, 500.0)]);
+    assert!(selected(&editor).is_empty());
+    Ok(())
+}
+
+#[test]
+fn the_picker_stays_with_the_card_it_was_opened_for_and_closes_with_it() -> Result {
+    let tags = |editor: &Editor| -> Vec<Value> {
+        let nodes = &editor
+            .document()
+            .nodes;
+        nodes
+            .iter()
+            .map(|node| node.ui["tags"].clone())
+            .collect()
+    };
+    let mut editor = picking(&[0])?;
+    right(&mut editor, on(1))?;
+    editor.update(Message::Command(Command::Delete));
+    enter(&mut editor, "hot");
+    assert_eq!(tags(&editor), [json!(["hot"]), Value::Null]);
+    let mut editor = picking(&[1])?;
+    right(&mut editor, on(1))?;
+    editor.update(Message::Command(Command::Delete));
+    enter(&mut editor, "hot");
+    assert_eq!(tags(&editor), [Value::Null, Value::Null]);
     Ok(())
 }

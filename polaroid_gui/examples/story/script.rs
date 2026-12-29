@@ -923,7 +923,7 @@ fn rows(
     lists: &[(String, Vec<(String, String)>)],
 ) -> Option<(Vec<Point>, Vec<Vec<Point>>)> {
     let at = story.menu()?;
-    let room = story.board();
+    let room = Rectangle::with_size(story.size());
     let wide = |text: &str| width_of(text, TEXT, font::SANS);
     let widest = |widths: &mut dyn Iterator<Item = f32>| widths.fold(0.0, f32::max) + 2.0 * SIDE;
     let tall = |lines: usize| lines as f32 * LINE + 2.0 * EDGE;

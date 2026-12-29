@@ -20,12 +20,12 @@ use polaroid_work::Known;
 
 pub use self::clipboard::NAME;
 pub use self::list::List;
+pub(crate) use self::list::place;
 pub use self::listed::finds;
 pub use self::open::view as opened;
 pub use self::state::{Message, State};
 use crate::clipboard::Clipboard;
-use crate::tags::{self, Tags};
-use crate::{Command, Form, card, carry};
+use crate::{Command, Form, card, carry, tags};
 
 /// What the sidebar is drawn of: what it keeps, the file, and the forms of what the file names.
 #[derive(Clone, Copy)]
@@ -52,10 +52,6 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
         help,
         ..
     } = drawn;
-    let tags = Tags {
-        state: drawn.tags,
-        document,
-    };
     let search = field("search", &state.query, Tone::Given)
         .on_input(Message::Search)
         .width(Fill);
@@ -85,7 +81,7 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
     let lists = List::ALL.map(|list| listed::view(list, drawn));
     let listed = state
         .is_listing
-        .then(|| tags::list(tags, &state.query).map(Message::Tags));
+        .then(|| tags::list(drawn.tags, document, &state.query).map(Message::Tags));
     let plugins = drawn
         .known
         .map(|known| plugins::view(known, state, help));

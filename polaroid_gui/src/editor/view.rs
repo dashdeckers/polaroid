@@ -8,7 +8,7 @@ use iced::{Center, Element, Event, Fill, Theme, Widget, window};
 use polaroid_edit::List;
 use polaroid_iced::theme::button::tonal;
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{apart, hear, reserve, split};
+use polaroid_iced::{aim, apart, hear, reserve, split};
 
 use super::{Editor, Message};
 use crate::card::chain::{Chains, Way};
@@ -136,13 +136,6 @@ impl Editor {
                 .padding([0.0, spacing::S])
                 .center_y(bar::HEIGHT)
         });
-        let menu = self
-            .menu
-            .map(|(at, _)| {
-                let takes = |command| self.takes(command);
-                let list = &self.shown.list;
-                canvas::menu::view(at, &self.document, known, takes, list).map(Message::Menu)
-            });
         let window = column![
             toolbar::view(
                 self.help,
@@ -159,8 +152,7 @@ impl Editor {
                     crumbs,
                     apart(stack![
                         reserve(canvas, Command::is_reserved),
-                        foot,
-                        menu
+                        foot
                     ])
                 ]
             )
@@ -172,9 +164,13 @@ impl Editor {
         // the window hears of the cursor while the button is down on something that may be carried
         let ghost = self.carry.ghost();
         let window = mouse_area(
-            stack![window, ghost]
-                .width(Fill)
-                .height(Fill),
+            stack![
+                aim(window, Message::Aimed),
+                self.over(),
+                ghost
+            ]
+            .width(Fill)
+            .height(Fill),
         );
         let window = match self.carry.is_held() {
             true => window

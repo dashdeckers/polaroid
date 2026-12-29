@@ -4,6 +4,7 @@ use std::iter;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use iced::Point;
 use polaroid_core::Document;
 use polaroid_iced::Help;
 use polaroid_iced::theme::LIGHT;
@@ -46,7 +47,8 @@ impl Editor {
             carry: carry::State::default(),
             peek: None,
             boards: Default::default(),
-            menu: None,
+            aimed: Point::ORIGIN,
+            open: None,
             selected: Default::default(),
             chosen: Default::default(),
             clipboard: Default::default(),

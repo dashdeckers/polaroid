@@ -16,7 +16,7 @@ use serde_json::Value;
 pub use self::dots::{dot, dots, tick};
 pub use self::edit::{repainted, retagged, ticked};
 pub use self::list::list;
-pub use self::picker::popped;
+pub use self::picker::picker;
 pub use self::state::{Message, State};
 
 /// The hues a tag takes, each made out on every surface, light and dark.
@@ -36,13 +36,6 @@ pub const GREY: Color = Color::from_rgb8(0x80, 0x80, 0x80);
 pub enum Carrier {
     Name(Name),
     Node(Spot),
-}
-
-/// What tags are drawn of: what is open for them, and the file.
-#[derive(Clone, Copy)]
-pub struct Tags<'a> {
-    pub state: &'a State,
-    pub document: &'a Document,
 }
 
 impl Carrier {

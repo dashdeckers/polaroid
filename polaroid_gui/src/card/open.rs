@@ -2,7 +2,7 @@
 
 use iced::widget::{column, container, opaque, row, scrollable, stack, text};
 use iced::{Element, Fill, Shrink, Size, Theme, Widget};
-use polaroid_core::FrameId;
+use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Place, Root};
 use polaroid_iced::Help;
 use polaroid_iced::theme::{self, line, size, spacing};
@@ -15,7 +15,6 @@ use super::ports::{inputs, outputs};
 use super::rail::{makes, rail};
 use super::table::table;
 use super::{Looks, Message, Typing, block, chain, plate};
-use crate::tags::Tags;
 use crate::theme::tile::{GAP, PAD, PLATE};
 use crate::{Card, carry};
 
@@ -35,7 +34,7 @@ pub fn open<'a>(
     card: &'a Card,
     typed: Option<&'a Typing>,
     frames: &'a [FrameId],
-    tags: Tags<'a>,
+    document: &'a Document,
     chain: chain::Chains<'a>,
     carry: &'a carry::State,
     help: Help,
@@ -47,7 +46,7 @@ pub fn open<'a>(
         Some(said.boxed())
     };
     let top = row![
-        plate(card, tags, help),
+        plate(card, document, help),
         controls(card, help),
         column![
             head(card, typed, help),
@@ -64,7 +63,7 @@ pub fn open<'a>(
         typed: typed.and_then(|typed| Some((typed.at.as_ref()?, typed.text.as_str()))),
         chain,
         carry,
-        document: tags.document,
+        document,
         // what a drop pushes out of a field comes to lie to the right of the card
         beside: Some((
             (card.bounds.x + card.bounds.width + spacing::L).round() as i64,

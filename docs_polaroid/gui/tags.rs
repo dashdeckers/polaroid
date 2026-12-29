@@ -2,11 +2,11 @@
 
 use iced::keyboard::Key;
 use iced::keyboard::key::Named;
-use iced::{Event, Point, mouse};
+use iced::{Event, Point, Vector, mouse};
 use polaroid_edit::{List, Spot};
 use polaroid_gui::tags::{self, Carrier, PALETTE};
 use polaroid_gui::{Command, Editor, Keys, Message, sidebar};
-use polaroid_iced::theme::light;
+use polaroid_iced::theme::{extent, light, spacing};
 use serde_json::{Value, json};
 
 use crate::entry::{line, tell};
@@ -34,7 +34,7 @@ pub(crate) fn right(
 }
 
 /// Types `tag` into the picker that is open in `editor` and presses Enter there.
-fn enter(
+pub(crate) fn enter(
     editor: &mut Editor,
     tag: &str,
 ) {
@@ -126,9 +126,7 @@ fn the_picker_of_tags_opens_with_the_caret_in_its_field_and_keeps_it_there_when_
     assert_eq!(typed_in(&mut window), ["new tag"]);
     window.told();
     window.typewrite("er");
-    let typed = Message::Sidebar(sidebar::Message::Tags(tags::Message::Typed(
-        "er".to_owned(),
-    )));
+    let typed = Message::Tags(tags::Message::Typed("er".to_owned()));
     assert!(
         window
             .told()
@@ -192,6 +190,33 @@ fn a_card_is_tagged_at_a_right_press_on_its_plate_and_keeps_its_tags_in_its_own_
         .nodes[0];
     assert_eq!(sound.ui["tags"], json!(["hot"]));
     assert_eq!(kept(&editor, "/tags"), Value::Null);
+    Ok(())
+}
+
+#[test]
+fn the_picker_opens_at_the_press_and_at_its_full_size_whatever_the_zoom() -> Result {
+    let (mut editor, _) = crate::opened(named())?;
+    let position = Point::new(SOUND.0 + 40.0, SOUND.1 + 40.0);
+    // the plate stays under the cursor while the wheel makes it small
+    after(&mut editor, |simulator| {
+        simulator.point_at(position);
+        let delta = mouse::ScrollDelta::Lines { x: 0.0, y: -5.0 };
+        simulator.simulate([
+            Event::Mouse(mouse::Event::CursorMoved { position }),
+            Event::Mouse(mouse::Event::WheelScrolled { delta }),
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right)),
+        ]);
+        Ok(())
+    })?;
+    editor.update(Message::Tags(tags::Message::Typed("hot".to_owned())));
+    let field = simulator(editor.view())
+        .find("hot")?
+        .bounds();
+    assert_eq!(
+        field.position(),
+        position + Vector::new(spacing::S, spacing::S)
+    );
+    assert_eq!(field.width, extent::S);
     Ok(())
 }
 

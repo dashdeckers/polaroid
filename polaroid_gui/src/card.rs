@@ -13,9 +13,9 @@ mod table;
 mod tile;
 
 use iced::widget::text::{Ellipsis, IntoFragment, Wrapping};
-use iced::widget::{Text, container, row, stack, text};
+use iced::widget::{Text, container, mouse_area, row, stack, text};
 use iced::{Center, Element, Fill, FillPortion, Size, Widget, padding};
-use polaroid_core::{FrameId, Name, Pointer};
+use polaroid_core::{Document, FrameId, Name, Pointer};
 use polaroid_edit::Edit;
 use polaroid_iced::table::Asked;
 use polaroid_iced::theme::{self, font, size, spacing};
@@ -28,7 +28,7 @@ use self::open::open;
 pub use self::open::room;
 use self::sheet::sheet;
 use self::tile::tile;
-use crate::tags::{self, Carrier, Tags};
+use crate::tags::{self, Carrier};
 use crate::theme::card::{CONTROL, LABEL};
 use crate::theme::tile::{GAP, ICON, PLATE};
 use crate::told::PAGE;
@@ -57,8 +57,8 @@ pub enum Message {
     Left,
     /// Its table asked for this.
     Asked(Asked),
-    /// This happened to its tags, which is the editor's to take in.
-    Tags(tags::Message),
+    /// Its plate took a right press, for the picker of its tags: the editor's to open.
+    Tag,
     /// This is chosen of a line of its form, or no more, which is the editor's to take in.
     Fold(Of, Turn, bool),
     /// This happened to how a chain of it is drawn, which is the editor's to take in too.
@@ -139,7 +139,7 @@ pub fn update(
             }));
         }
         Message::Asked(Asked::Row(_))
-        | Message::Tags(_)
+        | Message::Tag
         | Message::Chain(_)
         | Message::Laid(..)
         | Message::Fold(..)
@@ -181,35 +181,34 @@ pub fn view<'a>(
     card: &'a Card,
     typed: Option<&'a Typing>,
     frames: &'a [FrameId],
-    tags: Tags<'a>,
+    document: &'a Document,
     chain: chain::Chains<'a>,
     carry: &'a carry::State,
     help: Help,
 ) -> Element<'a, Message> {
     match (card.is_open, &card.sheet) {
-        (true, _) => open(card, typed, frames, tags, chain, carry, help),
+        (true, _) => open(card, typed, frames, document, chain, carry, help),
         (false, Some(shown)) => sheet(card, shown),
-        (false, None) => tile(card, tags, help),
+        (false, None) => tile(card, document, help),
     }
 }
 
 /// Returns the plate of `card`, which stands at the same place on its tile and laid open: in
-/// its corner a dot for each tag, and under it the picker of them at a right press. The plate
+/// its corner a dot for each tag, and a right press on it asks for the picker of them. The plate
 /// of the card on top of a stack has the badge of the stack in its other corner.
 fn plate<'a>(
     card: &'a Card,
-    tags: Tags<'a>,
+    document: &'a Document,
     help: Help,
 ) -> Element<'a, Message> {
-    let carrier = Carrier::Node(card.spot.clone());
-    let own = carrier.tags(tags.document);
+    let own = Carrier::Node(card.spot.clone()).tags(document);
     let through: Vec<&str> = card
         .through
         .iter()
         .map(String::as_str)
         .filter(|tag| !own.contains(tag))
         .collect();
-    let plate = container(tags::dots(&tags.document.ui, &own, &through))
+    let plate = container(tags::dots(&document.ui, &own, &through))
         .width(PLATE.width)
         .height(PLATE.height)
         .align_right(PLATE.width)
@@ -231,7 +230,9 @@ fn plate<'a>(
         container(drawn).center(Fill),
         badge
     ];
-    tags::popped(layers, tags, carrier, Message::Tags)
+    mouse_area(layers)
+        .on_right_press(Message::Tag)
+        .boxed()
 }
 
 /// Returns one line of `written` that is cut short, as the name of a block and an id are.

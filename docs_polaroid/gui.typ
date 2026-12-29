@@ -270,7 +270,7 @@ state for each card.
   #example("gui/open.rs", "a_command_is_done_to_what_is_typed_as_if_its_field_were_left")
 - *A press takes the focus from every field it is not on,* in its card, in another and in the
   sidebar. A slot and the canvas lie in layers, and hear of every press all the same (`apart`,
-  @iced).
+  @iced). A press beside what lies open over the window reaches no field (@gui-opened).
   #example("gui/open.rs", "a_press_takes_the_focus_from_every_field_it_is_not_on")
 - *What opens over the window takes the focus from the field under it.* A right press is no press a
   field gives the focus up at, and a press on the lens is taken in a layer over the canvas. So a
@@ -1335,6 +1335,24 @@ what it is: a name as its pill, and anything else as JSON that is typed.
   caption: [A filter by a function, which is given the column it reads.],
 )
 
+== What lies open <gui-opened>
+
+#snip("../polaroid_gui/src/editor/over.rs", item("Open"), item("over"))
+
+The menu of the canvas (@gui-menu) and the picker of tags (@gui-tags) lie over the whole window,
+one at a time: the editor holds which one is open and for what. A right press anywhere closes what
+was open, and where it was (`aim`, @iced-menu) is the point where the next one opens.
+
+- *A press beside the picker closes it and does nothing else:* the selection stays, and no button
+  under it is pressed.
+  #example("gui/select.rs", "a_press_beside_the_picker_closes_it_and_does_nothing_else")
+- *The picker opens at the press and at its full size, whatever the zoom.* It is moved to lie in the
+  window, and scrolls where it is taller than its room.
+  #example("gui/tags.rs", "the_picker_opens_at_the_press_and_at_its_full_size_whatever_the_zoom")
+- *The picker stays with the card it was opened for, and closes with it.* It is open for the key of
+  the card, which the card keeps when others go.
+  #example("gui/select.rs", "the_picker_stays_with_the_card_it_was_opened_for_and_closes_with_it")
+
 == Tags <gui-tags>
 
 #snip("../polaroid_gui/src/tags.rs", item("Carrier"), item("place"), item("tags"), item("carriers"), item("all"), item("color"))
@@ -1350,16 +1368,17 @@ anywhere else: which tags there are is read from what carries them, so a tag is 
 something carries it and gone with the last. A change of tags is an edit of `ui` alone
 (@edit): it is undone, it leaves the file unsaved, and it asks no check.
 
-#snip("../polaroid_gui/src/tags/picker.rs", item("picker"), item("popped"))
+#snip("../polaroid_gui/src/tags/picker.rs", item("picker"))
 
 #snip("../polaroid_gui/src/tags/dots.rs", item("dot"), item("dots"), item("tick"))
 
 #snip("../polaroid_gui/src/shown/marks.rs", item("through"))
 
 - *A right press on the name of an entry opens the picker of its tags, and a press beside
-  closes it.* The picker is iced's popover under what was pressed: a tick for each tag in
-  use, and a field for a new one.
+  closes it.* The picker (@gui-opened) is a tick for each tag in use, and a field for a new one.
   #example("gui/tags.rs", "a_right_press_on_the_name_of_an_entry_opens_the_picker_of_its_tags_and_a_press_beside_closes_it")
+- *A right press on a chip opens the picker of its name,* as one on its entry does.
+  #example("gui/chip.rs", "a_right_press_on_a_chip_opens_the_picker_of_its_name")
 - *A press anywhere on a line of ticks ticks it:* on its box, its dot or its name, here and in the
   menu of the glass (@gui-glass). A name longer than the list is wide is cut.
   #example("gui/tags.rs", "a_press_anywhere_on_a_line_of_ticks_ticks_it")

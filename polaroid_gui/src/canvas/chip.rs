@@ -10,7 +10,7 @@ use polaroid_iced::told;
 
 use crate::carry::{self, Lifted};
 use crate::sidebar::{self, Drawn, List};
-use crate::tags::{self, Carrier, Tags};
+use crate::tags::{self, Carrier};
 use crate::theme::chip::{GAP, OPEN, PAD};
 use crate::theme::tile;
 use crate::{Chip, Message, card};
@@ -39,12 +39,8 @@ pub fn view<'a>(
     drawn: Drawn<'a>,
 ) -> Element<'a, Message> {
     let document = drawn.document;
-    let tags = Tags {
-        state: drawn.tags,
-        document,
-    };
-    let carrier = Carrier::Name(name.clone());
-    let dots = tags::dots(&document.ui, &carrier.tags(document), &[]);
+    let own = Carrier::Name(name.clone()).tags(document);
+    let dots = tags::dots(&document.ui, &own, &[]);
     let named = text(name.as_str()).size(size::TEXT);
     // it is carried by its face: let go on the canvas it lies there, and on a slot it is used
     let lifted = Lifted {
@@ -107,9 +103,10 @@ pub fn view<'a>(
         .on_enter(Message::Peek(Some(name.clone())))
         .on_exit(Message::Peek(None))
         .on_press(lifts)
-        .on_double_click(toggles);
+        .on_double_click(toggles)
+        .on_right_press(Message::Tags(tags::Message::Pick(name.clone())));
     // it says what it holds while the cursor rests on it, where its face does not show all of it
     let is_cut = chip.bounds.width >= tile::SIZE.width;
     let says = (!chip.is_value || is_cut).then_some(chip.text.as_str());
-    tags::popped(told(face, says), tags, carrier, Message::Tags)
+    told(face, says)
 }

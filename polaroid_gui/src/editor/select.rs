@@ -8,6 +8,7 @@ use polaroid_edit::{Edit, free_name, laid};
 use polaroid_work::Ask;
 
 use super::Editor;
+use super::over::Open;
 use crate::canvas::menu::{self, Pick};
 use crate::{Canvas, Card, Command, Key, Lies, Output};
 
@@ -164,10 +165,12 @@ impl Editor {
         &mut self,
         pick: &Pick,
     ) -> Vec<Ask> {
-        let at = self.menu.take();
+        let Some(Open::Menu(at)) = self.open.take() else {
+            return Vec::new();
+        };
         match pick {
             Pick::Command(Command::Paste) => {
-                self.paste(at.map(|(_, at)| at));
+                self.paste(Some(at));
                 return Vec::new();
             }
             Pick::Command(command) => return self.command(*command),
@@ -175,8 +178,7 @@ impl Editor {
         }
         let around = self.told.around();
         let list = &self.shown.list;
-        let edit = at.and_then(|(_, at)| menu::picked(pick, at, &self.document, &around, list));
-        if let Some(edit) = edit {
+        if let Some(edit) = menu::picked(pick, at, &self.document, &around, list) {
             self.bring(&edit);
         }
         Vec::new()

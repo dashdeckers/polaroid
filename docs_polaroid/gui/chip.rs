@@ -1,13 +1,15 @@
 //! Chips: the entries of the sidebar that the file places on the canvas.
 
 use iced::Point;
+use iced::keyboard::key::Named;
 use polaroid_gui::theme::tile;
-use polaroid_gui::{Command, Editor, Message};
-use polaroid_iced::theme::{LIGHT, light};
+use polaroid_gui::{Command, Editor, Message, tags};
+use polaroid_iced::theme::{LIGHT, extent, light, spacing};
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{is_alike, moved, shot, simulator};
+use crate::iced_tests::kit::{drag, is_alike, moved, shot, simulator};
 use crate::sidebar::named;
+use crate::tags::right;
 use crate::{BAR, Result, after, dragged, limit, opened, press, shown};
 
 /// Returns the file of names with two of them placed on the canvas, and one it does not name.
@@ -195,5 +197,24 @@ fn the_cards_that_use_the_chip_the_cursor_is_on_are_ringed_itself_or_through_a_n
         Ok(())
     })?;
     assert_eq!(ringed(&editor, "gui-chip-users")?, [true, false, true]);
+    Ok(())
+}
+
+#[test]
+fn a_right_press_on_a_chip_opens_the_picker_of_its_name() -> Result {
+    let (mut editor, _) = opened(placed())?;
+    let (x, y) = middle(&editor, "most");
+    // the sidebar moves the chip, and shows the entry of the same name
+    editor.update(Message::Command(Command::Names));
+    let x = x + extent::XL + 1.0;
+    right(&mut editor, (x, y))?;
+    editor.update(Message::Tags(tags::Message::Typed("hot".to_owned())));
+    // a press into the field and Enter there
+    after(&mut editor, |simulator| {
+        drag(simulator, (x + 2.0 * spacing::S, y + spacing::S), &[], true);
+        simulator.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    assert_eq!(editor.document().ui["tags"], json!({ "most": ["hot"] }));
     Ok(())
 }

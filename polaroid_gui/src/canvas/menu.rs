@@ -47,12 +47,12 @@ const COMMANDS: [(&str, [Command; 3]); 2] = [
 /// What happens to the menu.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Message {
-    /// It is open at this point of the canvas, which is this one among the cards, or closed.
-    At(Option<(Point, Point)>),
+    /// A right press asked for it, at this point among the cards.
+    At(Point),
     Pick(Pick),
 }
 
-/// Returns the menu at `at` of the canvas: the commands it `takes` now, the blocks that are
+/// Returns the menu at `at` of the window: the commands it `takes` now, the blocks that are
 /// `known` by category, the groups, each as a card and as a copy, and the expressions and
 /// values of `document` as the sidebar lists them. Among the nodes of a group, which `list`
 /// says, its ends are offered with the groups, and no chip, as the chips lie beside the file's.
@@ -62,12 +62,12 @@ pub fn view(
     known: Option<&Known>,
     takes: impl Fn(Command) -> bool,
     list: &List,
-) -> Menu<Message> {
+) -> Menu<crate::Message> {
     let is_file = *list == List::File;
     let item = |label: String, pick: Pick| Item {
         label,
         aside: String::new(),
-        message: Message::Pick(pick),
+        message: crate::Message::Menu(Message::Pick(pick)),
     };
     let block = |name: &str| item(name.to_owned(), Pick::Block(name.to_owned()));
     let offered = || {
@@ -131,7 +131,7 @@ pub fn view(
         aside: command
             .key()
             .to_owned(),
-        message: Message::Pick(Pick::Command(command)),
+        message: crate::Message::Menu(Message::Pick(Pick::Command(command))),
     };
     let commands = COMMANDS.map(|(label, commands)| {
         let taken = commands
@@ -161,7 +161,7 @@ pub fn view(
     let lists = lists
         .filter(|(_, items): &(_, Vec<_>)| !items.is_empty())
         .map(|(label, items)| (label.to_owned(), items));
-    menu(at, lists.collect()).on_close(Message::At(None))
+    menu(at, lists.collect()).on_close(crate::Message::Back)
 }
 
 /// Returns the edit that puts what `pick` stands for at `at` among the cards of `list`.

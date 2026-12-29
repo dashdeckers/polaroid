@@ -2,20 +2,21 @@
 
 use iced::widget::{button, column, row, text};
 use iced::{Center, Element, Fill, Widget};
+use polaroid_core::Document;
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, size, spacing};
 use polaroid_iced::{Sign, field, leave, signed};
 
-use super::{Message, Tags, all, color, dot, repainted, retagged};
+use super::{Message, State, all, color, dot, repainted, retagged};
 use crate::sidebar::finds;
 
 /// Returns a line for each tag in use that `query` finds, with its dot, its name, how many carry
 /// it and its cross.
 pub fn list<'a>(
-    tags: Tags<'a>,
+    state: &'a State,
+    document: &'a Document,
     query: &str,
 ) -> Element<'a, Message> {
-    let Tags { state, document } = tags;
     let lines = all(document)
         .into_iter()
         .filter(|(tag, _)| finds(query, [*tag]))

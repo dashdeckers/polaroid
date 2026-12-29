@@ -1,5 +1,6 @@
 //! The window's toolkit: a theme and widgets that know of iced alone, and nothing of pipelines.
 
+mod aim;
 mod apart;
 mod board;
 mod either;
@@ -23,6 +24,7 @@ pub mod theme;
 mod unseen;
 mod wrap;
 
+pub use aim::aim;
 pub use apart::apart;
 pub use board::{Board, Card, View, Wire, board, card};
 pub use either::{Either, either};

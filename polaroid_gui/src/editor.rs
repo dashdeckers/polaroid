@@ -9,6 +9,7 @@ mod file;
 mod gallery;
 mod message;
 mod open;
+mod over;
 mod rate;
 mod select;
 mod sheet;
@@ -31,6 +32,7 @@ pub use self::collect::Mode;
 pub use self::gallery::PACE;
 pub use self::message::Message;
 use self::message::{LEAST, STEP};
+use self::over::Open;
 use self::rate::Rate;
 use crate::canvas::menu;
 use crate::card::{self, Instruction, Typing};
@@ -78,8 +80,9 @@ pub struct Editor {
     peek: Option<Name>,
     /// Where the canvas shown is panned and zoomed to, and each canvas on the way out of it.
     boards: HashMap<Canvas, View>,
-    /// Where the menu of the canvas is open: at this point of it, which is this among the cards.
-    menu: Option<(Point, Point)>,
+    /// Where in the window the newest right press was, and what lies open over the window.
+    aimed: Point,
+    open: Option<Open>,
     /// The cards and chips a person selected, which move as one and take a command together.
     selected: BTreeSet<Lies>,
     /// Which canvas is shown, what is ticked inside group cards and which cards are on top of
@@ -135,9 +138,7 @@ impl Editor {
             Message::Command(command) => asks = self.command(command),
             Message::Pressed => self.undo.end(),
             Message::Back => {
-                self.menu = None;
-                self.tags
-                    .update(tags::Message::Pick(None), &self.document);
+                self.open = None;
                 self.glass
                     .update(glass::Message::Open(false));
                 self.carried(crate::carry::Message::Back);
@@ -180,12 +181,23 @@ impl Editor {
             | Message::Sidebar(sidebar::Message::Form(_, card::Message::Open(name))) => self
                 .sidebar
                 .open(name),
-            Message::Tags(message)
-            | Message::Sidebar(sidebar::Message::Tags(message))
-            | Message::Card(_, card::Message::Tags(message)) => {
+            // a right press closes what lies open, and what it is on may open its own
+            Message::Aimed(at) => {
+                (self.aimed, self.open) = (at, None);
+                self.tags
+                    .typed
+                    .clear();
+            }
+            Message::Tags(tags::Message::Pick(name))
+            | Message::Sidebar(sidebar::Message::Tags(tags::Message::Pick(name))) => {
+                self.open = Some(Open::Entry(name));
+            }
+            Message::Card(key, card::Message::Tag) => self.open = Some(Open::Card(key)),
+            Message::Tags(message) | Message::Sidebar(sidebar::Message::Tags(message)) => {
+                let carrier = self.carrier();
                 let edit = self
                     .tags
-                    .update(message, &self.document);
+                    .update(message, &self.document, carrier.as_ref());
                 if let Some(edit) = edit {
                     self.edit(&edit);
                 }
@@ -211,13 +223,13 @@ impl Editor {
                 return asks;
             }
             Message::Menu(menu::Message::Pick(pick)) => asks = self.pick(&pick),
-            Message::Menu(menu::Message::At(at)) => self.menu = at,
+            Message::Menu(menu::Message::At(at)) => self.open = Some(Open::Menu(at)),
             Message::Selected(lies) => {
                 self.selected = BTreeSet::from_iter(lies);
                 return asks;
             }
             Message::Show(canvas) | Message::Sidebar(sidebar::Message::Show(canvas)) => {
-                (self.chosen.canvas, self.menu) = (canvas, None);
+                (self.chosen.canvas, self.open) = (canvas, None);
             }
             Message::Sidebar(message) => {
                 self.gripped(&message);
@@ -265,7 +277,7 @@ impl Editor {
         // after the match, as a tag that is renamed takes the name typed there
         if is_left {
             self.tags
-                .update(tags::Message::Left, &self.document);
+                .update(tags::Message::Left, &self.document, None);
         }
         self.show();
         asks.extend(self.ask());

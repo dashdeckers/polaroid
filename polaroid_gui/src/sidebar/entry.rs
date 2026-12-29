@@ -9,7 +9,7 @@ use polaroid_iced::{Sign, field, leave, signed};
 
 use super::{Drawn, List, Message, State, open};
 use crate::Canvas;
-use crate::tags::{self, Carrier, Tags};
+use crate::tags::{self, Carrier};
 
 /// How far what lies under the line of an entry is set in for each sign beside its name.
 const INDENT: f32 = control::S + spacing::XS;
@@ -28,12 +28,8 @@ pub fn view<'a>(
         help,
         ..
     } = drawn;
-    let tags = Tags {
-        state: drawn.tags,
-        document,
-    };
-    let carrier = Carrier::Name(name.clone());
-    let dots = tags::dots(&document.ui, &carrier.tags(document), &[]);
+    let own = Carrier::Name(name.clone()).tags(document);
+    let dots = tags::dots(&document.ui, &own, &[]);
     let is_open = state
         .open
         .contains(name);
@@ -88,7 +84,7 @@ pub fn view<'a>(
             signed(Sign::Down, is_open).on_press(Message::Toggle(name.clone())),
             "Lays it open to rename it, or closes it.",
         ),
-        tags::popped(named, tags, carrier, Message::Tags),
+        mouse_area(named).on_right_press(Message::Tags(tags::Message::Pick(name.clone()))),
         dots,
         help.of(
             signed(Sign::Cross, false).on_press(Message::Edit(list.put(name, None))),
