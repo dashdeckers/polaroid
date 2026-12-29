@@ -2,11 +2,12 @@
 
 use std::rc::Rc;
 
+use iced::widget::text::Wrapping;
 use iced::widget::{TextInput, button, checkbox, row, space, text};
 use iced::{Center, Element, Widget};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
-use polaroid_form::{Choice, Control, Field, Number, Stands, any, picked, read, stepped};
+use polaroid_form::{Choice, Control, Field, Format, Number, Stands, any, picked, read, stepped};
 use polaroid_iced::theme::field::{PAD, Tone};
 use polaroid_iced::theme::{self, font, size, spacing};
 use polaroid_iced::{field as typed_in, leave, notch, pick};
@@ -103,12 +104,15 @@ pub fn control<'a>(
         Control::Flag => checkbox(shown == &json!(true))
             .on_toggle(move |is_set| Message::Edit(put(json!(is_set))))
             .boxed(),
-        Control::Text(_) => {
+        Control::Text(format) => {
             let held = shown
                 .as_str()
                 .unwrap_or_default();
-            let field =
-                typed_in("", held, tone).on_input(move |text| Message::Edit(put(json!(text))));
+            // in a field of several lines Enter begins the next
+            let wraps = (*format == Format::Lines).then_some(Wrapping::WordOrGlyph);
+            let field = typed_in("", held, tone)
+                .multiline(wraps)
+                .on_input(move |text| Message::Edit(put(json!(text))));
             leave(field, None).boxed()
         }
         Control::Choice(choices) | Control::Variant(choices) => {

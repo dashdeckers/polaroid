@@ -114,9 +114,6 @@ pub enum Format {
     #[default]
     Line,
     Lines,
-    Path,
-    Directory,
-    Color,
 }
 
 impl Format {
@@ -124,9 +121,6 @@ impl Format {
     pub(crate) fn of(schema: &Value) -> Format {
         match schema["format"].as_str() {
             Some("lines") => Format::Lines,
-            Some("path") => Format::Path,
-            Some("directory") => Format::Directory,
-            Some("color") => Format::Color,
             _ => Format::Line,
         }
     }

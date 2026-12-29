@@ -10,6 +10,7 @@ use serde::Deserialize;
 pub struct Note {
     /// The text in Typst, which polaroid never compiles; empty if left out.
     #[serde(default)]
+    #[schemars(extend("format" = "lines"))]
     pub typst: String,
     /// The width of the note in points, from 160 to 960; 400 if left out.
     #[serde(default = "four_hundred")]

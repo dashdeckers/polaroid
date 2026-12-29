@@ -339,12 +339,10 @@ fn a_new_item_starts_from_its_default_else_null_where_it_may_be_else_the_least_i
 }
 
 #[test]
-fn a_list_of_a_few_values_is_ticks_and_a_string_says_what_it_is_for_by_its_format() {
+fn a_list_of_a_few_values_is_ticks_and_a_text_of_the_format_lines_has_several_lines() {
     let schema = json!({ "type": "object", "properties": {
         "sides": { "type": "array", "items": { "enum": ["left", "right", 3] } },
-        "file": { "type": "string", "format": "path" },
         "text": { "type": "string", "format": "lines" },
-        "tint": { "type": "string", "format": "color" },
         "odd": { "type": "string", "format": "uuid" },
     } });
     let form = plain(schema, json!({ "sides": ["left"] }));
@@ -359,9 +357,7 @@ fn a_list_of_a_few_values_is_ticks_and_a_string_says_what_it_is_for_by_its_forma
             .as_str(),
         "/none"
     );
-    assert_eq!(at(&form, "/file").control, Control::Text(Format::Path));
     assert_eq!(at(&form, "/text").control, Control::Text(Format::Lines));
-    assert_eq!(at(&form, "/tint").control, Control::Text(Format::Color));
     assert_eq!(at(&form, "/odd").control, Control::Text(Format::Line));
 }
 

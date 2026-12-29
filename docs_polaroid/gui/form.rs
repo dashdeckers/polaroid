@@ -39,6 +39,16 @@ pub(crate) fn laid_open(
     opened(file(block, args))
 }
 
+/// Returns the editor of the node `block` with `args` that reads nothing, laid open.
+pub(crate) fn source(
+    block: &str,
+    args: Value,
+) -> Result<Editor> {
+    let mut fields = file(block, args);
+    fields["nodes"][1]["inputs"] = json!([]);
+    Ok(opened(fields)?.0)
+}
+
 /// Returns the args of the node laid open.
 pub(crate) fn args(editor: &Editor) -> &Value {
     &editor
@@ -440,5 +450,19 @@ fn the_forms_of_two_blocks_are_pictured() -> Result {
     let (editor, _) = opened(fields)?;
     let mut simulator = simulator(editor.view());
     shot(&mut simulator, &light(), "gui-forms")?;
+    Ok(())
+}
+
+#[test]
+fn in_a_field_of_several_lines_enter_begins_the_next() -> Result {
+    let mut editor = source("note", json!({ "typst": "= Wheel" }))?;
+    after(&mut editor, |simulator| {
+        simulator.click("= Wheel")?;
+        simulator.tap_key(Named::End);
+        simulator.tap_key(Named::Enter);
+        simulator.typewrite("The order");
+        Ok(())
+    })?;
+    assert_eq!(args(&editor)["typst"], json!("= Wheel\nThe order"));
     Ok(())
 }

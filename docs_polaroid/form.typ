@@ -67,9 +67,9 @@ The walk follows the value, and not the schema. A schema that refers to itself, 
   #example("form/fields.rs", "a_part_of_a_default_that_is_only_written_whole_has_that_default_with_it")
 - *A map has a field for each entry, and a tuple one for each part.*
   #example("form/fields.rs", "a_map_has_a_field_for_each_entry_and_a_tuple_one_for_each_part")
-- *A list of a few values is ticks, and a string says what it is for by its `format`:* `path`,
-  `directory`, `color` and `lines`. Any other format is a line of text.
-  #example("form/fields.rs", "a_list_of_a_few_values_is_ticks_and_a_string_says_what_it_is_for_by_its_format")
+- *A list of a few values is ticks, and a text of the `format` `lines` has several lines.* Any
+  other format is a line of text.
+  #example("form/fields.rs", "a_list_of_a_few_values_is_ticks_and_a_text_of_the_format_lines_has_several_lines")
 - *A new item starts from its default, else null where it may be, else the least it can hold:*
   nought or the least number its bounds allow, empty text, the first choice, an object of its
   required parts. A list and a map carry that value for their `+`.

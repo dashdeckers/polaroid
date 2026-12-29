@@ -395,6 +395,9 @@ not is kept beside the file, outlined as a warning, until the field is left.
 - *A pick writes the value of what is picked, also under an object left out,* which the edit
   makes on the way.
   #example("gui/form.rs", "a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out")
+- *In a field of several lines Enter begins the next,* and the field is as tall as what it
+  holds: the text of a note.
+  #example("gui/form.rs", "in_a_field_of_several_lines_enter_begins_the_next")
 - *An edit of a part of a default writes that default whole with the change in it:* a tick on
   the one item of `descending`, which is left out, writes `[true]`.
   #example("gui/form.rs", "an_edit_of_a_part_of_a_default_writes_that_default_whole_with_the_change_in_it")
