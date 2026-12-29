@@ -37,7 +37,7 @@ use self::rate::Rate;
 use crate::canvas::menu;
 use crate::card::{self, Instruction, Typing};
 use crate::clipboard::Clipboard;
-use crate::{Canvas, Chosen, File, Keys, Lies, Shown, Told, Undo, glass, sidebar, tags};
+use crate::{Canvas, Chosen, File, Keys, Lies, PAGE, Shown, Told, Undo, glass, sidebar, tags};
 
 /// The editor: the file, what the workers told, and what follows from both.
 pub struct Editor {
@@ -123,17 +123,24 @@ impl Editor {
                     .as_ref()
                     == Some(&known) => {}
             Message::Told(Ok(answer)) => {
-                let is_collected = matches!(answer, Answer::Collected { .. });
                 // forms are made by the blocks and kernels known, so none is kept past them
                 if matches!(answer, Answer::Known(_)) {
                     self.shown = Shown::default();
                 }
-                self.is_collecting &= !is_collected;
+                if let Answer::Collected { frames, .. } = &answer {
+                    self.is_collecting = false;
+                    // a table that this collect was not asked for keeps the page it is scrolled to
+                    let gave = frames
+                        .iter()
+                        .filter(|(_, gave)| gave.is_ok());
+                    asks.extend(gave.map(|(frame, _)| Ask::Rows {
+                        frame: frame.clone(),
+                        from: 0,
+                        len: PAGE,
+                    }));
+                }
                 self.told
                     .take(answer);
-                if is_collected {
-                    asks = self.pages();
-                }
             }
             Message::Told(Err(why)) => self.lost = Some(why),
             Message::Drawn(drew, loaded) => self

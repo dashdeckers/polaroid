@@ -130,8 +130,8 @@ must before the first check has come.
 A collect carries the file, and the worker checks it itself: a check is a few milliseconds beside
 a collect, and so the worker that collects waits for no other. The frames are asked of the
 session (@session), which keeps the rows of the frames the file keeps between collects, so an
-edit below a kept frame costs what lies below it. What came is held until the next collect, for
-the pages and copies asked after it.
+edit below a kept frame costs what lies below it. What came is held until a collect
+of another revision, for the pages and copies asked after it.
 
 - *A collect answers frame by frame, with its rows counted or the fault that came instead.* The
   rows stay with the worker; the answer is a `Head` for each frame.
@@ -171,11 +171,14 @@ against another run. They read the kept rows of the collect before them.
 
 #snip("../polaroid_work/src/reader.rs", item("rows"), item("copy"))
 
-- *Rows are a page of the newest collect, and carry its revision,* so a page never lands under
-  the head of another collect.
-  #example("work/rows.rs", "rows_are_a_page_of_the_newest_collect_and_carry_its_revision")
-- *Rows of a frame the newest collect gave none of are refused.*
-  #example("work/rows.rs", "rows_of_a_frame_the_newest_collect_gave_none_of_are_refused")
+- *Rows are a page of what was collected at the newest revision, and carry it,* so a page never
+  lands under the head of another state of the file.
+  #example("work/rows.rs", "rows_are_a_page_of_what_was_collected_at_the_newest_revision_and_carry_it")
+- *Rows of a frame that no collect of the newest revision gave are refused.*
+  #example("work/rows.rs", "rows_of_a_frame_that_no_collect_of_the_newest_revision_gave_are_refused")
+- *The rows of a collect stay while the next is of the same revision,* so a table that a narrower
+  collect was not asked for still turns its pages.
+  #example("work/rows.rs", "the_rows_of_a_collect_stay_while_the_next_is_of_the_same_revision")
 - *A copy is the cells as lines of tabs, headed by their names unless it is one cell.* A
   null is an empty cell.
   #example("work/rows.rs", "a_copy_is_the_cells_as_lines_of_tabs_headed_by_their_names_unless_it_is_one_cell")
@@ -223,7 +226,7 @@ as any other; a use of a group holds no block, so the picture of its output is d
 #snip("../polaroid_work/src/serve.rs", item("serve"))
 
 `serve` is the body of a worker's process. Two threads share the work: one reads the questions
-and answers the pages and copies itself, from the rows the newest collect left, and the other is
+and answers the pages and copies itself, from the rows held, and the other is
 the worker. So a table scrolls while a Run is out. The worker stays on the thread that called
 `serve`: where it panics the process ends, its pipes end with it, and whoever reads them knows.
 

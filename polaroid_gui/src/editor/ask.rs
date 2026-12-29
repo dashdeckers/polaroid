@@ -1,4 +1,4 @@
-//! What the editor asks its workers of itself: a check of the newest file, the rows of a frame.
+//! What the editor asks its workers of itself: a check of the newest file.
 
 use std::sync::Arc;
 
@@ -6,7 +6,6 @@ use polaroid_work::Ask;
 
 use super::Editor;
 use crate::paths;
-use crate::told::PAGE;
 use crate::toolbar::Stage;
 
 impl Editor {
@@ -50,22 +49,5 @@ impl Editor {
                     .as_ref(),
             ),
         })
-    }
-
-    /// Returns the first rows of each frame that the newest collect gave.
-    pub(super) fn pages(&self) -> Vec<Ask> {
-        let frames = self
-            .told
-            .collected
-            .iter()
-            .flat_map(|collected| &collected.frames);
-        frames
-            .filter(|(_, gave)| gave.is_ok())
-            .map(|(frame, _)| Ask::Rows {
-                frame: frame.clone(),
-                from: 0,
-                len: PAGE,
-            })
-            .collect()
     }
 }

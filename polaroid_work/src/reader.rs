@@ -1,36 +1,48 @@
-//! The rows of the newest collect, and what is answered from them: a page, and cells as text.
+//! The rows of the newest revision, and what is answered from them: a page, and cells as text.
 
 use std::collections::HashMap;
 use std::ops::Range;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use polaroid_core::FrameId;
+use polaroid_core::{Fault, FrameId};
 use polars::prelude::{AnyValue, DataFrame, PolarsResult};
 
 use crate::answer::{Answer, Rows};
 
-/// The rows of the newest collect, shared so that a page is answered while the next one runs.
+/// The rows of the newest revision, shared so that a page is answered while the next one runs.
 #[derive(Clone, Default)]
 pub(crate) struct Reader(Arc<Mutex<Held>>);
 
-/// The revision of a collect, and the rows of each frame that came of it.
+/// The revision of the collects held, and what each frame gave: its rows, or none where it failed.
 #[derive(Default)]
 struct Held {
     revision: u64,
-    rows: HashMap<FrameId, DataFrame>,
+    rows: HashMap<FrameId, Result<DataFrame, Fault>>,
 }
 
 impl Reader {
-    /// Holds the rows that came of the collect at `revision`, in place of those before.
+    /// Holds what the frames of a collect at `revision` gave, beside those of the same revision
+    /// and in place of those of another.
     pub(crate) fn hold(
         &self,
         revision: u64,
-        rows: HashMap<FrameId, DataFrame>,
+        rows: HashMap<FrameId, Result<DataFrame, Fault>>,
     ) {
-        *self.held() = Held { revision, rows };
+        let mut held = self.held();
+        if held.revision != revision {
+            held.rows.clear();
+        }
+        held.revision = revision;
+        held.rows
+            .extend(rows);
     }
 
-    /// Returns the rows of `frame` from `from`, at most `len` of them, of the newest collect.
+    /// Lets go of all rows.
+    pub(crate) fn clear(&self) {
+        *self.held() = Held::default();
+    }
+
+    /// Returns the rows of `frame` from `from`, at most `len` of them, of the newest revision.
     pub(crate) fn rows(
         &self,
         frame: FrameId,
@@ -94,14 +106,17 @@ impl Reader {
 }
 
 impl Held {
-    /// Returns the rows the newest collect gave of `frame`, or that it gave none.
+    /// Returns the rows the newest revision gave of `frame`, or that it gave none.
     fn of(
         &self,
         frame: &FrameId,
     ) -> Result<&DataFrame, String> {
         self.rows
             .get(frame)
-            .ok_or_else(|| format!("'{frame}' has no rows: the newest collect gave none of it"))
+            .and_then(|gave| gave.as_ref().ok())
+            .ok_or_else(|| {
+                format!("'{frame}' has no rows: no collect of the file as it stands gave any")
+            })
     }
 }
 

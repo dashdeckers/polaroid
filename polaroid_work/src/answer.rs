@@ -27,7 +27,7 @@ pub enum Answer {
     Copied(String),
     Picture(Picture),
     Located(Option<Fault>),
-    /// A question that has no answer, and why: rows or cells of a frame the newest collect gave
+    /// A question that has no answer, and why: rows or cells of a frame the newest revision gave
     /// none of, or a plugin that cannot be allowed.
     Refused(String),
 }

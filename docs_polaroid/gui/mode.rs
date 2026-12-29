@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use polaroid_edit::List;
 use polaroid_gui::toolbar::bytes;
-use polaroid_gui::{Editor, Keys, Message, Mode};
+use polaroid_gui::{Editor, Keys, Message, Mode, Status};
 use polaroid_iced::theme::light;
 use polaroid_work::{Answer, Ask, Worker};
 use serde_json::json;
@@ -140,6 +140,31 @@ fn in_live_no_rows_are_faded_and_a_table_keeps_them_until_its_new_page_came() ->
     editor.update(Message::Mode(Mode::Manual));
     take(&mut editor, 2);
     assert!(table(&editor)?.is_faded);
+    Ok(())
+}
+
+#[test]
+fn a_collect_adds_to_what_was_collected_of_the_same_file() -> Result {
+    let (mut editor, mut worker) = ran(file())?;
+    let few = Keys::new(editor.document()).of(&List::File)[1];
+    let stopped = editor.shown().cards[&few].set("/ui/stopped", true);
+    editor.update(Message::Edit(stopped));
+    let asks = run(&mut editor)?;
+    assert_eq!(collects(&asks), [["sound/frame"]]);
+    answered(&mut editor, &mut worker, asks);
+    let stands = editor
+        .shown()
+        .cards
+        .values()
+        .map(|card| card.status);
+    assert_eq!(Vec::from_iter(stands), [Status::Ran; 2]);
+    // laid open, the card has its rows, which no one asked for again
+    let open = editor.shown().cards[&few].put("/ui/open", Some(json!(true)));
+    editor.update(Message::Edit(open));
+    let table = editor.shown().cards[&few]
+        .table
+        .as_ref();
+    assert!(table.is_some_and(|table| table.rows.is_some()));
     Ok(())
 }
 

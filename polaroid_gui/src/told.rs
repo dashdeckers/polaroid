@@ -30,7 +30,7 @@ pub struct Told {
     pub offers: Offers,
     pub check: Option<Check>,
     pub collected: Option<Collected>,
-    /// The rows held of each frame of the newest collect: the page that was asked last.
+    /// The rows held of each frame that was collected: the page that was asked last.
     pub rows: HashMap<FrameId, Rows>,
     /// The newest pictures held, each by its frame and its row.
     pub pictures: IndexMap<(FrameId, usize), Drawn>,
@@ -58,7 +58,7 @@ pub struct Drawn {
 /// A picture of pixels, and what keeps them loaded in the window.
 pub type Loaded = (Picture, Allocation);
 
-/// The newest collect: the file it is of, what each frame gave, and whether its writers wrote.
+/// What was collected of one state of the file: what each frame gave, and whether its writers wrote.
 pub struct Collected {
     pub revision: u64,
     pub frames: HashMap<FrameId, Result<Head, Fault>>,
@@ -144,16 +144,26 @@ impl Told {
                 let frames: HashMap<_, _> = frames
                     .into_iter()
                     .collect();
-                // held rows stay until the new page comes, so that no table is empty in between
-                self.rows
-                    .retain(|frame, _| frames.contains_key(frame));
                 self.drawing.clear();
-                self.collected = Some(Collected {
-                    revision,
-                    frames,
-                    written,
-                    size,
-                });
+                match &mut self.collected {
+                    // a collect of the same file says nothing of the frames it was not asked
+                    Some(held) if held.revision == revision => {
+                        held.frames
+                            .extend(frames);
+                        (held.written, held.size) = (written, size);
+                    }
+                    held => {
+                        // held rows stay until the new page comes: no table is empty in between
+                        self.rows
+                            .retain(|frame, _| frames.contains_key(frame));
+                        *held = Some(Collected {
+                            revision,
+                            frames,
+                            written,
+                            size,
+                        });
+                    }
+                }
             }
             // rows of a collect that another has replaced are of no frame shown
             Answer::Rows(rows) if self.is_newest(rows.revision) => {

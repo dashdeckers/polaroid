@@ -757,7 +757,7 @@ options of `sort`, is found by its key.
 == A Run <gui-run>
 
 #snip("../polaroid_gui/src/toolbar.rs", item("Stage"))
-#snip("../polaroid_gui/src/editor/ask.rs", item("stage"), item("pages"))
+#snip("../polaroid_gui/src/editor/ask.rs", item("stage"))
 #snip("../polaroid_gui/src/editor/collect.rs", item("run"), item("collect"), item("stopped"))
 
 A bar lies over the canvas (@gui-bar), and the end of its switch is the one button. A Run
@@ -844,9 +844,13 @@ which file a collect was asked of last and of which frames, so nothing is asked 
   #example("gui/mode.rs", "in_live_an_edit_is_collected_once_its_check_came_and_nothing_twice")
 - *In Live no rows are faded, and a table keeps them until its new page came.* What is faded
   says that nothing newer comes before Run, and in Live it comes by itself. The rows held of
-  a frame are let go only when a collect no longer has the frame, so no table stands empty
-  between a collect and its page.
+  a frame are let go only when a collect of a newer file does not have the frame, so no table
+  stands empty between a collect and its page.
   #example("gui/mode.rs", "in_live_no_rows_are_faded_and_a_table_keeps_them_until_its_new_page_came")
+- *A collect adds to what was collected of the same file.* Live asks what open cards show, and a Run
+  leaves out what is stopped. A card that neither asked for keeps its green and its rows, as the
+  file they are of still stands.
+  #example("gui/mode.rs", "a_collect_adds_to_what_was_collected_of_the_same_file")
 - *In Live a card laid open is collected, though the file is as it was.*
   #example("gui/mode.rs", "in_live_a_card_laid_open_is_collected_though_the_file_is_as_it_was")
 - *Beside Live stands how many reruns a second it manages, from a change to its last

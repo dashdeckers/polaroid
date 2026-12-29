@@ -81,7 +81,6 @@ impl Worker {
             .iter()
             .cloned()
             .zip(collected)
-            .filter_map(|(frame, rows)| Some((frame, rows.ok()?)))
             .collect();
         self.reader
             .hold(revision, rows);
