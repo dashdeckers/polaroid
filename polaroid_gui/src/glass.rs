@@ -4,15 +4,15 @@ mod mark;
 
 use std::collections::BTreeSet;
 
-use iced::widget::{checkbox, column, container, popover, row, rule, text};
-use iced::{Center, Color, Element, Shrink, Widget};
+use iced::widget::{column, container, popover, rule};
+use iced::{Color, Element, Widget};
 use polaroid_core::Document;
-use polaroid_iced::theme::{self, size, spacing, stroke};
+use polaroid_iced::theme::{self, extent, spacing, stroke};
 use polaroid_iced::{Help, Sign, large};
 
 pub use self::mark::{Mark, Role, listed};
 use crate::Card;
-use crate::tags::dot;
+use crate::tags::tick;
 
 /// The marks that are ticked, and whether the menu of the glass is open.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -83,15 +83,10 @@ pub fn view<'a>(
         });
     let line = |mark: Mark| {
         let (name, hue) = mark.line(&document.ui);
-        let name = text(name.to_owned()).size(size::TEXT);
         let is_on = state
             .ticked
             .contains(&mark);
-        let tick = checkbox(is_on).on_toggle(move |_| Message::Tick(mark.clone()));
-        row![tick, dot(hue, true), name]
-            .spacing(spacing::XS)
-            .align_y(Center)
-            .boxed()
+        tick(is_on, hue, name.to_owned(), Message::Tick(mark))
     };
     // tags are a person's own and what a node is to a Run is not, so a line parts them
     let (tags, roles): (Vec<_>, Vec<_>) = marks
@@ -112,7 +107,7 @@ pub fn view<'a>(
         .then(|| {
             let lines = column(lines)
                 .spacing(spacing::XS)
-                .width(Shrink);
+                .width(extent::S);
             container(lines)
                 .padding(spacing::S)
                 .style(theme::container::card)

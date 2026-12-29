@@ -1352,7 +1352,7 @@ something carries it and gone with the last. A change of tags is an edit of `ui`
 
 #snip("../polaroid_gui/src/tags/picker.rs", item("picker"), item("popped"))
 
-#snip("../polaroid_gui/src/tags/dots.rs", item("dot"), item("dots"))
+#snip("../polaroid_gui/src/tags/dots.rs", item("dot"), item("dots"), item("tick"))
 
 #snip("../polaroid_gui/src/shown/marks.rs", item("through"))
 
@@ -1360,6 +1360,9 @@ something carries it and gone with the last. A change of tags is an edit of `ui`
   closes it.* The picker is iced's popover under what was pressed: a tick for each tag in
   use, and a field for a new one.
   #example("gui/tags.rs", "a_right_press_on_the_name_of_an_entry_opens_the_picker_of_its_tags_and_a_press_beside_closes_it")
+- *A press anywhere on a line of ticks ticks it:* on its box, its dot or its name, here and in the
+  menu of the glass (@gui-glass). A name longer than the list is wide is cut.
+  #example("gui/tags.rs", "a_press_anywhere_on_a_line_of_ticks_ticks_it")
 - *The picker of tags opens with the caret in its field, and keeps it there when a tag is entered.*
   #example("gui/tags.rs", "the_picker_of_tags_opens_with_the_caret_in_its_field_and_keeps_it_there_when_a_tag_is_entered")
 - *A tag new to the file takes the hue the fewest tags have,* of a palette of nine, and of

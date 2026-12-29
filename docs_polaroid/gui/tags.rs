@@ -83,6 +83,37 @@ fn a_right_press_on_the_name_of_an_entry_opens_the_picker_of_its_tags_and_a_pres
 }
 
 #[test]
+fn a_press_anywhere_on_a_line_of_ticks_ticks_it() -> Result {
+    let mut editor = listed()?;
+    tag(&mut editor, "most", "hot")?;
+    let least = line(&editor, "least")?;
+    right(&mut editor, (150.0, least))?;
+    after(&mut editor, |simulator| {
+        simulator.click("hot")?;
+        Ok(())
+    })?;
+    assert_eq!(
+        kept(&editor, "/tags"),
+        json!({ "most": ["hot"], "least": ["hot"] })
+    );
+    press(&mut editor, &[(600.0, 500.0)]);
+    press(&mut editor, &[(774.0, 574.0)]);
+    after(&mut editor, |simulator| {
+        simulator.click("Source")?;
+        Ok(())
+    })?;
+    let sound = &editor.shown().cards[&Keys::new(editor.document()).of(&List::File)[0]];
+    assert_eq!(
+        editor
+            .glass()
+            .rings(sound, editor.document())
+            .len(),
+        1
+    );
+    Ok(())
+}
+
+#[test]
 fn the_picker_of_tags_opens_with_the_caret_in_its_field_and_keeps_it_there_when_a_tag_is_entered()
 -> Result {
     let mut window = windowed("picker", named())?;

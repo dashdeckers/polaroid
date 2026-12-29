@@ -12,7 +12,7 @@ mod sheet;
 mod table;
 mod tile;
 
-use iced::widget::text::{Ellipsis, Wrapping};
+use iced::widget::text::{Ellipsis, IntoFragment, Wrapping};
 use iced::widget::{Text, container, row, stack, text};
 use iced::{Center, Element, Fill, FillPortion, Size, Widget, padding};
 use polaroid_core::{FrameId, Name, Pointer};
@@ -235,7 +235,7 @@ fn plate<'a>(
 }
 
 /// Returns one line of `written` that is cut short, as the name of a block and an id are.
-pub(crate) fn line(written: &str) -> Text<'_> {
+pub(crate) fn line<'a>(written: impl IntoFragment<'a>) -> Text<'a> {
     text(written)
         .width(Fill)
         .wrapping(Wrapping::None)
