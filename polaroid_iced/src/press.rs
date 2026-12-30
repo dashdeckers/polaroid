@@ -33,3 +33,13 @@ pub fn handle<'a, Message: Clone + 'a>(
         .interaction(mouse::Interaction::Grab)
         .boxed()
 }
+
+/// Returns `content`, a press of the right button on which tells `on_press` and is taken.
+pub fn right_pressed<'a, Message: Clone + 'a>(
+    content: impl Widget<Message> + 'a,
+    on_press: Message,
+) -> Element<'a, Message> {
+    mouse_area(content)
+        .on_right_press(on_press)
+        .boxed()
+}

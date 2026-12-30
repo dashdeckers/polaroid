@@ -1,10 +1,10 @@
 //! The Clipboard list of the sidebar: what was copied, the newest first, each with its time.
 
-use iced::widget::{button, column, mouse_area, row, space, text};
+use iced::widget::{button, column, row, space, text};
 use iced::{Center, Element, Fill, Widget};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{Help, Sign, field, leave, signed};
+use polaroid_iced::{Help, Sign, field, leave, right_pressed, signed};
 
 use super::{Message, State, finds};
 use crate::clipboard::{Clipboard, Entry, Message as Clip};
@@ -69,7 +69,7 @@ pub fn view<'a>(
             .style(theme::button::selected(nth == clipboard.chosen))
             .on_press(crate::Message::Clipboard(Clip::Choose(nth)));
         help.of(
-            mouse_area(line).on_right_press(crate::Message::Sidebar(Message::Keep(nth))),
+            right_pressed(line, crate::Message::Sidebar(Message::Keep(nth))),
             "The cards copied at this time, by the first of their ids. Press it to have Paste \
              add it. Right-click it to name it, which keeps it as a group of the file.",
         )

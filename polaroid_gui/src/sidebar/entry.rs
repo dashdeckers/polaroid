@@ -6,7 +6,7 @@ use polaroid_core::Name;
 use polaroid_edit::{Carried, Onto};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, control, size, spacing};
-use polaroid_iced::{Sign, field, handle, leave, signed};
+use polaroid_iced::{Sign, field, handle, leave, right_pressed, signed};
 
 use super::{Drawn, List, Message, State, is_open, open};
 use crate::Canvas;
@@ -86,7 +86,10 @@ pub fn view<'a>(
                 .on_press(crate::Message::Sidebar(Message::Toggle(name.clone()))),
             "Lays it open to rename it, or closes it.",
         ),
-        mouse_area(named).on_right_press(crate::Message::Tags(tags::Message::Pick(name.clone()))),
+        right_pressed(
+            named,
+            crate::Message::Tags(tags::Message::Pick(name.clone()))
+        ),
         dots,
         help.of(
             signed(Sign::Cross, false).on_press(crate::Message::Edit(list.put(name, None))),

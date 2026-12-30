@@ -13,13 +13,13 @@ mod table;
 mod tile;
 
 use iced::widget::text::{Ellipsis, IntoFragment, Wrapping};
-use iced::widget::{Text, container, mouse_area, row, stack, text};
+use iced::widget::{Text, container, row, stack, text};
 use iced::{Center, Element, Fill, FillPortion, Size, Widget, padding};
 use polaroid_core::{Document, FrameId, Name, Pointer};
 use polaroid_edit::Edit;
 use polaroid_iced::table::Asked;
 use polaroid_iced::theme::{self, font, size, spacing};
-use polaroid_iced::{Help, icon};
+use polaroid_iced::{Help, icon, right_pressed};
 use polaroid_work::Ask;
 
 use self::controls::{badge, kept};
@@ -235,9 +235,7 @@ fn tagged<'a>(
         .align_right(Fill)
         .align_bottom(Fill)
         .padding(spacing::XS);
-    mouse_area(stack![face, dots])
-        .on_right_press(Message::Tag)
-        .boxed()
+    right_pressed(stack![face, dots], Message::Tag)
 }
 
 /// Returns one line of `written` that is cut short, as the name of a block and an id are.

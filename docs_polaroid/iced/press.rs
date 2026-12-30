@@ -1,13 +1,14 @@
-//! What a press on a thing tells: at the press, a second one in a row after it, and a handle.
+//! What a press on a thing tells: at the press, a second one in a row after it, a handle, and the
+//! right button.
 
-use iced::mouse::{Cursor, Interaction};
+use iced::mouse::{self, Cursor, Interaction};
 use iced::widget::{button, column, container, space, text};
-use iced::{Element, Point, Renderer, Size, Widget, window};
+use iced::{Element, Event, Point, Renderer, Size, Widget, window};
 use iced_test::core::renderer::{Headless, Settings};
 use iced_test::core::shell::{Bus, Waker};
 use iced_test::futures::futures::executor::block_on;
 use iced_test::runtime::user_interface::{Cache, State, UserInterface};
-use polaroid_iced::{handle, pressed};
+use polaroid_iced::{handle, pressed, right_pressed};
 
 use super::{Result, left, simulator};
 
@@ -153,4 +154,18 @@ fn a_handle_shows_the_hand_that_grabs_while_the_pointer_is_over_it() -> Result {
         assert_eq!(mouse_interaction, expected);
     }
     Ok(())
+}
+
+#[test]
+fn a_right_press_is_told_and_taken_and_a_left_one_is_left_to_what_is_held() {
+    let held = button(text("button")).on_press(Told::Button);
+    let inner = right_pressed(held, Told::Press);
+    let mut simulator = simulator(right_pressed(inner, Told::Under));
+    simulator.point_at((10.0, 10.0));
+    let right = Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Right));
+    simulator.simulate([right, left(true), left(false)]);
+    let told: Vec<_> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Told::Press, Told::Button]);
 }

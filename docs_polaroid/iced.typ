@@ -315,7 +315,7 @@ it, is not hidden.
 
 == What a press tells <iced-press>
 
-#snip("../polaroid_iced/src/press.rs", item("pressed"), item("handle"))
+#snip("../polaroid_iced/src/press.rs", item("pressed"), item("handle"), item("right_pressed"))
 
 `pressed` and `handle` wrap a widget in the area of iced that tells of the pointer, and give a
 name to what a window asks of it. A badge, a head and a name are pressed. A grip, a pill and a
@@ -335,6 +335,9 @@ the press.
 - *A handle shows the hand that grabs while the pointer is over it.* What it wraps keeps a
   pointer of its own.
   #example("iced/press.rs", "a_handle_shows_the_hand_that_grabs_while_the_pointer_is_over_it")
+- *A right press is told and taken, and a left one is left to what is held.* A line of the
+  clipboard is a button, and a right press on it names what it holds.
+  #example("iced/press.rs", "a_right_press_is_told_and_taken_and_a_left_one_is_left_to_what_is_held")
 
 == Signs
 

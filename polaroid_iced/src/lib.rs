@@ -39,7 +39,7 @@ pub use menu::{Item, Menu, menu};
 pub use narrow::{Narrow, nearest, typed_pick};
 pub use notch::{Notch, notch};
 pub use pointing::pointing;
-pub use press::{handle, pressed};
+pub use press::{handle, pressed, right_pressed};
 pub use reserve::reserve;
 pub use scrub::{Scrub, scrub};
 pub use sign::{Sign, grip, large, offered, signed};
