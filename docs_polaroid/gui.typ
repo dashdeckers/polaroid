@@ -2055,6 +2055,9 @@ window's own and in no file.
   as large as its card shows it, where a Run writes it as large as its args say. The program asks the system's dialog where, and what could not be
   written is said at the foot.
   #example("gui/gallery.rs", "the_figure_shown_is_saved_as_the_bytes_that_came_under_the_id_and_the_row_of_its_node")
+- *A figure is paper, and in the dark scheme it has a thin outline.* Its colours are those its plot
+  says, in both schemes, so what is shown is what is saved.
+  #example("gui/gallery.rs", "a_figure_is_paper_and_in_the_dark_scheme_it_has_a_thin_outline")
 - *The newest figure held of a plot lies on its plate, also once the card is a tile.*
   #example("gui/gallery.rs", "the_newest_figure_held_of_a_plot_lies_on_its_plate_also_once_the_card_is_a_tile")
 

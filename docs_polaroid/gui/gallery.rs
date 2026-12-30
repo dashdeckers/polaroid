@@ -2,15 +2,17 @@
 
 use std::time::Duration;
 
+use iced::{Color, Theme};
 use polaroid_gui::card::gallery::Message::{Play, Row};
+use polaroid_gui::theme::tile::PAD;
 use polaroid_gui::{Command, Editor, Gallery, Key, Message, Mode, PACE, Picture, card};
 use polaroid_iced::View;
-use polaroid_iced::theme::light;
+use polaroid_iced::theme::{DARK, LIGHT, dark, light};
 use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
 use crate::card::control;
-use crate::iced_tests::kit::{drag, shot};
+use crate::iced_tests::kit::{drag, is_alike, shot, simulator};
 use crate::mode::{says, then};
 use crate::{Result, SOUND, after, answered, at_sound, document, press};
 
@@ -517,6 +519,31 @@ fn the_figure_shown_is_saved_as_the_bytes_that_came_under_the_id_and_the_row_of_
     let asks = tell(&mut editor, Row(1))?;
     answered(&mut editor, &mut worker, asks);
     assert_eq!(editor.figure(plot(&editor)?), None);
+    Ok(())
+}
+
+#[test]
+fn a_figure_is_paper_and_in_the_dark_scheme_it_has_a_thin_outline() -> Result {
+    let (mut editor, _) = run()?;
+    // the left edge of the figure, at a third of its height from its foot
+    let left = SOUND.0 + PAD;
+    let up = SOUND.1 + 520.0 - PAD - card::gallery::UNDER - 95.0;
+    let is_lined = |editor: &Editor, theme: &Theme, line: Color, name: &str| -> Result<bool> {
+        let shot = shot(&mut simulator(editor.view()), theme, name)?;
+        Ok([0.0, 1.0, 2.0]
+            .iter()
+            .any(|x| is_alike(shot.at(left + x, up), line)))
+    };
+    assert!(!is_lined(
+        &editor,
+        &light(),
+        LIGHT.outline,
+        "gui-figure-light"
+    )?);
+    let saved = editor.figure(plot(&editor)?);
+    assert_eq!(editor.update(Message::Command(Command::Scheme)), []);
+    assert!(is_lined(&editor, &dark(), DARK.outline, "gui-figure-dark")?);
+    assert_eq!(editor.figure(plot(&editor)?), saved);
     Ok(())
 }
 
