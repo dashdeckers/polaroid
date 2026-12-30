@@ -149,13 +149,8 @@ fn paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_a
     dragged(&mut editor, (600.0, 400.0), (570.0, 380.0));
     editor.update(Message::Command(Command::Paste));
     let pasted = [
-        json!(["limit_1", null, 70, 60]),
-        json!([
-            "limit_2",
-            "limit_1/frame",
-            270,
-            60
-        ]),
+        json!(["b_2", null, 70, 60]),
+        json!(["c_2", "b_2/frame", 270, 60]),
     ];
     assert_eq!(nodes(&editor)[3..], pasted);
     let cards = &editor.shown().cards;
@@ -169,7 +164,7 @@ fn paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_a
                 .as_str()
         })
         .collect();
-    assert_eq!(selected, ["limit_1", "limit_2"]);
+    assert_eq!(selected, ["b_2", "c_2"]);
     Ok(())
 }
 
@@ -237,7 +232,7 @@ fn paste_in_the_menu_adds_the_cards_where_the_menu_was_opened() -> Result {
         }
         Ok(())
     })?;
-    assert_eq!(nodes(&editor)[3], json!(["limit_1", null, 300, 420]));
+    assert_eq!(nodes(&editor)[3], json!(["b_2", null, 300, 420]));
     Ok(())
 }
 
@@ -255,7 +250,7 @@ fn the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_paste
     })?;
     editor.update(Message::Command(Command::Paste));
     // which is the table, and not the limit that was copied last
-    assert_eq!(nodes(&editor)[3][0], "table_1");
+    assert_eq!(nodes(&editor)[3][0], "a_2");
     let clip = |clip| Message::Sidebar(sidebar::Message::Clip(clip));
     editor.update(clip(Clip::Remove(0)));
     assert_eq!(entries(&editor), [["a"]]);

@@ -56,15 +56,12 @@ pub(crate) fn free_but(
                 .blocks
                 .contains_key(name)
     };
-    match is_taken(stem) {
-        true => numbered(stem, 2, is_taken)
-            .as_str()
-            .into(),
-        false => stem.into(),
-    }
+    free(stem, is_taken)
+        .as_str()
+        .into()
 }
 
-/// Returns the id each of `inner` takes among `nodes`: its own, or a fresh one where it is taken.
+/// Returns the id each of `inner` takes among `nodes`: its own, numbered where it is taken.
 pub(crate) fn fresh<'a>(
     inner: impl IntoIterator<Item = &'a Node>,
     nodes: &[Node],
@@ -74,10 +71,7 @@ pub(crate) fn fresh<'a>(
         .map(|node| node.id.to_string())
         .collect();
     let mut id = |node: &'a Node| {
-        let id = match taken.contains(node.id.as_str()) {
-            true => numbered(&node.block, 1, |id| taken.contains(id)),
-            false => node.id.to_string(),
-        };
+        let id = free(node.id.as_str(), |id| taken.contains(id));
         taken.insert(id.clone());
         (&node.id, NodeId::from(id.as_str()))
     };
@@ -85,6 +79,17 @@ pub(crate) fn fresh<'a>(
         .into_iter()
         .map(&mut id)
         .collect()
+}
+
+/// Returns `stem`, or the first of `stem_2`, `stem_3`, … where `is_taken` knows it.
+pub(crate) fn free(
+    stem: &str,
+    is_taken: impl Fn(&str) -> bool,
+) -> String {
+    match is_taken(stem) {
+        true => numbered(stem, 2, is_taken),
+        false => stem.to_owned(),
+    }
 }
 
 /// Returns the first of `stem_n`, with `n` from `from` on, that `is_taken` does not know.

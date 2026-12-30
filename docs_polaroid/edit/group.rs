@@ -256,8 +256,8 @@ fn an_ungrouped_node_takes_a_fresh_id_where_its_own_is_taken_and_lies_where_the_
     let file = after(file, ungroup(1))?;
     let alone = json!([
         ["x", []],
-        ["limit_1", ["x/frame"]],
-        ["y", ["limit_1/frame"]]
+        ["x_2", ["x/frame"]],
+        ["y", ["x_2/frame"]]
     ]);
     assert_eq!(wires(&file["nodes"]), alone);
     assert_eq!(file["nodes"][1]["ui"], json!({ "x": 300, "y": 115 }));

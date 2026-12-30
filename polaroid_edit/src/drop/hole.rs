@@ -11,7 +11,7 @@ use super::Slot;
 use super::entry::held;
 use super::holds::Holds;
 use crate::edit::{Around, Edit};
-use crate::free::numbered;
+use crate::free::free;
 use crate::place::{Place, Root, Spot};
 use crate::questions::{holes, users};
 
@@ -28,10 +28,7 @@ fn hole(
         Holds::Typed => called,
         Holds::Nothing | Holds::Hole => return None,
     };
-    (!called.is_empty()).then(|| match is_taken(stem) {
-        true => numbered(stem, 2, is_taken),
-        false => stem.to_owned(),
-    })
+    (!called.is_empty()).then(|| free(stem, is_taken))
 }
 
 /// Returns the edit that makes a hole of what the field at `from` of the node at `spot` holds:

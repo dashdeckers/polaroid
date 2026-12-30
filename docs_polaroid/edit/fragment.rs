@@ -70,7 +70,7 @@ fn a_paste_puts_the_names_the_file_lacks_then_adds_the_nodes_under_fresh_ids() -
         wires(&after["nodes"]),
         json!([
             ["a", []],
-            ["filter_1", []],
+            ["a_2", []],
             ["t", []]
         ])
     );
@@ -141,11 +141,8 @@ fn a_pasted_wire_follows_a_pasted_node_and_is_unwired_otherwise() -> Result {
     // `src` was not copied, so no wire is led to it, though it stands in the list
     let after = paste(&from, &fragment)?;
     let pasted = json!([
-        ["limit_1", []],
-        [
-            "join_1",
-            [null, "limit_1/frame"]
-        ]
+        ["a_2", []],
+        ["b_2", [null, "a_2/frame"]]
     ]);
     assert_eq!(wires(&after["nodes"])[3], pasted[0]);
     assert_eq!(wires(&after["nodes"])[4], pasted[1]);
@@ -256,5 +253,20 @@ fn a_copy_takes_the_nodes_of_a_plugins_group_too() -> Result {
     let list = List::Library("own.trim".into());
     let part = copied(&file, &around, &list, &places);
     assert_eq!(serde_json::to_value(&part.nodes)?, nodes);
+    Ok(())
+}
+
+#[test]
+fn a_copy_keeps_the_id_of_its_node_with_a_number_from_two_where_that_is_taken() -> Result {
+    let file = document(json!({ "nodes": [node("tones", "scan", json!([]))] }))?;
+    let fragment = copied(&file, &Around::default(), &List::File, &[0]);
+    let once = document(paste(&file, &fragment)?)?;
+    let twice = paste(&once, &fragment)?;
+    let ids = json!([
+        ["tones", []],
+        ["tones_2", []],
+        ["tones_3", []]
+    ]);
+    assert_eq!(wires(&twice["nodes"]), ids);
     Ok(())
 }

@@ -126,7 +126,7 @@ fn the_menu_offers_each_group_as_a_card_and_as_a_copy_and_each_name_as_a_chip() 
         ]
         .concat(),
     )?;
-    assert_eq!(last(&editor), Some(("limit_1", "limit", beside(200.0))));
+    assert_eq!(last(&editor), Some(("few_2", "limit", beside(200.0))));
     picked(
         &mut editor,
         -200.0,

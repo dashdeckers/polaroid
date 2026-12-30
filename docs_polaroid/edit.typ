@@ -239,7 +239,7 @@ reverse for one card: the group stays in the file, used or not.
   ungrouped, and the reason says why.
   #example("edit/group.rs", "a_hole_of_an_ungrouped_node_is_filled_with_what_the_card_gave_or_the_groups_default")
 - *An ungrouped node takes a fresh id where its own is taken, and lies where the card lay,*
-  the nodes as far from each other as in the group.
+  the nodes as far from each other as in the group. The fresh id is its own with a number, `x_2`.
   #example("edit/group.rs", "an_ungrouped_node_takes_a_fresh_id_where_its_own_is_taken_and_lies_where_the_card_lay")
 - *A place worked out for a card or a node is written as a whole number,* as the window writes
   the place of a card that is let go: the top left of what a group took, and where an ungrouped
@@ -490,6 +490,9 @@ change itself: it returns the edit, several as one, that `apply` makes or refuse
   #example("edit/fragment.rs", "a_copy_takes_the_nodes_of_a_plugins_group_too")
 - *A paste puts the names the file lacks, then adds the nodes under fresh ids.*
   #example("edit/fragment.rs", "a_paste_puts_the_names_the_file_lacks_then_adds_the_nodes_under_fresh_ids")
+- *A copy keeps the id of its node, with a number from two where that is taken:* `tones_2`, and
+  `tones_3` at the next paste, as a name that is taken is numbered.
+  #example("edit/fragment.rs", "a_copy_keeps_the_id_of_its_node_with_a_number_from_two_where_that_is_taken")
 - *A pasted name the file has is used where it is the same, and comes in under a free name
   otherwise,* `clean_2`, with everything pasted naming the new one. What named it is then no
   longer the same as the file's, and comes in anew as well.
