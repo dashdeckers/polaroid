@@ -1,6 +1,6 @@
 //! A drop: what the cursor carries, let go somewhere, as the one edit that makes.
 
-mod entry;
+pub(crate) mod entry;
 mod holds;
 mod hole;
 mod kept;

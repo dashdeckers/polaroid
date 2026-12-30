@@ -7,7 +7,6 @@ mod pointer;
 mod put;
 mod tidy;
 mod ungroup;
-pub(crate) mod walk;
 pub(crate) mod wires;
 
 use polaroid_core::Document;
@@ -28,7 +27,7 @@ pub fn apply(
 ) -> Result<Applied, String> {
     let mut after = document.clone();
     let came = made(&mut after, around, edit)?;
-    tidy(document, &mut after, &came);
+    tidy(document, &mut after, &came)?;
     let is_block = |name: &str| {
         around
             .blocks

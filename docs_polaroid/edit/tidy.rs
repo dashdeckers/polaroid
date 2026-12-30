@@ -61,6 +61,10 @@ fn a_hole_that_leaves_a_group_leaves_the_with_of_every_card_of_it_and_its_defaul
     let edit = Edit::Put(inner, None);
     let mut given = file();
     given["groups"]["trim"]["defaults"] = json!({ "k": 2, "n": 1 });
+    let mut twins = given.clone();
+    twins["values"]["trim"] = json!(5);
+    let stray = json!({ "$expr": "trim", "with": { "k": 2 } });
+    given["values"]["limits"] = stray.clone();
     let left = after(given.clone(), edit.clone())?;
     assert_eq!(left["nodes"][1]["with"], json!({ "n": 1 }));
     assert_eq!(
@@ -68,6 +72,11 @@ fn a_hole_that_leaves_a_group_leaves_the_with_of_every_card_of_it_and_its_defaul
         json!({ "n": 1 })
     );
     assert_eq!(left["groups"]["trim"]["defaults"], json!({ "n": 1 }));
+    // a group is no expression, so what calls it as one was stray before
+    assert_eq!(left["values"]["limits"], stray);
+    let twins = after(twins, edit.clone())?;
+    assert_eq!(twins["nodes"][1]["with"], json!({ "n": 1, "k": 2 }));
+    assert_eq!(twins["groups"]["trim"]["defaults"], json!({ "n": 1 }));
 
     // `outer` hands its own hole on to `trim`, so it loses that with the entry that read it
     given["groups"]["outer"] = json!({
@@ -88,18 +97,31 @@ fn a_hole_that_leaves_a_group_leaves_the_with_of_every_card_of_it_and_its_defaul
 
 #[test]
 fn a_hole_that_leaves_a_function_leaves_the_with_of_every_call_of_it() -> Result {
+    let call = json!({ "$expr": "clean", "with": { "most": 1, "least": 0 } });
+    let mut given = file();
+    given["nodes"][0]["enabled"] = call.clone();
+    given["nodes"][0]["with"]["n"] = call.clone();
+    given["expressions"]["loose"] =
+        json!({ "$expr": "clean", "with": { "most": call, "least": call } });
+    given["values"]["limits"] = call.clone();
+    given["groups"]["trim"]["defaults"] = json!({ "n": call });
     let body = json!([{ "$arg": "most" }]);
-    let file = after(file(), put(in_file("/expressions/clean"), body))?;
+    let file = after(given.clone(), put(in_file("/expressions/clean"), body))?;
+    let less = json!({ "$expr": "clean", "with": { "most": 1 } });
+    assert_eq!(file["nodes"][0]["enabled"], less);
+    assert_eq!(file["nodes"][0]["with"]["n"], less);
+    assert_eq!(file["nodes"][2]["args"]["predicate"], less);
+    assert_eq!(file["values"]["limits"], less);
+    assert_eq!(file["groups"]["trim"]["defaults"]["n"], less);
     assert_eq!(
-        file["nodes"][2]["args"]["predicate"]["with"],
-        json!({ "most": 1 })
+        file["expressions"]["loose"],
+        json!({ "$expr": "clean", "with": { "most": less } })
     );
     // a call that gives nothing more has no `with`
-    let file = after(self::file(), put(in_file("/expressions/clean"), json!([])))?;
-    assert_eq!(
-        file["nodes"][2]["args"]["predicate"],
-        json!({ "$expr": "clean" })
-    );
+    let file = after(given, put(in_file("/expressions/clean"), json!([])))?;
+    let bare = json!({ "$expr": "clean" });
+    assert_eq!(file["nodes"][2]["args"]["predicate"], bare);
+    assert_eq!(file["expressions"]["loose"], bare);
     Ok(())
 }
 

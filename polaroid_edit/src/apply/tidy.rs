@@ -3,15 +3,16 @@
 
 use std::collections::HashSet;
 
-use polaroid_core::names::{Kind, hole_names, holes_in, reference};
-use polaroid_core::{Document, Name, Node};
-use serde_json::{Map, Value};
+use polaroid_core::names::{Kind, hole_names, holes_in};
+use polaroid_core::{Document, Name, Node, Pointer};
+use serde_json::{Map, Value, json};
 
-use super::walk::{each, nodes, parts};
-use crate::edit::Came;
+use super::put::put;
+use crate::drop::entry::held;
+use crate::edit::{Around, Came};
 use crate::file::{lists, names};
-use crate::place::Spot;
-use crate::questions::users;
+use crate::place::{Place, Root, Spot};
+use crate::questions::{users, uses};
 use crate::ui::kept;
 
 /// Drops from `after` what the edit that made it of `before` left with nothing to belong to.
@@ -19,12 +20,12 @@ pub(super) fn tidy(
     before: &Document,
     after: &mut Document,
     came: &Came,
-) {
+) -> Result<(), String> {
     // an entry that goes may hold the last use of a hole of what it stands in
     let mut stood = before.clone();
     while stood != *after {
         stood = after.clone();
-        given(before, after, came);
+        given(before, after, came)?;
     }
     for name in names(before) {
         if !names(after).any(|now| came.was(now) == *name) {
@@ -32,6 +33,7 @@ pub(super) fn tidy(
         }
     }
     while loose(before, after) {}
+    Ok(())
 }
 
 /// Drops each entry of a `with`, and each default of a group, whose hole the edit took out of a
@@ -40,8 +42,8 @@ fn given(
     before: &Document,
     after: &mut Document,
     came: &Came,
-) {
-    let mut closed = Vec::new();
+) -> Result<(), String> {
+    let mut givers: Vec<(Place, HashSet<String>)> = Vec::new();
     for (list, stand) in lists(after) {
         for (at, node) in stand
             .iter()
@@ -61,11 +63,15 @@ fn given(
             if let Some(old) =
                 old.filter(|old| old.args != node.args || old.enabled != node.enabled)
             {
-                closed.push((spot, gone(read(old), read(node))));
+                let giver = Place {
+                    root: Root::Node(spot),
+                    at: "/with".into(),
+                };
+                givers.push((giver, gone(read(old), read(node))));
             }
         }
     }
-    let groups: Vec<(Name, HashSet<String>)> = after
+    let groups = after
         .groups
         .iter()
         .filter_map(|(name, group)| {
@@ -73,51 +79,52 @@ fn given(
                 .groups
                 .get(&came.was(name))?;
             let holes = gone(hole_names(old).into_iter(), hole_names(group).into_iter());
-            (old.nodes != group.nodes).then(|| (name.clone(), holes))
-        })
-        .collect();
-    let functions: Vec<(Name, HashSet<String>)> = after
+            (old.nodes != group.nodes).then_some((name, "block", holes))
+        });
+    let functions = after
         .expressions
         .iter()
         .filter_map(|(name, body)| {
             let old = before
                 .expressions
                 .get(&came.was(name))?;
-            (old != body).then(|| (name.clone(), gone(holes_in(old), holes_in(body))))
-        })
-        .collect();
-    for (spot, gone) in closed {
-        if let Ok(node) = spot.node_mut(after) {
-            less(&mut node.with, &gone);
+            let holes = gone(holes_in(old), holes_in(body));
+            (old != body).then_some((name, Kind::Expression.key(), holes))
+        });
+    for (name, by, holes) in groups.chain(functions) {
+        if by == "block" {
+            let defaults = Place {
+                root: Root::File,
+                at: Pointer::from("/groups")
+                    .join(name.as_str())
+                    .join("defaults"),
+            };
+            givers.push((defaults, holes.clone()));
         }
-    }
-    for (name, gone) in groups {
-        if let Some(group) = after
-            .groups
-            .get_mut(&name)
-        {
-            less(&mut group.defaults, &gone);
-        }
-        nodes(after)
-            .filter(|card| card.block == name.as_str())
-            .for_each(|card| less(&mut card.with, &gone));
-    }
-    for (function, gone) in functions {
-        let mut ungive = |value: &mut Value| {
-            let is_call = reference(value).is_some_and(|call| {
-                call.kind == Kind::Expression && call.name == function.as_str()
-            });
-            if let (true, Some(call)) = (is_call, value.as_object_mut())
-                && let Some(Value::Object(with)) = call.get_mut("with")
-            {
-                less(with, &gone);
-                if with.is_empty() {
-                    call.shift_remove("with");
-                }
+        for (user, key) in uses(after, name) {
+            if key == by {
+                let with = Place {
+                    at: user.at.join("with"),
+                    root: user.root,
+                };
+                givers.push((with, holes.clone()));
             }
-        };
-        parts(after).for_each(|part| each(part, &mut ungive));
+        }
     }
+    for (giver, holes) in givers {
+        for hole in holes {
+            let entry = Place {
+                root: giver.root.clone(),
+                at: giver.at.join(&hole),
+            };
+            put(after, &entry, None)?;
+        }
+        // a call that gives nothing more is written without its `with`
+        if held(after, &Around::default(), &giver) == Some(&json!({})) {
+            put(after, &giver, None)?;
+        }
+    }
+    Ok(())
 }
 
 /// Drops one entry with no name of a person's that the edit left unnamed and unplaced, if any.
@@ -184,12 +191,4 @@ fn gone<'a>(
         .filter(|hole| !after.contains(hole))
         .map(str::to_owned)
         .collect()
-}
-
-/// Takes the entries of `with` that give one of `gone` out of it.
-fn less(
-    with: &mut Map<String, Value>,
-    gone: &HashSet<String>,
-) {
-    with.retain(|hole, _| !gone.contains(hole));
 }

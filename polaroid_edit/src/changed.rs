@@ -3,8 +3,6 @@
 use polaroid_core::Document;
 use serde_json::Value;
 
-use crate::apply::walk::nodes;
-
 /// What stands otherwise in the file after an edit than in the file before it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Changed {
@@ -29,7 +27,17 @@ impl Changed {
         let bare = |document: &Document| {
             let mut bare = document.clone();
             bare.ui = Value::Null;
-            nodes(&mut bare).for_each(|node| node.ui = Value::Null);
+            let inner = bare
+                .groups
+                .values_mut()
+                .flat_map(|group| &mut group.nodes);
+            for node in bare
+                .nodes
+                .iter_mut()
+                .chain(inner)
+            {
+                node.ui = Value::Null;
+            }
             bare
         };
         if is_alike(before, after) {

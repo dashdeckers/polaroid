@@ -269,10 +269,11 @@ alone and shown as the fault it is.
   #example("edit/tidy.rs", "a_with_entry_goes_with_the_hole_an_edit_takes_out_of_the_args_and_a_stray_one_stays")
 - *A hole that leaves a group leaves the `with` of every card of it and its default,* in the file
   and in each group, since the core faults a default that no hole reads. A group that handed the
-  hole on to it loses the hole likewise, and so on outward.
+  hole on to it loses the hole likewise, and so on outward. Where a value has the name of the
+  group too, which the core refuses, what the cards give stays.
   #example("edit/tidy.rs", "a_hole_that_leaves_a_group_leaves_the_with_of_every_card_of_it_and_its_default")
-- *A hole that leaves a function leaves the `with` of every call of it.* A call that gives nothing
-  more has no `with`.
+- *A hole that leaves a function leaves the `with` of every call of it.* A call in a node, an
+  expression or a value that gives nothing more has no `with`.
   #example("edit/tidy.rs", "a_hole_that_leaves_a_function_leaves_the_with_of_every_call_of_it")
 - *What `ui` keeps under a name goes with the name:* its tags and where its chip lies.
   #example("edit/tidy.rs", "what_ui_keeps_under_a_name_goes_with_the_name")
