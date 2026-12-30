@@ -375,6 +375,9 @@ could be.
   expressions can form such a ring between them.
 - *A name that is not there is refused,* wherever it is named: in the args, or inside what
   another name stands for.
+- *A missing name is said with the name that asks for it:* "`gross`: no expression is called
+  'rate'", where `gross` names `rate`. A name that a node itself asks for has none before it.
+  #example("core/names/resolve.rs", "a_missing_name_is_said_with_the_name_that_asks_for_it")
 - *An expression with no reference left must read as a Polars expression,* or it is refused with
   "`three` is no expression: …". A named expression with no reference in it is also checked where
   it stands, as a fault of the file: see "The file as a whole". One with a hole or a name in it is

@@ -181,7 +181,7 @@ fn a_function_alone_is_refused_for_a_missing_name_a_short_call_or_calling_itself
     shop.expressions
         .shift_remove("rate");
     let at = holes(plain(&shop), &"taxed".into()).map_err(|fault| (fault.why, fault.at));
-    let missing = "no expression is called 'rate'".to_owned();
+    let missing = "`taxed`: no expression is called 'rate'".to_owned();
     assert_eq!(at, Err((missing, Some("".into()))));
     let little = call("gross_of", json!({ "x": hole("x", "") }));
     shop.expressions

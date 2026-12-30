@@ -32,17 +32,15 @@ pub(super) fn named(
         ));
     }
     let is_value = reference.kind == Kind::Value;
-    let body = match is_value {
-        true => names
-            .document
-            .values
-            .get(name)
-            .ok_or_else(|| format!("no value is called '{name}'"))?,
-        false => names
-            .document
-            .expressions
-            .get(name)
-            .ok_or_else(|| format!("no expression is called '{name}'"))?,
+    let document = names.document;
+    let (kind, entries) = match is_value {
+        true => ("value", &document.values),
+        false => ("expression", &document.expressions),
+    };
+    let Some(body) = entries.get(name) else {
+        let by = trail.chain.last();
+        let by = by.map_or_else(String::new, |by| format!("`{by}`: "));
+        return Err(format!("{by}no {kind} is called '{name}'"));
     };
     let mut given = reference
         .with

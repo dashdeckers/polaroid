@@ -83,7 +83,22 @@ fn a_name_that_is_not_there_is_refused_wherever_it_is_named() {
         .shift_remove("rate");
     assert_eq!(
         why(resolved(&shop, &priced(&["gross"]))),
-        "no expression is called 'rate'"
+        "`gross`: no expression is called 'rate'"
+    );
+}
+
+#[test]
+fn a_missing_name_is_said_with_the_name_that_asks_for_it() {
+    let rate = json!({ "$value": "rate" });
+    let shop = document(json!({ "values": { "clock": { "every": rate } } }));
+    assert_eq!(
+        why(resolved(&shop, &first(json!({ "$value": "clock" })))),
+        "`clock`: no value is called 'rate'"
+    );
+    // what a node itself names is said without one
+    assert_eq!(
+        why(resolved(&shop, &first(rate))),
+        "no value is called 'rate'"
     );
 }
 
