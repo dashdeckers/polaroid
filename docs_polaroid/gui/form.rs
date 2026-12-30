@@ -527,6 +527,23 @@ fn what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field() -> Result {
 }
 
 #[test]
+fn each_field_that_has_no_value_and_must_have_one_says_so_at_once() -> Result {
+    let (editor, _) = laid_open("join", json!({}))?;
+    let mut simulator = simulator(editor.view());
+    let mut top = |text: &str| {
+        Ok::<_, Box<dyn std::error::Error>>(
+            simulator
+                .find(text)?
+                .bounds()
+                .y,
+        )
+    };
+    let (left, says, right) = (top("left_on")?, top("needs a value")?, top("right_on")?);
+    assert!(left < says && says < right);
+    Ok(())
+}
+
+#[test]
 fn a_line_keeps_its_field_whatever_is_said_under_it() -> Result {
     let (open, _) = laid();
     let empty = json!({ "nodes": [{ "id": "open", "block": "table", "args": {}, "ui": open }] });

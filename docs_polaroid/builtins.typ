@@ -845,8 +845,9 @@ list,* with Polars' text.
   does so, in Python too. Python's default engine, in memory, stacks each column of `on` whole
   instead.
   #example("builtins/blocks/shapes.rs", "unpivot_stacks_each_row_in_turn_the_columns_of_on_as_given_or_in_the_frames_order")
-- *`unpivot` refuses one name for the column of names and the column of values.* Polars' check
-  would show one column where the run makes two of one name, and fail or panic.
+- *`unpivot` refuses one name for the column of names and the column of values.* It is refused at
+  `value_name`, or at `variable_name` where only that is given. Polars' check would show one column
+  where the run makes two of one name, and fail or panic.
   #example("builtins/blocks/shapes.rs", "unpivot_refuses_one_name_for_the_column_of_names_and_the_column_of_values")
 - *A name of `unpivot` that a column of `index` has is a fault of Polars at stage `Columns`.*
   #example("builtins/blocks/shapes.rs", "unpivot_names_that_an_index_column_has_are_a_fault_of_polars_at_stage_columns")

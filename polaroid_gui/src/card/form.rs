@@ -12,7 +12,7 @@ use iced::widget::{column, container, row, text};
 use iced::{Element, FillPortion, Widget};
 use polaroid_core::{Document, Pointer};
 use polaroid_edit::Place;
-use polaroid_form::Control;
+use polaroid_form::{Control, Stands};
 use polaroid_iced::Help;
 use polaroid_iced::theme::{self, size, spacing};
 
@@ -114,13 +114,25 @@ pub fn form<'a>(
         };
         let wrong = wrong.filter(|_| form.faulted == Some(listed.row) && !listed.is_head);
         let line = line((form, listed), place, wrong.is_some(), looks);
-        let wrong = wrong.map(|wrong| {
-            text(wrong)
-                .size(size::NOTE)
-                .style(theme::text::error)
-        });
+        let is_empty = match field.stands {
+            Stands::Missing => true,
+            Stands::Null => !field.may_be_null && !field.is_any,
+            Stands::Given | Stands::Default(_) => false,
+        };
+        // the value as a whole is asked for by what is drawn above the form
+        let is_empty = is_empty
+            && listed.row > 0
+            && !listed.is_head
+            && form
+                .below(listed.row)
+                .is_empty();
+        let says = match is_empty {
+            true => Some(text("needs a value").style(theme::text::muted)),
+            false => wrong.map(|wrong| text(wrong).style(theme::text::error)),
+        };
+        let says = says.map(|says| says.size(size::NOTE));
         // one shape with a fault and without, as a field moved in the tree is a new one
-        let line = column![line, wrong].spacing(spacing::XXS);
+        let line = column![line, says].spacing(spacing::XXS);
         let look = &field.look;
         let wide = FillPortion(
             look.span

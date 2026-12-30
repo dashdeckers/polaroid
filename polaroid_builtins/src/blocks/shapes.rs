@@ -122,8 +122,13 @@ impl Block for Unpivot {
         {
             return Ok(());
         }
+        // the one that is given, as the other may be left out
+        let at = match self.value_name {
+            Some(_) => "/value_name",
+            None => "/variable_name",
+        };
         let why = "the column of names and the column of values need two names";
-        Err(Refusal::at("/value_name", why))
+        Err(Refusal::at(at, why))
     }
 
     fn plan(

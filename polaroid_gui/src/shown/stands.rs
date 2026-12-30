@@ -1,11 +1,13 @@
 //! How a card stands: by what was collected of the file shown, else by the check.
 
-use polaroid_core::{Fault, NodeId, State};
+use polaroid_core::{Fault, NodeId, Pointer, Stage, State, names};
 use polaroid_work::Found;
+use serde_json::Value;
 
 use super::{Given, Output};
 
-/// How a node stands: not known or waiting for a wire, checked or faulty, and ran or failed.
+/// How a node stands: not known or waiting for a wire or a value, checked or faulty, and ran or
+/// failed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
     Unknown,
@@ -17,12 +19,13 @@ pub enum Status {
     Failed,
 }
 
-/// Returns how the node at `path`, which gives `outputs`, stands, and why where it is not well:
-/// a card of a group is faulty by a node `inside` it as well.
+/// Returns how the node at `path` with `args`, which gives `outputs`, stands, and why where it is
+/// not well: a card of a group is faulty by a node `inside` it as well.
 pub(super) fn stands(
     found: Option<&Found>,
     inside: Option<String>,
     path: Option<&NodeId>,
+    args: &Value,
     outputs: &[Output],
     given: &Given,
 ) -> (Status, Option<String>) {
@@ -67,12 +70,28 @@ pub(super) fn stands(
         .filter(is_here)
         .min_by_key(|fault| fault.node.as_ref())
     });
+    // what a person has not filled in yet is no mistake; what a name leads to is not of these args
+    let is_empty = |fault: &Fault| {
+        let at = fault
+            .at
+            .as_ref()
+            .map_or("", Pointer::as_str);
+        let above = at
+            .rsplit_once('/')
+            .and_then(|(above, _)| args.pointer(above));
+        let is_left_out = above.is_some_and(|above| names::name(above).is_none());
+        fault.stage == Stage::Args
+            && args
+                .pointer(at)
+                .map_or(is_left_out, Value::is_null)
+    };
     let ran = given.ran;
     let is_run = path.is_some_and(|path| ran.contains(path));
     match (failed, is_run, found.map(|found| &found.state)) {
         (Some(fault), ..) if fault.node.as_ref() == path => (Status::Failed, why(fault)),
         // of a node elsewhere, the fault says which
         (Some(fault), ..) => (Status::Failed, Some(fault.to_string())),
+        (None, _, Some(State::Faulty(fault))) if is_empty(fault) => (Status::Unknown, why(fault)),
         (None, _, Some(State::Faulty(fault))) => (Status::Faulty, why(fault)),
         _ if inside.is_some() => (Status::Faulty, inside),
         (None, true, _) => (Status::Ran, None),

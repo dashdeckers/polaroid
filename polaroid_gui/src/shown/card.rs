@@ -260,7 +260,7 @@ impl Card {
             .map(|output| Output::new(node, output, given))
             .collect();
         let shows = shows.unwrap_or_default();
-        let wrong_inside = check
+        let inside = check
             .filter(|_| group.is_some())
             .and_then(|(check, path)| {
                 let under = format!("{path}/");
@@ -289,7 +289,7 @@ impl Card {
                         })
                     })
             });
-        let (status, wrong) = stands(found, wrong_inside, path.as_ref(), &outputs, given);
+        let (status, wrong) = stands(found, inside, path.as_ref(), &node.args, &outputs, given);
         let is_left_out = path
             .as_ref()
             .is_some_and(|path| {

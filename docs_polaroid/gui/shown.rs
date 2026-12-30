@@ -284,6 +284,37 @@ fn a_card_is_checked_or_faulty_as_its_node_was_found_and_one_that_waits_is_neith
 }
 
 #[test]
+fn a_node_whose_arg_has_no_value_yet_has_no_ring_and_says_which() -> Result {
+    let reads = ["sound/frame"];
+    let node = |id: &str, block: &str, args: Value| json!({ "id": id, "block": block, "inputs": reads, "args": args });
+    let shown = shown(json!({ "nodes": [
+        rows("sound", json!({})),
+        node("new", "top_k", json!({})),
+        node("null", "select", json!({ "exprs": [null] })),
+        node("bad", "limit", json!({ "n": "many" })),
+        node("one", "unpivot", json!({ "variable_name": "value" })),
+    ] }))?;
+    for (id, needs) in [
+        ("new", "`k` needs a value"),
+        ("null", "`exprs` needs a value"),
+    ] {
+        let card = card(&shown, id)?;
+        assert_eq!(
+            (
+                card.status,
+                card.wrong
+                    .as_deref()
+            ),
+            (Status::Unknown, Some(needs))
+        );
+    }
+    assert_eq!(card(&shown, "bad")?.status, Status::Faulty);
+    // the arg that is left out may be, and the one that is given is wrong
+    assert_eq!(card(&shown, "one")?.status, Status::Faulty);
+    Ok(())
+}
+
+#[test]
 fn a_file_refused_as_a_whole_still_shows_a_card_for_each_node_and_its_fault_at_the_foot() -> Result
 {
     let twice: Value = json!({ "nodes": [rows("a", json!({})), rows("a", json!({ "x": 500 }))] });

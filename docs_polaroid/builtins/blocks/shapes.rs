@@ -180,6 +180,10 @@ fn unpivot_refuses_one_name_for_the_column_of_names_and_the_column_of_values() -
     );
     let named = json!({ "variable_name": "x", "value_name": "x" });
     assert_eq!(refused::<Unpivot>(named)?, one);
+    assert_eq!(
+        refused::<Unpivot>(json!({ "variable_name": "value" }))?,
+        Some(Refusal::at("/variable_name", why))
+    );
     Ok(())
 }
 

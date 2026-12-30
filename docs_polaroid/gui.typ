@@ -94,6 +94,10 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
   that waits for a wire is not wrong, and its card says what it waits for.
   #snip("../polaroid_gui/src/shown/stands.rs", item("stands"))
   #example("gui/shown.rs", "a_card_is_checked_or_faulty_as_its_node_was_found_and_one_that_waits_is_neither")
+- *A node whose arg has no value yet has no ring and says which:* "\`exprs\` needs a value". What is
+  still to fill in is no mistake. The check calls it a fault all the same, so a Run writes nothing
+  and what reads the node is faulty.
+  #example("gui/shown.rs", "a_node_whose_arg_has_no_value_yet_has_no_ring_and_says_which")
 - *A file refused as a whole still shows a card for each node, and its fault at the foot.*
   #example("gui/shown.rs", "a_file_refused_as_a_whole_still_shows_a_card_for_each_node_and_its_fault_at_the_foot")
 - *Before a worker told anything, the cards are drawn with the ports the file wires.*
@@ -362,6 +366,9 @@ said on the line of the nearest field, and one about no arg under the form.
 - *What is wrong with an arg is said under the line of its field,* which is outlined as an
   error.
   #example("gui/form.rs", "what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field")
+- *Each field that has no value and must have one says so at once,* "needs a value", under its line.
+  The form knows it by the schema, so nothing waits for the check, which finds one at a time.
+  #example("gui/form.rs", "each_field_that_has_no_value_and_must_have_one_says_so_at_once")
 - *A line keeps its field whatever is said under it.* A check follows each keystroke, so a fault
   comes and goes while a person types, and the focus and the caret stay.
   #example("gui/form.rs", "a_line_keeps_its_field_whatever_is_said_under_it")
