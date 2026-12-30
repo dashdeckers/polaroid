@@ -14,9 +14,9 @@ use crate::file::{has, names};
 use crate::free::{free, fresh};
 use crate::place::{List, Place, Root};
 
-/// Returns the edit that brings `fragment` into `list`: the names the file lacks, then the nodes.
-/// Where it was copied from this file, a name the file has is what stands there, and in the list it
-/// was copied from a wire to a node not copied leads there still.
+/// Returns the edit that brings `fragment` into `list`: the names the file lacks, then the nodes
+/// and what is kept of them. Where it was copied from this file, a name the file has is what stands
+/// there, and in the list it was copied from a wire to a node not copied leads there still.
 pub fn pasted(
     document: &Document,
     around: &Around,
@@ -87,8 +87,15 @@ pub fn pasted(
         node.id = ids[&node.id].clone();
     }
     let add = Edit::Add(list.clone(), nodes);
+    let keep = part
+        .keep
+        .iter()
+        .filter(|_| *list == List::File)
+        .filter_map(led)
+        .map(|frame| Edit::Keep(frame, true));
     Edit::All(
         puts.chain([add])
+            .chain(keep)
             .collect(),
     )
 }

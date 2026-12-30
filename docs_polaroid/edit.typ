@@ -511,6 +511,9 @@ change itself: it returns the edit, several as one, that `apply` makes or refuse
   go.* In another list a node that has the id such a wire names may be another node. In a new
   group it is led to the input made for it.
   #example("edit/fragment.rs", "a_pasted_wire_follows_a_pasted_node_or_the_node_it_read_where_it_was_copied_else_it_is_let_go")
+- *What is kept of a copied node is kept of its copy,* where both lie on the canvas of the file,
+  as in a cut and a paste. The nodes of a group have no kept frames.
+  #example("edit/fragment.rs", "what_is_kept_of_a_copied_node_is_kept_of_its_copy")
 - *Nodes pasted as a new group get the ends that a group made of them has.* What they read of a
   node that is not copied is an input, and what none of them reads is an output. An end that was
   copied with them stays the end it is.

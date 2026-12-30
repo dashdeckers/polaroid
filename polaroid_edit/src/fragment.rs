@@ -3,7 +3,7 @@
 mod paste;
 
 use indexmap::IndexMap;
-use polaroid_core::{Document, Group, Name, Node};
+use polaroid_core::{Document, FrameId, Group, Name, Node};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -18,6 +18,9 @@ use crate::ui::{corner, moved};
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Fragment {
     pub nodes: Vec<Node>,
+    /// The frames of these nodes that a run keeps, where they were copied from the file's own.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keep: Vec<FrameId>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub expressions: IndexMap<Name, Value>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
@@ -73,7 +76,7 @@ impl Fragment {
                 .directory
                 .clone(),
             nodes: self.nodes.clone(),
-            keep: Vec::new(),
+            keep: self.keep.clone(),
             expressions: self
                 .expressions
                 .clone(),
@@ -101,13 +104,21 @@ pub fn copied(
         .collect();
     let mut part = Document {
         nodes,
-        keep: Vec::new(),
         ui: Value::Null,
         ..document.clone()
     };
+    part.keep
+        .retain(|frame| {
+            *list == List::File
+                && part
+                    .nodes
+                    .iter()
+                    .any(|node| node.id == frame.node)
+        });
     unused(&mut part);
     Fragment {
         nodes: part.nodes,
+        keep: part.keep,
         expressions: part.expressions,
         values: part.values,
         groups: part.groups,

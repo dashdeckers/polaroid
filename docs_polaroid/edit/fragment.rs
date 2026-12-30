@@ -354,3 +354,28 @@ fn in_the_file_it_was_copied_from_a_pasted_name_is_what_the_file_has_under_it_by
     assert_eq!(keys(&after["expressions"]), ["wide", "clean"]);
     Ok(())
 }
+
+#[test]
+fn what_is_kept_of_a_copied_node_is_kept_of_its_copy() -> Result {
+    let from = document(json!({
+        "nodes": [node("a", "scan", json!([])), node("b", "scan", json!([]))],
+        "keep": ["b/frame", "a/frame"],
+    }))?;
+    let fragment = copied(&from, &Around::default(), &List::File, &[0]);
+    assert_eq!(serde_json::to_value(&fragment)?["keep"], json!(["a/frame"]));
+    let after = paste(&from, &fragment)?;
+    assert_eq!(
+        after["keep"],
+        json!([
+            "b/frame",
+            "a/frame",
+            "a_2/frame"
+        ])
+    );
+    // a group keeps no frame
+    let group = List::Group("part".into());
+    let edit = pasted(&from, &Around::default(), &group, &fragment);
+    let after = apply(&from, &Around::default(), &edit)?;
+    assert_eq!(after.document.keep, from.keep);
+    Ok(())
+}
