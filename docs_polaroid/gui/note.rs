@@ -229,3 +229,16 @@ fn a_sheet_is_set_again_in_the_colours_of_the_other_scheme() -> Result {
     assert_eq!(sheets(&mut editor), 1);
     Ok(())
 }
+
+#[test]
+fn a_note_loads_no_file_and_says_so() -> Result {
+    let set = set(&markup("#image(\"plot.png\")", 300.0, &LIGHT));
+    let wrong = set
+        .err()
+        .ok_or("the note is refused")?;
+    assert!(
+        wrong.ends_with("failed to load file (a text loads no files)"),
+        "{wrong}"
+    );
+    Ok(())
+}

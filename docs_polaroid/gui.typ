@@ -2066,6 +2066,8 @@ A sheet is an SVG of outlines, drawn as a figure is (@gui-gallery).
   #example("gui/note.rs", "a_note_laid_open_is_a_card_with_its_form_and_closed_again_the_sheet_that_was_set")
 - *A sheet is set again in the colours of the other scheme.*
   #example("gui/note.rs", "a_sheet_is_set_again_in_the_colours_of_the_other_scheme")
+- *A note loads no file, and says so.* An image beside the pipeline cannot be shown in it.
+  #example("gui/note.rs", "a_note_loads_no_file_and_says_so")
 
 == The glass <gui-glass>
 

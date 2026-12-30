@@ -55,7 +55,7 @@ impl typst::World for World {
         if id == self.main.id() {
             Ok(self.main.clone())
         } else {
-            Err(FileError::AccessDenied)
+            Err(FileError::Other(Some("a text loads no files".into())))
         }
     }
 
@@ -63,7 +63,7 @@ impl typst::World for World {
         &self,
         _: FileId,
     ) -> FileResult<Bytes> {
-        Err(FileError::AccessDenied)
+        Err(FileError::Other(Some("a text loads no files".into())))
     }
 
     fn font(
