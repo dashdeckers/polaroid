@@ -1,10 +1,10 @@
 //! The ports of a card: the inputs and the outputs of its node, by name and as frames.
 
 use indexmap::IndexSet;
-use polaroid_core::{Document, FrameId, Node, NodeId};
+use polaroid_core::{Document, FrameId, Node};
 use polaroid_work::Known;
 
-use super::Given;
+use super::{Canvas, Given};
 
 /// An input of a card: its name, and the frame it reads where it is wired.
 #[derive(Clone, Debug, PartialEq)]
@@ -18,23 +18,28 @@ pub struct Input {
 pub struct Output {
     /// The frame as the nodes beside its node read it.
     pub frame: FrameId,
-    /// The frame as the workers know it, by the path of its node; none in a group no card
-    /// stands for.
+    /// The frame as the workers know it, by the path of its node, or of the card for an `output`
+    /// of a group; none in a group no card stands for.
     pub path: Option<FrameId>,
-    /// Whether the file keeps it, or inside a group card, where the file cannot, the window.
+    /// Whether the file keeps it, or the window, where it is of a node inside a group card.
     pub is_kept: bool,
 }
 
 impl Output {
-    /// Returns the output `output` of the node `id`, which the workers know at `path`, kept as
-    /// the file and the ticks that are `given` say.
+    /// Returns the output `output` of `node`, kept as the file and the ticks that are `given` say.
     pub(super) fn new(
-        id: &NodeId,
-        path: Option<&NodeId>,
+        node: &Node,
         output: String,
         given: &Given,
     ) -> Output {
-        let path = path.map(|path| FrameId::new(path.clone(), &output));
+        let canvas = &given.chosen.canvas;
+        let (path, name) = match canvas {
+            Canvas::Inside(card) if node.block == "output" => {
+                (Some(card.clone()), node.id.as_str())
+            }
+            _ => (canvas.path(&node.id), output.as_str()),
+        };
+        let path = path.map(|path| FrameId::new(path, name));
         let is_kept = |path: &FrameId| {
             let keeps = given
                 .document
@@ -51,7 +56,7 @@ impl Output {
                 .as_ref()
                 .is_some_and(is_kept),
             path,
-            frame: FrameId::new(id.clone(), &output),
+            frame: FrameId::new(node.id.clone(), &output),
         }
     }
 }

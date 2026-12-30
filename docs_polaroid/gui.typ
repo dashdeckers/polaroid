@@ -1697,7 +1697,8 @@ while it is the one shown or on the way out of it.
 
 - *A double press on the card of a group shows its nodes, as they stand under that card.* The
   card of a group is laid open by its arrow, or by Enter while it is selected. An output there
-  has the frame the nodes beside it read, and the frame the workers know.
+  has the frame the nodes beside it read, and the frame the workers know, which for an end of the
+  group is that of the card.
   #example("gui/group.rs", "a_double_press_on_the_card_of_a_group_shows_its_nodes_as_they_stand_under_that_card")
 - *The plate of a group card bears the nodes of its group as they lie, and their wires.* Each
   node is a tile at its place, and each wire a line from the right side of the tile it reads
@@ -1720,8 +1721,12 @@ while it is the one shown or on the way out of it.
   #example("gui/group.rs", "an_edit_inside_a_group_changes_the_group_and_a_canvas_whose_card_is_gone_shows_the_file")
 - *A frame inside a group card is kept by the window alone, and a Run collects it.* The file
   cannot keep it, as the core refuses a kept frame of a node inside a group; so the tick is
-  gone with the window, and it holds for the card the group was shown under.
+  gone with the window, and it holds for the card the group was shown under. An output of the
+  group is no such frame, as it is the card's own.
   #example("gui/group.rs", "a_frame_inside_a_group_card_is_kept_by_the_window_alone_and_a_run_collects_it")
+- *An output of a group is the frame of its card, inside and outside alike.* So the end stands as
+  the card's output does, shows the rows that a Run collected of it, and is kept in the file.
+  #example("gui/group.rs", "an_output_of_a_group_is_the_frame_of_its_card_inside_and_outside_alike")
 - *A frame kept inside a group card stays kept when its node or a card on the way to it is renamed.*
   The window holds it by the keys of the cards (@gui), as a kept frame of the file follows its node.
   #snip("../polaroid_gui/src/keys.rs", item("tick"))

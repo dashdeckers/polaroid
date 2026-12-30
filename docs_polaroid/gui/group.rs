@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use iced::keyboard::key::Named;
 use iced::{Point, Rectangle, Size, event};
-use polaroid_core::Document;
+use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Edit, List};
 use polaroid_gui::theme::tile::SIZE;
 use polaroid_gui::{Canvas, Command, Editor, Message, Status, clipboard};
@@ -303,7 +303,10 @@ fn a_frame_inside_a_group_card_is_kept_by_the_window_alone_and_a_run_collects_it
         editor
             .document()
             .keep,
-        []
+        [FrameId::new(
+            "t".into(),
+            "out"
+        )]
     );
     let kept = |editor: &Editor| {
         let cards = &editor.shown().cards;
@@ -323,14 +326,36 @@ fn a_frame_inside_a_group_card_is_kept_by_the_window_alone_and_a_run_collects_it
         [
             "t/first/frame",
             "t/in/frame",
-            "t/out/frame"
+            "t/out"
         ]
     );
     assert_eq!(stand(&editor)[1], ("first", Status::Ran));
-    // out on the file the cards keep nothing, and a Run still collects what was ticked
+    // out on the file the card keeps its output alone, and a Run still collects what was ticked
     tell(&mut editor, &mut worker, &[Command::Leave]);
-    assert_eq!(kept(&editor), [false; 3]);
+    assert_eq!(kept(&editor), [false, true, false]);
     assert_eq!(run(&mut editor, &mut worker), asked);
+    Ok(())
+}
+
+#[test]
+fn an_output_of_a_group_is_the_frame_of_its_card_inside_and_outside_alike() -> Result {
+    let (mut editor, mut worker) = inside(json!({ "keep": ["t/out"] }))?;
+    assert_eq!(run(&mut editor, &mut worker), ["t/out"]);
+    let out = editor.shown().cards[2].clone();
+    assert_eq!((out.id.as_str(), out.status), ("out", Status::Ran));
+    assert!(out.outputs[0].is_kept);
+    after(&mut editor, |window| {
+        window.simulate(shift());
+        drag(window, under(on(2)), &[], true);
+        Ok(())
+    })?;
+    tell(&mut editor, &mut worker, &[Command::Keep]);
+    assert_eq!(
+        editor
+            .document()
+            .keep,
+        []
+    );
     Ok(())
 }
 

@@ -10,7 +10,7 @@ use polaroid_work::Ask;
 use super::Editor;
 use super::over::Open;
 use crate::canvas::menu::{self, Pick};
-use crate::{Canvas, Card, Command, Key, Lies, Output};
+use crate::{Card, Command, Key, Lies, Output};
 
 impl Editor {
     /// Returns the cards and chips that are selected.
@@ -108,24 +108,27 @@ impl Editor {
         ))
     }
 
-    /// Keeps `frames`, or lets them go: in the file, and inside a group card, where the file
-    /// cannot keep a frame, in the window alone.
+    /// Keeps `frames`, or lets them go: in the file, and those of a node inside a group card, which
+    /// the file cannot keep, in the window alone.
     pub(super) fn keep(
         &mut self,
         frames: Vec<FrameId>,
         is_kept: bool,
     ) {
-        if self.chosen.canvas == Canvas::File {
-            let keeps = frames
-                .into_iter()
-                .map(|frame| Edit::Keep(frame, is_kept));
-            return self.edit(&Edit::All(keeps.collect()));
-        }
+        // the path of a node inside a group has a `/`
+        let (inner, own): (Vec<_>, Vec<_>) = frames
+            .into_iter()
+            .partition(|frame| {
+                frame
+                    .node
+                    .as_str()
+                    .contains('/')
+            });
         let tick = |frame| {
             self.keys
                 .tick(&self.document, &self.told, frame)
         };
-        let ticks: HashSet<_> = frames
+        let ticks: HashSet<_> = inner
             .iter()
             .filter_map(tick)
             .collect();
@@ -140,6 +143,12 @@ impl Editor {
                 .chosen
                 .ticked
                 .retain(|tick| !ticks.contains(tick)),
+        }
+        if !own.is_empty() {
+            let keeps = own
+                .into_iter()
+                .map(|frame| Edit::Keep(frame, is_kept));
+            self.edit(&Edit::All(keeps.collect()));
         }
     }
 

@@ -242,7 +242,7 @@ impl Card {
         };
         let outputs: Vec<Output> = outputs
             .into_iter()
-            .map(|output| Output::new(&node.id, path.as_ref(), output, given))
+            .map(|output| Output::new(node, output, given))
             .collect();
         let shows = shows.unwrap_or_default();
         let wrong_inside = check
