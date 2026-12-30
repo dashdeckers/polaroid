@@ -1,10 +1,8 @@
 //! The table of an open card: the frame it shows, drawn by the toolkit's table.
 
-use std::borrow::Cow;
-
 use iced::{Element, Widget};
 use polaroid_iced::table::{Heading, table as drawn};
-use polars::prelude::DataFrame;
+use polaroid_work::Cell;
 
 use super::Message;
 use crate::Card;
@@ -27,7 +25,12 @@ pub fn table(card: &Card) -> Option<(Element<'_, Message>, f32)> {
             let rows = &held.rows;
             let to = held.from + rows.height();
             table.rows(*count, held.from..to, move |row, column| {
-                cell(rows, row - held.from, column)
+                let value = rows
+                    .columns()
+                    .get(column)?
+                    .get(row - held.from)
+                    .ok()?;
+                Cell::new(value)
             })
         }
         None => table,
@@ -44,18 +47,4 @@ fn heading((name, kind, is_numeric): &(String, String, bool)) -> Heading<'_> {
         kind,
         is_numeric: *is_numeric,
     }
-}
-
-/// Returns the text of the cell of `rows` at `row` and `column`, or none for a null.
-fn cell(
-    rows: &DataFrame,
-    row: usize,
-    column: usize,
-) -> Option<Cow<'_, str>> {
-    let value = rows
-        .columns()
-        .get(column)?
-        .get(row)
-        .ok()?;
-    (!value.is_null()).then(|| value.str_value())
 }

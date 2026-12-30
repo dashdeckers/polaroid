@@ -25,9 +25,9 @@ use polaroid_iced::theme::{LIGHT, light};
 use polaroid_work::{Answer, Ask, Head, Worker};
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{is_alike, shot, simulator};
+use crate::iced_tests::kit::{Shot, is_alike, shot, simulator};
 use crate::mode::{click, says, take};
-use crate::{Result, SOUND, answered, document, laid, limit, opened, rows, told};
+use crate::{OPEN, Result, SOUND, answered, document, laid, limit, opened, rows, told};
 
 /// Returns a table that is kept and laid open, and a limit of it that is kept too, beside it.
 pub(crate) fn file() -> Value {
@@ -359,6 +359,33 @@ fn a_kept_frame_that_ran_shows_its_rows_on_its_open_card() -> Result {
         .ok_or("the table has rows")?;
     assert_eq!((*count, held.from, held.rows.height()), (3, 0, 3));
     assert!(!table.is_faded);
+    Ok(())
+}
+
+#[test]
+fn a_cell_shows_its_value_in_full_as_a_copy_holds_it() -> Result {
+    // the card laid open is that of the limit, whose form says nothing of the number
+    let drawn = |number: f64| -> Result<Shot> {
+        let (open, beside) = laid();
+        let cells = json!({ "n": [number] });
+        let (editor, _) = ran(json!({
+            "keep": ["few/frame"],
+            "nodes": [
+                { "id": "sound", "block": "table", "args": { "rows": cells }, "ui": beside },
+                limit("few", json!("sound/frame"), open),
+            ],
+        }))?;
+        shot(&mut simulator(editor.view()), &light(), "gui-full")
+    };
+    // these two differ in no digit that Polars' short form writes
+    let (one, other) = (drawn(12_345_678.9)?, drawn(12_345_678.5)?);
+    let differs = (0..OPEN.width as u16).any(|x| {
+        (0..OPEN.height as u16).any(|y| {
+            let (x, y) = (SOUND.0 + f32::from(x), SOUND.1 + f32::from(y));
+            one.at(x, y) != other.at(x, y)
+        })
+    });
+    assert!(differs);
     Ok(())
 }
 

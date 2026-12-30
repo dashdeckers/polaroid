@@ -900,7 +900,8 @@ both how it stands and what its table shows.
   #example("gui/run.rs", "what_the_foot_says_of_a_run_goes_with_the_next_collect_and_once_the_file_is_changed")
 
 #snip("../polaroid_gui/src/shown/table.rs", item("Table"))
-#snip("../polaroid_gui/src/card/table.rs", item("table"), item("cell"))
+#snip("../polaroid_gui/src/card/table.rs", item("table"))
+#snip("../polaroid_work/src/cell.rs", item("Cell"))
 
 An open card ends in the table of the frame it shows, which is the toolkit's (@iced). The
 lines over it scroll in what the least of the table leaves them, which is half of the card
@@ -908,6 +909,10 @@ under its head at the least, and the table has the rest.
 
 - *A kept frame that ran shows its rows on its open card.*
   #example("gui/run.rs", "a_kept_frame_that_ran_shows_its_rows_on_its_open_card")
+- *A cell shows its value in full, as a copy holds it.* Polars shortens a number for a table in a
+  terminal, and here `12345678.9` reads so and not `1.2346e7`. What is wider than its column ends
+  in dots.
+  #example("gui/run.rs", "a_cell_shows_its_value_in_full_as_a_copy_holds_it")
 - *An open card whose frame is not kept shows its columns and no rows.* The columns are those
   the check found, so they are there before anything ran, and no line of words says to run.
   #example("gui/run.rs", "an_open_card_whose_frame_is_not_kept_shows_its_columns_and_no_rows")

@@ -738,7 +738,8 @@ and columns, since the text of rows it does not hold is the worker's to give. An
   kinds, and an empty text is blank.
   #example("iced/table.rs", "a_null_is_told_from_an_empty_text_and_from_the_word")
 - *No more of a cell is read than its column can show,* so a very long text costs as
-  little as a word.
+  little as a word, and the rest of a long list is passed over unwritten. A text within a list or
+  a struct is made whole first. What is copied is asked of the worker, and is whole.
   #example("iced/table.rs", "no_more_of_a_cell_is_read_than_its_column_can_show")
 
 The numbers of the rows are measured once for a count of rows and kept with the view, and

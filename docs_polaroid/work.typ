@@ -176,6 +176,7 @@ against another run. They read the kept rows of the collect before them.
 == Rows and copies
 
 #snip("../polaroid_work/src/reader.rs", item("rows"), item("copy"))
+#snip("../polaroid_work/src/cell.rs", item("Cell"))
 
 - *Rows are a page of what was collected at the newest revision, and carry it,* so a page never
   lands under the head of another state of the file.
@@ -188,6 +189,10 @@ against another run. They read the kept rows of the collect before them.
 - *A copy is the cells as lines of tabs, headed by their names unless it is one cell.* A
   null is an empty cell.
   #example("work/rows.rs", "a_copy_is_the_cells_as_lines_of_tabs_headed_by_their_names_unless_it_is_one_cell")
+- *A copy holds each value in full.* A number has all its digits, and a list all its items: a list
+  and a struct are written as JSON, where a number that is none stays `NaN`. The bytes of a cell
+  are written as Rust writes them, `b"\x00"`.
+  #example("work/rows.rs", "a_copy_holds_each_value_in_full")
 
 == A picture
 

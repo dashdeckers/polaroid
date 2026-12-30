@@ -5,9 +5,10 @@ use std::ops::Range;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use polaroid_core::{Fault, FrameId};
-use polars::prelude::{AnyValue, DataFrame, PolarsResult};
+use polars::prelude::DataFrame;
 
 use crate::answer::{Answer, Rows};
+use crate::cell::Cell;
 
 /// The rows of the newest revision, shared so that a page is answered while the next one runs.
 #[derive(Clone, Default)]
@@ -61,7 +62,8 @@ impl Reader {
         }
     }
 
-    /// Returns the cells of `frame` in `rows` and `columns` as lines of tabs, headed by the names.
+    /// Returns the cells of `frame` in `rows` and `columns` as lines of tabs, headed by the names,
+    /// each in full.
     pub(crate) fn copy(
         &self,
         frame: &FrameId,
@@ -84,7 +86,13 @@ impl Reader {
             let cells: Vec<String> = cells
                 .columns()
                 .iter()
-                .map(|column| cell(column.get(row)))
+                .map(|column| {
+                    let cell = column
+                        .get(row)
+                        .ok()
+                        .and_then(Cell::new);
+                    cell.map_or_else(String::new, |cell| cell.to_string())
+                })
                 .collect();
             cells.join("\t")
         };
@@ -117,15 +125,5 @@ impl Held {
             .ok_or_else(|| {
                 format!("'{frame}' has no rows: no collect of the file as it stands gave any")
             })
-    }
-}
-
-/// Returns `value` as the text of a cell, with nothing for null.
-fn cell(value: PolarsResult<AnyValue>) -> String {
-    match value {
-        Ok(AnyValue::Null) | Err(_) => String::new(),
-        Ok(value) => value
-            .str_value()
-            .into_owned(),
     }
 }
