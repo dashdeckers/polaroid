@@ -1,15 +1,13 @@
 //! Expressions, values and groups renamed, and moved in their list.
 
 use indexmap::IndexMap;
-use polaroid_core::names::reference;
 use polaroid_core::{Document, Name};
-use serde_json::Value;
 
-use super::walk::{each, nodes, parts};
+use super::put::put;
 use crate::edit::Came;
 use crate::file::names;
-use crate::place::List;
-use crate::questions::is_to;
+use crate::place::{List, Place, Root};
+use crate::questions::uses;
 use crate::ui::kept;
 
 /// Gives the expression, value or group `from` the name `to`, everywhere it is named.
@@ -29,17 +27,28 @@ pub(crate) fn rename(
         .groups
         .get(from)
         .map(|group| group.nodes.len());
+    // an entry that names itself is found under its old name, so the entry is renamed last
+    for (user, key) in uses(document, from) {
+        let name = Place {
+            at: user.at.join(key),
+            root: user.root,
+        };
+        match &name.root {
+            Root::Node(spot) if key == "block" => {
+                spot.node_mut(document)?
+                    .block = to.to_string()
+            }
+            _ => {
+                put(document, &name, Some(to.as_str().into()))?;
+            }
+        }
+    }
     let is_found = renamed(&mut document.expressions, from, to)
         || renamed(&mut document.values, from, to)
         || renamed(&mut document.groups, from, to);
     if !is_found {
         return Err(nothing(from));
     }
-    let mut name = |value: &mut Value| named(value, from.as_str(), to.as_str());
-    parts(document).for_each(|part| each(part, &mut name));
-    nodes(document)
-        .filter(|card| inner.is_some() && card.block == from.as_str())
-        .for_each(|card| card.block = to.to_string());
     kept(&mut document.ui, from.as_str(), Some(to.as_str()));
     let mut came = Came::default();
     if let Some(inner) = inner {
@@ -104,18 +113,4 @@ fn placed<T>(
         ),
     );
     true
-}
-
-/// Names `to` where `value` is a reference to `from`.
-fn named(
-    value: &mut Value,
-    from: &str,
-    to: &str,
-) {
-    let key = reference(value)
-        .filter(|reference| is_to(reference, from))
-        .map(|reference| reference.kind.key());
-    if let Some(key) = key {
-        value[key] = to.into();
-    }
 }

@@ -187,6 +187,9 @@ its place; these two edits change a name that is there.
 - *A renamed group renames every card of it,* and `Came` says that the nodes of the list under
   the new name stood in the list under the old one, and gives the two names.
   #example("edit/names.rs", "a_renamed_group_renames_every_card_of_it_and_came_says_where_its_nodes_stood")
+- *The users of a name are the users of its new name after a rename, and nothing names the old one.*
+  A rename writes the new name at every place that `users` lists.
+  #example("edit/names.rs", "the_users_of_a_name_are_the_users_of_its_new_name_after_a_rename_and_nothing_names_the_old_one")
 - *What `ui` keeps under a name moves with it:* its tags, where its chip lies on the canvas of
   the file and of each group, and what `ui` keeps of a group. A renamed entry has a name of a
   person's from then on, so it leaves `ui.unnamed`.
@@ -198,6 +201,10 @@ its place; these two edits change a name that is there.
 - *A value with the name of a block is no group, so no node of that block follows it.* Only a
   group is the block of a card; an expression or a value may share its name with a block.
   #example("edit/names.rs", "a_value_with_the_name_of_a_block_is_no_group_so_no_node_of_that_block_follows_it")
+- *In a file with a value and a group of one name a rename is the value's, and the cards stay with
+  the group.* The core refuses such a file, and a person mends it by renaming one of the two. An
+  expression is as a value here.
+  #example("edit/names.rs", "in_a_file_with_a_value_and_a_group_of_one_name_a_rename_is_the_values_and_the_cards_stay_with_the_group")
 - *An entry is moved to a place of its list, the last at most.* The order of a list of the file
   is the order of its sidebar, so no order is kept twice.
   #example("edit/names.rs", "an_entry_is_moved_to_a_place_of_its_list_the_last_at_most")

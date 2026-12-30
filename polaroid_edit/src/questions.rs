@@ -1,6 +1,6 @@
 //! Questions a window asks of the file: who names a name, and the holes of a node.
 
-use polaroid_core::names::{Kind, Reference, hole_names, holes_in, reference};
+use polaroid_core::names::{Kind, hole_names, holes_in, reference};
 use polaroid_core::{Document, Name, Pointer};
 use serde_json::Value;
 
@@ -13,6 +13,24 @@ pub fn users(
     document: &Document,
     name: &Name,
 ) -> Vec<Place> {
+    uses(document, name)
+        .into_iter()
+        .map(|(user, key)| match key {
+            "block" => Place {
+                at: "/block".into(),
+                ..user
+            },
+            _ => user,
+        })
+        .collect()
+}
+
+/// Returns each reference to `name` and each card of it, with the key the name stands under:
+/// `$expr`, `$value`, or `block` for a card, whose place is its whole node.
+pub(crate) fn uses(
+    document: &Document,
+    name: &Name,
+) -> Vec<(Place, &'static str)> {
     let is_entry = document
         .expressions
         .contains_key(name)
@@ -31,10 +49,11 @@ pub fn users(
                 at,
             });
             if !is_entry && node.block == name {
-                found.push(Place {
+                let card = Place {
                     root: root.clone(),
-                    at: "/block".into(),
-                });
+                    at: "".into(),
+                };
+                found.push((card, "block"));
             }
             named(&node.args, name, &root, "/args".into(), &mut found);
             named(&node.enabled, name, &root, "/enabled".into(), &mut found);
@@ -99,21 +118,13 @@ pub fn holes(
     found
 }
 
-/// Checks whether `reference` names the expression or the value `name`.
-pub(crate) fn is_to(
-    reference: &Reference,
-    name: &str,
-) -> bool {
-    matches!(reference.kind, Kind::Expression | Kind::Value) && reference.name == name
-}
-
-/// Adds to `found` each place at `at` and below where `value` names `name`.
+/// Adds to `found` each reference to `name` at `at` and below in `value`, with its key.
 fn named(
     value: &Value,
     name: &str,
     root: &Root,
     at: Pointer,
-    found: &mut Vec<Place>,
+    found: &mut Vec<(Place, &'static str)>,
 ) {
     let below: Vec<(String, &Value)> = match value {
         Value::Array(items) => items
@@ -130,10 +141,13 @@ fn named(
     for (key, part) in below {
         named(part, name, root, at.join(&key), found);
     }
-    if reference(value).is_some_and(|reference| is_to(&reference, name)) {
-        found.push(Place {
+    let here = reference(value)
+        .filter(|here| matches!(here.kind, Kind::Expression | Kind::Value) && here.name == name);
+    if let Some(here) = here {
+        let user = Place {
             root: root.clone(),
             at,
-        });
+        };
+        found.push((user, here.kind.key()));
     }
 }

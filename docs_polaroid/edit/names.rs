@@ -76,6 +76,13 @@ fn a_renamed_value_or_expression_is_named_anew_by_every_reference_and_stands_whe
         json!({ "$expr": "tidy" })
     );
     assert_eq!(keys(&file_after["expressions"]), ["tidy", "wide"]);
+    // an entry that names itself is there once, under its new name
+    let own = json!({ "expressions": { "own": { "$expr": "own" } }, "nodes": [] });
+    let file_after = after(own, rename("own", "self"))?;
+    assert_eq!(
+        file_after["expressions"],
+        json!({ "self": { "$expr": "self" } })
+    );
     Ok(())
 }
 
@@ -100,6 +107,26 @@ fn a_renamed_group_renames_every_card_of_it_and_came_says_where_its_nodes_stood(
     assert_eq!(file_after["groups"]["outer"]["nodes"][0]["block"], "cut");
     assert_eq!(keys(&file_after["groups"]), ["cut", "outer"]);
     assert_eq!(keys(&file_after["ui"]["groups"]), ["cut"]);
+    Ok(())
+}
+
+#[test]
+fn the_users_of_a_name_are_the_users_of_its_new_name_after_a_rename_and_nothing_names_the_old_one()
+-> Result {
+    let mut file = file();
+    file["nodes"][0]["enabled"] = json!({ "$value": "on" });
+    for (from, to) in [
+        ("limits", "bounds"),
+        ("clean", "tidy"),
+        ("on", "off"),
+        ("trim", "cut"),
+    ] {
+        let before = users(&document(file.clone())?, &from.into());
+        assert!(!before.is_empty(), "{from}");
+        let renamed = applied(file.clone(), &rename(from, to))?.document;
+        assert_eq!(users(&renamed, &to.into()), before);
+        assert_eq!(users(&renamed, &from.into()), []);
+    }
     Ok(())
 }
 
@@ -167,5 +194,22 @@ fn a_value_with_the_name_of_a_block_is_no_group_so_no_node_of_that_block_follows
         file_after["nodes"][0]["args"]["n"],
         json!({ "$value": "cap" })
     );
+    Ok(())
+}
+
+#[test]
+fn in_a_file_with_a_value_and_a_group_of_one_name_a_rename_is_the_values_and_the_cards_stay_with_the_group()
+-> Result {
+    for list in ["values", "expressions"] {
+        let mut twins = json!({
+            "nodes": [{ "id": "t", "block": "trim" }],
+            "groups": { "trim": { "nodes": [] } },
+        });
+        twins[list] = json!({ "trim": 5 });
+        let file_after = after(twins, rename("trim", "cap"))?;
+        assert_eq!(keys(&file_after[list]), ["cap"]);
+        assert_eq!(file_after["nodes"][0]["block"], "trim");
+        assert_eq!(keys(&file_after["groups"]), ["trim"]);
+    }
     Ok(())
 }
