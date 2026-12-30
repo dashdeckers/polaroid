@@ -90,7 +90,7 @@ impl Table<'_> {
         // the numbers of the rows stay put, left of whatever is scrolled to
         for row in rows.clone() {
             let number = cell(bounds.x, down(row), body.x - bounds.x);
-            let (text, at) = line(&(row + 1).to_string(), number, true, font::SANS);
+            let (text, at) = line(&row.to_string(), number, true, font::SANS);
             renderer.fill_text(text, at, muted, bounds);
         }
         let header = Rectangle {

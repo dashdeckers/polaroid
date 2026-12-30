@@ -705,6 +705,8 @@ and columns, since the text of rows it does not hold is the worker's to give. An
 
 - *It is as tall as its header and up to five rows at the least.*
   #example("iced/table.rs", "it_is_as_tall_as_its_header_and_up_to_five_rows_at_the_least")
+- *The rows are numbered from 0,* as a fault, the core and Polars count them.
+  #example("iced/table.rs", "the_rows_are_numbered_from_0")
 - *The rows in view that it does not hold are asked for once.* The window gives the count of all
   rows and which of them it holds; the rest are drawn as their numbers alone. When rows that are
   not held come into view the table asks for the rows in view, once for each such view, at the

@@ -74,8 +74,8 @@ impl<'a> Table<'a> {
         self
     }
 
-    /// Gives it `count` rows, numbered on the left, of which it holds those of `held`: `cell`
-    /// gives what stands in a cell of a row it holds and a column, or none for a null.
+    /// Gives it `count` rows, numbered from 0 on the left, of which it holds those of `held`:
+    /// `cell` gives what stands in a cell of a row it holds and a column, or none for a null.
     pub fn rows<Shown: Display>(
         mut self,
         count: usize,

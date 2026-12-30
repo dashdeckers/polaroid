@@ -15,7 +15,7 @@ use iced_test::Simulator;
 use iced_test::simulator::press_key;
 use polaroid_iced::{Asked, Heading, Table, table, theme};
 
-use super::{Result, drag, focused, frame, now, simulator};
+use super::{Result, drag, focused, frame, is_alike, now, shot, simulator};
 
 /// Returns a table of this many columns and rows, of which it holds the first `held`: a cell
 /// says its row and its column.
@@ -296,4 +296,34 @@ fn no_more_of_a_cell_is_read_than_its_column_can_show() {
     simulator(scene(endless)).draw(&theme::light());
     // enough to fill the column, and no more than a line
     assert!((4..100).contains(&taken.get()), "{}", taken.get());
+}
+
+#[test]
+fn the_rows_are_numbered_from_0() -> Result {
+    // the kind of the column is written as the number of a row is, a column to the right
+    let heading = Heading {
+        name: "",
+        kind: "0",
+        is_numeric: true,
+    };
+    let one = table(vec![heading]).rows(1, 0..1, |_, _| Some("7"));
+    let shot = shot(&mut simulator(scene(one)), &theme::light(), "table-numbers")?;
+    // each point left of the first row, and the one a column to the right and a row higher
+    let right = cell(0, 1).0 - cell(0, 0).0;
+    let points = (0..60_u16).flat_map(|x| (38..58_u16).map(move |y| (f32::from(x), f32::from(y))));
+    let pairs: Vec<_> = points
+        .map(|(x, y)| (shot.at(x, y), shot.at(x + right, y - 21.0)))
+        .collect();
+    let (blank, _) = pairs[0];
+    assert!(
+        pairs
+            .iter()
+            .all(|(number, kind)| is_alike(*number, *kind))
+    );
+    assert!(
+        pairs
+            .iter()
+            .any(|(number, _)| !is_alike(*number, blank))
+    );
+    Ok(())
 }
