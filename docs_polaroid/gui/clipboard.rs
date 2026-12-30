@@ -149,7 +149,7 @@ fn paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_a
     dragged(&mut editor, (600.0, 400.0), (570.0, 380.0));
     editor.update(Message::Command(Command::Paste));
     let pasted = [
-        json!(["b_2", null, 70, 60]),
+        json!(["b_2", "a/frame", 70, 60]),
         json!(["c_2", "b_2/frame", 270, 60]),
     ];
     assert_eq!(nodes(&editor)[3..], pasted);
@@ -232,7 +232,7 @@ fn paste_in_the_menu_adds_the_cards_where_the_menu_was_opened() -> Result {
         }
         Ok(())
     })?;
-    assert_eq!(nodes(&editor)[3], json!(["b_2", null, 300, 420]));
+    assert_eq!(nodes(&editor)[3], json!(["b_2", "a/frame", 300, 420]));
     Ok(())
 }
 
@@ -357,6 +357,8 @@ fn the_clipboard_is_written_to_a_file_of_the_user_directory_and_read_from_it_aga
     assert_eq!(Clipboard::read(&folder)?, []);
     let (mut editor, _) = opened(file())?;
     copy(&mut editor, &[1], "10:00", false)?;
+    // an entry that is read again is of no file that is open, as after New
+    click(&mut editor, "New")?;
     let clipboard = editor.clipboard();
     clipboard.write(&folder)?;
     assert_eq!(Clipboard::read(&folder)?, clipboard.entries);
@@ -370,5 +372,29 @@ fn the_clipboard_is_written_to_a_file_of_the_user_directory_and_read_from_it_aga
     fs::write(folder.join(FILE), "no entries")?;
     let why = Clipboard::read(&folder).err();
     assert!(why.is_some_and(|why| why.contains("does not read")));
+    Ok(())
+}
+
+#[test]
+fn where_it_was_copied_a_card_reads_what_its_original_reads_until_another_file_is_opened() -> Result
+{
+    let last = |editor: &Editor| {
+        let nodes = nodes(editor);
+        (nodes.len(), nodes[3][0].clone(), nodes[3][1].clone())
+    };
+    let (mut editor, _) = opened(file())?;
+    copy(&mut editor, &[1], "10:00", false)?;
+    let path = folder("home").with_extension("json");
+    editor.update(Message::Named(Some(path.clone())));
+    editor.update(Message::Command(Command::Paste));
+    assert_eq!(last(&editor), (4, json!("b_2"), json!("a/frame")));
+    // the same file read again is no other one
+    editor.update(Message::Loaded(Some(path.clone())));
+    editor.update(Message::Command(Command::Paste));
+    assert_eq!(last(&editor), (4, json!("b_2"), json!("a/frame")));
+    click(&mut editor, "New")?;
+    editor.update(Message::Loaded(Some(path)));
+    editor.update(Message::Command(Command::Paste));
+    assert_eq!(last(&editor), (4, json!("b_2"), Value::Null));
     Ok(())
 }

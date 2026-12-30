@@ -129,8 +129,9 @@ impl Command {
                 "Paste",
                 "Ctrl+V",
                 "Adds the cards of the clipboard's entry that is lit in the sidebar, under ids \
-                 that are free, and selects them. A name they bring that the file has for \
-                 something else comes in under a free name.",
+                 that are free, and selects them. Pasted where they were copied, while that \
+                 file stays open, they read what the originals read. In another file, a name \
+                 they bring that the file has for something else comes in under a free name.",
             ),
             Command::StopHere => (
                 "Stop here",

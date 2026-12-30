@@ -91,12 +91,14 @@ fn a_pasted_name_the_file_has_is_used_where_it_is_the_same_and_comes_in_under_a_
         "expressions": { "wide": { "$expr": "clean" }, "clean": { "Column": "a" } },
         "values": { "limits": 5 },
     });
-    let fragment = copied(
+    let mut fragment = copied(
         &document(from.clone())?,
         &Around::default(),
         &List::File,
         &[0],
     );
+    // what is pasted is of another file
+    fragment.from = None;
     let same = paste(
         &document(json!({ "nodes": [], "expressions": from["expressions"] }))?,
         &fragment,
@@ -131,22 +133,31 @@ fn a_pasted_name_the_file_has_is_used_where_it_is_the_same_and_comes_in_under_a_
 }
 
 #[test]
-fn a_pasted_wire_follows_a_pasted_node_and_is_unwired_otherwise() -> Result {
+fn a_pasted_wire_follows_a_pasted_node_or_the_node_it_read_where_it_was_copied_else_it_is_let_go()
+-> Result {
     let from = document(json!({ "nodes": [
         node("src", "scan", json!([])),
         node("a", "limit", json!(["src/frame"])),
         node("b", "join", json!(["src/frame", "a/frame", "gone/frame"])),
     ] }))?;
-    let fragment = copied(&from, &Around::default(), &List::File, &[1, 2]);
-    // `src` was not copied, so no wire is led to it, though it stands in the list
+    let mut fragment = copied(&from, &Around::default(), &List::File, &[1, 2]);
+    // `src` was not copied and stands where the two were copied; `gone` does not
     let after = paste(&from, &fragment)?;
     let pasted = json!([
-        ["a_2", []],
-        ["b_2", [null, "a_2/frame"]]
+        ["a_2", ["src/frame"]],
+        [
+            "b_2",
+            ["src/frame", "a_2/frame"]
+        ]
     ]);
     assert_eq!(wires(&after["nodes"])[3], pasted[0]);
     assert_eq!(wires(&after["nodes"])[4], pasted[1]);
+    // copied in a group of the same file, `src` is a node of that group
+    fragment.from = Some(List::Group("trim".into()));
+    let after = paste(&from, &fragment)?;
+    assert_eq!(wires(&after["nodes"])[3], json!(["a_2", []]));
     // and the `src` of another file is another node
+    fragment.from = None;
     let other = document(json!({ "nodes": [node("src", "table", json!([]))] }))?;
     let after = paste(&other, &fragment)?;
     let pasted = json!([
@@ -277,8 +288,9 @@ fn a_paste_uses_what_an_earlier_one_brought_and_so_does_what_names_it() -> Resul
         "nodes": [{ "id": "a", "block": "select", "args": { "exprs": [{ "$expr": "wide" }] } }],
         "expressions": { "wide": { "$expr": "clean" }, "clean": { "Column": "a" } },
     }))?;
-    let fragment = copied(&from, &Around::default(), &List::File, &[0]);
-    // both names are something else here, and `wide` stands before what it names
+    let mut fragment = copied(&from, &Around::default(), &List::File, &[0]);
+    fragment.from = None;
+    // both names are something else in this file, and `wide` stands before what it names
     let into = document(json!({
         "nodes": [],
         "expressions": { "wide": { "Column": "c" }, "clean": { "Column": "b" } },
@@ -299,12 +311,13 @@ fn a_paste_uses_what_an_earlier_one_brought_and_so_does_what_names_it() -> Resul
 #[test]
 fn a_group_is_the_same_wherever_its_nodes_lie() -> Result {
     let mut file = names::file();
-    let fragment = copied(
+    let mut fragment = copied(
         &document(file.clone())?,
         &Around::default(),
         &List::File,
         &[1],
     );
+    fragment.from = None;
     file["groups"]["trim"]["nodes"][1]["ui"] = json!({ "x": 30, "open": true });
     let into = document(file.clone())?;
     let after = paste(&into, &fragment)?;
@@ -314,5 +327,30 @@ fn a_group_is_the_same_wherever_its_nodes_lie() -> Result {
     file["groups"]["trim"]["nodes"][1]["args"] = json!({ "n": 3 });
     let after = paste(&document(file)?, &fragment)?;
     assert_eq!(after["nodes"][2]["block"], "trim_2");
+    Ok(())
+}
+
+#[test]
+fn in_the_file_it_was_copied_from_a_pasted_name_is_what_the_file_has_under_it_by_then() -> Result {
+    let named = |expressions| {
+        document(json!({
+            "nodes": [{ "id": "a", "block": "select", "args": { "exprs": [{ "$expr": "wide" }] } }],
+            "expressions": expressions,
+        }))
+    };
+    let from = named(json!({ "wide": { "$expr": "clean" }, "clean": { "Column": "a" } }))?;
+    let fragment = copied(&from, &Around::default(), &List::File, &[0]);
+    // `clean` is changed and gone in turn, and is not brought where nothing names it any more
+    for expressions in [
+        json!({ "wide": { "$expr": "clean" }, "clean": { "Column": "b" } }),
+        json!({ "wide": { "Column": "c" } }),
+    ] {
+        let after = paste(&named(expressions.clone())?, &fragment)?;
+        assert_eq!(after["expressions"], expressions);
+        assert_eq!(after["nodes"][1]["args"], after["nodes"][0]["args"]);
+    }
+    // what the file lacks by then is brought again
+    let after = paste(&document(json!({ "nodes": [] }))?, &fragment)?;
+    assert_eq!(keys(&after["expressions"]), ["wide", "clean"]);
     Ok(())
 }

@@ -503,10 +503,14 @@ change itself: it returns the edit, several as one, that `apply` makes or refuse
 - *A group is the same wherever its nodes lie:* what `ui` keeps of them, as their places, tags and
   stops, is not compared, and the file keeps its own.
   #example("edit/fragment.rs", "a_group_is_the_same_wherever_its_nodes_lie")
-- *A pasted wire follows a pasted node, and is unwired otherwise,* so no wire leads out of what
-  was pasted. A node of the list that has the id such a wire names may be another node, so the
-  wire is let go there too. In a new group it is led to the input made for it.
-  #example("edit/fragment.rs", "a_pasted_wire_follows_a_pasted_node_and_is_unwired_otherwise")
+- *In the file it was copied from, a pasted name is what the file has under it by then.* A value
+  that was changed since is used as it is, as the original uses it, and only what the file lacks
+  by then is brought.
+  #example("edit/fragment.rs", "in_the_file_it_was_copied_from_a_pasted_name_is_what_the_file_has_under_it_by_then")
+- *A pasted wire follows a pasted node, or the node it read where it was copied, else it is let
+  go.* In another list a node that has the id such a wire names may be another node. In a new
+  group it is led to the input made for it.
+  #example("edit/fragment.rs", "a_pasted_wire_follows_a_pasted_node_or_the_node_it_read_where_it_was_copied_else_it_is_let_go")
 - *Nodes pasted as a new group get the ends that a group made of them has.* What they read of a
   node that is not copied is an input, and what none of them reads is an output. An end that was
   copied with them stays the end it is.

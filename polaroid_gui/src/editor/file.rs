@@ -61,6 +61,13 @@ impl Editor {
         document: Document,
         path: Option<PathBuf>,
     ) -> Vec<Ask> {
+        // of another file, a name or an id that was copied may be something else
+        if path.is_none() || path.as_deref() != self.file.path() {
+            self.clipboard
+                .entries
+                .iter_mut()
+                .for_each(|entry| entry.fragment.from = None);
+        }
         let (next, asks) = Editor::open(Arc::new(document), path, self.file.allow());
         // all that is of the old file goes with it, and what is the window's own stays
         *self = Editor {

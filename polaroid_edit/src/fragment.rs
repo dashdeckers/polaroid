@@ -24,6 +24,10 @@ pub struct Fragment {
     pub values: IndexMap<Name, Value>,
     #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
     pub groups: IndexMap<Name, Group>,
+    /// The list of the open file it was copied from; none if that was another file, as it is for
+    /// every fragment read from the disk.
+    #[serde(skip)]
+    pub from: Option<List>,
 }
 
 impl Fragment {
@@ -107,6 +111,7 @@ pub fn copied(
         expressions: part.expressions,
         values: part.values,
         groups: part.groups,
+        from: Some(list.clone()),
     }
 }
 

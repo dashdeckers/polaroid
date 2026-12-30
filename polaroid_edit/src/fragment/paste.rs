@@ -1,6 +1,8 @@
 //! The edit that pastes a fragment: the names the file lacks, then the nodes under fresh ids.
 
-use polaroid_core::{Document, FrameId, Name, Node, Pointer};
+use std::collections::HashMap;
+
+use polaroid_core::{Document, FrameId, Name, Pointer};
 use serde_json::Value;
 
 use super::{Fragment, unused};
@@ -13,6 +15,8 @@ use crate::free::{free, fresh};
 use crate::place::{List, Place, Root};
 
 /// Returns the edit that brings `fragment` into `list`: the names the file lacks, then the nodes.
+/// Where it was copied from this file, a name the file has is what stands there, and in the list it
+/// was copied from a wire to a node not copied leads there still.
 pub fn pasted(
     document: &Document,
     around: &Around,
@@ -20,6 +24,17 @@ pub fn pasted(
     fragment: &Fragment,
 ) -> Edit {
     let mut part = fragment.file(document);
+    let from = &fragment.from;
+    if from.is_some() {
+        let there = document.clone();
+        part.expressions
+            .extend(there.expressions);
+        part.values
+            .extend(there.values);
+        part.groups
+            .extend(there.groups);
+        unused(&mut part);
+    }
     apart(document, around, &mut part);
     match list {
         // the file has no ends, so what read one is unwired
@@ -50,7 +65,28 @@ pub fn pasted(
     let among = list
         .own(document)
         .unwrap_or_default();
-    let add = Edit::Add(list.clone(), wired(&part.nodes, among));
+    // elsewhere a node under an id that a wire names is another one
+    let mut ids: HashMap<_, _> = among
+        .iter()
+        .filter(|_| from.as_ref() == Some(list))
+        .map(|node| (&node.id, node.id.clone()))
+        .collect();
+    ids.extend(fresh(&part.nodes, among));
+    let led = |frame: &FrameId| {
+        let id = ids.get(&frame.node)?;
+        Some(FrameId::new(id.clone(), &frame.output))
+    };
+    let mut nodes = part.nodes.clone();
+    for node in &mut nodes {
+        for input in &mut node.inputs {
+            *input = input
+                .as_ref()
+                .and_then(led);
+        }
+        trim(&mut node.inputs);
+        node.id = ids[&node.id].clone();
+    }
+    let add = Edit::Add(list.clone(), nodes);
     Edit::All(
         puts.chain([add])
             .collect(),
@@ -100,39 +136,6 @@ fn meaning(
         }
     }
     Some((field, body))
-}
-
-/// Returns `nodes` under ids that are free among `among`, wired to each other and to no other.
-fn wired(
-    nodes: &[Node],
-    among: &[Node],
-) -> Vec<Node> {
-    let ids = fresh(nodes, among);
-    let pasted = |node: &Node| {
-        let mut inputs = node
-            .inputs
-            .iter()
-            .map(|input| {
-                let frame = input.as_ref()?;
-                // a node of `among` under this id may be another one, so the wire is let go
-                let id = ids.get(&frame.node)?;
-                Some(FrameId::new(id.clone(), &frame.output))
-            })
-            .collect();
-        trim(&mut inputs);
-        Node {
-            id: ids
-                .get(&node.id)
-                .unwrap_or(&node.id)
-                .clone(),
-            inputs,
-            ..node.clone()
-        }
-    };
-    nodes
-        .iter()
-        .map(pasted)
-        .collect()
 }
 
 /// Returns the entry `name` of `document` as the file writes it, with the field it is under.

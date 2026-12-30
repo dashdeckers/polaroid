@@ -1812,11 +1812,15 @@ the foot. Copy, Cut and Paste are commands (@gui-commands), listed in the menu, 
 where it can be done, so a text field keeps its own keys for them.
 
 - *Paste adds the cards that were copied under free ids, wired among themselves, and selects
-  them.* A wire among them follows the new ids, and a wire to any other card is let go, also on
-  the canvas they were copied from. By its shortcut, their top left lies a step in from the
-  corner of what the canvas shows, and a step on where a card lies there (@gui-select). An end of
-  a group is left behind on the file's canvas.
+  them.* A wire among them follows the new ids. By its shortcut, their top left lies a step in
+  from the corner of what the canvas shows, and a step on where a card lies there (@gui-select).
+  An end of a group is left behind on the file's canvas.
   #example("gui/clipboard.rs", "paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_and_selects_them")
+- *Where it was copied, a card reads what its original reads, until another file is opened.* On
+  that canvas it is wired to the same cards, and in that file it names the same expressions, values
+  and groups. A copy knows its file as long as that is open, so in another session it is one of
+  another file.
+  #example("gui/clipboard.rs", "where_it_was_copied_a_card_reads_what_its_original_reads_until_another_file_is_opened")
 - *Cards whose file gives them no place are pasted as far from each other as they are seen.*
   #example("gui/clipboard.rs", "cards_whose_file_gives_them_no_place_are_pasted_as_far_from_each_other_as_they_are_seen")
 - *A cut takes the cards off the canvas and onto the clipboard.*
