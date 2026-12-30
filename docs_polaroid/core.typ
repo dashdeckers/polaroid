@@ -243,6 +243,9 @@ A pipeline is one JSON file, and `Document` is that file, field for field.
     exceeded". So no step of `check` meets a value of a loaded file deeper than that. `defaults`
     that are no object are a field of the wrong kind: "invalid type: sequence, expected a map".
     #example("core/document.rs", "defaults_that_are_not_an_object_or_nest_too_deeply_are_refused_when_the_file_is_read")
+- *A mark of the byte order at the start of a file is passed over.* Tools of Windows write one, and
+  no text editor shows it. `save` writes none.
+  #example("core/document.rs", "a_mark_of_the_byte_order_at_the_start_of_a_file_is_passed_over")
 - *A file for another version of Polars is read as it is.* `check` refuses it as a whole, with a
   fault at stage `File`: "the file is for Polars 0.20.0, and this is Polars 0.55.2". No file is
   converted by itself; the window offers to take it for this one (@gui).

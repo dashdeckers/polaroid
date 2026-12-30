@@ -48,6 +48,17 @@ fn one(node: Value) -> String {
 }
 
 #[test]
+fn a_mark_of_the_byte_order_at_the_start_of_a_file_is_passed_over() -> Result<(), Fault> {
+    let path = temporary();
+    let plain = r#"{ "polars": "0.55.2", "nodes": [] }"#;
+    assert_eq!(
+        load(&path, &format!("\u{feff}{plain}"))?,
+        load(&path, plain)?
+    );
+    Ok(())
+}
+
+#[test]
 fn a_file_is_written_back_as_it_was_read() {
     let file = json!({
         "polars": VERSION,

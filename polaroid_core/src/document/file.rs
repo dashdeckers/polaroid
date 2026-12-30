@@ -2,7 +2,7 @@
 
 use std::fmt;
 use std::fs::File;
-use std::io::BufReader;
+use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use serde::de::{DeserializeOwned, IgnoredAny};
@@ -28,10 +28,21 @@ pub fn read<T: DeserializeOwned>(path: &Path) -> Result<T, Unread> {
         _ => File::open(path).map_err(system),
     }?;
     let json = |e: serde_json::Error| Unread::Json(located(&e));
-    serde_json::from_reader::<_, IgnoredAny>(BufReader::new(file)).map_err(json)?;
+    let mut file = BufReader::new(file);
+    // the mark of the byte order, which tools of Windows write first, says nothing in UTF-8
+    let mark = "\u{feff}";
+    if file
+        .fill_buf()
+        .map_err(system)?
+        .starts_with(mark.as_bytes())
+    {
+        file.consume(mark.len());
+    }
+    serde_json::from_reader::<_, IgnoredAny>(file).map_err(json)?;
     let text = std::fs::read_to_string(path).map_err(system)?;
-    serde_json::from_str::<Unique>(&text)
-        .and_then(|_| serde_json::from_str(&text))
+    let text = text.trim_start_matches(mark);
+    serde_json::from_str::<Unique>(text)
+        .and_then(|_| serde_json::from_str(text))
         .map_err(json)
 }
 
