@@ -103,15 +103,6 @@ impl Command {
         keys.join("\n")
     }
 
-    /// Returns whether `key` pressed with `modifiers` is the window's own in a field that writes the
-    /// file too, which is not handed it: Run, which it would take for Enter.
-    pub fn is_reserved(
-        key: &Key,
-        modifiers: Modifiers,
-    ) -> bool {
-        Command::of(key, modifiers, true) == Some(Command::Run)
-    }
-
     /// Returns the command whose shortcut is `key` pressed with `modifiers`, if there is one.
     /// While `is_typing`, with the focus in a field or on a table, a key that a field has for its
     /// text is none.

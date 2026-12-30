@@ -587,7 +587,7 @@ that the arrows mark.
 
 #snip("../polaroid_iced/src/wrap.rs", item("wrap"), item("Behaviour"))
 
-`apart`, `hear`, `pointing` and `reserve` each wrap a widget and change one thing of it,
+`apart`, `hear` and `pointing` each wrap a widget and change one thing of it,
 which is said below. To all else each is the widget it wraps, with that widget's own tree: what
 the widget holds there is held on when one of them comes or goes around it.
 
@@ -633,6 +633,9 @@ of code stands on such a line too, and both are followed and drawn alike.
 - *A field that tells when it is left leaves the keys of a step to others, and one that tells
   nothing has steps of its own.* What it tells is written somewhere, and there the steps are kept.
   #example("iced/field.rs", "a_field_that_tells_when_it_is_left_leaves_the_keys_of_a_step_to_others_and_one_that_tells_nothing_has_steps_of_its_own")
+- *Enter with the command key is left by a field and by a pick of code.* It enters nothing and
+  keeps the focus, and whoever listens beside the widgets has the key.
+  #example("iced/field.rs", "enter_with_the_command_key_is_left_by_a_field_and_by_a_pick_of_code")
 
 #snip("../polaroid_iced/src/apart.rs", item("apart"), item("update"))
 
@@ -644,15 +647,6 @@ every event as one that nothing has taken yet; what the layers take of it is tol
 
 - *A field under a layer gives up the focus at a press that another field took.*
   #example("iced/apart.rs", "a_field_under_a_layer_gives_up_the_focus_at_a_press_that_another_field_took")
-
-#snip("../polaroid_iced/src/reserve.rs", item("reserve"), item("update"))
-
-A field takes Enter with whatever key is held with it. `reserve` wraps a part of what a
-window shows and never hands it the press of a key the window says is reserved, so no widget of it
-takes that key and it is left for whoever listens around the widgets.
-
-- *A reserved key is not pressed for the field that has the focus.*
-  #example("iced/reserve.rs", "a_reserved_key_is_not_pressed_for_the_field_that_has_the_focus")
 
 #snip("../polaroid_iced/src/hear.rs", item("hear"), item("update"))
 

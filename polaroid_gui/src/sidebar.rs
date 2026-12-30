@@ -15,7 +15,7 @@ use indexmap::IndexMap;
 use polaroid_core::{Document, Name};
 use polaroid_iced::theme::field::{PAD, Tone};
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{Help, Sign, field, reserve, signed};
+use polaroid_iced::{Help, Sign, field, signed};
 use polaroid_work::Known;
 
 pub use self::clipboard::NAME;
@@ -25,7 +25,7 @@ pub use self::listed::finds;
 pub use self::open::view as opened;
 pub use self::state::{Message, State, is_open};
 use crate::clipboard::Clipboard;
-use crate::{Command, Form, card, carry, tags};
+use crate::{Form, card, carry, tags};
 
 /// What the sidebar is drawn of: what it keeps, the file, and the forms of what the file names.
 #[derive(Clone, Copy)]
@@ -98,8 +98,7 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, crate::Message> {
     .spacing(spacing::M)
     // the room of the scrollbar, whether it shows or not
     .padding(padding::right(spacing::M));
-    let lists = reserve(scrollable(lists), Command::is_reserved);
-    container(column![search, lists].spacing(spacing::M))
+    container(column![search, scrollable(lists)].spacing(spacing::M))
         .padding(padding::all(spacing::M).right(0.0))
         .style(theme::container::sheet)
         .width(Fill)

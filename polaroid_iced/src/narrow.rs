@@ -326,11 +326,14 @@ where
             shell.invalidate_layout();
             shell.request_redraw();
         }
+        // Enter with the command key is for whoever listens beside the widgets
         if let Event::Keyboard(keyboard::Event::KeyPressed {
             key: Key::Named(key @ (Named::Enter | Named::Tab | Named::ArrowUp | Named::ArrowDown)),
+            modifiers,
             ..
         }) = event
             && is_focused
+            && !(*key == Named::Enter && modifiers.command())
         {
             let lines = state
                 .lines

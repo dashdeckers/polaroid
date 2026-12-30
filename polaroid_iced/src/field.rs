@@ -343,6 +343,8 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Field<'_, Message> {
                 .update(event, bounds, cursor, shell, |press| {
                     let held = press.modifiers;
                     match Binding::from_key_press(press)? {
+                        // Enter with the command key is for whoever listens beside the widgets
+                        Binding::Enter if held.command() => None,
                         Binding::Enter => self
                             .on_submit
                             .clone()

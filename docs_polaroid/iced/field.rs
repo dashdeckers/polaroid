@@ -182,6 +182,28 @@ fn a_field_that_tells_when_it_is_left_leaves_the_keys_of_a_step_to_others_and_on
 }
 
 #[test]
+fn enter_with_the_command_key_is_left_by_a_field_and_by_a_pick_of_code() -> Result {
+    let typed = field("id", "", Tone::Given)
+        .on_input(Message::Typed)
+        .on_submit(Message::Left);
+    let picked = typed_pick("+", None, &OFFERED[..], Message::Picked);
+    let mut simulator = simulator(column![typed, picked]);
+    for place in ["id", "+"] {
+        simulator.click(place)?;
+        let enter = pressed(Named::Enter, Modifiers::COMMAND);
+        assert_eq!(simulator.simulate([enter]), [Status::Ignored]);
+        assert_eq!(focused(&mut simulator), 1);
+    }
+    assert_eq!(
+        simulator
+            .into_messages()
+            .count(),
+        0
+    );
+    Ok(())
+}
+
+#[test]
 fn a_pick_shows_its_placeholder_until_it_holds_one_of_what_it_offers_and_tells_a_pick() -> Result {
     let offered = vec!["first", "second"];
     let mut simulator = simulator(pick("none", None, offered, Tone::Given, Message::Picked));

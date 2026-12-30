@@ -8,7 +8,7 @@ use iced::{Center, Element, Event, Fill, Theme, Widget, window};
 use polaroid_edit::{List, Onto};
 use polaroid_iced::theme::button::tonal;
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{aim, apart, hear, reserve, split, target};
+use polaroid_iced::{aim, apart, hear, split, target};
 
 use super::{Editor, Message};
 use crate::card::chain::{Chains, Way};
@@ -161,10 +161,7 @@ impl Editor {
                 sidebar,
                 column![
                     crumbs,
-                    apart(stack![
-                        reserve(canvas, Command::is_reserved),
-                        foot
-                    ])
+                    apart(stack![canvas, foot])
                 ]
             )
             .shown(
