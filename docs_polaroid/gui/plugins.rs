@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use polaroid_core::kernels::Takes;
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Command, Editor, Message, Status};
 use polaroid_iced::View;
@@ -53,8 +54,12 @@ fn found_in(
     known
         .groups
         .insert("own.clean".to_owned(), clean);
+    let takes = Takes {
+        inputs: Vec::new(),
+        kwargs: json!({}),
+    };
     known.kernels = vec![
-        ("own.fft".to_owned(), Ok(json!({}))),
+        ("own.fft".to_owned(), Ok(takes)),
         (
             "utils".to_owned(),
             Err("the plugin `utils` is found and not loaded".to_owned()),

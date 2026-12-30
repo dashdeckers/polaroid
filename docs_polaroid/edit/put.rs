@@ -85,6 +85,39 @@ fn a_put_at_the_length_of_a_list_adds_an_item_and_past_it_is_refused() -> Result
 }
 
 #[test]
+fn a_put_at_an_input_of_a_kernels_call_makes_those_before_it_that_the_call_lacks_null() -> Result {
+    let n = || json!({ "Column": "n" });
+    let puts = [
+        (
+            json!({ "$kernel": "t.pair" }),
+            "/args/by/inputs/0",
+            json!([n()]),
+        ),
+        (
+            json!({ "$kernel": "t.pair", "inputs": [] }),
+            "/args/by/inputs/1",
+            json!([null, n()]),
+        ),
+        (
+            json!({ "$kernel": "t.pair", "inputs": [n(), 1] }),
+            "/args/by/inputs/0",
+            json!([n(), 1]),
+        ),
+    ];
+    for (call, at, inputs) in puts {
+        let file = after(
+            one(json!({ "args": { "by": call } })),
+            put(in_node(0, at), n()),
+        )?;
+        assert_eq!(
+            file["nodes"][0]["args"]["by"],
+            json!({ "$kernel": "t.pair", "inputs": inputs })
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn args_taken_out_whole_are_empty_and_a_node_whose_enabled_is_taken_out_is_on() -> Result {
     let file = one(json!({ "args": { "n": 1 }, "enabled": false }));
     let both = Edit::All(vec![

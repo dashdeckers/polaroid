@@ -61,7 +61,7 @@ pub fn view<'a>(
             let kernels: Vec<&str> = known
                 .kernels
                 .iter()
-                .filter(|(_, options)| options.is_ok())
+                .filter(|(_, takes)| takes.is_ok())
                 .map(|(kernel, _)| kernel.as_str())
                 .filter(own)
                 .collect();

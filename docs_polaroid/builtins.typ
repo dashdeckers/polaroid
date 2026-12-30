@@ -1355,20 +1355,21 @@ list of the kinds that are not methods is what an upgrade checks first.
 
 *A kernel of a plugin is a method too,* made by `Methods::new` from the table of kernels the
 caller has (@core): a call with no receiver in the namespace of its plugin, `utils.agg_lists(..)`,
-its inputs a list and each kwarg of its schema an option at `/kwargs/<name>`, one the schema does
-not require one that may be left out. A kwarg's schema carries the `$defs` of the kwargs schema,
-so a `$ref` such as `#/$defs/Aggregation` is found in it; Polars' own rows refer to the defs of
-Polars' schema of an expression. A kernel's call is read by the name it calls, whatever its
-inputs and kwargs, and a kernel the table does not have, or one of a refused plugin, is no method.
-The built-in methods come first and are the same whatever kernels are added.
+each of its inputs an argument at `/inputs/<row>`, `null` in a new call, and each kwarg of its
+schema an option at `/kwargs/<name>`, one the schema does not require one that may be left out. A
+kwarg's schema carries the `$defs` of the kwargs schema, so a `$ref` such as `#/$defs/Aggregation`
+is found in it; Polars' own rows refer to the defs of Polars' schema of an expression. A kernel's
+call is read by the name it calls, whatever its inputs and kwargs, and a kernel the table does not
+have, or one of a refused plugin, is no method. The built-in methods come first and are the same
+whatever kernels are added.
 
 #snip("../polaroid_builtins/src/methods.rs", item("new"), item("with"))
 
 The window holds no table of kernels, only what a worker told of them, so `with` makes the
-same table from each name and the schema of its kwargs.
+same table from each name and what its kernel takes.
 
-- *A kernel is a method in its plugin's namespace, with its kwargs as options.*
-  #example("builtins/methods/kernels.rs", "a_kernel_is_a_method_in_the_namespace_of_its_plugin_with_its_kwargs_as_options")
+- *A kernel is a method in the namespace of its plugin, with its inputs and its kwargs by name.*
+  #example("builtins/methods/kernels.rs", "a_kernel_is_a_method_in_the_namespace_of_its_plugin_with_its_inputs_and_its_kwargs_by_name")
   #example("builtins/methods/kernels.rs", "a_kwargs_schema_carries_the_defs_it_refers_to")
 - *A kernel's call is read by its name.*
   #example("builtins/methods/kernels.rs", "a_kernel_call_is_read_by_its_name_whatever_its_inputs_and_kwargs")

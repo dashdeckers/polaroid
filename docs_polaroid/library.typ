@@ -316,10 +316,11 @@ directories.
   "kwargs": { "list_length": 4, "aggregation": "mean", "empty": "null", "strict": true } }
 ```
 
-- *Each kernel of a loaded plugin is named `<plugin>.<kernel>`,* with the kwargs schema its library
-  describes, `$defs` and all, and its call is `call` above. The file has the call as written: the
-  library's path, the pickled kwargs and the flags are made at each check, and never saved.
-  #example("library/pipeline/calls.rs", "the_table_lists_each_kernel_of_a_loaded_plugin_as_plugin_dot_kernel_with_its_schema")
+- *Each kernel of a loaded plugin is named `<plugin>.<kernel>`,* with the inputs and the kwargs
+  schema its library describes, `$defs` and all, and its call is `call` above. The file has the call
+  as written: the library's path, the pickled kwargs and the flags are made at each check, and never
+  saved.
+  #example("library/pipeline/calls.rs", "the_table_lists_each_kernel_of_a_loaded_plugin_as_plugin_dot_kernel_with_what_it_takes")
   #example("library/pipeline/calls.rs", "a_pipeline_file_with_a_kernel_call_is_saved_as_written_with_no_path_bytes_or_flags")
 - *A call in a pipeline file gives what the kernel gives when called directly,* as an aggregation
   of `group_by`, elementwise in `with_columns`, and as the input of another call.

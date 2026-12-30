@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use polaroid_core::kernels::{kernel, refused};
+use polaroid_core::kernels::{Takes, kernel, refused};
 use polaroid_core::{Kernels, check};
 use serde_json::{Result, Value, json};
 
@@ -11,7 +11,7 @@ use crate::blocks::registry;
 use crate::check::document;
 
 #[test]
-fn the_table_lists_each_kernel_with_the_schema_of_its_kwargs_in_the_order_given() {
+fn the_table_lists_each_kernel_with_what_it_takes_in_the_order_given() {
     let table = kernels();
     let names: Vec<&str> = table
         .list()
@@ -26,14 +26,18 @@ fn the_table_lists_each_kernel_with_the_schema_of_its_kwargs_in_the_order_given(
     let pick = table
         .list()
         .find(|(name, _)| *name == "t.pick")
-        .map(|(_, schema)| schema.cloned());
+        .map(|(_, takes)| takes.cloned());
     let mut how = kwargs(json!({ "how": { "$ref": "#/$defs/How" } }), json!(["how"]));
     how["$defs"] = json!({ "How": { "type": "string", "enum": ["first", "last"] } });
-    assert_eq!(pick, Some(Ok(how)));
+    let takes = Takes {
+        inputs: vec!["column".to_owned()],
+        kwargs: how,
+    };
+    assert_eq!(pick, Some(Ok(takes)));
     let off = table
         .list()
         .last()
-        .map(|(_, schema)| schema.err());
+        .map(|(_, takes)| takes.err());
     assert_eq!(off, Some(Some("the plugin `off` is found and not loaded")));
 }
 
@@ -61,7 +65,7 @@ fn a_ref_back_into_its_own_def_is_cut_and_one_that_names_no_def_takes_anything()
     });
     let listed: Vec<_> = table
         .list()
-        .map(|(_, schema)| schema.cloned())
+        .map(|(_, takes)| takes.map(|takes| takes.kwargs.clone()))
         .collect();
     assert_eq!(listed, [Ok(cut)]);
     let given = json!({ "tree": [[["deep"]]], "gone": 5 });
@@ -133,7 +137,7 @@ fn a_name_given_twice_keeps_its_first_entry() {
     ]);
     let listed: Vec<_> = table
         .list()
-        .map(|(name, schema)| (name, schema.err()))
+        .map(|(name, takes)| (name, takes.err()))
         .collect();
     assert_eq!(
         listed,

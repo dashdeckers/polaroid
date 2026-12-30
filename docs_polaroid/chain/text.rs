@@ -160,6 +160,24 @@ fn nothing_is_an_underscore_and_a_node_of_no_method_is_its_variant_in_brackets()
 }
 
 #[test]
+fn an_input_that_has_to_be_given_and_is_not_is_an_underscore() {
+    let kernels = Kernels::new([kernel(
+        "t.pair",
+        &["left", "right"],
+        &json!({}),
+        |_, _| Ok(lit(0)),
+    )]);
+    let methods = Methods::new(&kernels);
+    for inputs in [
+        json!([{ "Column": "a" }, null]),
+        json!([{ "Column": "a" }]),
+    ] {
+        let call = json!({ "$kernel": "t.pair", "inputs": inputs, "kwargs": {} });
+        assert_eq!(text(&methods, &call), r#"t.pair(pl.col("a"), _)"#);
+    }
+}
+
+#[test]
 fn a_kernel_is_written_as_a_function_of_its_plugin() {
     let kwargs = json!({ "type": "object", "properties": { "n": { "type": "integer" } } });
     let kernels = Kernels::new([kernel(

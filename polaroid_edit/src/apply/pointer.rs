@@ -1,8 +1,10 @@
 //! A value put below the keys of a JSON pointer, with the objects the keys need.
 
-use serde_json::{Map, Value};
+use polaroid_core::names::Kind;
+use serde_json::{Map, Value, json};
 
 /// Puts `value` below `keys` in `whole`, or takes that part out; the whole taken out is `empty`.
+/// The inputs that a kernel's call lacks before the one put are null.
 pub(super) fn put_in(
     whole: &mut Value,
     keys: &[String],
@@ -15,7 +17,22 @@ pub(super) fn put_in(
     };
     let makes = value.is_some();
     let mut parent = whole;
-    for key in above {
+    for (key, next) in above
+        .iter()
+        .zip(&keys[1..])
+    {
+        // the file may leave out the last inputs of a call, or all of them
+        if makes
+            && key == "inputs"
+            && let Some(call) = parent.as_object_mut()
+            && call.contains_key(Kind::Kernel.key())
+            && let Ok(at) = next.parse::<usize>()
+            && let Value::Array(inputs) = call
+                .entry(key)
+                .or_insert_with(|| json!([]))
+        {
+            inputs.resize(at.max(inputs.len()), Value::Null);
+        }
         match child(parent, key, makes)? {
             Some(found) => parent = found,
             None => return Ok(()),

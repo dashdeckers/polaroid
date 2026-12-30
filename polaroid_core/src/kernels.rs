@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 use polars::prelude::Expr;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::fault::Refusal;
@@ -16,12 +17,12 @@ pub(crate) type Call = dyn Fn(&[Expr], &Value) -> Result<Expr, Refusal> + Send +
 pub(crate) type Made = Result<(Takes, Arc<Call>), String>;
 
 /// What a kernel takes: its inputs and its kwargs.
-#[derive(Clone)]
-pub(crate) struct Takes {
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Takes {
     /// The names of its inputs, in the order they are given.
-    pub(crate) inputs: Vec<String>,
+    pub inputs: Vec<String>,
     /// The JSON schema of its kwargs, with its own `$defs`.
-    pub(crate) kwargs: Value,
+    pub kwargs: Value,
 }
 
 /// A kernel or a refusal, by name, for `Kernels::new`.
@@ -81,16 +82,16 @@ impl Kernels {
         table
     }
 
-    /// Returns each name with the schema of its kwargs and their `$defs`, or why it is refused.
-    pub fn list(&self) -> impl Iterator<Item = (&str, Result<&Value, &str>)> {
+    /// Returns each name with what its kernel takes, or why it is refused.
+    pub fn list(&self) -> impl Iterator<Item = (&str, Result<&Takes, &str>)> {
         self.entries
             .iter()
             .map(|(name, made)| {
-                let schema = made
+                let takes = made
                     .as_ref()
-                    .map(|(takes, _)| &takes.kwargs)
+                    .map(|(takes, _)| takes)
                     .map_err(String::as_str);
-                (name.as_str(), schema)
+                (name.as_str(), takes)
             })
     }
 

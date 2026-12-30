@@ -15,10 +15,11 @@ pub fn on_line<'a>(
     draws: impl Fn(&Arg) -> bool,
 ) -> (Vec<(&'a Arg, bool)>, bool) {
     let defaults = method.call(Value::Null);
-    let is_set = |input: &Arg| {
-        let value = node.pointer(input.at.as_str());
-        let is_off = |value: &Value| value.is_null() || value != part(&defaults, &input.at);
-        is_kept(input) || value.is_some_and(|value| input.is_variadic || is_off(value))
+    // an input that has to be given and is not is set too, so that the line says it is missing
+    let is_set = |input: &Arg| match node.pointer(input.at.as_str()) {
+        _ if is_kept(input) => true,
+        Some(value) => input.is_variadic || value.is_null() || value != part(&defaults, &input.at),
+        None => !input.is_optional,
     };
     let shown = method
         .inputs

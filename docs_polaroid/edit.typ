@@ -81,6 +81,10 @@ of the pointer names a field, and the rest leads into that field as JSON.
   `/args/by/3`: a list of 1 has no item `3`". A number or a text holds nothing: "`1` is neither
   an object nor a list, so it has no `deep`".
   #example("edit/put.rs", "a_put_at_the_length_of_a_list_adds_an_item_and_past_it_is_refused")
+- *A put at an input of a kernel's call makes those before it that the call lacks null,* so each
+  has its number: put at `/inputs/1` of a call with none, `inputs` is `[null, …]`. A call that the
+  file writes with no `inputs` gets the list.
+  #example("edit/put.rs", "a_put_at_an_input_of_a_kernels_call_makes_those_before_it_that_the_call_lacks_null")
 
 In a node a put reaches `args`, `with`, `inputs`, `enabled` and `ui`:
 

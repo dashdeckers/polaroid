@@ -128,7 +128,8 @@ fn null_is_taken_where_a_kernel_allows_it_and_gives_what_its_direct_call_gives()
 }
 
 #[test]
-fn the_table_lists_each_kernel_of_a_loaded_plugin_as_plugin_dot_kernel_with_its_schema() -> Result {
+fn the_table_lists_each_kernel_of_a_loaded_plugin_as_plugin_dot_kernel_with_what_it_takes() -> Result
+{
     let (_scratch, table) = utils()?;
     let names: Vec<&str> = table
         .list()
@@ -146,13 +147,14 @@ fn the_table_lists_each_kernel_of_a_loaded_plugin_as_plugin_dot_kernel_with_its_
     assert_eq!(names, expected);
     let lists = table
         .list()
-        .find_map(|(name, schema)| (name == "utils.agg_lists").then_some(schema))
+        .find_map(|(name, takes)| (name == "utils.agg_lists").then_some(takes))
         .ok_or("utils lists agg_lists")??;
+    assert_eq!(lists.inputs, ["list_column"]);
     assert_eq!(
-        lists["properties"]["aggregation"]["$ref"],
+        lists.kwargs["properties"]["aggregation"]["$ref"],
         "#/$defs/Aggregation"
     );
-    assert_eq!(lists["$defs"]["Aggregation"]["type"], "string");
+    assert_eq!(lists.kwargs["$defs"]["Aggregation"]["type"], "string");
     Ok(())
 }
 

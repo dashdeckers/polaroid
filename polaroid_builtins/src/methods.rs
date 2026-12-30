@@ -7,6 +7,7 @@ mod rows;
 
 use std::fmt::{self, Display, Formatter};
 
+use polaroid_core::kernels::Takes;
 use polaroid_core::names::{Kind, reference};
 use polaroid_core::{Kernels, Pointer};
 use serde_json::Value;
@@ -28,7 +29,8 @@ pub struct Method {
     pub inputs: Vec<Arg>,
     /// Its other arguments: the parts of its node that are no expression.
     pub options: Vec<Arg>,
-    /// The node at its defaults, with a null receiver and each variadic input empty.
+    /// The node at its defaults: a null receiver, null for each input of a kernel, and each
+    /// variadic input empty.
     node: Value,
 }
 
@@ -74,17 +76,17 @@ impl Methods {
     pub fn new(kernels: &Kernels) -> Methods {
         let sound = kernels
             .list()
-            .filter_map(|(name, schema)| Some((name, schema.ok()?)));
+            .filter_map(|(name, takes)| Some((name, takes.ok()?)));
         Methods::with(sound)
     }
 
     /// Makes the table of the built-in methods and of a kernel for each name in `kernels`, with
-    /// the schema of its kwargs.
-    pub fn with<'a>(kernels: impl IntoIterator<Item = (&'a str, &'a Value)>) -> Methods {
+    /// what it takes.
+    pub fn with<'a>(kernels: impl IntoIterator<Item = (&'a str, &'a Takes)>) -> Methods {
         let mut table = Methods::default();
         let kernels = kernels
             .into_iter()
-            .map(|(name, schema)| kernel::method(name, schema));
+            .map(|(name, takes)| kernel::method(name, takes));
         table
             .methods
             .extend(kernels);

@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::time::SystemTime;
 
 use indexmap::IndexMap;
+use polaroid_core::kernels::Takes;
 use polaroid_core::{Group, Kernels, Registry};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -17,8 +18,8 @@ pub struct Known {
     pub defs: Value,
     /// The groups plugins bring, by their full names.
     pub groups: IndexMap<String, Group>,
-    /// Each kernel with the schema of its options, or why it cannot be called.
-    pub kernels: Vec<(String, Result<Value, String>)>,
+    /// Each kernel with what it takes, or why it cannot be called.
+    pub kernels: Vec<(String, Result<Takes, String>)>,
     /// Every plugin found beside the file, in the user's directory or beside the program.
     pub libraries: Vec<Library>,
     /// A line for a person for each thing found that is no plugin, or why no plugin is looked for.
@@ -58,10 +59,10 @@ impl Known {
                 .collect(),
             kernels: kernels
                 .list()
-                .map(|(name, options)| {
+                .map(|(name, takes)| {
                     (
                         name.to_owned(),
-                        options
+                        takes
                             .cloned()
                             .map_err(str::to_owned),
                     )

@@ -123,11 +123,11 @@ impl Told {
                 let sound = known
                     .kernels
                     .iter()
-                    .filter_map(|(name, schema)| {
-                        let schema = schema
+                    .filter_map(|(name, takes)| {
+                        let takes = takes
                             .as_ref()
                             .ok()?;
-                        Some((name.as_str(), schema))
+                        Some((name.as_str(), takes))
                     });
                 self.methods = Methods::with(sound);
                 self.offers = Offers::of(&self.methods);

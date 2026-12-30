@@ -461,6 +461,7 @@ that makes Polars' expression from the inputs and the kwargs.
 
 #snip(
   "../polaroid_core/src/kernels.rs",
+  item("Takes"),
   item("kernel", body: false),
   item("refused", body: false),
   item("new", body: false),
@@ -474,9 +475,10 @@ that makes Polars' expression from the inputs and the kwargs.
   #example("core/kernels/table.rs", "a_refusal_covers_each_name_of_its_family_that_has_no_entry_of_its_own")
 - *A name given twice keeps its first entry,* so a caller lists its entries in the order of
   precedence, as `find` lets the first plugins directory win a name.
-- *The schema of the kwargs carries its own `$defs`,* as "Schemas" says. `list` returns each
-  name in the order given, with that schema or why it is refused.
-  #example("core/kernels/table.rs", "the_table_lists_each_kernel_with_the_schema_of_its_kwargs_in_the_order_given")
+- *The table lists each kernel with what it takes, in the order given:* the names of its inputs and
+  the schema of its kwargs, which carries its own `$defs`, as "Schemas" says. A refusal is listed
+  with why.
+  #example("core/kernels/table.rs", "the_table_lists_each_kernel_with_what_it_takes_in_the_order_given")
   #example("core/kernels/table.rs", "a_deep_schema_whose_defs_are_shared_is_checked_at_once_and_its_hole_cuts_the_refs_below_it")
 - *A kernel's call is resolved where it stands, from the inside out:* first its inputs and kwargs,
   in the scope it is in, so that they may be names, holes, calls of functions and other kernels'

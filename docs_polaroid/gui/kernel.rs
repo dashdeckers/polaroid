@@ -1,6 +1,7 @@
 //! The kernels of plugins in a chain: offered among the functions, and read as a call.
 
 use iced::Rectangle;
+use polaroid_core::kernels::Takes;
 use polaroid_form::Control;
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Editor, Message};
@@ -15,8 +16,8 @@ use crate::sidebar::named;
 use crate::{Result, after, document, press, told};
 
 /// Returns an editor on a file that names `expr` as `big`, its entry laid open, that was told
-/// of the kernel `kit.scale`, which takes a whole number, of `kit.mix`, which takes a map,
-/// several of a few values and any of two kinds, and of one that is refused.
+/// of the kernel `kit.scale`, which takes a column and a whole number, of `kit.mix`, which takes
+/// a column, a map, several of a few values and any of two kinds, and of one that is refused.
 fn kernelled(expr: Value) -> Result<Editor> {
     let mut named = named();
     named["expressions"] = json!({ "big": expr });
@@ -35,9 +36,15 @@ fn kernelled(expr: Value) -> Result<Editor> {
             "fill": { "anyOf": [{ "type": "integer" }, { "type": "string" }] },
         },
     });
+    let takes = |kwargs| {
+        Ok(Takes {
+            inputs: vec!["column".to_owned()],
+            kwargs,
+        })
+    };
     known.kernels = vec![
-        ("kit.scale".to_owned(), Ok(kwargs)),
-        ("kit.mix".to_owned(), Ok(mixed)),
+        ("kit.scale".to_owned(), takes(kwargs)),
+        ("kit.mix".to_owned(), takes(mixed)),
         ("kit.bad".to_owned(), Err("it is refused".to_owned())),
     ];
     let (mut editor, _) = Editor::open(document, None, Vec::new());
@@ -66,13 +73,14 @@ fn a_kernel_of_a_plugin_that_loaded_is_offered_where_a_chain_starts_and_its_call
         editor
             .document()
             .expressions["big"],
-        json!({ "$kernel": "kit.scale", "inputs": [], "kwargs": {} })
+        json!({ "$kernel": "kit.scale", "inputs": [null], "kwargs": {} })
     );
     Ok(())
 }
 
 #[test]
-fn a_call_of_a_kernel_is_a_line_of_its_chain_with_a_field_for_each_kwarg() -> Result {
+fn a_call_of_a_kernel_is_a_line_of_its_chain_with_a_field_for_each_input_and_each_kwarg() -> Result
+{
     let call = json!({ "$kernel": "kit.scale", "inputs": [{ "Column": "n" }], "kwargs": {} });
     let editor = kernelled(call)?;
     let chain = &editor
@@ -102,7 +110,7 @@ fn a_call_of_a_kernel_is_a_line_of_its_chain_with_a_field_for_each_kwarg() -> Re
     assert!(matches!(
         controls[..],
         [
-            ("inputs", Control::List(_)),
+            ("column", Control::Expression),
             ("by", Control::Number(_))
         ]
     ));

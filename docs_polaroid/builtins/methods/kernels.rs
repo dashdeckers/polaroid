@@ -43,7 +43,8 @@ pub(super) fn kernels() -> Kernels {
 }
 
 #[test]
-fn a_kernel_is_a_method_in_the_namespace_of_its_plugin_with_its_kwargs_as_options() -> Result {
+fn a_kernel_is_a_method_in_the_namespace_of_its_plugin_with_its_inputs_and_its_kwargs_by_name()
+-> Result {
     let methods = Methods::new(&kernels());
     let agg = methods
         .find("utils", "agg_lists", false)
@@ -54,7 +55,7 @@ fn a_kernel_is_a_method_in_the_namespace_of_its_plugin_with_its_kwargs_as_option
         .iter()
         .map(|input| (input.name.as_str(), input.at.as_str(), input.is_variadic))
         .collect();
-    assert_eq!(inputs, [("inputs", "/inputs", true)]);
+    assert_eq!(inputs, [("list_column", "/inputs/0", false)]);
     let options: Vec<(&str, &str, bool)> = agg
         .options
         .iter()
@@ -76,7 +77,7 @@ fn a_kernel_is_a_method_in_the_namespace_of_its_plugin_with_its_kwargs_as_option
         })
         .ok_or("no kwarg")?;
     assert!(loose.is_optional);
-    let new = json!({ "$kernel": "utils.agg_lists", "inputs": [], "kwargs": {} });
+    let new = json!({ "$kernel": "utils.agg_lists", "inputs": [null], "kwargs": {} });
     assert_eq!(agg.call(Value::Null), new);
     Ok(())
 }

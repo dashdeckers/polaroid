@@ -43,6 +43,9 @@ reads it back.
   no line:* `.round(3, mode="HalfAwayFromZero")`, `.sort_by(pl.col("b"), sort_options=…)`. So
   a line says which options are set, and leaves out only those that are as Polars has them.
   #example("chain/text.rs", "an_option_that_is_not_at_its_default_stands_under_its_name_and_as_three_dots_where_it_is_no_line")
+- *An input that has to be given and is not is an underscore,* as one of a kernel's that a file
+  leaves out: `t.pair(pl.col("a"), _)`.
+  #example("chain/text.rs", "an_input_that_has_to_be_given_and_is_not_is_an_underscore")
 - *An option that has to be given and is not stands under its name,* as a kwarg that its
   kernel requires: `t.mean(pl.col("a"), n=None, …)`. A line leaves out what may be left out,
   and never what the call cannot do without.

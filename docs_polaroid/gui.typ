@@ -553,9 +553,9 @@ What the picks of a method offer of them is made once with the table, and not at
   is a function of its plugin, `utils.agg_slices`, among Polars' own; one that is refused is
   not offered.
   #example("gui/kernel.rs", "a_kernel_of_a_plugin_that_loaded_is_offered_where_a_chain_starts_and_its_call_is_put")
-- *A call of a kernel is a line of its chain, with a field for each kwarg* by the schema its
-  plugin gave, and the expressions it takes as a list.
-  #example("gui/kernel.rs", "a_call_of_a_kernel_is_a_line_of_its_chain_with_a_field_for_each_kwarg")
+- *A call of a kernel is a line of its chain, with a field for each input and each kwarg,* by
+  the names and the schema its plugin gave.
+  #example("gui/kernel.rs", "a_call_of_a_kernel_is_a_line_of_its_chain_with_a_field_for_each_input_and_each_kwarg")
 
 #snip("../polaroid_gui/src/card/chain.rs", item("chain"), item("link"), item("listed"))
 #snip(
