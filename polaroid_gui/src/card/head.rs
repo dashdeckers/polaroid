@@ -1,10 +1,10 @@
 //! The head of an open card: its id in a field, the switch where it can be off, and its cross.
 
 use iced::widget::{row, toggler};
-use iced::{Center, Fill, Widget};
+use iced::{Center, Widget};
 use polaroid_edit::Edit;
 use polaroid_iced::theme::field::Tone;
-use polaroid_iced::{Help, Sign, field, leave, signed};
+use polaroid_iced::{Help, Sign, field, signed};
 use serde_json::json;
 
 use super::{Message, Typing};
@@ -28,7 +28,7 @@ pub fn head<'a>(
     let id = field("id", typed, tone)
         .on_input(Message::Typed)
         .on_submit(Message::Entered)
-        .width(Fill);
+        .on_leave(Message::Left);
     // a node is on where its file says nothing, so switching it on takes `enabled` out
     let off = |is_on: bool| (!is_on).then(|| json!(false));
     let switch = card
@@ -50,7 +50,7 @@ pub fn head<'a>(
         signed(Sign::Cross, false).on_press(Message::Edit(Edit::Remove(list, vec![card.spot.at])));
     row![
         help.of(
-            leave(id, Message::Left),
+            id,
             "The id of the node, by which others read its frame. A new one is given with Enter, or \
              when the field is left."
         ),

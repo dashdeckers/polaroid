@@ -4,7 +4,7 @@ use iced::widget::{button, column, row, space, text};
 use iced::{Center, Element, Fill, Widget};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{Help, Sign, field, leave, right_pressed, signed};
+use polaroid_iced::{Help, Sign, field, right_pressed, signed};
 
 use super::{Message, State, finds};
 use crate::clipboard::{Clipboard, Entry, Message as Clip};
@@ -45,9 +45,9 @@ pub fn view<'a>(
             .id(NAME)
             .on_input(|name| crate::Message::Sidebar(Message::Name(name)))
             .on_submit(crate::Message::Sidebar(Message::Named))
-            .width(Fill);
+            .on_leave(crate::Message::Sidebar(Message::Left));
         help.of(
-            leave(name, crate::Message::Sidebar(Message::Left)),
+            name,
             "The name it is kept under as a group of the file. Press Enter to keep it; the \
              border is red while the name is empty or another's. Leaving the field keeps \
              nothing.",

@@ -15,7 +15,7 @@ use indexmap::IndexMap;
 use polaroid_core::{Document, Name};
 use polaroid_iced::theme::field::{PAD, Tone};
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{Help, Sign, field, leave, reserve, signed};
+use polaroid_iced::{Help, Sign, field, reserve, signed};
 use polaroid_work::Known;
 
 pub use self::clipboard::NAME;
@@ -54,8 +54,7 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, crate::Message> {
         ..
     } = drawn;
     let search = field("search", &state.query, Tone::Given)
-        .on_input(|query| crate::Message::Sidebar(Message::Search(query)))
-        .width(Fill);
+        .on_input(|query| crate::Message::Sidebar(Message::Search(query)));
     let clear = (!state
         .query
         .is_empty())
@@ -73,7 +72,7 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, crate::Message> {
              off everything; or closes that list.",
         ),
         help.of(
-            leave(search, None),
+            search,
             "Narrows what is listed to what has every word typed here in its name, in one of its \
              tags or in what a plugin brings. What lies open stays.",
         ),

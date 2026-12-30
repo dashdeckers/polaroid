@@ -3,9 +3,9 @@
 use iced::widget::column;
 use iced::{Element, Widget};
 use polaroid_core::Document;
+use polaroid_iced::field;
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{extent, spacing};
-use polaroid_iced::{field, leave};
 
 use super::{Carrier, Message, NEW, State, all, color, tick, ticked};
 
@@ -28,7 +28,7 @@ pub fn picker<'a>(
         .on_input(Message::Typed)
         .on_submit(Message::Entered);
     // first, so that a tag more moves neither the field nor its place in the tree
-    column![leave(new, None)]
+    column![new]
         .extend(ticks)
         .spacing(spacing::XS)
         .width(extent::S)

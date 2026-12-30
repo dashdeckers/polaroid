@@ -2,9 +2,9 @@
 
 use iced::{Element, Widget};
 use polaroid_edit::{Edit, Place};
+use polaroid_iced::field as typed_in;
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::font;
-use polaroid_iced::{field as typed_in, leave};
 use serde_json::{Map, Value};
 
 use super::Looks;
@@ -64,11 +64,12 @@ pub(super) fn key<'a>(
         true => Tone::Unsaved,
         false => Tone::Given,
     };
-    let field = typed_in("name", shown, tone)
+    typed_in("name", shown, tone)
         .font(font::MONO)
         .on_input(move |text| {
             let edit = (!is_taken(&text)).then(|| put(&text));
             Message::Wrote(at.clone(), text, edit)
-        });
-    leave(field, Message::Left).boxed()
+        })
+        .on_leave(Message::Left)
+        .boxed()
 }

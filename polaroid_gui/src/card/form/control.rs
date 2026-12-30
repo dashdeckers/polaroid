@@ -5,14 +5,14 @@ use std::rc::Rc;
 
 use iced::advanced::widget::Id;
 use iced::widget::text::Wrapping;
-use iced::widget::{TextInput, button, checkbox, column, row, space, text};
+use iced::widget::{button, checkbox, column, row, space, text};
 use iced::{Center, Element, Widget};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Format, Number, Stands, any, picked, read, stepped};
 use polaroid_iced::theme::field::{CODE, PAD, Tone};
 use polaroid_iced::theme::{self, font, size, spacing};
-use polaroid_iced::{field as typed_in, fitted, leave, notch, pick, typed_pick, word};
+use polaroid_iced::{field as typed_in, fitted, notch, pick, typed_pick, word};
 use serde_json::{Value, json};
 
 use crate::Form;
@@ -426,7 +426,7 @@ pub(super) fn columns<'a>(
 /// typed until the field is left. A number that is not read as text is moved by the wheel and
 /// the arrow keys, by the step and within the bounds of `number`.
 pub fn typed_as<'a>(
-    field: impl FnOnce(&str, Tone) -> TextInput<'a, Message>,
+    field: impl FnOnce(&str, Tone) -> polaroid_iced::Field<'a, Message>,
     written: &str,
     tone: Tone,
     place: Place,
@@ -459,6 +459,8 @@ pub fn typed_as<'a>(
             (read(&text)? != json!(text)).then(|| wrote(text))
         }
     };
-    let field = field(shown, tone).on_input(wrote);
-    notch(leave(field, Message::Left), moved).boxed()
+    let field = field(shown, tone)
+        .on_input(wrote)
+        .on_leave(Message::Left);
+    notch(field, moved).boxed()
 }

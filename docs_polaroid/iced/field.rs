@@ -9,19 +9,7 @@ use iced::widget::{column, container, row, space};
 use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
 use polaroid_iced::theme::field::{CODE, Tone};
 use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
-use polaroid_iced::{
-    View,
-    board,
-    card,
-    field,
-    fitted,
-    leave,
-    nearest,
-    pick,
-    typed_pick,
-    width_of,
-    word,
-};
+use polaroid_iced::{View, board, card, field, fitted, nearest, pick, typed_pick, width_of, word};
 
 use super::kit::WINDOW;
 use super::{Result, drag, focused, is_alike, pressed, shot, simulator, step_back};
@@ -46,12 +34,11 @@ const OFFERED: [&str; 3] = [
 
 #[test]
 fn a_field_tells_what_is_typed_into_it_and_that_it_is_left_when_it_loses_the_focus() -> Result {
-    let typed = field("id", "sound", Tone::Given).on_input(Message::Typed);
+    let typed = field("id", "sound", Tone::Given)
+        .on_input(Message::Typed)
+        .on_leave(Message::Left);
     let other = field("other", "", Tone::Given).on_input(Message::Typed);
-    let mut simulator = simulator(column![
-        leave(typed, Message::Left),
-        other
-    ]);
+    let mut simulator = simulator(column![typed, other]);
     simulator.click("sound")?;
     simulator.typewrite("x");
     // a press on what is not the field takes the focus from it
@@ -80,12 +67,11 @@ fn a_field_tells_what_is_typed_into_it_and_that_it_is_left_when_it_loses_the_foc
 
 #[test]
 fn a_field_that_never_had_the_focus_is_not_left() -> Result {
-    let typed = field("id", "sound", Tone::Given).on_input(Message::Typed);
+    let typed = field("id", "sound", Tone::Given)
+        .on_input(Message::Typed)
+        .on_leave(Message::Left);
     let other = field("other", "", Tone::Given).on_input(Message::Typed);
-    let mut simulator = simulator(column![
-        leave(typed, Message::Left),
-        other
-    ]);
+    let mut simulator = simulator(column![typed, other]);
     simulator.click("other")?;
     assert_eq!(
         simulator
@@ -99,10 +85,7 @@ fn a_field_that_never_had_the_focus_is_not_left() -> Result {
 #[test]
 fn a_field_whose_text_is_replaced_is_a_new_one_with_the_focus_it_had_and_the_caret_at_the_end()
 -> Result {
-    let shown = |text| {
-        let typed = field("id", text, Tone::Given).on_input(Message::Typed);
-        leave(typed, None)
-    };
+    let shown = |text| field("id", text, Tone::Given).on_input(Message::Typed);
     // neither a step back nor a key over what was selected leads into the text before
     let rubbed_out = pressed(Named::Backspace, Modifiers::empty());
     for (press, then) in [
@@ -136,7 +119,7 @@ fn a_field_whose_text_is_replaced_is_a_new_one_with_the_focus_it_had_and_the_car
 #[test]
 fn a_step_back_in_a_field_lets_go_what_is_selected() -> Result {
     let typed = field("id", "", Tone::Given).on_input(Message::Typed);
-    let mut simulator = simulator(leave(typed, None));
+    let mut simulator = simulator(typed);
     simulator.click("id")?;
     simulator.typewrite("abc");
     simulator.simulate([
@@ -154,7 +137,7 @@ fn a_step_back_in_a_field_lets_go_what_is_selected() -> Result {
 #[test]
 fn a_step_back_with_shift_held_is_one_forward() -> Result {
     let typed = field("id", "", Tone::Given).on_input(Message::Typed);
-    let mut simulator = simulator(leave(typed, None));
+    let mut simulator = simulator(typed);
     simulator.click("id")?;
     simulator.typewrite("ab");
     let forward = pressed(
@@ -173,12 +156,12 @@ fn a_step_back_with_shift_held_is_one_forward() -> Result {
 #[test]
 fn a_field_that_tells_when_it_is_left_leaves_the_keys_of_a_step_to_others_and_one_that_tells_nothing_has_steps_of_its_own()
 -> Result {
-    for (told, status) in [
-        (Some(Message::Left), Status::Ignored),
-        (None, Status::Captured),
+    let typed = || field("id", "", Tone::Given).on_input(Message::Typed);
+    for (typed, status) in [
+        (typed().on_leave(Message::Left), Status::Ignored),
+        (typed(), Status::Captured),
     ] {
-        let typed = field("id", "", Tone::Given).on_input(Message::Typed);
-        let mut simulator = simulator(leave(typed, told));
+        let mut simulator = simulator(typed);
         simulator.click("id")?;
         simulator.typewrite("ab");
         assert_eq!(simulator.simulate([step_back()]), [status]);
@@ -208,7 +191,7 @@ fn a_field_is_outlined_as_its_value_stands_and_a_default_is_written_quietly() ->
         Tone::Refused,
     ];
     let line = |tone| {
-        let typed = field::<Message>("", "written", tone).width(120);
+        let typed = container(field::<Message>("", "written", tone)).width(120);
         let offered = vec!["written"];
         row![
             typed,

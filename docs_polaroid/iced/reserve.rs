@@ -16,7 +16,7 @@ fn a_reserved_key_is_not_pressed_for_the_field_that_has_the_focus() -> Result {
     let mut simulator = simulator(reserve(typed, is_reserved));
     simulator.click("n")?;
     simulator.typewrite("ab");
-    // iced's field would take the key and tell a step back of its own
+    // the field would take the key and tell a step back of its own
     assert_eq!(simulator.simulate([step_back()]), [Status::Ignored]);
     let told: Vec<String> = simulator
         .into_messages()

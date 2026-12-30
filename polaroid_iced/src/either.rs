@@ -6,7 +6,7 @@ use iced::advanced::widget::{self, Tree, tree};
 use iced::advanced::{Shell, Widget, mouse, overlay, renderer};
 use iced::{Element, Event, Length, Rectangle, Renderer, Shrink, Size, Theme, Vector};
 
-use crate::leave::is_focused;
+use crate::field::is_focused;
 
 /// Returns `first` where the width it is given holds all of it, and `other` where it does
 /// not. The first is as wide as what it holds. What holds the focus stays as it is drawn.

@@ -6,7 +6,7 @@ use iced::advanced::{Shell, Widget, mouse};
 use iced::event::Status;
 use iced::{Element, Event, Rectangle, Renderer, Theme, keyboard};
 
-use crate::leave::is_focused;
+use crate::field::is_focused;
 use crate::wrap::{Behaviour, wrap};
 
 /// Returns `content`, around which `heard` hears every event once `content` has had it: whether

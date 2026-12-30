@@ -476,8 +476,8 @@ width it was dragged to is the widget's own to keep, so the window holds nothing
 #snip("../polaroid_iced/src/field.rs", item("field"), item("pick"))
 #snip("../polaroid_iced/src/theme/field.rs", item("Tone"), item("field"))
 
-A field to type in and a list to pick from are iced's own, drawn alike: a well with an
-outline. The outline says how the value stands before it says what the field is doing, so a
+A field to type in is the toolkit's own and a list to pick from is iced's, drawn alike: a well with
+an outline. The outline says how the value stands before it says what the field is doing, so a
 value that is refused stays outlined as an error while it is typed in.
 
 - *A field is outlined as its value stands, and a default is written quietly.*
@@ -582,7 +582,7 @@ that the arrows mark.
 
 #snip("../polaroid_iced/src/wrap.rs", item("wrap"), item("Behaviour"))
 
-`apart`, `hear`, `leave`, `pointing` and `reserve` each wrap a widget and change one thing of it,
+`apart`, `hear`, `pointing` and `reserve` each wrap a widget and change one thing of it,
 which is said below. To all else each is the widget it wraps, with that widget's own tree: what
 the widget holds there is held on when one of them comes or goes around it.
 
@@ -603,26 +603,27 @@ slider under it still takes its press (@gui-gallery).
 - *A slider told another pointer shows it under the cursor, and none beside it.*
   #example("iced/pointing.rs", "a_slider_told_another_pointer_shows_it_under_the_cursor_and_none_beside_it")
 
-#snip("../polaroid_iced/src/leave.rs", item("leave"), item("is_focused"), item("is_step"), item("layout"), item("update"))
+#snip("../polaroid_iced/src/field.rs", item("Field"), item("is_focused"), item("follow"), item("layout"), item("update"))
 
 iced's field tells what is typed into it and that Enter was pressed, and not that it was
-left. `leave` wraps a field and tells that: it is the field to all else, with the field's own
-tree, and asks the field before and after each event whether it has the focus.
+left. The toolkit's stands on the same line of text of iced's and keeps it itself, the text, the
+caret and the focus, so it knows when it loses the focus and when it is given another text. A pick
+of code stands on such a line too, and both are followed and drawn alike.
 
 - *A field tells what is typed into it, and that it is left when it loses the focus.*
   #example("iced/field.rs", "a_field_tells_what_is_typed_into_it_and_that_it_is_left_when_it_loses_the_focus")
 - *A field that never had the focus is not left.*
   #example("iced/field.rs", "a_field_that_never_had_the_focus_is_not_left")
 - *A field whose text is replaced is a new one, with the focus it had and the caret at the end.*
-  iced's own keeps the steps and the selection of the text before, and a step back, or a key
-  over that selection, ends the program where the new text is shorter. So every field of the
-  window goes through `leave`, also one that has nothing to tell.
+  A line of iced's keeps the steps and the selection of the text before, and a step back, or a key
+  over that selection, ends the program where the new text is shorter. So the field takes a new line
+  for a text that it is given and did not tell.
   #example("iced/field.rs", "a_field_whose_text_is_replaced_is_a_new_one_with_the_focus_it_had_and_the_caret_at_the_end")
-- *A step back in a field lets go what is selected.* iced's own keeps the selection, which may lie
+- *A step back in a field lets go what is selected.* iced's line keeps the selection, which may lie
   past the end of the text it leaves, and the next key ends the program there too.
   #example("iced/field.rs", "a_step_back_in_a_field_lets_go_what_is_selected")
 - *A step back with Shift held is one forward,* in a field as everywhere. iced's own takes it for
-  one more back, so `leave` hands it the other key iced has for a step forward.
+  one more back.
   #example("iced/field.rs", "a_step_back_with_shift_held_is_one_forward")
 - *A field that tells when it is left leaves the keys of a step to others, and one that tells
   nothing has steps of its own.* What it tells is written somewhere, and there the steps are kept.
@@ -630,7 +631,7 @@ tree, and asks the field before and after each event whether it has the focus.
 
 #snip("../polaroid_iced/src/apart.rs", item("apart"), item("update"))
 
-A field of iced gives up the focus when it is handed a press that is not on it. iced's stack
+A field gives up the focus when it is handed a press that is not on it. iced's stack
 hands an event to its top layer and, once the event is taken, to no layer under that one: also
 when a widget before the stack took it. A field under a layer then never hears of a press on
 another field, and two fields have a caret. `apart` wraps what lies in layers and hands it
@@ -641,7 +642,7 @@ every event as one that nothing has taken yet; what the layers take of it is tol
 
 #snip("../polaroid_iced/src/reserve.rs", item("reserve"), item("update"))
 
-A field of iced takes Enter with whatever key is held with it. `reserve` wraps a part of what a
+A field takes Enter with whatever key is held with it. `reserve` wraps a part of what a
 window shows and never hands it the press of a key the window says is reserved, so no widget of it
 takes that key and it is left for whoever listens around the widgets.
 

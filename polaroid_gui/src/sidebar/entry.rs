@@ -1,12 +1,12 @@
 //! An entry of a list of the sidebar: its grip, its arrow, its name, and its cross.
 
-use iced::widget::{TextInput, column, container, row, text};
+use iced::widget::{column, container, row, text};
 use iced::{Center, Element, Fill, Widget, padding};
 use polaroid_core::Name;
 use polaroid_edit::{Carried, Onto};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, control, size, spacing};
-use polaroid_iced::{Sign, field, handle, leave, right_pressed, signed, target};
+use polaroid_iced::{Field, Sign, field, handle, right_pressed, signed, target};
 
 use super::{Drawn, List, Message, State, is_open, open};
 use crate::Canvas;
@@ -54,7 +54,7 @@ pub fn view<'a>(
     };
     let named = match is_open {
         true => help.of(
-            leave(named(state, name), crate::Message::Sidebar(Message::Left)),
+            named(state, name),
             "The name that cards and expressions use it by. Type another and press Enter to \
              rename it, wherever it is used; the border is orange until then, and the foot says \
              why a name cannot be given. Leaving the field shows the name again.",
@@ -131,7 +131,7 @@ pub(super) fn label<'a>(
 fn named<'a>(
     state: &'a State,
     name: &'a Name,
-) -> TextInput<'a, crate::Message> {
+) -> Field<'a, crate::Message> {
     let typed = state
         .typed
         .as_ref()
@@ -143,5 +143,5 @@ fn named<'a>(
     field("name", shown, tone)
         .on_input(|text| crate::Message::Sidebar(Message::Typed(name.clone(), text)))
         .on_submit(crate::Message::Sidebar(Message::Entered(name.clone())))
-        .width(Fill)
+        .on_leave(crate::Message::Sidebar(Message::Left))
 }

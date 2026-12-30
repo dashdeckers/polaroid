@@ -1,11 +1,11 @@
 //! The list of the tags in use: each to rename, to give another colour, or to take off everything.
 
 use iced::widget::{button, column, row, text};
-use iced::{Center, Element, Fill, Widget};
+use iced::{Center, Element, Widget};
 use polaroid_core::Document;
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{Sign, field, leave, signed};
+use polaroid_iced::{Sign, field, signed};
 
 use super::{Message, State, all, color, dot, repainted, retagged};
 use crate::sidebar::finds;
@@ -32,14 +32,14 @@ pub fn list<'a>(
             let name = field("tag", shown, tone)
                 .on_input(move |text| Message::Named(tag.to_owned(), text))
                 .on_submit(Message::Renamed)
-                .width(Fill);
+                .on_leave(Message::Left);
             let hue = button(dot(color(&document.ui, tag), true))
                 .style(theme::button::icon)
                 .on_press(Message::Edit(repainted(document, tag)));
             let off = retagged(document, tag, None).map(Message::Edit);
             row![
                 hue,
-                leave(name, Message::Left),
+                name,
                 text(carried).size(size::NOTE),
                 signed(Sign::Cross, false).on_press_maybe(off)
             ]

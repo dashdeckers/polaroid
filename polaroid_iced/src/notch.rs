@@ -9,7 +9,7 @@ use iced::keyboard::{self, Key, Modifiers};
 use iced::mouse::ScrollDelta;
 use iced::{Element, Event, Length, Rectangle, Renderer, Size, Theme, Vector};
 
-use crate::leave::is_focused;
+use crate::field::is_focused;
 
 /// Returns `field`, which asks `on_notch` what the notches it is turned by tell: over none up,
 /// under none down, and ten for one while Shift is held. Where that is nothing, the wheel and

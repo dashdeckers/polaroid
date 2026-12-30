@@ -2,14 +2,14 @@
 
 use iced::Element;
 use polaroid_iced::theme::field::Tone;
-use polaroid_iced::{Help, field, leave};
+use polaroid_iced::{Help, field};
 
 use super::{Result, focused, simulator};
 
 /// Returns the field of an id, of which its sentence is said while help `is_on`.
 fn helped(is_on: bool) -> Element<'static, String> {
     let typed = field("id", "sound", Tone::Given).on_input(|typed| typed);
-    Help(is_on).of(leave(typed, None), "The id of the node.")
+    Help(is_on).of(typed, "The id of the node.")
 }
 
 #[test]

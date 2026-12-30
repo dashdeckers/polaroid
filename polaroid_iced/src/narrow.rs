@@ -14,10 +14,10 @@ use iced::advanced::{Shell, Widget, mouse, overlay, renderer};
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Key};
 use iced::widget::text_input::Status;
-use iced::{Event, Length, Rectangle, Renderer, Size, Theme, Vector, window};
+use iced::{Event, Length, Rectangle, Renderer, Size, Theme, Vector};
 
 use self::list::{LINE, LINES, List, tall};
-use crate::field::fit;
+use crate::field::{draw, fit, follow};
 use crate::menu::BAR;
 use crate::theme::field::{CODE, narrowed};
 use crate::theme::menu::EDGE;
@@ -344,30 +344,14 @@ where
             shell.capture_event();
             shell.request_redraw();
         }
-        let is_hovered = cursor.is_over(bounds);
-        let status = match (
-            state
-                .input
-                .is_focused(),
-            is_hovered,
-        ) {
-            (true, _) => Status::Focused { is_hovered },
-            (false, true) => Status::Hovered,
-            (false, false) => Status::Active,
-        };
-        if let Event::Window(window::Event::RedrawRequested(_)) = event {
-            self.status = Some(status);
-            let at = bounds
-                .shrink(CODE)
-                .position();
-            shell.request_input_method(
-                &state
-                    .input
-                    .input_method(at),
-            );
-        } else if self.status != Some(status) {
-            shell.request_redraw();
-        }
+        follow(
+            &state.input,
+            &mut self.status,
+            event,
+            (bounds, CODE),
+            cursor,
+            shell,
+        );
     }
 
     fn mouse_interaction(
@@ -394,33 +378,19 @@ where
         _cursor: mouse::Cursor,
         viewport: &Rectangle,
     ) {
-        use iced::advanced::Renderer as _;
-
         let state = tree
             .state
             .downcast_ref::<State<T>>();
-        let bounds = outlined(layout.bounds());
         let status = self
             .status
             .unwrap_or(Status::Active);
         let style = narrowed(theme, status);
-        renderer.fill_quad(
-            renderer::Quad {
-                bounds,
-                border: style.border,
-                ..renderer::Quad::default()
-            },
-            style.background,
-        );
-        state.input.draw(
+        draw(
+            &state.input,
             renderer,
-            bounds,
-            *viewport,
-            input::Style {
-                value: style.value,
-                selection: style.selection,
-                placeholder: style.placeholder,
-            },
+            style,
+            outlined(layout.bounds()),
+            viewport,
         );
     }
 

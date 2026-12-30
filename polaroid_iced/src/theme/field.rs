@@ -38,8 +38,7 @@ pub fn typed(
         let scheme = Scheme::of(theme);
         let is_used = matches!(status, text_input::Status::Focused { .. });
         let is_hovered = status == text_input::Status::Hovered;
-        let is_disabled = status == text_input::Status::Disabled;
-        let (well, border, value) = field(scheme, tone, (is_used, is_hovered, is_disabled));
+        let (well, border, value) = field(scheme, tone, (is_used, is_hovered, false));
         let well = [well, Color::TRANSPARENT][usize::from(is_code)];
         text_input::Style {
             background: well.into(),
