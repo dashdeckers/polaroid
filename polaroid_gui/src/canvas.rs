@@ -191,7 +191,9 @@ pub fn view<'a>(
     // the canvas is bare where nothing lies, or a note, or the chip carried, or one that it moves
     let lifted = carry.lifted();
     let is_bare = move |lies: &Lies| match lies {
-        Lies::Card(key) => on_top(*key).is_some_and(|(_, card)| card.sheet.is_some()),
+        Lies::Card(key) => {
+            on_top(*key).is_some_and(|(_, card)| card.sheet.is_some() && !card.is_open)
+        }
         Lies::Chip(_) => match lifted.map(|lifted| (&lifted.carried, lifted.lies)) {
             Some((Carried::Name(name), Some(_))) => {
                 let chip = &Lies::Chip(name.clone());

@@ -13,6 +13,9 @@ pub enum Error {
         markup: String,
         /// typst's error messages, joined by "; ".
         message: String,
+        /// The line and the column of the markup that the first message points at, counted from 1;
+        /// none where it points at no place of it.
+        at: Option<(usize, usize)>,
     },
     /// The label lays out as other than one page (its markup holds a page
     /// break, for one).

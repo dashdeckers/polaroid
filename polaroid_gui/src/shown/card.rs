@@ -52,7 +52,7 @@ pub struct Card {
     pub table: Option<Table>,
     /// The gallery of the output it shows, where it is open and its block draws pictures.
     pub gallery: Option<Gallery>,
-    /// The sheet it is in place of a tile, where it is a note that lies closed.
+    /// The sheet of a note, which it is in place of a tile while it lies closed.
     pub sheet: Option<Sheet>,
     /// The newest figure held of the output it shows, which lies small on its plate.
     pub thumb: Option<crate::Picture>,
@@ -107,9 +107,10 @@ impl Card {
         let ui = |key: &str| node.ui.get(key);
         let is_set = |key: &str| ui(key).and_then(Value::as_bool) == Some(true);
         let is_open = is_set("open");
-        let sheet = Sheet::new(node, given).filter(|_| !is_open);
+        let sheet = Sheet::new(node, given);
         let size = sheet
             .as_ref()
+            .filter(|_| !is_open)
             .map_or_else(|| area(node), Sheet::size);
         let shows = ui("frame")
             .and_then(Value::as_str)
@@ -121,10 +122,20 @@ impl Card {
         let kept = before
             .filter(|card| card.is_open && card.block == node.block)
             .map(|card| card.form);
+        // no worker reads the Typst of a note
+        let refused = match &sheet {
+            Some(Sheet {
+                set: Some(Err(why)),
+                ..
+            }) => Some(why),
+            _ => None,
+        };
+        let typst = Pointer::from("/typst");
         let fault = found.and_then(|found| match &found.state {
             State::Faulty(fault) | State::Incomplete(fault) => fault.at.as_ref(),
             State::Sound => None,
         });
+        let fault = fault.or(refused.map(|_| &typst));
         let form = match is_open {
             true => Form::new(node, fault, given, kept),
             false => Form::default(),
@@ -289,6 +300,7 @@ impl Card {
                         })
                     })
             });
+        let inside = inside.or(refused.cloned());
         let (status, wrong) = stands(found, inside, path.as_ref(), &node.args, &outputs, given);
         let is_left_out = path
             .as_ref()

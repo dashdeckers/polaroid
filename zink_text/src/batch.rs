@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use kurbo::{Point, Size};
 use peniko::Color;
+use typst::WorldExt;
 use typst_layout::PagedDocument;
 use zink_list::List;
 
@@ -43,9 +44,10 @@ pub fn draw(
     let mut source = preamble(fonts);
     source.push_str(markup);
     source.push('\n');
-    let document = run(fonts, source).map_err(|message| Error::Markup {
+    let document = run(fonts, source).map_err(|(message, at)| Error::Markup {
         markup: markup.into(),
         message,
+        at,
     })?;
     let [page] = document.pages() else {
         return Err(Error::Pages {
@@ -98,9 +100,10 @@ pub(crate) fn shape(
                 .pages()
                 .len(),
         })],
-        (Err(message), [key]) => vec![Err(Error::Markup {
+        (Err((message, at)), [key]) => vec![Err(Error::Markup {
             markup: key.as_str().into(),
             message,
+            at,
         })],
         (Ok(_) | Err(_), _) => keys
             .iter()
@@ -109,21 +112,22 @@ pub(crate) fn shape(
     }
 }
 
-/// The document of `keys`, or typst's error messages joined by "; ".
+/// The document of `keys`, or what [`run`] says of it.
 fn compile(
     fonts: &Arc<Fonts>,
     keys: &[&Key],
     compiles: &mut u64,
-) -> Result<PagedDocument, String> {
+) -> Result<PagedDocument, (String, Option<(usize, usize)>)> {
     *compiles += 1;
     run(fonts, source(fonts, keys))
 }
 
-/// The document of `source`, or typst's error messages joined by "; ".
+/// The document of `source`, or typst's error messages joined by "; " and the line and the column
+/// below the preamble that the first one points at.
 fn run(
     fonts: &Arc<Fonts>,
     source: String,
-) -> Result<PagedDocument, String> {
+) -> Result<PagedDocument, (String, Option<(usize, usize)>)> {
     let world = World::new(fonts.clone(), source);
     typst::compile::<PagedDocument>(&world)
         .output
@@ -132,7 +136,20 @@ fn run(
                 .iter()
                 .map(|e| e.message.as_str())
                 .collect();
-            messages.join("; ")
+            let (lines, above) = (world.main.lines(), preamble(fonts));
+            let at = errors
+                .first()
+                .and_then(|e| {
+                    let range = world.range(e.span)?;
+                    let (line, column) = lines.byte_to_line_column(range.start)?;
+                    let line = line.checked_sub(
+                        above
+                            .lines()
+                            .count(),
+                    )?;
+                    Some((line + 1, column + 1))
+                });
+            (messages.join("; "), at)
         })
 }
 

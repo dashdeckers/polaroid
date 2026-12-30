@@ -2038,10 +2038,10 @@ and no controls, as wide as its `width` says and as tall as the text makes it. T
 says which block is shown so. A double press lays it open, as any card, and laid open it is
 a card with its form, where the text and the width are changed; its arrow or a double press
 closes it again. Typst is slow, so no sheet is set while the window is drawn: the editor
-says which sheets it shows and does not hold, each by the Typst it is set of, which is the
-note's text after its width and the colours of the scheme; the program sets each on a thread
-of its own and tells the editor, which holds a sheet for as long as it is shown. A sheet is
-an SVG of outlines, drawn as a figure is (@gui-gallery).
+says which sheets it shows and does not hold, those of open notes among them, each by the Typst it
+is set of, which is the note's text after its width and the colours of the scheme; the program sets
+each on a thread of its own and tells the editor, which holds a sheet for as long as it is shown.
+A sheet is an SVG of outlines, drawn as a figure is (@gui-gallery).
 
 - *A note is added laid open, with the focus in its text,* so what is typed next is what it says.
   The editor says which field is to have the focus, and the program gives it (@gui-head).
@@ -2054,13 +2054,15 @@ an SVG of outlines, drawn as a figure is (@gui-gallery).
   ten characters is not broken, nor is a formula on a line of its own, and one that is wider than
   its room is cut at the edge of the note.
   #example("gui/note.rs", "a_word_too_long_for_a_line_of_a_note_is_broken_where_the_line_ends")
-- *A note whose Typst is refused says why on its sheet,* in Typst's words.
-  #example("gui/note.rs", "a_note_whose_typst_is_refused_says_why_on_its_sheet")
+- *A note whose Typst is refused is faulty, and says the line and the column:* "line 2, column 10:
+  unclosed delimiter". Closed, it says so on its sheet; laid open, under the field of its text,
+  while it is typed. A Run does not ask: no worker reads the Typst of a note.
+  #example("gui/note.rs", "a_note_whose_typst_is_refused_is_faulty_and_says_the_line_and_the_column")
 - *A note that lies closed is tagged at a right press on its sheet, and shows a dot for each tag* in
   the corner of the sheet.
   #example("gui/note.rs", "a_note_that_lies_closed_is_tagged_at_a_right_press_on_its_sheet_and_shows_a_dot_for_each_tag")
-- *A note laid open is a card with its form, and closed again the sheet that was set,* anew,
-  as what is not shown is not held.
+- *A note laid open is a card with its form, and closed again the sheet that was set,* which is held
+  while the note lies open.
   #example("gui/note.rs", "a_note_laid_open_is_a_card_with_its_form_and_closed_again_the_sheet_that_was_set")
 - *A sheet is set again in the colours of the other scheme.*
   #example("gui/note.rs", "a_sheet_is_set_again_in_the_colours_of_the_other_scheme")

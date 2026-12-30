@@ -20,7 +20,7 @@ pub enum Status {
 }
 
 /// Returns how the node at `path` with `args`, which gives `outputs`, stands, and why where it is
-/// not well: a card of a group is faulty by a node `inside` it as well.
+/// not well: a card is faulty by what is `inside` it as well, a node of its group or its Typst.
 pub(super) fn stands(
     found: Option<&Found>,
     inside: Option<String>,

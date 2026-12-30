@@ -502,7 +502,7 @@ fn a_drawing_is_its_one_page_from_its_top_left_corner() {
 fn a_drawing_typst_rejects_or_lays_out_as_pages_is_an_error() {
     assert!(matches!(
         zink_text::draw("$ x^ $", &fonts()),
-        Err(Error::Markup { markup, message }) if markup == "$ x^ $" && !message.is_empty()
+        Err(Error::Markup { markup, message, .. }) if markup == "$ x^ $" && !message.is_empty()
     ));
     assert_eq!(
         zink_text::draw("a#pagebreak()b", &fonts()),
@@ -539,7 +539,9 @@ fn a_rejected_label_does_not_stop_its_batch() {
     let mut cache = Cache::new(fonts());
     cache.prepare(&keys);
     match cache.get(&keys[0]) {
-        Some(Err(Error::Markup { markup, message })) => {
+        Some(Err(Error::Markup {
+            markup, message, ..
+        })) => {
             assert_eq!(markup, keys[0].as_str());
             assert!(markup.contains("$ x^ $"));
             assert!(!message.is_empty());

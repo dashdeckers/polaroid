@@ -16,7 +16,7 @@ use crate::Fonts;
 /// across batches because the library and book hash once in [`Fonts`].
 pub(crate) struct World {
     fonts: Arc<Fonts>,
-    main: Source,
+    pub(crate) main: Source,
 }
 
 impl World {

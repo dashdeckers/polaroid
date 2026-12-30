@@ -5,7 +5,7 @@ use iced::keyboard::key::Named;
 use iced::{Color, Size};
 use polaroid_gui::sheet::{PAD, markup, set};
 use polaroid_gui::tags::PALETTE;
-use polaroid_gui::{Card, Command, Editor, Message};
+use polaroid_gui::{Card, Command, Editor, Message, Status};
 use polaroid_iced::theme::{LIGHT, light, spacing};
 use serde_json::{Value, json};
 
@@ -131,14 +131,35 @@ fn a_word_too_long_for_a_line_of_a_note_is_broken_where_the_line_ends() -> Resul
 }
 
 #[test]
-fn a_note_whose_typst_is_refused_says_why_on_its_sheet() -> Result {
-    let (mut editor, _) = opened(file("#nothing()"))?;
+fn a_note_whose_typst_is_refused_is_faulty_and_says_the_line_and_the_column() -> Result {
+    let (mut editor, _) = opened(file("Some words.\nand #nope( more"))?;
     sheets(&mut editor);
-    let why = match &note(&editor)?.sheet {
-        Some(sheet) => sheet.set.clone(),
-        None => None,
-    };
-    assert_eq!(why, Some(Err("unknown variable: nothing".to_owned())));
+    let why = "line 2, column 10: unclosed delimiter";
+    let card = note(&editor)?;
+    assert_eq!(
+        (
+            card.status,
+            card.wrong
+                .as_deref()
+        ),
+        (Status::Faulty, Some(why))
+    );
+    let open = card.set("/ui/open", true);
+    editor.update(Message::Edit(open));
+    // laid open, it says so under the field of its text
+    after(&mut editor, |window| {
+        let field = window
+            .find("typst")?
+            .bounds();
+        assert!(
+            window
+                .find(why)?
+                .bounds()
+                .y
+                > field.y
+        );
+        Ok(())
+    })?;
     Ok(())
 }
 
@@ -180,16 +201,16 @@ fn a_note_laid_open_is_a_card_with_its_form_and_closed_again_the_sheet_that_was_
     let open = note(&editor)?.set("/ui/open", true);
     editor.update(Message::Edit(open));
     let card = note(&editor)?;
-    assert!(card.is_open && card.sheet.is_none());
+    assert!(card.is_open);
     after(&mut editor, |window| {
         window.find("typst")?;
         Ok(())
     })?;
-    // the sheet of a note that is not shown as one is let go, and set again when it is
+    // its sheet is held while it lies open, so closed it is not set again
     assert_eq!(sheets(&mut editor), 0);
     let close = note(&editor)?.set("/ui/open", false);
     editor.update(Message::Edit(close));
-    assert_eq!(sheets(&mut editor), 1);
+    assert_eq!(sheets(&mut editor), 0);
     Ok(())
 }
 

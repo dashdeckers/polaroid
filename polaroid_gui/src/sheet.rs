@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use polaroid_iced::theme::{Scheme, spacing};
+use polaroid_iced::theme::{LIGHT, Scheme, spacing};
 use zink_text::{Error, Fonts};
 
 use crate::Picture;
@@ -65,8 +65,17 @@ pub fn markup(
 /// the program calls it off the window's thread.
 pub fn set(markup: &str) -> Result<Picture, String> {
     let list = zink_text::draw(markup, &Fonts::bundled()).map_err(|e| match e {
-        // what it holds as the markup is the colours and the defaults too
-        Error::Markup { message, .. } => message,
+        // what it holds as the markup is the colours and the defaults too, line for line
+        Error::Markup { message, at, .. } => {
+            let own = self::markup("", 1.0, &LIGHT);
+            let own = own.lines().count();
+            match at {
+                Some((line, column)) if line > own => {
+                    format!("line {}, column {column}: {message}", line - own)
+                }
+                _ => message,
+            }
+        }
         Error::Pages { pages, .. } => format!("it lays out as {pages} pages, not one"),
         e => e.to_string(),
     })?;
