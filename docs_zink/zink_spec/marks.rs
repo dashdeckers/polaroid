@@ -199,7 +199,9 @@ fn every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says(
                 };
             }
             let wanted = match given {
-                true => format!("/layers/0: the mark `{mark}` takes `{field}`, which is not given"),
+                true => format!(
+                    "/layers/0/{field}: the mark `{mark}` takes `{field}`, which is not given"
+                ),
                 false => format!("/layers/0/{field}: the mark `{mark}` takes no `{field}`"),
             };
             match shown(&changed)? {
@@ -208,7 +210,7 @@ fn every_field_of_every_mark_is_drawn_or_refused_at_its_place_as_the_table_says(
                 Ok(_) => return Err(format!("`{field}` of `{mark}` changes nothing").into()),
                 Err(why) => {
                     let other = partner(field).map(|other| {
-                        format!("/layers/0: the mark `{mark}` takes `{other}`, which is not given")
+                        format!("/layers/0/{other}: the mark `{mark}` takes `{other}`, which is not given")
                     });
                     let either = given && other.as_ref() == Some(&why);
                     assert!(why == wanted || either, "`{field}` of `{mark}`: {why}");

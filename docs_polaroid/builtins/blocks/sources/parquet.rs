@@ -119,7 +119,7 @@ fn a_schema_needs_its_metadata_and_then_its_columns_are_the_checks() -> Result {
             "/hive",
         ),
     ] {
-        let refused = format!("Args scan, at {at}: `/schema`: missing field `metadata`");
+        let refused = format!("Args scan, at {at}/schema/metadata: `metadata` needs a value");
         assert_eq!(scan_faults("scan_parquet", args)?, [refused]);
     }
     Ok(())

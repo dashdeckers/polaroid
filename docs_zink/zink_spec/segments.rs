@@ -76,6 +76,9 @@ fn a_segment_takes_both_ends() -> Result {
         json!({ "mark": "segment", "x": column("x"), "y": column("y"), "x2": column("x") });
     let found = refusal(rows, json!({ "figures": "row", "layers": [segment] }))?;
     let why = "the mark `segment` takes `y2`, which is not given".to_owned();
-    assert_eq!(found, Some((Of::Spec, Some("/layers/0".to_owned()), why)));
+    assert_eq!(
+        found,
+        Some((Of::Spec, Some("/layers/0/y2".to_owned()), why))
+    );
     Ok(())
 }

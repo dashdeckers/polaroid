@@ -153,12 +153,13 @@ fn placed(error: &serde_path_to_error::Error<serde_json::Error>) -> String {
     let at = error
         .path()
         .iter()
-        .fold(Pointer::from(""), |at, segment| match segment {
-            Segment::Seq { index } => at.join(&index.to_string()),
-            Segment::Map { key } => at.join(key),
-            Segment::Enum { variant } => at.join(variant),
-            Segment::Unknown => at.join("?"),
-        });
+        .map_while(|segment| match segment {
+            Segment::Seq { index } => Some(index.to_string()),
+            Segment::Map { key } => Some(key.clone()),
+            Segment::Enum { variant } => Some(variant.clone()),
+            Segment::Unknown => None,
+        })
+        .fold(Pointer::from(""), |at, key| at.join(&key));
     match at.as_str() {
         "" => error
             .inner()

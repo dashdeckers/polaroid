@@ -62,8 +62,8 @@ at each `y`, `cells` of an even grid, a `bar` from 0 to `y` at each `x`, and a `
 #snip("../zink_spec/src/spec.rs", item("Plot", body: false))
 
 - *A layer is one object: its `mark` and the fields that mark takes,* as its row of this table
-  says. A field the mark does not take is refused at that field, and one it requires at the
-  layer; `valid` judges both, and `draw` calls it first.
+  says. A field the mark does not take is refused at that field, and so is one that it
+  requires and that is not given; `valid` judges both, and `draw` calls it first.
 
   #table(columns: 3, [*mark*], [*requires*], [*takes besides*],
     [`line`], [`x y`], [`hue series tip colour opacity linewidth dash`],

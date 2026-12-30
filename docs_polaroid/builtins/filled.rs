@@ -161,11 +161,11 @@ fn a_key_the_options_do_not_list_is_refused_at_its_place_at_any_depth() {
 }
 
 #[test]
-fn a_value_of_the_wrong_kind_is_refused_at_the_options_with_serdes_reason() {
-    let why = "`/nulls_equal`: invalid type: string \"yes\", expected a boolean";
+fn a_value_of_the_wrong_kind_is_refused_with_serdes_reason_at_its_place_inside_the_options() {
+    let why = "invalid type: string \"yes\", expected a boolean";
     assert_eq!(
         refused(json!({ "nulls_equal": "yes" })),
-        fault_at("/options", why)
+        fault_at("/options/nulls_equal", why)
     );
     // options of the wrong kind as a whole have no place inside to name
     let why = "invalid type: integer `5`, expected struct JoinArgs";

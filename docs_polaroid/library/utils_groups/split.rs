@@ -126,7 +126,7 @@ fn utils_split_given_a_seed_that_is_no_whole_number_from_0_is_a_fault_of_both_in
     let hash =
         "BinaryExpr/left/BinaryExpr/left/Cast/expr/Function/input/0/Function/function/Hash/0";
     for (seed, why) in [
-        (json!(null), "invalid type: null, expected u64"),
+        (json!(null), "`Hash` needs a value"),
         (json!(-1), "invalid value: integer `-1`, expected u64"),
         (
             json!(2.5),

@@ -164,7 +164,9 @@ fn erased<B: Block<N, M>, const N: usize, const M: usize>(
     })
 }
 
-/// Reads `args` into a `T`, or refuses at the deepest key of serde's path that the args have.
+/// Reads `args` into a `T`, or refuses at the deepest key of serde's path that the args have. A
+/// place that serde's reason starts with is under that key, and so is the key of a field that is
+/// left out.
 fn typed<T: DeserializeOwned>(args: &Value) -> Result<T, Refusal> {
     serde_path_to_error::deserialize(args).map_err(|e| {
         let at = e
@@ -183,13 +185,36 @@ fn typed<T: DeserializeOwned>(args: &Value) -> Result<T, Refusal> {
                 args.pointer(at.as_str())
                     .is_some()
             })
-            .last();
+            .last()
+            .unwrap_or(Pointer::from(""));
+        let said = e
+            .into_inner()
+            .to_string();
+        // options are read in one piece, and say the place inside them before the reason
+        let (inside, why) = said
+            .strip_prefix('`')
+            .filter(|said| said.starts_with('/'))
+            .and_then(|said| said.split_once("`: "))
+            .unwrap_or(("", &said));
+        let at = Pointer::from(format!("{}{inside}", at.as_str()).as_str());
+        let left_out = why
+            .strip_prefix("missing field `")
+            .and_then(|why| why.strip_suffix('`'));
+        let at = left_out.map_or(at.clone(), |key| at.join(key));
+        let is_empty = left_out.is_some() || why.starts_with("invalid type: null");
+        // an item of a list has no name, so the list that it is in is named
+        let name = at
+            .keys()
+            .filter(|key| {
+                key.parse::<usize>()
+                    .is_err()
+            })
+            .last()
+            .filter(|_| is_empty);
+        let why = name.map_or(why.to_owned(), |name| format!("`{name}` needs a value"));
         Refusal {
-            at,
-            ..Refusal::of(
-                e.into_inner()
-                    .to_string(),
-            )
+            at: Some(at).filter(|at| *at != Pointer::from("")),
+            ..Refusal::of(why)
         }
     })
 }

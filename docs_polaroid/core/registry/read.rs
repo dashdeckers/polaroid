@@ -137,16 +137,18 @@ fn a_value_that_does_not_read_is_refused_at_its_field_with_serdes_reason() {
 }
 
 #[test]
-fn a_missing_field_is_refused_at_the_object_that_lacks_it() {
+fn a_field_that_is_left_out_or_null_needs_a_value_and_is_refused_at_its_own_place() {
     let half = json!({ "BinaryExpr": { "left": { "Column": "n" }, "op": "Gt" } });
-    let args = json!({ "predicates": [half] });
-    let why = "missing field `right`";
-    assert_eq!(
-        refused(&registry(), "filter", args),
-        fault_at("/predicates/0/BinaryExpr", why)
-    );
+    let right = "/predicates/0/BinaryExpr/right";
+    for (predicate, at, why) in [
+        (half, right, "`right` needs a value"),
+        (json!(null), "/predicates/0", "`predicates` needs a value"),
+    ] {
+        let args = json!({ "predicates": [predicate] });
+        assert_eq!(refused(&registry(), "filter", args), fault_at(at, why));
+    }
     let fault = refused(&more(), "limit", json!({}));
-    assert_eq!(fault, Some(Fault::new(Stage::Args, "missing field `n`")));
+    assert_eq!(fault, fault_at("/n", "`n` needs a value"));
 }
 
 #[test]

@@ -209,10 +209,11 @@ included, and whether Polars reads it as a glob,* and the core compares it with 
   `up = 1` as `9`, replacing the file's own column of that name.
   #example("builtins/blocks/sources/hive.rs", "a_key_value_directory_above_the_pipelines_directory_replaces_a_column_where_the_whole_path_is_read")
 - *A schema is Polars' JSON of a `Schema`, and its `metadata` must be written:*
-  `{"fields": {"a": "Int64"}, "metadata": null}`. One without it is refused at `/options`, with
-  "missing field \`metadata\`". The same holds for `hive.schema`, refused at `/hive`. *With a
-  schema in `options` the check reads no file:* the columns are the schema's, and a file that does
-  not match it fails at the run, "data type mismatch for column a".
+  `{"fields": {"a": "Int64"}, "metadata": null}`. One without it is refused at
+  `/options/schema/metadata`, with "\`metadata\` needs a value". The same holds for `hive.schema`,
+  refused at `/hive/schema/metadata`. *With a schema in `options` the check reads no file:* the
+  columns are the schema's, and a file that does not match it fails at the run, "data type mismatch
+  for column a".
   #example("builtins/blocks/sources/parquet.rs", "a_schema_needs_its_metadata_and_then_its_columns_are_the_checks")
 - *A schema and a glob that matches no file are an empty frame without a fault,* as in Python, so
   a mistyped path then reads nothing without a word.
@@ -1488,12 +1489,11 @@ A new block with an options type of Polars adds the impl of `Python` for that ty
 - *A key the options do not list is refused at its place, at any depth,* as the core refuses
   every key that the schema of a block's args does not list.
   #example("builtins/filled.rs", "a_key_the_options_do_not_list_is_refused_at_its_place_at_any_depth")
-- *A value of the wrong kind is refused with serde's reason, at the field of the options.* The
-  options are read from JSON in one piece, so the pointer goes no deeper than that field, and
-  the text names the place inside as the core writes a place: "`/nulls_equal`: invalid type:
-  string \"yes\", expected a boolean". Options of the wrong kind as a whole have no place inside,
-  and the text is serde's reason alone.
-  #example("builtins/filled.rs", "a_value_of_the_wrong_kind_is_refused_at_the_options_with_serdes_reason")
+- *A value of the wrong kind is refused with serde's reason, at its place inside the options:*
+  "invalid type: string \"yes\", expected a boolean" at `/options/nulls_equal`. The options are read
+  in one piece, so `Filled` writes the place inside them before the reason, and the core takes it
+  into the pointer. Options of the wrong kind as a whole are refused at `/options`.
+  #example("builtins/filled.rs", "a_value_of_the_wrong_kind_is_refused_with_serdes_reason_at_its_place_inside_the_options")
 - *The schema is Polars' own with no field required.* The core never reads `required`, only the keys
   a schema lists; the editor reads it. *Each field of the options shows Python's default,* the one
   a node gets, written as a pipeline file writes it: `check_extension` shows `true`, where Polars'

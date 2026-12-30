@@ -103,7 +103,7 @@ fn a_use_that_gives_null_gives_null_and_not_the_default() -> Result<()> {
         args(&pipeline, "null/k"),
         Some(json!({ "predicates": [literal] }))
     );
-    let why = "invalid type: null, expected path string";
+    let why = "`path` needs a value";
     assert_eq!(fault_at(&pipeline, "plain/s"), at(Some("/path"), why));
     Ok(())
 }

@@ -521,10 +521,11 @@ number of rows is not a whole number.
   node, `train` and `test`; `is_train` is written out in both:
   `int_range(0, len()).hash(seed, 0, 0, 0).arg_sort() / len() < share`.
 - *The seed is part of the computation, and Polars' `hash` takes plain integers only,* so a `seed`
-  of `null`, `-1` or `2.5` is Polars' fault at both inner nodes, "invalid type: null, expected
-  u64". A shuffle would take `null` as a fresh random seed in each filter, and then a row could be
-  in both outputs or in neither within one run. The test collects both outputs in one run and finds
-  every row in exactly one of them.
+  of `-1` or `2.5` is Polars' fault at both inner nodes, "invalid value: integer \`-1\`, expected
+  u64", and `null` is refused there too: "\`Hash\` needs a value". A shuffle would take
+  `null` as a fresh random seed in each filter, and then a row could be in both outputs or in
+  neither within one run. The test collects both outputs in one run and finds every row in exactly
+  one of them.
 
 #snip("../polaroid_utils/groups/split.json", part("\"defaults\"", end: "\"defaults\""), part("\"id\": \"train_rows\"", end: "\"share\"}"), part("{\"Boolean\": \"Not\"}"), part("{\"id\": \"train\"", end: "\"test_rows/frame\""))
 

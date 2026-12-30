@@ -891,12 +891,17 @@ block behind one type, with the files it reads as written and the file it writes
 - *Unknown keys are looked for before the args are read,* so an unknown key is refused before a
   value of the wrong kind beside it.
 - *A value that does not read is refused at its field, with serde's reason,* such as
-  "invalid type: string \"three\", expected u32" at `/n`. A missing field is refused at the
-  object that lacks it, and with no pointer when that is the args themselves.
-  #example("core/registry/read.rs", "a_missing_field_is_refused_at_the_object_that_lacks_it")
+  "invalid type: string \"three\", expected u32" at `/n`.
+- *A field that is left out or null needs a value, and is refused at its own place:* "\`right\`
+  needs a value" at `/predicates/0/BinaryExpr/right`. An item of a list has no name, so its list is
+  named.
+  #example("core/registry/read.rs", "a_field_that_is_left_out_or_null_needs_a_value_and_is_refused_at_its_own_place")
 - *The pointer goes as far as serde names each key and the args have it.* A map key that serde
   reads as a number ends it, and a variant written as text, as `["Column"]`, is refused at
-  `/predicates/0`, since the args have no `/predicates/0/Column`.
+  `/predicates/0`, since the args have no `/predicates/0/Column`. A place that the reason itself
+  begins with, as that of an option, is under it. Where the path ends above what is left out or
+  null, that is said under the key where the path ends: a field by its own name, a null by the name
+  of that key.
   #example("core/registry/read.rs", "the_pointer_goes_as_far_as_serde_names_each_key_and_the_args_have_it")
 - *`valid` is called once the args are read,* and its refusal keeps its pointer.
 - *A block that is not registered is refused:* "no block is called `nothing`".

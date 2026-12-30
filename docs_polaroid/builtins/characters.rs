@@ -38,8 +38,8 @@ fn a_character_written_as_a_number_or_as_any_other_text_is_refused() {
     let why = |given: &str| {
         let example = "write one ASCII character as text, such as \";\" or \"\\t\"";
         fault_at(
-            "/options",
-            &format!("`/serialize_options/separator`: {example}, not {given}"),
+            "/options/serialize_options/separator",
+            &format!("{example}, not {given}"),
         )
     };
     assert_eq!(refused(json!(59)), why("59"));
@@ -62,7 +62,10 @@ fn a_number_at_a_character_of_scan_csv_is_refused_also_in_a_comments_single() {
     };
     let why = |place: &str, given: &str| {
         let example = "write one ASCII character as text, such as \";\" or \"\\t\"";
-        fault_at("/options", &format!("`{place}`: {example}, not {given}"))
+        fault_at(
+            &format!("/options{place}"),
+            &format!("{example}, not {given}"),
+        )
     };
     let single = json!({ "comment_prefix": { "Single": 35 } });
     assert_eq!(refused(json!({ "separator": 59 })), why("/separator", "59"));

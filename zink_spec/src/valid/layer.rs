@@ -19,22 +19,18 @@ pub(super) fn valid_layer(
     let row = layer.mark.row();
     let mark: &str = layer.mark.into();
     for (field, given) in layer.given() {
-        if given
-            && !row
-                .takes
-                .contains(&field)
-        {
-            let why = format!("the mark `{mark}` takes no `{field}`");
-            return Err(Error::at(&format!("{at}/{field}"), why));
-        }
-        if !given
-            && row
-                .requires
-                .contains(&field)
-        {
-            let why = format!("the mark `{mark}` takes `{field}`, which is not given");
-            return Err(Error::at(at, why));
-        }
+        let (takes, requires) = (
+            row.takes
+                .contains(&field),
+            row.requires
+                .contains(&field),
+        );
+        let why = match given {
+            true if !takes => format!("the mark `{mark}` takes no `{field}`"),
+            false if requires => format!("the mark `{mark}` takes `{field}`, which is not given"),
+            _ => continue,
+        };
+        return Err(Error::at(&format!("{at}/{field}"), why));
     }
     if layer.hue.is_some()
         && layer
