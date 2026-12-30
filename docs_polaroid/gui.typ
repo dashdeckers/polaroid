@@ -1193,8 +1193,7 @@ The sidebar is the pane on the left of the canvas, in the toolkit's split (@iced
 lists what the file names: its expressions, those of them that have a hole as functions, its
 values and its groups. It is read from the file each time it is drawn, so an edit, an undo or
 another file needs nothing done for it; what the sidebar keeps of its own is whether it is
-shown, what is searched for, which plugins lie open, whether the tags are listed, and a name or
-a value that is not done.
+shown, what is searched for, whether the tags are listed, and a name or a value that is not done.
 
 - *The sidebar lists what the file names in four lists, in the order of the file.*
   #example("gui/sidebar.rs", "the_sidebar_lists_what_the_file_names_in_four_lists_in_the_order_of_the_file")
@@ -2089,8 +2088,15 @@ word back.
   #example("gui/plugins.rs", "the_plugins_found_are_listed_below_the_rest_each_with_how_it_stands_and_how_much_it_brings")
 - *A plugin laid open shows each function and group it brings.* A function is a kernel, by
   the name an expression calls it by: it is picked where an expression begins, among the
-  functions of Polars. Which plugins are laid open is the window's own.
+  functions of Polars.
   #example("gui/plugins.rs", "a_plugin_laid_open_shows_each_function_and_group_it_brings")
+- *A plugin is laid open and closed by its arrow and by a double press on its name.* The file
+  keeps that it lies open as it does for a name of its own (@gui-entry), under the name of the
+  plugin with a dot. The key stays while the plugin is gone.
+  #example("gui/plugins.rs", "a_plugin_is_laid_open_and_closed_by_its_arrow_and_by_a_double_press_on_its_name")
+- *A double press on a function of a plugin lays the plugin open in the sidebar,* where its
+  button is, if it waits for a person's word.
+  #example("gui/plugins.rs", "a_double_press_on_a_function_of_a_plugin_lays_the_plugin_open_in_the_sidebar")
 - *"look again" has a new worker find the plugins, and what was run stays unless they changed.*
   The window adds and removes no plugin and names no directory: how a plugin is added and removed
   is told with the plugins directories (@trust), and a person who did so has the window look

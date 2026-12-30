@@ -61,16 +61,13 @@ pub fn view<'a>(
              name is empty or another's. Leaving the field shows the name again.",
         ),
         false => help.of(
-            mouse_area(
-                container(text(name.as_str()).size(size::TEXT))
-                    .padding([spacing::XS, spacing::S])
-                    .width(Fill)
-                    .style(theme::container::section),
-            )
-            .on_double_click(match list {
-                List::Groups => Message::Show(Canvas::Group(name.clone())),
-                _ => Message::Toggle(name.clone()),
-            }),
+            label(
+                name.as_str(),
+                match list {
+                    List::Groups => Message::Show(Canvas::Group(name.clone())),
+                    _ => Message::Toggle(name.clone()),
+                },
+            ),
             match list {
                 List::Groups => {
                     "Double-click it to show its nodes on the canvas. Its arrow lays it open, to \
@@ -118,6 +115,20 @@ pub fn view<'a>(
             .boxed(),
         false => area.boxed(),
     }
+}
+
+/// Returns the name of an entry to be read, which tells `pressed` at a double press.
+pub(super) fn label<'a>(
+    name: &'a str,
+    pressed: Message,
+) -> Element<'a, Message> {
+    let name = container(text(name).size(size::TEXT))
+        .padding([spacing::XS, spacing::S])
+        .width(Fill)
+        .style(theme::container::section);
+    mouse_area(name)
+        .on_double_click(pressed)
+        .boxed()
 }
 
 /// Returns the field of the name of `name`, as what is typed for it stands.

@@ -4,13 +4,13 @@ mod entry;
 
 use iced::widget::{Text, button, column, row, space, text};
 use iced::{Center, Element, Widget};
-use polaroid_iced::Help;
+use polaroid_core::Name;
 use polaroid_iced::theme::field::PAD;
 use polaroid_iced::theme::{self, size, spacing};
 use polaroid_work::Known;
 
 use self::entry::entry;
-use super::{Message, State, finds};
+use super::{Drawn, Message, finds, is_open};
 
 /// Returns `said` in the small quiet letters of what stands beside what matters.
 fn quiet<'a>(said: impl text::IntoFragment<'a>) -> Text<'a> {
@@ -19,13 +19,18 @@ fn quiet<'a>(said: impl text::IntoFragment<'a>) -> Text<'a> {
         .style(theme::text::muted)
 }
 
-/// Returns the plugins `known` that the search of `state` finds, each as an entry, then what
-/// was found that is no plugin.
+/// Returns the plugins `known` that the search finds as the sidebar is `drawn`, each as an
+/// entry, then what was found that is no plugin.
 pub fn view<'a>(
     known: &'a Known,
-    state: &'a State,
-    help: Help,
+    drawn: Drawn<'a>,
 ) -> Element<'a, Message> {
+    let Drawn {
+        state,
+        document,
+        help,
+        ..
+    } = drawn;
     let look = button(text("look again").size(size::NOTE))
         .padding(PAD)
         .style(theme::button::icon)
@@ -50,10 +55,8 @@ pub fn view<'a>(
             finds(&state.query, [name])
         })
         .map(|library| {
-            let is_open = state
-                .plugins
-                .contains(&library.name);
-            entry(known, library, is_open, help)
+            let key = Name::from(format!("{}.", library.name).as_str());
+            entry(known, library, &key, is_open(document, &key), help)
         });
     let unused = known
         .unused

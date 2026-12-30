@@ -211,9 +211,13 @@ impl Editor {
             }
             Message::Card(_, card::Message::Open(name))
             | Message::Sidebar(sidebar::Message::Form(_, card::Message::Open(name))) => {
+                let known = self
+                    .told
+                    .known
+                    .as_ref();
                 if let Some(edit) = self
                     .sidebar
-                    .open(&name, &self.document)
+                    .open(&name, &self.document, known)
                 {
                     self.edit(&edit);
                 }

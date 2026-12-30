@@ -1,10 +1,10 @@
 //! What the sidebar keeps that the file does not, and what happens in it.
 
-use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use polaroid_core::{Document, Name, Pointer};
 use polaroid_edit::{Around, Edit, List as Nodes, Place, Root, free_but, free_name, pasted};
+use polaroid_work::Known;
 use serde_json::Value;
 
 use super::{List, place};
@@ -16,8 +16,6 @@ use crate::{Canvas, card, carry, clipboard, tags};
 pub struct State {
     pub is_shown: bool,
     pub query: String,
-    /// The plugins that are laid open, by their names.
-    pub(super) plugins: BTreeSet<String>,
     /// The entry whose name is typed anew, what is typed, and whether nothing else has that name.
     pub(super) typed: Option<(Name, String, bool)>,
     /// The entry into whose form this was typed at this pointer, and the file does not hold it.
@@ -40,7 +38,7 @@ pub enum Message {
     Edit(Edit),
     /// The `+` of this list was pressed.
     Add(List),
-    /// The arrow of this entry was pressed, which lays it open or closes it.
+    /// The arrow of this entry was pressed, or its name twice, which lays it open or closes it.
     Toggle(Name),
     /// A group was pressed twice, for the canvas to show this: the editor's to take in.
     Show(Canvas),
@@ -70,8 +68,6 @@ pub enum Message {
     Named,
     /// A person's word on the library of this plugin: true to load it, false to forget that.
     Trust(String, PathBuf, bool),
-    /// The arrow of this plugin was pressed, which lays it open or closes it.
-    Unfold(String),
     /// Plugins are to be looked for again, which is the editor's to take in.
     Look,
 }
@@ -82,7 +78,6 @@ impl Default for State {
         State {
             is_shown: true,
             query: String::new(),
-            plugins: BTreeSet::new(),
             typed: None,
             written: None,
             is_listing: false,
@@ -94,16 +89,31 @@ impl Default for State {
 
 impl State {
     /// Shows the sidebar with nothing searched for, and returns the edit that lays the entry
-    /// `name` of `document` open there, if it has one that is closed.
+    /// `name` of `document` open there, or that of the plugin of `known` which brings `name`, if
+    /// it is closed.
     pub fn open(
         &mut self,
         name: &Name,
         document: &Document,
+        known: Option<&Known>,
     ) -> Option<Edit> {
         self.is_shown = true;
         self.query.clear();
-        let is_closed = place(document, name).is_some() && !is_open(document, name);
-        is_closed.then(|| opens(name, true))
+        let name = match place(document, name) {
+            Some(_) => name.clone(),
+            // what a plugin brings is called `<plugin>.<name>`, and its entry `<plugin>.`
+            None => {
+                let (plugin, _) = name
+                    .as_str()
+                    .split_once('.')?;
+                let library = known?
+                    .libraries
+                    .iter()
+                    .find(|library| library.name == plugin)?;
+                Name::from(format!("{}.", library.name).as_str())
+            }
+        };
+        (!is_open(document, &name)).then(|| opens(&name, true))
     }
 
     /// Forgets what is typed into a field and the file does not hold.
@@ -170,15 +180,6 @@ impl State {
             }
             Message::Listing => self.is_listing ^= true,
             Message::Fold => self.is_folded ^= true,
-            Message::Unfold(plugin) => {
-                if !self
-                    .plugins
-                    .remove(&plugin)
-                {
-                    self.plugins
-                        .insert(plugin);
-                }
-            }
             // a form tells nothing else, and the rest are the editor's or the program's
             Message::Form(..)
             | Message::Tags(_)

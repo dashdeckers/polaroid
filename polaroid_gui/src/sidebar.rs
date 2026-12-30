@@ -85,7 +85,7 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
         .then(|| tags::list(drawn.tags, document, &state.query).map(Message::Tags));
     let plugins = drawn
         .known
-        .map(|known| plugins::view(known, state, help));
+        .map(|known| plugins::view(known, drawn));
     let copied = clipboard::view(drawn.clipboard, state, help);
     let lists = column![
         listed,

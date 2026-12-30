@@ -2,18 +2,19 @@
 
 use std::path::PathBuf;
 
-use polaroid_gui::sidebar::Message::{Trust, Unfold};
+use polaroid_gui::sidebar::Message::{Toggle, Trust};
 use polaroid_gui::{Command, Editor, Message, Status};
 use polaroid_iced::View;
 use polaroid_iced::theme::light;
 use polaroid_work::{Answer, Ask, Library, Standing};
-use serde_json::json;
+use serde_json::{Value, json};
 
+use crate::chain::seen;
 use crate::iced_tests::kit::{shot, simulator};
 use crate::mode::says;
 use crate::run::{file, ran, run};
 use crate::sidebar::{named, search};
-use crate::{Result, after, answered, document, told};
+use crate::{Result, after, answered, document, press, told};
 
 /// Why the plugin `bad`, which a person allowed, is refused.
 const REFUSED: &str = "was built with Polars 0.54.0, and polaroid uses Polars 0.55.2";
@@ -26,7 +27,15 @@ fn library(name: &str) -> PathBuf {
 /// Returns an editor, `allow` allowed, that was told of four plugins: one of the user's own that is
 /// loaded, and three beside the file, of which one waits, one is loaded and one is refused.
 fn found(allow: &[&str]) -> Result<Editor> {
-    let document = document(named())?;
+    found_in(named(), allow)
+}
+
+/// Returns `found(allow)` on the file `fields`.
+fn found_in(
+    fields: Value,
+    allow: &[&str],
+) -> Result<Editor> {
+    let document = document(fields)?;
     let (mut known, _) = told(&document)?;
     let plugin = |name: &str, standing, is_asked: bool| Library {
         name: name.to_owned(),
@@ -66,7 +75,11 @@ fn unfold(
     editor: &mut Editor,
     name: &str,
 ) {
-    editor.update(Message::Sidebar(Unfold(name.to_owned())));
+    editor.update(Message::Sidebar(Toggle(
+        format!("{name}.")
+            .as_str()
+            .into(),
+    )));
 }
 
 #[test]
@@ -109,6 +122,50 @@ fn a_plugin_laid_open_shows_each_function_and_group_it_brings() -> Result {
     unfold(&mut editor, "own");
     unfold(&mut editor, "kit");
     assert!(!says(&editor, "functions") && !says(&editor, "groups"));
+    Ok(())
+}
+
+#[test]
+fn a_plugin_is_laid_open_and_closed_by_its_arrow_and_by_a_double_press_on_its_name() -> Result {
+    let mut editor = found(&[])?;
+    // searched for, so that it is in the window
+    search(&mut editor, "ow");
+    let own = seen(&editor, "own")?;
+    for at in [
+        vec![own, own],
+        vec![(24.0, own.1)],
+    ] {
+        press(&mut editor, &at);
+        assert!(says(&editor, "own.fft"));
+        press(&mut editor, &at);
+        assert!(!says(&editor, "own.fft"));
+    }
+    Ok(())
+}
+
+#[test]
+fn a_double_press_on_a_function_of_a_plugin_lays_the_plugin_open_in_the_sidebar() -> Result {
+    let calling = |predicate: Value| -> Result<Editor> {
+        let mut fields = crate::carry::file();
+        fields["nodes"][2]["args"]["predicates"] = json!([predicate]);
+        let mut editor = found_in(fields, &[])?;
+        editor.update(Message::Command(Command::Names));
+        Ok(editor)
+    };
+    let mut editor =
+        calling(json!({ "$kernel": "utils.apply_fft", "inputs": [{ "Column": "n" }] }))?;
+    let called = seen(&editor, "utils.apply_fft")?;
+    press(&mut editor, &[called, called]);
+    assert!(says(&editor, "Plugins"));
+    assert_eq!(editor.document().ui["open"], json!({ "utils.": true }));
+    // a name that nothing has opens nothing
+    let mut editor = calling(json!({ "$expr": "my.rate" }))?;
+    let before = editor
+        .document()
+        .clone();
+    let gone = seen(&editor, "@my.rate")?;
+    press(&mut editor, &[gone, gone]);
+    assert_eq!(editor.document(), &before);
     Ok(())
 }
 
