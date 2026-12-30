@@ -190,7 +190,10 @@ fn update(
     };
     let saved = figure.map(|figure| Task::perform(saved(figure), Message::Saved));
     let clips = clips(&message);
-    let (cells, focused) = (cells(&message), message.focuses());
+    let cells = cells(&message);
+    let focused = window
+        .editor
+        .focuses(&message);
     // Stop, Clear and other plugins end the runner, the one way to stop Polars and free its rows
     if window
         .editor
@@ -217,7 +220,7 @@ fn update(
         saved.map_or_else(Task::none, |saved| saved.map(Event::Editor)),
         clips.map_or_else(Task::none, |is_copy| window.keep(is_copy)),
         cells,
-        focused.map_or_else(Task::none, |id| focus(id).chain(select_all(id))),
+        focused.map_or_else(Task::none, |id| focus(id.clone()).chain(select_all(id))),
     ])
 }
 

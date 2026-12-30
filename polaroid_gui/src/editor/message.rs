@@ -10,7 +10,6 @@ use polaroid_iced::View;
 use polaroid_work::{self as work, Answer};
 
 use super::Mode;
-use crate::canvas::BOARD;
 use crate::canvas::menu::{self, Pick};
 use crate::told::Loaded;
 use crate::{Canvas, Command, Key, Lies, Picture, card, carry, clipboard, glass, sidebar, tags};
@@ -83,26 +82,6 @@ impl Message {
         match self {
             Message::Command(command)
             | Message::Menu(menu::Message::Pick(Pick::Command(command))) => Some(*command),
-            _ => None,
-        }
-    }
-
-    /// Returns the widget that is to have the focus once the editor took it in, if one is: the
-    /// name of a copy that is kept, the field of the picker of tags that opens, and the board,
-    /// which is no field, as a menu opens over the window and as a tag that is renamed goes to
-    /// another line.
-    pub fn focuses(&self) -> Option<&'static str> {
-        match self {
-            Message::Sidebar(sidebar::Message::Keep(_)) => Some(sidebar::NAME),
-            Message::Card(_, card::Message::Tag) => Some(tags::NEW),
-            Message::Tags(told) | Message::Sidebar(sidebar::Message::Tags(told)) => match told {
-                tags::Message::Pick(_) => Some(tags::NEW),
-                tags::Message::Renamed => Some(BOARD),
-                _ => None,
-            },
-            Message::Menu(menu::Message::At(_)) | Message::Glass(glass::Message::Open) => {
-                Some(BOARD)
-            }
             _ => None,
         }
     }

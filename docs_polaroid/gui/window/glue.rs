@@ -78,7 +78,9 @@ impl Window {
             ),
             _ => false,
         };
-        let focused = message.focuses();
+        let focused = self
+            .editor
+            .focuses(&message);
         let ends = self
             .editor
             .ends(&message);
@@ -123,8 +125,8 @@ impl Window {
         }
         if let Some(id) = focused {
             self.with(|ui, renderer, _| {
-                ui.operate(renderer, &mut focus::<()>(id.into()));
-                ui.operate(renderer, &mut select_all::<()>(id.into()));
+                ui.operate(renderer, &mut focus::<()>(id.clone()));
+                ui.operate(renderer, &mut select_all::<()>(id));
             });
         }
     }

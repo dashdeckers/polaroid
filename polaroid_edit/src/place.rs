@@ -101,6 +101,19 @@ impl List {
         }
     }
 
+    /// Returns the spot after the last node of the list, which the next one added takes.
+    pub fn end(
+        &self,
+        document: &Document,
+    ) -> Spot {
+        Spot {
+            list: self.clone(),
+            at: self
+                .own(document)
+                .map_or(0, <[Node]>::len),
+        }
+    }
+
     /// Returns the nodes of the list to change, or why no edit changes them.
     pub(crate) fn nodes_mut<'a>(
         &self,

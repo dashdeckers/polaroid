@@ -6,6 +6,7 @@ mod clip;
 mod collect;
 mod command;
 mod file;
+mod focus;
 mod gallery;
 mod message;
 mod open;
@@ -105,8 +106,8 @@ impl Editor {
     ) -> Vec<Ask> {
         let mut asks = Vec::new();
         // a field that loses the focus to what opens is not told of it, and is left here
-        let is_left = message
-            .focuses()
+        let is_left = self
+            .focuses(&message)
             .is_some();
         // what a field held goes with it, and why it was refused too
         if is_left

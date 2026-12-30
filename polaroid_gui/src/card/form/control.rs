@@ -3,6 +3,7 @@
 use std::fmt;
 use std::rc::Rc;
 
+use iced::advanced::widget::Id;
 use iced::widget::text::Wrapping;
 use iced::widget::{TextInput, button, checkbox, column, row, space, text};
 use iced::{Center, Element, Widget};
@@ -52,6 +53,11 @@ pub fn shown<'a>(
         Stands::Missing => (&Value::Null, Tone::Refused),
         Stands::Given | Stands::Null => (held.unwrap_or(&Value::Null), Tone::Given),
     }
+}
+
+/// Returns the id of the field of the text at `place`, by which it is given the focus.
+pub fn id(place: &Place) -> Id {
+    format!("{place:?}").into()
 }
 
 /// Returns the control of `field` of `form` in its `dress`, whose value lies at `place` in the
@@ -156,10 +162,14 @@ pub fn control<'a>(
             let read = |text: &str| Some(json!(text));
             // in a field of several lines Enter begins the next
             let wraps = (*format == Format::Lines).then_some(Wrapping::WordOrGlyph);
+            let id = id(&place);
             // on a card a text is no code
-            let typed = move |shown: &str, tone| match dress {
-                Dress::Code => typed(shown, tone),
-                Dress::Well => typed_in(placeholder, shown.to_owned(), tone).multiline(wraps),
+            let typed = move |shown: &str, tone| {
+                let field = match dress {
+                    Dress::Code => typed(shown, tone),
+                    Dress::Well => typed_in(placeholder, shown.to_owned(), tone).multiline(wraps),
+                };
+                field.id(id)
             };
             let typed = typed_as(typed, written, tone, place, looks, read, &Number::default());
             // as code a text stands in quotes, as Python writes it

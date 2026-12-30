@@ -1,5 +1,6 @@
 //! A note: its Typst set as a sheet where it lies closed, and a card with its form laid open.
 
+use iced::advanced::widget::operation::focusable::focus;
 use iced::keyboard::key::Named;
 use iced::{Color, Size};
 use polaroid_gui::sheet::{PAD, markup, set};
@@ -8,7 +9,7 @@ use polaroid_gui::{Card, Command, Editor, Message};
 use polaroid_iced::theme::{LIGHT, light, spacing};
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{is_alike, shot};
+use crate::iced_tests::kit::{is_alike, shot, simulator};
 use crate::tags::right;
 use crate::{Result, SOUND, after, at_sound, opened, press};
 
@@ -35,6 +36,41 @@ fn note(editor: &Editor) -> Result<&Card> {
         .values()
         .next()
         .ok_or("the file has a note")?)
+}
+
+#[test]
+fn a_note_is_added_laid_open_with_the_focus_in_its_text() -> Result {
+    let (mut editor, _) = opened(json!({ "nodes": [] }))?;
+    right(&mut editor, (100.0, 100.0))?;
+    let mut window = simulator(editor.view());
+    // the fifth list of the menu, and its one line
+    for key in [Named::ArrowDown; 5] {
+        window.tap_key(key);
+    }
+    window.tap_key(Named::ArrowRight);
+    window.tap_key(Named::Enter);
+    let told: Vec<Message> = window
+        .into_messages()
+        .collect();
+    let mut focused = None;
+    for message in told {
+        focused = editor
+            .focuses(&message)
+            .or(focused);
+        editor.update(message);
+    }
+    assert!(note(&editor)?.is_open);
+    let field = focused.ok_or("a field is to have the focus")?;
+    after(&mut editor, |window| {
+        window.operate(&mut focus::<()>(field));
+        window.typewrite("task list");
+        Ok(())
+    })?;
+    let node = &editor
+        .document()
+        .nodes[0];
+    assert_eq!(node.args, json!({ "typst": "task list" }));
+    Ok(())
 }
 
 #[test]

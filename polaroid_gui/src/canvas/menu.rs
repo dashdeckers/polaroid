@@ -3,11 +3,12 @@
 
 use iced::Point;
 use polaroid_core::{Document, Name};
-use polaroid_edit::{Around, Carried, Edit, List, Onto, added, copied_in, dropped};
+use polaroid_edit::{Around, Carried, Edit, List, Onto, Place, Root, added, copied_in, dropped};
 use polaroid_iced::{Item, Menu, menu};
 use polaroid_work::Known;
+use serde_json::json;
 
-use crate::catalog::{CATEGORIES, OTHER, PORTS, category};
+use crate::catalog::{CATEGORIES, OTHER, PORTS, category, is_sheet};
 use crate::{Command, sidebar};
 
 /// What a line of the menu stands for.
@@ -175,6 +176,17 @@ pub fn picked(
     let at = (at.x.round() as i64, at.y.round() as i64);
     match pick {
         Pick::Command(_) => None,
+        // a note is added to be written, and a block of a pipeline to be wired
+        Pick::Block(block) if is_sheet(block) => {
+            let open = Place {
+                root: Root::Node(list.end(document)),
+                at: "/ui/open".into(),
+            };
+            Some(Edit::All(vec![
+                added(document, list, block, at),
+                Edit::Put(open, Some(json!(true))),
+            ]))
+        }
         Pick::Block(block) => Some(added(document, list, block, at)),
         Pick::Copy(name) => Some(copied_in(document, list, name, at)),
         Pick::Chip(name) => {

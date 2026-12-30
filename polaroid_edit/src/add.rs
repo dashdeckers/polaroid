@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 
 use crate::edit::Edit;
 use crate::free::free_id;
-use crate::place::{List, Spot};
+use crate::place::List;
 
 /// Returns a node of `block` that reads `inputs` and has nothing else of its own.
 pub(crate) fn plain(
@@ -47,14 +47,8 @@ pub fn copied_in(
     name: &Name,
     at: (i64, i64),
 ) -> Edit {
-    let card = Spot {
-        list: list.clone(),
-        at: list
-            .own(document)
-            .map_or(0, <[Node]>::len),
-    };
     Edit::All(vec![
         added(document, list, name.as_str(), at),
-        Edit::Ungroup(card),
+        Edit::Ungroup(list.end(document)),
     ])
 }

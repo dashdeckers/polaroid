@@ -299,12 +299,12 @@ state for each card.
   @iced). A press beside what lies open over the window reaches no field (@gui-opened).
   #example("gui/open.rs", "a_press_takes_the_focus_from_every_field_it_is_not_on")
 - *What opens over the window takes the focus from the field under it.* A right press is no press a
-  field gives the focus up at, and a press on the lens is taken in a layer over the canvas. So a
-  message says which widget is to have the focus once it is taken in, and the program gives
+  field gives the focus up at, and a press on the lens is taken in a layer over the canvas. So the
+  editor says which widget is to have the focus once a message is taken in, and the program gives
   it: the board, which is no field, for the menu of the canvas and for the lens. The field is left
   then as at a press beside it: an id typed there is given, and a name that is not entered is
   dropped.
-  #snip("../polaroid_gui/src/editor/message.rs", item("focuses"))
+  #snip("../polaroid_gui/src/editor/focus.rs", item("focuses"))
   #example("gui/open.rs", "what_opens_over_the_window_takes_the_focus_from_the_field_under_it")
 - *The switch of an open card switches its node off and on again.* Off is a plain `false`,
   and on takes `enabled` out of the node, since a node is on where its file says nothing.
@@ -1650,7 +1650,8 @@ block. While a group is shown its ends, `input` and `output`, come first among t
 no chip is offered (@gui-group). In a plugin's group it lists commands alone.
 
 - *A right press on the background opens the menu, and a block picked is added where it was
-  opened,* under an id that is free, closed and unwired. The pick closes the menu.
+  opened,* under an id that is free, unwired and closed; a note is laid open (@gui-note). The pick
+  closes the menu.
   #example("gui/menu.rs", "a_right_press_on_the_background_opens_the_menu_and_a_block_picked_is_added_where_it_was_opened")
 - *The blocks come first, so a card that is selected leaves each at its line.* A block just added is
   selected, and the next is picked at the same line.
@@ -1688,8 +1689,8 @@ command only while no field and no table has the focus.
 - *Group leaves one card of a new group selected, Ungroup its nodes, and Delete none.* The
   group is `group`, or `group_2` where that is taken (@edit). What an edit brings onto the
   canvas is selected in place of what was: so Ungroup undoes Group at once, and what the menu
-  adds can be opened with Enter or deleted. Ungroup is taken only for one selected card of a
-  group.
+  adds can be opened with Enter or deleted, but a note, which is open and has the focus in its text
+  (@gui-note). Ungroup is taken only for one selected card of a group.
   #example("gui/select.rs", "group_leaves_one_card_of_a_new_group_selected_ungroup_its_nodes_and_delete_none")
 - *What an edit brings goes a step on while its corner lies on that of a card,* or less than half
   a step from it: right and down, all that came keeping its distances. So a second paste does
@@ -1998,6 +1999,9 @@ note's text after its width and the colours of the scheme; the program sets each
 of its own and tells the editor, which holds a sheet for as long as it is shown. A sheet is
 an SVG of outlines, drawn as a figure is (@gui-gallery).
 
+- *A note is added laid open, with the focus in its text,* so what is typed next is what it says.
+  The editor says which field is to have the focus, and the program gives it (@gui-head).
+  #example("gui/note.rs", "a_note_is_added_laid_open_with_the_focus_in_its_text")
 - *A note that lies closed is its Typst, set once as a sheet as tall as that makes it;* until
   it is set, it is as tall as a tile and empty.
   #example("gui/note.rs", "a_note_that_lies_closed_is_its_typst_set_once_as_a_sheet_as_tall_as_that_makes_it")
@@ -2190,7 +2194,7 @@ place answers it.
 Each worker has a number, and what comes from a worker that is no longer kept is dropped, so an answer on
 its way from an ended worker never reaches the next file.
 Delay's wait is a subscription that sleeps on a thread of its own, begun again for each file waited
-for. The program gives the focus to what a message names (`focuses`), and selects it whole. The
+for. The program gives the focus to what the editor names (`focuses`), and selects it whole. The
 keys are heard in the window itself (@gui-commands), and so under a simulator. A press of the
 button or of Enter is told to the editor whichever widget took it, since it ends a step of undo
 (@gui-undo). The program reads the clock, which no other part of the window does: it names the log

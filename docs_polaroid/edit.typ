@@ -13,7 +13,7 @@ and it does no Polars work, so each of its rules is a test of values. The window
 
 == A place
 
-#snip("../polaroid_edit/src/place.rs", item("List"), item("Spot"), item("Place"), item("Root"))
+#snip("../polaroid_edit/src/place.rs", item("List"), item("Spot"), item("Place"), item("Root"), item("end"))
 
 A *place* is one address for everything in the file a person can point at: what it is in, a node
 or the file, and a JSON pointer into that as the file writes it. `/args/n`, `/with/column`,
