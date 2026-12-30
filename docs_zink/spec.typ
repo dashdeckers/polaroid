@@ -338,8 +338,8 @@ test pins it, since no input found makes Zink panic.
   fitted first and its scales are then held at the part, so a part is told along the axis and
   not along its numbers, a log axis too, and an axis the view leaves out is drawn as the plot
   fits it. A program that shows a picture and lets a person zoom sets it; it knows no scale
-  for that. An axis of names is drawn whole in any view, and a view that does not rise is
-  refused at its place.
+  for that. An axis of names is drawn whole in any view, that of cells too, and a view that does
+  not rise is refused at its place.
   #example("../docs_zink/zink_spec/view.rs", "a_view_draws_of_each_axis_the_part_it_names_of_what_the_whole_figure_gives_it", "a_part_of_a_log_axis_is_told_along_the_axis_not_along_its_numbers", "an_axis_of_names_is_drawn_whole_in_any_view", "a_view_that_does_not_rise_is_refused_at_its_place")
 - *A plot with `hover` adds a column `hover` beside `plot`:* for each picture the JSON of where
   the plot area of each panel is, as its left, top, right and bottom, and of each point drawn

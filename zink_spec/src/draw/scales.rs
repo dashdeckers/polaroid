@@ -103,19 +103,22 @@ impl FigureScales {
         Ok(scales)
     }
 
-    /// Returns the scales of numbers made so far, those on x and those on y.
+    /// Returns the scales of numbers made so far, those on x and those on y, without those on
+    /// which cells stand at the ranks of their names.
     pub(super) fn numbers(&self) -> [Vec<ScaleRef<AnyContinuous>>; 2] {
+        let [x_ranks, y_ranks] = &self.ranks;
         let xs = self
             .xs
-            .values()
-            .filter_map(|x| match x {
-                X::Numbers(x) => Some(*x),
-                X::Names(_) => None,
+            .iter()
+            .filter_map(|(sharing, x)| match x {
+                X::Numbers(x) if !x_ranks.contains_key(sharing) => Some(*x),
+                _ => None,
             });
         let ys = self
             .ys
-            .values()
-            .copied();
+            .iter()
+            .filter(|(sharing, _)| !y_ranks.contains_key(*sharing))
+            .map(|(_, y)| *y);
         [xs.collect(), ys.collect()]
     }
 }

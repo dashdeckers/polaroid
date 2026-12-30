@@ -164,6 +164,26 @@ fn an_axis_of_names_is_drawn_whole_in_any_view() -> Result {
             "name: c, count: 3"
         ]
     );
+    // the names of cells are ticks on an axis of numbers, and are drawn whole as well
+    let cells: Vec<Value> = (0..5)
+        .flat_map(|band| ["a", "b"].map(|fan| json!({ "band": band, "fan": fan, "level": 1.0 })))
+        .collect();
+    let args = json!({
+        "figures": { "by": [] },
+        "layers": [{ "mark": "cells", "x": column("band"), "y": column("fan"),
+                     "hue": column("level") }],
+        "hover": true, "view": { "x": [0.4, 0.6], "y": [0.4, 0.6] },
+    });
+    let said = hover(json!(cells), args)?;
+    let mut said = words(&said);
+    said.sort_unstable();
+    assert_eq!(
+        said,
+        [
+            "band: 2, fan: a",
+            "band: 2, fan: b"
+        ]
+    );
     Ok(())
 }
 
