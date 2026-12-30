@@ -9,8 +9,8 @@ use crate::plugin::{Found, Plugin, Refused};
 
 /// The reason of a plugin beside the pipeline file that may not load.
 pub(crate) const NOT_ALLOWED: &str = "is beside the pipeline file and not allowed: a person \
-                                      allows it with `polaroid allow`, or for one command with \
-                                      `--allow`";
+                                      allows it by \"load\" under Plugins in the window, or with \
+                                      `polaroid allow`, or for one command with `--allow`";
 
 /// The reason a name to allow is no plugin beside the pipeline file whose library can be allowed.
 #[derive(Debug, Clone, PartialEq, Eq)]

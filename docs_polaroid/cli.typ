@@ -303,13 +303,13 @@ program's.
 - *A plugin beside the pipeline file loads only if it is allowed,* remembered by `allow`, or named
   by `--allow` for this one command. Else it is found and not loaded: `check` and `run` say
   "`/data/plant/plugins/utils`: is beside the pipeline file and not allowed: a person allows it
-  with `polaroid allow`, or for one command with `--allow`", and each call of it in the file is a
-  fault of its node with that reason, "`utils.zip_binary`: the plugin `utils` is beside the
-  pipeline file and not allowed: …". The reason has no command to paste: the JSON of `check` is
-  for scripts and LLM tools, and a tool that read a command could run it, so the person's
-  decision would be gone; nor does a path need quoting for a shell. `polaroid_library::plugins`
-  puts a `Refused` of its own among the loads, and `kernels` gives a load's reason before "is
-  found and not loaded".
+  by "load" under Plugins in the window, or with `polaroid allow`, or for one command with
+  `--allow`", and each call of it in the file is a fault of its node with that reason,
+  "`utils.zip_binary`: the plugin `utils` is beside the pipeline file and not allowed: …".
+  The reason has no command to paste: the JSON of `check` is for scripts and LLM tools, and a tool
+  that read a command could run it, so the person's decision would be gone; nor does a path need
+  quoting for a shell. `polaroid_library::plugins` puts a `Refused` of its own among the loads, and
+  `kernels` gives a load's reason before "is found and not loaded".
   #example("cli/plugins.rs", "a_plugin_beside_the_pipeline_is_found_and_not_loaded_until_allowed_and_its_calls_say_so")
 - *No command loads a plugin beside the file that is not allowed,* and `plugins` loads what `check`
   would load, and nothing more; `allow` and `hand-over` load none. A test reads what glibc's loader

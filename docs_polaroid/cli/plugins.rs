@@ -43,8 +43,9 @@ fn loaded() -> Ran {
 }
 
 /// The reason of a plugin beside the pipeline file that is not allowed, as a refusal says it.
-const NOT_ALLOWED: &str = "is beside the pipeline file and not allowed: a person allows it with \
-                           `polaroid allow`, or for one command with `--allow`";
+const NOT_ALLOWED: &str = "is beside the pipeline file and not allowed: a person allows it by \
+                           \"load\" under Plugins in the window, or with `polaroid allow`, or for \
+                           one command with `--allow`";
 
 /// Returns the line of `utils` beside `plant.json`, not allowed.
 fn not_allowed(scratch: &Scratch) -> String {
