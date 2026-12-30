@@ -2,6 +2,8 @@
 
 mod entry;
 
+use std::iter;
+
 use iced::widget::{Text, button, column, row, space, text};
 use iced::{Center, Element, Widget};
 use polaroid_core::Name;
@@ -19,8 +21,8 @@ fn quiet<'a>(said: impl text::IntoFragment<'a>) -> Text<'a> {
         .style(theme::text::muted)
 }
 
-/// Returns the plugins `known` that the search finds as the sidebar is `drawn`, each as an
-/// entry, then what was found that is no plugin.
+/// Returns the plugins `known` that lie open or that the search finds as the sidebar is `drawn`,
+/// by their names or by what they bring, each as an entry, then what was found that is no plugin.
 pub fn view<'a>(
     known: &'a Known,
     drawn: Drawn<'a>,
@@ -48,15 +50,33 @@ pub fn view<'a>(
     let entries = known
         .libraries
         .iter()
-        .filter(|library| {
+        .filter_map(|library| {
             let name = library
                 .name
                 .as_str();
-            finds(&state.query, [name])
-        })
-        .map(|library| {
-            let key = Name::from(format!("{}.", library.name).as_str());
-            entry(known, library, &key, is_open(document, &key), help)
+            // what a plugin brings is called `<plugin>.<name>`
+            let key = Name::from(format!("{name}.").as_str());
+            let own = |full: &&str| full.starts_with(key.as_str());
+            let kernels: Vec<&str> = known
+                .kernels
+                .iter()
+                .filter(|(_, options)| options.is_ok())
+                .map(|(kernel, _)| kernel.as_str())
+                .filter(own)
+                .collect();
+            let groups: Vec<&str> = known
+                .groups
+                .keys()
+                .map(String::as_str)
+                .filter(own)
+                .collect();
+            let is_open = is_open(document, &key);
+            let brought = kernels
+                .iter()
+                .chain(&groups)
+                .copied();
+            let is_listed = is_open || finds(&state.query, iter::once(name).chain(brought));
+            is_listed.then(|| entry(library, &key, is_open, (kernels, groups), help))
         });
     let unused = known
         .unused

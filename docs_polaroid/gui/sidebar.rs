@@ -1,15 +1,19 @@
 //! The sidebar: what the file names, in four lists, and a search over them.
 
+use iced::keyboard::key::Named;
 use polaroid_core::Document;
 use polaroid_gui::sidebar::List;
+use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::theme::{extent, light};
 use serde_json::{Value, json};
 
+use crate::chain::seen;
+use crate::entry::{line, tell};
 use crate::iced_tests::kit::{shot, simulator};
 use crate::mode::{click, says};
 use crate::run::file;
-use crate::{Result, document, press};
+use crate::{Result, after, document, press};
 
 /// Returns a file that names two expressions, a function, two values and a group.
 pub(crate) fn named() -> Value {
@@ -94,10 +98,12 @@ fn what_no_person_named_is_not_listed() -> Result {
 }
 
 #[test]
-fn the_search_narrows_every_list_to_what_has_every_word_in_either_case() -> Result {
+fn the_search_narrows_every_list_to_what_has_every_word_in_either_case_and_to_what_lies_open()
+-> Result {
     let mut editor = listed()?;
+    tell(&mut editor, Toggle("least".into()));
     search(&mut editor, "OPEN wi");
-    assert!(says(&editor, "Wide open"));
+    assert!(says(&editor, "Wide open") && says(&editor, "least"));
     for gone in [
         "wide", "scaled", "most", "trim",
     ] {
@@ -107,6 +113,27 @@ fn the_search_narrows_every_list_to_what_has_every_word_in_either_case() -> Resu
     assert!(says(&editor, "Values"));
     search(&mut editor, "");
     assert!(says(&editor, "trim"));
+    Ok(())
+}
+
+#[test]
+fn an_entry_that_lies_open_is_listed_whatever_is_searched_for() -> Result {
+    let mut editor = listed()?;
+    search(&mut editor, "most");
+    // the first plus is that of the expressions, and that of the values lies under it
+    let plus = seen(&editor, "+")?.0;
+    let values = line(&editor, "Values")?;
+    press(&mut editor, &[(plus, values)]);
+    assert!(says(&editor, "value") && !says(&editor, "least"));
+    after(&mut editor, |simulator| {
+        simulator.click("value")?;
+        simulator.typewrite("x");
+        simulator.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    let renamed = &listed_in(editor.document(), List::Values)[2];
+    assert_ne!(renamed, "value");
+    assert!(says(&editor, renamed));
     Ok(())
 }
 

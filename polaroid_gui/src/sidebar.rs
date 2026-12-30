@@ -44,7 +44,8 @@ pub struct Drawn<'a> {
     pub help: Help,
 }
 
-/// Returns the sidebar as it is `drawn`: the search, and each list narrowed to what it finds.
+/// Returns the sidebar as it is `drawn`: the search, and each list narrowed to what lies open and
+/// what it finds.
 pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
     let Drawn {
         state,
@@ -71,8 +72,8 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
         ),
         help.of(
             leave(search, None),
-            "Narrows what is listed to what has every word typed here in its name or in one \
-             of its tags.",
+            "Narrows what is listed to what has every word typed here in its name, in one of its \
+             tags or in what a plugin brings. What lies open stays.",
         ),
         clear
     ]

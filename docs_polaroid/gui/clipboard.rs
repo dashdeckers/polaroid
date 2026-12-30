@@ -19,6 +19,7 @@ use crate::iced_tests::kit::{drag, shot, simulator};
 use crate::mode::{click, says};
 use crate::open::{middle, windowed};
 use crate::select::shift;
+use crate::sidebar::search;
 use crate::tags::right;
 use crate::{BAR, Result, after, document, dragged, limit, opened, press, rows};
 
@@ -269,6 +270,20 @@ fn the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_paste
     editor.update(clip(Clip::Remove(0)));
     assert_eq!(entries(&editor), [[""; 0]; 0]);
     assert!(!editor.takes(Command::Paste));
+    Ok(())
+}
+
+#[test]
+fn the_copy_that_paste_adds_is_listed_whatever_is_searched_for() -> Result {
+    let (mut editor, _) = opened(file())?;
+    copy(&mut editor, &[0], "10:00", false)?;
+    editor.update(Message::Command(Command::Names));
+    search(&mut editor, "nothing");
+    assert!(says(&editor, "10:00"));
+    editor.update(Message::Command(Command::Names));
+    copy(&mut editor, &[2], "11:00", false)?;
+    editor.update(Message::Command(Command::Names));
+    assert!(says(&editor, "11:00") && !says(&editor, "10:00"));
     Ok(())
 }
 

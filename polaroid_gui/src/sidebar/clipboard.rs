@@ -12,9 +12,9 @@ use crate::clipboard::{Clipboard, Entry, Message as Clip};
 /// The field in which an entry is named as a group, for the program to give it the focus.
 pub const NAME: &str = "clipboard-name";
 
-/// Returns the list of `clipboard`: its head, and under it each entry that the search of
-/// `state` finds by the ids of its nodes, the one that Paste adds lit, and the one that is
-/// named as a group as the field of that name.
+/// Returns the list of `clipboard`: its head, and under it the entry that Paste adds, lit, and
+/// each other that the search of `state` finds by the ids of its nodes, the one that is named as a
+/// group as the field of that name.
 pub fn view<'a>(
     clipboard: &'a Clipboard,
     state: &'a State,
@@ -94,8 +94,9 @@ pub fn view<'a>(
         .entries
         .iter()
         .enumerate()
-        .filter(|(nth, _)| !state.is_folded || *nth == clipboard.chosen)
-        .filter(|(_, entry)| finds(&state.query, ids(entry)))
+        .filter(|(nth, entry)| {
+            *nth == clipboard.chosen || !state.is_folded && finds(&state.query, ids(entry))
+        })
         .map(entry);
     column![
         row![

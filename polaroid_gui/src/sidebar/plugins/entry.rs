@@ -6,7 +6,7 @@ use polaroid_core::Name;
 use polaroid_iced::theme::field::PAD;
 use polaroid_iced::theme::{self, control, size, spacing};
 use polaroid_iced::{Help, Sign, signed};
-use polaroid_work::{Known, Library, Standing};
+use polaroid_work::{Library, Standing};
 
 use super::quiet;
 use crate::sidebar::Message;
@@ -27,33 +27,19 @@ fn counted(
 }
 
 /// Returns the plugin `library`: its arrow, its name and the button of a person's word on it,
-/// under them how it stands and how much it brings, and once it `is_open` each function and
-/// group it brings. The file keeps that it is open under `key`, its name with a dot.
+/// under them how it stands and how much it brings, and once it `is_open` each of the
+/// functions `kernels` and the `groups` it brings. The file keeps that it is open under `key`,
+/// its name with a dot.
 pub(super) fn entry<'a>(
-    known: &'a Known,
     library: &'a Library,
     key: &Name,
     is_open: bool,
+    (kernels, groups): (Vec<&'a str>, Vec<&'a str>),
     help: Help,
 ) -> Element<'a, Message> {
     let name = library
         .name
         .as_str();
-    // what a plugin brings is called `<plugin>.<name>`
-    let own = move |full: &&'a str| full.starts_with(key.as_str());
-    let kernels: Vec<&str> = known
-        .kernels
-        .iter()
-        .filter(|(_, options)| options.is_ok())
-        .map(|(kernel, _)| kernel.as_str())
-        .filter(own)
-        .collect();
-    let groups: Vec<&str> = known
-        .groups
-        .keys()
-        .map(String::as_str)
-        .filter(own)
-        .collect();
     let (says, is_allowed) = match &library.standing {
         Standing::Loaded => ("unload", false),
         Standing::Waiting => ("load", true),

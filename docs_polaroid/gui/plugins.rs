@@ -170,6 +170,16 @@ fn a_double_press_on_a_function_of_a_plugin_lays_the_plugin_open_in_the_sidebar(
 }
 
 #[test]
+fn the_search_finds_a_plugin_by_what_it_brings() -> Result {
+    let mut editor = found(&[])?;
+    search(&mut editor, "fft");
+    assert!(says(&editor, "own") && !says(&editor, "kit"));
+    // it is closed as it was
+    assert!(!says(&editor, "own.fft"));
+    Ok(())
+}
+
+#[test]
 fn look_again_has_a_new_worker_find_the_plugins_and_what_was_run_stays_unless_they_changed()
 -> Result {
     let (mut editor, mut worker) = ran(file())?;

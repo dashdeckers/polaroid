@@ -1,4 +1,5 @@
-//! A list of the sidebar as it is drawn: its head, and under it its entries that the search finds.
+//! A list of the sidebar as it is drawn: its head, and under it its entries that lie open
+//! or that the search finds.
 
 use std::iter;
 
@@ -10,7 +11,7 @@ use polaroid_iced::theme::field::PAD;
 use polaroid_iced::theme::{self, control, size, spacing};
 use serde_json::Value;
 
-use super::{Drawn, List, Message, entry};
+use super::{Drawn, List, Message, entry, is_open};
 use crate::tags::Carrier;
 
 /// Checks whether every word of `query` is in one of `texts`, in either case.
@@ -31,7 +32,8 @@ pub fn finds<'a>(
         })
 }
 
-/// Returns `list` as it is `drawn`: its head, and under it each entry that the search finds.
+/// Returns `list` as it is `drawn`: its head, and under it each entry that lies open or
+/// that the search finds.
 pub fn view<'a>(
     list: List,
     drawn: Drawn<'a>,
@@ -82,7 +84,7 @@ pub fn view<'a>(
         .into_iter()
         .filter(|name| {
             let tags = Carrier::Name((*name).clone()).tags(document);
-            finds(&state.query, iter::once(name.as_str()).chain(tags))
+            is_open(document, name) || finds(&state.query, iter::once(name.as_str()).chain(tags))
         })
         .collect();
     // in the order of the file and with all of it listed, the grip moves an entry in it

@@ -153,7 +153,7 @@ fn a_pill_says_what_it_names_while_the_cursor_rests_on_it_as_python_writes_it() 
 #[test]
 fn a_double_press_on_a_pill_lays_its_entry_open_in_the_sidebar_and_shows_the_sidebar() -> Result {
     let (mut editor, _) = opened(file())?;
-    // the sidebar is hidden, and what was searched for would leave the entry out
+    // the sidebar is hidden, and what is searched for has no word of the entry
     tell(&mut editor, Search("most".to_owned()));
     let wide = seen(&editor, "@wide")?;
     assert!(seen(&editor, "used by kept").is_err());

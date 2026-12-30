@@ -88,9 +88,8 @@ impl Default for State {
 }
 
 impl State {
-    /// Shows the sidebar with nothing searched for, and returns the edit that lays the entry
-    /// `name` of `document` open there, or that of the plugin of `known` which brings `name`, if
-    /// it is closed.
+    /// Shows the sidebar, and returns the edit that lays the entry `name` of `document` open there,
+    /// or that of the plugin of `known` which brings `name`, if it is closed.
     pub fn open(
         &mut self,
         name: &Name,
@@ -98,7 +97,6 @@ impl State {
         known: Option<&Known>,
     ) -> Option<Edit> {
         self.is_shown = true;
-        self.query.clear();
         let name = match place(document, name) {
             Some(_) => name.clone(),
             // what a plugin brings is called `<plugin>.<name>`, and its entry `<plugin>.`

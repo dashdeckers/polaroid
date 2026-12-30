@@ -1202,9 +1202,12 @@ shown, what is searched for, whether the tags are listed, and a name or a value 
 - *What no person named is not listed:* a name the editor made for a chip that was placed
   without one is in `ui.unnamed` of the file, and stays out of the lists.
   #example("gui/sidebar.rs", "what_no_person_named_is_not_listed")
-- *The search narrows every list to what has every word, in either case.* The titles of the
-  lists stay.
-  #example("gui/sidebar.rs", "the_search_narrows_every_list_to_what_has_every_word_in_either_case")
+- *The search narrows every list to what has every word in either case, and to what lies open.*
+  The titles of the lists stay.
+  #example("gui/sidebar.rs", "the_search_narrows_every_list_to_what_has_every_word_in_either_case_and_to_what_lies_open")
+- *An entry that lies open is listed whatever is searched for.* So what the plus adds, what is
+  renamed and what a card opens stay in sight.
+  #example("gui/sidebar.rs", "an_entry_that_lies_open_is_listed_whatever_is_searched_for")
 - *Names hides the sidebar and shows it again, and the canvas has its room.* Names is a
   command (@gui-commands), with Ctrl+B for its key, and its button is lit while the sidebar
   shows.
@@ -1436,8 +1439,7 @@ whether it would take it, which changes nothing.
   expression as code, and a value as JSON, as a chip says what it holds (@gui-chips).
   #example("gui/token.rs", "a_pill_says_what_it_names_while_the_cursor_rests_on_it_as_python_writes_it")
 - *A double press on a pill lays its entry open in the sidebar, and shows the sidebar,* where
-  what it names is read whole and edited. What was searched for is emptied, so that the entry
-  is listed.
+  what it names is read whole and edited. What is searched for stays.
   #example("gui/token.rs", "a_double_press_on_a_pill_lays_its_entry_open_in_the_sidebar_and_shows_the_sidebar")
 - *Where a chain starts from nothing, a name of the file is picked for it,* beside the pick of
   the functions (@gui-chain).
@@ -1858,6 +1860,9 @@ where it can be done, so a text field keeps its own keys for them.
   pasted:* the newest after every copy. Each entry reads its time and the ids of its nodes;
   its cross alone takes it off.
   #example("gui/clipboard.rs", "the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_pasted")
+- *The copy that Paste adds is listed whatever is searched for.* The others are searched by the ids
+  of their nodes.
+  #example("gui/clipboard.rs", "the_copy_that_paste_adds_is_listed_whatever_is_searched_for")
 - *An entry reads its first three ids and counts the rest:* `welcome, step_1, step_2 + 41`.
   #example("gui/clipboard.rs", "an_entry_reads_its_first_three_ids_and_counts_the_rest")
 - *What is copied again is listed once, as the newest.*
@@ -2097,6 +2102,8 @@ word back.
 - *A double press on a function of a plugin lays the plugin open in the sidebar,* where its
   button is, if it waits for a person's word.
   #example("gui/plugins.rs", "a_double_press_on_a_function_of_a_plugin_lays_the_plugin_open_in_the_sidebar")
+- *The search finds a plugin by what it brings,* as well as by its name.
+  #example("gui/plugins.rs", "the_search_finds_a_plugin_by_what_it_brings")
 - *"look again" has a new worker find the plugins, and what was run stays unless they changed.*
   The window adds and removes no plugin and names no directory: how a plugin is added and removed
   is told with the plugins directories (@trust), and a person who did so has the window look
