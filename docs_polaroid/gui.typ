@@ -628,6 +628,12 @@ value is typed.
   the slot of what it lifts, in a chain and on a card, so the two are one place to let go, and
   the outline of the slot goes around both.
   #example("gui/chain.rs", "an_item_of_a_list_is_let_go_on_the_grip_of_another_as_on_the_item")
+- *A place is one slot, whether what it holds is alone or laid out.* What a chain starts from is
+  a slot of its own where the chain goes on from it. Alone it is what its place holds, and the
+  slot of the place takes for it, with one outline. A chain laid out stands in the slot of its
+  place, with its grip, as it does on one line: what is let go on its lines takes that place, and
+  not the one around it.
+  #example("gui/chain.rs", "a_place_is_one_slot_whether_what_it_holds_is_alone_or_laid_out")
 - *A pill has no grip, and a chain that is laid out has its grip before its first line.* A
   pill lifts itself. A chain of more than a line has no line after its name to open on, so
   its grip stands one step in under the name, before what the chain starts from.
@@ -1375,8 +1381,8 @@ and so it does at Escape and when the window loses the focus.
 #snip("../polaroid_gui/src/card/form/slot.rs", item("slot"), item("handle"), item("token"))
 
 A slot is a place of a form that takes an expression or a value: a field that is not a list
-or an object of other fields, an argument on the line of a call, and what a chain starts
-from. The whole of an entry is one while the entry is empty, and a field takes an expression where
+or an object of other fields, an argument of a call, and what a longer chain starts from.
+The whole of an entry is one while the entry is empty, and a field takes an expression where
 its schema is Polars' expression. While something is carried, each slot asks the rule of a drop
 whether it would take it, which changes nothing.
 

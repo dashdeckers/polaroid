@@ -58,7 +58,8 @@ fn listed<'a>(
 }
 
 /// Returns what `line`, which the expression `expr` at `place` starts from, is drawn as but for
-/// the arguments of a function: a name as its pill.
+/// the arguments of a function: a name as its pill. Alone, what it starts from is what the slot
+/// of its place holds.
 fn link<'a>(
     line: &'a Line,
     expr: &'a Value,
@@ -96,8 +97,11 @@ fn link<'a>(
         Some(name) => form::named(name, &start, kind, looks),
         None => code(&line.text).boxed(),
     };
-    // what a chain starts from is a slot of its own, which takes another in its place
-    slot(starts, &start, kind, looks)
+    // what a longer chain starts from is a slot of its own, which takes another in its place
+    match start == *place {
+        true => starts,
+        false => slot(starts, &start, kind, looks),
+    }
 }
 
 /// Returns the chain of the expression `expr` at `place`: its lines, each before what takes it

@@ -4,7 +4,9 @@ use iced::keyboard::key::Named;
 use iced::{Point, Rectangle};
 use iced_test::selector::Candidate;
 use polaroid_builtins::Methods;
-use polaroid_edit::{Edit, List};
+use polaroid_edit::{Edit, List, Onto};
+use polaroid_gui::card::Message as OnCard;
+use polaroid_gui::carry::Message::Over;
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Chain, Editor, Form, Message};
 use polaroid_iced::theme::{control, light, spacing};
@@ -24,10 +26,11 @@ use polars::prelude::{
 };
 use serde_json::{Value, json};
 
-use crate::carry::carried;
+use crate::carry::{carried, file, lifted};
+use crate::chip::middle;
 use crate::entry::tell;
 use crate::form::{CROSS, args};
-use crate::iced_tests::kit::{shot, simulator};
+use crate::iced_tests::kit::{moved, shot, simulator};
 use crate::sidebar::named;
 use crate::{Result, after, document, drag, laid, opened, press, rows};
 
@@ -612,6 +615,51 @@ fn an_item_of_a_list_is_let_go_on_the_grip_of_another_as_on_the_item() -> Result
         .nodes[1]
         .args["predicates"];
     assert_eq!(predicates, &json!([other, one]));
+    Ok(())
+}
+
+#[test]
+fn a_place_is_one_slot_whether_what_it_holds_is_alone_or_laid_out() -> Result {
+    let on_kept = |held: Value| {
+        let mut fields = file();
+        fields["nodes"][2]["args"]["predicates"] = json!([held]);
+        fields["ui"]["chips"] = json!({ "wide": { "x": 240, "y": 380 } });
+        Ok::<_, Box<dyn std::error::Error>>(opened(fields)?.0)
+    };
+    // nothing stands there yet, and one move over the picks is heard by one slot
+    let mut editor = on_kept(Value::Null)?;
+    let (chip, picks) = (middle(&editor, "wide"), seen(&editor, "pl.…")?);
+    lifted(&mut editor, chip, picks)?;
+    let mut simulator = simulator(editor.view());
+    moved(&mut simulator, picks);
+    let over: Vec<_> = simulator
+        .into_messages()
+        .filter_map(|message| match message {
+            Message::Card(_, OnCard::Carry(Over(Onto::Slot(slot)))) => Some(slot.place.at),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(over, ["/args/predicates/0".into()]);
+
+    // on the second line of an argument laid out, a name takes the place of that argument
+    let held = written(col("n").gt(col("m").abs()))?;
+    let mut editor = on_kept(held.clone())?;
+    let (chip, abs) = (middle(&editor, "wide"), seen(&editor, "abs")?);
+    carried(&mut editor, chip, abs)?;
+    let mut call = held.clone();
+    call["BinaryExpr"]["right"] = json!({ "$expr": "wide" });
+    assert_eq!(
+        editor
+            .document()
+            .nodes[2]
+            .args["predicates"],
+        json!([call])
+    );
+    // what was typed there is a chip of its own beside the card
+    let typed = &editor
+        .document()
+        .expressions["expression"];
+    assert_eq!(typed, &held["BinaryExpr"]["right"]);
     Ok(())
 }
 
