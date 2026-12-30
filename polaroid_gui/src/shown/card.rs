@@ -308,7 +308,7 @@ impl Card {
                 let under = format!("{path}/");
                 given
                     .stopped
-                    .iter()
+                    .keys()
                     .any(|node| {
                         node == path
                             || node

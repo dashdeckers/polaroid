@@ -9,9 +9,10 @@ use polaroid_iced::theme::light;
 use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
+use crate::card::control;
 use crate::iced_tests::kit::{drag, shot};
 use crate::mode::{says, then};
-use crate::{Result, after, answered, at_sound, document};
+use crate::{Result, SOUND, after, answered, at_sound, document, press};
 
 /// Returns a file of two rows of lists and a kept plot of each, laid open; the second row
 /// cannot be drawn, as its `y` is shorter than its `x`.
@@ -125,7 +126,11 @@ pub(crate) fn gallery(editor: &Editor) -> Result<&Gallery> {
 fn a_plot_is_collected_without_its_pictures_and_its_gallery_shows_the_figure_of_the_first_row()
 -> Result {
     let (mut editor, mut worker) = checked()?;
-    assert_eq!(gallery(&editor)?.rows, None);
+    assert!(
+        gallery(&editor)?
+            .rows
+            .is_err()
+    );
     let asks = editor.update(Message::Command(Command::Run));
     let without: Vec<_> = asks
         .iter()
@@ -148,9 +153,61 @@ fn a_plot_is_collected_without_its_pictures_and_its_gallery_shows_the_figure_of_
     );
     answered(&mut editor, &mut worker, asks);
     let shown = gallery(&editor)?;
-    assert_eq!((shown.rows, shown.row, shown.is_old), (Some(2), 0, false));
+    assert_eq!((&shown.rows, shown.row, shown.is_old), (&Ok(2), 0, false));
     // drawn for the room its card has, not as large as its args say
     assert!(matches!(shown.picture, Some(Ok(Picture::Pixels(_, tall))) if tall == 285.0 / 496.0));
+    Ok(())
+}
+
+#[test]
+fn a_gallery_without_a_figure_says_why() -> Result {
+    let run = "No figure yet: a Run gives the rows it is drawn of.";
+    let mut fields = file();
+    fields["keep"] = json!([]);
+    let (mut editor, mut worker) = ran(fields)?;
+    assert!(says(
+        &editor,
+        "No figure yet: this plot is not kept. The small table beside its name keeps it."
+    ));
+    let asks = press(&mut editor, &[control(SOUND, 0)]);
+    answered(&mut editor, &mut worker, asks);
+    assert!(says(&editor, run));
+    // the plot is left out by the stop of the node it reads
+    let rows = editor.shown().cards[0].clone();
+    let left_out = "No figure: a Run leaves this plot out, as `rows` is stopped.";
+    for (is_stopped, why) in [(true, left_out), (false, run)] {
+        let asks = editor.update(Message::Edit(rows.set("/ui/stopped", is_stopped)));
+        answered(&mut editor, &mut worker, asks);
+        assert!(says(&editor, why), "{why}");
+    }
+    let layer = Some(json!({ "Column": "z" }));
+    let missing = editor.shown().cards[&plot(&editor)?].put("/args/layers/0/y", layer);
+    for message in [
+        Message::Edit(missing),
+        Message::Command(Command::Run),
+    ] {
+        let asks = editor.update(message);
+        answered(&mut editor, &mut worker, asks);
+    }
+    assert!(says(
+        &editor,
+        "No figure: its rows could not be made, and the card says why above."
+    ));
+    let mut fields = file();
+    let none = json!({ "id": "none", "block": "limit", "inputs": ["rows/frame"],
+                       "args": { "n": 0 }, "ui": { "x": 700, "y": 600 } });
+    let mut plot = fields["nodes"][1].take();
+    plot["inputs"] = json!(["none/frame"]);
+    fields["nodes"] = json!([fields["nodes"][0], none, plot]);
+    let (editor, _) = ran(fields)?;
+    assert!(says(
+        &editor,
+        "No rows reach this plot: there is nothing to draw."
+    ));
+    // the figure of the row shown is asked and did not come
+    let (mut editor, _) = ran(file())?;
+    tell(&mut editor, Row(1))?;
+    assert!(says(&editor, "The figure is being drawn."));
     Ok(())
 }
 

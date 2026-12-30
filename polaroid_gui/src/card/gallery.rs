@@ -51,9 +51,9 @@ pub fn gallery<'a>(
             .style(theme::text::muted)
             .boxed()
     };
-    let shown = match (gallery.rows, &gallery.picture) {
-        (None, _) => quiet("No figure yet: a Run gives the rows it is drawn of."),
-        (Some(0), _) => quiet("No rows reach this plot: there is nothing to draw."),
+    let shown = match (&gallery.rows, &gallery.picture) {
+        (Err(why), _) => quiet(why),
+        (Ok(0), _) => quiet("No rows reach this plot: there is nothing to draw."),
         (_, Some(Ok(picture))) => figure(gallery, picture, room),
         (_, Some(Err(why))) => text(why)
             .size(size::NOTE)
@@ -90,7 +90,8 @@ pub fn gallery<'a>(
     };
     let rows = gallery
         .rows
-        .unwrap_or_default();
+        .as_ref()
+        .map_or(0, |rows| *rows);
     let browse = (rows > 1).then(|| {
         let last = (rows - 1) as u32;
         let through = slider(0..=last, gallery.row as u32, |row| {

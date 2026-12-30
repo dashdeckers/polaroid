@@ -83,7 +83,7 @@ struct Given<'a> {
     revision: u64,
     /// The paths of the nodes that ran for the file as it stands.
     ran: &'a HashSet<NodeId>,
-    stopped: &'a HashSet<NodeId>,
+    stopped: &'a HashMap<NodeId, NodeId>,
 }
 
 /// What the canvas shows of the nodes of one list, each a card.
@@ -99,8 +99,8 @@ pub struct Shown {
     pub wires: Vec<Wire<Key>>,
     /// The expressions and values the file places among the cards.
     pub chips: IndexMap<Name, Chip>,
-    /// The paths of the nodes a Run leaves out: those stopped, and all that read one of them.
-    pub stopped: HashSet<NodeId>,
+    /// The paths of the nodes a Run leaves out, each with that of the stop that leaves it out.
+    pub stopped: HashMap<NodeId, NodeId>,
     /// Every frame the nodes give, which an input of an open card picks from.
     pub frames: Vec<FrameId>,
     /// The form of each value of the file, which its entry of the sidebar shows laid open.
@@ -272,7 +272,7 @@ impl Shown {
                 .as_str(),
         );
         let stopped = &self.stopped;
-        stopped.contains(&frame.node) || stopped.contains(&output)
+        stopped.contains_key(&frame.node) || stopped.contains_key(&output)
     }
 }
 
@@ -309,39 +309,45 @@ fn wrong(
         .or_else(|| refused.map(holds))
 }
 
-/// Returns the paths of the nodes that a collect leaves out, by the check that was `told`: each
-/// that is stopped or under a group card that is, and all that read one of them.
+/// Returns the paths of the nodes that a collect leaves out, by the check that was `told`, each
+/// with the path of the stopped node that leaves it out: itself, a group card it is under, or
+/// that of a node it reads.
 fn stopped(
     document: &Document,
     told: &Told,
-) -> HashSet<NodeId> {
+) -> HashMap<NodeId, NodeId> {
     let known = told.known.as_ref();
     let is_stopped = |path: &str| {
         let at = node(document, known, &path.into());
         at.is_some_and(|node| node.ui["stopped"] == true)
     };
-    let out = |path: &str| {
+    let own = |path: &str| {
         let ends = iter::once(path.len()).chain(
             path.match_indices('/')
                 .map(|(end, _)| end),
         );
         ends.filter_map(|end| path.get(..end))
-            .any(is_stopped)
+            .find(|path| is_stopped(path))
+            .map(NodeId::from)
     };
-    let mut stopped = HashSet::new();
+    let mut stopped = HashMap::new();
     let found = told
         .check
         .iter()
         .flat_map(|check| &check.nodes);
     // a check lists each node after those it reads
     for (path, found) in found {
-        let reads = found
+        let above = found
             .inputs
             .iter()
             .flatten()
-            .any(|frame| stopped.contains(&frame.node));
-        if reads || out(path.as_str()) {
-            stopped.insert(path.clone());
+            .find_map(|frame| {
+                stopped
+                    .get(&frame.node)
+                    .cloned()
+            });
+        if let Some(stop) = own(path.as_str()).or(above) {
+            stopped.insert(path.clone(), stop);
         }
     }
     stopped

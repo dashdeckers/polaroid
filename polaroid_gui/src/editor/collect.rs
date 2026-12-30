@@ -81,7 +81,7 @@ impl Editor {
             .filter(|writer| {
                 !shown
                     .stopped
-                    .contains(*writer)
+                    .contains_key(*writer)
             });
         let (frames, writers) = (frames.cloned(), writers.cloned());
         Some((frames.collect(), writers.collect()))

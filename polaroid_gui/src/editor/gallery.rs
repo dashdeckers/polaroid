@@ -158,7 +158,7 @@ impl Editor {
                     room,
                 ))
             })
-            .filter(|(gallery, _)| gallery.rows > Some(0));
+            .filter(|(gallery, _)| matches!(gallery.rows, Ok(1..)));
         let mut asks = Vec::new();
         for (gallery, room) in shown {
             let frame = &gallery.frame;

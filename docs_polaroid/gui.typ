@@ -2004,9 +2004,12 @@ than `FIGURE` it is drawn for that and shown smaller. Which row a gallery shows,
 window's own and in no file.
 
 - *A plot is collected without its pictures, and its gallery shows the figure of the first
-  row.* Before the first Run it says that there is no figure yet, of a frame of no rows that
-  none reach the plot, and while a figure is on its way that it is being drawn.
+  row.*
   #example("gui/gallery.rs", "a_plot_is_collected_without_its_pictures_and_its_gallery_shows_the_figure_of_the_first_row")
+- *A gallery without a figure says why:* that its plot is not kept, which stop leaves it out, that
+  its rows could not be made, that no rows reach it, or that a Run gives them. While a figure is
+  on its way it says that it is being drawn.
+  #example("gui/gallery.rs", "a_gallery_without_a_figure_says_why")
 - *The slider shows another row, and a row that cannot be drawn says why in the figure's
   place,* while its neighbours draw. A figure that is held is not asked for again, and one
   that is on its way is asked for once.

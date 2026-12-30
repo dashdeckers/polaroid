@@ -25,8 +25,8 @@ pub struct Pointed {
 pub struct Gallery {
     pub frame: FrameId,
     pub column: &'static str,
-    /// How many rows the frame has, a picture each; none until a kept frame ran.
-    pub rows: Option<usize>,
+    /// How many rows the frame has, a picture each; or why there are none to count.
+    pub rows: Result<usize, String>,
     /// The row whose picture is shown, which is the window's to know.
     pub row: usize,
     /// The picture of that row, or why it cannot be drawn; none until it came.
@@ -59,22 +59,39 @@ impl Gallery {
             .path
             .clone()?;
         let told = given.told;
-        // as its table, it is of a kept frame alone
-        let head = told
+        let gave = told
             .collected
             .as_ref()
-            .filter(|_| output.is_kept)
             .and_then(|collected| {
                 collected
                     .frames
-                    .get(&frame)?
-                    .as_ref()
-                    .ok()
+                    .get(&frame)
             });
-        let rows = head.map(|head| head.height);
+        let stop = given
+            .stopped
+            .get(&frame.node);
+        let rows = match (gave, stop) {
+            _ if !output.is_kept => Err(
+                "No figure yet: this plot is not kept. The small table beside its name keeps it."
+                    .into(),
+            ),
+            (Some(Ok(head)), _) => Ok(head.height),
+            // what failed in an older file says nothing of the file shown
+            (Some(Err(_)), _)
+                if told
+                    .of(given.revision)
+                    .is_some() =>
+            {
+                Err("No figure: its rows could not be made, and the card says why above.".into())
+            }
+            (_, Some(stop)) => Err(format!(
+                "No figure: a Run leaves this plot out, as `{stop}` is stopped."
+            )),
+            (_, None) => Err("No figure yet: a Run gives the rows it is drawn of.".into()),
+        };
         let last = rows
-            .unwrap_or_default()
-            .saturating_sub(1);
+            .as_ref()
+            .map_or(0, |rows| rows.saturating_sub(1));
         let row = given
             .chosen
             .rows
