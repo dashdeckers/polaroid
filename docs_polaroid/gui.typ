@@ -1129,14 +1129,19 @@ Run, a Save and a Clear are no edits and are not undone.
   #example("gui/undo.rs", "a_step_back_or_forward_brings_back_the_number_of_its_file")
 - *Edits that put at one place, one after the other, are one step,* so a number that is
   dragged or a text that is typed is undone whole. An edit says the place it puts at (@edit).
-  It is the place a person put at, also where a default is put whole before it (@gui-form).
+  It is the place a person put at, also where a default is put whole before it (@gui-form). A form
+  alone tells such edits.
   #example("gui/undo.rs", "edits_that_put_at_one_place_one_after_the_other_are_one_step")
-- *A press of the button, or of Enter, ends the step, though the next edit puts at its
-  place.* All that is picked, crossed or let go in a chain puts at the chain, so two picks
-  would be one step by their place alone. The window tells the editor of every press,
-  whichever widget took it (@gui-program), and what is typed between two presses stays one
-  step.
-  #example("gui/undo.rs", "a_press_of_the_button_or_of_enter_ends_the_step_though_the_next_edit_puts_at_its_place")
+- *A press, or a key after which something else is typed, ends the step, though the next edit puts
+  at its place.* A button of the mouse, Enter, Tab, Home, End, the arrows to the sides and every key
+  with Ctrl are such: a value typed whole over the last is a step of its own, and so is what is
+  typed after a Save. The arrows up and down move a number, and end nothing. All that is picked,
+  crossed or let go in a chain puts at the chain, so two picks would be one step by their place
+  alone. The window tells the editor of every such press, whichever widget took it (@gui-program).
+  #example("gui/undo.rs", "a_press_or_a_key_after_which_something_else_is_typed_ends_the_step_though_the_next_edit_puts_at_its_place")
+- *What the hand does on the canvas is a step of its own.* The board tells a wire, a move and a new
+  size once, when they are done. So is a command, whichever key, button or line of the menu told it.
+  #example("gui/undo.rs", "what_the_hand_does_on_the_canvas_is_a_step_of_its_own")
 - *Undo and redo are the editor's while a field has the focus, and the field shows the file
   again.* A field's own step back would be told as a text typed anew, and so be one more edit:
   the canvas and the lists of the sidebar are never handed the two keys (@iced). Ctrl+Enter is
@@ -2257,9 +2262,9 @@ Each worker has a number, and what comes from a worker that is no longer kept is
 its way from an ended worker never reaches the next file.
 Delay's wait is a subscription that sleeps on a thread of its own, begun again for each file waited
 for. The program gives the focus to what the editor names (`focuses`), and selects it whole. The
-keys are heard in the window itself (@gui-commands), and so under a simulator. A press of the
-button or of Enter is told to the editor whichever widget took it, since it ends a step of undo
-(@gui-undo). The program reads the clock, which no other part of the window does: it names the log
+keys are heard in the window itself (@gui-commands), and so under a simulator. A press of a button
+of the mouse, or of a key after which something else is typed, is told to the editor whichever
+widget took it, since it ends a step of undo (@gui-undo). The program reads the clock, which no other part of the window does: it names the log
 of a session (@gui-log) and says when each line of it is written, says when a copy was made
 (@gui-clipboard), and tells the editor how long the window has been open (@gui-modes). The program
 asks the editor for the title of the window (@gui-files).

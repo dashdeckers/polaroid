@@ -128,6 +128,10 @@ impl Editor {
                 .forget();
         }
         let is_ended = self.ends(&message);
+        // what the hand does on the canvas is a step of its own, and so is a command
+        if matches!(message, Message::Edit(_) | Message::Command(_)) {
+            self.undo.end();
+        }
         match message {
             // a worker started beside others tells what they told
             Message::Told(Ok(Answer::Known(known)))

@@ -51,7 +51,8 @@ pub enum Message {
     Mode(Mode),
     /// A person told the editor to do this, by a button or by its shortcut.
     Command(Command),
-    /// The button of the mouse was pressed, or Enter, wherever in the window.
+    /// A button of the mouse was pressed wherever in the window, or a key after which something
+    /// else is typed.
     Pressed,
     /// Escape was pressed, or a press fell beside what lies open: that closes, and what is
     /// carried goes back.

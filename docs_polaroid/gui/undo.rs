@@ -3,10 +3,12 @@
 use std::sync::Arc;
 
 use iced::event::Status;
-use iced::keyboard::Modifiers;
 use iced::keyboard::key::Named;
-use polaroid_core::Document;
+use iced::keyboard::{self, Modifiers};
+use iced::{Point, Rectangle, Size};
+use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Around, Edit, List, Spot, apply};
+use polaroid_gui::theme::tile::SIZE;
 use polaroid_gui::{Command, Editor, Key, Message, Undo, sidebar, tags};
 use polaroid_work::Ask;
 use serde_json::{Value, json};
@@ -16,10 +18,12 @@ use crate::file::{at, titled};
 use crate::form::{args, laid_open};
 use crate::iced_tests::kit::{pressed, step_back};
 use crate::mode::take;
+use crate::open::{self, middle, windowed};
 use crate::run::{file, ran};
 use crate::sidebar::listed;
 use crate::tags::right;
-use crate::{Result, SOUND, after, document, dragged, laid, opened, rows, simulator};
+use crate::window::Window;
+use crate::{Result, SOUND, after, document, dragged, laid, limit, opened, rows, simulator};
 
 const UNDO: Message = Message::Command(Command::Undo);
 const REDO: Message = Message::Command(Command::Redo);
@@ -151,37 +155,115 @@ fn a_step_back_or_forward_brings_back_the_number_of_its_file() -> Result {
 
 #[test]
 fn edits_that_put_at_one_place_one_after_the_other_are_one_step() -> Result {
-    let (mut editor, _) = opened(file())?;
-    for rows in 3..9 {
-        take(&mut editor, rows);
-    }
+    let (mut editor, _) = laid_open("with_row_index", json!({ "offset": 3 }))?;
+    let typed = |editor: &mut Editor, held: &str, text: &str| {
+        after(editor, |simulator| {
+            simulator.click(held)?;
+            simulator.tap_key(Named::End);
+            simulator.typewrite(text);
+            Ok(())
+        })
+    };
+    typed(&mut editor, "3", "12")?;
     editor.update(UNDO);
-    assert_eq!(taken(&editor), 2);
+    assert_eq!(args(&editor)["offset"], 3);
     editor.update(REDO);
-    assert_eq!(taken(&editor), 8);
+    assert_eq!(args(&editor)["offset"], 312);
 
     // an edit elsewhere between them parts the steps
-    keep(&mut editor, false)?;
-    take(&mut editor, 9);
+    let frame = FrameId::new("sound".into(), "frame");
+    editor.update(Message::Edit(Edit::Keep(frame.clone(), true)));
+    typed(&mut editor, "312", "4")?;
+    assert_eq!(args(&editor)["offset"], 3124);
     editor.update(UNDO);
-    assert_eq!(taken(&editor), 8);
+    assert_eq!(args(&editor)["offset"], 312);
+    assert_eq!(
+        editor
+            .document()
+            .keep,
+        [frame]
+    );
+    Ok(())
+}
+
+/// Presses the key of `letter` in `window` with Ctrl held.
+fn ctrl(
+    window: &mut Window,
+    letter: &str,
+) {
+    window.hold(Modifiers::COMMAND);
+    window.key(keyboard::Key::Character(letter.into()), None);
+    window.hold(Modifiers::default());
+}
+
+#[test]
+fn a_press_or_a_key_after_which_something_else_is_typed_ends_the_step_though_the_next_edit_puts_at_its_place()
+-> Result {
+    let (mut open, _) = laid();
+    open["h"] = json!(460);
+    let args = json!({ "offset": 3 });
+    let node = json!({ "id": "open", "block": "with_row_index", "args": args, "ui": open });
+    for is_pressed in [false, true] {
+        let mut window = windowed("undo-typed", json!({ "nodes": [node] }))?;
+        let offset = |window: &Window| window.document()["nodes"][0]["args"]["offset"].clone();
+        let field = middle(&mut window, "3", true)?;
+        window.click(field);
+        ctrl(&mut window, "a");
+        window.typewrite("12");
+        assert_eq!(offset(&window), 12);
+        match is_pressed {
+            true => window.click(field),
+            false => ctrl(&mut window, "a"),
+        }
+        window.typewrite("24");
+        assert_ne!(offset(&window), 12);
+        ctrl(&mut window, "z");
+        assert_eq!(offset(&window), 12);
+        ctrl(&mut window, "z");
+        assert_eq!(offset(&window), 3);
+    }
     Ok(())
 }
 
 #[test]
-fn a_press_of_the_button_or_of_enter_ends_the_step_though_the_next_edit_puts_at_its_place() -> Result
-{
-    let (mut editor, _) = opened(file())?;
-    take(&mut editor, 3);
-    take(&mut editor, 4);
-    editor.update(Message::Pressed);
-    take(&mut editor, 5);
-    take(&mut editor, 6);
+fn what_the_hand_does_on_the_canvas_is_a_step_of_its_own() -> Result {
+    let lies = |x: i64, y: i64| json!({ "x": x, "y": y });
+    let mut window = windowed(
+        "undo-hand",
+        json!({ "nodes": [
+            rows("a", lies(0, 0)),
+            rows("b", lies(0, 200)),
+            limit("few", json!("a/frame"), lies(300, 0)),
+        ] }),
+    )?;
+    let few = |window: &Window| window.document()["nodes"][2].clone();
+    let at = |window: &mut Window, x, y| {
+        let spot = Rectangle::new(Point::new(x, y), Size::ZERO);
+        window
+            .onto(spot)
+            .position()
+    };
+    let output = at(&mut window, SIZE.width, 200.0 + SIZE.height / 2.0);
+    let input = at(&mut window, 300.0, SIZE.height / 2.0);
+    window.move_to(output);
+    window.button(true);
+    window.move_to(input);
+    window.button(false);
+    assert_eq!(few(&window)["inputs"], json!(["b/frame"]));
+    open::right(&mut window, input);
+    assert_eq!(few(&window)["inputs"], Value::Null);
+    ctrl(&mut window, "z");
+    assert_eq!(few(&window)["inputs"], json!(["b/frame"]));
 
-    editor.update(UNDO);
-    assert_eq!(taken(&editor), 4);
-    editor.update(UNDO);
-    assert_eq!(taken(&editor), 2);
+    // a command is a step of its own too: the card is stopped, and goes on
+    let plate = at(&mut window, 300.0 + SIZE.width / 2.0, SIZE.height / 2.0);
+    window.click(plate);
+    window.typewrite("s");
+    assert_eq!(few(&window)["ui"]["stopped"], true);
+    window.typewrite("s");
+    assert_eq!(few(&window)["ui"]["stopped"], Value::Null);
+    ctrl(&mut window, "z");
+    assert_eq!(few(&window)["ui"]["stopped"], true);
     Ok(())
 }
 

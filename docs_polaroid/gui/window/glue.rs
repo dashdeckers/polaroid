@@ -153,12 +153,22 @@ impl Window {
             .collect();
         // what the program listens for beside its widgets
         for event in events {
-            if let Event::Mouse(mouse::Event::ButtonPressed(_))
-            | Event::Keyboard(keyboard::Event::KeyPressed {
-                key: Key::Named(Named::Enter),
-                ..
-            }) = event
-            {
+            let is_end = match event {
+                Event::Mouse(event) => matches!(event, mouse::Event::ButtonPressed(_)),
+                Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) => match key {
+                    Key::Named(
+                        Named::Enter
+                        | Named::Tab
+                        | Named::Home
+                        | Named::End
+                        | Named::ArrowLeft
+                        | Named::ArrowRight,
+                    ) => true,
+                    _ => modifiers.command(),
+                },
+                _ => false,
+            };
+            if is_end {
                 told.push(Message::Pressed);
             }
         }

@@ -38,20 +38,28 @@ pub(super) fn waiting(window: &Window) -> Subscription<Event> {
 }
 
 /// Returns the press that ends a step of undo, whichever widget took it: of a button of the mouse,
-/// or of Enter.
+/// or of a key after which something else is typed.
 fn pressed(
     event: iced::Event,
     _: event::Status,
     _: window::Id,
 ) -> Option<Event> {
-    match event {
-        iced::Event::Mouse(mouse::Event::ButtonPressed(_))
-        | iced::Event::Keyboard(keyboard::Event::KeyPressed {
-            key: Key::Named(Named::Enter),
-            ..
-        }) => Some(Event::Editor(Message::Pressed)),
-        _ => None,
-    }
+    let is_end = match event {
+        iced::Event::Mouse(event) => matches!(event, mouse::Event::ButtonPressed(_)),
+        iced::Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) => match key {
+            Key::Named(
+                Named::Enter
+                | Named::Tab
+                | Named::Home
+                | Named::End
+                | Named::ArrowLeft
+                | Named::ArrowRight,
+            ) => true,
+            _ => modifiers.command(),
+        },
+        _ => false,
+    };
+    is_end.then_some(Event::Editor(Message::Pressed))
 }
 
 /// Returns what says, once the wait is over, which file was waited for.
