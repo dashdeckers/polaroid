@@ -9,6 +9,7 @@ use polaroid_edit::{Edit, List};
 use polaroid_gui::theme::tile::SIZE;
 use polaroid_gui::{Canvas, Command, Editor, Message, Status, clipboard};
 use polaroid_iced::View;
+use polaroid_iced::theme::control::S;
 use polaroid_iced::theme::{LIGHT, light};
 use polaroid_work::{Answer, Ask, Worker};
 use serde_json::{Value, json};
@@ -461,9 +462,12 @@ fn the_card_of_a_group_ran_if_a_node_inside_it_did() -> Result {
 #[test]
 fn a_node_stopped_inside_a_group_is_left_out_of_a_run_with_all_that_reads_the_card_of_it() -> Result
 {
-    let keep = json!(["a/frame", "c/frame"]);
+    let keep = json!(["a/frame", "t/out", "c/frame"]);
     let (mut editor, mut worker) = inside(json!({ "keep": keep }))?;
-    assert_eq!(run(&mut editor, &mut worker), ["a/frame", "c/frame"]);
+    assert_eq!(
+        run(&mut editor, &mut worker),
+        ["a/frame", "c/frame", "t/out"]
+    );
     after(&mut editor, |window| {
         window.simulate(shift());
         drag(window, under(on(1)), &[], true);
@@ -471,6 +475,45 @@ fn a_node_stopped_inside_a_group_is_left_out_of_a_run_with_all_that_reads_the_ca
     })?;
     tell(&mut editor, &mut worker, &[Command::StopHere]);
     assert_eq!(run(&mut editor, &mut worker), ["a/frame"]);
+    Ok(())
+}
+
+#[test]
+fn a_card_that_a_stop_leaves_out_has_a_quiet_square() -> Result {
+    let (mut editor, mut worker) = inside(json!({}))?;
+    let stop = |editor: &mut Editor, worker: &mut Worker, at| {
+        after(editor, |window| {
+            window.simulate(shift());
+            drag(window, at, &[], true);
+            Ok(())
+        })?;
+        tell(editor, worker, &[Command::StopHere]);
+        Ok::<_, Box<dyn std::error::Error>>(())
+    };
+    // a point of the rim of the square of each card, inside its edge
+    let rims = |editor: &Editor| {
+        let shot = shot(&mut simulator(editor.view()), &light(), "gui-stopped")?;
+        Ok::<_, Box<dyn std::error::Error>>([0.0, 1.0, 2.0].map(|nth| {
+            let (x, y) = control((20.0 + 200.0 * nth, 20.0 + BAR), 1);
+            shot.at(x - S / 2.0 + 3.0, y)
+        }))
+    };
+    let (filled, quiet) = (
+        LIGHT.primary.color,
+        LIGHT
+            .secondary
+            .container,
+    );
+    stop(&mut editor, &mut worker, under(on(1)))?;
+    tell(&mut editor, &mut worker, &[Command::Leave]);
+    let [a, t, c] = rims(&editor)?;
+    assert!(!is_alike(a, filled) && !is_alike(a, quiet));
+    assert!(is_alike(t, quiet) && is_alike(c, quiet));
+
+    stop(&mut editor, &mut worker, on(0))?;
+    let [a, t, c] = rims(&editor)?;
+    assert!(is_alike(a, filled));
+    assert!(is_alike(t, quiet) && is_alike(c, quiet));
     Ok(())
 }
 

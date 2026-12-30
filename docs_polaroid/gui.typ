@@ -247,6 +247,10 @@ a card that is closed and not stopped says nothing of either.
 - *The square stops its node in its `ui` alone, so nothing is asked.* A stop leaves the node
   and all below it out of what a Run asks (@gui-run).
   #example("gui/card.rs", "the_square_stops_its_node_in_its_ui_alone_so_nothing_is_asked")
+- *A card that a stop leaves out has a quiet square.* It is in the tonal style where the node
+  reads one that is stopped, or lies in or over a group with a stop, and filled where the node
+  itself is stopped. A press on it stops the node itself, as on any square.
+  #example("gui/group.rs", "a_card_that_a_stop_leaves_out_has_a_quiet_square")
 - *A node that gives no frame has no table and no square, and its arrow keeps its place.*
   #example("gui/card.rs", "a_node_that_gives_no_frame_has_no_table_and_no_square_and_its_arrow_keeps_its_place")
 - *The cross of an open card removes its node and unwires what read it.*
@@ -793,7 +797,8 @@ options of `sort`, is found by its key.
 
 #snip("../polaroid_gui/src/toolbar.rs", item("Stage"))
 #snip("../polaroid_gui/src/editor/ask.rs", item("stage"))
-#snip("../polaroid_gui/src/editor/collect.rs", item("whole"), item("run"), item("collect"), item("stopped"))
+#snip("../polaroid_gui/src/editor/collect.rs", item("whole"), item("run"), item("collect"))
+#snip("../polaroid_gui/src/shown.rs", item("stopped"))
 
 A bar lies over the canvas (@gui-bar), and the end of its switch is the one button. A Run
 collects the frames the file keeps and has its writers write, in the second worker, so a check

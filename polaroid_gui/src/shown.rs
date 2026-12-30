@@ -18,6 +18,7 @@ mod table;
 mod wires;
 
 use std::collections::{HashMap, HashSet};
+use std::iter;
 
 use indexmap::IndexMap;
 use polaroid_core::{Document, Fault, FrameId, Name, Node, NodeId};
@@ -82,6 +83,7 @@ struct Given<'a> {
     revision: u64,
     /// The paths of the nodes that ran for the file as it stands.
     ran: &'a HashSet<NodeId>,
+    stopped: &'a HashSet<NodeId>,
 }
 
 /// What the canvas shows of the nodes of one list, each a card.
@@ -97,6 +99,8 @@ pub struct Shown {
     pub wires: Vec<Wire<Key>>,
     /// The expressions and values the file places among the cards.
     pub chips: IndexMap<Name, Chip>,
+    /// The paths of the nodes a Run leaves out: those stopped, and all that read one of them.
+    pub stopped: HashSet<NodeId>,
     /// Every frame the nodes give, which an input of an open card picks from.
     pub frames: Vec<FrameId>,
     /// The form of each value of the file, which its entry of the sidebar shows laid open.
@@ -138,6 +142,7 @@ impl Shown {
             .nodes(document, known)
             .unwrap_or_default();
         let ran = told.ran(revision);
+        let stopped = stopped(document, told);
         let given = Given {
             document,
             chosen,
@@ -146,6 +151,7 @@ impl Shown {
             told,
             revision,
             ran: &ran,
+            stopped: &stopped,
         };
         // the cards of another list hand nothing on, and a call shows what its function's body has
         let expressions = self
@@ -225,6 +231,7 @@ impl Shown {
                 .collect(),
             cards,
             stacks,
+            stopped,
             list,
             foot: wrong(told, revision),
             mend: match document.polars == VERSION {
@@ -251,6 +258,21 @@ impl Shown {
                 }
             },
         }
+    }
+
+    /// Checks whether a stop leaves `frame` out of a Run: its node, or the `output` of a group
+    /// that gives it.
+    pub fn leaves_out(
+        &self,
+        frame: &FrameId,
+    ) -> bool {
+        let output = NodeId::from(
+            frame
+                .to_string()
+                .as_str(),
+        );
+        let stopped = &self.stopped;
+        stopped.contains(&frame.node) || stopped.contains(&output)
     }
 }
 
@@ -285,4 +307,42 @@ fn wrong(
     unwritten
         .map(Fault::to_string)
         .or_else(|| refused.map(holds))
+}
+
+/// Returns the paths of the nodes that a collect leaves out, by the check that was `told`: each
+/// that is stopped or under a group card that is, and all that read one of them.
+fn stopped(
+    document: &Document,
+    told: &Told,
+) -> HashSet<NodeId> {
+    let known = told.known.as_ref();
+    let is_stopped = |path: &str| {
+        let at = node(document, known, &path.into());
+        at.is_some_and(|node| node.ui["stopped"] == true)
+    };
+    let out = |path: &str| {
+        let ends = iter::once(path.len()).chain(
+            path.match_indices('/')
+                .map(|(end, _)| end),
+        );
+        ends.filter_map(|end| path.get(..end))
+            .any(is_stopped)
+    };
+    let mut stopped = HashSet::new();
+    let found = told
+        .check
+        .iter()
+        .flat_map(|check| &check.nodes);
+    // a check lists each node after those it reads
+    for (path, found) in found {
+        let reads = found
+            .inputs
+            .iter()
+            .flatten()
+            .any(|frame| stopped.contains(&frame.node));
+        if reads || out(path.as_str()) {
+            stopped.insert(path.clone());
+        }
+    }
+    stopped
 }

@@ -135,8 +135,8 @@ impl Command {
             Command::StopHere => (
                 "Stop here",
                 "S",
-                "Leaves the selected cards and all below them out of a Run, or takes them in again \
-                 if the first is left out.",
+                "Leaves the selected cards and all below them out of a Run, or takes the stop off \
+                 again if the first has one.",
             ),
         }
     }

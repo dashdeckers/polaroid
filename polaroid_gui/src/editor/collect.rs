@@ -1,18 +1,16 @@
 //! What the editor collects, and when: a whole Run, what Live shows, and Delay's wait.
 
-use std::collections::HashSet;
-use std::iter;
 use std::sync::Arc;
 use std::time::Duration;
 
-use polaroid_core::{Document, FrameId, NodeId};
+use polaroid_core::{FrameId, NodeId};
 use polaroid_work::{Ask, Check, Want};
 
 use super::message::NOTHING;
 use super::{Editor, LEAST, MOST, STEP};
 use crate::catalog::pictures;
 use crate::toolbar::Stage;
-use crate::{Card, Told, node};
+use crate::{Card, node};
 
 /// When a file that is checked is collected.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -52,7 +50,7 @@ impl Editor {
             .check
             .as_ref()
             .filter(|_| self.stage() == Stage::Run)?;
-        let stopped = stopped(&self.document, &self.told);
+        let shown = &self.shown;
         let ticks = &self.chosen.ticked;
         // a node has the path the check knows it by now, whatever it was when it was ticked
         let ticked: Vec<FrameId> = check
@@ -75,12 +73,16 @@ impl Editor {
             .keep
             .iter()
             .chain(&ticked)
-            .filter(|frame| !stopped.contains(&frame.node));
+            .filter(|frame| !shown.leaves_out(frame));
         let writers = check
             .writers
             .iter()
             .flatten()
-            .filter(|writer| !stopped.contains(writer));
+            .filter(|writer| {
+                !shown
+                    .stopped
+                    .contains(*writer)
+            });
         let (frames, writers) = (frames.cloned(), writers.cloned());
         Some((frames.collect(), writers.collect()))
     }
@@ -136,16 +138,15 @@ impl Editor {
     /// checked, unless all of them were collected of it already.
     pub(super) fn live(&mut self) -> Option<Ask> {
         let is_due = self.mode == Mode::Live && self.stage() == Stage::Run;
-        let stopped = stopped(&self.document, &self.told);
-        let mut frames: Vec<FrameId> = self
-            .shown
+        let shown = &self.shown;
+        let mut frames: Vec<FrameId> = shown
             .cards
             .values()
             .filter(|card| card.is_open)
             .filter_map(Card::shown)
             .filter(|output| output.is_kept)
             .filter_map(|output| output.path.clone())
-            .filter(|frame| !stopped.contains(&frame.node))
+            .filter(|frame| !shown.leaves_out(frame))
             .collect();
         // a kept plot only read by a frame asked would be collected whole, every row of it drawn
         let plots = self
@@ -155,7 +156,7 @@ impl Editor {
             .filter(|frame| {
                 self.drawn(frame)
                     .is_some()
-                    && !stopped.contains(&frame.node)
+                    && !shown.leaves_out(frame)
             })
             .filter(|frame| !frames.is_empty() && !frames.contains(frame));
         frames.extend(Vec::from_iter(plots.cloned()));
@@ -200,42 +201,4 @@ impl Editor {
             is_handed_over: false,
         }
     }
-}
-
-/// Returns the paths of the nodes that a collect leaves out, by the check that was `told`: each
-/// that is stopped or under a group card that is, and all that read one of them.
-fn stopped(
-    document: &Document,
-    told: &Told,
-) -> HashSet<NodeId> {
-    let known = told.known.as_ref();
-    let is_stopped = |path: &str| {
-        let at = node(document, known, &path.into());
-        at.is_some_and(|node| node.ui["stopped"] == true)
-    };
-    let out = |path: &str| {
-        let ends = iter::once(path.len()).chain(
-            path.match_indices('/')
-                .map(|(end, _)| end),
-        );
-        ends.filter_map(|end| path.get(..end))
-            .any(is_stopped)
-    };
-    let mut stopped = HashSet::new();
-    let found = told
-        .check
-        .iter()
-        .flat_map(|check| &check.nodes);
-    // a check lists each node after those it reads
-    for (path, found) in found {
-        let reads = found
-            .inputs
-            .iter()
-            .flatten()
-            .any(|frame| stopped.contains(&frame.node));
-        if reads || out(path.as_str()) {
-            stopped.insert(path.clone());
-        }
-    }
-    stopped
 }

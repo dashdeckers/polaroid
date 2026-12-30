@@ -21,6 +21,10 @@ pub fn controls(
     // a node that gives no frame has nothing to stop
     let stop = signed(Sign::Square, card.is_stopped)
         .on_press(Message::Edit(card.set("/ui/stopped", !card.is_stopped)));
+    let stop = match card.is_left_out && !card.is_stopped {
+        true => stop.style(theme::button::tonal),
+        false => stop,
+    };
     let is_own = card
         .spot
         .list
@@ -44,7 +48,8 @@ pub fn controls(
         ),
         help.of(
             kept(stop),
-            "Stop here: a Run leaves this node out, and every node that reads it."
+            "Stop here: a Run leaves this node out, and every node that reads it. A pale square: \
+             a stop above it, or inside its group, leaves it out."
         ),
         help.of(kept(arrow), "Lays the card open, or closes it to its tile.")
     ]

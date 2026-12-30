@@ -38,6 +38,8 @@ pub struct Card {
     /// Which of its outputs it shows, as its `ui` names it: the first where it names none.
     pub shows: usize,
     pub is_stopped: bool,
+    /// Whether a stop, here or elsewhere, leaves its node or one in its group out of a Run.
+    pub is_left_out: bool,
     /// Whether the newest check found that its node writes.
     pub writes: bool,
     /// Its form where it is open; a tile has none.
@@ -275,6 +277,20 @@ impl Card {
                     })
             });
         let (status, wrong) = stands(found, wrong_inside, path.as_ref(), &outputs, given);
+        let is_left_out = path
+            .as_ref()
+            .is_some_and(|path| {
+                let under = format!("{path}/");
+                given
+                    .stopped
+                    .iter()
+                    .any(|node| {
+                        node == path
+                            || node
+                                .as_str()
+                                .starts_with(&under)
+                    })
+            });
         let gallery = outputs
             .get(shows)
             .filter(|_| is_open)
@@ -328,6 +344,7 @@ impl Card {
             outputs,
             shows,
             is_stopped: is_set("stopped"),
+            is_left_out,
             writes,
             form,
             rail,
