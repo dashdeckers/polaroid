@@ -88,6 +88,15 @@ fn a_ticked_tag_rings_the_card_that_carries_it_and_the_one_that_uses_a_name_that
     assert_eq!(hot, [vec![hue(0)], vec![]]);
     let both = ringed(&mut editor, [Mark::Tag("cold".to_owned())]);
     assert_eq!(both, [vec![hue(0)], vec![hue(1)]]);
+
+    // the card of a group bears what a node in it does
+    let mut grouped = marked();
+    let limit = grouped["nodes"][1].take();
+    grouped["nodes"][1] = json!({ "id": "group", "block": "trim" });
+    grouped["groups"] = json!({ "trim": { "nodes": [limit] } });
+    let (mut editor, _) = opened(grouped)?;
+    let cold = ringed(&mut editor, [Mark::Tag("cold".to_owned())]);
+    assert_eq!(cold, [vec![], vec![hue(1)]]);
     Ok(())
 }
 

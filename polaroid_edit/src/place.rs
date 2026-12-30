@@ -40,13 +40,18 @@ pub enum Root {
 }
 
 impl Place {
-    /// Returns the entry of the file the place is in, which an entry does not name.
+    /// Returns the entry of the file the place is in, which an entry does not name: for a node of
+    /// a group, that group.
     pub fn entry(&self) -> Option<String> {
-        match self.root {
+        match &self.root {
             Root::File => self
                 .at
                 .keys()
                 .nth(1),
+            Root::Node(Spot {
+                list: List::Group(name),
+                ..
+            }) => Some(name.to_string()),
             Root::Node(_) => None,
         }
     }

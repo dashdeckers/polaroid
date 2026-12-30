@@ -22,13 +22,11 @@ pub fn using(
         next += 1;
         for place in users(document, &name) {
             let entry = place
-                .at
-                .keys()
-                .nth(1)
+                .entry()
                 .map(|entry| Name::from(entry.as_str()));
-            match (place.root, entry) {
-                (Root::Node(spot), _) if spot.list == List::File => nodes.push(spot.at),
-                (Root::File, Some(entry)) if !names.contains(&entry) => names.push(entry),
+            match (entry, place.root) {
+                (Some(entry), _) if !names.contains(&entry) => names.push(entry),
+                (None, Root::Node(spot)) => nodes.push(spot.at),
                 _ => {}
             }
         }

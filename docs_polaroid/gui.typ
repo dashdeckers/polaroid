@@ -1273,9 +1273,12 @@ expression is made when what is shown is made, as a card's is.
   #example("gui/value.rs", "a_new_value_holds_null_and_becomes_what_is_typed_into_it_as_json")
 - *A value that is a list has a line for each item.*
   #example("gui/value.rs", "a_value_that_is_a_list_has_a_line_for_each_item")
-- *An open entry says who uses it, each once:* a node by its id, an expression, a value or a
-  group by its name.
+- *An open entry says who uses it, each once:* a node of the file by its id, an expression, a
+  value or a group by its name.
   #example("gui/value.rs", "an_open_entry_says_who_uses_it_each_once")
+- *A use inside a group is a use by the group.* The entry names the group, and not the node in it,
+  whose id another list may have as well. The chip rings the cards of the group.
+  #example("gui/value.rs", "a_use_inside_a_group_is_a_use_by_the_group")
 - *An open value and an open expression are pictured,* for the eye.
   #example("gui/value.rs", "an_open_value_and_an_open_expression_are_pictured")
 
@@ -1318,8 +1321,8 @@ wheel on its form are the form's, as on the lines of a card.
 - *The cards that use the chip the cursor is on are ringed, itself or through a name.* The
   ring is one more mark around the card (@gui-glass), in the colour of the chip's first tag or
   in the primary colour where it has none. A card uses a name where its args, its `enabled`
-  or what it gives a hole names it, or names an entry that does, however far. Nothing is
-  ringed while something is carried.
+  or what it gives a hole names it, or names an entry that does, however far. The card of a
+  group uses what a node in it uses. Nothing is ringed while something is carried.
   #snip("../polaroid_gui/src/canvas/peek.rs", item("using"), item("hue"), item("is_among"))
   #example("gui/chip.rs", "the_cards_that_use_the_chip_the_cursor_is_on_are_ringed_itself_or_through_a_name")
 
@@ -1586,6 +1589,9 @@ written by hand gives no colour is grey until then. A change of tags is an edit 
 - *A card has the tags of the names its node uses,* each a hollow dot beside its own, worked
   out when what is shown is made.
   #example("gui/tags.rs", "a_card_has_the_tags_of_the_names_its_node_uses")
+- *The card of a group has the tags of the nodes in it and of the names they use,* each a hollow
+  dot, and so has a card whose group holds such a card, and so on outward.
+  #example("gui/tags.rs", "the_card_of_a_group_has_the_tags_of_the_nodes_in_it_and_of_the_names_they_use")
 - *An entry that is renamed keeps its tags:* the edit that renames it carries them.
   #example("gui/tags.rs", "an_entry_that_is_renamed_keeps_its_tags")
 - *The search finds an entry by a tag it carries.*
@@ -1983,7 +1989,8 @@ block on its card does not.
 - *The glass lists the tags of the file, and after a line what a node is to a Run:* Source,
   Sink, Keep and Stop. The tags are a person's own and the rest is not, so a line parts them.
   #example("gui/glass.rs", "the_glass_lists_the_tags_of_the_file_and_after_a_line_what_a_node_is_to_a_run")
-- *A ticked tag rings the card that carries it, and the one that uses a name that does.*
+- *A ticked tag rings the card that carries it, and the one that uses a name that does.* The
+  card of a group is ringed where a node in it is.
   #example("gui/glass.rs", "a_ticked_tag_rings_the_card_that_carries_it_and_the_one_that_uses_a_name_that_does")
 - *A ticked role rings what is kept, or stopped, or reads no frame, or writes.* Kept is magenta,
   stopped slate, a source indigo and a sink ochre, and these are not picked. Whether a node writes

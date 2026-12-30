@@ -49,7 +49,8 @@ impl Mark {
         document: &Document,
     ) -> bool {
         match self {
-            // a tag is borne by the node that carries it, and by one that uses a name that does
+            // a tag is borne by the node that carries it, by one that uses a name that does, and by
+            // the group card of either
             Mark::Tag(tag) => {
                 let own = Carrier::Node(card.spot.clone()).tags(document);
                 own.contains(&tag.as_str())

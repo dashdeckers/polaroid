@@ -46,7 +46,7 @@ pub struct Card {
     pub form: Form,
     /// What it gives the holes of its node, where it is open; a tile has none.
     pub rail: Vec<Socket>,
-    /// The tags it has through the names its node uses.
+    /// The tags it has through the names its node uses, and a group card those of the nodes in it.
     pub through: Vec<String>,
     /// The table of the output it shows, where it is open and the columns are told.
     pub table: Option<Table>,

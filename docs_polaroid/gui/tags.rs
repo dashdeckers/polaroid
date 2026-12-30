@@ -5,7 +5,18 @@ use iced::keyboard::{Key, Modifiers};
 use iced::{Event, Point, Vector, mouse};
 use polaroid_edit::{List, Spot};
 use polaroid_gui::tags::{self, Carrier, PALETTE};
-use polaroid_gui::{Command, Editor, Keys, Message, clipboard, sidebar};
+use polaroid_gui::{
+    Canvas,
+    Chosen,
+    Command,
+    Editor,
+    Keys,
+    Message,
+    Shown,
+    Told,
+    clipboard,
+    sidebar,
+};
 use polaroid_iced::theme::{extent, light, spacing};
 use serde_json::{Value, json};
 
@@ -321,6 +332,45 @@ fn a_card_has_the_tags_of_the_names_its_node_uses() -> Result {
     };
     assert_eq!(through(0), Vec::<String>::new());
     assert_eq!(through(1), ["hot"]);
+    Ok(())
+}
+
+#[test]
+fn the_card_of_a_group_has_the_tags_of_the_nodes_in_it_and_of_the_names_they_use() -> Result {
+    let limit = json!({ "id": "first", "block": "limit", "args": { "n": { "$value": "most" } } });
+    let mut file = named();
+    file["nodes"][0] = json!({ "id": "out", "block": "outer" });
+    file["groups"] = json!({
+        "outer": { "nodes": [{ "id": "in", "block": "inner", "ui": { "tags": ["mid"] } }] },
+        "inner": { "nodes": [limit, { "id": "n", "block": "note", "ui": { "tags": ["deep"] } }] },
+    });
+    file["ui"] = json!({ "tags": { "most": ["hot"] } });
+    let through = |shows: Canvas| {
+        let document = document(file.clone())?;
+        let chosen = Chosen {
+            canvas: shows,
+            ..Chosen::default()
+        };
+        let keys = Keys::new(&document);
+        let shown = Shown::new(&document, &chosen, &keys, &Told::default(), 0);
+        let through: Vec<Vec<String>> = shown
+            .cards
+            .into_values()
+            .map(|card| card.through)
+            .collect();
+        Ok::<_, Box<dyn std::error::Error>>(through)
+    };
+    assert_eq!(through(Canvas::File)?[0], ["hot", "mid", "deep"]);
+    // a card has its own tags beside those, and a node of a group no tag of its neighbour
+    assert_eq!(through(Canvas::Inside("out".into()))?, [["hot", "deep"]]);
+    let inner = through(Canvas::Inside("out/in".into()))?;
+    assert_eq!(
+        inner,
+        [
+            vec!["hot".to_owned()],
+            Vec::new()
+        ]
+    );
     Ok(())
 }
 

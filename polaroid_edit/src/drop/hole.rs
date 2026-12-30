@@ -129,7 +129,12 @@ pub fn back(
     let is_open = holes_in(content)
         .next()
         .is_some();
-    let mut sockets = match slot.place.entry() {
+    // a hole on a card is given by its node alone, though the node stands in a group
+    let function = slot
+        .place
+        .entry()
+        .filter(|_| slot.place.root == Root::File);
+    let mut sockets = match function {
         // a hole in what a call gives is of what the call stands in, and not of the function
         Some(_) if is_open => return None,
         // a hole of a function is given by each of its calls

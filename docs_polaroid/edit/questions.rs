@@ -10,7 +10,7 @@ use super::names::file;
 use super::{Result, document, in_file, in_node};
 
 /// Returns the place `at` in the node that stands at `node` of the group `group`.
-fn in_group(
+pub(crate) fn in_group(
     group: &str,
     node: usize,
     at: &str,

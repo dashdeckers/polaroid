@@ -2,15 +2,16 @@
 
 use polaroid_gui::sidebar::{self, List};
 use polaroid_gui::{Command, Editor, Message};
-use polaroid_iced::theme::light;
+use polaroid_iced::theme::{LIGHT, light};
 use polaroid_work::Ask;
 use serde_json::{Value, json};
 
+use crate::chip::middle;
 use crate::entry::{line, tell, used};
-use crate::iced_tests::kit::{drag, shot, simulator};
+use crate::iced_tests::kit::{drag, is_alike, moved, shot, simulator};
 use crate::mode::says;
 use crate::sidebar::{listed, named};
-use crate::{Result, after};
+use crate::{BAR, Result, after, opened};
 
 /// Lays the entry `name` of `editor` open.
 fn open(
@@ -94,6 +95,34 @@ fn an_open_entry_says_who_uses_it_each_once() -> Result {
     open(&mut editor, "wide");
     open(&mut editor, "most");
     assert!(says(&editor, "used by nothing"));
+    Ok(())
+}
+
+#[test]
+fn a_use_inside_a_group_is_a_use_by_the_group() -> Result {
+    let uses = |id: &str| {
+        let args = json!({ "n": { "$value": "most" } });
+        json!({ "id": id, "block": "limit", "args": args })
+    };
+    let mut file = crate::carry::file();
+    file["nodes"][1]["block"] = json!("outer");
+    file["nodes"][1]["args"] = json!({});
+    file["groups"] = json!({
+        "trim": { "nodes": [uses("kept"), uses("first")] },
+        "outer": { "nodes": [{ "id": "inner", "block": "trim" }] },
+    });
+    let (mut editor, _) = opened(file)?;
+    let most = middle(&editor, "most");
+    after(&mut editor, |simulator| {
+        moved(simulator, most);
+        Ok(())
+    })?;
+    // a little outside the left edge of each open card: that of the group, and one beside it
+    let drawn = shot(&mut simulator(editor.view()), &light(), "gui-group-users")?;
+    let ringed = |x| is_alike(drawn.at(x, 120.0 + BAR), LIGHT.primary.color);
+    assert_eq!([16.0, 406.0].map(ringed), [true, false]);
+    open(&mut editor, "most");
+    assert!(says(&editor, "used by trim"));
     Ok(())
 }
 

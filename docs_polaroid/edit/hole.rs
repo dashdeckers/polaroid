@@ -5,6 +5,7 @@ use polaroid_edit::{Around, Carried, List, Onto, Place, Spot, apply, dropped};
 use serde_json::{Value, json};
 
 use super::drop::{file, let_go, made, slot};
+use super::questions::in_group;
 use super::{Result, document, in_file, in_node};
 
 /// Returns the rail of the card of the node that stands at `at` in the file.
@@ -63,6 +64,18 @@ fn what_a_socket_holds_let_go_where_its_hole_stands_is_put_back_and_the_hole_is_
     let after = made(&given, &stands, false)?;
     assert_eq!(after["nodes"][2]["args"], json!({ "n": 3 }));
     assert_eq!(after["nodes"][2].get("with"), None);
+
+    // so is the hole of a node that stands in a group
+    let nodes = file()["nodes"].take();
+    let grouped = document(json!({ "nodes": [], "groups": { "trim": { "nodes": nodes } } }))?;
+    let given = Carried::Held(in_group("trim", 2, "/with/n"), Kind::Value, "n".into());
+    let stands = slot(in_group("trim", 2, "/args/n"), Kind::Value, None);
+    let edit = dropped(&grouped, &Around::default(), &given, &stands, false);
+    let edit = edit.ok_or("the drop goes back")?;
+    let after = apply(&grouped, &Around::default(), &edit)?.document;
+    let node = &after.groups["trim"].nodes[2];
+    assert_eq!(node.args, json!({ "n": 3 }));
+    assert_eq!(json!(node.with), json!({}));
     Ok(())
 }
 

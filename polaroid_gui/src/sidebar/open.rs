@@ -65,7 +65,8 @@ pub fn view<'a>(
         .boxed()
 }
 
-/// Says who names `name` in `document`: each node by its id and each entry by its name, once.
+/// Says who names `name` in `document`: each node of the file by its id, and each entry by its
+/// name, once.
 fn used(
     document: &Document,
     name: &Name,
@@ -73,16 +74,13 @@ fn used(
     let around = Around::default();
     let by: IndexSet<String> = users(document, name)
         .iter()
-        .filter_map(|place| match &place.root {
-            Root::Node(spot) => Some(
+        .filter_map(|place| match (place.entry(), &place.root) {
+            (None, Root::Node(spot)) => Some(
                 spot.node(document, &around)?
                     .id
                     .to_string(),
             ),
-            Root::File => place
-                .at
-                .keys()
-                .nth(1),
+            (entry, _) => entry,
         })
         .collect();
     match by.is_empty() {
