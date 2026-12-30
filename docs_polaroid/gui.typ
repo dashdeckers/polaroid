@@ -1830,9 +1830,11 @@ where it can be done, so a text field keeps its own keys for them.
 - *Paste in the menu adds the cards where the menu was opened.*
   #example("gui/clipboard.rs", "paste_in_the_menu_adds_the_cards_where_the_menu_was_opened")
 - *The sidebar lists what was copied, newest first, and the entry pressed is the one
-  pasted:* the newest after every copy. Each entry reads the ids of its nodes and its time;
+  pasted:* the newest after every copy. Each entry reads its time and the ids of its nodes;
   its cross alone takes it off.
   #example("gui/clipboard.rs", "the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_pasted")
+- *An entry reads its first three ids and counts the rest:* `welcome, step_1, step_2 + 41`.
+  #example("gui/clipboard.rs", "an_entry_reads_its_first_three_ids_and_counts_the_rest")
 - *The clipboard holds the newest fifty entries.* A copy beyond that lets go of the oldest, and
   so does a file that holds more as it is read.
   #example("gui/clipboard.rs", "the_clipboard_holds_the_newest_fifty_entries")

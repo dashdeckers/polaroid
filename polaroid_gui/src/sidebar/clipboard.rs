@@ -51,8 +51,12 @@ pub fn view<'a>(
     };
     let copied = |nth, entry: &'a Entry| {
         let nodes: Vec<&str> = ids(entry).collect();
+        let read = match nodes.as_slice() {
+            [a, b, c, _, ..] => format!("{a}, {b}, {c} + {}", nodes.len() - 3),
+            _ => nodes.join(", "),
+        };
         let line = column![
-            text(nodes.join(", ")).size(size::TEXT),
+            text(read).size(size::TEXT),
             text(&entry.time).size(size::NOTE)
         ];
         let line = button(line)
@@ -62,8 +66,8 @@ pub fn view<'a>(
             .on_press(Message::Clip(Clip::Choose(nth)));
         help.of(
             mouse_area(line).on_right_press(Message::Keep(nth)),
-            "The cards copied at this time, by their ids. Press it to have Paste add it. \
-             Right-click it to name it, which keeps it as a group of the file.",
+            "The cards copied at this time, by the first of their ids. Press it to have Paste \
+             add it. Right-click it to name it, which keeps it as a group of the file.",
         )
     };
     let entry = |(nth, entry): (usize, &'a Entry)| {

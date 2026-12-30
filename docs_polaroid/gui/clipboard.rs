@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::chip::placed;
 use crate::iced_tests::kit::{drag, shot};
-use crate::mode::click;
+use crate::mode::{click, says};
 use crate::open::{middle, windowed};
 use crate::select::shift;
 use crate::tags::right;
@@ -423,5 +423,23 @@ fn the_name_proposed_for_an_entry_is_none_that_the_entry_brings() -> Result {
         .map(|name| name.as_str())
         .collect();
     assert_eq!(groups, ["group", "group_2"]);
+    Ok(())
+}
+
+#[test]
+fn an_entry_reads_its_first_three_ids_and_counts_the_rest() -> Result {
+    let lies = |nth: usize| json!({ "x": 20 + 200 * nth, "y": 20 });
+    let nodes: Vec<Value> = ["a", "b", "c", "d", "e"]
+        .iter()
+        .enumerate()
+        .map(|(nth, id)| rows(id, lies(nth)))
+        .collect();
+    let (mut editor, _) = opened(json!({ "nodes": nodes }))?;
+    copy(&mut editor, &[0, 1, 2], "10:00", false)?;
+    editor.update(Message::Command(Command::SelectAll));
+    editor.update(Message::Clipboard(Clip::Copy("11:00".to_owned(), false)));
+    editor.update(Message::Command(Command::Names));
+    assert!(says(&editor, "a, b, c"));
+    assert!(says(&editor, "a, b, c + 2"));
     Ok(())
 }
