@@ -5,15 +5,18 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use polaroid_core::Document;
+use polaroid_gui::sidebar::Message::{Entered, Typed};
 use polaroid_gui::{Command, Editor, Message, Mode, Status};
 use polaroid_iced::View;
 use polaroid_work::Ask;
 use serde_json::{Value, json};
 
+use crate::entry::tell;
 use crate::iced_tests::kit::{focused, simulator};
 use crate::mode::{click, says, take};
 use crate::open::{is_whole, windowed};
 use crate::run::{file, ran, table, written};
+use crate::sidebar::named;
 use crate::{Result, answered, document, dragged, limit, opened, rows};
 
 /// Returns a place for the file `name` of a test, in a folder of its own that is empty.
@@ -437,5 +440,17 @@ fn another_file_keeps_the_mode_and_what_else_is_the_windows_own() -> Result {
     click(&mut editor, "New")?;
     assert!(says(&editor, "Every 3.5s"));
     assert!(polaroid_iced::theme::Scheme::of(&editor.theme()).is_dark);
+    // a name that is typed is none for the entry that the next file calls the same
+    let path = place("typed")?;
+    document(named())?.save(&path)?;
+    tell(&mut editor, Typed("wide".into(), "broad".to_owned()));
+    editor.update(Message::Loaded(Some(path)));
+    tell(&mut editor, Entered("wide".into()));
+    assert!(
+        editor
+            .document()
+            .expressions
+            .contains_key("wide")
+    );
     Ok(())
 }

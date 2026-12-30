@@ -12,7 +12,7 @@ use crate::chain::seen;
 use crate::iced_tests::kit::{left, moved, shot, simulator};
 use crate::mode::{click, says};
 use crate::sidebar::{listed, listed_in, named, search};
-use crate::{Result, after, document, press};
+use crate::{Result, after, document, opened, press};
 
 /// How far from the left of the window the grip, the arrow and the cross of a line are.
 const GRIP: f32 = 24.0;
@@ -180,7 +180,7 @@ fn a_name_typed_and_entered_renames_the_entry_wherever_it_is_used() -> Result {
             .expressions
             .contains_key("wide")
     );
-    tell(&mut editor, sidebar::Message::Entered);
+    tell(&mut editor, sidebar::Message::Entered("wide".into()));
     let expressions = &editor
         .document()
         .expressions;
@@ -193,27 +193,39 @@ fn a_name_typed_and_entered_renames_the_entry_wherever_it_is_used() -> Result {
 }
 
 #[test]
-fn a_name_that_is_empty_or_taken_renames_nothing_and_leaving_the_field_drops_what_was_typed()
+fn a_name_that_is_refused_stays_in_its_field_with_the_reason_at_the_foot_and_leaving_the_field_drops_it()
 -> Result {
+    let typed = |name: &str, text: &str| sidebar::Message::Typed(name.into(), text.to_owned());
+    let entered = |name: &str| sidebar::Message::Entered(name.into());
     let mut editor = used()?;
+    tell(&mut editor, sidebar::Message::Toggle("wide".into()));
     let before = editor
         .document()
         .clone();
-    for refused in ["", "most", "scaled", "trim"] {
-        tell(
-            &mut editor,
-            sidebar::Message::Typed("wide".into(), refused.to_owned()),
-        );
-        tell(&mut editor, sidebar::Message::Entered);
+    for (refused, why) in [
+        ("", "a name is empty"),
+        ("most", "two things are called `most`"),
+        ("scaled", "two things are called `scaled`"),
+        ("trim", "two things are called `trim`"),
+    ] {
+        tell(&mut editor, typed("wide", refused));
+        tell(&mut editor, entered("wide"));
         assert_eq!(editor.document(), &before, "{refused}");
+        assert!(says(&editor, why) && !says(&editor, "wide"), "{refused}");
+        tell(&mut editor, sidebar::Message::Left);
+        assert!(!says(&editor, why) && says(&editor, "wide"), "{refused}");
     }
-    tell(
-        &mut editor,
-        sidebar::Message::Typed("wide".into(), "broad".to_owned()),
-    );
+    tell(&mut editor, typed("wide", "broad"));
     tell(&mut editor, sidebar::Message::Left);
-    tell(&mut editor, sidebar::Message::Entered);
+    tell(&mut editor, entered("wide"));
     assert_eq!(editor.document(), &before);
+    // the blocks are known here, and a group is called as none of them
+    let (mut editor, _) = opened(named())?;
+    editor.update(Message::Command(Command::Names));
+    tell(&mut editor, typed("trim", "limit"));
+    tell(&mut editor, entered("trim"));
+    assert!(says(&editor, "the group `limit` has the name of a block"));
+    assert_eq!(listed_in(editor.document(), List::Groups), ["trim"]);
     Ok(())
 }
 

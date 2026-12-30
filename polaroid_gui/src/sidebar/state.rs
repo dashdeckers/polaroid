@@ -16,8 +16,8 @@ use crate::{Canvas, card, carry, clipboard, tags};
 pub struct State {
     pub is_shown: bool,
     pub query: String,
-    /// The entry whose name is typed anew, what is typed, and whether nothing else has that name.
-    pub(super) typed: Option<(Name, String, bool)>,
+    /// The entry whose name is typed anew, and what is typed.
+    pub(super) typed: Option<(Name, String)>,
     /// The entry into whose form this was typed at this pointer, and the file does not hold it.
     pub(super) written: Option<(Name, Pointer, String)>,
     /// Whether the tags of the file are listed over what it names.
@@ -44,8 +44,8 @@ pub enum Message {
     Show(Canvas),
     /// This was typed into the field of the name of this entry.
     Typed(Name, String),
-    /// Enter was pressed in the field that was typed into.
-    Entered,
+    /// Enter was pressed in the field of the name of this entry.
+    Entered(Name),
     /// The field that was typed into lost the focus.
     Left,
     /// This happened to what the cursor carries, which is the editor's to take in.
@@ -146,11 +146,7 @@ impl State {
                 return Some(Edit::All(vec![put, opens(&name, true)]));
             }
             Message::Toggle(name) => return Some(opens(&name, !is_open(document, &name))),
-            Message::Typed(name, text) => {
-                let is_free =
-                    !text.is_empty() && free_name(document, around, &text).as_str() == text;
-                self.typed = Some((name, text, is_free));
-            }
+            Message::Typed(name, text) => self.typed = Some((name, text)),
             Message::Left | Message::Form(_, card::Message::Left) => self.forget(),
             Message::Keep(nth) => {
                 let name = group(nth, "group")?;
@@ -186,10 +182,12 @@ impl State {
             | Message::Show(_)
             | Message::Clip(_)
             | Message::Carry(_) => {}
-            Message::Entered => {
-                let (from, to, _) = self
+            // what is typed stays in the field until it is left, also where the name is refused
+            Message::Entered(from) => {
+                let (_, to) = self
                     .typed
-                    .take_if(|(_, _, is_free)| *is_free)?;
+                    .as_ref()
+                    .filter(|(of, to)| *of == from && to != from.as_str())?;
                 return Some(Edit::RenameName(from, to.as_str().into()));
             }
         }

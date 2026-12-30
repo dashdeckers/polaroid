@@ -1256,10 +1256,11 @@ itself never writes the file: its `update` hands the edit to the editor.
 - *A name typed and entered renames the entry wherever it is used.* Until Enter the field is
   outlined as a warning, and the file is as it was.
   #example("gui/entry.rs", "a_name_typed_and_entered_renames_the_entry_wherever_it_is_used")
-- *A name that is empty or taken renames nothing, and leaving the field drops what was
-  typed.* Such a name is outlined as an error; taken is what an expression, a value, a group
-  or a block is called.
-  #example("gui/entry.rs", "a_name_that_is_empty_or_taken_renames_nothing_and_leaving_the_field_drops_what_was_typed")
+- *A name that is refused stays in its field with the reason at the foot, and leaving the field
+  drops it.* The reason is that of the edit (@edit): the name is empty, something of the file has
+  it, or a group would have the name of a block or a dot in it. A value and an expression may be
+  called as a block is.
+  #example("gui/entry.rs", "a_name_that_is_refused_stays_in_its_field_with_the_reason_at_the_foot_and_leaving_the_field_drops_it")
 - *The cross of an entry deletes it, and undo brings it back.* It asks nothing first, and
   what used the entry is left naming what is not there, which the check says.
   #example("gui/entry.rs", "the_cross_of_an_entry_deletes_it_and_undo_brings_it_back")

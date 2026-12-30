@@ -57,8 +57,8 @@ pub fn view<'a>(
         true => help.of(
             leave(named(state, name), Message::Left),
             "The name that cards and expressions use it by. Type another and press Enter to \
-             rename it, wherever it is used; the border is orange until then, and red while the \
-             name is empty or another's. Leaving the field shows the name again.",
+             rename it, wherever it is used; the border is orange until then, and the foot says \
+             why a name cannot be given. Leaving the field shows the name again.",
         ),
         false => help.of(
             label(
@@ -139,14 +139,13 @@ fn named<'a>(
     let typed = state
         .typed
         .as_ref()
-        .filter(|(of, text, _)| of == name && text != name.as_str());
+        .filter(|(of, text)| of == name && text != name.as_str());
     let (shown, tone) = match typed {
-        Some((_, text, true)) => (text.as_str(), Tone::Unsaved),
-        Some((_, text, false)) => (text.as_str(), Tone::Refused),
+        Some((_, text)) => (text.as_str(), Tone::Unsaved),
         None => (name.as_str(), Tone::Given),
     };
     field("name", shown, tone)
         .on_input(|text| Message::Typed(name.clone(), text))
-        .on_submit(Message::Entered)
+        .on_submit(Message::Entered(name.clone()))
         .width(Fill)
 }

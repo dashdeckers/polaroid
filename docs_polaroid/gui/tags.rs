@@ -382,7 +382,7 @@ fn an_entry_that_is_renamed_keeps_its_tags() -> Result {
         &mut editor,
         sidebar::Message::Typed("most".into(), "peak".to_owned()),
     );
-    tell(&mut editor, sidebar::Message::Entered);
+    tell(&mut editor, sidebar::Message::Entered("most".into()));
     assert_eq!(kept(&editor, "/tags"), json!({ "peak": ["hot"] }));
     Ok(())
 }

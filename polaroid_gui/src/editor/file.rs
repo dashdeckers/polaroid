@@ -70,6 +70,8 @@ impl Editor {
         }
         let (next, asks) = Editor::open(Arc::new(document), path, self.file.allow());
         // all that is of the old file goes with it, and what is the window's own stays
+        self.sidebar
+            .forget();
         *self = Editor {
             keys: self
                 .keys
