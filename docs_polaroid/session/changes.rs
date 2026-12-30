@@ -84,6 +84,7 @@ fn a_kernel_that_makes_another_expression_under_its_name_makes_its_readers_not_c
     let above = |limit: i64| {
         Kernels::new([kernel(
             "t.cut",
+            &["column"],
             &none,
             move |inputs, _| {
                 let input = inputs

@@ -22,6 +22,7 @@ struct Panicking {
 impl Kernel for Panicking {
     const NAME: &'static str = "panicking";
     const KIND: Kind = Kind::Elementwise;
+    const INPUTS: &'static [&'static str] = &["column"];
 
     fn field(
         &self,

@@ -4,7 +4,7 @@ use polars::prelude::Expr;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::given::{fits, said};
+use super::given::{fits, said, too_many};
 use super::resolve::settled;
 use super::swap::{Scope, Trail, swap};
 use super::{Names, Reference, has_reference, reference};
@@ -18,11 +18,11 @@ pub(super) fn made(
     trail: &mut Trail,
 ) -> Result<Option<Value>, String> {
     let name = call.name;
-    let (schema, make) = match names
+    let (takes, make) = match names
         .kernels
         .get(name)
     {
-        Some(Ok((schema, make))) => (schema, make),
+        Some(Ok((takes, make))) => (takes, make),
         Some(Err(why)) => return Err(format!("`{name}`: {why}")),
         None => return Err(format!("no kernel is called '{name}'")),
     };
@@ -30,13 +30,24 @@ pub(super) fn made(
         .inputs
         .unwrap_or_default()
         .to_vec();
-    for input in &mut inputs {
+    if inputs.len() > takes.inputs.len() {
+        return Err(too_many(name, takes.inputs.len(), inputs.len()));
+    }
+    inputs.resize(takes.inputs.len(), Value::Null);
+    for (input, place) in inputs
+        .iter_mut()
+        .zip(&takes.inputs)
+    {
+        if input.is_null() {
+            return Err(format!("`{name}` takes `{place}`, which is not given"));
+        }
         swap(input, names, scope, trail)?;
     }
     let mut kwargs = call
         .kwargs
         .cloned()
         .unwrap_or_else(|| json!({}));
+    let schema = &takes.kwargs;
     let defs = &schema["$defs"];
     settled(&mut kwargs, names, scope, trail, schema, defs)
         .map_err(|fault| format!("`{name}`: {}", fault.why))?;
@@ -66,12 +77,11 @@ pub(super) fn made(
     }
     let exprs = inputs
         .iter()
-        .enumerate()
-        .map(|(row, input)| {
+        .zip(&takes.inputs)
+        .map(|(input, place)| {
             Expr::deserialize(input).map_err(|_| {
                 let said = said(input);
-                let row = row + 1;
-                format!("`{name}`: input {row} is {said}, where an expression is taken")
+                format!("`{name}`: `{place}` is {said}, where an expression is taken")
             })
         })
         .collect::<Result<Vec<_>, _>>()?;

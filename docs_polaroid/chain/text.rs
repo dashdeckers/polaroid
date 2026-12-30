@@ -164,6 +164,7 @@ fn a_kernel_is_written_as_a_function_of_its_plugin() {
     let kwargs = json!({ "type": "object", "properties": { "n": { "type": "integer" } } });
     let kernels = Kernels::new([kernel(
         "t.mean",
+        &["column"],
         &kwargs,
         |_, _| Ok(lit(0)),
     )]);
@@ -183,6 +184,7 @@ fn an_option_that_has_to_be_given_and_is_not_stands_under_its_name() {
     });
     let kernels = Kernels::new([kernel(
         "t.mean",
+        &["column"],
         &kwargs,
         |_, _| Ok(lit(0)),
     )]);

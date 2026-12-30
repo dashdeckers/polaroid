@@ -23,13 +23,15 @@ pub struct Description {
     pub unwinds: bool,
 }
 
-/// A kernel as its library describes it: its name, its kind, and the JSON schema of its kwargs.
+/// A kernel as its library describes it: its name, its kind, its inputs and its kwargs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct KernelDescription {
     /// The name of the kernel, which its two symbols carry.
     pub name: String,
     /// The kind of the kernel, from which a caller sets the flags.
     pub kind: Kind,
+    /// The names of the kernel's inputs, in the order they are given.
+    pub inputs: Vec<String>,
     /// The JSON schema of the kernel's kwargs, whole on its own with its own `$defs`.
     pub kwargs: Value,
 }
@@ -72,6 +74,10 @@ impl KernelDescription {
         Self {
             name: K::NAME.into(),
             kind: K::KIND,
+            inputs: K::INPUTS
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
             kwargs: kwargs.to_value(),
         }
     }
@@ -80,6 +86,7 @@ impl KernelDescription {
 impl<L: Library> Kernel for Describe<L> {
     const NAME: &'static str = "describe";
     const KIND: Kind = Kind::ReturnsScalar;
+    const INPUTS: &'static [&'static str] = &[];
 
     fn field(
         &self,

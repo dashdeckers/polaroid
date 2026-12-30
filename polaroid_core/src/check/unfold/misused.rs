@@ -2,10 +2,9 @@
 
 use super::Unfolded;
 use crate::check::flat::whole;
-use crate::check::why::too_many;
 use crate::document::{Group, Node};
 use crate::id::Name;
-use crate::names::circle;
+use crate::names::{circle, too_many};
 
 impl Unfolded<'_> {
     /// Returns why a use of `name` is refused: its group refused whole, a wire too many, a circle.

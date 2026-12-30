@@ -8,9 +8,10 @@ use std::collections::HashMap;
 use self::order::{order, reads};
 use self::ports::{Ports, ports};
 use super::flat::{Flat, Found, Kind, Read, Wire};
-use super::why::{no_node, too_many};
+use super::why::no_node;
 use crate::fault::{Fault, Stage};
 use crate::id::{FrameId, NodeId};
+use crate::names::too_many;
 use crate::registry::Registry;
 
 /// The order of the unfolded nodes, and the faults that the graph finds.

@@ -59,6 +59,7 @@ pub struct ZipBinary {
 impl Kernel for ZipBinary {
     const NAME: &'static str = "zip_binary";
     const KIND: Kind = Kind::Elementwise;
+    const INPUTS: &'static [&'static str] = &["left_column", "right_column"];
 
     fn field(
         &self,

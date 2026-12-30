@@ -22,6 +22,7 @@ struct Describe {}
 impl Kernel for Describe {
     const NAME: &'static str = "describe";
     const KIND: Kind = Kind::ReturnsScalar;
+    const INPUTS: &'static [&'static str] = &[];
 
     fn field(
         &self,

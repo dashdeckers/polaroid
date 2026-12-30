@@ -1,4 +1,4 @@
-//! Kernels by name, each the schema of its kwargs and the call that makes its expression.
+//! Kernels by name, each what it takes and the call that makes its expression.
 
 use std::sync::Arc;
 
@@ -12,8 +12,17 @@ use crate::schema::acyclic;
 /// A kernel's call: from the input expressions and the kwargs to the expression that calls it.
 pub(crate) type Call = dyn Fn(&[Expr], &Value) -> Result<Expr, Refusal> + Send + Sync;
 
-/// A kernel as the table keeps it: the schema of its kwargs and its call, or why it is refused.
-pub(crate) type Made = Result<(Value, Arc<Call>), String>;
+/// A kernel as the table keeps it: what it takes and its call, or why it is refused.
+pub(crate) type Made = Result<(Takes, Arc<Call>), String>;
+
+/// What a kernel takes: its inputs and its kwargs.
+#[derive(Clone)]
+pub(crate) struct Takes {
+    /// The names of its inputs, in the order they are given.
+    pub(crate) inputs: Vec<String>,
+    /// The JSON schema of its kwargs, with its own `$defs`.
+    pub(crate) kwargs: Value,
+}
 
 /// A kernel or a refusal, by name, for `Kernels::new`.
 pub struct Entry {
@@ -27,15 +36,24 @@ pub struct Kernels {
     entries: IndexMap<String, Made>,
 }
 
-/// Returns the entry of the kernel `name`, whose kwargs the JSON schema `kwargs` describes.
+/// Returns the entry of the kernel `name`, which takes the inputs named in `inputs`, in that
+/// order, and the kwargs that the JSON schema `kwargs` describes.
 pub fn kernel(
     name: impl Into<String>,
+    inputs: &[&str],
     kwargs: &Value,
     call: impl Fn(&[Expr], &Value) -> Result<Expr, Refusal> + Send + Sync + 'static,
 ) -> Entry {
+    let takes = Takes {
+        inputs: inputs
+            .iter()
+            .map(ToString::to_string)
+            .collect(),
+        kwargs: acyclic(kwargs),
+    };
     Entry {
         name: name.into(),
-        made: Ok((acyclic(kwargs), Arc::new(call))),
+        made: Ok((takes, Arc::new(call))),
     }
 }
 
@@ -70,7 +88,7 @@ impl Kernels {
             .map(|(name, made)| {
                 let schema = made
                     .as_ref()
-                    .map(|(schema, _)| schema)
+                    .map(|(takes, _)| &takes.kwargs)
                     .map_err(String::as_str);
                 (name.as_str(), schema)
             })

@@ -34,8 +34,10 @@ fn agg_lists() -> Value {
 pub(super) fn kernels() -> Kernels {
     let loose = json!({ "type": "object", "properties": { "n": { "type": "integer" } } });
     Kernels::new([
-        kernel("utils.agg_lists", &agg_lists(), |_, _| Ok(lit(0))),
-        kernel("t.loose", &loose, |_, _| Ok(lit(0))),
+        kernel("utils.agg_lists", &["list_column"], &agg_lists(), |_, _| {
+            Ok(lit(0))
+        }),
+        kernel("t.loose", &[], &loose, |_, _| Ok(lit(0))),
         refused("off", "the plugin `off` is found and not loaded"),
     ])
 }

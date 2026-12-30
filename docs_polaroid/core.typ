@@ -25,7 +25,7 @@ id                NodeId, FrameId, Name, and the rules of an id
 fault             Fault, Stage, Refusal, Pointer; a panic as a fault
 document          Document, Node, Group: the file, field for field; load, save
 schema            walking a JSON schema; Polars' own schema of an expression
-kernels           Kernels: kernels by name, each the schema of its kwargs and a call
+kernels           Kernels: kernels by name, each what it takes and a call
 names             the meaning of $expr, $value, $arg and $kernel, and where each is put
 block             Block, Input; Sink; Write; WriteFiles, Directory
 registry          Registry: blocks by name behind one erased type, and their schemas
@@ -451,8 +451,8 @@ hole.
 
 A kernel is a computation over columns that a library gives Polars (@plugin). A file calls one by
 its name with `$kernel`, and the core makes the call through the table of kernels that the caller
-hands `check`: each name with the JSON schema of its kwargs, and a call that makes Polars'
-expression from the inputs and the kwargs.
+hands `check`: each name with the names of its inputs and the JSON schema of its kwargs, and a call
+that makes Polars' expression from the inputs and the kwargs.
 
 ```json
 { "$kernel": "utils.agg_lists", "inputs": [{ "Column": "values" }],
@@ -484,11 +484,16 @@ expression from the inputs and the kwargs.
   is. So a kernel's call may stand in the args, in a named expression, in a function, in a value,
   in a `with`, and as the input of another.
   #example("core/kernels/calls.rs", "a_kernel_call_may_take_another_as_an_input_and_the_inner_is_made_first")
-- *An input is an expression, and the kwargs are an object of plain JSON.* Both may be left out.
-  An input that is no expression is refused: "`t.scale`: input 1 is the number 5, where an
-  expression is taken". The kwargs may be written whole as a name or a hole, and what they resolve
-  to must be an object, however they are written: "`t.scale`: `kwargs` is the number 5, where an
-  object is taken", or "… is an expression, …" for an object that Polars reads as one.
+- *Each input of a kernel is given, and none more.* A call that lacks one is refused with its name,
+  "`t.sum` takes `column`, which is not given", also where `null` is written in its place, and a
+  call of too many with their number, "`t.sum` takes 1 input, and 2 are given".
+  #example("core/kernels/refused.rs", "each_input_of_a_kernel_is_given_and_none_more")
+- *An input is an expression, and the kwargs are an object of plain JSON.* The kwargs may be left
+  out where none is required. An input that is no expression is refused: "`t.scale`: `column` is the
+  number 5, where an expression is taken". The kwargs may be written whole as a name or a hole, and
+  what they resolve to must be an object, however they are written: "`t.scale`: `kwargs` is the
+  number 5, where an object is taken", or "… is an expression, …" for an object that Polars reads
+  as one.
   #example("core/kernels/kwargs.rs", "kwargs_that_are_no_object_are_refused_alike_however_they_are_written")
 - *The kwargs are checked as what a call gives a function,* in the same words, against the
   kernel's schema, at its top level only: a kwarg it requires that is not given,
@@ -652,7 +657,9 @@ of its own beside it. A fault inside a kernel's kwargs starts with the kernel's 
     [what a `with` gives that does not resolve], [#raw("`$s`: no value is called 'gone'")],
     [a kernel the table does not have], [#raw("no kernel is called 't.nope'")],
     [a kernel the table refuses], [#raw("`off.sum`: the plugin `off` is found and not loaded")],
-    [an input that is no expression], [#raw("`t.scale`: input 1 is the number 5, where an expression is taken")],
+    [an input not given], [#raw("`t.sum` takes `column`, which is not given")],
+    [an input too many], [#raw("`t.sum` takes 1 input, and 2 are given")],
+    [an input that is no expression], [#raw("`t.scale`: `column` is the number 5, where an expression is taken")],
     [a kwarg required and not given], [#raw("`t.scale` takes `factor`, which is not given")],
     [a kwarg the schema does not list], [#raw("`t.scale` takes no `lenght`")],
     [kwargs that are no object], [#raw("`t.scale`: `kwargs` is the number 5, where an object is taken")],

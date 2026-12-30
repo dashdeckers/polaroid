@@ -25,7 +25,7 @@ fn each_way_a_kernel_call_is_refused_with_its_reason_at_its_place() -> Result<()
         ),
         (
             scale(json!(5), json!(2)),
-            "`t.scale`: input 1 is the number 5, where an expression is taken",
+            "`t.scale`: `column` is the number 5, where an expression is taken",
         ),
         (
             call("t.scale"),
@@ -68,6 +68,30 @@ fn each_way_a_kernel_call_is_refused_with_its_reason_at_its_place() -> Result<()
             "nodes": [keep("k", call)],
             "expressions": { "n": { "Column": "n" } },
         }))?;
+        let at = Some("/predicates/0/BinaryExpr/left".to_owned());
+        assert_eq!(
+            fault_at(&pipeline, "k"),
+            Some((Stage::Args, at, why.to_owned()))
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn each_input_of_a_kernel_is_given_and_none_more() -> Result<()> {
+    let n = || json!({ "Column": "n" });
+    let missing = "`t.sum` takes `column`, which is not given";
+    let calls = [
+        (json!({ "$kernel": "t.sum" }), missing),
+        (json!({ "$kernel": "t.sum", "inputs": [] }), missing),
+        (json!({ "$kernel": "t.sum", "inputs": [null] }), missing),
+        (
+            json!({ "$kernel": "t.sum", "inputs": [n(), n()] }),
+            "`t.sum` takes 1 input, and 2 are given",
+        ),
+    ];
+    for (call, why) in calls {
+        let pipeline = checked(json!({ "nodes": [keep("k", call)] }))?;
         let at = Some("/predicates/0/BinaryExpr/left".to_owned());
         assert_eq!(
             fault_at(&pipeline, "k"),

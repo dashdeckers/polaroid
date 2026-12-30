@@ -64,7 +64,8 @@ of @plugin. Nothing loads by itself.
   of the wrong name are both found, since only their descriptions tell, and loading refuses them.
   A text file named like a library is refused with the reason of `object`, not of Polars.
   #example("library/find.rs", "finding_reads_export_tables_only_so_a_library_that_would_not_load_is_found")
-- *A found plugin, loaded, has the kernels its library describes,* with their kinds and schemas.
+- *A found plugin, loaded, has the kernels its library describes,* with their kinds, inputs and
+  schemas.
   #example("library/load.rs", "a_found_plugin_loaded_has_the_seven_kernels_of_utils_with_their_kinds")
 - *Loading reads the export table again,* so a library replaced after it was found, by one that
   would make Polars panic, is refused before Polars sees it.

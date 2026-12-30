@@ -42,6 +42,7 @@ pub struct AggLists {
 impl Kernel for AggLists {
     const NAME: &'static str = "agg_lists";
     const KIND: Kind = Kind::ReturnsScalar;
+    const INPUTS: &'static [&'static str] = &["list_column"];
 
     fn field(
         &self,

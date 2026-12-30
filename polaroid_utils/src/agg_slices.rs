@@ -43,6 +43,7 @@ pub struct AggSlices {
 impl Kernel for AggSlices {
     const NAME: &'static str = "agg_slices";
     const KIND: Kind = Kind::Elementwise;
+    const INPUTS: &'static [&'static str] = &["value_column", "index_column"];
 
     fn field(
         &self,

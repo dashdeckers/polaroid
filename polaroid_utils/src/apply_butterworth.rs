@@ -33,6 +33,7 @@ pub struct ApplyButterworth {
 impl Kernel for ApplyButterworth {
     const NAME: &'static str = "apply_butterworth";
     const KIND: Kind = Kind::Elementwise;
+    const INPUTS: &'static [&'static str] = &["signal_column"];
 
     fn field(
         &self,

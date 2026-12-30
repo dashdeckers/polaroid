@@ -72,8 +72,13 @@ fn entry(
 ) -> Entry {
     let description = kernel.description();
     let name = format!("{plugin}.{}", description.name);
+    let takes: Vec<&str> = description
+        .inputs
+        .iter()
+        .map(String::as_str)
+        .collect();
     let called = kernel.clone();
-    table::kernel(name, &description.kwargs, move |inputs, kwargs| {
+    table::kernel(name, &takes, &description.kwargs, move |inputs, kwargs| {
         Ok(called.call(inputs, kwargs)?)
     })
 }

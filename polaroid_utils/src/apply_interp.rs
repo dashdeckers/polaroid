@@ -30,6 +30,11 @@ pub struct ApplyInterp {
 impl Kernel for ApplyInterp {
     const NAME: &'static str = "apply_interp";
     const KIND: Kind = Kind::Elementwise;
+    const INPUTS: &'static [&'static str] = &[
+        "x_column",
+        "y_column",
+        "xp_column",
+    ];
 
     fn field(
         &self,

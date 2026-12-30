@@ -51,6 +51,7 @@ pub struct CumAggRuns {
 impl Kernel for CumAggRuns {
     const NAME: &'static str = "cum_agg_runs";
     const KIND: Kind = Kind::Elementwise;
+    const INPUTS: &'static [&'static str] = &["value_column", "gate_column"];
 
     fn field(
         &self,

@@ -44,24 +44,26 @@ pub(crate) fn kernels() -> Kernels {
     let mut how = kwargs(json!({ "how": { "$ref": "#/$defs/How" } }), json!(["how"]));
     how["$defs"] = json!({ "How": { "type": "string", "enum": ["first", "last"] } });
     Kernels::new([
-        kernel("t.scale", &factor, |inputs, kwargs| {
+        kernel("t.scale", &["column"], &factor, |inputs, kwargs| {
             let factor = kwargs["factor"]
                 .as_f64()
                 .ok_or_else(|| Refusal::at("/factor", "is no number"))?;
             Ok(one(inputs)? * lit(factor))
         }),
-        kernel("t.sum", &none, |inputs, _| Ok(one(inputs)?.sum())),
-        kernel("t.pick", &how, |inputs, kwargs| {
+        kernel("t.sum", &["column"], &none, |inputs, _| {
+            Ok(one(inputs)?.sum())
+        }),
+        kernel("t.pick", &["column"], &how, |inputs, kwargs| {
             match kwargs["how"].as_str() {
                 Some("first") => Ok(one(inputs)?.first()),
                 _ => Ok(one(inputs)?.last()),
             }
         }),
-        kernel("t.picky", &factor, |_, _| {
+        kernel("t.picky", &[], &factor, |_, _| {
             Err(Refusal::at("/factor", "is too big"))
         }),
-        kernel("t.boom", &none, |_, _| panic!("boom")),
-        kernel("t.opaque", &none, |inputs, _| {
+        kernel("t.boom", &["column"], &none, |_, _| panic!("boom")),
+        kernel("t.opaque", &["column"], &none, |inputs, _| {
             Ok(one(inputs)?.map(Ok, |_, field| Ok(field.clone())))
         }),
         refused("off", "the plugin `off` is found and not loaded"),

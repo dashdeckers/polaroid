@@ -78,6 +78,7 @@ fn null_is_taken_where_the_schema_of_a_kwarg_allows_it_and_refused_where_it_does
     });
     let table = Kernels::new([kernel(
         "t.maybe",
+        &["column"],
         &schema,
         |inputs, _| one(inputs),
     )]);
@@ -121,7 +122,7 @@ fn a_schema_that_lists_no_properties_takes_any_kwargs_and_its_required_ones_are_
     let table = Kernels::new(
         schemas
             .iter()
-            .map(|(name, schema)| kernel(*name, schema, |inputs, _| one(inputs))),
+            .map(|(name, schema)| kernel(*name, &["column"], schema, |inputs, _| one(inputs))),
     );
     let nodes: Vec<Value> = schemas
         .iter()

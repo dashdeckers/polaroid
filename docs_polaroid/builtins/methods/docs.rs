@@ -73,6 +73,7 @@ fn a_function_and_a_method_of_one_name_each_say_their_own() -> Result {
 fn a_kernel_and_what_python_names_otherwise_say_nothing() {
     let kernels = Kernels::new([kernel(
         "cs.all",
+        &[],
         &json!({}),
         |_, _| Ok(lit(0)),
     )]);

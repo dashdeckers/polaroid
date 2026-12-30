@@ -19,6 +19,8 @@ pub trait Kernel: DeserializeOwned + JsonSchema + Send + Sync + 'static {
     const NAME: &'static str;
     /// The kernel's kind, which the caller passes on to Polars as the plugin's flags.
     const KIND: Kind;
+    /// The names of the inputs, in the order they are given.
+    const INPUTS: &'static [&'static str];
 
     /// Returns the output's field from the inputs' fields, and refuses at plan time what it can.
     fn field(

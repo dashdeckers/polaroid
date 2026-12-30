@@ -57,6 +57,10 @@ fn kwargs_that_do_not_fit_the_described_schema_are_refused_at_the_place_of_the_c
             "no kernel is called 'utils.nope'",
         ),
         (
+            call("agg_lists", &[], json!({})),
+            "`utils.agg_lists` takes `list_column`, which is not given",
+        ),
+        (
             lists(json!({ "list_length": 4, "aggregation": "mean", "strict": true })),
             "`utils.agg_lists` takes `empty`, which is not given",
         ),

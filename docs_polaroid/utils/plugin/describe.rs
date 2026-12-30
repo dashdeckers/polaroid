@@ -52,6 +52,31 @@ fn the_library_describes_itself_as_utils_with_this_polars_and_seven_kernels() ->
 }
 
 #[test]
+fn a_kernel_names_its_inputs_in_their_order() -> Result {
+    let description = described(library()?)?;
+    let inputs = description
+        .kernels
+        .iter()
+        .map(|kernel| {
+            kernel
+                .inputs
+                .join(" ")
+        })
+        .collect::<Vec<_>>();
+    let expected = [
+        "list_column",
+        "value_column index_column",
+        "signal_column",
+        "signal_column",
+        "x_column y_column xp_column",
+        "value_column gate_column",
+        "left_column right_column",
+    ];
+    assert_eq!(inputs, expected);
+    Ok(())
+}
+
+#[test]
 fn the_description_through_polars_is_the_one_the_library_makes_in_process() -> Result {
     assert_eq!(described(library()?)?, Description::of::<Utils>());
     Ok(())

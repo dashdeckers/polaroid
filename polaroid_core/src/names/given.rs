@@ -193,6 +193,19 @@ pub(super) fn fits(
     }
 }
 
+/// Returns why a call or a node of `name` is refused for giving more inputs than it `takes`.
+pub(crate) fn too_many(
+    name: &str,
+    takes: usize,
+    given: usize,
+) -> String {
+    let inputs = match takes {
+        1 => "input",
+        _ => "inputs",
+    };
+    format!("`{name}` takes {takes} {inputs}, and {given} are given")
+}
+
 /// Says `value` in words: the number 5, the text "x", a list, an object, or its JSON.
 pub(crate) fn said(value: &Value) -> String {
     match value {

@@ -84,7 +84,7 @@ impl Walk<'_> {
             .kernels
             .get(call.name)
             .and_then(|made| made.as_ref().ok())
-            .map(|(schema, _)| schema::alone(&schema["$defs"], schema));
+            .map(|(takes, _)| schema::alone(&takes.kwargs["$defs"], &takes.kwargs));
         let given = call
             .kwargs
             .unwrap_or(&Value::Null);

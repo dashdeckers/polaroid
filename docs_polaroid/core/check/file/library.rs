@@ -27,6 +27,7 @@ fn library() -> Kernels {
     let none = json!({ "type": "object", "properties": {}, "additionalProperties": false });
     Kernels::new([kernel(
         "t.library",
+        &[],
         &none,
         makes,
     )])

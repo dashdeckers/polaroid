@@ -32,7 +32,8 @@ A kernel is a struct that implements the trait `Kernel`. Its fields are its kwar
 of a call that are not columns. `field` returns the output's field from the inputs' fields when a
 query is planned; `call` returns the output column from the input columns when it runs. `NAME` is
 the name py-polars calls the kernel by, and its two symbols carry it. `Kind` says how Polars may
-call the kernel.
+call the kernel. `INPUTS` names the columns it takes, in their order: polaroid refuses a call that
+lacks one, with its name, and a call of too many. So a kernel takes a fixed number of inputs.
 
 #snip("../polaroid_plugin/src/kernel.rs", item("Kind"), item("Kernel"))
 
@@ -119,9 +120,10 @@ These are the two of `apply_fft`:
 == The description <plugin-describe>
 
 A kernel library describes itself: its name, the version of Polars it was built with, each of
-its kernels with its kind and the JSON schema of its kwargs, and whether it unwinds on a panic. A
-caller reads the description before it calls a kernel, so it can check the Polars version and the
-panics, set the flags from the kind, and check kwargs or build a form from the schema.
+its kernels with its kind, the names of its inputs and the JSON schema of its kwargs, and whether
+it unwinds on a panic. A caller reads the description before it calls a kernel, so it can check the
+Polars version and the panics, set the flags from the kind, and check a call or build a form from
+the inputs and the schema.
 
 The description is a kernel of its own, `describe`, which every library exports beside the others.
 It crosses the boundary through the same `call` and `field` as any kernel, so it adds no `unsafe`
@@ -144,6 +146,7 @@ one text, the description as JSON. For `utils`, shortened:
     {
       "name": "agg_lists",
       "kind": "returns_scalar",
+      "inputs": ["list_column"],
       "kwargs": {
         "type": "object",
         "properties": {
@@ -158,7 +161,8 @@ one text, the description as JSON. For `utils`, shortened:
         …
       }
     },
-    { "name": "agg_slices", "kind": "elementwise", "kwargs": { … } },
+    { "name": "agg_slices", "kind": "elementwise", "inputs": ["value_column", "index_column"],
+      "kwargs": { … } },
     …
   ],
   "unwinds": true
@@ -168,6 +172,9 @@ one text, the description as JSON. For `utils`, shortened:
 - *The library describes itself through Polars,* as a caller will ask: its name, the Polars of this
   workspace, and its seven kernels, of which `agg_lists` alone returns a scalar.
   #example("utils/plugin/describe.rs", "described", "the_library_describes_itself_as_utils_with_this_polars_and_seven_kernels")
+- *A kernel names its inputs in their order,* as the table of @utils has them, so a caller can say
+  which one a call lacks.
+  #example("utils/plugin/describe.rs", "a_kernel_names_its_inputs_in_their_order")
 - *The description through Polars is the one the library makes in process,* schemas and all, so
   what a caller reads is what the kernels are.
   #example("utils/plugin/describe.rs", "the_description_through_polars_is_the_one_the_library_makes_in_process")

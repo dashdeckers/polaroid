@@ -40,6 +40,7 @@ struct Halves {}
 impl Kernel for Halves {
     const NAME: &'static str = "halves";
     const KIND: Kind = Kind::Elementwise;
+    const INPUTS: &'static [&'static str] = &["column"];
 
     fn field(
         &self,

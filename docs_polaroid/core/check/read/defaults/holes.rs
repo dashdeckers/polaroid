@@ -22,6 +22,7 @@ fn with_kernel(
     let schema = json!({ "type": "object", "properties": kwargs });
     let kernels = Kernels::new([kernel(
         "t.k",
+        &[],
         &schema,
         |_, _| Ok(lit(true)),
     )]);

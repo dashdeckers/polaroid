@@ -32,6 +32,7 @@ pub struct ApplyFft {
 impl Kernel for ApplyFft {
     const NAME: &'static str = "apply_fft";
     const KIND: Kind = Kind::Elementwise;
+    const INPUTS: &'static [&'static str] = &["signal_column"];
 
     fn field(
         &self,

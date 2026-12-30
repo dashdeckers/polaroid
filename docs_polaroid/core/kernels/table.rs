@@ -48,6 +48,7 @@ fn a_ref_back_into_its_own_def_is_cut_and_one_that_names_no_def_takes_anything()
     });
     let table = Kernels::new([kernel(
         "t.tree",
+        &["column"],
         &tree,
         |inputs, _| one(inputs),
     )]);
@@ -95,6 +96,7 @@ fn a_deep_schema_whose_defs_are_shared_is_checked_at_once_and_its_hole_cuts_the_
     let deep = json!({ "$ref": "#/$defs/D0", "$defs": defs });
     let table = Kernels::new([kernel(
         "t.deep",
+        &["column"],
         &deep,
         |inputs, _| one(inputs),
     )]);
@@ -126,8 +128,8 @@ fn a_name_given_twice_keeps_its_first_entry() {
     let none = kwargs(json!({}), json!([]));
     let table = Kernels::new([
         refused("a", "is gone"),
-        kernel("b", &none, |inputs, _| one(inputs)),
-        kernel("a", &none, |inputs, _| one(inputs)),
+        kernel("b", &["column"], &none, |inputs, _| one(inputs)),
+        kernel("a", &["column"], &none, |inputs, _| one(inputs)),
     ]);
     let listed: Vec<_> = table
         .list()
@@ -147,7 +149,9 @@ fn a_refusal_covers_each_name_of_its_family_that_has_no_entry_of_its_own() -> Re
     let none = kwargs(json!({}), json!([]));
     let table = Kernels::new([
         refused("off", "is off"),
-        kernel("off.sum", &none, |inputs, _| Ok(one(inputs)?.sum())),
+        kernel("off.sum", &["column"], &none, |inputs, _| {
+            Ok(one(inputs)?.sum())
+        }),
     ]);
     let call = |name: &str| json!({ "$kernel": name, "inputs": [{ "Column": "n" }] });
     let file = json!({ "nodes": [keep("own", call("off.sum")), keep("other", call("off.max"))] });
