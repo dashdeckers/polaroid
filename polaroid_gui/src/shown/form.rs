@@ -181,15 +181,17 @@ impl Form {
             .collect()
     }
 
-    /// Returns the form of `value` under `schema`, whose references lead into `defs`.
+    /// Returns the form of `value` under `schema`, whose references lead into `defs`; a value that
+    /// is not `is_in_file` is a default.
     pub fn under(
         document: &Document,
         methods: &Methods,
         defs: &Value,
         schema: &Value,
         value: &Value,
+        is_in_file: bool,
     ) -> Form {
-        let fields = fields(defs, schema, value);
+        let fields = fields(defs, schema, value, is_in_file);
         // an expression is a chain where empty, a call or a name; a name elsewhere only as a call
         let chains = fields
             .iter()
@@ -262,7 +264,14 @@ impl Form {
         methods: &Methods,
         value: &Value,
     ) -> Form {
-        Form::under(document, methods, &Value::Null, &Value::Bool(true), value)
+        Form::under(
+            document,
+            methods,
+            &Value::Null,
+            &Value::Bool(true),
+            value,
+            true,
+        )
     }
 
     /// Returns the form of the expression `expr`: its chain.
@@ -277,6 +286,7 @@ impl Form {
             expr_defs(),
             &json!({ "$ref": "#/$defs/Expr" }),
             expr,
+            true,
         )
     }
 
@@ -302,7 +312,7 @@ impl Form {
         };
         let form = match kept.filter(|form| form.args == node.args) {
             Some(form) => form,
-            None => Form::under(document, &told.methods, defs, schema, &node.args),
+            None => Form::under(document, &told.methods, defs, schema, &node.args, true),
         };
         Form {
             // a fault said at the top is one about no arg that has a line

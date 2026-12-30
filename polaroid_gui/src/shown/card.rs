@@ -68,9 +68,9 @@ pub struct Card {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Socket {
     pub hole: String,
-    /// What the hole is given, as the field it stands in would hold it.
+    /// What the hole is given, else its default, as the field it stands in would hold it.
     pub form: Form,
-    /// Whether an arg of its node reads the hole.
+    /// Whether an arg of its node reads the hole, or the group its node is a card of.
     pub is_read: bool,
     /// Whether the node gives the hole anything, null too.
     pub is_given: bool,
@@ -125,6 +125,14 @@ impl Card {
             true => Form::new(node, fault, given, kept),
             false => Form::default(),
         };
+        let group = document
+            .groups
+            .get(node.block.as_str())
+            .or_else(|| {
+                known?
+                    .groups
+                    .get(&node.block)
+            });
         let mut rail: Vec<Socket> = Vec::new();
         if is_open {
             let anything = json!(true);
@@ -145,7 +153,7 @@ impl Card {
                 ))
                 .map(|(hole, schema)| (hole, schema, true));
             // a card of a group gives what the group reads, as the check found its holes
-            let group = told
+            let holes = told
                 .check
                 .as_ref()
                 .and_then(|check| {
@@ -155,28 +163,36 @@ impl Card {
                         .as_ref()
                         .ok()
                 });
+            let inner = holes
+                .and_then(|holes| holes["properties"].as_object())
+                .into_iter()
+                .flatten()
+                .map(|(hole, schema)| (hole.clone(), schema.clone(), true));
             let stray = node
                 .with
                 .keys()
-                .map(|hole| {
-                    let schema = group.and_then(|holes| holes["properties"].get(hole));
-                    (
-                        hole.clone(),
-                        schema
-                            .unwrap_or(&anything)
-                            .clone(),
-                        false,
-                    )
-                });
-            for (hole, schema, is_read) in read.chain(stray) {
+                .map(|hole| (hole.clone(), anything.clone(), false));
+            for (hole, schema, is_read) in read
+                .chain(inner)
+                .chain(stray)
+            {
                 if rail
                     .iter()
                     .all(|socket| socket.hole != hole)
                 {
                     let given = node.with.get(&hole);
-                    let held = given.unwrap_or(&Value::Null);
+                    let default = group.and_then(|group| {
+                        group
+                            .defaults
+                            .get(&hole)
+                    });
+                    let is_in_file = given.is_some() || default.is_none();
+                    let held = given
+                        .or(default)
+                        .unwrap_or(&Value::Null);
+                    let methods = &told.methods;
                     rail.push(Socket {
-                        form: Form::under(document, &told.methods, defs, &schema, held),
+                        form: Form::under(document, methods, defs, &schema, held, is_in_file),
                         is_given: given.is_some(),
                         hole,
                         is_read,
@@ -215,11 +231,6 @@ impl Card {
         let thumb = outputs
             .get(shows)
             .and_then(|output| thumb(output, told));
-        let groups = known.map(|known| &known.groups);
-        let is_group = document
-            .groups
-            .contains_key(node.block.as_str())
-            || groups.is_some_and(|groups| groups.contains_key(&node.block));
         // off by a plain `false`, or by a name that a check resolved to it
         let is_enabled = node.enabled != json!(false) && found.is_none_or(|found| found.is_enabled);
         let ports = known
@@ -231,7 +242,7 @@ impl Card {
             .map(|offer| (offer.inputs.len(), offer.outputs.len()));
         // a block no worker told of has a switch, as the core lets it be off
         let is_always_on =
-            (is_group || ports.is_some()) && always_enabled(&node.block, ports).is_some();
+            (group.is_some() || ports.is_some()) && always_enabled(&node.block, ports).is_some();
         let name = || {
             Canvas::Group(
                 node.block
@@ -241,10 +252,7 @@ impl Card {
         };
         let writes = found.is_some_and(|found| found.writes);
         // by its path where it has one, so that what the workers told of its nodes is shown
-        let opens = is_group.then(|| path.map_or_else(name, Canvas::Inside));
-        let inside = opens
-            .as_ref()
-            .and_then(|opens| opens.nodes(document, known));
+        let opens = group.map(|_| path.map_or_else(name, Canvas::Inside));
         Card {
             spot,
             id: node.id.clone(),
@@ -273,7 +281,7 @@ impl Card {
             gallery,
             sheet,
             thumb,
-            icon: inside.map_or_else(icon::block, |(_, nodes)| icon::group(nodes)),
+            icon: group.map_or_else(icon::block, |group| icon::group(&group.nodes)),
             opens,
             kind: None,
             stack: 1,

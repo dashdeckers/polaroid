@@ -1435,7 +1435,8 @@ whether it would take it, which changes nothing.
 A node gives itself a hole where one of its args reads a hole and its `with` has what the
 hole is given. The card of such a node has a rail over its form: a line for each
 hole, with the name of the hole and what it is given, which is a slot as a field is. What it is
-given on the rail is drawn as a line of the form is, by what the hole takes.
+given on the rail is drawn as a line of the form is, by what the hole takes. The card of a group
+has a rail too, with the holes that the nodes of its group leave open.
 
 - *A card has a socket for each hole of its node, where what the hole is given is typed.* What
   the node gives and no hole reads stands last in the tone of a fault, with a cross that
@@ -1445,6 +1446,13 @@ given on the rail is drawn as a line of the form is, by what the hole takes.
   null too. In a group, the group then has the hole, and the card of the group gives it. On the
   file's own canvas nothing gives it, which the check says.
   #example("gui/rail.rs", "the_cross_of_a_socket_leaves_its_hole_open")
+- *The card of a group has a socket for each hole of its group, and one it gives nothing shows
+  the default.* The default is muted and has no cross, as an arg that is left out. What is typed
+  over it is what the card gives, and the default of the group stays.
+  #example("gui/rail.rs", "the_card_of_a_group_has_a_socket_for_each_hole_of_its_group_and_one_it_gives_nothing_shows_the_default")
+- *A part typed over in the default of a group writes that default whole,* as what the card gives,
+  with the change in it.
+  #example("gui/rail.rs", "a_part_typed_over_in_the_default_of_a_group_writes_that_default_whole")
 - *A socket is drawn as the field its hole stands in.* On the rail a number has the bounds of its
   field, and an expression is its chain. Where nothing says what a hole takes, its socket takes a
   value, and an expression let go there goes back.

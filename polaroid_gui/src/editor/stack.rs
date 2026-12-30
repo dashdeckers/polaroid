@@ -3,8 +3,9 @@
 use std::slice;
 
 use iced::Vector;
+use polaroid_core::Pointer;
 use polaroid_edit::{Edit, Root};
-use polaroid_form::nearest;
+use polaroid_form::{Field, nearest};
 use serde_json::json;
 
 use super::Editor;
@@ -59,16 +60,17 @@ impl Editor {
                     .get(&shown.base(*key))
                     .filter(|_| at.starts_with("/args") || SHARED.contains(&at))
                     .map_or(slice::from_ref(key), Vec::as_slice);
-                let fields = &card.form.fields;
-                let whole = at
-                    .strip_prefix("/args")
-                    .and_then(|at| {
-                        fields
-                            .get(nearest(fields, &at.into()))?
-                            .whole
-                            .clone()
-                    })
-                    .map(|(at, whole)| (format!("/args{}", at.as_str()), Some(whole)));
+                let with = Pointer::from("/with");
+                let rail = card.rail.iter();
+                let whole = rail
+                    .map(|socket| (with.join(&socket.hole), &socket.form.fields))
+                    .chain([("/args".into(), &card.form.fields)])
+                    .find_map(|(root, fields)| {
+                        let part = at.strip_prefix(root.as_str())?;
+                        let Field { whole, .. } = fields.get(nearest(fields, &part.into()))?;
+                        let (at, whole) = whole.clone()?;
+                        Some((format!("{}{}", root.as_str(), at.as_str()), Some(whole)))
+                    });
                 let puts: Vec<_> = whole
                     .into_iter()
                     .chain([(at.to_owned(), value.clone())])

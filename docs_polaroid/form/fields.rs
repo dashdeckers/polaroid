@@ -19,7 +19,7 @@ fn form(
         .schema(name)
         .cloned()
         .unwrap_or_default();
-    fields(BUILT_IN.defs(), &schema, &args)
+    fields(BUILT_IN.defs(), &schema, &args, true)
 }
 
 /// Returns the form of `value` under a schema that brings no defs.
@@ -27,7 +27,7 @@ fn plain(
     schema: Value,
     value: Value,
 ) -> Vec<Field> {
-    fields(&json!({}), &schema, &value)
+    fields(&json!({}), &schema, &value, true)
 }
 
 /// Returns the field at `at`, or a field of nothing where the form has none there.
@@ -423,6 +423,6 @@ fn a_definition_that_holds_itself_starts_as_null_inside_itself() {
         "required": ["on"],
     });
     let list = json!({ "type": "array", "items": { "$ref": "#/$defs/Twig" } });
-    let form = fields(&json!({ "Twig": twig }), &list, &json!([]));
+    let form = fields(&json!({ "Twig": twig }), &list, &json!([]), true);
     assert_eq!(form[0].control, Control::List(json!({ "on": null })));
 }

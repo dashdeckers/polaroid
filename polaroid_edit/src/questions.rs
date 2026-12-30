@@ -1,6 +1,6 @@
 //! Questions a window asks of the file: who names a name, and the holes of a node.
 
-use polaroid_core::names::{Kind, Reference, holes_in, reference};
+use polaroid_core::names::{Kind, Reference, hole_names, holes_in, reference};
 use polaroid_core::{Document, Name, Pointer};
 use serde_json::Value;
 
@@ -70,17 +70,24 @@ pub fn users(
     found
 }
 
-/// Returns the holes of the node at `spot`, in the order they first stand in its args.
+/// Returns the holes of the node at `spot`, in the order they first stand in its args, or for
+/// a card of a group in the nodes of that group.
 pub fn holes(
     document: &Document,
     around: &Around,
     spot: &Spot,
 ) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
-    let read = spot
-        .node(document, around)
+    let node = spot.node(document, around);
+    let group = node.and_then(|node| around.group(document, &node.block));
+    let read = node
         .into_iter()
-        .flat_map(|node| holes_in(&node.args).chain(holes_in(&node.enabled)));
+        .flat_map(|node| holes_in(&node.args).chain(holes_in(&node.enabled)))
+        .chain(
+            group
+                .into_iter()
+                .flat_map(hole_names),
+        );
     for hole in read {
         if !found
             .iter()

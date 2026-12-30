@@ -96,6 +96,78 @@ fn the_cross_of_a_socket_leaves_its_hole_open() -> Result {
 }
 
 #[test]
+fn the_card_of_a_group_has_a_socket_for_each_hole_of_its_group_and_one_it_gives_nothing_shows_the_default()
+-> Result {
+    let holed = |id: &str, reads: &str, hole: &str| {
+        let args = json!({ "n": { "$arg": hole } });
+        json!({ "id": id, "block": "limit", "inputs": [reads], "args": args })
+    };
+    let mut carded = file();
+    carded["groups"]["both"] = json!({ "defaults": { "m": 7 }, "nodes": [
+        { "id": "in", "block": "input" },
+        holed("first", "in/frame", "n"),
+        holed("second", "first/frame", "m"),
+        { "id": "out", "block": "output", "inputs": ["second/frame"] },
+    ] });
+    carded["nodes"][1]["block"] = json!("both");
+    carded["nodes"][1]["args"] = json!({});
+    carded["nodes"][1]["with"] = json!({ "n": 2 });
+    // the chip of a value shows a seven of its own
+    carded["ui"] = json!({});
+    let (mut editor, _) = opened(carded)?;
+    assert_eq!(editor.shown().cards[1].wrong, None);
+    after(&mut editor, |simulator| {
+        simulator.find("$n")?;
+        simulator.find("$m")?;
+        simulator.click("7")?;
+        simulator.typewrite("1");
+        Ok(())
+    })?;
+    let typed = given(&editor, "few")?;
+    assert_eq!(typed["n"], json!(2));
+    assert!([json!(17), json!(71)].contains(&typed["m"]));
+    assert_eq!(
+        editor
+            .document()
+            .groups["both"]
+            .defaults["m"],
+        json!(7)
+    );
+    Ok(())
+}
+
+#[test]
+fn a_part_typed_over_in_the_default_of_a_group_writes_that_default_whole() -> Result {
+    let subset = json!({ "options": { "subset": { "$arg": "by" } } });
+    let mut carded = file();
+    carded["groups"]["once"] = json!({
+        "defaults": { "by": [{ "Column": "one" }, { "Column": "two" }] },
+        "nodes": [
+            { "id": "in", "block": "input" },
+            { "id": "first", "block": "unique", "inputs": ["in/frame"], "args": subset },
+            { "id": "out", "block": "output", "inputs": ["first/frame"] },
+        ],
+    });
+    carded["nodes"][1]["block"] = json!("once");
+    carded["nodes"][1]["args"] = json!({});
+    let (mut editor, _) = opened(carded)?;
+    after(&mut editor, |simulator| {
+        simulator.click("one")?;
+        simulator.typewrite("s");
+        Ok(())
+    })?;
+    let by = &given(&editor, "few")?["by"];
+    assert_eq!(by[1], json!({ "Column": "two" }));
+    assert_eq!(
+        by[0]["Column"]
+            .as_str()
+            .map(str::len),
+        Some(4)
+    );
+    Ok(())
+}
+
+#[test]
 fn a_label_let_go_on_the_rail_of_its_card_makes_a_hole_and_its_socket_puts_it_back() -> Result {
     let (mut editor, _) = opened(file())?;
     let label = seen(&editor, "n")?;

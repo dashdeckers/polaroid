@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 fn a_field_says_where_it_stands_and_a_mark_the_walk_does_not_know_is_passed_over() {
     let look = |marks: Value| -> Look {
         let schema = json!({ "type": "integer", "x-form": marks });
-        let form: Vec<Field> = fields(&json!({}), &schema, &json!(1));
+        let form: Vec<Field> = fields(&json!({}), &schema, &json!(1), true);
         form[0].look.clone()
     };
     let marks = json!({
@@ -40,7 +40,7 @@ fn a_part_its_block_refuses_has_a_line_only_where_the_file_holds_a_value_there()
         "x-form": { "refused": ["dates"] },
     } } });
     let has_line = |value: Value| {
-        fields(&json!({}), &schema, &value)
+        fields(&json!({}), &schema, &value, true)
             .iter()
             .any(|field| field.at.as_str() == "/options/dates")
     };

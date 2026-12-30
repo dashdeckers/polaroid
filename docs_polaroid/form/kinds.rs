@@ -13,7 +13,7 @@ fn form(
         "properties": { "lo": { "type": "number" } },
         "required": ["lo"],
     });
-    fields(&json!({ "Band": band }), &schema, &value)
+    fields(&json!({ "Band": band }), &schema, &value, true)
 }
 
 /// Returns the control of what each field of `form` holds, by its pointer.

@@ -107,7 +107,7 @@ impl Chain {
                             at: at
                                 .join("with")
                                 .join(&hole),
-                            form: Form::under(document, methods, expr_defs(), &schema, given)
+                            form: Form::under(document, methods, expr_defs(), &schema, given, true)
                                 .told(&hole, None),
                             name: hole,
                             on_line: Some(true),
@@ -162,7 +162,8 @@ impl Chain {
                             .schema
                             .get("$defs")
                             .unwrap_or(expr_defs());
-                        let form = Form::under(document, methods, defs, &arg.schema, part(at));
+                        let form =
+                            Form::under(document, methods, defs, &arg.schema, part(at), true);
                         Arg {
                             form: form.told(&arg.name, doc),
                             name: arg.name.clone(),

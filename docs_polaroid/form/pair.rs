@@ -9,7 +9,7 @@ fn tuple(
     high: Value,
 ) -> (Control, usize) {
     let schema = json!({ "type": "array", "prefixItems": [low, high] });
-    let form = fields(&json!({}), &schema, &json!([1, 2]));
+    let form = fields(&json!({}), &schema, &json!([1, 2]), true);
     (
         form[0]
             .control

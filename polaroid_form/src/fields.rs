@@ -28,10 +28,12 @@ struct At<'a> {
 }
 
 /// Returns the fields of a form: what to draw for `value` under `schema`, the value itself first.
+/// A value that is not `is_in_file` is a default, and all of it stands as left out.
 pub fn fields(
     defs: &Value,
     schema: &Value,
     value: &Value,
+    is_in_file: bool,
 ) -> Vec<Field> {
     let mut walk = Walk {
         defs,
@@ -41,7 +43,7 @@ pub fn fields(
         schema,
         value: Some(value),
         is_required: true,
-        is_in_file: true,
+        is_in_file,
         whole: None,
     };
     walk.field(&root, &"".into(), "");

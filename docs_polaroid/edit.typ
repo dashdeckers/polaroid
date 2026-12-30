@@ -291,6 +291,9 @@ alone and shown as the fault it is.
 - *The holes of a node are named in the order they first stand in its args and `enabled`,* each
   once, those a call is given among them.
   #example("edit/questions.rs", "the_holes_of_a_node_are_named_in_the_order_they_first_stand_in_its_args_and_enabled")
+- *The holes of a card of a group are those of its group,* of the file or of a plugin, after those
+  its own `enabled` reads.
+  #example("edit/questions.rs", "the_holes_of_a_card_of_a_group_are_those_of_its_group")
 - *A free id is the stem with the first number no node of the list has:* `limit_1`, `limit_2`.
   #example("edit/questions.rs", "a_free_id_is_the_stem_with_the_first_number_no_node_of_the_list_has")
 - *A free name is the stem, or the stem numbered from two, that nothing has:* no expression,

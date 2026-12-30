@@ -68,6 +68,30 @@ fn the_holes_of_a_node_are_named_in_the_order_they_first_stand_in_its_args_and_e
 }
 
 #[test]
+fn the_holes_of_a_card_of_a_group_are_those_of_its_group() -> Result {
+    let limit = |id, hole| json!({ "id": id, "block": "limit", "args": { "n": { "$arg": hole } } });
+    let card = |id, block| json!({ "id": id, "block": block });
+    let mut switched = card("b", "kit.trim");
+    switched["enabled"] = json!({ "$arg": "on" });
+    let trim = json!({ "nodes": [limit("x", "n"), limit("y", "m"), limit("z", "n")] });
+    let file = document(json!({
+        "nodes": [card("a", "trim"), switched],
+        "groups": { "trim": trim },
+    }))?;
+    let around = Around {
+        groups: [(Name::from("kit.trim"), file.groups["trim"].clone())].into(),
+        ..Around::default()
+    };
+    let spot = |at| Spot {
+        list: List::File,
+        at,
+    };
+    assert_eq!(holes(&file, &around, &spot(0)), ["n", "m"]);
+    assert_eq!(holes(&file, &around, &spot(1)), ["on", "n", "m"]);
+    Ok(())
+}
+
+#[test]
 fn a_free_id_is_the_stem_with_the_first_number_no_node_of_the_list_has() -> Result {
     let node = |id| json!({ "id": id, "block": "limit" });
     let file = document(json!({

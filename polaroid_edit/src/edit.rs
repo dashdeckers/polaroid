@@ -57,6 +57,23 @@ pub struct Around {
     pub groups: IndexMap<Name, Group>,
 }
 
+impl Around {
+    /// Returns the group `name` of the file, or else the one a plugin brings.
+    pub fn group<'a>(
+        &'a self,
+        document: &'a Document,
+        name: &str,
+    ) -> Option<&'a Group> {
+        document
+            .groups
+            .get(name)
+            .or_else(|| {
+                self.groups
+                    .get(name)
+            })
+    }
+}
+
 impl Edit {
     /// Returns the place a `Put` puts at, or the first of an `All`, so undo joins a scrub.
     pub fn place(&self) -> Option<&Place> {

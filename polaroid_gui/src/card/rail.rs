@@ -14,8 +14,9 @@ use crate::{Card, Socket};
 /// What a card without a rail says while what is carried would become a hole on it.
 pub const MAKES: &str = "Let go here to make it a hole of this card.";
 
-/// Returns the rail of `card`: a line for each hole of its node, in the order they first
-/// stand in its args, and for what it gives that no hole reads. With neither there is none.
+/// Returns the rail of `card`: a line for each hole of its node or of the group it stands for, in
+/// the order they first stand there, and for what it gives that no hole reads. With neither there
+/// is none.
 pub fn rail<'a>(
     card: &'a Card,
     looks: Looks<'a>,
@@ -35,10 +36,10 @@ pub fn rail<'a>(
             true => label,
             false => label.style(theme::text::error),
         };
-        // what a socket holds is lifted out of it by the name of its hole
-        let label = match given.is_null() {
-            true => label.boxed(),
-            false => {
+        // what a socket is given is lifted out of it by the name of its hole, and no default is
+        let label = match socket.is_given && !given.is_null() {
+            false => label.boxed(),
+            true => {
                 let (takes, said) = (kind(is_expr), said(given, is_expr, looks));
                 handle(label.boxed(), &place, takes, socket.hole.clone(), said).boxed()
             }
