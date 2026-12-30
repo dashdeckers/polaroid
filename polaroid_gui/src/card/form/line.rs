@@ -2,7 +2,7 @@
 
 use iced::widget::text::{Ellipsis, Wrapping};
 use iced::widget::{button, column, container, row, space, text};
-use iced::{Center, Element, Fill, Widget, padding};
+use iced::{Alignment, Center, Element, Fill, Widget, padding};
 use polaroid_edit::Place;
 use polaroid_form::Control;
 use polaroid_iced::theme::{self, control as side, size, spacing};
@@ -10,7 +10,7 @@ use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
 use super::key::key;
-use super::{Dress, Looks, control, shown, slot, under};
+use super::{Dress, Looks, control, kinds, shown, slot, under};
 use crate::card::chain::cross;
 use crate::card::controls::kept;
 use crate::card::{Message, labelled};
@@ -198,6 +198,18 @@ pub(super) fn line<'a>(
         Some(rest) => rest,
         None => control(form, field, place.clone(), looks, Dress::Well, is_wrong),
     };
+    let kinds = kinds(form, field, place.clone(), Dress::Well);
+    let kinded = |control| match kinds {
+        // a chain of several lines has the pick at its first
+        Some(kinds) => row![kinds, control]
+            .spacing(spacing::XXS)
+            .align_y(match is_chain {
+                true => Alignment::Start,
+                false => Center,
+            })
+            .boxed(),
+        None => control,
+    };
     if is_item && is_slot {
         // what is let go on the grip of an item is let go on the item
         let item = row![
@@ -206,17 +218,17 @@ pub(super) fn line<'a>(
         ]
         .spacing(spacing::XXS);
         return row![
-            slot(item.boxed(), &place, takes, looks),
+            kinded(slot(item.boxed(), &place, takes, looks)),
             kept(cross)
         ]
         .padding(padding::left(depth as f32 * spacing::M))
         .spacing(spacing::XXS)
         .boxed();
     }
-    let control = match is_slot {
+    let control = kinded(match is_slot {
         true => slot(control, &place, takes, looks),
         false => control,
-    };
+    });
     let is_alone = field
         .label
         .is_empty()

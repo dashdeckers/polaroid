@@ -3,6 +3,7 @@
 use iced::Point;
 use iced::keyboard::key::Named;
 use iced::keyboard::{Key, Modifiers};
+use polaroid_form::Control;
 use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::PAD;
 use polaroid_gui::{Command, Editor, Message, Of, Turn};
@@ -11,7 +12,7 @@ use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
 use crate::chain::seen;
-use crate::fold::turn;
+use crate::fold::{open, turn};
 use crate::iced_tests::kit::{drag, focused, pressed, shot, simulator};
 use crate::{BAR, Result, SOUND, after, answered, laid, opened, press, rows, shown};
 
@@ -257,6 +258,44 @@ fn a_pick_that_holds_none_of_what_it_offers_reads_what_the_file_has_there() -> R
         Ok(())
     })?;
     assert_eq!(args(&editor)["options"]["keep_strategy"], json!("First"));
+    Ok(())
+}
+
+#[test]
+fn a_place_of_several_kinds_has_the_pick_of_its_kind_on_a_card_too() -> Result {
+    let given = json!({ "figures": "row", "layers": [], "sharex": "col" });
+    let mut editor = open("plot", json!(["rows/frame"]), given)?;
+    let word = editor
+        .shown()
+        .cards
+        .values()
+        .flat_map(|card| &card.form.fields)
+        .find_map(|field| match &field.control {
+            Control::Kind(kinds, _) if field.at.as_str() == "/sharex" => Some(
+                kinds[0]
+                    .label
+                    .clone(),
+            ),
+            _ => None,
+        })
+        .ok_or("the field takes several kinds")?;
+    let mut simulator = simulator(editor.view());
+    let (kind, held) = (
+        simulator
+            .find(word.as_str())?
+            .bounds(),
+        simulator
+            .find("col")?
+            .bounds(),
+    );
+    drop(simulator);
+    assert!(kind.center_y() == held.center_y() && kind.x < held.x);
+    after(&mut editor, |simulator| {
+        simulator.click(word.as_str())?;
+        simulator.click("flag")?;
+        Ok(())
+    })?;
+    assert_eq!(args(&editor)["sharex"], json!(false));
     Ok(())
 }
 

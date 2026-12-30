@@ -178,8 +178,8 @@ pub fn control<'a>(
         Control::Choice(choices) | Control::Variant(choices) => {
             choose(choices, picked(choices, shown), shown, (dress, tone), put)
         }
-        // as code, what holds no kind yet is the pick of its kind alone, which stands before it
-        Control::Kind(..) if dress == Dress::Code => space().boxed(),
+        // what holds no kind yet is the pick of its kind alone
+        Control::Kind(kinds, _) => choose(kinds, None, shown, (dress, tone), put),
         // the list is put whole, so one that stands by its default is written with what is added
         Control::List(new) => {
             let longer = move || {
@@ -239,6 +239,32 @@ fn plus<'a>(adds: Option<impl Fn() -> Edit + 'a>) -> impl Widget<Message> + 'a {
         .padding(PAD)
         .style(theme::button::icon)
         .on_press_maybe_with(on_press)
+}
+
+/// Returns the pick of the kind that `field` of `form` holds, in its `dress` before what it holds
+/// at `place`: a kind that is picked puts what it starts from. On a card there is none where
+/// anything may stand, as the tag after the field says what it was read as. The pick stands as the
+/// field does.
+pub fn kinds<'a>(
+    form: &'a Form,
+    field: &'a Field,
+    place: Place,
+    dress: Dress,
+) -> Option<Element<'a, Message>> {
+    let Control::Kind(kinds, held) = &field.control else {
+        return None;
+    };
+    let held = held
+        .as_ref()
+        .map(|(nth, _)| *nth);
+    // where anything may stand, a card has a tag after the field and a call this pick before it
+    let is_drawn = match field.is_any {
+        true => dress == Dress::Code,
+        false => held.is_some(),
+    };
+    let (shown, tone) = shown(form, field);
+    let put = move |value: Value| Edit::Put(place.clone(), Some(value));
+    is_drawn.then(|| choose(kinds, held, shown, (dress, tone), put))
 }
 
 /// Returns the pick of one of `choices` in its `dress`, which stands as `tone` and puts the value

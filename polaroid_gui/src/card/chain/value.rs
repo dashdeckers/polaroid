@@ -7,7 +7,7 @@ use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{is_bare, literal_of, tag};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
-use polaroid_form::{Choice, Control, Field, picked};
+use polaroid_form::{Choice, Control, picked};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{control, spacing};
 use polaroid_iced::{Sign, grip, signed};
@@ -23,6 +23,7 @@ use crate::card::form::{
     handle,
     is_slot,
     kind,
+    kinds,
     said,
     shown,
     slot,
@@ -75,24 +76,6 @@ pub fn cross<'a>(
     signed(Sign::Cross, false)
         .on_press(Message::Edit(Edit::Put(place, value)))
         .boxed()
-}
-
-/// Returns the pick of the kind that `field`, which lies at `place`, holds, where it takes any
-/// of several: a kind that is picked puts what it starts from.
-fn kinded<'a>(
-    field: &'a Field,
-    shown: &Value,
-    place: &Place,
-) -> Option<Element<'a, Message>> {
-    let Control::Kind(kinds, held) = &field.control else {
-        return None;
-    };
-    let held = held
-        .as_ref()
-        .map(|(nth, _)| *nth);
-    let place = place.clone();
-    let put = move |starts: Value| Edit::Put(place.clone(), Some(starts));
-    Some(choose(kinds, held, shown, (Dress::Code, Tone::Given), put))
 }
 
 /// Checks whether `held` is drawn as a pill, which lifts itself.
@@ -385,7 +368,7 @@ fn shape<'a>(
         ),
     };
     // the pick of its kind stands before what takes any of several
-    let open = match (kinded(field, shown, &place), open) {
+    let open = match (kinds(form, field, place.clone(), Dress::Code), open) {
         (Some(kind), open) => Some(
             row![kind, open]
                 .spacing(spacing::XS)

@@ -408,7 +408,7 @@ beside its label, as a card has: the one to the left opens what the one down clo
   never out of sight.
   #example("gui/fold.rs", "what_holds_the_fault_is_shown_whatever_was_folded")
 
-#snip("../polaroid_gui/src/card/form/control.rs", item("shown"), item("Dress"), item("control"), item("choose"), item("typed_as"))
+#snip("../polaroid_gui/src/card/form/control.rs", item("shown"), item("Dress"), item("control"), item("kinds"), item("choose"), item("typed_as"))
 #snip("../polaroid_gui/src/card/form/key.rs", item("key"))
 
 One function draws a single value, in a well on a card and as code in a call (@gui-number).
@@ -433,6 +433,11 @@ not is kept beside the file, outlined as a warning, until the field is left.
   in a call, so what the fault under its line is about is seen. A pick that holds null or nothing
   is empty on a card and reads `None` in a call.
   #example("gui/form.rs", "a_pick_that_holds_none_of_what_it_offers_reads_what_the_file_has_there")
+- *A place of several kinds has the pick of its kind on a card too,* before what it holds, and alone
+  while it holds none: whether the panels of a plot share an axis is a flag or a word, and an end
+  of an axis is a number or an expression. A kind that is picked puts what it starts from (@form).
+  Where anything may stand there is no such pick: the tag after the field says what was read.
+  #example("gui/form.rs", "a_place_of_several_kinds_has_the_pick_of_its_kind_on_a_card_too")
 - *In a field of several lines Enter begins the next,* and the field is as tall as what it
   holds: the text of a note.
   #example("gui/form.rs", "in_a_field_of_several_lines_enter_begins_the_next")
@@ -556,7 +561,6 @@ What the picks of a method offer of them is made once with the table, and not at
 #snip(
   "../polaroid_gui/src/card/chain/value.rs",
   item("Shape"),
-  item("kinded"),
   item("named"),
   item("picks"),
   item("shape"),

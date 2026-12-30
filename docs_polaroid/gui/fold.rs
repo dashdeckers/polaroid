@@ -10,7 +10,7 @@ use crate::{Result, after, answered, at_sound, document};
 
 /// Returns the editor of a table and the node `block` with `args` that reads `inputs`, laid
 /// open, once a worker checked it.
-fn open(
+pub(crate) fn open(
     block: &str,
     inputs: Value,
     args: Value,
