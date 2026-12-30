@@ -16,7 +16,7 @@ use polaroid_form::Control;
 use polaroid_iced::Help;
 use polaroid_iced::theme::{self, size, spacing};
 
-pub use self::control::{Dress, choose, control, kinds, shown, typed_as};
+pub use self::control::{Dress, control, kinds, plus, shown, ticks, typed_as};
 pub use self::filler::{named, tag, typed};
 use self::line::line;
 pub use self::slot::{handle, is_slot, kind, said, slot, target, token};

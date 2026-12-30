@@ -408,7 +408,7 @@ beside its label, as a card has: the one to the left opens what the one down clo
   never out of sight.
   #example("gui/fold.rs", "what_holds_the_fault_is_shown_whatever_was_folded")
 
-#snip("../polaroid_gui/src/card/form/control.rs", item("shown"), item("Dress"), item("control"), item("kinds"), item("choose"), item("typed_as"))
+#snip("../polaroid_gui/src/card/form/control.rs", item("shown"), item("Dress"), item("control"), item("kinds"), item("ticks"), item("choose"), item("typed_as"))
 #snip("../polaroid_gui/src/card/form/key.rs", item("key"))
 
 One function draws a single value, in a well on a card and as code in a call (@gui-number).
@@ -450,6 +450,10 @@ not is kept beside the file, outlined as a warning, until the field is left.
   is a slot has no number: before it stands a grip, which lifts it as a label lifts what its
   field holds, and it is as wide as its line (@gui-chain).
   #example("gui/form.rs", "the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out")
+- *Several of a few values are a pick to a line on a card too,* each before the cross that takes it
+  out, over a plus that adds the first not held (@gui-number). The list is put whole, so one that
+  stood by its default is written with what is changed.
+  #example("gui/form.rs", "several_of_a_few_values_are_a_pick_to_a_line_on_a_card_too")
 - *The plus of a map adds an entry to name, and the cross of an entry takes it out.* The label
   of an entry is the field of its key, after the grip that lifts what the entry holds. A key is
   put with each keystroke, the map whole and each entry at its place. While an entry has no name
@@ -562,7 +566,6 @@ What the picks of a method offer of them is made once with the table, and not at
   "../polaroid_gui/src/card/chain/value.rs",
   item("Shape"),
   item("named"),
-  item("picks"),
   item("shape"),
   item("drawn"),
   item("block"),

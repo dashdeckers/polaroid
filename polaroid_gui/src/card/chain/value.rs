@@ -7,26 +7,26 @@ use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{is_bare, literal_of, tag};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
-use polaroid_form::{Choice, Control, picked};
-use polaroid_iced::theme::field::Tone;
+use polaroid_form::Control;
 use polaroid_iced::theme::{control, spacing};
 use polaroid_iced::{Sign, grip, signed};
 use serde_json::Value;
 
-use super::{call, code, link, listed, plus};
+use super::{call, code, link, listed};
 use crate::card::Message;
 use crate::card::form::{
     Dress,
     Looks,
-    choose,
     control,
     handle,
     is_slot,
     kind,
     kinds,
+    plus,
     said,
     shown,
     slot,
+    ticks,
     typed,
     under,
 };
@@ -197,42 +197,6 @@ fn taken<'a>(
     .boxed()
 }
 
-/// Returns a pick for each of the several values that `held` has of the few `choices`, in
-/// the list at `place`: what is picked is put in the place of what was held, and where the
-/// list `is_laid` the cross after a pick takes it out.
-fn picks<'a>(
-    choices: &'a [Choice],
-    held: &[Value],
-    place: &Place,
-    is_laid: bool,
-) -> Vec<Element<'a, Message>> {
-    let pick = |(nth, value): (usize, &Value)| {
-        let at = under(place, &format!("/{nth}"));
-        let put = {
-            let at = at.clone();
-            move |value: Value| Edit::Put(at.clone(), Some(value))
-        };
-        let pick = choose(
-            choices,
-            picked(choices, value),
-            value,
-            (Dress::Code, Tone::Given),
-            put,
-        );
-        row![
-            pick,
-            is_laid.then(|| cross(at, None))
-        ]
-        .spacing(spacing::XXS)
-        .align_y(Center)
-        .boxed()
-    };
-    held.iter()
-        .enumerate()
-        .map(pick)
-        .collect()
-}
-
 /// Returns what `part`, which lies under `root`, is drawn as. A single value is its slot. A
 /// list, several of a few values, a tuple and a map stand between their brackets, an object
 /// is its fields after their names, in brackets where it `is_bare`, a variant is its tag
@@ -250,7 +214,7 @@ fn shape<'a>(
 ) -> Shape<'a> {
     let Part { form, field, .. } = part;
     let place = under(root, field.at.as_str());
-    let (shown, _) = shown(form, field);
+    let (shown, tone) = shown(form, field);
     let within = looks.within(&field.at);
     let parts = part.parts();
     // a call that is alone stands on the line of its argument until the argument is laid out
@@ -275,8 +239,9 @@ fn shape<'a>(
         Value::from_iter(longer.cloned())
     };
     let adds = |new: Value| {
-        let plus = plus().on_press(Message::Edit(Edit::Put(place.clone(), Some(new))));
-        is_laid.then(|| plus.boxed())
+        let place = place.clone();
+        let put = move || Edit::Put(place.clone(), Some(new.clone()));
+        is_laid.then(|| plus(Dress::Code, Some(put)).boxed())
     };
     let (open, parts, close, is_block) = match (chain, part.holds(), &parts[..]) {
         (Some(chain), ..) => {
@@ -301,13 +266,8 @@ fn shape<'a>(
             (text("["), items.collect(), "]".into(), is_block)
         }
         (None, Control::Ticks(choices), _) => {
-            let new = choices
-                .iter()
-                .map(|choice| &choice.value)
-                .find(|value| !held.contains(value));
-            let mut picks = picks(choices, held, &place, is_laid);
-            picks.extend(new.and_then(|new| adds(longer(new))));
-            (text("["), picks, "]".into(), is_laid && !held.is_empty())
+            let ticks = ticks(choices, shown, &place, (Dress::Code, tone), is_laid);
+            (text("["), ticks, "]".into(), is_laid && !held.is_empty())
         }
         (None, Control::Tuple, items) => {
             let is_block = is_laid && !part.is_plain();

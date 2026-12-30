@@ -7,14 +7,27 @@ use polaroid_form::Control;
 use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::PAD;
 use polaroid_gui::{Command, Editor, Message, Of, Turn};
-use polaroid_iced::theme::{container, control, light};
-use polaroid_work::{Ask, Worker};
+use polaroid_iced::theme::{container, control, light, spacing};
+use polaroid_work::{Answer, Ask, Worker};
 use serde_json::{Value, json};
 
 use crate::chain::seen;
 use crate::fold::{open, turn};
 use crate::iced_tests::kit::{drag, focused, pressed, shot, simulator};
-use crate::{BAR, Result, SOUND, after, answered, laid, opened, press, rows, shown};
+use crate::{
+    BAR,
+    Result,
+    SOUND,
+    after,
+    answered,
+    document,
+    laid,
+    opened,
+    press,
+    rows,
+    shown,
+    told,
+};
 
 /// Where the cross at the end of a line of the form of the card laid open stands.
 pub(crate) const CROSS: f32 = SOUND.0 + OPEN.width - PAD - control::S / 2.0;
@@ -370,6 +383,45 @@ fn the_plus_of_a_list_adds_an_item_and_the_cross_of_an_item_takes_it_out() -> Re
         Ok(())
     })?;
     assert_eq!(args(&editor)["columns"], json!([null]));
+    Ok(())
+}
+
+#[test]
+fn several_of_a_few_values_are_a_pick_to_a_line_on_a_card_too() -> Result {
+    let document = document(file("limit", json!({})))?;
+    let (mut known, _) = told(&document)?;
+    known.blocks["limit"].schema = json!({ "type": "object", "properties": {
+        "stats": {
+            "type": "array",
+            "items": { "enum": ["mean", "max", "min"] },
+            "default": ["mean"],
+        },
+    } });
+    let (mut editor, _) = Editor::open(document, None, Vec::new());
+    editor.update(Message::Command(Command::Names));
+    editor.update(Message::Told(Ok(Answer::Known(known))));
+    // the list is left out, and is written whole with what is added
+    after(&mut editor, |simulator| {
+        simulator.click("+")?;
+        Ok(())
+    })?;
+    assert_eq!(args(&editor)["stats"], json!(["mean", "max"]));
+    after(&mut editor, |simulator| {
+        simulator.click("max")?;
+        simulator.click("min")?;
+        Ok(())
+    })?;
+    assert_eq!(args(&editor)["stats"], json!(["mean", "min"]));
+    // the cross of a pick stands after it
+    after(&mut editor, |simulator| {
+        let held = simulator
+            .find("mean")?
+            .bounds();
+        let cross = held.x + held.width + spacing::XXS + control::S / 2.0;
+        drag(simulator, (cross, held.center_y()), &[], true);
+        Ok(())
+    })?;
+    assert_eq!(args(&editor)["stats"], json!(["min"]));
     Ok(())
 }
 

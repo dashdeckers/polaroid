@@ -4,18 +4,18 @@ use std::fmt;
 use std::rc::Rc;
 
 use iced::widget::text::Wrapping;
-use iced::widget::{TextInput, button, checkbox, row, space, text};
+use iced::widget::{TextInput, button, checkbox, column, row, space, text};
 use iced::{Center, Element, Widget};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Format, Number, Stands, any, picked, read, stepped};
-use polaroid_iced::theme::field::{PAD, Tone};
+use polaroid_iced::theme::field::{CODE, PAD, Tone};
 use polaroid_iced::theme::{self, font, size, spacing};
 use polaroid_iced::{field as typed_in, fitted, leave, notch, pick, typed_pick, word};
 use serde_json::{Value, json};
 
 use crate::Form;
-use crate::card::chain::code;
+use crate::card::chain::{code, cross};
 use crate::card::form::{kind, named, tag};
 use crate::card::{Looks, Message, chain};
 
@@ -190,7 +190,7 @@ pub fn control<'a>(
                 items.push(new.clone());
                 put(Value::Array(items))
             };
-            plus(Some(longer)).boxed()
+            plus(dress, Some(longer)).boxed()
         }
         // a new entry has no name until one is typed, and only one waits for its name
         Control::Map(new) => {
@@ -205,7 +205,13 @@ pub fn control<'a>(
                 entries.insert(String::new(), new.clone());
                 put(Value::Object(entries))
             };
-            plus(is_free.then_some(longer)).boxed()
+            plus(dress, is_free.then_some(longer)).boxed()
+        }
+        Control::Ticks(choices) => {
+            let ticks = ticks(choices, shown, &place, (dress, tone), true);
+            column(ticks)
+                .spacing(spacing::XXS)
+                .boxed()
         }
         Control::Number(number) => {
             // nothing typed is null where the field may hold that
@@ -232,13 +238,73 @@ pub fn control<'a>(
     }
 }
 
-/// Returns the plus that makes the edit `adds` returns; it takes no press where there is none.
-fn plus<'a>(adds: Option<impl Fn() -> Edit + 'a>) -> impl Widget<Message> + 'a {
+/// Returns the plus that makes the edit `adds` returns, with the room about it that its `dress` has;
+/// it takes no press where there is none.
+pub fn plus<'a>(
+    dress: Dress,
+    adds: Option<impl Fn() -> Edit + 'a>,
+) -> impl Widget<Message> + 'a {
     let on_press = adds.map(|adds| move || Message::Edit(adds()));
+    let room = match dress {
+        Dress::Well => PAD,
+        Dress::Code => CODE,
+    };
     button(text("+").size(size::NOTE))
-        .padding(PAD)
+        .padding(room)
         .style(theme::button::icon)
         .on_press_maybe_with(on_press)
+}
+
+/// Returns a pick for each of the few `choices` that the list `shown` at `place` holds, in its
+/// `dress` and `tone`. Where the list `is_laid`, the cross after a pick takes it out, and a plus
+/// after them adds the first that is not held. The list is put whole, so one that stands by its
+/// default is written with what is changed.
+pub fn ticks<'a>(
+    choices: &'a [Choice],
+    shown: &Value,
+    place: &Place,
+    (dress, tone): (Dress, Tone),
+    is_laid: bool,
+) -> Vec<Element<'a, Message>> {
+    let held = shown
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    let pick = |(nth, value): (usize, &Value)| {
+        let mut left = held.clone();
+        left.remove(nth);
+        let (held, at) = (held.clone(), place.clone());
+        let put = move |value: Value| {
+            let mut items = held.clone();
+            items[nth] = value;
+            Edit::Put(at.clone(), Some(Value::Array(items)))
+        };
+        let pick = choose(choices, picked(choices, value), value, (dress, tone), put);
+        row![
+            pick,
+            is_laid.then(|| cross(place.clone(), Some(Value::Array(left))))
+        ]
+        .spacing(spacing::XXS)
+        .align_y(Center)
+        .boxed()
+    };
+    let new = choices
+        .iter()
+        .map(|choice| &choice.value)
+        .find(|value| !held.contains(value));
+    let add = new
+        .filter(|_| is_laid)
+        .map(|new| {
+            let (mut longer, place) = (held.clone(), place.clone());
+            longer.push(new.clone());
+            let put = move || Edit::Put(place.clone(), Some(Value::Array(longer.clone())));
+            plus(dress, Some(put)).boxed()
+        });
+    held.iter()
+        .enumerate()
+        .map(pick)
+        .chain(add)
+        .collect()
 }
 
 /// Returns the pick of the kind that `field` of `form` holds, in its `dress` before what it holds
@@ -270,7 +336,7 @@ pub fn kinds<'a>(
 /// Returns the pick of one of `choices` in its `dress`, which stands as `tone` and puts the value
 /// of the one picked. It reads the `held`th of them. Where it holds none it reads what is `shown`
 /// in its place as JSON, so that a value the place does not take is seen.
-pub fn choose<'a>(
+fn choose<'a>(
     choices: &'a [Choice],
     held: Option<usize>,
     shown: &Value,

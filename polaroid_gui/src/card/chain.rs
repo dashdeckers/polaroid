@@ -5,13 +5,12 @@ mod picks;
 mod state;
 mod value;
 
-use iced::widget::{Button, Text, button, column, container, row, text};
+use iced::widget::{Text, column, container, row, text};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{called, is_bare, literal_of, removed};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
-use polaroid_iced::theme::field::CODE;
-use polaroid_iced::theme::{self, font, size, spacing};
+use polaroid_iced::theme::{font, size, spacing};
 use polaroid_iced::{Sign, signed};
 use serde_json::{Value, json};
 
@@ -26,13 +25,6 @@ pub(crate) fn code<'a>(written: impl text::IntoFragment<'a>) -> Text<'a> {
     text(written)
         .font(font::MONO)
         .size(size::TEXT)
-}
-
-/// Returns a plus that is pressed to add what comes next: a call, an item, what a place starts as.
-fn plus<'a>() -> Button<'a, card::Message, Text<'a>> {
-    button(text("+").size(size::NOTE))
-        .padding(CODE)
-        .style(theme::button::icon)
 }
 
 /// Returns `items` on one line, a comma after each but the last, as Python writes them.
