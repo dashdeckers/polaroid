@@ -32,6 +32,10 @@ use crate::theme::{self, font, size, spacing};
 use crate::unseen::unseen;
 use crate::width_of;
 
+/// The room the line of a field of code has where its parent gives as much. It is wider than any
+/// text, and has an end, from which a text that reads from the right is laid out.
+const ROOM: f32 = 100_000.0;
+
 /// Returns a field to type in that holds `value`, or shows `placeholder` while it is empty.
 pub fn field<'a, Message>(
     placeholder: &'a str,
@@ -136,7 +140,9 @@ impl<'a, Message> Field<'a, Message> {
 
     /// Returns the room about what the field holds.
     fn room(&self) -> Padding {
-        [PAD, CODE][usize::from(self.is_code)]
+        // half of the room for the caret lies before a text of code, which so stands in the middle
+        let code = CODE.left(CODE.left + spacing::XS / 2.0);
+        [PAD, code][usize::from(self.is_code)]
     }
 }
 
@@ -263,15 +269,9 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Field<'_, Message> {
                 .input
                 .overwrite(&self.value);
         }
+        // the room of a line of code does not follow its text, or a key would scroll it
         let (width, alignment) = match self.is_code {
-            true => {
-                let shown = match &*self.value {
-                    "" => self.placeholder,
-                    value => value,
-                };
-                // with room for the caret, half of it on either side of what is shown
-                (Length::Fixed(fit(shown) + spacing::XS), Alignment::Center)
-            }
+            true => (Length::Fixed(ROOM), Alignment::Left),
             false => (Length::Fill, Alignment::Default),
         };
         tree.size = state.input.layout(
@@ -295,6 +295,10 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Field<'_, Message> {
             state
                 .input
                 .move_cursor_to_end();
+        }
+        if self.is_code {
+            let wide = fit(&state.input.text()) + spacing::XS;
+            tree.size.width = limits.resolve_width(Length::Fit, wide);
         }
     }
 

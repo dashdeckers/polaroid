@@ -502,6 +502,11 @@ another: it is in the primary colour, which says that it is pressed and not type
 - *What a field of code shows stands in its middle,* the room for the caret half on either
   side of it.
   #example("iced/field.rs", "what_a_field_of_code_shows_stands_in_its_middle")
+- *A field of code shows all of what is typed into it.* Its line is laid out in the room its
+  parent gives, and not in that of the text before the key: so a key pushes nothing aside under
+  the outline, and the field is then as wide as what it holds. A room without end is given one,
+  since a text that reads from the right is laid out from there.
+  #example("iced/field.rs", "a_field_of_code_shows_all_of_what_is_typed_into_it")
 - *A pick of code has no room at its sides, and its outline lies about it and is pressed as
   it is,* so `pl.` and the data type picked after it read as one word, the outline that
   shows under the cursor moves nothing on the line, and a plus is no smaller to press than

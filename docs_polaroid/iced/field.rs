@@ -5,11 +5,23 @@ use iced::event::Status;
 use iced::keyboard::key::Named;
 use iced::keyboard::{Key, Modifiers};
 use iced::mouse::ScrollDelta;
-use iced::widget::{column, container, row, space};
+use iced::widget::{column, container, row, space, text};
 use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
 use polaroid_iced::theme::field::{CODE, Tone};
 use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
-use polaroid_iced::{View, board, card, field, fitted, nearest, pick, typed_pick, width_of, word};
+use polaroid_iced::{
+    View,
+    board,
+    card,
+    either,
+    field,
+    fitted,
+    nearest,
+    pick,
+    typed_pick,
+    width_of,
+    word,
+};
 
 use super::kit::WINDOW;
 use super::{Result, drag, focused, is_alike, pressed, shot, simulator, step_back};
@@ -269,6 +281,56 @@ fn what_a_field_of_code_shows_stands_in_its_middle() -> Result {
         .ok_or("the field shows nothing")?;
     let (before, after) = (first - field.x, field.x + field.width - last);
     assert!((before - after).abs() < 1.0);
+    Ok(())
+}
+
+#[test]
+fn a_field_of_code_shows_all_of_what_is_typed_into_it() -> Result {
+    let shown = |held: &str, is_free: bool| {
+        let line = row![fitted("value", held, Tone::Given).on_input(Message::Typed)];
+        match is_free {
+            // the first of the two is laid out where nothing holds it in
+            true => either(line, text("other")).boxed(),
+            false => line.boxed(),
+        }
+    };
+    // also a text that reads from the right
+    for (first, whole, is_free) in [
+        ("0", "000", false),
+        ("0", "000", true),
+        ("א", "אאא", false),
+        ("א", "אאא", true),
+    ] {
+        let mut typed = simulator(shown(first, is_free));
+        typed.click(first)?;
+        typed.tap_key(Named::End);
+        typed.typewrite(&whole[first.len()..]);
+        // the window shows what the field told, and Escape takes the caret out of the picture
+        let mut typed = typed.rebuild(shown(whole, is_free));
+        typed.tap_key(Named::Escape);
+        let mut given = simulator(shown(whole, is_free));
+        let field = given
+            .find(whole)?
+            .bounds();
+        assert_eq!(
+            typed
+                .find(whole)?
+                .bounds(),
+            field
+        );
+        let (typed, given) = (
+            shot(&mut typed, &light(), "field-typed")?,
+            shot(&mut given, &light(), "field-given")?,
+        );
+        // the line through the middle of the field, inside its outline, half a point at a time
+        let across = || {
+            (4..2 * field.width as usize - 4)
+                .map(|half| (field.x + half as f32 / 2.0, field.center_y()))
+        };
+        assert!(across().all(|(x, y)| is_alike(typed.at(x, y), given.at(x, y))));
+        let ground = given.at(400.0, 300.0);
+        assert!(across().any(|(x, y)| !is_alike(given.at(x, y), ground)));
+    }
     Ok(())
 }
 
