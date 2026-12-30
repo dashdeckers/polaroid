@@ -285,6 +285,37 @@ fn a_card_whose_node_ran_is_ringed_green_and_one_that_failed_red_in_the_full_col
 }
 
 #[test]
+fn the_node_that_failed_is_ringed_red_and_a_card_whose_frame_it_kept_from_coming_names_it() -> Result
+{
+    let whole = json!({ "Cast": { "expr": { "Column": "s" }, "dtype": { "Literal": "Int64" },
+                                  "options": "Strict" } });
+    let file = json!({
+        "keep": ["few/frame"],
+        "nodes": [
+            { "id": "texts", "block": "table", "args": { "rows": { "s": ["x"] } } },
+            { "id": "whole", "block": "select", "inputs": ["texts/frame"],
+              "args": { "exprs": [whole] } },
+            limit("few", json!("whole/frame"), json!({})),
+        ],
+    });
+    let (editor, _) = ran(file)?;
+    let cards: Vec<_> = editor
+        .shown()
+        .cards
+        .values()
+        .map(|card| (card.status, card.wrong.clone()))
+        .collect();
+    let why = cards[1]
+        .1
+        .clone()
+        .ok_or("the node says why it failed")?;
+    assert_eq!(cards[0], (Status::Checked, None));
+    assert_eq!(cards[1].0, Status::Failed);
+    assert_eq!(cards[2], (Status::Failed, Some(format!("whole: {why}"))));
+    Ok(())
+}
+
+#[test]
 fn a_node_ran_if_it_gave_a_frame_if_it_wrote_or_if_one_that_ran_reads_it() -> Result {
     let document = document(written(json!(1)))?;
     let keys = Keys::new(&document);
@@ -422,7 +453,8 @@ fn why_the_writers_of_a_run_did_not_write_is_said_at_the_foot_of_the_window() ->
     let told = collected(&document, HashMap::new(), Err(unwritten))?;
     let keys = Keys::new(&document);
     let foot = |revision| Shown::new(&document, &Chosen::default(), &keys, &told, revision).foot;
-    assert_eq!(foot(0).as_deref(), Some("the disk is full"));
+    let why = "The Run did not finish: the disk is full";
+    assert_eq!(foot(0).as_deref(), Some(why));
     assert_eq!(foot(1), None);
     Ok(())
 }
@@ -441,7 +473,8 @@ fn what_the_foot_says_of_a_run_goes_with_the_next_collect_and_once_the_file_is_c
     answered(&mut editor, &mut worker, asks);
     assert!(says(
         &editor,
-        "the disk is full\nthe file is not saved yet, so there is no directory to write into"
+        "the disk is full\nThe Run did not finish: the file is not saved yet, so there is no \
+         directory to write into"
     ));
 
     // a step back changes the file as an edit does

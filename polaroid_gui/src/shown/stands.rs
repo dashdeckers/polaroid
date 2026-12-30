@@ -13,7 +13,7 @@ pub enum Status {
     Faulty,
     /// It ran for the file as it stands: it gave a frame, it wrote, or one that ran reads it.
     Ran,
-    /// A frame it gives could not be collected of the file as it stands.
+    /// It failed, or a frame it gives did not come because a node above it failed.
     Failed,
 }
 
@@ -43,10 +43,36 @@ pub(super) fn stands(
                 )?;
             gave.as_ref().err()
         });
+    let failed = failed.or_else(|| {
+        let (path, collected) = (path?, collected?);
+        let under = format!("{path}/");
+        // a failure is of the node that failed and of the group cards it is in
+        let is_here = |fault: &&Fault| {
+            fault
+                .node
+                .as_ref()
+                .is_some_and(|node| format!("{node}/").starts_with(&under))
+        };
+        let gave = collected
+            .frames
+            .values()
+            .filter_map(|gave| gave.as_ref().err());
+        // of several inside one card, always the same
+        gave.chain(
+            collected
+                .written
+                .as_ref()
+                .err(),
+        )
+        .filter(is_here)
+        .min_by_key(|fault| fault.node.as_ref())
+    });
     let ran = given.ran;
     let is_run = path.is_some_and(|path| ran.contains(path));
     match (failed, is_run, found.map(|found| &found.state)) {
-        (Some(fault), ..) => (Status::Failed, why(fault)),
+        (Some(fault), ..) if fault.node.as_ref() == path => (Status::Failed, why(fault)),
+        // of a node elsewhere, the fault says which
+        (Some(fault), ..) => (Status::Failed, Some(fault.to_string())),
         (None, _, Some(State::Faulty(fault))) => (Status::Faulty, why(fault)),
         _ if inside.is_some() => (Status::Faulty, inside),
         (None, true, _) => (Status::Ran, None),

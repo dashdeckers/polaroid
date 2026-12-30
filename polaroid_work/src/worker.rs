@@ -78,7 +78,6 @@ impl Worker {
             } => self
                 .reader
                 .copy(&frame, rows, &columns),
-            Ask::Locate => self.located(),
             Ask::Picture {
                 frame,
                 column,

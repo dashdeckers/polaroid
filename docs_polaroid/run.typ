@@ -498,7 +498,7 @@ again, so a file changed during the run can be read as it is then.
 
 Polars does not say which plan of a collect failed, so a failed run's fault of Polars names no
 node. A caller who wants to know asks `locate` afterwards, with the same frames and writers, as
-`polaroid run --locate` does (@cli).
+`polaroid run --locate` does (@cli), and a worker of the window (@work).
 
 #snip("../polaroid_run/src/locate.rs", item("locate", body: false))
 

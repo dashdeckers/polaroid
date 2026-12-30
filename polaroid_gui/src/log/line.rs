@@ -63,7 +63,6 @@ pub fn asked(ask: &Ask) -> String {
         Ask::Rows { frame, from, .. } => format!("ask rows of {frame} from {from}"),
         Ask::Copy { frame, .. } => format!("ask copy of {frame}"),
         Ask::Picture { frame, row, .. } => format!("ask picture of {frame}, row {row}"),
-        Ask::Locate => "ask locate".to_owned(),
     }
 }
 
@@ -110,8 +109,6 @@ fn answered(answer: &Answer) -> Vec<String> {
         Answer::Rows(rows) => format!("rows of {} from {}", rows.frame, rows.from),
         Answer::Copied(text) => format!("copied {} characters", text.chars().count()),
         Answer::Picture(picture) => pictured(picture),
-        Answer::Located(None) => "located nothing".to_owned(),
-        Answer::Located(Some(fault)) => format!("located: {fault}"),
         Answer::Refused(why) => format!("refused: {why}"),
     };
     vec![line]

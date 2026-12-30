@@ -251,7 +251,8 @@ fn a_file_with_no_place_is_named_by_its_first_save_and_what_was_run_stays() -> R
     assert_eq!(editor.title(), titled(&path, "")?);
     assert_eq!(&Document::load(&path)?, &**editor.document());
 
-    let unsaved = "the file is not saved yet, so there is no directory to write into";
+    let unsaved = "The Run did not finish: the file is not saved yet, so there is no directory to \
+                   write into";
     let (mut editor, mut worker) = ran(written(json!(1)))?;
     assert!(says(&editor, unsaved));
     let asks = editor.update(Message::Named(Some(place("kept")?)));

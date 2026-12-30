@@ -167,10 +167,11 @@ against another run. They read the kept rows of the collect before them.
   comes back as `written`, a window asks its person, and asks the Run again with
   `is_handed_over`.
   #example("work/collect.rs", "a_directory_that_holds_other_files_is_written_into_only_once_it_is_handed_over")
-- *`Locate` finds the node that made the newest collect fail,* by the search of the run crate,
-  each node alone on the kept rows; it is asked by a person, since it may take as long as the
-  collect did.
-  #example("work/collect.rs", "locate_finds_the_node_that_made_the_newest_collect_fail")
+- *A collect that fails names the node that failed.* Polars does not say which node it was, so the
+  worker runs each node above alone until one fails (@run), before it answers. A node found for one
+  frame serves every frame below it, and a search that finds none is not made again. The search may
+  take longer than the collect did, and ends with the worker where a person stops it.
+  #example("work/collect.rs", "a_collect_that_fails_names_the_node_that_failed")
 
 == Rows and copies
 

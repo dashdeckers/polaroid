@@ -305,7 +305,7 @@ fn wrong(
         None => fault.to_string(),
     };
     unwritten
-        .map(Fault::to_string)
+        .map(|fault| format!("The Run did not finish: {fault}"))
         .or_else(|| refused.map(holds))
 }
 

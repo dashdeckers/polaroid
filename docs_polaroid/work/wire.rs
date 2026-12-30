@@ -81,7 +81,6 @@ fn a_question_crosses_the_wire_as_it_was_asked_with_the_file_it_holds() -> Resul
             }),
             size: Some([640, 480]),
         },
-        Ask::Locate,
     ];
     for ask in asks {
         let bytes = sent(ask.clone())?;
@@ -187,14 +186,18 @@ fn the_bytes_of_a_picture_travel_beside_their_answer_as_they_are() -> Result {
 
 #[test]
 fn messages_follow_one_another_and_a_stream_that_ends_between_two_ends_them() -> Result {
-    let mut stream = sent(Ask::Locate)?;
+    let open = Ask::Open {
+        file: None,
+        allow: Vec::new(),
+    };
+    let mut stream = sent(open.clone())?;
     stream.extend(sent(Ask::Rows {
         frame: frame()?,
         from: 0,
         len: 50,
     })?);
     let mut rest = stream.as_slice();
-    assert_eq!(receive::<Ask>(&mut rest)?, Some(Ask::Locate));
+    assert_eq!(receive::<Ask>(&mut rest)?, Some(open));
     assert!(matches!(
         receive::<Ask>(&mut rest)?,
         Some(Ask::Rows { len: 50, .. })
@@ -219,7 +222,10 @@ fn a_message_cut_short_and_rows_where_none_belong_are_refused_with_what_is_wrong
         )
     );
     // a question carries nothing, and a page of rows does not come without them
-    let mut stray = sent(Ask::Locate)?;
+    let mut stray = sent(Ask::Open {
+        file: None,
+        allow: Vec::new(),
+    })?;
     let longer = (stray.len() as u64).to_le_bytes();
     stray[..8].copy_from_slice(&longer);
     stray.extend(0u64.to_le_bytes());

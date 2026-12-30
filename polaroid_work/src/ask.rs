@@ -56,8 +56,6 @@ pub enum Ask {
         view: Option<Extent>,
         size: Option<[u32; 2]>,
     },
-    /// Looks for the node that made the newest collect fail.
-    Locate,
 }
 
 /// A frame to collect, and the columns to leave out of it.

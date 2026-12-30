@@ -869,6 +869,9 @@ both how it stands and what its table shows.
   shown, so an edit takes the full colours back to the pale ones of its check. A step back to
   the file of that collect brings them again (@gui-undo).
   #example("gui/run.rs", "a_card_whose_node_ran_is_ringed_green_and_one_that_failed_red_in_the_full_colours")
+- *The node that failed is ringed red, and a card whose frame it kept from coming names it,* as in
+  "bins: lengths don't match". The card of a group is red for a node inside it, and names it too.
+  #example("gui/run.rs", "the_node_that_failed_is_ringed_red_and_a_card_whose_frame_it_kept_from_coming_names_it")
 - *A node ran if it gave a frame, if it wrote, or if one that ran reads it,* a node switched off,
   which hands its rows on, among them. Where the writers of a Run did not all write, none is green,
   and the foot says why. A note gives nothing and never runs.
@@ -876,7 +879,8 @@ both how it stands and what its table shows.
   #example("gui/run.rs", "a_node_ran_if_it_gave_a_frame_if_it_wrote_or_if_one_that_ran_reads_it")
 - *The card of a group ran if a node inside it did.*
   #example("gui/group.rs", "the_card_of_a_group_ran_if_a_node_inside_it_did")
-- *Why the writers of a Run did not write is said at the foot of the window.*
+- *Why the writers of a Run did not write is said at the foot of the window.* It begins "The Run did
+  not finish: ", and names the node that failed.
   #example("gui/run.rs", "why_the_writers_of_a_run_did_not_write_is_said_at_the_foot_of_the_window")
 - *What the foot says of a Run goes with the next collect, and once the file is changed:* that it
   was stopped, that the plugins are others, or that there was nothing to run. Undo and Redo change

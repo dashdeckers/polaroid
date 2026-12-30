@@ -3,11 +3,11 @@
 use std::fs;
 
 use polaroid_core::{NodeId, Stage};
-use polaroid_work::{Answer, Ask, Fact, Holds, Worker};
+use polaroid_work::{Ask, Fact, Holds, Worker};
 use polars::prelude::{DataType, col};
 use serde_json::{Value, json};
 
-use crate::{Result, Scratch, answer, collected, file, frame, rows};
+use crate::{Result, Scratch, collected, file, frame, rows};
 
 /// Returns a worker over the built-in blocks, with no file opened and no plugin.
 fn worker() -> Worker {
@@ -229,19 +229,23 @@ fn a_directory_that_holds_other_files_is_written_into_only_once_it_is_handed_ove
 }
 
 #[test]
-fn locate_finds_the_node_that_made_the_newest_collect_fail() -> Result {
-    let mut worker = worker();
-    assert_eq!(answer(&mut worker, Ask::Locate)?, Answer::Located(None));
+fn a_collect_that_fails_names_the_node_that_failed() -> Result {
     let whole = serde_json::to_value(col("s").strict_cast(DataType::Int64))?;
     let cast: Value = json!({ "id": "cast", "block": "with_columns", "inputs": ["rows/frame"],
                               "args": { "exprs": [whole] } });
     let below = json!({ "id": "below", "block": "limit", "inputs": ["cast/frame"] });
     let file = json!({ "nodes": [rows(), cast, below] });
-    let collected = collected(&mut worker, file, &["below/frame"], |_| ())?;
-    assert!(collected.frames[0].is_err());
-    let Answer::Located(Some(fault)) = answer(&mut worker, Ask::Locate)? else {
-        return Err("the node at fault is found".into());
-    };
-    assert_eq!(fault.node, Some(NodeId::from("cast")));
+    let collected = collected(&mut worker(), file, &["below/frame", "rows/frame"], |_| ())?;
+    let failed = collected.frames[0]
+        .as_ref()
+        .err()
+        .ok_or("text is no number")?;
+    assert_eq!(failed.node, Some(NodeId::from("cast")));
+    assert!(
+        !failed
+            .why
+            .starts_with("collecting")
+    );
+    assert!(collected.frames[1].is_ok());
     Ok(())
 }
