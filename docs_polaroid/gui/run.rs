@@ -390,6 +390,34 @@ fn a_cell_shows_its_value_in_full_as_a_copy_holds_it() -> Result {
 }
 
 #[test]
+fn a_column_of_numbers_is_set_to_the_right_and_decimals_are_numbers() -> Result {
+    let (open, beside) = laid();
+    let decimal = json!({ "Cast": {
+        "expr": { "Column": "n" },
+        "dtype": { "Literal": { "Decimal": [38, 2] } },
+        "options": "Strict",
+    } });
+    let (editor, _) = opened(json!({ "nodes": [
+        rows("sound", beside),
+        { "id": "cast", "block": "select", "inputs": ["sound/frame"],
+          "args": { "exprs": [decimal] }, "ui": open },
+    ] }))?;
+    let card = editor
+        .shown()
+        .cards
+        .values()
+        .nth(1)
+        .ok_or("the file has two cards")?;
+    let table = card
+        .table
+        .as_ref()
+        .ok_or("the card has a table")?;
+    let column = ("n".to_owned(), "decimal[38,2]".to_owned(), true);
+    assert_eq!(table.columns, [column]);
+    Ok(())
+}
+
+#[test]
 fn an_open_card_whose_frame_is_not_kept_shows_its_columns_and_no_rows() -> Result {
     let mut fields = file();
     fields["keep"] = json!(["few/frame"]);

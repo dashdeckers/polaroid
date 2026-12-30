@@ -55,7 +55,7 @@ impl Table {
             .map(|head| &head.columns)
             .or_else(checked)?;
         let column = |(name, kind): (&PlSmallStr, &DataType)| {
-            let is_numeric = kind.is_primitive_numeric();
+            let is_numeric = kind.is_numeric();
             (name.to_string(), kind.to_string(), is_numeric)
         };
         let rows = head.and_then(|head| {

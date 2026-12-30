@@ -913,6 +913,9 @@ under its head at the least, and the table has the rest.
   terminal, and here `12345678.9` reads so and not `1.2346e7`. What is wider than its column ends
   in dots.
   #example("gui/run.rs", "a_cell_shows_its_value_in_full_as_a_copy_holds_it")
+- *A column of numbers is set to the right, and decimals are numbers,* so their points stand under
+  each other.
+  #example("gui/run.rs", "a_column_of_numbers_is_set_to_the_right_and_decimals_are_numbers")
 - *An open card whose frame is not kept shows its columns and no rows.* The columns are those
   the check found, so they are there before anything ran, and no line of words says to run.
   #example("gui/run.rs", "an_open_card_whose_frame_is_not_kept_shows_its_columns_and_no_rows")
