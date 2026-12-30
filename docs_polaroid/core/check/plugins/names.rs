@@ -102,7 +102,7 @@ fn a_group_of_a_plugin_calls_a_kernel_of_a_plugin_not_loaded_and_says_so_at_the_
             format!("s: `kit.k`: {off}"),
             format!("s/kept, at /predicates/0/BinaryExpr/left: {off}"),
             "s/frame: reads 's/kept/frame', which is faulty".to_owned(),
-            "top: reads 's/frame/frame', which is faulty".to_owned(),
+            "top: reads 's/frame', which is faulty".to_owned(),
         ]
     );
     Ok(())
@@ -143,8 +143,8 @@ fn a_group_of_a_plugin_uses_the_groups_of_other_plugins_and_a_circle_across_them
             format!("s/x: `two.x`: {circle}"),
             format!("s/x/x: {circle}"),
             "s/x/frame: reads 's/x/x/frame', which is faulty".to_owned(),
-            "s/frame: reads 's/x/frame/frame', which is faulty".to_owned(),
-            "top: reads 's/frame/frame', which is faulty".to_owned(),
+            "s/frame: reads 's/x/frame', which is faulty".to_owned(),
+            "top: reads 's/frame', which is faulty".to_owned(),
         ]
     );
     Ok(())

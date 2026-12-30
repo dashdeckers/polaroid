@@ -49,9 +49,17 @@ pub(super) enum Kind<'a> {
 #[derive(Clone)]
 pub(super) enum Wire {
     /// A frame by its path in the pipeline.
-    Path(FrameId),
+    Path(Read),
     /// A frame as the file writes it; its node has a `/`, so it names no node.
     Nowhere(FrameId),
+}
+
+/// A frame that is read: where it leads in the pipeline, and how its reader names it.
+#[derive(Clone)]
+pub(super) struct Read {
+    pub(super) frame: FrameId,
+    /// The wire as the file writes it, under the path of the use it is in.
+    pub(super) written: FrameId,
 }
 
 /// Faults by the place of their node in the unfolded list; `check` adds the node.
@@ -113,7 +121,8 @@ impl Wire {
     /// Returns the frame of the wire, by path or as the file writes it.
     pub(super) fn frame(&self) -> &FrameId {
         match self {
-            Wire::Path(frame) | Wire::Nowhere(frame) => frame,
+            Wire::Path(read) => &read.frame,
+            Wire::Nowhere(frame) => frame,
         }
     }
 }

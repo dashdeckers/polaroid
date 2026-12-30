@@ -105,7 +105,7 @@ fn an_input_node_that_its_use_does_not_wire_is_incomplete_and_so_is_what_reads_i
     );
     assert_eq!(
         incomplete(&pipeline, "after"),
-        graph("reads 'left/written/frame', which is not wired")
+        graph("reads 'left/written', which is not wired")
     );
     assert_eq!(incomplete(&pipeline, "left"), None);
     Ok(())

@@ -15,12 +15,11 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use self::flat::{Flat, Found, Kind, Wire};
+use self::flat::{Flat, Found, Kind, Read, Wire};
 pub use self::path::{POLAROID_DIRECTORY, overlaps, relative};
 pub use self::read::always_enabled;
 use crate::document::Document;
 use crate::fault::Fault;
-use crate::id::FrameId;
 use crate::kernels::Kernels;
 use crate::names::Names;
 use crate::pipeline::{Checked, Pipeline, State};
@@ -146,7 +145,7 @@ fn checked(
     node: &Flat,
     args: Option<Value>,
     enabled: bool,
-    reads: &[(usize, FrameId)],
+    reads: &[(usize, Read)],
     state: State,
 ) -> Checked {
     Checked {
@@ -159,12 +158,12 @@ fn checked(
             .inputs
             .iter()
             .map(|wire| match wire {
-                Some(Wire::Path(frame))
+                Some(Wire::Path(wire))
                     if reads
                         .iter()
-                        .any(|(_, read)| read == frame) =>
+                        .any(|(_, read)| read.frame == wire.frame) =>
                 {
-                    Some(frame.clone())
+                    Some(wire.frame.clone())
                 }
                 _ => None,
             })

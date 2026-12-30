@@ -5,13 +5,12 @@ use std::collections::{HashMap, HashSet};
 use indexmap::IndexMap;
 use polars::prelude::{DataFrame, IntoLazy, SchemaRef};
 
-use super::flat::{Flat, Found};
+use super::flat::{Flat, Found, Read};
 use super::graph::Graph;
 use super::read::Typed;
 use super::why;
 use crate::block::Input;
 use crate::fault::{Fault, Stage, caught};
-use crate::id::FrameId;
 use crate::pipeline::plan;
 use crate::registry::{Erased, Registry};
 
@@ -75,16 +74,16 @@ pub(super) fn columns(
 
 /// Returns an empty frame for each read, with the columns found for it, or the first faulty read.
 fn inputs(
-    reads: &[(usize, FrameId)],
+    reads: &[(usize, Read)],
     found: &HashMap<usize, Outputs>,
 ) -> Result<Vec<Input>, Fault> {
     reads
         .iter()
-        .map(|(at, frame)| {
+        .map(|(at, read)| {
             let columns = found
                 .get(at)
-                .and_then(|outputs| outputs.get(&frame.output))
-                .ok_or_else(|| Fault::new(Stage::Graph, why::faulty(frame)))?;
+                .and_then(|outputs| outputs.get(&read.frame.output))
+                .ok_or_else(|| Fault::new(Stage::Graph, why::faulty(&read.written)))?;
             Ok(Input {
                 frame: caught(|| DataFrame::empty_with_schema(columns).lazy())?,
                 columns: columns.clone(),

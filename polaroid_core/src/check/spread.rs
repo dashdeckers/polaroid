@@ -53,17 +53,17 @@ pub(super) fn spread(
                     .contains_key(read)
             });
         let fault = |why: String| Fault::new(Stage::Graph, why);
-        if let Some((_, frame)) = faulty {
+        if let Some((_, read)) = faulty {
             spread
                 .faults
-                .insert(at, fault(why::faulty(frame)));
+                .insert(at, fault(why::faulty(&read.written)));
         } else if let Some(input) = graph.open.get(&at) {
             let why = format!("input '{input}' is not wired");
             spread
                 .incomplete
                 .insert(at, fault(why));
-        } else if let Some((_, frame)) = incomplete {
-            let why = format!("reads '{frame}', which is not wired");
+        } else if let Some((_, read)) = incomplete {
+            let why = format!("reads '{}', which is not wired", read.written);
             spread
                 .incomplete
                 .insert(at, fault(why));

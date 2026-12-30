@@ -1049,6 +1049,9 @@ unfolded twice, under two paths.
   `left/written` reads `left/written/frame`.
   #example("core/check/unfold.rs", "a_wire_is_led_under_the_path_and_to_the_output_node_it_names")
   A wire is led so wherever the use is in the list, before it or after it.
+- *A reason names a wire as it is written.* What reads the output `written` of the use `left` says
+  "reads 'left/written', which is faulty", though the wire leads to `left/written/frame`.
+  #example("core/check/unfold.rs", "a_reason_names_a_wire_as_it_is_written")
 - *A use has no ports of its own. Its `input` nodes take its wires by place,* the first `input`
   node the first wire, and its `output` nodes are its outputs, by their ids. An `input` node whose
   use has no wire at its place reads none.

@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use self::order::{order, reads};
 use self::ports::{Ports, ports};
-use super::flat::{Flat, Found, Kind, Wire};
+use super::flat::{Flat, Found, Kind, Read, Wire};
 use super::why::{no_node, too_many};
 use crate::fault::{Fault, Stage};
 use crate::id::{FrameId, NodeId};
@@ -22,7 +22,7 @@ pub(super) struct Graph {
     /// A loop, too many wires, or a wire to a frame that is not there.
     pub(super) wires: Found,
     /// The place and the frame of each read of each node, in the order of its inputs.
-    pub(super) reads: Vec<Vec<(usize, FrameId)>>,
+    pub(super) reads: Vec<Vec<(usize, Read)>>,
     /// The first input that is not wired, by the place of its node.
     pub(super) open: HashMap<usize, &'static str>,
 }
@@ -128,7 +128,7 @@ impl Wiring<'_, '_> {
             .iter()
             .flatten()
             .find_map(|wire| match wire {
-                Wire::Path(frame) => self.dangling(frame),
+                Wire::Path(read) => self.dangling(&read.frame),
                 Wire::Nowhere(_) => None,
             })
     }

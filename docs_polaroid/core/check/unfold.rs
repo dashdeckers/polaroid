@@ -61,6 +61,29 @@ fn a_wire_is_led_under_the_path_and_to_the_output_node_it_names() -> Result<()> 
 }
 
 #[test]
+fn a_reason_names_a_wire_as_it_is_written() -> Result<()> {
+    let mut file = file();
+    if let Some(nodes) = file["groups"]["export"]["nodes"].as_array_mut() {
+        nodes[1]["args"] = json!({});
+        nodes.push(node("late", "filter", json!(["written/frame"])));
+    }
+    let faults = faults(&checked(file)?);
+    let reads = |id: &str| {
+        let reads = format!("{id}: reads ");
+        faults
+            .iter()
+            .find_map(|fault| fault.strip_prefix(&reads))
+    };
+    assert_eq!(reads("top"), Some("'left/written', which is faulty"));
+    // in its own list an `output` node is read by its frame, as any node is
+    assert_eq!(
+        reads("left/late"),
+        Some("'left/written/frame', which is faulty")
+    );
+    Ok(())
+}
+
+#[test]
 fn the_input_nodes_of_a_use_take_its_wires_by_place() -> Result<()> {
     let pipeline = checked(json!({
         "nodes": [

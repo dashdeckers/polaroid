@@ -4,7 +4,7 @@ mod misused;
 
 use recursive::recursive;
 
-use super::flat::{Flat, Found, Kind, Wire, group, sees, whole};
+use super::flat::{Flat, Found, Kind, Read, Wire, group, sees, whole};
 use super::why::{no_node, wired};
 use crate::document::{Document, Group, Node};
 use crate::fault::{Fault, Stage};
@@ -153,10 +153,12 @@ impl<'a> Unfolded<'a> {
                     .iter()
                     .find(|inner| inner.block == "output" && inner.id.as_str() == wire.output)
             });
-        Wire::Path(match output {
+        let written = FrameId::new(node.clone(), &wire.output);
+        let frame = match output {
             Some(output) => FrameId::new(node.join(&output.id), "frame"),
-            None => FrameId::new(node, &wire.output),
-        })
+            None => written.clone(),
+        };
+        Wire::Path(Read { frame, written })
     }
 
     /// Returns the group that `stored` uses, unless it is being unfolded or is refused whole.
