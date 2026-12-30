@@ -59,7 +59,7 @@ impl Table<'_> {
             ..bounds
         };
         fill(renderer, rule, bounds, fade(scheme.outline_variant));
-        if let Some((picked, across)) = view.span() {
+        if let Some((picked, across)) = self.span(view) {
             // from the first row in view, as nothing is drawn above the cells
             let top = picked
                 .start

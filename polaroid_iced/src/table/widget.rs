@@ -6,7 +6,7 @@ use iced::advanced::widget::{Meta, Operation, Tree, tree};
 use iced::advanced::{Shell, Widget};
 use iced::event::Status;
 use iced::widget::Action;
-use iced::{Event, Length, Rectangle, Renderer, Size, Theme, mouse};
+use iced::{Event, Length, Rectangle, Renderer, Size, Theme, Vector, mouse};
 
 use super::{Asked, Table, View};
 
@@ -61,15 +61,17 @@ impl Widget<Asked, Theme, Renderer> for Table<'_> {
         let view = tree
             .state
             .downcast_mut::<View>();
-        if view.of != self.of() {
+        if view.of != self.key {
             *view = View {
-                of: self.of(),
+                of: self.key,
                 modifiers: view.modifiers,
                 ..View::default()
             };
         }
         let bounds = layout.bounds();
         let body = self.body(view, bounds.size());
+        // the rows of the same frame may be fewer than those it was scrolled over
+        self.scroll(view, body, Vector::ZERO);
         let action = self
             .react(view, event, bounds, body, cursor)
             .or_else(|| {
@@ -103,7 +105,7 @@ impl Widget<Asked, Theme, Renderer> for Table<'_> {
         let view = tree
             .state
             .downcast_ref::<View>();
-        let view = match view.of == self.of() {
+        let view = match view.of == self.key {
             true => view,
             false => &fresh,
         };

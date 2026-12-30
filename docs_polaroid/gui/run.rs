@@ -225,28 +225,42 @@ fn while_a_collect_is_out_the_button_reads_stop_and_then_run_again() -> Result {
 }
 
 #[test]
-fn when_a_collect_comes_the_first_rows_of_each_frame_it_gave_are_asked() -> Result {
+fn when_a_collect_comes_a_page_of_each_frame_it_gave_is_asked_from_where_the_one_held_begins()
+-> Result {
     let (mut editor, mut worker) = opened(file())?;
-    let asks = run(&mut editor)?;
-    let mut pages = Vec::new();
-    for ask in asks {
-        worker.answer(ask, &mut |answer| {
-            pages.extend(editor.update(Message::Told(Ok(answer))))
-        });
-    }
-    let mut asked: Vec<String> = pages
-        .iter()
-        .map(|ask| match ask {
-            Ask::Rows {
+    let mut collected = || -> Result<Vec<(String, usize)>> {
+        let mut pages = Vec::new();
+        // the open table asks for the rows in its own view beside, which are left unanswered here
+        let asks = run(&mut editor)?
+            .into_iter()
+            .filter(|ask| matches!(ask, Ask::Collect { .. }));
+        for ask in asks {
+            worker.answer(ask, &mut |answer| {
+                pages.extend(editor.update(Message::Told(Ok(answer))))
+            });
+        }
+        let mut asked = Vec::new();
+        for page in pages {
+            let Ask::Rows { frame, from, .. } = page else {
+                return Err("a collect is followed by pages alone".into());
+            };
+            asked.push((frame.to_string(), from));
+            // the page that comes is one further down, as after a turn of the wheel
+            let page = Ask::Rows {
                 frame,
-                from: 0,
-                len,
-            } if *len >= 3 => frame.to_string(),
-            other => format!("{other:?}"),
-        })
-        .collect();
-    asked.sort();
-    assert_eq!(asked, ["few/frame", "sound/frame"]);
+                from: 2,
+                len: PAGE,
+            };
+            worker.answer(page, &mut |answer| {
+                editor.update(Message::Told(Ok(answer)));
+            });
+        }
+        asked.sort();
+        Ok(asked)
+    };
+    let both = |from| ["few/frame", "sound/frame"].map(|frame| (frame.to_owned(), from));
+    assert_eq!(collected()?, both(0));
+    assert_eq!(collected()?, both(2));
     Ok(())
 }
 

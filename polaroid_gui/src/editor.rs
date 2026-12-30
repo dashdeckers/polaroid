@@ -154,14 +154,20 @@ impl Editor {
                 }
                 if let Answer::Collected { frames, .. } = &answer {
                     self.is_collecting = false;
-                    // a table that this collect was not asked for keeps the page it is scrolled to
+                    // each page is asked from where the one held begins, as its table stays there
                     let gave = frames
                         .iter()
                         .filter(|(_, gave)| gave.is_ok());
-                    asks.extend(gave.map(|(frame, _)| Ask::Rows {
-                        frame: frame.clone(),
-                        from: 0,
-                        len: PAGE,
+                    asks.extend(gave.map(|(frame, _)| {
+                        Ask::Rows {
+                            frame: frame.clone(),
+                            from: self
+                                .told
+                                .rows
+                                .get(frame)
+                                .map_or(0, |held| held.from),
+                            len: PAGE,
+                        }
                     }));
                 }
                 self.told

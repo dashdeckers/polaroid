@@ -710,7 +710,7 @@ and columns, since the text of rows it does not hold is the worker's to give. An
 - *The rows in view that it does not hold are asked for once.* The window gives the count of all
   rows and which of them it holds; the rest are drawn as their numbers alone. When rows that are
   not held come into view the table asks for the rows in view, once for each such view, at the
-  frame after the scroll.
+  frame after the scroll, and once more where another count of rows comes.
   #snip("../polaroid_iced/src/table/update.rs", item("lacks"))
   #example("iced/table.rs", "the_rows_in_view_that_it_does_not_hold_are_asked_for_once")
 - *The wheel scrolls three rows a notch, and sideways with Shift.*
@@ -729,6 +729,11 @@ and columns, since the text of rows it does not hold is the worker's to give. An
 - *A dimmed table still scrolls and asks for a pressed row.* A table is dimmed while its rows are
   of a run that is out of date.
   #example("iced/table.rs", "a_dimmed_table_still_scrolls_and_asks_for_a_pressed_row")
+- *A table of the same key stays where it is scrolled to when its rows change,* as in Live, where
+  one watches a far row while one tunes a number. Where fewer rows came it goes no further than
+  the last of them, and what is selected of those gone is let go. Where no rows came it keeps its
+  place until they do.
+  #example("iced/table.rs", "a_table_of_the_same_key_stays_where_it_is_scrolled_to_when_its_rows_change")
 - *A table of another key starts unscrolled, with nothing selected.* Where a table is scrolled to
   is kept in iced's widget tree by its place there, so the table of another frame that comes to
   the same place would be scrolled as the one before it: the key says which frame it is of.

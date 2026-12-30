@@ -872,10 +872,10 @@ both how it stands and what its table shows.
 - *While a collect is out the button reads Stop, and then Run again,* so no second Run is
   asked beside the first.
   #example("gui/run.rs", "while_a_collect_is_out_the_button_reads_stop_and_then_run_again")
-- *When a collect comes, the first rows of each frame it gave are asked.* A collect says of
-  each frame how many rows it has and what its columns are; its rows stay in the worker, and
-  the window holds one page of each.
-  #example("gui/run.rs", "when_a_collect_comes_the_first_rows_of_each_frame_it_gave_are_asked")
+- *When a collect comes, a page of each frame it gave is asked, from where the one held begins.*
+  Where none is held it is the first page. A collect says of each frame how many rows it has and
+  what its columns are; its rows stay in the worker, and the window holds one page of each.
+  #example("gui/run.rs", "when_a_collect_comes_a_page_of_each_frame_it_gave_is_asked_from_where_the_one_held_begins")
 - *A card whose node ran is ringed green and one that failed red, in the full colours,* where
   a check alone rings in the pale ones. A collect of an older file says nothing of the file
   shown, so an edit takes the full colours back to the pale ones of its check. A step back to

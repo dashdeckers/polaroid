@@ -2,10 +2,10 @@
 
 use iced::keyboard::{self, Key};
 use iced::widget::Action;
-use iced::{Event, Point, Rectangle, mouse};
+use iced::{Event, Point, Rectangle, Vector, mouse};
 
 use super::{Asked, Table, View};
-use crate::theme::table::{COLUMN, NOTCH, ROW};
+use crate::theme::table::NOTCH;
 
 impl Table<'_> {
     /// Scrolls or selects as `event` has it, and returns what that asks for.
@@ -25,7 +25,7 @@ impl Table<'_> {
             Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. })
                 if view.is_active && modifiers.command() && key.as_ref() == Key::Character("c") =>
             {
-                let (rows, columns) = view.span()?;
+                let (rows, columns) = self.span(view)?;
                 Some(Action::publish(Asked::Copy { rows, columns }).and_capture())
             }
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
@@ -64,17 +64,9 @@ impl Table<'_> {
                     true => (y, 0.0),
                     false => (x, y),
                 };
-                let shown = (body.height / ROW).floor() as f64;
-                // less a row at the least, so that the last one stays in view
-                let last = (self.count() as f64 - shown.max(1.0)).max(0.0);
-                let right = (self.columns.len() as f32 * COLUMN - body.width).max(0.0);
                 // a table that is all in view leaves the wheel to what it lies on
-                if last == 0.0 && right == 0.0 {
-                    return None;
-                }
-                view.row = (view.row - (y / ROW) as f64).clamp(0.0, last);
-                view.x = (view.x - x).clamp(0.0, right);
-                Some(Action::request_redraw().and_capture())
+                self.scroll(view, body, Vector::new(x, y))
+                    .then(|| Action::request_redraw().and_capture())
             }
             _ => None,
         }
@@ -92,11 +84,12 @@ impl Table<'_> {
             .held;
         let (seen, _) = self.seen(view, body);
         if seen.is_empty() || held.start <= seen.start && seen.end <= held.end {
-            view.asked = 0..0;
+            view.asked = (0, 0..0);
             return None;
         }
-        (view.asked != seen).then(|| {
-            view.asked = seen.clone();
+        let asked = (self.count(), seen.clone());
+        (view.asked != asked).then(|| {
+            view.asked = asked;
             Asked::Rows(seen)
         })
     }

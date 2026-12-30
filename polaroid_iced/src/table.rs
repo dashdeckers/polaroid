@@ -63,7 +63,8 @@ struct Rows<'a> {
 }
 
 impl<'a> Table<'a> {
-    /// Says what it is a table of: one of another key starts unscrolled, with nothing selected.
+    /// Says what it is a table of: one of the same key stays where it is scrolled to, and one of
+    /// another starts unscrolled, with nothing selected.
     pub fn key(
         mut self,
         key: impl Hash,

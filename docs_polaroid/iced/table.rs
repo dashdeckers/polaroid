@@ -17,14 +17,9 @@ use polaroid_iced::{Asked, Heading, Table, table, theme};
 
 use super::{Result, drag, focused, frame, is_alike, now, shot, simulator};
 
-/// Returns a table of this many columns and rows, of which it holds the first `held`: a cell
-/// says its row and its column.
-fn cells<'a>(
-    columns: usize,
-    rows: usize,
-    held: usize,
-) -> Table<'a> {
-    let headings = ["a", "b", "c", "d", "e"]
+/// Returns what heads this many columns.
+fn headings(columns: usize) -> Vec<Heading<'static>> {
+    ["a", "b", "c", "d", "e"]
         .into_iter()
         .take(columns)
         .map(|name| Heading {
@@ -32,8 +27,17 @@ fn cells<'a>(
             kind: "text",
             is_numeric: false,
         })
-        .collect();
-    table(headings).rows(rows, 0..held, |row, column| Some(format!("{row}:{column}")))
+        .collect()
+}
+
+/// Returns a table of this many columns and rows, of which it holds the first `held`: a cell
+/// says its row and its column.
+fn cells<'a>(
+    columns: usize,
+    rows: usize,
+    held: usize,
+) -> Table<'a> {
+    table(headings(columns)).rows(rows, 0..held, |row, column| Some(format!("{row}:{column}")))
 }
 
 /// Returns the table at the corner of the window, 400 wide: three of its columns start in view.
@@ -250,6 +254,43 @@ fn the_rows_in_view_that_it_does_not_hold_are_asked_for_once() {
     assert_eq!(drawn(&mut simulator), []);
     wheel(&mut simulator, -2.0);
     assert_eq!(drawn(&mut simulator), [Asked::Rows(6..12)]);
+}
+
+#[test]
+fn a_table_of_the_same_key_stays_where_it_is_scrolled_to_when_its_rows_change() {
+    let mut simulator = simulator(scene(cells(2, 40, 40).key("one")));
+    wheel(&mut simulator, -1.0);
+    assert_eq!(pressed(&mut simulator, cell(4, 0)), [Asked::Row(7)]);
+
+    let mut simulator = simulator.rebuild(scene(cells(2, 30, 30).key("one")));
+    assert_eq!(copied(&mut simulator).len(), 1);
+    assert_eq!(pressed(&mut simulator, cell(4, 0)), [Asked::Row(7)]);
+
+    // of six rows the last five are as far down as it goes, and the row selected is gone
+    let mut simulator = simulator.rebuild(scene(cells(2, 6, 6).key("one")));
+    assert_eq!(copied(&mut simulator), []);
+    assert_eq!(pressed(&mut simulator, cell(0, 0)), [Asked::Row(1)]);
+
+    // two notches down, rows seven to twelve are in view, and it holds ten
+    let mut simulator = simulator.rebuild(scene(cells(4, 40, 10).key("one")));
+    wheel(&mut simulator, -2.0);
+    let asked = [
+        Asked::Row(7),
+        Asked::Rows(7..13),
+    ];
+    assert_eq!(pressed(&mut simulator, cell(0, 0)), asked);
+
+    // the wheel over it while its rows are away leaves it at its row
+    let bare = container(table(headings(4)).key("one"))
+        .width(400)
+        .height(143);
+    let mut simulator = simulator.rebuild(bare);
+    assert_eq!(wheel(&mut simulator, 1.0), Some(Status::Captured));
+
+    // of another count of rows they are asked for once more
+    let mut simulator = simulator.rebuild(scene(cells(4, 41, 10).key("one")));
+    assert_eq!(pressed(&mut simulator, cell(0, 0)), asked);
+    assert_eq!(pressed(&mut simulator, cell(0, 0)), [Asked::Row(7)]);
 }
 
 #[test]
