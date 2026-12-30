@@ -104,7 +104,7 @@ fn a_group_takes_the_nodes_and_a_card_of_it_stands_where_the_first_of_them_stood
 }
 
 #[test]
-fn a_frame_read_from_outside_is_an_input_of_the_group_and_one_read_outside_or_kept_an_output()
+fn a_frame_read_from_outside_is_an_input_of_the_group_and_one_read_outside_kept_or_read_by_nothing_is_an_output()
 -> Result {
     let file = after(file(), part(&[1, 2]))?;
     let within = json!([
@@ -126,6 +126,37 @@ fn a_frame_read_from_outside_is_an_input_of_the_group_and_one_read_outside_or_ke
     ]);
     assert_eq!(wires(&file["nodes"]), outside);
     assert_eq!(file["keep"], json!(["part_1/out_1", "src/frame"]));
+
+    // of two outputs one is read, and the other the card can still give
+    let split = document(json!({ "nodes": [
+        node("s", "split", json!([])),
+        node("t", "limit", json!(["s/test"])),
+    ] }))?;
+    let around = Around {
+        blocks: [(
+            "split".to_owned(),
+            ["train", "test"]
+                .map(str::to_owned)
+                .into(),
+        )]
+        .into(),
+        ..Around::default()
+    };
+    let made = apply(&split, &around, &part(&[0]))?.document;
+    let made = serde_json::to_value(made)?;
+    let within = json!([
+        ["s", []],
+        ["out_1", ["s/test"]],
+        ["out_2", ["s/train"]]
+    ]);
+    assert_eq!(wires(&made["groups"]["part"]["nodes"]), within);
+    assert_eq!(
+        wires(&made["nodes"]),
+        json!([
+            ["part_1", []],
+            ["t", ["part_1/out_1"]]
+        ])
+    );
     Ok(())
 }
 

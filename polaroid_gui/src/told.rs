@@ -273,8 +273,8 @@ impl Told {
         Around {
             blocks: known
                 .blocks
-                .keys()
-                .cloned()
+                .iter()
+                .map(|(name, block)| (name.clone(), Vec::clone(&block.outputs)))
                 .collect(),
             groups: known
                 .groups

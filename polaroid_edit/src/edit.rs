@@ -1,6 +1,6 @@
 //! An edit, what surrounds the file it is made in, and what it made.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use indexmap::IndexMap;
 use polaroid_core::{Document, FrameId, Group, Name, Node, NodeId};
@@ -50,10 +50,11 @@ pub struct Came {
     pub names: Vec<(Name, Name)>,
 }
 
-/// What surrounds the file: the names blocks have, and the groups plugins bring.
+/// What surrounds the file: the blocks by name, each with the names of its outputs, and the
+/// groups plugins bring.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Around {
-    pub blocks: HashSet<String>,
+    pub blocks: HashMap<String, Vec<String>>,
     pub groups: IndexMap<Name, Group>,
 }
 

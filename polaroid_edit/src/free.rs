@@ -54,7 +54,7 @@ pub(crate) fn free_but(
                 .contains_key(name)
             || around
                 .blocks
-                .contains(name)
+                .contains_key(name)
     };
     match is_taken(stem) {
         true => numbered(stem, 2, is_taken)

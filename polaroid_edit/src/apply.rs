@@ -32,7 +32,7 @@ pub fn apply(
     let is_block = |name: &str| {
         around
             .blocks
-            .contains(name)
+            .contains_key(name)
     };
     match (document.refused(is_block), after.refused(is_block)) {
         (None, Some(fault)) => Err(fault.why),
@@ -61,7 +61,7 @@ fn made(
         Edit::RenameNode(spot, id) => rename(document, spot, id),
         Edit::RenameName(from, to) => names::rename(document, from, to),
         Edit::Order(name, to) => names::order(document, name, *to),
-        Edit::Group(list, places, name) => group(document, list, places, name),
+        Edit::Group(list, places, name) => group(document, around, list, places, name),
         Edit::Ungroup(spot) => ungroup(document, around, spot),
         Edit::All(edits) => edits
             .iter()

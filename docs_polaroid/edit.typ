@@ -38,8 +38,9 @@ plugin brings; the last is read and never changed.
   #example("edit/put.rs", "an_all_makes_each_edit_on_what_the_one_before_left_or_none_of_them")
 + *An edit after which the core would refuse the file as a whole is refused, in the core's
   words:* "two things are called `clean`". The rules are the core's own (@core, "The file as a
-  whole"), asked of the document after the edit; `Around` tells them the names of blocks, which
-  the window has from its checker and which are none until it answered.
+  whole"), asked of the document after the edit; `Around` tells them the names of blocks,
+  each with its outputs, which the window has from its checker and which are none until it
+  answered.
   #example("edit/put.rs", "an_edit_after_which_the_core_would_refuse_the_file_is_refused_in_the_cores_words")
 + *A file the core already refuses takes every edit,* so that a person can mend it.
   #example("edit/put.rs", "a_file_the_core_already_refuses_takes_every_edit_so_that_it_can_be_mended")
@@ -210,10 +211,12 @@ reverse for one card: the group stays in the file, used or not.
   left of what it took. The card is `part_1` for a group `part`. `Came` says which nodes of the
   group stood where in the list. What a node gave itself in its `with` stays its own.
   #example("edit/group.rs", "a_group_takes_the_nodes_and_a_card_of_it_stands_where_the_first_of_them_stood")
-- *A frame read from outside is an input of the group, and one read outside or kept is an
-  output.* Each such frame is one port, `in_1`, `out_1`, however many nodes read it; the card
-  is wired to what the inputs stand for, and what read a node now reads the card.
-  #example("edit/group.rs", "a_frame_read_from_outside_is_an_input_of_the_group_and_one_read_outside_or_kept_an_output")
+- *A frame read from outside is an input of the group, and one read outside, kept or read by
+  nothing is an output.* Each such frame is one port, `in_1`, `out_1`, however many nodes read
+  it; the card is wired to what the inputs stand for, and what read a node now reads the card.
+  Until the checker answered, the outputs of a block are not known, and one that nothing reads
+  gets no end.
+  #example("edit/group.rs", "a_frame_read_from_outside_is_an_input_of_the_group_and_one_read_outside_kept_or_read_by_nothing_is_an_output")
 - *A hole the nodes of a group leave open is given by its card from above,* as `{"$arg": "n"}`,
   so nodes grouped inside a group read its holes as before. The ports of a group are not
   grouped.

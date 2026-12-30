@@ -57,7 +57,7 @@ fn apart(
                 || has(part, free)
                 || around
                     .blocks
-                    .contains(free)
+                    .contains_key(free)
         };
         let free = Name::from(numbered(name.as_str(), 2, is_taken).as_str());
         if rename(part, &name, &free).is_err() {

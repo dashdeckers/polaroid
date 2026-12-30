@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 use self::ports::{Port, Stood, has, port, ports, wires};
 use super::wires::{is_port, led};
 use crate::add::plain;
-use crate::edit::Came;
+use crate::edit::{Around, Came};
 use crate::file::names;
 use crate::free::numbered;
 use crate::place::List;
@@ -21,6 +21,7 @@ use crate::ui::{corner, whole};
 /// Moves the nodes at `places` of `list` into a new group `name`, and puts a card of it there.
 pub(super) fn group(
     document: &mut Document,
+    around: &Around,
     list: &List,
     places: &[usize],
     name: &Name,
@@ -42,6 +43,28 @@ pub(super) fn group(
     let Some((first, _)) = inner.first() else {
         return Err("there is no node to group".to_owned());
     };
+    let gives = inner
+        .iter()
+        .flat_map(|(_, node)| {
+            let block = around
+                .blocks
+                .get(&node.block)
+                .into_iter()
+                .flatten()
+                .map(String::as_str);
+            let ends = around
+                .group(document, &node.block)
+                .into_iter()
+                .flat_map(|group| &group.nodes)
+                .filter(|end| end.block == "output")
+                .map(|end| end.id.as_str());
+            block
+                .chain(ends)
+                .map(move |output| FrameId::new(node.id.clone(), output))
+        });
+    let unread: Vec<FrameId> = gives
+        .filter(|frame| !wires(&inner).any(|read| read == frame))
+        .collect();
     let is_inner = |frame: &&FrameId| has(&inner, frame.node.as_str());
     let kept = match list {
         List::File => document
@@ -54,7 +77,8 @@ pub(super) fn group(
         "out",
         wires(&outer)
             .chain(kept)
-            .filter(is_inner),
+            .filter(is_inner)
+            .chain(&unread),
         &inner,
     );
     let made = Group {

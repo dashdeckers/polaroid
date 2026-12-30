@@ -1,6 +1,6 @@
 //! `Put`: a value at a place of a node or of the file, as the file writes it.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use polaroid_core::Name;
 use polaroid_edit::{Around, Came, Changed, Edit, List, Place, Root, Spot, apply};
@@ -273,7 +273,7 @@ fn an_edit_after_which_the_core_would_refuse_the_file_is_refused_in_the_cores_wo
     // the names of blocks are told from around the file
     let group = put(in_file("/groups/filter"), json!({ "nodes": [] }));
     let around = Around {
-        blocks: HashSet::from(["filter".to_owned()]),
+        blocks: HashMap::from([("filter".to_owned(), Vec::new())]),
         ..Around::default()
     };
     let why = apply(&document(file())?, &around, &group).map(|_| ());

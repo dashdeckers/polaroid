@@ -1,6 +1,6 @@
 //! What a window asks of the file: who names a name, the holes of a node, a free id or name.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use polaroid_core::Name;
 use polaroid_edit::{Around, List, Place, Root, Spot, free_id, free_name, holes, users};
@@ -114,9 +114,9 @@ fn a_free_id_is_the_stem_with_the_first_number_no_node_of_the_list_has() -> Resu
 fn a_free_name_is_the_stem_or_the_stem_numbered_from_two_that_nothing_has() -> Result {
     let file = document(file())?;
     let around = Around {
-        blocks: HashSet::from([
-            "filter".to_owned(),
-            "trim_2".to_owned(),
+        blocks: HashMap::from([
+            ("filter".to_owned(), Vec::new()),
+            ("trim_2".to_owned(), Vec::new()),
         ]),
         groups: [(Name::from("kit.trim"), file.groups["outer"].clone())].into(),
     };
