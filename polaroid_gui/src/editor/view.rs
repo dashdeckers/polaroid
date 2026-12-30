@@ -8,7 +8,7 @@ use iced::{Center, Element, Event, Fill, Theme, Widget, window};
 use polaroid_edit::{List, Onto};
 use polaroid_iced::theme::button::tonal;
 use polaroid_iced::theme::{self, size, spacing};
-use polaroid_iced::{aim, apart, hear, reserve, split};
+use polaroid_iced::{aim, apart, hear, reserve, split, target};
 
 use super::{Editor, Message};
 use crate::card::chain::{Chains, Way};
@@ -95,7 +95,6 @@ impl Editor {
             help: self.help,
         };
         let carry = |message| Message::Carry(message);
-        let sidebar = mouse_area(sidebar::view(drawn));
         let canvas = canvas::view(
             &self.shown,
             &self.typing,
@@ -112,13 +111,11 @@ impl Editor {
                 .get(&self.chosen.canvas)
                 .copied(),
         );
-        let sidebar = match self
+        let is_taken = self
             .carry
-            .takes(&Onto::Sidebar, &self.document)
-        {
-            true => sidebar.on_release(carry(Dropped(Onto::Sidebar))),
-            false => sidebar,
-        };
+            .takes(&Onto::Sidebar, &self.document);
+        let dropped = carry(Dropped(Onto::Sidebar));
+        let sidebar = target(sidebar::view(drawn), None, is_taken.then_some(dropped));
         let known = self
             .told
             .known

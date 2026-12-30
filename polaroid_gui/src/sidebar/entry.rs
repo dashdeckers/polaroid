@@ -1,12 +1,12 @@
 //! An entry of a list of the sidebar: its grip, its arrow, its name, and its cross.
 
-use iced::widget::{TextInput, column, container, mouse_area, row, text};
+use iced::widget::{TextInput, column, container, row, text};
 use iced::{Center, Element, Fill, Widget, padding};
 use polaroid_core::Name;
 use polaroid_edit::{Carried, Onto};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, control, size, spacing};
-use polaroid_iced::{Sign, field, handle, leave, right_pressed, signed};
+use polaroid_iced::{Sign, field, handle, leave, right_pressed, signed, target};
 
 use super::{Drawn, List, Message, State, is_open, open};
 use crate::Canvas;
@@ -109,15 +109,10 @@ pub fn view<'a>(
         && drawn
             .carry
             .takes(&onto, document);
-    let area = mouse_area(container(line).style(theme::container::slot(is_over, false, false)));
+    let line = container(line).style(theme::container::slot(is_over, false, false));
     let over = crate::Message::Carry(carry::Message::Over(onto.clone()));
-    match is_taken {
-        true => area
-            .on_move(move |_| over.clone())
-            .on_release(crate::Message::Carry(carry::Message::Dropped(onto)))
-            .boxed(),
-        false => area.boxed(),
-    }
+    let dropped = crate::Message::Carry(carry::Message::Dropped(onto));
+    target(line, is_taken.then_some(over), is_taken.then_some(dropped))
 }
 
 /// Returns the name of an entry to be read, which tells `pressed` at a double press.

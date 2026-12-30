@@ -339,6 +339,23 @@ the press.
   clipboard is a button, and a right press on it names what it holds.
   #example("iced/press.rs", "a_right_press_is_told_and_taken_and_a_left_one_is_left_to_what_is_held")
 
+== What is let go on <iced-target>
+
+#snip("../polaroid_iced/src/target.rs", item("target"))
+
+`target` wraps what something that is carried is let go on: a slot, the line of an entry, the
+sidebar. What none of these names tells, as the point of the pointer or the wheel, a window asks
+of iced's `mouse_area` where it draws the thing.
+
+- *A target tells that the pointer moves over it, and that the button is let go on it.*
+  #example("iced/target.rs", "a_target_tells_that_the_pointer_moves_over_it_and_that_the_button_is_let_go_on_it")
+- *A target that is told nothing tells nothing, and is the same widget.* What it wraps keeps
+  what it holds, a field its focus, when something is lifted or let go.
+  #example("iced/target.rs", "a_target_that_is_told_nothing_tells_nothing_and_is_the_same_widget")
+- *What a target tells is not taken, and a target around it tells after it.* So a window that takes
+  the first drop it hears of gives it to the innermost place.
+  #example("iced/target.rs", "what_a_target_tells_is_not_taken_and_a_target_around_it_tells_after_it")
+
 == Signs
 
 #snip("../polaroid_iced/src/sign.rs", item("Sign"), item("signed"), item("large"), item("offered"), item("grip"), item("sized"))

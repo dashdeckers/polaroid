@@ -1,7 +1,7 @@
 //! A slot of a form: a place that takes what the cursor carries, and what lifts what it holds.
 
-use iced::widget::{container, mouse_area, space, stack};
-use iced::{Element, Fill, Widget};
+use iced::widget::{container, space, stack};
+use iced::{Element, Fill};
 use polaroid_core::names::{Kind, Reference, reference};
 use polaroid_edit::{Carried, Onto, Place, Slot};
 use polaroid_form::Control;
@@ -61,17 +61,13 @@ pub fn target<'a>(
         .width(Fill)
         .height(Fill)
         .style(theme::container::slot(is_lit, is_taking, is_wrong));
-    let area = mouse_area(apart(stack![content, mark]));
     // the slot it was lifted out of hears of it too, so that nothing around that slot takes it
     let is_from = matches!(&onto, Onto::Slot(slot) if looks.carry.is_from(&slot.place));
+    let is_told = is_lit || is_from;
     let over = Message::Carry(carry::Message::Over(onto.clone()));
-    match is_lit || is_from {
-        true => area
-            .on_move(move |_| over.clone())
-            .on_release(Message::Carry(carry::Message::Dropped(onto)))
-            .boxed(),
-        false => area.boxed(),
-    }
+    let dropped = Message::Carry(carry::Message::Dropped(onto));
+    let content = apart(stack![content, mark]);
+    polaroid_iced::target(content, is_told.then_some(over), is_told.then_some(dropped))
 }
 
 /// Returns `content` as the slot at `place` that takes `takes`.

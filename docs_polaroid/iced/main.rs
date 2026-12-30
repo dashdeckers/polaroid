@@ -23,6 +23,7 @@ mod split;
 mod stack;
 mod switch;
 mod table;
+mod target;
 mod theme;
 mod wires;
 mod wrap;
