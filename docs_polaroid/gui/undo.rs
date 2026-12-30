@@ -11,6 +11,7 @@ use polaroid_edit::{Around, Edit, List, Spot, apply};
 use polaroid_gui::theme::tile::SIZE;
 use polaroid_gui::{Canvas, Command, Editor, Key, Message, Undo, sidebar, tags};
 use polaroid_work::Ask;
+use polars::prelude::{col, lit};
 use serde_json::{Value, json};
 
 use crate::entry::line;
@@ -23,7 +24,20 @@ use crate::run::{file, ran};
 use crate::sidebar::listed;
 use crate::tags::right;
 use crate::window::Window;
-use crate::{Result, SOUND, after, document, dragged, group, laid, limit, opened, rows, simulator};
+use crate::{
+    Result,
+    SOUND,
+    after,
+    carry,
+    document,
+    dragged,
+    group,
+    laid,
+    limit,
+    opened,
+    rows,
+    simulator,
+};
 
 const UNDO: Message = Message::Command(Command::Undo);
 const REDO: Message = Message::Command(Command::Redo);
@@ -356,6 +370,49 @@ fn undo_and_redo_are_the_editors_while_a_field_has_the_focus_and_the_field_shows
     simulator(editor.view()).find("3")?;
     editor.update(REDO);
     assert_ne!(args(&editor)["offset"], 3);
+    Ok(())
+}
+
+#[test]
+fn a_name_that_is_typed_and_not_entered_is_let_go_alone() -> Result {
+    let mut fields = carry::file();
+    fields["nodes"][2]["args"]["predicates"] = json!([col("n").gt(lit(3))]);
+    let mut window = windowed("undo-name", fields)?;
+    let entry = middle(&mut window, "wide", false)?;
+    window.double_click(entry);
+    let card = middle(&mut window, "sound", false)?;
+    let lies = |window: &Window| window.document()["nodes"][0]["ui"].clone();
+    let lay = lies(&window);
+    window.move_to(card);
+    window.button(true);
+    window.move_to(card + Vector::new(0.0, 60.0));
+    window.button(false);
+    let moved = lies(&window);
+    assert_ne!(moved, lay);
+
+    let name = middle(&mut window, "wide", true)?;
+    window.click(name);
+    window.key(Named::End.into(), None);
+    window.typewrite("xx");
+    middle(&mut window, "widexx", true)?;
+    ctrl(&mut window, "z");
+    assert_eq!(lies(&window), moved);
+    middle(&mut window, "wide", true)?;
+    ctrl(&mut window, "z");
+    assert_eq!(lies(&window), lay);
+
+    // the letters of a pick are no edit either
+    let digit = middle(&mut window, "3", true)?;
+    window.click(digit);
+    window.typewrite("1");
+    let typed = window.document();
+    let plus = middle(&mut window, "+", true)?;
+    window.click(plus);
+    window.typewrite("ali");
+    middle(&mut window, "ali", true)?;
+    ctrl(&mut window, "z");
+    assert_eq!(window.document(), typed);
+    assert!(middle(&mut window, "ali", true).is_err());
     Ok(())
 }
 

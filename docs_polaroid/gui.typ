@@ -1151,11 +1151,16 @@ Run, a Save and a Clear are no edits and are not undone.
   #example("gui/undo.rs", "what_the_hand_does_on_the_canvas_is_a_step_of_its_own")
 - *Undo and redo are the editor's while a field has the focus, and the field shows the file
   again.* A field's own step back would be told as a text typed anew, and so be one more edit:
-  the canvas and the lists of the sidebar are never handed the two keys (@iced). Ctrl+Enter is
-  kept from them too, since a field takes Enter with whatever is held. An id that is typed is
-  given first, so a step back takes it back, and then no field holds what was typed.
+  a field that writes the file leaves the two keys to the window (@iced). Ctrl+Enter is never
+  handed to the canvas and the lists of the sidebar, since a field takes Enter with whatever is
+  held. An id that is typed is given first, so a step back takes it back, and then no field holds
+  what was typed.
   #snip("../polaroid_gui/src/command.rs", item("is_reserved"))
   #example("gui/undo.rs", "undo_and_redo_are_the_editors_while_a_field_has_the_focus_and_the_field_shows_the_file_again")
+- *A name that is typed and not entered is let go alone:* it is in no file, so the first Ctrl+Z
+  takes it and the next one an edit. It is so for an entry, a kept copy and a tag, and for the
+  letters of a pick (@iced).
+  #example("gui/undo.rs", "a_name_that_is_typed_and_not_entered_is_let_go_alone")
 - *What was selected in a field of a card is let go when undo takes its text back,* and the next
   key types at its end (@iced).
   #example("gui/undo.rs", "what_was_selected_in_a_field_of_a_card_is_let_go_when_undo_takes_its_text_back")

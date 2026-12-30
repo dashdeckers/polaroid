@@ -98,6 +98,15 @@ impl State {
         (!is_open(document, &name)).then(|| opens(&name, true))
     }
 
+    /// Checks whether the name of an entry of `document` or of a kept copy is typed and not given
+    /// yet: once it is given, no entry has the name before.
+    pub fn is_naming(
+        &self,
+        document: &Document,
+    ) -> bool {
+        matches!(&self.typed, Some((of, _)) if place(document, of).is_some()) || self.kept.is_some()
+    }
+
     /// Forgets what is typed into a field and the file does not hold.
     pub fn forget(&mut self) {
         self.typed = None;

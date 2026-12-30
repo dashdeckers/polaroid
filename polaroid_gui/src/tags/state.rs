@@ -14,7 +14,7 @@ pub struct State {
     /// What is typed in the picker for a new tag.
     pub(crate) typed: String,
     /// The tag that is named anew in the list of tags, and what is typed for it.
-    pub(super) naming: Option<(String, String)>,
+    pub(crate) naming: Option<(String, String)>,
 }
 
 /// What happens to tags.

@@ -104,14 +104,12 @@ impl Command {
     }
 
     /// Returns whether `key` pressed with `modifiers` is the window's own in a field that writes the
-    /// file too, which is not handed it: a step back or forward, which it would tell as an edit
-    /// anew, and Run, which it would take for Enter.
+    /// file too, which is not handed it: Run, which it would take for Enter.
     pub fn is_reserved(
         key: &Key,
         modifiers: Modifiers,
     ) -> bool {
-        let command = Command::of(key, modifiers, true);
-        matches!(command, Some(Command::Undo | Command::Redo | Command::Run))
+        Command::of(key, modifiers, true) == Some(Command::Run)
     }
 
     /// Returns the command whose shortcut is `key` pressed with `modifiers`, if there is one.

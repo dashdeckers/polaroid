@@ -277,12 +277,25 @@ where
         let was_focused = state
             .input
             .is_focused();
-        // what was typed is gone once the pick is left, so there is no step back into it
+        // what is typed is in no file, so a step back takes it, and it is gone once the pick is left
+        let is_typed = !state
+            .input
+            .value()
+            .is_empty();
         let edit = state
             .input
             .update(event, bounds, cursor, shell, |press| {
-                Binding::from_key_press(press)
-                    .filter(|binding| !matches!(binding, Binding::Undo | Binding::Redo))
+                let is_forward = press
+                    .modifiers
+                    .shift();
+                match Binding::from_key_press(press)? {
+                    Binding::Undo if is_typed && !is_forward => Some(Binding::Sequence(vec![
+                        Binding::SelectAll,
+                        Binding::Backspace,
+                    ])),
+                    Binding::Undo | Binding::Redo => None,
+                    binding => Some(binding),
+                }
             });
         let is_focused = state
             .input

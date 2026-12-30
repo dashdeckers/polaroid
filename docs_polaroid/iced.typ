@@ -531,9 +531,9 @@ that the arrows mark.
   empty to be typed in, and what it holds is written quietly until something is. It is so too
   where the program gives the focus to something else.
   #example("iced/field.rs", "a_pick_that_is_typed_in_and_left_with_nothing_picked_shows_what_it_held")
-- *A pick that is typed in takes no step back into what was typed before it was left,* as that is
-  gone, and a step into it would end the program.
-  #example("iced/field.rs", "a_pick_that_is_typed_in_takes_no_step_back_into_what_was_typed_before_it_was_left")
+- *A step back in a pick takes all that was typed in it, and is left to others where nothing is.*
+  What was typed before the pick was left is gone, and a step into it would end the program.
+  #example("iced/field.rs", "a_step_back_in_a_pick_takes_all_that_was_typed_in_it_and_is_left_to_others_where_nothing_is")
 
 #snip("../polaroid_iced/src/wrap.rs", item("wrap"), item("Behaviour"))
 
@@ -579,6 +579,9 @@ tree, and asks the field before and after each event whether it has the focus.
 - *A step back with Shift held is one forward,* in a field as everywhere. iced's own takes it for
   one more back, so `leave` hands it the other key iced has for a step forward.
   #example("iced/field.rs", "a_step_back_with_shift_held_is_one_forward")
+- *A field that tells when it is left leaves the keys of a step to others, and one that tells
+  nothing has steps of its own.* What it tells is written somewhere, and there the steps are kept.
+  #example("iced/field.rs", "a_field_that_tells_when_it_is_left_leaves_the_keys_of_a_step_to_others_and_one_that_tells_nothing_has_steps_of_its_own")
 
 #snip("../polaroid_iced/src/apart.rs", item("apart"), item("update"))
 
@@ -593,9 +596,8 @@ every event as one that nothing has taken yet; what the layers take of it is tol
 
 #snip("../polaroid_iced/src/reserve.rs", item("reserve"), item("update"))
 
-A field of iced takes the keys of a step back and of one forward for itself while it has the
-focus, and tells the text before as one typed anew. `reserve` wraps a part of what a window
-shows and never hands it the press of a key the window says is reserved, so no widget of it
+A field of iced takes Enter with whatever key is held with it. `reserve` wraps a part of what a
+window shows and never hands it the press of a key the window says is reserved, so no widget of it
 takes that key and it is left for whoever listens around the widgets.
 
 - *A reserved key is not pressed for the field that has the focus.*

@@ -171,6 +171,22 @@ fn a_step_back_with_shift_held_is_one_forward() -> Result {
 }
 
 #[test]
+fn a_field_that_tells_when_it_is_left_leaves_the_keys_of_a_step_to_others_and_one_that_tells_nothing_has_steps_of_its_own()
+-> Result {
+    for (told, status) in [
+        (Some(Message::Left), Status::Ignored),
+        (None, Status::Captured),
+    ] {
+        let typed = field("id", "", Tone::Given).on_input(Message::Typed);
+        let mut simulator = simulator(leave(typed, told));
+        simulator.click("id")?;
+        simulator.typewrite("ab");
+        assert_eq!(simulator.simulate([step_back()]), [status]);
+    }
+    Ok(())
+}
+
+#[test]
 fn a_pick_shows_its_placeholder_until_it_holds_one_of_what_it_offers_and_tells_a_pick() -> Result {
     let offered = vec!["first", "second"];
     let mut simulator = simulator(pick("none", None, offered, Tone::Given, Message::Picked));
@@ -662,10 +678,22 @@ fn a_pick_that_is_typed_in_and_left_with_nothing_picked_shows_what_it_held() -> 
 }
 
 #[test]
-fn a_pick_that_is_typed_in_takes_no_step_back_into_what_was_typed_before_it_was_left() -> Result {
+fn a_step_back_in_a_pick_takes_all_that_was_typed_in_it_and_is_left_to_others_where_nothing_is()
+-> Result {
     let pick = typed_pick("+", Some(&"alias"), &OFFERED[..], Message::Picked);
     let mut simulator = simulator(pick);
     simulator.click("alias")?;
+    simulator.typewrite("zz");
+    assert_eq!(simulator.simulate([step_back()]), [Status::Captured]);
+    assert!(
+        simulator
+            .find("zz")
+            .is_err()
+    );
+    for offered in OFFERED {
+        simulator.find(offered)?;
+    }
+    assert_eq!(simulator.simulate([step_back()]), [Status::Ignored]);
     simulator.typewrite("zz");
     simulator.simulate([pressed(
         Named::Escape,

@@ -12,6 +12,7 @@ use iced::widget::TextInput;
 use iced::{Element, Event, Length, Rectangle, Renderer, Size, Theme, Vector};
 
 /// Returns `field`, which tells `on_leave` when it is left, and is a new one for a replaced text.
+/// One that tells nothing has steps back of its own; any other leaves their keys to the window.
 pub fn leave<'a, Message: Clone + 'a>(
     field: TextInput<'a, Message>,
     on_leave: impl Into<Option<Message>>,
@@ -193,6 +194,13 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Leave<'_, Message> {
         shell: &mut Shell<'_, Message>,
         viewport: &Rectangle,
     ) {
+        if self
+            .on_leave
+            .is_some()
+            && is_step(event)
+        {
+            return;
+        }
         let was_focused = is_focused(&mut self.field, tree, layout, viewport, renderer);
         let mut event = Cow::Borrowed(event);
         // the step would keep what is selected, which may lie past the end of the text it leaves

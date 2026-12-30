@@ -134,6 +134,20 @@ impl Editor {
                     return self.save(path.to_path_buf());
                 }
             }
+            // the name is the newest thing typed, and is in no file: it goes alone
+            Command::Undo
+                if self
+                    .sidebar
+                    .is_naming(&self.document)
+                    || self
+                        .tags
+                        .naming
+                        .is_some() =>
+            {
+                self.sidebar
+                    .forget();
+                self.tags.naming = None;
+            }
             Command::Undo => self.go(true),
             Command::Redo => self.go(false),
             Command::Run => return Vec::from_iter(self.run()),
