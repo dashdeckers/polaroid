@@ -7,8 +7,9 @@ use iced::advanced::layout::{self, Layout};
 use iced::advanced::widget::operation::{self, Focusable, Operation, Outcome, focusable};
 use iced::advanced::widget::{self, Id, Tree, tree};
 use iced::advanced::{Shell, Widget, mouse, overlay, renderer};
+use iced::keyboard::{self, Key};
 use iced::widget::TextInput;
-use iced::{Element, Event, Length, Rectangle, Renderer, Size, Theme, Vector, keyboard};
+use iced::{Element, Event, Length, Rectangle, Renderer, Size, Theme, Vector};
 
 /// Returns `field`, which tells `on_leave` when it is left, and is a new one for a replaced text.
 pub fn leave<'a, Message: Clone + 'a>(
@@ -193,12 +194,20 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Leave<'_, Message> {
         viewport: &Rectangle,
     ) {
         let was_focused = is_focused(&mut self.field, tree, layout, viewport, renderer);
+        let mut event = Cow::Borrowed(event);
         // the step would keep what is selected, which may lie past the end of the text it leaves
-        if was_focused && is_step(event) {
+        if was_focused && is_step(&event) {
             self.visit(tree, renderer, true);
+            // iced takes a step back with Shift held for one more back
+            if let Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) =
+                event.to_mut()
+                && modifiers.shift()
+            {
+                *key = Key::Character("y".into());
+            }
         }
         self.field
-            .update(tree, event, layout, cursor, renderer, shell, viewport);
+            .update(tree, &event, layout, cursor, renderer, shell, viewport);
         if was_focused
             && !is_focused(&mut self.field, tree, layout, viewport, renderer)
             && let Some(told) = &self.on_leave

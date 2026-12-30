@@ -60,6 +60,7 @@ fn a_shortcut_is_the_key_of_its_command_whichever_case_the_key_types() {
         (ctrl, letter("z"), Command::Undo),
         (ctrl | shift, letter("z"), Command::Redo),
         (ctrl | shift, letter("Z"), Command::Redo),
+        (ctrl, letter("y"), Command::Redo),
         (ctrl, Key::Named(Named::Enter), Command::Run),
         (ctrl, letter("."), Command::Stop),
         (Modifiers::empty(), Key::Named(Named::Home), Command::Fit),
@@ -116,6 +117,7 @@ fn a_key_that_a_field_has_for_its_text_is_no_command_while_a_field_or_a_table_ha
         (ctrl, letter("s")),
         (ctrl, letter("z")),
         (ctrl | shift, letter("z")),
+        (ctrl, letter("y")),
         (ctrl, Named::Enter.into()),
         (ctrl, letter(".")),
         (ctrl, letter("b")),
@@ -216,7 +218,7 @@ Ctrl+N: New
 Ctrl+O: Load
 Ctrl+S: Save
 Ctrl+Z: Undo
-Ctrl+Shift+Z: Redo
+Ctrl+Shift+Z or Ctrl+Y: Redo
 Ctrl+Enter: Run
 Ctrl+.: Stop
 Home: Fit

@@ -576,6 +576,9 @@ tree, and asks the field before and after each event whether it has the focus.
 - *A step back in a field lets go what is selected.* iced's own keeps the selection, which may lie
   past the end of the text it leaves, and the next key ends the program there too.
   #example("iced/field.rs", "a_step_back_in_a_field_lets_go_what_is_selected")
+- *A step back with Shift held is one forward,* in a field as everywhere. iced's own takes it for
+  one more back, so `leave` hands it the other key iced has for a step forward.
+  #example("iced/field.rs", "a_step_back_with_shift_held_is_one_forward")
 
 #snip("../polaroid_iced/src/apart.rs", item("apart"), item("update"))
 

@@ -144,6 +144,12 @@ impl Command {
         );
         Command::ALL
             .into_iter()
-            .find(|command| command.line().1 == pressed && !(is_typing && is_text))
+            .find(|command| {
+                command
+                    .key()
+                    .split(" or ")
+                    .any(|key| key == pressed)
+                    && !(is_typing && is_text)
+            })
     }
 }

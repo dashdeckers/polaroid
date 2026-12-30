@@ -1196,7 +1196,8 @@ the selected cards from the same table (@gui-select). The table holds every comm
 those of the clipboard too.
 
 - *A shortcut is the key of its command, whichever case the key types.* A key and what is
-  held with it are written as the table writes a shortcut, and looked up there.
+  held with it are written as the table writes a shortcut, and looked up there. Redo has two,
+  with `or` between them.
   #example("gui/command.rs", "a_shortcut_is_the_key_of_its_command_whichever_case_the_key_types")
 - *A key that is no shortcut is no command.* The window takes a key for a command only
   where no widget took it for itself.

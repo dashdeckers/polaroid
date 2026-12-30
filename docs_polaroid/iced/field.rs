@@ -2,8 +2,8 @@
 
 use iced::advanced::widget::operation::focusable::focus;
 use iced::event::Status;
-use iced::keyboard::Modifiers;
 use iced::keyboard::key::Named;
+use iced::keyboard::{Key, Modifiers};
 use iced::mouse::ScrollDelta;
 use iced::widget::{column, container, row, space};
 use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
@@ -148,6 +148,25 @@ fn a_step_back_in_a_field_lets_go_what_is_selected() -> Result {
         .into_messages()
         .last();
     assert_eq!(told, Some(Message::Typed("abd".to_owned())));
+    Ok(())
+}
+
+#[test]
+fn a_step_back_with_shift_held_is_one_forward() -> Result {
+    let typed = field("id", "", Tone::Given).on_input(Message::Typed);
+    let mut simulator = simulator(leave(typed, None));
+    simulator.click("id")?;
+    simulator.typewrite("ab");
+    let forward = pressed(
+        Key::Character("z".into()),
+        Modifiers::COMMAND | Modifiers::SHIFT,
+    );
+    simulator.simulate([step_back(), forward]);
+    simulator.typewrite("c");
+    let told = simulator
+        .into_messages()
+        .last();
+    assert_eq!(told, Some(Message::Typed("abc".to_owned())));
     Ok(())
 }
 

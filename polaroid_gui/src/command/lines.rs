@@ -36,7 +36,7 @@ impl Command {
             ),
             Command::Redo => (
                 "Redo",
-                "Ctrl+Shift+Z",
+                "Ctrl+Shift+Z or Ctrl+Y",
                 "Makes again the change that Undo took back last.",
             ),
             Command::Run => (
