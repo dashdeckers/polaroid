@@ -139,10 +139,10 @@ impl Editor {
         }
     }
 
-    /// Returns a question for each picture that the gallery of an open card shows, and that
-    /// is neither held of the newest collect in the view it shows and as large as its card has
-    /// room for it, nor asked of it already: so a view or a card that changes while a picture
-    /// is drawn is asked once that picture came.
+    /// Returns a question for each picture that the gallery of an open card shows, and that is
+    /// not held of the newest collect in the view it shows and as large as its card has room for
+    /// it, unless a picture of that frame is on its way: so a row, a view or a card that changes
+    /// meanwhile is asked once that picture came.
     pub(super) fn pictures(&mut self) -> Vec<Ask> {
         let told = &mut self.told;
         let Some(newest) = told
@@ -195,7 +195,7 @@ impl Editor {
             if !is_held
                 && told
                     .drawing
-                    .insert(key)
+                    .insert(key.0)
             {
                 asks.push(Ask::Picture {
                     frame: gallery

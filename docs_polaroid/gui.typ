@@ -2011,6 +2011,10 @@ window's own and in no file.
   place,* while its neighbours draw. A figure that is held is not asked for again, and one
   that is on its way is asked for once.
   #example("gui/gallery.rs", "the_slider_of_a_gallery_shows_another_row_and_one_that_cannot_be_drawn_says_why")
+- *A gallery asks for one figure at a time, and passes over the rows between.* While a figure is
+  on its way the slider goes on and nothing more is asked; when it came, the row shown by then
+  is asked.
+  #example("gui/gallery.rs", "a_gallery_asks_for_one_figure_at_a_time_and_passes_over_the_rows_between")
 - *A press on a gallery is its own, so its slider is dragged and its card is not.* A card is
   dragged by all of it that takes no press, and beside a thin slider that was the card. The
   slider is as tall as a small button, and shows the hand that points and not the one that

@@ -36,9 +36,9 @@ fn file() -> Value {
     })
 }
 
-/// Returns the editor of `file()` before a Run, and the worker that knows the block `plot`.
-pub(crate) fn checked() -> Result<(Editor, Worker)> {
-    let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+/// Returns the editor of the file `fields` before a Run, and the worker that knows `plot`.
+fn told(fields: Value) -> Result<(Editor, Worker)> {
+    let (mut editor, asks) = Editor::open(document(fields)?, None, Vec::new());
     editor.update(Message::View(View::default()));
     editor.update(Message::Command(Command::Names));
     let blocks = [
@@ -51,12 +51,43 @@ pub(crate) fn checked() -> Result<(Editor, Worker)> {
     Ok((editor, worker))
 }
 
-/// Returns the editor of `file()` after a Run, and the worker that knows the block `plot`.
-pub(crate) fn run() -> Result<(Editor, Worker)> {
-    let (mut editor, mut worker) = checked()?;
+/// Returns what `told` does of `file()`.
+pub(crate) fn checked() -> Result<(Editor, Worker)> {
+    told(file())
+}
+
+/// Returns the editor of the file `fields` after a Run, and the worker that knows `plot`.
+fn ran(fields: Value) -> Result<(Editor, Worker)> {
+    let (mut editor, mut worker) = told(fields)?;
     let asks = editor.update(Message::Command(Command::Run));
     answered(&mut editor, &mut worker, asks);
     Ok((editor, worker))
+}
+
+/// Returns what `ran` does of `file()`.
+pub(crate) fn run() -> Result<(Editor, Worker)> {
+    ran(file())
+}
+
+/// Returns a file of two kept plots laid open: `one` of a single row, and `many`, the last, of 20.
+fn pair() -> Value {
+    let mut fields = file();
+    let row = json!({ "x": [0.0, 1.0, 2.0], "y": [1.0, 3.0, 2.0] });
+    fields["nodes"][0]["args"]["rows"] = json!(vec![row; 20]);
+    let mut many = fields["nodes"][1].take();
+    many["id"] = json!("many");
+    let mut one = many.clone();
+    (one["id"], one["inputs"], one["ui"]["x"]) = (json!("one"), json!(["first/frame"]), json!(700));
+    let first = json!({ "id": "first", "block": "limit", "inputs": ["rows/frame"],
+                        "args": { "n": 1 }, "ui": { "x": 700, "y": 600 } });
+    fields["nodes"] = json!([
+        fields["nodes"][0],
+        first,
+        one,
+        many
+    ]);
+    fields["keep"] = json!(["one/frame", "many/frame"]);
+    fields
 }
 
 /// Returns the key of the card of the plot of `editor`.
@@ -154,6 +185,36 @@ fn the_slider_of_a_gallery_shows_another_row_and_one_that_cannot_be_drawn_says_w
     // the first row is held still, so going back to it asks nothing
     assert_eq!(tell(&mut editor, Row(0))?, []);
     assert!(matches!(gallery(&editor)?.picture, Some(Ok(_))));
+    Ok(())
+}
+
+#[test]
+fn a_gallery_asks_for_one_figure_at_a_time_and_passes_over_the_rows_between() -> Result {
+    let (mut editor, mut worker) = ran(pair())?;
+    // the slider ends 8 points before the words, and is about 140 wide
+    let asks = after(&mut editor, |window| {
+        let says = window
+            .find("1 of 20")?
+            .bounds();
+        let at = |back: f32| (says.x - back, says.center_y());
+        drag(window, at(110.0), &[at(80.0), at(50.0), at(20.0)], true);
+        Ok(())
+    })?;
+    let row = editor.shown().cards[&plot(&editor)?]
+        .gallery
+        .as_ref()
+        .map(|gallery| gallery.row);
+    // the first row the handle came to is on its way, and those after it are not asked
+    assert!(
+        matches!(asks.as_slice(), [Ask::Picture { row: first, .. }] if Some(*first) < row),
+        "{asks:?}"
+    );
+    let next = then(&mut editor, &mut worker, asks);
+    assert!(
+        matches!(next.as_slice(), [Ask::Picture { row: last, .. }] if Some(*last) == row),
+        "{next:?}"
+    );
+    assert_eq!(then(&mut editor, &mut worker, next), []);
     Ok(())
 }
 

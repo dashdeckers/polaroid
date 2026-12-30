@@ -34,8 +34,8 @@ pub struct Told {
     pub rows: HashMap<FrameId, Rows>,
     /// The newest pictures held, each by its frame and its row.
     pub pictures: IndexMap<(FrameId, usize), Drawn>,
-    /// The pictures asked of the newest collect that did not come yet.
-    pub drawing: HashSet<(FrameId, usize)>,
+    /// The frames of which a picture was asked of the newest collect and did not come yet.
+    pub drawing: HashSet<FrameId>,
     /// The sheets of the notes shown, which no worker but a thread of the program sets.
     pub sheets: Sheets,
 }
@@ -85,7 +85,7 @@ impl Told {
         };
         let key = (drew.frame, drew.row);
         self.drawing
-            .remove(&key);
+            .remove(&key.0);
         let (ready, held) = loaded.unzip();
         let picture = drew
             .bytes
