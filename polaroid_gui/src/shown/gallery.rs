@@ -80,9 +80,7 @@ impl Gallery {
             .rows
             .get(&frame)
             .map_or(0, |row| last.min(*row));
-        let drawn = told
-            .pictures
-            .get(&(frame.clone(), row));
+        let drawn = told.drawn(&frame, row);
         let pointed = given
             .chosen
             .pointed
@@ -152,18 +150,19 @@ pub(super) fn thumb(
     output: &Output,
     told: &Told,
 ) -> Option<Picture> {
+    let frame = output
+        .path
+        .as_ref()?;
     let held = told
         .pictures
-        .iter()
+        .get(frame)?;
+    held.values()
         .rev()
-        .filter(|((frame, _), _)| Some(frame) == output.path.as_ref());
-    let mut drawn = held.filter_map(|(_, drawn)| {
-        drawn
-            .picture
-            .as_ref()
-            .ok()
-    });
-    drawn
-        .next()
-        .map(|(picture, _)| picture.clone())
+        .find_map(|drawn| {
+            let (picture, _) = drawn
+                .picture
+                .as_ref()
+                .ok()?;
+            Some(picture.clone())
+        })
 }

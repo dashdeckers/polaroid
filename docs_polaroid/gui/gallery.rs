@@ -219,6 +219,36 @@ fn a_gallery_asks_for_one_figure_at_a_time_and_passes_over_the_rows_between() ->
 }
 
 #[test]
+fn the_window_holds_the_newest_sixteen_figures_of_each_plot() -> Result {
+    let (mut editor, mut worker) = ran(pair())?;
+    let one = gallery(&editor)?
+        .picture
+        .clone();
+    assert!(matches!(one, Some(Ok(_))));
+    tell(&mut editor, Play(true))?;
+    for row in 1..20 {
+        let (frame, shown) = editor
+            .steps()
+            .ok_or("the figure shown came")?;
+        let asks = editor.update(Message::Stepped(frame, shown));
+        assert!(
+            matches!(asks.as_slice(), [Ask::Picture { row: asked, .. }] if *asked == row),
+            "{asks:?}"
+        );
+        // no figure of the other plot is asked anew
+        assert_eq!(then(&mut editor, &mut worker, asks), []);
+    }
+    assert_eq!(gallery(&editor)?.picture, one);
+    // of its own the newest are held, and the first is not
+    assert_eq!(tell(&mut editor, Row(4))?, []);
+    assert!(matches!(
+        tell(&mut editor, Row(0))?.as_slice(),
+        [Ask::Picture { row: 0, .. }]
+    ));
+    Ok(())
+}
+
+#[test]
 fn a_press_on_a_gallery_is_its_own_so_its_slider_is_dragged_and_its_card_is_not() -> Result {
     let (mut editor, _) = run()?;
     let lies = editor

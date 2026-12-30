@@ -65,20 +65,14 @@ impl Editor {
         key: Key,
     ) -> Option<(String, Vec<u8>)> {
         let gallery = self.hung(key)?;
-        let held = (
-            gallery
-                .frame
-                .clone(),
-            gallery.row,
-        );
+        let (frame, row) = (&gallery.frame, gallery.row);
         let (picture, bytes) = self
             .told
-            .pictures
-            .get(&held)?
+            .drawn(frame, row)?
             .picture
             .as_ref()
             .ok()?;
-        let name = format!("{}-{}.{}", held.0.node, held.1 + 1, picture.kind());
+        let name = format!("{}-{}.{}", frame.node, row + 1, picture.kind());
         Some((name, bytes.clone()))
     }
 
@@ -167,16 +161,11 @@ impl Editor {
             .filter(|(gallery, _)| gallery.rows > Some(0));
         let mut asks = Vec::new();
         for (gallery, room) in shown {
-            let key = (
-                gallery
-                    .frame
-                    .clone(),
-                gallery.row,
-            );
+            let frame = &gallery.frame;
             let view = self
                 .chosen
                 .views
-                .get(&gallery.frame)
+                .get(frame)
                 .copied();
             // text drawn for less room than it reads in is shown smaller, not drawn smaller
             let size = [
@@ -187,20 +176,17 @@ impl Editor {
             ];
             let size = Some(size.map(|side| side.round() as u32));
             let is_held = told
-                .pictures
-                .get(&key)
+                .drawn(frame, gallery.row)
                 .is_some_and(|drawn| {
                     (drawn.revision, drawn.view, drawn.size) == (newest, view, size)
                 });
             if !is_held
                 && told
                     .drawing
-                    .insert(key.0)
+                    .insert(frame.clone())
             {
                 asks.push(Ask::Picture {
-                    frame: gallery
-                        .frame
-                        .clone(),
+                    frame: frame.clone(),
                     column: gallery
                         .column
                         .to_owned(),

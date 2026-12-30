@@ -1994,8 +1994,8 @@ and over which column, is one function of the catalog, so a block that draws get
 line there. The frame of such a block is always asked without that column, in a Run and in
 Live, and with what Live asks each kept plot is asked too, so no row is drawn that is not
 shown (@run). The gallery then asks the runner for the figure of the row it shows (@work),
-one at a time, and the window holds the newest sixteen, each with the bytes it came as. A
-figure is a PNG, read once as it comes, or an SVG. Its room is as wide as the card and as
+one at a time, and holds each with the bytes it came as. A figure is a PNG, read once as it
+comes, or an SVG. Its room is as wide as the card and as
 tall as leaves the lines of the card three lines to scroll in over it, so it stays in view
 while the form is changed, and the runner is asked to draw it as large as that room: the
 `width` and the `height` of a plot are for what a Run writes, and in a window a figure is
@@ -2015,6 +2015,9 @@ window's own and in no file.
   on its way the slider goes on and nothing more is asked; when it came, the row shown by then
   is asked.
   #example("gui/gallery.rs", "a_gallery_asks_for_one_figure_at_a_time_and_passes_over_the_rows_between")
+- *The window holds the newest sixteen figures of each plot.* So a plot that plays takes no figure
+  from another, on its card or on its tile.
+  #example("gui/gallery.rs", "the_window_holds_the_newest_sixteen_figures_of_each_plot")
 - *A press on a gallery is its own, so its slider is dragged and its card is not.* A card is
   dragged by all of it that takes no press, and beside a thin slider that was the card. The
   slider is as tall as a small button, and shows the hand that points and not the one that

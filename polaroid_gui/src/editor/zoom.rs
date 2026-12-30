@@ -28,11 +28,9 @@ impl Editor {
         row: usize,
         message: Message,
     ) {
-        let held = (frame.clone(), row);
         let areas = self
             .told
-            .pictures
-            .get(&held)
+            .drawn(&frame, row)
             .and_then(|drawn| drawn.hover.as_ref())
             .map_or(&[][..], |hover| &hover.areas);
         let chosen = &mut self.chosen;

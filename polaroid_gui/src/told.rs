@@ -17,7 +17,7 @@ use crate::shown::settled;
 /// How many rows of a frame are asked for at once.
 pub const PAGE: usize = 200;
 
-/// How many pictures the window holds: the newest.
+/// How many pictures the window holds of each frame: the newest.
 pub const PICTURES: usize = 16;
 
 /// What the workers told so far; each answer replaces what was held of its kind.
@@ -32,8 +32,8 @@ pub struct Told {
     pub collected: Option<Collected>,
     /// The rows held of each frame that was collected: the page that was asked last.
     pub rows: HashMap<FrameId, Rows>,
-    /// The newest pictures held, each by its frame and its row.
-    pub pictures: IndexMap<(FrameId, usize), Drawn>,
+    /// The newest pictures held of each frame, each by its row.
+    pub pictures: HashMap<FrameId, IndexMap<usize, Drawn>>,
     /// The frames of which a picture was asked of the newest collect and did not come yet.
     pub drawing: HashSet<FrameId>,
     /// The sheets of the notes shown, which no worker but a thread of the program sets.
@@ -71,6 +71,17 @@ pub struct Collected {
 }
 
 impl Told {
+    /// Returns the picture held of row `row` of `frame`, if one is.
+    pub fn drawn(
+        &self,
+        frame: &FrameId,
+        row: usize,
+    ) -> Option<&Drawn> {
+        self.pictures
+            .get(frame)?
+            .get(&row)
+    }
+
     /// Takes in the picture a worker `drew`, with what the window `loaded` of it where it
     /// did so before it tells: such a picture is drawn in the frame it is first shown in,
     /// and the one before it is shown until then.
@@ -83,9 +94,8 @@ impl Told {
         let Some(_) = self.of(drew.revision) else {
             return;
         };
-        let key = (drew.frame, drew.row);
         self.drawing
-            .remove(&key.0);
+            .remove(&drew.frame);
         let (ready, held) = loaded.unzip();
         let picture = drew
             .bytes
@@ -102,13 +112,14 @@ impl Told {
             held,
         };
         // the newest is the last, and the oldest goes once there are too many
-        self.pictures
-            .shift_remove(&key);
-        self.pictures
-            .insert(key, drawn);
-        if self.pictures.len() > PICTURES {
-            self.pictures
-                .shift_remove_index(0);
+        let held = self
+            .pictures
+            .entry(drew.frame)
+            .or_default();
+        held.shift_remove(&drew.row);
+        held.insert(drew.row, drawn);
+        if held.len() > PICTURES {
+            held.shift_remove_index(0);
         }
     }
 
