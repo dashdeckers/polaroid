@@ -19,14 +19,14 @@ pub fn view<'a>(
     clipboard: &'a Clipboard,
     state: &'a State,
     help: Help,
-) -> Element<'a, Message> {
+) -> Element<'a, crate::Message> {
     let head = help.of(
         text("Clipboard").size(size::HEADING),
         "What was copied or cut, the newest first, kept from one session to the next. Paste \
          adds the one that is lit.",
     );
     let fold = help.of(
-        signed(Sign::Down, !state.is_folded).on_press(Message::Fold),
+        signed(Sign::Down, !state.is_folded).on_press(crate::Message::Sidebar(Message::Fold)),
         "Folds the list onto the entry that Paste adds, or lists every entry.",
     );
     let ids = |entry: &'a Entry| {
@@ -43,11 +43,11 @@ pub fn view<'a>(
         };
         let name = field("group", name, tone)
             .id(NAME)
-            .on_input(Message::Name)
-            .on_submit(Message::Named)
+            .on_input(|name| crate::Message::Sidebar(Message::Name(name)))
+            .on_submit(crate::Message::Sidebar(Message::Named))
             .width(Fill);
         help.of(
-            leave(name, Message::Left),
+            leave(name, crate::Message::Sidebar(Message::Left)),
             "The name it is kept under as a group of the file. Press Enter to keep it; the \
              border is red while the name is empty or another's. Leaving the field keeps \
              nothing.",
@@ -67,9 +67,9 @@ pub fn view<'a>(
             .padding([spacing::XS, spacing::S])
             .width(Fill)
             .style(theme::button::selected(nth == clipboard.chosen))
-            .on_press(Message::Clip(Clip::Choose(nth)));
+            .on_press(crate::Message::Clipboard(Clip::Choose(nth)));
         help.of(
-            mouse_area(line).on_right_press(Message::Keep(nth)),
+            mouse_area(line).on_right_press(crate::Message::Sidebar(Message::Keep(nth))),
             "The cards copied at this time, by the first of their ids. Press it to have Paste \
              add it. Right-click it to name it, which keeps it as a group of the file.",
         )
@@ -82,7 +82,7 @@ pub fn view<'a>(
         row![
             line,
             help.of(
-                signed(Sign::Cross, false).on_press(Message::Clip(Clip::Remove(nth))),
+                signed(Sign::Cross, false).on_press(crate::Message::Clipboard(Clip::Remove(nth))),
                 "Takes it off the clipboard.",
             ),
         ]

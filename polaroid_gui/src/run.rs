@@ -29,7 +29,7 @@ use self::note::{begun, now};
 use crate::card::{self, gallery};
 use crate::file::asked;
 use crate::log::told;
-use crate::{Command, Editor, Log, Message, clipboard, sidebar};
+use crate::{Command, Editor, Log, Message, clipboard};
 
 /// What happens to the window: something of the editor's, or what the worker of a number told.
 #[derive(Clone, Debug)]
@@ -133,7 +133,7 @@ fn update(
     event: Event,
 ) -> Task<Event> {
     let message = match event {
-        Event::Editor(Message::Sidebar(sidebar::Message::Trust(plugin, library, is_allowed))) => {
+        Event::Editor(Message::Trust(plugin, library, is_allowed)) => {
             let user = window
                 .user
                 .as_ref()

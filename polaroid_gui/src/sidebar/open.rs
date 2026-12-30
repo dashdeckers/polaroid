@@ -16,7 +16,7 @@ pub fn view<'a>(
     drawn: Drawn<'a>,
     list: List,
     name: &'a Name,
-) -> Element<'a, Message> {
+) -> Element<'a, crate::Message> {
     let Drawn {
         state,
         document,
@@ -54,7 +54,7 @@ pub fn view<'a>(
                 List::Values | List::Groups => form,
                 _ => card::form::target(form, Onto::Band(name.clone()), looks),
             };
-            form.map(|message| Message::Form(name.clone(), message))
+            form.map(|message| crate::Message::Sidebar(Message::Form(name.clone(), message)))
                 .boxed()
         });
     let users = text(used(document, name))

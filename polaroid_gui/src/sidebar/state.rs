@@ -1,15 +1,13 @@
 //! What the sidebar keeps that the file does not, and what happens in it.
 
-use std::path::PathBuf;
-
 use polaroid_core::{Document, Name, Pointer};
 use polaroid_edit::{Around, Edit, List as Nodes, Place, Root, free_but, free_name, pasted};
 use polaroid_work::Known;
 use serde_json::Value;
 
 use super::{List, place};
+use crate::card;
 use crate::clipboard::Clipboard;
-use crate::{Canvas, card, carry, clipboard, tags};
 
 /// What the sidebar keeps that the file does not.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,30 +32,20 @@ pub struct State {
 pub enum Message {
     /// This is typed into the search, or nothing once its cross was pressed.
     Search(String),
-    /// A person changed the file.
-    Edit(Edit),
     /// The `+` of this list was pressed.
     Add(List),
     /// The arrow of this entry was pressed, or its name twice, which lays it open or closes it.
     Toggle(Name),
-    /// A group was pressed twice, for the canvas to show this: the editor's to take in.
-    Show(Canvas),
     /// This was typed into the field of the name of this entry.
     Typed(Name, String),
     /// Enter was pressed in the field of the name of this entry.
     Entered(Name),
     /// The field that was typed into lost the focus.
     Left,
-    /// This happened to what the cursor carries, which is the editor's to take in.
-    Carry(carry::Message),
     /// This happened in the form of this entry: a value's, or an expression's chain.
     Form(Name, card::Message),
     /// The button beside the search was pressed, which lists the tags or closes that list.
     Listing,
-    /// This happened to tags, which is the editor's to take in.
-    Tags(tags::Message),
-    /// This happened to the clipboard, which is the editor's to take in.
-    Clip(clipboard::Message),
     /// The arrow of the clipboard was pressed, which folds its list or lays it open.
     Fold,
     /// This entry of the clipboard took a right press, to be named as a group of the file.
@@ -66,10 +54,6 @@ pub enum Message {
     Name(String),
     /// Enter was pressed in the field of the name of that group.
     Named,
-    /// A person's word on the library of this plugin: true to load it, false to forget that.
-    Trust(String, PathBuf, bool),
-    /// Plugins are to be looked for again, which is the editor's to take in.
-    Look,
 }
 
 impl Default for State {
@@ -139,7 +123,6 @@ impl State {
         };
         match message {
             Message::Search(query) => self.query = query,
-            Message::Edit(edit) => return Some(edit),
             Message::Add(list) => {
                 let name = free_name(document, around, list.adds()?);
                 let put = list.put(&name, Some(Value::Null));
@@ -174,14 +157,8 @@ impl State {
             }
             Message::Listing => self.is_listing ^= true,
             Message::Fold => self.is_folded ^= true,
-            // a form tells nothing else, and the rest are the editor's or the program's
-            Message::Form(..)
-            | Message::Tags(_)
-            | Message::Trust(..)
-            | Message::Look
-            | Message::Show(_)
-            | Message::Clip(_)
-            | Message::Carry(_) => {}
+            // what else a form tells is the editor's
+            Message::Form(..) => {}
             // what is typed stays in the field until it is left, also where the name is refused
             Message::Entered(from) => {
                 let (_, to) = self

@@ -95,7 +95,7 @@ impl Editor {
             help: self.help,
         };
         let carry = |message| Message::Carry(message);
-        let sidebar = mouse_area(sidebar::view(drawn).map(Message::Sidebar));
+        let sidebar = mouse_area(sidebar::view(drawn));
         let canvas = canvas::view(
             &self.shown,
             &self.typing,

@@ -6,8 +6,8 @@ use jiff::Zoned;
 use polaroid_work::Answer;
 
 use super::{Event, Window};
+use crate::Message;
 use crate::clipboard::{self, Clipboard};
-use crate::{Message, sidebar};
 
 /// Returns what the system's clock reads, as an entry of the clipboard says when it was copied.
 #[expect(
@@ -23,8 +23,7 @@ pub(super) fn clock() -> String {
 /// Checks whether `message` changes what the clipboard holds: true by a copy, false by an
 /// entry that goes, and none where it holds what it held.
 pub(super) fn clips(message: &Message) -> Option<bool> {
-    let (Message::Clipboard(clip) | Message::Sidebar(sidebar::Message::Clip(clip))) = message
-    else {
+    let Message::Clipboard(clip) = message else {
         return None;
     };
     match clip {

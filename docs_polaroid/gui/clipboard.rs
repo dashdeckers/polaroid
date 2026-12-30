@@ -255,8 +255,7 @@ fn the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_paste
     editor.update(Message::Command(Command::Paste));
     // which is the table, and not the limit that was copied last
     assert_eq!(nodes(&editor)[3][0], "a_2");
-    let clip = |clip| Message::Sidebar(sidebar::Message::Clip(clip));
-    editor.update(clip(Clip::Remove(0)));
+    editor.update(Message::Clipboard(Clip::Remove(0)));
     assert_eq!(entries(&editor), [["a"]]);
     assert_eq!(
         editor
@@ -267,7 +266,7 @@ fn the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_paste
     // a right press on the head takes nothing off
     right_on(&mut editor, "Clipboard")?;
     assert_eq!(entries(&editor), [["a"]]);
-    editor.update(clip(Clip::Remove(0)));
+    editor.update(Message::Clipboard(Clip::Remove(0)));
     assert_eq!(entries(&editor), [[""; 0]; 0]);
     assert!(!editor.takes(Command::Paste));
     Ok(())

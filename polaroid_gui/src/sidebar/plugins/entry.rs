@@ -9,8 +9,8 @@ use polaroid_iced::{Help, Sign, signed};
 use polaroid_work::{Library, Standing};
 
 use super::quiet;
-use crate::sidebar::Message;
 use crate::sidebar::entry::label;
+use crate::{Message, sidebar};
 
 /// How far what a plugin brings is set in under its line: past its arrow.
 const INDENT: f32 = control::S + spacing::XS;
@@ -61,12 +61,16 @@ pub(super) fn entry<'a>(
             )
         });
     let named = help.of(
-        label(name, Message::Toggle(key.clone())),
+        label(
+            name,
+            Message::Sidebar(sidebar::Message::Toggle(key.clone())),
+        ),
         "Double-click it to show what it brings, or to close it.",
     );
     let line = row![
         help.of(
-            signed(Sign::Down, is_open).on_press(Message::Toggle(key.clone())),
+            signed(Sign::Down, is_open)
+                .on_press(Message::Sidebar(sidebar::Message::Toggle(key.clone()))),
             "Lays it open to show what it brings, or closes it.",
         ),
         named,

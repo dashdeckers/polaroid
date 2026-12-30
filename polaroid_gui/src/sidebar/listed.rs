@@ -37,7 +37,7 @@ pub fn finds<'a>(
 pub fn view<'a>(
     list: List,
     drawn: Drawn<'a>,
-) -> Element<'a, Message> {
+) -> Element<'a, crate::Message> {
     let Drawn {
         state,
         document,
@@ -68,11 +68,11 @@ pub fn view<'a>(
         help.of(text(title).size(size::HEADING), says),
         space::horizontal(),
         adds.map(|_| help.of(
-            small("+").on_press(Message::Add(list)),
+            small("+").on_press(crate::Message::Sidebar(Message::Add(list))),
             "Adds an empty one, under a name that is free.",
         )),
         help.of(
-            small(order).on_press(Message::Edit(sort)),
+            small(order).on_press(crate::Message::Edit(sort)),
             "The order of this list: as in the file, or by name. Press it for the other.",
         ),
     ]

@@ -46,7 +46,7 @@ pub struct Drawn<'a> {
 
 /// Returns the sidebar as it is `drawn`: the search, and each list narrowed to what lies open and
 /// what it finds.
-pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
+pub fn view(drawn: Drawn<'_>) -> Element<'_, crate::Message> {
     let Drawn {
         state,
         document,
@@ -54,16 +54,18 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
         ..
     } = drawn;
     let search = field("search", &state.query, Tone::Given)
-        .on_input(Message::Search)
+        .on_input(|query| crate::Message::Sidebar(Message::Search(query)))
         .width(Fill);
     let clear = (!state
         .query
         .is_empty())
-    .then(|| signed(Sign::Cross, false).on_press(Message::Search(String::new())));
+    .then(|| {
+        signed(Sign::Cross, false).on_press(crate::Message::Sidebar(Message::Search(String::new())))
+    });
     let listing = button(text("tags").size(size::NOTE))
         .padding(PAD)
         .style(theme::button::selected(state.is_listing))
-        .on_press(Message::Listing);
+        .on_press(crate::Message::Sidebar(Message::Listing));
     let search = row![
         help.of(
             listing,
@@ -83,7 +85,7 @@ pub fn view(drawn: Drawn<'_>) -> Element<'_, Message> {
     let lists = List::ALL.map(|list| listed::view(list, drawn));
     let listed = state
         .is_listing
-        .then(|| tags::list(drawn.tags, document, &state.query).map(Message::Tags));
+        .then(|| tags::list(drawn.tags, document, &state.query).map(crate::Message::Tags));
     let plugins = drawn
         .known
         .map(|known| plugins::view(known, drawn));

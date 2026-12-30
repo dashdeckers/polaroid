@@ -40,8 +40,8 @@ fn an_open_value_is_a_form_of_what_it_holds_and_what_is_typed_there_is_written()
     assert!(!says(&editor, "used by nothing"));
     open(&mut editor, "most");
     assert!(says(&editor, "used by nothing"));
-    let sized = sidebar::Message::Edit(List::Values.put(&"most".into(), Some(json!(46))));
-    let asks = editor.update(Message::Sidebar(sized));
+    let sized = Message::Edit(List::Values.put(&"most".into(), Some(json!(46))));
+    let asks = editor.update(sized);
     crate::answered(&mut editor, &mut worker, asks);
     let asks = after(&mut editor, |simulator| {
         simulator.click("46")?;
@@ -81,8 +81,8 @@ fn a_new_value_holds_null_and_becomes_what_is_typed_into_it_as_json() -> Result 
 #[test]
 fn a_value_that_is_a_list_has_a_line_for_each_item() -> Result {
     let mut editor = listed()?;
-    let sized = sidebar::Message::Edit(List::Values.put(&"most".into(), Some(json!([4, 5]))));
-    tell(&mut editor, sized);
+    let sized = Message::Edit(List::Values.put(&"most".into(), Some(json!([4, 5]))));
+    editor.update(sized);
     open(&mut editor, "most");
     assert!(says(&editor, "4") && says(&editor, "5"));
     Ok(())
@@ -131,10 +131,9 @@ fn a_use_inside_a_group_is_a_use_by_the_group() -> Result {
 fn an_open_value_and_an_open_expression_are_pictured() -> Result {
     let mut editor = used()?;
     let table = json!({ "low": 1, "high": [2.5, 4], "on": true });
-    tell(
-        &mut editor,
-        sidebar::Message::Edit(List::Values.put(&"least".into(), Some(table))),
-    );
+    editor.update(Message::Edit(
+        List::Values.put(&"least".into(), Some(table)),
+    ));
     open(&mut editor, "wide");
     open(&mut editor, "most");
     open(&mut editor, "least");

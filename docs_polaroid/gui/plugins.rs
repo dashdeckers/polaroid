@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use polaroid_gui::sidebar::Message::{Toggle, Trust};
+use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Command, Editor, Message, Status};
 use polaroid_iced::View;
 use polaroid_iced::theme::light;
@@ -270,8 +270,8 @@ fn a_plugin_that_waits_has_load_one_loaded_beside_the_file_has_unload_and_one_re
         let pressed: Vec<_> = simulator
             .into_messages()
             .collect();
-        let trust = Trust(plugin.to_owned(), library(plugin), is_allowed);
-        assert_eq!(pressed, [Message::Sidebar(trust)]);
+        let trust = Message::Trust(plugin.to_owned(), library(plugin), is_allowed);
+        assert_eq!(pressed, [trust]);
     }
     Ok(())
 }

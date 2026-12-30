@@ -25,7 +25,7 @@ pub enum Message {
     Edit(Edit),
     /// Something happened on the card of this key.
     Card(Key, card::Message),
-    /// Something happened to tags, where no card and no entry of the sidebar tells it.
+    /// Something happened to tags, where no card tells it.
     Tags(tags::Message),
     /// Something happened to the glass.
     Glass(glass::Message),
@@ -60,9 +60,13 @@ pub enum Message {
     Loaded(Option<PathBuf>),
     /// Where a file with no place is to be written, or nowhere.
     Named(Option<PathBuf>),
+    /// A person's word on the library of this plugin: true to load it, false to forget that.
+    Trust(String, PathBuf, bool),
     /// A person's word on this plugin, to load it or not, was written, or why it could not be.
     Trusted(String, bool, Result<(), String>),
-    /// Something happened to the clipboard, where the sidebar does not tell it.
+    /// Plugins are to be looked for again.
+    Look,
+    /// Something happened to the clipboard.
     Clipboard(clipboard::Message),
     /// Delay's wait was dragged this many steps longer, or shorter where they are under none.
     Wait(i32),

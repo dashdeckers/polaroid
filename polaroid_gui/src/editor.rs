@@ -176,15 +176,14 @@ impl Editor {
             }
             Message::Loaded(Some(path)) => asks = self.load(path),
             Message::Named(Some(path)) => asks = self.save(path),
-            Message::Loaded(None) | Message::Named(None) => {}
+            // the program writes a word on a plugin, and tells that it is
+            Message::Loaded(None) | Message::Named(None) | Message::Trust(..) => {}
             Message::Trusted(_, _, Err(why)) => self.said.failed = Some(why),
             Message::Trusted(plugin, is_allowed, Ok(())) => {
                 asks = self.reopen((!is_allowed).then_some(&plugin));
             }
-            Message::Sidebar(sidebar::Message::Look) => asks = self.reopen(None),
-            Message::Clipboard(message) | Message::Sidebar(sidebar::Message::Clip(message)) => {
-                self.clip(message);
-            }
+            Message::Look => asks = self.reopen(None),
+            Message::Clipboard(message) => self.clip(message),
             Message::Mode(mode) => self.mode = mode,
             Message::Glass(glass::Message::Open) => self.open = Some(Open::Glass),
             Message::Glass(message) => self
@@ -229,12 +228,9 @@ impl Editor {
                     .typed
                     .clear();
             }
-            Message::Tags(tags::Message::Pick(name))
-            | Message::Sidebar(sidebar::Message::Tags(tags::Message::Pick(name))) => {
-                self.open = Some(Open::Entry(name));
-            }
+            Message::Tags(tags::Message::Pick(name)) => self.open = Some(Open::Entry(name)),
             Message::Card(key, card::Message::Tag) => self.open = Some(Open::Card(key)),
-            Message::Tags(message) | Message::Sidebar(sidebar::Message::Tags(message)) => {
+            Message::Tags(message) => {
                 let carrier = self.carrier();
                 let edit =
                     self.tags
@@ -245,7 +241,6 @@ impl Editor {
             }
             Message::Carry(message)
             | Message::Card(_, card::Message::Carry(message))
-            | Message::Sidebar(sidebar::Message::Carry(message))
             | Message::Sidebar(sidebar::Message::Form(_, card::Message::Carry(message))) => {
                 match self.carried(message) {
                     Some(edit) => self.edit(&edit),
@@ -270,7 +265,7 @@ impl Editor {
                 self.selected = BTreeSet::from_iter(lies);
                 return asks;
             }
-            Message::Show(canvas) | Message::Sidebar(sidebar::Message::Show(canvas)) => {
+            Message::Show(canvas) => {
                 (self.chosen.canvas, self.open) = (canvas, None);
             }
             Message::Sidebar(message) => {

@@ -12,7 +12,8 @@ use polaroid_iced::theme::{self, size, spacing};
 use polaroid_work::Known;
 
 use self::entry::entry;
-use super::{Drawn, Message, finds, is_open};
+use super::{Drawn, finds, is_open};
+use crate::Message;
 
 /// Returns `said` in the small quiet letters of what stands beside what matters.
 fn quiet<'a>(said: impl text::IntoFragment<'a>) -> Text<'a> {

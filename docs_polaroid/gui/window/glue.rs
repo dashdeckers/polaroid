@@ -11,7 +11,7 @@ use iced::keyboard::{self, Key};
 use iced::{Event, mouse, window};
 use iced_test::core::shell;
 use polaroid_gui::card::gallery;
-use polaroid_gui::{Command, Message, card, clipboard, sidebar};
+use polaroid_gui::{Command, Message, card, clipboard};
 use polaroid_work::Ask;
 
 use super::{Window, worker};
@@ -35,7 +35,7 @@ impl Window {
             self.told.push(said);
         }
         let message = match message {
-            Message::Sidebar(sidebar::Message::Trust(plugin, library, is_allowed)) => {
+            Message::Trust(plugin, library, is_allowed) => {
                 let user = self
                     .user
                     .as_ref()
@@ -72,7 +72,7 @@ impl Window {
             _ => None,
         };
         let clips = match &message {
-            Message::Clipboard(clip) | Message::Sidebar(sidebar::Message::Clip(clip)) => matches!(
+            Message::Clipboard(clip) => matches!(
                 clip,
                 clipboard::Message::Copy(..) | clipboard::Message::Remove(_)
             ),

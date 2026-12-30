@@ -67,7 +67,7 @@ pub fn view<'a>(
         let head = mouse_area(container(head).width(Fill))
             .on_press(lifts)
             .on_double_click(toggles);
-        let open = sidebar::opened(drawn, list, name).map(Message::Sidebar);
+        let open = sidebar::opened(drawn, list, name);
         // a press and a wheel on its form are the form's, as on the lines of a card laid open
         let open = opaque(scrollable(open).height(Fill)).capture_scroll(true);
         return container(column![head, open].spacing(spacing::S))

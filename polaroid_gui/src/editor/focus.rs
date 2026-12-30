@@ -33,7 +33,7 @@ impl Editor {
                 Some(form::id(&text))
             }
             Message::Card(_, card::Message::Tag) => Some(tags::NEW.into()),
-            Message::Tags(told) | Message::Sidebar(sidebar::Message::Tags(told)) => match told {
+            Message::Tags(told) => match told {
                 tags::Message::Pick(_) => Some(tags::NEW.into()),
                 tags::Message::Renamed => Some(BOARD.into()),
                 _ => None,

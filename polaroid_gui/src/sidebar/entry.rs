@@ -23,7 +23,7 @@ pub fn view<'a>(
     list: List,
     name: &'a Name,
     is_ordered: bool,
-) -> Element<'a, Message> {
+) -> Element<'a, crate::Message> {
     let Drawn {
         state,
         document,
@@ -39,7 +39,7 @@ pub fn view<'a>(
         lies: None,
     };
     let grip = mouse_area(signed(Sign::Grip, false))
-        .on_press(Message::Carry(carry::Message::Pressed(lifted)))
+        .on_press(crate::Message::Carry(carry::Message::Pressed(lifted)))
         .interaction(mouse::Interaction::Grab);
     let says = match is_ordered {
         true => {
@@ -55,7 +55,7 @@ pub fn view<'a>(
     };
     let named = match is_open {
         true => help.of(
-            leave(named(state, name), Message::Left),
+            leave(named(state, name), crate::Message::Sidebar(Message::Left)),
             "The name that cards and expressions use it by. Type another and press Enter to \
              rename it, wherever it is used; the border is orange until then, and the foot says \
              why a name cannot be given. Leaving the field shows the name again.",
@@ -64,8 +64,8 @@ pub fn view<'a>(
             label(
                 name.as_str(),
                 match list {
-                    List::Groups => Message::Show(Canvas::Group(name.clone())),
-                    _ => Message::Toggle(name.clone()),
+                    List::Groups => crate::Message::Show(Canvas::Group(name.clone())),
+                    _ => crate::Message::Sidebar(Message::Toggle(name.clone())),
                 },
             ),
             match list {
@@ -83,13 +83,14 @@ pub fn view<'a>(
     let line = row![
         help.of(grip, says),
         help.of(
-            signed(Sign::Down, is_open).on_press(Message::Toggle(name.clone())),
+            signed(Sign::Down, is_open)
+                .on_press(crate::Message::Sidebar(Message::Toggle(name.clone()))),
             "Lays it open to rename it, or closes it.",
         ),
-        mouse_area(named).on_right_press(Message::Tags(tags::Message::Pick(name.clone()))),
+        mouse_area(named).on_right_press(crate::Message::Tags(tags::Message::Pick(name.clone()))),
         dots,
         help.of(
-            signed(Sign::Cross, false).on_press(Message::Edit(list.put(name, None))),
+            signed(Sign::Cross, false).on_press(crate::Message::Edit(list.put(name, None))),
             "Deletes it; what used it is left without one.",
         ),
     ]
@@ -107,11 +108,11 @@ pub fn view<'a>(
             .carry
             .takes(&onto, document);
     let area = mouse_area(container(line).style(theme::container::slot(is_over, false, false)));
-    let over = Message::Carry(carry::Message::Over(onto.clone()));
+    let over = crate::Message::Carry(carry::Message::Over(onto.clone()));
     match is_taken {
         true => area
             .on_move(move |_| over.clone())
-            .on_release(Message::Carry(carry::Message::Dropped(onto)))
+            .on_release(crate::Message::Carry(carry::Message::Dropped(onto)))
             .boxed(),
         false => area.boxed(),
     }
@@ -120,8 +121,8 @@ pub fn view<'a>(
 /// Returns the name of an entry to be read, which tells `pressed` at a double press.
 pub(super) fn label<'a>(
     name: &'a str,
-    pressed: Message,
-) -> Element<'a, Message> {
+    pressed: crate::Message,
+) -> Element<'a, crate::Message> {
     let name = container(text(name).size(size::TEXT))
         .padding([spacing::XS, spacing::S])
         .width(Fill)
@@ -135,7 +136,7 @@ pub(super) fn label<'a>(
 fn named<'a>(
     state: &'a State,
     name: &'a Name,
-) -> TextInput<'a, Message> {
+) -> TextInput<'a, crate::Message> {
     let typed = state
         .typed
         .as_ref()
@@ -145,7 +146,7 @@ fn named<'a>(
         None => (name.as_str(), Tone::Given),
     };
     field("name", shown, tone)
-        .on_input(|text| Message::Typed(name.clone(), text))
-        .on_submit(Message::Entered(name.clone()))
+        .on_input(|text| crate::Message::Sidebar(Message::Typed(name.clone(), text)))
+        .on_submit(crate::Message::Sidebar(Message::Entered(name.clone())))
         .width(Fill)
 }
