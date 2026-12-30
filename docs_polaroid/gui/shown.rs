@@ -315,6 +315,36 @@ fn a_node_whose_arg_has_no_value_yet_has_no_ring_and_says_which() -> Result {
 }
 
 #[test]
+fn an_empty_place_of_a_call_is_named_by_the_call_and_the_argument() -> Result {
+    let clip = json!({ "Function": {
+        "input": [{ "Column": "hz" }, null, { "Column": "turns" }],
+        "function": { "Clip": { "has_min": true, "has_max": true } },
+    } });
+    let reads = ["sound/frame"];
+    let node = |id: &str, expr: Value| json!({ "id": id, "block": "with_columns", "inputs": reads, "args": { "exprs": [expr] } });
+    let shown = shown(json!({ "nodes": [
+        rows("sound", json!({})),
+        node("clip", clip),
+        node("alias", json!({ "Alias": [null, "t"] })),
+    ] }))?;
+    for (id, needs) in [
+        ("clip", "`clip` needs its `lower_bound`"),
+        ("alias", "`alias` needs what it is called on"),
+    ] {
+        let card = card(&shown, id)?;
+        assert_eq!(
+            (
+                card.status,
+                card.wrong
+                    .as_deref()
+            ),
+            (Status::Unknown, Some(needs))
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn a_file_refused_as_a_whole_still_shows_a_card_for_each_node_and_its_fault_at_the_foot() -> Result
 {
     let twice: Value = json!({ "nodes": [rows("a", json!({})), rows("a", json!({ "x": 500 }))] });

@@ -98,6 +98,11 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
   still to fill in is no mistake. The check calls it a fault all the same, so a Run writes nothing
   and what reads the node is faulty.
   #example("gui/shown.rs", "a_node_whose_arg_has_no_value_yet_has_no_ring_and_says_which")
+- *An empty place of a call is named by the call and the argument:* "\`clip\` needs its
+  \`lower_bound\`", and "\`alias\` needs what it is called on" where the call has nothing before
+  it. The names are those of the chain. The check holds no table of calls and names the place by
+  its last key, so the command line says "\`input\` needs a value" with the place.
+  #example("gui/shown.rs", "an_empty_place_of_a_call_is_named_by_the_call_and_the_argument")
 - *A file refused as a whole still shows a card for each node, and its fault at the foot.*
   #example("gui/shown.rs", "a_file_refused_as_a_whole_still_shows_a_card_for_each_node_and_its_fault_at_the_foot")
 - *Before a worker told anything, the cards are drawn with the ports the file wires.*

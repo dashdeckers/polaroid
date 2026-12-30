@@ -85,13 +85,40 @@ pub(super) fn stands(
                 .pointer(at)
                 .map_or(is_left_out, Value::is_null)
     };
+    let methods = &given.told.methods;
+    // an empty place of a call is named as its chain shows it, by the call and the argument
+    let needs = |fault: &Fault| {
+        let at = fault
+            .at
+            .as_ref()?
+            .as_str();
+        at.rmatch_indices('/')
+            .find_map(|(cut, _)| {
+                let (above, slot) = at.split_at(cut);
+                let method = methods.read(args.pointer(above)?)?;
+                if method.receiver == Some(slot.into()) {
+                    return Some(format!("`{method}` needs what it is called on"));
+                }
+                let mut slots = method
+                    .inputs
+                    .iter()
+                    .chain(&method.options);
+                let arg = slots.find(|arg| match arg.is_variadic {
+                    true => slot.starts_with(arg.at.as_str()),
+                    false => slot == arg.at.as_str(),
+                })?;
+                Some(format!("`{method}` needs its `{}`", arg.name))
+            })
+    };
     let ran = given.ran;
     let is_run = path.is_some_and(|path| ran.contains(path));
     match (failed, is_run, found.map(|found| &found.state)) {
         (Some(fault), ..) if fault.node.as_ref() == path => (Status::Failed, why(fault)),
         // of a node elsewhere, the fault says which
         (Some(fault), ..) => (Status::Failed, Some(fault.to_string())),
-        (None, _, Some(State::Faulty(fault))) if is_empty(fault) => (Status::Unknown, why(fault)),
+        (None, _, Some(State::Faulty(fault))) if is_empty(fault) => {
+            (Status::Unknown, needs(fault).or_else(|| why(fault)))
+        }
         (None, _, Some(State::Faulty(fault))) => (Status::Faulty, why(fault)),
         _ if inside.is_some() => (Status::Faulty, inside),
         (None, true, _) => (Status::Ran, None),
