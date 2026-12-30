@@ -5,12 +5,14 @@ mod update;
 mod view;
 mod widget;
 
+use std::fmt::Display;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io::{Cursor, Write};
 use std::ops::Range;
 
 pub use view::View;
 
-use crate::theme::table::{HEADER, ROW};
+use crate::theme::table::{HEADER, LONGEST, ROW};
 
 /// What a table asks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,11 +54,12 @@ pub struct Table<'a> {
     is_dimmed: bool,
 }
 
-/// The rows of a table: how many there are, which of them it holds, and the text of a cell.
+/// The rows of a table: how many there are, which of them it holds, and the text of a cell,
+/// which a null has none of.
 struct Rows<'a> {
     count: usize,
     held: Range<usize>,
-    cell: Box<dyn Fn(usize, usize) -> String + 'a>,
+    cell: Box<dyn Fn(usize, usize) -> Option<String> + 'a>,
 }
 
 impl<'a> Table<'a> {
@@ -72,13 +75,21 @@ impl<'a> Table<'a> {
     }
 
     /// Gives it `count` rows, numbered on the left, of which it holds those of `held`: `cell`
-    /// gives the text of a cell of a row it holds and a column.
-    pub fn rows(
+    /// gives what stands in a cell of a row it holds and a column, or none for a null.
+    pub fn rows<Shown: Display>(
         mut self,
         count: usize,
         held: Range<usize>,
-        cell: impl Fn(usize, usize) -> String + 'a,
+        cell: impl Fn(usize, usize) -> Option<Shown> + 'a,
     ) -> Self {
+        let cell = move |row, column| {
+            let shown = cell(row, column)?;
+            let mut start = Cursor::new([0; LONGEST]);
+            // the error ends the writing of a longer text, and says no more than that
+            let _ = write!(start, "{shown}");
+            let end = start.position() as usize;
+            Some(String::from_utf8_lossy(&start.get_ref()[..end]).into_owned())
+        };
         self.rows = Some(Rows {
             count,
             held,

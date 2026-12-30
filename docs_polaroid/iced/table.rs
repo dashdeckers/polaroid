@@ -1,7 +1,9 @@
 //! The table under a simulator: its least height, its rows asked for, cells selected and copied.
 
+use std::cell::Cell;
+use std::fmt::{self, Display, Formatter};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use iced::advanced::widget::operation::focusable::focus;
 use iced::event::Status;
@@ -31,7 +33,7 @@ fn cells<'a>(
             is_numeric: false,
         })
         .collect();
-    table(headings).rows(rows, 0..held, |row, column| format!("{row}:{column}"))
+    table(headings).rows(rows, 0..held, |row, column| Some(format!("{row}:{column}")))
 }
 
 /// Returns the table at the corner of the window, 400 wide: three of its columns start in view.
@@ -88,6 +90,48 @@ fn pressed(
     simulator
         .drain()
         .collect()
+}
+
+/// Returns an empty folder of this name for the pictures of a test.
+fn pictures(name: &str) -> PathBuf {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    let _ = fs::remove_dir_all(&folder);
+    folder
+}
+
+/// Checks whether a table whose one cell is `text` is drawn as the first one was that `folder`
+/// was given.
+fn is_same(
+    folder: &Path,
+    text: Option<&'static str>,
+) -> Result<bool> {
+    let heading = Heading {
+        name: "title",
+        kind: "str",
+        is_numeric: false,
+    };
+    let said = table(vec![heading]).rows(1, 0..1, move |_, _| text);
+    let mut simulator = simulator(scene(said));
+    Ok(simulator
+        .snapshot(&theme::light())?
+        .matches_hash(folder.join("cell"))?)
+}
+
+/// A text without an end, which counts how often a part of it is taken.
+struct Endless<'a>(&'a Cell<usize>);
+
+impl Display for Endless<'_> {
+    fn fmt(
+        &self,
+        f: &mut Formatter<'_>,
+    ) -> fmt::Result {
+        self.0.set(0);
+        loop {
+            self.0
+                .set(self.0.get() + 1);
+            f.write_str("a long text, ")?;
+        }
+    }
 }
 
 #[test]
@@ -226,21 +270,30 @@ fn a_table_of_another_key_starts_unscrolled_with_nothing_selected() {
 
 #[test]
 fn a_cell_of_several_lines_is_drawn_on_one() -> Result {
-    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("iced-table-lines");
-    let _ = fs::remove_dir_all(&folder);
-    let is_same = |text: &'static str| -> Result<bool> {
-        let heading = Heading {
-            name: "title",
-            kind: "str",
-            is_numeric: false,
-        };
-        let said = table(vec![heading]).rows(1, 0..1, move |_, _| text.to_owned());
-        let mut simulator = simulator(scene(said));
-        Ok(simulator
-            .snapshot(&theme::light())?
-            .matches_hash(folder.join("cell"))?)
-    };
+    let folder = pictures("iced-table-lines");
     // the first is kept, and the second is the same picture
-    assert!(is_same("one two")? && is_same("one\ntwo")?);
+    assert!(is_same(&folder, Some("one two"))? && is_same(&folder, Some("one\ntwo"))?);
     Ok(())
+}
+
+#[test]
+fn a_null_is_told_from_an_empty_text_and_from_the_word() -> Result {
+    let folder = pictures("iced-table-null");
+    assert!(is_same(&folder, None)?);
+    assert!(!is_same(&folder, Some(""))? && !is_same(&folder, Some("null"))?);
+    Ok(())
+}
+
+#[test]
+fn no_more_of_a_cell_is_read_than_its_column_can_show() {
+    let taken = Cell::new(0);
+    let heading = Heading {
+        name: "title",
+        kind: "str",
+        is_numeric: false,
+    };
+    let endless = table(vec![heading]).rows(1, 0..1, |_, _| Some(Endless(&taken)));
+    simulator(scene(endless)).draw(&theme::light());
+    // enough to fill the column, and no more than a line
+    assert!((4..100).contains(&taken.get()), "{}", taken.get());
 }

@@ -151,7 +151,7 @@ impl Boxes {
                     });
                     let rows =
                         table(headings.into()).rows(1_000_000, 0..1_000_000, |row, column| {
-                            format!("{row}:{column}")
+                            Some(format!("{row}:{column}"))
                         });
                     rows.map(Message::Table)
                         .boxed()

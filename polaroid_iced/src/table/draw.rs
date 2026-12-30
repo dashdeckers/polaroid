@@ -123,7 +123,11 @@ impl Table<'_> {
             {
                 let text = (held.cell)(row, index);
                 (row, &text).hash(&mut said);
-                let (text, at) = line(&text, cell(x, down(row), COLUMN), numeric, font::SANS);
+                let (text, ink) = match &text {
+                    Some(text) => (text.as_str(), ink),
+                    None => ("null", muted),
+                };
+                let (text, at) = line(text, cell(x, down(row), COLUMN), numeric, font::SANS);
                 renderer.fill_text(text, at, ink, body);
             }
         }

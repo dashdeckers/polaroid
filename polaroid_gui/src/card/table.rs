@@ -1,8 +1,10 @@
 //! The table of an open card: the frame it shows, drawn by the toolkit's table.
 
+use std::borrow::Cow;
+
 use iced::{Element, Widget};
 use polaroid_iced::table::{Heading, table as drawn};
-use polars::prelude::{AnyValue, DataFrame};
+use polars::prelude::DataFrame;
 
 use super::Message;
 use crate::Card;
@@ -44,20 +46,16 @@ fn heading((name, kind, is_numeric): &(String, String, bool)) -> Heading<'_> {
     }
 }
 
-/// Returns the text of the cell of `rows` at `row` and `column`, with nothing for null.
+/// Returns the text of the cell of `rows` at `row` and `column`, or none for a null.
 fn cell(
     rows: &DataFrame,
     row: usize,
     column: usize,
-) -> String {
+) -> Option<Cow<'_, str>> {
     let value = rows
         .columns()
-        .get(column)
-        .and_then(|column| column.get(row).ok());
-    match value {
-        None | Some(AnyValue::Null) => String::new(),
-        Some(value) => value
-            .str_value()
-            .into_owned(),
-    }
+        .get(column)?
+        .get(row)
+        .ok()?;
+    (!value.is_null()).then(|| value.str_value())
 }

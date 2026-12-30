@@ -130,7 +130,7 @@ fn numbers(
         kind: "u32",
         is_numeric: true,
     };
-    let rows = table(vec![column]).rows(4, held, move |row, _| (first + step * row).to_string());
+    let rows = table(vec![column]).rows(4, held, move |row, _| Some(first + step * row));
     rows.map(|_| ())
         .boxed()
 }

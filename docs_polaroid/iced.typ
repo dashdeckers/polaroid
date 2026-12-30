@@ -734,6 +734,12 @@ and columns, since the text of rows it does not hold is the worker's to give. An
   #example("iced/table.rs", "a_table_of_another_key_starts_unscrolled_with_nothing_selected")
 - *A cell of several lines is drawn on one,* as a row is one line high.
   #example("iced/table.rs", "a_cell_of_several_lines_is_drawn_on_one")
+- *A null is told from an empty text and from the word.* It reads `null` in the quiet ink of the
+  kinds, and an empty text is blank.
+  #example("iced/table.rs", "a_null_is_told_from_an_empty_text_and_from_the_word")
+- *No more of a cell is read than its column can show,* so a very long text costs as
+  little as a word.
+  #example("iced/table.rs", "no_more_of_a_cell_is_read_than_its_column_can_show")
 
 The numbers of the rows are measured once for a count of rows and kept with the view, and
 not at every event.
