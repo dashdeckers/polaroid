@@ -121,7 +121,8 @@ impl Items<'_> {
     }
 
     /// Returns what the item at `paths[i]` says under the cursor: the column and the value of
-    /// each tip, after those of its positions in a plot with `hover`.
+    /// each tip, after those of its positions in a plot with `hover`. A number is said to six
+    /// digits, and its whole part whole.
     pub(super) fn tip(
         &self,
         paths: &[impl Into<Option<[usize; 2]>> + Copy],
@@ -145,7 +146,17 @@ impl Items<'_> {
                     let text = path
                         .get(..depth)
                         .and_then(|path| value.at(path))
-                        .map(Value::text);
+                        .map(|value| match value {
+                            Value::Number(number) if number.abs() >= 1e5 => number
+                                .round()
+                                .to_string(),
+                            // Rust rounds to a count of digits only as it writes an exponent
+                            Value::Number(number) => format!("{number:.5e}")
+                                .parse()
+                                .unwrap_or(*number)
+                                .to_string(),
+                            value => value.text(),
+                        });
                     (name.clone(), text.unwrap_or_default())
                 })
                 .collect()

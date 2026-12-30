@@ -188,6 +188,21 @@ fn an_axis_of_names_is_drawn_whole_in_any_view() -> Result {
 }
 
 #[test]
+fn a_number_under_the_cursor_is_said_to_six_digits() -> Result {
+    let table =
+        json!([{ "x": [0.173828125, 12345678.5], "y": [0.386943374689544, 0.0000012345678] }]);
+    let said = hover(table, ramp().1)?;
+    assert_eq!(
+        words(&said),
+        [
+            "x: 0.173828, y: 0.386943",
+            "x: 12345679, y: 0.00000123457"
+        ]
+    );
+    Ok(())
+}
+
+#[test]
 fn a_view_that_does_not_rise_is_refused_at_its_place() {
     let flat = with(ramp().1, json!({ "view": { "y": [0.5, 0.5] } }));
     let why = "a view rises from its first place to its second, not 0.5 to 0.5";

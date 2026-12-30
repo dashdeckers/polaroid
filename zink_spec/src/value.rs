@@ -60,7 +60,7 @@ impl Value {
         }
     }
 
-    /// Returns the value as text, as a tip or a legend writes it.
+    /// Returns the value as text, as a legend or a title writes it.
     pub(crate) fn text(&self) -> String {
         match self {
             Value::Number(number) => number.to_string(),

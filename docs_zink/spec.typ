@@ -350,6 +350,9 @@ test pins it, since no input found makes Zink panic.
   point says its tips alone. Both columns come of one drawing of the row. A frame that has a
   column `hover` already is refused where the plot adds one.
   #example("../docs_zink/zink_spec/view.rs", "a_plot_that_asks_adds_a_column_of_where_its_panels_and_points_are_and_what_each_says", "a_frame_with_a_column_hover_is_refused_only_where_the_plot_adds_one")
+- *A number under the cursor is said to six digits,* and its whole part is never cut: `0.386943`,
+  and `12345679` of 12345678.5.
+  #example("../docs_zink/zink_spec/view.rs", "a_number_under_the_cursor_is_said_to_six_digits")
 - *Measured once* (test profile, this machine, 2026-12-08): over 100,000 rows in 200 figures of
   a line of 500 points with a hue of five sensors, as PNG at 600 by 400, the picture of one figure
   took about 16 ms, and 15 ms when given that figure's row alone; working out the keys over all
