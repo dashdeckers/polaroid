@@ -73,10 +73,10 @@ pub mod control {
 
 /// How wide or tall what has no size of its own is, from a tile to an open card.
 pub mod extent {
-    /// A column of a table, the side of a tile, the least of a pane, and a list of tags.
+    /// The side of a tile, the least of a pane, and a list of tags.
     pub const S: f32 = 140.0;
-    /// The height of an open chip and of the least figure; the width of a tooltip and of the
-    /// least card.
+    /// The height of an open chip and of the least figure; the width of a column of a table, of a
+    /// tooltip and of the least card.
     pub const M: f32 = 200.0;
     pub const L: f32 = 280.0;
     /// A pane beside the cards, and an open card.

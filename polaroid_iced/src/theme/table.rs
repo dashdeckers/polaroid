@@ -11,5 +11,5 @@ pub const LONGEST: usize = 256;
 pub const ROW: f32 = line(TEXT) + spacing::XS;
 pub const HEADER: f32 = ROW + line(TEXT);
 /// The width of a column, and how far a notch of the wheel scrolls: three rows.
-pub const COLUMN: f32 = extent::S;
+pub const COLUMN: f32 = extent::M;
 pub const NOTCH: f32 = 3.0 * ROW;

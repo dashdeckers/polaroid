@@ -40,21 +40,21 @@ fn cells<'a>(
     table(headings(columns)).rows(rows, 0..held, |row, column| Some(format!("{row}:{column}")))
 }
 
-/// Returns the table at the corner of the window, 400 wide: three of its columns start in view.
+/// Returns the table at the corner of the window, 600 wide: three of its columns start in view.
 fn scene<'a>(table: Table<'a>) -> impl Widget<Asked> + use<'a> {
     let height = table.least();
     container(table)
-        .width(400)
+        .width(600)
         .height(height)
 }
 
-/// Returns the middle of a cell in view: a column is 140 wide, a row 21 high below a header of
+/// Returns the middle of a cell in view: a column is 200 wide, a row 21 high below a header of
 /// 38, right of the numbers of the rows, which are less than 60 wide.
 fn cell(
     row: usize,
     column: usize,
 ) -> (f32, f32) {
-    (100.0 + 140.0 * column as f32, 48.0 + 21.0 * row as f32)
+    (100.0 + 200.0 * column as f32, 48.0 + 21.0 * row as f32)
 }
 
 /// Presses Ctrl+C and returns the rows and columns the table then asks to have copied.
@@ -196,10 +196,10 @@ fn the_wheel_scrolls_three_rows_a_notch_and_sideways_with_shift() {
     wheel(&mut simulator, 5.0);
     assert_eq!(pressed(&mut simulator, cell(0, 0)), [Asked::Row(0)]);
 
-    // two notches with Shift are 126 to the right, which puts the second column under the first
+    // three notches with Shift are 189 to the right, which puts the second column under the first
     let shift = keyboard::Event::ModifiersChanged(Modifiers::SHIFT);
     simulator.simulate([Event::Keyboard(shift)]);
-    wheel(&mut simulator, -2.0);
+    wheel(&mut simulator, -3.0);
     drag(&mut simulator, cell(0, 0), &[], true);
     let second = Asked::Copy {
         rows: 0..1,
@@ -314,6 +314,34 @@ fn a_cell_of_several_lines_is_drawn_on_one() -> Result {
     let folder = pictures("iced-table-lines");
     // the first is kept, and the second is the same picture
     assert!(is_same(&folder, Some("one two"))? && is_same(&folder, Some("one\ntwo"))?);
+    Ok(())
+}
+
+#[test]
+fn a_time_to_its_second_and_a_number_of_19_digits_are_read_whole() -> Result {
+    let folder = pictures("iced-table-whole");
+    // where the end of a text is in view, one more character makes another picture
+    let is_whole = |text: &'static str, longer| -> Result<bool> {
+        let folder = folder.join(
+            text.len()
+                .to_string(),
+        );
+        assert!(is_same(&folder, Some(text))?);
+        Ok(!is_same(&folder, Some(longer))?)
+    };
+    assert!(is_whole("2024-02-29 23:59:59", "2024-02-29 23:59:590")?);
+    assert!(is_whole("-9223372036854775808", "-92233720368547758080")?);
+    let millionth = [
+        "2024-02-29 23:59:59.123456",
+        "2024-02-29 23:59:59.1234560",
+    ];
+    assert!(is_whole(millionth[0], millionth[1])?);
+    // a time to its ninth decimal is cut
+    let billionth = [
+        "2024-02-29 23:59:59.123456789",
+        "2024-02-29 23:59:59.1234567890",
+    ];
+    assert!(!is_whole(billionth[0], billionth[1])?);
     Ok(())
 }
 

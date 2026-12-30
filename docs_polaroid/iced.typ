@@ -741,6 +741,10 @@ and columns, since the text of rows it does not hold is the worker's to give. An
   #example("iced/table.rs", "a_table_of_another_key_starts_unscrolled_with_nothing_selected")
 - *A cell of several lines is drawn on one,* as a row is one line high.
   #example("iced/table.rs", "a_cell_of_several_lines_is_drawn_on_one")
+- *A time to its second and a number of 19 digits are read whole,* as is a time to its sixth
+  decimal: every column is 200 wide. A time to its ninth decimal and a longer text are cut, and
+  end in dots. What is copied is whole.
+  #example("iced/table.rs", "a_time_to_its_second_and_a_number_of_19_digits_are_read_whole")
 - *A null is told from an empty text and from the word.* It reads `null` in the quiet ink of the
   kinds, and an empty text is blank.
   #example("iced/table.rs", "a_null_is_told_from_an_empty_text_and_from_the_word")
