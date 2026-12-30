@@ -26,6 +26,8 @@ pub struct State {
     pub(super) written: Option<(Name, Pointer, String)>,
     /// Whether the tags of the file are listed over what it names.
     pub(super) is_listing: bool,
+    /// Whether the clipboard is folded onto the entry that Paste adds.
+    pub(super) is_folded: bool,
     /// The entry of the clipboard that is named to be a group of the file, the name typed, and
     /// whether nothing else has that name.
     pub(super) kept: Option<(usize, String, bool)>,
@@ -60,6 +62,8 @@ pub enum Message {
     Tags(tags::Message),
     /// This happened to the clipboard, which is the editor's to take in.
     Clip(clipboard::Message),
+    /// The arrow of the clipboard was pressed, which folds its list or lays it open.
+    Fold,
     /// This entry of the clipboard took a right press, to be named as a group of the file.
     Keep(usize),
     /// This was typed into the field of the name of that group.
@@ -85,6 +89,7 @@ impl Default for State {
             typed: None,
             written: None,
             is_listing: false,
+            is_folded: false,
             kept: None,
         }
     }
@@ -184,6 +189,7 @@ impl State {
                 return edit;
             }
             Message::Listing => self.is_listing ^= true,
+            Message::Fold => self.is_folded ^= true,
             Message::Unfold(plugin) => {
                 if !self
                     .plugins

@@ -13,12 +13,13 @@ use polaroid_iced::theme::light;
 use serde_json::{Value, json};
 
 use crate::chip::placed;
-use crate::iced_tests::kit::{drag, shot};
+use crate::entry::CROSS;
+use crate::iced_tests::kit::{drag, shot, simulator};
 use crate::mode::{click, says};
 use crate::open::{middle, windowed};
 use crate::select::shift;
 use crate::tags::right;
-use crate::{BAR, Result, after, document, dragged, limit, opened, rows};
+use crate::{BAR, Result, after, document, dragged, limit, opened, press, rows};
 
 /// Returns a table `a`, a limit `b` of it and a limit `c` of that, in a row 200 apart.
 fn file() -> Value {
@@ -461,5 +462,23 @@ fn what_is_copied_again_is_listed_once_as_the_newest() -> Result {
             .time,
         "12:00"
     );
+    Ok(())
+}
+
+#[test]
+fn the_clipboard_is_folded_onto_the_entry_that_paste_adds() -> Result {
+    let (mut editor, _) = opened(file())?;
+    copy(&mut editor, &[0], "10:00", false)?;
+    copy(&mut editor, &[1], "11:00", false)?;
+    editor.update(Message::Command(Command::Names));
+    // the arrow ends the line of the head, over the crosses of the entries
+    let head = simulator(editor.view())
+        .find("Clipboard")?
+        .bounds()
+        .center();
+    press(&mut editor, &[(CROSS, head.y)]);
+    assert!(says(&editor, "11:00") && !says(&editor, "10:00"));
+    press(&mut editor, &[(CROSS, head.y)]);
+    assert!(says(&editor, "11:00") && says(&editor, "10:00"));
     Ok(())
 }

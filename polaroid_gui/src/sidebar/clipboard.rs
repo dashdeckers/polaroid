@@ -1,9 +1,9 @@
 //! The Clipboard list of the sidebar: what was copied, the newest first, each with its time.
 
-use iced::widget::{button, column, mouse_area, row, text};
+use iced::widget::{button, column, mouse_area, row, space, text};
 use iced::{Center, Element, Fill, Widget};
 use polaroid_iced::theme::field::Tone;
-use polaroid_iced::theme::{self, control, size, spacing};
+use polaroid_iced::theme::{self, size, spacing};
 use polaroid_iced::{Help, Sign, field, leave, signed};
 
 use super::{Message, State, finds};
@@ -24,6 +24,10 @@ pub fn view<'a>(
         text("Clipboard").size(size::HEADING),
         "What was copied or cut, the newest first, kept from one session to the next. Paste \
          adds the one that is lit.",
+    );
+    let fold = help.of(
+        signed(Sign::Down, !state.is_folded).on_press(Message::Fold),
+        "Folds the list onto the entry that Paste adds, or lists every entry.",
     );
     let ids = |entry: &'a Entry| {
         entry
@@ -90,12 +94,16 @@ pub fn view<'a>(
         .entries
         .iter()
         .enumerate()
+        .filter(|(nth, _)| !state.is_folded || *nth == clipboard.chosen)
         .filter(|(_, entry)| finds(&state.query, ids(entry)))
         .map(entry);
     column![
-        row![head]
-            .height(control::S)
-            .align_y(Center),
+        row![
+            head,
+            space::horizontal(),
+            fold
+        ]
+        .align_y(Center),
         column(entries).spacing(spacing::XS)
     ]
     .spacing(spacing::XS)
