@@ -214,6 +214,35 @@ fn a_gallery_without_a_figure_says_why() -> Result {
 }
 
 #[test]
+fn a_gallery_without_a_figure_is_one_line_and_the_form_has_its_room() -> Result {
+    let (editor, _) = checked()?;
+    let mut window = simulator(editor.view());
+    let said = window
+        .find("No figure yet: a Run gives the rows it is drawn of.")?
+        .bounds();
+    // nothing lies between it and the lower edge of what the card holds
+    assert!(said.y + said.height > SOUND.1 + 520.0 - PAD - 1.0);
+    // no line of a form of three lines shows these
+    for line in ["layers", "mark"] {
+        assert!(
+            window
+                .find(line)?
+                .visible_bounds()
+                .is_some(),
+            "{line}"
+        );
+    }
+    let (ran, _) = run()?;
+    let layers = simulator(ran.view()).find("layers")?;
+    assert!(
+        layers
+            .visible_bounds()
+            .is_none()
+    );
+    Ok(())
+}
+
+#[test]
 fn the_slider_of_a_gallery_shows_another_row_and_one_that_cannot_be_drawn_says_why() -> Result {
     let (mut editor, mut worker) = run()?;
     after(&mut editor, |window| {

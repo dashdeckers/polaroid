@@ -61,6 +61,16 @@ pub fn gallery<'a>(
             .boxed(),
         (_, None) => quiet("The figure is being drawn."),
     };
+    let rows = gallery
+        .rows
+        .as_ref()
+        .map_or(0, |rows| *rows);
+    // the form has the room of a figure where there is none to show
+    if rows == 0 {
+        return opaque(container(shown).center_x(Fill))
+            .capture_scroll(true)
+            .boxed();
+    }
     let shown = help.of(
         container(shown).center_x(Fill),
         "The figure of the row shown, drawn by the runner from its last Run. While the \
@@ -88,10 +98,6 @@ pub fn gallery<'a>(
             .style(theme::button::tonal)
             .on_press_maybe(message)
     };
-    let rows = gallery
-        .rows
-        .as_ref()
-        .map_or(0, |rows| *rows);
     let browse = (rows > 1).then(|| {
         let last = (rows - 1) as u32;
         let through = slider(0..=last, gallery.row as u32, |row| {

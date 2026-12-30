@@ -2017,6 +2017,9 @@ window's own and in no file.
   its rows could not be made, that no rows reach it, or that a Run gives them. While a figure is
   on its way it says that it is being drawn.
   #example("gui/gallery.rs", "a_gallery_without_a_figure_says_why")
+- *A gallery without a figure is one line, and the form has its room.* So a new plot shows its
+  layers and more of what is under them. The figure takes its room once there is a row to draw.
+  #example("gui/gallery.rs", "a_gallery_without_a_figure_is_one_line_and_the_form_has_its_room")
 - *The slider shows another row, and a row that cannot be drawn says why in the figure's
   place,* while its neighbours draw. A figure that is held is not asked for again, and one
   that is on its way is asked for once.
