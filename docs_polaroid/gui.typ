@@ -1814,7 +1814,8 @@ where it can be done, so a text field keeps its own keys for them.
 - *Paste adds the cards that were copied under free ids, wired among themselves, and selects
   them.* A wire among them follows the new ids, and a wire to any other card is let go, also on
   the canvas they were copied from. By its shortcut, their top left lies a step in from the
-  corner of what the canvas shows, and a step on where a card lies there (@gui-select).
+  corner of what the canvas shows, and a step on where a card lies there (@gui-select). An end of
+  a group is left behind on the file's canvas.
   #example("gui/clipboard.rs", "paste_adds_the_cards_that_were_copied_under_free_ids_wired_among_themselves_and_selects_them")
 - *Cards whose file gives them no place are pasted as far from each other as they are seen.*
   #example("gui/clipboard.rs", "cards_whose_file_gives_them_no_place_are_pasted_as_far_from_each_other_as_they_are_seen")
@@ -1835,8 +1836,9 @@ where it can be done, so a text field keeps its own keys for them.
   puts a field in its place, with the focus and a name that is free, selected whole: what is typed
   takes its place. Enter makes a group of that name of the nodes of the entry, with the
   expressions, values and groups they name, as a paste brings them: wired as they were among
-  themselves, and a wire to another node let go. The group is listed under Groups, to be laid on a
-  canvas as a card (@gui-menu). The field is red while the name is empty, another's, or one the
+  themselves, with an input for each frame they read of another node and an output for each that
+  none of them reads. The group is listed under Groups, to be laid on a canvas as a card
+  (@gui-menu). The field is red while the name is empty, another's, or one the
   entry brings itself, and Enter keeps nothing then; leaving the field keeps nothing either. The
   entry stays on the clipboard, and the edit is undone as any other. So the clipboard is what was
   copied of late, and what is worth keeping is given a name.

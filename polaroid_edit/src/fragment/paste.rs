@@ -4,8 +4,9 @@ use polaroid_core::{Document, FrameId, Name, Node, Pointer};
 use serde_json::Value;
 
 use super::Fragment;
+use crate::apply::group::{ends, within};
 use crate::apply::names::rename;
-use crate::apply::wires::trim;
+use crate::apply::wires::{is_port, trim};
 use crate::edit::{Around, Edit};
 use crate::file::{has, names};
 use crate::free::{fresh, numbered};
@@ -20,6 +21,22 @@ pub fn pasted(
 ) -> Edit {
     let mut part = fragment.file(document);
     apart(document, around, &mut part);
+    match list {
+        // the file has no ends, so what read one is unwired
+        List::File => part
+            .nodes
+            .retain(|node| !is_port(node)),
+        List::Group(name)
+            if !document
+                .groups
+                .contains_key(name) =>
+        {
+            let inner = Vec::from_iter((0..).zip(part.nodes.clone()));
+            let (ins, outs) = ends(&part, around, &inner, &[], &[]);
+            part.nodes = within(&inner, &ins, &outs);
+        }
+        _ => {}
+    }
     let puts = names(&part)
         .filter(|name| !has(document, name.as_str()))
         .filter_map(|name| {

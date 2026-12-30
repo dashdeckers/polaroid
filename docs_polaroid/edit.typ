@@ -488,8 +488,14 @@ change itself: it returns the edit, several as one, that `apply` makes or refuse
   #example("edit/fragment.rs", "a_pasted_name_the_file_has_is_used_where_it_is_the_same_and_comes_in_under_a_free_name_else")
 - *A pasted wire follows a pasted node, and is unwired otherwise,* so no wire leads out of what
   was pasted. A node of the list that has the id such a wire names may be another node, so the
-  wire is let go there too.
+  wire is let go there too. In a new group it is led to the input made for it.
   #example("edit/fragment.rs", "a_pasted_wire_follows_a_pasted_node_and_is_unwired_otherwise")
+- *Nodes pasted as a new group get the ends that a group made of them has.* What they read of a
+  node that is not copied is an input, and what none of them reads is an output. An end that was
+  copied with them stays the end it is.
+  #example("edit/fragment.rs", "nodes_pasted_as_a_new_group_get_the_ends_that_a_group_made_of_them_has")
+- *An end of a group is not pasted into the file,* which has none: what read it is unwired.
+  #example("edit/fragment.rs", "an_end_of_a_group_is_not_pasted_into_the_file")
 - *A fragment is moved so that its top left lies where it is pasted,* its nodes as far from
   each other as they were. A node without a place gets none.
   #example("edit/fragment.rs", "a_fragment_is_moved_so_that_its_top_left_lies_where_it_is_pasted")

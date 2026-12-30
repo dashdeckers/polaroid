@@ -43,44 +43,13 @@ pub(super) fn group(
     let Some((first, _)) = inner.first() else {
         return Err("there is no node to group".to_owned());
     };
-    let gives = inner
-        .iter()
-        .flat_map(|(_, node)| {
-            let block = around
-                .blocks
-                .get(&node.block)
-                .into_iter()
-                .flatten()
-                .map(String::as_str);
-            let ends = around
-                .group(document, &node.block)
-                .into_iter()
-                .flat_map(|group| &group.nodes)
-                .filter(|end| end.block == "output")
-                .map(|end| end.id.as_str());
-            block
-                .chain(ends)
-                .map(move |output| FrameId::new(node.id.clone(), output))
-        });
-    let unread: Vec<FrameId> = gives
-        .filter(|frame| !wires(&inner).any(|read| read == frame))
-        .collect();
-    let is_inner = |frame: &&FrameId| has(&inner, frame.node.as_str());
     let kept = match list {
         List::File => document
             .keep
             .as_slice(),
         _ => &[],
     };
-    let ins = ports("in", wires(&inner).filter(|frame| !is_inner(frame)), &inner);
-    let outs = ports(
-        "out",
-        wires(&outer)
-            .chain(kept)
-            .filter(is_inner)
-            .chain(&unread),
-        &inner,
-    );
+    let (ins, outs) = ends(document, around, &inner, &outer, kept);
     let made = Group {
         defaults: Map::new(),
         nodes: within(&inner, &ins, &outs),
@@ -120,8 +89,55 @@ pub(super) fn group(
     Ok(came)
 }
 
+/// Returns the inputs and the outputs of a group of `inner`: an input for each frame they read and
+/// none of them gives, and an output for each they give that `outer` reads, `kept` has or none of
+/// them reads.
+pub(crate) fn ends(
+    document: &Document,
+    around: &Around,
+    inner: &[Stood],
+    outer: &[Stood],
+    kept: &[FrameId],
+) -> (Vec<Port>, Vec<Port>) {
+    let gives = inner
+        .iter()
+        // a pasted end is the end it was
+        .filter(|(_, node)| !is_port(node))
+        .flat_map(|(_, node)| {
+            let block = around
+                .blocks
+                .get(&node.block)
+                .into_iter()
+                .flatten()
+                .map(String::as_str);
+            let ends = around
+                .group(document, &node.block)
+                .into_iter()
+                .flat_map(|group| &group.nodes)
+                .filter(|end| end.block == "output")
+                .map(|end| end.id.as_str());
+            block
+                .chain(ends)
+                .map(move |output| FrameId::new(node.id.clone(), output))
+        });
+    let unread: Vec<FrameId> = gives
+        .filter(|frame| !wires(inner).any(|read| read == frame))
+        .collect();
+    let is_inner = |frame: &&FrameId| has(inner, frame.node.as_str());
+    let ins = ports("in", wires(inner).filter(|frame| !is_inner(frame)), inner);
+    let outs = ports(
+        "out",
+        wires(outer)
+            .chain(kept)
+            .filter(is_inner)
+            .chain(&unread),
+        inner,
+    );
+    (ins, outs)
+}
+
 /// Returns the nodes of the group: its inputs, `inner` reading them, and its outputs.
-fn within(
+pub(crate) fn within(
     inner: &[Stood],
     ins: &[Port],
     outs: &[Port],

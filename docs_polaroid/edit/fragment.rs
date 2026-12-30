@@ -162,6 +162,65 @@ fn a_pasted_wire_follows_a_pasted_node_and_is_unwired_otherwise() -> Result {
 }
 
 #[test]
+fn nodes_pasted_as_a_new_group_get_the_ends_that_a_group_made_of_them_has() -> Result {
+    let from = document(json!({ "nodes": [
+        node("src", "scan", json!([])),
+        node("a", "limit", json!(["src/frame"])),
+        node("b", "limit", json!(["a/frame"])),
+    ] }))?;
+    let around = Around {
+        blocks: [("limit".to_owned(), vec!["frame".to_owned()])].into(),
+        ..Around::default()
+    };
+    let kept = |list: &List, fragment: &Fragment| -> Result<Value> {
+        let edit = pasted(&from, &around, list, fragment);
+        Ok(serde_json::to_value(
+            apply(&from, &around, &edit)?.document,
+        )?)
+    };
+    let list = List::Group("pair".into());
+    let after = kept(&list, &copied(&from, &around, &List::File, &[1, 2]))?;
+    let ends = json!([
+        ["in_1", []],
+        ["a", ["in_1/frame"]],
+        ["b", ["a/frame"]],
+        ["out_1", ["b/frame"]],
+    ]);
+    assert_eq!(wires(&after["groups"]["pair"]["nodes"]), ends);
+    assert_eq!(
+        wires(&after["nodes"])
+            .as_array()
+            .map(Vec::len),
+        Some(3)
+    );
+
+    // the ends that are copied along are those of the new group
+    let grouped = document(after)?;
+    let all = copied(&grouped, &around, &list, &[0, 1, 2, 3]);
+    let after = kept(&List::Group("again".into()), &all)?;
+    assert_eq!(wires(&after["groups"]["again"]["nodes"]), ends);
+    Ok(())
+}
+
+#[test]
+fn an_end_of_a_group_is_not_pasted_into_the_file() -> Result {
+    let from = document(json!({ "nodes": [], "groups": { "keep": { "nodes": [
+        node("rows", "input", json!([])),
+        node("a", "limit", json!(["rows/frame"])),
+        node("b", "limit", json!(["a/frame"])),
+        node("written", "output", json!(["b/frame"])),
+    ] } } }))?;
+    let list = List::Group("keep".into());
+    let whole = copied(&from, &Around::default(), &list, &[0, 1, 2, 3]);
+    let after = paste(&from, &whole)?;
+    assert_eq!(
+        wires(&after["nodes"]),
+        json!([["a", []], ["b", ["a/frame"]]])
+    );
+    Ok(())
+}
+
+#[test]
 fn a_fragment_is_moved_so_that_its_top_left_lies_where_it_is_pasted() -> Result {
     let mut placed = node("a", "scan", json!([]));
     placed["ui"] = json!({ "x": 10.0, "y": 50.0, "open": true });

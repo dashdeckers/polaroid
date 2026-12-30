@@ -1,6 +1,6 @@
 //! `apply`: an edit made on a copy of the document, whole or not at all.
 
-mod group;
+pub(crate) mod group;
 pub(crate) mod names;
 mod nodes;
 mod pointer;

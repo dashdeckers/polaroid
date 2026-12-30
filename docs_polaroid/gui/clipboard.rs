@@ -309,7 +309,7 @@ fn an_entry_named_after_a_right_press_is_kept_as_a_group_of_the_file() -> Result
     editor.update(sidebar(sidebar::Message::Name("pair".to_owned())));
     editor.update(sidebar(sidebar::Message::Named));
     assert_eq!(groups(&editor), ["pair"]);
-    // the nodes are wired as they were among themselves, and a wire to another is let go
+    // the nodes are wired as they were among themselves, and what they read and give are the ends
     let grouped: Vec<Value> = editor
         .document()
         .groups["pair"]
@@ -320,8 +320,10 @@ fn an_entry_named_after_a_right_press_is_kept_as_a_group_of_the_file() -> Result
     assert_eq!(
         grouped,
         [
-            json!(["b", []]),
-            json!(["c", ["b/frame"]])
+            json!(["in_1", []]),
+            json!(["b", ["in_1/frame"]]),
+            json!(["c", ["b/frame"]]),
+            json!(["out_1", ["c/frame"]])
         ]
     );
     assert_eq!(entries(&editor), [["b", "c"]]);

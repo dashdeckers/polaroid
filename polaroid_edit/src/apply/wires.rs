@@ -112,6 +112,6 @@ pub(crate) fn trim(inputs: &mut Vec<Option<FrameId>>) {
 }
 
 /// Checks whether `node` is a port of a group: an `input` or an `output`.
-pub(super) fn is_port(node: &Node) -> bool {
+pub(crate) fn is_port(node: &Node) -> bool {
     matches!(node.block.as_str(), "input" | "output")
 }
