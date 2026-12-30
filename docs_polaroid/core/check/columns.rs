@@ -74,13 +74,31 @@ fn a_frame_whose_columns_polars_cannot_tell_is_a_fault_at_stage_columns() -> Res
         keep("gone", "rows/frame", "x"),
         keep("number", "rows/frame", "n")
     ])))?;
-    let (stage, why) = fault(&pipeline, "gone").unzip();
+    let (stage, why) = fault_at(&pipeline, "gone")
+        .map(|(stage, _, why)| (stage, why))
+        .unzip();
     assert_eq!(stage, Some(Stage::Columns));
     let missing = "Polars cannot tell its columns: not found: unable to find column \"x\"";
     assert!(why.is_some_and(|why| why.starts_with(missing)));
     let (_, why) = fault(&pipeline, "number").unzip();
     let boolean = "Polars cannot tell its columns: filter predicate must be of type `Boolean`";
     assert!(why.is_some_and(|why| why.starts_with(boolean)));
+    Ok(())
+}
+
+#[test]
+fn a_fault_of_the_columns_is_at_the_expression_that_reads_a_column_the_frame_lacks() -> Result<()> {
+    let column = |name: &str| json!({ "Column": name });
+    let equal =
+        |name| json!({ "BinaryExpr": { "left": column("n"), "op": "Eq", "right": column(name) } });
+    let gone = set(
+        keep("gone", "rows/frame", "n"),
+        "args",
+        json!({ "predicates": [equal("n"), equal("x")] }),
+    );
+    let pipeline = checked(file(json!([gone])))?;
+    let at = fault_at(&pipeline, "gone").and_then(|(_, at, _)| at);
+    assert_eq!(at.as_deref(), Some("/predicates/1/BinaryExpr/right"));
     Ok(())
 }
 

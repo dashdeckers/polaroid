@@ -35,14 +35,14 @@ fn rename_takes_a_mapping_of_old_names_to_new_and_swaps_two_at_once() -> Result 
 #[test]
 fn rename_and_drop_refuse_a_name_the_frame_lacks_at_the_check_unless_strict_is_off() -> Result {
     let why = "Polars cannot tell its columns: not found: \"zz\" not found".to_owned();
-    let lacking = [(Stage::Columns, None, why)];
+    let lacking = |at: Option<&str>| [(Stage::Columns, at.map(Pointer::from), why.clone())];
     assert_eq!(
         faults("rename", json!({ "mapping": { "zz": "c" } }))?,
-        lacking
+        lacking(None)
     );
     assert_eq!(
         faults("drop", json!({ "columns": [{ "Column": "zz" }] }))?,
-        lacking
+        lacking(Some("/columns/0"))
     );
     let lenient = json!({ "mapping": { "zz": "c" }, "strict": false });
     assert_eq!(faults("rename", lenient)?, []);

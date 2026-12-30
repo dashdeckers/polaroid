@@ -3,14 +3,15 @@
 use std::collections::{HashMap, HashSet};
 
 use indexmap::IndexMap;
-use polars::prelude::{DataFrame, IntoLazy, SchemaRef};
+use polars::prelude::{DataFrame, IntoLazy, Schema, SchemaRef};
+use serde_json::Value;
 
 use super::flat::{Flat, Found, Read};
 use super::graph::Graph;
 use super::read::Typed;
 use super::why;
 use crate::block::Input;
-use crate::fault::{Fault, Refusal, Stage, caught};
+use crate::fault::{Fault, Pointer, Refusal, Stage, caught};
 use crate::pipeline::plan;
 use crate::registry::{Erased, Registry};
 
@@ -62,7 +63,21 @@ pub(super) fn columns(
                     .found
                     .insert(at, found);
             }
-            Err(fault) => {
+            Err(mut fault) => {
+                let lacks = || {
+                    let [(above, read)] = reads else {
+                        return None;
+                    };
+                    let has = columns
+                        .found
+                        .get(above)?
+                        .get(&read.frame.output)?;
+                    let node = nodes.get(at)?;
+                    lacking(&node.stored.args, &Pointer::from(""), has)
+                };
+                fault.at = fault
+                    .at
+                    .or_else(lacks);
                 columns
                     .faults
                     .insert(at, fault);
@@ -70,6 +85,30 @@ pub(super) fn columns(
         }
     }
     columns
+}
+
+/// Returns the place of the first expression of `args`, which lie at `at`, that reads a column
+/// `columns` has not.
+fn lacking(
+    args: &Value,
+    at: &Pointer,
+    columns: &Schema,
+) -> Option<Pointer> {
+    if let Some(Value::String(name)) = args.get("Column")
+        && !columns.contains(name)
+    {
+        return Some(at.clone());
+    }
+    match args {
+        Value::Object(fields) => fields
+            .iter()
+            .find_map(|(key, part)| lacking(part, &at.join(key), columns)),
+        Value::Array(parts) => parts
+            .iter()
+            .enumerate()
+            .find_map(|(row, part)| lacking(part, &at.join(&row.to_string()), columns)),
+        _ => None,
+    }
 }
 
 /// Returns an empty frame for each read, with the columns found for it, or the first faulty read.

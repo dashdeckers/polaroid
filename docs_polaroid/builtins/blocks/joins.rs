@@ -249,7 +249,7 @@ fn an_asof_join_with_empty_groups_has_no_groups_and_polars_checks_its_keys() -> 
 }
 
 #[test]
-fn an_asof_join_with_groups_over_a_missing_key_is_a_fault_of_polars_at_the_check() -> Result {
+fn an_asof_join_with_groups_over_a_missing_key_is_refused_at_that_key() -> Result {
     let on = json!([{ "Column": "gone" }]);
     let how = json!({ "AsOf": { "left_by": ["g"], "right_by": ["g"] } });
     let rows = json!({ "rows": { "t": [1], "g": ["a"] } });
@@ -266,9 +266,54 @@ fn an_asof_join_with_groups_over_a_missing_key_is_a_fault_of_polars_at_the_check
     assert_eq!(
         found
             .first()
-            .map(|fault| fault.0),
-        Some(Stage::Columns)
+            .map(|fault| (fault.0, fault.1.clone())),
+        Some((Stage::Plan, Some("/left_on/0".into())))
     );
+    Ok(())
+}
+
+#[test]
+fn a_key_that_its_side_of_a_join_lacks_is_refused_at_that_key() -> Result {
+    let key = |column: &str| json!([{ "Column": column }]);
+    let refused = |left: &str, right: &str| {
+        faults_of(json!([
+            node(
+                "left",
+                "table",
+                json!([]),
+                json!({ "rows": { "id": [1], "amount": [2] } })
+            ),
+            node(
+                "right",
+                "table",
+                json!([]),
+                json!({ "rows": { "name": [1] } })
+            ),
+            node(
+                "block",
+                "join",
+                json!(["left/frame", "right/frame"]),
+                json!({ "left_on": key(left), "right_on": key(right) })
+            ),
+        ]))
+    };
+    for (left, right, at, why) in [
+        (
+            "gone",
+            "name",
+            "/left_on/0",
+            "the left frame has no column `gone`: it has `id`, `amount`",
+        ),
+        (
+            "id",
+            "gone",
+            "/right_on/0",
+            "the right frame has no column `gone`: it has `name`",
+        ),
+    ] {
+        let fault = (Stage::Plan, Some(at.into()), why.to_owned());
+        assert_eq!(refused(left, right)?, [fault]);
+    }
     Ok(())
 }
 

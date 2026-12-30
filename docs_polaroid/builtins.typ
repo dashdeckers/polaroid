@@ -601,6 +601,9 @@ incomplete, not faulty, as every node is.
   only the streaming engine respects; a left join with it is written
   `{"how": "Left", "build_side": "ForceRight"}`.
   #example("builtins/blocks/joins.rs", "build_side_of_a_join_reaches_the_plan")
+- *A key that its side of a join lacks is refused at that key,* with the columns that side has: "the
+  left frame has no column \`customer\`: it has \`id\`, \`amount\`".
+  #example("builtins/blocks/joins.rs", "a_key_that_its_side_of_a_join_lacks_is_refused_at_that_key")
 - *A join refuses `slice`:* Polars sets it itself and stops on one given.
   #example("builtins/blocks/joins.rs", "a_join_refuses_a_slice_since_polars_sets_it_itself")
 - *An as-of join is a `join` whose `how` is Polars' own `AsOf`,* so one block makes every join,
@@ -617,7 +620,8 @@ incomplete, not faulty, as every node is.
   polaroid adds the window blocks' filter to each side, within its groups, and the run stops*
   where a key goes down: "\`t\` of the left frame goes down here: sort the frame by it before
   \`join\`" (@builtins-windows). Groups each sorted but not sorted overall pass unchanged; empty
-  lists of groups are no groups, and Polars checks the keys itself. *Within groups the filter
+  lists of groups are no groups, and Polars checks itself that the keys are sorted. A key that is
+  not there is refused at that key, as in every join. *Within groups the filter
   costs more:* Polars has no streaming step for it, so each side passes an in-memory step, a
   filter after the join on a left column does not reach the left frame's scan, and the join
   took 47.8 ms where it took 22.6 ms over a million sorted rows. Without the filter each side was
@@ -626,7 +630,7 @@ incomplete, not faulty, as every node is.
   measured). `check_sortedness: false` takes the filter out for input known to be sorted, and then nothing is
   checked, as the file says.
   #example("builtins/blocks/joins.rs", "an_asof_join_with_left_by_and_right_by_over_unsorted_keys_stops_unless_check_sortedness_is_off", "an_asof_join_with_groups_sorted_within_each_and_not_overall_passes_unchanged")
-  #example("builtins/blocks/joins.rs", "an_asof_join_with_empty_groups_has_no_groups_and_polars_checks_its_keys", "an_asof_join_with_groups_over_a_missing_key_is_a_fault_of_polars_at_the_check")
+  #example("builtins/blocks/joins.rs", "an_asof_join_with_empty_groups_has_no_groups_and_polars_checks_its_keys", "an_asof_join_with_groups_over_a_missing_key_is_refused_at_that_key")
   #example("builtins/blocks/joins.rs", "an_asof_join_refuses_keys_that_are_not_sorted_unless_check_sortedness_is_off")
 - *A tolerance of time for a key of numbers is a fault at stage `Panic`:* Polars panics when it
   finds the columns, and the check catches the panic as it catches every other.

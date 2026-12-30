@@ -1447,6 +1447,10 @@ rows of any input, and its stack does not grow with the length of a chain.
   #example("core/check/columns.rs", "a_refusal_of_plan_is_a_fault_at_stage_plan_at_its_arg")
 - *A frame whose columns Polars cannot tell is a fault at stage `Columns`:* "Polars cannot tell
   its columns: " and the first paragraph of Polars' message.
+- *A fault of the columns is at the expression that reads a column the frame lacks,* the first of
+  them, as the args are stored. A node of several inputs says no place here: its block knows which
+  input an expression reads. An expression behind a name has no place in the args of the node.
+  #example("core/check/columns.rs", "a_fault_of_the_columns_is_at_the_expression_that_reads_a_column_the_frame_lacks")
 - *A panic in `plan`, or in Polars while it finds the columns, is a fault at stage `Panic`.*
 - *A long chain is checked one step at a time,* five thousand nodes on a test's small stack.
 - *A block may read the header of a file it names,* as Polars does for a CSV file when it is

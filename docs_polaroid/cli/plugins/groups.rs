@@ -80,7 +80,8 @@ fn a_missing_plugin_a_missing_group_and_a_fault_inside_a_group_are_told_at_the_u
         ("kit.nope", "s: the plugin `kit` has no group `nope`"),
         (
             "kit.pick",
-            "s/kept: Polars cannot tell its columns: not found: unable to find column \"z\"",
+            "s/kept, at /exprs/0: Polars cannot tell its columns: not found: unable to find column \
+             \"z\"",
         ),
     ] {
         used(&scratch, block)?;
