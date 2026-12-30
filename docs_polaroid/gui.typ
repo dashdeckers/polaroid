@@ -1862,6 +1862,10 @@ where it can be done, so a text field keeps its own keys for them.
   #example("gui/clipboard.rs", "what_was_copied_in_one_file_is_pasted_into_another", "a_card_pasted_into_another_file_is_not_wired_to_the_card_there_of_the_id_it_read")
 - *The clipboard is written to a file of the user directory and read from it again.*
   #example("gui/clipboard.rs", "the_clipboard_is_written_to_a_file_of_the_user_directory_and_read_from_it_again")
+- *A copy is handed to the system's clipboard as the text of a file that Load reads,* with the
+  Polars and the directory of the file it was copied from. A wire to a card that was not copied is
+  in it as it stood, and leads nowhere there. An end of a group that was copied is in it too.
+  #example("gui/clipboard.rs", "a_copy_is_handed_to_the_systems_clipboard_as_the_text_of_a_file_that_load_reads")
 
 == The gallery <gui-gallery>
 

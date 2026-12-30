@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use iced::keyboard::Key;
 use iced::keyboard::key::Named;
 use iced::{Event, mouse};
+use polaroid_core::Document;
 use polaroid_edit::{Around, List, copied};
 use polaroid_gui::clipboard::{Clipboard, Entry, FILE, LIMIT, Message as Clip};
 use polaroid_gui::{Command, Editor, Lies, Message, sidebar};
@@ -369,13 +370,6 @@ fn the_clipboard_is_written_to_a_file_of_the_user_directory_and_read_from_it_aga
     let clipboard = editor.clipboard();
     clipboard.write(&folder)?;
     assert_eq!(Clipboard::read(&folder)?, clipboard.entries);
-    // what the system's clipboard is given is the entry as the text of a file
-    let text: Value = serde_json::from_str(
-        &clipboard
-            .text()
-            .ok_or("nothing was copied")?,
-    )?;
-    assert_eq!(text["nodes"][0]["id"], "b");
     fs::write(folder.join(FILE), "no entries")?;
     let why = Clipboard::read(&folder).err();
     assert!(why.is_some_and(|why| why.contains("does not read")));
@@ -480,5 +474,31 @@ fn the_clipboard_is_folded_onto_the_entry_that_paste_adds() -> Result {
     assert!(says(&editor, "11:00") && !says(&editor, "10:00"));
     press(&mut editor, &[(CROSS, head.y)]);
     assert!(says(&editor, "11:00") && says(&editor, "10:00"));
+    Ok(())
+}
+
+#[test]
+fn a_copy_is_handed_to_the_systems_clipboard_as_the_text_of_a_file_that_load_reads() -> Result {
+    let (mut editor, _) = opened(file())?;
+    copy(&mut editor, &[1], "10:00", false)?;
+    let text = editor
+        .clipboard()
+        .text(editor.document())
+        .ok_or("nothing was copied")?;
+    let path = folder("text").with_extension("json");
+    fs::write(&path, text)?;
+    let file = Document::load(&path)?;
+    assert_eq!(
+        file.nodes[0]
+            .id
+            .as_str(),
+        "b"
+    );
+    assert_eq!(
+        file.polars,
+        editor
+            .document()
+            .polars
+    );
     Ok(())
 }

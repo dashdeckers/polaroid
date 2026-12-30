@@ -64,7 +64,7 @@ impl Fragment {
     }
 
     /// Returns the fragment as a file like `document`, so that what reads a file reads it.
-    pub(crate) fn file(
+    pub fn file(
         &self,
         document: &Document,
     ) -> Document {

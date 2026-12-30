@@ -62,9 +62,8 @@ impl Window {
         &self,
         is_copy: bool,
     ) -> Task<Event> {
-        let clipboard = self
-            .editor
-            .clipboard();
+        let editor = &self.editor;
+        let clipboard = editor.clipboard();
         let written = self
             .user
             .as_ref()
@@ -72,7 +71,7 @@ impl Window {
             .and_then(|user| clipboard.write(user.directory()));
         let unkept = |why| Event::Editor(Message::Clipboard(clipboard::Message::Unkept(why)));
         let copied = clipboard
-            .text()
+            .text(editor.document())
             .filter(|_| is_copy);
         Task::batch([
             copied.map_or_else(Task::none, |text| iced::clipboard::write(text).discard()),

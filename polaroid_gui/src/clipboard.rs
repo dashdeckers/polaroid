@@ -4,6 +4,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::Path;
 
+use polaroid_core::Document;
 use polaroid_edit::Fragment;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -93,12 +94,17 @@ impl Clipboard {
             .get(self.chosen)
     }
 
-    /// Returns what was copied last as the text of a file, for the system's clipboard.
-    pub fn text(&self) -> Option<String> {
-        let newest = self
+    /// Returns what was copied last as the text of a file like `document`, for other programs.
+    pub fn text(
+        &self,
+        document: &Document,
+    ) -> Option<String> {
+        let file = self
             .entries
-            .first()?;
-        serde_json::to_string_pretty(&newest.fragment).ok()
+            .first()?
+            .fragment
+            .file(document);
+        serde_json::to_string_pretty(&file).ok()
     }
 
     /// Reads the entries of the clipboard in `directory`: none if nothing was copied yet.
