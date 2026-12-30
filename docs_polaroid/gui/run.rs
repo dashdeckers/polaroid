@@ -7,6 +7,7 @@ use polaroid_core::{Document, Fault, FrameId, NodeId, Stage as Found};
 use polaroid_edit::List;
 use polaroid_gui::card::Message as OnCard;
 use polaroid_gui::theme::ring;
+use polaroid_gui::theme::tile::PAD;
 use polaroid_gui::{
     Chosen,
     Collected,
@@ -25,9 +26,9 @@ use polaroid_iced::theme::{LIGHT, light};
 use polaroid_work::{Answer, Ask, Head, Worker};
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{Shot, is_alike, shot, simulator};
+use crate::iced_tests::kit::{Shot, drag, is_alike, shot, simulator};
 use crate::mode::{click, says, take};
-use crate::{OPEN, Result, SOUND, answered, document, laid, limit, opened, rows, told};
+use crate::{OPEN, Result, SOUND, answered, at_sound, document, laid, limit, opened, rows, told};
 
 /// Returns a table that is kept and laid open, and a limit of it that is kept too, beside it.
 pub(crate) fn file() -> Value {
@@ -359,6 +360,28 @@ fn a_node_ran_if_it_gave_a_frame_if_it_wrote_or_if_one_that_ran_reads_it() -> Re
     let frames = [(FrameId::new("few".into(), "frame"), Ok(head))];
     let gave = collected(&document, frames.into(), Ok(()))?;
     assert_eq!(stand(&gave), [ran, checked, ran]);
+    Ok(())
+}
+
+#[test]
+fn a_taller_card_shows_more_rows_of_its_table() -> Result {
+    let mut many = rows("sound", at_sound(json!({ "open": true, "h": 480 })));
+    // each row is a line of the form too, so the form takes all that it is left
+    many["args"]["rows"] = (0..12)
+        .map(|n| json!({ "n": n }))
+        .collect();
+    let (editor, _) = ran(json!({ "keep": ["sound/frame"], "nodes": [many] }))?;
+    let mut window = simulator(editor.view());
+    // the lowest row in view lies on the lower edge of what the card holds
+    let lowest = (SOUND.0 + 100.0, SOUND.1 + 480.0 - PAD - 3.0);
+    drag(&mut window, lowest, &[], true);
+    let pressed = window
+        .into_messages()
+        .find_map(|message| match message {
+            Message::Card(_, OnCard::Asked(Asked::Row(row))) => Some(row),
+            _ => None,
+        });
+    assert_eq!(pressed, Some(6));
     Ok(())
 }
 

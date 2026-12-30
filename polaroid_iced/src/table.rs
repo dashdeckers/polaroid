@@ -108,19 +108,14 @@ impl<'a> Table<'a> {
         self
     }
 
-    /// Returns the least height that shows it: its header, and up to five rows if it was given
-    /// any.
-    pub fn least(&self) -> f32 {
-        match &self.rows {
-            Some(rows) => {
-                HEADER
-                    + ROW
-                        * rows
-                            .count
-                            .clamp(1, 5) as f32
-            }
-            None => HEADER,
-        }
+    /// Returns how tall it is with all its rows in view: its header, and a row where it has none
+    /// of those it was given; its header alone where it was never given any.
+    pub fn tall(&self) -> f32 {
+        let rows = self
+            .rows
+            .as_ref()
+            .map_or(0, |rows| rows.count.max(1));
+        HEADER + ROW * rows as f32
     }
 
     /// Returns how many rows it has.

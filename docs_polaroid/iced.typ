@@ -703,8 +703,8 @@ rest as they come
 into view. It asks for cells to be copied by their rows
 and columns, since the text of rows it does not hold is the worker's to give. And it takes a key.
 
-- *It is as tall as its header and up to five rows at the least.*
-  #example("iced/table.rs", "it_is_as_tall_as_its_header_and_up_to_five_rows_at_the_least")
+- *It says how tall it is with all its rows in view,* which is what a card gives it where it can.
+  #example("iced/table.rs", "it_says_how_tall_it_is_with_all_its_rows_in_view")
 - *The rows are numbered from 0,* as a fault, the core and Polars count them.
   #example("iced/table.rs", "the_rows_are_numbered_from_0")
 - *The rows in view that it does not hold are asked for once.* The window gives the count of all

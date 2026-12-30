@@ -7,7 +7,7 @@ use polaroid_work::Cell;
 use super::Message;
 use crate::Card;
 
-/// Returns the table of `card` and the least height that shows it; none where it has no table.
+/// Returns the table of `card`, if it has one, and how tall it is with all its rows in view.
 pub fn table(card: &Card) -> Option<(Element<'_, Message>, f32)> {
     let shown = card
         .table
@@ -35,9 +35,9 @@ pub fn table(card: &Card) -> Option<(Element<'_, Message>, f32)> {
         }
         None => table,
     };
-    let least = table.least();
+    let tall = table.tall();
     let table = table.map(Message::Asked);
-    Some((table.boxed(), least))
+    Some((table.boxed(), tall))
 }
 
 /// Returns what heads a column of this name and kind.

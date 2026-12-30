@@ -1,4 +1,4 @@
-//! The table under a simulator: its least height, its rows asked for, cells selected and copied.
+//! The table under a simulator: how tall it is, its rows asked for, cells selected and copied.
 
 use std::cell::Cell;
 use std::fmt::{self, Display, Formatter};
@@ -42,7 +42,9 @@ fn cells<'a>(
 
 /// Returns the table at the corner of the window, 600 wide: three of its columns start in view.
 fn scene<'a>(table: Table<'a>) -> impl Widget<Asked> + use<'a> {
-    let height = table.least();
+    let height = table
+        .tall()
+        .min(38.0 + 5.0 * 21.0);
     container(table)
         .width(600)
         .height(height)
@@ -139,12 +141,12 @@ impl Display for Endless<'_> {
 }
 
 #[test]
-fn it_is_as_tall_as_its_header_and_up_to_five_rows_at_the_least() {
-    assert_eq!(cells(1, 0, 0).least(), 38.0 + 21.0);
-    assert_eq!(cells(1, 3, 3).least(), 38.0 + 3.0 * 21.0);
-    assert_eq!(cells(1, 40, 40).least(), 38.0 + 5.0 * 21.0);
+fn it_says_how_tall_it_is_with_all_its_rows_in_view() {
+    assert_eq!(cells(1, 0, 0).tall(), 38.0 + 21.0);
+    assert_eq!(cells(1, 3, 3).tall(), 38.0 + 3.0 * 21.0);
+    assert_eq!(cells(1, 40, 40).tall(), 38.0 + 40.0 * 21.0);
     // a table never given rows is its header alone
-    assert_eq!(table(Vec::new()).least(), 38.0);
+    assert_eq!(table(Vec::new()).tall(), 38.0);
 }
 
 #[test]

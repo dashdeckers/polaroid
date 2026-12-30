@@ -903,10 +903,12 @@ both how it stands and what its table shows.
 #snip("../polaroid_gui/src/card/table.rs", item("table"))
 #snip("../polaroid_work/src/cell.rs", item("Cell"))
 
-An open card ends in the table of the frame it shows, which is the toolkit's (@iced). The
-lines over it scroll in what the least of the table leaves them, which is half of the card
-under its head at the least, and the table has the rest.
+An open card ends in the table of the frame it shows, which is the toolkit's (@iced). The table
+has the room of all its rows, up to half of the card under its head. The lines over it have the
+rest and scroll in it, and what they do not fill is the table's too.
 
+- *A taller card shows more rows of its table.*
+  #example("gui/run.rs", "a_taller_card_shows_more_rows_of_its_table")
 - *A kept frame that ran shows its rows on its open card.*
   #example("gui/run.rs", "a_kept_frame_that_ran_shows_its_rows_on_its_open_card")
 - *A cell shows its value in full, as a copy holds it.* Polars shortens a number for a table in a

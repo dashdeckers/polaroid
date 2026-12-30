@@ -118,7 +118,7 @@ pub fn open<'a>(
     // a press and a wheel on the lines are theirs, so the card is dragged by its head
     let lines = opaque(scrollable(lines).spacing(spacing::XS)).capture_scroll(true);
     let lines = stack![lines, makes];
-    // the lines scroll in what the table's least leaves them, which is half at the least
+    // the table has the room of all its rows, up to half, and the lines scroll in the rest
     let under = card.bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;
     let room = room(card.bounds.size());
     let shown = card
@@ -126,7 +126,7 @@ pub fn open<'a>(
         .as_ref()
         .map(|shown| gallery(shown, room, help).map(Message::Gallery));
     let (table, most) = match table(card) {
-        Some((table, least)) => (Some(table), Shrink.max(under - least.min(under / 2.0))),
+        Some((table, tall)) => (Some(table), Shrink.max(under - tall.min(under / 2.0))),
         None => (None, Fill),
     };
     let lines = container(lines).height(most);
