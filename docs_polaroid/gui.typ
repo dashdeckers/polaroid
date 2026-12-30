@@ -1998,6 +1998,11 @@ an SVG of outlines, drawn as a figure is (@gui-gallery).
 - *A note that lies closed is its Typst, set once as a sheet as tall as that makes it;* until
   it is set, it is as tall as a tile and empty.
   #example("gui/note.rs", "a_note_that_lies_closed_is_its_typst_set_once_as_a_sheet_as_tall_as_that_makes_it")
+- *A word too long for a line of a note is broken where the line ends:* a path, a link, the name of
+  a file or of a column. A word that fits on a line goes to the next one whole. A word of fewer than
+  ten characters is not broken, nor is a formula on a line of its own, and one that is wider than
+  its room is cut at the edge of the note.
+  #example("gui/note.rs", "a_word_too_long_for_a_line_of_a_note_is_broken_where_the_line_ends")
 - *A note whose Typst is refused says why on its sheet,* in Typst's words.
   #example("gui/note.rs", "a_note_whose_typst_is_refused_says_why_on_its_sheet")
 - *A note laid open is a card with its form, and closed again the sheet that was set,* anew,

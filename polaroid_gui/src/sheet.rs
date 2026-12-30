@@ -11,7 +11,8 @@ use crate::Picture;
 pub const PAD: f32 = 2.0 * spacing::M;
 
 /// What the Typst of a note starts with after its colours and its width: calm defaults, which
-/// its own rules override.
+/// its own rules override. A long word is a box, which goes to the next line whole, and may be
+/// broken after each character in it, as Typst would let it run over the edge.
 const CALM: &str = r#"#set text(
   size: 13pt, fill: ink, top-edge: "cap-height", bottom-edge: "baseline",
 )
@@ -25,6 +26,7 @@ const CALM: &str = r#"#set text(
 #show raw.where(block: false): box.with(
   stroke: 0.5pt + rule, inset: (x: 2.5pt), outset: (y: 4pt), radius: 2pt,
 )
+#show regex("[^\s/]{10,}"): it => box(it.text.clusters().join(sym.zws)) + sym.zws
 #show link: set text(fill: accent)
 #set list(marker: text(fill: grey)[•], indent: 0.2em)
 #set enum(indent: 0.2em)

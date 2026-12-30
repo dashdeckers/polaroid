@@ -1,9 +1,9 @@
 //! A note: its Typst set as a sheet where it lies closed, and a card with its form laid open.
 
 use iced::Size;
-use polaroid_gui::sheet::{PAD, set};
+use polaroid_gui::sheet::{PAD, markup, set};
 use polaroid_gui::{Card, Command, Editor, Message};
-use polaroid_iced::theme::light;
+use polaroid_iced::theme::{LIGHT, light};
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::shot;
@@ -69,6 +69,25 @@ fn a_note_that_lies_closed_is_its_typst_set_once_as_a_sheet_as_tall_as_that_make
         shot(window, &light(), "gui-note")?;
         Ok(())
     })?;
+    Ok(())
+}
+
+#[test]
+fn a_word_too_long_for_a_line_of_a_note_is_broken_where_the_line_ends() -> Result {
+    let tall = |typst: &str| set(&markup(typst, 300.0, &LIGHT)).map(|picture| picture.tall());
+    let line = tall("documentation")?;
+    let name = "vibration_measurements_of_the_left_bearing_of_fan_17.parquet";
+    // as a word, as code, and as an item of a list
+    for typst in [
+        name.to_owned(),
+        format!("`{name}`"),
+        format!("- {name}"),
+    ] {
+        assert!(tall(&typst)? > 1.3 * line, "{typst}");
+    }
+    // a word wider than half the note, so each of the three has a line of its own
+    let fits = "vibration_measurements ".repeat(3);
+    assert!(tall(&fits)? > 2.5 * line);
     Ok(())
 }
 
