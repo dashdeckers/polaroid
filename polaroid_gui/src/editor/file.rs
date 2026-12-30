@@ -76,7 +76,6 @@ impl Editor {
             keys: self
                 .keys
                 .anew(&next.document),
-            mode: self.mode,
             delay: self.delay,
             scheme: self.scheme,
             help: self.help,

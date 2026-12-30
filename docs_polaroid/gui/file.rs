@@ -432,14 +432,21 @@ fn reset_takes_a_press_on_a_saved_file_too_and_reads_what_another_program_wrote(
 }
 
 #[test]
-fn another_file_keeps_the_mode_and_what_else_is_the_windows_own() -> Result {
-    let (mut editor, _) = opened(file())?;
+fn another_file_starts_in_manual_and_keeps_what_else_is_the_windows_own() -> Result {
+    let (mut editor, mut worker) = opened(file())?;
     editor.update(Message::Mode(Mode::Delay));
     editor.update(Message::Wait(5));
     editor.update(Message::Command(Command::Scheme));
     click(&mut editor, "New")?;
     assert!(says(&editor, "Every 3.5s"));
+    assert!(says(&editor, "Check") && !says(&editor, "Manual"));
     assert!(polaroid_iced::theme::Scheme::of(&editor.theme()).is_dark);
+    // a file that is only looked at is not run
+    let (_, path) = at("mode")?;
+    editor.update(Message::Mode(Mode::Delay));
+    let asks = editor.update(Message::Loaded(Some(path)));
+    answered(&mut editor, &mut worker, asks);
+    assert_eq!(editor.waits(), None);
     // a name that is typed is none for the entry that the next file calls the same
     let path = place("typed")?;
     document(named())?.save(&path)?;

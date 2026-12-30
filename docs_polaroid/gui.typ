@@ -1069,10 +1069,11 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
   before had no relative source (@core), so it is what the file would give at its place. What was
   refused for want of a place is let go of, and the next Run asks it.
   #example("gui/file.rs", "a_file_with_no_place_is_named_by_its_first_save_and_what_was_run_stays")
-- *Another file keeps the mode, and what else is the window's own:* the wait of Delay, the
+- *Another file starts in Manual, and keeps what else is the window's own:* the wait of Delay, the
   scheme, Help, the sidebar and the clipboard. The cards, which names lie open, what was typed and
-  all that the workers told go with the old file.
-  #example("gui/file.rs", "another_file_keeps_the_mode_and_what_else_is_the_windows_own")
+  all that the workers told go with the old file. So a file that is only looked at is not run and
+  writes nothing.
+  #example("gui/file.rs", "another_file_starts_in_manual_and_keeps_what_else_is_the_windows_own")
 
 == Undo <gui-undo>
 
