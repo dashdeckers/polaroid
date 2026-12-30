@@ -1108,11 +1108,13 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
 
 == Undo <gui-undo>
 
-#snip("../polaroid_gui/src/undo.rs", item("Undo"), item("step"), item("end"), item("go"))
+#snip("../polaroid_gui/src/undo.rs", item("Step"), item("Undo"), item("step"), item("end"), item("go"))
 
 Every edit replaces the file whole (@edit), so the file before it is kept by keeping its
-pointer, with the keys its nodes had and its number. Undo swaps the file that stands with the
-newest of those, and redo swaps back. All that changes a file is an edit, so every change is
+pointer, with the keys its nodes had, its number, the canvas that was shown and what was selected
+there. Undo swaps what stands with the newest of those, and redo swaps back. Pan, zoom and folds are
+no part of a step: the canvas that is shown stays where it is, and one that is shown again is shown
+whole where the window holds no view of it. All that changes a file is an edit, so every change is
 undone: a value of a form, a wire, an entry laid open, a card moved, laid open or removed. A
 Run, a Save and a Clear are no edits and are not undone.
 
@@ -1120,6 +1122,11 @@ Run, a Save and a Clear are no edits and are not undone.
   #snip("../polaroid_gui/src/editor/file.rs", item("make"))
   #snip("../polaroid_gui/src/editor/command.rs", item("go"))
   #example("gui/undo.rs", "undo_brings_back_the_file_before_the_newest_edit_and_redo_the_edit_again")
+- *A step back shows the canvas the edit was made on, with what was selected there,* so the canvas
+  is the one it changes, and a command that was meant for the selection finds it again. A step
+  forward leads back to where the step back was taken.
+  #snip("../polaroid_gui/src/editor/command.rs", item("stands"))
+  #example("gui/undo.rs", "a_step_back_shows_the_canvas_the_edit_was_made_on_with_what_was_selected_there")
 - *A step back or forward brings back the number of its file,* and what was told under that
   number is of the file again. A number is given once, to a file never seen, and the newest
   check and the newest collect are each of the number they were asked under. So a step back to
@@ -1796,7 +1803,7 @@ while it is the one shown or on the way out of it.
   larger than at full size, and are shown whole each time a group is entered.
   #example("gui/group.rs", "a_group_is_shown_with_all_its_cards_and_what_is_further_out_where_it_was_left")
 - *An edit inside a group changes the group, and a canvas whose card is gone shows the file:*
-  the nearest canvas out of it that is left, after a delete, an ungroup or an undo.
+  the nearest canvas out of it that is left, after a delete or an ungroup.
   #example("gui/group.rs", "an_edit_inside_a_group_changes_the_group_and_a_canvas_whose_card_is_gone_shows_the_file")
 - *A frame inside a group card is kept by the window alone, and a Run collects it.* The file
   cannot keep it, as the core refuses a kept frame of a node inside a group; so the tick is

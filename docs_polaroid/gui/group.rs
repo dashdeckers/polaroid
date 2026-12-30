@@ -40,7 +40,7 @@ fn under((x, y): (f32, f32)) -> (f32, f32) {
 /// Returns a table `a`, a card `t` of the group `trim` that reads it, and a limit `c` of what
 /// that gives, with `more` of a file: the group is an input `in`, a limit `first` of it and an
 /// output `out` of that.
-fn file(more: Value) -> Value {
+pub(crate) fn file(more: Value) -> Value {
     let card = json!({ "id": "t", "block": "trim", "inputs": ["a/frame"], "ui": lies(1) });
     let ends = |id: &str, block: &str, nth| json!({ "id": id, "block": block, "ui": lies(nth) });
     let mut out = ends("out", "output", 2);

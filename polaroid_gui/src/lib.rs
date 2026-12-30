@@ -59,4 +59,4 @@ pub use self::shown::{
     paths,
 };
 pub use self::told::{Collected, Drawn, PAGE, Told};
-pub use self::undo::Undo;
+pub use self::undo::{Step, Undo};

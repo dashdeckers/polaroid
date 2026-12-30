@@ -5,11 +5,11 @@ use std::sync::Arc;
 use iced::event::Status;
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Modifiers};
-use iced::{Point, Rectangle, Size};
+use iced::{Point, Rectangle, Size, Vector};
 use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Around, Edit, List, Spot, apply};
 use polaroid_gui::theme::tile::SIZE;
-use polaroid_gui::{Command, Editor, Key, Message, Undo, sidebar, tags};
+use polaroid_gui::{Canvas, Command, Editor, Key, Message, Undo, sidebar, tags};
 use polaroid_work::Ask;
 use serde_json::{Value, json};
 
@@ -23,7 +23,7 @@ use crate::run::{file, ran};
 use crate::sidebar::listed;
 use crate::tags::right;
 use crate::window::Window;
-use crate::{Result, SOUND, after, document, dragged, laid, limit, opened, rows, simulator};
+use crate::{Result, SOUND, after, document, dragged, group, laid, limit, opened, rows, simulator};
 
 const UNDO: Message = Message::Command(Command::Undo);
 const REDO: Message = Message::Command(Command::Redo);
@@ -85,6 +85,80 @@ fn undo_brings_back_the_file_before_the_newest_edit_and_redo_the_edit_again() ->
     editor.update(REDO);
     editor.update(REDO);
     assert_eq!(**editor.document(), last);
+    Ok(())
+}
+
+#[test]
+fn a_step_back_shows_the_canvas_the_edit_was_made_on_with_what_was_selected_there() -> Result {
+    let mut window = windowed("undo-canvas", group::file(json!({})))?;
+    // the middle of the card at `nth` of the canvas shown
+    let card = |window: &mut Window, nth: usize| {
+        let bounds = window
+            .editor()
+            .shown()
+            .cards[nth]
+            .bounds;
+        window
+            .onto(bounds)
+            .center()
+    };
+    let at = card(&mut window, 1);
+    window.double_click(at);
+    let inside = Canvas::Inside("t".into());
+    assert_eq!(
+        window
+            .editor()
+            .canvas(),
+        &inside
+    );
+    let first = |window: &Window| window.document()["groups"]["trim"]["nodes"][1]["ui"].clone();
+    let lay = first(&window);
+    let at = card(&mut window, 1);
+    window.move_to(at);
+    window.button(true);
+    window.move_to(at + Vector::new(0.0, 60.0));
+    window.button(false);
+    assert_ne!(first(&window), lay);
+    window.command(Command::Leave);
+    ctrl(&mut window, "z");
+    assert_eq!(
+        window
+            .editor()
+            .canvas(),
+        &inside
+    );
+    assert_eq!(first(&window), lay);
+    window.command(Command::Redo);
+    assert_eq!(
+        window
+            .editor()
+            .canvas(),
+        &Canvas::File
+    );
+    assert_ne!(first(&window), lay);
+
+    // two cards that a slip deleted are selected again, and grouped as was meant
+    let [one, other] = [0, 1].map(|nth| card(&mut window, nth));
+    window.click(one);
+    window.hold(Modifiers::SHIFT);
+    window.click(other);
+    window.hold(Modifiers::default());
+    let selected = window
+        .editor()
+        .selected()
+        .clone();
+    assert_eq!(selected.len(), 2);
+    window.key(Named::Delete.into(), None);
+    assert_eq!(keys(window.editor()).len(), 1);
+    ctrl(&mut window, "z");
+    assert_eq!(
+        window
+            .editor()
+            .selected(),
+        &selected
+    );
+    window.command(Command::Group);
+    assert_eq!(keys(window.editor()).len(), 2);
     Ok(())
 }
 

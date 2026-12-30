@@ -1,5 +1,7 @@
 //! The commands as the editor does them, and when it does them.
 
+use std::sync::Arc;
+
 use polaroid_iced::Help;
 use polaroid_iced::theme::{DARK, LIGHT};
 use polaroid_work::{Answer, Ask};
@@ -7,7 +9,7 @@ use polaroid_work::{Answer, Ask};
 use super::message::STOPPED;
 use super::said::Said;
 use super::{Editor, Message, Mode};
-use crate::{Canvas, Command, File, Lies, Shown};
+use crate::{Canvas, Command, File, Lies, Shown, Step};
 
 impl Editor {
     /// Checks whether `command` can be done now; one that cannot takes no press and no key.
@@ -187,19 +189,35 @@ impl Editor {
         Vec::new()
     }
 
-    /// Goes a step back in the edits, or forward again: the file it brings has the number it had,
-    /// no field holds what was typed before, and the foot tells nothing of the file before.
+    /// Returns what stands: the file, and where a person is in it.
+    pub(super) fn stands(&self) -> Step {
+        Step {
+            document: Arc::clone(&self.document),
+            keys: self.keys.clone(),
+            revision: self.revision,
+            canvas: self
+                .chosen
+                .canvas
+                .clone(),
+            selected: self
+                .selected
+                .clone(),
+        }
+    }
+
+    /// Goes a step back in the edits, or forward again, to the canvas that was shown there with what
+    /// was selected: no field holds what was typed before, and the foot tells nothing of the file
+    /// before.
     fn go(
         &mut self,
         is_back: bool,
     ) {
-        let is_gone = self.undo.go(
-            is_back,
-            &mut self.document,
-            &mut self.keys,
-            &mut self.revision,
-        );
-        if is_gone {
+        if let Some(step) = self
+            .undo
+            .go(is_back, self.stands())
+        {
+            (self.document, self.keys, self.revision) = (step.document, step.keys, step.revision);
+            (self.chosen.canvas, self.selected) = (step.canvas, step.selected);
             (self.typing, self.said) = (None, Said::default());
             self.carry.lapse();
             self.sidebar

@@ -192,9 +192,9 @@ impl Editor {
                 placed(&mut applied.document, &applied.came);
                 self.said = Said::default();
                 self.carry.lapse();
-                let before = mem::replace(&mut self.document, Arc::new(applied.document));
                 self.undo
-                    .step(before, &self.keys, self.revision, place);
+                    .step(self.stands(), place);
+                self.document = Arc::new(applied.document);
                 self.keys
                     .follow(&applied.came);
                 if applied.changed == Changed::File {
