@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use iced::keyboard::Key;
 use iced::keyboard::key::Named;
 use iced::{Event, mouse};
+use polaroid_edit::{Around, List, copied};
 use polaroid_gui::clipboard::{Clipboard, Entry, FILE, LIMIT, Message as Clip};
 use polaroid_gui::{Command, Editor, Lies, Message, sidebar};
 use polaroid_iced::theme::light;
@@ -271,12 +272,14 @@ fn the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_paste
 
 #[test]
 fn the_clipboard_holds_the_newest_fifty_entries() -> Result {
-    let (mut editor, _) = opened(file())?;
+    let mut clipboard = Clipboard::default();
     for nth in 0..=LIMIT {
-        copy(&mut editor, &[1], &nth.to_string(), false)?;
+        let time = nth.to_string();
+        let file = document(json!({ "nodes": [rows(&time, Value::Null)] }))?;
+        let fragment = copied(&file, &Around::default(), &List::File, &[0]);
+        clipboard.add(Entry { time, fragment });
     }
-    let times: Vec<&str> = editor
-        .clipboard()
+    let times: Vec<&str> = clipboard
         .entries
         .iter()
         .map(|entry| entry.time.as_str())
@@ -441,5 +444,22 @@ fn an_entry_reads_its_first_three_ids_and_counts_the_rest() -> Result {
     editor.update(Message::Command(Command::Names));
     assert!(says(&editor, "a, b, c"));
     assert!(says(&editor, "a, b, c + 2"));
+    Ok(())
+}
+
+#[test]
+fn what_is_copied_again_is_listed_once_as_the_newest() -> Result {
+    let (mut editor, _) = opened(file())?;
+    copy(&mut editor, &[0], "10:00", false)?;
+    copy(&mut editor, &[1], "11:00", false)?;
+    copy(&mut editor, &[0], "12:00", false)?;
+    assert_eq!(entries(&editor), [["a"], ["b"]]);
+    assert_eq!(
+        editor
+            .clipboard()
+            .entries[0]
+            .time,
+        "12:00"
+    );
     Ok(())
 }

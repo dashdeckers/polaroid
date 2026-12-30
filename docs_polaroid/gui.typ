@@ -1835,6 +1835,8 @@ where it can be done, so a text field keeps its own keys for them.
   #example("gui/clipboard.rs", "the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_pasted")
 - *An entry reads its first three ids and counts the rest:* `welcome, step_1, step_2 + 41`.
   #example("gui/clipboard.rs", "an_entry_reads_its_first_three_ids_and_counts_the_rest")
+- *What is copied again is listed once, as the newest.*
+  #example("gui/clipboard.rs", "what_is_copied_again_is_listed_once_as_the_newest")
 - *The clipboard holds the newest fifty entries.* A copy beyond that lets go of the oldest, and
   so does a file that holds more as it is read.
   #example("gui/clipboard.rs", "the_clipboard_holds_the_newest_fifty_entries")

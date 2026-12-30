@@ -6,6 +6,7 @@ use std::path::Path;
 
 use polaroid_edit::Fragment;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 /// The file of the clipboard in the user directory.
 pub const FILE: &str = "clipboard.json";
@@ -70,12 +71,15 @@ impl Clipboard {
         }
     }
 
-    /// Adds `entry` as the newest, which is the chosen one after every copy; the oldest goes
-    /// where that makes more than it holds.
+    /// Adds `entry` as the newest, which is the chosen one after every copy, in place of one that
+    /// is written the same; the oldest goes where that makes more than it holds.
     pub fn add(
         &mut self,
         entry: Entry,
     ) {
+        let written = json!(entry.fragment);
+        self.entries
+            .retain(|kept| json!(kept.fragment) != written);
         self.entries
             .insert(0, entry);
         self.entries
