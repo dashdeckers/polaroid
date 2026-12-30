@@ -356,6 +356,9 @@ said on the line of the nearest field, and one about no arg under the form.
   default is written quietly, and what was not touched stays left out, so a form that is only
   looked at changes nothing of its file.
   #example("gui/form.rs", "a_field_left_out_of_the_file_shows_its_default_and_is_written_once_it_is_typed_in")
+- *A text that is null reads `null`,* as a number does, and one that is left out reads as its
+  default or as nothing: the two differ in the file.
+  #example("gui/form.rs", "a_text_that_is_null_reads_null")
 - *What is wrong with an arg is said under the line of its field,* which is outlined as an
   error.
   #example("gui/form.rs", "what_is_wrong_with_an_arg_is_said_under_the_line_of_its_field")

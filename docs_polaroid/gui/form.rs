@@ -196,6 +196,18 @@ fn a_field_left_out_of_the_file_shows_its_default_and_is_written_once_it_is_type
 }
 
 #[test]
+fn a_text_that_is_null_reads_null() -> Result {
+    let (mut editor, _) = laid_open("unpivot", json!({ "variable_name": null }))?;
+    after(&mut editor, |simulator| {
+        simulator.click("null")?;
+        simulator.typewrite("k");
+        Ok(())
+    })?;
+    assert_eq!(args(&editor)["variable_name"], json!("k"));
+    Ok(())
+}
+
+#[test]
 fn a_tick_writes_whether_it_is_set() -> Result {
     let (mut editor, _) = laid_open("drop", json!({}))?;
     after(&mut editor, |simulator| {

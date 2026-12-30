@@ -131,7 +131,7 @@ pub fn control<'a>(
                 .unwrap_or_default();
             // in a field of several lines Enter begins the next
             let wraps = (*format == Format::Lines).then_some(Wrapping::WordOrGlyph);
-            let field = typed_in("", held, tone)
+            let field = typed_in(placeholder, held, tone)
                 .multiline(wraps)
                 .on_input(move |text| Message::Edit(put(json!(text))));
             leave(field, None).boxed()
