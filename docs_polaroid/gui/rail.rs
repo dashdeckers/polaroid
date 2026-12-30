@@ -4,7 +4,7 @@ use polaroid_gui::card::rail::MAKES;
 use polaroid_gui::theme::tile::{GAP, PAD};
 use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::View;
-use polaroid_iced::theme::{control, light};
+use polaroid_iced::theme::{control, light, spacing};
 use polars::prelude::{col, lit};
 use serde_json::{Value, json};
 
@@ -104,7 +104,7 @@ fn the_cross_of_a_socket_leaves_its_hole_open() -> Result {
         let (mut editor, _) = opened(holed)?;
         let (_, line) = seen(&editor, "$n")?;
         let card = editor.shown().cards[1].bounds;
-        let cross = card.x + card.width - PAD - control::S / 2.0;
+        let cross = card.x + card.width - PAD - spacing::L - control::S / 2.0;
         // the line of what is given has no cross of its own beside that of the socket
         let before = editor
             .document()

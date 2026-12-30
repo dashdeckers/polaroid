@@ -25,6 +25,7 @@ use crate::{
     document,
     dragged,
     laid,
+    limit,
     opened,
     press,
     rows,
@@ -32,8 +33,9 @@ use crate::{
     told,
 };
 
-/// Where the cross at the end of a line of the form of the card laid open stands.
-pub(crate) const CROSS: f32 = SOUND.0 + OPEN.width - PAD - control::S / 2.0;
+/// Where the cross at the end of a line of the form of the card laid open stands: beside the room
+/// of the scroll bar.
+pub(crate) const CROSS: f32 = SOUND.0 + OPEN.width - PAD - spacing::L - control::S / 2.0;
 
 /// Returns a file of a table beside the node `block` with `args`, laid open and tall.
 fn file(
@@ -114,6 +116,23 @@ fn an_open_card_has_a_line_for_each_field_of_its_args_and_a_tile_has_no_form() -
         .find("subset")?
         .bounds();
     assert!(under.x > above.x && under.y > above.y);
+    Ok(())
+}
+
+#[test]
+fn the_controls_of_an_open_card_keep_their_place_when_its_lines_outgrow_it() -> Result {
+    let control = |tall: u32| -> Result<Rectangle> {
+        let (mut open, beside) = laid();
+        open["h"] = json!(tall);
+        let few = limit("few", json!("sound/frame"), open);
+        let (editor, _) = opened(json!({ "nodes": [rows("sound", beside), few] }))?;
+        let control = simulator(editor.view())
+            .find("2")?
+            .bounds();
+        Ok(control)
+    };
+    // the lower card shows a part of its lines, and the other all of them
+    assert_eq!(control(200)?, control(320)?);
     Ok(())
 }
 

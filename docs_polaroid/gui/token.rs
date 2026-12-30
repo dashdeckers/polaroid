@@ -5,7 +5,9 @@ use iced::keyboard::key::Named;
 use iced::{Event, Point, mouse};
 use polaroid_core::Pointer;
 use polaroid_gui::sidebar::Message::{Search, Toggle};
+use polaroid_gui::theme::tile::PAD;
 use polaroid_gui::{Command, Message};
+use polaroid_iced::theme::{control, spacing};
 use serde_json::json;
 
 use crate::carry::{args, carried, file};
@@ -20,9 +22,10 @@ fn a_name_in_a_field_is_a_pill_of_the_name_and_the_cross_of_its_line_takes_it_ou
     named["nodes"][1]["args"]["n"] = json!({ "$value": "most" });
     let (mut editor, _) = opened(named)?;
     let most = seen(&editor, "@most")?;
-    // the cross stands at the end of the line, under that of the card
+    // the cross stands at the end of the line, beside the room of the scroll bar
     let card = editor.shown().cards[1].bounds;
-    press(&mut editor, &[(card.x + card.width - 24.0, most.1)]);
+    let cross = card.x + card.width - PAD - spacing::L - control::S / 2.0;
+    press(&mut editor, &[(cross, most.1)]);
     assert_eq!(args(&editor, "few")?, json!({}));
     assert!(
         simulator(editor.view())

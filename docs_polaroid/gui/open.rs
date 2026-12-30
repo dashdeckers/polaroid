@@ -6,7 +6,6 @@ use iced::Point;
 use iced::keyboard::Key;
 use iced::keyboard::key::Named;
 use polaroid_core::{Document, FrameId};
-use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::{GAP, PAD};
 use polaroid_gui::{Card, Command, Editor, Message};
 use polaroid_iced::theme::{control, light};
@@ -14,7 +13,7 @@ use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
 
 use crate::file::place;
-use crate::form::laid_open;
+use crate::form::{CROSS, laid_open};
 use crate::iced_tests::kit::{drag, focused, shot, simulator};
 use crate::mode::{click, says, take};
 use crate::window::Window;
@@ -520,9 +519,7 @@ fn the_cross_of_an_input_unwires_it() -> Result {
         let line = simulator
             .find("sound/frame")?
             .bounds();
-        // the cross stands at the end of the line
-        let cross = SOUND.0 + OPEN.width - PAD - control::S / 2.0;
-        drag(simulator, (cross, line.center_y()), &[], true);
+        drag(simulator, (CROSS, line.center_y()), &[], true);
         Ok(())
     })?;
     assert_eq!(

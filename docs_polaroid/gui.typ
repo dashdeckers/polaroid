@@ -361,6 +361,9 @@ said on the line of the nearest field, and one about no arg under the form.
   in under the object it is of, and the controls of all lines stand in one column. Which of
   the lines are shown is told below.
   #example("gui/form.rs", "an_open_card_has_a_line_for_each_field_of_its_args_and_a_tile_has_no_form")
+- *The controls of an open card keep their place when its lines outgrow it.* The room of the
+  scroll bar at their right is kept whether it shows or not.
+  #example("gui/form.rs", "the_controls_of_an_open_card_keep_their_place_when_its_lines_outgrow_it")
 - *A field left out of the file shows its default, and is written once it is typed in.* The
   default is written quietly, and what was not touched stays left out, so a form that is only
   looked at changes nothing of its file.

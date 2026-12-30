@@ -1,7 +1,7 @@
 //! A card laid open: its plate and controls where its tile has them, its head, and its lines.
 
 use iced::widget::{column, container, opaque, row, scrollable, stack, text};
-use iced::{Element, Fill, Point, Rectangle, Shrink, Size, Theme, Widget};
+use iced::{Element, Fill, Point, Rectangle, Shrink, Size, Theme, Widget, padding};
 use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Place, Root};
 use polaroid_iced::Help;
@@ -114,9 +114,11 @@ pub fn open<'a>(
             .into_iter()
             .flatten(),
     )
-    .spacing(GAP);
+    .spacing(GAP)
+    // the room of the scroll bar, whether it shows or not
+    .padding(padding::right(spacing::L));
     // a press and a wheel on the lines are theirs, so the card is dragged by its head
-    let lines = opaque(scrollable(lines).spacing(spacing::XS)).capture_scroll(true);
+    let lines = opaque(scrollable(lines)).capture_scroll(true);
     let lines = stack![lines, makes];
     // the table has the room of all its rows, up to half, and the lines scroll in the rest
     let under = card.bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;
