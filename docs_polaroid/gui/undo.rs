@@ -754,6 +754,21 @@ fn a_look_is_no_step_and_a_step_leaves_every_card_and_entry_lying_as_it_does() -
     let ui = &editor.document().ui["open"];
     assert_eq!(ui["wide"], Value::Null);
     assert_eq!(ui["broad"], Value::Null);
+
+    // a look fits no colours of tags, so it is no step where a file gives a tag none
+    let mut file = carry::file();
+    file["ui"]["tags"] = json!({ "wide": ["hot"] });
+    let (mut editor, _) = opened(file)?;
+    editor.update(Message::Command(Command::Names));
+    let name = Edit::RenameName("wide".into(), "broad".into());
+    editor.update(Message::Edit(name));
+    assert_ne!(editor.document().ui["colors"], Value::Null);
+    editor.update(UNDO);
+    let wide = line(&editor, "wide")?;
+    press(&mut editor, &[(ARROW, wide)]);
+    assert_eq!(editor.document().ui["open"], json!({ "wide": true }));
+    assert_eq!(editor.document().ui["colors"], Value::Null);
+    assert!(editor.takes(Command::Redo));
     Ok(())
 }
 

@@ -1193,7 +1193,8 @@ and are not undone.
 - *A look is no step, and a step leaves every card and entry lying as it does.* To lay one open or
   to close it changes nothing of the pipeline: it takes no press of undo, and the way forward stays.
   The file keeps it all the same, so the title has its star. An entry that the step renames lies as
-  it lay under that name.
+  it lay under that name. Nor does a look fit the colours of tags (@gui-tags), so it is no step in
+  a file that gives a tag none.
   #snip("../polaroid_gui/src/editor/file.rs", item("look"))
   #example("gui/undo.rs", "a_look_is_no_step_and_a_step_leaves_every_card_and_entry_lying_as_it_does")
 - *A node that undo brings back is the card it was,* with its key, so what the window keeps
@@ -1640,9 +1641,10 @@ things by. A node keeps its tags in its own `ui`, and the file keeps those of an
 a value or a group in its `ui` by the name, with the colour of each tag. Tags are not held
 anywhere else: which tags there are is read from what carries them, so a tag is there while
 something carries it and gone with the last. The colours are made to fit the tags in use after
-every edit of the file, whatever it changes, and in the same step of undo. A tag that a file
-written by hand gives no colour is grey until then. A change of tags is an edit of `ui` alone
-(@edit): it is undone, it leaves the file unsaved, and it asks no check.
+every edit of the file that is more than a look (@gui-undo), whatever it changes, and in the same
+step of undo. A tag that a file written by hand gives no colour is grey until then. A change of
+tags is an edit of `ui` alone (@edit): it is undone, it leaves the file unsaved, and it asks no
+check.
 
 #snip("../polaroid_gui/src/tags/picker.rs", item("picker"))
 

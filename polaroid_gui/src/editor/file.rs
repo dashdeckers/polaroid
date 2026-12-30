@@ -269,10 +269,10 @@ impl Editor {
         place: Option<&Place>,
     ) {
         let around = self.told.around();
-        // the colours of tags fit what an edit leaves, and are no change of their own
+        // the colours of tags fit what an edit leaves, and are no change of their own, nor of a look
         let made = apply(&self.document, &around, edit).and_then(|applied| {
             let hues = tags::fitted(&applied.document);
-            if applied.changed == Changed::Nothing || hues.is_empty() {
+            if matches!(applied.changed, Changed::Nothing | Changed::Look) || hues.is_empty() {
                 return Ok(applied);
             }
             let whole = [edit.clone()]
