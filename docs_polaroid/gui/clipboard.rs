@@ -398,3 +398,27 @@ fn where_it_was_copied_a_card_reads_what_its_original_reads_until_another_file_i
     assert_eq!(last(&editor), (4, json!("b_2"), Value::Null));
     Ok(())
 }
+
+#[test]
+fn the_name_proposed_for_an_entry_is_none_that_the_entry_brings() -> Result {
+    let card = json!({ "id": "a", "block": "group", "ui": { "x": 20, "y": 20 } });
+    let inner = json!({ "nodes": [rows("t", Value::Null)] });
+    let (mut editor, _) = opened(json!({ "nodes": [card], "groups": { "group": inner } }))?;
+    copy(&mut editor, &[0], "10:00", false)?;
+    click(&mut editor, "New")?;
+    editor.update(Message::Command(Command::Names));
+    right_on(&mut editor, "10:00")?;
+    after(&mut editor, |window| {
+        window.click("group_2")?;
+        window.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    let document = editor.document();
+    let groups: Vec<&str> = document
+        .groups
+        .keys()
+        .map(|name| name.as_str())
+        .collect();
+    assert_eq!(groups, ["group", "group_2"]);
+    Ok(())
+}

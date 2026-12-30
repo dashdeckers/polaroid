@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use polaroid_core::{Document, Name, Pointer};
-use polaroid_edit::{Around, Edit, List as Nodes, free_name, pasted};
+use polaroid_edit::{Around, Edit, List as Nodes, free_but, free_name, pasted};
 use serde_json::Value;
 
 use super::List;
@@ -127,7 +127,14 @@ impl State {
         around: &Around,
         clipboard: &Clipboard,
     ) -> Option<Edit> {
-        let is_free = |name: &str| free_name(document, around, name).as_str() == name;
+        // a name that the entry brings itself would make the group a card of its own
+        let group = |nth: usize, stem: &str| {
+            let brought = &clipboard
+                .entries
+                .get(nth)?
+                .fragment;
+            Some(free_but(document, around, stem, |name| brought.has(name)))
+        };
         match message {
             Message::Search(query) => self.query = query,
             Message::Edit(edit) => return Some(edit),
@@ -147,25 +154,18 @@ impl State {
                 }
             }
             Message::Typed(name, text) => {
-                let is_free = !text.is_empty() && is_free(&text);
+                let is_free =
+                    !text.is_empty() && free_name(document, around, &text).as_str() == text;
                 self.typed = Some((name, text, is_free));
             }
             Message::Left | Message::Form(_, card::Message::Left) => self.forget(),
             Message::Keep(nth) => {
-                let name = free_name(document, around, "group");
+                let name = group(nth, "group")?;
                 self.kept = Some((nth, name.to_string(), true));
             }
-            // a name that the entry brings itself would make the group a card of its own
             Message::Name(name) => {
                 let (nth, ..) = self.kept.take()?;
-                let entry = clipboard
-                    .entries
-                    .get(nth)?;
-                let is_free = !name.is_empty()
-                    && is_free(&name)
-                    && !entry
-                        .fragment
-                        .has(&name);
+                let is_free = !name.is_empty() && group(nth, &name)?.as_str() == name;
                 self.kept = Some((nth, name, is_free));
             }
             Message::Named => {

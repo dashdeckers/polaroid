@@ -18,6 +18,6 @@ pub use self::changed::Changed;
 pub use self::drop::{Carried, Onto, Slot, dropped, laid, written};
 pub use self::edit::{Applied, Around, Came, Edit};
 pub use self::fragment::{Fragment, copied, pasted};
-pub use self::free::{free_id, free_name};
+pub use self::free::{free_but, free_id, free_name};
 pub use self::place::{List, Place, Root, Spot};
 pub use self::questions::{holes, users};

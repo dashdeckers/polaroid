@@ -1837,8 +1837,8 @@ where it can be done, so a text field keeps its own keys for them.
   so does a file that holds more as it is read.
   #example("gui/clipboard.rs", "the_clipboard_holds_the_newest_fifty_entries")
 - *An entry named after a right press is kept as a group of the file.* A right press on an entry
-  puts a field in its place, with the focus and a name that is free, selected whole: what is typed
-  takes its place. Enter makes a group of that name of the nodes of the entry, with the
+  puts a field in its place, with the focus and a name, selected whole: what is typed takes its
+  place. Enter makes a group of that name of the nodes of the entry, with the
   expressions, values and groups they name, as a paste brings them: wired as they were among
   themselves, with an input for each frame they read of another node and an output for each that
   none of them reads. The group is listed under Groups, to be laid on a canvas as a card
@@ -1847,6 +1847,9 @@ where it can be done, so a text field keeps its own keys for them.
   entry stays on the clipboard, and the edit is undone as any other. So the clipboard is what was
   copied of late, and what is worth keeping is given a name.
   #example("gui/clipboard.rs", "an_entry_named_after_a_right_press_is_kept_as_a_group_of_the_file", "what_is_typed_after_a_right_press_on_an_entry_takes_the_place_of_the_name_proposed")
+- *The name proposed for an entry is none that the entry brings,* and none that the file has:
+  `group_2` for an entry with a card of a group `group`.
+  #example("gui/clipboard.rs", "the_name_proposed_for_an_entry_is_none_that_the_entry_brings")
 - *What was copied in one file is pasted into another.* A card there that has the id a pasted
   card read is another card, so the pasted one is not wired to it.
   #example("gui/clipboard.rs", "what_was_copied_in_one_file_is_pasted_into_another", "a_card_pasted_into_another_file_is_not_wired_to_the_card_there_of_the_id_it_read")

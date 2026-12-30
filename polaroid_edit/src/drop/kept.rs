@@ -42,7 +42,10 @@ impl<'a> Kept<'a> {
             _ => ("expressions", "expression"),
         };
         // a second one of the same drop takes no name the first has
-        let name = free_but(self.document, self.around, stem, &self.names);
+        let name = free_but(self.document, self.around, stem, |name| {
+            self.names
+                .contains(&name.into())
+        });
         let place = Place {
             root: Root::File,
             at: Pointer::from("")

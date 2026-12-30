@@ -33,22 +33,20 @@ pub fn free_name(
     around: &Around,
     stem: &str,
 ) -> Name {
-    free_but(document, around, stem, &[])
+    free_but(document, around, stem, |_| false)
 }
 
-/// Returns a name no expression, value, group or block has, and that is none of `but`, which
-/// one edit is about to give.
-pub(crate) fn free_but(
+/// Returns a name no expression, value, group or block has, and that no other thing `is_given`
+/// which the same edit brings.
+pub fn free_but(
     document: &Document,
     around: &Around,
     stem: &str,
-    but: &[Name],
+    is_given: impl Fn(&str) -> bool,
 ) -> Name {
     let is_taken = |name: &str| {
         has(document, name)
-            || but
-                .iter()
-                .any(|taken| taken.as_str() == name)
+            || is_given(name)
             || around
                 .groups
                 .contains_key(name)
