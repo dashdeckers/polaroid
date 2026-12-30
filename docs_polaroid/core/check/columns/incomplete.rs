@@ -26,16 +26,19 @@ fn an_input_not_wired_makes_its_node_and_its_readers_incomplete_and_not_faulty()
     let pipeline = checked(file(json!([
         join("half", json!(["rows/frame", null]), "n"),
         keep("after", "half/frame", "n"),
+        keep("last", "after/frame", "n"),
         node("short", "join", json!(["rows/frame"])),
     ])))?;
     assert_eq!(
         incomplete(&pipeline, "half"),
         graph("input 'right' is not wired")
     );
-    assert_eq!(
-        incomplete(&pipeline, "after"),
-        graph("reads 'half/frame', which is not wired")
-    );
+    for below in ["after", "last"] {
+        assert_eq!(
+            incomplete(&pipeline, below),
+            graph("waits for 'half', whose input 'right' is not wired")
+        );
+    }
     assert_eq!(
         incomplete(&pipeline, "short"),
         graph("input 'right' is not wired")
@@ -105,7 +108,7 @@ fn an_input_node_that_its_use_does_not_wire_is_incomplete_and_so_is_what_reads_i
     );
     assert_eq!(
         incomplete(&pipeline, "after"),
-        graph("reads 'left/written', which is not wired")
+        graph("waits for 'left/rows', whose input 'frame' is not wired")
     );
     assert_eq!(incomplete(&pipeline, "left"), None);
     Ok(())

@@ -1470,7 +1470,8 @@ order, and the first of these that holds is what the node gets:
   were found. Of several such reads, the first in the order of its inputs is named, on purpose.
   #example("core/check/columns.rs", "a_node_that_reads_a_faulty_node_is_faulty_and_names_the_first_such_read")
 + *A node with an input that is not wired is incomplete,* and so is a node that reads an
-  incomplete node: "input 'right' is not wired", "reads 'half/frame', which is not wired".
+  incomplete node: "input 'right' is not wired", "waits for 'half', whose input 'right' is not
+  wired". However far below the gap a node lies, it names the node that has it.
   *Incomplete is no fault.* An input not wired is not wrong, only not done, so `faults` leaves the
   node out. Its state holds the reason, as a fault at stage `Graph` that names the node. A short
   list of inputs is not wired at its end, and an `input` node at the top of a file, or whose use

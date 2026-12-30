@@ -62,8 +62,19 @@ pub(super) fn spread(
             spread
                 .incomplete
                 .insert(at, fault(why));
-        } else if let Some((_, read)) = incomplete {
-            let why = format!("reads '{}', which is not wired", read.written);
+        } else if let Some((read, wire)) = incomplete {
+            let above = spread
+                .incomplete
+                .get(read)
+                .map(|fault| fault.why.clone());
+            let why = match graph.open.get(read) {
+                Some(input) => format!(
+                    "waits for '{}', whose input '{input}' is not wired",
+                    wire.frame.node
+                ),
+                // what it reads waits itself, and says for what
+                None => above.unwrap_or_default(),
+            };
             spread
                 .incomplete
                 .insert(at, fault(why));
