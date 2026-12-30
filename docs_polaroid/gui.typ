@@ -1116,8 +1116,8 @@ pointer, with the keys its nodes had, its number, the canvas that was shown and 
 there. Undo swaps what stands with the newest of those, and redo swaps back. Pan, zoom and folds are
 no part of a step: the canvas that is shown stays where it is, and one that is shown again is shown
 whole where the window holds no view of it. All that changes a file is an edit, so every change is
-undone: a value of a form, a wire, an entry laid open, a card moved, laid open or removed. A
-Run, a Save and a Clear are no edits and are not undone.
+undone: a value of a form, a wire, a card moved or removed. A Run, a Save and a Clear are no edits
+and are not undone.
 
 - *Undo brings back the file before the newest edit, and redo the edit again.*
   #snip("../polaroid_gui/src/editor/file.rs", item("make"))
@@ -1186,6 +1186,12 @@ Run, a Save and a Clear are no edits and are not undone.
   the window's, so one that was unloaded since stays unloaded.
   #snip("../polaroid_gui/src/editor/file.rs", item("stand"))
   #example("gui/undo.rs", "new_reset_and_load_are_steps_too_and_undo_opens_the_file_before_again")
+- *A look is no step, and a step leaves every card and entry lying as it does.* To lay one open or
+  to close it changes nothing of the pipeline: it takes no press of undo, and the way forward stays.
+  The file keeps it all the same, so the title has its star. An entry that the step renames lies as
+  it lay under that name.
+  #snip("../polaroid_gui/src/editor/file.rs", item("look"))
+  #example("gui/undo.rs", "a_look_is_no_step_and_a_step_leaves_every_card_and_entry_lying_as_it_does")
 - *A node that undo brings back is the card it was,* with its key, so what the window keeps
   of a card by its key is its own again.
   #example("gui/undo.rs", "a_node_that_undo_brings_back_is_the_card_it_was")
@@ -1310,7 +1316,8 @@ itself never writes the file: its `update` hands the edit to the editor.
   #example("gui/entry.rs", "the_arrow_of_an_entry_lays_it_open_and_closes_it_and_so_does_a_double_press_on_its_name")
 - *An entry laid open is kept in the file, so a rename and an undo leave it open.* It is in the
   `ui` of the file, under `open` and its name, as a card keeps that it is laid open. So the next
-  window shows it open too, laying it open is undone like any edit, and nothing is checked for it.
+  window shows it open too, laying it open is no step of undo (@gui-undo), and nothing is checked for
+  it.
   #example("gui/entry.rs", "an_entry_laid_open_is_kept_in_the_file_so_a_rename_and_an_undo_leave_it_open")
 - *A name typed and entered renames the entry wherever it is used.* Until Enter the field is
   outlined as a warning, and the file is as it was.

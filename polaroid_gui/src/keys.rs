@@ -109,6 +109,23 @@ impl Keys {
             .map_or(&[], Vec::as_slice)
     }
 
+    /// Returns where the node of each key stands.
+    pub fn spots(&self) -> HashMap<Key, Spot> {
+        let spots = self
+            .of
+            .iter()
+            .flat_map(|(list, keys)| {
+                let spot = move |at| Spot {
+                    list: list.clone(),
+                    at,
+                };
+                keys.iter()
+                    .copied()
+                    .zip((0..).map(spot))
+            });
+        spots.collect()
+    }
+
     /// Returns `frame` by what stays when a node is renamed: the key of each card on the way to its
     /// node, of the node itself last, and the output.
     pub(crate) fn tick(

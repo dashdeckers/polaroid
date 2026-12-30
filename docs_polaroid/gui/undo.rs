@@ -15,7 +15,7 @@ use polaroid_work::Ask;
 use polars::prelude::{col, lit};
 use serde_json::{Value, json};
 
-use crate::entry::line;
+use crate::entry::{ARROW, line};
 use crate::file::{at, titled};
 use crate::form::{args, laid_open};
 use crate::iced_tests::kit::{pressed, step_back};
@@ -36,6 +36,7 @@ use crate::{
     laid,
     limit,
     opened,
+    press,
     rows,
     simulator,
 };
@@ -636,6 +637,58 @@ fn new_reset_and_load_are_steps_too_and_undo_opens_the_file_before_again() -> Re
     editor.update(Message::Command(Command::New));
     editor.update(Message::Trusted("utils".to_owned(), false, Ok(())));
     assert_eq!(editor.update(UNDO)[0], open(Some(&path)));
+    Ok(())
+}
+
+#[test]
+fn a_look_is_no_step_and_a_step_leaves_every_card_and_entry_lying_as_it_does() -> Result {
+    let mut window = windowed("undo-look", carry::file())?;
+    let taken = |window: &Window| window.document()["nodes"][1]["args"]["n"].clone();
+    let is_open = |window: &Window| window.document()["nodes"][0]["ui"]["open"] == true;
+    let entries = |window: &Window| window.document()["ui"]["open"].clone();
+    let first = taken(&window);
+    let field = middle(&mut window, "2", true)?;
+    window.click(field);
+    window.typewrite("1");
+    let typed = taken(&window);
+    assert_ne!(typed, first);
+    ctrl(&mut window, "z");
+    assert_eq!(taken(&window), first);
+    // where nothing lies otherwise it is the very file that was saved
+    assert!(
+        !window
+            .editor()
+            .title()
+            .contains('*')
+    );
+    let card = middle(&mut window, "sound", false)?;
+    window.double_click(card);
+    let entry = middle(&mut window, "wide", false)?;
+    window.double_click(entry);
+    assert!(is_open(&window));
+    assert_eq!(entries(&window), json!({ "wide": true }));
+    for (command, stands) in [
+        (Command::Redo, &typed),
+        (Command::Undo, &first),
+    ] {
+        window.command(command);
+        assert_eq!(&taken(&window), stands);
+        assert!(is_open(&window));
+        assert_eq!(entries(&window), json!({ "wide": true }));
+    }
+
+    // a name that only one of the files has lies as that file says
+    let (mut editor, _) = opened(carry::file())?;
+    editor.update(Message::Command(Command::Names));
+    let name = Edit::RenameName("wide".into(), "broad".into());
+    editor.update(Message::Edit(name));
+    let broad = line(&editor, "broad")?;
+    press(&mut editor, &[(ARROW, broad)]);
+    assert_eq!(editor.document().ui["open"], json!({ "broad": true }));
+    editor.update(UNDO);
+    let ui = &editor.document().ui["open"];
+    assert_eq!(ui["wide"], Value::Null);
+    assert_eq!(ui["broad"], Value::Null);
     Ok(())
 }
 

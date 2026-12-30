@@ -349,7 +349,7 @@ fn an_all_makes_each_edit_on_what_the_one_before_left_or_none_of_them() -> Resul
 }
 
 #[test]
-fn an_edit_says_what_it_changed_nothing_ui_alone_or_what_the_core_reads() -> Result {
+fn an_edit_says_what_it_changed_nothing_a_look_ui_alone_or_what_the_core_reads() -> Result {
     let file = || {
         let mut file = one(json!({ "args": { "n": 1 }, "ui": { "x": 1 } }));
         file["ui"] = json!({ "tags": {} });
@@ -363,8 +363,14 @@ fn an_edit_says_what_it_changed_nothing_ui_alone_or_what_the_core_reads() -> Res
         Changed::Nothing
     );
     assert_eq!(changed(Edit::All(vec![]))?, Changed::Nothing);
+    // how a card and an entry lie open
+    let open = put(in_node(0, "/ui/open"), json!(true));
+    let low = put(in_file("/ui/open/low"), json!(true));
+    assert_eq!(changed(open.clone())?, Changed::Look);
+    assert_eq!(changed(low)?, Changed::Look);
     // `ui`, of a node and of the file
     let x = put(in_node(0, "/ui/x"), json!(2));
+    assert_eq!(changed(Edit::All(vec![open, x.clone()]))?, Changed::Ui);
     let tags = put(in_file("/ui/tags/clean"), json!(["a"]));
     assert_eq!(changed(x.clone())?, Changed::Ui);
     assert_eq!(changed(tags.clone())?, Changed::Ui);

@@ -5,14 +5,16 @@ use std::mem;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use polaroid_core::Document;
-use polaroid_edit::{Changed, Edit, Place, apply};
+use polaroid_core::{Document, Pointer};
+use polaroid_edit::{Changed, Edit, Place, Root, apply};
 use polaroid_work::Ask;
+use serde_json::{Map, Value};
 
 use super::Editor;
 use super::said::Said;
 use crate::shown::placed;
-use crate::{Step, tags};
+use crate::sidebar::place;
+use crate::{Keys, Step, tags};
 
 impl Editor {
     /// Returns the title of the window: the name of the file, a mark while it is unsaved, and its
@@ -82,6 +84,7 @@ impl Editor {
         &mut self,
         step: Step,
     ) -> Vec<Ask> {
+        let (before, had) = (Arc::clone(&self.document), self.keys.clone());
         self.sidebar
             .forget();
         let is_other = step.file.is_some();
@@ -116,9 +119,66 @@ impl Editor {
         }
         (self.document, self.keys, self.revision) = (step.document, step.keys, step.revision);
         (self.chosen.canvas, self.selected) = (step.canvas, step.selected);
+        if !is_other {
+            self.look(&before, &had);
+        }
         (self.typing, self.said) = (None, Said::default());
         self.carry.lapse();
         Vec::from_iter(is_other.then(|| self.opens()))
+    }
+
+    /// Lays each card, and each entry of the sidebar, as it lay in the file `before`, whose nodes had
+    /// the keys `had`: a step is of what was changed, and not of how it is looked at.
+    fn look(
+        &mut self,
+        before: &Document,
+        had: &Keys,
+    ) {
+        let (document, around) = (&self.document, self.told.around());
+        let lay = |root, at, stood: &Value, stands: &Value| {
+            let open = Some(stood.clone()).filter(|open| !open.is_null());
+            (stood != stands).then_some(Edit::Put(Place { root, at }, open))
+        };
+        let had = had.spots();
+        let spots = self
+            .keys
+            .spots()
+            .into_iter();
+        let cards = spots.filter_map(|(key, spot)| {
+            let stood = had
+                .get(&key)?
+                .node(before, &around)?;
+            let stands = spot.node(document, &around)?;
+            lay(
+                Root::Node(spot),
+                "/ui/open".into(),
+                &stood.ui["open"],
+                &stands.ui["open"],
+            )
+        });
+        let (stood, stands) = (&before.ui["open"], &document.ui["open"]);
+        let names = [stood, stands]
+            .into_iter()
+            .filter_map(Value::as_object)
+            .flat_map(Map::keys);
+        // an entry that only one of the files has lies as that file says
+        let has = |document: &Document, name: &str| place(document, &name.into()).is_some();
+        let names = names.filter(|name| has(before, name) == has(document, name));
+        let entries = names.filter_map(|name| {
+            let at = Pointer::from("/ui/open").join(name);
+            lay(Root::File, at, &stood[name], &stands[name])
+        });
+        let looks = Edit::All(
+            cards
+                .chain(entries)
+                .collect(),
+        );
+        // where nothing lies otherwise the file stays the very one, which may be the one saved
+        if let Ok(laid) = apply(document, &around, &looks)
+            && laid.changed != Changed::Nothing
+        {
+            self.document = Arc::new(laid.document);
+        }
     }
 
     /// Opens the file anew in a new checker, as after a word on a plugin or at another place: a
@@ -227,12 +287,15 @@ impl Editor {
                 placed(&mut applied.document, &applied.came);
                 self.said = Said::default();
                 self.carry.lapse();
-                let stood = Step {
-                    file: None,
-                    ..self.stands()
-                };
-                self.undo
-                    .step(stood, place);
+                // a look takes no step and ends none, and the way forward stays
+                if applied.changed != Changed::Look {
+                    let stood = Step {
+                        file: None,
+                        ..self.stands()
+                    };
+                    self.undo
+                        .step(stood, place);
+                }
                 self.document = Arc::new(applied.document);
                 self.keys
                     .follow(&applied.came);

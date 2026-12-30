@@ -54,12 +54,13 @@ and then every node stands where it stood.
 
 #snip("../polaroid_edit/src/changed.rs", item("Changed"), item("of"))
 
-*An edit says what it changed: nothing, `ui` alone, or what the core reads.* It is read off the
-file before and the file after, as they are written, and never off the shape of the edit. The
-core carries `ui`, of a node or of the file, and never reads it (@core), so no check reads it
-and an edit of `ui` alone asks for none. An edit of nothing, as a value put where it stands, is
-none to its caller.
-#example("edit/put.rs", "an_edit_says_what_it_changed_nothing_ui_alone_or_what_the_core_reads")
+*An edit says what it changed: nothing, a look, `ui` alone, or what the core reads.* A look is how a
+card or an entry lies open, `open` in `ui`, and nothing else. What changed is read off the file
+before and the file after, as they are written, and never off the shape of the edit. The core
+carries `ui`, of a node or of the file, and never reads it (@core), so no check reads it and an edit
+of `ui` alone asks for none. An edit of nothing, as a value put where it stands, is none to its
+caller.
+#example("edit/put.rs", "an_edit_says_what_it_changed_nothing_a_look_ui_alone_or_what_the_core_reads")
 
 *The place of an edit is the place of its `Put`, or of the first in an `All`;* undo joins the
 steps of one scrub by it.
