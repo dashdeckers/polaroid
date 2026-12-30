@@ -11,10 +11,11 @@ use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Format, Number, Stands, any, picked, read, stepped};
 use polaroid_iced::theme::field::{PAD, Tone};
 use polaroid_iced::theme::{self, font, size, spacing};
-use polaroid_iced::{field as typed_in, leave, notch, pick, typed_pick};
+use polaroid_iced::{field as typed_in, fitted, leave, notch, pick, typed_pick, word};
 use serde_json::{Value, json};
 
 use crate::Form;
+use crate::card::chain::code;
 use crate::card::form::{kind, named, tag};
 use crate::card::{Looks, Message, chain};
 
@@ -53,12 +54,14 @@ pub fn shown<'a>(
     }
 }
 
-/// Returns the control of `field` of `form`, whose value lies at `place` in the file.
+/// Returns the control of `field` of `form` in its `dress`, whose value lies at `place` in the
+/// file. As code, what holds nothing says so, and a field that has to hold something says what.
 pub fn control<'a>(
     form: &'a Form,
     field: &'a Field,
     place: Place,
     looks: Looks<'a>,
+    dress: Dress,
     is_wrong: bool,
 ) -> Element<'a, Message> {
     let held = form
@@ -95,11 +98,16 @@ pub fn control<'a>(
     };
     let well =
         move |shown: &str, tone| typed_in(placeholder, shown.to_owned(), tone).font(font::MONO);
+    let typed = move |shown: &str, tone| match (dress, field.may_be_null) {
+        (Dress::Code, true) => fitted("None", shown, tone),
+        (Dress::Code, false) => fitted("value", shown, tone),
+        (Dress::Well, _) => well(shown, tone),
+    };
     // where anything may stand, what is no list and no table is typed, before what it was read as
     if field.is_any && !shown.is_array() && !shown.is_object() {
         let (written, read) = (any::written(shown), |text: &str| Some(any::read(text)));
         let typed = typed_as(
-            well,
+            typed,
             &written,
             tone,
             place.clone(),
@@ -122,27 +130,56 @@ pub fn control<'a>(
             .size(size::TEXT)
             .boxed(),
         Control::Object | Control::Tuple => space().boxed(),
-        Control::Flag => checkbox(shown == &json!(true))
-            .on_toggle(move |is_set| Message::Edit(put(json!(is_set))))
-            .boxed(),
+        Control::Flag => {
+            let flag = shown.as_bool();
+            let turned = move |is_set: bool| Message::Edit(put(json!(is_set)));
+            match dress {
+                Dress::Well => checkbox(flag == Some(true))
+                    .on_toggle(turned)
+                    .boxed(),
+                Dress::Code => {
+                    let says = match flag {
+                        Some(true) => "True",
+                        Some(false) => "False",
+                        None => "None",
+                    };
+                    word(says)
+                        .on_press(turned(flag != Some(true)))
+                        .boxed()
+                }
+            }
+        }
         Control::Text(format) => {
-            let held = shown
+            let written = shown
                 .as_str()
                 .unwrap_or_default();
+            let read = |text: &str| Some(json!(text));
             // in a field of several lines Enter begins the next
             let wraps = (*format == Format::Lines).then_some(Wrapping::WordOrGlyph);
-            let field = typed_in(placeholder, held, tone)
-                .multiline(wraps)
-                .on_input(move |text| Message::Edit(put(json!(text))));
-            leave(field, None).boxed()
+            // on a card a text is no code
+            let typed = move |shown: &str, tone| match dress {
+                Dress::Code => typed(shown, tone),
+                Dress::Well => typed_in(placeholder, shown.to_owned(), tone).multiline(wraps),
+            };
+            let typed = typed_as(typed, written, tone, place, looks, read, &Number::default());
+            // as code a text stands in quotes, as Python writes it
+            let quote = match (dress, shown.is_string()) {
+                (Dress::Code, true) => "\"",
+                _ => "",
+            };
+            row![
+                code(quote),
+                typed,
+                code(quote)
+            ]
+            .align_y(Center)
+            .boxed()
         }
-        Control::Choice(choices) | Control::Variant(choices) => choose(
-            choices,
-            picked(choices, shown),
-            shown,
-            (Dress::Well, tone),
-            put,
-        ),
+        Control::Choice(choices) | Control::Variant(choices) => {
+            choose(choices, picked(choices, shown), shown, (dress, tone), put)
+        }
+        // as code, what holds no kind yet is the pick of its kind alone, which stands before it
+        Control::Kind(..) if dress == Dress::Code => space().boxed(),
         // the list is put whole, so one that stands by its default is written with what is added
         Control::List(new) => {
             let longer = move || {
@@ -171,8 +208,14 @@ pub fn control<'a>(
             plus(is_free.then_some(longer)).boxed()
         }
         Control::Number(number) => {
-            let read = numeral(number, field.may_be_null);
-            typed_as(well, &written, tone, place.clone(), looks, read, number)
+            // nothing typed is null where the field may hold that
+            let read = move |text: &str| match field.may_be_null && text.is_empty() {
+                true => Some(Value::Null),
+                false => read(text, number)
+                    .ok()
+                    .map(Value::Number),
+            };
+            typed_as(typed, &written, tone, place.clone(), looks, read, number)
         }
         _ => {
             let read = |text: &str| serde_json::from_str(text).ok();
@@ -196,20 +239,6 @@ fn plus<'a>(adds: Option<impl Fn() -> Edit + 'a>) -> impl Widget<Message> + 'a {
         .padding(PAD)
         .style(theme::button::icon)
         .on_press_maybe_with(on_press)
-}
-
-/// Returns how what is typed into the field of a `number` is read: as that number, and nothing
-/// typed as null where the field `may_be_null`.
-pub fn numeral(
-    number: &Number,
-    may_be_null: bool,
-) -> impl Fn(&str) -> Option<Value> {
-    move |text| match may_be_null && text.is_empty() {
-        true => Some(Value::Null),
-        false => read(text, number)
-            .ok()
-            .map(Value::Number),
-    }
 }
 
 /// Returns the pick of one of `choices` in its `dress`, which stands as `tone` and puts the value

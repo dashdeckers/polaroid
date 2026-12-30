@@ -2,21 +2,20 @@
 //! words, a list in brackets, an object as its fields after their names, and `None` where
 //! nothing is held.
 
-use iced::widget::{column, container, row, space};
+use iced::widget::{column, container, row};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{is_bare, literal_of, tag};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
-use polaroid_form::{Choice, Control, Field, Number, any, picked};
+use polaroid_form::{Choice, Control, Field, picked};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{control, spacing};
-use polaroid_iced::{Sign, fitted, grip, signed, word};
-use serde_json::{Value, json};
+use polaroid_iced::{Sign, grip, signed};
+use serde_json::Value;
 
 use super::{call, code, link, listed, plus};
 use crate::card::Message;
 use crate::card::form::{
-    self,
     Dress,
     Looks,
     choose,
@@ -24,12 +23,10 @@ use crate::card::form::{
     handle,
     is_slot,
     kind,
-    numeral,
     said,
     shown,
     slot,
     typed,
-    typed_as,
     under,
 };
 use crate::{Chain, Part};
@@ -98,83 +95,6 @@ fn kinded<'a>(
     Some(choose(kinds, held, shown, (Dress::Code, Tone::Given), put))
 }
 
-/// Returns the single value of `part`, which lies at `place`, as code. What has no drawing as
-/// code is the card's control.
-fn single<'a>(
-    part: Part<'a>,
-    place: Place,
-    looks: Looks<'a>,
-) -> Element<'a, Message> {
-    let field = part.field;
-    let (shown, tone) = shown(part.form, field);
-    // where anything may stand, what is no list and no object is typed, before what it was read as
-    if field.is_any && !shown.is_array() && !shown.is_object() {
-        return row![
-            typed("value", &any::written(shown), &place, looks, any::read),
-            form::tag(shown, &place, looks)
-        ]
-        .spacing(spacing::XXS)
-        .align_y(Center)
-        .boxed();
-    }
-    let put = {
-        let place = place.clone();
-        move |value: Value| Edit::Put(place.clone(), Some(value))
-    };
-    // what holds nothing says so, and a field that has to hold something says what
-    let nothing = match field.may_be_null {
-        true => "None",
-        false => "value",
-    };
-    let typed = |shown: &str, tone| fitted(nothing, shown, tone);
-    match part.holds() {
-        Control::Text(_) => {
-            let read = |text: &str| Some(json!(text));
-            let (written, quote) = match shown.as_str() {
-                Some(written) => (written, "\""),
-                None => ("", ""),
-            };
-            let typed = typed_as(typed, written, tone, place, looks, read, &Number::default());
-            // text stands in quotes, as Python writes it
-            row![
-                code(quote),
-                typed,
-                code(quote)
-            ]
-            .align_y(Center)
-            .boxed()
-        }
-        Control::Number(number) => {
-            let read = numeral(number, field.may_be_null);
-            let written = match shown {
-                Value::Null => String::new(),
-                shown => shown.to_string(),
-            };
-            typed_as(typed, &written, tone, place, looks, read, number)
-        }
-        Control::Flag => {
-            let (says, turned) = match shown.as_bool() {
-                Some(true) => ("True", false),
-                Some(false) => ("False", true),
-                None => ("None", true),
-            };
-            word(says)
-                .on_press(Message::Edit(put(json!(turned))))
-                .boxed()
-        }
-        Control::Choice(choices) | Control::Variant(choices) => choose(
-            choices,
-            picked(choices, shown),
-            shown,
-            (Dress::Code, tone),
-            put,
-        ),
-        // what holds no kind yet is the pick of its kind alone
-        Control::Kind(..) => space().boxed(),
-        _ => control(part.form, field, place, looks, false),
-    }
-}
-
 /// Checks whether `held` is drawn as a pill, which lifts itself.
 pub fn is_pill(held: &Value) -> bool {
     let named = names::name(held).map(|named| named.kind);
@@ -202,7 +122,7 @@ fn lift<'a>(
 }
 
 /// Returns the one value of `part`, which lies under `root`, in its slot: a chain as its one
-/// line, and anything else as `single` has it. Where it `is_gripped`, the grip that lifts it
+/// line, and anything else as its control. Where it `is_gripped`, the grip that lifts it
 /// stands close before it in the slot, so that what is let go on the grip is let go on it.
 fn slotted<'a>(
     part: Part<'a>,
@@ -232,7 +152,7 @@ fn slotted<'a>(
                 None => link(line, shown, &place, looks),
             }
         }
-        (None, None) => single(part, place.clone(), looks),
+        (None, None) => control(part.form, field, place.clone(), looks, Dress::Code, false),
     };
     // on its line a value has no name, so what is typed there says what it is for
     let says = match (typed, line) {

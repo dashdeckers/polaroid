@@ -411,6 +411,7 @@ beside its label, as a card has: the one to the left opens what the one down clo
 #snip("../polaroid_gui/src/card/form/control.rs", item("shown"), item("Dress"), item("control"), item("choose"), item("typed_as"))
 #snip("../polaroid_gui/src/card/form/key.rs", item("key"))
 
+One function draws a single value, in a well on a card and as code in a call (@gui-number).
 Each control makes one edit: it puts a value at the place of its field. A text is put as it
 is typed. A number, and what has no control of its own, is typed as text that is read:
 each text that reads as a value is put with the keystroke that made it, and a text that does
@@ -556,7 +557,6 @@ What the picks of a method offer of them is made once with the table, and not at
   "../polaroid_gui/src/card/chain/value.rs",
   item("Shape"),
   item("kinded"),
-  item("single"),
   item("named"),
   item("picks"),
   item("shape"),

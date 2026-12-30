@@ -10,7 +10,7 @@ use polaroid_iced::{Sign, signed};
 use serde_json::Value;
 
 use super::key::key;
-use super::{Looks, control, shown, slot, under};
+use super::{Dress, Looks, control, shown, slot, under};
 use crate::card::chain::cross;
 use crate::card::controls::kept;
 use crate::card::{Message, labelled};
@@ -196,7 +196,7 @@ pub(super) fn line<'a>(
         });
     let control = match rest(listed, &turn).filter(|_| !is_slot) {
         Some(rest) => rest,
-        None => control(form, field, place.clone(), looks, is_wrong),
+        None => control(form, field, place.clone(), looks, Dress::Well, is_wrong),
     };
     if is_item && is_slot {
         // what is let go on the grip of an item is let go on the item
