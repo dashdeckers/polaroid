@@ -121,6 +121,18 @@ fn a_slot_that_holds_a_hole_takes_nothing() -> Result {
 }
 
 #[test]
+fn the_default_of_a_group_takes_nothing() -> Result {
+    let default = slot(in_file("/groups/trim/defaults/n"), Kind::Value, None);
+    let held = Carried::Held(in_node(0, "/args/n"), Kind::Value, "n".into());
+    for carried in [name("far"), held] {
+        for is_copy in [false, true] {
+            assert_eq!(let_go(&carried, &default, is_copy)?, None);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn an_expression_is_no_value_and_a_value_stands_under_a_literal_where_an_expression_is_taken()
 -> Result {
     let value = slot(in_node(0, "/args/m"), Kind::Value, None);

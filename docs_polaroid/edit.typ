@@ -338,6 +338,8 @@ node or its function leaves every `with` that gave it (see "What an edit takes a
   #example("edit/drop.rs", "a_drop_on_what_was_typed_goes_back_where_there_is_no_room_beside_it")
 - *A slot that holds a hole takes nothing,* as a hole pushed out would be a hole of nothing.
   #example("edit/drop.rs", "a_slot_that_holds_a_hole_takes_nothing")
+- *The default of a group takes nothing,* as a default is plain JSON, which names nothing.
+  #example("edit/drop.rs", "the_default_of_a_group_takes_nothing")
 - *An expression is no value, and a value stands under a literal where an expression is
   taken,* as the core reads it there (@core).
   #example("edit/drop.rs", "an_expression_is_no_value_and_a_value_stands_under_a_literal_where_an_expression_is_taken")

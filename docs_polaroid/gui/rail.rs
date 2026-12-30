@@ -1,8 +1,9 @@
 //! The rail of a card, a hole made on it and put back, and a call with a socket for each hole.
 
-use polaroid_gui::Editor;
 use polaroid_gui::card::rail::MAKES;
 use polaroid_gui::theme::tile::{GAP, PAD};
+use polaroid_gui::{Command, Editor, Message};
+use polaroid_iced::View;
 use polaroid_iced::theme::{control, light};
 use polars::prelude::{col, lit};
 use serde_json::{Value, json};
@@ -11,7 +12,7 @@ use crate::carry::{args, carried, file, lifted};
 use crate::chain::{cleared, numbered, seen};
 use crate::chip::middle;
 use crate::iced_tests::kit::{left, moved, shot, simulator};
-use crate::{Result, after, opened, press};
+use crate::{BAR, Result, after, answered, opened, press};
 
 /// Returns what the node `id` of the file of `editor` gives its holes.
 fn given(
@@ -27,6 +28,29 @@ fn given(
         node.ok_or("the file has the node")?
             .with
     ))
+}
+
+/// Returns `file()` with its open card `few` as one of a group of two limits, which gives the
+/// hole of the first; that of the second has a default.
+fn grouped() -> Value {
+    let holed = |id: &str, reads: &str, hole: &str| {
+        let args = json!({ "n": { "$arg": hole } });
+        let ui = json!({ "x": 20, "y": 20, "open": id == "second" });
+        json!({ "id": id, "block": "limit", "inputs": [reads], "args": args, "ui": ui })
+    };
+    let mut carded = file();
+    carded["groups"]["both"] = json!({ "defaults": { "m": 7 }, "nodes": [
+        { "id": "in", "block": "input", "ui": { "x": 500, "y": 20 } },
+        holed("first", "in/frame", "n"),
+        holed("second", "first/frame", "m"),
+        { "id": "out", "block": "output", "inputs": ["second/frame"], "ui": { "x": 500, "y": 200 } },
+    ] });
+    carded["nodes"][1]["block"] = json!("both");
+    carded["nodes"][1]["args"] = json!({});
+    carded["nodes"][1]["with"] = json!({ "n": 2 });
+    // the chip of a value shows a seven of its own
+    carded["ui"] = json!({});
+    carded
 }
 
 #[test]
@@ -98,23 +122,7 @@ fn the_cross_of_a_socket_leaves_its_hole_open() -> Result {
 #[test]
 fn the_card_of_a_group_has_a_socket_for_each_hole_of_its_group_and_one_it_gives_nothing_shows_the_default()
 -> Result {
-    let holed = |id: &str, reads: &str, hole: &str| {
-        let args = json!({ "n": { "$arg": hole } });
-        json!({ "id": id, "block": "limit", "inputs": [reads], "args": args })
-    };
-    let mut carded = file();
-    carded["groups"]["both"] = json!({ "defaults": { "m": 7 }, "nodes": [
-        { "id": "in", "block": "input" },
-        holed("first", "in/frame", "n"),
-        holed("second", "first/frame", "m"),
-        { "id": "out", "block": "output", "inputs": ["second/frame"] },
-    ] });
-    carded["nodes"][1]["block"] = json!("both");
-    carded["nodes"][1]["args"] = json!({});
-    carded["nodes"][1]["with"] = json!({ "n": 2 });
-    // the chip of a value shows a seven of its own
-    carded["ui"] = json!({});
-    let (mut editor, _) = opened(carded)?;
+    let (mut editor, _) = opened(grouped())?;
     assert_eq!(editor.shown().cards[1].wrong, None);
     after(&mut editor, |simulator| {
         simulator.find("$n")?;
@@ -163,6 +171,47 @@ fn a_part_typed_over_in_the_default_of_a_group_writes_that_default_whole() -> Re
             .as_str()
             .map(str::len),
         Some(4)
+    );
+    Ok(())
+}
+
+#[test]
+fn a_hole_that_a_node_in_a_group_of_the_file_leaves_open_is_the_groups_and_its_socket_holds_the_default()
+-> Result {
+    let mut file = grouped();
+    file["nodes"][2] = json!({
+        "id": "other",
+        "block": "both",
+        "inputs": ["sound/frame"],
+        "with": { "n": 1, "m": 3 },
+        "ui": { "x": 410, "y": 20 },
+    });
+    let (mut editor, mut worker) = opened(file)?;
+    let head = editor.shown().cards[2]
+        .bounds
+        .center();
+    let head = (head.x, head.y + BAR);
+    press(&mut editor, &[head, head]);
+    editor.update(Message::View(View::default()));
+    let asks = after(&mut editor, |simulator| {
+        simulator.click("7")?;
+        simulator.typewrite("1");
+        Ok(())
+    })?;
+    answered(&mut editor, &mut worker, asks);
+    let both = &editor
+        .document()
+        .groups["both"];
+    assert!([json!(17), json!(71)].contains(&both.defaults["m"]));
+    assert_eq!(json!(both.nodes[2].with), json!({}));
+    assert_eq!(given(&editor, "other")?, json!({ "n": 1, "m": 3 }));
+    editor.update(Message::Command(Command::Leave));
+    assert!(
+        editor
+            .shown()
+            .cards
+            .values()
+            .all(|card| card.wrong.is_none())
     );
     Ok(())
 }

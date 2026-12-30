@@ -1453,6 +1453,11 @@ has a rail too, with the holes that the nodes of its group leave open.
 - *A part typed over in the default of a group writes that default whole,* as what the card gives,
   with the change in it.
   #example("gui/rail.rs", "a_part_typed_over_in_the_default_of_a_group_writes_that_default_whole")
+- *A hole that a node in a group of the file leaves open is the group's, and its socket holds the
+  default.* What is typed there is put into the `defaults` of the group and holds for every card
+  that gives the hole nothing. What one card gives stands on that card. A name is not let go
+  there, as a default is plain JSON.
+  #example("gui/rail.rs", "a_hole_that_a_node_in_a_group_of_the_file_leaves_open_is_the_groups_and_its_socket_holds_the_default")
 - *A socket is drawn as the field its hole stands in.* On the rail a number has the bounds of its
   field, and an expression is its chain. Where nothing says what a hole takes, its socket takes a
   value, and an expression let go there goes back.

@@ -2,8 +2,8 @@
 
 use iced::{Point, Rectangle, Size};
 use polaroid_core::names::taken;
-use polaroid_core::{FrameId, Node, NodeId, State, always_enabled};
-use polaroid_edit::{Edit, Place, Root, Spot};
+use polaroid_core::{FrameId, Node, NodeId, Pointer, State, always_enabled};
+use polaroid_edit::{Edit, List, Place, Root, Spot};
 use polaroid_iced::Icon;
 use polaroid_work::Known;
 use serde_json::{Value, json};
@@ -68,6 +68,8 @@ pub struct Card {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Socket {
     pub hole: String,
+    /// Where what it holds is written: in the `with` of its node, or in the defaults of a group.
+    pub place: Place,
     /// What the hole is given, else its default, as the field it stands in would hold it.
     pub form: Form,
     /// Whether an arg of its node reads the hole, or the group its node is a card of.
@@ -172,6 +174,13 @@ impl Card {
                 .with
                 .keys()
                 .map(|hole| (hole.clone(), anything.clone(), false));
+            // what a node in a group leaves open is asked by that group, but for a card of a group
+            let outer = match &spot.list {
+                List::Group(name) if group.is_none() => document
+                    .groups
+                    .get_key_value(name),
+                _ => None,
+            };
             for (hole, schema, is_read) in read
                 .chain(inner)
                 .chain(stray)
@@ -181,18 +190,35 @@ impl Card {
                     .all(|socket| socket.hole != hole)
                 {
                     let given = node.with.get(&hole);
-                    let default = group.and_then(|group| {
-                        group
-                            .defaults
-                            .get(&hole)
-                    });
-                    let is_in_file = given.is_some() || default.is_none();
+                    let open = outer.filter(|_| given.is_none());
+                    let default = open
+                        .map(|(_, group)| group)
+                        .or(group)
+                        .and_then(|group| {
+                            group
+                                .defaults
+                                .get(&hole)
+                        });
+                    let (root, at) = match open {
+                        Some((name, _)) => (
+                            Root::File,
+                            Pointer::from("/groups")
+                                .join(name.as_str())
+                                .join("defaults"),
+                        ),
+                        None => (Root::Node(spot.clone()), "/with".into()),
+                    };
+                    let is_in_file = given.is_some() || open.is_some() || default.is_none();
                     let held = given
                         .or(default)
                         .unwrap_or(&Value::Null);
                     let methods = &told.methods;
                     rail.push(Socket {
                         form: Form::under(document, methods, defs, &schema, held, is_in_file),
+                        place: Place {
+                            root,
+                            at: at.join(&hole),
+                        },
                         is_given: given.is_some(),
                         hole,
                         is_read,

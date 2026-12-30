@@ -20,6 +20,14 @@ pub fn slotted(
     slot: &Slot,
     is_copy: bool,
 ) -> Option<Edit> {
+    let to = slot
+        .place
+        .at
+        .as_str();
+    // the default of a group is plain JSON, which names nothing
+    if to.starts_with("/groups/") {
+        return None;
+    }
     // what a socket holds goes back where its hole stands, and the hole is gone with it
     if let Carried::Held(from, ..) = carried
         && let Some(back) = back(document, around, from, slot)
@@ -76,14 +84,8 @@ pub fn slotted(
                 Holds::Name(named) => named.kind,
                 _ => *kind,
             };
-            let (one, other) = (
-                from.at.as_str(),
-                slot.place
-                    .at
-                    .as_str(),
-            );
-            let is_near =
-                from.root == slot.place.root && (lies_in(one, other) || lies_in(other, one));
+            let one = from.at.as_str();
+            let is_near = from.root == slot.place.root && (lies_in(one, to) || lies_in(to, one));
             if is_near || matches!(holds, Holds::Nothing) {
                 return None;
             }
@@ -94,7 +96,7 @@ pub fn slotted(
             // a hole keeps to the args of its card, to what the card gives, or to its entry
             let is_home = from.root == slot.place.root
                 && from.entry() == slot.place.entry()
-                && lies_in(one, "/with") == lies_in(other, "/with");
+                && lies_in(one, "/with") == lies_in(to, "/with");
             // a name stands in any slot, and a value typed around a hole is no expression
             let is_raw = (*kind, slot.takes) == (Kind::Value, Kind::Expression)
                 && names::name(content).is_none();

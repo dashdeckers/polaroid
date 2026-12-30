@@ -2,8 +2,7 @@
 
 use iced::widget::{column, container, text};
 use iced::{Element, Fill, Widget};
-use polaroid_core::Pointer;
-use polaroid_edit::{Onto, Place, Root};
+use polaroid_edit::Onto;
 use polaroid_iced::theme::{self, radius, size, spacing};
 
 use super::chain::{code, cross};
@@ -22,10 +21,7 @@ pub fn rail<'a>(
     looks: Looks<'a>,
 ) -> Option<Element<'a, Message>> {
     let socket = |socket: &'a Socket| {
-        let place = Place {
-            root: Root::Node(card.spot.clone()),
-            at: Pointer::from("/with").join(&socket.hole),
-        };
+        let place = &socket.place;
         let given = &socket.form.args;
         let is_expr = socket
             .form
@@ -41,7 +37,7 @@ pub fn rail<'a>(
             false => label.boxed(),
             true => {
                 let (takes, said) = (kind(is_expr), said(given, is_expr, looks));
-                handle(label.boxed(), &place, takes, socket.hole.clone(), said).boxed()
+                handle(label.boxed(), place, takes, socket.hole.clone(), said).boxed()
             }
         };
         // a hole that is given nothing is left open
@@ -53,7 +49,7 @@ pub fn rail<'a>(
                     .of(cross(place.clone(), None), "Takes out what is given here.")
             });
         let looks = looks.within(("/with", &socket.hole));
-        labelled(0, label, form(&socket.form, &place, None, looks), cross)
+        labelled(0, label, form(&socket.form, place, None, looks), cross)
     };
     let sockets: Vec<_> = card
         .rail
