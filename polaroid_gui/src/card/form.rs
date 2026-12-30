@@ -21,12 +21,12 @@ pub use self::filler::{named, tag, typed};
 use self::line::line;
 pub use self::slot::{handle, is_slot, kind, said, slot, target, token};
 use super::{Message, chain};
-use crate::{Form, carry};
+use crate::{Form, Input, carry};
 
 /// What a form is drawn with beside what it holds: what is typed into the field at a pointer
 /// and no file holds, how a person chose its chains to be drawn, what the cursor carries over
 /// the file, where beside it a chip has room to lie, the place a check found its node wrong
-/// at, and whether help shows.
+/// at, whether help shows, and the inputs whose columns are offered where one is named.
 #[derive(Clone, Copy)]
 pub struct Looks<'a> {
     pub typed: Option<(&'a Pointer, &'a str)>,
@@ -36,9 +36,19 @@ pub struct Looks<'a> {
     pub beside: Option<(i64, i64)>,
     pub wrong: Option<&'a Place>,
     pub help: Help,
+    pub inputs: &'a [Input],
 }
 
-impl Looks<'_> {
+impl<'a> Looks<'a> {
+    /// Returns the columns that a name of one is picked from: those of the one input, and none
+    /// where there are several and nothing says which.
+    pub fn columns(self) -> &'a [String] {
+        match self.inputs {
+            [input] => &input.columns,
+            _ => &[],
+        }
+    }
+
     /// Returns them with their chains one step down their way, at `part` of what they draw.
     pub fn within(
         self,

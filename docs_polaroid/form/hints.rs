@@ -24,11 +24,39 @@ fn a_field_says_where_it_stands_and_a_mark_the_walk_does_not_know_is_passed_over
         is_beside: true,
         span: Some(4),
         note: Some("In points.".to_owned()),
+        reads: None,
     };
     assert_eq!(look(marks), all);
     assert_eq!(look(json!({})), Look::default());
     // marks that do not read as marks are none
     assert_eq!(look(json!({ "pinned": "yes", "span": 4 })), Look::default());
+}
+
+#[test]
+fn what_a_field_holds_names_the_columns_of_the_input_the_field_reads() {
+    let schema = json!({ "type": "object", "properties": {
+        "keys": { "type": "array", "items": { "type": "string" }, "x-form": { "reads": "left" } },
+        "other": { "type": "string" },
+    } });
+    let form = fields(&json!({}), &schema, &json!({ "keys": ["a"] }), true);
+    let reads: Vec<Option<&str>> = form
+        .iter()
+        .map(|field| {
+            field
+                .look
+                .reads
+                .as_deref()
+        })
+        .collect();
+    assert_eq!(
+        reads,
+        [
+            None,
+            Some("left"),
+            Some("left"),
+            None
+        ]
+    );
 }
 
 #[test]

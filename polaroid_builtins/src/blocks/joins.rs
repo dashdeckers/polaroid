@@ -12,8 +12,10 @@ use crate::Filled;
 #[derive(Deserialize, JsonSchema)]
 pub struct Join {
     /// The keys of the left frame; none on either side for a cross join.
+    #[schemars(extend("x-form" = { "reads": "left" }))]
     pub left_on: Vec<Expr>,
     /// The keys of the right frame, each matched to the key of `left_on` at its place.
+    #[schemars(extend("x-form" = { "reads": "right" }))]
     pub right_on: Vec<Expr>,
     /// Polars' options of a join: `how`, `suffix`, `validation`, `coalesce`, `build_side` and more.
     #[serde(default)]

@@ -25,6 +25,8 @@ struct At<'a> {
     is_in_file: bool,
     /// The default it is a part of and is written with, and where that lies.
     whole: Option<(Pointer, Value)>,
+    /// The input whose columns are named in what it stands in.
+    reads: Option<String>,
 }
 
 /// Returns the fields of a form: what to draw for `value` under `schema`, the value itself first.
@@ -45,6 +47,7 @@ pub fn fields(
         is_required: true,
         is_in_file,
         whole: None,
+        reads: None,
     };
     walk.field(&root, &"".into(), "");
     walk.found
@@ -65,7 +68,12 @@ impl Walk<'_> {
             .or(default)
             .unwrap_or(&Value::Null);
         let (control, schema) = control(defs, place.schema, held);
-        let hint = Hint::of(defs, place.schema);
+        let mut hint = Hint::of(defs, place.schema);
+        let reads = hint
+            .look
+            .reads
+            .or_else(|| place.reads.clone());
+        hint.look.reads = reads.clone();
         let may_be_null = takes_null(defs, place.schema);
         let is_given = place.is_in_file
             && place
@@ -128,6 +136,7 @@ impl Walk<'_> {
                     None => Some((at.clone(), held.clone())),
                     whole => whole.clone(),
                 },
+                reads: reads.clone(),
             };
             // a part that is refused is drawn only to be taken out
             let is_held = inner.is_in_file

@@ -124,6 +124,9 @@ brings a control, and nothing here knows a block.
   takes no value for. A value a file holds there is shown, so that it can be seen and taken out.
   #example("form/hints.rs", "a_part_its_block_refuses_has_a_line_only_where_the_file_holds_a_value_there")
   #example("form/fields.rs", "the_forms_of_the_built_in_blocks_have_no_line_for_an_option_those_blocks_refuse")
+- *What a field holds names the columns of the input the field reads,* with `"reads": "left"`: the
+  expressions in it, and its keys where it is a map. The window offers those columns (@gui-form).
+  #example("form/hints.rs", "what_a_field_holds_names_the_columns_of_the_input_the_field_reads")
 - *A field says where it stands,* with `pinned`, `group`, `beside`, `span` and `note`, which the
   walk hands on as `Look`. *A mark the walk does not know is passed over,* so a block written
   for a newer editor opens in this one. Marks that do not read as marks are none.

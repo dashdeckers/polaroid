@@ -78,6 +78,11 @@ pub fn open<'a>(
         beside: Some((beside.x.round() as i64, beside.y.round() as i64)),
         wrong: card.fault.as_ref(),
         help,
+        // what a card gives its group may name a column that is made in there
+        inputs: match card.opens {
+            Some(_) => &[],
+            None => &card.inputs,
+        },
     };
     let rail = rail(card, looks);
     // a card without a rail says over its lines what a carry would make, and moves none of them

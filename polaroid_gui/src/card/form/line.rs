@@ -88,6 +88,16 @@ pub(super) fn line<'a>(
     };
     let field = part.field;
     let place = under(root, field.at.as_str());
+    // a field that says which input it reads is offered the columns of that one alone
+    let named = &field.look.reads;
+    let read = looks
+        .inputs
+        .chunks(1)
+        .find(|input| named.as_ref() == Some(&input[0].name));
+    let looks = Looks {
+        inputs: read.unwrap_or(looks.inputs),
+        ..looks
+    };
     let (depth, fold) = (listed.depth, listed.fold);
     let group = field
         .look
@@ -161,7 +171,13 @@ pub(super) fn line<'a>(
                 .keys()
                 .last()
                 .unwrap_or_default();
-            let key = key(name, entries, under(root, above.at.as_str()), looks);
+            // the keys of a map are names of columns only where its schema says so
+            let offered = match named {
+                Some(_) => looks.columns(),
+                None => &[],
+            };
+            let map = under(root, above.at.as_str());
+            let key = key(name, entries, map, offered, looks);
             row![label, key]
                 .spacing(spacing::XXS)
                 .align_y(Center)

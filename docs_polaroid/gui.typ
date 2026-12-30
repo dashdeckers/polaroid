@@ -408,7 +408,7 @@ beside its label, as a card has: the one to the left opens what the one down clo
   never out of sight.
   #example("gui/fold.rs", "what_holds_the_fault_is_shown_whatever_was_folded")
 
-#snip("../polaroid_gui/src/card/form/control.rs", item("shown"), item("Dress"), item("control"), item("kinds"), item("ticks"), item("choose"), item("typed_as"))
+#snip("../polaroid_gui/src/card/form/control.rs", item("shown"), item("Dress"), item("control"), item("kinds"), item("ticks"), item("choose"), item("columns"), item("typed_as"))
 #snip("../polaroid_gui/src/card/form/key.rs", item("key"))
 
 One function draws a single value, in a well on a card and as code in a call (@gui-number).
@@ -458,13 +458,28 @@ not is kept beside the file, outlined as a warning, until the field is left.
   stood by its default is written with what is changed.
   #example("gui/form.rs", "several_of_a_few_values_are_a_pick_to_a_line_on_a_card_too")
 - *The plus of a map adds an entry to name, and the cross of an entry takes it out.* The label
-  of an entry is the field of its key, after the grip that lifts what the entry holds. A key is
-  put with each keystroke, the map whole and each entry at its place. While an entry has no name
-  the plus takes no press.
+  of an entry is the field of its key, after the grip that lifts what the entry holds. A key that
+  is typed is put with each keystroke, the map whole and each entry at its place. While an entry
+  has no name the plus takes no press.
   #example("gui/form.rs", "the_plus_of_a_map_adds_an_entry_to_name_and_the_cross_of_an_entry_takes_it_out")
 - *A name that another entry has is not written:* it is outlined as a warning until it is
   another, or until the field is left.
   #example("gui/form.rs", "a_name_that_another_entry_has_is_not_written")
+- *A column is picked among those of the input, and what none of them has is typed whole,* in
+  `pl.col` on a card and at any depth of an expression there. The columns are those the newest
+  check found. A name is written at Enter or at a press on it, so no half of one is checked. What
+  is typed and is part of no column's name is a name too, such as `^x.*$`. Where no columns are
+  known, as in the sidebar, or nothing says which of several inputs they are of, the name is a
+  field of text. So it is on the card of a group: what that gives its group may name a column that
+  is made in there.
+  #example("gui/form.rs", "a_column_is_picked_among_those_of_the_input_and_what_none_of_them_has_is_typed_whole")
+- *The key of an entry is picked among the columns of the input* where the schema of the map marks
+  which it reads (@form), as that of `rename` does: those that have no entry yet. The key of any
+  other map is a field of text, as the `colours` of a plot, whose keys are values.
+  #example("gui/form.rs", "the_key_of_an_entry_is_picked_among_the_columns_of_the_input")
+- *The keys of a join are picked each among the columns of its own input,* as its schema marks
+  them (@form).
+  #example("gui/form.rs", "the_keys_of_a_join_are_picked_each_among_the_columns_of_its_own_input")
 - *The rows of a table stay a list of lines whatever is typed in them:* a line for each row, and
   under it one for each cell after the field of its key. The plus of the rows adds a row, and
   the plus of a row a cell.

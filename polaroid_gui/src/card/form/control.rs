@@ -171,7 +171,18 @@ pub fn control<'a>(
                 };
                 field.id(id)
             };
-            let typed = typed_as(typed, written, tone, place, looks, read, &Number::default());
+            // under `Column` an expression has the name of a column, and nothing else
+            let is_column = dress == Dress::Code
+                && place
+                    .at
+                    .as_str()
+                    .ends_with("/Column");
+            let typed = match looks.columns() {
+                offered @ [_, ..] if is_column => {
+                    columns(written, offered.to_vec(), move |name| put(json!(name)))
+                }
+                _ => typed_as(typed, written, tone, place, looks, read, &Number::default()),
+            };
             // as code a text stands in quotes, as Python writes it
             let quote = match (dress, shown.is_string()) {
                 (Dress::Code, true) => "\"",
@@ -387,6 +398,27 @@ fn choose<'a>(
         Dress::Well => pick(nothing, held, offered, tone, on_pick).boxed(),
         Dress::Code => typed_pick(&nothing, held.as_ref(), offered, on_pick).boxed(),
     }
+}
+
+/// Returns the pick of a column that holds `held` and offers `offered`, whose names `put` writes.
+/// What is typed and stands in none of them is a name of its own, as a pattern of names is.
+pub(super) fn columns<'a>(
+    held: &str,
+    offered: Vec<String>,
+    put: impl Fn(String) -> Edit + 'a,
+) -> Element<'a, Message> {
+    let held = (!held.is_empty()).then(|| held.to_owned());
+    let names = offered
+        .join("\n")
+        .to_lowercase();
+    let put = Rc::new(move |name| Message::Edit(put(name)));
+    let on_pick = Rc::clone(&put);
+    typed_pick("column", held.as_ref(), offered, move |name| on_pick(name))
+        .reads(move |typed| {
+            let is_own = !typed.is_empty() && !names.contains(&typed.to_lowercase());
+            is_own.then(|| (typed.to_owned(), put(typed.to_owned())))
+        })
+        .boxed()
 }
 
 /// Returns a field of text, which `field` draws, that shows `written` and is `read` as the value

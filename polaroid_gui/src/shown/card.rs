@@ -234,13 +234,26 @@ impl Card {
                 .as_str()
                 .into(),
         });
-        let input = |(nth, name)| Input {
+        let read = check.and_then(|(check, path)| {
+            let detail = check
+                .shown
+                .get(path)?;
+            Some(&detail.inputs)
+        });
+        let input = |(nth, name): (usize, String)| Input {
             name,
             reads: node
                 .inputs
                 .get(nth)
                 .cloned()
                 .flatten(),
+            columns: match read.and_then(|read| read.get(nth)) {
+                Some(Some(Ok(columns))) => columns
+                    .iter_names()
+                    .map(|name| name.to_string())
+                    .collect(),
+                _ => Vec::new(),
+            },
         };
         let outputs: Vec<Output> = outputs
             .into_iter()

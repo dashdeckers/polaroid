@@ -6,11 +6,13 @@ use polaroid_work::Known;
 
 use super::{Canvas, Given};
 
-/// An input of a card: its name, and the frame it reads where it is wired.
+/// An input of a card: its name, the frame it reads where it is wired, and the columns of that
+/// frame as the newest check found them, or none where it did not.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Input {
     pub name: String,
     pub reads: Option<FrameId>,
+    pub columns: Vec<String>,
 }
 
 /// An output of a card: the frame it gives, and whether that is kept.

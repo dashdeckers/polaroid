@@ -665,6 +665,106 @@ fn a_name_that_another_entry_has_is_not_written() -> Result {
     Ok(())
 }
 
+/// Types `text` over what the node laid open in `editor` shows as `shown`, and tells Enter.
+fn typed_over(
+    editor: &mut Editor,
+    shown: &str,
+    text: &str,
+) -> Result {
+    after(editor, |simulator| {
+        simulator.click(shown)?;
+        simulator.typewrite(text);
+        simulator.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    Ok(())
+}
+
+/// Returns the node `block` with `args` laid open beside a table of the one column `speed`, which
+/// it reads, and the worker that checked them.
+fn reading_speed(
+    block: &str,
+    args: Value,
+) -> Result<(Editor, Worker)> {
+    let mut fields = file(block, args);
+    fields["nodes"][0]["args"]["rows"] = json!({ "speed": [3, 1, 2] });
+    opened(fields)
+}
+
+#[test]
+fn a_column_is_picked_among_those_of_the_input_and_what_none_of_them_has_is_typed_whole() -> Result
+{
+    let gone = json!({ "columns": [{ "Column": "gone" }] });
+    let (mut editor, mut worker) = reading_speed("drop", gone)?;
+    let asks = after(&mut editor, |simulator| {
+        simulator.click("gone")?;
+        simulator.click("speed")?;
+        Ok(())
+    })?;
+    assert_eq!(args(&editor)["columns"], json!([{ "Column": "speed" }]));
+    answered(&mut editor, &mut worker, asks);
+    // no letter of a name is written before Enter
+    let asks = after(&mut editor, |simulator| {
+        simulator.click("speed")?;
+        simulator.typewrite("^z.*$");
+        Ok(())
+    })?;
+    assert!(asks.is_empty());
+    typed_over(&mut editor, "speed", "^z.*$")?;
+    assert_eq!(args(&editor)["columns"], json!([{ "Column": "^z.*$" }]));
+    Ok(())
+}
+
+#[test]
+fn the_key_of_an_entry_is_picked_among_the_columns_of_the_input() -> Result {
+    // the value of an entry is a new name, and no column whatever its key
+    let gone = json!({ "mapping": { "gone": "new", "Column": "old" } });
+    let (mut editor, _) = reading_speed("rename", gone)?;
+    typed_over(&mut editor, "gone", "spe")?;
+    after(&mut editor, |simulator| {
+        simulator.click("old")?;
+        simulator.tap_key(Named::End);
+        simulator.typewrite("er");
+        Ok(())
+    })?;
+    assert_eq!(
+        args(&editor)["mapping"],
+        json!({ "speed": "new", "Column": "older" })
+    );
+    Ok(())
+}
+
+#[test]
+fn the_keys_of_a_join_are_picked_each_among_the_columns_of_its_own_input() -> Result {
+    let (mut open, beside) = laid();
+    open["h"] = json!(460);
+    let table = |id: &str, column: &str| {
+        let rows = json!({ column: [1] });
+        json!({ "id": id, "block": "table", "args": { "rows": rows }, "ui": beside })
+    };
+    let args = json!({ "left_on": [{ "Column": "one" }], "right_on": [{ "Column": "two" }] });
+    let inputs = ["sound/frame", "other/frame"];
+    let (editor, _) = opened(json!({ "nodes": [
+        table("sound", "speed"),
+        table("other", "weight"),
+        { "id": "open", "block": "join", "inputs": inputs, "args": args, "ui": open },
+    ] }))?;
+    for (held, offered, lacks) in [
+        ("one", "speed", "weight"),
+        ("two", "weight", "speed"),
+    ] {
+        let mut simulator = simulator(editor.view());
+        simulator.click(held)?;
+        simulator.find(offered)?;
+        assert!(
+            simulator
+                .find(lacks)
+                .is_err()
+        );
+    }
+    Ok(())
+}
+
 #[test]
 fn the_rows_of_a_table_stay_a_list_of_lines_whatever_is_typed_in_them() -> Result {
     let rows = json!({ "rows": [{ "temp": 41 }, { "temp": 42 }] });

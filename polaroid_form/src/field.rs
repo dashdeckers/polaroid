@@ -49,6 +49,8 @@ pub struct Look {
     pub span: Option<u32>,
     /// A line of fine print under it.
     pub note: Option<String>,
+    /// The input whose columns are named in it.
+    pub reads: Option<String>,
 }
 
 /// How the value of a field stands in the file.

@@ -13,6 +13,7 @@ use super::selectors::selector;
 #[derive(Deserialize, JsonSchema)]
 pub struct Rename {
     /// The new name of each column, by its old name.
+    #[schemars(extend("x-form" = { "reads": "frame" }))]
     pub mapping: BTreeMap<String, String>,
     /// Refuses a name the frame lacks, on if left out; off, such a name is passed over.
     #[serde(default = "strict")]

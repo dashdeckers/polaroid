@@ -8,15 +8,18 @@ use polaroid_iced::{field as typed_in, leave};
 use serde_json::{Map, Value};
 
 use super::Looks;
+use super::control::columns;
 use crate::card::Message;
 
 /// Returns the field of `name`, the key of one of the `entries` of the map at `place`: with each
 /// keystroke the map is put with what is typed in place of `name`, each entry at its place. A
-/// name that another entry has is not put, and stays as it is typed until the field is left.
+/// name that another entry has is not put, and stays as it is typed until the field is left. Where
+/// columns are `offered`, it is a pick of those that have no entry yet.
 pub(super) fn key<'a>(
     name: String,
     entries: &'a Map<String, Value>,
     place: Place,
+    offered: &[String],
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
     // the pointer of no value, so what is typed as a name shows in no field of a value
@@ -35,6 +38,7 @@ pub(super) fn key<'a>(
         let name = name.clone();
         move |text: &str| text != name && entries.contains_key(text)
     };
+    let held = name.clone();
     let put = move |to: &str| {
         let named = |key: &String| match *key == name {
             true => to.to_owned(),
@@ -45,6 +49,17 @@ pub(super) fn key<'a>(
             .map(|(key, value)| (named(key), value.clone()));
         Edit::Put(place.clone(), Some(entries.collect()))
     };
+    if !offered.is_empty() {
+        let free = offered
+            .iter()
+            .filter(|column| !is_taken(column))
+            .cloned()
+            .collect();
+        return columns(&shown, free, move |picked| match is_taken(&picked) {
+            true => put(&held),
+            false => put(&picked),
+        });
+    }
     let tone = match is_taken(&shown) {
         true => Tone::Unsaved,
         false => Tone::Given,

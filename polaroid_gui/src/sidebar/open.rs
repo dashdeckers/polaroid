@@ -38,6 +38,8 @@ pub fn view<'a>(
         beside: None,
         wrong: None,
         help,
+        // an entry reads no frame until a node uses it
+        inputs: &[],
     };
     // a value is edited as a form of what it holds, and an expression as its chain
     let forms = match list {
