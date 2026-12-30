@@ -101,23 +101,32 @@ pub fn copied(
         ui: Value::Null,
         ..document.clone()
     };
-    let unused = |part: &Document| {
-        names(part)
-            .find(|name| users(part, name).is_empty())
-            .cloned()
-    };
-    while let Some(name) = unused(&part) {
-        part.expressions
-            .shift_remove(&name);
-        part.values
-            .shift_remove(&name);
-        part.groups
-            .shift_remove(&name);
-    }
+    unused(&mut part);
     Fragment {
         nodes: part.nodes,
         expressions: part.expressions,
         values: part.values,
         groups: part.groups,
     }
+}
+
+/// Takes each name that nothing uses out of `part`, and returns them: a name before those that
+/// it alone names.
+fn unused(part: &mut Document) -> Vec<Name> {
+    let mut gone = Vec::new();
+    let next = |part: &Document| {
+        names(part)
+            .find(|name| users(part, name).is_empty())
+            .cloned()
+    };
+    while let Some(name) = next(part) {
+        part.expressions
+            .shift_remove(&name);
+        part.values
+            .shift_remove(&name);
+        part.groups
+            .shift_remove(&name);
+        gone.push(name);
+    }
+    gone
 }

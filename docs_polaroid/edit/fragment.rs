@@ -270,3 +270,49 @@ fn a_copy_keeps_the_id_of_its_node_with_a_number_from_two_where_that_is_taken() 
     assert_eq!(wires(&twice["nodes"]), ids);
     Ok(())
 }
+
+#[test]
+fn a_paste_uses_what_an_earlier_one_brought_and_so_does_what_names_it() -> Result {
+    let from = document(json!({
+        "nodes": [{ "id": "a", "block": "select", "args": { "exprs": [{ "$expr": "wide" }] } }],
+        "expressions": { "wide": { "$expr": "clean" }, "clean": { "Column": "a" } },
+    }))?;
+    let fragment = copied(&from, &Around::default(), &List::File, &[0]);
+    // both names are something else here, and `wide` stands before what it names
+    let into = document(json!({
+        "nodes": [],
+        "expressions": { "wide": { "Column": "c" }, "clean": { "Column": "b" } },
+    }))?;
+    let once = paste(&into, &fragment)?;
+    assert_eq!(
+        keys(&once["expressions"]),
+        [
+            "wide", "clean", "wide_2", "clean_2"
+        ]
+    );
+    let twice = paste(&document(once.clone())?, &fragment)?;
+    assert_eq!(twice["expressions"], once["expressions"]);
+    assert_eq!(twice["nodes"][1]["args"], once["nodes"][0]["args"]);
+    Ok(())
+}
+
+#[test]
+fn a_group_is_the_same_wherever_its_nodes_lie() -> Result {
+    let mut file = names::file();
+    let fragment = copied(
+        &document(file.clone())?,
+        &Around::default(),
+        &List::File,
+        &[1],
+    );
+    file["groups"]["trim"]["nodes"][1]["ui"] = json!({ "x": 30, "open": true });
+    let into = document(file.clone())?;
+    let after = paste(&into, &fragment)?;
+    assert_eq!(after["groups"], serde_json::to_value(&into.groups)?);
+    assert_eq!(after["nodes"][2]["block"], "trim");
+    // a group that does something else is another one
+    file["groups"]["trim"]["nodes"][1]["args"] = json!({ "n": 3 });
+    let after = paste(&document(file)?, &fragment)?;
+    assert_eq!(after["nodes"][2]["block"], "trim_2");
+    Ok(())
+}

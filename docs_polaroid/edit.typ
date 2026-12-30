@@ -497,6 +497,12 @@ change itself: it returns the edit, several as one, that `apply` makes or refuse
   otherwise,* `clean_2`, with everything pasted naming the new one. What named it is then no
   longer the same as the file's, and comes in anew as well.
   #example("edit/fragment.rs", "a_pasted_name_the_file_has_is_used_where_it_is_the_same_and_comes_in_under_a_free_name_else")
+- *A paste uses what an earlier one brought, and so does what names it:* where `clean_2` is the
+  same as what is pasted, it is used, and no `clean_3` comes in.
+  #example("edit/fragment.rs", "a_paste_uses_what_an_earlier_one_brought_and_so_does_what_names_it")
+- *A group is the same wherever its nodes lie:* what `ui` keeps of them, as their places, tags and
+  stops, is not compared, and the file keeps its own.
+  #example("edit/fragment.rs", "a_group_is_the_same_wherever_its_nodes_lie")
 - *A pasted wire follows a pasted node, and is unwired otherwise,* so no wire leads out of what
   was pasted. A node of the list that has the id such a wire names may be another node, so the
   wire is let go there too. In a new group it is led to the input made for it.
