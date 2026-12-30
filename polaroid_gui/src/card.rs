@@ -188,33 +188,19 @@ pub fn view<'a>(
 ) -> Element<'a, Message> {
     match (card.is_open, &card.sheet) {
         (true, _) => open(card, typed, frames, document, chain, carry, help),
-        (false, Some(shown)) => sheet(card, shown),
+        (false, Some(shown)) => sheet(card, shown, document),
         (false, None) => tile(card, document, help),
     }
 }
 
-/// Returns the plate of `card`, which stands at the same place on its tile and laid open: in
-/// its corner a dot for each tag, and a right press on it asks for the picker of them. The plate
-/// of the card on top of a stack has the badge of the stack in its other corner.
+/// Returns the plate of `card`, which stands at the same place on its tile and laid open, and by
+/// which it is tagged. The plate of the card on top of a stack has the badge of the stack in the
+/// corner that has no dots.
 fn plate<'a>(
     card: &'a Card,
     document: &'a Document,
     help: Help,
 ) -> Element<'a, Message> {
-    let own = Carrier::Node(card.spot.clone()).tags(document);
-    let through: Vec<&str> = card
-        .through
-        .iter()
-        .map(String::as_str)
-        .filter(|tag| !own.contains(tag))
-        .collect();
-    let plate = container(tags::dots(&document.ui, &own, &through))
-        .width(PLATE.width)
-        .height(PLATE.height)
-        .align_right(PLATE.width)
-        .align_bottom(PLATE.height)
-        .padding(spacing::XS)
-        .style(theme::container::section);
     // the newest figure held of a plot lies small on its plate, and its icon while it holds none
     let room = Size::new(PLATE.width - spacing::S, PLATE.height - spacing::S);
     let drawn = match &card.thumb {
@@ -224,13 +210,32 @@ fn plate<'a>(
             .height(room.height)
             .boxed(),
     };
-    let badge = badge(card, help);
-    let layers = stack![
-        plate,
-        container(drawn).center(Fill),
-        badge
-    ];
-    mouse_area(layers)
+    let plate = container(drawn)
+        .center_x(PLATE.width)
+        .center_y(PLATE.height)
+        .style(theme::container::section);
+    tagged(card, document, stack![plate, badge(card, help)])
+}
+
+/// Returns `face`, by which `card` is tagged: in its corner a dot for each tag, and a right press
+/// on it asks for the picker of them.
+fn tagged<'a>(
+    card: &'a Card,
+    document: &'a Document,
+    face: impl Widget<Message> + 'a,
+) -> Element<'a, Message> {
+    let own = Carrier::Node(card.spot.clone()).tags(document);
+    let through: Vec<&str> = card
+        .through
+        .iter()
+        .map(String::as_str)
+        .filter(|tag| !own.contains(tag))
+        .collect();
+    let dots = container(tags::dots(&document.ui, &own, &through))
+        .align_right(Fill)
+        .align_bottom(Fill)
+        .padding(spacing::XS);
+    mouse_area(stack![face, dots])
         .on_right_press(Message::Tag)
         .boxed()
 }

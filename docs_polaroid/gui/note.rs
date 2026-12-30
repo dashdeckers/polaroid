@@ -1,13 +1,16 @@
 //! A note: its Typst set as a sheet where it lies closed, and a card with its form laid open.
 
-use iced::Size;
+use iced::keyboard::key::Named;
+use iced::{Color, Size};
 use polaroid_gui::sheet::{PAD, markup, set};
+use polaroid_gui::tags::PALETTE;
 use polaroid_gui::{Card, Command, Editor, Message};
-use polaroid_iced::theme::{LIGHT, light};
+use polaroid_iced::theme::{LIGHT, light, spacing};
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::shot;
-use crate::{Result, after, at_sound, opened};
+use crate::iced_tests::kit::{is_alike, shot};
+use crate::tags::right;
+use crate::{Result, SOUND, after, at_sound, opened, press};
 
 /// Returns a file of one note of `typst`, 300 points wide.
 fn file(typst: &str) -> Value {
@@ -100,6 +103,37 @@ fn a_note_whose_typst_is_refused_says_why_on_its_sheet() -> Result {
         None => None,
     };
     assert_eq!(why, Some(Err("unknown variable: nothing".to_owned())));
+    Ok(())
+}
+
+#[test]
+fn a_note_that_lies_closed_is_tagged_at_a_right_press_on_its_sheet_and_shows_a_dot_for_each_tag()
+-> Result {
+    let (mut editor, _) = opened(file("Some words."))?;
+    sheets(&mut editor);
+    right(&mut editor, (SOUND.0 + 40.0, SOUND.1 + 30.0))?;
+    after(&mut editor, |window| {
+        window.click("new tag")?;
+        window.typewrite("hot");
+        window.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    press(&mut editor, &[(600.0, 500.0)]);
+    let node = &editor
+        .document()
+        .nodes[0];
+    assert_eq!(node.ui["tags"], json!(["hot"]));
+    let size = note(&editor)?
+        .bounds
+        .size();
+    // the middle of a dot 8 points wide
+    let inset = spacing::XS + 4.0;
+    after(&mut editor, |window| {
+        let drawn = shot(window, &light(), "gui-note-tagged")?;
+        let dot = drawn.at(SOUND.0 + size.width - inset, SOUND.1 + size.height - inset);
+        assert!(is_alike(dot, Color::from_packed_rgb8(PALETTE[0])));
+        Ok(())
+    })?;
     Ok(())
 }
 

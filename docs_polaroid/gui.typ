@@ -1567,6 +1567,8 @@ written by hand gives no colour is grey until then. A change of tags is an edit 
 
 #snip("../polaroid_gui/src/tags/dots.rs", item("dot"), item("dots"), item("tick"))
 
+#snip("../polaroid_gui/src/card.rs", item("tagged"))
+
 #snip("../polaroid_gui/src/shown/marks.rs", item("through"))
 
 - *A right press on the name of an entry opens the picker of its tags, and a press beside
@@ -1597,7 +1599,8 @@ written by hand gives no colour is grey until then. A change of tags is an edit 
 - *A change of tags asks no check, leaves the file unsaved, and is undone.*
   #example("gui/tags.rs", "a_change_of_tags_asks_no_check_and_leaves_the_file_unsaved_and_is_undone")
 - *A card is tagged at a right press on its plate, and keeps its tags in its own `ui`.* Each
-  is a dot in the corner of the plate.
+  is a dot in the corner of the plate. A closed note has no plate, and is tagged on its sheet
+  (@gui-note).
   #example("gui/tags.rs", "a_card_is_tagged_at_a_right_press_on_its_plate_and_keeps_its_tags_in_its_own_ui")
 - *A card has the tags of the names its node uses,* each a hollow dot beside its own, worked
   out when what is shown is made.
@@ -1699,9 +1702,9 @@ command only while no field and no table has the focus.
   selection of one kept card and one that is not is let go, and kept at the next press.
   #example("gui/select.rs", "the_selected_cards_are_opened_kept_and_stopped_together_as_the_first_of_them_is_not")
 - *The menu lists the commands of the selected cards last, with their shortcuts,* after those
-  of the clipboard. A right
-  press on a selected card opens it as one on the background does, but on its plate, which
-  opens the picker of its tags.
+  of the clipboard. A right press on a selected card opens it as one on the background does, but on
+  its plate or on the sheet of a closed note, which open the picker of tags. So the commands of a
+  selected note are at a right press on the background.
   #example("gui/select.rs", "the_menu_lists_the_commands_of_the_selected_cards_last_with_their_shortcuts")
 
 == A group on the canvas <gui-group>
@@ -2005,6 +2008,9 @@ an SVG of outlines, drawn as a figure is (@gui-gallery).
   #example("gui/note.rs", "a_word_too_long_for_a_line_of_a_note_is_broken_where_the_line_ends")
 - *A note whose Typst is refused says why on its sheet,* in Typst's words.
   #example("gui/note.rs", "a_note_whose_typst_is_refused_says_why_on_its_sheet")
+- *A note that lies closed is tagged at a right press on its sheet, and shows a dot for each tag* in
+  the corner of the sheet.
+  #example("gui/note.rs", "a_note_that_lies_closed_is_tagged_at_a_right_press_on_its_sheet_and_shows_a_dot_for_each_tag")
 - *A note laid open is a card with its form, and closed again the sheet that was set,* anew,
   as what is not shown is not held.
   #example("gui/note.rs", "a_note_laid_open_is_a_card_with_its_form_and_closed_again_the_sheet_that_was_set")
