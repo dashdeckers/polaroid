@@ -1,4 +1,4 @@
-//! The bar over the canvas: Names and Help, then the modes, Clear, and the files.
+//! The bar over the canvas: Names and Help, then the modes, Clear, Undo and Redo, and the files.
 
 mod mode;
 
@@ -11,7 +11,7 @@ use iced::widget::{Button, Text, button, column, container, row, rule, space, te
 use iced::{Center, Element, Fill, Right, Theme, Widget};
 use polaroid_iced::theme::button::{Segment, filled, segment, selected, tonal};
 use polaroid_iced::theme::{control, size, spacing, stroke};
-use polaroid_iced::{Help, Sign, signed};
+use polaroid_iced::{Help, Sign, offered, signed};
 
 use self::mode::modes;
 use crate::theme::bar::{HEIGHT, HELD};
@@ -34,7 +34,7 @@ pub enum Stage {
 }
 
 /// Returns the bar: Names and Help, then the switch, which says the `pace` of its modes, Clear,
-/// the files, the sun or moon.
+/// Undo and Redo, the files, the sun or moon.
 pub fn view<'a>(
     help: Help,
     mode: Mode,
@@ -71,6 +71,15 @@ pub fn view<'a>(
         of(Command::Save, filled, Segment::Last),
     ]
     .spacing(spacing::XXS);
+    let step = |command: Command, sign| {
+        let pressed = takes(command).then_some(Message::Command(command));
+        help.of(offered(sign, pressed), command.says())
+    };
+    let steps = row![
+        step(Command::Undo, Sign::Back),
+        step(Command::Redo, Sign::Forward)
+    ]
+    .spacing(spacing::XXS);
     // the other scheme, which a press gives: a moon in the light one, a sun in the dark one
     let other = match is_on(Command::Scheme) {
         true => Sign::Sun,
@@ -98,6 +107,7 @@ pub fn view<'a>(
         space::horizontal(),
         modes(help, mode, pace, stage),
         clear,
+        steps,
         files,
         help.of(scheme, Command::Scheme.says()),
     ]
@@ -136,7 +146,7 @@ pub fn pill<'a>(content: impl Widget<Message> + 'a) -> Button<'a, Message> {
     let content = container(content).center_y(Fill);
     button(content.boxed())
         .height(control::M)
-        .padding([0.0, spacing::S])
+        .padding([0.0, spacing::XS])
 }
 
 /// Returns what a pill of the bar reads.

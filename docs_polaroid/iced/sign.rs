@@ -3,7 +3,7 @@
 use iced::Widget;
 use iced::widget::{column, row};
 use polaroid_iced::theme::{LIGHT, control, light, line, size};
-use polaroid_iced::{Sign, grip, signed};
+use polaroid_iced::{Sign, grip, offered, signed};
 
 use super::{Result, drag, is_alike, shot, simulator};
 
@@ -62,6 +62,42 @@ fn a_sign_is_filled_with_the_primary_colour_while_it_is_on_and_a_cross_is_never(
         assert!(is_alike(rim(nth, 1.0), primary));
     }
     assert!(!is_alike(rim(4.0, 1.0), primary));
+    Ok(())
+}
+
+#[test]
+fn a_sign_that_is_offered_tells_its_message_and_is_pale_and_takes_no_press_where_it_has_none()
+-> Result {
+    let mut simulator = simulator(row![
+        offered(Sign::Back, Some(Sign::Back)),
+        offered(Sign::Back, None),
+        offered(Sign::Forward, Some(Sign::Forward)),
+    ]);
+    let shot = shot(&mut simulator, &light(), "signs-offered")?;
+    // the darkest that is drawn of the sign in the button at `nth`
+    let ink = |nth: usize| {
+        let points = (0..24).flat_map(|x| (0..24).map(move |y| (x as f32, y as f32)));
+        points
+            .map(|(x, y)| {
+                let left = nth as f32 * control::S;
+                shot.at(left + x, (control::M - 24.0) / 2.0 + y)
+                    .relative_luminance()
+            })
+            .fold(1.0, f32::min)
+    };
+    assert!(ink(0) < 0.5 * ink(1));
+    for nth in [0.5, 1.5, 2.5] {
+        drag(
+            &mut simulator,
+            (nth * control::S, control::M / 2.0),
+            &[],
+            true,
+        );
+    }
+    let told: Vec<Sign> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Sign::Back, Sign::Forward]);
     Ok(())
 }
 

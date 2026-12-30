@@ -38,7 +38,7 @@ fn is_said_under(
 
 /// Returns the middle of the sun or moon, given where what Save reads ends.
 fn moon(save: f32) -> (f32, f32) {
-    let middle = save + spacing::S + spacing::XS + control::M / 2.0;
+    let middle = save + spacing::XS + spacing::XS + control::M / 2.0;
     (middle, BAR / 2.0)
 }
 

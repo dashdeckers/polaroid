@@ -258,11 +258,13 @@ fn every_command_has_a_name_of_its_own_and_says_what_it_is_for() {
 #[test]
 fn a_command_that_cannot_be_done_now_does_nothing() -> Result {
     let (mut editor, path) = crate::file::at("idle")?;
-    // nothing is out to stop, nothing is held to clear, and nothing is changed to save
+    // nothing is out to stop, held to clear, changed to save, or done to take back
     for command in [
         Command::Stop,
         Command::Clear,
         Command::Save,
+        Command::Undo,
+        Command::Redo,
     ] {
         assert!(!editor.takes(command), "{command:?}");
         assert_eq!(tell(&mut editor, command), []);

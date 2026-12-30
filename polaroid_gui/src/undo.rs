@@ -63,6 +63,18 @@ impl Undo {
         self.last = None;
     }
 
+    /// Checks whether there is a step back, or one forward.
+    pub fn has(
+        &self,
+        is_back: bool,
+    ) -> bool {
+        let steps = match is_back {
+            true => &self.back,
+            false => &self.forward,
+        };
+        !steps.is_empty()
+    }
+
     /// Returns the newest step back, or the next one forward, if there is one, and keeps what
     /// `stands` for the way there again.
     pub fn go(

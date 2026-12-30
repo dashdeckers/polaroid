@@ -998,10 +998,10 @@ let go can be asked again.
 #snip("../polaroid_gui/src/toolbar/mode.rs", item("modes"))
 
 The bar has Names and Help at its left, and at
-its right the switch of the modes, Clear, the files in one pill (New, Reset, Load and Save),
-and last the sun or the moon. The switch is the toolkit's (@iced-switch): its stops glow green for Live, amber for
-Delay and in the primary colour for Manual, Delay's stop reads its wait and is dragged to set
-it (@iced-scrub), and its end is a button.
+its right the switch of the modes, Clear, Undo and Redo, the files in one pill (New, Reset, Load and
+Save), and last the sun or the moon. The switch is the toolkit's (@iced-switch): its stops glow
+green for Live, amber for Delay and in the primary colour for Manual, Delay's stop reads its wait
+and is dragged to set it (@iced-scrub), and its end is a button.
 
 - *The bar reads from Names and Help to the files, and fits a window 800 wide.*
   #example("gui/bar.rs", "the_bar_reads_from_names_and_help_to_the_files_and_fits_a_window_800_wide")
@@ -1186,6 +1186,10 @@ and are not undone.
   the window's, so one that was unloaded since stays unloaded.
   #snip("../polaroid_gui/src/editor/file.rs", item("stand"))
   #example("gui/undo.rs", "new_reset_and_load_are_steps_too_and_undo_opens_the_file_before_again")
+- *Undo and Redo lie in the bar, and are pale while there is no step for them.* What is typed and
+  not entered counts as one for Undo. A press of the button leaves the field, so a name goes with
+  the press and the button takes back an edit; Ctrl+Z lets the name go alone.
+  #example("gui/undo.rs", "undo_and_redo_lie_in_the_bar_and_are_pale_while_there_is_no_step_for_them")
 - *A look is no step, and a step leaves every card and entry lying as it does.* To lay one open or
   to close it changes nothing of the pipeline: it takes no press of undo, and the way forward stays.
   The file keeps it all the same, so the title has its star. An entry that the step renames lies as
@@ -1234,7 +1238,7 @@ those of the clipboard too.
   #example("gui/command.rs", "every_command_has_a_name_of_its_own_and_says_what_it_is_for")
 - *A command that cannot be done now does nothing.* Its button takes no press and its key
   does nothing: Save of a file that is saved, Stop with no collect out, Clear with nothing
-  held or in the middle of a Run, Reset of a file with no place.
+  held or in the middle of a Run, Reset of a file with no place, Undo and Redo with no step.
   #example("gui/command.rs", "a_command_that_cannot_be_done_now_does_nothing")
 - *Run runs once the file is checked, and asks for nothing before.* It is Manual's
   button, whatever that reads, but for Stop, which is a command of its own: a key pressed

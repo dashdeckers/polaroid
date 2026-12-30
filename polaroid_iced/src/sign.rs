@@ -7,7 +7,7 @@ use iced::widget::canvas::{Frame, Geometry, Path, Program, Stroke};
 use iced::widget::{Button, button, canvas, center};
 use iced::{Point, Radians, Rectangle, Renderer, Size, Theme, Vector, Widget, mouse};
 
-use crate::theme::{self, Scheme, control, line, size, stroke};
+use crate::theme::{self, Scheme, control, line, opacity, size, stroke};
 
 /// What a sign shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,10 +29,13 @@ pub enum Sign {
     /// A sun and a moon: what turns a window light, and dark.
     Sun,
     Moon,
+    /// An arrow that turns back, and one that turns forward: a step.
+    Back,
+    Forward,
 }
 
-/// A sign, and whether what it stands for is on, which fills it.
-struct Drawn(Sign, bool);
+/// A sign, whether what it stands for is on, which fills it, and whether it is pale.
+struct Drawn(Sign, bool, bool);
 
 /// Returns a small round button of `sign`, filled while what it stands for `is_on`.
 pub fn signed<'a, Message: Clone + 'a>(
@@ -40,7 +43,7 @@ pub fn signed<'a, Message: Clone + 'a>(
     is_on: bool,
 ) -> Button<'a, Message> {
     let extent = Size::new(control::S, control::S);
-    sized(sign, is_on, control::SIGN, extent)
+    sized(Drawn(sign, is_on, false), control::SIGN, extent)
 }
 
 /// Returns a round button of `sign` as tall as a pill, its sign as much larger.
@@ -50,33 +53,43 @@ pub fn large<'a, Message: Clone + 'a>(
 ) -> Button<'a, Message> {
     let extent = Size::new(control::M, control::M);
     sized(
-        sign,
-        is_on,
+        Drawn(sign, is_on, false),
         control::SIGN * (control::M / control::S),
         extent,
     )
+}
+
+/// Returns a tonal button of `sign` as tall as a pill that tells `message`, and is pale and takes no
+/// press where there is none.
+pub fn offered<'a, Message: Clone + 'a>(
+    sign: Sign,
+    message: Option<Message>,
+) -> Button<'a, Message> {
+    let extent = Size::new(control::S, control::M);
+    sized(Drawn(sign, false, message.is_none()), control::SIGN, extent)
+        .style(theme::button::tonal)
+        .on_press_maybe(message)
 }
 
 /// Returns the grip of a value in a line of code: six dots no wider than they are, in a
 /// button as tall as the line.
 pub fn grip<'a, Message: Clone + 'a>() -> Button<'a, Message> {
     let extent = Size::new(control::GRIP.width, line(size::TEXT));
-    sized(Sign::Grip, false, control::GRIP, extent)
+    sized(Drawn(Sign::Grip, false, false), control::GRIP, extent)
 }
 
-/// Returns a round button of `extent` whose `sign` is drawn as large as `drawn`.
+/// Returns a round button of `extent` whose sign, `shown`, is drawn as large as `drawn`.
 fn sized<'a, Message: Clone + 'a>(
-    sign: Sign,
-    is_on: bool,
+    shown: Drawn,
     drawn: Size,
     extent: Size,
 ) -> Button<'a, Message> {
-    let style = match (sign, is_on) {
+    let style = match (shown.0, shown.1) {
         (Sign::Cross, _) => theme::button::danger,
         (_, true) => theme::button::filled,
         (_, false) => theme::button::icon,
     };
-    let drawn = canvas(Drawn(sign, is_on))
+    let drawn = canvas(shown)
         .width(drawn.width)
         .height(drawn.height);
     button(center(drawn).boxed())
@@ -98,12 +111,13 @@ impl<Message> Program<Message> for Drawn {
         _cursor: mouse::Cursor,
     ) -> Vec<Geometry> {
         let scheme = Scheme::of(theme);
-        let Drawn(sign, is_on) = *self;
+        let Drawn(sign, is_on, is_pale) = *self;
         let color = match (sign, is_on) {
             (Sign::Cross, _) => scheme.error.color,
             (_, true) => scheme.primary.on,
             (_, false) => scheme.on_surface_variant,
         };
+        let color = color.scale_alpha([1.0, opacity::DISABLED][usize::from(is_pale)]);
         let Size { width, height } = bounds.size();
         // half a point in, so that a line of one point lies on whole pixels
         let (left, top, right, bottom) = (0.5, 0.5, width - 0.5, height - 0.5);
@@ -210,6 +224,19 @@ impl<Message> Program<Message> for Drawn {
                     path.quadratic_curve_to(middle - Vector::new(0.3 * side, 0.0), middle + horn);
                 });
                 (moon, true)
+            }
+            Sign::Back | Sign::Forward => {
+                // the one is the other in a mirror
+                let across = [side, -side][usize::from(sign == Sign::Back)];
+                let on = |right: f32, down: f32| middle + Vector::new(right * across, down * side);
+                let turn = Path::new(|path| {
+                    path.move_to(on(-0.6, 0.4));
+                    path.quadratic_curve_to(on(-0.3, -0.5), on(0.6, 0.0));
+                    path.move_to(on(0.6, -0.5));
+                    path.line_to(on(0.6, 0.0));
+                    path.line_to(on(0.1, 0.0));
+                });
+                (turn, false)
             }
         };
         let mut frame = Frame::new(renderer, bounds.size());

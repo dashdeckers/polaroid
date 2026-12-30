@@ -11,6 +11,7 @@ use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Around, Edit, List, Spot, apply};
 use polaroid_gui::theme::tile::SIZE;
 use polaroid_gui::{Canvas, Command, Editor, Key, Message, Undo, sidebar, tags};
+use polaroid_iced::theme::{control, spacing};
 use polaroid_work::Ask;
 use polars::prelude::{col, lit};
 use serde_json::{Value, json};
@@ -637,6 +638,70 @@ fn new_reset_and_load_are_steps_too_and_undo_opens_the_file_before_again() -> Re
     editor.update(Message::Command(Command::New));
     editor.update(Message::Trusted("utils".to_owned(), false, Ok(())));
     assert_eq!(editor.update(UNDO)[0], open(Some(&path)));
+    Ok(())
+}
+
+#[test]
+fn undo_and_redo_lie_in_the_bar_and_are_pale_while_there_is_no_step_for_them() -> Result {
+    let mut window = windowed("undo-bar", carry::file())?;
+    let takes = |window: &Window| {
+        [Command::Undo, Command::Redo].map(|command| {
+            window
+                .editor()
+                .takes(command)
+        })
+    };
+    let new = window
+        .look()
+        .into_iter()
+        .find(|seen| seen.text == "New")
+        .ok_or("the bar has New")?
+        .bounds;
+    let forward = Point::new(new.x - 2.0 * spacing::XS - control::S / 2.0, new.center_y());
+    let back = forward - Vector::new(control::S + spacing::XXS, 0.0);
+    let first = window.document();
+    assert_eq!(takes(&window), [false, false]);
+
+    let field = middle(&mut window, "2", true)?;
+    window.click(field);
+    window.typewrite("1");
+    let typed = window.document();
+    assert_eq!(takes(&window), [true, false]);
+    window.click(back);
+    assert_eq!(window.document(), first);
+    assert_eq!(takes(&window), [false, true]);
+    window.click(forward);
+    assert_eq!(window.document(), typed);
+    window.click(back);
+
+    // a name that is typed counts for the key, though there is no step
+    let entry = middle(&mut window, "wide", false)?;
+    window.double_click(entry);
+    let name = middle(&mut window, "wide", true)?;
+    let lies = window.document();
+    let write = |window: &mut Window| {
+        window.click(name);
+        window.key(Named::End.into(), None);
+        window.typewrite("xx");
+        middle(window, "widexx", true)
+    };
+    write(&mut window)?;
+    assert_eq!(takes(&window), [true, true]);
+    ctrl(&mut window, "z");
+    middle(&mut window, "wide", true)?;
+    assert_eq!(takes(&window), [false, true]);
+
+    // the press of the button leaves the field, and an edit is taken back with the name
+    let card = middle(&mut window, "sound", false)?;
+    window.move_to(card);
+    window.button(true);
+    window.move_to(card + Vector::new(0.0, 60.0));
+    window.button(false);
+    assert_ne!(window.document(), lies);
+    write(&mut window)?;
+    window.click(back);
+    middle(&mut window, "wide", true)?;
+    assert_eq!(window.document(), lies);
     Ok(())
 }
 

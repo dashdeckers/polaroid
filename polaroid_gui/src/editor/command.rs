@@ -16,10 +16,11 @@ impl Editor {
         &self,
         command: Command,
     ) -> bool {
+        let is_typed = matches!(&self.typing, Some(typing) if typing.edit.is_some());
         match command {
-            Command::Save => {
-                self.is_unsaved() || matches!(&self.typing, Some(typing) if typing.edit.is_some())
-            }
+            Command::Save => self.is_unsaved() || is_typed,
+            Command::Undo => self.undo.has(true) || is_typed || self.is_naming(),
+            Command::Redo => self.undo.has(false),
             Command::Reset => self.is_named(),
             Command::Run => !self.is_collecting,
             Command::Stop => self.is_collecting,
@@ -56,6 +57,16 @@ impl Editor {
                 }),
             _ => true,
         }
+    }
+
+    /// Checks whether a name is typed that is given to nothing yet: of an entry, a copy or a tag.
+    fn is_naming(&self) -> bool {
+        self.sidebar
+            .is_naming(&self.document)
+            || self
+                .tags
+                .naming
+                .is_some()
     }
 
     /// Checks whether what `command` switches is on now: the sidebar, Help, the dark scheme.
@@ -134,15 +145,7 @@ impl Editor {
                 }
             }
             // the name is the newest thing typed, and is in no file: it goes alone
-            Command::Undo
-                if self
-                    .sidebar
-                    .is_naming(&self.document)
-                    || self
-                        .tags
-                        .naming
-                        .is_some() =>
-            {
+            Command::Undo if self.is_naming() => {
                 self.sidebar
                     .forget();
                 self.tags.naming = None;
