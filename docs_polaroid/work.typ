@@ -42,6 +42,11 @@ picture its bytes as they are.
 - *Rows travel beside their answer as Arrow, and arrive as they were.* The head is JSON without
   them, so a frame is never written as text.
   #example("work/wire.rs", "rows_travel_beside_their_answer_as_arrow_and_arrive_as_they_were")
+- *A column of categories crosses the wire, whatever chunks it lies in.* A frame that was
+  collected lies in several chunks, Polars writes each chunk of categories with a dictionary of
+  the ones it uses, and a file of Arrow takes one dictionary for a column. So a page is written
+  as one chunk.
+  #example("work/wire.rs", "a_column_of_categories_crosses_the_wire_whatever_chunks_it_lies_in")
 - *The bytes of a picture travel beside their answer as they are.* JSON writes a byte as a
   number, about three and a half times its size, and writing and reading that would take longer
   than drawing the picture.

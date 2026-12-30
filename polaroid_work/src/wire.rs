@@ -58,8 +58,9 @@ pub fn send(
     part(&mut body, &head);
     if let Some(rows) = message.rows() {
         let mut arrow = Vec::new();
+        // as one chunk: a file of Arrow takes one dictionary a column, and each chunk has its own
         IpcWriter::new(&mut arrow)
-            .finish(rows)
+            .finish(rows.rechunk_mut())
             .map_err(|e| format!("rows could not be written as Arrow: {e}"))?;
         part(&mut body, &arrow);
     }

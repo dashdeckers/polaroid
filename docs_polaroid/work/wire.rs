@@ -153,6 +153,32 @@ fn rows_travel_beside_their_answer_as_arrow_and_arrive_as_they_were() -> Result 
 }
 
 #[test]
+fn a_column_of_categories_crosses_the_wire_whatever_chunks_it_lies_in() -> Result {
+    let kinds = DataType::from_categories(Categories::global());
+    let chunk = |names: [&str; 2]| {
+        DataFrame::new_infer_height(vec![Column::new("kind".into(), names).cast(&kinds)?])
+    };
+    // each chunk uses categories of its own, as the chunks of a frame that was collected do
+    let mut rows = chunk(["a", "b"])?;
+    rows.vstack_mut(&chunk(["c", "a"])?)?;
+    let bytes = sent(Answer::Rows(Rows {
+        revision: 7,
+        frame: frame()?,
+        from: 0,
+        rows: rows.clone(),
+    }))?;
+    let Some(Answer::Rows(page)) = receive::<Answer>(&mut bytes.as_slice())? else {
+        return Err("the answer is a page of rows".into());
+    };
+    assert_eq!(page.rows.dtypes(), [kinds]);
+    assert!(
+        page.rows
+            .equals_missing(&rows)
+    );
+    Ok(())
+}
+
+#[test]
 fn the_bytes_of_a_picture_travel_beside_their_answer_as_they_are() -> Result {
     let picture = |bytes| {
         Ok::<_, Box<dyn std::error::Error>>(Answer::Picture(Picture {
