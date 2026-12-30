@@ -31,7 +31,8 @@ pub struct Gallery {
     pub row: usize,
     /// The picture of that row, or why it cannot be drawn; none until it came.
     pub picture: Option<Result<Picture, String>>,
-    /// Whether the picture is shown faded: one that is old, unless a newer comes by itself.
+    /// Whether what is shown is faded: a picture that is old, or that stands in for the one of
+    /// the row, unless a newer comes by itself.
     pub is_faded: bool,
     /// Whether the picture is of an older file than the one shown.
     pub is_old: bool,
@@ -131,7 +132,7 @@ impl Gallery {
                     .clone()
                     .map(|(picture, _)| picture)
             }),
-            is_faded: is_old && !given.chosen.is_live,
+            is_faded: (is_old || drawn.is_none()) && !given.chosen.is_live,
             is_old,
             is_playing: given
                 .chosen

@@ -206,9 +206,12 @@ fn a_gallery_without_a_figure_says_why() -> Result {
         &editor,
         "No rows reach this plot: there is nothing to draw."
     ));
-    // the figure of the row shown is asked and did not come
-    let (mut editor, _) = ran(file())?;
-    tell(&mut editor, Row(1))?;
+    // the figure of the first row is asked and did not come
+    let (mut editor, mut worker) = checked()?;
+    let mut asks = editor.update(Message::Command(Command::Run));
+    worker.answer(asks.remove(0), &mut |answer| {
+        editor.update(Message::Told(Ok(answer)));
+    });
     assert!(says(&editor, "The figure is being drawn."));
     Ok(())
 }
@@ -261,7 +264,7 @@ fn the_slider_of_a_gallery_shows_another_row_and_one_that_cannot_be_drawn_says_w
         size: Some([496, 285]),
     };
     assert_eq!(asks, [asked]);
-    // until it comes, nothing is shown of the row, and it is asked for once
+    // until it comes the row has no picture, and it is asked for once
     assert_eq!(gallery(&editor)?.picture, None);
     assert_eq!(editor.update(Message::Command(Command::Help)), []);
     answered(&mut editor, &mut worker, asks);
@@ -333,6 +336,26 @@ fn the_window_holds_the_newest_sixteen_figures_of_each_plot() -> Result {
         tell(&mut editor, Row(0))?.as_slice(),
         [Ask::Picture { row: 0, .. }]
     ));
+    Ok(())
+}
+
+#[test]
+fn the_newest_figure_held_stands_in_the_place_of_one_that_is_on_its_way() -> Result {
+    let (mut editor, mut worker) = run()?;
+    // whether a line of the form under those a figure leaves in sight is in sight
+    let is_seen = |editor: &Editor| -> Result<bool> {
+        let layers = simulator(editor.view()).find("layers")?;
+        Ok(layers
+            .visible_bounds()
+            .is_some())
+    };
+    assert!(!is_seen(&editor)?);
+    let asks = tell(&mut editor, Row(1))?;
+    assert!(gallery(&editor)?.is_faded && !says(&editor, "The figure is being drawn."));
+    assert!(!is_seen(&editor)?);
+    // nor does what cannot be drawn give its place away
+    answered(&mut editor, &mut worker, asks);
+    assert!(!is_seen(&editor)?);
     Ok(())
 }
 

@@ -126,7 +126,7 @@ pub fn open<'a>(
     let shown = card
         .gallery
         .as_ref()
-        .map(|shown| gallery(shown, room, help).map(Message::Gallery));
+        .map(|shown| gallery(shown, card.thumb.as_ref(), room, help).map(Message::Gallery));
     let (table, most) = match table(card) {
         Some((table, tall)) => (Some(table), Shrink.max(under - tall.min(under / 2.0))),
         None => (None, Fill),

@@ -5,12 +5,12 @@ mod figure;
 use iced::mouse::Interaction;
 use iced::widget::text::Wrapping;
 use iced::widget::{button, column, container, opaque, row, slider, text};
-use iced::{Center, Element, Fill, Point, Size, Widget};
+use iced::{Center, Element, Fill, Point, Shrink, Size, Widget};
 use polaroid_iced::theme::{self, control, line, size, spacing};
 use polaroid_iced::{Help, pointing};
 
 use self::figure::figure;
-use crate::Gallery;
+use crate::{Gallery, Picture};
 
 /// How tall a gallery is under its figure: the line that says a point, its foot, and the room
 /// between them.
@@ -37,11 +37,13 @@ pub enum Message {
     Whole,
 }
 
-/// Returns `gallery` in a card that leaves its picture `room`: the picture of the row shown,
-/// or what there is to say in its place; under it what the point under the cursor says, then
-/// what goes through the rows where the frame has several, and Save where there is a figure.
+/// Returns `gallery` in a card that leaves its picture `room`: the picture of the row shown, the
+/// newest one `held` until that came, or what there is to say in its place; under it what the
+/// point under the cursor says, then what goes through the rows where the frame has several, and
+/// Save where there is a figure.
 pub fn gallery<'a>(
     gallery: &'a Gallery,
+    held: Option<&'a Picture>,
     room: Size,
     help: Help,
 ) -> Element<'a, Message> {
@@ -51,15 +53,15 @@ pub fn gallery<'a>(
             .style(theme::text::muted)
             .boxed()
     };
-    let shown = match (&gallery.rows, &gallery.picture) {
-        (Err(why), _) => quiet(why),
-        (Ok(0), _) => quiet("No rows reach this plot: there is nothing to draw."),
-        (_, Some(Ok(picture))) => figure(gallery, picture, room),
-        (_, Some(Err(why))) => text(why)
+    let shown = match (&gallery.rows, &gallery.picture, held) {
+        (Err(why), ..) => quiet(why),
+        (Ok(0), ..) => quiet("No rows reach this plot: there is nothing to draw."),
+        (_, Some(Ok(picture)), _) | (_, None, Some(picture)) => figure(gallery, picture, room),
+        (_, Some(Err(why)), _) => text(why)
             .size(size::NOTE)
             .style(theme::text::error)
             .boxed(),
-        (_, None) => quiet("The figure is being drawn."),
+        (_, None, None) => quiet("The figure is being drawn."),
     };
     let rows = gallery
         .rows
@@ -72,11 +74,14 @@ pub fn gallery<'a>(
             .boxed();
     }
     let shown = help.of(
-        container(shown).center_x(Fill),
+        container(shown)
+            .center_x(Fill)
+            .height(Shrink.min(room.height)),
         "The figure of the row shown, drawn by the runner from its last Run. While the \
          card is selected the wheel shows less or more of it about the cursor. A drag moves it, \
          and a double press shows all of it again; under the plot or beside it they change that \
-         axis alone. It is faded while it is of an older file than the one shown, except in Live.",
+         axis alone. It is faded while it is of an older file than the one shown or of another \
+         row, except in Live.",
     );
     let said = gallery
         .said

@@ -2014,8 +2014,8 @@ window's own and in no file.
   row.*
   #example("gui/gallery.rs", "a_plot_is_collected_without_its_pictures_and_its_gallery_shows_the_figure_of_the_first_row")
 - *A gallery without a figure says why:* that its plot is not kept, which stop leaves it out, that
-  its rows could not be made, that no rows reach it, or that a Run gives them. While a figure is
-  on its way it says that it is being drawn.
+  its rows could not be made, that no rows reach it, or that a Run gives them. While its first
+  figure is on its way it says that it is being drawn.
   #example("gui/gallery.rs", "a_gallery_without_a_figure_says_why")
 - *A gallery without a figure is one line, and the form has its room.* So a new plot shows its
   layers and more of what is under them. The figure takes its room once there is a row to draw.
@@ -2024,6 +2024,11 @@ window's own and in no file.
   place,* while its neighbours draw. A figure that is held is not asked for again, and one
   that is on its way is asked for once.
   #example("gui/gallery.rs", "the_slider_of_a_gallery_shows_another_row_and_one_that_cannot_be_drawn_says_why")
+- *The newest figure held stands in the place of one that is on its way,* faded but in Live, so a
+  step of the slider or of Play changes the figure and nothing else. The place keeps its height
+  whatever stands in it: a figure, that it is being drawn, or why it cannot be. A reason that is
+  longer than the place has the room it needs.
+  #example("gui/gallery.rs", "the_newest_figure_held_stands_in_the_place_of_one_that_is_on_its_way")
 - *A gallery asks for one figure at a time, and passes over the rows between.* While a figure is
   on its way the slider goes on and nothing more is asked; when it came, the row shown by then
   is asked.
