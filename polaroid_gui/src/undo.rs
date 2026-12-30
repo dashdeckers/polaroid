@@ -6,7 +6,7 @@ use std::sync::Arc;
 use polaroid_core::Document;
 use polaroid_edit::Place;
 
-use crate::{Canvas, Keys, Lies};
+use crate::{Canvas, File, Keys, Lies};
 
 /// What stands at a time: the file with what the window knows it by, and where a person is in it.
 /// The file is a pointer, not a copy.
@@ -21,6 +21,8 @@ pub struct Step {
     pub canvas: Canvas,
     /// What is selected on it.
     pub selected: BTreeSet<Lies>,
+    /// The file on disk, where the step leads into another one.
+    pub file: Option<File>,
 }
 
 /// The steps to go back and forward to.
@@ -74,7 +76,14 @@ impl Undo {
             false => (&mut self.forward, &mut self.back),
         };
         let step = from.pop()?;
-        to.push(stands);
+        // a step into another file is led back out of that one
+        to.push(Step {
+            file: step
+                .file
+                .as_ref()
+                .and(stands.file),
+            ..stands
+        });
         Some(step)
     }
 }

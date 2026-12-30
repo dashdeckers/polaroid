@@ -10,11 +10,12 @@ use rfd::AsyncFileDialog;
 use serde_json::Value;
 
 /// The pipeline file on disk, as the window knows it.
+#[derive(Clone)]
 pub struct File {
     /// Where it is written; none until a new file is first saved.
     path: Option<PathBuf>,
     /// The plugins allowed with it, which the workers are told as they open it.
-    allow: Vec<String>,
+    pub(crate) allow: Vec<String>,
     /// The document as last read or written, none for a file that was not there yet; the file is
     /// unsaved while the editor's is another.
     saved: Option<Arc<Document>>,
@@ -87,11 +88,6 @@ impl File {
             file: self.path.clone(),
             allow: self.allow.clone(),
         }
-    }
-
-    /// Returns the plugins allowed with it, which the next file is opened with too.
-    pub fn allow(&self) -> Vec<String> {
-        self.allow.clone()
     }
 
     /// Takes `plugin` off those allowed with it.

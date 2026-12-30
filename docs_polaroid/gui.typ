@@ -70,7 +70,7 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
 - *A node with no place is given one as its file is opened, and the file on disk stays as it is.*
   From then on every node of the window has a place, and no part of it asks what to do without
   one: a node that an edit adds with none is given it in that edit. The title has no star and
-  there is nothing to undo. The first save after an edit writes the places.
+  it is no step of undo. The first save after an edit writes the places.
   #snip("../polaroid_gui/src/shown/places.rs", item("placed"), item("settled"))
   #example("gui/file.rs", "a_node_with_no_place_is_given_one_as_its_file_is_opened_and_the_file_on_disk_stays_as_it_is")
 - *An edit moves no card it does not name,* on the canvas shown or on another. A wire that comes
@@ -1053,7 +1053,8 @@ The editor holds the file as the disk has it: where it is written, the plugins a
 it, and the document as it was last read or written. New, Reset, Load and Save are the last
 four buttons of the bar. The system's own dialogs ask which file to load and where to save, and
 the program around the editor opens them, so the editor is told a path and nothing of a
-dialog. New, Reset and Load discard what is not saved without asking, and closing the window does too.
+dialog. New, Reset and Load are steps of undo (@gui-undo), so they ask nothing. Closing the window
+discards what is not saved.
 
 - *New opens an empty file with no place, and new workers are asked to open it.* The file has
   no nodes and is for the Polars the editor is built with. It is shown from the corner of the
@@ -1068,10 +1069,10 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
   a file may lie anywhere. The editor holds no view of the canvas then, and the board takes the one
   that shows them all (@iced). An empty canvas stays at its corner as the first cards come.
   #example("gui/file.rs", "a_file_is_shown_with_all_its_cards_as_it_is_opened_and_fit_shows_them_again")
-- *Reset opens the file again as it lies on disk, and what was not saved is lost.* It is a
-  load of the file's own place, so the steps to take back go with it. The canvas stays where it
-  is. A file with no place has nothing to go back to.
-  #example("gui/file.rs", "reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost")
+- *Reset opens the file again as it lies on disk, and undo brings back what was not saved.* It is a
+  load of the file's own place. The canvas stays where it is. A file with no place has nothing to go
+  back to.
+  #example("gui/file.rs", "reset_opens_the_file_again_as_it_lies_on_disk_and_undo_brings_back_what_was_not_saved")
 - *Reset takes a press on a saved file too, and reads what another program wrote.* The window does
   not watch the disk, so it cannot know. A file that is gone is said, and what is open stays.
   #example("gui/file.rs", "reset_takes_a_press_on_a_saved_file_too_and_reads_what_another_program_wrote")
@@ -1102,8 +1103,8 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
   #example("gui/file.rs", "a_file_with_no_place_is_named_by_its_first_save_and_what_was_run_stays")
 - *Another file starts in Manual, and keeps what else is the window's own:* the wait of Delay, the
   scheme, Help, the sidebar and the clipboard. The cards, which names lie open, what was typed and
-  all that the workers told go with the old file. So a file that is only looked at is not run and
-  writes nothing.
+  all that the workers told go with the old file until undo opens it again. So a file that is only
+  looked at is not run and writes nothing.
   #example("gui/file.rs", "another_file_starts_in_manual_and_keeps_what_else_is_the_windows_own")
 
 == Undo <gui-undo>
@@ -1180,6 +1181,11 @@ Run, a Save and a Clear are no edits and are not undone.
 - *Undoing back to what was saved makes the file saved again,* since unsaved is that the
   file is not the very one last written (@gui-files), and undo brings that very one back.
   #example("gui/undo.rs", "undoing_back_to_what_was_saved_makes_the_file_saved_again")
+- *New, Reset and Load are steps too, and undo opens the file before again:* where it lies on disk,
+  and unsaved if it was. New workers open it, so what a Run gave is gone. The plugins allowed are
+  the window's, so one that was unloaded since stays unloaded.
+  #snip("../polaroid_gui/src/editor/file.rs", item("stand"))
+  #example("gui/undo.rs", "new_reset_and_load_are_steps_too_and_undo_opens_the_file_before_again")
 - *A node that undo brings back is the card it was,* with its key, so what the window keeps
   of a card by its key is its own again.
   #example("gui/undo.rs", "a_node_that_undo_brings_back_is_the_card_it_was")

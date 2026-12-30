@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use polaroid_core::Document;
@@ -66,7 +67,7 @@ fn new_opens_an_empty_file_with_no_place_and_new_workers_are_asked_to_open_it() 
         asks[..],
         [
             _,
-            Ask::Check { revision: 0, .. }
+            Ask::Check { revision: 1, .. }
         ]
     ));
     assert_eq!(
@@ -90,8 +91,8 @@ fn a_node_with_no_place_is_given_one_as_its_file_is_opened_and_the_file_on_disk_
     ] });
     document(fields)?.save(&path)?;
     let written = fs::read_to_string(&path)?;
-    let (mut editor, _) = opened(file())?;
-    editor.update(Message::Loaded(Some(path.clone())));
+    let read = Arc::new(Document::load(&path)?);
+    let (mut editor, _) = Editor::open(read, Some(path.clone()), Vec::new());
     let uis = |document: &Document| -> Vec<Value> {
         document
             .nodes
@@ -381,7 +382,8 @@ fn a_file_is_shown_with_all_its_cards_as_it_is_opened_and_fit_shows_them_again()
 }
 
 #[test]
-fn reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost() -> Result {
+fn reset_opens_the_file_again_as_it_lies_on_disk_and_undo_brings_back_what_was_not_saved() -> Result
+{
     let (mut editor, path) = at("reset")?;
     take(&mut editor, 1);
     dragged(&mut editor, (600.0, 500.0), (570.0, 480.0));
@@ -389,17 +391,23 @@ fn reset_opens_the_file_again_as_it_lies_on_disk_and_what_was_not_saved_is_lost(
     let asks = click(&mut editor, "Reset")?;
     assert_eq!(editor.board(), left);
     let open = Ask::Open {
-        file: Some(path),
+        file: Some(path.clone()),
         allow: Vec::new(),
     };
     assert_eq!(asks.first(), Some(&open));
-    assert_eq!(
+    let taken = |editor: &Editor| {
         editor
             .document()
             .nodes[1]
-            .args["n"],
-        json!(2)
-    );
+            .args["n"]
+            .clone()
+    };
+    assert_eq!(taken(&editor), 2);
+    editor.update(Message::Command(Command::Undo));
+    assert_eq!(taken(&editor), 1);
+    assert_eq!(editor.title(), titled(&path, "*")?);
+    editor.update(Message::Command(Command::Redo));
+    assert_eq!(taken(&editor), 2);
     // a file with no place has none to go to
     click(&mut editor, "New")?;
     assert!(

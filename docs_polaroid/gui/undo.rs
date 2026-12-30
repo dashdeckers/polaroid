@@ -1,5 +1,6 @@
 //! Undo and redo: a step back in the edits, and forward again.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use iced::event::Status;
@@ -578,6 +579,63 @@ fn undoing_back_to_what_was_saved_makes_the_file_saved_again() -> Result {
     assert_eq!(editor.title(), titled(&path, "")?);
     editor.update(REDO);
     assert_eq!(editor.title(), titled(&path, "*")?);
+    Ok(())
+}
+
+#[test]
+fn new_reset_and_load_are_steps_too_and_undo_opens_the_file_before_again() -> Result {
+    let open = |file: Option<&PathBuf>| Ask::Open {
+        file: file.cloned(),
+        allow: Vec::new(),
+    };
+    let (_, other) = at("undone-other")?;
+    for message in [
+        Message::Command(Command::New),
+        Message::Command(Command::Reset),
+        Message::Loaded(Some(other.clone())),
+    ] {
+        let (mut editor, path) = at("undone-open")?;
+        let to = match message {
+            Message::Command(Command::New) => None,
+            Message::Command(_) => Some(&path),
+            _ => Some(&other),
+        };
+        let title = to.map_or(Ok("untitled*".to_owned()), |to| titled(to, ""))?;
+        take(&mut editor, 1);
+        editor.update(message);
+        assert_eq!(editor.title(), title);
+        let next = editor
+            .document()
+            .clone();
+
+        let asks = editor.update(UNDO);
+        assert_eq!(asks[0], open(Some(&path)));
+        assert!(matches!(asks[1..], [Ask::Check { revision: 1, .. }]));
+        assert_eq!(editor.title(), titled(&path, "*")?);
+        assert_eq!(taken(&editor), 1);
+        assert_eq!(
+            editor
+                .update(UNDO)
+                .len(),
+            1
+        );
+        assert_eq!(editor.title(), titled(&path, "")?);
+
+        editor.update(REDO);
+        let asks = editor.update(REDO);
+        assert_eq!(asks[0], open(to));
+        assert!(matches!(asks[1..], [Ask::Check { revision: 2, .. }]));
+        assert_eq!(editor.title(), title);
+        assert_eq!(editor.document(), &next);
+    }
+
+    // a plugin that was unloaded since stays unloaded
+    let (editor, path) = at("undone-plugin")?;
+    let document = Arc::clone(editor.document());
+    let (mut editor, _) = Editor::open(document, Some(path.clone()), vec!["utils".to_owned()]);
+    editor.update(Message::Command(Command::New));
+    editor.update(Message::Trusted("utils".to_owned(), false, Ok(())));
+    assert_eq!(editor.update(UNDO)[0], open(Some(&path)));
     Ok(())
 }
 

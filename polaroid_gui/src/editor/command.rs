@@ -7,7 +7,6 @@ use polaroid_iced::theme::{DARK, LIGHT};
 use polaroid_work::{Answer, Ask};
 
 use super::message::STOPPED;
-use super::said::Said;
 use super::{Editor, Message, Mode};
 use crate::{Canvas, Command, File, Lies, Shown, Step};
 
@@ -148,8 +147,8 @@ impl Editor {
                     .forget();
                 self.tags.naming = None;
             }
-            Command::Undo => self.go(true),
-            Command::Redo => self.go(false),
+            Command::Undo => return self.go(true),
+            Command::Redo => return self.go(false),
             Command::Run => return Vec::from_iter(self.run()),
             Command::Stop => {
                 self.said.run = Some(STOPPED);
@@ -216,27 +215,19 @@ impl Editor {
             selected: self
                 .selected
                 .clone(),
+            file: Some(self.file.clone()),
         }
     }
 
-    /// Goes a step back in the edits, or forward again, to the canvas that was shown there with what
-    /// was selected: no field holds what was typed before, and the foot tells nothing of the file
-    /// before.
+    /// Goes a step back, or forward again, to the canvas that was shown there with what was selected.
     fn go(
         &mut self,
         is_back: bool,
-    ) {
-        if let Some(step) = self
+    ) -> Vec<Ask> {
+        let step = self
             .undo
-            .go(is_back, self.stands())
-        {
-            (self.document, self.keys, self.revision) = (step.document, step.keys, step.revision);
-            (self.chosen.canvas, self.selected) = (step.canvas, step.selected);
-            (self.typing, self.said) = (None, Said::default());
-            self.carry.lapse();
-            self.sidebar
-                .forget();
-        }
+            .go(is_back, self.stands());
+        step.map_or_else(Vec::new, |step| self.stand(step))
     }
 
     /// Forgets what the runner told and held, as its process is ended, and goes to Manual.

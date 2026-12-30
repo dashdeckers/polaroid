@@ -12,7 +12,7 @@ use polaroid_work::Ask;
 use super::Editor;
 use super::said::Said;
 use crate::shown::placed;
-use crate::tags;
+use crate::{Step, tags};
 
 impl Editor {
     /// Returns the title of the window: the name of the file, a mark while it is unsaved, and its
@@ -55,35 +55,70 @@ impl Editor {
             .is_unsaved(&self.document)
     }
 
-    /// Opens `document` of the file at `path` in place of what is open, and returns what it asks.
+    /// Opens `document` of the file at `path` in place of what is open, as a step, and returns what
+    /// is asked of new workers.
     pub(super) fn replace(
         &mut self,
         document: Document,
         path: Option<PathBuf>,
     ) -> Vec<Ask> {
-        // of another file, a name or an id that was copied may be something else
-        if path.is_none() || path.as_deref() != self.file.path() {
-            self.clipboard
-                .entries
-                .iter_mut()
-                .for_each(|entry| entry.fragment.from = None);
-        }
-        let (next, asks) = Editor::open(Arc::new(document), path, self.file.allow());
-        // all that is of the old file goes with it, and what is the window's own stays
-        self.sidebar
-            .forget();
-        *self = Editor {
+        let (next, _) = Editor::open(Arc::new(document), path, Vec::new());
+        self.undo
+            .step(self.stands(), None);
+        self.newest += 1;
+        self.stand(Step {
             keys: self
                 .keys
                 .anew(&next.document),
-            delay: self.delay,
-            scheme: self.scheme,
-            help: self.help,
-            sidebar: self.sidebar.clone(),
-            clipboard: mem::take(&mut self.clipboard),
-            ..next
-        };
-        asks
+            revision: self.newest,
+            ..next.stands()
+        })
+    }
+
+    /// Has the file of `step` stand, and a person where they were in it: no field holds what was
+    /// typed before, and the foot tells nothing of the file before. Returns what is asked of new
+    /// workers where it is another file on disk.
+    pub(super) fn stand(
+        &mut self,
+        step: Step,
+    ) -> Vec<Ask> {
+        self.sidebar
+            .forget();
+        let is_other = step.file.is_some();
+        if let Some(mut file) = step.file {
+            // of another file, a name or an id that was copied may be something else
+            if file
+                .path()
+                .is_none()
+                || file.path() != self.file.path()
+            {
+                self.clipboard
+                    .entries
+                    .iter_mut()
+                    .for_each(|entry| entry.fragment.from = None);
+            }
+            // the plugins allowed are the window's, so one unloaded since stays unloaded
+            file.allow = mem::take(&mut self.file.allow);
+            let (next, _) = Editor::open(Arc::clone(&step.document), None, Vec::new());
+            // all that is of the old file goes with it, and what is the window's own stays
+            *self = Editor {
+                file,
+                undo: mem::take(&mut self.undo),
+                newest: self.newest,
+                checking: None,
+                delay: self.delay,
+                scheme: self.scheme,
+                help: self.help,
+                sidebar: self.sidebar.clone(),
+                clipboard: mem::take(&mut self.clipboard),
+                ..next
+            };
+        }
+        (self.document, self.keys, self.revision) = (step.document, step.keys, step.revision);
+        (self.chosen.canvas, self.selected) = (step.canvas, step.selected);
+        (self.typing, self.said) = (None, Said::default());
+        self.carry.lapse();
+        Vec::from_iter(is_other.then(|| self.opens()))
     }
 
     /// Opens the file anew in a new checker, as after a word on a plugin or at another place: a
@@ -192,8 +227,12 @@ impl Editor {
                 placed(&mut applied.document, &applied.came);
                 self.said = Said::default();
                 self.carry.lapse();
+                let stood = Step {
+                    file: None,
+                    ..self.stands()
+                };
                 self.undo
-                    .step(self.stands(), place);
+                    .step(stood, place);
                 self.document = Arc::new(applied.document);
                 self.keys
                     .follow(&applied.came);

@@ -10,19 +10,19 @@ impl Command {
                 "New",
                 "Ctrl+N",
                 "Starts an empty pipeline in place of this one, in a file that its first Save \
-                 names. Changes that are not saved are lost.",
+                 names. Undo brings this one back.",
             ),
             Command::Reset => (
                 "Reset",
                 "",
-                "Opens the pipeline again as its file on disk has it. Changes that are not saved \
-                 are lost.",
+                "Opens the pipeline again as its file on disk has it. Undo brings back what was \
+                 not saved.",
             ),
             Command::Load => (
                 "Load",
                 "Ctrl+O",
-                "Opens the pipeline of another file in place of this one. Changes that are not \
-                 saved are lost.",
+                "Opens the pipeline of another file in place of this one. Undo brings this one \
+                 back.",
             ),
             Command::Save => (
                 "Save",

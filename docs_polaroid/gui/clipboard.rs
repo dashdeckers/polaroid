@@ -411,6 +411,31 @@ fn where_it_was_copied_a_card_reads_what_its_original_reads_until_another_file_i
     editor.update(Message::Loaded(Some(path)));
     editor.update(Message::Command(Command::Paste));
     assert_eq!(last(&editor), (4, json!("b_2"), Value::Null));
+
+    // a file that undo opens again is another one too
+    let (mut editor, _) = opened(file())?;
+    copy(&mut editor, &[0, 1], "10:00", false)?;
+    for command in [Command::New, Command::Paste] {
+        editor.update(Message::Command(command));
+    }
+    editor.update(Message::Selected(vec![Lies::Card(
+        editor
+            .shown()
+            .cards
+            .keys()
+            .copied()
+            .nth(1)
+            .ok_or("two cards were pasted")?,
+    )]));
+    editor.update(Message::Clipboard(Clip::Copy("11:00".to_owned(), false)));
+    for command in [
+        Command::Undo,
+        Command::Undo,
+        Command::Paste,
+    ] {
+        editor.update(Message::Command(command));
+    }
+    assert_eq!(last(&editor), (4, json!("b_2"), Value::Null));
     Ok(())
 }
 
