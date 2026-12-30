@@ -210,9 +210,14 @@ impl Editor {
                 return self.update(Message::Sidebar(sidebar::Message::Form(name, *told)));
             }
             Message::Card(_, card::Message::Open(name))
-            | Message::Sidebar(sidebar::Message::Form(_, card::Message::Open(name))) => self
-                .sidebar
-                .open(name),
+            | Message::Sidebar(sidebar::Message::Form(_, card::Message::Open(name))) => {
+                if let Some(edit) = self
+                    .sidebar
+                    .open(&name, &self.document)
+                {
+                    self.edit(&edit);
+                }
+            }
             // a right press closes what lies open, and what it is on may open its own
             Message::Aimed(at) => {
                 (self.aimed, self.open) = (at, None);

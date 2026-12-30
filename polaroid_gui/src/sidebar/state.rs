@@ -4,10 +4,10 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use polaroid_core::{Document, Name, Pointer};
-use polaroid_edit::{Around, Edit, List as Nodes, free_but, free_name, pasted};
+use polaroid_edit::{Around, Edit, List as Nodes, Place, Root, free_but, free_name, pasted};
 use serde_json::Value;
 
-use super::List;
+use super::{List, place};
 use crate::clipboard::Clipboard;
 use crate::{Canvas, card, carry, clipboard, tags};
 
@@ -16,8 +16,6 @@ use crate::{Canvas, card, carry, clipboard, tags};
 pub struct State {
     pub is_shown: bool,
     pub query: String,
-    /// The entries that are laid open.
-    pub(super) open: BTreeSet<Name>,
     /// The plugins that are laid open, by their names.
     pub(super) plugins: BTreeSet<String>,
     /// The entry whose name is typed anew, what is typed, and whether nothing else has that name.
@@ -84,7 +82,6 @@ impl Default for State {
         State {
             is_shown: true,
             query: String::new(),
-            open: BTreeSet::new(),
             plugins: BTreeSet::new(),
             typed: None,
             written: None,
@@ -96,25 +93,17 @@ impl Default for State {
 }
 
 impl State {
-    /// Checks whether the entry `name` is laid open.
-    pub fn is_open(
-        &self,
-        name: &Name,
-    ) -> bool {
-        self.open
-            .contains(name)
-    }
-
-    /// Lays the entry `name` open where it is seen: the sidebar shown, and nothing searched
-    /// for that would leave the entry out.
+    /// Shows the sidebar with nothing searched for, and returns the edit that lays the entry
+    /// `name` of `document` open there, if it has one that is closed.
     pub fn open(
         &mut self,
-        name: Name,
-    ) {
+        name: &Name,
+        document: &Document,
+    ) -> Option<Edit> {
         self.is_shown = true;
         self.query.clear();
-        self.open
-            .insert(name);
+        let is_closed = place(document, name).is_some() && !is_open(document, name);
+        is_closed.then(|| opens(name, true))
     }
 
     /// Forgets what is typed into a field and the file does not hold.
@@ -145,19 +134,10 @@ impl State {
             Message::Edit(edit) => return Some(edit),
             Message::Add(list) => {
                 let name = free_name(document, around, list.adds()?);
-                self.open
-                    .insert(name.clone());
-                return Some(list.put(&name, Some(Value::Null)));
+                let put = list.put(&name, Some(Value::Null));
+                return Some(Edit::All(vec![put, opens(&name, true)]));
             }
-            Message::Toggle(name) => {
-                if !self
-                    .open
-                    .remove(&name)
-                {
-                    self.open
-                        .insert(name);
-                }
-            }
+            Message::Toggle(name) => return Some(opens(&name, !is_open(document, &name))),
             Message::Typed(name, text) => {
                 let is_free =
                     !text.is_empty() && free_name(document, around, &text).as_str() == text;
@@ -211,14 +191,29 @@ impl State {
                 let (from, to, _) = self
                     .typed
                     .take_if(|(_, _, is_free)| *is_free)?;
-                let to = Name::from(to.as_str());
-                self.open
-                    .remove(&from);
-                self.open
-                    .insert(to.clone());
-                return Some(Edit::RenameName(from, to));
+                return Some(Edit::RenameName(from, to.as_str().into()));
             }
         }
         None
     }
+}
+
+/// Checks whether the entry `name` is laid open, which `document` keeps in its `ui`.
+pub fn is_open(
+    document: &Document,
+    name: &Name,
+) -> bool {
+    !document.ui["open"][name.as_str()].is_null()
+}
+
+/// Returns the edit that lays the entry `name` open, or closes it.
+fn opens(
+    name: &Name,
+    is_open: bool,
+) -> Edit {
+    let place = Place {
+        root: Root::File,
+        at: Pointer::from("/ui/open").join(name.as_str()),
+    };
+    Edit::Put(place, is_open.then_some(Value::Bool(true)))
 }

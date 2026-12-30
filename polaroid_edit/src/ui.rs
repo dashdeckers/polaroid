@@ -9,7 +9,9 @@ pub(crate) fn kept(
     from: &str,
     to: Option<&str>,
 ) {
-    for by_name in ["tags", "chips", "groups"] {
+    for by_name in [
+        "tags", "chips", "groups", "open",
+    ] {
         rekeyed(ui.get_mut(by_name), from, to);
     }
     let groups = ui

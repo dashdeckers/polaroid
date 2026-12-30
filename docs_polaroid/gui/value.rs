@@ -37,11 +37,12 @@ fn an_open_value_is_a_form_of_what_it_holds_and_what_is_typed_there_is_written()
     // told by a worker, and its sidebar shown again, which the tests' opener hides
     let (mut editor, mut worker) = crate::opened(named())?;
     editor.update(Message::Command(Command::Names));
+    assert!(!says(&editor, "used by nothing"));
+    open(&mut editor, "most");
+    assert!(says(&editor, "used by nothing"));
     let sized = sidebar::Message::Edit(List::Values.put(&"most".into(), Some(json!(46))));
     let asks = editor.update(Message::Sidebar(sized));
     crate::answered(&mut editor, &mut worker, asks);
-    assert!(!says(&editor, "46"));
-    open(&mut editor, "most");
     let asks = after(&mut editor, |simulator| {
         simulator.click("46")?;
         simulator.typewrite("1");

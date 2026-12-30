@@ -1067,9 +1067,8 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
   refused for want of a place is let go of, and the next Run asks it.
   #example("gui/file.rs", "a_file_with_no_place_is_named_by_its_first_save_and_what_was_run_stays")
 - *Another file keeps the mode, and what else is the window's own:* the wait of Delay, the
-  scheme, Help, the sidebar and the clipboard. The cards, what was typed and all that the workers
-  told go with the old
-  file.
+  scheme, Help, the sidebar and the clipboard. The cards, which names lie open, what was typed and
+  all that the workers told go with the old file.
   #example("gui/file.rs", "another_file_keeps_the_mode_and_what_else_is_the_windows_own")
 
 == Undo <gui-undo>
@@ -1079,8 +1078,8 @@ dialog. New, Reset and Load discard what is not saved without asking, and closin
 Every edit replaces the file whole (@edit), so the file before it is kept by keeping its
 pointer, with the keys its nodes had and its number. Undo swaps the file that stands with the
 newest of those, and redo swaps back. All that changes a file is an edit, so every change is
-undone: a value of a form, a wire, a card moved, laid open or removed. A Run, a Save and a
-Clear are no edits and are not undone.
+undone: a value of a form, a wire, an entry laid open, a card moved, laid open or removed. A
+Run, a Save and a Clear are no edits and are not undone.
 
 - *Undo brings back the file before the newest edit, and redo the edit again.*
   #snip("../polaroid_gui/src/editor/file.rs", item("make"))
@@ -1194,8 +1193,8 @@ The sidebar is the pane on the left of the canvas, in the toolkit's split (@iced
 lists what the file names: its expressions, those of them that have a hole as functions, its
 values and its groups. It is read from the file each time it is drawn, so an edit, an undo or
 another file needs nothing done for it; what the sidebar keeps of its own is whether it is
-shown, what is searched for, which entries and plugins lie open, whether the tags are listed, and
-a name or a value that is not done.
+shown, what is searched for, which plugins lie open, whether the tags are listed, and a name or
+a value that is not done.
 
 - *The sidebar lists what the file names in four lists, in the order of the file.*
   #example("gui/sidebar.rs", "the_sidebar_lists_what_the_file_names_in_four_lists_in_the_order_of_the_file")
@@ -1222,7 +1221,13 @@ a name or a value that is not done.
 
 === An entry <gui-entry>
 
-#snip("../polaroid_gui/src/sidebar/state.rs", item("open"), item("update"))
+#snip(
+  "../polaroid_gui/src/sidebar/state.rs",
+  item("open"),
+  item("update"),
+  item("is_open"),
+  item("opens"),
+)
 
 #snip("../polaroid_gui/src/sidebar/entry.rs", item("view"), item("named"))
 
@@ -1242,6 +1247,10 @@ itself never writes the file: its `update` hands the edit to the editor.
 - *The arrow of an entry lays it open and closes it, and so does a double press on its
   name.* Open, its name is in a field.
   #example("gui/entry.rs", "the_arrow_of_an_entry_lays_it_open_and_closes_it_and_so_does_a_double_press_on_its_name")
+- *An entry laid open is kept in the file, so a rename and an undo leave it open.* It is in the
+  `ui` of the file, under `open` and its name, as a card keeps that it is laid open. So the next
+  window shows it open too, laying it open is undone like any edit, and nothing is checked for it.
+  #example("gui/entry.rs", "an_entry_laid_open_is_kept_in_the_file_so_a_rename_and_an_undo_leave_it_open")
 - *A name typed and entered renames the entry wherever it is used.* Until Enter the field is
   outlined as a warning, and the file is as it was.
   #example("gui/entry.rs", "a_name_typed_and_entered_renames_the_entry_wherever_it_is_used")
@@ -1320,8 +1329,8 @@ wheel on its form are the form's, as on the lines of a card.
   its tags, as on its entry (@gui-tags).
   #example("gui/chip.rs", "a_value_chip_shows_its_name_and_what_it_holds_and_an_expression_its_name_alone")
 - *A double press on a chip lays its entry open on the canvas, where it is edited.* Which
-  entries are open is the sidebar's to keep, so an entry is open in both at once, with one
-  form and one text that is typed and not yet written.
+  entries are open is in the file, so an entry is open in both at once, with one form and
+  one text that is typed and not yet written.
   #example("gui/chip.rs", "a_double_press_on_a_chip_lays_its_entry_open_on_the_canvas_where_it_is_edited")
 - *A selected chip goes along with a card that is dragged, and Delete takes it off the canvas.*
   Its entry stays, and the sidebar lists it. One without a name goes if nothing uses it, and

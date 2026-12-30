@@ -33,6 +33,7 @@ pub(super) fn file() -> Value {
             "tags": { "clean": ["a"], "limits": ["b"] },
             "chips": { "limits": { "x": 1 } },
             "groups": { "trim": { "chips": { "limits": { "x": 3 } } } },
+            "open": { "limits": true },
             "unnamed": ["limits", "wide"],
         },
     })
@@ -139,6 +140,7 @@ fn what_ui_keeps_under_a_name_moves_with_it_and_the_name_is_a_persons_from_then_
         ui["groups"]["trim"]["chips"],
         json!({ "bounds": { "x": 3 } })
     );
+    assert_eq!(ui["open"], json!({ "bounds": true }));
     assert_eq!(ui["unnamed"], json!(["wide"]));
     Ok(())
 }

@@ -310,6 +310,9 @@ fn what_is_let_go_on_a_chip_and_on_no_slot_of_it_goes_back_unless_it_is_that_chi
     assert_eq!(editor.document(), &before);
     // laid open, it has room under its lines that is no slot of it
     editor.update(Message::Sidebar(Toggle("wide".into())));
+    let before = editor
+        .document()
+        .clone();
     carried(&mut editor, most, (700.0, 500.0 + BAR))?;
     assert_eq!(editor.document(), &before);
     // a small way leaves the chip that is carried on itself, and it is moved

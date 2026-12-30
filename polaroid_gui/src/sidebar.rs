@@ -23,7 +23,7 @@ pub use self::list::List;
 pub(crate) use self::list::place;
 pub use self::listed::finds;
 pub use self::open::view as opened;
-pub use self::state::{Message, State};
+pub use self::state::{Message, State, is_open};
 use crate::clipboard::Clipboard;
 use crate::{Command, Form, card, carry, tags};
 

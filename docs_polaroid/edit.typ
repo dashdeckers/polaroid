@@ -191,8 +191,8 @@ its place; these two edits change a name that is there.
   A rename writes the new name at every place that `users` lists.
   #example("edit/names.rs", "the_users_of_a_name_are_the_users_of_its_new_name_after_a_rename_and_nothing_names_the_old_one")
 - *What `ui` keeps under a name moves with it:* its tags, where its chip lies on the canvas of
-  the file and of each group, and what `ui` keeps of a group. A renamed entry has a name of a
-  person's from then on, so it leaves `ui.unnamed`.
+  the file and of each group, whether its entry lies open, and what `ui` keeps of a group. A
+  renamed entry has a name of a person's from then on, so it leaves `ui.unnamed`.
   #example("edit/names.rs", "what_ui_keeps_under_a_name_moves_with_it_and_the_name_is_a_persons_from_then_on")
 - *A name the core refuses is refused in its words,* "two things are called `clean`", "a name
   is empty", and a name the file lacks is none to rename: "the file has nothing called `nope`".
@@ -275,7 +275,8 @@ alone and shown as the fault it is.
 - *A hole that leaves a function leaves the `with` of every call of it.* A call in a node, an
   expression or a value that gives nothing more has no `with`.
   #example("edit/tidy.rs", "a_hole_that_leaves_a_function_leaves_the_with_of_every_call_of_it")
-- *What `ui` keeps under a name goes with the name:* its tags and where its chip lies.
+- *What `ui` keeps under a name goes with the name:* its tags, where its chip lies and
+  whether its entry lies open.
   #example("edit/tidy.rs", "what_ui_keeps_under_a_name_goes_with_the_name")
 - *An entry with no name of a person's goes once nothing names or places it,* and then each
   such entry that it alone named. It is one of `ui.unnamed`, made where content was pulled or

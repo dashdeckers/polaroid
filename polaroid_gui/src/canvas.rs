@@ -103,11 +103,7 @@ pub fn view<'a>(
                 false => card,
             }
         });
-    let is_open = move |name: &Name| {
-        drawn
-            .state
-            .is_open(name)
-    };
+    let is_open = move |name: &Name| sidebar::is_open(document, name);
     let chips = shown
         .chips
         .iter()

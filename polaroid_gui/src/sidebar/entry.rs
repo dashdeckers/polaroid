@@ -8,7 +8,7 @@ use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, control, size, spacing};
 use polaroid_iced::{Sign, field, leave, signed};
 
-use super::{Drawn, List, Message, State, open};
+use super::{Drawn, List, Message, State, is_open, open};
 use crate::Canvas;
 use crate::carry::{self, Lifted};
 use crate::tags::{self, Carrier};
@@ -32,9 +32,7 @@ pub fn view<'a>(
     } = drawn;
     let own = Carrier::Name(name.clone()).tags(document);
     let dots = tags::dots(&document.ui, &own, &[]);
-    let is_open = state
-        .open
-        .contains(name);
+    let is_open = is_open(document, name);
     let lifted = Lifted {
         carried: Carried::Name(name.clone()),
         text: name.to_string(),

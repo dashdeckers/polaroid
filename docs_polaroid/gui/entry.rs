@@ -150,6 +150,26 @@ fn the_arrow_of_an_entry_lays_it_open_and_closes_it_and_so_does_a_double_press_o
 }
 
 #[test]
+fn an_entry_laid_open_is_kept_in_the_file_so_a_rename_and_an_undo_leave_it_open() -> Result {
+    let mut editor = used()?;
+    let wide = line(&editor, "wide")?;
+    press(&mut editor, &[(ARROW, wide)]);
+    assert_eq!(editor.document().ui["open"], json!({ "wide": true }));
+    after(&mut editor, |simulator| {
+        simulator.click("wide")?;
+        simulator.typewrite("x");
+        simulator.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    let renamed = &listed_in(editor.document(), List::Expressions)[0];
+    assert_ne!(renamed, "wide");
+    assert_eq!(editor.document().ui["open"], json!({ renamed: true }));
+    editor.update(Message::Command(Command::Undo));
+    assert!(is_open(&mut editor, "wide")?);
+    Ok(())
+}
+
+#[test]
 fn a_name_typed_and_entered_renames_the_entry_wherever_it_is_used() -> Result {
     let mut editor = used()?;
     let typed = |text: &str| sidebar::Message::Typed("wide".into(), text.to_owned());

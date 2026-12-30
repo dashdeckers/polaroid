@@ -37,6 +37,7 @@ fn file() -> Value {
         "ui": {
             "tags": { "limits": ["b"], "clean": ["c"] },
             "chips": { "limits": { "x": 1 }, "loose": { "x": 2 } },
+            "open": { "limits": true },
             "unnamed": ["loose", "inner", "orphan"],
         },
     })
@@ -130,6 +131,7 @@ fn what_ui_keeps_under_a_name_goes_with_the_name() -> Result {
     let file = after(file(), Edit::Put(in_file("/values/limits"), None))?;
     assert_eq!(file["ui"]["tags"], json!({ "clean": ["c"] }));
     assert_eq!(file["ui"]["chips"], json!({ "loose": { "x": 2 } }));
+    assert_eq!(file["ui"]["open"], json!({}));
     Ok(())
 }
 
