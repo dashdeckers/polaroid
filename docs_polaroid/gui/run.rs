@@ -461,16 +461,23 @@ fn the_rows_of_an_older_file_are_shown_faded_and_its_card_is_ringed_as_checked()
 }
 
 #[test]
-fn the_rows_a_table_asks_for_are_asked_of_the_runner_a_page_from_the_first_of_them() -> Result {
+fn the_rows_a_table_asks_for_are_asked_of_the_runner_with_half_a_page_before_and_after_them()
+-> Result {
     let (mut editor, _) = ran(file())?;
     let key = Keys::new(editor.document()).of(&List::File)[0];
     let asks = editor.update(Message::Card(key, OnCard::Asked(Asked::Rows(250..260))));
     let page = Ask::Rows {
         frame: FrameId::new("sound".into(), "frame"),
-        from: 250,
-        len: PAGE,
+        from: 250 - PAGE / 2,
+        len: PAGE + 10,
     };
     assert_eq!(asks, [page]);
+    // at the top of the frame nothing lies before them
+    let asks = editor.update(Message::Card(key, OnCard::Asked(Asked::Rows(3..9))));
+    assert!(
+        matches!(asks.as_slice(), [Ask::Rows { from: 0, .. }]),
+        "{asks:?}"
+    );
     Ok(())
 }
 

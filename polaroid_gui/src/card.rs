@@ -118,8 +118,10 @@ pub fn update(
                 .clone();
             return Some(Instruction::Ask(Ask::Rows {
                 frame,
-                from: rows.start,
-                len: PAGE.max(rows.len()),
+                from: rows
+                    .start
+                    .saturating_sub(PAGE / 2),
+                len: rows.len() + PAGE,
             }));
         }
         Message::Asked(Asked::Copy { rows, columns }) => {

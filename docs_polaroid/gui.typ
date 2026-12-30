@@ -921,9 +921,10 @@ under its head at the least, and the table has the rest.
   #example("gui/run.rs", "an_open_card_whose_frame_is_not_kept_shows_its_columns_and_no_rows")
 - *The rows of an older file are shown faded, and its card is ringed as checked.*
   #example("gui/run.rs", "the_rows_of_an_older_file_are_shown_faded_and_its_card_is_ringed_as_checked")
-- *The rows a table asks for are asked of the runner, a page from the first of them.* The page
-  that comes takes the place of the one held.
-  #example("gui/run.rs", "the_rows_a_table_asks_for_are_asked_of_the_runner_a_page_from_the_first_of_them")
+- *The rows a table asks for are asked of the runner, with half a page before and after them,* so
+  a notch of the wheel up or down asks for nothing most of the time. The page that comes takes the
+  place of the one held.
+  #example("gui/run.rs", "the_rows_a_table_asks_for_are_asked_of_the_runner_with_half_a_page_before_and_after_them")
 - *The cells a table copies are asked of the runner, by the names of their columns.* A drag
   over a table selects cells, and Ctrl+C asks the runner for them as text (@work): the table
   holds a page of its rows, and the runner all of them. The program hands the answer to the
