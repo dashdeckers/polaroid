@@ -22,12 +22,16 @@ use crate::{Card, carry};
 /// How tall the lines of a card stay at the least over a gallery: three lines of text.
 const LEAST: f32 = 3.0 * line(size::TEXT);
 
+/// How tall an open card is but for what lies under its head: the head, and the room about it.
+const HEAD: f32 = 2.0 * PAD + PLATE.height + 2.0 * GAP;
+
+/// How much taller than the figure of its gallery an open card is.
+pub const BESIDE: f32 = HEAD + LEAST + GAP + gallery::UNDER;
+
 /// Returns the room that an open card as large as `bounds` leaves the figure of its gallery: as
 /// wide as the card, and as tall as leaves its lines `LEAST`.
 pub fn room(bounds: Size) -> Size {
-    let under = bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;
-    let tall = (under - gallery::UNDER - GAP - LEAST).max(0.0);
-    Size::new(bounds.width - 2.0 * PAD, tall)
+    Size::new(bounds.width - 2.0 * PAD, (bounds.height - BESIDE).max(0.0))
 }
 
 /// Returns `card` laid open: its head, what its block says, its ports, and what is wrong with it.
@@ -121,7 +125,7 @@ pub fn open<'a>(
     let lines = opaque(scrollable(lines)).capture_scroll(true);
     let lines = stack![lines, makes];
     // the table has the room of all its rows, up to half, and the lines scroll in the rest
-    let under = card.bounds.height - 2.0 * PAD - PLATE.height - 2.0 * GAP;
+    let under = card.bounds.height - HEAD;
     let room = room(card.bounds.size());
     let shown = card
         .gallery

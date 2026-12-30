@@ -107,12 +107,15 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
   #example("gui/shown.rs", "a_file_refused_as_a_whole_still_shows_a_card_for_each_node_and_its_fault_at_the_foot")
 - *Before a worker told anything, the cards are drawn with the ports the file wires.*
   #example("gui/shown.rs", "before_a_worker_told_anything_the_cards_are_drawn_with_the_ports_the_file_wires")
-- *A card laid open is as large as its node says, no smaller than the least, and of one size
-  where it says nothing.* The `ui` of a node says `open`, and `w` and `h` once the card was
-  resized. A size is known before anything is laid out, so the board knows which cards are in
-  view without building one.
+- *A card laid open is as large as its node says and no smaller than the least.* The `ui` of a
+  node says `open`, and `w` and `h` once the card was resized; until then every card is of one
+  size, but for a plot. A size is known before anything is laid out, so the board knows which
+  cards are in view without building one.
   #snip("../polaroid_gui/src/theme.rs", item("card"))
   #example("gui/shown.rs", "a_card_laid_open_is_as_large_as_its_node_says_and_no_smaller_than_the_least")
+- *A plot laid open has room for a figure that reads,* so until it is resized it is taller than
+  other cards, by as much as a figure of the least size takes (@gui-gallery).
+  #example("gui/shown.rs", "a_plot_laid_open_has_room_for_a_figure_that_reads")
 - *A card shows the first frame its node gives, and says whether the file keeps it and whether
   its node is stopped.* A node that gives no frame shows none.
   #example("gui/shown.rs", "a_card_shows_the_first_frame_its_node_gives_and_says_whether_it_is_kept_and_stopped")

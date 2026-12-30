@@ -12,6 +12,8 @@ use super::gallery::thumb;
 use super::ports::{Input, Output, ports};
 use super::stands::stands;
 use super::{Canvas, Form, Gallery, Given, Sheet, Status, Table, icon};
+use crate::card::BESIDE;
+use crate::catalog;
 use crate::theme::{card, tile};
 
 /// One card's facts: all its view needs, so the view reads no file and asks no question.
@@ -424,15 +426,18 @@ impl Card {
 }
 
 /// Returns how large the card of `node` lies: as a tile, or where it is open, as its `ui` says.
+/// Where that says no height, one with a gallery has room for the least figure.
 pub(super) fn area(node: &Node) -> Size {
     let side = |key: &str, open: f32, least: f32| {
         let side = node.ui[key].as_f64();
         side.map_or(open, |side| least.max(side as f32))
     };
+    let tall =
+        catalog::pictures(&node.block).map_or(card::OPEN.height, |_| card::FIGURE.height + BESIDE);
     match node.ui["open"] == true {
         true => Size::new(
             side("w", card::OPEN.width, card::LEAST.width),
-            side("h", card::OPEN.height, card::LEAST.height),
+            side("h", tall, card::LEAST.height),
         ),
         false => tile::SIZE,
     }

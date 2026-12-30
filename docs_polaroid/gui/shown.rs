@@ -3,7 +3,8 @@
 use iced::{Point, Rectangle, Size};
 use polaroid_core::{FrameId, NodeId};
 use polaroid_edit::List;
-use polaroid_gui::theme::card::{LEAST, OPEN};
+use polaroid_gui::card::room;
+use polaroid_gui::theme::card::{FIGURE, LEAST, OPEN};
 use polaroid_gui::theme::tile;
 use polaroid_gui::{Card, Chosen, Command, Editor, Keys, Message, Shown, Status, Told};
 use polaroid_iced::Wire;
@@ -419,6 +420,22 @@ fn a_card_laid_open_is_as_large_as_its_node_says_and_no_smaller_than_the_least()
     assert_eq!(size("sized")?, (true, Size::new(500.0, 400.0)));
     assert_eq!(size("small")?, (true, LEAST));
     assert_eq!(size("closed")?, (false, tile::SIZE));
+    Ok(())
+}
+
+#[test]
+fn a_plot_laid_open_has_room_for_a_figure_that_reads() -> Result {
+    let size = |ui: Value| -> Result<Size> {
+        let shown = shown(json!({ "nodes": [{ "id": "plot", "block": "plot", "ui": ui }] }))?;
+        Ok(card(&shown, "plot")?
+            .bounds
+            .size())
+    };
+    let open = size(json!({ "open": true }))?;
+    assert_eq!((open.width, room(open).height), (OPEN.width, FIGURE.height));
+    // and it is resized as any card is
+    let small = size(json!({ "open": true, "h": 320 }))?;
+    assert_eq!(small, Size::new(OPEN.width, 320.0));
     Ok(())
 }
 
