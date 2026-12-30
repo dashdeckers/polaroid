@@ -1,4 +1,5 @@
-//! What an edit takes along: what a `with` gave a hole that is gone, and what `ui` kept of a name.
+//! What an edit takes along: what a `with` or a default gave a hole that is gone, and what `ui`
+//! kept of a name.
 
 use std::collections::HashSet;
 
@@ -19,7 +20,12 @@ pub(super) fn tidy(
     after: &mut Document,
     came: &Came,
 ) {
-    given(before, after, came);
+    // an entry that goes may hold the last use of a hole of what it stands in
+    let mut stood = before.clone();
+    while stood != *after {
+        stood = after.clone();
+        given(before, after, came);
+    }
     for name in names(before) {
         if !names(after).any(|now| came.was(now) == *name) {
             kept(&mut after.ui, name.as_str(), None);
@@ -28,8 +34,8 @@ pub(super) fn tidy(
     while loose(before, after) {}
 }
 
-/// Drops each entry of a `with` whose hole the edit took out of a node, a group or a function, and
-/// the `with` of a call that this leaves empty.
+/// Drops each entry of a `with`, and each default of a group, whose hole the edit took out of a
+/// node, a group or a function, and the `with` of a call that this leaves empty.
 fn given(
     before: &Document,
     after: &mut Document,
@@ -85,9 +91,15 @@ fn given(
             less(&mut node.with, &gone);
         }
     }
-    for (group, gone) in groups {
+    for (name, gone) in groups {
+        if let Some(group) = after
+            .groups
+            .get_mut(&name)
+        {
+            less(&mut group.defaults, &gone);
+        }
         nodes(after)
-            .filter(|card| card.block == group.as_str())
+            .filter(|card| card.block == name.as_str())
             .for_each(|card| less(&mut card.with, &gone));
     }
     for (function, gone) in functions {

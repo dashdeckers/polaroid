@@ -1,4 +1,5 @@
-//! What an edit takes along: what a `with` gave a hole that is gone, and what `ui` kept of a name.
+//! What an edit takes along: what a `with` or a default gave a hole that is gone, and what `ui`
+//! kept of a name.
 
 use polaroid_edit::{Edit, List, Place, Root, Spot};
 use serde_json::{Value, json};
@@ -49,7 +50,7 @@ fn a_with_entry_goes_with_the_hole_an_edit_takes_out_of_the_args_and_a_stray_one
 }
 
 #[test]
-fn a_hole_that_leaves_a_group_leaves_the_with_of_every_card_of_it() -> Result {
+fn a_hole_that_leaves_a_group_leaves_the_with_of_every_card_of_it_and_its_default() -> Result {
     let inner = Place {
         root: Root::Node(Spot {
             list: List::Group("trim".into()),
@@ -57,12 +58,31 @@ fn a_hole_that_leaves_a_group_leaves_the_with_of_every_card_of_it() -> Result {
         }),
         at: "/args/k".into(),
     };
-    let file = after(file(), Edit::Put(inner, None))?;
-    assert_eq!(file["nodes"][1]["with"], json!({ "n": 1 }));
+    let edit = Edit::Put(inner, None);
+    let mut given = file();
+    given["groups"]["trim"]["defaults"] = json!({ "k": 2, "n": 1 });
+    let left = after(given.clone(), edit.clone())?;
+    assert_eq!(left["nodes"][1]["with"], json!({ "n": 1 }));
     assert_eq!(
-        file["groups"]["outer"]["nodes"][0]["with"],
+        left["groups"]["outer"]["nodes"][0]["with"],
         json!({ "n": 1 })
     );
+    assert_eq!(left["groups"]["trim"]["defaults"], json!({ "n": 1 }));
+
+    // `outer` hands its own hole on to `trim`, so it loses that with the entry that read it
+    given["groups"]["outer"] = json!({
+        "nodes": [{ "id": "t", "block": "trim", "with": { "n": 1, "k": { "$arg": "k" } } }],
+        "defaults": { "k": 3 },
+    });
+    given["nodes"]
+        .as_array_mut()
+        .ok_or("the file has nodes")?
+        .push(json!({ "id": "o", "block": "outer", "with": { "k": 4 } }));
+    let left = after(given, edit)?;
+    let outer = &left["groups"]["outer"];
+    assert_eq!(outer["nodes"][0]["with"], json!({ "n": 1 }));
+    assert_eq!(outer.get("defaults"), None);
+    assert_eq!(left["nodes"][3].get("with"), None);
     Ok(())
 }
 
