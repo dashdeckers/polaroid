@@ -6,8 +6,9 @@ use iced::Point;
 use iced::keyboard::Key;
 use iced::keyboard::key::Named;
 use polaroid_core::{Document, FrameId};
-use polaroid_gui::theme::tile::{GAP, PAD};
+use polaroid_gui::theme::tile::{GAP, PAD, PLATE};
 use polaroid_gui::{Card, Command, Editor, Message};
+use polaroid_iced::theme::table::HEADER;
 use polaroid_iced::theme::{control, light};
 use polaroid_work::{Ask, Worker};
 use serde_json::{Value, json};
@@ -567,6 +568,26 @@ fn each_of_several_outputs_has_a_line_whose_name_shows_it_and_whose_table_keeps_
         .map(ToString::to_string)
         .collect();
     assert_eq!(kept, ["both/one"]);
+    Ok(())
+}
+
+#[test]
+fn the_least_open_card_holds_its_id_a_line_and_the_head_of_its_table() -> Result {
+    let (mut open, beside) = laid();
+    open["w"] = json!(1);
+    open["h"] = json!(1);
+    let least = limit("samples", json!("sound/frame"), open);
+    let (editor, _) = opened(json!({ "nodes": [least, rows("sound", beside)] }))?;
+    let mut simulator = simulator(editor.view());
+    let id = simulator
+        .find("samples")?
+        .bounds();
+    assert!(id.width >= 60.0);
+    // the lines and the table share what is under the head
+    let card = editor.shown().cards[0].bounds;
+    let half = (card.height - 2.0 * PAD - PLATE.height - 2.0 * GAP) / 2.0;
+    assert!(half >= HEADER);
+    shot(&mut simulator, &light(), "gui-open-least")?;
     Ok(())
 }
 

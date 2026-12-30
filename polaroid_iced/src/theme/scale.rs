@@ -75,11 +75,11 @@ pub mod control {
 pub mod extent {
     /// The side of a tile, the least of a pane, and a list of tags.
     pub const S: f32 = 140.0;
-    /// The height of an open chip and of the least figure; the width of a column of a table, of a
-    /// tooltip and of the least card.
+    /// The height of an open chip, of the least figure and of the least open card; the width of a
+    /// column of a table and of a tooltip.
     pub const M: f32 = 200.0;
     pub const L: f32 = 280.0;
-    /// A pane beside the cards, and an open card.
+    /// A pane beside the cards, and an open card: its height, and the least of its width.
     pub const XL: f32 = 320.0;
     pub const XXL: f32 = 480.0;
 }

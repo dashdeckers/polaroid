@@ -93,11 +93,10 @@ pub mod card {
     use iced::Size;
     use polaroid_iced::theme::extent;
 
-    use super::tile;
-
-    /// An open card until it is resized, and the least that it is resized to.
+    /// An open card until it is resized, and the least that it is resized to: its id, a line of
+    /// its form and the head of its table have room in it.
     pub const OPEN: Size = Size::new(extent::XXL, extent::XL);
-    pub const LEAST: Size = Size::new(extent::L, tile::SIZE.height);
+    pub const LEAST: Size = Size::new(extent::XL, extent::M);
     /// The least that a figure is drawn as wide and as tall as: in less room it is shown smaller.
     pub const FIGURE: Size = Size::new(extent::XL, extent::M);
     /// The parts of a line that its label and its control take, so the controls stand in a column.

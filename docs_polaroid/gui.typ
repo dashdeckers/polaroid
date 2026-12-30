@@ -267,6 +267,8 @@ a card that is closed and not stopped says nothing of either.
 - *An open card is resized by its grip, in whole numbers, to no less than the least.* The
   board tells the size once, at the release.
   #example("gui/card.rs", "an_open_card_is_resized_by_its_grip_in_whole_numbers_to_no_less_than_the_least")
+- *The least open card holds its id, a line and the head of its table.*
+  #example("gui/open.rs", "the_least_open_card_holds_its_id_a_line_and_the_head_of_its_table")
 - *A wire dragged to an input has it read the frame, and a right press on it unwires it.*
   #snip("../polaroid_gui/src/canvas/put.rs", item("wired"))
   #example("gui/card.rs", "a_wire_dragged_to_an_input_has_it_read_the_frame_and_a_right_press_on_it_unwires_it")
