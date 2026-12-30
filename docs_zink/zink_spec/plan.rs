@@ -1,8 +1,9 @@
 //! The column `plot` of a plan: a picture of each row, a PNG or an SVG, and none without it.
 
+use polars::prelude::LazyFrame;
 use serde_json::{Value, json};
 
-use super::{Result, column, rows};
+use super::{Result, column, input, plan, plot, rows, with};
 
 /// Returns a line of `x` over `y`, a figure for each row, in `format`.
 fn line(format: &str) -> Value {
@@ -29,6 +30,32 @@ fn a_row_that_cannot_be_drawn_fails_the_collect_with_its_row_and_its_channel() -
         .to_string();
     let why = "row 1, `/layers/0/y`: this has lists of other lengths than `/layers/0/x`";
     assert!(failed.contains(why), "{failed}");
+    Ok(())
+}
+
+#[test]
+fn a_frame_of_no_rows_gives_no_figure_with_keys_or_without() -> Result {
+    let (frame, input) = input(&json!([{ "case": "a", "x": 0.0, "y": 1.0 }]))?;
+    for by in [
+        json!([]),
+        json!([column("case")]),
+    ] {
+        let args = with(line("svg"), json!({ "figures": { "by": by } }));
+        let height = |frame: LazyFrame| -> Result<usize> {
+            Ok(plan(&plot(args.clone())?, frame, &input)?
+                .collect()?
+                .height())
+        };
+        assert_eq!(height(frame.clone())?, 1);
+        assert_eq!(
+            height(
+                frame
+                    .clone()
+                    .limit(0)
+            )?,
+            0
+        );
+    }
     Ok(())
 }
 

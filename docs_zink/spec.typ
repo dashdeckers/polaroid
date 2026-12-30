@@ -28,6 +28,9 @@ polaroid's block `plot` is one file over it.
   sorted. A `sort` above the plot orders the figures, so the spec has no order of its own. A spec
   without `figures` is refused with "missing field \`figures\`".
   #example("../docs_zink/zink_spec/args.rs", "a_plot_names_its_figures")
+- *A frame of no rows gives no figure, with keys or without:* `{"by": []}` draws all rows as one
+  figure, and none where there are none.
+  #example("../docs_zink/zink_spec/plan.rs", "a_frame_of_no_rows_gives_no_figure_with_keys_or_without")
 - *A plan reads no rows and draws nothing:* its column `plot` is Binary whatever the format, and
   the pictures are drawn when the plan is collected.
   #example("../docs_zink/zink_spec/columns.rs", "a_plan_and_its_columns_draw_nothing_so_a_row_that_cannot_be_drawn_plans")

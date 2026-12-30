@@ -17,6 +17,7 @@ use polars::prelude::{
     all,
     as_struct,
     col,
+    len,
 };
 
 use crate::columns::{Columns, columns, kept};
@@ -50,6 +51,8 @@ pub fn plan(
         Figures::Row => frame.with_columns(&plot_columns.exprs),
         Figures::By(by) => frame
             .group_by_stable(by)
+            // with no keys Polars makes one group of a frame of no rows
+            .having(len().gt(0))
             .agg(&plot_columns.exprs),
     };
     Ok(with_pictures(rows, plot.clone(), plot_columns))
