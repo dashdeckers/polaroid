@@ -21,10 +21,9 @@ pub fn view<'a>(
     help: Help,
 ) -> Element<'a, Message> {
     let head = help.of(
-        mouse_area(text("Clipboard").size(size::HEADING))
-            .on_right_press(Message::Clip(Clip::Empty)),
+        text("Clipboard").size(size::HEADING),
         "What was copied or cut, the newest first, kept from one session to the next. Paste \
-         adds the one that is lit. Right-click here to empty the list.",
+         adds the one that is lit.",
     );
     let ids = |entry: &'a Entry| {
         entry

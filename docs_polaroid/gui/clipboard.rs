@@ -260,7 +260,10 @@ fn the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_paste
             .chosen,
         0
     );
+    // a right press on the head takes nothing off
     right_on(&mut editor, "Clipboard")?;
+    assert_eq!(entries(&editor), [["a"]]);
+    editor.update(clip(Clip::Remove(0)));
     assert_eq!(entries(&editor), [[""; 0]; 0]);
     assert!(!editor.takes(Command::Paste));
     Ok(())

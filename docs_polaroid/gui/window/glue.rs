@@ -74,9 +74,7 @@ impl Window {
         let clips = match &message {
             Message::Clipboard(clip) | Message::Sidebar(sidebar::Message::Clip(clip)) => matches!(
                 clip,
-                clipboard::Message::Copy(..)
-                    | clipboard::Message::Remove(_)
-                    | clipboard::Message::Empty
+                clipboard::Message::Copy(..) | clipboard::Message::Remove(_)
             ),
             _ => false,
         };

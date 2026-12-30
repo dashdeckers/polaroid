@@ -40,8 +40,6 @@ pub enum Message {
     Choose(usize),
     /// The cross of this entry was pressed.
     Remove(usize),
-    /// The head of its list took a right press, which empties it.
-    Empty,
     /// Its file could not be read or written, and this is why.
     Unkept(String),
 }
@@ -68,7 +66,6 @@ impl Clipboard {
                     .saturating_sub(1);
                 self.chosen = (self.chosen - usize::from(nth < self.chosen)).min(last);
             }
-            Message::Empty => *self = Clipboard::default(),
             Message::Remove(_) | Message::Copy(..) | Message::Unkept(_) => {}
         }
     }

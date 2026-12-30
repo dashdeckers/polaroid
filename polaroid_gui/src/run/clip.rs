@@ -29,7 +29,7 @@ pub(super) fn clips(message: &Message) -> Option<bool> {
     };
     match clip {
         clipboard::Message::Copy(..) => Some(true),
-        clipboard::Message::Remove(_) | clipboard::Message::Empty => Some(false),
+        clipboard::Message::Remove(_) => Some(false),
         _ => None,
     }
 }
