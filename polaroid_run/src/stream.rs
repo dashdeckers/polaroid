@@ -46,5 +46,5 @@ pub(crate) fn streamed(plans: Vec<LazyFrame>) -> Result<(Vec<DataFrame>, bool), 
 
 /// Makes a fault of an error of Polars, which names no node.
 pub(crate) fn polars(error: PolarsError) -> Fault {
-    Fault::new(Stage::Run, error.to_string())
+    Fault::refused(Stage::Run, error.into())
 }

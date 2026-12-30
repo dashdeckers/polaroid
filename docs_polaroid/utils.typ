@@ -473,10 +473,9 @@ since a use of a group is always enabled. `split` has none: its two filters swit
 each hand every row on, and a row would be in both outputs.
 
 *A fault of a column is Polars' own.* In the four that read a column, a wrong column, or a column of the wrong kind, is not refused at the use's
-`/column`. It is Polars' fault at the inner node, `u/kept` or `u/marked`, in Polars' own text over
-several
-lines, with "Resolved plan until failure: …": at the check for a column that is not there, at the
-run for text against numbers. Each group's own rules follow.
+`/column`. It is Polars' fault at the inner node, `u/kept` or `u/marked`, in Polars' own
+words: at the check for a column that is not there, at the run for text against numbers. Each
+group's own rules follow.
 
 === `utils.sample`
 

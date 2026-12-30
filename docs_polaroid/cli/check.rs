@@ -87,19 +87,8 @@ fn check_prints_each_fault_as_json_and_as_a_line_and_ends_with_1() -> Result {
     let gone = "reads 'gone/frame', and there is no node 'gone'";
     let three = "invalid type: integer `3`, expected a sequence";
     let none = r#"no column is found by cs.matches("^zzz$")"#;
+    let lacking = r#"Polars cannot tell its columns: not found: "zz" not found"#;
     let ran = checked(faulty())?;
-    let out: Value = serde_json::from_str(&ran.out)?;
-    let lacking = out
-        .pointer("/faults/4/why")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    assert!(
-        lacking
-            .lines()
-            .count()
-            > 1
-            && lacking.contains("\"zz\"")
-    );
     let faults = json!([
         fault(None, None, "File", up),
         fault(Some("lost"), None, "Graph", gone),

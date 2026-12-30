@@ -59,8 +59,8 @@ how many words it takes. A path stays as the system gave it.
 == Standard output and error output
 
 *The standard output has JSON only, for a script; the error output, standard error, has lines for a
-person.* A fault of `check` is in both. A script reads the JSON and the status and never the lines:
-a reason of Polars runs over several lines there. The status tells the cases apart:
+person.* A fault of `check` is in both. A script reads the JSON and the status and never the lines.
+The status tells the cases apart:
 
 #{
   set par(justify: false)
@@ -136,7 +136,6 @@ spread out, for a table `trips` and a filter `draft` that reads nothing yet:
 
 - *`faults` are the pipeline's faults in order,* the file's own first, each with its node, stage,
   pointer, row and reason as the core keeps them; one of each stage that a check finds is shown.
-  A reason of Polars may run over several lines, and then so does its line on the error output.
   #example("cli/check.rs", "check_prints_each_fault_as_json_and_as_a_line_and_ends_with_1")
 - *`columns` has every frame of every node in order that has columns,* each column as its name
   and its type as Polars writes it, `f64`, `str`, `list[i64]`, the same text as the run's "the run
@@ -213,7 +212,7 @@ that fails ending it:
 - *A file without a writer has nothing to run.*
   #example("cli/run.rs", "a_file_without_a_writer_has_nothing_to_run_and_ends_with_3")
 - *A failure of Polars ends with 3 and leaves the old targets,* and the line after it tells of
-  `--locate`; Polars' own text may run over several lines.
+  `--locate`.
   #example("cli/run/failed.rs", "a_failure_of_polars_ends_with_3_names_no_node_and_tells_of_locate")
 - *`--locate` names the first node that fails alone,* here a strict cast, the third node of five.
   #example("cli/run/failed.rs", "with_locate_a_failed_run_names_the_first_node_that_fails_alone")

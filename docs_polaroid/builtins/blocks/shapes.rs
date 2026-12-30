@@ -200,8 +200,7 @@ fn unpivot_names_that_an_index_column_has_are_a_fault_of_polars_at_stage_columns
 fn unpivot_of_columns_with_no_common_type_is_a_panic_of_polars_caught_at_the_check() -> Result {
     let rows = json!({ "n": [1], "l": [[1]] });
     let both = json!({ "on": [{ "Column": "n" }, { "Column": "l" }] });
-    let why = "called `Result::unwrap()` on an `Err` value: SchemaMismatch(ErrString(\"failed to \
-               determine supertype of i64 and list[i64]\"))";
+    let why = "failed to determine supertype of i64 and list[i64]";
     assert_eq!(
         faults(rows, "unpivot", both)?,
         [(Stage::Panic, None, why.to_owned())]

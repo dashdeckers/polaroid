@@ -354,7 +354,7 @@ the text as that type, as Python's `schema_overrides` does.
 - *A row with more fields than the header, and a value that does not fit its type, pass the check
   and fail at the run:* "found more fields than defined in 'Schema'", unless
   `truncate_ragged_lines` is on, and "could not parse \`x\` as dtype \`i64\` at column 'a'".
-  Polars' advice in the second names Python's arguments, some of which a node cannot set.
+  Polars' advice after each names Python's arguments, and is left out.
   #example("builtins/blocks/sources/csv.rs", "a_ragged_row_or_a_value_that_does_not_fit_its_type_fails_at_the_run_alone")
 - *`skip_rows`, `skip_lines` and `skip_rows_after_header` skip rows as Python's do,* each 0 if
   left out: `skip_rows` before the header, counting a quoted line break as part of its row;

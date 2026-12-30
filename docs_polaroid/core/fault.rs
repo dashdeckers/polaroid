@@ -1,7 +1,7 @@
 //! Faults: errors as data, and a panic caught as one.
 
 use polaroid_core::{Fault, Pointer, Refusal, Stage, caught};
-use polars::prelude::PolarsError;
+use polars::prelude::{PolarsError, PolarsResult};
 use serde_json::json;
 
 use crate::texts;
@@ -40,6 +40,12 @@ fn a_polars_error_becomes_a_refusal_with_its_message() {
         "{}",
         polars.why
     );
+}
+
+#[test]
+fn a_fault_of_polars_is_the_first_paragraph_of_its_message() {
+    let error = PolarsError::ComputeError("too many fields\n\nConsider setting 'x=true'.".into());
+    assert_eq!(Refusal::from(error).why, "too many fields");
 }
 
 #[test]
@@ -128,4 +134,17 @@ fn a_panic_is_caught_as_a_fault_that_names_no_node() {
         caught(|| -> i32 { std::panic::panic_any(7) }),
         panic("a panic with no message")
     );
+}
+
+#[test]
+fn the_panic_of_an_unwrap_in_polars_is_the_sentence_of_its_error() {
+    let failed = || -> PolarsResult<()> {
+        Err(PolarsError::SchemaMismatch(
+            "expected `Enum`, got \"text\"\n\nits plan".into(),
+        ))
+    };
+    let why = caught(|| failed().unwrap())
+        .err()
+        .map(|fault| fault.why);
+    assert_eq!(why.as_deref(), Some("expected `Enum`, got \"text\""));
 }

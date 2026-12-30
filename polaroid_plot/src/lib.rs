@@ -1,7 +1,7 @@
 //! Plots: the block `plot`, whose args are a plot spec and which adds a column of pictures.
 
 use polaroid_core::registry::{Entry, block};
-use polaroid_core::{Block, Input, Pointer, Refusal};
+use polaroid_core::{Block, Input, Pointer, Refusal, first_paragraph};
 use polars::prelude::LazyFrame;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -39,7 +39,7 @@ fn refused(error: Error) -> Refusal {
             .at
             .as_deref()
             .map(Pointer::from),
-        ..Refusal::of(error.why)
+        ..Refusal::of(first_paragraph(&error.why))
     }
 }
 

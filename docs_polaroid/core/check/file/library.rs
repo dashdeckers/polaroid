@@ -19,6 +19,9 @@ const WHY: &str = "the file calls a library by its path with `FfiPlugin`, and a 
 /// The library that the plugin calls of these tests name, which is not there.
 const LIBRARY: &str = "/nowhere/libnothing.so";
 
+/// What Polars says once it was handed a plugin call and looks for its library.
+const LOADS: &str = "error loading dynamic library";
+
 /// Returns a table whose one kernel, `t.library`, makes Polars' own plugin call on the column `n`.
 fn library() -> Kernels {
     let makes = |_: &[Expr], _: &Value| {
@@ -121,7 +124,7 @@ fn a_kernel_call_cannot_carry_the_call_in_and_what_it_makes_is_not_refused() -> 
     let call = json!({ "$kernel": "t.library" });
     let file = document(json!({ "nodes": [node("a", "scan", json!([])), keep(call)] }))?;
     let pipeline = check(&file, &registry(), &library(), Some(Path::new("")));
-    let found = fault_at(&pipeline, "keep").map(|(stage, _, why)| (stage, why.contains(LIBRARY)));
+    let found = fault_at(&pipeline, "keep").map(|(stage, _, why)| (stage, why.contains(LOADS)));
     assert_eq!(found, Some((Stage::Columns, true)));
     Ok(())
 }
@@ -144,12 +147,12 @@ fn a_value_that_holds_a_kernel_call_gives_only_the_call_of_the_table_whole_or_in
     };
     let at = |at: &str| json!({ "$value": "v", "at": at });
     let whole = checked(function(at("/Function/function")))?;
-    let found = fault_at(&whole, "keep").map(|(stage, _, why)| (stage, why.contains(LIBRARY)));
+    let found = fault_at(&whole, "keep").map(|(stage, _, why)| (stage, why.contains(LOADS)));
     assert_eq!(found, Some((Stage::Columns, true)));
     let mut parts = at("/Function/function/FfiPlugin");
     parts["part"] = json!("values");
     let parts = checked(function(parts))?;
-    let found = fault_at(&parts, "keep").map(|(stage, _, why)| (stage, why.contains(LIBRARY)));
+    let found = fault_at(&parts, "keep").map(|(stage, _, why)| (stage, why.contains(LOADS)));
     assert_eq!(found, Some((Stage::Args, false)));
     let rebuilt = function(json!({ "FfiPlugin": at("/Function/function/FfiPlugin") }));
     assert_eq!(faults(&checked(rebuilt)?), [WHY]);

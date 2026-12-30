@@ -135,9 +135,9 @@ impl From<&str> for Pointer {
 }
 
 impl From<PolarsError> for Refusal {
-    /// Makes a refusal about no single arg, with Polars' message as the reason.
+    /// Makes a refusal about no single arg, with the first paragraph of Polars' message as reason.
     fn from(error: PolarsError) -> Refusal {
-        Refusal::of(error.to_string())
+        Refusal::of(first_paragraph(&error.to_string()))
     }
 }
 
@@ -168,3 +168,10 @@ impl fmt::Display for Fault {
 }
 
 impl std::error::Error for Fault {}
+
+/// Returns the first paragraph of `text`, a message of Polars. After a blank line Polars writes its
+/// own plan, and advice about arguments of Python.
+pub fn first_paragraph(text: &str) -> &str {
+    text.split_once("\n\n")
+        .map_or(text, |(first, _)| first)
+}

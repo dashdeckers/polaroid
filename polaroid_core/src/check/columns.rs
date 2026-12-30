@@ -10,7 +10,7 @@ use super::graph::Graph;
 use super::read::Typed;
 use super::why;
 use crate::block::Input;
-use crate::fault::{Fault, Stage, caught};
+use crate::fault::{Fault, Refusal, Stage, caught};
 use crate::pipeline::plan;
 use crate::registry::{Erased, Registry};
 
@@ -104,9 +104,10 @@ fn planned(
         .zip(plan(block, enabled, inputs)?)
         .map(|(output, mut plan)| {
             let schema = caught(|| plan.collect_schema())?.map_err(|e| {
+                let why = Refusal::from(e).why;
                 Fault::new(
                     Stage::Columns,
-                    format!("Polars cannot tell its columns: {e}"),
+                    format!("Polars cannot tell its columns: {why}"),
                 )
             })?;
             Ok((output.to_string(), schema))

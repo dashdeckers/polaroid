@@ -95,8 +95,13 @@ handbook shows the test that explains it, cut down to the lines that matter.
 
 - *A refusal is what a block returns.* It knows its args but not its node.
   `Refusal::at(pointer, why)` is about one arg, and `Refusal::of(why)` about none. `?` on a
-  Polars error gives a refusal about no single arg, with Polars' message as the reason.
+  Polars error gives a refusal about no single arg, with the first paragraph of Polars' message as
+  the reason.
   #example("core/fault.rs", "a_refusal_is_about_one_arg_or_about_none")
+- *A fault of Polars is the first paragraph of its message.* That says what is wrong. After a blank
+  line Polars writes its own plan, whose steps the file does not have, and advice about arguments of
+  Python.
+  #example("core/fault.rs", "a_fault_of_polars_is_the_first_paragraph_of_its_message")
 - *The core turns a refusal into a fault* by adding the stage it was refused in, and later the
   node. The block knows neither.
   #example("core/fault.rs", "a_refusal_becomes_a_fault_of_its_stage_and_keeps_its_arg_and_row")
@@ -116,6 +121,8 @@ handbook shows the test that explains it, cut down to the lines that matter.
   as the reason. `caught` makes it, and like a refusal it names no node until the caller adds
   one.
   #example("core/fault.rs", "a_panic_is_caught_as_a_fault_that_names_no_node")
+- *The panic of an `unwrap` in Polars is the sentence of its error,* without the code around it.
+  #example("core/fault.rs", "the_panic_of_an_unwrap_in_polars_is_the_sentence_of_its_error")
 - `Fault::new` makes a fault about no node, arg or row: a fault of the whole file, or a caller's
   own.
 
@@ -1439,7 +1446,7 @@ rows of any input, and its stack does not grow with the length of a chain.
 - *A refusal of `plan` is a fault at stage `Plan`,* at the arg the block names.
   #example("core/check/columns.rs", "a_refusal_of_plan_is_a_fault_at_stage_plan_at_its_arg")
 - *A frame whose columns Polars cannot tell is a fault at stage `Columns`:* "Polars cannot tell
-  its columns: " and Polars' own message, which shows the plan up to the failure.
+  its columns: " and the first paragraph of Polars' message.
 - *A panic in `plan`, or in Polars while it finds the columns, is a fault at stage `Panic`.*
 - *A long chain is checked one step at a time,* five thousand nodes on a test's small stack.
 - *A block may read the header of a file it names,* as Polars does for a CSV file when it is
