@@ -1,9 +1,10 @@
 //! What lies open over the window at a press, one thing at a time: the menu of the canvas, a
 //! picker of tags, or the menu of the glass.
 
-use iced::widget::{bottom_right, container, mouse_area, opaque, responsive, scrollable};
+use iced::widget::{bottom_right, container, opaque, responsive, scrollable};
 use iced::{Element, Point, Renderer, Theme, Widget, padding};
 use polaroid_core::Name;
+use polaroid_iced::pressed;
 use polaroid_iced::theme::{self, control, extent, spacing};
 
 use super::{Editor, Message};
@@ -80,11 +81,7 @@ impl Editor {
                 .boxed()
             }
         };
-        Some(
-            mouse_area(layer)
-                .on_press(Message::Back)
-                .boxed(),
-        )
+        Some(pressed(layer, Message::Back, None).boxed())
     }
 }
 

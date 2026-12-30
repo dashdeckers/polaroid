@@ -1,12 +1,12 @@
 //! An entry of a list of the sidebar: its grip, its arrow, its name, and its cross.
 
 use iced::widget::{TextInput, column, container, mouse_area, row, text};
-use iced::{Center, Element, Fill, Widget, mouse, padding};
+use iced::{Center, Element, Fill, Widget, padding};
 use polaroid_core::Name;
 use polaroid_edit::{Carried, Onto};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{self, control, size, spacing};
-use polaroid_iced::{Sign, field, leave, signed};
+use polaroid_iced::{Sign, field, handle, leave, signed};
 
 use super::{Drawn, List, Message, State, is_open, open};
 use crate::Canvas;
@@ -38,9 +38,8 @@ pub fn view<'a>(
         text: name.to_string(),
         lies: None,
     };
-    let grip = mouse_area(signed(Sign::Grip, false))
-        .on_press(crate::Message::Carry(carry::Message::Pressed(lifted)))
-        .interaction(mouse::Interaction::Grab);
+    let lifts = crate::Message::Carry(carry::Message::Pressed(lifted));
+    let grip = handle(signed(Sign::Grip, false), lifts, None);
     let says = match is_ordered {
         true => {
             "Drag it onto the canvas of the file to lay it there as a chip, onto a field to have \
@@ -127,9 +126,7 @@ pub(super) fn label<'a>(
         .padding([spacing::XS, spacing::S])
         .width(Fill)
         .style(theme::container::section);
-    mouse_area(name)
-        .on_double_click(pressed)
-        .boxed()
+    polaroid_iced::pressed(name, None, pressed).boxed()
 }
 
 /// Returns the field of the name of `name`, as what is typed for it stands.

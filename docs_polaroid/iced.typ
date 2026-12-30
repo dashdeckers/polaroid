@@ -313,6 +313,29 @@ it, is not hidden.
   field again by its place in the tree, so what wraps it is there with help on and with help off.
   #example("iced/hint.rs", "a_field_keeps_the_focus_when_something_comes_to_be_said_of_it")
 
+== What a press tells <iced-press>
+
+#snip("../polaroid_iced/src/press.rs", item("pressed"), item("handle"))
+
+`pressed` and `handle` wrap a widget in the area of iced that tells of the pointer, and give a
+name to what a window asks of it. A badge, a head and a name are pressed. A grip, a pill and a
+label are handles: what lifts cannot wait for the button to be let go, as the carry begins with
+the press.
+
+- *What is pressed tells at the press, and a button when it is let go.*
+  #example("iced/press.rs", "what_is_pressed_tells_at_the_press_and_a_button_when_it_is_let_go")
+- *A second press in a row tells after what each press tells.* So what a press does is what a
+  second press can follow.
+  #example("iced/press.rs", "a_second_press_in_a_row_tells_after_what_each_press_tells")
+- *A press that is told is taken, and what it lies on hears nothing of it.*
+  #example("iced/press.rs", "a_press_that_is_told_is_taken_and_what_it_lies_on_hears_nothing_of_it")
+- *A button given a press keeps it, and a button given none leaves it to what is pressed.* So
+  a badge that is pressed twice is no button, and a sign that only shows may be one.
+  #example("iced/press.rs", "a_button_given_a_press_keeps_it_and_a_button_given_none_leaves_it_to_what_is_pressed")
+- *A handle shows the hand that grabs while the pointer is over it.* What it wraps keeps a
+  pointer of its own.
+  #example("iced/press.rs", "a_handle_shows_the_hand_that_grabs_while_the_pointer_is_over_it")
+
 == Signs
 
 #snip("../polaroid_iced/src/sign.rs", item("Sign"), item("signed"), item("large"), item("offered"), item("grip"), item("sized"))

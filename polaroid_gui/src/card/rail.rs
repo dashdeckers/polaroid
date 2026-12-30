@@ -37,7 +37,7 @@ pub fn rail<'a>(
             false => label.boxed(),
             true => {
                 let (takes, said) = (kind(is_expr), said(given, is_expr, looks));
-                handle(label.boxed(), place, takes, socket.hole.clone(), said).boxed()
+                handle(label.boxed(), place, takes, socket.hole.clone(), said)
             }
         };
         // a hole that is given nothing is left open

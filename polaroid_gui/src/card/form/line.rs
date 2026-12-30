@@ -160,7 +160,7 @@ pub(super) fn line<'a>(
     let label = match held.filter(|_| is_slot) {
         Some(held) => {
             let said = slot::said(held, field.is_expr, looks);
-            slot::handle(label, &place, takes, part.called(), said).boxed()
+            slot::handle(label, &place, takes, part.called(), said)
         }
         None => label,
     };

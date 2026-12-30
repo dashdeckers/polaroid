@@ -1482,7 +1482,7 @@ and so it does at Escape and when the window loses the focus.
 - *With Alt held, a drop is a copy of what the name holds,* and the name is used nowhere new.
   #example("gui/carry.rs", "with_alt_held_a_drop_is_a_copy_of_what_the_name_holds")
 
-#snip("../polaroid_gui/src/card/form/slot.rs", item("slot"), item("handle"), item("token"))
+#snip("../polaroid_gui/src/card/form/slot.rs", item("slot"), item("handle"), item("token"), item("lifts"))
 
 A slot is a place of a form that takes an expression or a value: a field that is not a list
 or an object of other fields, an argument of a call, and what a longer chain starts from.

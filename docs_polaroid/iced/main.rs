@@ -14,6 +14,7 @@ mod kit;
 mod menu;
 mod notch;
 mod pointing;
+mod press;
 mod reserve;
 mod scrub;
 mod select;

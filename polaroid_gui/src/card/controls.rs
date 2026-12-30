@@ -1,9 +1,9 @@
 //! The column beside the plate: the small table that keeps, the square that stops, the arrow.
 
-use iced::widget::{Button, column, container, mouse_area, space, text};
+use iced::widget::{Button, column, container, space, text};
 use iced::{Element, Widget};
 use polaroid_iced::theme::{self, control, size, spacing};
-use polaroid_iced::{Help, Sign, signed};
+use polaroid_iced::{Help, Sign, pressed, signed};
 
 use super::Message;
 use crate::Card;
@@ -89,9 +89,7 @@ pub fn badge<'a>(
         .style(theme::container::lit);
     (card.stack > 1).then(|| {
         help.of(
-            mouse_area(badge)
-                .on_press(Message::Raise)
-                .on_double_click(Message::Spread),
+            pressed(badge, Message::Raise, Message::Spread),
             "Cards of the same block and args, stacked: they move, open and are resized as \
              one, and an edit of the args of one is an edit of all. A press brings the next \
              card to the top, with its id, its wires and its table; a double press lays the \

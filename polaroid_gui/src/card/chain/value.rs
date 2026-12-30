@@ -100,7 +100,7 @@ fn lift<'a>(
         .filter(|held| !is_pill(held))
         .map(|held| {
             let (kind, said) = (kind(field.is_expr), said(held, field.is_expr, looks));
-            handle(grip().boxed(), place, kind, part.called(), said).boxed()
+            handle(grip().boxed(), place, kind, part.called(), said)
         })
 }
 

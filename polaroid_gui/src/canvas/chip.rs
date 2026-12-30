@@ -6,7 +6,7 @@ use iced::{Center, Element, Fill, Rectangle, Widget};
 use polaroid_core::Name;
 use polaroid_edit::Carried;
 use polaroid_iced::theme::{self, font, radius, size, spacing};
-use polaroid_iced::told;
+use polaroid_iced::{pressed, told};
 
 use crate::carry::{self, Lifted};
 use crate::sidebar::{self, Drawn, List};
@@ -64,9 +64,7 @@ pub fn view<'a>(
         let head = row![named.font(font::BOLD), dots]
             .spacing(GAP)
             .align_y(Center);
-        let head = mouse_area(container(head).width(Fill))
-            .on_press(lifts)
-            .on_double_click(toggles);
+        let head = pressed(container(head).width(Fill), lifts, toggles);
         let open = sidebar::opened(drawn, list, name);
         // a press and a wheel on its form are the form's, as on the lines of a card laid open
         let open = opaque(scrollable(open).height(Fill)).capture_scroll(true);

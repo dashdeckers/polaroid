@@ -75,6 +75,6 @@ pub fn named<'a>(
     let says = body
         .or(value)
         .map(|names| said(names, body.is_some(), looks));
-    let pill = token(&named, place, kind).on_double_click(Message::Open(named.name.into()));
+    let pill = token(&named, place, kind, Message::Open(named.name.into()));
     told(pill, says)
 }

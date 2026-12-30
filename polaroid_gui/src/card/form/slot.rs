@@ -1,7 +1,7 @@
 //! A slot of a form: a place that takes what the cursor carries, and what lifts what it holds.
 
-use iced::widget::{MouseArea, container, mouse_area, space, stack};
-use iced::{Element, Fill, Widget, mouse};
+use iced::widget::{container, mouse_area, space, stack};
+use iced::{Element, Fill, Widget};
 use polaroid_core::names::{Kind, Reference, reference};
 use polaroid_edit::{Carried, Onto, Place, Slot};
 use polaroid_form::Control;
@@ -97,23 +97,18 @@ pub fn handle<'a>(
     kind: Kind,
     called: String,
     text: String,
-) -> MouseArea<'a, Message> {
-    let lifted = Lifted {
-        carried: Carried::Held(place.clone(), kind, called),
-        text,
-        lies: None,
-    };
-    mouse_area(content)
-        .on_press(Message::Carry(carry::Message::Pressed(lifted)))
-        .interaction(mouse::Interaction::Grab)
+) -> Element<'a, Message> {
+    polaroid_iced::handle(content, lifts(place, kind, called, text), None)
 }
 
-/// Returns the name `named` that the slot at `place` holds, as a pill that is lifted out of it.
+/// Returns the name `named` that the slot at `place` holds, as a pill that is lifted out of it
+/// and tells `opens` at a second press in a row.
 pub fn token<'a>(
     named: &Reference,
     place: &Place,
     kind: Kind,
-) -> MouseArea<'a, Message> {
+    opens: Message,
+) -> Element<'a, Message> {
     let (called, text) = (
         named
             .name
@@ -123,5 +118,21 @@ pub fn token<'a>(
     let pill = container(code(text.clone()))
         .padding([0.0, spacing::S])
         .style(theme::container::raised(radius::FULL));
-    handle(pill.boxed(), place, kind, called, text)
+    polaroid_iced::handle(pill, lifts(place, kind, called, text), opens)
+}
+
+/// Returns what a press tells of what the slot at `place`, `called` so, holds, which the cursor
+/// shows as `text`: that it may be lifted.
+fn lifts(
+    place: &Place,
+    kind: Kind,
+    called: String,
+    text: String,
+) -> Message {
+    let lifted = Lifted {
+        carried: Carried::Held(place.clone(), kind, called),
+        text,
+        lies: None,
+    };
+    Message::Carry(carry::Message::Pressed(lifted))
 }
