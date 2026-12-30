@@ -1703,6 +1703,10 @@ while it is the one shown or on the way out of it.
   node is a tile at its place, and each wire a line from the right side of the tile it reads
   to the left side of the one that reads it, so the icon changes as the group does.
   #example("gui/group.rs", "the_plate_of_a_group_card_bears_the_nodes_of_its_group_as_they_lie_and_their_wires")
+- *The card of a group stands faulty where a node in it does, and says which.* It says
+  "in `first`: …". A fault that comes in by a wire of the card is said as any card says it:
+  "reads 'a/frame', which is faulty".
+  #example("gui/group.rs", "the_card_of_a_group_stands_faulty_where_a_node_in_it_does_and_says_which")
 - *The crumbs say the way from the file, and a step pressed, or Leave, shows what is further
   out.* They are a strip over the canvas, as tall as the bar, while a group is shown: the file
   by its name, then each card on the way with the name of its group. Leave, Alt+ArrowUp, goes

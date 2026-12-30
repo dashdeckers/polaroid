@@ -392,6 +392,37 @@ fn a_frame_kept_inside_a_group_card_stays_kept_when_its_node_or_a_card_on_the_wa
 }
 
 #[test]
+fn the_card_of_a_group_stands_faulty_where_a_node_in_it_does_and_says_which() -> Result {
+    let mut wrong = file(json!({}));
+    wrong["groups"]["trim"]["nodes"][1]["args"]["n"] = json!("x");
+    let (editor, _) = opened(wrong)?;
+    assert_eq!(
+        stand(&editor)[..2],
+        [
+            ("a", Status::Checked),
+            ("t", Status::Faulty)
+        ]
+    );
+    let says = |editor: &Editor| {
+        let wrong = &editor.shown().cards[1].wrong;
+        wrong
+            .clone()
+            .unwrap_or_default()
+    };
+    assert!(
+        says(&editor).starts_with("in `first`: "),
+        "{}",
+        says(&editor)
+    );
+
+    let mut fed = file(json!({}));
+    fed["nodes"][0]["args"]["rows"] = json!("x");
+    let (editor, _) = opened(fed)?;
+    assert_eq!(says(&editor), "reads 'a/frame', which is faulty");
+    Ok(())
+}
+
+#[test]
 fn the_card_of_a_group_ran_if_a_node_inside_it_did() -> Result {
     let (mut editor, mut worker) = opened(file(json!({ "keep": ["c/frame"] })))?;
     assert_eq!(run(&mut editor, &mut worker), ["c/frame"]);

@@ -245,7 +245,36 @@ impl Card {
             .map(|output| Output::new(&node.id, path.as_ref(), output, given))
             .collect();
         let shows = shows.unwrap_or_default();
-        let (status, wrong) = stands(found, path.as_ref(), &outputs, given);
+        let wrong_inside = check
+            .filter(|_| group.is_some())
+            .and_then(|(check, path)| {
+                let under = format!("{path}/");
+                check
+                    .nodes
+                    .iter()
+                    .find_map(|(at, found)| {
+                        let id = at
+                            .as_str()
+                            .strip_prefix(&under)?;
+                        let State::Faulty(fault) = &found.state else {
+                            return None;
+                        };
+                        // an `input` that the file does not wire is faulty by the wire of the card
+                        let is_fed = !id.contains('/')
+                            && super::node(document, known, at).is_some_and(|node| {
+                                node.block == "input"
+                                    && node
+                                        .inputs
+                                        .iter()
+                                        .all(Option::is_none)
+                            });
+                        Some(match is_fed {
+                            true => fault.why.clone(),
+                            false => format!("in `{id}`: {}", fault.why),
+                        })
+                    })
+            });
+        let (status, wrong) = stands(found, wrong_inside, path.as_ref(), &outputs, given);
         let gallery = outputs
             .get(shows)
             .filter(|_| is_open)

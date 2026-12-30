@@ -17,9 +17,11 @@ pub enum Status {
     Failed,
 }
 
-/// Returns how the node at `path`, which gives `outputs`, stands, and why where it is not well.
+/// Returns how the node at `path`, which gives `outputs`, stands, and why where it is not well:
+/// a card of a group is faulty by a node `inside` it as well.
 pub(super) fn stands(
     found: Option<&Found>,
+    inside: Option<String>,
     path: Option<&NodeId>,
     outputs: &[Output],
     given: &Given,
@@ -45,9 +47,10 @@ pub(super) fn stands(
     let is_run = path.is_some_and(|path| ran.contains(path));
     match (failed, is_run, found.map(|found| &found.state)) {
         (Some(fault), ..) => (Status::Failed, why(fault)),
+        (None, _, Some(State::Faulty(fault))) => (Status::Faulty, why(fault)),
+        _ if inside.is_some() => (Status::Faulty, inside),
         (None, true, _) => (Status::Ran, None),
         (None, false, Some(State::Sound)) => (Status::Checked, None),
-        (None, false, Some(State::Faulty(fault))) => (Status::Faulty, why(fault)),
         // a node that waits for a wire is not wrong
         (None, false, Some(State::Incomplete(fault))) => (Status::Unknown, why(fault)),
         (None, false, None) => (Status::Unknown, None),
