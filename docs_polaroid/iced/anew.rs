@@ -167,6 +167,12 @@ fn a_table_is_drawn_anew_as_a_whole_when_it_holds_other_rows() -> Result {
 fn a_pick_is_drawn_anew_as_a_whole_when_it_holds_another_thing() -> Result {
     let steps = ["Left", "Inner"].map(|held| (held_pick(held, Tone::Given), PICK, vec![]));
     assert_eq!(stale(steps)?, 0);
+    let steps = ["Often", "Seldom"].map(|says| {
+        let offered = vec!["Left".to_owned()];
+        let pick = pick(says, None, offered, Tone::Given, |_| ());
+        (pick.boxed(), PICK, vec![])
+    });
+    assert_eq!(stale(steps)?, 0);
     Ok(())
 }
 

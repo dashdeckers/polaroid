@@ -25,7 +25,7 @@ pub fn field<'a, Message: Clone + 'a>(
 
 /// Returns a list that holds `held` of what is `offered`, or shows `placeholder`, and tells a pick.
 pub fn pick<'a, T, Message>(
-    placeholder: &'a str,
+    placeholder: impl Into<String>,
     held: Option<T>,
     offered: Vec<T>,
     tone: Tone,
@@ -35,11 +35,12 @@ where
     T: Clone + PartialEq + ToString + 'a,
     Message: Clone + 'a,
 {
+    let placeholder = placeholder.into();
     // iced sets the text of a pick in the middle of its height
     let said = held
         .as_ref()
         .map(T::to_string);
-    let over = unseen((said, tone));
+    let over = unseen((said, &placeholder, tone));
     let pick = pick_list(held, offered, T::to_string)
         .on_select(on_pick)
         .placeholder(placeholder)

@@ -702,7 +702,8 @@ that all it covers is drawn anew.
   #example("iced/anew.rs", "a_table_is_drawn_anew_as_a_whole_when_its_numbers_change")
 - *A table is drawn anew as a whole when it holds other rows,* also where they read the same.
   #example("iced/anew.rs", "a_table_is_drawn_anew_as_a_whole_when_it_holds_other_rows")
-- *A pick is drawn anew as a whole when it holds another thing.*
+- *A pick is drawn anew as a whole when it holds another thing.* So is one that holds none of
+  what it offers and reads another text in its place.
   #example("iced/anew.rs", "a_pick_is_drawn_anew_as_a_whole_when_it_holds_another_thing")
 - *A pick is drawn anew as a whole when its value stands otherwise,* which another ink shows.
   #example("iced/anew.rs", "a_pick_is_drawn_anew_as_a_whole_when_its_value_stands_otherwise")

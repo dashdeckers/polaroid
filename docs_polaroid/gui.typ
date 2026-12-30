@@ -405,7 +405,7 @@ beside its label, as a card has: the one to the left opens what the one down clo
   never out of sight.
   #example("gui/fold.rs", "what_holds_the_fault_is_shown_whatever_was_folded")
 
-#snip("../polaroid_gui/src/card/form/control.rs", item("shown"), item("control"), item("offered"), item("typed_as"))
+#snip("../polaroid_gui/src/card/form/control.rs", item("shown"), item("Dress"), item("control"), item("choose"), item("typed_as"))
 #snip("../polaroid_gui/src/card/form/key.rs", item("key"))
 
 Each control makes one edit: it puts a value at the place of its field. A text is put as it
@@ -425,6 +425,10 @@ not is kept beside the file, outlined as a warning, until the field is left.
 - *A pick writes the value of what is picked, also under an object left out,* which the edit
   makes on the way.
   #example("gui/form.rs", "a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out")
+- *A pick that holds none of what it offers reads what the file has there,* as JSON, on a card and
+  in a call, so what the fault under its line is about is seen. A pick that holds null or nothing
+  is empty on a card and reads `None` in a call.
+  #example("gui/form.rs", "a_pick_that_holds_none_of_what_it_offers_reads_what_the_file_has_there")
 - *In a field of several lines Enter begins the next,* and the field is as tall as what it
   holds: the text of a note.
   #example("gui/form.rs", "in_a_field_of_several_lines_enter_begins_the_next")
@@ -547,7 +551,6 @@ What the picks of a method offer of them is made once with the table, and not at
 )
 #snip(
   "../polaroid_gui/src/card/chain/value.rs",
-  item("Tag"),
   item("Shape"),
   item("kinded"),
   item("single"),
@@ -685,7 +688,7 @@ value is typed.
   square brackets.
   #example("gui/kernel.rs", "several_of_a_few_values_are_a_pick_to_a_line_over_a_plus_that_adds_the_first_not_held")
 - *What takes any of several kinds is the pick of its kind before what it holds,* and a kind
-  that is picked puts what it starts from (@form). Until it holds one, the pick reads `None`.
+  that is picked puts what it starts from (@form). While it holds nothing, the pick reads `None`.
   A pair of numbers and what the walk does not understand are typed as JSON, as on a card
   (@gui-form).
   #example("gui/kernel.rs", "what_takes_any_of_several_kinds_is_the_pick_of_its_kind_before_what_it_holds")

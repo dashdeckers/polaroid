@@ -1,5 +1,6 @@
 //! The control of a line of a form: what is drawn for its field, and the edit it makes.
 
+use std::fmt;
 use std::rc::Rc;
 
 use iced::widget::text::Wrapping;
@@ -10,12 +11,32 @@ use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Format, Number, Stands, any, picked, read, stepped};
 use polaroid_iced::theme::field::{PAD, Tone};
 use polaroid_iced::theme::{self, font, size, spacing};
-use polaroid_iced::{field as typed_in, leave, notch, pick};
+use polaroid_iced::{field as typed_in, leave, notch, pick, typed_pick};
 use serde_json::{Value, json};
 
 use crate::Form;
 use crate::card::form::{kind, named, tag};
 use crate::card::{Looks, Message, chain};
+
+/// How a single value is drawn: in a well on a line of a card, or as code on a line of a call.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Dress {
+    Well,
+    Code,
+}
+
+/// One of the choices that a pick offers: which of them it is, and how it reads.
+#[derive(Clone, PartialEq)]
+struct Offered(usize, String);
+
+impl fmt::Display for Offered {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
+        f.write_str(&self.1)
+    }
+}
 
 /// Returns what `field` of `form` shows, and how it stands: what it holds, or its default.
 pub fn shown<'a>(
@@ -115,10 +136,13 @@ pub fn control<'a>(
                 .on_input(move |text| Message::Edit(put(json!(text))));
             leave(field, None).boxed()
         }
-        Control::Choice(choices) | Control::Variant(choices) => {
-            let (held, offered, on_pick) = offered(choices, shown, put);
-            pick("", held, offered, tone, on_pick).boxed()
-        }
+        Control::Choice(choices) | Control::Variant(choices) => choose(
+            choices,
+            picked(choices, shown),
+            shown,
+            (Dress::Well, tone),
+            put,
+        ),
         // the list is put whole, so one that stands by its default is written with what is added
         Control::List(new) => {
             let longer = move || {
@@ -188,29 +212,50 @@ pub fn numeral(
     }
 }
 
-/// Returns what a pick of `choices` holds, the one `shown` is, what it offers, and what puts the
-/// value of the one picked.
-pub fn offered<'a>(
+/// Returns the pick of one of `choices` in its `dress`, which stands as `tone` and puts the value
+/// of the one picked. It reads the `held`th of them. Where it holds none it reads what is `shown`
+/// in its place as JSON, so that a value the place does not take is seen.
+pub fn choose<'a>(
     choices: &'a [Choice],
+    held: Option<usize>,
     shown: &Value,
+    (dress, tone): (Dress, Tone),
     put: impl Fn(Value) -> Edit + 'a,
-) -> (Option<String>, Vec<String>, impl Fn(String) -> Message + 'a) {
-    let label = |choice: &Choice| choice.label.clone();
-    let held = picked(choices, shown)
-        .and_then(|nth| choices.get(nth))
-        .map(label);
-    let offered = choices
-        .iter()
-        .map(label)
-        .collect();
-    let on_pick = move |picked: String| {
-        let value = choices
-            .iter()
-            .find(|choice| choice.label == picked)
-            .map(|choice| choice.value.clone());
-        Message::Edit(put(value.unwrap_or_default()))
+) -> Element<'a, Message> {
+    // a pick is as wide as what it would read, so one that holds a choice has nothing for that
+    let nothing = match (held, shown, dress) {
+        (Some(_), ..) | (None, Value::Null, Dress::Well) => String::new(),
+        (None, Value::Null, Dress::Code) => "None".to_owned(),
+        (None, shown, _) => shown.to_string(),
     };
-    (held, offered, on_pick)
+    let offered: Vec<_> = choices
+        .iter()
+        .enumerate()
+        .map(|(nth, choice)| {
+            let tagged = choice
+                .value
+                .get(&choice.label);
+            let says = match (dress, tagged) {
+                // a tag reads as Python writes it
+                (Dress::Code, Some(_)) => polaroid_chain::tag(&choice.label).0,
+                _ => &choice.label,
+            };
+            Offered(nth, says.to_owned())
+        })
+        .collect();
+    let held = held
+        .and_then(|nth| offered.get(nth))
+        .cloned();
+    let on_pick = move |Offered(nth, _)| {
+        let value = choices[nth]
+            .value
+            .clone();
+        Message::Edit(put(value))
+    };
+    match dress {
+        Dress::Well => pick(nothing, held, offered, tone, on_pick).boxed(),
+        Dress::Code => typed_pick(&nothing, held.as_ref(), offered, on_pick).boxed(),
+    }
 }
 
 /// Returns a field of text, which `field` draws, that shows `written` and is `read` as the value

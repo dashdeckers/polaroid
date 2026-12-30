@@ -2,29 +2,29 @@
 //! words, a list in brackets, an object as its fields after their names, and `None` where
 //! nothing is held.
 
-use std::fmt;
-
 use iced::widget::{column, container, row, space};
 use iced::{Center, Element, Widget, padding};
 use polaroid_chain::{is_bare, literal_of, tag};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
-use polaroid_form::{Choice, Control, Field, Number, any};
+use polaroid_form::{Choice, Control, Field, Number, any, picked};
+use polaroid_iced::theme::field::Tone;
 use polaroid_iced::theme::{control, spacing};
-use polaroid_iced::{Sign, fitted, grip, signed, typed_pick, word};
+use polaroid_iced::{Sign, fitted, grip, signed, word};
 use serde_json::{Value, json};
 
 use super::{call, code, link, listed, plus};
 use crate::card::Message;
 use crate::card::form::{
     self,
+    Dress,
     Looks,
+    choose,
     control,
     handle,
     is_slot,
     kind,
     numeral,
-    offered,
     said,
     shown,
     slot,
@@ -33,19 +33,6 @@ use crate::card::form::{
     under,
 };
 use crate::{Chain, Part};
-
-/// The tag of a variant as its pick offers it: as Python writes it.
-#[derive(Clone, PartialEq)]
-struct Tag(String);
-
-impl fmt::Display for Tag {
-    fn fmt(
-        &self,
-        f: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        f.write_str(tag(&self.0).0)
-    }
-}
 
 /// What a value is drawn as: what opens it, its parts, and what closes it. The parts stand on
 /// the line of what opens them, a comma between them, or where it `is_block` each on a line
@@ -97,6 +84,7 @@ pub fn cross<'a>(
 /// of several: a kind that is picked puts what it starts from.
 fn kinded<'a>(
     field: &'a Field,
+    shown: &Value,
     place: &Place,
 ) -> Option<Element<'a, Message>> {
     let Control::Kind(kinds, held) = &field.control else {
@@ -104,21 +92,10 @@ fn kinded<'a>(
     };
     let held = held
         .as_ref()
-        .and_then(|(nth, _)| kinds.get(*nth))
-        .map(|kind| kind.label.clone());
-    let offered: Vec<_> = kinds
-        .iter()
-        .map(|kind| kind.label.clone())
-        .collect();
+        .map(|(nth, _)| *nth);
     let place = place.clone();
-    let on_pick = move |picked: String| {
-        let starts = kinds
-            .iter()
-            .find(|kind| kind.label == picked)
-            .map(|kind| kind.value.clone());
-        Message::Edit(Edit::Put(place.clone(), starts))
-    };
-    Some(typed_pick("None", held.as_ref(), offered, on_pick).boxed())
+    let put = move |starts: Value| Edit::Put(place.clone(), Some(starts));
+    Some(choose(kinds, held, shown, (Dress::Code, Tone::Given), put))
 }
 
 /// Returns the single value of `part`, which lies at `place`, as code. What has no drawing as
@@ -185,22 +162,13 @@ fn single<'a>(
                 .on_press(Message::Edit(put(json!(turned))))
                 .boxed()
         }
-        Control::Choice(choices) => {
-            let (held, offered, on_pick) = offered(choices, shown, put);
-            typed_pick("None", held.as_ref(), offered, on_pick).boxed()
-        }
-        Control::Variant(choices) => {
-            let (held, offered, on_pick) = offered(choices, shown, put);
-            let offered: Vec<_> = offered
-                .into_iter()
-                .map(Tag)
-                .collect();
-            let held = held.map(Tag);
-            typed_pick("None", held.as_ref(), offered, move |Tag(picked)| {
-                on_pick(picked)
-            })
-            .boxed()
-        }
+        Control::Choice(choices) | Control::Variant(choices) => choose(
+            choices,
+            picked(choices, shown),
+            shown,
+            (Dress::Code, tone),
+            put,
+        ),
         // what holds no kind yet is the pick of its kind alone
         Control::Kind(..) => space().boxed(),
         _ => control(part.form, field, place, looks, false),
@@ -341,8 +309,13 @@ fn picks<'a>(
             let at = at.clone();
             move |value: Value| Edit::Put(at.clone(), Some(value))
         };
-        let (picked, offered, on_pick) = offered(choices, value, put);
-        let pick = typed_pick("None", picked.as_ref(), offered, on_pick);
+        let pick = choose(
+            choices,
+            picked(choices, value),
+            value,
+            (Dress::Code, Tone::Given),
+            put,
+        );
         row![
             pick,
             is_laid.then(|| cross(at, None))
@@ -492,7 +465,7 @@ fn shape<'a>(
         ),
     };
     // the pick of its kind stands before what takes any of several
-    let open = match (kinded(field, &place), open) {
+    let open = match (kinded(field, shown, &place), open) {
         (Some(kind), open) => Some(
             row![kind, open]
                 .spacing(spacing::XS)

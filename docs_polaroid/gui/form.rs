@@ -236,6 +236,19 @@ fn a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out() -> 
 }
 
 #[test]
+fn a_pick_that_holds_none_of_what_it_offers_reads_what_the_file_has_there() -> Result {
+    let odd = json!({ "options": { "keep_strategy": "Often" } });
+    let (mut editor, _) = laid_open("unique", odd)?;
+    after(&mut editor, |simulator| {
+        simulator.click("\"Often\"")?;
+        simulator.click("First")?;
+        Ok(())
+    })?;
+    assert_eq!(args(&editor)["options"]["keep_strategy"], json!("First"));
+    Ok(())
+}
+
+#[test]
 fn an_edit_of_a_part_of_a_default_writes_that_default_whole_with_the_change_in_it() -> Result {
     let sort = || -> Result<(Editor, f32)> {
         let (mut editor, _) = laid_open("sort", json!({ "by": [] }))?;
