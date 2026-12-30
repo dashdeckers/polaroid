@@ -171,7 +171,7 @@ fn a_sheet_the_workbook_lacks_is_refused_at_sheet_name_and_a_missing_file_at_pat
     let scratch = Scratch::new();
     let path = book(&scratch, &[("cars", json!([["n"]]))])?;
     let found = scan_faults("read_excel", json!({ "path": path, "sheet_name": "nope" }))?;
-    let why = "Plan scan, at /sheet_name: the workbook has no sheet `nope`";
+    let why = "Plan scan, at /sheet_name: there is no sheet `nope`: the workbook has `cars`";
     assert_eq!(found, [why]);
     let gone = inside(&scratch, "gone.xlsx");
     let found = scan_faults("read_excel", json!({ "path": gone }))?;

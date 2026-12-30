@@ -472,9 +472,9 @@ of a sheet, and the node is not streamed, though the nodes after it are. A later
   The rows above it are not read.
   #example("builtins/blocks/sources/excel.rs", "header_row_2_takes_the_names_from_the_third_row_as_rows_count_from_0")
 - *No `sheet_name` reads the first sheet,* and a sheet the workbook lacks is refused at
-  `/sheet_name`; a workbook that cannot be read is refused at `/path`, with calamine's reason. A
-  chart sheet, named or first, is refused at `/path` with calamine's reason too, and a hidden
-  first sheet is read when no `sheet_name` is given.
+  `/sheet_name`, with the names of those it has; a workbook that cannot be read is refused at
+  `/path`, with calamine's reason. A chart sheet, named or first, is refused at `/path` with
+  calamine's reason too, and a hidden first sheet is read when no `sheet_name` is given.
   #example("builtins/blocks/sources/excel.rs", "no_sheet_name_reads_the_first_sheet", "a_sheet_the_workbook_lacks_is_refused_at_sheet_name_and_a_missing_file_at_path")
 - *Only `.xlsx`, `.xlsm` and `.xlsb` are read, in any case of the extension;* `.xls` and `.ods`
   are refused at `/path`, since calamine reads their header only with every row of the

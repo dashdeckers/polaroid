@@ -143,10 +143,11 @@ impl ReadExcel {
         let names = book.sheet_names();
         match &self.sheet_name {
             Some(name) if names.contains(name) => Ok(name.clone()),
-            Some(name) => Err(Refusal::at(
-                "/sheet_name",
-                format!("the workbook has no sheet `{name}`"),
-            )),
+            Some(name) => {
+                let has = names.join("`, `");
+                let why = format!("there is no sheet `{name}`: the workbook has `{has}`");
+                Err(Refusal::at("/sheet_name", why))
+            }
             None => names
                 .into_iter()
                 .next()
