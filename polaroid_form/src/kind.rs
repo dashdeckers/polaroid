@@ -2,7 +2,7 @@
 
 use std::sync::LazyLock;
 
-use polaroid_core::schema::json_type;
+use polaroid_core::schema::{is_expr, json_type};
 use serde_json::{Value, json};
 
 use crate::choice::{choices, picked};
@@ -46,6 +46,7 @@ pub(crate) fn says_nothing(schema: &Value) -> bool {
 }
 
 /// Returns the kind an arm offers: what it starts from, under its title or the word for its type.
+/// An expression starts from a column without a name, as null would be of no kind.
 pub(crate) fn kind(
     defs: &Value,
     arm: &Value,
@@ -64,7 +65,10 @@ pub(crate) fn kind(
         .as_str()
         .map(|def| def.trim_start_matches("#/$defs/"));
     Choice {
-        value: start(defs, arm),
+        value: match is_expr(defs, arm) {
+            true => json!({ "Column": "" }),
+            false => start(defs, arm),
+        },
         label: text("title")
             .or(named)
             .unwrap_or(word)

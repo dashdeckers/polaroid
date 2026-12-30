@@ -98,6 +98,9 @@ The walk follows the value, and not the schema. A schema that refers to itself, 
   enough to say what kind of thing a hole takes; a form must not, since it would write a value
   of the wrong arm.
   #example("form/kinds.rs", "an_any_of_offers_each_arm_and_the_value_held_picks_the_arm_whose_fields_follow")
+- *A kind that is an expression starts from a column without a name:* `pl.col("")`. An item of a
+  list of expressions starts as null, but null is of no kind.
+  #example("form/kinds.rs", "a_kind_that_is_an_expression_starts_from_a_column_without_a_name")
 - *A list of objects is a list whatever its rows hold,* so its lines stay the same while a cell
   or a key is typed.
   #example("form/kinds.rs", "a_list_of_objects_is_a_list_whatever_its_rows_hold")

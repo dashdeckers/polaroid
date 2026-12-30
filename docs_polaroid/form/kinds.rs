@@ -1,5 +1,6 @@
 //! A place of several kinds: any JSON, the arms of an `anyOf`, a list of objects, an `allOf`.
 
+use polaroid_core::schema::expr_defs;
 use polaroid_form::{Control, Field, Format, Stands, fields};
 use serde_json::{Value, json};
 
@@ -127,6 +128,26 @@ fn an_any_of_offers_each_arm_and_the_value_held_picks_the_arm_whose_fields_follo
     ));
     assert_eq!(kinds(&form(schema.clone(), json!("mine"))[0]).1, Some(2));
     assert_eq!(kinds(&form(schema, json!(7))[0]).1, None);
+}
+
+#[test]
+fn a_kind_that_is_an_expression_starts_from_a_column_without_a_name() {
+    let schema = json!({ "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/Expr" }] });
+    let form = |value: &Value| fields(expr_defs(), &schema, value, true);
+    let none = form(&Value::Null);
+    let Control::Kind(offered, None) = &none[0].control else {
+        panic!("null is of no kind");
+    };
+    assert_eq!(offered[1].value, json!({ "Column": "" }));
+    // what is picked is of the kind it was picked as
+    let started = form(&offered[1].value);
+    assert_eq!(kinds(&started[0]).1, Some(1));
+    assert_eq!(
+        started[0]
+            .control
+            .held(),
+        &Control::Expression
+    );
 }
 
 #[test]
