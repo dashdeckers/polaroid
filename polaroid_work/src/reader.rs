@@ -82,6 +82,16 @@ impl Reader {
             Ok(cells) => cells,
             Err(why) => return Answer::Refused(why),
         };
+        // one cell alone is copied bare, without the name of its column over it
+        let is_alone = cells.shape() == (1, 1);
+        // a tab, a line break or a first quote would be read as the end of a cell or its start
+        let quoted = |text: String| {
+            let is_cut = text.starts_with('"') || text.contains(['\t', '\n', '\r']);
+            match is_cut && !is_alone {
+                true => format!("\"{}\"", text.replace('"', "\"\"")),
+                false => text,
+            }
+        };
         let line = |row: usize| {
             let cells: Vec<String> = cells
                 .columns()
@@ -91,13 +101,17 @@ impl Reader {
                         .get(row)
                         .ok()
                         .and_then(Cell::new);
-                    cell.map_or_else(String::new, |cell| cell.to_string())
+                    quoted(cell.map_or_else(String::new, |cell| cell.to_string()))
                 })
                 .collect();
             cells.join("\t")
         };
-        // one cell alone is copied bare, without the name of its column over it
-        let header = (cells.height() * cells.width() != 1).then(|| columns.join("\t"));
+        let names: Vec<String> = columns
+            .iter()
+            .cloned()
+            .map(quoted)
+            .collect();
+        let header = (!is_alone).then(|| names.join("\t"));
         let lines: Vec<String> = header
             .into_iter()
             .chain((0..cells.height()).map(line))

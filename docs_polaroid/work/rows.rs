@@ -168,3 +168,15 @@ fn a_copy_holds_each_value_in_full() -> Result {
     }
     Ok(())
 }
+
+#[test]
+fn a_cell_with_a_tab_a_line_break_or_a_quote_at_its_start_is_quoted_among_others() -> Result {
+    let cells = json!({ "n": [1, 2, 3, 4], "s": ["a\tb", "a\nb", "\"a\" b", "a \"b\""] });
+    let mut worker = worker(json!({ "id": "rows", "block": "table", "args": { "rows": cells } }))?;
+    let all = copied(&mut worker, 0..4, &["s", "n"])?;
+    let lines = "s\tn\n\"a\tb\"\t1\n\"a\nb\"\t2\n\"\"\"a\"\" b\"\t3\na \"b\"\t4";
+    assert_eq!(all, Answer::Copied(lines.to_owned()));
+    let one = copied(&mut worker, 1..2, &["s"])?;
+    assert_eq!(one, Answer::Copied("a\nb".to_owned()));
+    Ok(())
+}

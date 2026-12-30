@@ -193,6 +193,9 @@ against another run. They read the kept rows of the collect before them.
   and a struct are written as JSON, where a number that is none stays `NaN`. The bytes of a cell
   are written as Rust writes them, `b"\x00"`.
   #example("work/rows.rs", "a_copy_holds_each_value_in_full")
+- *A cell with a tab, a line break or a quote at its start is quoted among others,* and a quote in
+  it is doubled, as spreadsheets write such a cell and read it back. One cell alone is bare.
+  #example("work/rows.rs", "a_cell_with_a_tab_a_line_break_or_a_quote_at_its_start_is_quoted_among_others")
 
 == A picture
 
