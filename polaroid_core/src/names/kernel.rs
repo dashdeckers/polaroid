@@ -24,7 +24,20 @@ pub(super) fn made(
     {
         Some(Ok((takes, make))) => (takes, make),
         Some(Err(why)) => return Err(format!("`{name}`: {why}")),
-        None => return Err(format!("no kernel is called '{name}'")),
+        None => {
+            let (plugin, function) = name
+                .split_once('.')
+                .unwrap_or((name, ""));
+            let its = format!("{plugin}.");
+            let is_there = names
+                .kernels
+                .list()
+                .any(|(name, _)| name.starts_with(&its));
+            return Err(match is_there {
+                true => format!("the plugin `{plugin}` has no function `{function}`"),
+                false => format!("no plugin `{plugin}` with functions is found"),
+            });
+        }
     };
     let mut inputs = call
         .inputs

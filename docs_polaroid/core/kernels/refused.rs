@@ -7,6 +7,20 @@ use super::{checked, keep, scale};
 use crate::check::fault_at;
 
 #[test]
+fn a_call_of_a_function_that_no_plugin_has_says_whether_the_plugin_is_there() -> Result<()> {
+    for (kernel, why) in [
+        ("t.nope", "the plugin `t` has no function `nope`"),
+        ("gone.sum", "no plugin `gone` with functions is found"),
+    ] {
+        let call = json!({ "$kernel": kernel, "inputs": [{ "Column": "n" }] });
+        let pipeline = checked(json!({ "nodes": [keep("k", call)] }))?;
+        let said = fault_at(&pipeline, "k").map(|(_, _, why)| why);
+        assert_eq!(said.as_deref(), Some(why));
+    }
+    Ok(())
+}
+
+#[test]
 fn each_way_a_kernel_call_is_refused_with_its_reason_at_its_place() -> Result<()> {
     let n = || json!({ "Column": "n" });
     let call = |kernel: &str| json!({ "$kernel": kernel, "inputs": [n()] });
@@ -17,7 +31,7 @@ fn each_way_a_kernel_call_is_refused_with_its_reason_at_its_place() -> Result<()
     let calls = [
         (
             json!({ "$kernel": "t.nope" }),
-            "no kernel is called 't.nope'",
+            "the plugin `t` has no function `nope`",
         ),
         (
             call("off.sum"),

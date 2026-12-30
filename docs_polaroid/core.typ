@@ -642,6 +642,9 @@ that has the reference. An entry of a node's `with` that no hole reads has no po
 `docs_polaroid/core/kernels/refused.rs` every row of kernels' calls but the last, which has a test
 of its own beside it. A fault inside a kernel's kwargs starts with the kernel's name.
 
+- *A call of a function that no plugin has says whether the plugin is there.*
+  #example("core/kernels/refused.rs", "a_call_of_a_function_that_no_plugin_has_says_whether_the_plugin_is_there")
+
 #{
   set par(justify: false)
   table(
@@ -664,7 +667,7 @@ of its own beside it. A fault inside a kernel's kwargs starts with the kernel's 
     [an entry of a node's `with` that no hole reads], [#raw("`out` takes no `tax`")],
     [a hole in a `with` of a node of the file], [#raw("`$s`: `$x` is a hole, and stands in no function or group")],
     [what a `with` gives that does not resolve], [#raw("`$s`: no value is called 'gone'")],
-    [a kernel the table does not have], [#raw("no kernel is called 't.nope'")],
+    [a kernel the table does not have], [#raw("the plugin `t` has no function `nope`")],
     [a kernel the table refuses], [#raw("`off.sum`: the plugin `off` is found and not loaded")],
     [an input not given], [#raw("`t.sum` takes `column`, which is not given")],
     [an input too many], [#raw("`t.sum` takes 1 input, and 2 are given")],

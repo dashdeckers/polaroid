@@ -73,7 +73,7 @@ fn plugins_beside_the_file_that_links_to_nothing_hides_the_users_so_check_and_ru
         "`{}`: cannot be read: No such file or directory (os error 2)",
         beside.display()
     );
-    let fault = "w, at /exprs/0/Alias/0: no kernel is called 'utils.zip_binary'";
+    let fault = "w, at /exprs/0/Alias/0: no plugin `utils` with functions is found";
     let checked = polaroid(&scratch, &["check", "plant.json"])?;
     assert_eq!(
         (checked.status, checked.err),

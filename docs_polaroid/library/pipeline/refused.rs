@@ -54,7 +54,7 @@ fn kwargs_that_do_not_fit_the_described_schema_are_refused_at_the_place_of_the_c
     let cases = [
         (
             call("nope", &["signal"], json!({})),
-            "no kernel is called 'utils.nope'",
+            "the plugin `utils` has no function `nope`",
         ),
         (
             call("agg_lists", &[], json!({})),

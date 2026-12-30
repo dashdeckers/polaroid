@@ -102,7 +102,7 @@ fn a_function_with_an_open_hole_in_a_kernel_call_is_checked_alone_without_the_ca
     assert_eq!(asked("closed"), Err("`t.boom` panicked: boom".to_owned()));
     assert_eq!(
         asked("unknown"),
-        Err("no kernel is called 't.nope'".to_owned())
+        Err("the plugin `t` has no function `nope`".to_owned())
     );
     Ok(())
 }

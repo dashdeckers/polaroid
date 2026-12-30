@@ -111,8 +111,8 @@ load are loaded and make the table of kernels (@cli-plugins), and every plugin f
 the registry that `main` made with its groups, then `check` with that registry, that table, and
 the file's own directory, `parent()` of the path as given. *A file
 that does not read loads no plugin.* A call of a kernel that no plugin found has is a fault of its
-node, "no kernel is called 'utils.any'". `hand-over` loads no plugin: it checks with the registry
-`main` made and an empty table.
+node, "no plugin \`utils\` with functions is found". `hand-over` loads no plugin: it checks with the
+registry `main` made and an empty table.
 
 #snip("../polaroid/src/opened.rs", item("loaded"), item("opened"))
 #example("cli/check.rs", "a_call_of_a_kernel_no_plugin_has_is_a_fault_of_its_node")
@@ -325,7 +325,7 @@ program's.
   #example("cli/plugins/taken.rs", "a_link_to_nothing_beside_the_file_takes_its_name_so_check_and_run_stop_at_its_calls")
   A `plugins` beside the file that cannot be read, such as a link to nothing, hides the person's
   plugins of every name: `check` and `run` say its line, and stop at each call of a plugin, "no
-  kernel is called 'utils.zip_binary'".
+  plugin \`utils\` with functions is found".
   #example("cli/plugins/taken.rs", "plugins_beside_the_file_that_links_to_nothing_hides_the_users_so_check_and_run_stop")
 - *`--allow <plugin>` loads a plugin beside the file for one command and remembers nothing.* A name
   that no plugin beside the file with a library has is a mistake, said as @library-plugins words

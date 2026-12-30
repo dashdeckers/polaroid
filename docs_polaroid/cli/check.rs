@@ -185,7 +185,7 @@ fn a_call_of_a_kernel_no_plugin_has_is_a_fault_of_its_node() -> Result {
     let any = json!({ "predicates": [{ "$kernel": "utils.any", "inputs": [{ "Column": "ok" }] }] });
     let ran =
         checked(json!({ "nodes": [trips(), node("k", "filter", json!(["trips/frame"]), any)] }))?;
-    let why = "no kernel is called 'utils.any'";
+    let why = "no plugin `utils` with functions is found";
     let found = (ran.status, ran.err);
     assert_eq!(found, (Some(1), format!("k, at /predicates/0: {why}\n")));
     Ok(())
