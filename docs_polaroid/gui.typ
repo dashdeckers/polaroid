@@ -438,6 +438,9 @@ not is kept beside the file, outlined as a warning, until the field is left.
   of an axis is a number or an expression. A kind that is picked puts what it starts from (@form).
   Where anything may stand there is no such pick: the tag after the field says what was read.
   #example("gui/form.rs", "a_place_of_several_kinds_has_the_pick_of_its_kind_on_a_card_too")
+- *A chain goes under the pick of its kind where its line is too narrow for both,* and has the
+  whole width of the line there.
+  #example("gui/form.rs", "a_chain_goes_under_the_pick_of_its_kind_where_its_line_is_too_narrow_for_both")
 - *In a field of several lines Enter begins the next,* and the field is as tall as what it
   holds: the text of a note.
   #example("gui/form.rs", "in_a_field_of_several_lines_enter_begins_the_next")

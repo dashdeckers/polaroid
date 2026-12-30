@@ -2,7 +2,7 @@
 
 use iced::widget::text::{Ellipsis, Wrapping};
 use iced::widget::{button, column, container, row, space, text};
-use iced::{Alignment, Center, Element, Fill, Widget, padding};
+use iced::{Center, Element, Fill, Shrink, Widget, padding};
 use polaroid_edit::Place;
 use polaroid_form::Control;
 use polaroid_iced::theme::{self, control as side, size, spacing};
@@ -199,14 +199,18 @@ pub(super) fn line<'a>(
         None => control(form, field, place.clone(), looks, Dress::Well, is_wrong),
     };
     let kinds = kinds(form, field, place.clone(), Dress::Well);
+    // what fills its line fits beside no pick, so a chain that has one is as wide as it is drawn
+    let wraps = is_chain && kinds.is_some();
     let kinded = |control| match kinds {
-        // a chain of several lines has the pick at its first
+        // a chain has the pick at its first line, or over it where the two do not fit side by side
+        Some(kinds) if wraps => row![kinds, control]
+            .spacing(spacing::XXS)
+            .width(Fill)
+            .wrap()
+            .boxed(),
         Some(kinds) => row![kinds, control]
             .spacing(spacing::XXS)
-            .align_y(match is_chain {
-                true => Alignment::Start,
-                false => Center,
-            })
+            .align_y(Center)
             .boxed(),
         None => control,
     };
@@ -214,7 +218,10 @@ pub(super) fn line<'a>(
         // what is let go on the grip of an item is let go on the item
         let item = row![
             label,
-            container(control).width(Fill)
+            container(control).width(match wraps {
+                true => Shrink,
+                false => Fill,
+            })
         ]
         .spacing(spacing::XXS);
         return row![

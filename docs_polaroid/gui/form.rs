@@ -1,12 +1,14 @@
 //! The form of an open card: a line for each field of its node's args, and the edits they make.
 
-use iced::Point;
 use iced::keyboard::key::Named;
 use iced::keyboard::{Key, Modifiers};
+use iced::{Point, Rectangle, Vector};
 use polaroid_form::Control;
-use polaroid_gui::theme::card::OPEN;
+use polaroid_gui::theme::card::{LEAST, OPEN};
 use polaroid_gui::theme::tile::PAD;
 use polaroid_gui::{Command, Editor, Message, Of, Turn};
+use polaroid_iced::View;
+use polaroid_iced::theme::board::GRIP;
 use polaroid_iced::theme::{container, control, light, spacing};
 use polaroid_work::{Answer, Ask, Worker};
 use serde_json::{Value, json};
@@ -21,6 +23,7 @@ use crate::{
     after,
     answered,
     document,
+    dragged,
     laid,
     opened,
     press,
@@ -309,6 +312,36 @@ fn a_place_of_several_kinds_has_the_pick_of_its_kind_on_a_card_too() -> Result {
         Ok(())
     })?;
     assert_eq!(args(&editor)["sharex"], json!(false));
+    Ok(())
+}
+
+#[test]
+fn a_chain_goes_under_the_pick_of_its_kind_where_its_line_is_too_narrow_for_both() -> Result {
+    let limits = json!([{ "Column": "x" }, 3]);
+    let given = json!({ "figures": "row", "layers": [], "x_axis": { "limits": limits } });
+    let mut editor = open("plot", json!(["rows/frame"]), given)?;
+    // the card is taller than what is under it of the window, so its grip is brought into sight
+    let pan = Vector::new(0.0, -SOUND.1);
+    editor.update(Message::View(View { pan, zoom: 1.0 }));
+    // the pick of an end and what that end holds, on the card as wide as it is
+    let lie = |editor: &Editor, kind: &str, held: &str| -> Result<(Rectangle, Rectangle)> {
+        let mut simulator = simulator(editor.view());
+        let kind = simulator
+            .find(kind)?
+            .bounds();
+        let held = simulator
+            .find(held)?
+            .bounds();
+        Ok((kind, held))
+    };
+    let (kind, chain) = lie(&editor, "Expr", "pl.col")?;
+    assert!(chain.x > kind.x + kind.width && chain.y < kind.y + kind.height);
+    let grip = |width: f32| (SOUND.0 + width - GRIP / 2.0, 540.0 - GRIP / 2.0);
+    dragged(&mut editor, grip(520.0), grip(LEAST.width));
+    let (kind, chain) = lie(&editor, "Expr", "pl.col")?;
+    assert!(chain.x < kind.x + kind.width && chain.y >= kind.y + kind.height);
+    let (kind, number) = lie(&editor, "number", "3")?;
+    assert!(number.x > kind.x + kind.width && number.center_y() == kind.center_y());
     Ok(())
 }
 
