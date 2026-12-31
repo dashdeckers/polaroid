@@ -2,8 +2,9 @@
 
 use iced::widget::{column, container, space, text};
 use iced::{Element, Fill, Rectangle, Widget};
+use polaroid_iced::theme::extent;
 use polaroid_iced::theme::field::Tone;
-use polaroid_iced::{Help, field};
+use polaroid_iced::{Help, field, told};
 
 use super::{Result, focused, moved, simulator};
 
@@ -81,5 +82,21 @@ fn the_label_of_a_line_says_what_the_line_is_for_beside_itself() -> Result {
     ];
     let (said, label) = rested(below(300.0, lines.boxed()), "label", "its use")?;
     assert!(said.x + said.width < label.x);
+    Ok(())
+}
+
+#[test]
+fn what_is_said_is_as_wide_as_its_words_up_to_a_width_at_which_they_wrap() -> Result {
+    let long = "word ".repeat(40);
+    let mut heights = Vec::new();
+    for says in ["4", long.as_str()] {
+        let thing = told(text("thing"), Some(says));
+        let (said, thing) = rested(below(300.0, thing), "thing", says)?;
+        assert!((said.center_x() - thing.center_x()).abs() < 1.0);
+        assert!(said.width < extent::L);
+        heights.push(said.height);
+    }
+    // the long one stands on more lines than the digit
+    assert!(heights[0] < heights[1]);
     Ok(())
 }

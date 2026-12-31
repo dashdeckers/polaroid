@@ -2,7 +2,7 @@
 
 use iced::overlay::Side;
 use iced::widget::{container, text, tooltip};
-use iced::{Element, Widget};
+use iced::{Element, Shrink, Widget};
 
 use crate::theme::{self, extent, size, spacing};
 
@@ -61,7 +61,7 @@ fn said<'a, Message: 'a>(
 ) -> Element<'a, Message> {
     let says = says.map(|says| {
         container(text(says).size(size::NOTE))
-            .width(extent::L)
+            .width(Shrink.max(extent::L))
             .padding(spacing::S)
             .style(theme::container::tooltip)
     });

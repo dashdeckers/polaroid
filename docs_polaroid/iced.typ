@@ -319,6 +319,9 @@ at its left: the lines under it are what a person reads next.
   #example("iced/hint.rs", "what_a_thing_is_for_is_said_on_its_side_of_it_and_where_the_most_room_is_if_it_does_not_fit_there")
 - *The label of a line says what the line is for beside itself.*
   #example("iced/hint.rs", "the_label_of_a_line_says_what_the_line_is_for_beside_itself")
+- *What is said is as wide as its words, up to a width at which they wrap.* So a digit stands over
+  the thing it is said of.
+  #example("iced/hint.rs", "what_is_said_is_as_wide_as_its_words_up_to_a_width_at_which_they_wrap")
 
 == What a press tells <iced-press>
 
