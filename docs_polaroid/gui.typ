@@ -461,9 +461,11 @@ not is kept beside the file, outlined as a warning, until the field is left.
 - *A choice keeps the value it carries when its own name is taken,* as the level of a compression.
   #example("gui/form.rs", "a_choice_keeps_the_value_it_carries_when_its_own_name_is_taken")
 - *A pick that holds none of what it offers reads what the file has there,* as JSON, on a card and
-  in a call, so what the fault under its line is about is seen. A pick that holds null or nothing
-  is empty on a card and reads `None` in a call.
+  in a call, so what the fault under its line is about is seen.
   #example("gui/form.rs", "a_pick_that_holds_none_of_what_it_offers_reads_what_the_file_has_there")
+- *A choice that holds nothing reads a pale `pick` on a card,* so that it is seen as a place to pick,
+  and `None` in a call. The word goes with the first letter typed.
+  #example("gui/form.rs", "a_choice_that_holds_nothing_reads_a_pale_pick_on_a_card")
 - *A place of several kinds has the pick of its kind on a card too,* before what it holds, and alone
   while it holds none: whether the panels of a plot share an axis is a flag or a word, and an end
   of an axis is a number or an expression. A kind that is picked puts what it starts from (@form).

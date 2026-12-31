@@ -354,7 +354,7 @@ pub fn kinds<'a>(
 
 /// Returns the pick of one of `choices` in its `dress`, which stands as `tone` and puts the value
 /// of the one picked. It reads the `held`th of them. Where it holds none it reads what is `shown`
-/// in its place as JSON, so that a value the place does not take is seen.
+/// in its place as JSON, so that a value the place does not take is seen, and a pale word for null.
 fn choose<'a>(
     choices: &'a [Choice],
     held: Option<usize>,
@@ -364,7 +364,8 @@ fn choose<'a>(
 ) -> Element<'a, Message> {
     // a pick is as wide as what it would read, so one that holds a choice has nothing for that
     let nothing = match (held, shown, dress) {
-        (Some(_), ..) | (None, Value::Null, Dress::Well) => String::new(),
+        (Some(_), ..) => String::new(),
+        (None, Value::Null, Dress::Well) => "pick".to_owned(),
         (None, Value::Null, Dress::Code) => "None".to_owned(),
         (None, shown, _) => shown.to_string(),
     };

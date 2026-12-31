@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use crate::chain::seen;
 use crate::fold::{open, turn};
 use crate::iced_tests::kit::{drag, focused, pressed, shot, simulator};
+use crate::mode::says;
 use crate::{
     BAR,
     Result,
@@ -307,6 +308,26 @@ fn a_pick_that_holds_none_of_what_it_offers_reads_what_the_file_has_there() -> R
         Ok(())
     })?;
     assert_eq!(args(&editor)["options"]["keep_strategy"], json!("First"));
+    Ok(())
+}
+
+#[test]
+fn a_choice_that_holds_nothing_reads_a_pale_pick_on_a_card() -> Result {
+    let none = json!({ "options": { "keep_strategy": null } });
+    let (mut editor, _) = laid_open("unique", none)?;
+    after(&mut editor, |simulator| {
+        simulator.click("pick")?;
+        simulator.typewrite("fir");
+        assert!(
+            simulator
+                .find("pick")
+                .is_err()
+        );
+        simulator.click("First")?;
+        Ok(())
+    })?;
+    assert_eq!(args(&editor)["options"]["keep_strategy"], json!("First"));
+    assert!(says(&editor, "First") && !says(&editor, "pick"));
     Ok(())
 }
 
