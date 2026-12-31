@@ -187,7 +187,7 @@ pub fn named<'a>(
         .as_deref();
     let name = looks
         .help
-        .of(code(name), says);
+        .beside(code(name), says);
     drawn(Some(name), true, part, root, looks, is_laid)
 }
 

@@ -1,5 +1,6 @@
 //! What is said of a thing while the cursor rests on it.
 
+use iced::overlay::Side;
 use iced::widget::{container, text, tooltip};
 use iced::{Element, Widget};
 
@@ -24,11 +25,30 @@ impl Help {
         content: impl Widget<Message> + 'a,
         says: impl Into<Option<&'a str>>,
     ) -> Element<'a, Message> {
-        let says = says
-            .into()
-            .filter(|_| self.0);
         // under it, where what is said of a fault, over it, is not hidden
-        said(content, says, tooltip::Position::Bottom)
+        self.at(content, says.into(), Side::Bottom)
+    }
+
+    /// Returns the label `content` of a line, which says what the line is for as [`Help::of`]
+    /// does, but beside itself, where the lines under it are read on.
+    pub fn beside<'a, Message: 'a>(
+        self,
+        content: impl Widget<Message> + 'a,
+        says: Option<&'a str>,
+    ) -> Element<'a, Message> {
+        self.at(content, says, Side::Left)
+    }
+
+    /// Returns `content`, which says `says` while help is on: on this side of itself, or where the
+    /// most room is if it does not fit there.
+    fn at<'a, Message: 'a>(
+        self,
+        content: impl Widget<Message> + 'a,
+        says: Option<&'a str>,
+        side: Side,
+    ) -> Element<'a, Message> {
+        let says = says.filter(|_| self.0);
+        said(content, says, tooltip::Position::Auto { preference: side })
     }
 }
 

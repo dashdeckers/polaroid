@@ -1,10 +1,11 @@
 //! What is said of a thing while the cursor rests on it.
 
-use iced::Element;
+use iced::widget::{column, container, space, text};
+use iced::{Element, Fill, Rectangle, Widget};
 use polaroid_iced::theme::field::Tone;
 use polaroid_iced::{Help, field};
 
-use super::{Result, focused, simulator};
+use super::{Result, focused, moved, simulator};
 
 /// Returns the field of an id, of which its sentence is said while help `is_on`.
 fn helped(is_on: bool) -> Element<'static, String> {
@@ -21,5 +22,64 @@ fn a_field_keeps_the_focus_when_something_comes_to_be_said_of_it() -> Result {
         simulator = simulator.rebuild(helped(is_on));
         assert_eq!(focused(&mut simulator), 1, "with help on: {is_on}");
     }
+    Ok(())
+}
+
+/// Returns where `said` is said while the cursor rests on `label` in the window of `view`, and
+/// where the label lies.
+fn rested(
+    view: Element<'_, ()>,
+    label: &str,
+    said: &str,
+) -> Result<(Rectangle, Rectangle)> {
+    let mut simulator = simulator(view);
+    let label = simulator
+        .find(label)?
+        .bounds();
+    assert!(
+        simulator
+            .find(said)
+            .is_err()
+    );
+    moved(&mut simulator, (label.center_x(), label.center_y()));
+    let said = simulator
+        .find(said)?
+        .bounds();
+    Ok((said, label))
+}
+
+/// Returns `content` in the middle of a line of the window, this far below its top.
+fn below<'a>(
+    top: f32,
+    content: Element<'a, ()>,
+) -> Element<'a, ()> {
+    column![
+        space().height(top),
+        container(content).center_x(Fill)
+    ]
+    .boxed()
+}
+
+#[test]
+fn what_a_thing_is_for_is_said_on_its_side_of_it_and_where_the_most_room_is_if_it_does_not_fit_there()
+-> Result {
+    let help = |top| below(top, Help(true).of(text("thing"), "its use"));
+    let (said, thing) = rested(help(300.0), "thing", "its use")?;
+    assert!(said.y > thing.y + thing.height);
+    // at the lower edge there is no room under it, and the most is beside it
+    let (said, thing) = rested(help(580.0), "thing", "its use")?;
+    assert!(!said.intersects(&thing));
+    Ok(())
+}
+
+#[test]
+fn the_label_of_a_line_says_what_the_line_is_for_beside_itself() -> Result {
+    let label = Help(true).beside(text("label"), Some("its use"));
+    let lines = column![
+        label,
+        text("the line under it")
+    ];
+    let (said, label) = rested(below(300.0, lines.boxed()), "label", "its use")?;
+    assert!(said.x + said.width < label.x);
     Ok(())
 }

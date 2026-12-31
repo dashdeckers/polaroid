@@ -6,7 +6,7 @@ use polaroid_iced::theme::{LIGHT, light};
 
 use crate::Result;
 use crate::chain::{over, seen, turned};
-use crate::iced_tests::kit::{is_alike, shot, simulator};
+use crate::iced_tests::kit::{is_alike, moved, shot, simulator};
 
 /// Checks whether the window of `editor` says something under `at` while the cursor rests there.
 fn is_said_under(
@@ -59,9 +59,16 @@ fn while_help_is_on_the_pick_of_a_call_and_its_argument_say_what_they_are_for() 
     editor.update(Message::Command(Command::Help));
     assert!(is_said_under(&editor, method, "gui-says-method")?);
     assert!(is_said_under(&editor, argument, "gui-says-argument")?);
-    // laid out, the name of the argument says it
+    // laid out, the name of the argument says it, and not over the lines under it
     turned(&mut editor, "3")?;
-    let name = seen(&editor, "other=")?;
-    assert!(is_said_under(&editor, name, "gui-says-name")?);
+    let mut simulator = simulator(editor.view());
+    let name = simulator
+        .find("other=")?
+        .bounds();
+    moved(&mut simulator, (name.center_x(), name.center_y()));
+    let said = simulator
+        .find("A literal or expression value to compare with.")?
+        .bounds();
+    assert!(said.x > name.x + name.width);
     Ok(())
 }

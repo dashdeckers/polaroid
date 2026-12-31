@@ -123,12 +123,6 @@ pub(super) fn line<'a>(
         return labelled(depth, label, rest, None);
     }
     let label = text(&field.label).size(size::NOTE);
-    let label = looks.help.of(
-        label,
-        field
-            .help
-            .as_deref(),
-    );
     let is_item = form.is_item(field);
     // the whole form is no entry, though it lies under itself
     let entries = form
@@ -152,10 +146,10 @@ pub(super) fn line<'a>(
     let is_slot = slot::is_slot(field.control.held());
     // what a slot holds is lifted out of it by its label, which for an item or an entry is a grip
     let takes = slot::kind(field.is_expr);
-    let label = match (is_item || is_entry, is_slot) {
-        (true, true) => signed(Sign::Grip, false).boxed(),
-        (true, false) if is_entry => space().boxed(),
-        _ => label,
+    let (label, says) = match (is_item || is_entry, is_slot) {
+        (true, true) => (signed(Sign::Grip, false).boxed(), None),
+        (true, false) if is_entry => (space().boxed(), None),
+        _ => (label.boxed(), field.help.as_ref()),
     };
     let label = match held.filter(|_| is_slot) {
         Some(held) => {
@@ -164,6 +158,9 @@ pub(super) fn line<'a>(
         }
         None => label,
     };
+    let label = looks
+        .help
+        .beside(label, says.map(String::as_str));
     let label = match entries {
         Some((above, entries)) => {
             let name = field

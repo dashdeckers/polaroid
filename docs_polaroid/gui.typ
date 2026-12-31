@@ -858,7 +858,7 @@ options of `sort`, is found by its key.
   #example("gui/says.rs", "a_call_holds_what_polars_says_of_its_method_and_of_each_argument")
 - *While Help is on, the pick of a call and its argument say what they are for:* the pick of
   the method under itself, and an argument on its field while it is on the line of its call,
-  on its name once it is laid out. An argument that is a chain says nothing over its calls.
+  beside its name once it is laid out. An argument that is a chain says nothing over its calls.
   #example("gui/says.rs", "while_help_is_on_the_pick_of_a_call_and_its_argument_say_what_they_are_for")
 
 == A Run <gui-run>
