@@ -131,7 +131,7 @@ fn slotted<'a>(
         (None, Some(line)) => {
             let looks = looks.within(&field.at);
             match &line.call {
-                Some(call) => call::on_line(line, call, shown, &place, looks),
+                Some(call) => call::on_line(line, call, shown, &place, looks, false),
                 None => link(line, shown, &place, looks),
             }
         }

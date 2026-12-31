@@ -5,7 +5,7 @@ use iced::{Center, Element, Widget};
 use polaroid_edit::Place;
 use polaroid_form::Control;
 use polaroid_iced::theme::spacing;
-use polaroid_iced::{Sign, either, signed};
+use polaroid_iced::{Sign, either, signed, word};
 use serde_json::Value;
 
 use super::state::Message::Lay;
@@ -51,17 +51,24 @@ fn head<'a>(
 
 /// Returns the call `call` on `line` of the expression `expr` at `place` on one line: the
 /// arguments its line shows, three dots where it leaves some out, and an argument that is
-/// not drawn there as it is written.
+/// not drawn there as it is written. Where the line `is_own`, a press on the dots lays it out.
 pub fn on_line<'a>(
     line: &'a Line,
     call: &'a Call,
     expr: &'a Value,
     place: &Place,
     looks: Looks<'a>,
+    is_own: bool,
 ) -> Element<'a, Message> {
     let at = under(place, line.at.as_str());
     // a call is told by the name of its method and how many of that name stand before it
     let looks = looks.within((&call.name, call.nth));
+    let dots = &|| match is_own {
+        true => word("…")
+            .on_press(Message::Chain(Lay(looks.chain.way, true)))
+            .boxed(),
+        false => code("…").boxed(),
+    };
     let args: Vec<_> = match (&call.typed, call.is_plain()) {
         (Some(typed), _) => vec![value::literal(
             typed, &at, looks,
@@ -83,7 +90,9 @@ pub fn on_line<'a>(
                     .into_iter()
                     .map(move |part| match &name {
                         // an option that is set and that no line draws is three dots after its name
-                        Some(name) if !part.is_plain() => code(format!("{name}…")).boxed(),
+                        Some(name) if !part.is_plain() => row![code(name.clone()), dots()]
+                            .align_y(Center)
+                            .boxed(),
                         name => {
                             let name = name
                                 .clone()
@@ -95,7 +104,7 @@ pub fn on_line<'a>(
             .collect(),
         (None, false) => vec![code(&call.written).boxed()],
     };
-    let more = (call.typed.is_none() && call.leaves).then(|| code("…").boxed());
+    let more = (call.typed.is_none() && call.leaves).then(dots);
     row![
         head(line, call, expr, place, looks),
         listed(
@@ -164,7 +173,7 @@ pub fn view<'a>(
         .align_y(Center)
         .boxed()
     };
-    let folded = || ended(on_line(line, call, expr, place, looks), false);
+    let folded = || ended(on_line(line, call, expr, place, looks, true), false);
     let open = || {
         let args = call
             .args

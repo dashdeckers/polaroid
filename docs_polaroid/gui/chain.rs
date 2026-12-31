@@ -826,7 +826,7 @@ fn an_item_that_is_no_single_value_has_no_grip_and_stands_in_its_brackets() -> R
 #[test]
 fn an_object_is_its_fields_after_their_names_one_step_in_under_its_own() -> Result {
     let mut editor = chained(col("n").ewm_mean(EWMOptions::default()))?;
-    turned(&mut editor, "options=…")?;
+    // the sidebar has no room for the line, so the call starts laid out
     let (name, field) = (found(&editor, "options=")?, found(&editor, "alpha=")?);
     assert!(name.x < field.x && name.y < field.y);
     after(&mut editor, |simulator| {
@@ -870,7 +870,6 @@ fn a_variant_is_the_pick_of_its_tag_before_what_it_holds_in_brackets() -> Result
         .ok_or("Polars has the method")?;
     let called = polaroid_chain::called(&written(col("n"))?, &"".into(), rolling);
     let mut editor = chained(serde_json::from_value(called)?)?;
-    turned(&mut editor, "…")?;
     let (name, tag, field) = (
         found(&editor, "fn_params=")?,
         found(&editor, "Quantile")?,
@@ -1033,6 +1032,18 @@ fn the_sign_after_a_call_lays_its_arguments_out_under_their_names_and_folds_them
     // laid out, the sign stands after the bracket that opens the arguments
     turned(&mut editor, "gt")?;
     assert!(seen(&editor, "other=").is_err());
+    Ok(())
+}
+
+#[test]
+fn a_press_on_the_three_dots_of_a_folded_call_lays_it_out_as_its_sign_does() -> Result {
+    let mut editor = chained(col("n").arg_sort(false, false))?;
+    assert!(seen(&editor, "nulls_last=").is_err());
+    after(&mut editor, |simulator| {
+        simulator.click("…")?;
+        Ok(())
+    })?;
+    seen(&editor, "nulls_last=")?;
     Ok(())
 }
 

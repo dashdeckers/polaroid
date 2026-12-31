@@ -762,6 +762,9 @@ value is typed.
   leaves some out. A call that takes nothing has no sign. The choice is the editor's, and no
   file keeps it.
   #example("gui/chain.rs", "the_sign_after_a_call_lays_its_arguments_out_under_their_names_and_folds_them_onto_its_line")
+- *A press on the three dots of a folded call lays it out, as its sign does.* On the line of another
+  call they are no more than a text.
+  #example("gui/chain.rs", "a_press_on_the_three_dots_of_a_folded_call_lays_it_out_as_its_sign_does")
 - *On its line a call names each option that is not at its default,* after what it shows
   without a name: `.round(2, mode= HalfAwayFromZero)`. One that no line draws is three dots
   after its name, as `sort_options=…`, so a folded call hides nothing that a person set
