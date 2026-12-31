@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::{fs, io};
 
 use polaroid_core::{Document, Fault, FrameId, Kernels, NodeId, Pipeline, check};
-use polaroid_run::{Mode, Output, run};
+use polaroid_run::{Output, run};
 use polars::prelude::DataFrame;
 use serde_json::{Value, json};
 
@@ -197,13 +197,12 @@ fn wrote(
     pipeline: &Pipeline,
     ids: &[&str],
     output: &Output,
-    mode: Mode,
 ) -> Option<Fault> {
     let writers: Vec<NodeId> = ids
         .iter()
         .map(|&id| id.into())
         .collect();
-    run(pipeline, &[], &writers, output, mode).err()
+    run(pipeline, &[], &writers, output).err()
 }
 
 /// Returns the frame written `node/output`.

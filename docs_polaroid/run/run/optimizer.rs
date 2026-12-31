@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use polaroid_core::{Pipeline, caught};
-use polaroid_run::{Mode, collect_with, run, run_with};
+use polaroid_run::{collect_with, run, run_with};
 use polars::prelude::*;
 use serde_json::json;
 
@@ -63,13 +63,7 @@ fn polars_panics_while_it_plans_a_split_read_three_times_and_the_run_collects_ag
         why.as_deref(),
         Some("internal error: entered unreachable code")
     );
-    let frames = run(
-        &pipeline,
-        &[dropped, kept],
-        &["save".into()],
-        &output,
-        Mode::Swap,
-    )?;
+    let frames = run(&pipeline, &[dropped, kept], &["save".into()], &output)?;
     let heights: Vec<usize> = frames
         .iter()
         .map(DataFrame::height)
@@ -89,7 +83,6 @@ fn a_collect_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_no
             frames,
             &["save".into()],
             &output,
-            Mode::Swap,
             &HashMap::new(),
             |_, _, _, _| (),
         )

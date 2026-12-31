@@ -1,11 +1,11 @@
-//! A failed run: in swap mode nothing changes, in direct mode what was written stays.
+//! A failed run: every old target stays as it was.
 
 use polaroid_core::{Pipeline, Stage};
-use polaroid_run::{Mode, Output, run};
+use polaroid_run::{Output, run};
 use polars::prelude::col;
 use serde_json::json;
 
-use crate::{Result, checked, files, kept, node, place, put, rows, text};
+use crate::{Result, checked, files, kept, node, place, put, rows};
 
 /// Returns a pipeline that sinks `kept.csv`, writes `neg.csv` from `source`, and writes `each`.
 fn writing(source: serde_json::Value) -> Result<Pipeline> {
@@ -52,7 +52,7 @@ fn old(output: &Output) -> Result {
 }
 
 #[test]
-fn a_swap_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target() -> Result {
+fn a_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target() -> Result {
     let (scratch, output) = place()?;
     old(&output)?;
     let missing = scratch
@@ -81,7 +81,7 @@ fn a_swap_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target() 
         (in_collect, None),
         (in_write, Some("neg".into())),
     ] {
-        let fault = run(&pipeline, &[], &writers, &output, Mode::Swap).err();
+        let fault = run(&pipeline, &[], &writers, &output).err();
         assert_eq!(
             fault.map(|fault| (fault.stage, fault.node)),
             Some((Stage::Run, node))
@@ -89,40 +89,5 @@ fn a_swap_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target() 
         assert_eq!(files(output.directory())?, before);
         assert_eq!(kept(&output)?, ["lock"]);
     }
-    Ok(())
-}
-
-#[test]
-fn a_direct_run_that_fails_in_a_write_leaves_what_it_wrote() -> Result {
-    let (_scratch, output) = place()?;
-    old(&output)?;
-    let all = serde_json::to_value(col("n").lt(10))?;
-    let pipeline = writing(node(
-        "source",
-        "filter",
-        json!(["rows/frame"]),
-        json!({ "predicates": [all] }),
-    ))?;
-    let writers = [
-        "save".into(),
-        "neg".into(),
-        "each".into(),
-    ];
-    let fault = run(&pipeline, &[], &writers, &output, Mode::Direct).err();
-    assert_eq!(
-        fault.map(|fault| (fault.node, fault.row)),
-        Some((Some("neg".into()), Some(1)))
-    );
-    let at = |name: &str| {
-        text(
-            &output
-                .directory()
-                .join(name),
-        )
-    };
-    assert_eq!(at("kept.csv"), Some("n\n1\n-2\n".to_owned()));
-    assert_eq!(at("neg.csv"), Some(String::new()));
-    assert_eq!(at("each/9.txt"), Some("old".to_owned()));
-    assert_eq!(at("notes.txt"), Some("old".to_owned()));
     Ok(())
 }

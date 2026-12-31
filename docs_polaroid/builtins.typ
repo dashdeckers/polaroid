@@ -1171,9 +1171,9 @@ nothing; `polaroid run` writes both into the file's output directory (@cli).
   row, `"Snappy"` its codec, and `key_value_metadata` its pairs.
   #example("builtins/blocks/sinks/parquet.rs", "the_options_of_parquet_reach_the_file")
 - *A gzip level above 9 is refused at the check, by both sinks.* Polars hands it to gzip, which
-  crashes in the middle of the run, in a fault that names no node, and in direct mode (@run,
-  "Writing aside, then swapping") after the earlier file is deleted. *A zstd or brotli level out
-  of range is not refused:* Polars takes the nearest level it has, where Python refuses one for Parquet and takes it for CSV.
+  crashes in the middle of the run, in a fault that names no node. *A zstd or brotli level out of
+  range is not refused:* Polars takes the nearest level it has, where Python refuses one for Parquet
+  and takes it for CSV.
   #example("builtins/blocks/sinks/csv.rs", "a_gzip_level_above_9_is_refused_at_the_check_by_both_sinks")
 - *Two values far out of range are not refused:* a `float_precision` above 65535 digits and a
   `row_group_size` above 4294967295 rows. Reading Polars, each is a panic at the run, and so a
@@ -1236,8 +1236,6 @@ the same expressions, but for an extension the bytes told.
   #example("builtins/blocks/files.rs", "write_files_hands_its_frame_on_unchanged")
 - *The directory is a target inside the output directory, and a run replaces it whole* (@run):
   anything in the directory that this run does not write is gone, also a file a person put there.
-  In direct mode the earlier directory is deleted before `write` is called, so a refusal leaves it
-  empty or with the files made so far.
   #example("builtins/blocks/files.rs", "its_directory_is_a_relative_target_inside_the_output_directory")
   #example("builtins/blocks/files.rs", "a_second_run_replaces_the_first_ones_files_and_leaves_none_of_them_behind")
 - *An empty frame writes an empty directory,* since the runner makes the target in any case.

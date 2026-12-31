@@ -773,10 +773,10 @@ a file by a file, a directory by a directory.
   at the pipeline's directory, which the program hands `check`.
   #snip("../polaroid_core/src/pipeline.rs", item("directory", body: false))
 - *A block is given an open file and never a path,* so it does not learn where its file really is.
-  The runner creates every file new and hands it over open; in swap mode, the default, it creates
-  them in a fresh directory of its own and moves them to their targets only when the whole run
-  succeeded. The built-in blocks never open, list or delete a path of their own. A block is trusted
-  code, and nothing stops its own code from doing so (@run).
+  The runner creates every file new and hands it over open; it creates them in a fresh directory of
+  its own and moves them to their targets only when the whole run succeeded. The built-in blocks
+  never open, list or delete a path of their own. A block is trusted code, and nothing stops its own
+  code from doing so (@run).
 - *With `Sink`, Polars writes,* row by row as the rows arrive, so a sink can write more rows than
   the machine can hold. The block only names its file and the format: the runner calls Polars'
   `sink` with the file it opened. So a sink can neither ignore its target nor refuse late, and a
@@ -1699,7 +1699,7 @@ A kept frame is computed whole, as `collect()` computes it, and that is true for
 - *It must fit in memory.* A frame too large ends the process, with no fault to give.
 
 #note(kind: "Not in the core")[
-  Running is its own crate, `polaroid_run`. It creates every target itself, collects each level
-  of kept frames and then the rest in one call, and in swap mode, the default, moves the results
-  into the output directory when the whole run succeeded, as the chapter "Running" says.
+  Running is its own crate, `polaroid_run`. It creates every target itself, collects each level of
+  kept frames and then the rest in one call, and moves the results into the output directory when
+  the whole run succeeded, as the chapter "Running" says.
 ]

@@ -12,7 +12,7 @@ use polars::prelude::*;
 
 use self::columns::{columns, planned};
 use self::writings::{sinks, write, writings};
-use crate::door::{Door, Mode};
+use crate::door::Door;
 use crate::output::Output;
 use crate::sources::clashes;
 use crate::stream::streamed;
@@ -23,14 +23,12 @@ pub fn run(
     frames: &[FrameId],
     writers: &[NodeId],
     output: &Output,
-    mode: Mode,
 ) -> Result<Vec<DataFrame>, Fault> {
     run_with(
         pipeline,
         frames,
         writers,
         output,
-        mode,
         &HashMap::new(),
         |_, _, _, _| (),
     )
@@ -43,7 +41,6 @@ pub fn run_with(
     frames: &[FrameId],
     writers: &[NodeId],
     output: &Output,
-    mode: Mode,
     kept: &HashMap<FrameId, DataFrame>,
     each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
 ) -> Result<(Vec<DataFrame>, bool), Fault> {
@@ -51,7 +48,7 @@ pub fn run_with(
     let frames = led(pipeline, frames)?;
     clashes(pipeline, &frames, &writings, output)?;
     let (plans, written) = plans(pipeline, &frames, &writings, kept)?;
-    let door = Door::open(output, mode, &writings)?;
+    let door = Door::open(output, &writings)?;
     let levels = pipeline.levels(&asked(&frames, &writings), kept);
     let (plans, written) = match levels.is_empty() {
         true => (plans, written),

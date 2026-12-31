@@ -2,12 +2,12 @@
 
 use std::fs;
 
-use polaroid_run::{Mode, run};
+use polaroid_run::run;
 use polars::prelude::col;
 use serde_json::json;
 
 use crate::blocks::seen;
-use crate::{Result, checked, node, place, put, rows, text};
+use crate::{Result, checked, node, place, rows, text};
 
 #[test]
 fn write_is_called_once_with_all_its_rows_also_when_there_are_none() -> Result {
@@ -45,7 +45,7 @@ fn write_is_called_once_with_all_its_rows_also_when_there_are_none() -> Result {
         "all".into(),
         "each".into(),
     ];
-    run(&pipeline, &[], &writers, &output, Mode::Swap)?;
+    run(&pipeline, &[], &writers, &output)?;
     assert_eq!((seen("none"), seen("all")), (vec![0], vec![2]));
     let at = |name: &str| {
         output
@@ -60,10 +60,6 @@ fn write_is_called_once_with_all_its_rows_also_when_there_are_none() -> Result {
 #[test]
 fn write_is_never_called_when_the_data_above_it_failed() -> Result {
     let (scratch, output) = place()?;
-    let target = output
-        .directory()
-        .join("rows.csv");
-    put(&target, "old")?;
     let missing = scratch
         .0
         .join("missing.csv");
@@ -71,14 +67,12 @@ fn write_is_never_called_when_the_data_above_it_failed() -> Result {
         node("file", "scan", json!([]), json!({ "path": missing })),
         node(
             "write",
-            "write_csv",
+            "noted",
             json!(["file/frame"]),
-            json!({ "path": "rows.csv" })
+            json!({ "path": "rows.csv", "name": "above failed" })
         ),
     ]))?;
-    let ran = run(&pipeline, &[], &["write".into()], &output, Mode::Direct);
-    assert!(ran.is_err());
-    // in direct mode a `write` would have replaced the old file first
-    assert_eq!(text(&target), Some("old".to_owned()));
+    assert!(run(&pipeline, &[], &["write".into()], &output).is_err());
+    assert_eq!(seen("above failed"), Vec::<usize>::new());
     Ok(())
 }

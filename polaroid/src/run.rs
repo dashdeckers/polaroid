@@ -7,7 +7,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use polaroid_core::{Fault, FrameId, NodeId, Pipeline, Registry, Stage, State, Writing, caught};
-use polaroid_run::{Mode, Output};
+use polaroid_run::Output;
 use polaroid_trust::User;
 use polars::prelude::DataFrame;
 
@@ -123,15 +123,7 @@ fn ran(
             ));
         }
     };
-    let ran = polaroid_run::run_with(
-        pipeline,
-        &[],
-        writers,
-        &output,
-        Mode::Swap,
-        &HashMap::new(),
-        level,
-    );
+    let ran = polaroid_run::run_with(pipeline, &[], writers, &output, &HashMap::new(), level);
     if let Ok((_, true)) = ran {
         log.line(&format!(
             "Polars could not plan the shared parts of the last collect {UNSHARED}"

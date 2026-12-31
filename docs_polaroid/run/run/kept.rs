@@ -6,7 +6,7 @@ mod given;
 use std::collections::HashMap;
 
 use polaroid_core::{NodeId, Pipeline};
-use polaroid_run::{Mode, Output, collect, run_with};
+use polaroid_run::{Output, collect, run_with};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
@@ -18,7 +18,6 @@ fn levels(
     pipeline: &Pipeline,
     ids: &[&str],
     output: &Output,
-    mode: Mode,
 ) -> std::result::Result<Vec<Vec<String>>, polaroid_core::Fault> {
     let writers: Vec<NodeId> = ids
         .iter()
@@ -30,7 +29,6 @@ fn levels(
         &[],
         &writers,
         output,
-        mode,
         &HashMap::new(),
         |level, _, _, _| {
             levels.push(
@@ -123,17 +121,11 @@ fn a_heavy_step_that_two_shared_parts_read_runs_once_when_kept_and_writes_the_sa
         &shape("nested kept", json!(["heavy/frame"]))?,
         &writers,
         &with,
-        Mode::Swap,
     )?;
     assert_eq!(ran, [["heavy/frame"]]);
     assert_eq!(passed("nested kept"), 1000);
     let (_plain_scratch, without) = place()?;
-    levels(
-        &shape("nested plain", json!([]))?,
-        &writers,
-        &without,
-        Mode::Swap,
-    )?;
+    levels(&shape("nested plain", json!([]))?, &writers, &without)?;
     assert_eq!(passed("nested plain"), 2000);
     for name in [
         "h1.csv", "h2.csv", "l1.csv", "l2.csv",
@@ -153,7 +145,7 @@ fn three_kept_frames_in_a_chain_are_collected_in_three_levels_each_once() -> Res
         tally("c", "b/frame", "chain c"),
         csv("write", "c/frame", "c.csv"),
     ], "keep": ["a/frame", "b/frame", "c/frame"] }))?;
-    let ran = levels(&pipeline, &["write"], &output, Mode::Swap)?;
+    let ran = levels(&pipeline, &["write"], &output)?;
     assert_eq!(
         ran,
         [
@@ -182,7 +174,7 @@ fn two_kept_frames_in_one_level_are_collected_together() -> Result {
         csv("wa", "a/frame", "a.csv"),
         csv("wb", "b/frame", "b.csv"),
     ], "keep": ["a/frame", "b/frame"] }))?;
-    let ran = levels(&pipeline, &["wa", "wb"], &output, Mode::Swap)?;
+    let ran = levels(&pipeline, &["wa", "wb"], &output)?;
     assert_eq!(ran, [["a/frame", "b/frame"]]);
     Ok(())
 }
@@ -195,7 +187,7 @@ fn a_kept_frame_above_no_writer_is_not_collected() -> Result {
         tally("aside", "rows/frame", "kept aside"),
         csv("write", "rows/frame", "rows.csv"),
     ], "keep": ["aside/frame"] }))?;
-    let ran = levels(&pipeline, &["write"], &output, Mode::Swap)?;
+    let ran = levels(&pipeline, &["write"], &output)?;
     assert_eq!(ran, Vec::<Vec<String>>::new());
     assert_eq!(passed("kept aside"), 0);
     Ok(())
@@ -210,7 +202,7 @@ fn a_kept_frame_that_a_writer_reads_directly_is_written_from_its_rows() -> Resul
         csv("write", "a/frame", "a.csv"),
         on("save", "save_csv", "a/frame", json!({ "path": "saved.csv" })),
     ], "keep": ["a/frame"] }))?;
-    let ran = levels(&pipeline, &["write", "save"], &output, Mode::Swap)?;
+    let ran = levels(&pipeline, &["write", "save"], &output)?;
     assert_eq!(ran, [["a/frame"]]);
     assert_eq!(passed("read directly"), 2);
     assert_eq!(sorted(&output, "a.csv"), ["1", "2", "n"]);
@@ -233,7 +225,7 @@ fn an_unseeded_sample_above_a_kept_frame_is_one_draw_for_its_readers() -> Result
         csv("w1", "one/frame", "one.csv"),
         csv("w2", "two/frame", "two.csv"),
     ], "keep": ["draw/frame"] }))?;
-    levels(&pipeline, &["w1", "w2"], &output, Mode::Swap)?;
+    levels(&pipeline, &["w1", "w2"], &output)?;
     assert_eq!(sorted(&output, "one.csv").len(), 501);
     assert_eq!(sorted(&output, "one.csv"), sorted(&output, "two.csv"));
     Ok(())
@@ -256,15 +248,9 @@ fn a_filter_below_a_kept_frame_is_not_pushed_above_it() -> Result {
         &shape("pushed, kept", json!(["heavy/frame"]))?,
         &["write"],
         &with,
-        Mode::Swap,
     )?;
     let (_plain_scratch, without) = place()?;
-    levels(
-        &shape("pushed, plain", json!([]))?,
-        &["write"],
-        &without,
-        Mode::Swap,
-    )?;
+    levels(&shape("pushed, plain", json!([]))?, &["write"], &without)?;
     assert_eq!((passed("pushed, kept"), passed("pushed, plain")), (100, 10));
     assert_eq!(sorted(&with, "few.csv"), sorted(&without, "few.csv"));
     Ok(())

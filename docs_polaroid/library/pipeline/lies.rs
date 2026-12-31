@@ -2,7 +2,7 @@
 
 use polaroid_core::{Fault, NodeId, Stage};
 use polaroid_library::{Plugin, kernels};
-use polaroid_run::{Mode, Output, run};
+use polaroid_run::{Output, run};
 use serde_json::json;
 
 use super::{checked, node};
@@ -35,7 +35,7 @@ fn halved(sink: &str) -> Result<Option<Fault>> {
     assert_eq!(faults, Vec::<String>::new());
     let output = Output::open(&scratch.path("out"), &scratch.path("plant.json"))?;
     let writers = [NodeId::from("save")];
-    Ok(run(&pipeline, &[], &writers, &output, Mode::Swap).err())
+    Ok(run(&pipeline, &[], &writers, &output).err())
 }
 
 #[test]

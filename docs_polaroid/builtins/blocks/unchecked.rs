@@ -3,7 +3,7 @@
 use std::fs;
 
 use polaroid_core::FrameId;
-use polaroid_run::{Mode, Output, run as run_all};
+use polaroid_run::{Output, run as run_all};
 use polars::prelude::{DataType, TimeUnit, col};
 use serde_json::{Value, json};
 
@@ -179,13 +179,7 @@ fn a_part_read_by_a_window_block_and_by_a_writer_is_computed_once() -> Result {
         ),
     ]);
     let frame = FrameId::new("block".into(), "frame");
-    run_all(
-        &checked(nodes)?,
-        &[frame],
-        &["write".into()],
-        &output,
-        Mode::Swap,
-    )?;
+    run_all(&checked(nodes)?, &[frame], &["write".into()], &output)?;
     assert_eq!(
         seen("windowed")
             .iter()

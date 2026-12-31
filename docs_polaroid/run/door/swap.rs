@@ -1,13 +1,13 @@
-//! The modes: swap moves all new targets in at the end or puts all back; direct writes in place.
+//! The end of a run: old targets moved aside, new ones moved in, or all put back.
 
 use std::fs::{self, Permissions};
 use std::os::unix::fs::PermissionsExt;
 
 use polaroid_core::Pipeline;
-use polaroid_run::{Mode, Output};
+use polaroid_run::Output;
 use serde_json::{Value, json};
 
-use crate::{Result, files, kept, node, place, put, text, writer, writing, wrote};
+use crate::{Result, files, kept, node, place, put, writer, writing, wrote};
 
 /// Returns a pipeline that sinks `rows.csv` and then has a block's `write` refuse a name.
 fn failing() -> Result<Pipeline> {
@@ -20,7 +20,7 @@ fn failing() -> Result<Pipeline> {
 }
 
 #[test]
-fn in_swap_mode_a_run_that_fails_before_its_end_leaves_every_old_target() -> Result {
+fn a_run_that_fails_before_its_end_leaves_every_old_target() -> Result {
     let (_scratch, output) = place()?;
     put(
         &output
@@ -35,28 +35,9 @@ fn in_swap_mode_a_run_that_fails_before_its_end_leaves_every_old_target() -> Res
         "old 0",
     )?;
     let before = files(output.directory())?;
-    let fault = wrote(&failing()?, &["save", "plots"], &output, Mode::Swap);
+    let fault = wrote(&failing()?, &["save", "plots"], &output);
     assert_eq!(fault.and_then(|fault| fault.node), Some("plots".into()));
     assert_eq!(files(output.directory())?, before);
-    assert_eq!(kept(&output)?, ["lock"]);
-    Ok(())
-}
-
-#[test]
-fn in_direct_mode_a_run_that_fails_leaves_what_it_wrote_and_nothing_in_old() -> Result {
-    let (_scratch, output) = place()?;
-    let at = |name: &str| {
-        output
-            .directory()
-            .join(name)
-    };
-    put(&at("rows.csv"), "old rows")?;
-    put(&at("day.csv"), "old day")?;
-    let fault = wrote(&failing()?, &["save", "plots"], &output, Mode::Direct);
-    assert_eq!(fault.and_then(|fault| fault.node), Some("plots".into()));
-    assert_eq!(text(&at("rows.csv")), Some("n\n1\n2\n".to_owned()));
-    assert!(at("plots").is_dir());
-    assert_eq!(text(&at("day.csv")), Some("old day".to_owned()));
     assert_eq!(kept(&output)?, ["lock"]);
     Ok(())
 }
@@ -115,7 +96,7 @@ fn a_swap_that_cannot_move_an_old_target_aside_leaves_everything_as_it_was() -> 
         writer("a", "save_csv", "day/a.csv"),
         writer("b", "save_csv", "locked/b.csv"),
     ])?;
-    let fault = wrote(&pipeline, &["a", "b"], &output, Mode::Swap);
+    let fault = wrote(&pipeline, &["a", "b"], &output);
     unlocked(&output, "locked")?;
     let fault = fault.ok_or("the swap did not fail")?;
     assert_eq!(fault.node, Some("b".into()));
@@ -147,7 +128,7 @@ fn a_final_swap_that_fails_puts_back_every_move_it_made_and_removes_an_empty_old
         writer("new", "save_csv", "new/c.csv"),
         writer("b", "save_csv", "locked/b.csv"),
     ])?;
-    let fault = wrote(&pipeline, &["a", "new", "b"], &output, Mode::Swap);
+    let fault = wrote(&pipeline, &["a", "new", "b"], &output);
     unlocked(&output, "locked")?;
     let fault = fault.ok_or("the final swap did not fail")?;
     assert_eq!(fault.node, Some("b".into()));

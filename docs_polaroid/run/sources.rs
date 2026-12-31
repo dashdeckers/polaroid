@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use polaroid_core::NodeId;
-use polaroid_run::{Mode, Output, run};
+use polaroid_run::{Output, run};
 use serde_json::json;
 
 use super::{Result, checked, checked_in, frame, node, numbers, place, put, rows, text};
@@ -42,13 +42,7 @@ fn reading(
     ]);
     let pipeline = checked_in(json!({ "nodes": nodes }), directory)?;
     let writers = ["save".into(), "each".into()];
-    let ran = run(
-        &pipeline,
-        &[frame("file/frame")?],
-        &writers,
-        output,
-        Mode::Swap,
-    );
+    let ran = run(&pipeline, &[frame("file/frame")?], &writers, output);
     Ok(ran
         .err()
         .map(|fault| (fault.node, fault.why)))
@@ -136,7 +130,7 @@ fn a_glob_that_matches_a_target_is_refused_and_one_that_does_not_is_fine() -> Re
         json!([]),
         json!({ "path": elsewhere })
     )]))?;
-    let frames = run(&pipeline, &[frame("file/frame")?], &[], &output, Mode::Swap)?;
+    let frames = run(&pipeline, &[frame("file/frame")?], &[], &output)?;
     let read: Vec<Vec<i64>> = frames
         .iter()
         .map(numbers)

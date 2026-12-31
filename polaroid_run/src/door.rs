@@ -16,32 +16,23 @@ use crate::lock::lock;
 use crate::output::Output;
 use crate::way::{create, remove, way};
 
-/// The way a run writes: `Swap` writes aside and moves all in at the end, `Direct` writes in place.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mode {
-    Swap,
-    Direct,
-}
-
-/// The names of the directory where a swap run makes its new targets, made anew by each run.
+/// The names of the directory where a run makes its new targets, made anew by each run.
 const NEW: [&str; 2] = [POLAROID_DIRECTORY, "new"];
 
-/// The names of the directory where old targets are moved aside, and kept until a swap finishes.
+/// The names of the directory where old targets are moved aside, and kept until the run finishes.
 const OLD: [&str; 2] = [POLAROID_DIRECTORY, "old"];
 
-/// The output directory opened for one run: its lock, its mode, and the target of each writer.
+/// The output directory opened for one run: its lock, and the target of each writer.
 pub(crate) struct Door {
     directory: PathBuf,
-    mode: Mode,
     targets: Vec<Target>,
     _lock: File,
 }
 
 impl Door {
-    /// Takes the lock, checks every way and `old`, removes a leftover `new`; swap makes it anew.
+    /// Takes the lock, checks every way and `old`, and makes `new` anew.
     pub(crate) fn open(
         output: &Output,
-        mode: Mode,
         writings: &[Writing],
     ) -> Result<Door, Fault> {
         let directory = output
@@ -62,33 +53,27 @@ impl Door {
         let new = way(&directory, &NEW, None).map_err(failed)?;
         match remove(&new) {
             Err(e) if e.kind() != ErrorKind::NotFound => return Err(failed(e)),
-            _ if mode == Mode::Swap => fs::create_dir(&new).map_err(failed)?,
-            _ => {}
+            _ => fs::create_dir(&new).map_err(failed)?,
         }
         Ok(Door {
             directory,
-            mode,
             targets,
             _lock: lock,
         })
     }
 
-    /// Creates the file of `writer`'s target new, where the mode puts it, and returns it open.
+    /// Creates the file of `writer`'s target in `new`, and returns it open.
     pub(crate) fn create_file(
         &self,
         writer: &NodeId,
     ) -> Result<File, Fault> {
         let target = self.target(writer)?;
         self.place(target)
-            .and_then(|place| {
-                self.clear(&place)
-                    .map(|()| place)
-            })
             .and_then(|place| create(&place))
             .map_err(|e| target.cannot(e))
     }
 
-    /// Makes the directory of `writer`'s target new, where the mode puts it, for its block's files.
+    /// Makes the directory of `writer`'s target in `new`, for its block's files.
     pub(crate) fn create_directory(
         &self,
         writer: &NodeId,
@@ -96,39 +81,21 @@ impl Door {
         let target = self.target(writer)?;
         let place = self
             .place(target)
-            .and_then(|place| {
-                self.clear(&place)
-                    .map(|()| place)
-            })
             .and_then(|place| fs::create_dir(&place).map(|()| place))
             .map_err(|e| target.cannot(e))?;
         Ok(Box::new(Files(place)))
     }
 
-    /// Returns where `target` is made new, with its directories made: in `new`, or at its place.
+    /// Returns the place of `target` in `new`, with its directories made.
     fn place(
         &self,
         target: &Target,
     ) -> io::Result<PathBuf> {
-        let names = match self.mode {
-            Mode::Swap => joined(&NEW, &target.names),
-            Mode::Direct => target.names.clone(),
-        };
-        way(&self.directory, &names, Some(&mut Vec::new()))
-    }
-
-    /// Deletes the old target at `place` in direct mode, where the new one is about to be made.
-    fn clear(
-        &self,
-        place: &Path,
-    ) -> io::Result<()> {
-        if self.mode == Mode::Swap {
-            return Ok(());
-        }
-        match remove(place) {
-            Err(e) if e.kind() != ErrorKind::NotFound => Err(e),
-            _ => Ok(()),
-        }
+        way(
+            &self.directory,
+            &joined(&NEW, &target.names),
+            Some(&mut Vec::new()),
+        )
     }
 
     /// Returns the target of `writer`, or a fault of that node if it has none in this run.

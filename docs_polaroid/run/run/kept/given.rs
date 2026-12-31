@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use polaroid_core::{FrameId, NodeId, Pipeline};
-use polaroid_run::{Mode, collect_with, run_with};
+use polaroid_run::{collect_with, run_with};
 use polars::prelude::*;
 use serde_json::json;
 
@@ -72,7 +72,6 @@ fn a_run_given_kept_rows_writes_what_it_writes_without_them_and_computes_nothing
         &[],
         &writers,
         &first,
-        Mode::Swap,
         &HashMap::new(),
         |frames, rows, _, _| {
             kept.extend(
@@ -85,15 +84,7 @@ fn a_run_given_kept_rows_writes_what_it_writes_without_them_and_computes_nothing
     )?;
     let before = noted("given, run");
     let (_again_scratch, again) = place()?;
-    run_with(
-        &pipeline,
-        &[],
-        &writers,
-        &again,
-        Mode::Swap,
-        &kept,
-        |_, _, _, _| (),
-    )?;
+    run_with(&pipeline, &[], &writers, &again, &kept, |_, _, _, _| ())?;
     assert_eq!(noted("given, run"), before);
     assert_eq!(sorted(&again, "few.csv"), sorted(&first, "few.csv"));
     assert_eq!(sorted(&again, "few.csv"), ["1", "2", "n"]);

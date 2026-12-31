@@ -3,8 +3,6 @@
 use std::fs;
 use std::os::unix::fs::symlink;
 
-use polaroid_run::Mode;
-
 use crate::{Result, kept, place, put, text, writer, writing, wrote};
 
 #[test]
@@ -27,7 +25,7 @@ fn a_leftover_new_that_is_a_link_a_file_or_a_full_directory_is_removed_and_not_f
             "file" => put(&new, "a file")?,
             _ => put(&new.join("rows.csv"), "left over")?,
         }
-        assert_eq!(wrote(&pipeline, &["save"], &output, Mode::Swap), None);
+        assert_eq!(wrote(&pipeline, &["save"], &output), None);
         assert_eq!(kept(&output)?, ["lock"]);
         assert_eq!(
             text(
@@ -62,13 +60,11 @@ fn an_old_that_is_a_link_or_a_file_is_refused() -> Result {
     let why =
         "`.polaroid_run/old` cannot be used: it is a link or a file, where a directory must be";
     symlink(&elsewhere, &old)?;
-    for mode in [Mode::Swap, Mode::Direct] {
-        let refused = wrote(&pipeline, &["save"], &output, mode).map(|fault| fault.why);
-        assert_eq!(refused, Some(why.to_owned()));
-    }
+    let refused = wrote(&pipeline, &["save"], &output).map(|fault| fault.why);
+    assert_eq!(refused, Some(why.to_owned()));
     fs::remove_file(&old)?;
     put(&old, "a file")?;
-    let refused = wrote(&pipeline, &["save"], &output, Mode::Swap).map(|fault| fault.why);
+    let refused = wrote(&pipeline, &["save"], &output).map(|fault| fault.why);
     assert_eq!(refused, Some(why.to_owned()));
     assert_eq!(text(&old), Some("a file".to_owned()));
     assert!(
@@ -95,10 +91,8 @@ fn old_targets_left_in_old_refuse_every_run_until_a_person_empties_it() -> Resul
          a person must check them and empty that directory",
         old.display()
     );
-    for mode in [Mode::Swap, Mode::Direct] {
-        let refused = wrote(&pipeline, &["save"], &output, mode).map(|fault| fault.why);
-        assert_eq!(refused, Some(why.clone()));
-    }
+    let refused = wrote(&pipeline, &["save"], &output).map(|fault| fault.why);
+    assert_eq!(refused, Some(why.clone()));
     assert_eq!(
         text(&old.join("other.csv")),
         Some("the only copy".to_owned())
@@ -110,7 +104,7 @@ fn old_targets_left_in_old_refuse_every_run_until_a_person_empties_it() -> Resul
             .exists()
     );
     fs::remove_file(old.join("other.csv"))?;
-    assert_eq!(wrote(&pipeline, &["save"], &output, Mode::Swap), None);
+    assert_eq!(wrote(&pipeline, &["save"], &output), None);
     assert_eq!(kept(&output)?, ["lock"]);
     Ok(())
 }

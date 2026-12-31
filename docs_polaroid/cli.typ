@@ -165,8 +165,8 @@ spread out, for a table `trips` and a filter `draft` that reads nothing yet:
 == `run`
 
 `run <file>` runs every node that writes, from the sources to the targets, into the file's output
-directory in swap mode (@run), and prints nothing on the standard output. Its steps, the first
-that fails ending it:
+directory (@run), and prints nothing on the standard output. Its steps, the first that fails ending
+it:
 
 + The file is opened as for `check`. *Any fault refuses the run:* each fault's line, nothing
   written, status 1. A run never writes the part of a file that happens to be sound.
@@ -476,8 +476,6 @@ log. A run logs:
 - *A thread of its own:* every command runs on the main thread. `check` finds the columns one
   step at a time, so its stack does not grow with the length of a chain (@core), and a run of a
   chain of five thousand nodes is pinned on a test thread's smaller stack (@run).
-- *`--direct`,* a run in direct mode: no caller of the command line needs a run that leaves cut
-  targets, and swap needs only the room of the old targets and the new.
 - *`forget`,* a permission taken back: `User::forget` does it (@trust), and its only caller is
   the editor (@gui-plugins), so the command line has no command for it.
 - *A signal handler:* a run stopped by Ctrl-C leaves what the runner says of a run killed (@run).

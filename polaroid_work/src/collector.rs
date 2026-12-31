@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::iter;
 
 use polaroid_core::{Document, Fault, FrameId, NodeId, Pipeline, Stage};
-use polaroid_run::{Mode, Output, locate, run_with};
+use polaroid_run::{Output, locate, run_with};
 use polars::prelude::DataFrame;
 
 use crate::answer::{Answer, Column, Head};
@@ -146,16 +146,7 @@ impl Worker {
         }?;
         // the log is the lock that keeps another run out of the directory
         let _lock = output.log()?;
-        run_with(
-            pipeline,
-            &[],
-            writers,
-            &output,
-            Mode::Swap,
-            kept,
-            |_, _, _, _| (),
-        )
-        .map(|_| ())
+        run_with(pipeline, &[], writers, &output, kept, |_, _, _, _| ()).map(|_| ())
     }
 }
 

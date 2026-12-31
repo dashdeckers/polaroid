@@ -9,8 +9,7 @@ deletes what a pipeline writes, and it promises three things.
 - *A run creates, replaces and deletes files only inside one output directory that polaroid owns,*
   and never touches anything outside it, nor anything inside it but its targets and polaroid's own
   `.polaroid_run`.
-- *A failed run in swap mode, the default, leaves the output directory as it was. In direct mode it
-  leaves the targets it had begun missing or cut short,* and every other file as it was.
+- *A failed run leaves the output directory as it was,* within the limits below.
 - *This holds against accidents and mistakes:* a link or a file in the way, a hard link at a
   target, a second run, a source that is also a target, a target inside `.polaroid_run`.
 
@@ -25,12 +24,11 @@ It does not hold against these, each said once here:
 - *A run killed during the final moves of a swap leaves targets missing at their places,* with
   the old ones in `.polaroid_run/old`, and every later run is refused until a person puts them back
   or deletes that directory.
-- *A mount point on the way to a target makes its move fail,* so the run fails, and in swap mode
-  nothing is lost.
+- *A mount point on the way to a target makes its move fail,* so the run fails, and nothing is lost.
 - *A bind mount on the same device is not seen as a root* of a file system.
-- *A link inside the part of a source from its first glob on* (`data/*/x.csv`, with `data/l`
-  a link to the output directory) is not followed when the files read are compared with the targets,
-  so in direct mode such a file is cut short before Polars reads it.
+- *A link inside the part of a source from its first glob on* (`data/*/x.csv`, with `data/l` a link
+  to the output directory) is not followed when the files read are compared with the targets, so
+  such a run is not refused, and it replaces the file with what it computed from it.
 - *Another program that changes the output directory at the same moment* is not guarded against.
 
 Each rule below is pinned by a test in `docs_polaroid/run`, named after the rule. The tests make their
@@ -81,9 +79,8 @@ told the columns of a plan before the door opened, or while it ran the plans.
   link to it.
   #example("run/output.rs", "directories_are_compared_by_their_real_paths")
 - *A directory that has a directory `.polaroid_run` is polaroid's.* `.polaroid_run` has the file
-  `lock`, and
-  the file `log`, which the command line writes and the editor's Run holds as a lock. It has the
-  directory `logs` of the editor's sessions (@gui-log), and, during a swap run, the directories
+  `lock`, and the file `log`, which the command line writes and the editor's Run holds as a lock. It
+  has the directory `logs` of the editor's sessions (@gui-log), and, during a run, the directories
   `new` and `old`. No target may be inside it. A `.polaroid_run` that is a link or a file is
   refused, by `open` and by a run.
   #example("run/output.rs", "a_directory_with_a_polaroid_run_directory_is_polaroids")
@@ -176,8 +173,8 @@ each target whole.* Nothing else in the output directory is touched. The door, `
 `polaroid_run/src/door.rs`, is the only code that creates, moves aside, moves in and deletes
 targets; the steps of "Running" open it and finish it.
 
-- *A swap run starts with a new `.polaroid_run/new`.* One left by an earlier run is removed first, in
-  both modes: a directory with all in it, a link or a file alone, never followed.
+- *A run starts with a new `.polaroid_run/new`.* One left by an earlier run is removed first: a
+  directory with all in it, a link or a file alone, never followed.
   #example("run/door/leftovers.rs", "a_leftover_new_that_is_a_link_a_file_or_a_full_directory_is_removed_and_not_followed")
 - *A run is refused while `.polaroid_run/old` is not empty:* "old targets of an earlier run are in
   `/data/out/.polaroid_run/old`: a person must check them and empty that directory". polaroid never
@@ -198,38 +195,25 @@ targets; the steps of "Running" open it and finish it.
   #example("run/door.rs", "a_target_is_replaced_whole_and_nothing_beside_it_is_touched")
   #example("run/door.rs", "a_target_that_was_a_file_and_is_now_a_directory_or_the_reverse_is_replaced_whole")
 
-There are two modes, and a run is given one; no pipeline file or setting chooses it.
-
-#snip("../polaroid_run/src/door.rs", item("Mode"))
-
-- *In swap mode each new target is created in `.polaroid_run/new`,* and the output directory is not
-  changed while the run works. *A swap run that fails before its end moves nothing:* the output
+- *Each new target is created in `.polaroid_run/new`,* and the output directory is not changed
+  while the run works. *A run that fails before its end leaves every old target:* the output
   directory is as it was, byte for byte, and `new` is removed if it can be; the next run removes
   what is left.
-  #example("run/door/modes.rs", "in_swap_mode_a_run_that_fails_before_its_end_leaves_every_old_target")
-- *At the end of a swap run every old target is moved aside into `.polaroid_run/old` first, then every
+  #example("run/door/swap.rs", "a_run_that_fails_before_its_end_leaves_every_old_target")
+- *At the end of a run every old target is moved aside into `.polaroid_run/old` first, then every
   new one to its place,* and only then is `old` deleted with all in it. *Old targets are deleted
-  only by a swap that finished.* If that deleting fails, the fault says that every new target is
-  in place and that `.polaroid_run/old` still has the old ones.
+  only by a run that finished.* If that deleting fails, the fault says that every new target is in
+  place and that `.polaroid_run/old` still has the old ones.
 - *If a move fails, the moves made are undone in reverse,* the directories made for them are
   removed, and the fault names the writer whose move failed. Then `old` is removed only if it is
   empty. The tests take the write right of a directory, which stops a move into or out of it for
   anyone but root, and are skipped when run as root.
-  #example("run/door/modes.rs", "a_swap_that_cannot_move_an_old_target_aside_leaves_everything_as_it_was")
-  #example("run/door/modes.rs", "a_final_swap_that_fails_puts_back_every_move_it_made_and_removes_an_empty_old")
+  #example("run/door/swap.rs", "a_swap_that_cannot_move_an_old_target_aside_leaves_everything_as_it_was")
+  #example("run/door/swap.rs", "a_final_swap_that_fails_puts_back_every_move_it_made_and_removes_an_empty_old")
 - *If a move back fails as well, the fault says so after the first error:* each target that could
   not be put back is left where it is, with what `.polaroid_run/old` has, and that refuses the next
   run until a person acts. No test makes a move back fail: on Linux that needs a second
   program changing the directory during the run.
-- *In direct mode the old target is deleted at its place just before the new one is created
-  there,* with nothing moved aside, so a direct run leaves nothing in `.polaroid_run/old`. A run that
-  fails leaves what it wrote so far: a target it had begun is missing or cut short, and one it had
-  not begun is as it was.
-  #example("run/door/modes.rs", "in_direct_mode_a_run_that_fails_leaves_what_it_wrote_and_nothing_in_old")
-- *In direct mode no old target is deleted before everything that can be known beforehand has
-  passed,* the way to every target included. After a deletion only an error of Polars' own `sink`
-  call or a failure of the disk can still stop the run before the new target is created.
-  #example("run/door/links.rs", "in_direct_mode_a_refusal_known_beforehand_removes_nothing")
 
 === The directory of a block that writes many files
 
@@ -292,23 +276,22 @@ cover these:
 == Running
 
 `run` is for writing. It is given the pipeline, the frames wanted, the nodes whose targets are
-written, the output directory (`Output`) and the mode, and it returns the frames in the order asked,
-or one fault. `run_with` is `run` that starts from the rows of kept frames a caller already has,
-and calls a function with each level of kept frames it collected, its rows, the time it took and
-whether Polars ran it without sharing; it returns the frames, and the same answer for the last
-collect. `polaroid run` logs them, and gives it every enabled writer, no frame, no kept rows and
-swap mode (@cli). `collect` is for frames alone, as a preview asks: it takes no output directory
-and no lock, and touches nothing on disk. It collects the kept frames above its frames as a run
-does, then its frames with `checked`, the step each level of kept frames is collected with.
-`collect_with` is to `collect` what `run_with` is to `run`, with the same two answers, so a caller
-learns in the same way from both whether Polars shared; the editor's session uses it, and
-`collect`, `locate` and `run` drop it. It also takes, by frame as the pipeline names it, names of
-columns to leave out of a frame asked:
-`checked` drops them by name, so Polars never computes them, and checks what comes back against
-the rest of the check's columns. A name the frame lacks is ignored, since a disabled plot hands
-its input on, and each name is taken as written, never as a pattern. Kept frames
-are always collected whole, and a kept frame asked loses only the columns of its answer. It is an
-argument and not a third function, so that one path leads from `collect` to `checked`.
+written and the output directory (`Output`), and it returns the frames in the order asked, or one
+fault. `run_with` is `run` that starts from the rows of kept frames a caller already has, and calls
+a function with each level of kept frames it collected, its rows, the time it took and whether
+Polars ran it without sharing; it returns the frames, and the same answer for the last collect.
+`polaroid run` logs them, and gives it every enabled writer, no frame and no kept rows (@cli).
+`collect` is for frames alone, as a preview asks: it takes no output directory and no lock, and
+touches nothing on disk. It collects the kept frames above its frames as a run does, then its frames
+with `checked`, the step each level of kept frames is collected with. `collect_with` is to `collect`
+what `run_with` is to `run`, with the same two answers, so a caller learns in the same way from both
+whether Polars shared; the editor's session uses it, and `collect`, `locate` and `run` drop it. It
+also takes, by frame as the pipeline names it, names of columns to leave out of a frame asked:
+`checked` drops them by name, so Polars never computes them, and checks what comes back against the
+rest of the check's columns. A name the frame lacks is ignored, since a disabled plot hands its
+input on, and each name is taken as written, never as a pattern. Kept frames are always collected
+whole, and a kept frame asked loses only the columns of its answer. It is an argument and not a
+third function, so that one path leads from `collect` to `checked`.
 
 #snip("../polaroid_run/src/run.rs", item("run_with"), item("collect"), item("collect_with"), item("checked"))
 
@@ -320,16 +303,15 @@ that can be known is known:
   incomplete, not enabled, missing, or no writer.
 + `led` names each frame wanted as the pipeline does.
 + `clashes` compares the files read with the targets, as the section before says.
-+ `plans` asks the pipeline, in one call, for the plans of the frames wanted and of the frame
-  each writer writes, with the kept rows given read from their rows, so every fault is found
-  before anything is collected. `planned` compares
-  the columns Polars plans for each (`collect_schema`) with those the check found, so a source
-  whose header, first footer or listing changed since the check is refused here, before the door
-  opens: nothing is created and nothing deleted, in either mode. A panic of Polars while it
-  resolves a plan is caught, a fault at stage `Panic`. Each level of kept frames and `collect` go
-  through the same step.
++ `plans` asks the pipeline, in one call, for the plans of the frames wanted and of the frame each
+  writer writes, with the kept rows given read from their rows, so every fault is found before
+  anything is collected. `planned` compares the columns Polars plans for each (`collect_schema`)
+  with those the check found, so a source whose header, first footer or listing changed since the
+  check is refused here, before the door opens: nothing is created and nothing deleted. A panic of
+  Polars while it resolves a plan is caught, a fault at stage `Panic`. Each level of kept frames and
+  `collect` go through the same step.
 + The door opens: it takes the lock, checks the way to every target with nothing made, refuses an
-  `old` that is not empty, removes a `new` left by an earlier run, and in swap mode makes it anew.
+  `old` that is not empty, removes a `new` left by an earlier run, and makes it anew.
 + `kept` collects the levels of kept frames above the frames wanted and the writers' frames,
   below the kept rows given, one level after another, and keeps their rows. When there is no
   level, the plans of the step before are the ones collected; when there is one, `plans` asks
@@ -345,7 +327,7 @@ that can be known is known:
   streams them into its file; a step in the sink's plan that compared each batch would cost the
   sharing of work: with two sinks and a write of one step, Polars computed that step twice.
 + `write` calls each `Write` and `WriteFiles` with its rows, in the order the writers were given.
-+ The door finishes as the mode says.
++ The door finishes: the old targets are moved aside and the new ones in.
 
 - *The frames come back in the order asked,* a frame asked twice twice, and a writer inside a use
   of a group writes its file like any other.
@@ -378,9 +360,9 @@ that can be known is known:
   n: i64".
   #example("run/run.rs", "a_frame_whose_columns_differ_from_the_check_is_a_fault_at_stage_columns")
 - *A plan whose columns differ from the check's is a fault at stage `Columns` before anything is
-  written,* of the node whose frame it is, with the same words: a source with a new column since
-  the check gives "the run gave the columns n: str, m: str, and the check found n: str". The old
-  target stays, in direct mode too, also when no row would pass.
+  written,* of the node whose frame it is, with the same words: a source with a new column since the
+  check gives "the run gave the columns n: str, m: str, and the check found n: str". The old target
+  stays, also when no row would pass.
   #example("builtins/blocks/sinks/columns.rs", "a_sink_of_a_changed_source_is_refused_before_anything_is_written_also_when_no_row_passes", "a_collected_frame_of_a_changed_source_is_refused_before_anything_is_written")
 - *A block's lie into a CSV sink is written as it is, and no fault is given:* a block that tells
   Polars that `n` stays `i64` and halves it has `1.5` and `2.5` written into a column the check
@@ -402,15 +384,10 @@ that can be known is known:
   since Polars does not say which plan failed. A panic in the collect is caught, as a fault at
   stage `Panic`. A fault of polaroid's own file work names the node whose target it was.
   #example("run/run.rs", "an_error_or_panic_of_polars_names_no_node_and_a_fault_of_a_target_names_its_writer")
-- *A failed run in swap mode leaves every old target byte for byte, and nothing in `.polaroid_run` but
-  the lock, and the log if the command line opened one,* and the editor's `logs`,
-  whether it failed in the collect or in a `write`, within the limits said at the top.
-  #example("run/run/failed.rs", "a_swap_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target")
-- *A failed run in direct mode leaves what it wrote:* a sink's target was created before the
-  collect, so it has what Polars wrote; a `write` that refused leaves its new file empty, and a
-  `WriteFiles` that refused leaves its directory empty or with the files made so far, since the
-  earlier directory is deleted before `write` is called.
-  #example("run/run/failed.rs", "a_direct_run_that_fails_in_a_write_leaves_what_it_wrote")
+- *A run that fails in the collect or in a `write` leaves every old target,* byte for byte, and
+  nothing in `.polaroid_run` but the lock, the log if the command line opened one, and the
+  editor's `logs`, within the limits said at the top.
+  #example("run/run/failed.rs", "a_run_that_fails_in_the_collect_or_in_a_write_leaves_every_old_target")
 
 === Kept frames first
 
@@ -460,9 +437,9 @@ again, so a file changed during the run can be read as it is then.
 - *The lock is taken before the first level and released only at the end,* so a second run into the
   same output directory, started while a level is collected, is refused.
   #example("run/run/kept/failed.rs", "a_second_run_into_the_output_directory_is_refused_while_a_level_is_collected")
-- *A level that fails creates no target and deletes none,* in swap mode and in direct mode, since
-  sinks are made in the last step only. Its fault says which kept frames were being collected:
-  "collecting the kept frames 'source/frame': …".
+- *A level that fails creates no target and deletes none,* since sinks are made in the last step
+  only. Its fault says which kept frames were being collected: "collecting the kept frames
+  'source/frame': …".
   #example("run/run/kept/failed.rs", "a_failed_level_creates_no_target_and_leaves_the_output_directory_as_it_was")
 - *A level whose columns differ from the check's is refused at stage `Columns`* of its node, with
   its kept frames named: "collecting the kept frames 'lies/frame': the run gave the columns n: str,

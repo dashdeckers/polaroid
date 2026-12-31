@@ -1,6 +1,5 @@
 //! The directory a run gives a block that writes many files: names inside it, each file new.
 
-use polaroid_run::Mode;
 use serde_json::json;
 
 use crate::{Result, node, place, text, writing, wrote};
@@ -15,7 +14,7 @@ fn making(names: &[&str]) -> Result<(Option<String>, crate::core_tests::blocks::
         json!(["rows/frame"]),
         args,
     )])?;
-    let why = wrote(&pipeline, &["make"], &output, Mode::Direct).map(|fault| fault.why);
+    let why = wrote(&pipeline, &["make"], &output).map(|fault| fault.why);
     Ok((why, scratch))
 }
 

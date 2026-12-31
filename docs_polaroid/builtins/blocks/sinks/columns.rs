@@ -4,7 +4,7 @@ use std::fs;
 use std::path::Path;
 
 use polaroid_core::{Fault, FrameId, Pipeline, Stage};
-use polaroid_run::{Mode, Output, run};
+use polaroid_run::{Output, run};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
@@ -55,65 +55,62 @@ fn changed(
     Ok(pipeline)
 }
 
-/// Runs `pipeline` into `output` in `mode` with `frames` asked, and returns what the fault says.
+/// Runs `pipeline` into `output` with `frames` asked, and returns what the fault says.
 fn refused(
     pipeline: &Pipeline,
     frames: &[&str],
     output: &Output,
-    mode: Mode,
 ) -> Result<Option<(Option<String>, Stage, String)>> {
     let frames = frames
         .iter()
         .map(|&frame| FrameId::try_from(frame.to_owned()))
         .collect::<std::result::Result<Vec<_>, _>>()?;
     Ok(said(
-        run(pipeline, &frames, &["write".into()], output, mode).err(),
+        run(pipeline, &frames, &["write".into()], output).err(),
     ))
 }
 
 #[test]
 fn a_sink_of_a_changed_source_is_refused_before_anything_is_written_also_when_no_row_passes()
 -> Result {
-    for mode in [Mode::Swap, Mode::Direct] {
-        let (scratch, output) = place()?;
-        let none = serde_json::to_value(col("n").eq(lit("none")))?;
-        let pipeline = changed(
-            &scratch.0,
-            json!([
-                node(
-                    "source",
-                    "scan_csv",
-                    json!([]),
-                    json!({ "path": "source.csv" })
-                ),
-                node(
-                    "none",
-                    "filter",
-                    json!(["source/frame"]),
-                    json!({ "predicates": [none] })
-                ),
-                node(
-                    "write",
-                    "write_csv",
-                    json!(["none/frame"]),
-                    json!({ "path": "none.csv" })
-                ),
-            ]),
-        )?;
-        fs::write(
-            output
-                .directory()
-                .join("none.csv"),
-            "old",
-        )?;
-        let before = files(output.directory())?;
-        let why = "the run gave the columns n: str, m: str, and the check found n: str".to_owned();
-        assert_eq!(
-            refused(&pipeline, &[], &output, mode)?,
-            Some((Some("write".to_owned()), Stage::Columns, why))
-        );
-        assert_eq!(files(output.directory())?, before);
-    }
+    let (scratch, output) = place()?;
+    let none = serde_json::to_value(col("n").eq(lit("none")))?;
+    let pipeline = changed(
+        &scratch.0,
+        json!([
+            node(
+                "source",
+                "scan_csv",
+                json!([]),
+                json!({ "path": "source.csv" })
+            ),
+            node(
+                "none",
+                "filter",
+                json!(["source/frame"]),
+                json!({ "predicates": [none] })
+            ),
+            node(
+                "write",
+                "write_csv",
+                json!(["none/frame"]),
+                json!({ "path": "none.csv" })
+            ),
+        ]),
+    )?;
+    fs::write(
+        output
+            .directory()
+            .join("none.csv"),
+        "old",
+    )?;
+    let before = files(output.directory())?;
+    let why = "the run gave the columns n: str, m: str, and the check found n: str".to_owned();
+    assert_eq!(
+        refused(&pipeline, &[], &output)?,
+        Some((Some("write".to_owned()), Stage::Columns, why))
+    );
+    assert_eq!(files(output.directory())?, before);
     Ok(())
 }
 
@@ -152,7 +149,7 @@ fn a_collected_frame_of_a_changed_source_is_refused_before_anything_is_written()
     let before = files(output.directory())?;
     let why = "the run gave the columns n: str, m: str, and the check found n: str".to_owned();
     assert_eq!(
-        refused(&pipeline, &["source/frame"], &output, Mode::Direct)?,
+        refused(&pipeline, &["source/frame"], &output)?,
         Some((Some("source".to_owned()), Stage::Columns, why))
     );
     assert_eq!(files(output.directory())?, before);
@@ -183,7 +180,7 @@ fn polars_refuses_at_the_parquet_sink_a_list_divided_into_another_type_than_plan
             json!({ "path": "half.parquet" })
         ),
     ]))?;
-    let said = refused(&pipeline, &[], &output, Mode::Swap)?;
+    let said = refused(&pipeline, &[], &output)?;
     let (node, stage, why) = said.ok_or("the run is refused")?;
     assert_eq!((node, stage), (None, Stage::Run));
     assert!(

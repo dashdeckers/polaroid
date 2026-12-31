@@ -5,7 +5,7 @@ use std::io::Write as _;
 use std::path::Path;
 
 use polaroid_core::{Block, Directory, Fault, Input, Pipeline, Refusal, Write, WriteFiles};
-use polaroid_run::{Mode, Output, run};
+use polaroid_run::{Output, run};
 use polars::prelude::*;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -84,14 +84,7 @@ impl Write for Reruns {
     ) -> Result<(), Refusal> {
         let refused = |fault: Fault| Refusal::of(fault.why);
         let output = Output::open(Path::new(&self.output), Path::new(&self.pipeline));
-        run(
-            &Pipeline::default(),
-            &[],
-            &[],
-            &output.map_err(refused)?,
-            Mode::Swap,
-        )
-        .map_err(refused)?;
+        run(&Pipeline::default(), &[], &[], &output.map_err(refused)?).map_err(refused)?;
         Ok(())
     }
 }

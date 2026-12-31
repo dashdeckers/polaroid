@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use polaroid_core::{NodeId, Stage, caught};
-use polaroid_run::{Mode, run, run_with};
+use polaroid_run::{run, run_with};
 use polars::prelude::*;
 use serde_json::json;
 
@@ -35,20 +35,18 @@ fn a_failed_level_creates_no_target_and_leaves_the_output_directory_as_it_was() 
         )?;
     }
     let before = files(output.directory())?;
-    for mode in [Mode::Swap, Mode::Direct] {
-        let fault = levels(&pipeline, &["neg", "save"], &output, mode).err();
-        let said = fault.map(|fault| {
-            (
-                fault.stage,
-                fault
-                    .why
-                    .starts_with("collecting the kept frames 'source/frame': "),
-            )
-        });
-        assert_eq!(said, Some((Stage::Run, true)));
-        assert_eq!(files(output.directory())?, before);
-        assert_eq!(kept(&output)?, ["lock"]);
-    }
+    let fault = levels(&pipeline, &["neg", "save"], &output).err();
+    let said = fault.map(|fault| {
+        (
+            fault.stage,
+            fault
+                .why
+                .starts_with("collecting the kept frames 'source/frame': "),
+        )
+    });
+    assert_eq!(said, Some((Stage::Run, true)));
+    assert_eq!(files(output.directory())?, before);
+    assert_eq!(kept(&output)?, ["lock"]);
     Ok(())
 }
 
@@ -60,7 +58,7 @@ fn a_level_whose_columns_differ_from_the_check_is_refused_with_its_kept_frames_n
         on("lies", "lies", "rows/frame", json!({})),
         on("save", "save_csv", "lies/frame", json!({ "path": "lies.csv" })),
     ], "keep": ["lies/frame"] }))?;
-    let fault = levels(&pipeline, &["save"], &output, Mode::Swap).err();
+    let fault = levels(&pipeline, &["save"], &output).err();
     let why = "collecting the kept frames 'lies/frame': the run gave the columns n: str, and the \
                check found n: i64"
         .to_owned();
@@ -90,11 +88,10 @@ fn a_second_run_into_the_output_directory_is_refused_while_a_level_is_collected(
         &[],
         &["write".into()],
         &output,
-        Mode::Swap,
         &HashMap::new(),
         |_, _, _, _| {
             refused.push(
-                run(&other, &[], &[NodeId::from("other")], &output, Mode::Swap)
+                run(&other, &[], &[NodeId::from("other")], &output)
                     .err()
                     .map(|fault| fault.why),
             );
@@ -154,7 +151,6 @@ fn polars_panicking_while_it_plans_a_level_collects_that_level_again_and_says_so
         &[],
         &writers,
         &output,
-        Mode::Swap,
         &HashMap::new(),
         |frames, _, _, unshared| {
             said.push((frames.to_vec(), unshared));

@@ -10,7 +10,7 @@ mod without;
 mod writes;
 
 use polaroid_core::Stage;
-use polaroid_run::{Mode, run};
+use polaroid_run::run;
 use polars::prelude::col;
 use serde_json::json;
 
@@ -58,7 +58,7 @@ fn the_frames_come_back_in_the_order_asked_and_the_targets_are_written() -> Resu
         "write".into(),
         "each".into(),
     ];
-    let frames = run(&pipeline, &asked, &writers, &output, Mode::Swap)?;
+    let frames = run(&pipeline, &asked, &writers, &output)?;
     let got: Vec<Vec<i64>> = frames
         .iter()
         .map(numbers)
@@ -114,7 +114,7 @@ fn a_part_that_several_frames_share_is_computed_once_and_planned_once() -> Resul
         frame("more/frame")?,
     ];
     let planned = seen("shared plans").len();
-    run(&pipeline, &asked, &["save".into()], &output, Mode::Swap)?;
+    run(&pipeline, &asked, &["save".into()], &output)?;
     assert_eq!(
         seen("shared")
             .iter()
@@ -133,7 +133,7 @@ fn a_frame_whose_columns_differ_from_the_check_is_a_fault_at_stage_columns() -> 
         rows("rows", &[1]),
         node("lies", "lies", json!(["rows/frame"]), json!({})),
     ]))?;
-    let fault = run(&pipeline, &[frame("lies/frame")?], &[], &output, Mode::Swap).err();
+    let fault = run(&pipeline, &[frame("lies/frame")?], &[], &output).err();
     let why = "the run gave the columns n: str, and the check found n: i64".to_owned();
     assert_eq!(
         fault.map(|fault| (fault.node, fault.stage, fault.why)),
@@ -169,7 +169,7 @@ fn an_error_or_panic_of_polars_names_no_node_and_a_fault_of_a_target_names_its_w
             .iter()
             .map(|&id| id.into())
             .collect();
-        let ran = run(&pipeline, &[frame(asked)?], &writers, &output, Mode::Swap);
+        let ran = run(&pipeline, &[frame(asked)?], &writers, &output);
         Ok(ran.err())
     };
     let polars = failed("file/frame", &[])?.ok_or("the scan did not fail")?;

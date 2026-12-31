@@ -6,7 +6,7 @@ use std::fs;
 use std::path::Path;
 
 use polaroid_core::{Fault, FrameId, Stage};
-use polaroid_run::{Mode, Output, run};
+use polaroid_run::{Output, run};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
@@ -40,13 +40,7 @@ pub(super) fn ran(
         node("write", "write_files", json!(["rows/frame"]), args),
     ]))?;
     let frame = FrameId::new("write".into(), "frame");
-    Ok(run(
-        &pipeline,
-        &[frame],
-        &["write".into()],
-        output,
-        Mode::Swap,
-    ))
+    Ok(run(&pipeline, &[frame], &["write".into()], output))
 }
 
 /// Returns each file under `directory` by its path from there, with its text, in order.
@@ -183,7 +177,7 @@ fn an_empty_frame_writes_an_empty_directory() -> Result {
             args(col("n"), col("n").cast(DataType::String))?
         ),
     ]))?;
-    run(&pipeline, &[], &["write".into()], &output, Mode::Swap)?;
+    run(&pipeline, &[], &["write".into()], &output)?;
     let files = output
         .directory()
         .join("files");

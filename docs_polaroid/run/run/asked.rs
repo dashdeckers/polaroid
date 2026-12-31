@@ -2,7 +2,7 @@
 
 use std::fs::File;
 
-use polaroid_run::{Mode, collect, run};
+use polaroid_run::{collect, run};
 use serde_json::json;
 
 use crate::{
@@ -49,7 +49,7 @@ fn a_writer_that_writes_nothing_here_or_is_asked_twice_is_a_fault_of_that_node()
         (&["save", "save"], "save", "is asked to write twice"),
     ];
     for (writers, id, why) in cases {
-        let fault = wrote(&pipeline, writers, &output, Mode::Swap);
+        let fault = wrote(&pipeline, writers, &output);
         assert_eq!(
             fault.map(|fault| (fault.node, fault.why)),
             Some((Some(id.into()), why.to_owned()))
@@ -72,7 +72,7 @@ fn a_frame_asked_twice_comes_back_twice() -> Result {
         frame("rows/frame")?,
         frame("rows/frame")?,
     ];
-    let frames = run(&pipeline, &asked, &[], &output, Mode::Swap)?;
+    let frames = run(&pipeline, &asked, &[], &output)?;
     let got: Vec<Vec<i64>> = frames
         .iter()
         .map(numbers)
@@ -94,7 +94,7 @@ fn a_writer_inside_a_use_of_a_group_writes_its_file() -> Result {
             node("save", "save_csv", json!(["rows/frame"]), json!({ "path": "group.csv" })),
         ] } },
     }))?;
-    assert_eq!(wrote(&pipeline, &["use/save"], &output, Mode::Swap), None);
+    assert_eq!(wrote(&pipeline, &["use/save"], &output), None);
     assert_eq!(
         text(
             &output

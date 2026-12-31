@@ -1,6 +1,5 @@
 //! A sink's rows: written as Polars streams them, with the shared work above them done once.
 
-use polaroid_run::Mode;
 use serde_json::json;
 
 use crate::blocks::seen;
@@ -24,7 +23,7 @@ fn a_lie_into_a_csv_sink_is_written_as_it_is_and_no_fault_is_given() -> Result {
             json!({ "path": "lies.csv" })
         ),
     ]))?;
-    assert_eq!(wrote(&pipeline, &["save"], &output, Mode::Swap), None);
+    assert_eq!(wrote(&pipeline, &["save"], &output), None);
     let target = output
         .directory()
         .join("lies.csv");
@@ -63,10 +62,7 @@ fn two_sinks_and_a_write_of_one_step_run_that_step_once() -> Result {
             json!({ "path": "w.csv" })
         ),
     ]))?;
-    assert_eq!(
-        wrote(&pipeline, &["a", "b", "w"], &output, Mode::Swap),
-        None
-    );
+    assert_eq!(wrote(&pipeline, &["a", "b", "w"], &output), None);
     assert_eq!(
         seen("two sinks and a write")
             .iter()

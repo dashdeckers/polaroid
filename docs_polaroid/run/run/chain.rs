@@ -1,6 +1,5 @@
 //! A long chain: five thousand nodes run with the streaming engine on a test thread's small stack.
 
-use polaroid_run::Mode;
 use polars::prelude::col;
 use serde_json::{Value, json};
 
@@ -22,7 +21,7 @@ fn a_chain_of_five_thousand_nodes_is_run_with_the_streaming_engine_on_a_small_st
         json!({ "path": "n.csv" }),
     ));
     let pipeline = checked(Value::Array(nodes))?;
-    assert_eq!(wrote(&pipeline, &["save"], &output, Mode::Swap), None);
+    assert_eq!(wrote(&pipeline, &["save"], &output), None);
     let written = text(
         &output
             .directory()

@@ -1,4 +1,4 @@
-//! The end of a swap run: every old target moved aside, every new one in, or all put back.
+//! The end of a run: every old target moved aside, every new one in, or all put back.
 
 use std::fs;
 use std::io::{self, ErrorKind};
@@ -6,18 +6,15 @@ use std::path::PathBuf;
 
 use polaroid_core::{Fault, Stage};
 
-use super::{Door, Mode, NEW, OLD, joined};
+use super::{Door, NEW, OLD, joined};
 use crate::way::{remove, way};
 
 /// A move the swap made: the target's place in the list, from where, and to where.
 type Move = (usize, PathBuf, PathBuf);
 
 impl Door {
-    /// Moves every target in, in swap mode, and deletes the old ones, or puts back what it moved.
+    /// Moves every target in and deletes the old ones, or puts back what it moved.
     pub(crate) fn finish(self) -> Result<(), Fault> {
-        if self.mode == Mode::Direct {
-            return Ok(());
-        }
         let (mut moves, mut made) = (Vec::new(), Vec::new());
         if let Err(fault) = self.swap(&mut moves, &mut made) {
             return Err(self.undo(fault, &moves, &made));
