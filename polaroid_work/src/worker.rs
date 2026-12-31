@@ -1,4 +1,4 @@
-//! The worker: one question in, its answers out, on whatever thread or process runs it.
+//! The worker: one question in, one answer out, on whatever thread or process runs it.
 
 use std::path::PathBuf;
 
@@ -47,13 +47,12 @@ impl Worker {
         }
     }
 
-    /// Answers one question; `tell` is called once for each answer it has.
+    /// Answers `ask`.
     pub fn answer(
         &mut self,
         ask: Ask,
-        tell: &mut dyn FnMut(Answer),
-    ) {
-        tell(match ask {
+    ) -> Answer {
+        match ask {
             Ask::Open { file, allow } => self.open(file, &allow),
             Ask::Check { revision, document } => Answer::Checked(self.check(revision, &document)),
             Ask::Collect {
@@ -80,6 +79,6 @@ impl Worker {
                 view,
                 size,
             } => self.picture(frame, &column, row, view, size),
-        });
+        }
     }
 }

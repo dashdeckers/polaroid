@@ -126,12 +126,11 @@ fn no_button_of_the_bar_moves_when_a_text_on_it_changes() -> Result {
     let asks = run(&mut editor)?;
     editor.clocked(Duration::ZERO);
     for ask in asks {
-        worker.answer(ask, &mut |mut answer| {
-            if let Answer::Collected { size, .. } = &mut answer {
-                *size = 99_900_000;
-            }
-            editor.update(Message::Told(Ok(answer)));
-        });
+        let mut answer = worker.answer(ask);
+        if let Answer::Collected { size, .. } = &mut answer {
+            *size = 99_900_000;
+        }
+        editor.update(Message::Told(Ok(answer)));
     }
     editor.clocked(Duration::from_secs(1234));
     // let go over no stop, the drag chooses none, and the end reads Manual only in another mode

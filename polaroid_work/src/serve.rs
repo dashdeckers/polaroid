@@ -41,13 +41,7 @@ pub fn serve(
         Ok(())
     });
     for ask in queued {
-        let mut sent = Ok(());
-        worker.answer(ask, &mut |answer| {
-            if sent.is_ok() {
-                sent = tell(&answers, answer);
-            }
-        });
-        sent?;
+        tell(&answers, worker.answer(ask))?;
     }
     reading
         .join()

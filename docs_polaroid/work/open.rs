@@ -4,7 +4,7 @@ use polaroid_work::{Answer, Ask, Library, Standing, Worker};
 use polars::VERSION;
 use serde_json::json;
 
-use crate::{Result, Scratch, answer, collected, frame, keep, rows};
+use crate::{Result, Scratch, collected, frame, keep, rows};
 
 /// Returns the plugin `name` as it stands `standing`.
 fn library(
@@ -157,7 +157,7 @@ fn a_name_in_allow_that_is_no_plugin_beside_the_file_refuses_the_open() -> Resul
         file: Some(scratch.path("work/pipeline.json")),
         allow: vec!["nope".to_owned()],
     };
-    let Answer::Refused(why) = answer(&mut worker, open)? else {
+    let Answer::Refused(why) = worker.answer(open) else {
         return Err("the open is refused".into());
     };
     assert!(why.contains("nope"), "{why}");
@@ -174,7 +174,7 @@ fn a_file_never_saved_opens_with_the_plugins_of_the_user_alone() -> Result {
         file: None,
         allow: Vec::new(),
     };
-    let Answer::Known(known) = answer(&mut worker, open)? else {
+    let Answer::Known(known) = worker.answer(open) else {
         return Err("the file is opened".into());
     };
     assert_eq!(
@@ -196,7 +196,7 @@ fn a_worker_with_no_user_directory_opens_with_the_program_s_blocks_and_says_why_
         file: None,
         allow: Vec::new(),
     };
-    let Answer::Known(known) = answer(&mut worker, open)? else {
+    let Answer::Known(known) = worker.answer(open) else {
         return Err("the file is opened".into());
     };
     assert!(
@@ -231,7 +231,7 @@ fn a_file_opened_again_keeps_the_rows_that_were_collected_while_its_plugins_are_
         from: 0,
         len: 50,
     };
-    answer(&mut worker, open(None))?;
+    worker.answer(open(None));
     collected(
         &mut worker,
         json!({ "nodes": [rows()] }),
@@ -239,16 +239,13 @@ fn a_file_opened_again_keeps_the_rows_that_were_collected_while_its_plugins_are_
         |_| (),
     )?;
     let named = open(Some(scratch.path("work/pipeline.json")));
-    answer(&mut worker, named.clone())?;
-    assert!(matches!(
-        answer(&mut worker, page.clone())?,
-        Answer::Rows(_)
-    ));
+    worker.answer(named.clone());
+    assert!(matches!(worker.answer(page.clone()), Answer::Rows(_)));
 
     let mut group = keep();
     group["polars"] = json!(VERSION);
     scratch.write("user/plugins/kit/groups/more.json", group.to_string())?;
-    answer(&mut worker, named)?;
-    assert!(matches!(answer(&mut worker, page)?, Answer::Refused(_)));
+    worker.answer(named);
+    assert!(matches!(worker.answer(page), Answer::Refused(_)));
     Ok(())
 }

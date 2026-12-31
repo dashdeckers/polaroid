@@ -5,7 +5,7 @@ use polaroid_trust::User;
 use polaroid_work::{Answer, Ask, Extent, Picture, Want, Worker};
 use serde_json::{Value, json};
 
-use super::{Result, Scratch, answer, collected, frame};
+use super::{Result, Scratch, collected, frame};
 
 /// The signature that a PNG starts with.
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n";
@@ -94,7 +94,7 @@ fn viewed(
         view,
         size: None,
     };
-    match answer(worker, ask)? {
+    match worker.answer(ask) {
         Answer::Picture(picture) => Ok(picture),
         other => Err(format!("no picture came: {other:?}").into()),
     }
@@ -181,7 +181,7 @@ fn a_picture_is_drawn_as_large_as_asked_whatever_size_its_args_say() -> Result {
         view: None,
         size: Some([500, 260]),
     };
-    let Answer::Picture(drawn) = answer(&mut worker, ask)? else {
+    let Answer::Picture(drawn) = worker.answer(ask) else {
         return Err("no picture came".into());
     };
     assert_eq!(drawn.size, Some([500, 260]));

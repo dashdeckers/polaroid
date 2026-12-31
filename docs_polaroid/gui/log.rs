@@ -157,7 +157,7 @@ fn a_run_is_logged_from_its_question_to_each_frame_it_gave_and_no_row_of_it() ->
 
     let mut answers = Vec::new();
     for ask in asks {
-        worker.answer(ask, &mut |answer| answers.push(Message::Told(Ok(answer))));
+        answers.push(Message::Told(Ok(worker.answer(ask))));
     }
     let lines: Vec<_> = answers
         .iter()
@@ -206,11 +206,9 @@ fn a_check_is_logged_with_its_count_of_nodes() -> Result {
     let mut worker = polaroid_work::Worker::new(polaroid_builtins::blocks(), Err("no".to_owned()));
     let mut lines = Vec::new();
     for ask in asks {
-        worker.answer(ask, &mut |answer| {
-            let message = Message::Told(Ok(answer));
-            lines.extend(told(&message));
-            editor.update(message);
-        });
+        let message = Message::Told(Ok(worker.answer(ask)));
+        lines.extend(told(&message));
+        editor.update(message);
     }
     assert_eq!(lines.len(), 2);
     assert!(lines[0].starts_with("known: "));

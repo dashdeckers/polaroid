@@ -72,9 +72,7 @@ pub(crate) fn then(
 ) -> Vec<Ask> {
     let mut next = Vec::new();
     for ask in asks {
-        worker.answer(ask, &mut |answer| {
-            next.extend(editor.update(Message::Told(Ok(answer))))
-        });
+        next.extend(editor.update(Message::Told(Ok(worker.answer(ask)))));
     }
     next
 }
@@ -237,12 +235,11 @@ fn clear_says_the_bytes_held_and_gives_them_back_and_the_mode_becomes_manual() -
     let asks = click(&mut editor, "Live")?;
     let mut size = 0;
     for ask in asks {
-        worker.answer(ask, &mut |answer| {
-            if let Answer::Collected { size: held, .. } = &answer {
-                size = *held;
-            }
-            editor.update(Message::Told(Ok(answer)));
-        });
+        let answer = worker.answer(ask);
+        if let Answer::Collected { size: held, .. } = &answer {
+            size = *held;
+        }
+        editor.update(Message::Told(Ok(answer)));
     }
     assert!(size > 0 && says(&editor, &bytes(size)));
 

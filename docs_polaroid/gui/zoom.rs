@@ -36,13 +36,12 @@ fn hover(
         view: None,
         size: Some([496, 285]),
     };
-    let mut said = None;
-    worker.answer(ask, &mut |answer| {
-        if let Answer::Picture(picture) = answer {
-            said = picture.hover;
-        }
-    });
-    Ok(said.ok_or("the picture says nothing")?)
+    let Answer::Picture(picture) = worker.answer(ask) else {
+        return Err("no picture came".into());
+    };
+    Ok(picture
+        .hover
+        .ok_or("the picture says nothing")?)
 }
 
 #[test]
@@ -81,9 +80,7 @@ fn a_wheel_over_the_figure_asks_for_less_of_it_about_the_cursor_once_the_last_pi
     assert_eq!(tell(&mut editor, Zoomed(1.0))?, []);
     let mut closer = Vec::new();
     for ask in asks {
-        worker.answer(ask, &mut |answer| {
-            closer.extend(editor.update(Message::Told(Ok(answer))));
-        });
+        closer.extend(editor.update(Message::Told(Ok(worker.answer(ask)))));
     }
     let x = view(&closer)?.and_then(|view| view.x);
     assert!(x.is_some_and(|(from, to)| (to - from - 0.85 * 0.85).abs() < 1e-9));

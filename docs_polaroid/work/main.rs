@@ -103,7 +103,7 @@ impl Scratch {
                 .map(|name| (*name).to_owned())
                 .collect(),
         };
-        match answer(&mut worker, open)? {
+        match worker.answer(open) {
             Answer::Known(known) => Ok((worker, known)),
             other => Err(format!("the file is not opened: {other:?}").into()),
         }
@@ -125,19 +125,6 @@ fn document(mut fields: Value) -> Result<Arc<Document>> {
     Ok(Arc::new(serde_json::from_value(fields)?))
 }
 
-/// Returns the one answer `worker` has to `ask`.
-fn answer(
-    worker: &mut Worker,
-    ask: Ask,
-) -> Result<Answer> {
-    let mut answers = Vec::new();
-    worker.answer(ask, &mut |answer| answers.push(answer));
-    match <[Answer; 1]>::try_from(answers) {
-        Ok([answer]) => Ok(answer),
-        Err(answers) => Err(format!("one answer is expected, and {} came", answers.len()).into()),
-    }
-}
-
 /// Returns what `worker` finds of the file `fields` at revision 4.
 fn checked(
     worker: &mut Worker,
@@ -147,7 +134,7 @@ fn checked(
         revision: 4,
         document: document(fields)?,
     };
-    match answer(worker, check)? {
+    match worker.answer(check) {
         Answer::Checked(check) => Ok(check),
         other => Err(format!("the file is not checked: {other:?}").into()),
     }
@@ -206,7 +193,7 @@ fn collected(
         is_handed_over: false,
     };
     change(&mut ask);
-    match answer(worker, ask)? {
+    match worker.answer(ask) {
         Answer::Collected {
             revision: 7,
             frames,

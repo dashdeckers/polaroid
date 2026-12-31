@@ -209,9 +209,7 @@ fn a_gallery_without_a_figure_says_why() -> Result {
     // the figure of the first row is asked and did not come
     let (mut editor, mut worker) = checked()?;
     let mut asks = editor.update(Message::Command(Command::Run));
-    worker.answer(asks.remove(0), &mut |answer| {
-        editor.update(Message::Told(Ok(answer)));
-    });
+    editor.update(Message::Told(Ok(worker.answer(asks.remove(0)))));
     assert!(says(&editor, "The figure is being drawn."));
     Ok(())
 }

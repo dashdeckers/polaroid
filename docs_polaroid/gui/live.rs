@@ -144,9 +144,7 @@ fn a_rerun_in_live_is_measured() -> Result {
                 }
                 if let Some(ask) = asks.pop_front() {
                     let began = Instant::now();
-                    worker.answer(ask, &mut |answer| {
-                        messages.push_back(Message::Told(Ok(answer)))
-                    });
+                    messages.push_back(Message::Told(Ok(worker.answer(ask))));
                     clocked(4, began);
                 }
             }

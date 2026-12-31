@@ -11,7 +11,7 @@ use polars::prelude::*;
 use serde_json::{Value, json};
 
 use crate::blocks::blocks;
-use crate::{Result, Scratch, answer, document, file, frame, rows};
+use crate::{Result, Scratch, document, file, frame, rows};
 
 /// Starts the example program `worker`, which cargo built beside this test, as a child.
 fn started() -> Result<(Child, Answers)> {
@@ -88,7 +88,7 @@ fn a_child_answers_what_a_worker_on_a_thread_answers_and_rows_cross_its_pipe() -
         collect()?,
     ] {
         child.ask(ask.clone());
-        assert_eq!(next(&mut answers)?, answer(&mut here, ask)?);
+        assert_eq!(next(&mut answers)?, here.answer(ask));
     }
     child.ask(page()?);
     let Answer::Rows(page) = next(&mut answers)? else {
@@ -205,7 +205,7 @@ fn a_check_through_a_child_is_measured() -> Result {
         next(&mut answers)?;
         through.push(began.elapsed());
         let began = Instant::now();
-        answer(&mut here, ask.clone())?;
+        here.answer(ask.clone());
         alone.push(began.elapsed());
     }
     through.sort();

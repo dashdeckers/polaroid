@@ -95,7 +95,7 @@ fn told(document: &Arc<Document>) -> Result<(Known, Check)> {
         document: Arc::clone(document),
     };
     for ask in [open, check] {
-        worker.answer(ask, &mut |answer| answers.push(answer));
+        answers.push(worker.answer(ask));
     }
     match <[Answer; 2]>::try_from(answers) {
         Ok(
@@ -116,9 +116,7 @@ fn answered(
 ) {
     let mut asks = VecDeque::from(asks);
     while let Some(ask) = asks.pop_front() {
-        worker.answer(ask, &mut |answer| {
-            asks.extend(editor.update(Message::Told(Ok(answer))))
-        });
+        asks.extend(editor.update(Message::Told(Ok(worker.answer(ask)))));
     }
 }
 

@@ -4,7 +4,7 @@ use polaroid_work::{Answer, Ask, Cell, Want, Worker};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::{Result, answer, collected, document, frame, rows};
+use crate::{Result, collected, document, frame, rows};
 
 /// Returns a worker that collected the table that the node `rows` is, at revision 7.
 fn worker(rows: Value) -> Result<Worker> {
@@ -32,7 +32,7 @@ fn copied(
             .map(|name| (*name).to_owned())
             .collect(),
     };
-    answer(worker, copy)
+    Ok(worker.answer(copy))
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn rows_are_a_page_of_what_was_collected_at_the_newest_revision_and_carry_it() -
         from: 1,
         len: 50,
     };
-    let Answer::Rows(page) = answer(&mut worker, page)? else {
+    let Answer::Rows(page) = worker.answer(page) else {
         return Err("a page of rows is answered".into());
     };
     assert_eq!((page.revision, page.from), (7, 1));
@@ -63,7 +63,7 @@ fn rows_of_a_frame_that_no_collect_of_the_newest_revision_gave_are_refused() -> 
         len: 50,
     };
     let why = "'top/frame' has no rows: no collect of the file as it stands gave any";
-    assert_eq!(answer(&mut worker, page)?, Answer::Refused(why.to_owned()));
+    assert_eq!(worker.answer(page), Answer::Refused(why.to_owned()));
     Ok(())
 }
 
@@ -79,10 +79,7 @@ fn the_rows_of_a_collect_stay_while_the_next_is_of_the_same_revision() -> Result
         json!({ "id": "top", "block": "limit", "inputs": ["rows/frame"], "args": { "n": 2 } });
     let fields = json!({ "nodes": [rows(), top] });
     collected(&mut worker, fields.clone(), &["top/frame"], |_| ())?;
-    assert!(matches!(
-        answer(&mut worker, page.clone())?,
-        Answer::Rows(_)
-    ));
+    assert!(matches!(worker.answer(page.clone()), Answer::Rows(_)));
     let newer = Ask::Collect {
         revision: 8,
         document: document(fields)?,
@@ -93,17 +90,14 @@ fn the_rows_of_a_collect_stay_while_the_next_is_of_the_same_revision() -> Result
         writers: Vec::new(),
         is_handed_over: false,
     };
-    answer(&mut worker, newer)?;
-    assert!(matches!(
-        answer(&mut worker, page.clone())?,
-        Answer::Refused(_)
-    ));
+    worker.answer(newer);
+    assert!(matches!(worker.answer(page.clone()), Answer::Refused(_)));
 
     // a frame that fails takes the place of the rows it gave before
     let mut worker = self::worker(rows())?;
     let gone = collected(&mut worker, json!({ "nodes": [] }), &["rows/frame"], |_| ())?;
     assert!(gone.frames[0].is_err());
-    assert!(matches!(answer(&mut worker, page)?, Answer::Refused(_)));
+    assert!(matches!(worker.answer(page), Answer::Refused(_)));
     Ok(())
 }
 

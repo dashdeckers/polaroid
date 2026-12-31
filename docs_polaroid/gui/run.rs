@@ -236,9 +236,7 @@ fn when_a_collect_comes_a_page_of_each_frame_it_gave_is_asked_from_where_the_one
             .into_iter()
             .filter(|ask| matches!(ask, Ask::Collect { .. }));
         for ask in asks {
-            worker.answer(ask, &mut |answer| {
-                pages.extend(editor.update(Message::Told(Ok(answer))))
-            });
+            pages.extend(editor.update(Message::Told(Ok(worker.answer(ask)))));
         }
         let mut asked = Vec::new();
         for page in pages {
@@ -252,9 +250,7 @@ fn when_a_collect_comes_a_page_of_each_frame_it_gave_is_asked_from_where_the_one
                 from: 2,
                 len: PAGE,
             };
-            worker.answer(page, &mut |answer| {
-                editor.update(Message::Told(Ok(answer)));
-            });
+            editor.update(Message::Told(Ok(worker.answer(page))));
         }
         asked.sort();
         Ok(asked)
@@ -534,14 +530,7 @@ fn the_cells_a_table_copies_are_asked_of_the_runner_by_the_names_of_their_column
     let asks = editor.update(Message::Card(key, OnCard::Asked(copy)));
     assert_eq!(asks, std::slice::from_ref(&cells));
     // what the runner answers is the text that the program hands to the system's clipboard
-    let mut told = Vec::new();
-    worker.answer(cells, &mut |answer| told.push(answer));
-    assert_eq!(
-        told,
-        [Answer::Copied(
-            "n\n1\n2".to_owned()
-        )]
-    );
+    assert_eq!(worker.answer(cells), Answer::Copied("n\n1\n2".to_owned()));
     Ok(())
 }
 

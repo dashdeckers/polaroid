@@ -219,41 +219,40 @@ impl Window {
                     known,
                     ..
                 } = self;
-                worker.answer(ask, &mut |answer| {
-                    if let Answer::Known(answer) = &answer {
-                        let names = |names: Vec<&String>| {
-                            names
-                                .into_iter()
-                                .cloned()
-                                .collect()
-                        };
-                        *known = (
-                            names(
-                                answer
-                                    .blocks
-                                    .keys()
-                                    .collect(),
-                            ),
-                            names(
-                                answer
-                                    .groups
-                                    .keys()
-                                    .collect(),
-                            ),
-                        );
-                    }
-                    let answer = Message::Told(Ok(answer));
-                    let lines = log::told(&answer)
-                        .into_iter()
-                        .map(|line| format!("ANSWER {line}"));
-                    told.extend(lines);
-                    let asks = editor.update(answer);
-                    told.extend(
-                        asks.iter()
-                            .map(|ask| format!("ASK {}", log::asked(ask))),
+                let answer = worker.answer(ask);
+                if let Answer::Known(answer) = &answer {
+                    let names = |names: Vec<&String>| {
+                        names
+                            .into_iter()
+                            .cloned()
+                            .collect()
+                    };
+                    *known = (
+                        names(
+                            answer
+                                .blocks
+                                .keys()
+                                .collect(),
+                        ),
+                        names(
+                            answer
+                                .groups
+                                .keys()
+                                .collect(),
+                        ),
                     );
-                    asked.extend(asks);
-                });
+                }
+                let answer = Message::Told(Ok(answer));
+                let lines = log::told(&answer)
+                    .into_iter()
+                    .map(|line| format!("ANSWER {line}"));
+                told.extend(lines);
+                let asks = editor.update(answer);
+                told.extend(
+                    asks.iter()
+                        .map(|ask| format!("ASK {}", log::asked(ask))),
+                );
+                asked.extend(asks);
             }
             let sets = self.editor.sets();
             if sets.is_empty() {
