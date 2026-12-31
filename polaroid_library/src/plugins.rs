@@ -9,16 +9,32 @@ use crate::beside::{Unallowable, beside, directory, not_allowed, trusted};
 use crate::find::find;
 use crate::kernels::kernels;
 use crate::load::Loaded;
-use crate::plugin::{Found, Plugin, Refused};
+use crate::plugin::{Plugin, Refused};
 
-/// The plugins of a pipeline file: each found, its load or why not, and the kernels they make.
+/// What the rule of trust and the load made of a plugin found.
+pub enum Load {
+    Loaded(Loaded),
+    /// It waits for a person to allow it, with the reason its calls give.
+    Waits(Refused),
+    Refused(Refused),
+}
+
+impl Load {
+    /// Returns why the plugin is not loaded, or none if it is.
+    pub(crate) fn refusal(&self) -> Option<&Refused> {
+        match self {
+            Load::Loaded(_) => None,
+            Load::Waits(refused) | Load::Refused(refused) => Some(refused),
+        }
+    }
+}
+
+/// The plugins of a pipeline file: each found with its load, and the kernels they make.
 pub struct Plugins {
-    /// The plugins found, in name order, and the entries refused.
-    pub found: Found,
-    /// True for each plugin found that waits for a person to allow it, in its order.
-    pub waits: Vec<bool>,
-    /// The load of each plugin found, in its order; one that waits is refused with why.
-    pub loads: Vec<Result<Loaded, Refused>>,
+    /// The plugins found, in name order, each with its load.
+    pub plugins: Vec<(Plugin, Load)>,
+    /// The entries refused when found, in the order `find` gives them.
+    pub refused: Vec<Refused>,
     /// The line that says `allowed.json` does not read, so that no plugin beside the file loads.
     pub unread: Option<String>,
     /// The table of kernels of the plugins loaded, with why each other plugin is not.
@@ -29,10 +45,10 @@ impl Plugins {
     /// Returns a line for a person for each plugin not loaded and each entry refused.
     pub fn lines(&self) -> Vec<String> {
         let refused = self
-            .loads
+            .plugins
             .iter()
-            .filter_map(|load| load.as_ref().err())
-            .chain(&self.found.refused)
+            .filter_map(|(_, load)| load.refusal())
+            .chain(&self.refused)
             .map(Refused::to_string);
         self.unread
             .clone()
@@ -54,15 +70,8 @@ pub fn plugins(
         beside(user, &found, name, file.unwrap_or(Path::new("")))?;
     }
     let allowed = user.allowed();
-    let (waits, loads): (Vec<bool>, Vec<_>) = found
-        .plugins
-        .iter()
-        .map(|plugin| match may_load(user, &allowed, allow, plugin) {
-            true => (false, plugin.load()),
-            false => (true, Err(not_allowed(plugin))),
-        })
-        .unzip();
-    for plugin in &found.plugins {
+    let mut plugins = Vec::new();
+    for plugin in found.plugins {
         registry.plugin(
             plugin.name(),
             plugin
@@ -70,6 +79,13 @@ pub fn plugins(
                 .iter()
                 .cloned(),
         );
+        let load = match may_load(user, &allowed, allow, &plugin) {
+            true => plugin
+                .load()
+                .map_or_else(Load::Refused, Load::Loaded),
+            false => Load::Waits(not_allowed(&plugin)),
+        };
+        plugins.push((plugin, load));
     }
     let unread = allowed
         .err()
@@ -77,10 +93,9 @@ pub fn plugins(
             format!("{why}; no plugin beside a pipeline is allowed until it is fixed or deleted")
         });
     Ok(Plugins {
-        kernels: kernels(&found, &loads),
-        found,
-        waits,
-        loads,
+        kernels: kernels(&plugins, &found.refused),
+        plugins,
+        refused: found.refused,
         unread,
     })
 }

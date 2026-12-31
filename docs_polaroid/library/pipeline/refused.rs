@@ -1,12 +1,12 @@
 //! A kernel's call refused: kwargs that do not fit, or a plugin that cannot be called, and why.
 
 use polaroid_core::{Kernels, Stage, State};
-use polaroid_library::{Plugin, kernels};
+use polaroid_library::{Load, kernels};
 use serde_json::{Value, json};
 
 use super::{call, checked, node, utils};
 use crate::groups::keep;
-use crate::{ANOTHER_POLARS, Result, Scratch, UTILS};
+use crate::{ANOTHER_POLARS, Result, Scratch, UTILS, loaded};
 
 /// Returns the stage, the pointer and the reason of the fault of the node `id`.
 fn fault(
@@ -115,19 +115,32 @@ fn a_plugin_not_loaded_refused_when_loaded_or_refused_when_found_says_why_at_the
     scratch.write("first/plugins/twice/README", "no library")?;
     scratch.install("second/plugins/twice", UTILS)?;
     let found = scratch.find();
-    let loads: Vec<_> = found
+    let plugins: Vec<_> = found
         .plugins
-        .iter()
-        .filter(|plugin| plugin.name() == "another_polars")
-        .map(Plugin::load)
+        .into_iter()
+        .map(|plugin| {
+            let load = match plugin.name() {
+                "utils" => Load::Waits(crate::refused(
+                    plugin
+                        .directory()
+                        .to_path_buf(),
+                    "waits for a person",
+                    Some("utils"),
+                )),
+                _ => plugin
+                    .load()
+                    .map_or_else(Load::Refused, Load::Loaded),
+            };
+            (plugin, load)
+        })
         .collect();
-    let table = kernels(&found, &loads);
+    let table = kernels(&plugins, &found.refused);
     let built = format!(
         "was built with Polars 0.54.0, and polaroid uses Polars {}",
         polars::VERSION
     );
     let cases = [
-        ("utils", "is found and not loaded".to_owned()),
+        ("utils", "waits for a person".to_owned()),
         ("another_polars", built),
         ("empty", NO_LIBRARY.to_owned()),
         ("twice", NO_LIBRARY.to_owned()),
@@ -148,12 +161,7 @@ fn a_plugin_of_groups_alone_that_takes_the_name_of_an_installed_one_is_named_at_
     scratch.write("first/plugins/utils/groups/keep.json", keep().to_string())?;
     scratch.install("second/plugins/utils", UTILS)?;
     let found = scratch.find();
-    let loads: Vec<_> = found
-        .plugins
-        .iter()
-        .map(Plugin::load)
-        .collect();
-    let table = kernels(&found, &loads);
+    let table = kernels(&loaded(found.plugins), &found.refused);
     let first = scratch.path("first/plugins/utils");
     let why = format!(
         "`utils.agg_lists`: the plugin `utils` has no library in `{}`",

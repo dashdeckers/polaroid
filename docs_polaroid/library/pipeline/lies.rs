@@ -1,12 +1,12 @@
 //! A kernel whose result is not of the type its field says: a fault of the run naming the kernel.
 
 use polaroid_core::{Fault, NodeId, Stage};
-use polaroid_library::{Plugin, kernels};
+use polaroid_library::kernels;
 use polaroid_run::{Output, run};
 use serde_json::json;
 
 use super::{checked, node};
-use crate::{LYING, Result, Scratch};
+use crate::{LYING, Result, Scratch, loaded};
 
 /// Returns the fault of a run that writes `key` halved by `lying.halves` with the sink `sink`.
 fn halved(sink: &str) -> Result<Option<Fault>> {
@@ -14,14 +14,9 @@ fn halved(sink: &str) -> Result<Option<Fault>> {
     scratch.install("first/plugins/lying", LYING)?;
     scratch.write("plant.json", "{}")?;
     let found = scratch.find();
-    let loads: Vec<_> = found
-        .plugins
-        .iter()
-        .map(Plugin::load)
-        .collect();
     let half = json!({ "$kernel": "lying.halves", "inputs": [{ "Column": "key" }], "kwargs": {} });
     let pipeline = checked(
-        &kernels(&found, &loads),
+        &kernels(&loaded(found.plugins), &found.refused),
         json!({ "nodes": [
             { "id": "rows", "block": "frame" },
             node("w", "select", "rows", json!({ "exprs": [half] })),

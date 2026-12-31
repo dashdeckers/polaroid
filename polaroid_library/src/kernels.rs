@@ -1,43 +1,35 @@
 //! The kernel table of the core: each kernel of a loaded plugin, and why another is not loaded.
 
 use polaroid_core::Kernels;
-use polaroid_core::kernels::{self as table, Entry, refused};
+use polaroid_core::kernels::{self as table, Entry};
 
 use crate::kernel::Kernel;
-use crate::load::Loaded;
-use crate::plugin::{Found, Refused};
+use crate::plugin::{Plugin, Refused};
+use crate::plugins::Load;
 
-/// Returns the table of `found` after `loads`: each kernel as `<plugin>.<kernel>`, else the reason.
+/// Returns the table of `plugins`: each kernel as `<plugin>.<kernel>`, else why it is not loaded.
 pub fn kernels(
-    found: &Found,
-    loads: &[Result<Loaded, Refused>],
+    plugins: &[(Plugin, Load)],
+    refused: &[Refused],
 ) -> Kernels {
     let loaded = || {
-        loads
+        plugins
             .iter()
-            .flatten()
+            .filter_map(|(_, load)| match load {
+                Load::Loaded(loaded) => Some(loaded),
+                _ => None,
+            })
     };
-    let unloaded = found
-        .plugins
+    let reasons = plugins
         .iter()
-        .map(|plugin| Some((plugin.name(), "is found and not loaded")));
-    let reasons = loads
-        .iter()
-        .filter_map(|load| load.as_ref().err())
-        .map(reason)
-        .chain(unloaded)
-        .chain(
-            found
-                .refused
-                .iter()
-                .map(reason),
-        )
-        .flatten()
+        .filter_map(|(_, load)| load.refusal())
+        .chain(refused)
+        .filter_map(reason)
         .filter(|(name, _)| !loaded().any(|plugin| plugin.name() == *name))
-        .map(|(name, why)| refused(name, format!("the plugin `{name}` {why}")));
-    let bare = found
-        .plugins
+        .map(|(name, why)| table::refused(name, format!("the plugin `{name}` {why}")));
+    let bare = plugins
         .iter()
+        .map(|(plugin, _)| plugin)
         .filter(|plugin| {
             plugin
                 .library
@@ -47,7 +39,7 @@ pub fn kernels(
             let at = plugin
                 .directory
                 .display();
-            refused(
+            table::refused(
                 &plugin.name,
                 format!("the plugin `{}` has no library in `{at}`", plugin.name),
             )

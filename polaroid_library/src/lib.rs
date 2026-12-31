@@ -16,4 +16,4 @@ pub use kernel::Kernel;
 pub use kernels::kernels;
 pub use load::Loaded;
 pub use plugin::{Found, Plugin, Refused};
-pub use plugins::{Plugins, plugins};
+pub use plugins::{Load, Plugins, plugins};

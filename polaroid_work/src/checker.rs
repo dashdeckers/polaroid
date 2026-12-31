@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use polaroid_core::names::Names;
 use polaroid_core::{Document, Kernels, Pipeline, Registry, check};
-use polaroid_library::{Plugins, Refused, directory, plugins, trusted};
+use polaroid_library::{Load, Plugins, Refused, directory, plugins, trusted};
 use polaroid_trust::User;
 
 use crate::answer::Answer;
@@ -74,30 +74,22 @@ fn libraries(
     found: &Plugins,
     user: &User,
 ) -> Vec<Library> {
-    let standing = |(waits, load): (&bool, &Result<_, Refused>)| match (waits, load) {
-        (true, _) => Standing::Waiting,
-        (false, Ok(_)) => Standing::Loaded,
-        (false, Err(refused)) => Standing::Refused(
-            refused
-                .reason
-                .clone(),
-        ),
-    };
-    let standings = found
-        .waits
-        .iter()
-        .zip(&found.loads)
-        .map(standing);
     found
-        .found
         .plugins
         .iter()
-        .zip(standings)
-        .map(|(plugin, standing)| Library {
+        .map(|(plugin, load)| Library {
             name: plugin
                 .name()
                 .to_owned(),
-            standing,
+            standing: match load {
+                Load::Loaded(_) => Standing::Loaded,
+                Load::Waits(_) => Standing::Waiting,
+                Load::Refused(refused) => Standing::Refused(
+                    refused
+                        .reason
+                        .clone(),
+                ),
+            },
             asked: plugin
                 .library()
                 .filter(|_| !trusted(user, plugin.directory()))
@@ -118,7 +110,6 @@ fn libraries(
 /// Returns a line for each thing found that is no plugin, after why none beside a file is allowed.
 fn unused(found: &Plugins) -> Vec<String> {
     let refused = found
-        .found
         .refused
         .iter()
         .map(Refused::to_string);

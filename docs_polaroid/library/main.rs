@@ -15,7 +15,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use polaroid_library::{Found, Loaded, Refused, find};
+use polaroid_library::{Found, Load, Loaded, Plugin, Refused, find};
 
 use crate::shared::queries::{built, library_file};
 
@@ -143,6 +143,19 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         fs::remove_dir_all(&self.0).ok();
     }
+}
+
+/// Returns each of `plugins` with its load, all of them allowed.
+fn loaded(plugins: Vec<Plugin>) -> Vec<(Plugin, Load)> {
+    plugins
+        .into_iter()
+        .map(|plugin| {
+            let load = plugin
+                .load()
+                .map_or_else(Load::Refused, Load::Loaded);
+            (plugin, load)
+        })
+        .collect()
 }
 
 /// Returns the refusal of the entry `path` for `reason`, which would be the plugin `plugin`.

@@ -301,13 +301,12 @@ writes both for `returns_scalar`, and polaroid writes `RETURNS_SCALAR` alone.
 
 == Kernels in a pipeline file
 
-A pipeline file calls a kernel with `$kernel` (@core, "Kernels"). `kernels` builds the core's
-table from what `find` found and what each load gave, and `plugins` feeds it what it already
-has (@library-plugins). Its entries come in the order of precedence, and the core
-keeps the first entry of a name: each kernel of a loaded plugin, then each plugin with no library,
-then, for each other plugin, why it is not loaded: a reason from loading first, then "is found
-and not loaded", then a reason from finding. Reasons from finding come in the order of the
-directories.
+A pipeline file calls a kernel with `$kernel` (@core, "Kernels"). `kernels` builds the core's table
+from the plugins found, each with its load, and the entries refused, and `plugins` feeds it what it
+already has (@library-plugins). Its entries come in the order of precedence, and the core keeps the
+first entry of a name: each kernel of a loaded plugin, then each plugin with no library, then, for
+each other plugin, why it is not loaded: a reason from its load first, then one from finding.
+Reasons from finding come in the order of the directories.
 
 #snip("../polaroid_library/src/kernels.rs", item("kernels", body: false))
 
@@ -332,12 +331,11 @@ directories.
   `apply_butterworth` and `"slices_include": null` of `agg_slices`, and gives what the direct call
   gives.
   #example("library/pipeline/calls.rs", "null_is_taken_where_a_kernel_allows_it_and_gives_what_its_direct_call_gives")
-- *A plugin that cannot be called says why at each of its calls:* a plugin found and not loaded,
-  "`utils.any`: the plugin `utils` is found and not loaded"; a plugin refused when loaded, with the
-  reason of the load; and a plugin directory refused when found, with the reason of finding, when
-  its name is a plugin name. Of a name in two plugins directories, the first directory's reason
-  is given, as it took the name. A kernel that a loaded plugin does not have is "no kernel is
-  called 'utils.nope'".
+- *A plugin that cannot be called says why at each of its calls:* one that waits for a person, with
+  how to allow it; a plugin refused when loaded, with the reason of the load; and a plugin directory
+  refused when found, with the reason of finding, when its name is a plugin name. Of a name in two
+  plugins directories, the first directory's reason is given, as it took the name. A kernel that a
+  loaded plugin does not have is "no kernel is called 'utils.nope'".
   #example("library/pipeline/refused.rs", "a_plugin_not_loaded_refused_when_loaded_or_refused_when_found_says_why_at_the_call")
 - *A plugin of groups alone that took the name says so with its directory,* so a `utils` of groups
   beside a pipeline file someone sent, before the person's installed `utils`, is named where its
@@ -384,14 +382,13 @@ table of kernels. A caller gives the pipeline file, or none for the user's and t
 alone, the names a person allows for one call, such as the command line's `--allow`, and its
 registry; it says what comes back in its own way (@cli-plugins).
 
-#snip("../polaroid_library/src/plugins.rs", item("Plugins"), item("plugins", body: false), item("may_load"))
+#snip("../polaroid_library/src/plugins.rs", item("Plugins"), item("Load"), item("plugins", body: false), item("may_load"))
 
 - *A plugin in the user's or the program's plugins directory loads by itself, and one beside the
   pipeline file only if it is allowed,* remembered in `allowed.json` or named to allow. Else it
-  waits for a person, as `waits` says, and its load is a `Refused` whose reason says how to allow
-  it, which `kernels` gives at each call of it before "is found and not loaded". A caller tells a
-  plugin that waits from one refused by `waits`, never by the reason's words. A plugin of groups
-  alone has no library to allow, and loads.
+  waits for a person: its load is `Load::Waits`, whose reason says how to allow it, and `kernels`
+  gives that reason at each call of it. A caller tells a plugin that waits from one refused by its
+  `Load`, never by the reason's words. A plugin of groups alone has no library to allow, and loads.
   #example("library/decided.rs", "a_plugin_beside_the_file_loads_only_when_allowed_and_one_in_the_user_directory_by_itself")
 - *Each plugin is decided right before its load,* so the window between the hash and the load
   that @trust names is one plugin's and is not closed.

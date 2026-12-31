@@ -1,7 +1,7 @@
 //! The plugins of a pipeline file, each decided by the rule of trust right before its load.
 
 use polaroid_core::Registry;
-use polaroid_library::{Plugins, Unallowable, plugins};
+use polaroid_library::{Load, Plugins, Unallowable, plugins};
 use polaroid_trust::User;
 
 use crate::{Result, Scratch, UTILS};
@@ -45,9 +45,9 @@ fn decided(
 /// Returns whether each plugin found is loaded, in name order.
 fn loaded(plugins: &Plugins) -> Vec<bool> {
     plugins
-        .loads
+        .plugins
         .iter()
-        .map(|load| load.is_ok())
+        .map(|(_, load)| matches!(load, Load::Loaded(_)))
         .collect()
 }
 
@@ -59,7 +59,7 @@ fn a_plugin_beside_the_file_loads_only_when_allowed_and_one_in_the_user_director
     let waiting = decided(&scratch, "plant/plant.json", &[])?;
     let beside = scratch.path("plant/plugins/utils");
     assert_eq!(loaded(&waiting), [false]);
-    assert_eq!(waiting.waits, [true]);
+    assert!(matches!(waiting.plugins[..], [(_, Load::Waits(_))]));
     assert_eq!(
         waiting.lines(),
         [format!(
@@ -69,7 +69,6 @@ fn a_plugin_beside_the_file_loads_only_when_allowed_and_one_in_the_user_director
     );
     let allowed = decided(&scratch, "plant/plant.json", &["utils"])?;
     assert_eq!(loaded(&allowed), [true]);
-    assert_eq!(allowed.waits, [false]);
     assert!(
         allowed
             .lines()

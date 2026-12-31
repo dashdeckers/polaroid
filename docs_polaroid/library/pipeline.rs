@@ -10,7 +10,7 @@ use std::path::Path;
 use polaroid_builtins::blocks;
 use polaroid_core::registry::block;
 use polaroid_core::{Block, Document, FrameId, Input, Kernels, Pipeline, Refusal, Registry, check};
-use polaroid_library::{Plugin, kernels};
+use polaroid_library::kernels;
 use polars::prelude::*;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -18,7 +18,7 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use crate::shared::queries::{ENGINES, collected, frame};
-use crate::{Result, Scratch, UTILS};
+use crate::{Result, Scratch, UTILS, loaded};
 
 /// Makes the frame of the kernels' tests, with its list columns `signal`, `index` and more.
 #[derive(Deserialize, JsonSchema)]
@@ -42,12 +42,7 @@ fn utils() -> Result<(Scratch, Kernels)> {
     let scratch = Scratch::new()?;
     scratch.install("first/plugins/utils", UTILS)?;
     let found = scratch.find();
-    let loads: Vec<_> = found
-        .plugins
-        .iter()
-        .map(Plugin::load)
-        .collect();
-    Ok((scratch, kernels(&found, &loads)))
+    Ok((scratch, kernels(&loaded(found.plugins), &found.refused)))
 }
 
 /// Returns the pipeline of `fields` as a file, checked with the built-ins, `frame` and `table`.

@@ -4,7 +4,7 @@ use std::path::Path;
 
 use polaroid_builtins::blocks;
 use polaroid_core::registry::block;
-use polaroid_core::{Document, Pipeline, Registry, Stage, State, check};
+use polaroid_core::{Document, Kernels, Pipeline, Registry, Stage, State, check};
 use polaroid_library::{Found, kernels};
 use polars::prelude::*;
 use serde_json::{Value, json};
@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use super::{Frame, gives};
 use crate::groups::{keep, keeping};
 use crate::shared::queries::frame;
-use crate::{Result, Scratch, UTILS};
+use crate::{Result, Scratch, UTILS, loaded};
 
 /// Returns the pipeline of `fields`: the built-ins, `frame` and the groups of the plugins found.
 fn plugged(
@@ -37,7 +37,7 @@ fn plugged(
     Ok(check(
         &document,
         &registry,
-        &kernels(found, &[]),
+        &Kernels::default(),
         Some(Path::new("")),
     ))
 }
@@ -111,7 +111,7 @@ fn a_group_file_refused_leaves_its_use_without_a_group_and_its_plugin_without_a_
         .map(ToString::to_string)
         .collect();
     assert_eq!(faults, ["u: the plugin `kit` has no group `broken`"]);
-    let table = kernels(&found, &[]);
+    let table = kernels(&loaded(found.plugins), &found.refused);
     let why = format!(
         "the plugin `kit` has no library in `{}`",
         scratch
