@@ -1547,6 +1547,10 @@ whether it would take it, which changes nothing.
   The one the cursor is on is veiled in the same colour: where several lie in one another, the
   innermost takes the drop.
   #example("gui/carry.rs", "while_something_is_carried_it_is_pictured_and_escape_sends_it_back_unchanged")
+- *A name let go on what a chain starts from takes the place of that alone,* a call as `pl.col` as
+  well as a name, and the calls after it stay. A start with no call after it is the whole of its
+  field, and is taken by the slot of that.
+  #example("gui/carry.rs", "a_name_let_go_on_what_a_chain_starts_from_takes_the_place_of_that_alone")
 - *Escape closes what lies open and sends back what is carried or dragged.* The menu of the canvas,
   the picker of tags and the list of the lens close, a carry ends, and the board drops a drag of a
   card or of a wire. An entry dragged by its grip keeps its line. It is one message of the editor,

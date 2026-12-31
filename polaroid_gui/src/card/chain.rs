@@ -53,8 +53,7 @@ fn listed<'a>(
 }
 
 /// Returns what `line`, which the expression `expr` at `place` starts from, is drawn as but for
-/// the arguments of a function: a name as its pill. Alone, what it starts from is what the slot
-/// of its place holds.
+/// the arguments of a function: a name as its pill.
 fn link<'a>(
     line: &'a Line,
     expr: &'a Value,
@@ -67,15 +66,10 @@ fn link<'a>(
         .pointer(line.at.as_str())
         .and_then(names::name)
         .filter(|named| named.kind != Kind::Hole);
-    let starts = match named {
+    match named {
         _ if line.text == "_" => picks::start(start.clone(), looks),
         Some(name) => form::named(name, &start, kind, looks),
         None => code(&line.text).boxed(),
-    };
-    // what a longer chain starts from is a slot of its own, which takes another in its place
-    match start == *place {
-        true => starts,
-        false => slot(starts, &start, kind, looks),
     }
 }
 
@@ -115,7 +109,7 @@ pub fn chain<'a>(
                         .boxed()
                 })
             };
-            match &line.call {
+            let drawn = match &line.call {
                 Some(call) => call::view(line, call, expr, place, looks, &ends),
                 None => row![
                     link(line, expr, place, looks),
@@ -124,6 +118,12 @@ pub fn chain<'a>(
                 .spacing(spacing::XXS)
                 .align_y(Center)
                 .boxed(),
+            };
+            let start = under(place, line.at.as_str());
+            // a longer chain starts from a slot of its own, which takes another in its place
+            match nth == 0 && start != *place {
+                true => slot(drawn, &start, form::kind(line.is_expr), looks),
+                false => drawn,
             }
         });
     let add = (!expr.is_null()).then(|| {

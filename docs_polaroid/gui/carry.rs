@@ -473,3 +473,22 @@ fn an_entry_carried_by_its_grip_onto_the_canvas_lies_there_as_a_chip() -> Result
     );
     Ok(())
 }
+
+#[test]
+fn a_name_let_go_on_what_a_chain_starts_from_takes_the_place_of_that_alone() -> Result {
+    let (start, wide) = (json!({ "Column": "start" }), json!({ "$expr": "wide" }));
+    let named = |from: &Value| json!({ "Alias": [from, "named"] });
+    for (held, left) in [
+        (named(&start), named(&wide)),
+        (start, wide),
+    ] {
+        let mut fields = file();
+        fields["nodes"][2]["args"]["predicates"] = json!([held]);
+        fields["ui"]["chips"] = json!({ "wide": { "x": 240, "y": 380 } });
+        let (mut editor, _) = opened(fields)?;
+        let (chip, column) = (middle(&editor, "wide"), seen(&editor, "start")?);
+        carried(&mut editor, chip, column)?;
+        assert_eq!(args(&editor, "kept")?["predicates"], json!([left]));
+    }
+    Ok(())
+}
