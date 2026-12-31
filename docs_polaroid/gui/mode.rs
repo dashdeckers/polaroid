@@ -5,14 +5,14 @@ use std::time::Duration;
 
 use polaroid_edit::List;
 use polaroid_gui::toolbar::bytes;
-use polaroid_gui::{Command, Editor, Keys, Message, Mode, Status};
+use polaroid_gui::{Command, Deed, Editor, Keys, Message, Mode, Status};
 use polaroid_iced::theme::light;
 use polaroid_work::{Answer, Ask, Worker};
 use serde_json::json;
 
 use crate::iced_tests::kit::{shot, simulator};
 use crate::run::{file, ran, run, table};
-use crate::{Result, after, answered, document, opened};
+use crate::{Result, after, answered, document, opened, questions};
 
 /// Clicks what reads `label` in the window of `editor`, and returns what it asks then.
 pub(crate) fn click(
@@ -61,7 +61,7 @@ pub(crate) fn take(
 ) -> Vec<Ask> {
     let key = Keys::new(editor.document()).of(&List::File)[1];
     let few = editor.shown().cards[&key].put("/args/n", Some(json!(rows)));
-    editor.update(Message::Edit(few))
+    questions(editor.update(Message::Edit(few)))
 }
 
 /// Has `worker` answer `asks` alone, and returns what `editor` asks on the answers.
@@ -72,16 +72,18 @@ pub(crate) fn then(
 ) -> Vec<Ask> {
     let mut next = Vec::new();
     for ask in asks {
-        next.extend(editor.update(Message::Told(Ok(worker.answer(ask)))));
+        next.extend(questions(
+            editor.update(Message::Told(Ok(worker.answer(ask)))),
+        ));
     }
     next
 }
 
 #[test]
 fn an_editor_starts_in_manual_and_collects_nothing_by_itself() -> Result {
-    let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+    let (mut editor, deeds) = Editor::open(document(file())?, None, Vec::new());
     let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
-    let mut asks = VecDeque::from(asks);
+    let mut asks = VecDeque::from(questions(deeds));
     while let Some(ask) = asks.pop_front() {
         assert!(!matches!(ask, Ask::Collect { .. }));
         asks.extend(then(&mut editor, &mut worker, vec![ask]));
@@ -157,7 +159,7 @@ fn in_live_the_rows_below_a_stop_are_faded_once_they_are_old() -> Result {
             table.map(|table| (table.rows.is_some(), table.is_faded))
         };
         let stop = editor.shown().cards[0].set("/ui/stopped", is_stopped);
-        let asks = editor.update(Message::Edit(stop));
+        let asks = questions(editor.update(Message::Edit(stop)));
         answered(&mut editor, &mut worker, asks);
         // a stop alone makes nothing old
         assert_eq!(is_faded(&editor), Some((true, false)));
@@ -199,7 +201,7 @@ fn in_live_a_card_laid_open_is_collected_though_the_file_is_as_it_was() -> Resul
     answered(&mut editor, &mut worker, asks);
     let key = Keys::new(editor.document()).of(&List::File)[1];
     let open = editor.shown().cards[&key].put("/ui/open", Some(json!(true)));
-    let asks = editor.update(Message::Edit(open));
+    let asks = questions(editor.update(Message::Edit(open)));
     assert_eq!(collects(&asks), [["sound/frame", "few/frame"]]);
     Ok(())
 }
@@ -217,7 +219,7 @@ fn in_delay_a_whole_run_is_asked_once_the_wait_for_the_newest_file_is_over() -> 
     assert_eq!(editor.waits(), Some((wait, 1)));
     assert_eq!(editor.update(Message::Waited(0)), []);
 
-    let asks = editor.update(Message::Waited(1));
+    let asks = questions(editor.update(Message::Waited(1)));
     assert_eq!(collects(&asks), [["sound/frame", "few/frame"]]);
     assert_eq!(editor.waits(), None);
     answered(&mut editor, &mut worker, asks);
@@ -245,7 +247,7 @@ fn delay_waits_while_a_whole_run_would_ask_for_what_was_not_collected_yet() -> R
 fn stop_ends_the_collect_and_the_mode_becomes_manual_and_the_window_says_what_is_gone() -> Result {
     let (mut editor, _) = opened(file())?;
     click(&mut editor, "Live")?;
-    assert_eq!(editor.update(Message::Command(Command::Stop)), []);
+    assert_eq!(editor.update(Message::Command(Command::Stop)), [Deed::End]);
     // Manual's button is back, and nothing is collected by itself
     assert!(says(&editor, "Run"));
     assert!(says(

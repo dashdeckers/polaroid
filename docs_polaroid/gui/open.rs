@@ -18,7 +18,20 @@ use crate::form::{CROSS, laid_open};
 use crate::iced_tests::kit::{drag, focused, shot, simulator};
 use crate::mode::{click, says, take};
 use crate::window::Window;
-use crate::{BAR, Result, SOUND, after, answered, document, laid, limit, opened, press, rows};
+use crate::{
+    BAR,
+    Result,
+    SOUND,
+    after,
+    answered,
+    document,
+    laid,
+    limit,
+    opened,
+    press,
+    questions,
+    rows,
+};
 
 /// Returns a group of two inputs that gives the two outputs `all` and `one`.
 fn pair() -> Value {
@@ -201,9 +214,9 @@ fn a_command_is_done_to_what_is_typed_as_if_its_field_were_left() -> Result {
         let path = place(name)?;
         let document = document(sounds())?;
         document.save(&path)?;
-        let (mut editor, asks) = Editor::open(document, Some(path.clone()), Vec::new());
+        let (mut editor, deeds) = Editor::open(document, Some(path.clone()), Vec::new());
         let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
-        answered(&mut editor, &mut worker, asks);
+        answered(&mut editor, &mut worker, questions(deeds));
         Ok::<_, Box<dyn std::error::Error>>((editor, path))
     };
     let (mut editor, path) = open("typed")?;

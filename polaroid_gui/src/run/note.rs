@@ -3,10 +3,8 @@
 use std::time::Instant;
 
 use jiff::Zoned;
-use polaroid_work::Ask;
 
-use super::Window;
-use crate::{Log, log};
+use crate::Log;
 
 /// Returns the log of a session that begins now, named after the time the system's clock reads.
 #[expect(
@@ -29,27 +27,4 @@ pub(super) fn begun() -> Log {
 )]
 pub(super) fn now() -> Instant {
     Instant::now()
-}
-
-impl Window {
-    /// Writes into the log what was `said` of a message, and each question it led to, and
-    /// tells the editor what the clock reads.
-    pub(super) fn note(
-        &mut self,
-        said: Vec<String>,
-        asks: &[Ask],
-    ) {
-        let now = now();
-        self.editor
-            .clocked(now.duration_since(self.opened));
-        let lines = said
-            .into_iter()
-            .chain(
-                asks.iter()
-                    .map(log::asked),
-            );
-        let output = self.editor.output();
-        self.log
-            .write(now, lines, output.as_deref());
-    }
 }

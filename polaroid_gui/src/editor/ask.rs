@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use polaroid_work::Ask;
 
-use super::Editor;
+use super::{Deed, Editor};
 use crate::toolbar::Stage;
 
 impl Editor {
@@ -27,7 +27,7 @@ impl Editor {
 
     /// Returns a check of the file as it stands, unless it is the one asked last. One that is out
     /// of another file is ended by it, also where a step back brought a file whose check is held.
-    pub(super) fn ask(&mut self) -> Option<Ask> {
+    pub(super) fn ask(&mut self) -> Option<Deed> {
         let is_asked = match self.checking {
             Some(asked) => asked == self.revision,
             // a check that is held with none asked was handed in, and none is out
@@ -37,9 +37,9 @@ impl Editor {
             return None;
         }
         self.checking = Some(self.revision);
-        Some(Ask::Check {
+        Some(Deed::Ask(Ask::Check {
             revision: self.revision,
             document: Arc::clone(&self.document),
-        })
+        }))
     }
 }

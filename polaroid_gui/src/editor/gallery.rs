@@ -5,7 +5,7 @@ use std::time::Duration;
 use polaroid_core::FrameId;
 use polaroid_work::Ask;
 
-use super::Editor;
+use super::{Deed, Editor};
 use crate::card::gallery::Message;
 use crate::card::room;
 use crate::theme::card::FIGURE;
@@ -137,7 +137,7 @@ impl Editor {
     /// not held of the newest collect in the view it shows and as large as its card has room for
     /// it, unless a picture of that frame is on its way: so a row, a view or a card that changes
     /// meanwhile is asked once that picture came.
-    pub(super) fn pictures(&mut self) -> Vec<Ask> {
+    pub(super) fn pictures(&mut self) -> Vec<Deed> {
         let told = &mut self.told;
         let Some(newest) = told
             .collected
@@ -159,7 +159,7 @@ impl Editor {
                 ))
             })
             .filter(|(gallery, _)| matches!(gallery.rows, Ok(1..)));
-        let mut asks = Vec::new();
+        let mut deeds = Vec::new();
         for (gallery, room) in shown {
             let frame = &gallery.frame;
             let view = self
@@ -185,7 +185,7 @@ impl Editor {
                     .drawing
                     .insert(frame.clone())
             {
-                asks.push(Ask::Picture {
+                deeds.push(Deed::Ask(Ask::Picture {
                     frame: frame.clone(),
                     column: gallery
                         .column
@@ -193,9 +193,9 @@ impl Editor {
                     row: gallery.row,
                     view,
                     size,
-                });
+                }));
             }
         }
-        asks
+        deeds
     }
 }

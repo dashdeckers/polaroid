@@ -28,6 +28,7 @@ use crate::{
     limit,
     opened,
     press,
+    questions,
     rows,
     shown,
     told,
@@ -588,7 +589,7 @@ fn a_line_keeps_its_field_whatever_is_said_under_it() -> Result {
             .drain()
             .collect();
         for message in told {
-            let asks = editor.update(message);
+            let asks = questions(editor.update(message));
             answered(&mut editor, &mut worker, asks);
         }
         let mut window = window.rebuild(editor.view());

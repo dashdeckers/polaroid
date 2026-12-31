@@ -11,7 +11,7 @@ use crate::entry::{line, tell, used};
 use crate::iced_tests::kit::{drag, is_alike, moved, shot, simulator};
 use crate::mode::says;
 use crate::sidebar::{listed, named};
-use crate::{BAR, Result, after, opened};
+use crate::{BAR, Result, after, opened, questions};
 
 /// Lays the entry `name` of `editor` open.
 fn open(
@@ -41,7 +41,7 @@ fn an_open_value_is_a_form_of_what_it_holds_and_what_is_typed_there_is_written()
     open(&mut editor, "most");
     assert!(says(&editor, "used by nothing"));
     let sized = Message::Edit(List::Values.put(&"most".into(), Some(json!(46))));
-    let asks = editor.update(sized);
+    let asks = questions(editor.update(sized));
     crate::answered(&mut editor, &mut worker, asks);
     let asks = after(&mut editor, |simulator| {
         simulator.click("46")?;

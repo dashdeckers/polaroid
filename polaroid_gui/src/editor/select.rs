@@ -5,10 +5,9 @@ use std::iter;
 
 use polaroid_core::FrameId;
 use polaroid_edit::{Edit, free_name, laid};
-use polaroid_work::Ask;
 
-use super::Editor;
 use super::over::Open;
+use super::{Deed, Editor};
 use crate::canvas::menu::{self, Pick};
 use crate::{Card, Command, Key, Lies, Output};
 
@@ -182,7 +181,7 @@ impl Editor {
     pub(super) fn pick(
         &mut self,
         pick: &Pick,
-    ) -> Vec<Ask> {
+    ) -> Vec<Deed> {
         let Some(Open::Menu(at)) = self.open.take() else {
             return Vec::new();
         };

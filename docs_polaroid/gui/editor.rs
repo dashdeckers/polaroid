@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{WINDOW, drag, focused, is_alike, shot, simulator};
 use crate::mode::{click, says, then};
-use crate::{BAR, Result, after, answered, document, limit, opened, rows, shown};
+use crate::{BAR, Result, after, answered, document, limit, opened, questions, rows, shown};
 
 /// Returns the edit that puts `value` at `at` of the node that stands at `node` of the file.
 fn put(
@@ -84,13 +84,13 @@ fn an_editor_first_asks_what_surrounds_the_file_and_then_for_a_check_of_it() -> 
     let document = document(file())?;
     let path = PathBuf::from("/data/pipeline.json");
     let allow = vec!["utils".to_owned()];
-    let (_, asks) = Editor::open(Arc::clone(&document), Some(path.clone()), allow.clone());
+    let (_, deeds) = Editor::open(Arc::clone(&document), Some(path.clone()), allow.clone());
     let open = Ask::Open {
         file: Some(path),
         allow,
     };
     let check = checked(0, &document);
-    assert_eq!(asks, [open, check]);
+    assert_eq!(questions(deeds), [open, check]);
     Ok(())
 }
 
@@ -137,7 +137,7 @@ fn a_card_is_ringed_pale_green_where_its_node_is_checked_and_pale_red_where_it_i
 #[test]
 fn no_card_is_ringed_before_a_check_came_and_a_check_of_an_older_file_rings_until_the_newest()
 -> Result {
-    let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+    let (mut editor, deeds) = Editor::open(document(file())?, None, Vec::new());
     editor.update(Message::Command(Command::Names));
     editor.update(Message::View(View::default()));
     assert!(!is_ringed(
@@ -148,9 +148,9 @@ fn no_card_is_ringed_before_a_check_came_and_a_check_of_an_older_file_rings_unti
     )?);
 
     let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
-    answered(&mut editor, &mut worker, asks);
+    answered(&mut editor, &mut worker, questions(deeds));
     // the faulty limit is mended, and stays ringed as faulty until the worker has answered
-    let asks = editor.update(put(1, "/args/n", json!(2)));
+    let asks = questions(editor.update(put(1, "/args/n", json!(2))));
     assert!(is_ringed(
         &editor,
         (300.0, 20.0),
@@ -170,7 +170,7 @@ fn no_card_is_ringed_before_a_check_came_and_a_check_of_an_older_file_rings_unti
 #[test]
 fn an_edit_that_a_check_reads_is_followed_by_a_check_of_the_file_as_it_stands() -> Result {
     let (mut editor, _) = opened(file())?;
-    let asks = editor.update(put(1, "/args/n", json!(2)));
+    let asks = questions(editor.update(put(1, "/args/n", json!(2))));
     let check = checked(1, editor.document());
     assert_eq!(asks, [check]);
     assert_eq!(
@@ -187,7 +187,7 @@ fn an_edit_that_a_check_reads_is_followed_by_a_check_of_the_file_as_it_stands() 
 fn an_edit_that_comes_while_a_check_is_out_is_checked_at_once_and_no_file_twice() -> Result {
     let (mut editor, mut worker) = opened(file())?;
     for (revision, rows) in [(1, 2), (2, 3), (3, 4)] {
-        let asks = editor.update(put(1, "/args/n", json!(rows)));
+        let asks = questions(editor.update(put(1, "/args/n", json!(rows))));
         assert_eq!(
             asks,
             [checked(
@@ -213,13 +213,13 @@ fn a_step_back_or_forward_while_a_check_is_out_ends_it_too() -> Result {
     );
     // the check held is of the file that the step back brings, and that of the edit is out
     editor.update(put(1, "/args/n", json!(2)));
-    let asks = editor.update(undo.clone());
+    let asks = questions(editor.update(undo.clone()));
     assert_eq!(asks, [checked(0, editor.document())]);
-    let asks = editor.update(redo);
+    let asks = questions(editor.update(redo));
     assert_eq!(asks, [checked(1, editor.document())]);
     // once it is answered, the one held is of the file that the step back leaves
     assert_eq!(then(&mut editor, &mut worker, asks), []);
-    let asks = editor.update(undo);
+    let asks = questions(editor.update(undo));
     assert_eq!(asks, [checked(0, editor.document())]);
     Ok(())
 }
@@ -386,9 +386,9 @@ fn what_lies_over_the_cards_at_the_foot_has_a_ground_of_its_own() -> Result {
 fn a_file_for_another_polars_is_taken_for_this_one_by_a_button_at_the_foot() -> Result {
     let old = json!({ "polars": "0.20.0", "nodes": [rows("a", json!({}))] });
     let old = Arc::new(serde_json::from_value(old)?);
-    let (mut editor, asks) = Editor::open(old, None, Vec::new());
+    let (mut editor, deeds) = Editor::open(old, None, Vec::new());
     let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
-    answered(&mut editor, &mut worker, asks);
+    answered(&mut editor, &mut worker, questions(deeds));
     assert!(
         editor
             .shown()

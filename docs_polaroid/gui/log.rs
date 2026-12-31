@@ -10,7 +10,7 @@ use polaroid_work::Ask;
 
 use crate::iced_tests::kit::now;
 use crate::run::file;
-use crate::{Result, opened};
+use crate::{Result, opened, questions};
 
 /// Returns an output directory for the test `name`, empty, and not made yet.
 fn output(name: &str) -> PathBuf {
@@ -145,7 +145,7 @@ fn a_command_a_mode_and_a_file_are_each_a_line_and_what_else_a_person_does_is_no
 #[test]
 fn a_run_is_logged_from_its_question_to_each_frame_it_gave_and_no_row_of_it() -> Result {
     let (mut editor, mut worker) = opened(file())?;
-    let asks = editor.update(Message::Command(Command::Run));
+    let asks = questions(editor.update(Message::Command(Command::Run)));
     let questions: Vec<_> = asks
         .iter()
         .map(asked)
@@ -176,8 +176,8 @@ fn a_run_is_logged_from_its_question_to_each_frame_it_gave_and_no_row_of_it() ->
 
 #[test]
 fn a_question_is_a_line_that_names_what_is_asked_and_holds_none_of_the_file() -> Result {
-    let (editor, asks) = Editor::open(crate::document(file())?, None, Vec::new());
-    let lines: Vec<_> = asks
+    let (editor, deeds) = Editor::open(crate::document(file())?, None, Vec::new());
+    let lines: Vec<_> = questions(deeds)
         .iter()
         .map(asked)
         .collect();
@@ -202,10 +202,10 @@ fn a_question_is_a_line_that_names_what_is_asked_and_holds_none_of_the_file() ->
 
 #[test]
 fn a_check_is_logged_with_its_count_of_nodes() -> Result {
-    let (mut editor, asks) = Editor::open(crate::document(file())?, None, Vec::new());
+    let (mut editor, deeds) = Editor::open(crate::document(file())?, None, Vec::new());
     let mut worker = polaroid_work::Worker::new(polaroid_builtins::blocks(), Err("no".to_owned()));
     let mut lines = Vec::new();
-    for ask in asks {
+    for ask in questions(deeds) {
         let message = Message::Told(Ok(worker.answer(ask)));
         lines.extend(told(&message));
         editor.update(message);

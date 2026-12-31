@@ -129,12 +129,13 @@ not with their data. The list is the file's own, or that of a group (@gui-group)
 All that the window holds is in `Editor`. The file is one `Document` behind a pointer, so a
 question holds it and copies nothing. `told` is what the workers answered, and `shown` follows
 from the two. The editor starts no process and opens no dialog: `open` and `update` return what
-is to be asked of a worker, and `update` takes an answer in, so every rule of it is tested with
-a worker on the test's own thread, or with none. Of files it reads and writes the pipeline file
-alone, at a path it is told.
+the program is to do, a question to a worker among it, and `update` takes an answer in, so every
+rule of it is tested with a worker on the test's own thread, or with none. Of files it reads and
+writes the pipeline file alone, at a path it is told.
 
 #snip("../polaroid_gui/src/editor/open.rs", item("open", body: false), item("document", body: false))
 #snip("../polaroid_gui/src/editor.rs", item("update"))
+#snip("../polaroid_gui/src/editor/deed.rs", item("Deed"))
 
 - *An editor first asks what surrounds the file, and then for a check of it.* Both are asked at
   once, and a worker answers them in turn.
@@ -1131,6 +1132,9 @@ discards what is not saved.
 - *Reset takes a press on a saved file too, and reads what another program wrote.* The window does
   not watch the disk, so it cannot know. A file that is gone is said, and what is open stays.
   #example("gui/file.rs", "reset_takes_a_press_on_a_saved_file_too_and_reads_what_another_program_wrote")
+- *Another file begins a log of its own, and Reset goes on with the same.* New and Load are another
+  session (@gui-log). A step back that brings the file before goes on with the log that is written.
+  #example("gui/file.rs", "another_file_begins_a_log_of_its_own_and_reset_goes_on_with_the_same")
 - *A file that does not read is said, and what is open stays,* so a file that did not read is
   never written over.
   #example("gui/file.rs", "a_file_that_does_not_read_is_said_and_what_is_open_stays")
@@ -1261,7 +1265,7 @@ and are not undone.
 #snip("../polaroid_gui/src/command.rs", item("Command"), item("keys"), item("of"))
 #snip("../polaroid_gui/src/command/lines.rs", item("line"))
 
-#snip("../polaroid_gui/src/editor/command.rs", item("takes"), item("holds"), item("ends"), item("command"))
+#snip("../polaroid_gui/src/editor/command.rs", item("takes"), item("holds"), item("command"))
 
 A command is what a person tells the editor to do, and each is one line of one table: its
 name, its shortcut, and the sentence Help says of it. A button of the bar reads the name and
@@ -1298,9 +1302,12 @@ those of the clipboard too.
   button, whatever that reads, but for Stop, which is a command of its own: a key pressed
   twice never ends the Run it began.
   #example("gui/command.rs", "run_runs_once_the_file_is_checked_and_asks_for_nothing_before")
-- *Stop and Clear end the runner only where they are taken.* The editor says so of
-  a message before it takes it in, and the program ends the runner's process then.
+- *Stop and Clear end the runner only where they are taken.* The editor forgets what
+  the runner told and returns its end, and the program ends the process.
   #example("gui/command.rs", "stop_and_clear_end_the_runner_only_where_they_are_taken")
+- *What only the program can do is returned as a deed.* Load and the first Save each ask the system
+  for a place, and Copy and Cut read the clock, which the editor does not reach.
+  #example("gui/command.rs", "what_only_the_program_can_do_is_returned_as_a_deed")
 
 == The sidebar <gui-sidebar>
 
@@ -2366,17 +2373,20 @@ first reads in the note the words it plays, so a note that says another thing fa
 
 #snip("../polaroid_gui/src/run.rs", item("Event"), item("Window"), item("run"), item("update"))
 
+#snip("../polaroid_gui/src/run/deed.rs", item("does"))
+
 #snip("../polaroid_gui/src/run.rs", item("backend"), item("has_gpu"))
 
-#snip("../polaroid_gui/src/run/note.rs", item("begun"), item("note"))
+#snip("../polaroid_gui/src/run/note.rs", item("begun"))
 
-#snip("../polaroid_gui/src/run/workers.rs", item("start"), item("hand"), item("told"))
+#snip("../polaroid_gui/src/run/workers.rs", item("start"), item("fill"), item("hand"), item("told"))
 
 #snip("../polaroid_gui/src/run/listen.rs", item("waiting"), item("pressed"), item("waited"))
 
 `run` is the program around the editor, and all of the window that is not tested by a
 simulator: it starts the two workers, hands each what the editor asks of it, hands the editor what
-they answer, and opens the system's dialogs for a file to load and for where to save. A worker is
+they answer, and opens the system's dialogs for a file to load and for where to save. It does what
+the editor returns, in its order. A worker is
 this very program started again (@work), kept beside the editor so that it ends with the window.
 The first checks and the second runs, and the file is opened in each as it is started, and again in
 a second one that stays while the file is opened anew. Their answers are read on threads of their

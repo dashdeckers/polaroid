@@ -24,7 +24,7 @@ mod undo;
 
 pub use self::canvas::Lies;
 pub use self::command::Command;
-pub use self::editor::{Editor, Message, Mode, PACE};
+pub use self::editor::{Deed, Editor, Message, Mode, PACE};
 pub use self::file::File;
 pub use self::keys::{Key, Keys};
 pub use self::log::Log;

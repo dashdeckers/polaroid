@@ -7,7 +7,7 @@ use polaroid_core::{FrameId, NodeId};
 use polaroid_work::{Ask, Check, Want};
 
 use super::message::NOTHING;
-use super::{Editor, LEAST, MOST, STEP};
+use super::{Deed, Editor, LEAST, MOST, STEP};
 use crate::catalog::pictures;
 use crate::toolbar::Stage;
 use crate::{Card, node};
@@ -89,10 +89,10 @@ impl Editor {
 
     /// Returns a whole Run of the file, if there is one to ask now; where nothing is to be
     /// collected or written it says so.
-    pub(super) fn run(&mut self) -> Option<Ask> {
+    pub(super) fn run(&mut self) -> Option<Deed> {
         let (frames, writers) = self.whole()?;
         if !frames.is_empty() || !writers.is_empty() {
-            return Some(self.collect(frames, writers));
+            return Some(Deed::Ask(self.collect(frames, writers)));
         }
         // a fault is at the foot already
         if let Some(Check { writers: Ok(_), .. }) = &self.told.check {
@@ -136,7 +136,7 @@ impl Editor {
 
     /// Returns what Live collects now: the kept frames that open cards show, once the file is
     /// checked, unless all of them were collected of it already.
-    pub(super) fn live(&mut self) -> Option<Ask> {
+    pub(super) fn live(&mut self) -> Option<Deed> {
         let is_due = self.mode == Mode::Live && self.stage() == Stage::Run;
         let shown = &self.shown;
         let mut frames: Vec<FrameId> = shown
@@ -161,7 +161,7 @@ impl Editor {
             .filter(|frame| !frames.is_empty() && !frames.contains(frame));
         frames.extend(Vec::from_iter(plots.cloned()));
         let is_new = !self.is_collected(&frames, &[]);
-        (is_due && is_new).then(|| self.collect(frames, Vec::new()))
+        (is_due && is_new).then(|| Deed::Ask(self.collect(frames, Vec::new())))
     }
 
     /// Returns how long Delay waits now, and for which file: the one that stands, while a whole Run

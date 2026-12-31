@@ -55,7 +55,7 @@ use iced_test::Simulator;
 use polaroid_core::Document;
 use polaroid_gui::theme::card::OPEN;
 use polaroid_gui::theme::tile::GAP;
-use polaroid_gui::{Chosen, Command, Editor, Keys, Message, Shown, Told};
+use polaroid_gui::{Chosen, Command, Deed, Editor, Keys, Message, Shown, Told};
 use polaroid_iced::View;
 use polaroid_work::{Answer, Ask, Check, Known, Worker};
 use polars::VERSION;
@@ -108,6 +108,18 @@ fn told(document: &Arc<Document>) -> Result<(Known, Check)> {
     }
 }
 
+/// Returns the questions among `deeds`, in their order.
+fn questions(deeds: Vec<Deed>) -> Vec<Ask> {
+    let asked = |deed| match deed {
+        Deed::Ask(ask) => Some(ask),
+        _ => None,
+    };
+    deeds
+        .into_iter()
+        .filter_map(asked)
+        .collect()
+}
+
 /// Has `worker` answer `asks` and what `editor` asks on each answer, until it asks no more.
 fn answered(
     editor: &mut Editor,
@@ -116,19 +128,21 @@ fn answered(
 ) {
     let mut asks = VecDeque::from(asks);
     while let Some(ask) = asks.pop_front() {
-        asks.extend(editor.update(Message::Told(Ok(worker.answer(ask)))));
+        asks.extend(questions(
+            editor.update(Message::Told(Ok(worker.answer(ask)))),
+        ));
     }
 }
 
 /// Returns the editor of the file `fields`, and the worker over the built-in blocks it was told by.
 fn opened(fields: Value) -> Result<(Editor, Worker)> {
-    let (mut editor, asks) = Editor::open(document(fields)?, None, Vec::new());
+    let (mut editor, deeds) = Editor::open(document(fields)?, None, Vec::new());
     // with the sidebar hidden and the canvas at its corner, so that a place on it is that place in
     // the window
     editor.update(Message::Command(Command::Names));
     editor.update(Message::View(View::default()));
     let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
-    answered(&mut editor, &mut worker, asks);
+    answered(&mut editor, &mut worker, questions(deeds));
     Ok((editor, worker))
 }
 
@@ -201,7 +215,7 @@ fn after(
         .collect();
     Ok(told
         .into_iter()
-        .flat_map(|message| editor.update(message))
+        .flat_map(|message| questions(editor.update(message)))
         .collect())
 }
 

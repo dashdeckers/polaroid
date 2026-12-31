@@ -1,6 +1,5 @@
 //! The editor as a file opens in it.
 
-use std::iter;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -9,22 +8,21 @@ use polaroid_core::Document;
 use polaroid_edit::Came;
 use polaroid_iced::Help;
 use polaroid_iced::theme::LIGHT;
-use polaroid_work::Ask;
 
 use super::message::DELAY;
 use super::said::Said;
-use super::{Editor, Mode, Rate};
+use super::{Deed, Editor, Mode, Rate};
 use crate::shown::placed;
 use crate::{File, Keys, Shown, Told, Undo, card, carry, glass, sidebar, tags};
 
 impl Editor {
-    /// Opens `document` of the file at `path`, `allow` allowed: returns it and what it asks first.
-    /// Each node has a place from then on.
+    /// Opens `document` of the file at `path`, `allow` allowed: returns it and what the program
+    /// does first. Each node has a place from then on.
     pub fn open(
         mut document: Arc<Document>,
         path: Option<PathBuf>,
         allow: Vec<String>,
-    ) -> (Editor, Vec<Ask>) {
+    ) -> (Editor, Vec<Deed>) {
         placed(Arc::make_mut(&mut document), &Came::default());
         let mut editor = Editor {
             keys: Keys::new(&document),
@@ -59,9 +57,9 @@ impl Editor {
             clipboard: Default::default(),
         };
         editor.show();
-        let asks = iter::once(editor.opens()).chain(editor.ask());
-        let asks = asks.collect();
-        (editor, asks)
+        let mut deeds = vec![Deed::Ask(editor.opens())];
+        deeds.extend(editor.ask());
+        (editor, deeds)
     }
 
     /// Returns the file as it stands now.

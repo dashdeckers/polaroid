@@ -38,6 +38,7 @@ use crate::{
     limit,
     opened,
     press,
+    questions,
     rows,
     simulator,
 };
@@ -222,7 +223,7 @@ fn a_step_back_or_forward_brings_back_the_number_of_its_file() -> Result {
     assert_ne!(stands(&editor), gave);
 
     // the file that ran comes back under its number; the one check held is of the file left
-    let asks = editor.update(UNDO);
+    let asks = questions(editor.update(UNDO));
     assert_eq!(
         asks,
         [Ask::Check {
@@ -232,7 +233,7 @@ fn a_step_back_or_forward_brings_back_the_number_of_its_file() -> Result {
     );
     assert_eq!(stands(&editor), gave);
     crate::answered(&mut editor, &mut worker, asks);
-    let asks = editor.update(REDO);
+    let asks = questions(editor.update(REDO));
     assert!(matches!(asks.as_slice(), [Ask::Check { revision: 1, .. }]));
     assert_ne!(stands(&editor), gave);
     Ok(())
@@ -536,7 +537,7 @@ fn an_edit_that_leaves_the_file_as_it_is_written_is_none() -> Result {
         Ok(())
     })?;
     crate::answered(&mut editor, &mut worker, asks);
-    let asks = editor.update(UNDO);
+    let asks = questions(editor.update(UNDO));
     crate::answered(&mut editor, &mut worker, asks);
     let stood = Arc::clone(editor.document());
     // an edit that is refused, and the foot says why
@@ -604,7 +605,7 @@ fn new_reset_and_load_are_steps_too_and_undo_opens_the_file_before_again() -> Re
             .document()
             .clone();
 
-        let asks = editor.update(UNDO);
+        let asks = questions(editor.update(UNDO));
         assert_eq!(asks[0], open(Some(&path)));
         assert!(matches!(asks[1..], [Ask::Check { revision: 1, .. }]));
         assert_eq!(editor.title(), titled(&path, "*")?);
@@ -618,7 +619,7 @@ fn new_reset_and_load_are_steps_too_and_undo_opens_the_file_before_again() -> Re
         assert_eq!(editor.title(), titled(&path, "")?);
 
         editor.update(REDO);
-        let asks = editor.update(REDO);
+        let asks = questions(editor.update(REDO));
         assert_eq!(asks[0], open(to));
         assert!(matches!(asks[1..], [Ask::Check { revision: 2, .. }]));
         assert_eq!(editor.title(), title);
@@ -631,7 +632,7 @@ fn new_reset_and_load_are_steps_too_and_undo_opens_the_file_before_again() -> Re
     let (mut editor, _) = Editor::open(document, Some(path.clone()), vec!["utils".to_owned()]);
     editor.update(Message::Command(Command::New));
     editor.update(Message::Trusted("utils".to_owned(), false, Ok(())));
-    assert_eq!(editor.update(UNDO)[0], open(Some(&path)));
+    assert_eq!(questions(editor.update(UNDO))[0], open(Some(&path)));
     Ok(())
 }
 

@@ -6,7 +6,7 @@ use polaroid_work::Worker;
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::shot;
-use crate::{Result, after, answered, at_sound, document};
+use crate::{Result, after, answered, at_sound, document, questions};
 
 /// Returns the editor of a table and the node `block` with `args` that reads `inputs`, laid
 /// open, once a worker checked it.
@@ -22,7 +22,7 @@ pub(crate) fn open(
           "ui": { "x": 700, "y": 20 } },
         { "id": "open", "block": block, "inputs": inputs, "args": args, "ui": ui },
     ] });
-    let (mut editor, asks) = Editor::open(document(file)?, None, Vec::new());
+    let (mut editor, deeds) = Editor::open(document(file)?, None, Vec::new());
     editor.update(Message::Command(Command::Names));
     let blocks = [
         polaroid_builtins::blocks(),
@@ -30,7 +30,7 @@ pub(crate) fn open(
     ]
     .concat();
     let mut worker = Worker::new(blocks, Err("no user".to_owned()));
-    answered(&mut editor, &mut worker, asks);
+    answered(&mut editor, &mut worker, questions(deeds));
     Ok(editor)
 }
 

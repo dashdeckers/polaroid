@@ -11,7 +11,7 @@ use iced::keyboard::{self, Key};
 use iced::{Event, mouse, window};
 use iced_test::core::shell;
 use polaroid_gui::card::gallery;
-use polaroid_gui::{Command, Message, card, clipboard};
+use polaroid_gui::{Deed, Message, card, clipboard};
 use polaroid_work::Ask;
 
 use super::{Window, worker};
@@ -52,19 +52,6 @@ impl Window {
             }
             message => message,
         };
-        let copy = match message.command() {
-            Some(command @ (Command::Copy | Command::Cut))
-                if self
-                    .editor
-                    .takes(command) =>
-            {
-                let clock = jiff::Zoned::now()
-                    .strftime("%Y-%m-%d %H:%M:%S")
-                    .to_string();
-                Some(clipboard::Message::Copy(clock, command == Command::Cut))
-            }
-            _ => None,
-        };
         let figure = match &message {
             Message::Card(key, card::Message::Gallery(gallery::Message::Save)) => self
                 .editor
@@ -81,26 +68,10 @@ impl Window {
         let focused = self
             .editor
             .focuses(&message);
-        let ends = self
-            .editor
-            .ends(&message);
-        let asks = self
+        let deeds = self
             .editor
             .update(message);
-        if ends {
-            // the runner's process is ended with all it was asked, and a new one opens the file
-            self.worker = worker(&self.user);
-            self.asked
-                .retain(|ask| matches!(ask, Ask::Check { .. }));
-            self.asked
-                .push_front(self.editor.opens());
-            self.told
-                .push("the runner is ended, and a new one is started".to_owned());
-        }
-        self.answer(asks);
-        if let Some(copy) = copy {
-            self.tell(Message::Clipboard(copy));
-        }
+        self.does(deeds);
         if let Some((name, bytes)) = figure {
             let written = fs::write(
                 self.folder
@@ -128,6 +99,42 @@ impl Window {
                 ui.operate(renderer, &mut focus::<()>(id.clone()));
                 ui.operate(renderer, &mut select_all::<()>(id));
             });
+        }
+    }
+
+    /// Does `deeds` as the program does them, and hands the worker the questions among them.
+    pub(super) fn does(
+        &mut self,
+        deeds: Vec<Deed>,
+    ) {
+        if deeds.contains(&Deed::End) {
+            // the runner's process is ended with all it was asked, and a new one opens the file
+            self.worker = worker(&self.user);
+            self.asked
+                .retain(|ask| matches!(ask, Ask::Check { .. }));
+            self.asked
+                .push_front(self.editor.opens());
+            self.told
+                .push("the runner is ended, and a new one is started".to_owned());
+        }
+        let asks = deeds
+            .iter()
+            .filter_map(|deed| match deed {
+                Deed::Ask(ask) => Some(ask.clone()),
+                _ => None,
+            });
+        self.answer(asks.collect());
+        for deed in deeds {
+            match deed {
+                Deed::Stamp(is_cut) => {
+                    let clock = jiff::Zoned::now()
+                        .strftime("%Y-%m-%d %H:%M:%S")
+                        .to_string();
+                    self.tell(Message::Clipboard(clipboard::Message::Copy(clock, is_cut)));
+                }
+                // no log is kept here, and a story tells the file that a person names
+                Deed::Ask(_) | Deed::End | Deed::Begin | Deed::Load | Deed::Name => {}
+            }
         }
     }
 

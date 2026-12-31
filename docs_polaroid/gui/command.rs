@@ -6,7 +6,7 @@ use iced::keyboard::key::Named;
 use iced::keyboard::{Key, Modifiers};
 use iced_test::Simulator;
 use polaroid_gui::theme::tile::PAD;
-use polaroid_gui::{Command, Editor, Lies, Message, card};
+use polaroid_gui::{Command, Deed, Editor, Lies, Message, card};
 use polaroid_work::Ask;
 use serde_json::json;
 
@@ -14,7 +14,7 @@ use crate::form::laid_open;
 use crate::iced_tests::kit::{drag, pressed, simulator};
 use crate::mode::{collects, says};
 use crate::run::{file, ran};
-use crate::{BAR, Result, after, document, opened};
+use crate::{BAR, Result, after, document, opened, questions};
 
 /// Returns the key that types `letter`.
 fn letter(letter: &str) -> Key {
@@ -38,7 +38,10 @@ fn select_first(editor: &mut Editor) -> Result {
 fn commands(window: Simulator<'_, Message>) -> Vec<Command> {
     window
         .into_messages()
-        .filter_map(|message| message.command())
+        .filter_map(|message| match message {
+            Message::Command(command) => Some(command),
+            _ => None,
+        })
         .collect()
 }
 
@@ -47,7 +50,7 @@ fn tell(
     editor: &mut Editor,
     command: Command,
 ) -> Vec<Ask> {
-    editor.update(Message::Command(command))
+    questions(editor.update(Message::Command(command)))
 }
 
 #[test]
@@ -299,20 +302,34 @@ fn run_runs_once_the_file_is_checked_and_asks_for_nothing_before() -> Result {
 
 #[test]
 fn stop_and_clear_end_the_runner_only_where_they_are_taken() -> Result {
-    let ends = |editor: &Editor| {
-        [
-            Command::Stop,
-            Command::Clear,
-            Command::Run,
-        ]
-        .map(|command| editor.ends(&Message::Command(command)))
+    let ends = |editor: &mut Editor, command| {
+        editor
+            .update(Message::Command(command))
+            .contains(&Deed::End)
     };
-    let (editor, _) = ran(file())?;
-    assert_eq!(ends(&editor), [false, true, false]);
+    let (mut editor, _) = ran(file())?;
+    assert!(!ends(&mut editor, Command::Stop) && ends(&mut editor, Command::Clear));
+    // nothing is held any more
+    assert!(!ends(&mut editor, Command::Clear));
 
     let (mut editor, _) = opened(file())?;
-    assert_eq!(ends(&editor), [false, false, false]);
+    assert!(!ends(&mut editor, Command::Stop));
     tell(&mut editor, Command::Run);
-    assert_eq!(ends(&editor), [true, false, false]);
+    assert!(!ends(&mut editor, Command::Clear) && ends(&mut editor, Command::Stop));
+    Ok(())
+}
+
+#[test]
+fn what_only_the_program_can_do_is_returned_as_a_deed() -> Result {
+    let (mut editor, _) = opened(file())?;
+    editor.update(Message::Command(Command::SelectAll));
+    for (command, deed) in [
+        (Command::Load, Deed::Load),
+        (Command::Save, Deed::Name),
+        (Command::Copy, Deed::Stamp(false)),
+        (Command::Cut, Deed::Stamp(true)),
+    ] {
+        assert_eq!(editor.update(Message::Command(command)), [deed]);
+    }
     Ok(())
 }

@@ -13,7 +13,7 @@ use crate::entry::{CROSS, line, tell};
 use crate::iced_tests::kit::{is_alike, shot, simulator};
 use crate::mode::{click, says};
 use crate::run::file;
-use crate::{Result, after, document, press};
+use crate::{Result, after, document, press, questions};
 
 /// Returns a file that names two expressions, a function, two values and a group.
 pub(crate) fn named() -> Value {
@@ -210,7 +210,7 @@ fn another_file_keeps_the_sidebar_as_it_is_shown_or_hidden() -> Result {
 fn a_file_with_its_names_listed_is_pictured() -> Result {
     let (mut editor, mut worker) = crate::opened(named())?;
     editor.update(Message::Command(Command::Names));
-    let asks = editor.update(Message::Command(Command::Run));
+    let asks = questions(editor.update(Message::Command(Command::Run)));
     crate::answered(&mut editor, &mut worker, asks);
     shot(&mut simulator(editor.view()), &light(), "gui-sidebar")?;
     Ok(())

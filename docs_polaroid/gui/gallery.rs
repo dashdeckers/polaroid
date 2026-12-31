@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::card::control;
 use crate::iced_tests::kit::{drag, is_alike, shot, simulator};
 use crate::mode::{says, then};
-use crate::{Result, SOUND, after, answered, at_sound, document, press};
+use crate::{Result, SOUND, after, answered, at_sound, document, press, questions};
 
 /// Returns a file of two rows of lists and a kept plot of each, laid open; the second row
 /// cannot be drawn, as its `y` is shorter than its `x`.
@@ -41,7 +41,7 @@ fn file() -> Value {
 
 /// Returns the editor of the file `fields` before a Run, and the worker that knows `plot`.
 fn told(fields: Value) -> Result<(Editor, Worker)> {
-    let (mut editor, asks) = Editor::open(document(fields)?, None, Vec::new());
+    let (mut editor, deeds) = Editor::open(document(fields)?, None, Vec::new());
     editor.update(Message::View(View::default()));
     editor.update(Message::Command(Command::Names));
     let blocks = [
@@ -50,7 +50,7 @@ fn told(fields: Value) -> Result<(Editor, Worker)> {
     ]
     .concat();
     let mut worker = Worker::new(blocks, Err("no user".to_owned()));
-    answered(&mut editor, &mut worker, asks);
+    answered(&mut editor, &mut worker, questions(deeds));
     Ok((editor, worker))
 }
 
@@ -62,7 +62,7 @@ pub(crate) fn checked() -> Result<(Editor, Worker)> {
 /// Returns the editor of the file `fields` after a Run, and the worker that knows `plot`.
 fn ran(fields: Value) -> Result<(Editor, Worker)> {
     let (mut editor, mut worker) = told(fields)?;
-    let asks = editor.update(Message::Command(Command::Run));
+    let asks = questions(editor.update(Message::Command(Command::Run)));
     answered(&mut editor, &mut worker, asks);
     Ok((editor, worker))
 }
@@ -108,7 +108,7 @@ pub(crate) fn tell(
     message: card::gallery::Message,
 ) -> Result<Vec<Ask>> {
     let on = card::Message::Gallery(message);
-    Ok(editor.update(Message::Card(plot(editor)?, on)))
+    Ok(questions(editor.update(Message::Card(plot(editor)?, on))))
 }
 
 /// Returns the gallery of the plot of `editor`.
@@ -133,7 +133,7 @@ fn a_plot_is_collected_without_its_pictures_and_its_gallery_shows_the_figure_of_
             .rows
             .is_err()
     );
-    let asks = editor.update(Message::Command(Command::Run));
+    let asks = questions(editor.update(Message::Command(Command::Run)));
     let without: Vec<_> = asks
         .iter()
         .filter_map(|ask| match ask {
@@ -178,7 +178,7 @@ fn a_gallery_without_a_figure_says_why() -> Result {
     let rows = editor.shown().cards[0].clone();
     let left_out = "No figure: a Run leaves this plot out, as `rows` is stopped.";
     for (is_stopped, why) in [(true, left_out), (false, run)] {
-        let asks = editor.update(Message::Edit(rows.set("/ui/stopped", is_stopped)));
+        let asks = questions(editor.update(Message::Edit(rows.set("/ui/stopped", is_stopped))));
         answered(&mut editor, &mut worker, asks);
         assert!(says(&editor, why), "{why}");
     }
@@ -188,7 +188,7 @@ fn a_gallery_without_a_figure_says_why() -> Result {
         Message::Edit(missing),
         Message::Command(Command::Run),
     ] {
-        let asks = editor.update(message);
+        let asks = questions(editor.update(message));
         answered(&mut editor, &mut worker, asks);
     }
     assert!(says(
@@ -208,7 +208,7 @@ fn a_gallery_without_a_figure_says_why() -> Result {
     ));
     // the figure of the first row is asked and did not come
     let (mut editor, mut worker) = checked()?;
-    let mut asks = editor.update(Message::Command(Command::Run));
+    let mut asks = questions(editor.update(Message::Command(Command::Run)));
     editor.update(Message::Told(Ok(worker.answer(asks.remove(0)))));
     assert!(says(&editor, "The figure is being drawn."));
     Ok(())
@@ -319,7 +319,7 @@ fn the_window_holds_the_newest_sixteen_figures_of_each_plot() -> Result {
         let (frame, shown) = editor
             .steps()
             .ok_or("the figure shown came")?;
-        let asks = editor.update(Message::Stepped(frame, shown));
+        let asks = questions(editor.update(Message::Stepped(frame, shown)));
         assert!(
             matches!(asks.as_slice(), [Ask::Picture { row: asked, .. }] if *asked == row),
             "{asks:?}"
@@ -398,11 +398,11 @@ fn a_figure_of_an_older_file_is_shown_faded_until_the_next_run_draws_it_anew() -
         .values()
         .last()
         .ok_or("the file has cards")?;
-    let asks = editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
+    let asks = questions(editor.update(Message::Edit(card.put("/args/width", Some(json!(400))))));
     answered(&mut editor, &mut worker, asks);
     let old = gallery(&editor)?.clone();
     assert!(old.is_faded);
-    let asks = editor.update(Message::Command(Command::Run));
+    let asks = questions(editor.update(Message::Command(Command::Run)));
     answered(&mut editor, &mut worker, asks);
     let shown = gallery(&editor)?;
     assert!(!shown.is_old);
@@ -418,7 +418,7 @@ fn a_figure_of_an_older_file_is_shown_faded_until_the_next_run_draws_it_anew() -
 #[test]
 fn in_live_the_figure_held_is_not_faded_while_the_next_is_on_its_way() -> Result {
     let (mut editor, mut worker) = run()?;
-    let asks = editor.update(Message::Mode(Mode::Live));
+    let asks = questions(editor.update(Message::Mode(Mode::Live)));
     answered(&mut editor, &mut worker, asks);
     let card = editor
         .shown()
@@ -426,7 +426,7 @@ fn in_live_the_figure_held_is_not_faded_while_the_next_is_on_its_way() -> Result
         .values()
         .last()
         .ok_or("the file has cards")?;
-    let asks = editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
+    let asks = questions(editor.update(Message::Edit(card.put("/args/width", Some(json!(400))))));
     let old = gallery(&editor)?.clone();
     assert!(
         old.is_old
@@ -452,10 +452,10 @@ fn in_live_the_figure_held_is_not_faded_while_the_next_is_on_its_way() -> Result
 fn in_live_the_figure_below_a_stop_is_faded_once_it_is_old() -> Result {
     for is_stopped in [false, true] {
         let (mut editor, mut worker) = run()?;
-        let asks = editor.update(Message::Mode(Mode::Live));
+        let asks = questions(editor.update(Message::Mode(Mode::Live)));
         answered(&mut editor, &mut worker, asks);
         let stop = editor.shown().cards[0].set("/ui/stopped", is_stopped);
-        let asks = editor.update(Message::Edit(stop));
+        let asks = questions(editor.update(Message::Edit(stop)));
         answered(&mut editor, &mut worker, asks);
         // a stop alone makes nothing old
         assert!(!gallery(&editor)?.is_faded);
@@ -478,7 +478,7 @@ fn a_figure_is_drawn_for_the_room_its_card_has_and_anew_once_the_card_is_resized
         .last()
         .ok_or("the file has cards")?;
     // the card is 100 wider, and so is the figure asked for: nothing is collected for it
-    let asks = editor.update(Message::Edit(card.put("/ui/w", Some(json!(620)))));
+    let asks = questions(editor.update(Message::Edit(card.put("/ui/w", Some(json!(620))))));
     let wider = Some([596, 285]);
     assert!(
         matches!(asks.as_slice(), [.., Ask::Picture { size, .. }] if *size == wider),
@@ -500,7 +500,7 @@ fn beside_live_stands_how_many_reruns_a_second_it_manages_from_a_change_to_its_l
 -> Result {
     let (mut editor, mut worker) = run()?;
     let at = |editor: &mut Editor, millis| editor.clocked(Duration::from_millis(millis));
-    let asks = editor.update(Message::Mode(Mode::Live));
+    let asks = questions(editor.update(Message::Mode(Mode::Live)));
     answered(&mut editor, &mut worker, asks);
     at(&mut editor, 0);
     assert_eq!(editor.rate(), None);
@@ -510,7 +510,7 @@ fn beside_live_stands_how_many_reruns_a_second_it_manages_from_a_change_to_its_l
         .values()
         .last()
         .ok_or("the file has cards")?;
-    let check = editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
+    let check = questions(editor.update(Message::Edit(card.put("/args/width", Some(json!(400))))));
     at(&mut editor, 1000);
     let collect = then(&mut editor, &mut worker, check);
     at(&mut editor, 1010);
@@ -533,7 +533,7 @@ fn beside_live_stands_how_many_reruns_a_second_it_manages_from_a_change_to_its_l
         .values()
         .last()
         .ok_or("the file has cards")?;
-    let asks = editor.update(Message::Edit(card.put("/args/width", Some(json!(300)))));
+    let asks = questions(editor.update(Message::Edit(card.put("/args/width", Some(json!(300))))));
     at(&mut editor, 5000);
     answered(&mut editor, &mut worker, asks);
     at(&mut editor, 5300);
@@ -565,7 +565,7 @@ fn a_gallery_that_plays_steps_once_the_figure_shown_came_and_from_the_last_row_t
     // a step that is told of another row than the one shown is of an older wait
     editor.update(Message::Stepped(frame.clone(), 1));
     assert_eq!(gallery(&editor)?.row, 0);
-    let asks = editor.update(Message::Stepped(frame.clone(), 0));
+    let asks = questions(editor.update(Message::Stepped(frame.clone(), 0)));
     assert_eq!((gallery(&editor)?.row, editor.steps()), (1, None));
     answered(&mut editor, &mut worker, asks);
     assert_eq!(editor.steps(), Some((frame.clone(), 1)));
@@ -656,9 +656,9 @@ fn beside_run_stands_how_long_the_newest_run_of_all_took_to_its_last_picture() -
         .values()
         .last()
         .ok_or("the file has cards")?;
-    let check = editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
+    let check = questions(editor.update(Message::Edit(card.put("/args/width", Some(json!(400))))));
     answered(&mut editor, &mut worker, check);
-    let collect = editor.update(Message::Command(Command::Run));
+    let collect = questions(editor.update(Message::Command(Command::Run)));
     at(&mut editor, 1000);
     // the collect came, and the Run is not over while a picture of it is on its way
     let rest = then(&mut editor, &mut worker, collect);
@@ -668,7 +668,7 @@ fn beside_run_stands_how_long_the_newest_run_of_all_took_to_its_last_picture() -
     at(&mut editor, 2250);
     assert!(says(&editor, "1.25s"));
     // it stands in Live too, whose reruns are counted by themselves
-    let asks = editor.update(Message::Mode(Mode::Live));
+    let asks = questions(editor.update(Message::Mode(Mode::Live)));
     answered(&mut editor, &mut worker, asks);
     at(&mut editor, 9000);
     assert!(

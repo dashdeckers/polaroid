@@ -15,7 +15,7 @@ use polaroid_work::Worker;
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::simulator;
-use crate::{Result, document};
+use crate::{Result, document, questions};
 
 /// The size of the window measured: larger than a test's, as a person's is.
 const WINDOW: Size = Size::new(1600.0, 1000.0);
@@ -91,7 +91,7 @@ fn a_rerun_in_live_is_measured() -> Result {
         (true, true),
     ] {
         let mut renderer = renderer()?;
-        let (mut editor, asks) = Editor::open(document(waves(is_open))?, None, Vec::new());
+        let (mut editor, deeds) = Editor::open(document(waves(is_open))?, None, Vec::new());
         let (key, _) = editor
             .shown()
             .cards
@@ -107,8 +107,8 @@ fn a_rerun_in_live_is_measured() -> Result {
         ]
         .concat();
         let mut worker = Worker::new(blocks, Err("no user".to_owned()));
-        let mut asks = VecDeque::from(asks);
-        asks.extend(editor.update(Message::Mode(Mode::Live)));
+        let mut asks = VecDeque::from(questions(deeds));
+        asks.extend(questions(editor.update(Message::Mode(Mode::Live))));
         let (mut cache, mut reruns, mut count) = (Cache::default(), Vec::new(), 0);
         for turn in 0..40 {
             let card = editor
@@ -126,7 +126,7 @@ fn a_rerun_in_live_is_measured() -> Result {
             while !messages.is_empty() || !asks.is_empty() {
                 for message in messages.drain(..) {
                     let began = Instant::now();
-                    asks.extend(editor.update(message));
+                    asks.extend(questions(editor.update(message)));
                     clocked(0, began);
                     let began = Instant::now();
                     let mut window =

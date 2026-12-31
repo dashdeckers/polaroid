@@ -1,6 +1,7 @@
 //! The program around the editor: its window, its dialogs, and its workers in child processes.
 
 mod clip;
+mod deed;
 mod figure;
 mod listen;
 mod note;
@@ -23,13 +24,12 @@ use polaroid_iced::theme;
 use polaroid_trust::User;
 use polaroid_work::{Answer, Child};
 
-use self::clip::{cells, clips, clock};
+use self::clip::{cells, clips};
 use self::figure::{loading, saved};
 use self::note::{begun, now};
 use crate::card::{self, gallery};
-use crate::file::asked;
 use crate::log::told;
-use crate::{Command, Editor, Log, Message, clipboard};
+use crate::{Editor, Log, Message};
 
 /// What happens to the window: something of the editor's, or what the worker of a number told.
 #[derive(Clone, Debug)]
@@ -66,7 +66,7 @@ pub fn run(
         .map_err(|e| format!("the program cannot find itself to start its worker: {e}"))?;
     let document = Arc::new(document);
     let boot = move || {
-        let (editor, asks) = Editor::open(Arc::clone(&document), path.clone(), allow.clone());
+        let (editor, deeds) = Editor::open(Arc::clone(&document), path.clone(), allow.clone());
         let mut window = Window {
             editor,
             program: program.clone(),
@@ -78,9 +78,8 @@ pub fn run(
             log: begun(),
         };
         window.read();
-        window.note(Vec::new(), &asks);
         let begun = Task::batch([
-            window.hand(asks),
+            window.does(Vec::new(), deeds),
             window.sheets(),
         ]);
         (window, begun)
@@ -127,7 +126,7 @@ fn has_gpu() -> bool {
         .any(|gpu| gpu.device_type != DeviceType::Cpu)
 }
 
-/// Asks the system for a file where one is needed, tells the editor, and hands on what it asks.
+/// Tells the editor what happened, and does what it returns.
 fn update(
     window: &mut Window,
     event: Event,
@@ -162,26 +161,6 @@ fn update(
         // a worker that was ended tells no more, whatever was on its way
         Event::Told(..) => return Task::none(),
     };
-    let asked = match message.command() {
-        Some(Command::Load) => Task::perform(asked(false), Message::Loaded),
-        Some(Command::Save)
-            if !window
-                .editor
-                .is_named() =>
-        {
-            Task::perform(asked(true), Message::Named)
-        }
-        // the editor is told what the clock read with the copy it is to make
-        Some(command @ (Command::Copy | Command::Cut))
-            if window
-                .editor
-                .takes(command) =>
-        {
-            let copy = clipboard::Message::Copy(clock(), command == Command::Cut);
-            Task::done(Message::Clipboard(copy))
-        }
-        _ => Task::none(),
-    };
     let figure = match &message {
         Message::Card(key, card::Message::Gallery(gallery::Message::Save)) => window
             .editor
@@ -194,28 +173,12 @@ fn update(
     let focused = window
         .editor
         .focuses(&message);
-    // Stop, Clear and other plugins end the runner, the one way to stop Polars and free its rows
-    if window
-        .editor
-        .ends(&message)
-    {
-        window
-            .workers
-            .truncate(1);
-    }
     let said = told(&message);
-    let is_other = matches!(message, Message::Command(Command::New) | Message::Loaded(_));
-    let asks = window
+    let deeds = window
         .editor
         .update(message);
-    // another file is another session with a log of its own
-    if is_other && !asks.is_empty() {
-        window.log = begun();
-    }
-    window.note(said, &asks);
     Task::batch([
-        window.hand(asks),
-        asked.map(Event::Editor),
+        window.does(said, deeds),
         window.sheets(),
         saved.map_or_else(Task::none, |saved| saved.map(Event::Editor)),
         clips.map_or_else(Task::none, |is_copy| window.keep(is_copy)),

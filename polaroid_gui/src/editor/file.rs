@@ -10,8 +10,8 @@ use polaroid_edit::{Changed, Edit, Place, Root, apply};
 use polaroid_work::Ask;
 use serde_json::{Map, Value};
 
-use super::Editor;
 use super::said::Said;
+use super::{Deed, Editor};
 use crate::shown::placed;
 use crate::sidebar::place;
 use crate::{Keys, Step, tags};
@@ -63,7 +63,7 @@ impl Editor {
         &mut self,
         document: Document,
         path: Option<PathBuf>,
-    ) -> Vec<Ask> {
+    ) -> Vec<Deed> {
         let (next, _) = Editor::open(Arc::new(document), path, Vec::new());
         self.undo
             .step(self.stands(), None);
@@ -83,7 +83,7 @@ impl Editor {
     pub(super) fn stand(
         &mut self,
         step: Step,
-    ) -> Vec<Ask> {
+    ) -> Vec<Deed> {
         let (before, had) = (Arc::clone(&self.document), self.keys.clone());
         self.sidebar
             .forget();
@@ -124,7 +124,7 @@ impl Editor {
         }
         (self.typing, self.said) = (None, Said::default());
         self.carry.lapse();
-        Vec::from_iter(is_other.then(|| self.opens()))
+        Vec::from_iter(is_other.then(|| Deed::Ask(self.opens())))
     }
 
     /// Lays each card, and each entry of the sidebar, as it lay in the file `before`, whose nodes had
@@ -187,7 +187,7 @@ impl Editor {
     pub(super) fn reopen(
         &mut self,
         unloaded: Option<&str>,
-    ) -> Vec<Ask> {
+    ) -> Vec<Deed> {
         if let Some(plugin) = unloaded {
             self.file
                 .disallow(plugin);
@@ -195,6 +195,7 @@ impl Editor {
         // one that was lost may be the runner, so both are started anew and nothing is held
         if self.lost.is_some() {
             self.lost = None;
+            // no deed: the runner of an editor that holds nothing goes as the file is opened
             self.end();
         }
         // what is known and what was run stay, until a new worker knows of other plugins
@@ -208,14 +209,14 @@ impl Editor {
             }
         }
         self.checking = None;
-        vec![self.opens()]
+        vec![Deed::Ask(self.opens())]
     }
 
     /// Loads the file at `path` in place of what is open; one that does not read is only said.
     pub(super) fn load(
         &mut self,
         path: PathBuf,
-    ) -> Vec<Ask> {
+    ) -> Vec<Deed> {
         match Document::load(&path) {
             Ok(document) => self.replace(document, Some(path)),
             Err(fault) => {
@@ -226,16 +227,16 @@ impl Editor {
     }
 
     /// Loads the file anew from where it lies, in place of what stands and is not saved.
-    pub(super) fn reset(&mut self) -> Vec<Ask> {
+    pub(super) fn reset(&mut self) -> Vec<Deed> {
         let path = self
             .file
             .path()
             .map(PathBuf::from);
         // it is the same file, so the canvas stays where it is
         let boards = mem::take(&mut self.boards);
-        let asks = path.map_or_else(Vec::new, |path| self.load(path));
+        let deeds = path.map_or_else(Vec::new, |path| self.load(path));
         self.boards = boards;
-        asks
+        deeds
     }
 
     /// Writes the file at `path`, and returns what a new checker is asked where that is another
@@ -243,7 +244,7 @@ impl Editor {
     pub(super) fn save(
         &mut self,
         path: PathBuf,
-    ) -> Vec<Ask> {
+    ) -> Vec<Deed> {
         let is_moved = self.file.path() != Some(path.as_path());
         let written = self
             .file

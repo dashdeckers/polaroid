@@ -124,7 +124,8 @@ impl Window {
             Some("vello_cpu"),
         ))
         .expect("a renderer without a window");
-        let (editor, asks) = Editor::open(Arc::new(document), Some(path.to_path_buf()), Vec::new());
+        let (editor, deeds) =
+            Editor::open(Arc::new(document), Some(path.to_path_buf()), Vec::new());
         let mut window = Window {
             editor,
             worker: worker(&user),
@@ -153,7 +154,7 @@ impl Window {
                 .editor
                 .update(Message::Clipboard(read));
         }
-        window.answer(asks);
+        window.does(deeds);
         window.settle();
         window
     }
@@ -214,7 +215,6 @@ impl Window {
                 let Window {
                     editor,
                     worker,
-                    asked,
                     told,
                     known,
                     ..
@@ -247,12 +247,8 @@ impl Window {
                     .into_iter()
                     .map(|line| format!("ANSWER {line}"));
                 told.extend(lines);
-                let asks = editor.update(answer);
-                told.extend(
-                    asks.iter()
-                        .map(|ask| format!("ASK {}", log::asked(ask))),
-                );
-                asked.extend(asks);
+                let deeds = editor.update(answer);
+                self.does(deeds);
             }
             let sets = self.editor.sets();
             if sets.is_empty() {
@@ -260,11 +256,10 @@ impl Window {
             }
             for markup in sets {
                 let set = sheet::set(&markup);
-                let asks = self
+                let deeds = self
                     .editor
                     .update(Message::Sheet(markup, set));
-                self.asked
-                    .extend(asks);
+                self.does(deeds);
             }
         }
         self.editor.clocked(

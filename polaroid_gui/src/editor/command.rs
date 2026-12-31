@@ -4,10 +4,9 @@ use std::sync::Arc;
 
 use polaroid_iced::Help;
 use polaroid_iced::theme::{DARK, LIGHT};
-use polaroid_work::{Answer, Ask};
 
 use super::message::STOPPED;
-use super::{Editor, Message, Mode};
+use super::{Deed, Editor, Mode};
 use crate::{Canvas, Command, File, Lies, Shown, Step};
 
 impl Editor {
@@ -94,22 +93,6 @@ impl Editor {
                 .is_some()
     }
 
-    /// Checks whether `message` ends the runner's process, which the program does as it comes.
-    /// The runner of a file whose plugins are others than those it ran with is ended too.
-    pub fn ends(
-        &self,
-        message: &Message,
-    ) -> bool {
-        match message {
-            Message::Command(command @ (Command::Stop | Command::Clear)) => self.takes(*command),
-            Message::Told(Ok(Answer::Known(known))) => {
-                let told = &self.told;
-                self.holds() && !told.knows(known)
-            }
-            _ => false,
-        }
-    }
-
     /// Makes the edit that an id typed waits to make, if one does.
     pub(super) fn give(&mut self) {
         if let Some(typing) = &mut self.typing
@@ -119,30 +102,36 @@ impl Editor {
         }
     }
 
-    /// Does `command` if it can be done now, and returns what it asks.
+    /// Does `command` if it can be done now, and returns what the program is to do.
     pub(super) fn command(
         &mut self,
         command: Command,
-    ) -> Vec<Ask> {
+    ) -> Vec<Deed> {
         // a command is done to what is typed, as if its field were left
         self.give();
         match command {
             _ if !self.takes(command) => {}
-            Command::New => return self.replace(File::empty(), None),
+            Command::New => {
+                // another file is another session with a log of its own
+                let mut deeds = vec![Deed::Begin];
+                deeds.extend(self.replace(File::empty(), None));
+                return deeds;
+            }
             Command::Reset => return self.reset(),
-            // the program does these, as each asks the system or the clock
-            Command::Load | Command::Copy | Command::Cut => {}
+            Command::Load => return vec![Deed::Load],
+            Command::Copy => return vec![Deed::Stamp(false)],
+            Command::Cut => return vec![Deed::Stamp(true)],
             // the board shows all the cards of a canvas it is given no view of
             Command::Fit => {
                 self.boards
                     .remove(&self.chosen.canvas);
             }
             Command::Paste => self.paste(None),
-            // the program asks the system for the place of a file that has none
             Command::Save => {
-                if let Some(path) = self.file.path() {
-                    return self.save(path.to_path_buf());
-                }
+                return match self.file.path() {
+                    Some(path) => self.save(path.to_path_buf()),
+                    None => vec![Deed::Name],
+                };
             }
             // the name is the newest thing typed, and is in no file: it goes alone
             Command::Undo if self.is_naming() => {
@@ -155,9 +144,9 @@ impl Editor {
             Command::Run => return Vec::from_iter(self.run()),
             Command::Stop => {
                 self.said.run = Some(STOPPED);
-                self.end();
+                return vec![self.end()];
             }
-            Command::Clear => self.end(),
+            Command::Clear => return vec![self.end()],
             Command::Names => {
                 self.sidebar
                     .is_shown ^= true
@@ -226,18 +215,19 @@ impl Editor {
     fn go(
         &mut self,
         is_back: bool,
-    ) -> Vec<Ask> {
+    ) -> Vec<Deed> {
         let step = self
             .undo
             .go(is_back, self.stands());
         step.map_or_else(Vec::new, |step| self.stand(step))
     }
 
-    /// Forgets what the runner told and held, as its process is ended, and goes to Manual.
-    pub(super) fn end(&mut self) {
+    /// Forgets what the runner told and held, goes to Manual, and returns the end of its process.
+    pub(super) fn end(&mut self) -> Deed {
         // so that nothing that was let go starts again by itself
         self.mode = Mode::Manual;
         self.is_collecting = false;
         self.told.forget();
+        Deed::End
     }
 }

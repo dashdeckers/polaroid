@@ -9,7 +9,7 @@ use polaroid_work::{Answer, Ask, Extent, Hover, Worker};
 
 use crate::gallery::{gallery, run, tell};
 use crate::iced_tests::kit::shot;
-use crate::{Result, after, answered};
+use crate::{Result, after, answered, questions};
 
 /// The middle of the picture, which is in its plot area.
 const MIDDLE: Point = Point::new(0.5, 0.5);
@@ -80,7 +80,9 @@ fn a_wheel_over_the_figure_asks_for_less_of_it_about_the_cursor_once_the_last_pi
     assert_eq!(tell(&mut editor, Zoomed(1.0))?, []);
     let mut closer = Vec::new();
     for ask in asks {
-        closer.extend(editor.update(Message::Told(Ok(worker.answer(ask)))));
+        closer.extend(questions(
+            editor.update(Message::Told(Ok(worker.answer(ask)))),
+        ));
     }
     let x = view(&closer)?.and_then(|view| view.x);
     assert!(x.is_some_and(|(from, to)| (to - from - 0.85 * 0.85).abs() < 1e-9));

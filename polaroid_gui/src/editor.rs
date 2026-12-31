@@ -5,6 +5,7 @@ mod carry;
 mod clip;
 mod collect;
 mod command;
+mod deed;
 mod file;
 mod focus;
 mod gallery;
@@ -32,6 +33,7 @@ use polaroid_iced::{Help, View};
 use polaroid_work::{Answer, Ask};
 
 pub use self::collect::Mode;
+pub use self::deed::Deed;
 pub use self::gallery::PACE;
 pub use self::message::Message;
 use self::message::{CHANGED, LEAST, MOST, STEP};
@@ -99,12 +101,12 @@ pub struct Editor {
 }
 
 impl Editor {
-    /// Takes in what happened, makes what is shown follow it, and returns what to ask a worker.
+    /// Takes in what happened, makes what is shown follow it, and returns what the program does.
     pub fn update(
         &mut self,
         message: Message,
-    ) -> Vec<Ask> {
-        let mut asks = Vec::new();
+    ) -> Vec<Deed> {
+        let mut deeds = Vec::new();
         // a field that loses the focus to what opens is not told of it, and is left here
         let is_left = self
             .focuses(&message)
@@ -127,7 +129,6 @@ impl Editor {
             self.sidebar
                 .forget();
         }
-        let is_ended = self.ends(&message);
         // what the hand does on the canvas is a step of its own, and so is a command
         if matches!(message, Message::Edit(_) | Message::Command(_)) {
             self.undo.end();
@@ -139,12 +140,13 @@ impl Editor {
                     .told
                     .knows(&known) => {}
             Message::Told(Ok(answer)) => {
-                if is_ended {
-                    self.said.run = Some(CHANGED);
-                    self.end();
-                }
-                // forms are made by the blocks and kernels known, so none is kept past them
                 if let Answer::Known(known) = &answer {
+                    // the runner of a file with other plugins than those it ran with is ended
+                    if self.holds() {
+                        self.said.run = Some(CHANGED);
+                        deeds.push(self.end());
+                    }
+                    // forms are made by the blocks and kernels known, so none is kept past them
                     self.shown = Shown::default();
                     for (name, group) in &known.groups {
                         let list = List::Library(name.as_str().into());
@@ -158,8 +160,8 @@ impl Editor {
                     let gave = frames
                         .iter()
                         .filter(|(_, gave)| gave.is_ok());
-                    asks.extend(gave.map(|(frame, _)| {
-                        Ask::Rows {
+                    deeds.extend(gave.map(|(frame, _)| {
+                        Deed::Ask(Ask::Rows {
                             frame: frame.clone(),
                             from: self
                                 .told
@@ -167,7 +169,7 @@ impl Editor {
                                 .get(frame)
                                 .map_or(0, |held| held.from),
                             len: PAGE,
-                        }
+                        })
                     }));
                 }
                 self.told
@@ -178,21 +180,26 @@ impl Editor {
                 .told
                 .draw(*drew, Some(loaded)),
             Message::Edit(edit) => self.edit(&edit),
-            Message::Command(command) => asks = self.command(command),
+            Message::Command(command) => deeds.extend(self.command(command)),
             Message::Pressed => self.undo.end(),
             Message::Back => {
                 self.open = None;
                 self.carried(crate::carry::Message::Back);
             }
-            Message::Loaded(Some(path)) => asks = self.load(path),
-            Message::Named(Some(path)) => asks = self.save(path),
+            Message::Loaded(Some(path)) => {
+                let loaded = self.load(path);
+                // another file is another session with a log of its own
+                deeds.extend((!loaded.is_empty()).then_some(Deed::Begin));
+                deeds.extend(loaded);
+            }
+            Message::Named(Some(path)) => deeds.extend(self.save(path)),
             // the program writes a word on a plugin, and tells that it is
             Message::Loaded(None) | Message::Named(None) | Message::Trust(..) => {}
             Message::Trusted(_, _, Err(why)) => self.said.failed = Some(why),
             Message::Trusted(plugin, is_allowed, Ok(())) => {
-                asks = self.reopen((!is_allowed).then_some(&plugin));
+                deeds.extend(self.reopen((!is_allowed).then_some(&plugin)));
             }
-            Message::Look => asks = self.reopen(None),
+            Message::Look => deeds.extend(self.reopen(None)),
             Message::Clipboard(message) => self.clip(message),
             Message::Mode(mode) => self.mode = mode,
             Message::Glass(glass::Message::Open) => self.open = Some(Open::Glass),
@@ -254,7 +261,7 @@ impl Editor {
             | Message::Sidebar(sidebar::Message::Form(_, card::Message::Carry(message))) => {
                 match self.carried(message) {
                     Some(edit) => self.edit(&edit),
-                    None => return asks,
+                    None => return deeds,
                 }
             }
             Message::View(view) => {
@@ -263,17 +270,17 @@ impl Editor {
                         .clone(),
                     view,
                 );
-                return asks;
+                return deeds;
             }
             Message::Peek(name) => {
                 self.peek = name;
-                return asks;
+                return deeds;
             }
-            Message::Menu(menu::Message::Pick(pick)) => asks = self.pick(&pick),
+            Message::Menu(menu::Message::Pick(pick)) => deeds.extend(self.pick(&pick)),
             Message::Menu(menu::Message::At(at)) => self.open = Some(Open::Menu(at)),
             Message::Selected(lies) => {
                 self.selected = BTreeSet::from_iter(lies);
-                return asks;
+                return deeds;
             }
             Message::Show(canvas) => {
                 (self.chosen.canvas, self.open) = (canvas, None);
@@ -294,7 +301,7 @@ impl Editor {
                     .waits()
                     .is_some_and(|(_, awaited)| awaited == revision);
                 if is_awaited {
-                    asks.extend(self.run());
+                    deeds.extend(self.run());
                 }
             }
             Message::Stack(key, on) => self.stack(key, on),
@@ -304,7 +311,7 @@ impl Editor {
             Message::Stepped(frame, row) => self.step(frame, row),
             Message::Sheet(markup, set) => self.sheet(markup, set),
             Message::Saved(Err(why)) => self.said.failed = Some(why),
-            Message::Saved(Ok(())) => return asks,
+            Message::Saved(Ok(())) => return deeds,
             Message::Card(key, message) => {
                 // a card that is gone by the time its message comes says nothing
                 let card = self
@@ -315,7 +322,7 @@ impl Editor {
                 match told {
                     Some(Instruction::Edit(edit)) => self.edit(&edit),
                     Some(Instruction::Keep(frame, is_kept)) => self.keep(vec![frame], is_kept),
-                    Some(Instruction::Ask(ask)) => asks.push(ask),
+                    Some(Instruction::Ask(ask)) => deeds.push(Deed::Ask(ask)),
                     None => {}
                 }
             }
@@ -326,9 +333,9 @@ impl Editor {
                 .update(tags::Message::Left, &self.document, None, &mut self.glass);
         }
         self.show();
-        asks.extend(self.ask());
-        asks.extend(self.live());
-        asks.extend(self.pictures());
-        asks
+        deeds.extend(self.ask());
+        deeds.extend(self.live());
+        deeds.extend(self.pictures());
+        deeds
     }
 }

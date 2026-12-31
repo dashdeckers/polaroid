@@ -10,7 +10,7 @@ use polaroid_iced::View;
 use polaroid_work::{self as work, Answer};
 
 use super::Mode;
-use crate::canvas::menu::{self, Pick};
+use crate::canvas::menu;
 use crate::told::Loaded;
 use crate::{Canvas, Command, Key, Lies, Picture, card, carry, clipboard, glass, sidebar, tags};
 
@@ -79,17 +79,6 @@ pub enum Message {
     Sheet(String, Result<Picture, String>),
     /// The figure of a gallery was written where a person said, or why it could not be.
     Saved(Result<(), String>),
-}
-
-impl Message {
-    /// Returns the command it tells, by a shortcut, by a button or by a line of the menu.
-    pub fn command(&self) -> Option<Command> {
-        match self {
-            Message::Command(command)
-            | Message::Menu(menu::Message::Pick(Pick::Command(command))) => Some(*command),
-            _ => None,
-        }
-    }
 }
 
 /// Delay's wait at every start, the least and the most it is dragged to, and a step of the drag.

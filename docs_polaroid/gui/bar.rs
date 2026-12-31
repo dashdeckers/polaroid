@@ -16,7 +16,7 @@ use crate::form::{CROSS, laid_open};
 use crate::iced_tests::kit::{WINDOW, drag, frame, is_alike, left, moved, now, shot, simulator};
 use crate::mode::{click, collects, says, take};
 use crate::run::{file, ran, run, table};
-use crate::{BAR, Result, SOUND, answered, document, opened, press};
+use crate::{BAR, Result, SOUND, answered, document, opened, press, questions};
 
 /// Checks whether the window of `editor` shows what is said under `at` while the cursor rests
 /// there: a tooltip, in the colour that stands out against all others.
@@ -179,7 +179,7 @@ fn in_live_and_delay_the_end_of_the_switch_reads_manual_also_while_a_collect_is_
     let (mut editor, _) = opened(file())?;
     click(&mut editor, "Every 3.0s")?;
     // the program tells it once the wait is over
-    let asks = editor.update(Message::Waited(0));
+    let asks = questions(editor.update(Message::Waited(0)));
     assert_eq!(collects(&asks).len(), 1);
     assert!(says(&editor, "Manual") && !says(&editor, "Stop"));
     Ok(())
@@ -188,9 +188,9 @@ fn in_live_and_delay_the_end_of_the_switch_reads_manual_also_while_a_collect_is_
 #[test]
 fn check_asks_for_no_check_beside_the_one_that_is_out() -> Result {
     // a worker that never answers
-    let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+    let (mut editor, deeds) = Editor::open(document(file())?, None, Vec::new());
     assert!(matches!(
-        asks[..],
+        questions(deeds)[..],
         [
             Ask::Open { .. },
             Ask::Check { .. }

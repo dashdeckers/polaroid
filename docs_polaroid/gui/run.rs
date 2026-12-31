@@ -28,7 +28,20 @@ use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{Shot, drag, is_alike, shot, simulator};
 use crate::mode::{click, says, take};
-use crate::{OPEN, Result, SOUND, answered, at_sound, document, laid, limit, opened, rows, told};
+use crate::{
+    OPEN,
+    Result,
+    SOUND,
+    answered,
+    at_sound,
+    document,
+    laid,
+    limit,
+    opened,
+    questions,
+    rows,
+    told,
+};
 
 /// Returns a table that is kept and laid open, and a limit of it that is kept too, beside it.
 pub(crate) fn file() -> Value {
@@ -109,10 +122,10 @@ pub(crate) fn table(editor: &Editor) -> Result<&Table> {
 
 #[test]
 fn the_button_reads_check_until_the_newest_file_is_checked_and_then_run() -> Result {
-    let (mut editor, asks) = Editor::open(document(file())?, None, Vec::new());
+    let (mut editor, deeds) = Editor::open(document(file())?, None, Vec::new());
     simulator(editor.view()).find("Check")?;
     let mut worker = Worker::new(polaroid_builtins::blocks(), Err("no user".to_owned()));
-    answered(&mut editor, &mut worker, asks);
+    answered(&mut editor, &mut worker, questions(deeds));
     simulator(editor.view()).find("Run")?;
     Ok(())
 }
@@ -236,7 +249,9 @@ fn when_a_collect_comes_a_page_of_each_frame_it_gave_is_asked_from_where_the_one
             .into_iter()
             .filter(|ask| matches!(ask, Ask::Collect { .. }));
         for ask in asks {
-            pages.extend(editor.update(Message::Told(Ok(worker.answer(ask)))));
+            pages.extend(questions(
+                editor.update(Message::Told(Ok(worker.answer(ask)))),
+            ));
         }
         let mut asked = Vec::new();
         for page in pages {
@@ -473,7 +488,7 @@ fn the_rows_of_an_older_file_are_shown_faded_and_its_card_is_ringed_as_checked()
     let (mut editor, mut worker) = ran(file())?;
     let key = Keys::new(editor.document()).of(&List::File)[1];
     let few = editor.shown().cards[&key].put("/args/n", Some(json!(1)));
-    let asks = editor.update(Message::Edit(few));
+    let asks = questions(editor.update(Message::Edit(few)));
     answered(&mut editor, &mut worker, asks);
     let table = table(&editor)?;
     assert!(table.is_faded && table.rows.is_some());
@@ -498,7 +513,7 @@ fn the_rows_a_table_asks_for_are_asked_of_the_runner_with_half_a_page_before_and
 -> Result {
     let (mut editor, _) = ran(file())?;
     let key = Keys::new(editor.document()).of(&List::File)[0];
-    let asks = editor.update(Message::Card(key, OnCard::Asked(Asked::Rows(250..260))));
+    let asks = questions(editor.update(Message::Card(key, OnCard::Asked(Asked::Rows(250..260)))));
     let page = Ask::Rows {
         frame: FrameId::new("sound".into(), "frame"),
         from: 250 - PAGE / 2,
@@ -506,7 +521,7 @@ fn the_rows_a_table_asks_for_are_asked_of_the_runner_with_half_a_page_before_and
     };
     assert_eq!(asks, [page]);
     // at the top of the frame nothing lies before them
-    let asks = editor.update(Message::Card(key, OnCard::Asked(Asked::Rows(3..9))));
+    let asks = questions(editor.update(Message::Card(key, OnCard::Asked(Asked::Rows(3..9)))));
     assert!(
         matches!(asks.as_slice(), [Ask::Rows { from: 0, .. }]),
         "{asks:?}"
@@ -527,7 +542,7 @@ fn the_cells_a_table_copies_are_asked_of_the_runner_by_the_names_of_their_column
         rows: 1..3,
         columns: vec!["n".to_owned()],
     };
-    let asks = editor.update(Message::Card(key, OnCard::Asked(copy)));
+    let asks = questions(editor.update(Message::Card(key, OnCard::Asked(copy))));
     assert_eq!(asks, std::slice::from_ref(&cells));
     // what the runner answers is the text that the program hands to the system's clipboard
     assert_eq!(worker.answer(cells), Answer::Copied("n\n1\n2".to_owned()));

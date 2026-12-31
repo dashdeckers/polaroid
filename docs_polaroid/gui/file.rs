@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use polaroid_core::Document;
 use polaroid_gui::sidebar::Message::{Entered, Typed};
-use polaroid_gui::{Command, Editor, Message, Mode, Status};
+use polaroid_gui::{Command, Deed, Editor, Message, Mode, Status};
 use polaroid_iced::View;
 use polaroid_work::Ask;
 use serde_json::{Value, json};
@@ -18,7 +18,7 @@ use crate::mode::{click, says, take};
 use crate::open::{is_whole, windowed};
 use crate::run::{file, ran, table, written};
 use crate::sidebar::named;
-use crate::{Result, answered, document, dragged, limit, opened, rows};
+use crate::{Result, answered, document, dragged, limit, opened, questions, rows};
 
 /// Returns a place for the file `name` of a test, in a folder of its own that is empty.
 pub(crate) fn place(name: &str) -> Result<PathBuf> {
@@ -129,7 +129,7 @@ fn a_file_that_is_loaded_is_opened_in_place_of_the_one_shown() -> Result {
     document(one)?.save(&path)?;
     let (mut editor, _) = opened(file())?;
     take(&mut editor, 1);
-    let asks = editor.update(Message::Loaded(Some(path.clone())));
+    let asks = questions(editor.update(Message::Loaded(Some(path.clone()))));
     let open = Ask::Open {
         file: Some(path.clone()),
         allow: Vec::new(),
@@ -178,6 +178,24 @@ fn a_file_that_is_opened_gives_its_nodes_keys_that_no_card_of_the_file_before_it
             .cards
             .contains_key(key)
     }));
+    Ok(())
+}
+
+#[test]
+fn another_file_begins_a_log_of_its_own_and_reset_goes_on_with_the_same() -> Result {
+    let (mut editor, path) = at("log")?;
+    let begins = |editor: &mut Editor, message| {
+        editor
+            .update(message)
+            .contains(&Deed::Begin)
+    };
+    take(&mut editor, 1);
+    assert!(!begins(&mut editor, Message::Command(Command::Reset)));
+    assert!(!begins(&mut editor, Message::Loaded(None)));
+    assert!(begins(&mut editor, Message::Loaded(Some(path))));
+    assert!(begins(&mut editor, Message::Command(Command::New)));
+    // a step back brings the file before, in the session that goes on
+    assert!(!begins(&mut editor, Message::Command(Command::Undo)));
     Ok(())
 }
 
@@ -242,7 +260,7 @@ fn a_file_with_no_place_is_named_by_its_first_save_and_what_was_run_stays() -> R
     assert_eq!(editor.update(Message::Named(None)), []);
     assert!(!editor.is_named());
 
-    let asks = editor.update(Message::Named(Some(path.clone())));
+    let asks = questions(editor.update(Message::Named(Some(path.clone()))));
     let open = Ask::Open {
         file: Some(path.clone()),
         allow: Vec::new(),
@@ -256,7 +274,7 @@ fn a_file_with_no_place_is_named_by_its_first_save_and_what_was_run_stays() -> R
                    write into";
     let (mut editor, mut worker) = ran(written(json!(1)))?;
     assert!(says(&editor, unsaved));
-    let asks = editor.update(Message::Named(Some(place("kept")?)));
+    let asks = questions(editor.update(Message::Named(Some(place("kept")?))));
     answered(&mut editor, &mut worker, asks);
     assert!(!says(&editor, unsaved));
     let sound = editor
@@ -307,7 +325,7 @@ fn a_first_save_that_fails_leaves_the_file_with_no_place() -> Result {
     assert_eq!(editor.output(), None);
     assert_eq!(editor.title(), "untitled*");
 
-    let asks = editor.update(Message::Named(Some(path.clone())));
+    let asks = questions(editor.update(Message::Named(Some(path.clone()))));
     let open = Ask::Open {
         file: Some(path.clone()),
         allow: Vec::new(),
@@ -453,7 +471,7 @@ fn another_file_starts_in_manual_and_keeps_what_else_is_the_windows_own() -> Res
     // a file that is only looked at is not run
     let (_, path) = at("mode")?;
     editor.update(Message::Mode(Mode::Delay));
-    let asks = editor.update(Message::Loaded(Some(path)));
+    let asks = questions(editor.update(Message::Loaded(Some(path))));
     answered(&mut editor, &mut worker, asks);
     assert_eq!(editor.waits(), None);
     // a name that is typed is none for the entry that the next file calls the same

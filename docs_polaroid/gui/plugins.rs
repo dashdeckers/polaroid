@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use polaroid_core::kernels::Takes;
 use polaroid_gui::sidebar::Message::Toggle;
-use polaroid_gui::{Command, Editor, Message, Status};
+use polaroid_gui::{Command, Deed, Editor, Message, Status};
 use polaroid_iced::View;
 use polaroid_iced::theme::light;
 use polaroid_work::{Answer, Ask, Library, Standing};
@@ -15,7 +15,7 @@ use crate::iced_tests::kit::{shot, simulator};
 use crate::mode::says;
 use crate::run::{file, ran, run};
 use crate::sidebar::{named, search};
-use crate::{Result, after, answered, document, press, told};
+use crate::{Result, after, answered, document, press, questions, told};
 
 /// Why the plugin `bad`, which a person allowed, is refused.
 const REFUSED: &str = "was built with Polars 0.54.0, and polaroid uses Polars 0.55.2";
@@ -225,8 +225,11 @@ fn look_again_has_a_new_worker_find_the_plugins_and_what_was_run_stays_unless_th
         .groups
         .insert("kit.clean".to_owned(), serde_json::from_value(group)?);
     let other = Message::Told(Ok(Answer::Known(known)));
-    assert!(editor.ends(&other));
-    editor.update(other.clone());
+    assert!(
+        editor
+            .update(other.clone())
+            .contains(&Deed::End)
+    );
     assert!(!is_run(&editor) && !editor.holds());
     assert!(says(
         &editor,
@@ -236,8 +239,8 @@ fn look_again_has_a_new_worker_find_the_plugins_and_what_was_run_stays_unless_th
     // the plugins of the last Run are no others when a worker tells of them again
     let asks = run(&mut editor)?;
     answered(&mut editor, &mut worker, asks);
-    assert!(is_run(&editor) && !editor.ends(&other));
-    editor.update(other);
+    assert!(is_run(&editor));
+    assert_eq!(editor.update(other), []);
     assert!(is_run(&editor));
     Ok(())
 }
@@ -285,7 +288,7 @@ fn a_plugin_that_waits_has_load_one_loaded_beside_the_file_has_unload_and_one_re
 fn a_word_on_a_plugin_that_was_written_opens_the_file_anew_in_a_new_worker_and_checks_it() -> Result
 {
     let mut editor = found(&[])?;
-    let asks = editor.update(Message::Trusted("utils".to_owned(), true, Ok(())));
+    let asks = questions(editor.update(Message::Trusted("utils".to_owned(), true, Ok(()))));
     assert!(
         matches!(
             &asks[..],
@@ -304,7 +307,7 @@ fn a_word_on_a_plugin_that_was_written_opens_the_file_anew_in_a_new_worker_and_c
 #[test]
 fn a_plugin_that_is_unloaded_is_no_longer_allowed_for_the_window_alone() -> Result {
     let mut editor = found(&["own", "utils"])?;
-    let asks = editor.update(Message::Trusted("own".to_owned(), false, Ok(())));
+    let asks = questions(editor.update(Message::Trusted("own".to_owned(), false, Ok(()))));
     let open = Ask::Open {
         file: None,
         allow: vec!["utils".to_owned()],
@@ -317,7 +320,8 @@ fn a_plugin_that_is_unloaded_is_no_longer_allowed_for_the_window_alone() -> Resu
 fn a_word_on_a_plugin_that_could_not_be_written_is_said_and_opens_nothing() -> Result {
     let mut editor = found(&[])?;
     let why = "`allowed.json` cannot be written".to_owned();
-    let asks = editor.update(Message::Trusted("utils".to_owned(), true, Err(why.clone())));
+    let asks =
+        questions(editor.update(Message::Trusted("utils".to_owned(), true, Err(why.clone()))));
     assert_eq!(asks, []);
     assert!(says(&editor, &why) && says(&editor, "Plugins"));
     Ok(())

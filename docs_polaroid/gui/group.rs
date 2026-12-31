@@ -7,7 +7,7 @@ use iced::{Point, Rectangle, Size, event};
 use polaroid_core::{Document, FrameId};
 use polaroid_edit::{Edit, List};
 use polaroid_gui::theme::tile::SIZE;
-use polaroid_gui::{Canvas, Command, Editor, Message, Status, clipboard};
+use polaroid_gui::{Canvas, Command, Deed, Editor, Message, Status, clipboard};
 use polaroid_iced::View;
 use polaroid_iced::theme::control::S;
 use polaroid_iced::theme::{LIGHT, light};
@@ -20,7 +20,20 @@ use crate::mode::says;
 use crate::open::{is_whole, windowed};
 use crate::select::shift;
 use crate::tags::right;
-use crate::{BAR, Result, after, answered, document, dragged, limit, opened, press, rows, told};
+use crate::{
+    BAR,
+    Result,
+    after,
+    answered,
+    document,
+    dragged,
+    limit,
+    opened,
+    press,
+    questions,
+    rows,
+    told,
+};
 
 /// Returns where the tile at `nth` of a row lies, 200 apart.
 fn lies(nth: i64) -> Value {
@@ -86,7 +99,7 @@ fn tell(
     commands: &[Command],
 ) {
     for command in commands {
-        let asks = editor.update(Message::Command(*command));
+        let asks = questions(editor.update(Message::Command(*command)));
         answered(editor, worker, asks);
     }
 }
@@ -97,7 +110,7 @@ fn run(
     editor: &mut Editor,
     worker: &mut Worker,
 ) -> Vec<String> {
-    let asks = editor.update(Message::Command(Command::Run));
+    let asks = questions(editor.update(Message::Command(Command::Run)));
     let frames = asks
         .iter()
         .filter_map(|ask| match ask {
@@ -670,9 +683,12 @@ fn in_a_plugins_group_copy_is_offered_and_no_command_that_changes_the_group() ->
     }
     let told: Vec<_> = window
         .into_messages()
-        .map(|message| message.command())
         .collect();
-    assert_eq!(told, [Some(Command::Copy)]);
+    let deeds: Vec<_> = told
+        .into_iter()
+        .flat_map(|message| editor.update(message))
+        .collect();
+    assert_eq!(deeds, [Deed::Stamp(false)]);
     editor.update(Message::Clipboard(clipboard::Message::Copy(
         "now".to_owned(),
         false,
