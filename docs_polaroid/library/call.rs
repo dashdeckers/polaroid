@@ -14,7 +14,7 @@ use polaroid_utils::{
 use polars::prelude::*;
 use serde_json::{Value, json};
 
-use crate::shared::queries::{ENGINES, collected, expr, frame};
+use crate::shared::queries::{ENGINES, called, collected, expr, frame};
 use crate::{Result, Scratch, UTILS};
 
 /// Checks that the loaded kernel `K` returns on `inputs` what `K` returns when called directly.
@@ -33,7 +33,7 @@ fn agrees<K: Kernel>(
                 .clone())
         })
         .collect::<Result<Vec<_>>>()?;
-    let direct = serde_json::from_value::<K>(kwargs.clone())?.call(&columns)?;
+    let direct = called(&serde_json::from_value::<K>(kwargs.clone())?, &columns)?;
     let exprs = inputs
         .iter()
         .map(|name| col(*name))

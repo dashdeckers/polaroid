@@ -7,7 +7,7 @@ use serde_json::json;
 
 use crate::columns::{array_dtype, list_dtype, lists};
 use crate::transform::FS;
-use crate::{ENGINES, Result, collected, expr, kernel, refusal};
+use crate::{ENGINES, Result, called, collected, expr, kernel, refusal};
 
 #[test]
 fn a_signal_whose_length_is_not_a_power_of_two_of_at_least_2_is_refused() -> Result {
@@ -18,8 +18,11 @@ fn a_signal_whose_length_is_not_a_power_of_two_of_at_least_2_is_refused() -> Res
             length of at least 2 (pre-filter with list.len() to drop such rows)"
         ))
     };
-    assert_eq!(refusal(fft.call(&[lists("s", &[&[1.0; 100]])])), why(100));
-    assert_eq!(refusal(fft.call(&[lists("s", &[&[5.0]])])), why(1));
+    assert_eq!(
+        refusal(called(&fft, &[lists("s", &[&[1.0; 100]])])),
+        why(100)
+    );
+    assert_eq!(refusal(called(&fft, &[lists("s", &[&[5.0]])])), why(1));
     Ok(())
 }
 
@@ -28,18 +31,19 @@ fn an_array_gives_an_array_of_half_its_width_and_one_and_a_width_that_cannot_wor
 -> Result {
     let fft = kernel::<ApplyFft>(json!({ "sample_rate": FS }))?;
     let planned = |width: usize| {
-        let field = Field::new("s".into(), array_dtype(DataType::Float64, width));
-        fft.field(&[field])
+        fft.dtype(&[array_dtype(
+            DataType::Float64,
+            width,
+        )])
     };
-    assert_eq!(planned(2)?.dtype, array_dtype(DataType::Float64, 2));
-    assert_eq!(planned(32)?.dtype, array_dtype(DataType::Float64, 17));
+    assert_eq!(planned(2)?, array_dtype(DataType::Float64, 2));
+    assert_eq!(planned(32)?, array_dtype(DataType::Float64, 17));
     let why = "apply_fft: signal_column has Array width 6; the FFT needs a power-of-two length \
         of at least 2";
     assert_eq!(refusal(planned(6)), Some(why.into()));
     let pair = lists("s", &[&[1.0, 2.0], &[3.0, 4.0]]).cast(&array_dtype(DataType::Float64, 2))?;
     assert_eq!(
-        fft.call(&[pair])?
-            .dtype(),
+        called(&fft, &[pair])?.dtype(),
         &array_dtype(DataType::Float64, 2)
     );
     Ok(())
@@ -48,14 +52,13 @@ fn an_array_gives_an_array_of_half_its_width_and_one_and_a_width_that_cannot_wor
 #[test]
 fn a_sample_rate_not_above_zero_is_refused_when_the_query_runs() -> Result {
     let fft = kernel::<ApplyFft>(json!({ "sample_rate": 0.0 }))?;
-    let field = Field::new("s".into(), list_dtype(DataType::Float64));
     assert!(
-        fft.field(&[field])
+        fft.dtype(&[list_dtype(DataType::Float64)])
             .is_ok()
     );
     let why = "apply_fft: sample_rate must be positive, got 0";
     assert_eq!(
-        refusal(fft.call(&[lists("s", &[&[1.0, 2.0]])])),
+        refusal(called(&fft, &[lists("s", &[&[1.0, 2.0]])])),
         Some(why.into())
     );
     Ok(())

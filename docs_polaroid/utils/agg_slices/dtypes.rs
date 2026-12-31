@@ -8,7 +8,7 @@ use serde_json::json;
 use super::aggregated;
 use crate::columns::{array_dtype, list_dtype, lists, nullable};
 use crate::results::same;
-use crate::{AGGREGATIONS, Result, kernel};
+use crate::{AGGREGATIONS, Result, called, kernel};
 
 /// Returns the dtype of `aggregation` at plan time for inputs of `values` and `indices`.
 fn planned(
@@ -17,13 +17,10 @@ fn planned(
     indices: &DataType,
 ) -> Result<DataType> {
     let kernel = kernel::<AggSlices>(json!({ "aggregation": aggregation, "empty": "null" }))?;
-    let fields = [
-        Field::new("v".into(), values.clone()),
-        Field::new("i".into(), indices.clone()),
-    ];
-    Ok(kernel
-        .field(&fields)?
-        .dtype)
+    Ok(kernel.dtype(&[
+        values.clone(),
+        indices.clone(),
+    ])?)
 }
 
 /// Returns why plan time refuses inputs of `values` and `indices`, or None if it does not.
@@ -46,7 +43,7 @@ fn the_result_has_the_float_dtype_of_the_values_and_count_has_uint32() -> Result
         for aggregation in AGGREGATIONS {
             let kernel =
                 kernel::<AggSlices>(json!({ "aggregation": aggregation, "empty": "null" }))?;
-            let column = kernel.call(&[values.clone(), values.clone()])?;
+            let column = called(&kernel, &[values.clone(), values.clone()])?;
             let dtype = planned(aggregation, values.dtype(), values.dtype())?;
             let expected = if aggregation == "count" {
                 DataType::UInt32

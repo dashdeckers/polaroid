@@ -16,13 +16,7 @@ fn planned(
     left: DataType,
     right: DataType,
 ) -> Result<DataType> {
-    let fields = [
-        Field::new("a".into(), left),
-        Field::new("b".into(), right),
-    ];
-    Ok(kernel::<ZipBinary>(json!({ "op": op }))?
-        .field(&fields)?
-        .dtype)
+    Ok(kernel::<ZipBinary>(json!({ "op": op }))?.dtype(&[left, right])?)
 }
 
 #[test]

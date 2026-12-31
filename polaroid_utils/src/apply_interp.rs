@@ -2,7 +2,7 @@
 
 use interp::{InterpMode, interp_slice};
 use polaroid_plugin::{Kernel, Kind};
-use polars::prelude::{DataType, Field, PlSmallStr, PolarsResult, Series, polars_ensure};
+use polars::prelude::{DataType, PolarsResult, Series, polars_ensure};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -36,28 +36,30 @@ impl Kernel for ApplyInterp {
         "xp_column",
     ];
 
-    fn field(
+    /// Checks the dtypes and returns the output's: the container of `xp`, the floats of `y`.
+    fn dtype(
         &self,
-        fields: &[Field],
-    ) -> PolarsResult<Field> {
-        let [x, y, xp] = exactly(fields, Self::NAME)?;
-        Ok(Field::new(
-            PlSmallStr::EMPTY,
-            self.checked(x.dtype(), y.dtype(), xp.dtype())?,
-        ))
+        inputs: &[DataType],
+    ) -> PolarsResult<DataType> {
+        let [x, y, xp] = exactly(inputs, Self::NAME)?;
+        let (x, _) = require_float_inner(x, X)?;
+        let (y, inner) = require_float_inner(y, Y)?;
+        ensure_equal_widths(x, y, "apply_interp: x and y Arrays must have equal widths")?;
+        let (xp, _) = require_float_inner(xp, XP)?;
+        Ok(xp.dtype(inner))
     }
 
     fn call(
         &self,
         inputs: &[Series],
+        dtype: &DataType,
     ) -> PolarsResult<Series> {
         let [x, y, xp] = exactly(inputs, Self::NAME)?;
-        let dtype = self.checked(x.dtype(), y.dtype(), xp.dtype())?;
         transform(
             Self::NAME,
             [x, y, xp],
             [false, false, true],
-            &dtype,
+            dtype,
             |[x, y, xp]| {
                 polars_ensure!(
                     x.len() == y.len(),
@@ -70,22 +72,6 @@ impl Kernel for ApplyInterp {
                 Ok(interp_slice(x, y, xp, &InterpMode::FirstLast))
             },
         )
-    }
-}
-
-impl ApplyInterp {
-    /// Checks the dtypes and returns the output's: the container of `xp`, the floats of `y`.
-    fn checked(
-        &self,
-        x: &DataType,
-        y: &DataType,
-        xp: &DataType,
-    ) -> PolarsResult<DataType> {
-        let (x, _) = require_float_inner(x, X)?;
-        let (y, inner) = require_float_inner(y, Y)?;
-        ensure_equal_widths(x, y, "apply_interp: x and y Arrays must have equal widths")?;
-        let (xp, _) = require_float_inner(xp, XP)?;
-        Ok(xp.dtype(inner))
     }
 }
 

@@ -8,7 +8,7 @@ use serde_json::json;
 use super::FS;
 use crate::columns::{array_dtype, list_dtype, lists};
 use crate::results::values_at;
-use crate::{Result, kernel, refused};
+use crate::{Result, called, kernel, refused};
 
 /// Checks that `kernel` returns for `inputs` as Float32 its result in Float64, rounded once.
 fn rounds_once<K: Kernel>(
@@ -24,28 +24,15 @@ fn rounds_once<K: Kernel>(
         .iter()
         .map(|input| input.cast(&list_dtype(DataType::Float64)))
         .collect::<PolarsResult<Vec<_>>>()?;
-    let fields = narrow
+    let dtypes = narrow
         .iter()
-        .map(|input| {
-            Field::new(
-                "s".into(),
-                input
-                    .dtype()
-                    .clone(),
-            )
-        })
+        .map(|input| input.dtype())
+        .cloned()
         .collect::<Vec<_>>();
-    assert_eq!(
-        kernel
-            .field(&fields)?
-            .dtype,
-        float32
-    );
-    let got = kernel.call(&narrow)?;
+    assert_eq!(kernel.dtype(&dtypes)?, float32);
+    let got = called(&kernel, &narrow)?;
     assert_eq!(got.dtype(), &float32);
-    let rounded = kernel
-        .call(&widened)?
-        .cast(&float32)?;
+    let rounded = called(&kernel, &widened)?.cast(&float32)?;
     assert!(got.equals_missing(&rounded), "{got:?} against {rounded:?}");
     Ok(())
 }
@@ -85,18 +72,18 @@ fn an_array_gives_what_the_same_list_gives_in_an_array_as_wide_as_the_output() -
     let array = list.cast(&array_dtype(DataType::Float64, 32))?;
     let amplitude = json!({ "sample_rate": FS, "window": "hanning", "scaling": "amplitude" });
     let fft = kernel::<ApplyFft>(amplitude)?;
-    let spectrum = fft.call(std::slice::from_ref(&array))?;
+    let spectrum = called(&fft, std::slice::from_ref(&array))?;
     assert_eq!(spectrum.dtype(), &array_dtype(DataType::Float64, 17));
     assert_eq!(
         values_at(&spectrum, 0)?,
-        values_at(&fft.call(std::slice::from_ref(&list))?, 0)?
+        values_at(&called(&fft, std::slice::from_ref(&list))?, 0)?
     );
     let lowpass = kernel::<ApplyButterworth>(json!({ "sample_rate": FS, "max_freq": 50.0 }))?;
-    let filtered = lowpass.call(std::slice::from_ref(&array))?;
+    let filtered = called(&lowpass, std::slice::from_ref(&array))?;
     assert_eq!(filtered.dtype(), array.dtype());
     assert_eq!(
         values_at(&filtered, 0)?,
-        values_at(&lowpass.call(&[list])?, 0)?
+        values_at(&called(&lowpass, &[list])?, 0)?
     );
     Ok(())
 }

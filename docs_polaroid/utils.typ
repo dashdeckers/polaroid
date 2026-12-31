@@ -25,11 +25,11 @@ measured once.
 
 The trait `Kernel` is the one every kernel implements, and `Kind` says how Polars may call a kernel;
 both live in `polaroid_plugin`, with the boundary that a library's kernels are called through, and
-@plugin shows them. `field` returns the output's field from the inputs' fields when a query is
-planned; `call` returns the output column from the input columns when it runs.
+@plugin shows them. `dtype` returns the output's type from the inputs' types when a query is
+planned; `call` returns the output column from the input columns, of that type, when it runs.
 
-- *`field` and `call` agree:* the type planned is the type of the rows, in either engine of
-  Polars. Most tests run a kernel inside a query through a small adapter that calls `field` and
+- *`dtype` and `call` agree:* the type planned is the type of the rows, in either engine of
+  Polars. Most tests run a kernel inside a query through a small adapter that calls `dtype` and
   `call` as Polars calls a plugin; those in `docs_polaroid/utils/plugin/` call the library itself.
 - *A kernel takes exactly its inputs,* and refuses another number with the kernel's name.
 - *An input of one row is a literal and is broadcast* over the rows of the others; any other
@@ -640,10 +640,10 @@ Only a caller from Rust meets the rest:
   got 1".
 - *A `list_length` of 0 is refused by the kernel,* as "agg_lists: list_length must be at least 1,
   got 0".
-- *`call` checks the types again, with the texts of plan time.* Passed straight to `call`, an
+- *A batch meets the texts of plan time too,* since the library asks `dtype` before each `call`: an
   index column of integers is named "agg_slices: index_column"; two Arrays of `agg_slices` of
   different widths, and an FFT Array of width 6, get the text of plan time; and an operand of
   `and` that is not Boolean gets "zip_binary: left_column must have a Boolean inner dtype for
-  'and'/'or', got list[f64]". Through Polars, `field` refuses all of these first.
+  'and'/'or', got list[f64]". Through Polars, the plan refuses all of these first.
 - *`strict` of `apply_interp` must be given:* a call that leaves it out is refused.
 - *The FFT plans last for one call of the kernel.*

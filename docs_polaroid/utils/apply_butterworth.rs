@@ -2,7 +2,6 @@
 
 mod refusals;
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::{ApplyButterworth, ApplyFft};
 use polars::prelude::*;
 use serde_json::{Value, json};
@@ -10,14 +9,14 @@ use serde_json::{Value, json};
 use crate::columns::{list_dtype, lists};
 use crate::results::{near, values_at};
 use crate::transform::{FS, N, sine};
-use crate::{ENGINES, Result, collected, expr, kernel};
+use crate::{ENGINES, Result, called, collected, expr, kernel};
 
 /// Returns the first row of `apply_butterworth` with `kwargs` over the rows `signals`.
 fn filtered(
     kwargs: Value,
     signals: &[&[f64]],
 ) -> Result<Vec<f64>> {
-    let column = kernel::<ApplyButterworth>(kwargs)?.call(&[lists("s", signals)])?;
+    let column = called(&kernel::<ApplyButterworth>(kwargs)?, &[lists("s", signals)])?;
     values_at(&column, 0)
 }
 
@@ -31,7 +30,7 @@ fn a_lowpass_keeps_a_low_tone_and_removes_a_high_one() -> Result {
         .collect::<Vec<_>>();
     let lowpass = filtered(json!({ "sample_rate": FS, "max_freq": 20.0 }), &[&mixed])?;
     let amplitude = json!({ "sample_rate": FS, "window": "hann", "scaling": "amplitude" });
-    let spectrum = kernel::<ApplyFft>(amplitude)?.call(&[lists("f", &[&lowpass])])?;
+    let spectrum = called(&kernel::<ApplyFft>(amplitude)?, &[lists("f", &[&lowpass])])?;
     let spectrum = values_at(&spectrum, 0)?;
     assert!(near(spectrum.get(13), 1.0, 0.05), "5 Hz is bin 13");
     assert!(
@@ -96,17 +95,20 @@ fn a_rows_result_does_not_depend_on_the_rows_before_it() -> Result {
             &row,
         ],
     );
-    let column = kernel::<ApplyButterworth>(lowpass)?.call(&[rows])?;
+    let column = called(&kernel::<ApplyButterworth>(lowpass)?, &[rows])?;
     assert_eq!(values_at(&column, 2)?, alone);
     Ok(())
 }
 
 #[test]
 fn with_no_cutoff_the_signal_passes_through_as_it_came() -> Result {
-    let column = kernel::<ApplyButterworth>(json!({ "sample_rate": FS }))?.call(&[lists(
-        "s",
-        &[&[1.0, 2.0, 3.0]],
-    )])?;
+    let column = called(
+        &kernel::<ApplyButterworth>(json!({ "sample_rate": FS }))?,
+        &[lists(
+            "s",
+            &[&[1.0, 2.0, 3.0]],
+        )],
+    )?;
     assert_eq!(values_at(&column, 0)?, [1.0, 2.0, 3.0]);
     assert_eq!(column.dtype(), &list_dtype(DataType::Float64));
     Ok(())

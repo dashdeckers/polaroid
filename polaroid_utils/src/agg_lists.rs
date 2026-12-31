@@ -3,10 +3,8 @@
 use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::{
     DataType,
-    Field,
     Float64Chunked,
     IntoSeries,
-    PlSmallStr,
     PolarsResult,
     Series,
     polars_ensure,
@@ -44,20 +42,37 @@ impl Kernel for AggLists {
     const KIND: Kind = Kind::ReturnsScalar;
     const INPUTS: &'static [&'static str] = &["list_column"];
 
-    fn field(
+    /// Checks `list_length` against the input's dtype and returns the dtype of the result.
+    fn dtype(
         &self,
-        fields: &[Field],
-    ) -> PolarsResult<Field> {
-        let [column] = exactly(fields, Self::NAME)?;
-        Ok(Field::new(PlSmallStr::EMPTY, self.checked(column.dtype())?))
+        inputs: &[DataType],
+    ) -> PolarsResult<DataType> {
+        let [dtype] = exactly(inputs, Self::NAME)?;
+        polars_ensure!(
+            self.list_length >= 1,
+            ComputeError: "agg_lists: list_length must be at least 1, got {}", self.list_length
+        );
+        let (container, inner) = require_float_inner(dtype, LABEL)?;
+        if let Container::Array(width) = container {
+            polars_ensure!(
+                width == self.list_length,
+                ComputeError:
+                "agg_lists: list_length={} does not match the Array width {width}",
+                self.list_length
+            );
+        }
+        Ok(container.dtype(
+            self.aggregation
+                .dtype(&inner),
+        ))
     }
 
     fn call(
         &self,
         inputs: &[Series],
+        dtype: &DataType,
     ) -> PolarsResult<Series> {
         let [column] = exactly(inputs, Self::NAME)?;
-        let dtype = self.checked(column.dtype())?;
         let lists = as_list(column)?.cast(&DataType::List(Box::new(DataType::Float64)))?;
         let mut positions: Vec<Vec<f64>> = Vec::new();
         for row in lists
@@ -97,35 +112,11 @@ impl Kernel for AggLists {
             .into_series()
             .implode()?
             .into_series()
-            .cast(&dtype)
+            .cast(dtype)
     }
 }
 
 impl AggLists {
-    /// Checks `list_length` against the input's dtype and returns the dtype of the result.
-    fn checked(
-        &self,
-        dtype: &DataType,
-    ) -> PolarsResult<DataType> {
-        polars_ensure!(
-            self.list_length >= 1,
-            ComputeError: "agg_lists: list_length must be at least 1, got {}", self.list_length
-        );
-        let (container, inner) = require_float_inner(dtype, LABEL)?;
-        if let Container::Array(width) = container {
-            polars_ensure!(
-                width == self.list_length,
-                ComputeError:
-                "agg_lists: list_length={} does not match the Array width {width}",
-                self.list_length
-            );
-        }
-        Ok(container.dtype(
-            self.aggregation
-                .dtype(&inner),
-        ))
-    }
-
     /// Refuses under `strict` a row with a value past `list_length`; a tail of nulls loses nothing.
     fn ensure_fits(
         &self,

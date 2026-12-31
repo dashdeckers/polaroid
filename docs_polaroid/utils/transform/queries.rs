@@ -1,6 +1,5 @@
 //! The transforms in queries: chained, both engines, and columns of several chunks or sliced.
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::{ApplyButterworth, ApplyFft, ApplyInterp};
 use polars::prelude::*;
 use serde_json::json;
@@ -8,7 +7,7 @@ use serde_json::json;
 use super::FS;
 use crate::columns::{list_dtype, lists, nullable};
 use crate::results::values_at;
-use crate::{ENGINES, Result, collected, expr, kernel};
+use crate::{ENGINES, Result, called, collected, expr, kernel};
 
 #[test]
 fn transforms_chained_in_a_query_give_the_planned_dtypes_and_the_same_rows_in_both_engines()
@@ -76,7 +75,7 @@ fn a_column_of_two_chunks_sliced_gives_what_the_same_rows_in_one_chunk_give() ->
         ],
     );
     let lowpass = kernel::<ApplyButterworth>(json!({ "sample_rate": FS, "max_freq": 50.0 }))?;
-    let got = lowpass.call(&[sliced])?;
-    assert!(got.equals_missing(&lowpass.call(&[whole])?), "{got:?}");
+    let got = called(&lowpass, &[sliced])?;
+    assert!(got.equals_missing(&called(&lowpass, &[whole])?), "{got:?}");
     Ok(())
 }

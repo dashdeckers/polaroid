@@ -1,13 +1,12 @@
 //! `cum_agg_runs` inside a query: a literal on either side, both engines, and chunks.
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::CumAggRuns;
 use polars::prelude::*;
 use serde_json::json;
 
 use crate::columns::{lists, nullable};
 use crate::results::lists_of;
-use crate::{ENGINES, Result, collected, expr, kernel};
+use crate::{ENGINES, Result, called, collected, expr, kernel};
 
 /// Returns the expression of `cum_agg_runs` summing `values` under `gates`, with `outside`.
 fn summed(
@@ -181,24 +180,23 @@ fn a_column_of_two_chunks_sliced_gives_what_the_same_rows_in_one_chunk_give() ->
         )],
     );
     let sum = kernel::<CumAggRuns>(json!({ "aggregation": "sum", "outside": "zero" }))?;
-    let got = sum.call(&[sliced.clone(), gates.clone()])?;
+    let got = called(&sum, &[sliced.clone(), gates.clone()])?;
     assert!(
-        got.equals_missing(&sum.call(&[whole, gates.clone()])?),
+        got.equals_missing(&called(&sum, &[whole, gates.clone()])?),
         "{got:?}"
     );
     let none = sliced.slice(0, 0);
     assert_eq!(
-        sum.call(&[
-            none.clone(),
-            gates.slice(0, 0)
-        ])?
+        called(
+            &sum,
+            &[
+                none.clone(),
+                gates.slice(0, 0)
+            ]
+        )?
         .len(),
         0
     );
-    assert_eq!(
-        sum.call(&[none, gates])?
-            .len(),
-        0
-    );
+    assert_eq!(called(&sum, &[none, gates])?.len(), 0);
     Ok(())
 }

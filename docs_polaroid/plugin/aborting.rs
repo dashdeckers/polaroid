@@ -7,7 +7,7 @@
 )]
 
 use polaroid_plugin::{ArrowSchema, CallerContext, Kernel, Kind, SeriesExport, call, field};
-use polars::prelude::{DataType, Field, NamedFrom, PlSmallStr, PolarsResult, Series};
+use polars::prelude::{DataType, NamedFrom, PlSmallStr, PolarsResult, Series};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -20,16 +20,17 @@ impl Kernel for Describe {
     const KIND: Kind = Kind::ReturnsScalar;
     const INPUTS: &'static [&'static str] = &[];
 
-    fn field(
+    fn dtype(
         &self,
-        _: &[Field],
-    ) -> PolarsResult<Field> {
-        Ok(Field::new(PlSmallStr::EMPTY, DataType::String))
+        _: &[DataType],
+    ) -> PolarsResult<DataType> {
+        Ok(DataType::String)
     }
 
     fn call(
         &self,
         _: &[Series],
+        _: &DataType,
     ) -> PolarsResult<Series> {
         let version = polars::VERSION;
         let text =

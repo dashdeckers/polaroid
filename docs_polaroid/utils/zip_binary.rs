@@ -3,14 +3,13 @@
 mod dtypes;
 mod queries;
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::ZipBinary;
 use polars::prelude::*;
 use serde_json::json;
 
 use crate::columns::{lists, nullable, parsed};
 use crate::results::{agree, floats, list_at};
-use crate::{Result, kernel, refusal};
+use crate::{Result, called, kernel, refusal};
 
 /// The left elements of pairs that tell the operators apart: NaN, signed zeros, nulls, infinities.
 const LEFT: &str = "1 2 nan nan -0  0 null    1 null inf -inf   5 1 0";
@@ -56,7 +55,7 @@ fn zip(
     right: &Series,
 ) -> Result<Series> {
     let kernel = kernel::<ZipBinary>(json!({ "op": op }))?;
-    Ok(kernel.call(&[left.clone(), right.clone()])?)
+    Ok(called(&kernel, &[left.clone(), right.clone()])?)
 }
 
 /// Returns the pairs of `LEFT` and `RIGHT` as two columns and as one row of each, cast to `inner`.
@@ -181,7 +180,7 @@ fn lists_of_two_lengths_are_refused_with_both_lengths_and_no_row() -> Result {
     let right = nullable("b", &[Some(&[Some(1.0), Some(2.0)][..]); 2]);
     let why = "zip_binary: a row's left and right lists differ in length (1 vs 2)";
     let add = kernel::<ZipBinary>(json!({ "op": "add" }))?;
-    assert_eq!(refusal(add.call(&[left, right])), Some(why.to_string()));
+    assert_eq!(refusal(called(&add, &[left, right])), Some(why.to_string()));
     Ok(())
 }
 
@@ -191,6 +190,6 @@ fn columns_of_two_lengths_are_refused_with_both_lengths() -> Result {
     let three = lists("b", &[&[1.0], &[2.0], &[3.0]]);
     let add = kernel::<ZipBinary>(json!({ "op": "add" }))?;
     let why = "zip_binary: all inputs must have length 3 or 1 (got 2)";
-    assert_eq!(refusal(add.call(&[two, three])).as_deref(), Some(why));
+    assert_eq!(refusal(called(&add, &[two, three])).as_deref(), Some(why));
     Ok(())
 }

@@ -10,7 +10,7 @@ use std::cell::RefCell;
 use std::ffi::{CString, c_char};
 use std::ptr::slice_from_raw_parts;
 
-use polars::prelude::{CompatLevel, Field, PolarsResult};
+use polars::prelude::{CompatLevel, Field, PlSmallStr, PolarsResult};
 use polars_arrow::ffi::{ArrowSchema, export_field_to_c, import_field_from_c};
 use polars_ffi::version_0::{SeriesExport, export_series, import_series_buffer};
 
@@ -69,11 +69,12 @@ pub unsafe fn field<K: Kernel>(
 ) {
     let (fields, kwargs) = unsafe { (slice(fields, len), slice(kwargs, kwargs_len)) };
     let result = caught::<K, _>(|| {
-        let fields = fields
+        let dtypes = fields
             .iter()
-            .map(|field| Ok(Field::from(&unsafe { import_field_from_c(field) }?)))
+            .map(|field| Ok(Field::from(&unsafe { import_field_from_c(field) }?).dtype))
             .collect::<PolarsResult<Vec<_>>>()?;
-        let field = decoded::<K>(kwargs)?.field(&fields)?;
+        // Polars names the output after its first input, whatever name the field has
+        let field = Field::new(PlSmallStr::EMPTY, decoded::<K>(kwargs)?.dtype(&dtypes)?);
         Ok(export_field_to_c(&field.to_arrow(CompatLevel::newest())))
     });
     if let Some(field) = kept(result) {

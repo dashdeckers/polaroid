@@ -20,7 +20,7 @@ use polaroid_plugin::Kernel;
 use polars::prelude::*;
 use serde_json::Value;
 
-use crate::shared::queries::{ENGINES, collected, expr};
+use crate::shared::queries::{ENGINES, called, collected, expr};
 
 /// The helpers that the tests of kernel libraries share, read from their own file.
 #[path = "../plugin"]
@@ -53,9 +53,5 @@ fn refused<K: Kernel>(
     kwargs: Value,
     dtypes: &[DataType],
 ) -> Result<Option<String>> {
-    let fields = dtypes
-        .iter()
-        .map(|dtype| Field::new("s".into(), dtype.clone()))
-        .collect::<Vec<_>>();
-    Ok(refusal(kernel::<K>(kwargs)?.field(&fields)))
+    Ok(refusal(kernel::<K>(kwargs)?.dtype(dtypes)))
 }

@@ -3,14 +3,13 @@
 mod dtypes;
 mod queries;
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::{AggSlices, Aggregation, Bound, Empty, Range};
 use polars::prelude::*;
 use serde_json::{Value, json};
 
 use crate::columns::{lists, nullable};
 use crate::results::{floats, same};
-use crate::{Result, kernel};
+use crate::{Result, called, kernel};
 
 /// Returns what the kernel of `kwargs` makes of each row of `values` and `indices`, as floats.
 fn aggregated(
@@ -18,10 +17,13 @@ fn aggregated(
     values: &Series,
     indices: &Series,
 ) -> Result<Vec<Option<f64>>> {
-    let column = kernel::<AggSlices>(kwargs)?.call(&[
-        values.clone(),
-        indices.clone(),
-    ])?;
+    let column = called(
+        &kernel::<AggSlices>(kwargs)?,
+        &[
+            values.clone(),
+            indices.clone(),
+        ],
+    )?;
     floats(&column)
 }
 
@@ -130,7 +132,7 @@ fn a_range_with_a_nan_bound_or_its_bounds_inverted_is_a_selection_of_none() -> R
     };
     let values = lists("v", &[&[1.0, 2.0]]);
     let indices = lists("i", &[&[0.0, 1.0]]);
-    assert_eq!(floats(&kernel.call(&[values, indices])?)?, [Some(0.0)]);
+    assert_eq!(floats(&called(&kernel, &[values, indices])?)?, [Some(0.0)]);
     Ok(())
 }
 
@@ -189,9 +191,7 @@ fn value_and_index_lists_of_two_lengths_are_refused_with_both_lengths() -> Resul
 fn agg_slices_takes_exactly_two_inputs() -> Result {
     let kernel = kernel::<AggSlices>(json!({ "aggregation": "mean", "empty": "null" }))?;
     let values = lists("v", &[&[1.0]]);
-    let refused = kernel
-        .call(&[values])
-        .map_err(|error| error.to_string());
+    let refused = called(&kernel, &[values]).map_err(|error| error.to_string());
     assert_eq!(
         refused
             .err()

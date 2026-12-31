@@ -5,13 +5,12 @@ mod queries;
 
 use std::f64::consts::PI;
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::{ApplyButterworth, ApplyFft, ApplyInterp};
 use serde_json::json;
 
 use crate::columns::{lists, nullable};
 use crate::results::values_at;
-use crate::{Result, kernel, refusal};
+use crate::{Result, called, kernel, refusal};
 
 /// The rate the test signals are sampled at, in Hz.
 pub(crate) const FS: f64 = 200.0;
@@ -56,20 +55,29 @@ fn a_null_row_or_a_null_value_makes_a_null_row_in_every_transform_and_every_inpu
     let lowpass = json!({ "sample_rate": FS, "max_freq": 20.0 });
     let interp = kernel::<ApplyInterp>(json!({ "strict": true }))?;
     let outputs = [
-        kernel::<ApplyFft>(json!({ "sample_rate": FS }))?.call(&signals)?,
-        kernel::<ApplyButterworth>(lowpass)?.call(&signals)?,
-        kernel::<ApplyButterworth>(json!({ "sample_rate": FS }))?.call(&signals)?,
-        interp.call(&[
-            rows.clone(),
-            fine.clone(),
-            fine.clone(),
-        ])?,
-        interp.call(&[
-            fine.clone(),
-            rows.clone(),
-            fine.clone(),
-        ])?,
-        interp.call(&[fine.clone(), fine, rows])?,
+        called(&kernel::<ApplyFft>(json!({ "sample_rate": FS }))?, &signals)?,
+        called(&kernel::<ApplyButterworth>(lowpass)?, &signals)?,
+        called(
+            &kernel::<ApplyButterworth>(json!({ "sample_rate": FS }))?,
+            &signals,
+        )?,
+        called(
+            &interp,
+            &[
+                rows.clone(),
+                fine.clone(),
+                fine.clone(),
+            ],
+        )?,
+        called(
+            &interp,
+            &[
+                fine.clone(),
+                rows.clone(),
+                fine.clone(),
+            ],
+        )?,
+        called(&interp, &[fine.clone(), fine, rows])?,
     ];
     let nulls = [
         Some(false),
@@ -98,11 +106,11 @@ fn an_empty_list_is_refused_with_the_name_of_the_transform() -> Result {
         ))
     };
     let fft = kernel::<ApplyFft>(json!({ "sample_rate": FS }))?;
-    assert_eq!(refusal(fft.call(&empty)), why("apply_fft"));
+    assert_eq!(refusal(called(&fft, &empty)), why("apply_fft"));
     let lowpass = kernel::<ApplyButterworth>(json!({ "sample_rate": FS, "max_freq": 50.0 }))?;
-    assert_eq!(refusal(lowpass.call(&empty)), why("apply_butterworth"));
+    assert_eq!(refusal(called(&lowpass, &empty)), why("apply_butterworth"));
     let through = kernel::<ApplyButterworth>(json!({ "sample_rate": FS }))?;
-    assert_eq!(refusal(through.call(&empty)), why("apply_butterworth"));
+    assert_eq!(refusal(called(&through, &empty)), why("apply_butterworth"));
     Ok(())
 }
 
@@ -116,7 +124,7 @@ fn nan_and_infinity_flow_through_a_transform_into_its_output_and_never_null_it()
             f64::NAN,
         )],
     );
-    let spectrum = values_at(&amplitude.call(&[nan])?, 0)?;
+    let spectrum = values_at(&called(&amplitude, &[nan])?, 0)?;
     assert!(
         spectrum
             .iter()
@@ -129,7 +137,7 @@ fn nan_and_infinity_flow_through_a_transform_into_its_output_and_never_null_it()
             f64::INFINITY,
         )],
     );
-    let spectrum = values_at(&amplitude.call(&[infinite])?, 0)?;
+    let spectrum = values_at(&called(&amplitude, &[infinite])?, 0)?;
     assert!(
         spectrum
             .iter()
@@ -148,7 +156,7 @@ fn nan_and_infinity_flow_through_a_transform_into_its_output_and_never_null_it()
             f64::NAN,
         )],
     );
-    let filtered = values_at(&lowpass.call(&[nan])?, 0)?;
+    let filtered = values_at(&called(&lowpass, &[nan])?, 0)?;
     assert!(
         filtered
             .iter()

@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use crate::columns::{array_dtype, list_dtype, nullable};
 use crate::results::list_at;
-use crate::{AGGREGATIONS, Result, kernel, refused};
+use crate::{AGGREGATIONS, Result, called, kernel, refused};
 
 /// Returns the kwargs of `aggregation` with nulls outside the runs.
 fn kwargs(aggregation: &str) -> Value {
@@ -45,16 +45,10 @@ fn float32_values_give_float32_and_count_gives_uint32_for_either_float() -> Resu
         DataType::Float64,
     ] {
         let inputs = inputs(&list_dtype(inner.clone()), &gates)?;
-        let fields = inputs
+        let dtypes = inputs
             .iter()
-            .map(|input| {
-                Field::new(
-                    "s".into(),
-                    input
-                        .dtype()
-                        .clone(),
-                )
-            })
+            .map(|input| input.dtype())
+            .cloned()
             .collect::<Vec<_>>();
         for aggregation in AGGREGATIONS {
             let kernel = kernel::<CumAggRuns>(kwargs(aggregation))?;
@@ -62,24 +56,18 @@ fn float32_values_give_float32_and_count_gives_uint32_for_either_float() -> Resu
                 "count" => list_dtype(DataType::UInt32),
                 _ => list_dtype(inner.clone()),
             };
+            assert_eq!(kernel.dtype(&dtypes)?, expected, "{aggregation}");
             assert_eq!(
-                kernel
-                    .field(&fields)?
-                    .dtype,
-                expected,
-                "{aggregation}"
-            );
-            assert_eq!(
-                kernel
-                    .call(&inputs)?
-                    .dtype(),
+                called(&kernel, &inputs)?.dtype(),
                 &expected,
                 "{aggregation}"
             );
         }
     }
-    let count = kernel::<CumAggRuns>(kwargs("count"))?
-        .call(&inputs(&list_dtype(DataType::Float32), &gates)?)?;
+    let count = called(
+        &kernel::<CumAggRuns>(kwargs("count"))?,
+        &inputs(&list_dtype(DataType::Float32), &gates)?,
+    )?;
     assert_eq!(
         list_at(&count, 0)?,
         [
@@ -149,9 +137,12 @@ fn the_output_has_the_container_of_the_values_whatever_the_gate_and_gives_what_a
     ];
     for (values, gates, aggregation, expected) in cases {
         let kernel = kernel::<CumAggRuns>(kwargs(aggregation))?;
-        let got = kernel.call(&inputs(&values, &gates)?)?;
+        let got = called(&kernel, &inputs(&values, &gates)?)?;
         assert_eq!(got.dtype(), &expected, "{values} {gates}");
-        let lists = kernel.call(&inputs(&list(DataType::Float64), &list(DataType::Boolean))?)?;
+        let lists = called(
+            &kernel,
+            &inputs(&list(DataType::Float64), &list(DataType::Boolean))?,
+        )?;
         assert_eq!(list_at(&got, 0)?, list_at(&lists, 0)?, "{values} {gates}");
     }
     Ok(())

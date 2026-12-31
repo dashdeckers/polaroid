@@ -2,14 +2,13 @@
 
 mod shapes;
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::ApplyFft;
 use serde_json::{Value, json};
 
 use crate::columns::lists;
 use crate::results::{near, values_at};
 use crate::transform::{FS, N, sine};
-use crate::{Result, kernel};
+use crate::{Result, called, kernel};
 
 /// Returns the bin of a tone of `freq` Hz in the spectrum of `N` samples at `FS`.
 fn bin(freq: f64) -> usize {
@@ -21,7 +20,7 @@ fn spectrum(
     kwargs: Value,
     signal: &[f64],
 ) -> Result<Vec<f64>> {
-    let column = kernel::<ApplyFft>(kwargs)?.call(&[lists("s", &[signal])])?;
+    let column = called(&kernel::<ApplyFft>(kwargs)?, &[lists("s", &[signal])])?;
     values_at(&column, 0)
 }
 

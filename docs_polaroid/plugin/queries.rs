@@ -50,6 +50,19 @@ pub fn library_file(name: &str) -> String {
     format!("{DLL_PREFIX}{name}{DLL_SUFFIX}")
 }
 
+/// Returns the column `kernel` gives of `inputs`, asked for the type it says of theirs.
+pub fn called<K: Kernel>(
+    kernel: &K,
+    inputs: &[Series],
+) -> PolarsResult<Series> {
+    let dtypes = inputs
+        .iter()
+        .map(|input| input.dtype())
+        .cloned()
+        .collect::<Vec<_>>();
+    kernel.call(inputs, &kernel.dtype(&dtypes)?)
+}
+
 /// Returns an expression that runs `kernel` on `inputs` in a query, as Polars runs its plugin.
 pub fn expr<K: Kernel>(
     kernel: K,
@@ -57,7 +70,13 @@ pub fn expr<K: Kernel>(
 ) -> Expr {
     let kernel = Arc::new(kernel);
     let typed = Arc::clone(&kernel);
-    let field = move |_: &Schema, fields: &[Field]| typed.field(fields);
+    let field = move |_: &Schema, fields: &[Field]| {
+        let dtypes = fields
+            .iter()
+            .map(|field| field.dtype.clone())
+            .collect::<Vec<_>>();
+        Ok(Field::new(PlSmallStr::EMPTY, typed.dtype(&dtypes)?))
+    };
     let call = move |columns: &mut [Column]| {
         let series = columns
             .iter()
@@ -67,9 +86,7 @@ pub fn expr<K: Kernel>(
                     .clone()
             })
             .collect::<Vec<_>>();
-        kernel
-            .call(&series)
-            .map(Column::from)
+        called(kernel.as_ref(), &series).map(Column::from)
     };
     match K::KIND {
         Kind::Elementwise => map_multiple(call, inputs, field),

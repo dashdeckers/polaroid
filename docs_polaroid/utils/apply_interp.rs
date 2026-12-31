@@ -2,13 +2,12 @@
 
 mod dtypes;
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::ApplyInterp;
 use serde_json::json;
 
 use crate::columns::lists;
 use crate::results::values_at;
-use crate::{Result, kernel, refusal};
+use crate::{Result, called, kernel, refusal};
 
 /// Returns what `apply_interp` reads off at `xp` from one row of `x` and `y`, or why it refuses.
 fn read(
@@ -23,7 +22,7 @@ fn read(
         lists("xp", &[xp]),
     ];
     let kernel = kernel::<ApplyInterp>(json!({ "strict": strict }))?;
-    Ok(match kernel.call(&inputs) {
+    Ok(match called(&kernel, &inputs) {
         Ok(column) => Ok(values_at(&column, 0)?),
         Err(error) => Err(error.to_string()),
     })
@@ -72,7 +71,10 @@ fn under_strict_an_x_that_goes_down_is_refused_with_the_pair_and_no_row() -> Res
         lists("y", &[&[0.0, 1.0], &[0.0, 1.0]]),
         lists("xp", &[&[0.5]]),
     ];
-    let why = refusal(kernel::<ApplyInterp>(json!({ "strict": true }))?.call(&rows));
+    let why = refusal(called(
+        &kernel::<ApplyInterp>(json!({ "strict": true }))?,
+        &rows,
+    ));
     let why = why.unwrap_or_default();
     assert!(
         why.contains("found 2 followed by 1") && !why.contains("row"),

@@ -7,7 +7,7 @@
 )]
 
 use polaroid_plugin::{ArrowSchema, CallerContext, Kernel, Kind, SeriesExport, call, field};
-use polars::prelude::{DataType, Field, PlSmallStr, PolarsResult, Series};
+use polars::prelude::{DataType, PolarsResult, Series};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -24,17 +24,18 @@ impl Kernel for Panicking {
     const KIND: Kind = Kind::Elementwise;
     const INPUTS: &'static [&'static str] = &["column"];
 
-    fn field(
+    fn dtype(
         &self,
-        _: &[Field],
-    ) -> PolarsResult<Field> {
+        _: &[DataType],
+    ) -> PolarsResult<DataType> {
         assert!(!self.at_plan_time, "a bug at plan time");
-        Ok(Field::new(PlSmallStr::EMPTY, DataType::Float64))
+        Ok(DataType::Float64)
     }
 
     fn call(
         &self,
         _: &[Series],
+        _: &DataType,
     ) -> PolarsResult<Series> {
         panic!("a bug at run time")
     }

@@ -1,6 +1,5 @@
 //! Missing data in `agg_lists`: null rows, empty groups, the `empty` switch, and NaN.
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::AggSlices;
 use polars::prelude::*;
 use serde_json::json;
@@ -8,7 +7,7 @@ use serde_json::json;
 use super::{aggregated, kwargs};
 use crate::columns::{list_dtype, lists, nullable};
 use crate::results::{agree, floats};
-use crate::{AGGREGATIONS, Result};
+use crate::{AGGREGATIONS, Result, called};
 
 #[test]
 fn a_null_row_adds_nothing_and_a_group_of_null_rows_is_a_selection_of_none_at_every_position()
@@ -116,7 +115,7 @@ fn down_a_group_agg_lists_gives_what_agg_slices_gives_along_a_row_for_every_aggr
             for empty in ["null", "zero"] {
                 let slices = json!({ "aggregation": aggregation, "empty": empty });
                 let slices: AggSlices = serde_json::from_value(slices)?;
-                let along = floats(&slices.call(&[row.clone(), indices.clone()])?)?;
+                let along = floats(&called(&slices, &[row.clone(), indices.clone()])?)?;
                 let mut down = kwargs(1, aggregation);
                 down["empty"] = json!(empty);
                 let down = aggregated(down, &group)?;

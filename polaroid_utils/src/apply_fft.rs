@@ -3,7 +3,7 @@
 mod spectrum;
 
 use polaroid_plugin::{Kernel, Kind};
-use polars::prelude::{DataType, Field, PlSmallStr, PolarsResult, Series, polars_ensure};
+use polars::prelude::{DataType, PolarsResult, Series, polars_ensure};
 use realfft::RealFftPlanner;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -34,51 +34,12 @@ impl Kernel for ApplyFft {
     const KIND: Kind = Kind::Elementwise;
     const INPUTS: &'static [&'static str] = &["signal_column"];
 
-    fn field(
-        &self,
-        fields: &[Field],
-    ) -> PolarsResult<Field> {
-        let [signal] = exactly(fields, Self::NAME)?;
-        Ok(Field::new(PlSmallStr::EMPTY, self.checked(signal.dtype())?))
-    }
-
-    fn call(
-        &self,
-        inputs: &[Series],
-    ) -> PolarsResult<Series> {
-        let [signal] = exactly(inputs, Self::NAME)?;
-        polars_ensure!(
-            self.sample_rate > 0.0,
-            ComputeError: "apply_fft: sample_rate must be positive, got {}",
-            self.sample_rate
-        );
-        let dtype = self.checked(signal.dtype())?;
-        let (window, scaling) = (
-            self.window
-                .unwrap_or_default(),
-            self.scaling
-                .unwrap_or_default(),
-        );
-        let mut planner = RealFftPlanner::new();
-        transform(Self::NAME, [signal], [false], &dtype, |[signal]| {
-            polars_ensure!(
-                fits(signal.len()),
-                ComputeError:
-                "apply_fft: a row's signal has {} samples; the FFT needs a power-of-two \
-                length of at least 2 (pre-filter with list.len() to drop such rows)",
-                signal.len()
-            );
-            spectrum(&mut planner, signal, window, scaling, self.sample_rate)
-        })
-    }
-}
-
-impl ApplyFft {
     /// Checks the signal's dtype and returns the output's: an Array of `w` gives one of `w/2 + 1`.
-    fn checked(
+    fn dtype(
         &self,
-        dtype: &DataType,
+        inputs: &[DataType],
     ) -> PolarsResult<DataType> {
+        let [dtype] = exactly(inputs, Self::NAME)?;
         let (container, inner) = require_float_inner(dtype, SIGNAL)?;
         let container = match container {
             Container::List => Container::List,
@@ -93,6 +54,36 @@ impl ApplyFft {
             }
         };
         Ok(container.dtype(inner))
+    }
+
+    fn call(
+        &self,
+        inputs: &[Series],
+        dtype: &DataType,
+    ) -> PolarsResult<Series> {
+        let [signal] = exactly(inputs, Self::NAME)?;
+        polars_ensure!(
+            self.sample_rate > 0.0,
+            ComputeError: "apply_fft: sample_rate must be positive, got {}",
+            self.sample_rate
+        );
+        let (window, scaling) = (
+            self.window
+                .unwrap_or_default(),
+            self.scaling
+                .unwrap_or_default(),
+        );
+        let mut planner = RealFftPlanner::new();
+        transform(Self::NAME, [signal], [false], dtype, |[signal]| {
+            polars_ensure!(
+                fits(signal.len()),
+                ComputeError:
+                "apply_fft: a row's signal has {} samples; the FFT needs a power-of-two \
+                length of at least 2 (pre-filter with list.len() to drop such rows)",
+                signal.len()
+            );
+            spectrum(&mut planner, signal, window, scaling, self.sample_rate)
+        })
     }
 }
 

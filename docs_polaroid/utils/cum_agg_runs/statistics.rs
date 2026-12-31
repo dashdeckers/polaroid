@@ -1,6 +1,5 @@
 //! The median and `std` of `cum_agg_runs` so far, against Polars' and the crate's own statistics.
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::AggSlices;
 use polars::prelude::*;
 use serde_json::json;
@@ -8,7 +7,7 @@ use serde_json::json;
 use super::{open, scanned, written};
 use crate::columns::{lists, nullable, parsed};
 use crate::results::{floats, near, same};
-use crate::{Result, kernel};
+use crate::{Result, called, kernel};
 
 #[test]
 fn the_median_so_far_is_what_polars_gives_for_the_values_so_far_even_at_the_extremes() -> Result {
@@ -77,10 +76,13 @@ fn the_last_std_of_a_run_is_what_agg_slices_gives_and_distinct_values_never_give
         let indices = (0..parsed.len())
             .map(|i| i as f64)
             .collect::<Vec<_>>();
-        let along = std.call(&[
-            nullable("v", &[Some(&parsed)]),
-            lists("i", &[&indices]),
-        ])?;
+        let along = called(
+            &std,
+            &[
+                nullable("v", &[Some(&parsed)]),
+                lists("i", &[&indices]),
+            ],
+        )?;
         let scan = scanned("std", "null", &parsed, &open(parsed.len()))?;
         let along = floats(&along)?;
         assert!(

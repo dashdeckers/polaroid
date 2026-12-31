@@ -29,38 +29,37 @@ the command line in `docs_polaroid/cli/`.
 == The kernel
 
 A kernel is a struct that implements the trait `Kernel`. Its fields are its kwargs, the arguments
-of a call that are not columns. `field` returns the output's field from the inputs' fields when a
-query is planned; `call` returns the output column from the input columns when it runs. `NAME` is
-the name py-polars calls the kernel by, and its two symbols carry it. `Kind` says how Polars may
-call the kernel. `INPUTS` names the columns it takes, in their order: polaroid refuses a call that
-lacks one, with its name, and a call of too many. So a kernel takes a fixed number of inputs.
+of a call that are not columns. `dtype` returns the output's type from the inputs' types when a
+query is planned; `call` returns the output column from the input columns, of that type, when it
+runs. `NAME` is the name py-polars calls the kernel by, and its two symbols carry it. `Kind` says
+how Polars may call the kernel. `INPUTS` names the columns it takes, in their order: polaroid
+refuses a call that lacks one, with its name, and a call of too many. So a kernel takes a fixed
+number of inputs.
 
 #snip("../polaroid_plugin/src/kernel.rs", item("Kind"), item("Kernel"))
 
-*A kernel promises that its result has the type its `field` returns for the same inputs.* Polars
+*A kernel promises that its result has the type its `dtype` returns for the same inputs.* Polars
 plans every reader of the column with that type and never compares it with the column `call`
 returns, so a kernel that broke the promise would put rows of another type into a CSV file without
-a word. `polaroid_plugin` keeps the promise at each call: it asks `field` again with the fields of
-the input columns it was handed, and a result of another type is an error of that call, with the
-kernel's name and both types: "halves returned f64 where its field says i64". So the lie fails
-every reader alike, a collect, a CSV sink and a Parquet sink, and no step is added to any plan.
+a word. `polaroid_plugin` keeps the promise at each call: it asks `dtype` for the types of the input
+columns it was handed, gives `call` the answer, and a result of another type is an error of that
+call, with the kernel's name and both types: "halves returned f64 where its field says i64". So the
+lie fails every reader alike, a collect, a CSV sink and a Parquet sink, and no step is added to any
+plan.
 
 #snip("../polaroid_plugin/src/promised.rs", item("promised"))
 
-- *A kernel's `call` returns exactly the type its `field` says,* so a kernel casts its result to
+- *A kernel's `call` returns exactly the type its `dtype` says,* so a kernel casts its result to
   that type, or builds it with that type, as the kernels of `utils` do. A type Polars infers from
   the rows is not enough: a list column built from a batch of no rows, or of nulls only, has no
   inner type until it is cast, and fails the promise on that batch.
 - *The types are compared as Polars compares them,* nested types whole, a struct's field names
   included. Two categorical types are equal only with the same categories, so a kernel that passes
-  an input's categories on keeps them; one that makes its own must name the same in `field`.
+  an input's categories on keeps them; one that makes its own must name the same in `dtype`.
 - *The name is not compared,* since Polars names the output after its first input (@plugin-flags).
 - *A batch of no rows is checked against the promise too,* since Polars calls a kernel on one: a truthful
   kernel passes, and a lie fails there as well.
   #example("utils/plugin/promise.rs", "a_kernel_that_tells_the_truth_passes_over_a_batch_of_no_rows", "a_kernel_whose_result_is_not_of_its_fields_type_fails_naming_both_types_also_over_no_rows")
-- *It costs one more call of `field` for each call of the kernel,* about 0.1 µs for `agg_lists`
-  in the dev profile, where a call through the library costs about 3.4 µs: 100 000 groups of one
-  row each took 345 ms before and 352 ms after, medians of seven runs, within the noise.
 
 The crate's surface is this, and nothing else:
 
@@ -217,7 +216,7 @@ and one library serves py-polars and polaroid. `serde-pickle` reads them into th
   some names the first that is missing.
   #example("utils/plugin/refusals.rs", "no_kwargs_at_all_are_an_empty_dict_so_a_kernel_that_needs_some_is_refused")
 - *Kwargs that do not decode are refused when the query is planned,* with the kernel's name and
-  the field, since `field` reads them before `call` does.
+  the field, since `dtype` reads them before `call` does.
   #example("utils/plugin/refusals.rs", "kwargs_that_do_not_decode_are_refused_at_plan_time_naming_the_kernel_and_the_field")
 - *The bytes Python writes are read as they are,* and an int where a float is meant is read as a
   float.
@@ -252,7 +251,7 @@ is the one place that sets them.
   #example("utils/plugin/agg_lists.rs", "agg_lists_through_the_library_gives_what_it_gives_in_process_in_group_by_select_and_over")
 
 #note(kind: "Polars 0.55.2")[
-  The output of a plugin call is named after its first input; the name `field` returns is not
+  The output of a plugin call is named after its first input; the name of the field is not
   used, so a caller names the output with `alias`. A plugin reduction in `group_by` does not
   stream: with keys that are not known to be sorted, the streaming engine runs the whole
   `group_by` in memory, with the same result.
@@ -262,7 +261,7 @@ is the one place that sets them.
 
 When a kernel refuses, `polaroid_plugin` keeps the error's text for the thread, hands back
 nothing, and Polars reads the text and fails the query with "the plugin failed with message:"
-before it. The kernel's own text arrives unchanged, at plan time from `field` and at run time
+before it. The kernel's own text arrives unchanged, at plan time from `dtype` and at run time
 from `call`.
 
 #example("utils/plugin/refusals.rs", "a_kernels_refusal_arrives_through_the_library_with_its_own_text_at_plan_and_at_run_time")

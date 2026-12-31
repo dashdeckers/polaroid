@@ -1,6 +1,5 @@
 //! `cum_agg_runs` against Polars' cumulative functions on the same values.
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::CumAggRuns;
 use polars::prelude::*;
 use serde_json::json;
@@ -8,7 +7,7 @@ use serde_json::json;
 use super::{open, scanned, written};
 use crate::columns::{nullable, parsed};
 use crate::results::{agree, floats, list_at, same};
-use crate::{Result, kernel};
+use crate::{Result, called, kernel};
 
 /// A cumulative function of Polars, which takes a column and whether to run it in reverse.
 type Cumulative = fn(&Series, bool) -> PolarsResult<Series>;
@@ -100,7 +99,7 @@ fn a_float32_sum_is_added_in_f64_and_rounded_once_as_polars_cum_sum_does() -> Re
     .cast(&float32)?;
     let gates = nullable("g", &[Some(&open(3)[..])]);
     let sum = kernel::<CumAggRuns>(json!({ "aggregation": "sum", "outside": "null" }))?;
-    let got = list_at(&sum.call(&[values, gates])?, 0)?;
+    let got = list_at(&called(&sum, &[values, gates])?, 0)?;
     let flat = Series::new("v".into(), [3e38_f32, 3e38, -3e38]);
     let polars = floats(&cum_sum(&flat, false)?)?;
     assert!(agree(&got, &polars), "{got:?} against {polars:?}");

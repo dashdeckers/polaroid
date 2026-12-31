@@ -1,16 +1,7 @@
 //! The kernel `agg_slices`: per row, a statistic of the values whose paired index is in range.
 
 use polaroid_plugin::{Kernel, Kind};
-use polars::prelude::{
-    DataType,
-    Field,
-    Float64Chunked,
-    IntoSeries,
-    PlSmallStr,
-    PolarsResult,
-    Series,
-    polars_ensure,
-};
+use polars::prelude::{DataType, Float64Chunked, IntoSeries, PolarsResult, Series, polars_ensure};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -45,46 +36,12 @@ impl Kernel for AggSlices {
     const KIND: Kind = Kind::Elementwise;
     const INPUTS: &'static [&'static str] = &["value_column", "index_column"];
 
-    fn field(
-        &self,
-        fields: &[Field],
-    ) -> PolarsResult<Field> {
-        let [values, indices] = exactly(fields, Self::NAME)?;
-        Ok(Field::new(
-            PlSmallStr::EMPTY,
-            self.checked(values.dtype(), indices.dtype())?,
-        ))
-    }
-
-    fn call(
-        &self,
-        inputs: &[Series],
-    ) -> PolarsResult<Series> {
-        let [values, indices] = exactly(inputs, Self::NAME)?;
-        let dtype = self.checked(values.dtype(), indices.dtype())?;
-        let (values, indices) = (
-            read(values, &DataType::Float64)?,
-            read(indices, &DataType::Float64)?,
-        );
-        let len = broadcast_len(&[values.len(), indices.len()], Self::NAME)?;
-        let out = (0..len)
-            .map(|i| match (row_at(&values, i), row_at(&indices, i)) {
-                (Some(values), Some(indices)) => self.aggregate(values.f64()?, indices.f64()?),
-                _ => Ok(None),
-            })
-            .collect::<PolarsResult<Float64Chunked>>()?;
-        out.into_series()
-            .cast(&dtype)
-    }
-}
-
-impl AggSlices {
     /// Checks the dtypes and returns the output's: the values' float dtype, UInt32 for `count`.
-    fn checked(
+    fn dtype(
         &self,
-        values: &DataType,
-        indices: &DataType,
+        inputs: &[DataType],
     ) -> PolarsResult<DataType> {
+        let [values, indices] = exactly(inputs, Self::NAME)?;
         let (values, inner) = require_float_inner(values, VALUE)?;
         let (indices, _) = require_float_inner(indices, INDEX)?;
         ensure_equal_widths(
@@ -97,6 +54,29 @@ impl AggSlices {
             .dtype(&inner))
     }
 
+    fn call(
+        &self,
+        inputs: &[Series],
+        dtype: &DataType,
+    ) -> PolarsResult<Series> {
+        let [values, indices] = exactly(inputs, Self::NAME)?;
+        let (values, indices) = (
+            read(values, &DataType::Float64)?,
+            read(indices, &DataType::Float64)?,
+        );
+        let len = broadcast_len(&[values.len(), indices.len()], Self::NAME)?;
+        let out = (0..len)
+            .map(|i| match (row_at(&values, i), row_at(&indices, i)) {
+                (Some(values), Some(indices)) => self.aggregate(values.f64()?, indices.f64()?),
+                _ => Ok(None),
+            })
+            .collect::<PolarsResult<Float64Chunked>>()?;
+        out.into_series()
+            .cast(dtype)
+    }
+}
+
+impl AggSlices {
     /// Returns the statistic of one row's selected values; a null value or index drops its pair.
     fn aggregate(
         &self,

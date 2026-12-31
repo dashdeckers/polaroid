@@ -2,7 +2,7 @@
 
 use std::marker::PhantomData;
 
-use polars::prelude::{DataType, Field, NamedFrom, PlSmallStr, PolarsResult, Series, polars_err};
+use polars::prelude::{DataType, NamedFrom, PlSmallStr, PolarsResult, Series, polars_err};
 use schemars::JsonSchema;
 use schemars::generate::SchemaSettings;
 use serde::{Deserialize, Serialize};
@@ -88,16 +88,17 @@ impl<L: Library> Kernel for Describe<L> {
     const KIND: Kind = Kind::ReturnsScalar;
     const INPUTS: &'static [&'static str] = &[];
 
-    fn field(
+    fn dtype(
         &self,
-        _: &[Field],
-    ) -> PolarsResult<Field> {
-        Ok(Field::new(PlSmallStr::EMPTY, DataType::String))
+        _: &[DataType],
+    ) -> PolarsResult<DataType> {
+        Ok(DataType::String)
     }
 
     fn call(
         &self,
         _: &[Series],
+        _: &DataType,
     ) -> PolarsResult<Series> {
         let text = serde_json::to_string(&Description::of::<L>())
             .map_err(|error| polars_err!(ComputeError: "describe: {error}"))?;

@@ -15,8 +15,8 @@ fn a_kernels_refusal_arrives_through_the_library_with_its_own_text_at_plan_and_a
     let kwargs = json!({ "sample_rate": 100.0 });
     let fft = kernel::<ApplyFft>(kwargs.clone())?;
     let wide = lists("signal", &[&[1.0; 6]]).cast(&array_dtype(DataType::Float64, 6))?;
-    let field = Field::new("signal".into(), wide.dtype().clone());
-    let planned = refusal(fft.field(&[field])).ok_or("the field is not refused")?;
+    let planned =
+        refusal(fft.dtype(std::slice::from_ref(wide.dtype()))).ok_or("the type is not refused")?;
     let rows = DataFrame::new_infer_height(vec![wide.into()])?.lazy();
     let schema = rows
         .select([plugin::<ApplyFft>(
@@ -26,7 +26,8 @@ fn a_kernels_refusal_arrives_through_the_library_with_its_own_text_at_plan_and_a
         .collect_schema();
     assert!(refusal(schema).is_some_and(|why| why.contains(&failed(&planned))));
     let short = lists("signal", &[&[1.0, 2.0, 3.0]]);
-    let ran = refusal(fft.call(std::slice::from_ref(&short))).ok_or("the call is not refused")?;
+    let ran = refusal(crate::called(&fft, std::slice::from_ref(&short)))
+        .ok_or("the call is not refused")?;
     let rows = DataFrame::new_infer_height(vec![short.into()])?.lazy();
     for engine in ENGINES {
         let query = rows

@@ -6,14 +6,13 @@ mod oracle;
 mod queries;
 mod statistics;
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::CumAggRuns;
 use polars::prelude::*;
 use serde_json::json;
 
 use crate::columns::{list_dtype, nullable, parsed};
 use crate::results::list_at;
-use crate::{Result, kernel, refusal};
+use crate::{Result, called, kernel, refusal};
 
 /// Returns a gate of `n` true values.
 fn open(n: usize) -> Vec<Option<bool>> {
@@ -41,7 +40,7 @@ fn scanned(
         nullable("v", &[Some(values)]),
         nullable("g", &[Some(gates)]),
     ];
-    list_at(&kernel::<CumAggRuns>(kwargs)?.call(&columns)?, 0)
+    list_at(&called(&kernel::<CumAggRuns>(kwargs)?, &columns)?, 0)
 }
 
 /// Returns the one row `cum_agg_runs` makes of the values and the gates written as text.
@@ -149,7 +148,7 @@ fn a_null_row_on_either_side_gives_a_null_row_and_empty_lists_an_empty_list() ->
         ],
     );
     let sum = kernel::<CumAggRuns>(json!({ "aggregation": "sum", "outside": "null" }))?;
-    let got = sum.call(&[values, gates])?;
+    let got = called(&sum, &[values, gates])?;
     let nulls = got
         .is_null()
         .iter()
@@ -173,6 +172,9 @@ fn value_and_gate_lists_of_two_lengths_are_refused_with_both_lengths_and_no_row(
     let gates = nullable("g", &[Some(&[Some(true)])]);
     let sum = kernel::<CumAggRuns>(json!({ "aggregation": "sum", "outside": "null" }))?;
     let why = "cum_agg_runs: a row's value and gate lists differ in length (2 vs 1)";
-    assert_eq!(refusal(sum.call(&[values, gates])), Some(why.to_string()));
+    assert_eq!(
+        refusal(called(&sum, &[values, gates])),
+        Some(why.to_string())
+    );
     Ok(())
 }

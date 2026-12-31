@@ -18,7 +18,7 @@ use polaroid_plugin::{
     call,
     field,
 };
-use polars::prelude::{DataType, Field, PolarsResult, Series, polars_err};
+use polars::prelude::{DataType, PolarsResult, Series, polars_err};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -42,11 +42,11 @@ impl Kernel for Halves {
     const KIND: Kind = Kind::Elementwise;
     const INPUTS: &'static [&'static str] = &["column"];
 
-    fn field(
+    fn dtype(
         &self,
-        fields: &[Field],
-    ) -> PolarsResult<Field> {
-        fields
+        inputs: &[DataType],
+    ) -> PolarsResult<DataType> {
+        inputs
             .first()
             .cloned()
             .ok_or_else(|| polars_err!(ComputeError: "halves: one input"))
@@ -55,6 +55,7 @@ impl Kernel for Halves {
     fn call(
         &self,
         inputs: &[Series],
+        _: &DataType,
     ) -> PolarsResult<Series> {
         let input = inputs
             .first()

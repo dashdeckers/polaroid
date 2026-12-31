@@ -6,14 +6,13 @@ mod missing;
 mod queries;
 mod strict;
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::AggLists;
 use polars::prelude::*;
 use serde_json::{Value, json};
 
 use crate::columns::{lists, nullable};
 use crate::results::{agree, list_at};
-use crate::{Result, expr, kernel};
+use crate::{Result, called, expr, kernel};
 
 /// Returns the kwargs of `aggregation` over `list_length` positions, as Python sends them.
 fn kwargs(
@@ -33,7 +32,7 @@ fn aggregated(
     kwargs: Value,
     group: &Series,
 ) -> Result<Vec<Option<f64>>> {
-    let column = kernel::<AggLists>(kwargs)?.call(std::slice::from_ref(group))?;
+    let column = called(&kernel::<AggLists>(kwargs)?, std::slice::from_ref(group))?;
     list_at(&column, 0)
 }
 

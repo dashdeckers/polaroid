@@ -1,22 +1,22 @@
 //! The refusals of `apply_butterworth`: cutoffs and short rows when it runs, the rest at plan time.
 
-use polaroid_plugin::Kernel;
 use polaroid_utils::ApplyButterworth;
 use polars::prelude::*;
 use serde_json::{Value, json};
 
 use crate::columns::{array_dtype, list_dtype, lists};
 use crate::transform::{FS, N, sine};
-use crate::{Result, kernel, refusal, refused};
+use crate::{Result, called, kernel, refusal, refused};
 
 /// Returns why `apply_butterworth` with `kwargs` refuses the rows `signals` when it runs, or None.
 fn refused_when_run(
     kwargs: Value,
     signals: &[&[f64]],
 ) -> Result<Option<String>> {
-    Ok(refusal(
-        kernel::<ApplyButterworth>(kwargs)?.call(&[lists("s", signals)]),
-    ))
+    Ok(refusal(called(
+        &kernel::<ApplyButterworth>(kwargs)?,
+        &[lists("s", signals)],
+    )))
 }
 
 #[test]
@@ -75,7 +75,10 @@ fn an_order_too_large_for_every_row_is_refused_by_the_rows_and_a_frame_of_no_row
         refused_when_run(huge.clone(), &[&sine(5.0, 1.0, N)])?,
         Some(why.into())
     );
-    let nothing = kernel::<ApplyButterworth>(huge)?.call(&[lists("s", &[&[1.0]]).head(Some(0))])?;
+    let nothing = called(
+        &kernel::<ApplyButterworth>(huge)?,
+        &[lists("s", &[&[1.0]]).head(Some(0))],
+    )?;
     assert_eq!(nothing.len(), 0);
     Ok(())
 }

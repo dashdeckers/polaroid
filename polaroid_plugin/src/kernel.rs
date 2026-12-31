@@ -1,6 +1,6 @@
-//! The trait of a kernel: its name, how Polars may call it, its kwargs, its field, and the call.
+//! The trait of a kernel: its name, how Polars may call it, its kwargs, its type, and the call.
 
-use polars::prelude::{Field, PolarsResult, Series};
+use polars::prelude::{DataType, PolarsResult, Series};
 use schemars::JsonSchema;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -22,15 +22,16 @@ pub trait Kernel: DeserializeOwned + JsonSchema + Send + Sync + 'static {
     /// The names of the inputs, in the order they are given.
     const INPUTS: &'static [&'static str];
 
-    /// Returns the output's field from the inputs' fields, and refuses at plan time what it can.
-    fn field(
+    /// Returns the output's type from the inputs' types, and refuses at plan time what it can.
+    fn dtype(
         &self,
-        fields: &[Field],
-    ) -> PolarsResult<Field>;
+        inputs: &[DataType],
+    ) -> PolarsResult<DataType>;
 
-    /// Returns the output column from the input columns.
+    /// Returns the output column from the input columns, of the type `dtype` returned for theirs.
     fn call(
         &self,
         inputs: &[Series],
+        dtype: &DataType,
     ) -> PolarsResult<Series>;
 }

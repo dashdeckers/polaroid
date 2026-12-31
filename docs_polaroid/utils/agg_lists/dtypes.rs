@@ -8,7 +8,7 @@ use serde_json::json;
 use super::{aggregated, kwargs};
 use crate::columns::{array_dtype, list_dtype, lists};
 use crate::results::list_at;
-use crate::{AGGREGATIONS, Result, kernel};
+use crate::{AGGREGATIONS, Result, called, kernel};
 
 /// Returns the dtype of `aggregation` over `list_length` positions at plan time for `dtype`.
 fn planned(
@@ -16,10 +16,7 @@ fn planned(
     aggregation: &str,
     dtype: &DataType,
 ) -> Result<DataType> {
-    let field = Field::new("v".into(), dtype.clone());
-    Ok(kernel::<AggLists>(kwargs(list_length, aggregation))?
-        .field(&[field])?
-        .dtype)
+    Ok(kernel::<AggLists>(kwargs(list_length, aggregation))?.dtype(std::slice::from_ref(dtype))?)
 }
 
 /// Returns why plan time refuses `dtype` for `list_length` positions, or None if it does not.
@@ -44,8 +41,10 @@ fn the_result_is_in_the_inputs_container_with_its_float_dtype_and_count_has_uint
         ] {
             let group = lists("v", &[&[1.0, 2.0], &[3.0, 5.0]]).cast(&container)?;
             for aggregation in AGGREGATIONS {
-                let column = kernel::<AggLists>(kwargs(2, aggregation))?
-                    .call(std::slice::from_ref(&group))?;
+                let column = called(
+                    &kernel::<AggLists>(kwargs(2, aggregation))?,
+                    std::slice::from_ref(&group),
+                )?;
                 let values = if aggregation == "count" {
                     DataType::UInt32
                 } else {
@@ -94,9 +93,7 @@ fn an_array_must_be_as_wide_as_list_length_with_or_without_strict() -> Result {
     let mut lenient = kwargs(3, "mean");
     lenient["strict"] = json!(false);
     let group = lists("v", &[&[1.0, 2.0]]).cast(&two)?;
-    let called = kernel::<AggLists>(lenient)?
-        .call(&[group])
-        .map_err(|error| error.to_string());
+    let called = called(&kernel::<AggLists>(lenient)?, &[group]).map_err(|error| error.to_string());
     assert_eq!(
         called
             .err()
@@ -116,7 +113,7 @@ fn float32_positions_are_aggregated_in_f64_and_rounded_once() -> Result {
         .map(|row| &row[..])
         .collect::<Vec<_>>();
     let group = lists("v", &rows).cast(&list_dtype(DataType::Float32))?;
-    let column = kernel::<AggLists>(kwargs(1, "sum"))?.call(&[group])?;
+    let column = called(&kernel::<AggLists>(kwargs(1, "sum"))?, &[group])?;
     assert_eq!(list_at(&column, 0)?, [Some(16_777_344.0)]);
     Ok(())
 }

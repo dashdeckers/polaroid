@@ -6,10 +6,8 @@ use polaroid_plugin::{Kernel, Kind};
 use polars::prelude::{
     BooleanChunked,
     DataType,
-    Field,
     Float64Chunked,
     IntoSeries,
-    PlSmallStr,
     PolarsResult,
     Series,
     polars_ensure,
@@ -53,45 +51,12 @@ impl Kernel for CumAggRuns {
     const KIND: Kind = Kind::Elementwise;
     const INPUTS: &'static [&'static str] = &["value_column", "gate_column"];
 
-    fn field(
-        &self,
-        fields: &[Field],
-    ) -> PolarsResult<Field> {
-        let [values, gates] = exactly(fields, Self::NAME)?;
-        Ok(Field::new(
-            PlSmallStr::EMPTY,
-            self.checked(values.dtype(), gates.dtype())?,
-        ))
-    }
-
-    fn call(
-        &self,
-        inputs: &[Series],
-    ) -> PolarsResult<Series> {
-        let [values, gates] = exactly(inputs, Self::NAME)?;
-        let dtype = self.checked(values.dtype(), gates.dtype())?;
-        let (values, gates) = (
-            read(values, &DataType::Float64)?,
-            read(gates, &DataType::Boolean)?,
-        );
-        let len = broadcast_len(&[values.len(), gates.len()], Self::NAME)?;
-        let rows = (0..len).map(|i| match (row_at(&values, i), row_at(&gates, i)) {
-            (Some(values), Some(gates)) => self
-                .scanned(values.f64()?, gates.bool()?)
-                .map(Some),
-            _ => Ok(None),
-        });
-        lists(rows, &dtype)
-    }
-}
-
-impl CumAggRuns {
     /// Checks the dtypes and returns the output's: the container and floats of the values.
-    fn checked(
+    fn dtype(
         &self,
-        values: &DataType,
-        gates: &DataType,
+        inputs: &[DataType],
     ) -> PolarsResult<DataType> {
+        let [values, gates] = exactly(inputs, Self::NAME)?;
         let (values, inner) = require_float_inner(values, VALUE)?;
         let (gates, _) = require_boolean_inner(gates, GATE, "")?;
         ensure_equal_widths(
@@ -105,6 +70,28 @@ impl CumAggRuns {
         ))
     }
 
+    fn call(
+        &self,
+        inputs: &[Series],
+        dtype: &DataType,
+    ) -> PolarsResult<Series> {
+        let [values, gates] = exactly(inputs, Self::NAME)?;
+        let (values, gates) = (
+            read(values, &DataType::Float64)?,
+            read(gates, &DataType::Boolean)?,
+        );
+        let len = broadcast_len(&[values.len(), gates.len()], Self::NAME)?;
+        let rows = (0..len).map(|i| match (row_at(&values, i), row_at(&gates, i)) {
+            (Some(values), Some(gates)) => self
+                .scanned(values.f64()?, gates.bool()?)
+                .map(Some),
+            _ => Ok(None),
+        });
+        lists(rows, dtype)
+    }
+}
+
+impl CumAggRuns {
     /// Scans one row: a true gate adds its value to the run, and any other gate ends the run.
     fn scanned(
         &self,

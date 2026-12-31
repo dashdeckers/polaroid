@@ -5,8 +5,6 @@ use polars::prelude::{
     ChunkCompareEq,
     ChunkCompareIneq,
     DataType,
-    Field,
-    PlSmallStr,
     PolarsResult,
     Series,
     polars_ensure,
@@ -61,46 +59,12 @@ impl Kernel for ZipBinary {
     const KIND: Kind = Kind::Elementwise;
     const INPUTS: &'static [&'static str] = &["left_column", "right_column"];
 
-    fn field(
-        &self,
-        fields: &[Field],
-    ) -> PolarsResult<Field> {
-        let [left, right] = exactly(fields, Self::NAME)?;
-        Ok(Field::new(
-            PlSmallStr::EMPTY,
-            self.checked(left.dtype(), right.dtype())?,
-        ))
-    }
-
-    fn call(
-        &self,
-        inputs: &[Series],
-    ) -> PolarsResult<Series> {
-        let [left, right] = exactly(inputs, Self::NAME)?;
-        let dtype = self.checked(left.dtype(), right.dtype())?;
-        let operands = match self.op {
-            Op::And | Op::Or => DataType::Boolean,
-            _ => DataType::Float64,
-        };
-        let (left, right) = (read(left, &operands)?, read(right, &operands)?);
-        let len = broadcast_len(&[left.len(), right.len()], Self::NAME)?;
-        let rows = (0..len).map(|i| match (row_at(&left, i), row_at(&right, i)) {
-            (Some(left), Some(right)) => self
-                .zipped(left, right)
-                .map(Some),
-            _ => Ok(None),
-        });
-        lists(rows, &dtype)
-    }
-}
-
-impl ZipBinary {
     /// Checks the operands' dtypes and returns the output's: an Array only if both are Arrays.
-    fn checked(
+    fn dtype(
         &self,
-        left: &DataType,
-        right: &DataType,
+        inputs: &[DataType],
     ) -> PolarsResult<DataType> {
+        let [left, right] = exactly(inputs, Self::NAME)?;
         let (left, left_inner) = self.operand(left, LEFT)?;
         let (right, right_inner) = self.operand(right, RIGHT)?;
         ensure_equal_widths(
@@ -120,6 +84,29 @@ impl ZipBinary {
         Ok(container.dtype(inner))
     }
 
+    fn call(
+        &self,
+        inputs: &[Series],
+        dtype: &DataType,
+    ) -> PolarsResult<Series> {
+        let [left, right] = exactly(inputs, Self::NAME)?;
+        let operands = match self.op {
+            Op::And | Op::Or => DataType::Boolean,
+            _ => DataType::Float64,
+        };
+        let (left, right) = (read(left, &operands)?, read(right, &operands)?);
+        let len = broadcast_len(&[left.len(), right.len()], Self::NAME)?;
+        let rows = (0..len).map(|i| match (row_at(&left, i), row_at(&right, i)) {
+            (Some(left), Some(right)) => self
+                .zipped(left, right)
+                .map(Some),
+            _ => Ok(None),
+        });
+        lists(rows, dtype)
+    }
+}
+
+impl ZipBinary {
     /// Splits the dtype of one operand: Booleans for `and` and `or`, floats for the others.
     fn operand(
         &self,
