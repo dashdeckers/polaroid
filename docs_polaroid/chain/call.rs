@@ -2,7 +2,9 @@
 
 use polaroid_builtins::Methods;
 use polaroid_chain::{called, removed, replaced, text};
+use polaroid_core::kernels::Takes;
 use polars::prelude::*;
+use serde_json::{Value, json};
 
 use crate::{Result, json_of, method};
 
@@ -75,5 +77,43 @@ fn another_call_in_its_place_is_called_on_what_the_old_one_was_and_keeps_the_arg
         replaced(&methods, &shifted, &"".into(), every),
         every.call(json_of(col("a"))?)
     );
+    Ok(())
+}
+
+#[test]
+fn an_argument_that_both_calls_take_is_kept_where_the_new_call_has_no_place_for_it_yet() -> Result {
+    let takes = |says: &str, most: &str, kind: Value| Takes {
+        inputs: vec!["column".to_owned()],
+        kwargs: json!({
+            "$defs": { "Kind": { "enum": kind } },
+            "properties": {
+                "rate": { "type": "number", "description": says },
+                "most": { "type": most },
+                "kind": { "$ref": "#/$defs/Kind" },
+            },
+        }),
+    };
+    let one = takes("The rate it is read at.", "integer", json!(["low", "high"]));
+    let other = takes("Samples in a second.", "string", json!(["low", "band"]));
+    let methods = Methods::with([
+        ("kit.one", &one),
+        ("kit.other", &other),
+    ]);
+    let node = json!({
+        "$kernel": "kit.one",
+        "inputs": [{ "Column": "a" }],
+        "kwargs": { "rate": 64.0, "most": 3, "kind": "low" },
+    });
+    let method = methods
+        .find("kit", "other", false)
+        .ok_or("no other")?;
+    let put = replaced(&methods, &node, &"".into(), method);
+    // `most` is of another type, and `kind` refers to another `Kind`
+    let left = json!({
+        "$kernel": "kit.other",
+        "inputs": [{ "Column": "a" }],
+        "kwargs": { "rate": 64.0 },
+    });
+    assert_eq!(put, left);
     Ok(())
 }

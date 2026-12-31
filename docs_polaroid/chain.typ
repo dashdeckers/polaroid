@@ -106,10 +106,13 @@ the result is the core's to say.
 - *A call taken away leaves what it was called on, or nothing.*
   #example("chain/call.rs", "a_call_taken_away_leaves_what_it_was_called_on_or_nothing")
 - *Another call in its place is called on what the old one was, and keeps the arguments both
-  take:* one of the same name and schema stays as it was given, as the `other` of `gt` is that
-  of `lt`. The rest of the old call goes with it, and the rest of the new one is at its
-  defaults.
+  take:* one of the same name and schema, but for what is said of it, stays as it was given, as the
+  `other` of `gt` is that of `lt`. The rest of the old call goes with it, and the rest of the new
+  one is at its defaults.
   #example("chain/call.rs", "another_call_in_its_place_is_called_on_what_the_old_one_was_and_keeps_the_arguments_both_take")
+- *An argument that both calls take is kept where the new call has no place for it yet:* a function
+  of a plugin is put with none of its options written, and one that was given to the old is written.
+  #example("chain/call.rs", "an_argument_that_both_calls_take_is_kept_where_the_new_call_has_no_place_for_it_yet")
 
 == The methods offered at a place
 

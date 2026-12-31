@@ -40,7 +40,8 @@ pub fn removed(
 }
 
 /// Returns the expression with a call of `method` in place of the call at `at`, on what it was
-/// on: an argument that both take under one name and schema stays as it was given.
+/// on: an argument that both take under one name and schema, but for what is said of it, stays as
+/// it was given.
 pub fn replaced(
     methods: &Methods,
     expr: &Value,
@@ -48,6 +49,20 @@ pub fn replaced(
     method: &Method,
 ) -> Value {
     let mut replaced = called(&removed(methods, expr, at), at, method);
+    // a schema's prose is its function's own, and so are the `$defs` it carries and never refers to
+    let means = |schema: &Value| {
+        let mut schema = schema.clone();
+        let defs = schema
+            .as_object_mut()
+            .and_then(|keywords| {
+                keywords.retain(|keyword, _| !["description", "title"].contains(&keyword.as_str()));
+                keywords.shift_remove("$defs")
+            });
+        let refers = schema
+            .to_string()
+            .contains(r#""$ref""#);
+        (schema, defs.filter(|_| refers))
+    };
     let old = expr
         .pointer(at.as_str())
         .and_then(|node| Some((node, methods.read(node)?)));
@@ -61,10 +76,16 @@ pub fn replaced(
                 .inputs
                 .iter()
                 .chain(&was.options)
-                .find(|same| (&same.name, &same.schema) == (&arg.name, &arg.schema))
+                .find(|same| same.name == arg.name && means(&same.schema) == means(&arg.schema))
                 .and_then(|same| old.pointer(same.at.as_str()));
-            if let (Some(given), Some(slot)) = (given, new.pointer_mut(arg.at.as_str())) {
+            let Some(given) = given else {
+                continue;
+            };
+            if let Some(slot) = new.pointer_mut(arg.at.as_str()) {
                 *slot = given.clone();
+            } else if let Some(kwargs) = new.get_mut("kwargs") {
+                // a kernel is put with no kwarg, so there is no place for it yet
+                kwargs[&arg.name] = given.clone();
             }
         }
     }
