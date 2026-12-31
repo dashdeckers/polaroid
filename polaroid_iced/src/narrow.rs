@@ -26,6 +26,8 @@ use crate::theme::{Scheme, font, size, spacing};
 
 /// The room of the arrow of a pick in a well.
 const ARROW: f32 = size::TEXT;
+/// What a list says in the place of its first line where nothing it offers has what is typed.
+const NONE: &str = "nothing by that name";
 
 /// Returns a pick in a well, drawn as a field is whose value stands as `tone`, with an arrow: a
 /// pick of code else, so it is typed in to narrow its list, and that lies whole in the window.
@@ -483,31 +485,33 @@ where
         let state = tree
             .state
             .downcast_mut::<State<T>>();
+        let typed = state.input.value();
+        let mut lines = state.lines.clone();
+        // a pick that offers nothing has no list until something is typed in it
+        if lines.is_empty() && !typed.is_empty() {
+            lines.push(NONE.to_owned());
+        }
         if !state
             .input
             .is_focused()
-            || state
-                .lines
-                .is_empty()
+            || lines.is_empty()
         {
             return Vec::new();
         }
         let pick = self.outlined(layout.bounds()) + translation;
         // code is set in a face of one width, so the longest of what is offered is the widest
-        let longest = state
-            .lines
+        let longest = lines
             .iter()
             .max_by_key(|line| line.chars().count())
             .map_or(0.0, |line| fit(line));
         // it lies under its pick where its lines fit there, or where no more of them fit over it
         let (over, under) = (pick.y, window.height - pick.y - pick.height);
-        let lines = state
-            .lines
+        let most = lines
             .len()
             .min(LINES);
-        let is_under = tall(lines) <= under || over <= under;
+        let is_under = tall(most) <= under || over <= under;
         let room = [over, under][usize::from(is_under)];
-        let shown = lines
+        let shown = most
             .min(((room - 2.0 * EDGE) / LINE) as usize)
             .max(1);
         // the line that is marked is one of those that show
@@ -532,6 +536,7 @@ where
         let list = List {
             pick: self,
             state,
+            lines,
             bounds,
             shown,
             window,

@@ -901,6 +901,59 @@ fn what_is_typed_and_reads_as_something_of_its_own_is_offered_alone_as_it_will_b
 }
 
 #[test]
+fn a_pick_that_has_nothing_by_what_is_typed_says_so_in_its_list_and_takes_nothing() -> Result {
+    let none = "nothing by that name";
+    let pick = typed_pick("+", None, &OFFERED[..], Message::Picked);
+    let mut simulator = simulator(row![pick]);
+    simulator.click("+")?;
+    simulator.typewrite("zz");
+    // no key takes the line, the wheel moves nothing, and a press on it leaves the pick as it is
+    for key in [
+        Named::ArrowDown,
+        Named::ArrowUp,
+        Named::Enter,
+        Named::Tab,
+    ] {
+        simulator.tap_key(key);
+    }
+    simulator.click(none)?;
+    let line = simulator
+        .find(none)?
+        .bounds();
+    simulator.point_at(line.center());
+    simulator.scroll(ScrollDelta::Lines { x: 0.0, y: -3.0 });
+    assert_eq!(focused(&mut simulator), 1);
+    // the room under the line is the ground of the list, and so is the end of the line itself
+    let drawn = shot(&mut simulator, &light(), "field-pick-none")?;
+    let end = line.x + line.width - spacing::S;
+    let ground = drawn.at(end, line.y + line.height + 2.0);
+    assert!(is_alike(drawn.at(end, line.center_y()), ground));
+
+    for _ in "zz".chars() {
+        simulator.find(none)?;
+        simulator.simulate([pressed(
+            Named::Backspace,
+            Modifiers::empty(),
+        )]);
+    }
+    for offered in OFFERED {
+        simulator.find(offered)?;
+    }
+    assert!(
+        simulator
+            .find(none)
+            .is_err()
+    );
+    assert_eq!(
+        simulator
+            .into_messages()
+            .count(),
+        0
+    );
+    Ok(())
+}
+
+#[test]
 fn what_is_offered_is_the_nearer_the_earlier_the_first_word_typed_stands_in_it_and_the_shorter_of_two_alike()
  {
     let offered = [

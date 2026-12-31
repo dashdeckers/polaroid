@@ -584,6 +584,9 @@ meanwhile, and tells a pick alone.
   are picked is no word to pick one by, and the one line says what Enter puts.
   #snip("../polaroid_iced/src/narrow.rs", item("reads"), item("take"))
   #example("iced/field.rs", "what_is_typed_and_reads_as_something_of_its_own_is_offered_alone_as_it_will_be_written_and_told_at_enter")
+- *A pick that has nothing by what is typed says so in its list, and takes nothing.* The words are
+  pale and never marked, and the names are back as the letters are taken out.
+  #example("iced/field.rs", "a_pick_that_has_nothing_by_what_is_typed_says_so_in_its_list_and_takes_nothing")
 - *What is offered is the nearer the earlier the first word typed stands in it, and the
   shorter of two alike,* so a name typed in full is the first, before one that starts with
   it and one that has it further in.

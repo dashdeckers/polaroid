@@ -20,6 +20,8 @@ pub(super) const LINE: f32 = line(size::TEXT) + CODE.top + CODE.bottom;
 pub(super) struct List<'a, T: Clone, Message> {
     pub pick: &'a Narrow<'a, T, Message>,
     pub state: &'a mut State<T>,
+    /// What it reads: the lines of the pick, or the words that say there is none.
+    pub lines: Vec<String>,
     pub bounds: Rectangle,
     pub shown: usize,
     pub window: Size,
@@ -50,7 +52,6 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
         operation: &mut dyn widget::Operation,
     ) {
         let lines = self
-            .state
             .lines
             .iter_mut()
             .skip(self.state.first)
@@ -79,7 +80,7 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
         };
         let state = &mut *self.state;
         // the wheel moves it by a line at the least, and the line under the cursor is marked
-        let last = state.lines.len() - self.shown;
+        let last = self.lines.len() - self.shown;
         state.first = (state.first as f32 - moved).clamp(0.0, last as f32) as usize;
         let line = ((over.y - self.bounds.y - EDGE) / LINE).clamp(0.0, (self.shown - 1) as f32);
         state.marked = state.first + line as usize;
@@ -109,12 +110,12 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
         _style: &renderer::Style,
         _cursor: mouse::Cursor,
     ) {
-        let State {
-            lines,
-            marked,
-            first,
-            ..
-        } = &*self.state;
+        let State { marked, first, .. } = &*self.state;
+        // what a list with no line says is no line of it, so it is not marked
+        let is_none = self
+            .state
+            .lines
+            .is_empty();
         let (bounds, style) = (self.bounds, menu::list(theme));
         // over all the window has, and its shadow about it
         renderer.with_layer(Rectangle::with_size(self.window), |renderer| {
@@ -125,7 +126,8 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
                 ..renderer::Quad::default()
             };
             renderer.fill_quad(sheet, style.background);
-            let showing: Vec<_> = lines
+            let showing: Vec<_> = self
+                .lines
                 .iter()
                 .enumerate()
                 .skip(*first)
@@ -133,11 +135,13 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
                 .collect();
             for &(nth, written) in &showing {
                 let line = shown(bounds, nth - first);
-                let ink = match nth == *marked {
-                    true => style.on_lit,
-                    false => style.text,
+                let is_marked = nth == *marked && !is_none;
+                let ink = match (is_marked, is_none) {
+                    (true, _) => style.on_lit,
+                    (_, true) => style.aside,
+                    _ => style.text,
                 };
-                if nth == *marked {
+                if is_marked {
                     let mark = renderer::Quad {
                         bounds: line,
                         border: style.mark,
@@ -159,7 +163,7 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
             };
             renderer.fill_quad(over, unseen(showing));
             let shown = *first..first + self.shown;
-            bar(renderer, bounds, style.aside, shown, lines.len());
+            bar(renderer, bounds, style.aside, shown, self.lines.len());
         });
     }
 }
