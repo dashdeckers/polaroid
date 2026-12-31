@@ -384,6 +384,10 @@ buttons that belong together lie in one pill, whose sides that meet are barely r
 
 #snip("../polaroid_iced/src/theme/button.rs", item("tonal", body: false), item("selected"), item("Segment"), item("segment"))
 
+- *A button that takes no press is quiet whatever its role, and its word reads:* all of them are
+  written in the colour of an outline, on one ground. What has no ground of its own has none
+  here either, and a plain sign is drawn as ever.
+  #example("iced/theme.rs", "a_button_that_takes_no_press_is_quiet_whatever_its_role_and_its_word_reads")
 - *A sign is a small round button that tells its message when it is pressed.*
   #example("iced/sign.rs", "a_sign_is_a_small_round_button_that_tells_its_message_when_it_is_pressed")
 - *A sign is filled with the primary colour while it is on, and a cross is never:* it deletes,

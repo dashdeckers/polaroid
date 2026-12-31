@@ -7,7 +7,7 @@ pub mod opacity {
     /// The colour of its content over what is hovered, and over what is pressed.
     pub const HOVERED: f32 = 0.08;
     pub const PRESSED: f32 = 0.12;
-    /// What is left of the content of what cannot be pressed.
+    /// What is left of the value of a field that takes none, and of a colour that only outlines.
     pub const DISABLED: f32 = 0.38;
     /// What of a colour fills the box that selects cards, over what it sweeps.
     pub const TINT: f32 = 0.12;

@@ -7,7 +7,7 @@ use iced::widget::canvas::{Frame, Geometry, Path, Program, Stroke};
 use iced::widget::{Button, button, canvas, center};
 use iced::{Point, Radians, Rectangle, Renderer, Size, Theme, Vector, Widget, mouse};
 
-use crate::theme::{self, Scheme, control, line, opacity, size, stroke};
+use crate::theme::{self, Scheme, control, line, size, stroke};
 
 /// What a sign shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -113,11 +113,11 @@ impl<Message> Program<Message> for Drawn {
         let scheme = Scheme::of(theme);
         let Drawn(sign, is_on, is_pale) = *self;
         let color = match (sign, is_on) {
+            _ if is_pale => scheme.outline,
             (Sign::Cross, _) => scheme.error.color,
             (_, true) => scheme.primary.on,
             (_, false) => scheme.on_surface_variant,
         };
-        let color = color.scale_alpha([1.0, opacity::DISABLED][usize::from(is_pale)]);
         let Size { width, height } = bounds.size();
         // half a point in, so that a line of one point lies on whole pixels
         let (left, top, right, bottom) = (0.5, 0.5, width - 0.5, height - 0.5);

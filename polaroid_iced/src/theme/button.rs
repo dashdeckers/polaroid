@@ -11,7 +11,7 @@ pub fn filled(
     status: Status,
 ) -> Style {
     let primary = Scheme::of(theme).primary;
-    styled(primary.color, primary.on, status)
+    styled(theme, primary.color, primary.on, status)
 }
 
 /// Returns the style of a button beside the one that matters most, in the secondary container.
@@ -20,7 +20,7 @@ pub fn tonal(
     status: Status,
 ) -> Style {
     let secondary = Scheme::of(theme).secondary;
-    styled(secondary.container, secondary.on_container, status)
+    styled(theme, secondary.container, secondary.on_container, status)
 }
 
 /// Returns the style of a toggle: filled while it is on, and tonal while it is off.
@@ -71,6 +71,7 @@ pub fn icon(
     status: Status,
 ) -> Style {
     styled(
+        theme,
         Color::TRANSPARENT,
         Scheme::of(theme).on_surface_variant,
         status,
@@ -83,7 +84,7 @@ pub fn danger(
     status: Status,
 ) -> Style {
     let scheme = Scheme::of(theme);
-    styled(Color::TRANSPARENT, scheme.error.color, status)
+    styled(theme, Color::TRANSPARENT, scheme.error.color, status)
 }
 
 /// Returns the style of a word of code that a press turns: in the primary colour, and outlined
@@ -107,28 +108,25 @@ pub fn word(
 }
 
 /// Returns a pill of `container` with `content` on it, which lies over it while hovered or pressed.
+/// One that takes no press is quiet, and alike whatever the two are.
 fn styled(
+    theme: &Theme,
     container: Color,
     content: Color,
     status: Status,
 ) -> Style {
-    let layer = match status {
-        Status::Hovered => opacity::HOVERED,
-        Status::Pressed => opacity::PRESSED,
-        Status::Active | Status::Disabled => 0.0,
-    };
-    // a button that takes no press is drawn faded
-    let fade = match status {
-        Status::Disabled => opacity::DISABLED,
-        _ => 1.0,
+    let scheme = Scheme::of(theme);
+    let quiet = scheme.surface_container_high;
+    let (ground, ink) = match status {
+        Status::Active => (container, content),
+        Status::Hovered => (over(container, content, opacity::HOVERED), content),
+        Status::Pressed => (over(container, content, opacity::PRESSED), content),
+        // a sign has no ground here either
+        Status::Disabled => (quiet.scale_alpha(container.a), scheme.outline),
     };
     Style {
-        background: Some(
-            over(container, content, layer)
-                .scale_alpha(fade)
-                .into(),
-        ),
-        text_color: content.scale_alpha(fade),
+        background: Some(ground.into()),
+        text_color: ink,
         border: border::rounded(radius::FULL),
         ..Style::default()
     }

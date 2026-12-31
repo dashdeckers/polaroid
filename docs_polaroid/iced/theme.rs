@@ -2,6 +2,7 @@
 
 use iced::Color;
 use iced::font::Family;
+use iced::widget::button::Status;
 use iced::widget::{column, text};
 use polaroid_iced::theme::{self, DARK, LIGHT, Scheme, contrast, font, over, size};
 
@@ -59,6 +60,36 @@ fn text_reads_on_every_surface_plain_quiet_warning_and_in_error() {
         assert!(contrast(scheme.inverse_on_surface, scheme.inverse_surface) >= TEXT);
         // a placeholder, and a value that is the default, in the well of a field
         assert!(contrast(scheme.outline, scheme.surface_container_lowest) >= TEXT);
+    }
+}
+
+#[test]
+fn a_button_that_takes_no_press_is_quiet_whatever_its_role_and_its_word_reads() {
+    for theme in [theme::light(), theme::dark()] {
+        let scheme = Scheme::of(&theme);
+        let ground = scheme.surface_container_high;
+        let tonal = theme::button::tonal(&theme, Status::Disabled);
+        assert_eq!(tonal.background, Some(ground.into()));
+        assert_eq!(theme::button::filled(&theme, Status::Disabled), tonal);
+        // no less than WCAG asks of a part of a control, and less than one that takes a press
+        let pressed = contrast(
+            scheme
+                .secondary
+                .on_container,
+            scheme
+                .secondary
+                .container,
+        );
+        assert!((3.0..pressed).contains(&contrast(tonal.text_color, ground)));
+        let sign = theme::button::icon(&theme, Status::Disabled);
+        assert_eq!(
+            sign.background,
+            Some(
+                ground
+                    .scale_alpha(0.0)
+                    .into()
+            )
+        );
     }
 }
 
