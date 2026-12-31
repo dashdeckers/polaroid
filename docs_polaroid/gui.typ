@@ -1783,6 +1783,10 @@ no chip is offered (@gui-group). In a plugin's group it lists commands alone.
   the nodes of the group and follows no later edit of it (@edit); the chip is laid as one
   dragged from the sidebar is (@gui-carry).
   #example("gui/menu.rs", "the_menu_offers_each_group_as_a_card_and_as_a_copy_and_each_name_as_a_chip")
+- *A canvas with nothing on it says how a block is added.* A right press is no button and has no
+  key, so a new file and an empty group say it in their middle until the first card or chip lies
+  there. A group that a plugin brings takes none and says nothing of it.
+  #example("gui/menu.rs", "a_canvas_with_nothing_on_it_says_how_a_block_is_added")
 - *A press beside the menu closes it, and the menu is pictured.*
   #example("gui/menu.rs", "a_press_beside_the_menu_closes_it_and_the_menu_is_pictured")
 

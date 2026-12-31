@@ -14,7 +14,7 @@ use super::{Editor, Message};
 use crate::card::chain::{Chains, Way};
 use crate::carry::Message::{Back, Copies, Dropped, Moved};
 use crate::theme::bar;
-use crate::{Command, canvas, glass, sidebar, toolbar};
+use crate::{Command, Shown, canvas, glass, sidebar, toolbar};
 
 impl Editor {
     /// Returns the theme of the window: the light one, or the dark one once the moon was pressed.
@@ -120,6 +120,17 @@ impl Editor {
             .told
             .known
             .as_ref();
+        // an empty canvas says how to begin; a group that a plugin brings takes no block
+        let Shown {
+            cards, chips, list, ..
+        } = &self.shown;
+        let is_bare = cards.is_empty() && chips.is_empty() && list.is_own();
+        let begins = is_bare.then(|| {
+            let says = text("Right-click here to add a block.")
+                .size(size::TITLE)
+                .style(theme::text::muted);
+            container(says).center(Fill)
+        });
         // why the holes of the group shown cannot be told is said beside the way to it
         let holes = match &self.shown.list {
             List::File => None,
@@ -161,7 +172,7 @@ impl Editor {
                 sidebar,
                 column![
                     crumbs,
-                    apart(stack![canvas, foot])
+                    apart(stack![canvas, foot, begins])
                 ]
             )
             .shown(

@@ -169,6 +169,21 @@ fn a_press_beside_the_menu_closes_it_and_the_menu_is_pictured() -> Result {
     Ok(())
 }
 
+#[test]
+fn a_canvas_with_nothing_on_it_says_how_a_block_is_added() -> Result {
+    let begins = "Right-click here to add a block.";
+    let (mut editor, _) = opened(json!({ "nodes": [] }))?;
+    simulator(editor.view()).find(begins)?;
+    picked(&mut editor, 0.0, &[&SELECT[..], &[Named::Enter]].concat())?;
+    assert_eq!(last(&editor), Some(("select_1", "select", AMONG)));
+    assert!(
+        simulator(editor.view())
+            .find(begins)
+            .is_err()
+    );
+    Ok(())
+}
+
 /// Presses Enter in the window of `editor`, which no open menu takes.
 fn picked_nothing(editor: &mut Editor) -> Result {
     after(editor, |simulator| {
