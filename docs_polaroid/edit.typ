@@ -288,6 +288,9 @@ alone and shown as the fault it is.
   pushed out of a slot; it is placed while a chip of it lies on a canvas or anything names it.
   An entry with a name of a person's stays, used or not.
   #example("edit/tidy.rs", "an_entry_with_no_name_of_a_persons_goes_once_nothing_names_or_places_it_then_what_it_named")
+- *The list of entries without a name goes with the last of them,* so that a part carried out to the
+  canvas and back leaves the file as it was.
+  #example("edit/lay.rs", "the_list_of_entries_without_a_name_goes_with_the_last_of_them")
 
 == What a window asks of the file
 

@@ -27,6 +27,12 @@ pub(crate) fn kept(
         .and_then(Value::as_array_mut)
     {
         unnamed.retain(|name| name != from);
+        // the list goes with the last of its names
+        if unnamed.is_empty()
+            && let Some(ui) = ui.as_object_mut()
+        {
+            ui.shift_remove("unnamed");
+        }
     }
 }
 

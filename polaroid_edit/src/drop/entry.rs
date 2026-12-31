@@ -138,5 +138,8 @@ pub fn owned(
         root: Root::File,
         at: "/ui/unnamed".into(),
     };
-    (others.len() < unnamed.len()).then(|| Edit::Put(place, Some(Value::Array(others))))
+    let is_unnamed = others.len() < unnamed.len();
+    // the list goes with the last of its names
+    let left = (!others.is_empty()).then_some(Value::Array(others));
+    is_unnamed.then(|| Edit::Put(place, left))
 }

@@ -114,7 +114,12 @@ fn a_name_that_no_person_gave_lifted_out_of_a_slot_onto_the_sidebar_is_listed_fr
     );
     let edit = dropped(&document, &around, &named, &Onto::Sidebar, false);
     let after = apply(&document, &around, &edit.ok_or("the drop goes back")?)?.document;
-    assert_eq!(after.ui["unnamed"], json!([]));
+    assert_eq!(
+        after
+            .ui
+            .get("unnamed"),
+        None
+    );
     assert_eq!(after.nodes, document.nodes);
     Ok(())
 }
@@ -168,5 +173,27 @@ fn a_chip_without_a_name_let_go_on_the_slot_that_names_it_is_written_back_there(
     let after = apply(&document, &around, &edit.ok_or("the drop is made")?)?.document;
     assert_eq!(after.nodes[2].with["n"], json!({ "$value": "far" }));
     assert_eq!(after.values["far"], json!(7));
+    Ok(())
+}
+
+#[test]
+fn the_list_of_entries_without_a_name_goes_with_the_last_of_them() -> Result {
+    let mut kept = file();
+    kept["values"]["value"] = json!(2);
+    kept["nodes"][0]["args"]["n"] = json!({ "$value": "value" });
+    kept["ui"] = json!({ "chips": { "value": { "x": 4, "y": 5 } }, "unnamed": ["value"] });
+    let (document, around) = (document(kept)?, Around::default());
+    // on the sidebar it is a person's own from then on, and in its slot it is typed again
+    let field = slot(in_node(0, "/args/n"), Kind::Value, None);
+    for onto in [Onto::Sidebar, field] {
+        let edit = dropped(&document, &around, &name("value"), &onto, false);
+        let after = apply(&document, &around, &edit.ok_or("the drop goes back")?)?.document;
+        assert_eq!(
+            after
+                .ui
+                .get("unnamed"),
+            None
+        );
+    }
     Ok(())
 }
