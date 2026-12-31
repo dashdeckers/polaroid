@@ -206,3 +206,19 @@ fn a_field_is_marked_where_its_schema_says_nothing_of_what_it_holds() {
         ]
     );
 }
+
+#[test]
+fn two_arms_under_one_word_are_told_apart_by_what_they_start_from() {
+    let pair =
+        |of: &str| json!({ "type": "array", "prefixItems": [{ "type": of }, { "type": of }] });
+    let arms = json!([pair("number"), pair("string"), { "type": "string" }]);
+    let form = form(json!({ "anyOf": arms }), Value::Null);
+    assert_eq!(
+        kinds(&form[0]).0,
+        [
+            "list [0.0,0.0]",
+            r#"list ["",""]"#,
+            "text"
+        ]
+    );
+}

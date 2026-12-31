@@ -17,14 +17,26 @@ use crate::schema::{drawn, start};
 static KINDS: LazyLock<Arc<[Choice]>> =
     LazyLock::new(|| kinds(&Value::Null, &arms(&Value::Bool(true))));
 
-/// Returns the kind that each of `arms` offers.
+/// Returns the kind that each of `arms` offers; those under one word say what they start from too.
 fn kinds(
     defs: &Value,
     arms: &[&Value],
 ) -> Arc<[Choice]> {
-    arms.iter()
+    let mut kinds: Vec<Choice> = arms
+        .iter()
         .map(|arm| kind(defs, arm))
-        .collect()
+        .collect();
+    let alone = kinds.clone();
+    for kind in &mut kinds {
+        let alike = alone
+            .iter()
+            .filter(|other| other.label == kind.label)
+            .count();
+        if alike > 1 {
+            kind.label = format!("{} {}", kind.label, kind.value);
+        }
+    }
+    kinds.into()
 }
 
 /// Returns the control of a place of the schema `site` that holds `held`, and its parts' schema.
