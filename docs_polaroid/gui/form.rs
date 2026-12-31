@@ -285,6 +285,19 @@ fn a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out() -> 
 }
 
 #[test]
+fn a_choice_keeps_the_value_it_carries_when_its_own_name_is_taken() -> Result {
+    let given = json!({ "path": "rows.parquet", "options": { "compression": { "Zstd": 7 } } });
+    let (mut editor, _) = laid_open("write_parquet", given.clone())?;
+    after(&mut editor, |simulator| {
+        simulator.click("Zstd")?;
+        simulator.tap_key(Named::Enter);
+        Ok(())
+    })?;
+    assert_eq!(args(&editor), &given);
+    Ok(())
+}
+
+#[test]
 fn a_pick_that_holds_none_of_what_it_offers_reads_what_the_file_has_there() -> Result {
     let odd = json!({ "options": { "keep_strategy": "Often" } });
     let (mut editor, _) = laid_open("unique", odd)?;

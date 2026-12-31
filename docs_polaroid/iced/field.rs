@@ -792,18 +792,19 @@ fn a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_enter_and_tab_ta
 
 #[test]
 fn a_pick_that_is_opened_marks_what_it_holds_and_with_something_typed_the_nearest() -> Result {
-    // with a letter typed that all three have, the nearest of them is marked
+    // the arrow goes on from the mark, and with a letter typed that all have the first is marked
     for (key, typed, taken) in [
-        (Named::Enter, "", "str.to_uppercase"),
-        (Named::Tab, "", "str.to_uppercase"),
-        (Named::Enter, "a", "alias"),
+        (Named::ArrowDown, "", "str.to_uppercase"),
+        (Named::ArrowUp, "", "alias"),
+        (Named::Shift, "a", "alias"),
     ] {
-        let held = OFFERED[2];
+        let held = OFFERED[1];
         let pick = typed_pick("+", Some(&held), &OFFERED[..], Message::Picked);
         let mut simulator = simulator(row![pick]);
         simulator.click(held)?;
         simulator.typewrite(typed);
         simulator.tap_key(key);
+        simulator.tap_key(Named::Enter);
         let told: Vec<Message> = simulator
             .into_messages()
             .collect();
@@ -820,6 +821,57 @@ fn a_pick_that_is_opened_marks_what_it_holds_and_with_something_typed_the_neares
             .find("n0")
             .is_err()
     );
+    Ok(())
+}
+
+#[test]
+fn a_pick_that_takes_what_it_holds_is_left_and_tells_nothing() -> Result {
+    let held = OFFERED[2];
+    let pick = typed_pick("+", Some(&held), &OFFERED[..], Message::Picked);
+    let mut simulator = simulator(row![pick]);
+    for key in [
+        Some(Named::Enter),
+        Some(Named::Tab),
+        None,
+    ] {
+        let read = simulator
+            .click(held)?
+            .bounds();
+        simulator.find("alias")?;
+        match key {
+            Some(key) => drop(simulator.tap_key(key)),
+            // the last line of the list, which is the third under what the pick reads
+            None => {
+                let first = simulator
+                    .find("alias")?
+                    .bounds();
+                let second = simulator
+                    .find(OFFERED[1])?
+                    .bounds();
+                assert!(first.y > read.y);
+                let line = second.center() + (second.center() - first.center());
+                drag(&mut simulator, (line.x, line.y), &[], true);
+            }
+        }
+        assert!(
+            simulator
+                .find("alias")
+                .is_err()
+        );
+        assert_eq!(focused(&mut simulator), 0);
+    }
+    assert_eq!(
+        simulator
+            .drain()
+            .count(),
+        0
+    );
+    simulator.click(held)?;
+    simulator.click("alias")?;
+    let told: Vec<Message> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Message::Picked("alias")]);
     Ok(())
 }
 

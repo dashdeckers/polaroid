@@ -458,6 +458,8 @@ not is kept beside the file, outlined as a warning, until the field is left.
 - *A pick writes the value of what is picked, also under an object left out,* which the edit
   makes on the way.
   #example("gui/form.rs", "a_pick_writes_the_value_of_what_is_picked_also_under_an_object_left_out")
+- *A choice keeps the value it carries when its own name is taken,* as the level of a compression.
+  #example("gui/form.rs", "a_choice_keeps_the_value_it_carries_when_its_own_name_is_taken")
 - *A pick that holds none of what it offers reads what the file has there,* as JSON, on a card and
   in a call, so what the fault under its line is about is seen. A pick that holds null or nothing
   is empty on a card and reads `None` in a call.

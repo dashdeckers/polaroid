@@ -571,10 +571,14 @@ meanwhile, and tells a pick alone.
   `@`, so a name that is offered after its `@` is found with it. A sign that is
   no word is looked for as it is.
   #example("iced/field.rs", "a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_enter_and_tab_take_the_first")
-- *A pick that is opened marks what it holds, and with something typed the nearest.* So Enter and
-  Tab on a pick that was only opened tell what it holds and no other name, and a name far down
-  the list is in sight. One that holds none of what it offers marks the first.
+- *A pick that is opened marks what it holds, and with something typed the nearest.* The arrows go
+  on from there, and a name far down the list is in sight. One that holds none of what it offers
+  marks the first.
   #example("iced/field.rs", "a_pick_that_is_opened_marks_what_it_holds_and_with_something_typed_the_nearest")
+- *A pick that takes what it holds is left and tells nothing,* by Enter, by Tab and by a press on
+  the line. What it holds is there already, and may have more to it than its name, which a pick of
+  that name would put anew.
+  #example("iced/field.rs", "a_pick_that_takes_what_it_holds_is_left_and_tells_nothing")
 - *What is typed and reads as something of its own is offered alone as it will be written,
   and told at Enter.* The caller says what does, and how it is written: a number where names
   are picked is no word to pick one by, and the one line says what Enter puts.

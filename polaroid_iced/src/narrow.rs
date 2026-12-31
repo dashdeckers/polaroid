@@ -188,12 +188,20 @@ impl<'a, T: Clone, Message: 'a> Narrow<'a, T, Message> {
         shell: &mut Shell<'_, Message>,
     ) {
         let read = (self.reads)(&state.input.value()).map(|(_, told)| told);
+        // what it holds is there already: taking it leaves the pick and tells nothing
+        let is_held = read.is_none()
+            && state
+                .lines
+                .get(state.marked)
+                == Some(&self.held);
         let picked = state
             .near
             .get(state.marked)
             .map(|picked| (self.on_pick)(picked.clone()));
         if let Some(told) = read.or(picked) {
-            shell.publish(told);
+            if !is_held {
+                shell.publish(told);
+            }
             state
                 .input
                 .unfocus();
