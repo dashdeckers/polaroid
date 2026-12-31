@@ -12,24 +12,27 @@ pub mod font {
     pub const MONO: Font = Font::new(zink_fonts::MONO);
 }
 
-/// The sizes of text: of fine print, a note beside, what is read and typed, a label, a heading.
-pub mod size {
-    pub const FINE: f32 = 10.0;
-    pub const NOTE: f32 = 12.0;
-    pub const TEXT: f32 = 13.0;
-    pub const TITLE: f32 = 14.0;
-    pub const HEADING: f32 = 16.0;
-}
+/// How tall a line of text is for its size: one of 13 points stands on a line of 18.
+const LEADING: f32 = 18.0 / 13.0;
 
-/// How tall a line of text is for its size.
-const LEADING: f32 = 1.375;
+/// The sizes of text: of fine print, a note beside, what is read and typed, a label, a heading.
+/// Each is the size that a line of so many whole pixels is for.
+pub mod size {
+    use super::LEADING;
+
+    pub const FINE: f32 = 14.0 / LEADING;
+    pub const NOTE: f32 = 17.0 / LEADING;
+    pub const TEXT: f32 = 18.0 / LEADING;
+    pub const TITLE: f32 = 19.0 / LEADING;
+    pub const HEADING: f32 = 22.0 / LEADING;
+}
 
 /// The height of a line as iced is told it.
 pub const LINE_HEIGHT: LineHeight = LineHeight::Relative(LEADING);
 
-/// Returns the height of a line of text of `size`, in whole pixels.
+/// Returns the height of a line of text of `size`, which is whole for each of the sizes.
 pub const fn line(size: f32) -> f32 {
-    (size * LEADING).ceil()
+    size * LEADING
 }
 
 /// The spaces between and around things, from the least to the most.

@@ -4,21 +4,13 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use iced::advanced::Renderer as _;
 use iced::advanced::renderer::Quad;
-use iced::advanced::text::{
-    Alignment,
-    Ellipsis,
-    LineHeight,
-    Renderer as _,
-    Shaping,
-    Text,
-    Wrapping,
-};
+use iced::advanced::text::{Alignment, Ellipsis, Renderer as _, Shaping, Text, Wrapping};
 use iced::alignment::Vertical;
 use iced::{Color, Font, Point, Rectangle, Renderer, Size, Theme};
 
 use super::{Table, View};
 use crate::theme::table::{COLUMN, HEADER, PAD, ROW, TEXT};
-use crate::theme::{Scheme, font, opacity, stroke};
+use crate::theme::{LINE_HEIGHT, Scheme, font, opacity, stroke};
 use crate::unseen::unseen;
 
 impl Table<'_> {
@@ -170,7 +162,7 @@ fn line(
             .join(" "),
         bounds: Size::new(cell.width - 2.0 * PAD, cell.height),
         size: TEXT.into(),
-        line_height: LineHeight::default(),
+        line_height: LINE_HEIGHT,
         font,
         align_x,
         align_y: Vertical::Center,

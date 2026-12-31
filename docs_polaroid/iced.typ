@@ -36,7 +36,8 @@ for what warns.
   #example("iced/theme.rs", "a_layer_over_a_colour_mixes_them_by_its_opacity")
 - *Text is set in the faces of the plots, on lines of whole pixels.* `settings` loads the faces
   and is what a window and a simulator of it are started with, so a test measures text as the
-  window draws it.
+  window draws it. A size is made from the height of its line, so like rows lie a whole number of
+  pixels apart, and each is drawn as crisp as the next.
   #snip("../polaroid_iced/src/theme/scale.rs", item("size"), item("line"))
   #example("iced/theme.rs", "text_is_set_in_the_faces_of_the_plots_on_lines_of_whole_pixels")
 - *A card is filled a step above the window and outlined quietly.* How high a surface lies is an

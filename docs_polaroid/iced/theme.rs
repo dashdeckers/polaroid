@@ -2,7 +2,10 @@
 
 use iced::Color;
 use iced::font::Family;
+use iced::widget::{column, text};
 use polaroid_iced::theme::{self, DARK, LIGHT, Scheme, contrast, font, over, size};
+
+use super::{Result, simulator};
 
 /// What WCAG asks of text on its ground.
 const TEXT: f32 = 4.5;
@@ -74,7 +77,7 @@ fn a_layer_over_a_colour_mixes_them_by_its_opacity() {
 }
 
 #[test]
-fn text_is_set_in_the_faces_of_the_plots_on_lines_of_whole_pixels() {
+fn text_is_set_in_the_faces_of_the_plots_on_lines_of_whole_pixels() -> Result {
     let settings = theme::settings();
     assert_eq!(settings.fonts.len(), zink_fonts::ALL.len());
     assert_eq!(settings.font, font::SANS);
@@ -90,9 +93,15 @@ fn text_is_set_in_the_faces_of_the_plots_on_lines_of_whole_pixels() {
         size::TITLE,
         size::HEADING,
     ] {
-        assert_eq!(theme::line(size), theme::line(size).round());
-        assert!(theme::line(size) >= size);
+        let mut simulator = simulator::<()>(column![text("set").size(size)]);
+        let tall = simulator
+            .find("set")?
+            .bounds()
+            .height;
+        assert_eq!(tall, tall.round());
+        assert_eq!(tall, theme::line(size));
     }
+    Ok(())
 }
 
 #[test]
