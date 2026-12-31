@@ -19,7 +19,7 @@ pub fn tile<'a>(
     help: Help,
 ) -> Element<'a, Message> {
     let top = row![
-        plate(card, document, help),
+        plate(card, document),
         controls(card, help)
     ]
     .spacing(GAP);

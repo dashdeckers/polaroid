@@ -715,7 +715,6 @@ fn cards(story: &mut Window) {
             ),
             (card.sheet.is_some(), "sheet"),
             (card.opens.is_some(), "group"),
-            (card.stack > 1, "stacked"),
         ]
         .into_iter()
         .filter_map(|(is_so, flag)| is_so.then_some(flag))

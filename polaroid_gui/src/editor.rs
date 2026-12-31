@@ -17,8 +17,8 @@ mod said;
 mod select;
 mod sheet;
 mod show;
-mod stack;
 mod view;
+mod whole;
 mod zoom;
 
 use std::collections::{BTreeSet, HashMap};
@@ -93,8 +93,7 @@ pub struct Editor {
     open: Option<Open>,
     /// The cards and chips a person selected, which move as one and take a command together.
     selected: BTreeSet<Lies>,
-    /// Which canvas is shown, what is ticked inside group cards and which cards are on top of
-    /// their stacks: gone with the window.
+    /// Which canvas is shown and what is ticked inside group cards: gone with the window.
     chosen: Chosen,
     /// What was copied, which the program reads from its file and writes there.
     clipboard: Clipboard,
@@ -316,8 +315,6 @@ impl Editor {
                     deeds.extend(self.run());
                 }
             }
-            Message::Card(key, card::Message::Raise) => self.next(key),
-            Message::Card(key, card::Message::Spread) => self.spread(key),
             Message::Card(key, card::Message::Gallery(message)) => {
                 deeds.extend(self.gallery(key, message));
             }

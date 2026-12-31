@@ -1,9 +1,9 @@
 //! The column beside the plate: the small table that keeps, the square that stops, the arrow.
 
-use iced::widget::{Button, column, container, space, text};
+use iced::widget::{Button, column, space};
 use iced::{Element, Widget};
-use polaroid_iced::theme::{self, control, size, spacing};
-use polaroid_iced::{Help, Sign, pressed, signed};
+use polaroid_iced::theme::{self, control, spacing};
+use polaroid_iced::{Help, Sign, signed};
 
 use super::Message;
 use crate::Card;
@@ -74,26 +74,4 @@ pub fn kept<'a>(control: Option<impl Widget<Message> + 'a>) -> Element<'a, Messa
             .height(control::S)
             .boxed(),
     }
-}
-
-/// Returns the badge of the stack that `card` is on top of, which says how many cards it
-/// holds; none for a card that lies alone.
-pub fn badge<'a>(
-    card: &Card,
-    help: Help,
-) -> Option<Element<'a, Message>> {
-    let says = text(format!("{} cards", card.stack)).size(size::NOTE);
-    // no button, as a button would keep the second press from the area that tells it
-    let badge = container(says)
-        .padding([spacing::XXS, spacing::XS])
-        .style(theme::container::lit);
-    (card.stack > 1).then(|| {
-        help.of(
-            pressed(badge, Message::Raise, Message::Spread),
-            "Cards of the same block and args, stacked: they move, open and are resized as \
-             one, and an edit of the args of one is an edit of all. A press brings the next \
-             card to the top, with its id, its wires and its table; a double press lays the \
-             cards apart again.",
-        )
-    })
 }

@@ -69,12 +69,9 @@ impl Editor {
             .retain(|canvas, _| way.contains(canvas));
         self.selected
             .retain(|lies| match lies {
-                Lies::Card(key) => {
-                    shown
-                        .cards
-                        .contains_key(key)
-                        && shown.base(*key) == *key
-                }
+                Lies::Card(key) => shown
+                    .cards
+                    .contains_key(key),
                 Lies::Chip(name) => shown
                     .chips
                     .contains_key(name),

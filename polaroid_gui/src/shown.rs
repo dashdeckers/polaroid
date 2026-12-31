@@ -12,7 +12,6 @@ mod marks;
 mod places;
 mod ports;
 mod sheet;
-mod stacks;
 mod stands;
 mod table;
 mod wires;
@@ -38,7 +37,6 @@ use self::places::places;
 pub(crate) use self::places::{aside, placed, said, settled};
 pub use self::ports::{Input, Output};
 pub use self::sheet::Sheet;
-use self::stacks::{kinds, stacks};
 pub use self::stands::Status;
 pub use self::table::Table;
 use self::wires::wires;
@@ -52,8 +50,6 @@ pub struct Chosen {
     pub canvas: Canvas,
     /// The frames kept inside group cards, which the file cannot keep, as `Keys::tick` gives them.
     pub ticked: HashSet<(Vec<Key>, String)>,
-    /// The cards brought to the top of their stacks, the last of them last.
-    pub raised: Vec<Key>,
     /// The row whose picture the gallery of each frame shows: the first where it has none.
     pub rows: HashMap<FrameId, usize>,
     /// The frame of the gallery that goes through its rows by itself.
@@ -93,9 +89,6 @@ pub struct Shown {
     pub list: List,
     /// The cards in the order their nodes stand.
     pub cards: IndexMap<Key, Card>,
-    /// The stacks, each by the first of its cards, which is the card the board knows it by:
-    /// its cards from the one on top on.
-    pub stacks: IndexMap<Key, Vec<Key>>,
     pub wires: Vec<Wire<Key>>,
     /// The expressions and values the file places among the cards.
     pub chips: IndexMap<Name, Chip>,
@@ -184,29 +177,19 @@ impl Shown {
             .map(card);
         let cards = cards
             .zip(marks::through(document, &list, nodes.len()))
-            .zip(kinds(nodes))
             .zip(keys.of(&list))
-            .map(|(((card, through), kind), key)| {
+            .map(|((card, through), key)| {
                 let form = card
                     .form
                     .folded(&chosen.folds, *key);
                 let card = Card {
                     through,
-                    kind,
                     form,
                     ..card
                 };
                 (*key, card)
             });
-        let mut cards: IndexMap<Key, Card> = cards.collect();
-        let stacks = stacks(&cards, &chosen.raised);
-        for stack in stacks.values() {
-            for key in stack {
-                if let Some(card) = cards.get_mut(key) {
-                    card.stack = stack.len();
-                }
-            }
-        }
+        let cards: IndexMap<Key, Card> = cards.collect();
         let frames = cards
             .values()
             .flat_map(|card| &card.outputs)
@@ -230,7 +213,6 @@ impl Shown {
                 .map(|(name, expr)| (name.clone(), Form::chained(document, &told.methods, expr)))
                 .collect(),
             cards,
-            stacks,
             stopped,
             list,
             foot: wrong(told, revision),

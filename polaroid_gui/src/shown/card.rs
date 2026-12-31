@@ -62,10 +62,6 @@ pub struct Card {
     pub icon: Icon,
     /// The canvas of the group it stands for; none for the card of a block.
     pub opens: Option<Canvas>,
-    /// The number of its kind, which the cards it stacks with share; a note has none.
-    pub kind: Option<usize>,
-    /// How many cards lie at its place as one stack, itself among them.
-    pub stack: usize,
 }
 
 /// What a card gives a hole of its node.
@@ -383,8 +379,6 @@ impl Card {
             thumb,
             icon: group.map_or_else(icon::block, |group| icon::group(&group.nodes)),
             opens,
-            kind: None,
-            stack: 1,
         }
     }
 

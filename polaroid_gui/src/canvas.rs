@@ -71,21 +71,14 @@ pub fn view<'a>(
                 peek::hue(document, name, scheme),
             )
         });
-    // a stack is one card to the board, by the first of its cards, and shows the one on top
-    let on_top = move |key: Key| {
-        let top = shown.top(key);
-        Some((
-            top,
-            shown
-                .cards
-                .get(&top)?,
-        ))
+    let card_of = move |lies: &Lies| {
+        shown
+            .cards
+            .get(&lies.key()?)
     };
     let cards = shown
         .cards
-        .keys()
-        .filter(|key| shown.base(**key) == **key)
-        .filter_map(move |key| Some((key, on_top(*key)?.1)))
+        .iter()
         .map(move |(key, facts)| {
             let mut marks = glass.rings(facts, document);
             let using = peeked
@@ -115,7 +108,7 @@ pub fn view<'a>(
     let content = move |lies: &Lies| {
         let card = lies
             .key()
-            .and_then(on_top)
+            .zip(card_of(lies))
             .map(|(key, facts)| {
                 let typed = typing
                     .as_ref()
@@ -138,12 +131,9 @@ pub fn view<'a>(
     // a card that is gone by the time the board tells of it changes nothing
     let nothing = || Edit::All(Vec::new());
     let of = move |lies: Lies, edit: &dyn Fn(&Card) -> Edit| {
-        let card = lies
-            .key()
-            .and_then(on_top);
-        Message::Edit(card.map_or_else(nothing, |(_, card)| edit(card)))
+        Message::Edit(card_of(&lies).map_or_else(nothing, edit))
     };
-    let end = |(key, port): (Key, usize)| (Lies::Card(shown.base(key)), port);
+    let end = |(key, port): (Key, usize)| (Lies::Card(key), port);
     let wire = |wire: &Wire<Key>| Wire {
         from: end(wire.from),
         to: end(wire.to),
@@ -151,9 +141,7 @@ pub fn view<'a>(
     // the canvas is bare where nothing lies, or a note, or the chip carried, or one that it moves
     let lifted = carry.lifted();
     let is_bare = move |lies: &Lies| match lies {
-        Lies::Card(key) => {
-            on_top(*key).is_some_and(|(_, card)| card.sheet.is_some() && !card.is_open)
-        }
+        Lies::Card(_) => card_of(lies).is_some_and(|card| card.sheet.is_some() && !card.is_open),
         Lies::Chip(_) => match lifted.map(|lifted| (&lifted.carried, lifted.lies)) {
             Some((Carried::Name(name), Some(_))) => {
                 let chip = &Lies::Chip(name.clone());
@@ -172,10 +160,8 @@ pub fn view<'a>(
             }),
             // the card of a group shows what is in it, as it is laid open by its arrow alone
             Told::Pressed(lies) => {
-                let card = lies
-                    .key()
-                    .and_then(on_top);
-                match (lies, card.and_then(|(_, card)| card.opens.clone())) {
+                let opens = card_of(&lies).and_then(|card| card.opens.clone());
+                match (lies, opens) {
                     (Lies::Chip(name), _) => Message::Sidebar(sidebar::Message::Toggle(name)),
                     (_, Some(canvas)) => Message::Show(canvas),
                     (lies, None) => of(lies, &|card| card.set("/ui/open", !card.is_open)),

@@ -51,7 +51,7 @@ pub fn open<'a>(
         Some(said.boxed())
     };
     let top = row![
-        plate(card, document, help),
+        plate(card, document),
         controls(card, help),
         column![
             head(card, typed, help),

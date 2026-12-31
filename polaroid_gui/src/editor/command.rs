@@ -173,7 +173,6 @@ impl Editor {
                 let cards = shown
                     .cards
                     .keys()
-                    .filter(|key| shown.base(**key) == **key)
                     .map(|key| Lies::Card(*key));
                 let chips = shown
                     .chips

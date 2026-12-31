@@ -6,7 +6,7 @@ use polaroid_edit::{Edit, copied, pasted};
 use super::over::Open;
 use super::{Deed, Editor};
 use crate::clipboard::{Clipboard, Entry, Message};
-use crate::theme::tile::SPREAD;
+use crate::theme::tile::STEP;
 
 impl Editor {
     /// Returns the clipboard, which the program writes to its file.
@@ -77,7 +77,7 @@ impl Editor {
             Some(Open::Menu(at)) => at,
             _ => self
                 .board()
-                .at(Point::new(SPREAD, SPREAD)),
+                .at(Point::new(STEP, STEP)),
         };
         let fragment = entry
             .fragment

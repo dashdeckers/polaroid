@@ -17,21 +17,16 @@ impl Editor {
         &self.selected
     }
 
-    /// Returns the selected cards, in the order their nodes stand: of a stack, the one on top.
+    /// Returns the selected cards, in the order their nodes stand.
     pub(super) fn cards(&self) -> impl Iterator<Item = &Card> {
-        let shown = &self.shown;
-        shown
+        self.shown
             .cards
-            .keys()
-            .filter(|key| {
+            .iter()
+            .filter(|(key, _)| {
                 self.selected
                     .contains(&Lies::Card(**key))
             })
-            .filter_map(|key| {
-                shown
-                    .cards
-                    .get(&shown.top(*key))
-            })
+            .map(|(_, card)| card)
     }
 
     /// Returns the edit `command` makes of what is selected; none where it makes none now.

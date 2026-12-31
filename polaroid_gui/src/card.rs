@@ -22,7 +22,7 @@ use polaroid_iced::theme::{self, font, size, spacing};
 use polaroid_iced::{Help, icon, right_pressed};
 use polaroid_work::Ask;
 
-use self::controls::{badge, kept};
+use self::controls::kept;
 pub use self::form::{Looks, form};
 use self::open::open;
 pub use self::open::{BESIDE, room};
@@ -41,10 +41,6 @@ pub enum Message {
     Edit(Edit),
     /// This frame of it is kept from now, or let go.
     Keep(FrameId, bool),
-    /// The badge of its stack was pressed, for the next card to come up: the editor's to do.
-    Raise,
-    /// The badge of its stack was pressed twice, for its cards to be laid apart: the editor's.
-    Spread,
     /// This happened on its gallery, which is the editor's to take in.
     Gallery(gallery::Message),
     /// This was typed into the field of its id.
@@ -147,8 +143,6 @@ pub fn update(
         | Message::Fold(..)
         | Message::Carry(_)
         | Message::Open(_)
-        | Message::Raise
-        | Message::Spread
         | Message::Gallery(_) => {}
         Message::Typed(text) => {
             let edit = (text != card.id.as_str())
@@ -196,12 +190,10 @@ pub fn view<'a>(
 }
 
 /// Returns the plate of `card`, which stands at the same place on its tile and laid open, and by
-/// which it is tagged: under a veil where the node is switched off. The plate of the card on top
-/// of a stack has the badge of the stack in the corner that has no dots.
+/// which it is tagged: under a veil where the node is switched off.
 fn plate<'a>(
     card: &'a Card,
     document: &'a Document,
-    help: Help,
 ) -> Element<'a, Message> {
     // the newest figure held of a plot lies small on its plate, and its icon while it holds none
     let room = Size::new(PLATE.width - spacing::S, PLATE.height - spacing::S);
@@ -221,7 +213,7 @@ fn plate<'a>(
             .center(Fill)
             .style(theme::container::veil)
     });
-    tagged(card, document, stack![plate, veil, badge(card, help)])
+    tagged(card, document, stack![plate, veil])
 }
 
 /// Returns `face`, by which `card` is tagged: in its corner a dot for each tag, and a right press

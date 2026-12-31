@@ -64,11 +64,10 @@ pub fn wired(
     wire: &Wire<Lies>,
 ) -> Option<Edit> {
     let ((from, output), (to, input)) = (&wire.from, &wire.to);
-    // of a stack it is the card on top that is wired
     let card = |lies: &Lies| {
         shown
             .cards
-            .get(&shown.top(lies.key()?))
+            .get(&lies.key()?)
     };
     let frame = &card(from)?
         .outputs

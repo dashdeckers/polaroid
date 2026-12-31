@@ -167,17 +167,18 @@ writes the pipeline file alone, at a path it is told.
 == An edit
 
 #snip("../polaroid_gui/src/editor/file.rs", item("make"))
+#snip("../polaroid_gui/src/editor/whole.rs", item("whole_first"))
 #snip("../polaroid_gui/src/editor/ask.rs", item("ask"))
 #snip("../polaroid_gui/src/told.rs", item("around"))
 
-The file changes one way: a part of the window tells an `Edit` (@edit), and `make` applies it
-to a copy, which replaces the document whole. What a person does to a card goes through
-`edit` first, which makes of it what the cards of a stack share (@gui-stacks). The keys follow
-where the nodes went. The colours of the tags are made to fit in the same edit (@gui-tags). An
-edit says what it changed (@edit), and `make` goes by that alone. One of nothing is none. One of
-`ui` alone, such as a move, is read by no check, so `revision` stays as it is and nothing is
-asked for it. What surrounds the file, by which an edit is judged, is made from what the worker
-knows; until it told, nothing surrounds it.
+The file changes one way: a part of the window tells an `Edit` (@edit), and `make` applies it to a
+copy, which replaces the document whole. What a person does goes through `edit` first, which writes
+a default whole before a put into a part of it (@gui-form). The keys follow where the nodes went.
+The colours of the tags are made to fit in the same edit (@gui-tags). An edit says what it changed
+(@edit), and `make` goes by that alone. One of nothing is none. One of `ui` alone, such as a move,
+is read by no check, so `revision` stays as it is and nothing is asked for it. What surrounds the
+file, by which an edit is judged, is made from what the worker knows; until it told, nothing
+surrounds it.
 
 - *An edit that a check reads is followed by a check of the file as it stands.*
   #example("gui/editor.rs", "an_edit_that_a_check_reads_is_followed_by_a_check_of_the_file_as_it_stands")
@@ -1852,6 +1853,10 @@ command only while no field and no table has the focus.
   The board tells one move, and the editor moves each selected card by it, as one edit. A card
   that is not selected goes alone. Select all selects every card and every chip.
   #example("gui/select.rs", "the_cards_pressed_with_shift_are_selected_and_go_along_with_one_of_them_that_is_dragged")
+- *Two cards at the very same place are two cards.* The one on top takes the press, on
+  its port too, and a drag moves it alone. Select all takes both, and so does the command that
+  follows it.
+  #example("gui/select.rs", "two_cards_at_the_very_same_place_are_two_cards")
 - *Group leaves one card of a new group selected, Ungroup its nodes, and Delete none.* The
   group is `group`, or `group_2` where that is taken (@edit). What an edit brings onto the
   canvas is selected in place of what was: so Ungroup undoes Group at once, and what the menu
@@ -1881,13 +1886,13 @@ command only while no field and no table has the focus.
 #snip("../polaroid_gui/src/editor/select.rs", item("keep"))
 
 The canvas shows one list of nodes: the file's own, or a group's. Which one is the window's own to
-know, a `Canvas` (kept in `Chosen`, @gui-stacks), and all else follows from it when `Shown` is made:
-the list, the cards, and the path of each node, by which the workers told of it. The inside of a
-group card is the group as it stands under that card, `t/first` for the node `first` of the group
-that `t` stands for; a group shown by its name alone has no path, and no worker tells of its nodes.
-A check tells of every path, so a card inside is laid open as one of the file is. The chips lie
-among the file's own cards alone. Each canvas has its own pan and zoom, kept while it is the one
-shown or on the way out of it.
+know, a `Canvas` (kept in `Chosen`), and all else follows from it when `Shown` is made: the list,
+the cards, and the path of each node, by which the workers told of it. The inside of a group card is
+the group as it stands under that card, `t/first` for the node `first` of the group that `t` stands
+for; a group shown by its name alone has no path, and no worker tells of its nodes. A check tells of
+every path, so a card inside is laid open as one of the file is. The chips lie among the file's own
+cards alone. Each canvas has its own pan and zoom, kept while it is the one shown or on the way out
+of it.
 
 - *A double press on the card of a group shows its nodes, as they stand under that card.* The
   card of a group is laid open by its arrow, or by Enter while it is selected. An output there
@@ -1944,31 +1949,6 @@ shown or on the way out of it.
   answered at the foot. A copy is pasted into the file, where its cards can be laid open and
   changed.
   #example("gui/group.rs", "in_a_plugins_group_copy_is_offered_and_no_command_that_changes_the_group")
-
-== Stacks <gui-stacks>
-
-#snip("../polaroid_gui/src/shown/stacks.rs", item("kinds"), item("stacks"))
-#snip("../polaroid_gui/src/editor/stack.rs", item("stacked"), item("spread"))
-
-Cards of one block and the same args that lie at the very same place are a stack, found
-when `Shown` is made. A stack is one card to the board, known by the first of its cards as
-the nodes stand, so what the board keeps of it stays while another card comes to the top; it
-shows the card on top, and the wires of all its cards end at it. A note stacks with nothing.
-Which card is on top is the window's own to know, with the canvas and the ticks, in `Chosen`.
-
-- *A move, an open and an edit of the args go to every card of a stack,* as does a resize:
-  every edit a person makes goes through `stacked`, which makes a put into the args, the
-  place, the size or the open of a stacked card for each card of its stack, so no view knows
-  of stacks, nor of defaults: `stacked` puts a default whole before the put into a part of it
-  (@gui-form).
-  #example("gui/stack.rs", "a_move_an_open_and_an_edit_of_the_args_go_to_every_card_of_a_stack")
-- *A stop and a delete go to the card on top of a stack alone,* as do a wire, a rename, a
-  tick and a tag.
-  #example("gui/stack.rs", "a_stop_and_a_delete_go_to_the_card_on_top_of_a_stack_alone")
-- *A press on the badge brings the next card up, and a double press lays the cards apart:*
-  each a step right of and below the one before, the one on top where the stack was. The
-  badge is no button, as a button would keep the second press from the area that tells it.
-  #example("gui/stack.rs", "a_press_on_the_badge_brings_the_next_card_up_and_a_double_press_lays_the_cards_apart")
 
 == Copy and paste <gui-clipboard>
 

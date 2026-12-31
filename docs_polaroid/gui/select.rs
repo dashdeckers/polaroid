@@ -179,6 +179,48 @@ fn the_cards_pressed_with_shift_are_selected_and_go_along_with_one_of_them_that_
 }
 
 #[test]
+fn two_cards_at_the_very_same_place_are_two_cards() -> Result {
+    let mut file = file();
+    file["nodes"][2] = limit("c", json!("a/frame"), json!({ "x": 220, "y": 20 }));
+    let (mut editor, _) = opened(file)?;
+    // the wire of the one on top is let go at its input, and that of the other stays
+    right(&mut editor, (220.0, 90.0 + BAR))?;
+    let nodes = &editor
+        .document()
+        .nodes;
+    let reads = serde_json::to_value([
+        &nodes[1].inputs,
+        &nodes[2].inputs,
+    ])?;
+    assert_eq!(reads, json!([["a/frame"], []]));
+    let (x, y) = on(1);
+    dragged(&mut editor, (x, y), (x, y + 200.0));
+    let lie_now = [
+        ("b", Point::new(220.0, 20.0)),
+        ("c", Point::new(220.0, 220.0)),
+    ];
+    assert_eq!(lie(&editor)[1..], lie_now);
+    // back at the one place, both are selected, and deleted
+    tell(
+        &mut editor,
+        &[
+            Command::Undo,
+            Command::SelectAll,
+        ],
+    );
+    assert_eq!(lie(&editor)[2], ("c", Point::new(220.0, 20.0)));
+    assert_eq!(selected(&editor), ["a", "b", "c"]);
+    tell(&mut editor, &[Command::Delete]);
+    assert!(
+        editor
+            .shown()
+            .cards
+            .is_empty()
+    );
+    Ok(())
+}
+
+#[test]
 fn group_leaves_one_card_of_a_new_group_selected_ungroup_its_nodes_and_delete_none() -> Result {
     let mut editor = picking(&[0, 1])?;
     assert!(!editor.takes(Command::Ungroup));
@@ -224,8 +266,8 @@ fn what_an_edit_brings_goes_a_step_on_while_its_corner_lies_on_that_of_a_card() 
     tell(&mut editor, &[Command::Paste, Command::Paste]);
     let pasted = lie(&editor);
     let ((_, first), (second, at)) = (pasted[3], pasted[4]);
-    assert_eq!(at - first, Vector::new(tile::SPREAD, tile::SPREAD));
-    // the second is no card of a stack, so it is the one selected
+    assert_eq!(at - first, Vector::new(tile::STEP, tile::STEP));
+    // what came last is selected alone
     assert_eq!(selected(&editor), [second]);
 
     // `c` is put where `b` stood, and what comes out of the group goes on together

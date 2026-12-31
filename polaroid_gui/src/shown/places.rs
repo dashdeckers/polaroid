@@ -10,7 +10,7 @@ use polaroid_edit::{Came, List, Spot};
 use serde_json::{Value, json};
 
 use super::card::area;
-use crate::theme::tile::{BELOW, BESIDE, EDGE, SPREAD};
+use crate::theme::tile::{BELOW, BESIDE, EDGE, STEP};
 
 /// Returns where each of `nodes` lies: where its `ui` says, else beside the cards it is wired
 /// with, under the last there.
@@ -128,7 +128,7 @@ pub(crate) fn aside(
     brought: &[Point],
     there: &[Point],
 ) -> Vector {
-    let is_near = |off: Vector| off.x.abs() < SPREAD / 2.0 && off.y.abs() < SPREAD / 2.0;
+    let is_near = |off: Vector| off.x.abs() < STEP / 2.0 && off.y.abs() < STEP / 2.0;
     let is_on = |at: Point| {
         there
             .iter()
@@ -139,7 +139,7 @@ pub(crate) fn aside(
         .iter()
         .any(|at| is_on(*at + by))
     {
-        by += Vector::new(SPREAD, SPREAD);
+        by += Vector::new(STEP, STEP);
     }
     by
 }

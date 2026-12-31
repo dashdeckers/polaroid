@@ -34,7 +34,6 @@ mod says;
 mod select;
 mod shown;
 mod sidebar;
-mod stack;
 mod tags;
 mod token;
 mod undo;
