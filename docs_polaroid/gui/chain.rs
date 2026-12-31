@@ -1224,6 +1224,28 @@ fn the_plus_under_a_chain_is_typed_in_to_narrow_the_methods_it_offers_and_calls_
 }
 
 #[test]
+fn the_plus_at_the_end_of_a_line_puts_a_call_between_it_and_the_next() -> Result {
+    let mut editor = chained(
+        col("n")
+            .gt(lit(3))
+            .alias("big"),
+    )?;
+    let line = found(&editor, "gt")?;
+    let on_line = |candidate: Candidate<'_>| match candidate {
+        Candidate::TextInput { state, bounds, .. } if state.text() == "+" => {
+            (bounds.center_y() == line.center_y()).then_some(bounds)
+        }
+        _ => None,
+    };
+    let plus = simulator(editor.view())
+        .find(on_line)?
+        .center();
+    typed(&mut editor, (plus.x, plus.y), "not_")?;
+    assert_eq!(big(&editor)?, r#"pl.col("n").gt(3).not_().alias("big")"#);
+    Ok(())
+}
+
+#[test]
 fn a_call_that_is_laid_out_stays_so_while_calls_come_and_go_around_it() -> Result {
     let mut editor = chained(
         col("n")

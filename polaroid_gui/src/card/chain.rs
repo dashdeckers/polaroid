@@ -8,6 +8,7 @@ mod value;
 use iced::widget::{Text, column, row, text};
 use iced::{Center, Element, Widget};
 use polaroid_chain::removed;
+use polaroid_core::Pointer;
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_iced::theme::{control, font, size, spacing};
@@ -79,8 +80,9 @@ fn link<'a>(
 }
 
 /// Returns the chain of the expression `expr` at `place`: its lines, each before what takes it
-/// out, a call before the sign that lays it out too, and a line that adds a call. Where the
-/// place `has_cross` of its own, that one takes out a line that would leave nothing.
+/// out and a plus that puts a call between it and the next, a call before the sign that lays it
+/// out too, and a line that adds a call. Where the place `has_cross` of its own, that one takes
+/// out a line that would leave nothing.
 pub fn chain<'a>(
     chain: &'a Chain,
     expr: &'a Value,
@@ -91,25 +93,33 @@ pub fn chain<'a>(
     let lines = chain
         .lines
         .iter()
-        .map(|line| {
+        .enumerate()
+        .map(|(nth, line)| {
             // a call leaves what it was called on, and what a chain starts from leaves nothing
-            let remove = || {
+            let ends = || {
                 let removed = removed(looks.chain.methods, expr, &line.at);
                 let is_kept = line.text == "_" || has_cross && removed.is_null();
                 (!is_kept).then(|| {
                     let remove = signed(Sign::Cross, false)
                         .on_press(card::Message::Edit(Edit::Put(place.clone(), Some(removed))));
-                    looks.help.of(
+                    let remove = looks.help.of(
                         remove,
                         "Takes this out of the chain, and leaves what it was called on.",
-                    )
+                    );
+                    // the plus after the last line has a line of its own
+                    let is_last = nth + 1 == chain.lines.len();
+                    let add = (!is_last).then(|| picks::add(expr, place, &line.at, looks));
+                    row![remove, add]
+                        .spacing(spacing::XXS)
+                        .align_y(Center)
+                        .boxed()
                 })
             };
             match &line.call {
-                Some(call) => call::view(line, call, expr, place, looks, &remove),
+                Some(call) => call::view(line, call, expr, place, looks, &ends),
                 None => row![
                     link(line, expr, place, looks),
-                    remove()
+                    ends()
                 ]
                 .spacing(spacing::XXS)
                 .align_y(Center)
@@ -119,7 +129,7 @@ pub fn chain<'a>(
     let add = (!expr.is_null()).then(|| {
         row![
             code("."),
-            picks::add(expr, place, looks)
+            picks::add(expr, place, &Pointer::from(""), looks)
         ]
         .align_y(Center)
         .boxed()

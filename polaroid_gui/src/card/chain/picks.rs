@@ -108,20 +108,21 @@ pub fn other<'a>(
     .boxed()
 }
 
-/// Returns what calls a method on the expression `expr` at `place`: a plus that is typed in to
-/// narrow the methods it offers, and calls the one picked.
+/// Returns what calls a method on what stands at `at` of the expression `expr` at `place`: a
+/// plus that is typed in to narrow the methods it offers, and calls the one picked.
 pub fn add<'a>(
     expr: &'a Value,
     place: &Place,
+    at: &Pointer,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let place = place.clone();
+    let (place, at) = (place.clone(), at.clone());
     let add = methods(None, true, looks, move |method| {
-        let called = called(expr, &Pointer::from(""), method);
+        let called = called(expr, &at, method);
         Message::Edit(Edit::Put(place.clone(), Some(called)))
     });
     looks.help.of(
         add,
-        "Calls a method on the expression: type to narrow those offered, and pick one.",
+        "Calls a method on what stands before it: type to narrow those offered, and pick one.",
     )
 }

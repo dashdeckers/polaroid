@@ -838,6 +838,9 @@ what is typed in it (@iced).
 - *The plus under a chain is typed in to narrow the methods it offers, and calls the one
   picked* on the whole expression. An operator is taken for its method: `>` for `gt`.
   #example("gui/chain.rs", "the_plus_under_a_chain_is_typed_in_to_narrow_the_methods_it_offers_and_calls_the_one_picked")
+- *The plus at the end of a line puts a call between it and the next.* The last line has none: the
+  plus under it does the same.
+  #example("gui/chain.rs", "the_plus_at_the_end_of_a_line_puts_a_call_between_it_and_the_next")
 
 #snip("../polaroid_gui/src/shown/form.rs", item("told"))
 
