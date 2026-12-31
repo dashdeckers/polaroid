@@ -98,10 +98,7 @@ impl Editor {
             },
             carry: &self.carry,
             tags: &self.tags,
-            known: self
-                .told
-                .known
-                .as_ref(),
+            known: self.told.known(),
             clipboard: &self.clipboard,
             help: self.help,
         };
@@ -127,10 +124,6 @@ impl Editor {
             .takes(&Onto::Sidebar, &self.document);
         let dropped = carry(Dropped(Onto::Sidebar));
         let sidebar = target(sidebar::view(drawn), None, is_taken.then_some(dropped));
-        let known = self
-            .told
-            .known
-            .as_ref();
         // an empty canvas says how to begin; a group that a plugin brings takes no block
         let Shown {
             cards, chips, list, ..
@@ -159,7 +152,7 @@ impl Editor {
         let crumbs = canvas::crumbs::view(
             &self.chosen.canvas,
             &self.document,
-            known,
+            self.told.known(),
             self.file.stem(),
             fault.map(ToString::to_string),
             self.help,

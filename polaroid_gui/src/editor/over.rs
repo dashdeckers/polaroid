@@ -50,12 +50,8 @@ impl Editor {
         let (at, document) = (self.aimed, &self.document);
         let layer = match self.open.as_ref()? {
             Open::Menu(_) => {
-                let known = self
-                    .told
-                    .known
-                    .as_ref();
                 let takes = |command| self.takes(command);
-                menu::view(at, document, known, takes, &self.shown.list).boxed()
+                menu::view(at, document, self.told.known(), takes, &self.shown.list).boxed()
             }
             Open::Glass => {
                 let menu = glass::menu(&self.glass, document).map(Message::Glass);

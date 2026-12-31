@@ -300,7 +300,7 @@ impl Form {
         kept: Option<Form>,
     ) -> Form {
         let Given { document, told, .. } = *given;
-        let known = told.known.as_ref();
+        let known = told.known();
         let offer = known.and_then(|known| {
             let offer = known
                 .blocks

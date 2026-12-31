@@ -136,7 +136,7 @@ impl Keys {
     ) -> Option<(Vec<Key>, String)> {
         let mut canvas = Canvas::File;
         let key = |id: &str| {
-            let (list, nodes) = canvas.nodes(document, told.known.as_ref())?;
+            let (list, nodes) = canvas.nodes(document, told.known())?;
             let at = nodes
                 .iter()
                 .position(|node| node.id.as_str() == id)?;

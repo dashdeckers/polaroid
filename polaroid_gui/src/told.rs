@@ -202,7 +202,7 @@ impl Told {
         known: &Known,
     ) -> bool {
         let known = laid(known.clone());
-        self.known.as_ref() == Some(&known)
+        self.known() == Some(&known)
     }
 
     /// Forgets the newest collect, its rows and its pictures, as a runner that is ended does.
@@ -212,6 +212,11 @@ impl Told {
         self.pictures
             .clear();
         self.drawing.clear();
+    }
+
+    /// Returns what a worker knows of what surrounds the file; none until one told.
+    pub fn known(&self) -> Option<&Known> {
+        self.known.as_ref()
     }
 
     /// Returns the bytes the runner holds in kept frames.

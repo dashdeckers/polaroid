@@ -34,16 +34,12 @@ impl Editor {
 
     /// Makes what is shown again, from the file and what the workers told.
     pub(super) fn show(&mut self) {
-        let known = self
-            .told
-            .known
-            .as_ref();
         // a canvas whose card or group is gone gives way to the nearest out of it that is left
         let (list, nodes) = loop {
             match self
                 .chosen
                 .canvas
-                .nodes(&self.document, known)
+                .nodes(&self.document, self.told.known())
             {
                 Some(shown) => break shown,
                 None => {

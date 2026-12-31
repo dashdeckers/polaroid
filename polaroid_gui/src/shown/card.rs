@@ -94,7 +94,7 @@ impl Card {
         before: Option<Card>,
     ) -> Card {
         let Given { document, told, .. } = *given;
-        let (known, check) = (told.known.as_ref(), told.check.as_ref());
+        let (known, check) = (told.known(), told.check.as_ref());
         let (inputs, outputs) = ports(node, given.nodes, document, known);
         let path = given
             .chosen

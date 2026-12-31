@@ -95,14 +95,10 @@ impl Editor {
         key: Key,
         on: Key,
     ) {
-        let known = self
-            .told
-            .known
-            .as_ref();
         let nodes = self
             .chosen
             .canvas
-            .nodes(&self.document, known);
+            .nodes(&self.document, self.told.known());
         let cards = &self.shown.cards;
         let ui = cards
             .get(&on)

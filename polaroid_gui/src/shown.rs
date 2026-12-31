@@ -136,7 +136,7 @@ impl Shown {
         told: &Told,
         revision: u64,
     ) -> Shown {
-        let known = told.known.as_ref();
+        let known = told.known();
         let (list, nodes) = chosen
             .canvas
             .nodes(document, known)
@@ -316,7 +316,7 @@ fn stopped(
     document: &Document,
     told: &Told,
 ) -> HashMap<NodeId, NodeId> {
-    let known = told.known.as_ref();
+    let known = told.known();
     let is_stopped = |path: &str| {
         let at = node(document, known, &path.into());
         at.is_some_and(|node| node.ui["stopped"] == true)

@@ -127,11 +127,7 @@ impl Editor {
         &self,
         frame: &FrameId,
     ) -> Option<&'static str> {
-        let known = self
-            .told
-            .known
-            .as_ref();
-        pictures(&node(&self.document, known, &frame.node)?.block)
+        pictures(&node(&self.document, self.told.known(), &frame.node)?.block)
     }
 
     /// Returns what Live collects now: the kept frames that open cards show, once the file is
