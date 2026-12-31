@@ -5,7 +5,7 @@ use std::time::Duration;
 use iced::{Event, Point, Rectangle, mouse};
 use polaroid_gui::theme::bar::{END, HELD};
 use polaroid_gui::toolbar::bytes;
-use polaroid_gui::{Editor, Message};
+use polaroid_gui::{Command, Editor, Message};
 use polaroid_iced::theme::{DARK, LIGHT, Scheme, control, font, light, size, spacing};
 use polaroid_iced::width_of;
 use polaroid_work::{Answer, Ask};
@@ -13,7 +13,7 @@ use serde_json::json;
 
 use crate::chain::seen;
 use crate::form::{CROSS, laid_open};
-use crate::iced_tests::kit::{WINDOW, drag, frame, is_alike, left, now, shot, simulator};
+use crate::iced_tests::kit::{WINDOW, drag, frame, is_alike, left, moved, now, shot, simulator};
 use crate::mode::{click, collects, says, take};
 use crate::run::{file, ran, run, table};
 use crate::{BAR, Result, SOUND, answered, document, opened, press};
@@ -290,6 +290,20 @@ fn while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for() -> Result {
     assert!(is_said_under(&editor, (help.x, help.y), "gui-help-keys")?);
     click(&mut editor, "Help")?;
     assert!(!is_said_under(&editor, reset, "gui-help-off")?);
+    Ok(())
+}
+
+#[test]
+fn the_help_button_says_which_polaroid_this_is() -> Result {
+    let (mut editor, _) = opened(file())?;
+    click(&mut editor, "Help")?;
+    let help = seen(&editor, "Help")?;
+    let mut simulator = simulator(editor.view());
+    moved(&mut simulator, help);
+    let (says, keys) = (Command::Help.says(), Command::keys());
+    let version = env!("CARGO_PKG_VERSION");
+    simulator.find(format!("{says}\n\n{keys}\n\npolaroid {version}"))?;
+    shot(&mut simulator, &light(), "gui-help-version")?;
     Ok(())
 }
 

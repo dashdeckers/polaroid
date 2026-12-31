@@ -17,10 +17,10 @@ use self::mode::modes;
 use crate::theme::bar::{HEIGHT, HELD};
 use crate::{Command, Message, Mode};
 
-/// What the Help button says: what Help does, and under it the shortcuts.
+/// What the Help button says: what Help does, under it the shortcuts, and which polaroid this is.
 static INTRO: LazyLock<String> = LazyLock::new(|| {
-    let says = Command::Help.says();
-    format!("{says}\n\n{}", Command::keys())
+    let (says, keys) = (Command::Help.says(), Command::keys());
+    format!("{says}\n\n{keys}\n\npolaroid {}", env!("CARGO_PKG_VERSION"))
 });
 
 /// What the button of the bar reads: what a press of it would do, or what is awaited.
