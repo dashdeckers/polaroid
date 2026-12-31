@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{WINDOW, drag, focused, is_alike, shot, simulator};
 use crate::mode::{click, says, then};
+use crate::run::{self, ran};
 use crate::{BAR, Result, after, answered, document, limit, opened, questions, rows, shown};
 
 /// Returns the edit that puts `value` at `at` of the node that stands at `node` of the file.
@@ -458,5 +459,45 @@ fn a_worker_that_is_lost_is_said_at_the_foot_of_the_window_and_the_cards_stay() 
     let mut simulator = simulator(editor.view());
     simulator.find("the worker has ended\nRun writes nothing while `bad` is faulty.")?;
     simulator.find("sound")?;
+    Ok(())
+}
+
+#[test]
+fn what_was_run_is_let_go_of_with_a_worker_that_is_lost_and_the_foot_says_so() -> Result {
+    let why = "the worker has ended";
+    let (mut editor, mut worker) = ran(run::file())?;
+    let mut asks = run::run(&mut editor)?;
+    assert!(editor.holds() && says(&editor, "Stop"));
+
+    // nothing is asked by itself, as a worker that cannot be started is lost again
+    assert_eq!(editor.update(Message::Told(Err(why.to_owned()))), []);
+    assert!(!editor.holds());
+    for text in ["Run", "sound", why] {
+        assert!(says(&editor, text), "{text}");
+    }
+
+    asks.insert(0, editor.opens());
+    answered(&mut editor, &mut worker, asks);
+    assert!(editor.holds() && !says(&editor, why));
+    Ok(())
+}
+
+#[test]
+fn a_press_on_check_asks_anew_for_a_check_that_went_with_a_worker_that_is_lost() -> Result {
+    let why = "the worker has ended";
+    let (mut editor, mut worker) = opened(run::file())?;
+    let check = questions(editor.update(put(1, "/args/n", json!(1))));
+    assert_eq!(check, [checked(1, editor.document())]);
+
+    // nothing is asked by itself, as a worker that cannot be started is lost again
+    assert_eq!(editor.update(Message::Told(Err(why.to_owned()))), []);
+    assert!(says(&editor, why));
+
+    let asks = click(&mut editor, "Check")?;
+    assert_eq!(asks, check);
+    assert!(!says(&editor, why));
+    assert_eq!(click(&mut editor, "Check")?, []);
+    answered(&mut editor, &mut worker, asks);
+    assert!(says(&editor, "Run"));
     Ok(())
 }

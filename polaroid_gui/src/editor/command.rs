@@ -141,7 +141,17 @@ impl Editor {
             }
             Command::Undo => return self.go(true),
             Command::Redo => return self.go(false),
-            Command::Run => return Vec::from_iter(self.run()),
+            Command::Run => {
+                // a check went with the lost worker, so the first press after it asks that anew
+                if self
+                    .lost
+                    .take()
+                    .is_some()
+                {
+                    self.checking = None;
+                }
+                return Vec::from_iter(self.run());
+            }
             Command::Stop => {
                 self.said.run = Some(STOPPED);
                 return vec![self.end()];

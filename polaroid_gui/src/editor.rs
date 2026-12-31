@@ -74,7 +74,7 @@ pub struct Editor {
     typing: Option<Typing>,
     /// What is told once at the foot of the window, as why an edit was refused.
     said: Said,
-    /// Why a worker was lost, if one was, until the file is opened anew.
+    /// Why a worker was lost, if one was, until a worker answers or a press asks anew.
     lost: Option<String>,
     scheme: &'static Scheme,
     help: Help,
@@ -132,6 +132,10 @@ impl Editor {
         if matches!(message, Message::Edit(_) | Message::Command(_)) {
             self.undo.end();
         }
+        // a worker that answers is there again
+        if let Message::Told(Ok(_)) = message {
+            self.lost = None;
+        }
         match message {
             // a worker started beside others tells what they told
             Message::Told(Ok(Answer::Known(known)))
@@ -175,7 +179,11 @@ impl Editor {
                 self.told
                     .take(answer);
             }
-            Message::Told(Err(why)) => self.lost = Some(why),
+            Message::Told(Err(why)) => {
+                self.lost = Some(why);
+                // no deed: the program keeps no worker past a loss, and one would start more at each
+                self.end();
+            }
             Message::Drawn(drew, loaded) => self
                 .told
                 .draw(*drew, Some(loaded)),

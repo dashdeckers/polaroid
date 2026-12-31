@@ -246,23 +246,6 @@ fn look_again_has_a_new_worker_find_the_plugins_and_what_was_run_stays_unless_th
 }
 
 #[test]
-fn a_file_opened_anew_after_a_worker_was_lost_is_opened_in_two_new_workers() -> Result {
-    let why = "the worker has ended";
-    let (mut editor, _) = ran(file())?;
-    editor.update(Message::Command(Command::Names));
-    editor.update(Message::Told(Err(why.to_owned())));
-    assert!(editor.holds() && says(&editor, why));
-    after(&mut editor, |window| {
-        window.click("look again")?;
-        Ok(())
-    })?;
-    // the program keeps no runner of an editor that holds nothing
-    assert!(!editor.holds());
-    assert!(!says(&editor, why));
-    Ok(())
-}
-
-#[test]
 fn a_plugin_that_waits_has_load_one_loaded_beside_the_file_has_unload_and_one_refused_after_a_word_has_forget()
 -> Result {
     let mut editor = found(&[])?;

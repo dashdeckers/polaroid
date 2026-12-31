@@ -137,6 +137,13 @@ fn update(
             Message::Told(told)
         }
     };
+    // none is kept past one that is lost, and the next question starts both anew
+    if let Message::Told(Err(_)) = message {
+        window
+            .workers
+            .clear();
+        window.is_checking = false;
+    }
     let said = told(&message);
     let deeds = window
         .editor
