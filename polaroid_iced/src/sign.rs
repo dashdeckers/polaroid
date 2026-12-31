@@ -239,7 +239,10 @@ impl<Message> Program<Message> for Drawn {
                 (turn, false)
             }
         };
-        let mut frame = Frame::new(renderer, bounds.size());
+        // iced rounds no centre, and a line of one point is sharp only from a whole pixel: the next
+        let whole = Vector::new(bounds.x.ceil() - bounds.x, bounds.y.ceil() - bounds.y);
+        let mut frame = Frame::new(renderer, Size::new(width + 1.0, height + 1.0));
+        frame.translate(whole);
         match is_filled {
             true => frame.fill(&shape, color),
             false => frame.stroke(

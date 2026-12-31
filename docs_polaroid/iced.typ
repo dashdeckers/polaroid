@@ -409,6 +409,10 @@ buttons that belong together lie in one pill, whose sides that meet are barely r
 - *A sign is filled with the primary colour while it is on, and a cross is never:* it deletes,
   and is in the colour of an error whatever it is told.
   #example("iced/sign.rs", "a_sign_is_filled_with_the_primary_colour_while_it_is_on_and_a_cross_is_never")
+- *A sign is drawn from a whole pixel, wherever its button lies:* its lines are one point wide and
+  lie on whole pixels, and the middle of a button may lie half a pixel off. The drawing then starts
+  from the next whole pixel.
+  #example("iced/sign.rs", "a_sign_is_drawn_from_a_whole_pixel_wherever_its_button_lies")
 - *A sign that is offered tells its message, and is pale and takes no press where it has none.*
   #example("iced/sign.rs", "a_sign_that_is_offered_tells_its_message_and_is_pale_and_takes_no_press_where_it_has_none")
 - *The grip of a line of code is no wider than its dots, and as tall as the line.* A point
