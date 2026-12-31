@@ -66,7 +66,7 @@ static DOCS: &[Doc] = &[
     Doc { namespace: "", name: "arcsin", is_function: false, says: "Compute the element-wise value for the inverse sine.", args: &[] },
     Doc { namespace: "", name: "arcsinh", is_function: false, says: "Compute the element-wise value for the inverse hyperbolic sine.", args: &[] },
     Doc { namespace: "", name: "arctan", is_function: false, says: "Compute the element-wise value for the inverse tangent.", args: &[] },
-    Doc { namespace: "", name: "arctan2", is_function: false, says: "Compute two argument arctan in radians.", args: &[("y", "Column name or Expression."), ("x", "Column name or Expression.")] },
+    Doc { namespace: "", name: "arctan2", is_function: true, says: "Compute two argument arctan in radians.", args: &[("y", "Column name or Expression."), ("x", "Column name or Expression.")] },
     Doc { namespace: "", name: "arctanh", is_function: false, says: "Compute the element-wise value for the inverse hyperbolic tangent.", args: &[] },
     Doc { namespace: "", name: "arg_max", is_function: false, says: "Get the index of the maximal value.", args: &[] },
     Doc { namespace: "", name: "arg_min", is_function: false, says: "Get the index of the minimal value.", args: &[] },

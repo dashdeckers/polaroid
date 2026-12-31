@@ -1401,7 +1401,7 @@ and whether it is of the function or of the method; a kernel has none, whatever 
   #example("builtins/methods/docs.rs", "a_method_says_what_polars_says_of_it_and_of_each_argument_by_its_name_in_python")
 - *A function and a method of one name each say their own.*
   #example("builtins/methods/docs.rs", "a_function_and_a_method_of_one_name_each_say_their_own")
-- *A kernel, and what Python names otherwise, say nothing:* 27 of the 418 methods.
+- *A kernel, and what Python names otherwise, say nothing:* 26 of the 418 methods.
   #snip("builtins/methods/docs.rs", item("SILENT"))
   #example("builtins/methods/docs.rs", "a_kernel_and_what_python_names_otherwise_say_nothing")
   #example("builtins/methods/kernels.rs", "the_built_in_methods_are_the_same_whatever_kernels_are_added")

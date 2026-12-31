@@ -9,7 +9,7 @@ use serde_json::json;
 use crate::Result;
 
 /// The methods Python does not have under their name here, which say nothing.
-const SILENT: &str = "first_non_null last_non_null logical_and logical_or pl.arctan2 pl.as_list \
+const SILENT: &str = "first_non_null last_non_null logical_and logical_or pl.as_list \
     clip_max clip_min pl.concat_expr fill_null_with_strategy shift_and_fill sample_frac sample_n \
     pl.spearman_rank_corr str.base64_decode str.base64_encode str.extract_all str.hex_decode \
     str.hex_encode str.split_regex pl.datetime list.sample_fraction list.sample_n \
