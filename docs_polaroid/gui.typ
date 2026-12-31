@@ -151,6 +151,10 @@ alone, at a path it is told.
   worker is lost, over why no file is written. Of two things of one kind the newer is said.
   #snip("../polaroid_gui/src/editor/said.rs", item("Said"))
   #example("gui/editor.rs", "the_foot_says_each_kind_of_thing_on_a_line_of_its_own_and_none_hides_another")
+- *What lies over the cards at the foot has a ground of its own:* what is said there, and the
+  glass (@gui-glass). A press on either is not one on the card under it, and one on
+  what is said takes the focus from a field all the same.
+  #example("gui/editor.rs", "what_lies_over_the_cards_at_the_foot_has_a_ground_of_its_own")
 - *A file for another Polars is taken for this one by a button at the foot,* "Take it for Polars
   0.55.2". The press is an edit of the version alone: the nodes are checked then, and those that
   this Polars does not read are red. Undo takes it back.

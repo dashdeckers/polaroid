@@ -9,14 +9,14 @@ use polaroid_edit::{Around, Edit, List, Place, Root, Spot, apply};
 use polaroid_gui::theme::{ring, tile};
 use polaroid_gui::{Command, Editor, Message, Status};
 use polaroid_iced::View;
-use polaroid_iced::theme::{LIGHT, light};
+use polaroid_iced::theme::{LIGHT, control, light, spacing};
 use polaroid_work::{Ask, Worker};
 use polars::VERSION;
 use serde_json::{Value, json};
 
-use crate::iced_tests::kit::{drag, is_alike, shot, simulator};
+use crate::iced_tests::kit::{WINDOW, drag, focused, is_alike, shot, simulator};
 use crate::mode::{click, says, then};
-use crate::{BAR, Result, answered, document, limit, opened, rows, shown};
+use crate::{BAR, Result, after, answered, document, limit, opened, rows, shown};
 
 /// Returns the edit that puts `value` at `at` of the node that stands at `node` of the file.
 fn put(
@@ -335,6 +335,55 @@ fn the_fault_of_a_file_refused_as_a_whole_is_said_at_the_foot_of_the_window() ->
         .ok_or("the file has a fault")?;
     let mut simulator = simulator(editor.view());
     simulator.find(foot.as_str())?;
+    Ok(())
+}
+
+#[test]
+fn what_lies_over_the_cards_at_the_foot_has_a_ground_of_its_own() -> Result {
+    // the first tile lies under what is said, and the second under the glass
+    let (mut editor, _) = opened(json!({ "nodes": [
+        rows("b", json!({ "x": 20, "y": 20, "open": true })),
+        rows("a", json!({ "x": 60, "y": 440 })),
+        rows("a", json!({ "x": 620, "y": 440 })),
+    ] }))?;
+    let foot = editor
+        .shown()
+        .foot
+        .clone()
+        .ok_or("the file has a fault")?;
+    let mut simulator = simulator(editor.view());
+    let said = simulator
+        .find(foot.as_str())?
+        .bounds();
+    let shot = shot(&mut simulator, &light(), "gui-foot")?;
+    drop(simulator);
+    // just over the words, from their first to their last, and beside the lens in its button
+    let over = |x: u16| {
+        is_alike(
+            shot.at(said.x + f32::from(x), said.y - 2.0),
+            LIGHT.surface_container_low,
+        )
+    };
+    assert!((0..said.width as u16).all(over));
+    let glass = WINDOW.height - spacing::S - control::M / 2.0;
+    let rim = shot.at(WINDOW.width - spacing::S - control::M + 9.0, glass);
+    assert!(is_alike(
+        rim,
+        LIGHT
+            .secondary
+            .container
+    ));
+    // a drag that begins on what is said takes the focus from a field, and no tile along
+    let before = Arc::clone(editor.document());
+    let at = (said.center().x, said.center().y);
+    after(&mut editor, |simulator| {
+        simulator.click("b")?;
+        assert_eq!(focused(simulator), 1);
+        drag(simulator, at, &[(at.0, at.1 - 100.0)], true);
+        assert_eq!(focused(simulator), 0);
+        Ok(())
+    })?;
+    assert!(Arc::ptr_eq(editor.document(), &before));
     Ok(())
 }
 

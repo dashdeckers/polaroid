@@ -3,11 +3,13 @@
 use iced::event::Status;
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Key};
+use iced::mouse::Interaction;
 use iced::widget::{column, container, mouse_area, row, stack, text};
-use iced::{Center, Element, Event, Fill, Theme, Widget, window};
+use iced::{Bottom, Element, Event, Fill, Theme, Widget, window};
 use polaroid_edit::{List, Onto};
 use polaroid_iced::theme::button::tonal;
-use polaroid_iced::theme::{self, size, spacing};
+use polaroid_iced::theme::container::raised;
+use polaroid_iced::theme::{self, radius, size, spacing};
 use polaroid_iced::{aim, apart, hear, split, target};
 
 use super::{Editor, Message};
@@ -46,10 +48,19 @@ impl Editor {
             .flatten()
             .collect::<Vec<_>>()
             .join("\n");
+        let (sheet, pointer): (fn(&Theme) -> container::Style, _) = match foot.is_empty() {
+            true => (container::transparent, Interaction::None),
+            // the card that it hides takes no press, and a field still hears of one
+            false => (|theme| raised(radius::S)(theme), Interaction::Idle),
+        };
         // one text, always there, as iced's software drawing loses one that comes before an icon
         let foot = text(foot)
             .size(size::NOTE)
             .style(theme::text::error);
+        let foot = container(foot)
+            .padding([spacing::XS, spacing::S])
+            .style(sheet);
+        let foot = mouse_area(foot).interaction(pointer);
         let glass = glass::view(&self.glass, self.help).map(Message::Glass);
         let mend = self
             .shown
@@ -70,7 +81,7 @@ impl Editor {
         ]
         .spacing(spacing::S)
         .padding(spacing::S)
-        .align_y(Center);
+        .align_y(Bottom);
         let foot = container(foot).align_bottom(Fill);
         let drawn = sidebar::Drawn {
             state: &self.sidebar,

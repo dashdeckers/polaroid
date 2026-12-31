@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use iced::widget::{column, rule};
 use iced::{Color, Element, Widget};
 use polaroid_core::Document;
+use polaroid_iced::theme::button::selected;
 use polaroid_iced::theme::{extent, spacing, stroke};
 use polaroid_iced::{Help, Sign, large};
 
@@ -100,7 +101,9 @@ pub fn view<'a>(
         .ticked
         .is_empty();
     help.of(
-        large(Sign::Lens, is_lit).on_press(Message::Open),
+        large(Sign::Lens, is_lit)
+            .style(selected(is_lit))
+            .on_press(Message::Open),
         "The glass: tick a tag, or what a node is to a Run, and every card that bears it is \
          ringed in its colour.",
     )
