@@ -6,10 +6,10 @@ use iced::Vector;
 use polaroid_core::Pointer;
 use polaroid_edit::{Edit, Root};
 use polaroid_form::{Field, nearest};
-use serde_json::json;
 
 use super::Editor;
 use crate::Key;
+use crate::canvas::put::whole;
 use crate::theme::tile::SPREAD;
 
 /// What a card shares with the cards it is stacked with, beside its args: its place, its size,
@@ -171,17 +171,13 @@ impl Editor {
             .filter_map(|key| shown.cards.get(key));
         let puts = cards
             .enumerate()
-            .flat_map(|(nth, card)| {
+            .map(|(nth, card)| {
                 let step = nth as f32 * SPREAD;
                 let at = card
                     .bounds
                     .position()
                     + Vector::new(step, step);
-                [
-                    ("/ui/x", at.x),
-                    ("/ui/y", at.y),
-                ]
-                .map(|(to, at)| card.put(to, Some(json!(at.round() as i64))))
+                whole(card, ["/ui/x", "/ui/y"], [at.x, at.y])
             });
         // each card has a place of its own here, so this is no edit of the stack as one
         let edit = Edit::All(puts.collect());
