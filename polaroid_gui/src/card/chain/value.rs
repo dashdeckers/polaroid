@@ -429,9 +429,8 @@ pub fn block<'a>(
 ) -> Element<'a, Message> {
     column![
         head,
-        container(column(lines).spacing(spacing::XXS)).padding(padding::left(spacing::M)),
+        container(column(lines)).padding(padding::left(spacing::M)),
         (!close.is_empty()).then(|| code(close.to_owned()))
     ]
-    .spacing(spacing::XXS)
     .boxed()
 }

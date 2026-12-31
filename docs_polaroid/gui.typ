@@ -575,6 +575,9 @@ What the picks of a method offer of them is made once with the table, and not at
 - *The calls of a chain stand in the column of what it starts from,* and only what a call is given
   is set in: so no argument stands in the column of a call.
   #example("gui/chain.rs", "the_calls_of_a_chain_stand_in_the_column_of_what_it_starts_from")
+- *Every line of a chain is as tall as the next,* one of words alone as one that holds a field or a
+  sign.
+  #example("gui/chain.rs", "every_line_of_a_chain_is_as_tall_as_the_next")
 - *Where nothing stands, a chain is one line that is no call,* which is drawn as a pick of the
   functions to start from.
   #example("gui/chain.rs", "where_nothing_stands_a_chain_is_one_line_that_is_no_call")

@@ -179,6 +179,31 @@ fn the_calls_of_a_chain_stand_in_the_column_of_what_it_starts_from() -> Result {
     Ok(())
 }
 
+#[test]
+fn every_line_of_a_chain_is_as_tall_as_the_next() -> Result {
+    let mut editor = chained(
+        col("n")
+            .abs()
+            .gt(lit(3))
+            .alias("big"),
+    )?;
+    turned(&mut editor, "3")?;
+    let mut lines = Vec::new();
+    for shown in [
+        "pl.col", "abs", "gt", "other=", "alias",
+    ] {
+        lines.push(seen(&editor, shown)?.1);
+    }
+    // the bracket that closes `gt` is a line of its own, between `other=` and `alias`
+    let apart: Vec<_> = lines
+        .windows(2)
+        .map(|pair| (pair[1] - pair[0]).round())
+        .collect();
+    let line = control::S;
+    assert_eq!(apart, [line, line, line, 2.0 * line]);
+    Ok(())
+}
+
 /// Returns an editor on a filter laid open, which keeps the rows where `predicate` holds.
 fn filtered(predicate: Expr) -> Result<Editor> {
     let (open, beside) = laid();

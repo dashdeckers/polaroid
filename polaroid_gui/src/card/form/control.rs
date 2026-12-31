@@ -11,7 +11,7 @@ use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_form::{Choice, Control, Field, Format, Number, Stands, any, picked, read, stepped};
 use polaroid_iced::theme::field::{CODE, PAD, Tone};
-use polaroid_iced::theme::{self, font, size, spacing};
+use polaroid_iced::theme::{self, control, font, size, spacing};
 use polaroid_iced::{field as typed_in, fitted, notch, pick, typed_pick, word};
 use serde_json::{Value, json};
 
@@ -131,10 +131,7 @@ pub fn control<'a>(
     }
     match field.control.held() {
         // a hole is read as it is written, and is lifted off the rail of its card
-        Control::Name => text(polaroid_chain::text(looks.chain.methods, shown))
-            .font(font::MONO)
-            .size(size::TEXT)
-            .boxed(),
+        Control::Name => code(polaroid_chain::text(looks.chain.methods, shown)).boxed(),
         Control::Object | Control::Tuple => space().boxed(),
         Control::Flag => {
             let flag = shown.as_bool();
@@ -268,9 +265,10 @@ pub fn plus<'a>(
     let on_press = adds.map(|adds| move || Message::Edit(adds()));
     let room = match dress {
         Dress::Well => PAD,
-        Dress::Code => CODE,
+        Dress::Code => CODE.vertical(spacing::XS),
     };
     button(text("+").size(size::NOTE))
+        .height(control::S)
         .padding(room)
         .style(theme::button::icon)
         .on_press_maybe_with(on_press)

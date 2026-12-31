@@ -10,7 +10,7 @@ use iced::{Center, Element, Widget};
 use polaroid_chain::{called, is_bare, literal_of, removed};
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
-use polaroid_iced::theme::{font, size, spacing};
+use polaroid_iced::theme::{control, font, size, spacing};
 use polaroid_iced::{Sign, signed};
 use serde_json::{Value, json};
 
@@ -20,11 +20,13 @@ use crate::card::form::{self, slot, under};
 use crate::card::{self, Looks};
 use crate::{Chain, Line};
 
-/// Returns `written` as code.
+/// Returns `written` as code, as tall as a line of a chain, whatever else stands on the line.
 pub(crate) fn code<'a>(written: impl text::IntoFragment<'a>) -> Text<'a> {
     text(written)
         .font(font::MONO)
         .size(size::TEXT)
+        .height(control::S)
+        .align_y(Center)
 }
 
 /// Returns `items` on one line, a comma after each but the last, as Python writes them.
