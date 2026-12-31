@@ -5,12 +5,12 @@ use polaroid_core::Document;
 use polaroid_gui::sidebar::List;
 use polaroid_gui::sidebar::Message::Toggle;
 use polaroid_gui::{Command, Editor, Message};
-use polaroid_iced::theme::{extent, light};
+use polaroid_iced::theme::{control, extent, light};
 use serde_json::{Value, json};
 
 use crate::chain::seen;
-use crate::entry::{line, tell};
-use crate::iced_tests::kit::{shot, simulator};
+use crate::entry::{CROSS, line, tell};
+use crate::iced_tests::kit::{is_alike, shot, simulator};
 use crate::mode::{click, says};
 use crate::run::file;
 use crate::{Result, after, document, press};
@@ -170,6 +170,30 @@ fn the_plus_of_a_list_stays_where_it_is_however_long_the_lists_grow() -> Result 
     }
     let after = listed_in(editor.document(), List::Expressions).len();
     assert_eq!(after, before + 12);
+    Ok(())
+}
+
+#[test]
+fn a_name_too_long_for_its_entry_is_cut_in_its_middle_before_the_cross() -> Result {
+    let name = "the_first_and_the_last_of_the_many_names_of_a_file";
+    let mut named = named();
+    named["expressions"][name] = json!({ "Column": "n" });
+    let (editor, _) = Editor::open(document(named)?, None, Vec::new());
+    let mut simulator = simulator(editor.view());
+    let entry = simulator
+        .find(name)?
+        .bounds();
+    let ends = entry.x + entry.width;
+    assert!(ends < CROSS - control::S / 2.0);
+    // nothing of the name is drawn between where it ends and its cross
+    let drawn = shot(&mut simulator, &light(), "gui-sidebar-long")?;
+    let ground = drawn.at(ends + 1.0, entry.center_y());
+    for right in 1..5 {
+        for down in 0..entry.height as usize {
+            let at = drawn.at(ends + right as f32, entry.y + down as f32);
+            assert!(is_alike(at, ground), "{right} {down}");
+        }
+    }
     Ok(())
 }
 

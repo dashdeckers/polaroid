@@ -1,6 +1,7 @@
 //! An entry of a list of the sidebar: its grip, its arrow, its name, and its cross.
 
-use iced::widget::{column, container, row, text};
+use iced::widget::text::Ellipsis;
+use iced::widget::{column, container, row};
 use iced::{Center, Element, Fill, Widget, padding};
 use polaroid_core::Name;
 use polaroid_edit::{Carried, Onto};
@@ -9,9 +10,9 @@ use polaroid_iced::theme::{self, control, size, spacing};
 use polaroid_iced::{Field, Sign, field, handle, right_pressed, signed, target};
 
 use super::{Drawn, List, Message, State, is_open, open};
-use crate::Canvas;
 use crate::carry::{self, Lifted};
 use crate::tags::{self, Carrier};
+use crate::{Canvas, card};
 
 /// How far what lies under the line of an entry is set in for each sign beside its name.
 const INDENT: f32 = control::S + spacing::XS;
@@ -120,7 +121,10 @@ pub(super) fn label<'a>(
     name: &'a str,
     pressed: crate::Message,
 ) -> Element<'a, crate::Message> {
-    let name = container(text(name).size(size::TEXT))
+    let name = card::line(name)
+        .size(size::TEXT)
+        .ellipsis(Ellipsis::Middle);
+    let name = container(name)
         .padding([spacing::XS, spacing::S])
         .width(Fill)
         .style(theme::container::section);

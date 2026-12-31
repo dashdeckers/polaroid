@@ -1310,6 +1310,9 @@ shown, what is searched for, whether the tags are listed, and a name or a value 
   the room at the edge of the sidebar, which is kept while there is no bar, so no line is
   narrower for it.
   #example("gui/sidebar.rs", "the_plus_of_a_list_stays_where_it_is_however_long_the_lists_grow")
+- *A name too long for its entry is cut in its middle, before the cross.* The sidebar is dragged
+  wider by its edge.
+  #example("gui/sidebar.rs", "a_name_too_long_for_its_entry_is_cut_in_its_middle_before_the_cross")
 - *Another file keeps the sidebar as it is, shown or hidden.*
   #example("gui/sidebar.rs", "another_file_keeps_the_sidebar_as_it_is_shown_or_hidden")
 - *A file with its names listed is pictured,* for the eye.
@@ -1421,6 +1424,9 @@ wheel on its form are the form's, as on the lines of a card.
   #example("gui/chip.rs", "an_expression_and_a_value_the_file_places_lie_on_the_canvas_as_chips")
 - *A chip is as wide as what it shows, and no wider than a tile.*
   #example("gui/chip.rs", "a_chip_is_as_wide_as_what_it_shows_and_no_wider_than_a_tile")
+- *A name too long for its chip is cut in its middle, and leaves a value half of the room.* What
+  the one does not need the other has, and the dots of its tags keep their room.
+  #example("gui/chip.rs", "a_name_too_long_for_its_chip_is_cut_in_its_middle_and_leaves_a_value_half_of_the_room")
 - *A value chip shows its name and what it holds, and an expression its name alone:* a tile
   and a pill. An expression says what it is while the cursor rests on it, and a value says what it
   holds only where it is too long to show whole; and a right press picks

@@ -15,7 +15,7 @@ use crate::sidebar::{listed, listed_in, named, search};
 use crate::{Result, after, document, opened, press};
 
 /// How far from the left of the window the grip, the arrow and the cross of a line are.
-const GRIP: f32 = 24.0;
+pub(crate) const GRIP: f32 = 24.0;
 pub(crate) const ARROW: f32 = 52.0;
 pub(crate) const CROSS: f32 = 296.0;
 

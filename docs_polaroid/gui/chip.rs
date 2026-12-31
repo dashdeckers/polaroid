@@ -4,7 +4,8 @@ use iced::Point;
 use iced::keyboard::key::Named;
 use polaroid_gui::theme::tile;
 use polaroid_gui::{Command, Editor, Message, tags};
-use polaroid_iced::theme::{LIGHT, extent, light, spacing};
+use polaroid_iced::theme::{LIGHT, extent, font, light, size, spacing};
+use polaroid_iced::width_of;
 use serde_json::{Value, json};
 
 use crate::iced_tests::kit::{drag, is_alike, moved, shot, simulator};
@@ -74,6 +75,65 @@ fn a_chip_is_as_wide_as_what_it_shows_and_no_wider_than_a_tile() -> Result {
     };
     assert!(wide("wide") < wide("most"));
     assert_eq!(wide("most"), tile::SIZE.width);
+    Ok(())
+}
+
+#[test]
+fn a_name_too_long_for_its_chip_is_cut_in_its_middle_and_leaves_a_value_half_of_the_room() -> Result
+{
+    let (value, expression) = (
+        "the_first_and_the_last_of_many_names",
+        "a_name_that_is_as_long_as_it",
+    );
+    let mut placed = placed();
+    placed["values"][value] = json!("a text that is far too long to be shown whole on a chip");
+    placed["expressions"][expression] = json!({ "Column": "n" });
+    placed["ui"]["chips"][value] = json!({ "x": 40, "y": 410 });
+    placed["ui"]["chips"][expression] = json!({ "x": 40, "y": 470 });
+    let short: Vec<String> = (2..=11)
+        .map(|long| "m".repeat(long))
+        .collect();
+    for (nth, name) in short
+        .iter()
+        .enumerate()
+    {
+        placed["expressions"][name] = json!({ "Column": "n" });
+        placed["ui"]["chips"][name] = json!({ "x": 600, "y": 40 + 40 * nth });
+    }
+    let (editor, _) = opened(placed)?;
+    let mut simulator = simulator(editor.view());
+    let chip = &editor.shown().chips[value];
+    let named = simulator
+        .find(value)?
+        .bounds();
+    let held = simulator
+        .find(chip.text.as_str())?
+        .bounds();
+    assert!(named.x + named.width <= held.x);
+    assert!(held.x + held.width <= chip.bounds.x + chip.bounds.width);
+    // a cut falls between two letters, and what that leaves of the half of a name the value has
+    assert!((held.width - named.width).abs() < 2.0 * size::TEXT);
+    // a name that has the room is not cut, however its width is rounded
+    for name in &short {
+        let drawn = simulator
+            .find(name.as_str())?
+            .bounds()
+            .width;
+        assert!(drawn >= width_of(name, size::TEXT, font::SANS), "{name}");
+    }
+    // nothing of a name is drawn beside where it ends in its chip
+    let named = simulator
+        .find(expression)?
+        .bounds();
+    let drawn = shot(&mut simulator, &light(), "gui-chip-long")?;
+    let ends = named.x + named.width;
+    let ground = drawn.at(ends + 1.0, named.center_y());
+    for right in 1..5 {
+        for down in 0..named.height as usize {
+            let at = drawn.at(ends + right as f32, named.y + down as f32);
+            assert!(is_alike(at, ground), "{right} {down}");
+        }
+    }
     Ok(())
 }
 

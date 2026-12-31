@@ -45,7 +45,8 @@ pub fn chips(
             true => GAP + width_of(&text, size::TEXT, font::MONO),
             false => 0.0,
         };
-        let width = width_of(name.as_str(), size::TEXT, font::SANS) + held + 2.0 * PAD;
+        // a point more than it measures, so that no rounding cuts its name short
+        let width = width_of(name.as_str(), size::TEXT, font::SANS) + held + 2.0 * PAD + 1.0;
         let size = Size::new(width.min(tile::SIZE.width), HEIGHT);
         let chip = Chip {
             bounds: Rectangle::new(said(at)?, size),

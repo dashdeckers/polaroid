@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 
 use crate::chain::seen;
 use crate::chip::middle;
-use crate::entry::line;
+use crate::entry::{GRIP, line};
 use crate::iced_tests::kit::{drag, left, moved, shot, simulator};
 use crate::mode::says;
 use crate::sidebar::{listed, listed_in};
@@ -462,7 +462,7 @@ fn an_entry_carried_by_its_grip_onto_the_canvas_lies_there_as_a_chip() -> Result
     let (mut editor, _) = opened(file())?;
     editor.update(Message::Command(Command::Names));
     let wide = seen(&editor, "wide")?;
-    carried(&mut editor, (wide.0 - 60.0, wide.1), (700.0, 500.0))?;
+    carried(&mut editor, (GRIP, wide.1), (700.0, 500.0))?;
     // where the cursor shows it, a little away from itself; the canvas begins beside the sidebar
     let lies = Point::new(700.0 - extent::XL - 1.0, 500.0 - BAR) + AWAY;
     assert_eq!(
