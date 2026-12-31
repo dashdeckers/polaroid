@@ -11,7 +11,7 @@ use serde_json::json;
 use crate::catalog::{CATEGORIES, OTHER, PORTS, category, is_sheet};
 use crate::{Command, sidebar};
 
-/// What a line of the menu stands for.
+/// What a line of the menu that is no command stands for.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Pick {
     /// A node of this block, or a card of the group of this name.
@@ -20,8 +20,6 @@ pub enum Pick {
     Copy(Name),
     /// The chip of this expression or value.
     Chip(Name),
-    /// A command of the selected cards.
-    Command(Command),
 }
 
 /// The commands that the menu lists last, each where it can be done: of the clipboard, and
@@ -133,7 +131,7 @@ pub fn view(
         aside: command
             .key()
             .to_owned(),
-        message: crate::Message::Menu(Message::Pick(Pick::Command(command))),
+        message: crate::Message::Command(command),
     };
     let commands = COMMANDS.map(|(label, commands)| {
         let taken = commands
@@ -175,7 +173,6 @@ pub fn picked(
 ) -> Option<Edit> {
     let at = (at.x.round() as i64, at.y.round() as i64);
     match pick {
-        Pick::Command(_) => None,
         // a note is added to be written, and a block of a pipeline to be wired
         Pick::Block(block) if is_sheet(block) => {
             let open = Place {

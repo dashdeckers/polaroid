@@ -1798,10 +1798,11 @@ It lists the blocks a worker told of by the categories of the catalog, with "Oth
 the catalog has no line for; then the groups of the file and of the plugins, each as a card
 and "as a copy"; then the expressions, the functions and the values in the order the sidebar
 lists them; and last the commands of the clipboard and of the selected cards that can be done
-now (@gui-clipboard, @gui-select). A list that offers nothing is left out. A line stands for a
-`Pick`, and the edit is made of it only once it is picked, so a view makes no edit for each
-block. While a group is shown its ends, `input` and `output`, come first among the groups, and
-no chip is offered (@gui-group). In a plugin's group it lists commands alone.
+now (@gui-clipboard, @gui-select). A list that offers nothing is left out. A line of a command
+tells that command, and any other stands for a `Pick`: the edit is made of it only once it is
+picked, so a view makes no edit for each block. While a group is shown its ends, `input` and
+`output`, come first among the groups, and no chip is offered (@gui-group). In a plugin's group it
+lists commands alone.
 
 - *A right press on the background opens the menu, and a block picked is added where it was
   opened,* under an id that is free, unwired and closed; a note is laid open (@gui-note). The pick
@@ -1814,6 +1815,9 @@ no chip is offered (@gui-group). In a plugin's group it lists commands alone.
   the nodes of the group and follows no later edit of it (@edit); the chip is laid as one
   dragged from the sidebar is (@gui-carry).
   #example("gui/menu.rs", "the_menu_offers_each_group_as_a_card_and_as_a_copy_and_each_name_as_a_chip")
+- *A command picked in the menu is told as its shortcut tells it,* so the log has its line too
+  (@gui-log). The menu closes.
+  #example("gui/menu.rs", "a_command_picked_in_the_menu_is_told_as_its_shortcut_tells_it")
 - *A canvas with nothing on it says how a block is added.* A right press is no button and has no
   key, so a new file and an empty group say it in their middle until the first card or chip lies
   there. A group that a plugin brings takes none and says nothing of it.

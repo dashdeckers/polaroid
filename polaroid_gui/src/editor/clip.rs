@@ -3,6 +3,7 @@
 use iced::Point;
 use polaroid_edit::{Edit, copied, pasted};
 
+use super::over::Open;
 use super::{Deed, Editor};
 use crate::clipboard::{Clipboard, Entry, Message};
 use crate::theme::tile::SPREAD;
@@ -63,22 +64,21 @@ impl Editor {
     }
 
     /// Adds what the chosen entry of the clipboard holds to the canvas shown, under ids that
-    /// are free, and selects it: its top left at `at` among the cards, or else a step in from
+    /// are free, and selects it: its top left where the menu is open, or else a step in from
     /// the corner of what the canvas shows; and a step on where a card lies there.
-    pub(super) fn paste(
-        &mut self,
-        at: Option<Point>,
-    ) {
+    pub(super) fn paste(&mut self) {
         let Some(entry) = self
             .clipboard
             .chosen()
         else {
             return;
         };
-        let at = at.unwrap_or_else(|| {
-            self.board()
-                .at(Point::new(SPREAD, SPREAD))
-        });
+        let at = match self.open {
+            Some(Open::Menu(at)) => at,
+            _ => self
+                .board()
+                .at(Point::new(SPREAD, SPREAD)),
+        };
         let fragment = entry
             .fragment
             .clone()

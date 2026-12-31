@@ -6,8 +6,8 @@ use std::iter;
 use polaroid_core::FrameId;
 use polaroid_edit::{Edit, free_name, laid};
 
+use super::Editor;
 use super::over::Open;
-use super::{Deed, Editor};
 use crate::canvas::menu::{self, Pick};
 use crate::{Card, Command, Key, Lies, Output};
 
@@ -181,23 +181,14 @@ impl Editor {
     pub(super) fn pick(
         &mut self,
         pick: &Pick,
-    ) -> Vec<Deed> {
+    ) {
         let Some(Open::Menu(at)) = self.open.take() else {
-            return Vec::new();
+            return;
         };
-        match pick {
-            Pick::Command(Command::Paste) => {
-                self.paste(Some(at));
-                return Vec::new();
-            }
-            Pick::Command(command) => return self.command(*command),
-            _ => {}
-        }
         let around = self.told.around();
         let list = &self.shown.list;
         if let Some(edit) = menu::picked(pick, at, &self.document, &around, list) {
             self.bring(&edit);
         }
-        Vec::new()
     }
 }

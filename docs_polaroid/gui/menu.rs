@@ -3,7 +3,7 @@
 use iced::Point;
 use iced::event::Status;
 use iced::keyboard::key::Named;
-use polaroid_gui::{Editor, Lies};
+use polaroid_gui::{Command, Editor, Lies, Message};
 use polaroid_iced::theme::light;
 use serde_json::json;
 
@@ -142,6 +142,29 @@ fn the_menu_offers_each_group_as_a_card_and_as_a_copy_and_each_name_as_a_chip() 
         .position();
     assert_eq!(chip, beside(-200.0));
     Ok(())
+}
+
+#[test]
+fn a_command_picked_in_the_menu_is_told_as_its_shortcut_tells_it() -> Result {
+    let (mut editor, _) = opened(named())?;
+    editor.update(Message::Command(Command::SelectAll));
+    right(&mut editor, AT)?;
+    let mut window = simulator(editor.view());
+    // the list above that of the selected cards, whose first line is Copy while nothing was copied
+    for key in [
+        Named::ArrowUp,
+        Named::ArrowUp,
+        Named::ArrowRight,
+        Named::Enter,
+    ] {
+        window.tap_key(key);
+    }
+    let told: Vec<Message> = window
+        .into_messages()
+        .collect();
+    assert!(told.contains(&Message::Command(Command::Copy)));
+    editor.update(Message::Command(Command::Copy));
+    picked_nothing(&mut editor)
 }
 
 #[test]

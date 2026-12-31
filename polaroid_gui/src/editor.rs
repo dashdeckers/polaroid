@@ -180,7 +180,13 @@ impl Editor {
                 .told
                 .draw(*drew, Some(loaded)),
             Message::Edit(edit) => self.edit(&edit),
-            Message::Command(command) => deeds.extend(self.command(command)),
+            Message::Command(command) => {
+                deeds.extend(self.command(command));
+                // the menu tells a command itself, and closes once it is done
+                if let Some(Open::Menu(_)) = self.open {
+                    self.open = None;
+                }
+            }
             Message::Pressed => self.undo.end(),
             Message::Back => {
                 self.open = None;
@@ -274,7 +280,7 @@ impl Editor {
                 self.peek = name;
                 return deeds;
             }
-            Message::Menu(menu::Message::Pick(pick)) => deeds.extend(self.pick(&pick)),
+            Message::Menu(menu::Message::Pick(pick)) => self.pick(&pick),
             Message::Menu(menu::Message::At(at)) => self.open = Some(Open::Menu(at)),
             Message::Selected(lies) => {
                 self.selected = BTreeSet::from_iter(lies);

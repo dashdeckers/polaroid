@@ -126,7 +126,7 @@ impl Editor {
                 self.boards
                     .remove(&self.chosen.canvas);
             }
-            Command::Paste => self.paste(None),
+            Command::Paste => self.paste(),
             Command::Save => {
                 return match self.file.path() {
                     Some(path) => self.save(path.to_path_buf()),

@@ -49,7 +49,7 @@ pub enum Message {
     View(View),
     /// This mode was chosen on the switch of the bar.
     Mode(Mode),
-    /// A person told the editor to do this, by a button or by its shortcut.
+    /// A person told the editor to do this, by a button, its shortcut or the menu.
     Command(Command),
     /// A button of the mouse was pressed wherever in the window, or a key after which something
     /// else is typed.

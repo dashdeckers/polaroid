@@ -23,7 +23,11 @@ impl Window {
     ) {
         let said = format!("{message:?}");
         // the menu of the canvas tells nothing of its lines, so where it opened is kept
-        if said.starts_with("Menu(") || said.starts_with("Aimed(") || said == "Back" {
+        if said.starts_with("Menu(")
+            || said.starts_with("Aimed(")
+            || said.starts_with("Command(")
+            || said == "Back"
+        {
             self.menu = said
                 .starts_with("Menu(At(")
                 .then_some(self.cursor);
