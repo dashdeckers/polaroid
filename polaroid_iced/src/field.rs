@@ -32,9 +32,9 @@ use crate::theme::{self, font, size, spacing};
 use crate::unseen::unseen;
 use crate::width_of;
 
-/// The room the line of a field of code has where its parent gives as much. It is wider than any
-/// text, and has an end, from which a text that reads from the right is laid out.
-const ROOM: f32 = 100_000.0;
+/// The room the line of a field or a pick of code has where its parent gives as much. It is
+/// wider than any text, and has an end, from which a text that reads from the right is laid out.
+pub(crate) const ROOM: f32 = 100_000.0;
 
 /// Returns a field to type in that holds `value`, or shows `placeholder` while it is empty.
 pub fn field<'a, Message>(

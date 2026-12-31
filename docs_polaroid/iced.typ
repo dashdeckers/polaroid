@@ -516,6 +516,12 @@ another: it is in the primary colour, which says that it is pressed and not type
 - *A pick of code is never cut short,* though a zoomed board draws a name a hair wider than
   it was measured.
   #example("iced/field.rs", "a_pick_of_code_is_never_cut_short")
+- *A name that is typed and picked stands where a name that was not typed does.* The line of a pick
+  has all the room there is, so no key moves its text aside.
+  #example("iced/field.rs", "a_name_that_is_typed_and_picked_stands_where_a_name_that_was_not_typed_does")
+- *A name that is taken reads whole at once in the place of a shorter one,* with the pick not
+  opened again.
+  #example("iced/field.rs", "a_name_that_is_taken_reads_whole_at_once_in_the_place_of_a_shorter_one")
 - *A word of code is in the primary colour and outlined under the cursor, and tells its press.*
   #example("iced/field.rs", "a_word_of_code_is_in_the_primary_colour_and_outlined_under_the_cursor_and_tells_its_press")
 - *The list of a pick of code is as wide as the longest of what it offers,* so that nothing

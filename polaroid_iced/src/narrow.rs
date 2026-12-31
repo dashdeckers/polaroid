@@ -17,7 +17,7 @@ use iced::widget::text_input::Status;
 use iced::{Event, Length, Rectangle, Renderer, Size, Theme, Vector};
 
 use self::list::{LINE, LINES, List, tall};
-use crate::field::{draw, fit, follow};
+use crate::field::{ROOM, draw, fit, follow};
 use crate::menu::BAR;
 use crate::theme::field::{CODE, narrowed};
 use crate::theme::menu::EDGE;
@@ -226,23 +226,25 @@ where
             true => fit(&self.shown).max(fit(&typed)) + spacing::XS,
             false => fit(&self.shown),
         };
+        // a key moves no line aside that has more room than the text before it
         let field = state.input.layout(
             renderer,
             limits,
             input::Layout {
-                width: Length::Fixed(width),
+                width: Length::Fixed(ROOM),
                 height: Length::Shrink,
                 padding: CODE,
                 placeholder: &self.shown,
                 font: Some(font::MONO),
                 size: Some(size::TEXT.into()),
                 line_height: None,
-                alignment: Alignment::Default,
+                alignment: Alignment::Left,
                 multiline: None,
                 is_secure: false,
             },
         );
-        tree.size = Size::new(field.width - CODE.x(), field.height);
+        let wide = limits.resolve_width(Length::Fit, width - CODE.x());
+        tree.size = Size::new(wide, field.height);
     }
 
     fn operate(

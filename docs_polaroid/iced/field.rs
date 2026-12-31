@@ -415,6 +415,82 @@ fn a_pick_of_code_is_never_cut_short() -> Result {
 }
 
 #[test]
+fn a_name_that_is_typed_and_picked_stands_where_a_name_that_was_not_typed_does() -> Result {
+    let drawn = |held: &'static str| {
+        let offered = vec!["list.max", "list.median"];
+        container(typed_pick("", Some(&held), offered, Message::Picked)).padding(40)
+    };
+    let mut typed = simulator(drawn("list.max"));
+    typed.click("list.max")?;
+    typed.typewrite("list.med");
+    typed.tap_key(Named::Enter);
+    let mut typed = typed.rebuild(drawn("list.median"));
+    let mut plain = simulator(drawn("list.median"));
+    let pick = plain
+        .find("list.median")?
+        .bounds();
+    // a press beside them leaves both, and neither is outlined
+    drag(&mut typed, (400.0, 400.0), &[], true);
+    drag(&mut plain, (400.0, 400.0), &[], true);
+    let (typed, plain) = (
+        shot(&mut typed, &light(), "field-picked")?,
+        shot(&mut plain, &light(), "field-held")?,
+    );
+    for right in 0..(2.0 * pick.width) as usize {
+        for down in 0..(2.0 * pick.height) as usize {
+            let at = (pick.x + right as f32 / 2.0, pick.y + down as f32 / 2.0);
+            assert!(
+                is_alike(typed.at(at.0, at.1), plain.at(at.0, at.1)),
+                "{at:?}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_name_that_is_taken_reads_whole_at_once_in_the_place_of_a_shorter_one() -> Result {
+    let drawn = |held: &'static str| {
+        container(typed_pick(
+            "",
+            Some(&held),
+            vec!["n", "noise"],
+            Message::Picked,
+        ))
+        .padding(40)
+    };
+    let mut taken = simulator(drawn("n"));
+    taken.click("n")?;
+    taken.typewrite("noi");
+    taken.tap_key(Named::Enter);
+    let mut taken = taken.rebuild(drawn("noise"));
+    let mut plain = simulator(drawn("noise"));
+    let pick = plain
+        .find("noise")?
+        .bounds();
+    assert_eq!(
+        taken
+            .find("noise")?
+            .bounds(),
+        pick
+    );
+    // the pick is not opened again, and no letter of the name is pushed out of it
+    drag(&mut taken, (400.0, 400.0), &[], true);
+    drag(&mut plain, (400.0, 400.0), &[], true);
+    let (taken, plain) = (
+        shot(&mut taken, &light(), "field-taken")?,
+        shot(&mut plain, &light(), "field-whole")?,
+    );
+    for right in 0..pick.width as usize {
+        for down in 0..pick.height as usize {
+            let (x, y) = (pick.x + right as f32, pick.y + down as f32);
+            assert!(is_alike(taken.at(x, y), plain.at(x, y)), "{x} {y}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn a_word_of_code_is_in_the_primary_colour_and_outlined_under_the_cursor_and_tells_its_press()
 -> Result {
     let mut simulator = simulator(row![word("True").on_press(Message::Picked("False"))]);
