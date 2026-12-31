@@ -76,17 +76,16 @@ pub fn collect(
         &HashMap::new(),
         |_, _, _, _| (),
     )
-    .map(|(rows, _)| rows)
 }
 
-/// Collects as `collect` does from `kept`, less the columns of `without`, answering as `run_with`.
+/// Collects as `collect` does from `kept`, less the columns of `without`; calls `each` per level.
 pub fn collect_with(
     pipeline: &Pipeline,
     frames: &[FrameId],
     without: &HashMap<FrameId, Vec<PlSmallStr>>,
     kept: &HashMap<FrameId, DataFrame>,
     each: impl FnMut(&[FrameId], &[DataFrame], Duration, bool),
-) -> Result<(Vec<DataFrame>, bool), Fault> {
+) -> Result<Vec<DataFrame>, Fault> {
     let frames = frames
         .iter()
         .map(|frame| pipeline.led(frame))
@@ -103,7 +102,7 @@ pub fn collect_with(
         .for_each(|level| level.retain(is_whole));
     levels.retain(|level| !level.is_empty());
     let kept = self::kept::kept(pipeline, levels, kept, each)?;
-    checked(pipeline, &frames, without, &kept)
+    checked(pipeline, &frames, without, &kept).map(|(rows, _)| rows)
 }
 
 /// Collects `frames` less the columns of `without` in one call from `kept`: rows, and if unshared.

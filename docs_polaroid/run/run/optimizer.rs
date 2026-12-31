@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use polaroid_core::{NodeId, Pipeline, caught};
-use polaroid_run::{collect_with, run, run_with};
+use polaroid_run::{run, run_with};
 use polars::prelude::*;
 use serde_json::json;
 
@@ -116,28 +116,5 @@ fn a_collect_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_no
         "save".into()
     ])?);
     assert!(!ran(&["save".into()])?);
-    Ok(())
-}
-
-#[test]
-fn collect_with_says_when_polars_ran_without_sharing_as_run_with_does() -> Result {
-    let pipeline = split_saved()?;
-    let (dropped, kept) = (frame("split/dropped")?, frame("split/kept")?);
-    let unshared = |frames: &[_]| {
-        collect_with(
-            &pipeline,
-            frames,
-            &HashMap::new(),
-            &HashMap::new(),
-            |_, _, _, _| (),
-        )
-        .map(|(_, unshared)| unshared)
-    };
-    assert!(unshared(&[
-        dropped,
-        kept.clone(),
-        kept.clone()
-    ])?);
-    assert!(!unshared(&[kept])?);
     Ok(())
 }

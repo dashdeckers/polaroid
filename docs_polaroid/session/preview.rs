@@ -119,12 +119,11 @@ fn a_frame_both_kept_and_asked_is_answered_from_its_rows_with_no_collect() -> Re
     let scratch = place()?;
     let pipeline = chain("kept and asked", 3, &scratch.0)?;
     let mut session = Session::default();
-    let (first, _) = session.preview(&pipeline, &[frame("heavy/frame")?], &HashMap::new());
+    let first = session.preview(&pipeline, &[frame("heavy/frame")?], &HashMap::new());
     let planned = seen("kept and asked plans");
-    let (again, unshared) = session.preview(&pipeline, &[frame("heavy/frame")?], &HashMap::new());
+    let again = session.preview(&pipeline, &[frame("heavy/frame")?], &HashMap::new());
     assert_eq!(seen("kept and asked plans"), planned);
     assert_eq!(passed("kept and asked"), 3);
-    assert!(!unshared);
     assert_eq!(again, first);
     Ok(())
 }
@@ -134,7 +133,7 @@ fn only_the_frames_the_file_keeps_are_kept() -> Result {
     let scratch = place()?;
     let pipeline = chain("only kept", 3, &scratch.0)?;
     let mut session = Session::default();
-    let (answers, _) = session.preview(
+    let answers = session.preview(
         &pipeline,
         &[
             frame("few/frame")?,
@@ -183,7 +182,7 @@ fn a_preview_gives_what_collect_gives_with_the_same_kept_frames() -> Result {
             frame("few/frame")?,
             frame("heavy/frame")?,
         ];
-        let (answers, _) = session.preview(&pipeline, &asked, &HashMap::new());
+        let answers = session.preview(&pipeline, &asked, &HashMap::new());
         let answers: Vec<DataFrame> = answers
             .into_iter()
             .collect::<std::result::Result<_, _>>()?;
@@ -234,7 +233,7 @@ fn a_failed_preview_keeps_the_kept_frames_of_the_levels_that_passed() -> Result 
         )
     };
     let mut session = Session::default();
-    let (answers, _) = session.preview(&broken(true)?, &[frame("after/frame")?], &HashMap::new());
+    let answers = session.preview(&broken(true)?, &[frame("after/frame")?], &HashMap::new());
     assert!(
         answers
             .iter()
@@ -254,7 +253,7 @@ fn a_frame_without_columns_is_answered_with_its_fault_and_stops_no_other() -> Re
     let scratch = place()?;
     let pipeline = chain("no columns", 3, &scratch.0)?;
     let mut session = Session::default();
-    let (answers, _) = session.preview(
+    let answers = session.preview(
         &pipeline,
         &[
             frame("nope/frame")?,
@@ -326,7 +325,7 @@ fn size_is_the_sum_of_what_polars_estimates() -> Result {
         &scratch.0,
     )?;
     let mut session = Session::default();
-    let (answers, _) = session.preview(
+    let answers = session.preview(
         &pipeline,
         &[
             frame("a/frame")?,
@@ -339,41 +338,5 @@ fn size_is_the_sum_of_what_polars_estimates() -> Result {
         .map(|answer| answer.map(|rows| rows.estimated_size()))
         .sum::<std::result::Result<usize, _>>()?;
     assert_eq!(session.size(), estimated);
-    Ok(())
-}
-
-#[test]
-fn a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not() -> Result {
-    let numbers: Vec<i64> = (1..=10).collect();
-    let half = serde_json::to_value(
-        int_range(lit(0), len(), 1, IDX_DTYPE)
-            .shuffle(Some(1))
-            .cast(DataType::Float64)
-            .lt(lit(0.5) * len().cast(DataType::Float64)),
-    )?;
-    let mut again = filter("again", "split/kept", col("n").gt(lit(0)))?;
-    again["enabled"] = json!(false);
-    let pipeline = crate::checked(
-        json!({ "nodes": [
-            node("rows", "rows", json!([]), json!({ "columns": { "n": numbers } })),
-            node("split", "split", json!(["rows/frame"]), json!({ "predicate": half })),
-            again,
-        ] }),
-        Path::new(""),
-    )?;
-    let (dropped, kept) = (frame("split/dropped")?, frame("split/kept")?);
-    let mut session = Session::default();
-    let (_, unshared) = session.preview(
-        &pipeline,
-        &[
-            dropped,
-            kept.clone(),
-            frame("again/frame")?,
-        ],
-        &HashMap::new(),
-    );
-    assert!(unshared);
-    let (_, unshared) = session.preview(&pipeline, &[kept], &HashMap::new());
-    assert!(!unshared);
     Ok(())
 }

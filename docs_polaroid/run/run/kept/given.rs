@@ -39,7 +39,7 @@ fn a_collect_given_kept_rows_computes_and_plans_nothing_above_them() -> Result {
     let pipeline = heavy("given, collected")?;
     let few = [frame("few/frame")?];
     let mut kept = HashMap::new();
-    let (first, _) = collect_with(
+    let first = collect_with(
         &pipeline,
         &few,
         &HashMap::new(),
@@ -54,7 +54,7 @@ fn a_collect_given_kept_rows_computes_and_plans_nothing_above_them() -> Result {
         },
     )?;
     let before = noted("given, collected");
-    let (again, _) = collect_with(&pipeline, &few, &HashMap::new(), &kept, |_, _, _, _| ())?;
+    let again = collect_with(&pipeline, &few, &HashMap::new(), &kept, |_, _, _, _| ())?;
     assert_eq!(noted("given, collected"), before);
     assert_eq!(each(&again)?, each(&first)?);
     assert_eq!(each(&again)?, [[1, 2]]);
@@ -102,7 +102,7 @@ fn each_is_called_only_for_the_levels_collected() -> Result {
     let kept = HashMap::from([(frame("b/frame")?, df!("n" => [7_i64, 8])?)]);
     let before = noted("given chain a");
     let mut levels: Vec<Vec<FrameId>> = Vec::new();
-    let (rows, _) = collect_with(
+    let rows = collect_with(
         &pipeline,
         &[frame("d/frame")?],
         &HashMap::new(),

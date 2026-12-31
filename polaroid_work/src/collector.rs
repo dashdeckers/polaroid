@@ -46,7 +46,7 @@ impl Worker {
             .iter()
             .map(|want| want.frame.clone())
             .collect();
-        let (mut collected, _) = self
+        let mut collected = self
             .session
             .preview(&pipeline, &frames, &without);
         let kept = self.session.kept();

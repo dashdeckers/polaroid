@@ -13,19 +13,16 @@ window. It has no thread of its own: the worker of a window holds one session in
 #snip("../polaroid_session/src/lib.rs", item("Session"), item("preview", body: false), item("kept", body: false), item("clear", body: false), item("size", body: false))
 
 *What it promises.* A preview answers each frame asked, in the order asked, as `collect` would
-answer it with the same kept frames: a kept frame that is current is answered from its rows, and
-the rest are collected by the runner's `collect_with` from the current kept rows, so nothing above
-them is planned or computed. *A fault stays with the frames it belongs to:* when the collect of
-more than one frame fails, each of those frames is collected again alone from the kept rows, so
-every frame that can be computed gets its rows and each fault lands on the frames it comes from.
-That costs one collect per frame, and only after a failure; a kept frame that fails is collected
-again for each frame asked below it, since the runner does not say which level failed. The kept frames
-of the levels that passed before the fault stay, since their records were taken as for any
-collect, and a level that failed keeps nothing. The second answer says whether Polars ran any of
-the collects whose levels or frames came back without sharing, which `polaroid run` logs and
-the editor does not show; a collect that failed tells nothing. Losing the session, by
-`clear` or a new one, costs time and never a wrong answer. A frame asked twice is answered twice
-and collected once.
+answer it with the same kept frames: a kept frame that is current is answered from its rows, and the
+rest are collected by the runner's `collect_with` from the current kept rows, so nothing above them
+is planned or computed. *A fault stays with the frames it belongs to:* when the collect of more than
+one frame fails, each of those frames is collected again alone from the kept rows, so every frame
+that can be computed gets its rows and each fault lands on the frames it comes from. That costs one
+collect per frame, and only after a failure; a kept frame that fails is collected again for each
+frame asked below it, since the runner does not say which level failed. The kept frames of the
+levels that passed before the fault stay, since their records were taken as for any collect, and a
+level that failed keeps nothing. Losing the session, by `clear` or a new one, costs time and never a
+wrong answer. A frame asked twice is answered twice and collected once.
 
 *Columns left out.* `preview` takes, by frame as the pipeline names it, names of columns that the
 runner's `collect_with` leaves out (@run): the window asks the frame of a plot without `plot`, so
@@ -105,7 +102,7 @@ loops is not guarded against. The contents are never read.
 - *`clear` drops every kept frame, and `size` sums what Polars estimates of each:* the worker
   clears when a file is opened with other plugins, and the window shows the size beside Clear. Two
   kept frames that share buffers may be counted twice.
-  #example("session/preview.rs", "clear_drops_every_kept_frame", "size_is_the_sum_of_what_polars_estimates", "a_preview_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not")
+  #example("session/preview.rs", "clear_drops_every_kept_frame", "size_is_the_sum_of_what_polars_estimates")
 - *Each thing a kept frame's rows could go stale behind makes it not current:* a file changed,
   replaced by one of the same size, touched, or written just now; a node above changed and changed
   back; a group, or a kernel that now makes another expression under its name; a block with other

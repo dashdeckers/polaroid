@@ -41,7 +41,7 @@ fn previewed(
         .iter()
         .map(|name| frame(name))
         .collect::<Result<Vec<_>>>()?;
-    let (answers, _) = session.preview(pipeline, &frames, &left);
+    let answers = session.preview(pipeline, &frames, &left);
     Ok(answers
         .into_iter()
         .map(|answer| {

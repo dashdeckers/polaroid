@@ -143,8 +143,7 @@ fn a_block_with_other_columns_under_the_same_name_is_computed_again() -> Result 
             &registry,
             &Kernels::default(),
         )?;
-        let (answers, _) =
-            session.preview(&pipeline, &[crate::frame("step/frame")?], &HashMap::new());
+        let answers = session.preview(&pipeline, &[crate::frame("step/frame")?], &HashMap::new());
         let widths = answers
             .into_iter()
             .map(|answer| answer.map(|rows| rows.width()))

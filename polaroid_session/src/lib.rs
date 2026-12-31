@@ -43,13 +43,13 @@ impl Kept {
 }
 
 impl Session {
-    /// Returns each frame asked, less the columns `without` names, and if a collect ran unshared.
+    /// Returns each frame asked, less the columns `without` names.
     pub fn preview(
         &mut self,
         pipeline: &Pipeline,
         frames: &[FrameId],
         without: &HashMap<FrameId, Vec<PlSmallStr>>,
-    ) -> (Vec<Result<DataFrame, Fault>>, bool) {
+    ) -> Vec<Result<DataFrame, Fault>> {
         let asked: Vec<Result<FrameId, Fault>> = frames
             .iter()
             .map(|frame| {
@@ -74,8 +74,8 @@ impl Session {
             })
             .cloned()
             .collect();
-        let (fresh, unshared) = self.computed(pipeline, &rest, without, &now);
-        let answers = asked
+        let fresh = self.computed(pipeline, &rest, without, &now);
+        asked
             .into_iter()
             .map(|frame| {
                 let frame = frame?;
@@ -96,8 +96,7 @@ impl Session {
                         .unwrap_or_else(|| Err(lost(&frame))),
                 }
             })
-            .collect();
-        (answers, unshared)
+            .collect()
     }
 
     /// Returns the rows of each kept frame, as the newest preview left them.
@@ -143,21 +142,19 @@ impl Session {
         seen(pipeline, &pipeline.upstream(&ids))
     }
 
-    /// Collects `rest` from the kept rows, after a fault each alone: answers, if one ran unshared.
+    /// Collects `rest` from the kept rows, and after a fault each of them alone.
     fn computed(
         &mut self,
         pipeline: &Pipeline,
         rest: &[FrameId],
         without: &HashMap<FrameId, Vec<PlSmallStr>>,
         now: &Now,
-    ) -> (HashMap<FrameId, Result<DataFrame, Fault>>, bool) {
+    ) -> HashMap<FrameId, Result<DataFrame, Fault>> {
         if rest.is_empty() {
-            return (HashMap::new(), false);
+            return HashMap::new();
         }
         let kept = self.kept();
-        let mut unshared = false;
-        let collected = collect_with(pipeline, rest, without, &kept, |level, rows, _, alone| {
-            unshared |= alone;
+        let collected = collect_with(pipeline, rest, without, &kept, |level, rows, _, _| {
             for (frame, rows) in level
                 .iter()
                 .zip(rows)
@@ -170,28 +167,19 @@ impl Session {
             }
         });
         match (collected, rest) {
-            (Ok((rows, last)), _) => {
-                let fresh = rest
-                    .iter()
-                    .cloned()
-                    .zip(
-                        rows.into_iter()
-                            .map(Ok),
-                    )
-                    .collect();
-                (fresh, unshared | last)
-            }
-            (Err(fault), [frame]) => (HashMap::from([(frame.clone(), Err(fault))]), unshared),
-            (Err(_), _) => {
-                let mut fresh = HashMap::new();
-                for frame in rest {
-                    let (one, alone) =
-                        self.computed(pipeline, slice::from_ref(frame), without, now);
-                    fresh.extend(one);
-                    unshared |= alone;
-                }
-                (fresh, unshared)
-            }
+            (Ok(rows), _) => rest
+                .iter()
+                .cloned()
+                .zip(
+                    rows.into_iter()
+                        .map(Ok),
+                )
+                .collect(),
+            (Err(fault), [frame]) => HashMap::from([(frame.clone(), Err(fault))]),
+            (Err(_), _) => rest
+                .iter()
+                .flat_map(|frame| self.computed(pipeline, slice::from_ref(frame), without, now))
+                .collect(),
         }
     }
 }

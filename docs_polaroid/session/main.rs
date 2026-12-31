@@ -300,7 +300,7 @@ fn previewed(
         .iter()
         .map(|text| frame(text))
         .collect::<Result<Vec<FrameId>>>()?;
-    let (answers, _) = session.preview(pipeline, &frames, &HashMap::new());
+    let answers = session.preview(pipeline, &frames, &HashMap::new());
     answers
         .into_iter()
         .map(|answer| numbers(&answer?))

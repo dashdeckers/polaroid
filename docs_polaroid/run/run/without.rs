@@ -42,7 +42,7 @@ fn without(
         .into_iter()
         .collect();
     let mut levels = Vec::new();
-    let (rows, _) = collect_with(pipeline, frames, &without, kept, |_, rows, _, _| {
+    let rows = collect_with(pipeline, frames, &without, kept, |_, rows, _, _| {
         levels.extend_from_slice(rows);
     })?;
     Ok((rows, levels))

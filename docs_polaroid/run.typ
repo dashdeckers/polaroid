@@ -466,7 +466,7 @@ again, so a file changed during the run can be read as it is then.
   that reads them. Nothing ran before the planning panicked, so no sink had taken its file yet.
   `streamed` returns `true` beside the rows when it collected again, so that a run that computed
   more than it would have is said; the rows are the same.
-  #example("run/run/optimizer.rs", "polars_panics_while_it_plans_a_split_read_three_times_and_the_run_collects_again", "a_collect_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not", "collect_with_says_when_polars_ran_without_sharing_as_run_with_does")
+  #example("run/run/optimizer.rs", "polars_panics_while_it_plans_a_split_read_three_times_and_the_run_collects_again", "a_collect_that_polars_ran_without_sharing_says_so_and_an_ordinary_one_does_not")
 ]
 
 == Finding the node that failed

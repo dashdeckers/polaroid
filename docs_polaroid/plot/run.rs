@@ -48,7 +48,7 @@ fn the_runner_collects_a_plot_frame_without_plot_and_draws_no_picture() -> Resul
             |_, _, _, _| (),
         )
     };
-    let (rows, _) = collected(&without)?;
+    let rows = collected(&without)?;
     let names: Vec<String> = rows
         .iter()
         .flat_map(|rows| {

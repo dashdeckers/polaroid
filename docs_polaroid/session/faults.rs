@@ -34,7 +34,7 @@ fn answered(
         .iter()
         .map(|name| frame(name))
         .collect::<Result<Vec<_>>>()?;
-    let (answers, _) = session.preview(pipeline, &frames, &HashMap::new());
+    let answers = session.preview(pipeline, &frames, &HashMap::new());
     answers
         .into_iter()
         .map(|answer| {
