@@ -13,7 +13,7 @@ mod table;
 mod tile;
 
 use iced::widget::text::{Ellipsis, IntoFragment, Wrapping};
-use iced::widget::{Text, container, row, stack, text};
+use iced::widget::{Text, container, row, space, stack, text};
 use iced::{Center, Element, Fill, FillPortion, Size, Widget, padding};
 use polaroid_core::{Document, FrameId, Name, Pointer};
 use polaroid_edit::Edit;
@@ -196,8 +196,8 @@ pub fn view<'a>(
 }
 
 /// Returns the plate of `card`, which stands at the same place on its tile and laid open, and by
-/// which it is tagged. The plate of the card on top of a stack has the badge of the stack in the
-/// corner that has no dots.
+/// which it is tagged: under a veil where the node is switched off. The plate of the card on top
+/// of a stack has the badge of the stack in the corner that has no dots.
 fn plate<'a>(
     card: &'a Card,
     document: &'a Document,
@@ -216,7 +216,12 @@ fn plate<'a>(
         .center_x(PLATE.width)
         .center_y(PLATE.height)
         .style(theme::container::section);
-    tagged(card, document, stack![plate, badge(card, help)])
+    let veil = (!card.is_enabled).then(|| {
+        container(space())
+            .center(Fill)
+            .style(theme::container::veil)
+    });
+    tagged(card, document, stack![plate, veil, badge(card, help)])
 }
 
 /// Returns `face`, by which `card` is tagged: in its corner a dot for each tag, and a right press

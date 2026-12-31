@@ -17,7 +17,7 @@ pub mod opacity {
     pub const FAINT: f32 = 0.25;
     /// Halfway: a colour that is dimmed, or mixed evenly with what it lies on.
     pub const FADED: f32 = 0.5;
-    /// What is left of a colour that glows; what is out of date keeps the rest, as `DIMMED`.
+    /// What is left of a colour that glows or veils; what is out of date keeps the rest: `DIMMED`.
     pub const VEIL: f32 = 0.6;
     /// What is left of what is drawn of a frame that is out of date, as under a veil.
     pub const DIMMED: f32 = 1.0 - VEIL;

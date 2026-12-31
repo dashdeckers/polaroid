@@ -4,7 +4,7 @@ use iced::widget::container::Style;
 use iced::{Color, Theme, border};
 
 use super::elevation::outlined;
-use super::{Elevation, Scheme, radius, stroke};
+use super::{Elevation, Scheme, opacity, radius, stroke};
 
 /// Returns the style of what lies a little over the window, its corners rounded by `radius`:
 /// outlined, and with a shadow.
@@ -29,6 +29,14 @@ pub fn section(theme: &Theme) -> Style {
     Style::default()
         .background(scheme.surface_container_lowest)
         .border(outlined(scheme, radius::S))
+}
+
+/// Returns the style of a veil over a well, under which what the well shows is pale.
+pub fn veil(theme: &Theme) -> Style {
+    let well = Scheme::of(theme).surface_container_lowest;
+    Style::default()
+        .background(well.scale_alpha(opacity::VEIL))
+        .border(border::rounded(radius::S))
 }
 
 /// Returns the style of a pane beside the cards: a step off the window's ground, and no border.

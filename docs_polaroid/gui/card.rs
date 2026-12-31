@@ -4,7 +4,7 @@ use polaroid_gui::theme::card::{LEAST, OPEN};
 use polaroid_gui::theme::tile::{GAP, PAD, PLATE, SIZE};
 use polaroid_gui::{Editor, Message};
 use polaroid_iced::theme::board::GRIP;
-use polaroid_iced::theme::{LIGHT, control, light, spacing};
+use polaroid_iced::theme::{LIGHT, control, light, opacity, over, spacing};
 use polaroid_work::Ask;
 use serde_json::{Value, json};
 
@@ -248,6 +248,32 @@ fn a_wire_dragged_to_an_input_has_it_read_the_frame_and_a_right_press_on_it_unwi
         editor.update(message);
     }
     assert_eq!(reads(&editor), []);
+    Ok(())
+}
+
+#[test]
+fn the_plate_of_a_node_that_is_switched_off_is_pale() -> Result {
+    let (ink, well) = (LIGHT.on_surface_variant, LIGHT.surface_container_lowest);
+    let pale = over(ink, well, opacity::VEIL);
+    // as a tile, and laid open
+    for (is_open, is_on, drawn) in [
+        (false, true, ink),
+        (false, false, pale),
+        (true, true, ink),
+        (true, false, pale),
+    ] {
+        let mut fields = file(at_sound(json!({ "open": is_open })));
+        fields["nodes"][0]["enabled"] = json!(is_on);
+        let (editor, _) = opened(fields)?;
+        let mut simulator = simulator(editor.view());
+        let shot = shot(&mut simulator, &light(), "gui-off")?;
+        // on the line of the icon, left of its box
+        let line = shot.at(
+            SOUND.0 + PAD + PLATE.width / 2.0 - 45.0,
+            SOUND.1 + PAD + PLATE.height / 2.0 + 0.5,
+        );
+        assert!(is_alike(line, drawn), "open: {is_open}, on: {is_on}");
+    }
     Ok(())
 }
 

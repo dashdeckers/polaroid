@@ -230,6 +230,10 @@ typed into a field of it is held by the editor, and what happens on it is a mess
     caption: [The icons on the plates: a table, the card of a group, and a limit.],
   )
 
+- *The plate of a node that is switched off is pale,* on its tile and on its open card, with the
+  icon or the figure on it. The controls beside the plate keep their colour, since they still take a
+  press.
+  #example("gui/card.rs", "the_plate_of_a_node_that_is_switched_off_is_pale")
 - *A card shows the output its `ui` names, and says its block's help and whether it is on.*
   The `frame` of a node's `ui` names the output shown, and one the node has not is the first.
   The help is the doc comment of the block, which its schema carries. A node is off by a plain
