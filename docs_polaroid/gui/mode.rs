@@ -140,6 +140,34 @@ fn in_live_no_rows_are_faded_and_a_table_keeps_them_until_its_new_page_came() ->
 }
 
 #[test]
+fn in_live_the_rows_below_a_stop_are_faded_once_they_are_old() -> Result {
+    // the limit alone lies open, so its table is the one shown
+    let mut fields = file();
+    let nodes = &mut fields["nodes"];
+    let (open, beside) = (nodes[0]["ui"].take(), nodes[1]["ui"].take());
+    (nodes[0]["ui"], nodes[1]["ui"]) = (beside, open);
+    for is_stopped in [false, true] {
+        let (mut editor, mut worker) = opened(fields.clone())?;
+        let asks = click(&mut editor, "Live")?;
+        answered(&mut editor, &mut worker, asks);
+        let is_faded = |editor: &Editor| {
+            let table = editor.shown().cards[1]
+                .table
+                .as_ref();
+            table.map(|table| (table.rows.is_some(), table.is_faded))
+        };
+        let stop = editor.shown().cards[0].set("/ui/stopped", is_stopped);
+        let asks = editor.update(Message::Edit(stop));
+        answered(&mut editor, &mut worker, asks);
+        // a stop alone makes nothing old
+        assert_eq!(is_faded(&editor), Some((true, false)));
+        take(&mut editor, 1);
+        assert_eq!(is_faded(&editor), Some((true, is_stopped)));
+    }
+    Ok(())
+}
+
+#[test]
 fn a_collect_adds_to_what_was_collected_of_the_same_file() -> Result {
     let (mut editor, mut worker) = ran(file())?;
     let few = Keys::new(editor.document()).of(&List::File)[1];

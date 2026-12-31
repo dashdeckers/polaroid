@@ -132,7 +132,7 @@ impl Gallery {
                     .clone()
                     .map(|(picture, _)| picture)
             }),
-            is_faded: (is_old || drawn.is_none()) && !given.chosen.is_live,
+            is_faded: (is_old || drawn.is_none()) && (!given.chosen.is_live || stop.is_some()),
             is_old,
             is_playing: given
                 .chosen

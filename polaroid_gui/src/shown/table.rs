@@ -66,7 +66,10 @@ impl Table {
                 .map(column)
                 .collect(),
             rows,
-            is_faded: !given.chosen.is_live
+            is_faded: (!given.chosen.is_live
+                || given
+                    .stopped
+                    .contains_key(&frame.node))
                 && collected.is_some_and(|collected| collected.revision != revision),
         })
     }

@@ -449,6 +449,26 @@ fn in_live_the_figure_held_is_not_faded_while_the_next_is_on_its_way() -> Result
 }
 
 #[test]
+fn in_live_the_figure_below_a_stop_is_faded_once_it_is_old() -> Result {
+    for is_stopped in [false, true] {
+        let (mut editor, mut worker) = run()?;
+        let asks = editor.update(Message::Mode(Mode::Live));
+        answered(&mut editor, &mut worker, asks);
+        let stop = editor.shown().cards[0].set("/ui/stopped", is_stopped);
+        let asks = editor.update(Message::Edit(stop));
+        answered(&mut editor, &mut worker, asks);
+        // a stop alone makes nothing old
+        assert!(!gallery(&editor)?.is_faded);
+        let card = &editor.shown().cards[&plot(&editor)?];
+        editor.update(Message::Edit(card.put("/args/width", Some(json!(400)))));
+        let old = gallery(&editor)?;
+        assert!(old.is_old);
+        assert_eq!(old.is_faded, is_stopped);
+    }
+    Ok(())
+}
+
+#[test]
 fn a_figure_is_drawn_for_the_room_its_card_has_and_anew_once_the_card_is_resized() -> Result {
     let (mut editor, mut worker) = run()?;
     let card = editor

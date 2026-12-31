@@ -990,6 +990,9 @@ let go can be asked again.
   a frame are let go only when a collect of a newer file does not have the frame, so no table
   stands empty between a collect and its page.
   #example("gui/mode.rs", "in_live_no_rows_are_faded_and_a_table_keeps_them_until_its_new_page_came")
+- *In Live the rows below a stop are faded once they are old,* as Live leaves out what is stopped
+  and no newer ones come by themselves.
+  #example("gui/mode.rs", "in_live_the_rows_below_a_stop_are_faded_once_they_are_old")
 - *A collect adds to what was collected of the same file.* Live asks what open cards show, and a Run
   leaves out what is stopped. A card that neither asked for keeps its green and its rows, as the
   file they are of still stands.
@@ -2097,6 +2100,9 @@ window's own and in no file.
 - *In Live the figure held is not faded while the next is on its way,* and it stays in its
   place until the next came, so a value that is dragged changes the figure and nothing else.
   #example("gui/gallery.rs", "in_live_the_figure_held_is_not_faded_while_the_next_is_on_its_way")
+- *In Live the figure below a stop is faded once it is old,* as the rows of a table are: no next
+  one is on its way.
+  #example("gui/gallery.rs", "in_live_the_figure_below_a_stop_is_faded_once_it_is_old")
 - *The pixels of a picture are loaded into the window before the editor is told of it.* iced
   loads the pixels of a large picture on a thread of its own and draws nothing in their place
   until it has them, so a picture that was told at once left its place empty for a frame or
