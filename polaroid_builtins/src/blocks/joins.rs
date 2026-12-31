@@ -26,7 +26,6 @@ pub struct Join {
 
 impl Block<2, 1> for Join {
     const INPUTS: [&'static str; 2] = ["left", "right"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
 
     fn valid(&self) -> Result<(), Refusal> {
         if self

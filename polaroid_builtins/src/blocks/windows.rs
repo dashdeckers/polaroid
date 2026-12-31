@@ -131,9 +131,6 @@ impl GroupByDynamic {
 }
 
 impl Block for Rolling {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn valid(&self) -> Result<(), Refusal> {
         self.options()
             .map(drop)
@@ -158,9 +155,6 @@ impl Block for Rolling {
 }
 
 impl Block for GroupByDynamic {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn valid(&self) -> Result<(), Refusal> {
         self.options()
             .map(drop)

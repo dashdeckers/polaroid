@@ -157,9 +157,6 @@ impl ReadExcel {
 }
 
 impl Block<0, 1> for ReadExcel {
-    const INPUTS: [&'static str; 0] = [];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     /// Refuses a path of another kind than a workbook it reads, and a zone Polars cannot parse.
     fn valid(&self) -> Result<(), Refusal> {
         if !matches!(kind(&self.path).as_deref(), Some("xlsx" | "xlsm" | "xlsb")) {

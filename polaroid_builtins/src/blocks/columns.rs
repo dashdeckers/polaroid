@@ -60,9 +60,6 @@ fn index() -> PlSmallStr {
 }
 
 impl Block for Rename {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -77,9 +74,6 @@ impl Block for Rename {
 }
 
 impl Block for Drop {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -92,9 +86,6 @@ impl Block for Drop {
 }
 
 impl Block for DropNulls {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -111,9 +102,6 @@ impl Block for DropNulls {
 }
 
 impl Block for WithRowIndex {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],

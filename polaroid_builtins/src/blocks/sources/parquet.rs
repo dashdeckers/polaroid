@@ -135,9 +135,6 @@ impl ScanParquet {
 }
 
 impl Block<0, 1> for ScanParquet {
-    const INPUTS: [&'static str; 0] = [];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn reads(&mut self) -> Vec<(&mut PathBuf, bool)> {
         let glob = self
             .path

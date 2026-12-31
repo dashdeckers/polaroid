@@ -103,9 +103,6 @@ impl ScanCsv {
 }
 
 impl Block<0, 1> for ScanCsv {
-    const INPUTS: [&'static str; 0] = [];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     /// Refuses `try_parse_dates`, which finds no date in text, and a zone Polars cannot parse.
     fn valid(&self) -> Result<(), Refusal> {
         if self

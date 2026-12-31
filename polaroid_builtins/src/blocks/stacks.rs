@@ -25,7 +25,6 @@ pub struct ConcatHorizontal {
 
 impl Block<2, 1> for Concat {
     const INPUTS: [&'static str; 2] = ["top", "bottom"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
 
     fn plan(
         &self,
@@ -40,7 +39,6 @@ impl Block<2, 1> for Concat {
 
 impl Block<2, 1> for ConcatHorizontal {
     const INPUTS: [&'static str; 2] = ["left", "right"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
 
     fn plan(
         &self,

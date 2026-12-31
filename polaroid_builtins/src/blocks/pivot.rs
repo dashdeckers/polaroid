@@ -80,9 +80,6 @@ impl Pivot {
 }
 
 impl Block for Pivot {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn valid(&self) -> Result<(), Refusal> {
         self.sides(&Selector::Empty)
             .map(drop)

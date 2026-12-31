@@ -37,9 +37,6 @@ fn five() -> IdxSize {
 }
 
 impl Block for Limit {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -51,9 +48,6 @@ impl Block for Limit {
 }
 
 impl Block for Tail {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -65,9 +59,6 @@ impl Block for Tail {
 }
 
 impl Block for Slice {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],

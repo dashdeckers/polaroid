@@ -57,9 +57,6 @@ pub struct Split {
 }
 
 impl Block<0, 1> for Rows {
-    const INPUTS: [&'static str; 0] = [];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         _: [Input; 0],
@@ -74,9 +71,6 @@ impl Block<0, 1> for Rows {
 }
 
 impl Block<0, 1> for Scan {
-    const INPUTS: [&'static str; 0] = [];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn reads(&mut self) -> Vec<(&mut PathBuf, bool)> {
         let glob = globbed(&self.path);
         vec![(&mut self.path, glob)]
@@ -96,9 +90,6 @@ impl Block<0, 1> for Scan {
 }
 
 impl Block<0, 1> for Echo {
-    const INPUTS: [&'static str; 0] = [];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn reads(&mut self) -> Vec<(&mut PathBuf, bool)> {
         let glob = !self.plain && globbed(&self.path);
         vec![(&mut self.path, glob)]
@@ -116,9 +107,6 @@ impl Block<0, 1> for Echo {
 }
 
 impl Block for Filter {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn valid(&self) -> Result<(), Refusal> {
         match self
             .predicates
@@ -144,7 +132,6 @@ impl Block for Filter {
 
 impl Block<2, 1> for Join {
     const INPUTS: [&'static str; 2] = ["left", "right"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
 
     fn plan(
         &self,
@@ -174,7 +161,6 @@ impl Block<2, 1> for Join {
 }
 
 impl Block<1, 2> for Split {
-    const INPUTS: [&'static str; 1] = ["frame"];
     const OUTPUTS: [&'static str; 2] = ["kept", "dropped"];
 
     fn plan(

@@ -118,9 +118,6 @@ fn ranked(
 }
 
 impl Block for Sort {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn valid(&self) -> Result<(), Refusal> {
         sortable(&self.by, &self.options.0)
     }
@@ -140,9 +137,6 @@ impl Block for Sort {
 }
 
 impl Block for TopK {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn valid(&self) -> Result<(), Refusal> {
         ranked(&self.by, &self.options.0)
     }
@@ -163,9 +157,6 @@ impl Block for TopK {
 }
 
 impl Block for BottomK {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn valid(&self) -> Result<(), Refusal> {
         ranked(&self.by, &self.options.0)
     }

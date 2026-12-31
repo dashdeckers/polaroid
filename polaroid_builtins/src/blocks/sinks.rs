@@ -46,9 +46,6 @@ pub struct WriteParquet {
 }
 
 impl Block for WriteCsv {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     /// Refuses a gzip level above 9, and a path that does not fit the compression, as Polars does.
     fn valid(&self) -> Result<(), Refusal> {
         let options = &self.options.0;
@@ -130,9 +127,6 @@ impl Sink for WriteCsv {
 }
 
 impl Block for WriteParquet {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     /// Refuses a gzip level above 9, which Polars hands to gzip, and gzip crashes on.
     fn valid(&self) -> Result<(), Refusal> {
         match self

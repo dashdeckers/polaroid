@@ -18,10 +18,10 @@ use crate::fault::Refusal;
 pub trait Block<const N: usize = 1, const M: usize = 1>:
     DeserializeOwned + JsonSchema + Send + Sync + 'static
 {
-    /// The name of each input.
-    const INPUTS: [&'static str; N];
-    /// The name of each output.
-    const OUTPUTS: [&'static str; M];
+    /// The name of each input, `frame` unless the block names it.
+    const INPUTS: [&'static str; N] = ["frame"; N];
+    /// The name of each output, `frame` unless the block names it.
+    const OUTPUTS: [&'static str; M] = ["frame"; M];
 
     /// Refuses args that break a rule of the block, judged on the args alone.
     fn valid(&self) -> Result<(), Refusal> {

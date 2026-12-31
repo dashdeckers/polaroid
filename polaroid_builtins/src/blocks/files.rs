@@ -53,9 +53,6 @@ impl WriteFiles {
 }
 
 impl Block for WriteFiles {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     /// Hands the frame on, and refuses a content that is neither bytes nor text, from its columns.
     fn plan(
         &self,

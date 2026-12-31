@@ -14,7 +14,7 @@ use crate::blocks::{Filter, Rows};
 #[derive(Deserialize, JsonSchema)]
 struct Slashed {}
 
-/// Reads two inputs of one name.
+/// Reads two inputs and names neither, so both are called `frame`.
 #[derive(Deserialize, JsonSchema)]
 struct Twice {}
 
@@ -39,9 +39,6 @@ impl Block for Slashed {
 }
 
 impl Block<2, 1> for Twice {
-    const INPUTS: [&'static str; 2] = ["frame", "frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input, _]: [Input; 2],

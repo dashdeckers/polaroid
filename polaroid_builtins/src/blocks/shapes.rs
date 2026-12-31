@@ -71,9 +71,6 @@ fn exploding<'de, D: Deserializer<'de>>(deserializer: D) -> Result<ExplodeOption
 }
 
 impl Block for Unnest {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -91,9 +88,6 @@ impl Block for Unnest {
 }
 
 impl Block for Explode {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -106,9 +100,6 @@ impl Block for Explode {
 }
 
 impl Block for Unpivot {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn valid(&self) -> Result<(), Refusal> {
         let names = self
             .variable_name

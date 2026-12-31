@@ -704,10 +704,12 @@ CSV file, a block that makes a row of the path it was handed, a filter, a join, 
 that records the rows of its input at each call of `plan`, a sink, a write of one file, a write of
 many files, and a block that panics. The runner's tests (@run) use some of them too.
 
-- *A block has `N` inputs and `M` outputs, and names each one.* `plan` takes one `Input` for each
-  name in `INPUTS` and returns one plan for each name in `OUTPUTS`, so a block that returns the
-  wrong number does not build. Most blocks have one input and one output, which is the default.
-  #example("core/block.rs", "a_block_names_each_frame_it_reads_and_each_it_gives")
+- *A port is called `frame` unless its block names it.* A block has `N` inputs and `M` outputs.
+  `plan` takes one `Input` for each name in `INPUTS` and returns one plan for each name in
+  `OUTPUTS`, so a block that returns the wrong number does not build. Most blocks have one input
+  and one output, which is the default. Two inputs of one name are a mistake, and so are two
+  outputs, so a block that has two names both.
+  #example("core/block.rs", "a_port_is_called_frame_unless_its_block_names_it")
 - *`plan` is given the plan and the columns of each input,* and returns a plan for each output. It
   takes `&self`: it is called once to find the columns and again to build the plan that runs.
   #example("core/block.rs", "plan_is_given_each_input_and_gives_a_plan_for_each_output")

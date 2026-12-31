@@ -17,9 +17,6 @@ pub struct Unique {
 }
 
 impl Block for Unique {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn valid(&self) -> Result<(), Refusal> {
         let Some([]) = self
             .options

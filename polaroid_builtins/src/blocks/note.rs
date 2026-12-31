@@ -23,9 +23,6 @@ fn four_hundred() -> f64 {
 }
 
 impl Block<0, 0> for Note {
-    const INPUTS: [&'static str; 0] = [];
-    const OUTPUTS: [&'static str; 0] = [];
-
     /// Refuses a width out of 160 to 960.
     fn valid(&self) -> Result<(), Refusal> {
         match (160.0..=960.0).contains(&self.width) {

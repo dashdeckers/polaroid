@@ -42,9 +42,6 @@ fn turned<'a>(rows: &[&'a Map<String, Value>]) -> Vec<(&'a str, Cow<'a, [Value]>
 }
 
 impl Block<0, 1> for Table {
-    const INPUTS: [&'static str; 0] = [];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     /// Refuses `rows` that are neither a list of objects nor an object of lists.
     fn valid(&self) -> Result<(), Refusal> {
         let formed = match &self.rows {

@@ -13,9 +13,6 @@ use zink_spec::Error;
 struct Plot(zink_spec::Plot);
 
 impl Block for Plot {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     /// Refuses, at its field, what of the args alone cannot be drawn.
     fn valid(&self) -> Result<(), Refusal> {
         zink_spec::valid(&self.0).map_err(refused)

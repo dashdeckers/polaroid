@@ -49,9 +49,6 @@ pub struct Entry {
 struct GroupPort {}
 
 impl Block for GroupPort {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],

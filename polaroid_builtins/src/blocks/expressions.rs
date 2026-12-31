@@ -39,9 +39,6 @@ pub struct GroupBy {
 }
 
 impl Block for WithColumns {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -53,9 +50,6 @@ impl Block for WithColumns {
 }
 
 impl Block for Select {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -67,9 +61,6 @@ impl Block for Select {
 }
 
 impl Block for Filter {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],
@@ -87,9 +78,6 @@ impl Block for Filter {
 }
 
 impl Block for GroupBy {
-    const INPUTS: [&'static str; 1] = ["frame"];
-    const OUTPUTS: [&'static str; 1] = ["frame"];
-
     fn plan(
         &self,
         [input]: [Input; 1],

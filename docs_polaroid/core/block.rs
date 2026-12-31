@@ -24,11 +24,18 @@ use crate::blocks::{
 use crate::temporary;
 
 #[test]
-fn a_block_names_each_frame_it_reads_and_each_it_gives() {
+fn a_port_is_called_frame_unless_its_block_names_it() {
     assert!(Rows::INPUTS.is_empty());
-    assert_eq!(Filter::INPUTS, ["frame"]);
-    assert_eq!(Join::INPUTS, ["left", "right"]);
-    assert_eq!(Split::OUTPUTS, ["kept", "dropped"]);
+    // the filter names no port, the join its inputs alone, and the split its outputs alone
+    assert_eq!((Filter::INPUTS, Filter::OUTPUTS), (["frame"], ["frame"]));
+    assert_eq!(
+        (Join::INPUTS, Join::OUTPUTS),
+        (["left", "right"], ["frame"])
+    );
+    assert_eq!(
+        (Split::INPUTS, Split::OUTPUTS),
+        (["frame"], ["kept", "dropped"])
+    );
 }
 
 #[test]
