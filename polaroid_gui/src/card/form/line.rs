@@ -75,8 +75,8 @@ fn rest<'a>(
 
 /// Returns the line of `form` that is `listed`, where the form lies at `root`: the label of its
 /// field, set in as deep as it lies, its control, and its cross; or the word of its group. The
-/// label of an entry of a map is the field of its key. A chain lies under its label, as wide as
-/// the form.
+/// label of an entry of a map is the field of its key. A chain lies under its label, set in
+/// as deep.
 pub(super) fn line<'a>(
     (form, listed): (&'a Form, &'a Listed),
     root: &Place,
@@ -260,7 +260,7 @@ pub(super) fn line<'a>(
         (true, true) => control,
         (true, false) => column![
             labelled(depth, label, text("").boxed(), cross),
-            control
+            container(control).padding(padding::left(depth as f32 * spacing::M))
         ]
         .spacing(spacing::XXS)
         .boxed(),

@@ -583,7 +583,8 @@ What the picks of a method offer of them is made once with the table, and not at
   pick offers the literal alone meanwhile, as `pl.lit(3)`, and Enter puts it, with no `pl.lit`
   picked first. What is typed and offers nothing is neither, and Enter puts nothing.
   #example("gui/chain.rs", "a_literal_typed_where_a_chain_starts_is_put_as_python_writes_it")
-- *A field of a card that takes an expression shows its chain,* under the label of the field.
+- *A field of a card that takes an expression shows its chain,* under the label of the field, set in
+  as deep as the label is, as in a channel of a plot.
   #example("gui/chain.rs", "a_field_of_a_card_that_takes_an_expression_shows_its_chain")
 - *An item of a list has no number, and is lifted by the grip before it.*
   #example("gui/chain.rs", "an_item_of_a_list_has_no_number_and_is_lifted_by_the_grip_before_it")
