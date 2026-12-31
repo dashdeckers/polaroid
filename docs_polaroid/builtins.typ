@@ -1302,7 +1302,7 @@ payload that hold no slot are its options. A row for a kind of expression that t
 Polars lacks does not compile. An input `*x` is a list of any length, `?x` may be left
 out, a default can be given to an input, and a field beside the kind, as the seed of `shuffle`,
 is an option too. The rows are a table read across, which `cargo fmt` leaves as written: most
-take a line, and a row that gives a default, a field beside its kind or a long call takes a few.
+take a line, and a row that gives a default or a long call takes a few.
 
 #snip("../polaroid_builtins/src/methods/rows/list.rs", part("let list = Namespace", end: "\"contains\""))
 

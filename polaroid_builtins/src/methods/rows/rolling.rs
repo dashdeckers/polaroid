@@ -62,46 +62,26 @@ pub(super) fn rows() -> Vec<Row> {
         correlation.method("cov",                ["a", "b"], Named(&["ddof"]),           |_, [a, b]| cov(a, b, 1)),
         correlation.method("spearman_rank_corr", ["a", "b"], Named(&["propagate_nans"]), |_, [a, b]| spearman_rank_corr(a, b, false)),
 
-        rolling.method("rolling_corr",     ["a", "b"], Except(&["is_corr"]), |_, [a, b]| rolling_corr(a, b, COV))
-            .beside(&["options"]),
-        rolling.method("rolling_cov",      ["a", "b"], Except(&["is_corr"]), |_, [a, b]| rolling_cov(a, b, COV))
-            .beside(&["options"]),
-        rolling.method("rolling_kurtosis", [],         Fields,               |s, []| s.rolling_kurtosis(fixed(KURTOSIS)))
-            .beside(&["options"]),
-        rolling.method("rolling_max",      [],         Fields,               |s, []| s.rolling_max(fixed(None)))
-            .beside(&["options"]),
-        rolling.method("rolling_mean",     [],         Fields,               |s, []| s.rolling_mean(fixed(None)))
-            .beside(&["options"]),
-        rolling.method("rolling_min",      [],         Fields,               |s, []| s.rolling_min(fixed(None)))
-            .beside(&["options"]),
-        rolling.method("rolling_quantile", [],         Fields,               |s, []| s.rolling_quantile(QuantileMethod::Nearest, 0.5, fixed(None)))
-            .beside(&["options"]),
-        rolling.method("rolling_rank",     [],         Fields,               |s, []| s.rolling_rank(fixed(RANK)))
-            .beside(&["options"]),
-        rolling.method("rolling_skew",     [],         Fields,               |s, []| s.rolling_skew(fixed(SKEW)))
-            .beside(&["options"]),
-        rolling.method("rolling_std",      [],         Fields,               |s, []| s.rolling_std(fixed(VAR)))
-            .beside(&["options"]),
-        rolling.method("rolling_sum",      [],         Fields,               |s, []| s.rolling_sum(fixed(None)))
-            .beside(&["options"]),
-        rolling.method("rolling_var",      [],         Fields,               |s, []| s.rolling_var(fixed(VAR)))
-            .beside(&["options"]),
+        rolling.method("rolling_corr",     ["a", "b"], Except(&["is_corr"]), |_, [a, b]| rolling_corr(a, b, COV)),
+        rolling.method("rolling_cov",      ["a", "b"], Except(&["is_corr"]), |_, [a, b]| rolling_cov(a, b, COV)),
+        rolling.method("rolling_kurtosis", [],         Fields,               |s, []| s.rolling_kurtosis(fixed(KURTOSIS))),
+        rolling.method("rolling_max",      [],         Fields,               |s, []| s.rolling_max(fixed(None))),
+        rolling.method("rolling_mean",     [],         Fields,               |s, []| s.rolling_mean(fixed(None))),
+        rolling.method("rolling_min",      [],         Fields,               |s, []| s.rolling_min(fixed(None))),
+        rolling.method("rolling_quantile", [],         Fields,               |s, []| s.rolling_quantile(QuantileMethod::Nearest, 0.5, fixed(None))),
+        rolling.method("rolling_rank",     [],         Fields,               |s, []| s.rolling_rank(fixed(RANK))),
+        rolling.method("rolling_skew",     [],         Fields,               |s, []| s.rolling_skew(fixed(SKEW))),
+        rolling.method("rolling_std",      [],         Fields,               |s, []| s.rolling_std(fixed(VAR))),
+        rolling.method("rolling_sum",      [],         Fields,               |s, []| s.rolling_sum(fixed(None))),
+        rolling.method("rolling_var",      [],         Fields,               |s, []| s.rolling_var(fixed(VAR))),
 
-        rolling_by.method("rolling_max_by",      ["by"], Fields, |s, [by]| s.rolling_max_by(by, window(None)))
-            .beside(&["options"]),
-        rolling_by.method("rolling_mean_by",     ["by"], Fields, |s, [by]| s.rolling_mean_by(by, window(None)))
-            .beside(&["options"]),
-        rolling_by.method("rolling_min_by",      ["by"], Fields, |s, [by]| s.rolling_min_by(by, window(None)))
-            .beside(&["options"]),
-        rolling_by.method("rolling_quantile_by", ["by"], Fields, |s, [by]| s.rolling_quantile_by(by, QuantileMethod::Nearest, 0.5, window(None)))
-            .beside(&["options"]),
-        rolling_by.method("rolling_rank_by",     ["by"], Fields, |s, [by]| s.rolling_rank_by(by, window(RANK)))
-            .beside(&["options"]),
-        rolling_by.method("rolling_std_by",      ["by"], Fields, |s, [by]| s.rolling_std_by(by, window(VAR)))
-            .beside(&["options"]),
-        rolling_by.method("rolling_sum_by",      ["by"], Fields, |s, [by]| s.rolling_sum_by(by, RollingOptionsDynamicWindow { min_periods: 0, ..window(None) }))
-            .beside(&["options"]),
-        rolling_by.method("rolling_var_by",      ["by"], Fields, |s, [by]| s.rolling_var_by(by, window(VAR)))
-            .beside(&["options"]),
+        rolling_by.method("rolling_max_by",      ["by"], Fields, |s, [by]| s.rolling_max_by(by, window(None))),
+        rolling_by.method("rolling_mean_by",     ["by"], Fields, |s, [by]| s.rolling_mean_by(by, window(None))),
+        rolling_by.method("rolling_min_by",      ["by"], Fields, |s, [by]| s.rolling_min_by(by, window(None))),
+        rolling_by.method("rolling_quantile_by", ["by"], Fields, |s, [by]| s.rolling_quantile_by(by, QuantileMethod::Nearest, 0.5, window(None))),
+        rolling_by.method("rolling_rank_by",     ["by"], Fields, |s, [by]| s.rolling_rank_by(by, window(RANK))),
+        rolling_by.method("rolling_std_by",      ["by"], Fields, |s, [by]| s.rolling_std_by(by, window(VAR))),
+        rolling_by.method("rolling_sum_by",      ["by"], Fields, |s, [by]| s.rolling_sum_by(by, RollingOptionsDynamicWindow { min_periods: 0, ..window(None) })),
+        rolling_by.method("rolling_var_by",      ["by"], Fields, |s, [by]| s.rolling_var_by(by, window(VAR))),
     ]
 }

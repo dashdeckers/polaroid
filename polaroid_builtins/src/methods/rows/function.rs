@@ -148,11 +148,8 @@ pub(super) fn rows() -> Vec<Row> {
         function.method("value_counts",            [],                             Fields,
             |s, []| s.value_counts(false, false, "count", false)),
 
-        random.method("sample_frac", ["fraction"], Except(&["is_fraction"]), |s, [fraction]| s.sample_frac(fraction, false, None, None))
-            .beside(&["seed"]),
-        random.method("sample_n",    ["n"],        Except(&["is_fraction"]), |s, [n]| s.sample_n(n, false, None, None))
-            .beside(&["seed"]),
-        random.method("shuffle",     [],           Fields,                   |s, []| s.shuffle(None))
-            .beside(&["seed"]),
+        random.method("sample_frac", ["fraction"], Except(&["is_fraction"]), |s, [fraction]| s.sample_frac(fraction, false, None, None)),
+        random.method("sample_n",    ["n"],        Except(&["is_fraction"]), |s, [n]| s.sample_n(n, false, None, None)),
+        random.method("shuffle",     [],           Fields,                   |s, []| s.shuffle(None)),
     ]
 }

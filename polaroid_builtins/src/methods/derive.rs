@@ -65,8 +65,24 @@ impl Namespace {
                 let (variant, content) = variant(&slots.node, self.at)
                     .ok_or_else(|| format!("the call makes no node at `{}`", self.at))?;
                 let kind = format!("{}/{variant}", self.at);
-                let options = options(&kind, content, payload, |at| slots.holds(at))
+                let mut options = options(&kind, content, payload, |at| slots.holds(at))
                     .ok_or("the payload is not what the row says")?;
+                // a field beside the enum is an option too, as the seed of `shuffle`
+                if let Some((holder, own)) = self
+                    .at
+                    .rsplit_once('/')
+                {
+                    let beside = slots
+                        .node
+                        .pointer(holder)
+                        .and_then(Value::as_object)
+                        .into_iter()
+                        .flatten()
+                        .map(|(key, _)| (key, format!("{holder}/{key}")))
+                        .filter(|(key, at)| *key != own && !slots.holds(at))
+                        .map(|(key, at)| arg(key, Pointer::from(at.as_str()), false, false));
+                    options.extend(beside);
+                }
                 Ok(Method {
                     namespace: self.name.to_owned(),
                     name: name.to_owned(),
@@ -82,20 +98,6 @@ impl Namespace {
 }
 
 impl Row {
-    /// Returns the row as `change` leaves it, or its mistake `why` where `change` finds nothing.
-    fn changed(
-        self,
-        why: &str,
-        change: impl FnOnce(&mut Method) -> Option<()>,
-    ) -> Row {
-        Row(self
-            .0
-            .and_then(|mut method| match change(&mut method) {
-                Some(()) => Ok(method),
-                None => Err(format!("`{}.{}`: {why}", method.namespace, method.name)),
-            }))
-    }
-
     /// Gives each of `inputs` the default `value`, as Python's method has it.
     pub(super) fn with_default(
         self,
@@ -103,7 +105,7 @@ impl Row {
         value: Expr,
     ) -> Row {
         let value = serde_json::to_value(&value).ok();
-        self.changed(&format!("no input in {inputs:?}"), |method| {
+        let give = |method: &mut Method| {
             for name in inputs {
                 let input = method
                     .inputs
@@ -114,34 +116,16 @@ impl Row {
                     .pointer_mut(input.at.as_str())? = value.clone()?;
             }
             Some(())
-        })
-    }
-
-    /// Makes options of `fields` of the struct around the enum, as the seed of `shuffle`.
-    pub(super) fn beside(
-        self,
-        fields: &[&str],
-    ) -> Row {
-        self.changed(&format!("no {fields:?} beside its kind"), |method| {
-            let kind = method
-                .variant
-                .as_ref()?
-                .as_str();
-            let holder = Pointer::from(
-                kind.rsplitn(3, '/')
-                    .last()?,
-            );
-            for name in fields {
-                let at = holder.join(name);
-                method
-                    .node
-                    .pointer(at.as_str())?;
-                method
-                    .options
-                    .push(arg(name, at, false, false));
-            }
-            Some(())
-        })
+        };
+        Row(self
+            .0
+            .and_then(|mut method| match give(&mut method) {
+                Some(()) => Ok(method),
+                None => Err(format!(
+                    "`{}.{}`: no input in {inputs:?}",
+                    method.namespace, method.name
+                )),
+            }))
     }
 
     /// Returns the method with the schema of each argument, or why it is a mistake.
