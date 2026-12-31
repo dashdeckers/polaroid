@@ -61,7 +61,6 @@ fn a_question_crosses_the_wire_as_it_was_asked_with_the_file_it_holds() -> Resul
                 frame: frame()?,
                 without: vec!["picture".to_owned()],
             }],
-            facts: Vec::new(),
             writers: Vec::new(),
             is_handed_over: false,
         },

@@ -27,8 +27,6 @@ pub enum Ask {
         revision: u64,
         document: Arc<Document>,
         frames: Vec<Want>,
-        /// The columns whose values or range an open form offers.
-        facts: Vec<Fact>,
         writers: Vec<NodeId>,
         /// Whether a person said the output directory may be taken though it holds other files.
         is_handed_over: bool,
@@ -61,15 +59,6 @@ pub enum Ask {
 pub struct Want {
     pub frame: FrameId,
     pub without: Vec<String>,
-}
-
-/// A column of a frame whose values a form offers.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct Fact {
-    pub frame: FrameId,
-    pub column: String,
-    /// True where its least and its most are asked, false where its distinct values are.
-    pub is_range: bool,
 }
 
 /// The part of a figure to draw: of its horizontal and of its vertical axes, where 0 is the

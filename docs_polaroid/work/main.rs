@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use polaroid_core::{Document, Fault, FrameId};
 use polaroid_trust::User;
-use polaroid_work::{Answer, Ask, Check, Column, Head, Known, Want, Worker};
+use polaroid_work::{Answer, Ask, Check, Head, Known, Want, Worker};
 use polars::VERSION;
 use serde_json::{Value, json};
 
@@ -174,10 +174,9 @@ fn frame(text: &str) -> Result<FrameId> {
     Ok(FrameId::try_from(text.to_owned())?)
 }
 
-/// What a collect answered: the head or the fault of each frame, the facts, and what was written.
+/// What a collect answered: the head or the fault of each frame, and what was written.
 struct Collected {
     frames: Vec<std::result::Result<Head, Fault>>,
-    facts: Vec<Column>,
     written: std::result::Result<(), Fault>,
     size: u64,
 }
@@ -203,7 +202,6 @@ fn collected(
         revision: 7,
         document: document(fields)?,
         frames: wants,
-        facts: Vec::new(),
         writers: Vec::new(),
         is_handed_over: false,
     };
@@ -212,7 +210,6 @@ fn collected(
         Answer::Collected {
             revision: 7,
             frames,
-            facts,
             written,
             size,
             ..
@@ -221,7 +218,6 @@ fn collected(
                 .into_iter()
                 .map(|(_, head)| head)
                 .collect(),
-            facts,
             written,
             size,
         }),

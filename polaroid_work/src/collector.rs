@@ -1,15 +1,13 @@
-//! What a runner answers of a collect: its frames, the facts asked, its writers, the node at fault.
+//! What a runner answers of a collect: its frames, its writers, the node at fault.
 
-use std::collections::HashMap;
 use std::iter;
 
 use polaroid_core::{Document, Fault, FrameId, NodeId, Pipeline, Stage};
 use polaroid_run::{Output, locate, run_with};
 use polars::prelude::DataFrame;
 
-use crate::answer::{Answer, Column, Head};
-use crate::ask::{Fact, Want};
-use crate::facts::holds;
+use crate::answer::{Answer, Head};
+use crate::ask::Want;
 use crate::worker::Worker;
 
 /// The newest collect, for the pictures asked of it: its revision and its pipeline.
@@ -20,13 +18,12 @@ pub(crate) struct Collected {
 }
 
 impl Worker {
-    /// Collects the frames `wants` name of `document`, tells `facts`, and runs `writers`.
+    /// Collects the frames `wants` name of `document`, and runs `writers`.
     pub(crate) fn collect(
         &mut self,
         revision: u64,
         document: &Document,
         wants: &[Want],
-        facts: Vec<Fact>,
         writers: Vec<NodeId>,
         is_handed_over: bool,
     ) -> Answer {
@@ -49,10 +46,9 @@ impl Worker {
         let mut collected = self
             .session
             .preview(&pipeline, &frames, &without);
-        let kept = self.session.kept();
         let mut written = match writers.is_empty() {
             true => Ok(()),
-            false => self.written(&pipeline, &writers, &kept, is_handed_over),
+            false => self.written(&pipeline, &writers, is_handed_over),
         };
         let is_unnamed = |fault: &Fault| {
             fault.node.is_none() && matches!(fault.stage, Stage::Run | Stage::Panic)
@@ -92,10 +88,6 @@ impl Worker {
                 *fault = failed.clone();
             }
         }
-        let told = |fact: Fact| {
-            let holds = holds(&pipeline, &kept, &fact)?;
-            Some(Column { fact, holds })
-        };
         let answer = Answer::Collected {
             revision,
             frames: frames
@@ -108,10 +100,6 @@ impl Worker {
                 )
                 .collect(),
             writers,
-            facts: facts
-                .into_iter()
-                .filter_map(told)
-                .collect(),
             written,
             size: self.session.size() as u64,
         };
@@ -131,7 +119,6 @@ impl Worker {
         &self,
         pipeline: &Pipeline,
         writers: &[NodeId],
-        kept: &HashMap<FrameId, DataFrame>,
         is_handed_over: bool,
     ) -> Result<(), Fault> {
         let unsaved = "the file is not saved yet, so there is no directory to write into";
@@ -146,7 +133,8 @@ impl Worker {
         }?;
         // the log is the lock that keeps another run out of the directory
         let _lock = output.log()?;
-        run_with(pipeline, writers, &output, kept, |_, _, _, _| ()).map(|_| ())
+        let kept = self.session.kept();
+        run_with(pipeline, writers, &output, &kept, |_, _, _, _| ()).map(|_| ())
     }
 }
 

@@ -90,7 +90,6 @@ fn the_rows_of_a_collect_stay_while_the_next_is_of_the_same_revision() -> Result
             frame: frame("top/frame")?,
             without: Vec::new(),
         }],
-        facts: Vec::new(),
         writers: Vec::new(),
         is_handed_over: false,
     };

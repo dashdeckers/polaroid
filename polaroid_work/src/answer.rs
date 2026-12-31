@@ -3,9 +3,8 @@
 use polaroid_core::{Fault, FrameId, NodeId};
 use polars::prelude::{DataFrame, Schema};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
-use crate::ask::{Extent, Fact};
+use crate::ask::Extent;
 use crate::check::Check;
 use crate::known::Known;
 
@@ -20,7 +19,6 @@ pub enum Answer {
         frames: Vec<(FrameId, Result<Head, Fault>)>,
         /// The writers that were asked, which `written` is of.
         writers: Vec<NodeId>,
-        facts: Vec<Column>,
         written: Result<(), Fault>,
         /// The bytes held in kept frames now.
         size: u64,
@@ -83,18 +81,4 @@ pub struct Picture {
 pub struct Hover {
     pub areas: Vec<[f32; 4]>,
     pub points: Vec<(f32, f32, String)>,
-}
-
-/// What a column holds, for a form that offers it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Column {
-    pub fact: Fact,
-    pub holds: Holds,
-}
-
-/// A column's distinct values, or its least and its most.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub enum Holds {
-    Values(Vec<Value>),
-    Range { least: Value, most: Value },
 }

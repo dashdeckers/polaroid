@@ -30,11 +30,11 @@ polaroid_trust.workspace = true
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 
-# rows travel as Arrow, columns and what a column holds as JSON; all features the core already has
+# rows travel as Arrow, columns as JSON; all features the core already has
 [dependencies.polars]
 version = "=0.55.2"
 default-features = false
-features = ["ipc", "json", "lazy", "serde-lazy"]
+features = ["ipc", "lazy", "serde-lazy"]
 
 # the tests open files with the built-in blocks and the library of `polaroid_utils` as a plugin
 [dev-dependencies]

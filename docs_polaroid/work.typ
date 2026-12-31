@@ -12,7 +12,7 @@ window keeps it in.
 
 == Questions and answers
 
-#snip("../polaroid_work/src/ask.rs", item("Ask"), item("Want"), item("Fact"))
+#snip("../polaroid_work/src/ask.rs", item("Ask"), item("Want"))
 #snip("../polaroid_work/src/answer.rs", item("Answer"), item("Head"), item("Rows"))
 #snip("../polaroid_work/src/check.rs", item("Check"), item("Found"))
 
@@ -151,14 +151,6 @@ of another revision, for the pages and copies asked after it.
   #example("work/collect.rs", "a_frame_comes_without_the_columns_its_want_leaves_out")
 - *A collect says the bytes the kept frames hold,* which is the number on the Clear button.
   #example("work/collect.rs", "a_collect_says_the_bytes_the_kept_frames_hold")
-
-#snip("../polaroid_work/src/facts.rs", item("holds"))
-
-- *A fact tells a column's distinct values in order, or its least and its most.* It is a small
-  query of its own, read from the kept rows where it can be, and nothing of it is kept; the frame
-  it is of needs not be among the frames asked. At most 200 values are told, sorted and without
-  null. A fact that cannot be told, of a column that is gone, is left out.
-  #example("work/collect.rs", "a_fact_tells_a_column_s_distinct_values_in_order_or_its_least_and_its_most")
 
 The writers named are run as `polaroid run` runs them (@run, @cli): into the directory the file
 names, opened for the file, with the targets swapped in at the end and the log held as the lock

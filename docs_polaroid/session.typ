@@ -96,8 +96,7 @@ loops is not guarded against. The contents are never read.
   left out of its column gets its rows where a frame beside it that needs the column fails.
   #example("session/without.rs", "a_preview_leaves_a_column_out_and_keeps_no_kept_frame_that_is_asked_less_it", "a_frame_left_out_of_its_column_gets_its_rows_where_a_frame_beside_it_that_needs_it_fails")
 - *`kept` gives the rows of each kept frame, as the newest preview left them,* for a caller that
-  plans from them itself: the writers of a Run, and the small queries that tell a form what a
-  column holds (@work).
+  plans from them itself: the writers of a Run (@work).
   #example("session/preview.rs", "kept_gives_the_rows_of_each_kept_frame_as_the_newest_preview_left_them")
 - *`clear` drops every kept frame, and `size` sums what Polars estimates of each:* the worker
   clears when a file is opened with other plugins, and the window shows the size beside Clear. Two

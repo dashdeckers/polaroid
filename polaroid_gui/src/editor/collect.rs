@@ -196,7 +196,6 @@ impl Editor {
                 .into_iter()
                 .map(want)
                 .collect(),
-            facts: Vec::new(),
             writers,
             is_handed_over: false,
         }

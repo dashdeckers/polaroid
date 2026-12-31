@@ -1,13 +1,13 @@
-//! A collect: its frames one by one, what a column holds, its writers, and the node at fault.
+//! A collect: its frames one by one, its writers, and the node at fault.
 
 use std::fs;
 
 use polaroid_core::{NodeId, Stage};
-use polaroid_work::{Ask, Fact, Holds, Worker};
+use polaroid_work::{Ask, Worker};
 use polars::prelude::{DataType, col};
 use serde_json::{Value, json};
 
-use crate::{Result, Scratch, collected, file, frame, rows};
+use crate::{Result, Scratch, collected, file, rows};
 
 /// Returns a worker over the built-in blocks, with no file opened and no plugin.
 fn worker() -> Worker {
@@ -95,58 +95,6 @@ fn a_frame_comes_without_the_columns_its_want_leaves_out() -> Result {
     let found = heads(&collected);
     assert_eq!(found[0], Some((vec!["n".to_owned()], 2)));
     assert_eq!(found[1], Some((vec!["n".to_owned(), "s".to_owned()], 3)));
-    Ok(())
-}
-
-#[test]
-fn a_fact_tells_a_column_s_distinct_values_in_order_or_its_least_and_its_most() -> Result {
-    let fact = |column: &str, is_range| {
-        Ok::<_, Box<dyn std::error::Error>>(Fact {
-            frame: frame("rows/frame")?,
-            column: column.to_owned(),
-            is_range,
-        })
-    };
-    let asked = vec![
-        fact("s", false)?,
-        fact("n", true)?,
-        fact("n", false)?,
-        fact("gone", true)?,
-    ];
-    let ask = asked.clone();
-    // no frame is asked: what a form offers needs no card to show its rows
-    let collected = collected(&mut worker(), file(), &[], |collect| {
-        if let Ask::Collect { facts, .. } = collect {
-            *facts = ask;
-        }
-    })?;
-    let told: Vec<(&Fact, &Holds)> = collected
-        .facts
-        .iter()
-        .map(|column| (&column.fact, &column.holds))
-        .collect();
-    let range = Holds::Range {
-        least: json!(1),
-        most: json!(3),
-    };
-    assert_eq!(
-        told,
-        [
-            (
-                &asked[0],
-                &Holds::Values(vec![
-                    json!("a"),
-                    json!("b"),
-                    json!("c")
-                ])
-            ),
-            (&asked[1], &range),
-            (
-                &asked[2],
-                &Holds::Values(vec![json!(1), json!(2), json!(3)])
-            ),
-        ]
-    );
     Ok(())
 }
 

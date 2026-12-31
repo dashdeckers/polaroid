@@ -60,7 +60,6 @@ fn collect() -> Result<Ask> {
             frame: frame("rows/frame")?,
             without: Vec::new(),
         }],
-        facts: Vec::new(),
         writers: Vec::new(),
         is_handed_over: false,
     })

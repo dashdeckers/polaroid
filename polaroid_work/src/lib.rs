@@ -7,7 +7,6 @@ mod check;
 mod checker;
 mod child;
 mod collector;
-mod facts;
 mod known;
 mod picture;
 mod reader;
@@ -15,8 +14,8 @@ mod serve;
 mod wire;
 mod worker;
 
-pub use self::answer::{Answer, Column, Head, Holds, Hover, Picture, Rows};
-pub use self::ask::{Ask, Extent, Fact, Want};
+pub use self::answer::{Answer, Head, Hover, Picture, Rows};
+pub use self::ask::{Ask, Extent, Want};
 pub use self::cell::Cell;
 pub use self::check::{Check, Found};
 pub use self::child::{Answers, Child, as_child};

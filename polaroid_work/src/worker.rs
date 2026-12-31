@@ -60,10 +60,9 @@ impl Worker {
                 revision,
                 document,
                 frames,
-                facts,
                 writers,
                 is_handed_over,
-            } => self.collect(revision, &document, &frames, facts, writers, is_handed_over),
+            } => self.collect(revision, &document, &frames, writers, is_handed_over),
             Ask::Rows { frame, from, len } => self
                 .reader
                 .rows(frame, from, len),
