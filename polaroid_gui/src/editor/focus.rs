@@ -15,7 +15,7 @@ impl Editor {
     /// name of a copy that is kept, the text of a note that is added, the field of the picker of
     /// tags that opens, and the board, which is no field, as a menu opens over the window and as
     /// a tag that is renamed goes to another line.
-    pub fn focuses(
+    pub(super) fn focuses(
         &self,
         message: &Message,
     ) -> Option<Id> {

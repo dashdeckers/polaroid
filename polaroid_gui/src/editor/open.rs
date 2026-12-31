@@ -59,6 +59,7 @@ impl Editor {
         editor.show();
         let mut deeds = vec![Deed::Ask(editor.opens())];
         deeds.extend(editor.ask());
+        deeds.extend(editor.sets());
         (editor, deeds)
     }
 

@@ -106,11 +106,10 @@ impl Editor {
         &mut self,
         message: Message,
     ) -> Vec<Deed> {
-        let mut deeds = Vec::new();
         // a field that loses the focus to what opens is not told of it, and is left here
-        let is_left = self
-            .focuses(&message)
-            .is_some();
+        let focus = self.focuses(&message);
+        let is_left = focus.is_some();
+        let mut deeds = Vec::from_iter(focus.map(Deed::Focus));
         // what a field held goes with it, and why it was refused too
         if is_left
             || matches!(
@@ -139,6 +138,7 @@ impl Editor {
                 if self
                     .told
                     .knows(&known) => {}
+            Message::Told(Ok(Answer::Copied(text))) => deeds.push(Deed::Hand(text)),
             Message::Told(Ok(answer)) => {
                 if let Answer::Known(known) = &answer {
                     // the runner of a file with other plugins than those it ran with is ended
@@ -193,14 +193,16 @@ impl Editor {
                 deeds.extend(loaded);
             }
             Message::Named(Some(path)) => deeds.extend(self.save(path)),
-            // the program writes a word on a plugin, and tells that it is
-            Message::Loaded(None) | Message::Named(None) | Message::Trust(..) => {}
+            Message::Loaded(None) | Message::Named(None) => {}
+            Message::Trust(plugin, library, is_allowed) => {
+                deeds.push(Deed::Trust(plugin, library, is_allowed));
+            }
             Message::Trusted(_, _, Err(why)) => self.said.failed = Some(why),
             Message::Trusted(plugin, is_allowed, Ok(())) => {
                 deeds.extend(self.reopen((!is_allowed).then_some(&plugin)));
             }
             Message::Look => deeds.extend(self.reopen(None)),
-            Message::Clipboard(message) => self.clip(message),
+            Message::Clipboard(message) => deeds.extend(self.clip(message)),
             Message::Mode(mode) => self.mode = mode,
             Message::Glass(glass::Message::Open) => self.open = Some(Open::Glass),
             Message::Glass(message) => self
@@ -307,7 +309,9 @@ impl Editor {
             Message::Stack(key, on) => self.stack(key, on),
             Message::Card(key, card::Message::Raise) => self.next(key),
             Message::Card(key, card::Message::Spread) => self.spread(key),
-            Message::Card(key, card::Message::Gallery(message)) => self.gallery(key, message),
+            Message::Card(key, card::Message::Gallery(message)) => {
+                deeds.extend(self.gallery(key, message));
+            }
             Message::Stepped(frame, row) => self.step(frame, row),
             Message::Sheet(markup, set) => self.sheet(markup, set),
             Message::Saved(Err(why)) => self.said.failed = Some(why),
@@ -336,6 +340,7 @@ impl Editor {
         deeds.extend(self.ask());
         deeds.extend(self.live());
         deeds.extend(self.pictures());
+        deeds.extend(self.sets());
         deeds
     }
 }

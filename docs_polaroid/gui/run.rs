@@ -12,6 +12,7 @@ use polaroid_gui::{
     Chosen,
     Collected,
     Command,
+    Deed,
     Editor,
     Keys,
     Message,
@@ -545,7 +546,9 @@ fn the_cells_a_table_copies_are_asked_of_the_runner_by_the_names_of_their_column
     let asks = questions(editor.update(Message::Card(key, OnCard::Asked(copy))));
     assert_eq!(asks, std::slice::from_ref(&cells));
     // what the runner answers is the text that the program hands to the system's clipboard
-    assert_eq!(worker.answer(cells), Answer::Copied("n\n1\n2".to_owned()));
+    let (answer, text) = (worker.answer(cells), "n\n1\n2".to_owned());
+    assert_eq!(answer, Answer::Copied(text.clone()));
+    assert_eq!(editor.update(Message::Told(Ok(answer))), [Deed::Hand(text)]);
     Ok(())
 }
 

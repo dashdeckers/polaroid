@@ -323,7 +323,7 @@ state for each card.
   #example("gui/open.rs", "a_press_takes_the_focus_from_every_field_it_is_not_on")
 - *What opens over the window takes the focus from the field under it.* A right press is no press a
   field gives the focus up at, and a press on the lens is taken in a layer over the canvas. So the
-  editor says which widget is to have the focus once a message is taken in, and the program gives
+  editor returns which widget is to have the focus once a message is taken in, and the program gives
   it: the board, which is no field, for the menu of the canvas and for the lens. The field is left
   then as at a press beside it: an id typed there is given, and a name that is not entered is
   dropped.
@@ -1971,7 +1971,6 @@ Which card is on top is the window's own to know, with the canvas and the ticks,
 
 #snip("../polaroid_gui/src/clipboard.rs", item("Entry"), item("Clipboard"), item("Message"), item("update"))
 #snip("../polaroid_gui/src/editor/clip.rs", item("clip"), item("paste"))
-#snip("../polaroid_gui/src/run/clip.rs", item("clips"), item("cells"), item("keep"))
 
 A copy is the selected nodes with the expressions, values and groups they name (@edit), and
 the time the clock read. It is added to the clipboard of the person, which the sidebar lists
@@ -1980,8 +1979,8 @@ directory, `clipboard.json`, beside
 the word on the plugins: so what was copied in one file is pasted into another, and in
 another session. The editor reads no clock and not the file of the clipboard. The program reads the
 clock for a
-copy and tells the editor with it, reads the file as the window opens, and writes it after
-each message that changes what the clipboard holds; a copy it also hands to the system's
+copy and tells the editor with it, reads the file as the window opens, and writes it when
+the editor returns that it changed; a copy it also hands to the system's
 clipboard, as the text of a file. A file that does not read or cannot be written is said at
 the foot. Copy, Cut and Paste are commands (@gui-commands), listed in the menu, each
 where it can be done, so a text field keeps its own keys for them.
@@ -2052,7 +2051,7 @@ where it can be done, so a text field keeps its own keys for them.
 #snip("../polaroid_gui/src/picture.rs", item("Picture"))
 #snip("../polaroid_gui/src/shown/gallery.rs", item("Gallery"))
 #snip("../polaroid_gui/src/card/gallery.rs", item("Message"))
-#snip("../polaroid_gui/src/editor/gallery.rs", item("gallery"), item("figure"), item("steps"), item("step"), item("pictures"))
+#snip("../polaroid_gui/src/editor/gallery.rs", item("gallery"), item("steps"), item("step"), item("pictures"))
 #snip("../polaroid_gui/src/shown/gallery.rs", item("Pointed"), item("said"))
 #snip("../polaroid_gui/src/card/gallery/figure.rs", item("figure"))
 #snip("../polaroid_gui/src/editor/zoom.rs", item("zoom"), item("panel"), item("turned"))
@@ -2173,20 +2172,21 @@ for every row of the gallery, so Play and the slider go through the rows in it.
 #snip("../polaroid_gui/src/sheet.rs", item("Sheets"), item("markup"), item("set"))
 #snip("../polaroid_gui/src/shown/sheet.rs", item("Sheet"))
 #snip("../polaroid_gui/src/editor/sheet.rs", item("sets"))
-#snip("../polaroid_gui/src/run/sheet.rs", item("set"), item("sheets"))
+#snip("../polaroid_gui/src/run/sheet.rs", item("set"))
 
 A note that lies closed is no tile: it is its Typst, set as a sheet, with no plate, no id
 and no controls, as wide as its `width` says and as tall as the text makes it. The catalog
 says which block is shown so. A double press lays it open, as any card, and laid open it is
 a card with its form, where the text and the width are changed; its arrow or a double press
 closes it again. Typst is slow, so no sheet is set while the window is drawn: the editor
-says which sheets it shows and does not hold, those of open notes among them, each by the Typst it
-is set of, which is the note's text after its width and the colours of the scheme; the program sets
+returns which sheets it shows and does not hold, those of open notes among them, each by the
+Typst it is set of, which is the note's text after its width and the colours of the scheme; the
+program sets
 each on a thread of its own and tells the editor, which holds a sheet for as long as it is shown.
 A sheet is an SVG of outlines, drawn as a figure is (@gui-gallery).
 
 - *A note is added laid open, with the focus in its text,* so what is typed next is what it says.
-  The editor says which field is to have the focus, and the program gives it (@gui-head).
+  The editor returns which field is to have the focus, and the program gives it (@gui-head).
   #example("gui/note.rs", "a_note_is_added_laid_open_with_the_focus_in_its_text")
 - *A note that lies closed is its Typst, set once as a sheet as tall as that makes it;* until
   it is set, it is as tall as a tile and empty.
@@ -2200,6 +2200,9 @@ A sheet is an SVG of outlines, drawn as a figure is (@gui-gallery).
   unclosed delimiter". Closed, it says so on its sheet; laid open, under the field of its text,
   while it is typed. A Run does not ask: no worker reads the Typst of a note.
   #example("gui/note.rs", "a_note_whose_typst_is_refused_is_faulty_and_says_the_line_and_the_column")
+- *A note that a step back brings with its file is set again,* as nothing told of a file outlives
+  it.
+  #example("gui/note.rs", "a_note_that_a_step_back_brings_with_its_file_is_set_again")
 - *A note that lies closed is tagged at a right press on its sheet, and shows a dot for each tag* in
   the corner of the sheet.
   #example("gui/note.rs", "a_note_that_lies_closed_is_tagged_at_a_right_press_on_its_sheet_and_shows_a_dot_for_each_tag")
@@ -2289,13 +2292,12 @@ word back.
   Manual, and the foot says so. Where a worker was lost, the runner is a new one too (@gui-program).
   #example("gui/plugins.rs", "look_again_has_a_new_worker_find_the_plugins_and_what_was_run_stays_unless_they_changed")
 - *A plugin that waits has "load", one loaded beside the file has "unload", and one refused
-  after a word has "forget".* No other has a button. The press tells the program the library
+  after a word has "forget".* No other has a button. The press tells the editor the library
   and the word.
   #example("gui/plugins.rs", "a_plugin_that_waits_has_load_one_loaded_beside_the_file_has_unload_and_one_refused_after_a_word_has_forget")
 
-The editor writes no permission and runs no plugin code. The program writes the word into
-the person's directory with `polaroid_trust` in its `update`, and tells the editor how that
-went.
+The editor writes no permission and runs no plugin code. It returns the word, and the program
+writes it into the person's directory with `polaroid_trust` and tells the editor how that went.
 
 #snip("../polaroid_gui/src/editor/file.rs", item("reopen"))
 
@@ -2398,7 +2400,7 @@ place answers it.
 Each worker has a number, and what comes from a worker that is no longer kept is dropped, so an answer on
 its way from an ended worker never reaches the next file.
 Delay's wait is a subscription that sleeps on a thread of its own, begun again for each file waited
-for. The program gives the focus to what the editor names (`focuses`), and selects it whole. The
+for. The program gives the focus to what the editor names, and selects it whole. The
 keys are heard in the window itself (@gui-commands), and so under a simulator. A press of a button
 of the mouse, or of a key after which something else is typed, is told to the editor whichever
 widget took it, since it ends a step of undo (@gui-undo). The program reads the clock, which no other part of the window does: it names the log

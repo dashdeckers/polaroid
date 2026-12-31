@@ -14,7 +14,7 @@ use super::said::Said;
 use super::{Deed, Editor};
 use crate::shown::placed;
 use crate::sidebar::place;
-use crate::{Keys, Step, tags};
+use crate::{Keys, Step, Told, tags};
 
 impl Editor {
     /// Returns the title of the window: the name of the file, a mark while it is unsaved, and its
@@ -108,6 +108,8 @@ impl Editor {
                 file,
                 undo: mem::take(&mut self.undo),
                 newest: self.newest,
+                // what opening it returned is let go, so no sheet of it is on its way
+                told: Told::default(),
                 checking: None,
                 delay: self.delay,
                 scheme: self.scheme,

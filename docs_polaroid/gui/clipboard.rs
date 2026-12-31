@@ -9,7 +9,7 @@ use iced::{Event, mouse};
 use polaroid_core::Document;
 use polaroid_edit::{Around, List, copied};
 use polaroid_gui::clipboard::{Clipboard, Entry, FILE, LIMIT, Message as Clip};
-use polaroid_gui::{Command, Editor, Lies, Message, sidebar};
+use polaroid_gui::{Command, Deed, Editor, Lies, Message, sidebar};
 use polaroid_iced::theme::light;
 use serde_json::{Value, json};
 
@@ -50,7 +50,12 @@ fn copy(
             Ok(())
         })?;
     }
-    editor.update(Message::Clipboard(Clip::Copy(time.to_owned(), is_cut)));
+    let deeds = editor.update(Message::Clipboard(Clip::Copy(time.to_owned(), is_cut)));
+    // the program writes what is held, and hands the copy to the system
+    assert!(
+        matches!(deeds.as_slice(), [Deed::Keep, Deed::Hand(_), ..]),
+        "{deeds:?}"
+    );
     Ok(())
 }
 
@@ -266,7 +271,8 @@ fn the_sidebar_lists_what_was_copied_newest_first_and_the_entry_pressed_is_paste
     // a right press on the head takes nothing off
     right_on(&mut editor, "Clipboard")?;
     assert_eq!(entries(&editor), [["a"]]);
-    editor.update(Message::Clipboard(Clip::Remove(0)));
+    let deeds = editor.update(Message::Clipboard(Clip::Remove(0)));
+    assert_eq!(deeds, [Deed::Keep]);
     assert_eq!(entries(&editor), [[""; 0]; 0]);
     assert!(!editor.takes(Command::Paste));
     Ok(())

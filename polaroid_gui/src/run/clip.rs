@@ -1,11 +1,8 @@
-//! The clipboard as the program keeps it: read from its file, written there, and a copy handed
-//! to the system's clipboard, as are the cells copied of a table.
+//! The clipboard as the program reads it: the clock at a copy, and its file as the window opens.
 
-use iced::Task;
 use jiff::Zoned;
-use polaroid_work::Answer;
 
-use super::{Event, Window};
+use super::Window;
 use crate::Message;
 use crate::clipboard::{self, Clipboard};
 
@@ -20,27 +17,6 @@ pub(super) fn clock() -> String {
         .to_string()
 }
 
-/// Checks whether `message` changes what the clipboard holds: true by a copy, false by an
-/// entry that goes, and none where it holds what it held.
-pub(super) fn clips(message: &Message) -> Option<bool> {
-    let Message::Clipboard(clip) = message else {
-        return None;
-    };
-    match clip {
-        clipboard::Message::Copy(..) => Some(true),
-        clipboard::Message::Remove(_) => Some(false),
-        _ => None,
-    }
-}
-
-/// Hands the cells that a worker copied of a table to the system's clipboard, as text.
-pub(super) fn cells(message: &Message) -> Task<Event> {
-    match message {
-        Message::Told(Ok(Answer::Copied(text))) => iced::clipboard::write(text.clone()).discard(),
-        _ => Task::none(),
-    }
-}
-
 impl Window {
     /// Tells the editor what the file of the clipboard holds, as the window opens.
     pub(super) fn read(&mut self) {
@@ -53,30 +29,5 @@ impl Window {
         };
         self.editor
             .update(Message::Clipboard(read));
-    }
-
-    /// Writes the clipboard to its file, and what was copied last to the system's clipboard as
-    /// text where `is_copy`; the editor is told if the file could not be written.
-    pub(super) fn keep(
-        &self,
-        is_copy: bool,
-    ) -> Task<Event> {
-        let editor = &self.editor;
-        let clipboard = editor.clipboard();
-        let written = self
-            .user
-            .as_ref()
-            .map_err(String::clone)
-            .and_then(|user| clipboard.write(user.directory()));
-        let unkept = |why| Event::Editor(Message::Clipboard(clipboard::Message::Unkept(why)));
-        let copied = clipboard
-            .text(editor.document())
-            .filter(|_| is_copy);
-        Task::batch([
-            copied.map_or_else(Task::none, |text| iced::clipboard::write(text).discard()),
-            written
-                .err()
-                .map_or_else(Task::none, |why| Task::done(unkept(why))),
-        ])
     }
 }

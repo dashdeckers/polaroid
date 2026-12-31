@@ -10,16 +10,13 @@ use iced::keyboard::key::Named;
 use iced::keyboard::{self, Key};
 use iced::{Event, mouse, window};
 use iced_test::core::shell;
-use polaroid_gui::card::gallery;
-use polaroid_gui::{Deed, Message, card, clipboard};
+use polaroid_gui::{Deed, Message, clipboard, sheet};
 use polaroid_work::Ask;
 
 use super::{Window, worker};
 
 impl Window {
-    /// Tells the editor `message` as the program does, with what the program itself does of
-    /// it: a word on a plugin is written, a copy is stamped, a figure is written, the clipboard
-    /// is kept, and the runner is ended.
+    /// Tells the editor `message` as the program does, and does what it returns.
     pub(super) fn tell(
         &mut self,
         message: Message,
@@ -34,72 +31,10 @@ impl Window {
         if !(said.starts_with("Carry(Moved") || said.starts_with("Carry(Canvas(Some")) {
             self.told.push(said);
         }
-        let message = match message {
-            Message::Trust(plugin, library, is_allowed) => {
-                let user = self
-                    .user
-                    .as_ref()
-                    .map_err(String::clone);
-                let done = user.and_then(|user| match is_allowed {
-                    true => user
-                        .allow(&library)
-                        .map(drop),
-                    false => user
-                        .forget(&library)
-                        .map(drop),
-                });
-                Message::Trusted(plugin, is_allowed, done)
-            }
-            message => message,
-        };
-        let figure = match &message {
-            Message::Card(key, card::Message::Gallery(gallery::Message::Save)) => self
-                .editor
-                .figure(*key),
-            _ => None,
-        };
-        let clips = match &message {
-            Message::Clipboard(clip) => matches!(
-                clip,
-                clipboard::Message::Copy(..) | clipboard::Message::Remove(_)
-            ),
-            _ => false,
-        };
-        let focused = self
-            .editor
-            .focuses(&message);
         let deeds = self
             .editor
             .update(message);
         self.does(deeds);
-        if let Some((name, bytes)) = figure {
-            let written = fs::write(
-                self.folder
-                    .join(&name),
-                bytes,
-            )
-            .map_err(|e| format!("the figure was not written: {e}"));
-            self.told
-                .push(format!("the figure is written as {name}"));
-            self.tell(Message::Saved(written));
-        }
-        let unkept = match &self.user {
-            Ok(user) if clips => self
-                .editor
-                .clipboard()
-                .write(user.directory())
-                .err(),
-            _ => None,
-        };
-        if let Some(why) = unkept {
-            self.tell(Message::Clipboard(clipboard::Message::Unkept(why)));
-        }
-        if let Some(id) = focused {
-            self.with(|ui, renderer, _| {
-                ui.operate(renderer, &mut focus::<()>(id.clone()));
-                ui.operate(renderer, &mut select_all::<()>(id));
-            });
-        }
     }
 
     /// Does `deeds` as the program does them, and hands the worker the questions among them.
@@ -132,8 +67,68 @@ impl Window {
                         .to_string();
                     self.tell(Message::Clipboard(clipboard::Message::Copy(clock, is_cut)));
                 }
-                // no log is kept here, and a story tells the file that a person names
-                Deed::Ask(_) | Deed::End | Deed::Begin | Deed::Load | Deed::Name => {}
+                Deed::Focus(id) => self.with(|ui, renderer, _| {
+                    ui.operate(renderer, &mut focus::<()>(id.clone()));
+                    ui.operate(renderer, &mut select_all::<()>(id));
+                }),
+                Deed::Keep => {
+                    let unkept = self
+                        .user
+                        .as_ref()
+                        .ok()
+                        .and_then(|user| {
+                            self.editor
+                                .clipboard()
+                                .write(user.directory())
+                                .err()
+                        });
+                    if let Some(why) = unkept {
+                        self.tell(Message::Clipboard(clipboard::Message::Unkept(why)));
+                    }
+                }
+                Deed::Write(name, bytes) => {
+                    let written = fs::write(
+                        self.folder
+                            .join(&name),
+                        bytes,
+                    )
+                    .map_err(|e| format!("the figure was not written: {e}"));
+                    self.told
+                        .push(format!("the figure is written as {name}"));
+                    self.tell(Message::Saved(written));
+                }
+                Deed::Trust(plugin, library, is_allowed) => {
+                    let user = self
+                        .user
+                        .as_ref()
+                        .map_err(String::clone);
+                    let written = user.and_then(|user| match is_allowed {
+                        true => user
+                            .allow(&library)
+                            .map(drop),
+                        false => user
+                            .forget(&library)
+                            .map(drop),
+                    });
+                    let deeds = self
+                        .editor
+                        .update(Message::Trusted(plugin, is_allowed, written));
+                    self.does(deeds);
+                }
+                Deed::Set(markup) => {
+                    let set = sheet::set(&markup);
+                    let deeds = self
+                        .editor
+                        .update(Message::Sheet(markup, set));
+                    self.does(deeds);
+                }
+                // no log and no system's clipboard is here, and a story tells what a person names
+                Deed::Ask(_)
+                | Deed::End
+                | Deed::Begin
+                | Deed::Load
+                | Deed::Name
+                | Deed::Hand(_) => {}
             }
         }
     }

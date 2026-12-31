@@ -30,7 +30,7 @@ use iced_test::runtime::UserInterface;
 use iced_test::runtime::user_interface::Cache;
 use polaroid_core::Document;
 use polaroid_gui::clipboard::{self, Clipboard};
-use polaroid_gui::{Editor, Message, log, sheet};
+use polaroid_gui::{Editor, Message, log};
 use polaroid_iced::View;
 use polaroid_trust::User;
 use polaroid_work::{Answer, Ask, Worker};
@@ -199,68 +199,55 @@ impl Window {
         }
     }
 
-    /// Has the worker answer the first `count` questions that wait, takes in what the editor
-    /// asks on each answer, and sets the sheets of the notes it shows.
+    /// Has the worker answer the first `count` questions that wait, and does what the editor
+    /// returns on each answer.
     pub fn deliver(
         &mut self,
         mut count: usize,
     ) {
-        loop {
-            while count > 0
-                && let Some(ask) = self
-                    .asked
-                    .pop_front()
-            {
-                count -= 1;
-                let Window {
-                    editor,
-                    worker,
-                    told,
-                    known,
-                    ..
-                } = self;
-                let answer = worker.answer(ask);
-                if let Answer::Known(answer) = &answer {
-                    let names = |names: Vec<&String>| {
-                        names
-                            .into_iter()
-                            .cloned()
-                            .collect()
-                    };
-                    *known = (
-                        names(
-                            answer
-                                .blocks
-                                .keys()
-                                .collect(),
-                        ),
-                        names(
-                            answer
-                                .groups
-                                .keys()
-                                .collect(),
-                        ),
-                    );
-                }
-                let answer = Message::Told(Ok(answer));
-                let lines = log::told(&answer)
-                    .into_iter()
-                    .map(|line| format!("ANSWER {line}"));
-                told.extend(lines);
-                let deeds = editor.update(answer);
-                self.does(deeds);
+        while count > 0
+            && let Some(ask) = self
+                .asked
+                .pop_front()
+        {
+            count -= 1;
+            let Window {
+                editor,
+                worker,
+                told,
+                known,
+                ..
+            } = self;
+            let answer = worker.answer(ask);
+            if let Answer::Known(answer) = &answer {
+                let names = |names: Vec<&String>| {
+                    names
+                        .into_iter()
+                        .cloned()
+                        .collect()
+                };
+                *known = (
+                    names(
+                        answer
+                            .blocks
+                            .keys()
+                            .collect(),
+                    ),
+                    names(
+                        answer
+                            .groups
+                            .keys()
+                            .collect(),
+                    ),
+                );
             }
-            let sets = self.editor.sets();
-            if sets.is_empty() {
-                break;
-            }
-            for markup in sets {
-                let set = sheet::set(&markup);
-                let deeds = self
-                    .editor
-                    .update(Message::Sheet(markup, set));
-                self.does(deeds);
-            }
+            let answer = Message::Told(Ok(answer));
+            let lines = log::told(&answer)
+                .into_iter()
+                .map(|line| format!("ANSWER {line}"));
+            told.extend(lines);
+            let deeds = editor.update(answer);
+            self.does(deeds);
         }
         self.editor.clocked(
             self.opened

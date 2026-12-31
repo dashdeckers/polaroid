@@ -1,12 +1,12 @@
 //! The sheets of the notes shown: which are to be set, and what was set of them.
 
-use super::Editor;
+use super::{Deed, Editor};
 use crate::Picture;
 
 impl Editor {
     /// Returns the Typst of each sheet shown that is neither set nor on its way, which the
     /// program sets from now; what was set for a sheet that is shown no more is let go.
-    pub fn sets(&mut self) -> Vec<String> {
+    pub(super) fn sets(&mut self) -> Vec<Deed> {
         let shown: Vec<&String> = self
             .shown
             .cards
@@ -30,7 +30,9 @@ impl Editor {
             sets.iter()
                 .map(|markup| (markup.clone(), None)),
         );
-        sets
+        sets.into_iter()
+            .map(Deed::Set)
+            .collect()
     }
 
     /// Takes in the picture that `markup` was `set` as, or why Typst refuses it.

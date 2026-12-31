@@ -16,18 +16,14 @@ use std::time::Instant;
 use iced::backend::Api;
 use iced::futures::executor::block_on;
 use iced::wgpu::{Adapter, Backends, DeviceType, Instance, InstanceDescriptor};
-use iced::widget::operation::focus;
-use iced::widget::operation::text_input::select_all;
 use iced::{Backend, Element, Settings, Task, Widget};
 use polaroid_core::Document;
 use polaroid_iced::theme;
 use polaroid_trust::User;
 use polaroid_work::{Answer, Child};
 
-use self::clip::{cells, clips};
-use self::figure::{loading, saved};
+use self::figure::loading;
 use self::note::{begun, now};
-use crate::card::{self, gallery};
 use crate::log::told;
 use crate::{Editor, Log, Message};
 
@@ -78,10 +74,7 @@ pub fn run(
             log: begun(),
         };
         window.read();
-        let begun = Task::batch([
-            window.does(Vec::new(), deeds),
-            window.sheets(),
-        ]);
+        let begun = window.does(Vec::new(), deeds);
         (window, begun)
     };
     iced::application(boot, update, view)
@@ -132,59 +125,23 @@ fn update(
     event: Event,
 ) -> Task<Event> {
     let message = match event {
-        Event::Editor(Message::Trust(plugin, library, is_allowed)) => {
-            let user = window
-                .user
-                .as_ref()
-                .map_err(String::clone);
-            let done = user.and_then(|user| match is_allowed {
-                true => user
-                    .allow(&library)
-                    .map(drop),
-                false => user
-                    .forget(&library)
-                    .map(drop),
-            });
-            Message::Trusted(plugin, is_allowed, done)
-        }
         Event::Editor(message) => message,
-        Event::Told(worker, Ok(Answer::Picture(drew))) if window.keeps(worker) => {
-            match loading(&drew) {
-                Some(loading) => return loading.map(Event::Editor),
-                None => Message::Told(Ok(Answer::Picture(drew))),
-            }
-        }
-        Event::Told(worker, told) if window.keeps(worker) => {
+        // a worker that was ended tells no more, whatever was on its way
+        Event::Told(worker, _) if !window.keeps(worker) => return Task::none(),
+        Event::Told(_, Ok(Answer::Picture(drew))) => match loading(&drew) {
+            Some(loading) => return loading.map(Event::Editor),
+            None => Message::Told(Ok(Answer::Picture(drew))),
+        },
+        Event::Told(_, told) => {
             window.is_checking &= !matches!(told, Ok(Answer::Checked(_)));
             Message::Told(told)
         }
-        // a worker that was ended tells no more, whatever was on its way
-        Event::Told(..) => return Task::none(),
     };
-    let figure = match &message {
-        Message::Card(key, card::Message::Gallery(gallery::Message::Save)) => window
-            .editor
-            .figure(*key),
-        _ => None,
-    };
-    let saved = figure.map(|figure| Task::perform(saved(figure), Message::Saved));
-    let clips = clips(&message);
-    let cells = cells(&message);
-    let focused = window
-        .editor
-        .focuses(&message);
     let said = told(&message);
     let deeds = window
         .editor
         .update(message);
-    Task::batch([
-        window.does(said, deeds),
-        window.sheets(),
-        saved.map_or_else(Task::none, |saved| saved.map(Event::Editor)),
-        clips.map_or_else(Task::none, |is_copy| window.keep(is_copy)),
-        cells,
-        focused.map_or_else(Task::none, |id| focus(id.clone()).chain(select_all(id))),
-    ])
+    window.does(said, deeds)
 }
 
 /// Returns the window as the editor draws it.

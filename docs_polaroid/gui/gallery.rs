@@ -3,9 +3,9 @@
 use std::time::Duration;
 
 use iced::{Color, Theme};
-use polaroid_gui::card::gallery::Message::{Play, Row};
+use polaroid_gui::card::gallery::Message::{Play, Row, Save};
 use polaroid_gui::theme::tile::PAD;
-use polaroid_gui::{Command, Editor, Gallery, Key, Message, Mode, PACE, Picture, card};
+use polaroid_gui::{Command, Deed, Editor, Gallery, Key, Message, Mode, PACE, Picture, card};
 use polaroid_iced::View;
 use polaroid_iced::theme::{DARK, LIGHT, dark, light};
 use polaroid_work::{Ask, Worker};
@@ -109,6 +109,18 @@ pub(crate) fn tell(
 ) -> Result<Vec<Ask>> {
     let on = card::Message::Gallery(message);
     Ok(questions(editor.update(Message::Card(plot(editor)?, on))))
+}
+
+/// Returns the figure that Save on the gallery of `editor` has written, and its name, if any.
+fn figure(editor: &mut Editor) -> Result<Option<(String, Vec<u8>)>> {
+    let save = card::Message::Gallery(Save);
+    let deeds = editor.update(Message::Card(plot(editor)?, save));
+    Ok(deeds
+        .into_iter()
+        .find_map(|deed| match deed {
+            Deed::Write(name, bytes) => Some((name, bytes)),
+            _ => None,
+        }))
 }
 
 /// Returns the gallery of the plot of `editor`.
@@ -580,15 +592,13 @@ fn a_gallery_that_plays_steps_once_the_figure_shown_came_and_from_the_last_row_t
 fn the_figure_shown_is_saved_as_the_bytes_that_came_under_the_id_and_the_row_of_its_node() -> Result
 {
     let (mut editor, mut worker) = run()?;
-    let (name, bytes) = editor
-        .figure(plot(&editor)?)
-        .ok_or("the gallery shows a figure")?;
+    let (name, bytes) = figure(&mut editor)?.ok_or("the gallery shows a figure")?;
     assert_eq!(name, "plot-1.png");
     assert!(bytes.starts_with(b"\x89PNG"));
     // a row that cannot be drawn has no figure to save
     let asks = tell(&mut editor, Row(1))?;
     answered(&mut editor, &mut worker, asks);
-    assert_eq!(editor.figure(plot(&editor)?), None);
+    assert_eq!(figure(&mut editor)?, None);
     Ok(())
 }
 
@@ -610,10 +620,10 @@ fn a_figure_is_paper_and_in_the_dark_scheme_it_has_a_thin_outline() -> Result {
         LIGHT.outline,
         "gui-figure-light"
     )?);
-    let saved = editor.figure(plot(&editor)?);
+    let saved = figure(&mut editor)?;
     assert_eq!(editor.update(Message::Command(Command::Scheme)), []);
     assert!(is_lined(&editor, &dark(), DARK.outline, "gui-figure-dark")?);
-    assert_eq!(editor.figure(plot(&editor)?), saved);
+    assert_eq!(figure(&mut editor)?, saved);
     Ok(())
 }
 

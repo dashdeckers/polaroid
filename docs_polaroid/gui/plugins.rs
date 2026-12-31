@@ -279,7 +279,9 @@ fn a_plugin_that_waits_has_load_one_loaded_beside_the_file_has_unload_and_one_re
             .into_messages()
             .collect();
         let trust = Message::Trust(plugin.to_owned(), library(plugin), is_allowed);
-        assert_eq!(pressed, [trust]);
+        assert_eq!(pressed, std::slice::from_ref(&trust));
+        let deed = Deed::Trust(plugin.to_owned(), library(plugin), is_allowed);
+        assert_eq!(editor.update(trust), [deed]);
     }
     Ok(())
 }

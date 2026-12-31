@@ -3,7 +3,7 @@
 use iced::Point;
 use polaroid_edit::{Edit, copied, pasted};
 
-use super::Editor;
+use super::{Deed, Editor};
 use crate::clipboard::{Clipboard, Entry, Message};
 use crate::theme::tile::SPREAD;
 
@@ -14,11 +14,11 @@ impl Editor {
     }
 
     /// Takes in what happened to the clipboard: a copy takes the selected cards with the names
-    /// they need, and a cut removes them then.
+    /// they need, and a cut removes them then. Returns what the program is to do.
     pub(super) fn clip(
         &mut self,
         message: Message,
-    ) {
+    ) -> Vec<Deed> {
         match message {
             Message::Copy(time, is_cut) => {
                 let places: Vec<usize> = self
@@ -31,7 +31,7 @@ impl Editor {
                     .nodes
                     .is_empty()
                 {
-                    return;
+                    return Vec::new();
                 }
                 self.clipboard
                     .add(Entry { time, fragment });
@@ -42,12 +42,24 @@ impl Editor {
                         .clone();
                     self.edit(&Edit::Remove(list, places));
                 }
+                let text = self
+                    .clipboard
+                    .text(&self.document);
+                let mut deeds = vec![Deed::Keep];
+                deeds.extend(text.map(Deed::Hand));
+                return deeds;
             }
             Message::Unkept(why) => self.said.failed = Some(why),
+            message @ Message::Remove(_) => {
+                self.clipboard
+                    .update(message);
+                return vec![Deed::Keep];
+            }
             message => self
                 .clipboard
                 .update(message),
         }
+        Vec::new()
     }
 
     /// Adds what the chosen entry of the clipboard holds to the canvas shown, under ids that

@@ -27,23 +27,18 @@ impl Editor {
             .as_ref()
     }
 
-    /// Takes in what happened on the gallery of the card of `key`.
+    /// Takes in what happened on the gallery of the card of `key`, and returns the figure it shows
+    /// where that is to be saved, under the id of its node, its row and what the bytes are.
     pub(super) fn gallery(
         &mut self,
         key: Key,
         message: Message,
-    ) {
-        let Some((frame, shown)) = self
-            .hung(key)
-            .map(|gallery| {
-                let frame = gallery
-                    .frame
-                    .clone();
-                (frame, gallery.row)
-            })
-        else {
-            return;
-        };
+    ) -> Option<Deed> {
+        let gallery = self.hung(key)?;
+        let frame = gallery
+            .frame
+            .clone();
+        let shown = gallery.row;
         let chosen = &mut self.chosen;
         match message {
             Message::Row(row) => drop(
@@ -52,28 +47,19 @@ impl Editor {
                     .insert(frame, row),
             ),
             Message::Play(is_on) => chosen.playing = is_on.then_some(frame),
-            // the program asks where, and writes `figure` there
-            Message::Save => {}
+            Message::Save => {
+                let (picture, bytes) = self
+                    .told
+                    .drawn(&frame, shown)?
+                    .picture
+                    .as_ref()
+                    .ok()?;
+                let name = format!("{}-{}.{}", frame.node, shown + 1, picture.kind());
+                return Some(Deed::Write(name, bytes.clone()));
+            }
             over => self.zoom(frame, shown, over),
         }
-    }
-
-    /// Returns the figure that the gallery of the card of `key` shows, as the bytes it came
-    /// as, and a name for its file: the id of its node, its row and what the bytes are.
-    pub fn figure(
-        &self,
-        key: Key,
-    ) -> Option<(String, Vec<u8>)> {
-        let gallery = self.hung(key)?;
-        let (frame, row) = (&gallery.frame, gallery.row);
-        let (picture, bytes) = self
-            .told
-            .drawn(frame, row)?
-            .picture
-            .as_ref()
-            .ok()?;
-        let name = format!("{}-{}.{}", frame.node, row + 1, picture.kind());
-        Some((name, bytes.clone()))
+        None
     }
 
     /// Returns the frame and the row of the gallery that plays, once the figure of that row
