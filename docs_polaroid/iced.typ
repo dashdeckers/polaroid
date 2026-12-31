@@ -84,6 +84,11 @@ copy of a drag, and the board none of a place or a view.
   build its view while a card is held; the card stays under the cursor and is told as if nothing
   had come.
   #example("iced/board.rs", "a_drag_goes_on_through_a_view_built_in_its_middle")
+- *What is dragged stays under the cursor while the wheel pans or zooms,* so a card is brought to a
+  place that was out of view when it was pressed. A gesture is measured among the cards, from where
+  it was begun there.
+  #snip("../polaroid_iced/src/board/gesture.rs", item("lead"))
+  #example("iced/board.rs", "what_is_dragged_stays_under_the_cursor_while_the_wheel_pans_or_zooms")
 - *Escape, and the window left, end a drag with nothing changed.* The gesture is dropped as a press
   drops one that lost its release, and the release that follows tells nothing.
   #example("iced/board.rs", "escape_and_the_window_left_end_a_drag_with_nothing_changed")

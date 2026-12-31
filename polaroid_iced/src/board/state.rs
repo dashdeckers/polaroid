@@ -58,15 +58,16 @@ pub(super) enum Gesture<Key> {
     Pan { pressed: Point, by: Option<Vector> },
     /// A box is dragged between these two points among the cards, to select what it touches.
     Select { from: Point, to: Point },
-    /// A card was pressed here, and is dragged this far among the cards once it is past a click,
-    /// the other selected cards with it if it is one of them.
+    /// A card was pressed at this point among the cards, and is dragged this far once it is past a
+    /// click, the other selected cards with it if it is one of them.
     Drag {
         key: Key,
         pressed: Point,
         by: Option<Vector>,
         is_selected: bool,
     },
-    /// The grip of a card was pressed here, and dragged since to make the card this size.
+    /// The grip of a card was pressed at this point among the cards, and dragged since to make the
+    /// card this size.
     Resize {
         key: Key,
         pressed: Point,

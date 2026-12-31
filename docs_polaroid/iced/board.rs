@@ -180,6 +180,49 @@ fn a_drag_goes_on_through_a_view_built_in_its_middle() {
 }
 
 #[test]
+fn what_is_dragged_stays_under_the_cursor_while_the_wheel_pans_or_zooms() -> Result {
+    let built = Cell::new(0);
+    // the card is pressed and moved, and then the wheel turns with `held` down
+    let turned = |held: Modifiers| {
+        let mut simulator = simulator(scene(0..2, &built));
+        drag(&mut simulator, (50.0, 80.0), &[(90.0, 100.0)], false);
+        simulator.simulate([Event::Keyboard(
+            keyboard::Event::ModifiersChanged(held),
+        )]);
+        simulator.scroll(ScrollDelta::Lines { x: 0.0, y: -2.0 });
+        simulator
+    };
+    let given = simulator(scene(0..2, &built))
+        .find("press 0")?
+        .bounds()
+        .position();
+    for (held, zoom) in [
+        (Modifiers::CTRL, 1.0),
+        (Modifiers::empty(), 1.1_f32.powi(-2)),
+    ] {
+        let mut simulator = turned(held);
+        // where the wheel left the cursor, and where it goes after
+        for to in [(90.0, 100.0), (120.0, 110.0)] {
+            moved(&mut simulator, to);
+            let lies = simulator
+                .find("press 0")?
+                .bounds()
+                .position();
+            let still = Point::from(to) + (given - Point::new(50.0, 80.0)) * zoom;
+            assert!(lies.distance(still) < 0.01, "{lies:?}");
+        }
+    }
+    // let go right after the wheel, it went as far as the cursor did among the cards
+    let mut simulator = turned(Modifiers::CTRL);
+    simulator.simulate([left(false)]);
+    let told = simulator
+        .into_messages()
+        .last();
+    assert_eq!(told, Some(Message::Moved(0, Vector::new(40.0, 100.0))));
+    Ok(())
+}
+
+#[test]
 fn escape_and_the_window_left_end_a_drag_with_nothing_changed() {
     for ends in [
         pressed(Named::Escape, Modifiers::empty()),

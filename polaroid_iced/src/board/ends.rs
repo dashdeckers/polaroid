@@ -49,7 +49,7 @@ where
             (Some((_, Spot::Port(Port::Input(_)))), _) if is_wired => None,
             (Some((card, Spot::Grip)), _) => Some(Gesture::Resize {
                 key: card.key.clone(),
-                pressed,
+                pressed: at,
                 size: card.bounds.size(),
             }),
             // with Shift a press lets a selected card go
@@ -63,7 +63,7 @@ where
             }
             (Some((card, _)), false) if is_moved => Some(Gesture::Drag {
                 key: card.key.clone(),
-                pressed,
+                pressed: at,
                 by: None,
                 is_selected: card.is_selected,
             }),

@@ -5,7 +5,7 @@ use std::hash::Hash;
 use iced::advanced::widget::Tree;
 use iced::advanced::{Shell, mouse, shell};
 use iced::mouse::ScrollDelta;
-use iced::{Event, Rectangle, Vector, window};
+use iced::{Event, Point, Rectangle, Vector, window};
 
 use super::Board;
 use super::card::{Card, Hit, Port, Spot};
@@ -68,54 +68,9 @@ where
                 Event::Mouse(mouse::Event::CursorMoved { position }),
                 Some(Gesture::Pan { pressed, by }),
             ) => *by = Some(*position - *pressed),
-            (
-                Event::Mouse(mouse::Event::CursorMoved { position }),
-                Some(Gesture::Drag {
-                    key, pressed, by, ..
-                }),
-            ) => {
-                if by.is_none() && pressed.distance(*position) < DRAG {
-                    return;
-                }
-                *by = Some((*position - *pressed) * (1.0 / view.zoom));
-                let key = key.clone();
-                let on = self.under(state, &key);
-                // a card it comes to lie on arms a stack once it has lain there a while
-                if on.as_ref()
-                    != state
-                        .stack
-                        .as_ref()
-                        .map(|stack| &stack.on)
-                {
-                    state.stack = on.map(|on| Stack {
-                        on,
-                        until: None,
-                        is_armed: false,
-                    });
-                }
-                self.string(state);
+            (Event::Mouse(mouse::Event::CursorMoved { position }), Some(_)) => {
+                self.lead(state, *position * inverse, view.zoom);
             }
-            (
-                Event::Mouse(mouse::Event::CursorMoved { position }),
-                Some(Gesture::Resize { key, pressed, size }),
-            ) => {
-                let by = (*position - *pressed) * (1.0 / view.zoom);
-                let card = state
-                    .slots
-                    .get(key)
-                    .and_then(|slot| {
-                        self.cards
-                            .get(slot.at)
-                    });
-                if let Some(card) = card {
-                    *size = card.resized(by);
-                }
-                self.string(state);
-            }
-            (
-                Event::Mouse(mouse::Event::CursorMoved { position }),
-                Some(Gesture::Wire { to, .. } | Gesture::Select { to, .. }),
-            ) => *to = *position * inverse,
             (Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left)), Some(_)) => {
                 // the drag ends here, and the view stays where it took it
                 self.view = Some(view);
@@ -136,6 +91,13 @@ where
                 // a drag under way goes on from the view that is told without it
                 let turned = turned.panned(given.pan - view.pan);
                 self.view = Some(turned);
+                // the cards moved under the cursor, and what it drags stays under it
+                if let Some(at) = cursor.position() {
+                    let inverse = turned
+                        .onto(bounds.position())
+                        .inverse();
+                    self.lead(state, at * inverse, turned.zoom);
+                }
                 if let Some(on_view) = &self.on_view {
                     shell.publish(on_view(turned));
                 }
@@ -150,6 +112,60 @@ where
             shell.invalidate_layout_with(shell::Diff::Skip);
         }
         shell.request_redraw();
+    }
+
+    /// Takes the gesture under way to `at`, where the cursor is among the cards at this `zoom`: so
+    /// it goes on under the cursor, whether that moved or the view did.
+    fn lead(
+        &self,
+        state: &mut State<Key>,
+        at: Point,
+        zoom: f32,
+    ) {
+        match &mut state.gesture {
+            Some(Gesture::Drag {
+                key, pressed, by, ..
+            }) => {
+                // a click is as small on the screen however far out the view is
+                if by.is_none() && pressed.distance(at) * zoom < DRAG {
+                    return;
+                }
+                *by = Some(at - *pressed);
+                let key = key.clone();
+                let on = self.under(state, &key);
+                // a card it comes to lie on arms a stack once it has lain there a while
+                if on.as_ref()
+                    != state
+                        .stack
+                        .as_ref()
+                        .map(|stack| &stack.on)
+                {
+                    state.stack = on.map(|on| Stack {
+                        on,
+                        until: None,
+                        is_armed: false,
+                    });
+                }
+            }
+            Some(Gesture::Resize { key, pressed, size }) => {
+                let card = state
+                    .slots
+                    .get(key)
+                    .and_then(|slot| {
+                        self.cards
+                            .get(slot.at)
+                    });
+                if let Some(card) = card {
+                    *size = card.resized(at - *pressed);
+                }
+            }
+            Some(Gesture::Wire { to, .. } | Gesture::Select { to, .. }) => {
+                *to = at;
+                return;
+            }
+            _ => return,
+        }
+        self.string(state);
     }
 
     /// Returns the card that `hit` is on, and where on it.
