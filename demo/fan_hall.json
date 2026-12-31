@@ -29,7 +29,7 @@
       "id": "step_2",
       "block": "note",
       "args": {
-        "typst": "== 2 #h(0.4em) The data is made in the file\n`fans` is a `table`: its rows are written in the pipeline file itself. `ticks` gives each fan a list of sample numbers, `long` makes a row of each (`explode`), and `wave` adds up three tones and a hiss:\n$ x(t) = sum_k a_k sin(2 pi f_k t + phi_k) + \"hiss\" $\nEach tone is one call of the *function* `tone`, a named expression with three *holes*: `amp`, `hz` and `phase`. The numbers `rate`, `samples` and `rattle_hz` are *values*: named once, and used wherever they are needed.\n\n*Try it.* Lay `wave` open and find the three calls of `tone`. Then press *Names* (`Ctrl+B`): the sidebar lists the expressions, functions, values and groups of the file, and an entry laid open says who uses it.",
+        "typst": "== 2 #h(0.4em) The data is made in the file\n`fans` is a `table`: its rows are written in the pipeline file itself. `ticks` gives each fan a list of sample numbers, `long` makes a row of each (`explode`), and `wave` adds up three tones and a hiss:\n$ x(t) = sum_k a_k sin(2 pi f_k t + phi_k) + \"hiss\" $\nEach tone is one call of the *function* `tone`, a named expression with three *holes*: `amp`, `hz` and `phase`. The numbers `rate`, `samples` and `rattle_hz` are *values*: named once, and used wherever they are needed.\n\n*Try it.* Lay `wave` open and find the three calls of `tone`. The sidebar on the left lists the expressions, functions, values and groups of the file, and an entry laid open there says who uses it. *Names* (`Ctrl+B`) hides the sidebar and shows it again.",
         "width": 700
       },
       "ui": {
@@ -1626,7 +1626,7 @@
       "id": "step_7",
       "block": "note",
       "args": {
-        "typst": "== 7 #h(0.4em) Go Live\nChoose *Live* in the switch of the bar. From now on every change is collected at once for the cards that lie open, and nothing is written. Beside Live stands how many reruns a second it manages.\n\nFour values lie under these notes as chips. A double press lays one open, here on the canvas:\n- `calm_below`: the red lines of `waves` and `peaks` follow the cutoff.\n- `rattle_hz`: the star of `peaks` and the bright cell of `bands` move.\n- `band`: the cells of `bands` grow wider or narrower.\n- `samples`: longer signals, and sharper peaks.",
+        "typst": "== 7 #h(0.4em) Go Live\nChoose *Live* in the switch of the bar. From now on every change is collected at once for the cards that lie open, and nothing is written. Beside Live stands how many reruns a second it manages.\n\nFour values lie under these notes as chips. A double press lays one open, here on the canvas:\n- `calm_below`: the red lines of `waves` and `peaks` follow the cutoff.\n- `rattle_hz`: the star of `peaks` and the bright cell of `bands` move.\n- `band`: the cells of `bands` grow wider or narrower.\n- `samples`: longer signals, and sharper peaks. It is a power of two, as `8192` or `16384`: the transform takes no other length.",
         "width": 520
       },
       "ui": {

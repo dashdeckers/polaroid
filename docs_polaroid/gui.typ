@@ -2345,6 +2345,8 @@ first reads in the note the words it plays, so a note that says another thing fa
 - *In the demo, a double press on `raw` leads inside and Alt with the arrow up leads out, as
   note 3 says.*
   #example("gui/demo.rs", "in_the_demo_a_double_press_on_raw_leads_inside_and_alt_with_the_arrow_up_leads_out_as_note_3_says")
+- *In the demo, Names hides the sidebar and shows it again, as note 2 says.*
+  #example("gui/demo.rs", "in_the_demo_names_hides_the_sidebar_and_shows_it_again_as_note_2_says")
 - *Ctrl+Enter runs the demo, as its first note says.*
   #example("gui/demo.rs", "ctrl_enter_runs_the_demo_as_its_first_note_says")
 

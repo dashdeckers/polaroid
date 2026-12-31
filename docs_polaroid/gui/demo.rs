@@ -105,6 +105,24 @@ fn in_the_demo_a_double_press_on_raw_leads_inside_and_alt_with_the_arrow_up_lead
 }
 
 #[test]
+fn in_the_demo_names_hides_the_sidebar_and_shows_it_again_as_note_2_says() -> Result {
+    let note = said("step_2")?;
+    assert!(note.contains("*Names* (`Ctrl+B`) hides the sidebar and shows it again"));
+    let mut window = demo();
+    window.hold(Modifiers::COMMAND);
+    for is_shown in [false, true] {
+        window.key(Key::Character("b".into()), None);
+        assert_eq!(
+            window
+                .editor()
+                .is_on(Command::Names),
+            is_shown
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn ctrl_enter_runs_the_demo_as_its_first_note_says() -> Result {
     assert!(said("step_1")?.contains("`Ctrl+Enter`"));
     let mut window = demo();
