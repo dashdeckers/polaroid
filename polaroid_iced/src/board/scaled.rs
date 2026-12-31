@@ -40,15 +40,19 @@ where
             .iter_mut()
             .zip(&mut tree.children)
             .flat_map(|(built, tree)| {
-                let layout = state.laid(&built.card, tree);
+                let place = state
+                    .place(&built.card)
+                    .position()
+                    - Point::ORIGIN;
+                let layout = Layout::new(tree.size);
                 built
                     .content
                     .overlay(
                         tree,
                         layout,
                         renderer,
-                        &seen,
-                        moved,
+                        &(seen - place),
+                        moved + place,
                         window * scale.inverse(),
                     )
             })

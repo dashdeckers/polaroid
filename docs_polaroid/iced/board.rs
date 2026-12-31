@@ -12,6 +12,7 @@ use iced_test::selector::id;
 use polaroid_iced::theme::{self, Scheme};
 use polaroid_iced::{Board, View, board, card};
 
+use super::kit::Shot;
 use super::{Result, drag, frame, is_alike, left, moved, now, pressed, shot, simulator};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -569,6 +570,34 @@ fn a_card_is_drawn_where_the_view_puts_it_as_large_as_it_is_zoomed() -> Result {
     let drawn = shot(&mut simulator, &theme, "board-panned")?;
     assert!(is_alike(drawn.at(220.0, 250.0), window) && is_alike(drawn.at(240.0, 250.0), paper));
     assert!(is_alike(drawn.at(240.0, 170.0), window) && is_alike(drawn.at(240.0, 190.0), paper));
+    Ok(())
+}
+
+#[test]
+fn what_scrolls_in_a_card_shows_its_bar_in_the_card_wherever_the_card_lies() -> Result {
+    let drawn = |y: f32, name: &str| -> Result<Shot> {
+        let bounds = Rectangle::new(Point::new(100.0, y), Size::new(SIDE, SIDE));
+        let view = board([card(0, bounds)], |_| {
+            scrollable(space().height(4.0 * SIDE))
+                .width(Fill)
+                .height(Fill)
+                .boxed()
+        })
+        .view(Some(View {
+            pan: Vector::new(0.0, 100.0 - y),
+            zoom: 1.0,
+        }));
+        shot(&mut simulator::<Message>(view), &theme::light(), name)
+    };
+    let (under, above) = (
+        drawn(100.0, "board-bar-under")?,
+        drawn(-200.0, "board-bar-above")?,
+    );
+    // down the right edge of the card, where its bar is, and on under the card
+    for y in (102..400).step_by(4) {
+        let at = (196.0, y as f32);
+        assert!(is_alike(under.at(at.0, at.1), above.at(at.0, at.1)), "{y}");
+    }
     Ok(())
 }
 

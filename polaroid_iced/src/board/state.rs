@@ -4,13 +4,12 @@ use std::cell::Cell;
 use std::collections::HashMap;
 use std::hash::Hash;
 
-use iced::advanced::layout::Layout;
 use iced::advanced::mouse;
 use iced::advanced::widget::Tree;
 use iced::keyboard::Modifiers;
 use iced::time::Instant;
 use iced::widget::canvas::Cache;
-use iced::{Color, Point, Rectangle, Size, Vector};
+use iced::{Color, Point, Rectangle, Size, Transformation, Vector};
 
 use super::{Card, View};
 
@@ -151,16 +150,15 @@ impl<Key: Eq + Hash> State<Key> {
         }
     }
 
-    /// Returns where a card in view is laid out among the cards, its state being `tree`.
-    pub fn laid(
+    /// Returns how what `card` holds comes to the screen, where `onto` takes what lies among the
+    /// cards: it is laid out at the origin, as iced takes no place of a widget to be negative.
+    pub fn within(
         &self,
         card: &Card<Key>,
-        tree: &Tree,
-    ) -> Layout {
-        Layout::new(tree.size).move_to(
-            self.place(card)
-                .position(),
-        )
+        onto: Transformation,
+    ) -> Transformation {
+        let place = self.place(card);
+        onto * Transformation::translate(place.x, place.y)
     }
 
     /// Brings the card at `index` of those in view over all others.

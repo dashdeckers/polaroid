@@ -42,9 +42,8 @@ where
         let onto = state
             .view(self.given(bounds.size()))
             .onto(bounds.position());
-        let (local, seen) = (cursor * onto.inverse(), clip * onto.inverse());
         let hit = self
-            .hit(state, local, bounds.size())
+            .hit(state, cursor * onto.inverse(), bounds.size())
             .filter(|_| {
                 state
                     .gesture
@@ -54,18 +53,20 @@ where
         let scheme = Scheme::of(theme);
         renderer.with_layer(clip, |renderer| {
             self.strung(state, renderer, theme, bounds);
-            renderer.with_transformation(onto, |renderer| {
-                for (index, (built, tree)) in self
-                    .built
-                    .iter()
-                    .zip(&tree.children)
-                    .enumerate()
-                {
-                    let layout = state.laid(&built.card, tree);
-                    let cursor = match hit == Some((index, Spot::Held)) {
-                        true => local,
-                        false => local.obstruct(),
-                    };
+            for (index, (built, tree)) in self
+                .built
+                .iter()
+                .zip(&tree.children)
+                .enumerate()
+            {
+                let onto = state.within(&built.card, onto);
+                let (layout, seen) = (Layout::new(tree.size), clip * onto.inverse());
+                let local = cursor * onto.inverse();
+                let cursor = match hit == Some((index, Spot::Held)) {
+                    true => local,
+                    false => local.obstruct(),
+                };
+                renderer.with_transformation(onto, |renderer| {
                     // the text of a layer is over all its shapes, so each card is one
                     renderer.with_layer(seen, |renderer| {
                         let card = &built.card;
@@ -77,8 +78,8 @@ where
                             .draw(tree, renderer, theme, style, layout, cursor, &seen);
                         adorn(renderer, scheme, &built.card, layout.bounds(), onto);
                     });
-                }
-            });
+                });
+            }
             if let Some(Gesture::Select { from, to }) = &state.gesture {
                 // over the cards, so in a layer of its own
                 let swept = between(*from, *to) * onto;
@@ -103,9 +104,8 @@ where
         let onto = state
             .view(self.given(bounds.size()))
             .onto(bounds.position());
-        let (local, seen) = (cursor * onto.inverse(), *viewport * onto.inverse());
         let hit = self
-            .hit(state, local, bounds.size())
+            .hit(state, cursor * onto.inverse(), bounds.size())
             .filter(|_| cursor.is_over(bounds));
         let over = hit.and_then(|(index, _)| {
             self.built
@@ -126,9 +126,18 @@ where
                 mouse::Interaction::ResizingDiagonallyDown
             }
             (_, _, Some((built, tree))) => {
+                let inverse = state
+                    .within(&built.card, onto)
+                    .inverse();
                 let within = built
                     .content
-                    .mouse_interaction(tree, state.laid(&built.card, tree), local, &seen, renderer);
+                    .mouse_interaction(
+                        tree,
+                        Layout::new(tree.size),
+                        cursor * inverse,
+                        &(*viewport * inverse),
+                        renderer,
+                    );
                 // a card is dragged by all of it that takes no press of its own
                 match (within, &self.on_move) {
                     (mouse::Interaction::None, Some(_)) => mouse::Interaction::Grab,

@@ -67,9 +67,8 @@ where
         let onto = state
             .view(self.given(bounds.size()))
             .onto(bounds.position());
-        let local = cursor * onto.inverse();
         let mut hit = self
-            .hit(state, local, bounds.size())
+            .hit(state, cursor * onto.inverse(), bounds.size())
             .filter(|_| cursor.is_over(bounds));
         // a press off its ports is the card's first, whatever takes it: it is selected and raised
         if let Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) = event
@@ -103,19 +102,23 @@ where
                     .on(hit)
                     .is_some_and(|(card, _)| card.is_selected)
         {
-            let (event, viewport) = (seen(event, onto.inverse()), *viewport * onto.inverse());
             for (index, (built, tree)) in self
                 .built
                 .iter_mut()
                 .zip(&mut tree.children)
                 .enumerate()
             {
+                let inverse = state
+                    .within(&built.card, onto)
+                    .inverse();
+                let (event, viewport) = (seen(event, inverse), *viewport * inverse);
+                let local = cursor * inverse;
                 // the top card under the cursor alone sees it, on what it holds and in no gesture
                 let cursor = match is_free && hit == Some((index, Spot::Held)) {
                     true => local,
                     false => local.obstruct(),
                 };
-                let layout = state.laid(&built.card, tree);
+                let layout = Layout::new(tree.size);
                 built
                     .content
                     .update(tree, &event, layout, cursor, renderer, shell, &viewport);

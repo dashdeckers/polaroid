@@ -140,15 +140,20 @@ copy of a drag, and the board none of a place or a view.
 - *A card is drawn where the view puts it, as large as it is zoomed.* The test reads the pixels
   of the software renderer, which every test of the toolkit draws with.
   #example("iced/board.rs", "a_card_is_drawn_where_the_view_puts_it_as_large_as_it_is_zoomed")
+- *What scrolls in a card shows its bar in the card, wherever the card lies.* iced takes no place of
+  a widget to be negative, so each card is laid out at the origin and brought to its place as it is
+  drawn, pressed and asked.
+  #snip("../polaroid_iced/src/board/state.rs", item("within"))
+  #example("iced/board.rs", "what_scrolls_in_a_card_shows_its_bar_in_the_card_wherever_the_card_lies")
 - *What a card opens is panned and zoomed with it.* A list to pick from opens over the window,
   outside its card; the board hands it on drawn at the card's zoom, and taking a press where it
   is drawn.
   #example("iced/board.rs", "what_a_card_opens_is_panned_and_zoomed_with_it")
 - *What a card holds is found where it is drawn, on a board away from the window's corner too.*
-  An operation asks each widget where it is, and a test finds a text to press by one. The cards
-  are laid out among themselves, so the board tells an operation each place as the view puts
-  it on the screen, and so does what a card opens. In the window the board lies under a bar,
-  so a place among the cards is not the same as a place on the screen.
+  An operation asks each widget where it is, and a test finds a text to press by one. Each card
+  is laid out at the origin, so the board tells an operation each place as the card's own place and
+  the view put it on the screen, and so does what a card opens. In the window the board lies under a
+  bar, so a place among the cards is not the same as a place on the screen.
   #snip("../polaroid_iced/src/board/placed.rs", item("Placed"))
   #example("iced/board.rs", "what_a_card_holds_is_found_where_it_is_drawn_on_a_board_away_from_the_corner")
 

@@ -29,19 +29,22 @@ where
             .state
             .downcast_ref::<State<Key>>();
         operation.container(self.id.as_ref(), bounds, viewport);
-        // the cards are laid out among themselves, and an operation asks where on the screen
+        // each card is laid out at the origin, and an operation asks where on the screen
         let onto = state
             .view(self.given(bounds.size()))
             .onto(bounds.position());
-        let seen = *viewport * onto.inverse();
         operation.traverse(&mut |operation| {
-            let mut placed = Placed { operation, onto };
             for (built, tree) in self
                 .built
                 .iter_mut()
                 .zip(&mut tree.children)
             {
-                let layout = state.laid(&built.card, tree);
+                let onto = state.within(&built.card, onto);
+                let (layout, seen) = (Layout::new(tree.size), *viewport * onto.inverse());
+                let mut placed = Placed {
+                    operation: &mut *operation,
+                    onto,
+                };
                 built
                     .content
                     .operate(tree, layout, &seen, renderer, &mut placed);
