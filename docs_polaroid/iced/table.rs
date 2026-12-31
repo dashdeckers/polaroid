@@ -10,7 +10,7 @@ use iced::event::Status;
 use iced::keyboard::{self, Key, Modifiers};
 use iced::mouse::ScrollDelta;
 use iced::widget::container;
-use iced::{Event, Point, Widget, mouse};
+use iced::{Event, Point, Widget, mouse, padding};
 use iced_test::Simulator;
 use iced_test::simulator::press_key;
 use polaroid_iced::{Asked, Heading, Table, table, theme};
@@ -369,32 +369,45 @@ fn no_more_of_a_cell_is_read_than_its_column_can_show() {
     assert!((4..100).contains(&taken.get()), "{}", taken.get());
 }
 
-#[test]
-fn the_rows_are_numbered_from_0() -> Result {
-    // the kind of the column is written as the number of a row is, a column to the right
+/// Returns whether the number of a row is drawn in a table that lies `left` from the edge of the
+/// window: as the kind of the column is, which is written as the number is.
+fn is_numbered(left: f32) -> Result<bool> {
     let heading = Heading {
         name: "",
         kind: "0",
         is_numeric: true,
     };
     let one = table(vec![heading]).rows(1, 0..1, |_, _| Some("7"));
-    let shot = shot(&mut simulator(scene(one)), &theme::light(), "table-numbers")?;
+    let lies = container(scene(one)).padding(padding::left(left));
+    let name = format!("table-numbers-{left}");
+    let shot = shot(&mut simulator(lies), &theme::light(), &name)?;
     // each point left of the first row, and the one a column to the right and a row higher
     let right = cell(0, 1).0 - cell(0, 0).0;
     let points = (0..60_u16).flat_map(|x| (38..58_u16).map(move |y| (f32::from(x), f32::from(y))));
     let pairs: Vec<_> = points
-        .map(|(x, y)| (shot.at(x, y), shot.at(x + right, y - 21.0)))
+        .map(|(x, y)| (shot.at(left + x, y), shot.at(left + x + right, y - 21.0)))
         .collect();
     let (blank, _) = pairs[0];
-    assert!(
-        pairs
+    let is_drawn = pairs
+        .iter()
+        .any(|(number, _)| !is_alike(*number, blank));
+    Ok(is_drawn
+        && pairs
             .iter()
-            .all(|(number, kind)| is_alike(*number, *kind))
-    );
-    assert!(
-        pairs
-            .iter()
-            .any(|(number, _)| !is_alike(*number, blank))
-    );
+            .all(|(number, kind)| is_alike(*number, *kind)))
+}
+
+#[test]
+fn the_rows_are_numbered_from_0() -> Result {
+    assert!(is_numbered(0.0)?);
+    Ok(())
+}
+
+#[test]
+fn no_number_of_a_row_is_cut_wherever_the_table_lies() -> Result {
+    // at each of them the sum of a width and the place is not exact
+    for left in [8.4, 40.5, 100.0, 239.35] {
+        assert!(is_numbered(left)?, "{left}");
+    }
     Ok(())
 }

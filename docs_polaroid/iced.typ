@@ -726,6 +726,9 @@ and columns, since the text of rows it does not hold is the worker's to give. An
   #example("iced/table.rs", "it_says_how_tall_it_is_with_all_its_rows_in_view")
 - *The rows are numbered from 0,* as a fault, the core and Polars count them.
   #example("iced/table.rs", "the_rows_are_numbered_from_0")
+- *No number of a row is cut, wherever the table lies.* The numbers take whole pixels, and each is
+  set in the width that was measured: the sum of a width and a place can come back a hair short.
+  #example("iced/table.rs", "no_number_of_a_row_is_cut_wherever_the_table_lies")
 - *The rows in view that it does not hold are asked for once.* The window gives the count of all
   rows and which of them it holds; the rest are drawn as their numbers alone. When rows that are
   not held come into view the table asks for the rows in view, once for each such view, at the

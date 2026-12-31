@@ -30,7 +30,10 @@ impl Table<'_> {
         };
         let (ink, muted) = (fade(scheme.on_surface), fade(scheme.on_surface_variant));
         let corner = bounds.position() - Point::ORIGIN;
-        let body = self.body(view, bounds.size()) + corner;
+        let body = self.body(view, bounds.size());
+        // as wide as the numbers were measured, which a sum with the corner may not give back
+        let numbers = body.x;
+        let body = body + corner;
         let (rows, columns) = self.seen(view, body);
         let first = rows.start;
         let down = |row: usize| body.y + (row - first) as f32 * ROW;
@@ -81,7 +84,7 @@ impl Table<'_> {
             .hash(&mut said);
         // the numbers of the rows stay put, left of whatever is scrolled to
         for row in rows.clone() {
-            let number = cell(bounds.x, down(row), body.x - bounds.x);
+            let number = cell(bounds.x, down(row), numbers);
             let (text, at) = line(&row.to_string(), number, true, font::SANS);
             renderer.fill_text(text, at, muted, bounds);
         }

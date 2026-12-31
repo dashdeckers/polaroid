@@ -91,7 +91,7 @@ impl Table<'_> {
         bounds: Size,
     ) -> Rectangle {
         let (measured, mut gutter) = view.gutter.get();
-        // the numbers are measured once for a count of rows, and not at every event
+        // measured once for a count of rows, in whole pixels, which a sum gives back as they were
         if self.rows.is_none() {
             gutter = 0.0;
         } else if measured != self.count() + 1 {
@@ -102,7 +102,8 @@ impl Table<'_> {
                         .to_string(),
                     TEXT,
                     font::SANS,
-                );
+                )
+                .ceil();
             view.gutter
                 .set((self.count() + 1, gutter));
         }
