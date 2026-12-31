@@ -541,7 +541,8 @@ shows. This pick keeps what is typed in it, what it offers of that, and how wide
 meanwhile, and tells a pick alone.
 
 - *A pick that is typed in offers what has every word typed, and Enter and Tab take the
-  first.* The words are in any order, whatever stands between them.
+  first.* The words are in any order, whatever stands between them. A word is letters, digits and
+  `@`, so a name that is offered after its `@` is found with it.
   #example("iced/field.rs", "a_pick_that_is_typed_in_offers_what_has_every_word_typed_and_enter_and_tab_take_the_first")
 - *What is typed and reads as something of its own is offered alone as it will be written,
   and told at Enter.* The caller says what does, and how it is written: a number where names

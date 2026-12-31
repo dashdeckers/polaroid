@@ -89,14 +89,14 @@ struct State<T> {
 
 /// Returns those of `offered` that have every word of `typed`, the nearest first: what has all
 /// that is typed as it is typed, then the earlier the first word stands in a name the nearer it
-/// is, and of two alike the shorter. A word is letters and digits, of either case.
+/// is, and of two alike the shorter. A word is letters, digits and `@`, of either case.
 pub fn nearest<T: ToString + Clone>(
     offered: &[T],
     typed: &str,
 ) -> Vec<T> {
     let typed = typed.to_lowercase();
     let words: Vec<&str> = typed
-        .split(|letter: char| !letter.is_alphanumeric())
+        .split(|letter: char| !letter.is_alphanumeric() && letter != '@')
         .filter(|word| !word.is_empty())
         .collect();
     let mut near: Vec<(String, &T)> = offered

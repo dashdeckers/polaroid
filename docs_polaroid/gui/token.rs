@@ -41,8 +41,8 @@ fn where_a_chain_starts_from_nothing_a_name_of_the_file_is_picked_for_it() -> Re
     named["nodes"][2]["args"]["predicates"] = json!([null]);
     let (mut editor, _) = opened(named)?;
     after(&mut editor, |simulator| {
-        simulator.click("@…")?;
-        simulator.click("wide")?;
+        simulator.click("pl.…")?;
+        simulator.click("@wide")?;
         Ok(())
     })?;
     assert_eq!(
@@ -76,8 +76,8 @@ fn a_value_picked_where_a_chain_starts_stands_under_a_literal_as_one_let_go_ther
     named["nodes"][2]["args"]["predicates"] = json!([null]);
     let (mut editor, _) = opened(named)?;
     after(&mut editor, |simulator| {
-        simulator.click("@…")?;
-        simulator.typewrite("most");
+        simulator.click("pl.…")?;
+        simulator.typewrite("@most");
         simulator.tap_key(Named::Enter);
         Ok(())
     })?;
@@ -89,18 +89,19 @@ fn a_value_picked_where_a_chain_starts_stands_under_a_literal_as_one_let_go_ther
 }
 
 #[test]
-fn the_pick_of_the_names_offers_every_name_but_that_of_the_entry_it_stands_in() -> Result {
+fn where_a_chain_starts_every_name_of_the_file_is_offered_but_that_of_the_entry_it_stands_in()
+-> Result {
     let mut named = file();
     named["expressions"]["empty"] = json!(null);
     let (mut editor, _) = opened(named)?;
     editor.update(Message::Command(Command::Names));
     tell(&mut editor, Toggle("empty".into()));
     for (typed, picked) in [
-        ("empty", json!(null)),
-        ("wide", json!({ "$expr": "wide" })),
+        ("@empty", json!(null)),
+        ("@wide", json!({ "$expr": "wide" })),
     ] {
         after(&mut editor, |simulator| {
-            simulator.click("@…")?;
+            simulator.click("pl.…")?;
             simulator.typewrite(typed);
             simulator.tap_key(Named::Enter);
             Ok(())

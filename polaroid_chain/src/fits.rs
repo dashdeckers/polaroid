@@ -8,6 +8,17 @@ const ORDER: [&str; 9] = [
     "pl.col", "pl.lit", "alias", "@", "", "pl.", "str.", "dt.", "list.",
 ];
 
+/// Returns how many of the groups of `ORDER` are offered before what reads as `label`.
+pub fn rank(label: &str) -> usize {
+    ORDER
+        .iter()
+        .position(|first| match first.is_empty() {
+            true => !label.contains('.'),
+            false => label.starts_with(first),
+        })
+        .unwrap_or(ORDER.len())
+}
+
 /// Returns the methods that are called on an expression, or the functions where not
 /// `is_called`, in their `ORDER` and then by name.
 pub fn fits(
@@ -25,13 +36,7 @@ pub fn fits(
         .collect();
     fits.sort_by_cached_key(|method| {
         let label = method.to_string();
-        let rank = ORDER
-            .iter()
-            .position(|first| match first.is_empty() {
-                true => !label.contains('.'),
-                false => label.starts_with(first),
-            });
-        (rank.unwrap_or(ORDER.len()), label)
+        (rank(&label), label)
     });
     fits
 }

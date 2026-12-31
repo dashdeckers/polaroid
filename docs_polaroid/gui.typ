@@ -578,8 +578,8 @@ What the picks of a method offer of them is made once with the table, and not at
 - *Every line of a chain is as tall as the next,* one of words alone as one that holds a field or a
   sign.
   #example("gui/chain.rs", "every_line_of_a_chain_is_as_tall_as_the_next")
-- *Where nothing stands, a chain is one line that is no call,* which is drawn as a pick of the
-  functions to start from.
+- *Where nothing stands, a chain is one line that is no call,* which is drawn as a pick of what
+  to start from: a function, or a name of the file.
   #example("gui/chain.rs", "where_nothing_stands_a_chain_is_one_line_that_is_no_call")
 - *A literal typed where a chain starts is put as Python writes it:* a number, `True`,
   `False`, `None` and a text in quotes are no words to pick a function by (@chain), so the
@@ -820,6 +820,7 @@ it in its chain.
 
 #snip(
   "../polaroid_gui/src/card/chain/picks.rs",
+  item("start"),
   item("methods"),
   item("other"),
   item("add"),
@@ -1544,17 +1545,17 @@ whether it would take it, which changes nothing.
 - *A double press on a pill lays its entry open in the sidebar, and shows the sidebar,* where
   what it names is read whole and edited. What is searched for stays.
   #example("gui/token.rs", "a_double_press_on_a_pill_lays_its_entry_open_in_the_sidebar_and_shows_the_sidebar")
-- *Where a chain starts from nothing, a name of the file is picked for it,* beside the pick of
-  the functions (@gui-chain).
+- *Where a chain starts from nothing, a name of the file is picked for it,* in the pick of the
+  functions, after its `@` (@gui-chain).
   #example("gui/token.rs", "where_a_chain_starts_from_nothing_a_name_of_the_file_is_picked_for_it")
 - *A name where a chain starts is built on as any start is:* a call is added after it, and it
   is no pill alone. A value there stands under a literal, and is built on alike.
   #example("gui/token.rs", "a_name_where_a_chain_starts_is_built_on_as_any_start_is")
 - *A value picked where a chain starts stands under a literal, as one let go there does* (@edit).
   #example("gui/token.rs", "a_value_picked_where_a_chain_starts_stands_under_a_literal_as_one_let_go_there_does")
-- *The pick of the names offers every name but that of the entry it stands in,* which a drop
-  there refuses (@edit): an entry does not name itself.
-  #example("gui/token.rs", "the_pick_of_the_names_offers_every_name_but_that_of_the_entry_it_stands_in")
+- *Where a chain starts, every name of the file is offered but that of the entry it stands in,*
+  which a drop there refuses (@edit): an entry does not name itself.
+  #example("gui/token.rs", "where_a_chain_starts_every_name_of_the_file_is_offered_but_that_of_the_entry_it_stands_in")
 
 #figure(
   image("../target/tmp/iced-gui-carry/shot-vello_cpu.png", width: 80%),

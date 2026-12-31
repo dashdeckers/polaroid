@@ -104,7 +104,7 @@ fn the_plus_of_a_list_adds_an_empty_entry_under_a_free_name_and_lays_it_open() -
 fn a_name_let_go_on_an_empty_entry_is_what_the_entry_refers_to() -> Result {
     let mut editor = listed()?;
     tell(&mut editor, sidebar::Message::Add(List::Expressions));
-    let (wide, empty) = (line(&editor, "wide")?, seen(&editor, "@…")?);
+    let (wide, empty) = (line(&editor, "wide")?, seen(&editor, "pl.…")?);
     carried(&mut editor, (GRIP, wide), empty)?;
     let document = editor.document();
     assert_eq!(

@@ -1,8 +1,8 @@
-//! The picks of a chain: the method of a call, of one to add, and what a chain starts from.
+//! The picks of a chain: what it starts from, the method of a call, and one to add.
 
 use iced::{Element, Widget};
 use polaroid_builtins::Method;
-use polaroid_chain::{called, replaced};
+use polaroid_chain::{called, is_bare, literal_of, rank, replaced, text};
 use polaroid_core::Pointer;
 use polaroid_core::names::Kind;
 use polaroid_edit::{Edit, Place, written};
@@ -13,10 +13,9 @@ use super::state::Chains;
 use crate::card::{Looks, Message};
 
 /// Returns a pick of the methods that are called on an expression, or of the functions where
-/// not `is_called`, by their full names. It holds `held`, or shows `placeholder`, and is typed
-/// in to narrow what it offers.
-pub fn methods<'a>(
-    placeholder: &str,
+/// not `is_called`, by their full names. It holds `held`, or shows a plus, and is typed in to
+/// narrow what it offers.
+fn methods<'a>(
     held: Option<&Method>,
     is_called: bool,
     looks: Looks<'a>,
@@ -27,18 +26,23 @@ pub fn methods<'a>(
         true => &offers.methods,
         false => &offers.functions,
     };
-    typed_pick(placeholder, held, offered, move |picked| on_pick(&picked))
+    typed_pick("+", held, offered, move |picked| on_pick(&picked))
 }
 
-/// Returns a pick of the names of the file, which puts the one picked at `place`.
-pub fn names<'a>(
+/// Returns the pick of what the chain at `place` starts from: a function under its full name, a
+/// name of the file after its `@`, or a literal as Python writes it, with no `pl.lit`.
+pub fn start<'a>(
     place: Place,
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
-    let document = looks.document;
+    let (document, methods) = (looks.document, looks.chain.methods);
+    let functions = &looks
+        .chain
+        .offers
+        .functions;
     // an entry does not name itself
     let own = place.entry();
-    let offered: Vec<_> = document
+    let names = document
         .expressions
         .keys()
         .chain(
@@ -46,25 +50,37 @@ pub fn names<'a>(
                 .values
                 .keys(),
         )
-        .map(|name| {
-            name.as_str()
-                .to_owned()
-        })
-        .filter(|name| Some(name) != own.as_ref())
+        .filter(|name| Some(name.as_str()) != own.as_deref())
+        .map(|name| format!("@{name}"));
+    let mut offered: Vec<_> = functions
+        .iter()
+        .map(Method::to_string)
+        .chain(names)
         .collect();
-    typed_pick("@…", None, offered, move |name: String| {
-        let kind = match document
-            .values
-            .contains_key(name.as_str())
-        {
-            true => Kind::Value,
-            false => Kind::Expression,
+    offered.sort_by_cached_key(|label| rank(label));
+    let put = move |value| Message::Edit(Edit::Put(place.clone(), Some(value)));
+    let puts = put.clone();
+    let on_pick = move |label: String| {
+        let Some(name) = label.strip_prefix('@') else {
+            let function = functions
+                .iter()
+                .find(|function| function.to_string() == label);
+            return puts(function.map_or(Value::Null, |function| function.call(Value::Null)));
         };
-        // a chain starts where an expression is taken, and a name is written as one let go there
-        let named = written(&json!({ kind.key(): name }), Kind::Expression);
-        Message::Edit(Edit::Put(place.clone(), Some(named)))
-    })
-    .boxed()
+        let is_value = document
+            .values
+            .contains_key(name);
+        let kind = [Kind::Expression, Kind::Value][usize::from(is_value)];
+        // it is written as a name that is let go where an expression is taken
+        puts(written(&json!({ kind.key(): name }), Kind::Expression))
+    };
+    typed_pick("pl.…", None, offered, on_pick)
+        .reads(move |typed| {
+            let literal = json!({ "Literal": literal_of(typed) });
+            let is_literal = !typed.is_empty() && !is_bare(typed);
+            is_literal.then(|| (text(methods, &literal), put(literal)))
+        })
+        .boxed()
 }
 
 /// Returns the pick that holds the method of the call at `at` of the expression `expr` at
@@ -81,7 +97,7 @@ pub fn other<'a>(
     let is_called = method
         .receiver
         .is_some();
-    methods("", Some(method), is_called, looks, move |picked| {
+    methods(Some(method), is_called, looks, move |picked| {
         let replaced = replaced(table, expr, &at, picked);
         Message::Edit(Edit::Put(place.clone(), Some(replaced)))
     })
@@ -96,7 +112,7 @@ pub fn add<'a>(
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
     let place = place.clone();
-    let add = methods("+", None, true, looks, move |method| {
+    let add = methods(None, true, looks, move |method| {
         let called = called(expr, &Pointer::from(""), method);
         Message::Edit(Edit::Put(place.clone(), Some(called)))
     });

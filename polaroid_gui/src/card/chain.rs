@@ -7,12 +7,12 @@ mod value;
 
 use iced::widget::{Text, column, row, text};
 use iced::{Center, Element, Widget};
-use polaroid_chain::{called, is_bare, literal_of, removed};
+use polaroid_chain::removed;
 use polaroid_core::names::{self, Kind};
 use polaroid_edit::{Edit, Place};
 use polaroid_iced::theme::{control, font, size, spacing};
 use polaroid_iced::{Sign, signed};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 pub use self::state::{Chains, Message, Offers, State, Way};
 pub use self::value::cross;
@@ -60,7 +60,6 @@ fn link<'a>(
     place: &Place,
     looks: Looks<'a>,
 ) -> Element<'a, card::Message> {
-    let (root, at) = (place.clone(), line.at.clone());
     let start = under(place, line.at.as_str());
     let kind = form::kind(line.is_expr);
     let named = expr
@@ -68,26 +67,7 @@ fn link<'a>(
         .and_then(names::name)
         .filter(|named| named.kind != Kind::Hole);
     let starts = match named {
-        // nothing stands there yet: a function is picked to start from, or a name
-        _ if line.text == "_" => row![
-            picks::methods("pl.…", None, false, looks, move |method| {
-                card::Message::Edit(Edit::Put(root.clone(), Some(called(expr, &at, method))))
-            })
-            .reads({
-                let start = start.clone();
-                // a literal is written where a chain starts as Python writes it, with no `pl.lit`
-                move |typed| {
-                    let literal = json!({ "Literal": literal_of(typed) });
-                    let written = polaroid_chain::text(looks.chain.methods, &literal);
-                    let put = Edit::Put(start.clone(), Some(literal));
-                    (!typed.is_empty() && !is_bare(typed))
-                        .then_some((written, card::Message::Edit(put)))
-                }
-            }),
-            picks::names(start.clone(), looks)
-        ]
-        .spacing(spacing::XS)
-        .boxed(),
+        _ if line.text == "_" => picks::start(start.clone(), looks),
         Some(name) => form::named(name, &start, kind, looks),
         None => code(&line.text).boxed(),
     };
