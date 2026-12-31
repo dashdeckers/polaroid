@@ -228,12 +228,6 @@ fn a_step_back_or_forward_brings_back_the_number_of_its_file() -> Result {
         [Ask::Check {
             revision: 0,
             document: document(fields)?,
-            shown: editor
-                .document()
-                .nodes
-                .iter()
-                .map(|node| node.id.clone())
-                .collect(),
         }]
     );
     assert_eq!(stands(&editor), gave);

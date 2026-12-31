@@ -247,12 +247,15 @@ impl Card {
                 .as_str()
                 .into(),
         });
-        let read = check.and_then(|(check, path)| {
-            let detail = check
-                .shown
-                .get(path)?;
-            Some(&detail.inputs)
-        });
+        let columns = |nth: usize| {
+            let read = found?
+                .inputs
+                .get(nth)?
+                .as_ref()?;
+            told.check
+                .as_ref()?
+                .columns(read)
+        };
         let input = |(nth, name): (usize, String)| Input {
             name,
             reads: node
@@ -260,13 +263,11 @@ impl Card {
                 .get(nth)
                 .cloned()
                 .flatten(),
-            columns: match read.and_then(|read| read.get(nth)) {
-                Some(Some(Ok(columns))) => columns
-                    .iter_names()
-                    .map(|name| name.to_string())
-                    .collect(),
-                _ => Vec::new(),
-            },
+            columns: columns(nth)
+                .into_iter()
+                .flat_map(|columns| columns.iter_names())
+                .map(|name| name.to_string())
+                .collect(),
         };
         let outputs: Vec<Output> = outputs
             .into_iter()

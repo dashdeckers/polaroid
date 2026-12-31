@@ -53,7 +53,6 @@ fn a_question_crosses_the_wire_as_it_was_asked_with_the_file_it_holds() -> Resul
         Ask::Check {
             revision: 3,
             document: file.clone(),
-            shown: vec!["n1".into()],
         },
         Ask::Collect {
             revision: 3,
@@ -104,6 +103,17 @@ fn an_answer_is_plain_data_and_a_check_crosses_with_each_node_s_state() -> Resul
         is_enabled: true,
         writes: false,
         state,
+        outputs: [
+            (
+                "frame".to_owned(),
+                Ok(Schema::from_iter([Field::new(
+                    "n".into(),
+                    DataType::Int64,
+                )])),
+            ),
+            ("rest".to_owned(), Err(fault.clone())),
+        ]
+        .into(),
     };
     let check = Check {
         revision: 3,
@@ -116,7 +126,6 @@ fn an_answer_is_plain_data_and_a_check_crosses_with_each_node_s_state() -> Resul
         writers: Err(fault),
         holes: Default::default(),
         functions: Default::default(),
-        shown: Default::default(),
     };
     let answers = [
         Answer::Checked(check),

@@ -14,7 +14,7 @@ window keeps it in.
 
 #snip("../polaroid_work/src/ask.rs", item("Ask"), item("Want"), item("Fact"))
 #snip("../polaroid_work/src/answer.rs", item("Answer"), item("Head"), item("Rows"))
-#snip("../polaroid_work/src/check.rs", item("Check"), item("Found"), item("Detail"))
+#snip("../polaroid_work/src/check.rs", item("Check"), item("Found"))
 
 A question holds the file by pointer, so making one copies nothing. A check and a collect name
 the `revision` of the file they are of, and the answer brings it back, so an answer that comes
@@ -111,21 +111,21 @@ holes of groups and of named expressions come with each check.
 
 == A check as data
 
-#snip("../polaroid_work/src/check.rs", item("of", body: false))
+#snip("../polaroid_work/src/check.rs", item("of", body: false), item("columns"))
 
 `Check` is the core's pipeline (@core) without its plans: the same faults and the same `State`,
-small however large the file is, since columns and resolved args are sent only of the nodes a
-window shows. A node's ports are not in it: a window reads them from `Known` and the file, as it
-must before the first check has come.
+small however large the data is: it has the columns of every node and no row. A node's ports are not
+in it: a window reads them from `Known` and the file, as it must before the first check has come.
 
 - *A check tells how each node stands, what it reads, and which nodes write.*
   #example("work/check.rs", "a_check_tells_how_each_node_stands_what_it_reads_and_which_nodes_write")
 - *A check tells the writers of a Run, or the fault that keeps it from writing,* as the core
   answers it (@core): a window asks no writer of a file that the command line refuses.
   #example("work/check.rs", "a_check_tells_the_writers_of_a_run_or_the_fault_that_keeps_it_from_writing")
-- *A check gives the columns and resolved args of the nodes shown, and of no other.* The columns
-  an input reads are given by the input's place, since an input and an output may share a name.
-  #example("work/check.rs", "a_check_gives_the_columns_and_resolved_args_of_the_nodes_shown_and_of_no_other")
+- *A check gives the columns each node gives, or why they are not known.* So the answer to why a
+  card is grey is always there, and no window has to ask for it. The columns an input reads are
+  those of the frame the check names for it.
+  #example("work/check.rs", "a_check_gives_the_columns_each_node_gives_or_why_they_are_not_known")
 - *A check gives the holes of each group and of each named expression,* each as the schema of an
   object, which is what a form of a card of a group and of a call is walked from (@form).
   #example("work/check.rs", "a_check_gives_the_holes_of_each_group_and_of_each_named_expression")
@@ -287,7 +287,7 @@ said when a child ends: its answers end, for whatever reason it did.
   that has ended is not asked, and the end of the answers is what says so.
   #example("work/child.rs", "a_child_that_dies_ends_its_answers_and_another_is_started_in_its_place")
 
-Measured on 2026-12-09 with the test `a_check_through_a_child_is_measured`, in the debug profile:
-a check of 300 nodes takes 1.5 ms on a thread and 2.1 ms asked of a child and read back, and a
+Measured on 2026-12-31 with the test `a_check_through_a_child_is_measured`, in the debug profile:
+a check of 300 nodes takes 1.8 ms on a thread and 2.9 ms asked of a child and read back, and a
 child is started and has answered its first check in 11 ms. So the checker is a child too, and
 the two workers a window starts are the same `Worker`.

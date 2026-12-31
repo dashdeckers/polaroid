@@ -138,19 +138,14 @@ fn answer(
     }
 }
 
-/// Returns what `worker` finds of the file `fields` at revision 4, in detail for `shown`.
+/// Returns what `worker` finds of the file `fields` at revision 4.
 fn checked(
     worker: &mut Worker,
     fields: Value,
-    shown: &[&str],
 ) -> Result<Check> {
     let check = Ask::Check {
         revision: 4,
         document: document(fields)?,
-        shown: shown
-            .iter()
-            .map(|id| (*id).into())
-            .collect(),
     };
     match answer(worker, check)? {
         Answer::Checked(check) => Ok(check),

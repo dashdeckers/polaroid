@@ -1,6 +1,6 @@
 //! A check as data: the core's pipeline without its plans, small however large the data is.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use indexmap::IndexMap;
 use polaroid_core::names::{self, Names};
@@ -23,8 +23,6 @@ pub struct Check {
     pub holes: IndexMap<Name, Result<Value, Fault>>,
     /// The holes of each named expression, in the order a call gives them.
     pub functions: IndexMap<Name, Result<Value, Fault>>,
-    /// What the form and the ports of each node asked for need.
-    pub shown: HashMap<NodeId, Detail>,
 }
 
 /// A node as the check found it.
@@ -39,26 +37,17 @@ pub struct Found {
     /// Whether it is sound, enabled and of a block that writes.
     pub writes: bool,
     pub state: State,
-}
-
-/// What a form and the ports of a node need: its columns, and its args with every name resolved.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Detail {
-    /// The columns each input reads, in the order of the inputs; none where it is not wired.
-    pub inputs: Vec<Option<Result<Schema, Fault>>>,
-    /// The columns of each output, by its name.
+    /// The columns of each output by its name, or the fault that keeps them from being known.
     pub outputs: IndexMap<String, Result<Schema, Fault>>,
-    pub args: Option<Value>,
 }
 
 impl Check {
-    /// Returns what `pipeline` found of the file of `names` at `revision`, in detail for `shown`.
+    /// Returns what `pipeline` found of the file of `names` at `revision`.
     pub(crate) fn of(
         pipeline: &Pipeline,
         registry: &Registry,
         names: Names,
         revision: u64,
-        shown: &[NodeId],
     ) -> Check {
         let document = names.document;
         let writes: HashSet<NodeId> = pipeline
@@ -67,12 +56,21 @@ impl Check {
             .collect();
         let found = |id: &NodeId| {
             let node = pipeline.node(id)?;
+            let output = |output: String| {
+                let columns = pipeline
+                    .columns(&FrameId::new(id.clone(), &output))
+                    .map(|columns| Schema::clone(&columns));
+                (output, columns)
+            };
             let found = Found {
                 block: node.block.clone(),
                 inputs: node.inputs.clone(),
                 is_enabled: node.enabled,
                 writes: writes.contains(id),
                 state: node.state.clone(),
+                outputs: outputs(registry, document, &node.block)
+                    .map(output)
+                    .collect(),
             };
             Some((id.clone(), found))
         };
@@ -85,7 +83,6 @@ impl Check {
                     .map_err(Fault::clone),
             ))
         };
-        let told = |id: &NodeId| Some((id.clone(), detail(pipeline, registry, document, id)?));
         let groups = registry
             .groups()
             .map(|(name, _)| name);
@@ -113,46 +110,21 @@ impl Check {
                 .keys()
                 .map(|name| (name.clone(), names::holes(names, name)))
                 .collect(),
-            shown: shown
-                .iter()
-                .filter_map(told)
-                .collect(),
         }
     }
-}
 
-/// Returns the columns the node `id` reads and gives, and its resolved args, if it is there.
-fn detail(
-    pipeline: &Pipeline,
-    registry: &Registry,
-    document: &Document,
-    id: &NodeId,
-) -> Option<Detail> {
-    let node = pipeline.node(id)?;
-    let columns = |frame: &FrameId| {
-        pipeline
-            .columns(frame)
-            .map(|columns| Schema::clone(&columns))
-    };
-    let output = |output: String| {
-        let columns = columns(&FrameId::new(id.clone(), &output));
-        (output, columns)
-    };
-    Some(Detail {
-        inputs: node
-            .inputs
-            .iter()
-            .map(|frame| {
-                frame
-                    .as_ref()
-                    .map(columns)
-            })
-            .collect(),
-        outputs: outputs(registry, document, &node.block)
-            .map(output)
-            .collect(),
-        args: node.args.clone(),
-    })
+    /// Returns the columns of `frame`, unless a fault keeps them from being known.
+    pub fn columns(
+        &self,
+        frame: &FrameId,
+    ) -> Option<&Schema> {
+        self.nodes
+            .get(&frame.node)?
+            .outputs
+            .get(&frame.output)?
+            .as_ref()
+            .ok()
+    }
 }
 
 /// Returns the names of the outputs of `block`: a block's own, or the `output` nodes of a group.

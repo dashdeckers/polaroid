@@ -1848,18 +1848,18 @@ command only while no field and no table has the focus.
 
 == A group on the canvas <gui-group>
 
-#snip("../polaroid_gui/src/shown/canvas.rs", item("Canvas"), item("nodes"), item("paths"))
+#snip("../polaroid_gui/src/shown/canvas.rs", item("Canvas"), item("nodes"))
 #snip("../polaroid_gui/src/canvas/crumbs.rs", item("view", body: false))
 #snip("../polaroid_gui/src/editor/select.rs", item("keep"))
 
-The canvas shows one list of nodes: the file's own, or a group's. Which one is the window's
-own to know, a `Canvas` (kept in `Chosen`, @gui-stacks), and all else follows from it when `Shown` is made: the list, the
-cards, and the path of each node, by which the workers told of it. The inside of a group card
-is the group as it stands under that card, `t/first` for the node `first` of the group that
-`t` stands for; a group shown by its name alone has no path, and no worker tells of its
-nodes. A check is asked in detail for every path, so a card inside is laid open as one of the
-file is. The chips lie among the file's own cards alone. Each canvas has its own pan and zoom, kept
-while it is the one shown or on the way out of it.
+The canvas shows one list of nodes: the file's own, or a group's. Which one is the window's own to
+know, a `Canvas` (kept in `Chosen`, @gui-stacks), and all else follows from it when `Shown` is made:
+the list, the cards, and the path of each node, by which the workers told of it. The inside of a
+group card is the group as it stands under that card, `t/first` for the node `first` of the group
+that `t` stands for; a group shown by its name alone has no path, and no worker tells of its nodes.
+A check tells of every path, so a card inside is laid open as one of the file is. The chips lie
+among the file's own cards alone. Each canvas has its own pan and zoom, kept while it is the one
+shown or on the way out of it.
 
 - *A double press on the card of a group shows its nodes, as they stand under that card.* The
   card of a group is laid open by its arrow, or by Enter while it is selected. An output there

@@ -44,12 +44,7 @@ impl Table {
         let checked = || {
             told.check
                 .as_ref()?
-                .shown
-                .get(&frame.node)?
-                .outputs
-                .get(&frame.output)?
-                .as_ref()
-                .ok()
+                .columns(frame)
         };
         let columns = head
             .map(|head| &head.columns)

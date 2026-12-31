@@ -68,7 +68,7 @@ fn edge(
     (x + tile::SIZE.width / 2.0, y + BAR + 1.0)
 }
 
-/// Returns the check of `document` at `revision` as an editor asks it: with every node in detail.
+/// Returns the check of `document` at `revision` as an editor asks it.
 fn checked(
     revision: u64,
     document: &Arc<Document>,
@@ -76,11 +76,6 @@ fn checked(
     Ask::Check {
         revision,
         document: Arc::clone(document),
-        shown: document
-            .nodes
-            .iter()
-            .map(|node| node.id.clone())
-            .collect(),
     }
 }
 

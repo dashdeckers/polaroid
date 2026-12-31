@@ -43,7 +43,6 @@ fn check(fields: Value) -> Result<Ask> {
     Ok(Ask::Check {
         revision: 4,
         document: document(fields)?,
-        shown: vec!["top".into()],
     })
 }
 
@@ -190,7 +189,6 @@ fn a_check_through_a_child_is_measured() -> Result {
     let ask = Ask::Check {
         revision: 1,
         document: document(json!({ "nodes": nodes }))?,
-        shown: Vec::new(),
     };
     let began = Instant::now();
     let (child, mut answers) = started()?;

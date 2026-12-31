@@ -55,11 +55,7 @@ impl Worker {
     ) {
         tell(match ask {
             Ask::Open { file, allow } => self.open(file, &allow),
-            Ask::Check {
-                revision,
-                document,
-                shown,
-            } => Answer::Checked(self.check(revision, &document, &shown)),
+            Ask::Check { revision, document } => Answer::Checked(self.check(revision, &document)),
             Ask::Collect {
                 revision,
                 document,

@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use polaroid_core::names::Names;
-use polaroid_core::{Document, Kernels, NodeId, Pipeline, Registry, check};
+use polaroid_core::{Document, Kernels, Pipeline, Registry, check};
 use polaroid_library::{Plugins, Refused, directory, plugins, trusted};
 use polaroid_trust::User;
 
@@ -55,24 +55,17 @@ impl Worker {
         check(document, &self.registry, &self.kernels, beside)
     }
 
-    /// Checks `document` and returns what was found as data, in detail for the nodes `shown`.
+    /// Checks `document` and returns what was found as data.
     pub(crate) fn check(
         &self,
         revision: u64,
         document: &Document,
-        shown: &[NodeId],
     ) -> Check {
         let names = Names {
             document,
             kernels: &self.kernels,
         };
-        Check::of(
-            &self.pipeline(document),
-            &self.registry,
-            names,
-            revision,
-            shown,
-        )
+        Check::of(&self.pipeline(document), &self.registry, names, revision)
     }
 }
 

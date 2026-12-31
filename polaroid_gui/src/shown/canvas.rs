@@ -101,39 +101,3 @@ pub fn node<'a>(
         find(group(document, known, &card.block)?.1, id)
     })
 }
-
-/// Returns the path of every node the workers know: the file's, and those under each group card.
-pub fn paths(
-    document: &Document,
-    known: Option<&Known>,
-) -> Vec<NodeId> {
-    let groups = document
-        .groups
-        .len()
-        + known.map_or(0, |known| known.groups.len());
-    let mut paths: Vec<NodeId> = document
-        .nodes
-        .iter()
-        .map(|node| node.id.clone())
-        .collect();
-    let mut at = 0;
-    while let Some(path) = paths
-        .get(at)
-        .cloned()
-    {
-        at += 1;
-        // a path deeper than there are groups goes round in a ring, which a check refuses
-        let depth = path
-            .as_str()
-            .split('/')
-            .count();
-        let under = Canvas::Inside(path.clone())
-            .nodes(document, known)
-            .filter(|_| depth <= groups);
-        let under = under
-            .into_iter()
-            .flat_map(|(_, nodes)| nodes);
-        paths.extend(under.map(|node| path.join(&node.id)));
-    }
-    paths
-}

@@ -27,7 +27,7 @@ use polaroid_iced::Wire;
 use polaroid_work::Extent;
 use polars::VERSION;
 
-pub use self::canvas::{Canvas, node, paths};
+pub use self::canvas::{Canvas, node};
 pub use self::card::{Card, Socket};
 pub use self::chain::{Arg, Call, Chain, Line};
 pub use self::chip::Chip;

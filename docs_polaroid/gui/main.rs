@@ -93,7 +93,6 @@ fn told(document: &Arc<Document>) -> Result<(Known, Check)> {
     let check = Ask::Check {
         revision: 0,
         document: Arc::clone(document),
-        shown: Vec::new(),
     };
     for ask in [open, check] {
         worker.answer(ask, &mut |answer| answers.push(answer));

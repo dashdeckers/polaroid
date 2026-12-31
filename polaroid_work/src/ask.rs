@@ -21,8 +21,6 @@ pub enum Ask {
     Check {
         revision: u64,
         document: Arc<Document>,
-        /// The nodes whose columns and resolved args the window shows now.
-        shown: Vec<NodeId>,
     },
     /// Collects frames of the file as it stands at `revision` and, for the writers named, writes.
     Collect {

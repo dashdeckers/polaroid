@@ -5,7 +5,6 @@ use std::sync::Arc;
 use polaroid_work::Ask;
 
 use super::Editor;
-use crate::paths;
 use crate::toolbar::Stage;
 
 impl Editor {
@@ -41,13 +40,6 @@ impl Editor {
         Some(Ask::Check {
             revision: self.revision,
             document: Arc::clone(&self.document),
-            // any card, in a group card too, may be opened to show what its node reads and gives
-            shown: paths(
-                &self.document,
-                self.told
-                    .known
-                    .as_ref(),
-            ),
         })
     }
 }

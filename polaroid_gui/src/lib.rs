@@ -56,7 +56,6 @@ pub use self::shown::{
     Table,
     Turn,
     node,
-    paths,
 };
 pub use self::told::{Collected, Drawn, PAGE, Told};
 pub use self::undo::{Step, Undo};
