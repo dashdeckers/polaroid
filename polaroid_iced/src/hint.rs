@@ -60,7 +60,8 @@ fn said<'a, Message: 'a>(
     side: tooltip::Position,
 ) -> Element<'a, Message> {
     let says = says.map(|says| {
-        container(text(says).size(size::NOTE))
+        let says = text(says).wrapping(text::Wrapping::WordOrGlyph);
+        container(says.size(size::NOTE))
             .width(Shrink.max(extent::L))
             .padding(spacing::S)
             .style(theme::container::tooltip)

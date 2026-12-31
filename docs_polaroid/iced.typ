@@ -332,6 +332,9 @@ at its left: the lines under it are what a person reads next.
 - *What is said is as wide as its words, up to a width at which they wrap.* So a digit stands over
   the thing it is said of.
   #example("iced/hint.rs", "what_is_said_is_as_wide_as_its_words_up_to_a_width_at_which_they_wrap")
+- *What is said breaks within a word that is wider than its box,* as the code of a long expression
+  is one word. So all of it stands in the box.
+  #example("iced/hint.rs", "what_is_said_breaks_within_a_word_that_is_wider_than_its_box")
 
 == What a press tells <iced-press>
 

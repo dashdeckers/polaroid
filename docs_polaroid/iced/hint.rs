@@ -100,3 +100,18 @@ fn what_is_said_is_as_wide_as_its_words_up_to_a_width_at_which_they_wrap() -> Re
     assert!(heights[0] < heights[1]);
     Ok(())
 }
+
+#[test]
+fn what_is_said_breaks_within_a_word_that_is_wider_than_its_box() -> Result {
+    let long = "word".repeat(40);
+    let mut heights = Vec::new();
+    for says in ["4", long.as_str()] {
+        let thing = told(text("thing"), Some(says));
+        let (said, _) = rested(below(300.0, thing), "thing", says)?;
+        assert!(said.width < extent::L, "{}", said.width);
+        heights.push(said.height);
+    }
+    // the word stands on more lines than the digit
+    assert!(heights[0] < heights[1]);
+    Ok(())
+}
