@@ -51,25 +51,45 @@ fn a_call_is_read_as_python_writes_it_with_a_text_or_a_number_for_an_argument_th
         read(expr, &"".into(), offered, typed).map(|expr| text(&methods, &expr))
     };
     let start = |typed: &str| line(&Value::Null, &functions, typed);
-    assert_eq!(start(r#"pl.col("a")"#).as_deref(), Some(r#"pl.col("a")"#));
+    for (typed, line) in [
+        (r#"pl.col("a")"#, r#"pl.col("a")"#),
+        ("pl.col('a')", r#"pl.col("a")"#),
+        // a quote of the other kind is a letter of the text
+        (r#"pl.col("it's")"#, r#"pl.col("it's")"#),
+    ] {
+        assert_eq!(start(typed).as_deref(), Some(line));
+    }
+    for typed in [
+        r"pl.col('it\'s')",
+        r#"pl.col('say "hi"')"#,
+    ] {
+        assert_eq!(start(typed), None, "{typed}");
+    }
     // a literal is typed bare
     assert_eq!(start("pl.lit(3)"), None);
     let after = |typed: &str| line(&above, &called, typed);
     for (typed, line) in [
         (r#" alias("b") "#, r#"pl.col("a").alias("b")"#),
+        ("alias('x')", r#"pl.col("a").alias("x")"#),
+        (
+            "name.replace('a', 'b')",
+            r#"pl.col("a").name.replace("a", value="b", …)"#,
+        ),
         ("abs()", r#"pl.col("a").abs()"#),
         ("round(2)", r#"pl.col("a").round(2, …)"#),
     ] {
         assert_eq!(after(typed).as_deref(), Some(line));
     }
-    // too many, of another kind or in other quotes, an expression, no name of a method, no bracket
+    // too many, of another kind, an expression, no name of a method, no bracket
     for typed in [
         "abs(1)",
         "alias(1)",
-        "alias('b')",
         "round(2.5)",
         "round(-1)",
         r#"gt(pl.col("b"))"#,
+        // one text in Python, and quotes of both kinds
+        r#"name.replace('a", "b')"#,
+        r#"name.replace("a", 'b')"#,
         "nothing()",
         "alias",
     ] {

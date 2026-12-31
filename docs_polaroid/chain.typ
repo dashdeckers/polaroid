@@ -107,8 +107,9 @@ core's to say.
   #example("chain/call.rs", "a_call_is_put_on_what_stands_at_a_place_with_its_arguments_at_python_s_defaults")
 - *A call is read as Python writes it, with a text or a number for an argument that is one.* A
   number is of the kind the argument has by default, so `round(2.5)` is no call, and a text
-  stands in double quotes. What is given for an expression, a keyword and a call in a call are
-  not read, and neither is `pl.lit(3)`: a literal is typed bare.
+  stands in double quotes, or in single ones where the brackets hold no double quote and no
+  backslash. What is given for an expression, a keyword and a call in a call are not read, and
+  neither is `pl.lit(3)`: a literal is typed bare.
   #example("chain/call.rs", "a_call_is_read_as_python_writes_it_with_a_text_or_a_number_for_an_argument_that_is_one")
 - *A call taken away leaves what it was called on, or nothing.*
   #example("chain/call.rs", "a_call_taken_away_leaves_what_it_was_called_on_or_nothing")

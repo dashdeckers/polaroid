@@ -33,7 +33,10 @@ pub fn read(
     let method = offered
         .iter()
         .find(|method| method.to_string() == name)?;
-    let given: Vec<Value> = serde_json::from_str(&format!("[{given}]")).ok()?;
+    let values = |given: &str| serde_json::from_str::<Vec<Value>>(&format!("[{given}]")).ok();
+    // JSON reads double quotes alone: with one inside, or an escape, another text could be read
+    let single = (!given.contains(['\\', '"'])).then(|| given.replace('\'', "\""));
+    let given = values(given).or_else(|| values(&single?))?;
     let mut args = method
         .inputs
         .iter()
