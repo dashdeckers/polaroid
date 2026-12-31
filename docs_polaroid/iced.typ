@@ -674,6 +674,11 @@ of code stands on such a line too, and both are followed and drawn alike.
 - *Enter with the command key is left by a field and by a pick of code.* It enters nothing and
   keeps the focus, and whoever listens beside the widgets has the key.
   #example("iced/field.rs", "enter_with_the_command_key_is_left_by_a_field_and_by_a_pick_of_code")
+- *A key with the command key types nothing in a field or a pick, unless Alt is held as well.* iced
+  types the character of such a key, as the point of Ctrl+. is one. It is a shortcut, and left to
+  whoever listens beside the widgets. With Alt too it types, which is how some keyboards write a
+  character, as `@`.
+  #example("iced/field.rs", "a_key_with_the_command_key_types_nothing_in_a_field_or_a_pick_unless_alt_is_held_as_well")
 
 #snip("../polaroid_iced/src/apart.rs", item("apart"), item("update"))
 

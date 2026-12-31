@@ -345,6 +345,8 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Field<'_, Message> {
                                 step,
                             ]))
                         }
+                        // a key typed with the command key is a shortcut, for whoever listens
+                        Binding::Insert(_) if held.command() && !held.alt() => None,
                         binding => Some(binding),
                     }
                 });

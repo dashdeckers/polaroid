@@ -334,15 +334,15 @@ where
         let edit = state
             .input
             .update(event, bounds, cursor, shell, |press| {
-                let is_forward = press
-                    .modifiers
-                    .shift();
+                let held = press.modifiers;
                 match Binding::from_key_press(press)? {
-                    Binding::Undo if is_typed && !is_forward => Some(Binding::Sequence(vec![
+                    Binding::Undo if is_typed && !held.shift() => Some(Binding::Sequence(vec![
                         Binding::SelectAll,
                         Binding::Backspace,
                     ])),
                     Binding::Undo | Binding::Redo => None,
+                    // a key typed with the command key is a shortcut, for whoever listens
+                    Binding::Insert(_) if held.command() && !held.alt() => None,
                     binding => Some(binding),
                 }
             });

@@ -3,10 +3,10 @@
 use iced::advanced::widget::operation::focusable::focus;
 use iced::event::Status;
 use iced::keyboard::key::Named;
-use iced::keyboard::{Key, Modifiers};
+use iced::keyboard::{self, Key, Modifiers};
 use iced::mouse::ScrollDelta;
 use iced::widget::{column, container, row, space, text};
-use iced::{Fill, Point, Rectangle, Size, Vector, Widget};
+use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget};
 use polaroid_iced::theme::field::{CODE, Tone};
 use polaroid_iced::theme::{LIGHT, font, light, size, spacing};
 use polaroid_iced::{
@@ -200,6 +200,38 @@ fn enter_with_the_command_key_is_left_by_a_field_and_by_a_pick_of_code() -> Resu
             .count(),
         0
     );
+    Ok(())
+}
+
+#[test]
+fn a_key_with_the_command_key_types_nothing_in_a_field_or_a_pick_unless_alt_is_held_as_well()
+-> Result {
+    // the window sends the point with its text, whatever is held with it
+    let point = |held: Modifiers| {
+        let mut press = pressed(Key::Character(".".into()), held);
+        if let Event::Keyboard(keyboard::Event::KeyPressed { text, .. }) = &mut press {
+            *text = Some(".".into());
+        }
+        press
+    };
+    let typed = field("id", "", Tone::Given).on_input(Message::Typed);
+    let picked = typed_pick("+", None, &OFFERED[..], Message::Picked);
+    let mut simulator = simulator(column![typed, picked]);
+    for place in ["id", "+"] {
+        simulator.click(place)?;
+        let shortcut = point(Modifiers::COMMAND);
+        assert_eq!(simulator.simulate([shortcut]), [Status::Ignored]);
+        // it reads what it reads with nothing typed, and has the focus
+        simulator.find(place)?;
+        assert_eq!(focused(&mut simulator), 1);
+        let character = point(Modifiers::COMMAND | Modifiers::ALT);
+        assert_eq!(simulator.simulate([character]), [Status::Captured]);
+        simulator.find(".")?;
+    }
+    let told: Vec<Message> = simulator
+        .into_messages()
+        .collect();
+    assert_eq!(told, [Message::Typed(".".to_owned())]);
     Ok(())
 }
 
