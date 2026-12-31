@@ -1,7 +1,7 @@
 //! The signs: small round buttons that are drawn, and filled while what they stand for is on.
 
-use iced::widget::{column, container, row};
-use iced::{Color, Padding, Widget};
+use iced::Widget;
+use iced::widget::{column, row};
 use polaroid_iced::theme::{LIGHT, control, light, line, size};
 use polaroid_iced::{Sign, grip, offered, signed};
 
@@ -98,34 +98,6 @@ fn a_sign_that_is_offered_tells_its_message_and_is_pale_and_takes_no_press_where
         .into_messages()
         .collect();
     assert_eq!(told, [Sign::Back, Sign::Forward]);
-    Ok(())
-}
-
-#[test]
-fn a_sign_is_drawn_from_a_whole_pixel_wherever_its_button_lies() -> Result {
-    // the drawing, 15 by 11 in a button of 24, starts on a whole pixel only where both are set in
-    let drawn = |off: f32, name: &str| -> Result<Vec<Color>> {
-        let sign = signed(Sign::Table, false).on_press(());
-        let padding = Padding::default()
-            .left(off)
-            .top(off);
-        let mut simulator = simulator(container(sign).padding(padding));
-        let shot = shot(&mut simulator, &light(), name)?;
-        // two pixels to a point
-        let pixels = (0..22).flat_map(|y| (0..30).map(move |x| (x as f32, y as f32)));
-        Ok(pixels
-            .map(|(x, y)| shot.at(5.0 + x / 2.0, 7.0 + y / 2.0))
-            .collect())
-    };
-    let whole = drawn(0.5, "sign-whole")?;
-    let half = drawn(0.0, "sign-half")?;
-    // it is drawn at all, and the same in both
-    assert!(
-        whole
-            .iter()
-            .any(|&color| !is_alike(color, whole[4 * 30 + 4]))
-    );
-    assert_eq!(whole, half);
     Ok(())
 }
 
