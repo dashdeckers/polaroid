@@ -800,6 +800,8 @@ value is typed.
   there, which lays its arguments out. A call on the line of another has no line of its own,
   and no sign.
   #example("gui/chain.rs", "a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_chain_it_is")
+- *A name alone in an argument has the sign as well, and takes a call once it is laid out.*
+  #example("gui/chain.rs", "a_name_alone_in_an_argument_has_the_sign_as_well_and_takes_a_call_once_it_is_laid_out")
 - *A call alone in a variant has its sign on the line of the variant:* at its end, and once the
   call is laid out after the bracket behind the tag, `OfExpr(`.
   #example("gui/chain.rs", "a_call_alone_in_a_variant_has_its_sign_on_the_line_of_the_variant")

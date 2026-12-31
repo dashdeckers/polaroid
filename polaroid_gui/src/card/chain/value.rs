@@ -84,6 +84,23 @@ pub fn is_pill(held: &Value) -> bool {
     matches!(named, Some(Kind::Expression | Kind::Value))
 }
 
+/// Returns the chain of `part` where it is laid out as its lines: as a person chose, where it has
+/// a sign to choose by, and else where it is more than its line draws.
+pub fn laid<'a>(
+    part: Part<'a>,
+    looks: Looks<'a>,
+) -> Option<&'a Chain> {
+    let chosen = looks
+        .within(&part.field.at)
+        .chain
+        .laid();
+    part.chain()
+        .filter(|chain| {
+            let chosen = chosen.filter(|_| chain.folds());
+            chosen.unwrap_or(!chain.is_plain())
+        })
+}
+
 /// Returns the grip that lifts what `part`, which lies at `place`, holds, where it
 /// `is_gripped`: none where that is nothing or no single value.
 fn lift<'a>(
@@ -217,16 +234,8 @@ fn shape<'a>(
     let (shown, tone) = shown(form, field);
     let within = looks.within(&field.at);
     let parts = part.parts();
-    // a call that is alone stands on the line of its argument until the argument is laid out
-    let chain = part
-        .chain()
-        .filter(|chain| {
-            let chosen = chain
-                .alone()
-                .filter(|call| call.folds())
-                .and_then(|_| within.chain.laid());
-            is_laid && chosen.unwrap_or(!chain.is_plain())
-        });
+    // what is alone stands on the line of its argument until the argument is laid out
+    let chain = laid(part, looks).filter(|_| is_laid);
     let held = shown
         .as_array()
         .map_or(&[][..], Vec::as_slice);
@@ -349,8 +358,8 @@ fn shape<'a>(
 /// line, or where it `is_laid` and is more than a line, its parts one step in under it. Where
 /// it `is_gripped` and is a slot that holds something, the grip that lifts that stands close
 /// before it, in its slot. What may hold nothing and holds something ends in the cross that
-/// puts nothing, and a call that is alone, itself or in a variant, has the sign that lays it out
-/// as a chain or folds it.
+/// puts nothing, and a call or a name that is alone, itself or in a variant, has the sign that
+/// lays it out as a chain or folds it.
 pub fn drawn<'a>(
     before: Option<Element<'a, Message>>,
     is_gripped: bool,
@@ -378,8 +387,7 @@ pub fn drawn<'a>(
     );
     let lay = held
         .chain()
-        .and_then(Chain::alone)
-        .filter(|call| is_laid && call.folds())
+        .filter(|chain| is_laid && chain.folds())
         .map(|_| call::sign(shape.is_block, looks.within(&held.field.at), says));
     // a chain has no line to open on, so its grip stands before its first line, as tall as it
     let Some(open) = shape.open else {

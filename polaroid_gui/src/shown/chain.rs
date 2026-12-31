@@ -220,12 +220,15 @@ impl Chain {
         }
     }
 
-    /// Returns its call where it is one call and no more, which may stand on the line of what
-    /// takes it.
-    pub fn alone(&self) -> Option<&Call> {
+    /// Checks whether the line of what takes it has a sign that lays it out: it is one line, of
+    /// a call that has arguments or of a name, on which a call is put.
+    pub fn folds(&self) -> bool {
         match &self.lines[..] {
-            [line] => line.call.as_ref(),
-            _ => None,
+            [line] => line
+                .call
+                .as_ref()
+                .map_or(line.text != "_", Call::folds),
+            _ => false,
         }
     }
 

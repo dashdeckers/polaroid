@@ -118,8 +118,9 @@ pub(crate) fn cleared(
     name: &str,
 ) -> Result {
     let name = found(editor, name)?;
-    let after = name.x + name.width + spacing::S + spacing::XXS + control::S / 2.0;
-    press(editor, &[(after, name.center_y())]);
+    let sign = name.x + name.width + spacing::S + spacing::XS + control::S;
+    let cross = sign + spacing::XXS + control::S / 2.0;
+    press(editor, &[(cross, name.center_y())]);
     Ok(())
 }
 
@@ -1156,6 +1157,28 @@ fn a_call_alone_on_the_line_of_an_argument_has_the_sign_and_is_laid_out_as_the_c
         &[(item.x + item.width + 53.0, item.center_y())],
     );
     assert_eq!(under(&editor)?, folded);
+    Ok(())
+}
+
+#[test]
+fn a_name_alone_in_an_argument_has_the_sign_as_well_and_takes_a_call_once_it_is_laid_out() -> Result
+{
+    let mut named = named();
+    named["expressions"]["big"] = written(col("n").gt(lit(3)))?;
+    named["expressions"]["big"]["BinaryExpr"]["right"] = json!({ "$expr": "wide" });
+    let (mut editor, _) = Editor::open(document(named)?, None, Vec::new());
+    tell(&mut editor, Toggle("big".into()));
+    turned(&mut editor, "@wide")?;
+    // the sign stands after the pill, and under the pill once it is laid out stands the plus
+    let lies = found(&editor, "other=")?.center_y();
+    let pill = found(&editor, "@wide")?;
+    let sign = pill.x + pill.width + spacing::S + spacing::XS + control::S / 2.0;
+    press(&mut editor, &[(sign, pill.center_y())]);
+    let pill = found(&editor, "@wide")?;
+    assert!(pill.center_y() > lies);
+    let plus = (pill.x + spacing::XS, pill.center_y() + control::S);
+    typed(&mut editor, plus, "abs")?;
+    assert_eq!(big(&editor)?, r#"pl.col("n").gt(@wide.abs())"#);
     Ok(())
 }
 
