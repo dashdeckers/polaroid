@@ -7,9 +7,9 @@ use iced::advanced::{Shell, mouse, shell};
 use iced::mouse::ScrollDelta;
 use iced::{Event, Point, Rectangle, Vector, window};
 
-use super::Board;
 use super::card::{Card, Hit, Port, Spot};
 use super::state::{Gesture, Stack, State};
+use super::{Board, Told};
 use crate::theme::DRAG;
 use crate::theme::board::PAGE;
 
@@ -47,18 +47,16 @@ where
                 if !is_taken =>
             {
                 let told = match (self.on(hit), cursor.position()) {
-                    (Some((card, Spot::Port(Port::Input(input)))), _) => self
-                        .on_unwire
-                        .as_ref()
-                        .map(|on_unwire| on_unwire(card.key.clone(), input)),
+                    (Some((card, Spot::Port(Port::Input(input)))), _) => {
+                        Some(Told::Unwired(card.key.clone(), input))
+                    }
                     // the background and a selected card have a menu, where they are pressed
-                    (on, Some(at)) if on.is_none_or(|(card, _)| card.is_selected) => self
-                        .on_menu
-                        .as_ref()
-                        .map(|on_menu| on_menu(at * inverse)),
+                    (on, Some(at)) if on.is_none_or(|(card, _)| card.is_selected) => {
+                        Some(Told::Menu(at * inverse))
+                    }
                     _ => None,
                 };
-                if let Some(told) = told {
+                if let Some(told) = told.and_then(&self.tells) {
                     shell.publish(told);
                     shell.capture_event();
                 }
@@ -98,9 +96,7 @@ where
                         .inverse();
                     self.lead(state, at * inverse, turned.zoom);
                 }
-                if let Some(on_view) = &self.on_view {
-                    shell.publish(on_view(turned));
-                }
+                self.tell(shell, Told::Viewed(turned));
                 shell.capture_event();
             }
             (Event::Window(window::Event::RedrawRequested(now)), _) => {

@@ -26,7 +26,7 @@ mod wrap;
 
 pub use aim::aim;
 pub use apart::apart;
-pub use board::{Board, Card, View, Wire, board, card};
+pub use board::{Board, Card, Told, View, Wire, board, card};
 pub use either::{Either, either};
 pub use field::{Field, field, fitted, word};
 pub use hear::hear;

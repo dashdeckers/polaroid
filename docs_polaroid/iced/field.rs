@@ -428,14 +428,18 @@ fn a_pick_of_code_is_never_cut_short() -> Result {
         0,
         Rectangle::new(corner, Size::new(300.0, TALL)),
     )];
-    let scene = board(cards, |_| {
-        let pick = typed_pick("", Some(&label), vec![label.clone()], |_| {
-            Message::Picked("")
-        });
-        container(pick)
-            .center_y(Fill)
-            .boxed()
-    })
+    let scene = board(
+        cards,
+        |_| {
+            let pick = typed_pick("", Some(&label), vec![label.clone()], |_| {
+                Message::Picked("")
+            });
+            container(pick)
+                .center_y(Fill)
+                .boxed()
+        },
+        |_| None,
+    )
     .view(Some(View::default()));
     let mut simulator = simulator(scene);
     // the wheel zooms about a point off the card, so that the pick is not outlined

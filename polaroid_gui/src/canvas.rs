@@ -13,7 +13,7 @@ use iced::widget::space;
 use polaroid_core::Name;
 use polaroid_edit::{Carried, Edit, List};
 use polaroid_iced::theme::Scheme;
-use polaroid_iced::{Board, Wire, board, card};
+use polaroid_iced::{Board, Told, Wire, board, card};
 
 use self::put::{moved, whole, wired};
 use crate::card::{self, Typing};
@@ -148,46 +148,6 @@ pub fn view<'a>(
         from: end(wire.from),
         to: end(wire.to),
     };
-    let board = board(cards.chain(chips), content)
-        .id(BOARD)
-        .on_view(Message::View)
-        .on_move(move |lies, by| Message::Edit(moved(shown, selected, &lies, by)))
-        .on_select(Message::Selected)
-        .on_resize(move |key, size| {
-            of(key, &|card| {
-                whole(card, ["/ui/w", "/ui/h"], [size.width, size.height])
-            })
-        })
-        // the card of a group shows what is in it, as it is laid open by its arrow alone
-        .on_double_press(move |lies| {
-            let card = lies
-                .key()
-                .and_then(on_top);
-            match (lies, card.and_then(|(_, card)| card.opens.clone())) {
-                (Lies::Chip(name), _) => Message::Sidebar(sidebar::Message::Toggle(name)),
-                (_, Some(canvas)) => Message::Show(canvas),
-                (lies, None) => of(lies, &|card| card.set("/ui/open", !card.is_open)),
-            }
-        })
-        .on_wire(move |wire| Message::Edit(wired(shown, &wire).unwrap_or_else(nothing)))
-        // two cards stack where they are of one kind, which a note is not
-        .on_stack(move |lies, on| {
-            let (key, on) = (on_top(lies.key()?)?, on_top(on.key()?)?);
-            let is_alike = key.1.kind.is_some() && key.1.kind == on.1.kind;
-            is_alike.then_some(Message::Stack(key.0, on.0))
-        })
-        .on_unwire(move |key, input| of(key, &|card| card.wire(input, None)))
-        .wires(
-            shown
-                .wires
-                .iter()
-                .map(wire),
-        );
-    // nothing is added to a plugin's group: its menu has the commands of what is selected alone
-    let board = match shown.list.is_own() || !selected.is_empty() {
-        true => board.on_menu(|at| Message::Menu(menu::Message::At(at))),
-        false => board,
-    };
     // the canvas is bare where nothing lies, or a note, or the chip carried, or one that it moves
     let lifted = carry.lifted();
     let is_bare = move |lies: &Lies| match lies {
@@ -202,18 +162,59 @@ pub fn view<'a>(
             _ => false,
         },
     };
-    match carry.is_held() {
-        true => board.on_release(move |over| {
-            let at = over
-                .filter(|(_, lies)| {
-                    shown.list == List::File
-                        && lies
-                            .as_ref()
-                            .is_none_or(is_bare)
-                })
-                .map(|(at, _)| at);
-            Message::Carry(at.map_or(carry::Message::Back, carry::Message::Canvas))
-        }),
-        false => board,
-    }
+    let tells = move |told: Told<Lies>| {
+        Some(match told {
+            Told::Viewed(view) => Message::View(view),
+            Told::Moved(lies, by) => Message::Edit(moved(shown, selected, &lies, by)),
+            Told::Selected(lies) => Message::Selected(lies),
+            Told::Resized(key, size) => of(key, &|card| {
+                whole(card, ["/ui/w", "/ui/h"], [size.width, size.height])
+            }),
+            // the card of a group shows what is in it, as it is laid open by its arrow alone
+            Told::Pressed(lies) => {
+                let card = lies
+                    .key()
+                    .and_then(on_top);
+                match (lies, card.and_then(|(_, card)| card.opens.clone())) {
+                    (Lies::Chip(name), _) => Message::Sidebar(sidebar::Message::Toggle(name)),
+                    (_, Some(canvas)) => Message::Show(canvas),
+                    (lies, None) => of(lies, &|card| card.set("/ui/open", !card.is_open)),
+                }
+            }
+            Told::Wired(wire) => Message::Edit(wired(shown, &wire).unwrap_or_else(nothing)),
+            // two cards stack where they are of one kind, which a note is not
+            Told::Stacked(lies, on) => {
+                let (key, on) = (on_top(lies.key()?)?, on_top(on.key()?)?);
+                let is_alike = key.1.kind.is_some() && key.1.kind == on.1.kind;
+                is_alike.then_some(Message::Stack(key.0, on.0))?
+            }
+            Told::Unwired(key, input) => of(key, &|card| card.wire(input, None)),
+            // nothing is added to a plugin's group: its menu has the commands of the selected alone
+            Told::Menu(at) => {
+                let has_menu = shown.list.is_own() || !selected.is_empty();
+                has_menu.then_some(Message::Menu(menu::Message::At(at)))?
+            }
+            Told::Released(over) => {
+                let at = carry
+                    .is_held()
+                    .then_some(over)?
+                    .filter(|(_, lies)| {
+                        shown.list == List::File
+                            && lies
+                                .as_ref()
+                                .is_none_or(is_bare)
+                    })
+                    .map(|(at, _)| at);
+                Message::Carry(at.map_or(carry::Message::Back, carry::Message::Canvas))
+            }
+        })
+    };
+    board(cards.chain(chips), content, tells)
+        .id(BOARD)
+        .wires(
+            shown
+                .wires
+                .iter()
+                .map(wire),
+        )
 }

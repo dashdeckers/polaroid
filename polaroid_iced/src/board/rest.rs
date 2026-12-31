@@ -6,8 +6,8 @@ use iced::Size;
 use iced::advanced::Shell;
 use iced::time::Instant;
 
-use super::Board;
 use super::state::State;
+use super::{Board, Told};
 use crate::theme::board::OVERLAP;
 use crate::theme::motion;
 
@@ -43,9 +43,6 @@ where
         state: &State<Key>,
         key: &Key,
     ) -> Option<Key> {
-        let on_stack = self
-            .on_stack
-            .as_ref()?;
         let dragged = state.place(state.find(&self.cards, key)?);
         let area = |size: Size| size.width * size.height;
         self.built
@@ -59,8 +56,9 @@ where
                     .size();
                 let smaller = area(dragged.size()).min(area(card.bounds.size()));
                 let share = area(shared) / smaller;
-                let stacks = || on_stack(key.clone(), card.key.clone()).is_some();
-                (share >= OVERLAP && stacks()).then_some((share, &card.key))
+                let told = Told::Stacked(key.clone(), card.key.clone());
+                let is_stack = share >= OVERLAP && (self.tells)(told).is_some();
+                is_stack.then_some((share, &card.key))
             })
             .max_by(|(one, _), (other, _)| one.total_cmp(other))
             .map(|(_, key)| key.clone())

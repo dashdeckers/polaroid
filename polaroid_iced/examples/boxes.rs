@@ -3,7 +3,7 @@
 use iced::widget::{button, column, container, row, text};
 use iced::{Element, Fill, Point, Rectangle, Size, Task, Vector, Widget};
 use polaroid_iced::theme::{self, LIGHT, spacing};
-use polaroid_iced::{Asked, Heading, View, Wire, board, card, table};
+use polaroid_iced::{Asked, Heading, Told, View, Wire, board, card, table};
 
 /// How many boxes there are, how many in a row, and the side of one and the room around it.
 const BOXES: usize = 300;
@@ -140,7 +140,7 @@ impl Boxes {
                             .contains(&key),
                     )
             });
-        let boxes = board(cards, |&key| {
+        let content = |&key: &usize| {
             let held: Element<'_, Message> = match key {
                 // the first box holds a table of a million rows
                 0 => {
@@ -164,19 +164,23 @@ impl Boxes {
                 .height(Fill)
                 .style(theme::container::card)
                 .boxed()
-        })
-        .view(self.view)
-        .wires(
-            self.wires
-                .iter()
-                .cloned(),
-        )
-        .on_move(Message::Moved)
-        .on_resize(Message::Resized)
-        .on_select(Message::Selected)
-        .on_wire(Message::Wired)
-        .on_unwire(Message::Unwired)
-        .on_view(Message::Viewed);
+        };
+        let tells = |told| match told {
+            Told::Moved(key, by) => Some(Message::Moved(key, by)),
+            Told::Resized(key, size) => Some(Message::Resized(key, size)),
+            Told::Selected(keys) => Some(Message::Selected(keys)),
+            Told::Wired(wire) => Some(Message::Wired(wire)),
+            Told::Unwired(key, input) => Some(Message::Unwired(key, input)),
+            Told::Viewed(view) => Some(Message::Viewed(view)),
+            _ => None,
+        };
+        let boxes = board(cards, content, tells)
+            .view(self.view)
+            .wires(
+                self.wires
+                    .iter()
+                    .cloned(),
+            );
         let told = text!(
             "{BOXES} boxes, {} selected, zoomed {:.2}, the table asked {:?}",
             self.selected.len(),

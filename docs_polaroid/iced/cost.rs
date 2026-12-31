@@ -6,7 +6,7 @@ use iced::mouse::ScrollDelta;
 use iced::widget::{container, text};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, mouse};
 use iced_test::Simulator;
-use polaroid_iced::{View, Wire, board, card, theme};
+use polaroid_iced::{Told, View, Wire, board, card, theme};
 
 use super::{drag, left, moved, simulator};
 
@@ -31,19 +31,25 @@ fn boxes(built: &Cell<usize>) -> impl Widget<Message> + '_ {
         from: (key, 0),
         to: (key + 1, 0),
     });
-    board(cards, move |key| {
-        built.set(built.get() + 1);
-        container(text!("box {key}"))
-            .width(Fill)
-            .height(Fill)
-            .style(theme::container::card)
-            .boxed()
-    })
+    board(
+        cards,
+        move |key| {
+            built.set(built.get() + 1);
+            container(text!("box {key}"))
+                .width(Fill)
+                .height(Fill)
+                .style(theme::container::card)
+                .boxed()
+        },
+        |told| match told {
+            Told::Moved(key, by) => Some(Message::Moved(key, by)),
+            Told::Resized(key, size) => Some(Message::Resized(key, size)),
+            Told::Viewed(view) => Some(Message::Viewed(view)),
+            _ => None,
+        },
+    )
     .view(Some(View::default()))
     .wires(wires)
-    .on_move(Message::Moved)
-    .on_resize(Message::Resized)
-    .on_view(Message::Viewed)
 }
 
 /// Returns the messages told since the last time, and how many cards were built since then.

@@ -7,7 +7,7 @@ use iced::advanced::{Shell, mouse, shell};
 
 use super::card::{Hit, Port, Spot};
 use super::state::{Gesture, State, between};
-use super::{Board, Wire};
+use super::{Board, Told, Wire};
 
 impl<Key, Message> Board<'_, Key, Message>
 where
@@ -21,32 +21,20 @@ where
         (pressed, at): (Point, Point),
         shell: &mut Shell<'_, Message>,
     ) {
-        let (is_wired, is_moved) = (
-            self.on_wire
-                .is_some(),
-            self.on_move
-                .is_some(),
-        );
         let click = mouse::Click::new(pressed, mouse::Button::Left, state.click);
         state.click = Some(click);
-        let twice = self
-            .on_double_press
-            .as_ref()
-            .filter(|_| click.kind() == mouse::click::Kind::Double);
         state.gesture = match (
             self.on(hit),
             state
                 .modifiers
                 .shift(),
         ) {
-            (Some((card, Spot::Port(Port::Output(output)))), _) if is_wired => {
-                Some(Gesture::Wire {
-                    from: (card.key.clone(), output),
-                    to: at,
-                })
-            }
+            (Some((card, Spot::Port(Port::Output(output)))), _) => Some(Gesture::Wire {
+                from: (card.key.clone(), output),
+                to: at,
+            }),
             // a wire is taken at its output, and an input drags nothing
-            (Some((_, Spot::Port(Port::Input(_)))), _) if is_wired => None,
+            (Some((_, Spot::Port(Port::Input(_)))), _) => None,
             (Some((card, Spot::Grip)), _) => Some(Gesture::Resize {
                 key: card.key.clone(),
                 pressed: at,
@@ -57,19 +45,18 @@ where
                 self.select(shell, |other| other.is_selected && other.key != card.key);
                 None
             }
-            (Some((card, Spot::Held)), false) if let Some(on_double_press) = twice => {
-                shell.publish(on_double_press(card.key.clone()));
+            (Some((card, Spot::Held)), false) if click.kind() == mouse::click::Kind::Double => {
+                self.tell(shell, Told::Pressed(card.key.clone()));
                 None
             }
-            (Some((card, _)), false) if is_moved => Some(Gesture::Drag {
+            (Some((card, _)), false) => Some(Gesture::Drag {
                 key: card.key.clone(),
                 pressed: at,
                 by: None,
                 is_selected: card.is_selected,
             }),
             (None, true) => Some(Gesture::Select { from: at, to: at }),
-            // what would be told to no one is not begun: the press pans
-            _ => Some(Gesture::Pan { pressed, by: None }),
+            (None, false) => Some(Gesture::Pan { pressed, by: None }),
         };
         shell.capture_event();
     }
@@ -93,36 +80,22 @@ where
                 }),
                 _,
             ) => stack
-                .zip(
-                    self.on_stack
-                        .as_ref(),
-                )
-                .and_then(|(stack, on_stack)| on_stack(key.clone(), stack.on))
-                .or_else(|| {
-                    self.on_move
-                        .as_ref()
-                        .map(|on_move| on_move(key, by))
-                }),
+                .and_then(|stack| (self.tells)(Told::Stacked(key.clone(), stack.on)))
+                .or_else(|| (self.tells)(Told::Moved(key, by))),
             (Some(Gesture::Resize { key, size, .. }), _) => {
                 // the card is laid out as it is given once more
                 shell.invalidate_layout_with(shell::Diff::Skip);
-                self.on_resize
-                    .as_ref()
-                    .map(|on_resize| on_resize(key, size))
+                (self.tells)(Told::Resized(key, size))
             }
             (Some(Gesture::Wire { from, .. }), Some((card, Spot::Port(Port::Input(input)))))
                 if from.0 != card.key =>
             {
                 let to = (card.key.clone(), input);
-                self.on_wire
-                    .as_ref()
-                    .map(|on_wire| on_wire(Wire { from, to }))
+                (self.tells)(Told::Wired(Wire { from, to }))
             }
             (Some(Gesture::Pan { by: Some(_), .. }), _) => self
-                .on_view
-                .as_ref()
-                .zip(self.view)
-                .map(|(on_view, view)| on_view(view)),
+                .view
+                .and_then(|view| (self.tells)(Told::Viewed(view))),
             // a pan that never moved was a click on no card, which lets all go
             (Some(Gesture::Pan { .. }), None) => {
                 self.select(shell, |_| false);

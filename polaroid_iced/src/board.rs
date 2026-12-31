@@ -22,15 +22,18 @@ pub use card::{Card, card};
 use iced::advanced::layout::{Layout, Limits};
 use iced::advanced::widget::{Id, Meta, Operation, Tree, tree};
 use iced::advanced::{Shell, Widget, mouse, overlay, renderer};
-use iced::{Element, Event, Fill, Length, Point, Rectangle, Renderer, Size, Theme, Vector};
+use iced::{Element, Event, Fill, Length, Rectangle, Renderer, Size, Theme, Vector};
 use state::State;
+pub use tell::Told;
 pub use view::View;
 pub use wire::Wire;
 
-/// Returns a board of `cards`, later ones over earlier, each filled by what `content` builds.
+/// Returns a board of `cards`, later ones over earlier, each filled by what `content` builds, that
+/// tells the messages `tells` makes of what a gesture came to.
 pub fn board<'a, Key, Message>(
     cards: impl IntoIterator<Item = Card<Key>>,
     content: impl Fn(&Key) -> Element<'a, Message> + 'a,
+    tells: impl Fn(Told<Key>) -> Option<Message> + 'a,
 ) -> Board<'a, Key, Message> {
     Board {
         id: None,
@@ -41,16 +44,7 @@ pub fn board<'a, Key, Message>(
         content: Box::new(content),
         wires: Vec::new(),
         built: Vec::new(),
-        on_move: None,
-        on_double_press: None,
-        on_release: None,
-        on_view: None,
-        on_resize: None,
-        on_select: None,
-        on_stack: None,
-        on_wire: None,
-        on_unwire: None,
-        on_menu: None,
+        tells: Box::new(tells),
     }
 }
 
@@ -63,24 +57,11 @@ pub struct Board<'a, Key, Message> {
     wires: Vec<Wire<Key>>,
     /// The cards in view, from the lowest to the one on top, as the widget tree has their states.
     built: Vec<Built<'a, Key, Message>>,
-    on_move: Option<Box<dyn Fn(Key, Vector) -> Message + 'a>>,
-    on_double_press: Option<Box<dyn Fn(Key) -> Message + 'a>>,
-    on_release: Option<Releases<'a, Key, Message>>,
-    on_view: Option<Box<dyn Fn(View) -> Message + 'a>>,
-    on_resize: Option<Box<dyn Fn(Key, Size) -> Message + 'a>>,
-    on_select: Option<Box<dyn Fn(Vec<Key>) -> Message + 'a>>,
-    on_stack: Option<Stacks<'a, Key, Message>>,
-    on_wire: Option<Box<dyn Fn(Wire<Key>) -> Message + 'a>>,
-    on_unwire: Option<Box<dyn Fn(Key, usize) -> Message + 'a>>,
-    on_menu: Option<Box<dyn Fn(Point) -> Message + 'a>>,
+    tells: Tells<'a, Key, Message>,
 }
 
-/// What gives the message for where on the board the button was let go and the card there, or for
-/// a release off the board.
-type Releases<'a, Key, Message> = Box<dyn Fn(Option<(Point, Option<Key>)>) -> Message + 'a>;
-
-/// What gives the message for a card stacked on another, if the two stack.
-type Stacks<'a, Key, Message> = Box<dyn Fn(Key, Key) -> Option<Message> + 'a>;
+/// What makes a message of what a board tells, or none of what the window does not hear of.
+type Tells<'a, Key, Message> = Box<dyn Fn(Told<Key>) -> Option<Message> + 'a>;
 
 /// What builds the content of the card of a key.
 type Content<'a, Key, Message> = Box<dyn Fn(&Key) -> Element<'a, Message> + 'a>;

@@ -4,7 +4,7 @@ use iced::keyboard::{self, Modifiers};
 use iced::widget::{button, container, text};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, mouse};
 use polaroid_iced::theme::{self, Scheme};
-use polaroid_iced::{View, Wire, board, card};
+use polaroid_iced::{Told, View, Wire, board, card};
 
 use super::{Result, drag, is_alike, shot, simulator};
 
@@ -28,18 +28,24 @@ fn selecting(selected: &'static [u32]) -> impl Widget<Message> {
             .outputs([20.0])
             .selected(selected.contains(&key))
     });
-    board(cards, |key| {
-        container(text!("card {key}"))
-            .width(Fill)
-            .height(Fill)
-            .style(theme::container::card)
-            .boxed()
-    })
+    board(
+        cards,
+        |key| {
+            container(text!("card {key}"))
+                .width(Fill)
+                .height(Fill)
+                .style(theme::container::card)
+                .boxed()
+        },
+        |told| match told {
+            Told::Selected(keys) => Some(Message::Selected(keys)),
+            Told::Moved(key, by) => Some(Message::Moved(key, by)),
+            Told::Wired(wire) => Some(Message::Wired(wire)),
+            Told::Menu(at) => Some(Message::Menu(at)),
+            _ => None,
+        },
+    )
     .view(Some(View::default()))
-    .on_select(Message::Selected)
-    .on_move(Message::Moved)
-    .on_wire(Message::Wired)
-    .on_menu(Message::Menu)
 }
 
 /// Holds Shift down, or lets it go.
@@ -94,16 +100,22 @@ fn a_press_that_a_card_takes_selects_and_raises_the_card_too() {
             card(1, bounds),
             card(2, bounds + Vector::new(50.0, 0.0)),
         ];
-        board(cards, |&key| {
-            let press = button(text!("press {key}")).on_press(Message::Pressed(key));
-            container(press)
-                .width(Fill)
-                .height(Fill)
-                .align_bottom(Fill)
-                .boxed()
-        })
+        board(
+            cards,
+            |&key| {
+                let press = button(text!("press {key}")).on_press(Message::Pressed(key));
+                container(press)
+                    .width(Fill)
+                    .height(Fill)
+                    .align_bottom(Fill)
+                    .boxed()
+            },
+            |told| match told {
+                Told::Selected(keys) => Some(Message::Selected(keys)),
+                _ => None,
+            },
+        )
         .view(Some(View::default()))
-        .on_select(Message::Selected)
     };
     let mut simulator = simulator(pile());
     // on the button of the first card, left of the second

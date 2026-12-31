@@ -9,10 +9,10 @@ use iced::advanced::{Shell, Widget, mouse};
 use iced::keyboard::key::Named;
 use iced::{Event, Rectangle, Renderer, Size, keyboard, touch, window};
 
-use super::Board;
 use super::card::{Hit, Spot};
 use super::scaled::seen;
 use super::state::{State, rotate};
+use super::{Board, Told};
 use crate::theme::DRAG;
 
 impl<Key, Message> Board<'_, Key, Message>
@@ -37,9 +37,9 @@ where
     ) {
         let bounds = layout.bounds();
         // the view it takes for itself is told once, and held until the window gives it
-        if let (None, Some(on_view)) = (self.view, &self.on_view) {
+        if self.view.is_none() {
             let view = self.given(bounds.size());
-            shell.publish(on_view(view));
+            self.tell(shell, Told::Viewed(view));
             self.view = Some(view);
         }
         let state = tree
@@ -138,16 +138,14 @@ where
             Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left))
                 | Event::Touch(touch::Event::FingerLifted { .. })
         );
-        if let Some(on_release) = &self.on_release
-            && is_let_go
-        {
+        if is_let_go {
             let card = self
                 .on(hit)
                 .map(|(card, _)| card.key.clone());
             let over = cursor
                 .position_in(bounds)
                 .map(|at| (at, card));
-            shell.publish(on_release(over));
+            self.tell(shell, Told::Released(over));
         }
         self.act(tree, event, bounds, cursor, hit, shell);
         self.resize(tree, renderer);

@@ -49,12 +49,16 @@ for what warns.
 
 #snip("../polaroid_iced/src/board/card.rs", item("card", body: false))
 #snip("../polaroid_iced/src/board.rs", item("board", body: false))
+#snip("../polaroid_iced/src/board/tell.rs", item("Told"))
 
 The board is the canvas the cards of a pipeline lie on: cards with a key, a place and a size,
 drawn in order, panned and zoomed. It is given each card as plain data and one function that
 builds the content of a card from its key, and it calls that function for the cards in view
 alone. What costs is then what is seen and not what the file holds: a file of five thousand
 nodes builds the two dozen cards of its window.
+
+What a gesture came to is told through one function, which makes a message of it or none. A window
+hears of what it makes a message of.
 
 #snip("../polaroid_iced/src/board/state.rs", item("State"), item("Gesture"))
 
@@ -69,16 +73,15 @@ copy of a drag, and the board none of a place or a view.
   brings no card in and takes none out builds nothing; one that does builds the cards in view
   again.
   #example("iced/board.rs", "only_the_cards_in_view_are_built_and_one_more_when_a_pan_brings_it_in")
-- *A card dragged is told once at its release, how far.* Where the board is told of a move,
-  the pointer is an open hand over all of a card that takes no press of its own. How far is a distance among the cards,
-  whatever the zoom; the window adds it to the place of every card that goes along.
+- *A card dragged is told once at its release, how far.* The pointer is an open hand over
+  all of a card that takes no press of its own. How far is a distance among the cards, whatever the
+  zoom; the window adds it to the place of every card that goes along.
   #example("iced/board.rs", "a_card_dragged_is_told_once_at_its_release_how_far")
 - *A press let go where it was made moves nothing.*
   #example("iced/board.rs", "a_press_let_go_where_it_was_made_moves_nothing")
 - *A card pressed twice in a row on what it holds is told, and drags nothing.* What the card
   holds sees the press first, so a second press on a button of it is the button's. The window
   lays a tile open so (@gui).
-  #snip("../polaroid_iced/src/board/tell.rs", item("on_double_press", body: false))
   #example("iced/board.rs", "a_card_pressed_twice_in_a_row_on_what_it_holds_is_told_and_drags_nothing")
 - *A drag goes on through a view built in its middle.* An answer of a worker has the window
   build its view while a card is held; the card stays under the cursor and is told as if nothing
@@ -96,10 +99,6 @@ copy of a drag, and the board none of a place or a view.
   port. Then the card's own widgets see it, and the board makes a drag or a pan only of a press
   that none of them took.
   #example("iced/board.rs", "a_press_that_a_card_takes_drags_nothing")
-- *A press on a card pans where no move is told, and one on a port where no wire is.* A gesture
-  whose end would be told to no one is not begun, so a board that only shows is panned by a
-  drag from anywhere on it.
-  #example("iced/board.rs", "a_press_on_a_card_pans_where_no_move_is_told_and_one_on_a_port_where_no_wire_is")
 - *A card keeps its state when one before it goes.* The state of a card, such as the field that
   is typed in, is kept by its key, and stays while the card is out of view. The states of the
   cards in view are the children of the board in iced's widget tree, in the order drawn, so a
@@ -109,10 +108,9 @@ copy of a drag, and the board none of a place or a view.
   lies over.
   #example("iced/board.rs", "only_the_top_card_under_the_cursor_takes_a_press")
 - *The button let go is told with where on the board it was and the card there, and off the
-  board without.* A window that lets something go on the board asks for it: the board alone knows
+  board without.* A window that lets something go on the board hears of it: the board alone knows
   which card lies on top where. It is told last, after what the cards hold, and outside the window
   too, so a window learns from it that a hand is empty.
-  #snip("../polaroid_iced/src/board/tell.rs", item("on_release", body: false))
   #example("iced/board.rs", "the_button_let_go_is_told_with_where_on_the_board_it_was_and_the_card_there_and_off_the_board_without")
 - *A card that is pressed comes to the top and stays there.* The order is the board's own too:
   later cards lie over earlier ones, a new card over all that were there, and a pressed one over
@@ -220,7 +218,6 @@ width of its border or the roundness of its corners; the other renderer scales a
 === The selection
 
 #snip("../polaroid_iced/src/board/card.rs", item("selected", body: false))
-#snip("../polaroid_iced/src/board/tell.rs", item("on_select", body: false))
 
 Which cards are selected is the window's to keep: it gives each card as selected or not, and
 the board tells the keys of all that are selected after a gesture changed them.
@@ -253,8 +250,6 @@ the board tells the keys of all that are selected after a gesture changed them.
   #example("iced/select.rs", "a_right_press_on_the_background_or_on_a_selected_card_tells_where_to_open_a_menu")
 
 === A card dropped on another
-
-#snip("../polaroid_iced/src/board/tell.rs", item("on_stack", body: false))
 
 - *A card let go on one it rested on and stacks with is stacked, and else it is moved.* The
   window says of two cards whether they stack, by giving a message for the two or none. The

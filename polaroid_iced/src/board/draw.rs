@@ -139,8 +139,8 @@ where
                         renderer,
                     );
                 // a card is dragged by all of it that takes no press of its own
-                match (within, &self.on_move) {
-                    (mouse::Interaction::None, Some(_)) => mouse::Interaction::Grab,
+                match within {
+                    mouse::Interaction::None => mouse::Interaction::Grab,
                     _ => within,
                 }
             }

@@ -10,7 +10,7 @@ use iced::widget::{button, column, container, pick_list, scrollable, space, text
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, window};
 use iced_test::selector::id;
 use polaroid_iced::theme::{self, Scheme};
-use polaroid_iced::{Board, View, board, card};
+use polaroid_iced::{Board, Told, View, board, card};
 
 use super::kit::Shot;
 use super::{Result, drag, frame, is_alike, left, moved, now, pressed, shot, simulator};
@@ -42,20 +42,26 @@ fn scene<'a>(
     let cards = keys
         .into_iter()
         .map(|key| card(key, Rectangle::new(corner(key), Size::new(SIDE, SIDE))));
-    board(cards, move |&key| {
-        built.set(built.get() + 1);
-        let name = text_input("name", "")
-            .id(format!("name {key}"))
-            .on_input(move |name| Message::Named(key, name));
-        let press = button(text!("press {key}")).on_press(Message::Pressed(key));
-        container(iced::widget::column![press, name])
-            .width(Fill)
-            .height(Fill)
-            .boxed()
-    })
+    board(
+        cards,
+        move |&key| {
+            built.set(built.get() + 1);
+            let name = text_input("name", "")
+                .id(format!("name {key}"))
+                .on_input(move |name| Message::Named(key, name));
+            let press = button(text!("press {key}")).on_press(Message::Pressed(key));
+            container(iced::widget::column![press, name])
+                .width(Fill)
+                .height(Fill)
+                .boxed()
+        },
+        |told| match told {
+            Told::Moved(key, by) => Some(Message::Moved(key, by)),
+            Told::Viewed(view) => Some(Message::Viewed(view)),
+            _ => None,
+        },
+    )
     .view(Some(View::default()))
-    .on_move(Message::Moved)
-    .on_view(Message::Viewed)
 }
 
 #[test]
@@ -130,10 +136,16 @@ fn a_card_pressed_twice_in_a_row_on_what_it_holds_is_told_and_drags_nothing() {
         7,
         Rectangle::new(Point::ORIGIN, Size::new(SIDE, SIDE)),
     )];
-    let told = board(cards, |_| text("still").boxed())
-        .view(Some(View::default()))
-        .on_move(Message::Moved)
-        .on_double_press(Message::Pressed);
+    let told = board(
+        cards,
+        |_| text("still").boxed(),
+        |told| match told {
+            Told::Moved(key, by) => Some(Message::Moved(key, by)),
+            Told::Pressed(key) => Some(Message::Pressed(key)),
+            _ => None,
+        },
+    )
+    .view(Some(View::default()));
     let mut simulator = simulator(told);
     drag(&mut simulator, (50.0, 80.0), &[], true);
     drag(&mut simulator, (50.0, 80.0), &[(90.0, 120.0)], true);
@@ -293,13 +305,17 @@ fn pile() -> impl Widget<Message> {
         card(1, bounds),
         card(2, bounds + Vector::new(SIDE / 2.0, 0.0)),
     ];
-    board(cards, |&key| {
-        button(text!("press {key}"))
-            .on_press(Message::Pressed(key))
-            .width(Fill)
-            .height(Fill)
-            .boxed()
-    })
+    board(
+        cards,
+        |&key| {
+            button(text!("press {key}"))
+                .on_press(Message::Pressed(key))
+                .width(Fill)
+                .height(Fill)
+                .boxed()
+        },
+        |_| None,
+    )
     .view(Some(View::default()))
 }
 
@@ -331,9 +347,15 @@ fn the_button_let_go_is_told_with_where_on_the_board_it_was_and_the_card_there_a
         0,
         Rectangle::new(corner(0), Size::new(SIDE, SIDE)),
     )];
-    let scene = board(cards, |_| space().boxed())
-        .view(Some(View::default()))
-        .on_release(Message::Released);
+    let scene = board(
+        cards,
+        |_| space().boxed(),
+        |told| match told {
+            Told::Released(over) => Some(Message::Released(over)),
+            _ => None,
+        },
+    )
+    .view(Some(View::default()));
     // the board lies 50 points in from the corner of the window, and its card in its own corner
     let mut simulator = simulator(container(scene).padding(50));
     for at in [
@@ -368,14 +390,18 @@ fn a_card_that_is_pressed_comes_to_the_top_and_stays_there() {
             card(1, bounds),
             card(2, bounds + Vector::new(SIDE / 2.0, 0.0)),
         ];
-        board(cards, |&key| {
-            let press = button(text!("press {key}")).on_press(Message::Pressed(key));
-            container(press)
-                .width(Fill)
-                .height(Fill)
-                .align_bottom(Fill)
-                .boxed()
-        })
+        board(
+            cards,
+            |&key| {
+                let press = button(text!("press {key}")).on_press(Message::Pressed(key));
+                container(press)
+                    .width(Fill)
+                    .height(Fill)
+                    .align_bottom(Fill)
+                    .boxed()
+            },
+            |_| None,
+        )
         .view(Some(View::default()))
     };
     let mut simulator = simulator(pile());
@@ -439,12 +465,18 @@ fn the_wheel_over_a_selected_card_is_the_cards_first() -> Result {
     let bounds = Rectangle::new(Point::ORIGIN, Size::new(SIDE, SIDE));
     for is_selected in [false, true] {
         let cards = [card(0, bounds).selected(is_selected)];
-        let long = board(cards, |_| {
-            let lines = (0..40).map(|line| text!("line {line}").boxed());
-            scrollable(column(lines)).boxed()
-        })
-        .view(Some(View::default()))
-        .on_view(Message::Viewed);
+        let long = board(
+            cards,
+            |_| {
+                let lines = (0..40).map(|line| text!("line {line}").boxed());
+                scrollable(column(lines)).boxed()
+            },
+            |told| match told {
+                Told::Viewed(view) => Some(Message::Viewed(view)),
+                _ => None,
+            },
+        )
+        .view(Some(View::default()));
         let mut simulator = simulator(long);
         simulator.point_at(bounds.center());
         simulator.scroll(ScrollDelta::Lines { x: 0.0, y: -1.0 });
@@ -542,13 +574,17 @@ fn a_pan_is_told_once_at_its_release_and_a_turn_of_the_wheel_as_it_comes() {
 #[test]
 fn a_card_is_drawn_where_the_view_puts_it_as_large_as_it_is_zoomed() -> Result {
     let bounds = Rectangle::new(Point::new(100.0, 100.0), Size::new(SIDE, SIDE));
-    let plain = board([card(0, bounds)], |_| {
-        container(text(""))
-            .width(Fill)
-            .height(Fill)
-            .style(theme::container::card)
-            .boxed()
-    })
+    let plain = board(
+        [card(0, bounds)],
+        |_| {
+            container(text(""))
+                .width(Fill)
+                .height(Fill)
+                .style(theme::container::card)
+                .boxed()
+        },
+        |_| None,
+    )
     .view(Some(View::default()));
     let mut simulator = simulator::<Message>(plain);
     let theme = theme::light();
@@ -577,12 +613,16 @@ fn a_card_is_drawn_where_the_view_puts_it_as_large_as_it_is_zoomed() -> Result {
 fn what_scrolls_in_a_card_shows_its_bar_in_the_card_wherever_the_card_lies() -> Result {
     let drawn = |y: f32, name: &str| -> Result<Shot> {
         let bounds = Rectangle::new(Point::new(100.0, y), Size::new(SIDE, SIDE));
-        let view = board([card(0, bounds)], |_| {
-            scrollable(space().height(4.0 * SIDE))
-                .width(Fill)
-                .height(Fill)
-                .boxed()
-        })
+        let view = board(
+            [card(0, bounds)],
+            |_| {
+                scrollable(space().height(4.0 * SIDE))
+                    .width(Fill)
+                    .height(Fill)
+                    .boxed()
+            },
+            |_| None,
+        )
         .view(Some(View {
             pan: Vector::new(0.0, 100.0 - y),
             zoom: 1.0,
@@ -604,12 +644,16 @@ fn what_scrolls_in_a_card_shows_its_bar_in_the_card_wherever_the_card_lies() -> 
 #[test]
 fn what_a_card_opens_is_panned_and_zoomed_with_it() {
     let bounds = Rectangle::new(Point::new(100.0, 100.0), Size::new(2.0 * SIDE, SIDE));
-    let picking = board([card(0, bounds)], |_| {
-        pick_list(None::<&str>, ["filter", "select"], |kind| kind.to_string())
-            .on_select(Message::Picked)
-            .placeholder("kind")
-            .boxed()
-    })
+    let picking = board(
+        [card(0, bounds)],
+        |_| {
+            pick_list(None::<&str>, ["filter", "select"], |kind| kind.to_string())
+                .on_select(Message::Picked)
+                .placeholder("kind")
+                .boxed()
+        },
+        |_| None,
+    )
     .view(Some(View::default()));
     let mut simulator = simulator(picking);
     drag(&mut simulator, (20.0, 20.0), &[(70.0, 50.0)], true);
@@ -695,24 +739,4 @@ fn a_board_that_is_given_no_view_shows_all_its_cards_and_tells_from_where() {
             View::default()
         )]
     );
-}
-
-#[test]
-fn a_press_on_a_card_pans_where_no_move_is_told_and_one_on_a_port_where_no_wire_is() {
-    let cards = [card(0, Rectangle::new(Point::ORIGIN, Size::new(SIDE, SIDE))).outputs([50.0])];
-    let told = board(cards, |_| text("still").boxed())
-        .view(Some(View::default()))
-        .on_view(Message::Viewed);
-    let mut simulator = simulator(told);
-    drag(&mut simulator, (50.0, 80.0), &[(80.0, 120.0)], true);
-    drag(&mut simulator, (128.0, 90.0), &[(138.0, 90.0)], true);
-
-    let told: Vec<_> = simulator
-        .into_messages()
-        .collect();
-    let view = |x| {
-        let pan = Vector::new(x, 40.0);
-        Message::Viewed(View { pan, zoom: 1.0 })
-    };
-    assert_eq!(told, [view(30.0), view(40.0)]);
 }

@@ -4,7 +4,7 @@ use iced::mouse::ScrollDelta;
 use iced::widget::{button, container, space, text};
 use iced::{Event, Fill, Point, Rectangle, Size, Vector, Widget, mouse};
 use polaroid_iced::theme::{self, Scheme};
-use polaroid_iced::{View, Wire, board, card};
+use polaroid_iced::{Told, View, Wire, board, card};
 
 use super::{Result, drag, is_alike, shot, simulator};
 
@@ -56,12 +56,15 @@ fn wired(
                 .style(theme::container::card)
                 .boxed()
         },
+        |told| match told {
+            Told::Wired(wire) => Some(Message::Wired(wire)),
+            Told::Unwired(key, input) => Some(Message::Unwired(key, input)),
+            Told::Moved(key, by) => Some(Message::Moved(key, by)),
+            _ => None,
+        },
     )
     .view(Some(View::default()))
     .wires(wires)
-    .on_wire(Message::Wired)
-    .on_unwire(Message::Unwired)
-    .on_move(Message::Moved)
 }
 
 /// Presses and lets go of the right button at a point.
@@ -134,9 +137,15 @@ fn a_port_is_no_smaller_to_a_press_on_the_screen_when_it_is_zoomed_far_out() {
         card(2, bounds + Vector::new(300.0, 0.0)).inputs([40.0, 60.0]),
     ];
     let mut near = simulator(
-        board(cards, |_| space().boxed())
-            .view(Some(View::default()))
-            .on_wire(Message::Wired),
+        board(
+            cards,
+            |_| space().boxed(),
+            |told| match told {
+                Told::Wired(wire) => Some(Message::Wired(wire)),
+                _ => None,
+            },
+        )
+        .view(Some(View::default())),
     );
     near.point_at(Point::ORIGIN);
     near.scroll(far);
