@@ -116,7 +116,7 @@ pub fn arguments(
     // what is neither an object nor a list is a line
     let line = |value: &Value| Some(plain(value)).filter(|plain| !plain.starts_with(['{', '[']));
     let draws = |option: &Arg| line(part(node, &option.at)).is_some();
-    let (shown, _) = on_line(method, node, |_| false, draws);
+    let (shown, _) = on_line(method, node, draws);
     let is_option = |arg| {
         method
             .options

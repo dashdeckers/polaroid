@@ -182,7 +182,7 @@ impl Chain {
                             whole.is_plain() && !is_list
                         })
                 };
-                let (shown, leaves) = on_line(method, node, |_| false, draws);
+                let (shown, leaves) = on_line(method, node, draws);
                 for arg in &mut args {
                     arg.on_line = shown
                         .iter()

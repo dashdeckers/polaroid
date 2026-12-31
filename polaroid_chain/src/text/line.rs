@@ -11,13 +11,11 @@ use super::part;
 pub fn on_line<'a>(
     method: &'a Method,
     node: &Value,
-    is_kept: impl Fn(&Arg) -> bool,
     draws: impl Fn(&Arg) -> bool,
 ) -> (Vec<(&'a Arg, bool)>, bool) {
     let defaults = method.call(Value::Null);
     // an input that has to be given and is not is set too, so that the line says it is missing
     let is_set = |input: &Arg| match node.pointer(input.at.as_str()) {
-        _ if is_kept(input) => true,
         Some(value) => input.is_variadic || value.is_null() || value != part(&defaults, &input.at),
         None => !input.is_optional,
     };
