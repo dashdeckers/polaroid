@@ -1,7 +1,7 @@
 //! The methods offered at a place.
 
-use polaroid_builtins::Methods;
-use polaroid_chain::fits;
+use polaroid_builtins::{Method, Methods};
+use polaroid_chain::{fits, operator};
 
 #[test]
 fn the_methods_called_on_an_expression_are_offered_in_the_order_of_their_groups_and_then_by_name() {
@@ -50,4 +50,27 @@ fn where_nothing_stands_the_functions_are_offered_under_their_full_names() {
     assert_eq!(functions[..2], ["pl.col", "pl.lit",]);
     assert!(functions.contains(&"pl.when".to_owned()));
     assert!(!functions.contains(&"alias".to_owned()));
+}
+
+#[test]
+fn an_operator_is_the_method_that_polars_says_it_is() {
+    let methods = Methods::default();
+    let offered: Vec<Method> = fits(&methods, true)
+        .into_iter()
+        .cloned()
+        .collect();
+    for (typed, name) in [
+        (">", "gt"),
+        (">=", "ge"),
+        ("==", "eq"),
+        ("+", "add"),
+        (" / ", "truediv"),
+        ("&", "and_"),
+    ] {
+        let method = operator(&offered, typed).map(ToString::to_string);
+        assert_eq!(method.as_deref(), Some(name), "{typed}");
+    }
+    for typed in ["", "gt", "~", "> 1"] {
+        assert!(operator(&offered, typed).is_none(), "{typed}");
+    }
 }

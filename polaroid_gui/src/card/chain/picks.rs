@@ -2,7 +2,7 @@
 
 use iced::{Element, Widget};
 use polaroid_builtins::Method;
-use polaroid_chain::{called, is_bare, literal_of, rank, replaced, text};
+use polaroid_chain::{called, is_bare, literal_of, operator, rank, replaced, text};
 use polaroid_core::Pointer;
 use polaroid_core::names::Kind;
 use polaroid_edit::{Edit, Place, written};
@@ -14,19 +14,23 @@ use crate::card::{Looks, Message};
 
 /// Returns a pick of the methods that are called on an expression, or of the functions where
 /// not `is_called`, by their full names. It holds `held`, or shows a plus, and is typed in to
-/// narrow what it offers.
+/// narrow what it offers. An operator is taken for its method.
 fn methods<'a>(
     held: Option<&Method>,
     is_called: bool,
     looks: Looks<'a>,
-    on_pick: impl Fn(&Method) -> Message + 'a,
+    puts: impl Fn(&Method) -> Message + Clone + 'a,
 ) -> Narrow<'a, Method, Message> {
     let Chains { offers, .. } = looks.chain;
     let offered = match is_called {
         true => &offers.methods,
         false => &offers.functions,
     };
-    typed_pick("+", held, offered, move |picked| on_pick(&picked))
+    let on_pick = puts.clone();
+    typed_pick("+", held, offered, move |picked| on_pick(&picked)).reads(move |typed| {
+        let method = operator(offered, typed)?;
+        Some((method.to_string(), puts(method)))
+    })
 }
 
 /// Returns the pick of what the chain at `place` starts from: a function under its full name, a

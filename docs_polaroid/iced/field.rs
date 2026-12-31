@@ -754,6 +754,7 @@ fn what_is_offered_is_the_nearer_the_earlier_the_first_word_typed_stands_in_it_a
     assert_eq!(nearest(&offered, "Chars str"), ["str.len_chars"]);
     // a name is found by its `@`, and no other that has its letters
     assert_eq!(nearest(&["cs.empty", "@empty"], "@empty"), ["@empty"]);
+    assert!(nearest(&offered, ">").is_empty());
     // with nothing typed, all is offered as it was given
     assert_eq!(nearest(&offered, ""), offered);
 }

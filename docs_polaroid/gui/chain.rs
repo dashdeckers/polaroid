@@ -1216,6 +1216,10 @@ fn the_plus_under_a_chain_is_typed_in_to_narrow_the_methods_it_offers_and_calls_
     encoded(&mut editor)?;
     assert_eq!(big(&editor)?, r#"pl.col("n").gt(3).str.base64_encode()"#);
     seen(&editor, "str.base64_encode")?;
+    // an operator is taken for its method
+    let mut editor = over()?;
+    typed(&mut editor, plus, ">")?;
+    assert!(big(&editor)?.starts_with(r#"pl.col("n").gt(3).gt("#));
     Ok(())
 }
 

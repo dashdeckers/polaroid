@@ -19,6 +19,18 @@ pub fn rank(label: &str) -> usize {
         .unwrap_or(ORDER.len())
 }
 
+/// Returns the one of `offered` that Polars has for the operator `typed`: `gt` for `>`.
+pub fn operator<'a>(
+    offered: &'a [Method],
+    typed: &str,
+) -> Option<&'a Method> {
+    // what Polars says of such a method shows the operator between what it stands between
+    let shown = format!("operator `expr {} ", typed.trim());
+    offered
+        .iter()
+        .find(|method| matches!(method.doc(), Some(doc) if doc.says.contains(&shown)))
+}
+
 /// Returns the methods that are called on an expression, or the functions where not
 /// `is_called`, in their `ORDER` and then by name.
 pub fn fits(

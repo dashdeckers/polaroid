@@ -113,7 +113,7 @@ the result is the core's to say.
 
 == The methods offered at a place
 
-#snip("../polaroid_chain/src/fits.rs", item("ORDER"), item("fits"))
+#snip("../polaroid_chain/src/fits.rs", item("ORDER"), item("fits"), item("operator", body: false))
 
 A method is offered by what it reads as (@builtins-methods), which is what a person types to
 find it.
@@ -124,3 +124,6 @@ find it.
 - *Where nothing stands, the functions are offered under their full names:* those of Polars before
   the selectors.
   #example("chain/fits.rs", "where_nothing_stands_the_functions_are_offered_under_their_full_names")
+- *An operator is the method that Polars says it is:* `>` is `gt`, and `&` is `and_`. What Polars
+  says of a method names its operator, so no list of them is kept.
+  #example("chain/fits.rs", "an_operator_is_the_method_that_polars_says_it_is")

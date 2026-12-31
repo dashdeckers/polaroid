@@ -836,7 +836,7 @@ what is typed in it (@iced).
   the methods that are called the same way: on an expression, or the functions.
   #example("gui/chain.rs", "the_pick_of_a_call_puts_another_method_in_its_place_on_what_it_was_called_on")
 - *The plus under a chain is typed in to narrow the methods it offers, and calls the one
-  picked* on the whole expression.
+  picked* on the whole expression. An operator is taken for its method: `>` for `gt`.
   #example("gui/chain.rs", "the_plus_under_a_chain_is_typed_in_to_narrow_the_methods_it_offers_and_calls_the_one_picked")
 
 #snip("../polaroid_gui/src/shown/form.rs", item("told"))
