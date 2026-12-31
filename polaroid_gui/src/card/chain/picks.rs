@@ -2,7 +2,7 @@
 
 use iced::{Element, Widget};
 use polaroid_builtins::Method;
-use polaroid_chain::{called, is_bare, literal_of, operator, rank, replaced, text};
+use polaroid_chain::{called, is_bare, literal_of, operator, rank, read, replaced, text};
 use polaroid_core::Pointer;
 use polaroid_core::names::Kind;
 use polaroid_edit::{Edit, Place, written};
@@ -34,7 +34,7 @@ fn methods<'a>(
 }
 
 /// Returns the pick of what the chain at `place` starts from: a function under its full name, a
-/// name of the file after its `@`, or a literal as Python writes it, with no `pl.lit`.
+/// name of the file after its `@`, or a literal or a call as Python writes it.
 pub fn start<'a>(
     place: Place,
     looks: Looks<'a>,
@@ -82,7 +82,11 @@ pub fn start<'a>(
         .reads(move |typed| {
             let literal = json!({ "Literal": literal_of(typed) });
             let is_literal = !typed.is_empty() && !is_bare(typed);
-            is_literal.then(|| (text(methods, &literal), put(literal)))
+            let start = match is_literal {
+                true => literal,
+                false => read(&Value::Null, &Pointer::from(""), functions, typed)?,
+            };
+            Some((text(methods, &start), put(start)))
         })
         .boxed()
 }
@@ -117,10 +121,16 @@ pub fn add<'a>(
     looks: Looks<'a>,
 ) -> Element<'a, Message> {
     let (place, at) = (place.clone(), at.clone());
+    let offered = &looks
+        .chain
+        .offers
+        .methods;
+    let put = move |called| Message::Edit(Edit::Put(place.clone(), Some(called)));
+    let (puts, on) = (put.clone(), at.clone());
     let add = methods(None, true, looks, move |method| {
-        let called = called(expr, &at, method);
-        Message::Edit(Edit::Put(place.clone(), Some(called)))
-    });
+        puts(called(expr, &on, method))
+    })
+    .reads(move |typed| Some((typed.to_owned(), put(read(expr, &at, offered, typed)?))));
     looks.help.of(
         add,
         "Calls a method on what stands before it: type to narrow those offered, and pick one.",

@@ -592,7 +592,9 @@ What the picks of a method offer of them is made once with the table, and not at
 - *A literal typed where a chain starts is put as Python writes it:* a number, `True`,
   `False`, `None` and a text in quotes are no words to pick a function by (@chain), so the
   pick offers the literal alone meanwhile, as `pl.lit(3)`, and Enter puts it, with no `pl.lit`
-  picked first. What is typed and offers nothing is neither, and Enter puts nothing.
+  picked first. A call typed whole is taken as well, `pl.col("a")`, and `round(2)` in the plus
+  that calls a method (@chain), before any name that has its words. What is typed and offers
+  nothing is none of these, and Enter puts nothing.
   #example("gui/chain.rs", "a_literal_typed_where_a_chain_starts_is_put_as_python_writes_it")
 - *A field of a card that takes an expression shows its chain,* under the label of the field, set in
   as deep as the label is, as in a channel of a plot.

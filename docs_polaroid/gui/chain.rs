@@ -256,15 +256,21 @@ fn where_nothing_stands_a_chain_is_one_line_that_is_no_call() -> Result {
 
 #[test]
 fn a_literal_typed_where_a_chain_starts_is_put_as_python_writes_it() -> Result {
-    let literals = [
-        ("1.5", "pl.lit(1.5)", json!({ "Dyn": { "Float": 1.5 } })),
+    let starts = [
+        (
+            "1.5",
+            "pl.lit(1.5)",
+            json!({ "Literal": { "Dyn": { "Float": 1.5 } } }),
+        ),
         (
             r#""fan""#,
             r#"pl.lit("fan")"#,
-            json!({ "Scalar": { "String": "fan" } }),
+            json!({ "Literal": { "Scalar": { "String": "fan" } } }),
         ),
+        // and a call typed whole
+        (r#"pl.col("a")"#, r#"pl.col("a")"#, json!({ "Column": "a" })),
     ];
-    for (typed, offered, literal) in literals {
+    for (typed, offered, start) in starts {
         let mut named = named();
         named["expressions"] = json!({ "big": null });
         let (mut editor, _) = Editor::open(document(named)?, None, Vec::new());
@@ -280,7 +286,7 @@ fn a_literal_typed_where_a_chain_starts_is_put_as_python_writes_it() -> Result {
             editor
                 .document()
                 .expressions["big"],
-            json!({ "Literal": literal })
+            start
         );
     }
     Ok(())
@@ -1254,6 +1260,10 @@ fn the_plus_under_a_chain_is_typed_in_to_narrow_the_methods_it_offers_and_calls_
     let mut editor = over()?;
     typed(&mut editor, plus, ">")?;
     assert!(big(&editor)?.starts_with(r#"pl.col("n").gt(3).gt("#));
+    // and a call for what Python writes
+    let mut editor = over()?;
+    typed(&mut editor, plus, "round(2)")?;
+    assert_eq!(big(&editor)?, r#"pl.col("n").gt(3).round(2, …)"#);
     Ok(())
 }
 

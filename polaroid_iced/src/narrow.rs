@@ -146,7 +146,7 @@ pub fn nearest<T: ToString + Clone>(
         .collect()
 }
 
-impl<'a, T: Clone, Message> Narrow<'a, T, Message> {
+impl<'a, T: Clone, Message: 'a> Narrow<'a, T, Message> {
     /// Returns the room about what it reads: that of a field, and of the arrow at its right, or
     /// the little that code has.
     fn room(&self) -> Padding {
@@ -170,12 +170,13 @@ impl<'a, T: Clone, Message> Narrow<'a, T, Message> {
 
     /// Asks `reads` of what is typed whether it is something of its own, as a number is where
     /// names are picked: the pick offers it alone meanwhile, as it will be written, and Enter
-    /// tells what it reads as.
+    /// tells what it reads as. What was asked before is asked first.
     pub fn reads(
         mut self,
         reads: impl Fn(&str) -> Option<(String, Message)> + 'a,
     ) -> Self {
-        self.reads = Box::new(reads);
+        let first = self.reads;
+        self.reads = Box::new(move |typed| first(typed).or_else(|| reads(typed)));
         self
     }
 

@@ -3,10 +3,10 @@
 
 = Chains <chain>
 
-An expression is Polars' own JSON, and nothing else is ever kept of it: no text is parsed. The
-crate `polaroid_chain` reads that JSON against the methods table of the built-ins (@builtins),
-where every kind of node is a call as Python writes it. It has no window and does no Polars
-work, so each of its rules is a test of values.
+An expression is Polars' own JSON, and nothing else is ever kept of it: a call that is typed is
+read into that JSON at once. The crate `polaroid_chain` reads that JSON against the methods
+table of the built-ins (@builtins), where every kind of node is a call as Python writes it. It
+has no window and does no Polars work, so each of its rules is a test of values.
 
 #snip("../polaroid_chain/src/lib.rs", part("pub use"))
 
@@ -92,17 +92,24 @@ back.
 #snip(
   "../polaroid_chain/src/call.rs",
   item("called", body: false),
+  item("read", body: false),
   item("removed", body: false),
   item("replaced", body: false),
 )
 
 Each returns the whole expression anew, which is one `Put` at the place of the expression
-(@edit). None refuses: a pointer that leads nowhere changes nothing, and what the core makes of
-the result is the core's to say.
+(@edit), and `read` returns nothing where what is typed is no such call. None of the others
+refuses: a pointer that leads nowhere changes nothing. What the core makes of the result is the
+core's to say.
 
 - *A call is put on what stands at a place, with its arguments at Python's defaults.* What stood
   there is its receiver. A function takes none, so it stands in place of what was there.
   #example("chain/call.rs", "a_call_is_put_on_what_stands_at_a_place_with_its_arguments_at_python_s_defaults")
+- *A call is read as Python writes it, with a text or a number for an argument that is one.* A
+  number is of the kind the argument has by default, so `round(2.5)` is no call, and a text
+  stands in double quotes. What is given for an expression, a keyword and a call in a call are
+  not read, and neither is `pl.lit(3)`: a literal is typed bare.
+  #example("chain/call.rs", "a_call_is_read_as_python_writes_it_with_a_text_or_a_number_for_an_argument_that_is_one")
 - *A call taken away leaves what it was called on, or nothing.*
   #example("chain/call.rs", "a_call_taken_away_leaves_what_it_was_called_on_or_nothing")
 - *Another call in its place is called on what the old one was, and keeps the arguments both

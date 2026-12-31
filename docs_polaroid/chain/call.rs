@@ -1,7 +1,7 @@
 //! A call put on a place, replaced and taken away.
 
-use polaroid_builtins::Methods;
-use polaroid_chain::{called, removed, replaced, text};
+use polaroid_builtins::{Method, Methods};
+use polaroid_chain::{called, fits, read, removed, replaced, text};
 use polaroid_core::kernels::Takes;
 use polars::prelude::*;
 use serde_json::{Value, json};
@@ -32,6 +32,49 @@ fn a_call_is_put_on_what_stands_at_a_place_with_its_arguments_at_python_s_defaul
     let other = called(&above, &"/BinaryExpr/right".into(), column);
     assert_eq!(text(&methods, &other), r#"pl.col("a").gt(pl.col(""))"#);
     assert_eq!(called(&above, &"/nowhere".into(), column), above);
+    Ok(())
+}
+
+#[test]
+fn a_call_is_read_as_python_writes_it_with_a_text_or_a_number_for_an_argument_that_is_one() -> Result
+{
+    let methods = Methods::default();
+    let of = |is_called| -> Vec<Method> {
+        fits(&methods, is_called)
+            .into_iter()
+            .cloned()
+            .collect()
+    };
+    let (called, functions) = (of(true), of(false));
+    let above = json_of(col("a"))?;
+    let line = |expr: &Value, offered: &[Method], typed: &str| {
+        read(expr, &"".into(), offered, typed).map(|expr| text(&methods, &expr))
+    };
+    let start = |typed: &str| line(&Value::Null, &functions, typed);
+    assert_eq!(start(r#"pl.col("a")"#).as_deref(), Some(r#"pl.col("a")"#));
+    // a literal is typed bare
+    assert_eq!(start("pl.lit(3)"), None);
+    let after = |typed: &str| line(&above, &called, typed);
+    for (typed, line) in [
+        (r#" alias("b") "#, r#"pl.col("a").alias("b")"#),
+        ("abs()", r#"pl.col("a").abs()"#),
+        ("round(2)", r#"pl.col("a").round(2, …)"#),
+    ] {
+        assert_eq!(after(typed).as_deref(), Some(line));
+    }
+    // too many, of another kind or in other quotes, an expression, no name of a method, no bracket
+    for typed in [
+        "abs(1)",
+        "alias(1)",
+        "alias('b')",
+        "round(2.5)",
+        "round(-1)",
+        r#"gt(pl.col("b"))"#,
+        "nothing()",
+        "alias",
+    ] {
+        assert_eq!(after(typed), None, "{typed}");
+    }
     Ok(())
 }
 

@@ -17,6 +17,43 @@ pub fn called(
     expr
 }
 
+/// Returns the expression with the call that `typed` is, as Python writes it, put on what stands
+/// at `at`: one of `offered` under its full name, with a text or a number in its brackets for
+/// each argument that is one, in their order. None where it is no such call.
+pub fn read(
+    expr: &Value,
+    at: &Pointer,
+    offered: &[Method],
+    typed: &str,
+) -> Option<Value> {
+    let (name, given) = typed
+        .trim()
+        .strip_suffix(')')?
+        .split_once('(')?;
+    let method = offered
+        .iter()
+        .find(|method| method.to_string() == name)?;
+    let given: Vec<Value> = serde_json::from_str(&format!("[{given}]")).ok()?;
+    let mut args = method
+        .inputs
+        .iter()
+        .chain(&method.options);
+    let mut expr = called(expr, at, method);
+    let call = expr.pointer_mut(at.as_str())?;
+    for value in given {
+        let at = &args.next()?.at;
+        let slot = call.pointer_mut(at.as_str())?;
+        // an expression is given by its own chain, and starts from nothing
+        let is_plain = match (&*slot, &value) {
+            (Value::String(_), Value::String(_)) => true,
+            (Value::Number(held), Value::Number(given)) => held.is_u64() == given.is_u64(),
+            _ => false,
+        };
+        *slot = is_plain.then_some(value)?;
+    }
+    Some(expr)
+}
+
 /// Returns the expression without the call at `at`: what it was called on stands there, or null.
 pub fn removed(
     methods: &Methods,
