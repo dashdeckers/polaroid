@@ -5,9 +5,9 @@ use polaroid_core::Node;
 use polaroid_iced::theme::{DARK, LIGHT};
 
 use super::Given;
+use crate::Picture;
 use crate::sheet::{PAD, markup};
 use crate::theme::tile;
-use crate::{Picture, catalog};
 
 /// The sheet of a note: what it is set of, and its picture once that came.
 #[derive(Clone, Debug, PartialEq)]
@@ -21,11 +21,11 @@ pub struct Sheet {
 }
 
 impl Sheet {
-    /// Returns the sheet of `node` as it is `given`; none for a node whose block is no note.
+    /// Returns the sheet of `node`, a note, as it is `given`.
     pub(super) fn new(
         node: &Node,
         given: &Given,
-    ) -> Option<Sheet> {
+    ) -> Sheet {
         let typst = node.args["typst"]
             .as_str()
             .unwrap_or_default();
@@ -45,7 +45,7 @@ impl Sheet {
             .get(&markup)
             .cloned()
             .flatten();
-        catalog::is_sheet(&node.block).then_some(Sheet { markup, width, set })
+        Sheet { markup, width, set }
     }
 
     /// Returns how large it lies: as wide as its page with the room around it, and as tall as

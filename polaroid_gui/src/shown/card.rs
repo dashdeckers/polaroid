@@ -109,7 +109,7 @@ impl Card {
         let ui = |key: &str| node.ui.get(key);
         let is_set = |key: &str| ui(key).and_then(Value::as_bool) == Some(true);
         let is_open = is_set("open");
-        let sheet = Sheet::new(node, given);
+        let sheet = catalog::is_sheet(&node.block).then(|| Sheet::new(node, given));
         let size = sheet
             .as_ref()
             .filter(|_| !is_open)
