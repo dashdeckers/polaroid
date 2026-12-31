@@ -1449,10 +1449,11 @@ wheel on its form are the form's, as on the lines of a card.
   the one does not need the other has, and the dots of its tags keep their room.
   #example("gui/chip.rs", "a_name_too_long_for_its_chip_is_cut_in_its_middle_and_leaves_a_value_half_of_the_room")
 - *A value chip shows its name and what it holds, and an expression its name alone:* a tile
-  and a pill. An expression says what it is while the cursor rests on it, and a value says what it
-  holds only where it is too long to show whole; and a right press picks
-  its tags, as on its entry (@gui-tags).
+  and a pill. A right press picks its tags, as on its entry (@gui-tags).
   #example("gui/chip.rs", "a_value_chip_shows_its_name_and_what_it_holds_and_an_expression_its_name_alone")
+- *A chip says nothing more while the cursor rests on it.* The cards that use its entry are ringed,
+  and what is too long for the chip is read where it is laid open.
+  #example("gui/chip.rs", "a_chip_says_nothing_more_while_the_cursor_rests_on_it")
 - *A double press on a chip lays its entry open on the canvas, where it is edited.* Which
   entries are open is in the file, so an entry is open in both at once, with one form and
   one text that is typed and not yet written.
@@ -1559,7 +1560,7 @@ whether it would take it, which changes nothing.
 - *A name in a field is a pill of the name, and the cross of its line takes it out.*
   #example("gui/token.rs", "a_name_in_a_field_is_a_pill_of_the_name_and_the_cross_of_its_line_takes_it_out")
 - *A pill says what it names while the cursor rests on it, as Python writes it:* the
-  expression as code, and a value as JSON, as a chip says what it holds (@gui-chips).
+  expression as code, and a value as JSON.
   #example("gui/token.rs", "a_pill_says_what_it_names_while_the_cursor_rests_on_it_as_python_writes_it")
 - *A double press on a pill lays its entry open in the sidebar, and shows the sidebar,* where
   what it names is read whole and edited. What is searched for stays.

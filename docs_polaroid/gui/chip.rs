@@ -48,18 +48,16 @@ fn an_expression_and_a_value_the_file_places_lie_on_the_canvas_as_chips() -> Res
                 name.as_str(),
                 chip.bounds
                     .position(),
-                chip.is_value,
+                chip.held.as_deref(),
             )
         })
         .collect();
     // a place under a name the file does not have is no chip
     let lie = [
-        ("wide", Point::new(400.0, 350.0), false),
-        ("most", Point::new(40.0, 350.0), true),
+        ("wide", Point::new(400.0, 350.0), None),
+        ("most", Point::new(40.0, 350.0), Some("7")),
     ];
     assert_eq!(chips, lie);
-    assert_eq!(shown.chips["wide"].text, r#"pl.col("n")"#);
-    assert_eq!(shown.chips["most"].text, "7");
     Ok(())
 }
 
@@ -107,7 +105,11 @@ fn a_name_too_long_for_its_chip_is_cut_in_its_middle_and_leaves_a_value_half_of_
         .find(value)?
         .bounds();
     let held = simulator
-        .find(chip.text.as_str())?
+        .find(
+            chip.held
+                .as_deref()
+                .unwrap_or_default(),
+        )?
         .bounds();
     assert!(named.x + named.width <= held.x);
     assert!(held.x + held.width <= chip.bounds.x + chip.bounds.width);
@@ -150,6 +152,31 @@ fn a_value_chip_shows_its_name_and_what_it_holds_and_an_expression_its_name_alon
             .is_err()
     );
     shot(&mut simulator, &light(), "gui-chips")?;
+    Ok(())
+}
+
+#[test]
+fn a_chip_says_nothing_more_while_the_cursor_rests_on_it() -> Result {
+    let mut placed = placed();
+    // too long for the chip to show whole
+    placed["values"]["most"] = json!(vec![7; 40]);
+    let (editor, _) = opened(placed)?;
+    for name in ["wide", "most"] {
+        let mut simulator = simulator(editor.view());
+        let (x, y) = middle(&editor, name);
+        moved(&mut simulator, (x, y));
+        assert!(
+            simulator
+                .find(r#"pl.col("n")"#)
+                .is_err()
+        );
+        // nothing dark lies over the chip, as what is said would
+        let drawn = shot(&mut simulator, &light(), &format!("gui-chip-rest-{name}"))?;
+        assert!(
+            !is_alike(drawn.at(x, y - 24.0), LIGHT.inverse_surface),
+            "{name}"
+        );
+    }
     Ok(())
 }
 

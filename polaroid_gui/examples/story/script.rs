@@ -739,7 +739,12 @@ fn cards(story: &mut Window) {
             "    chip {} in the window at {} {:?}",
             name.as_str(),
             bounds(story.onto(chip.bounds)),
-            cut(&chip.text, 200)
+            cut(
+                chip.held
+                    .as_deref()
+                    .unwrap_or_default(),
+                200
+            )
         );
     }
     if let Some(foot) = &shown.foot {

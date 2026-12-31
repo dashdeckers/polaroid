@@ -6,7 +6,7 @@ use iced::{Center, Element, Fill, Length, Rectangle, Widget};
 use polaroid_core::Name;
 use polaroid_edit::Carried;
 use polaroid_iced::theme::{self, font, radius, size, spacing};
-use polaroid_iced::{pressed, told, width_of};
+use polaroid_iced::{pressed, width_of};
 
 use crate::carry::{self, Lifted};
 use crate::sidebar::{self, Drawn, List};
@@ -65,9 +65,9 @@ pub fn view<'a>(
     let lifts = Message::Carry(carry::Message::Pressed(lifted));
     let toggles = Message::Sidebar(sidebar::Message::Toggle(name.clone()));
     if is_open {
-        let list = match chip.is_value {
-            true => List::Values,
-            false => List::Expressions,
+        let list = match chip.held {
+            Some(_) => List::Values,
+            None => List::Expressions,
         };
         // laid open, its head is its face
         let head = row![named.font(font::BOLD), dots]
@@ -84,21 +84,22 @@ pub fn view<'a>(
             .style(theme::container::card)
             .boxed();
     }
-    // of two that give way each has half, so a value of less than that gives none
-    let is_long = width_of(&chip.text, size::TEXT, font::MONO) > tile::SIZE.width / 2.0;
     let held = chip
-        .is_value
-        .then(|| {
-            card::line(&chip.text)
+        .held
+        .as_deref()
+        .map(|held| {
+            // of two that give way each has half, so a value of less than that gives none
+            let is_long = width_of(held, size::TEXT, font::MONO) > tile::SIZE.width / 2.0;
+            card::line(held)
                 .width([Length::Fit, gives][usize::from(is_long)])
                 .font(font::MONO)
                 .size(size::TEXT)
                 .style(theme::text::muted)
                 .ellipsis(Ellipsis::End)
         });
-    let corner = match chip.is_value {
-        true => radius::S,
-        false => radius::FULL,
+    let corner = match chip.held {
+        Some(_) => radius::S,
+        None => radius::FULL,
     };
     let face = container(
         row![named, held, dots]
@@ -109,13 +110,11 @@ pub fn view<'a>(
     .center_y(Fill)
     .width(Fill)
     .style(theme::container::raised(corner));
-    let face = mouse_area(face)
+    mouse_area(face)
         .on_enter(Message::Peek(Some(name.clone())))
         .on_exit(Message::Peek(None))
         .on_press(lifts)
         .on_double_click(toggles)
-        .on_right_press(Message::Tags(tags::Message::Pick(name.clone())));
-    // it says what it holds while the cursor rests on it, where its face does not show all of it
-    let says = (!chip.is_value || is_cut).then_some(chip.text.as_str());
-    told(face, says)
+        .on_right_press(Message::Tags(tags::Message::Pick(name.clone())))
+        .boxed()
 }

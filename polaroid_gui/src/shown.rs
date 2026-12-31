@@ -216,7 +216,7 @@ impl Shown {
             frames: frames.collect(),
             // the chips lie among the file's own cards
             chips: match list {
-                List::File => chip::chips(document, &told.methods),
+                List::File => chip::chips(document),
                 _ => IndexMap::new(),
             },
             values: document

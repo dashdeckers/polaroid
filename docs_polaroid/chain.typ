@@ -27,8 +27,8 @@ work, so each of its rules is a test of values.
 
 #snip("../polaroid_chain/src/text.rs", item("text", body: false))
 
-The text is what a chip, a closed rail, the search and a hover show. It is for reading: nothing
-reads it back.
+The text is what a closed rail, the search and a hover show. It is for reading: nothing reads it
+back.
 
 - *A chain is written from what it starts from, with each call after a dot in its namespace.* A
   function is under `pl`, or under its own namespace. An operator is the method Python has for
