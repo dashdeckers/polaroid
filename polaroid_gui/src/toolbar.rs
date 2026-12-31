@@ -7,10 +7,10 @@ use std::time::Duration;
 
 use iced::widget::button::{Status, Style};
 use iced::widget::text::IntoFragment;
-use iced::widget::{Button, Text, button, column, container, row, rule, space, text};
-use iced::{Center, Element, Fill, Right, Theme, Widget};
+use iced::widget::{Button, Container, Text, button, column, container, row, rule, space, text};
+use iced::{Bottom, Center, Element, Fill, Right, Theme, Widget, padding};
 use polaroid_iced::theme::button::{Segment, filled, segment, selected, tonal};
-use polaroid_iced::theme::{control, size, spacing, stroke};
+use polaroid_iced::theme::{DESCENT, control, size, spacing, stroke};
 use polaroid_iced::{Help, Sign, offered, signed};
 
 use self::mode::modes;
@@ -44,19 +44,13 @@ pub fn view<'a>(
     takes: impl Fn(Command) -> bool,
     is_on: impl Fn(Command) -> bool,
 ) -> Element<'a, Message> {
-    let cleared = row![
-        title("Clear"),
-        text(bytes(held))
-            .size(size::FINE)
-            .width(HELD)
-            .align_x(Right)
-    ]
-    .spacing(spacing::XS)
-    .align_y(Center);
+    let held = text(bytes(held))
+        .width(HELD)
+        .align_x(Right);
     let clear = does(
         help,
         Command::Clear,
-        cleared.boxed(),
+        beside("Clear", Some(held)).boxed(),
         tonal,
         takes(Command::Clear),
     );
@@ -154,6 +148,23 @@ pub fn title<'a>(label: impl IntoFragment<'a>) -> Text<'a> {
     text(label)
         .size(size::TITLE)
         .center()
+}
+
+/// Returns what a pill of the bar reads that says a `figure` too: in fine print beside `name`, on
+/// the same line.
+fn beside<'a>(
+    name: &'a str,
+    figure: Option<Text<'a>>,
+) -> Container<'a, Element<'a, Message>> {
+    // a row of iced knows no baseline, so the figure is lifted onto that of the name
+    let lift = padding::bottom((size::TITLE - size::FINE) * DESCENT);
+    let figure = figure.map(|figure| container(figure.size(size::FINE)).padding(lift));
+    let both = row![title(name), figure]
+        .spacing(spacing::XS)
+        .align_y(Bottom);
+    container(both.boxed())
+        .align_x(Center)
+        .align_y(Center)
 }
 
 /// Returns `number` in three figures, or whole where it has more: `0.31`, `12.3`, `1234`.

@@ -24,6 +24,7 @@ pub use elevation::{Elevation, halo};
 use iced::theme::palette::Seed;
 use iced::{Settings, Theme};
 pub use scale::{
+    DESCENT,
     DRAG,
     LINE_HEIGHT,
     control,

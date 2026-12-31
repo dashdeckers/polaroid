@@ -2,12 +2,10 @@
 
 use std::time::Duration;
 
-use iced::Center;
-use iced::widget::{container, row, text};
-use polaroid_iced::theme::{size, spacing};
+use iced::widget::text;
 use polaroid_iced::{Help, Switch, scrub, switch};
 
-use super::{Stage, figures, title};
+use super::{Stage, beside, figures, title};
 use crate::theme::bar::END;
 use crate::theme::mode::{self, delay, manual};
 use crate::{Command, Message, Mode};
@@ -38,17 +36,8 @@ pub fn modes<'a>(
     };
     let every = format!("Every {:.1}s", wait.as_secs_f32());
     let every = scrub(title(every)).on_scrub(Message::Wait);
-    let beside = |name: &'a str, fine: Option<String>| {
-        let fine = fine.map(|fine| text(fine).size(size::FINE));
-        let both = row![title(name), fine]
-            .spacing(spacing::XS)
-            .align_y(Center);
-        container(both)
-            .align_x(Center)
-            .align_y(Center)
-    };
-    let live = beside("Live", rate.map(|rate| format!("{rate:.0}/s")));
-    let took = took.map(|took| format!("{}s", figures(took.as_secs_f64())));
+    let live = beside("Live", rate.map(|rate| text(format!("{rate:.0}/s"))));
+    let took = took.map(|took| text(format!("{}s", figures(took.as_secs_f64()))));
     let end = beside(end, took).width(END);
     // its stops are in the order of the modes
     switch(mode as usize)

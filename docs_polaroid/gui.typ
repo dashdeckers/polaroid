@@ -1030,7 +1030,7 @@ let go can be asked again.
 
 == The bar <gui-bar>
 
-#snip("../polaroid_gui/src/toolbar.rs", item("view"), item("does"), item("pill"), item("title"))
+#snip("../polaroid_gui/src/toolbar.rs", item("view"), item("does"), item("pill"), item("title"), item("beside"))
 #snip("../polaroid_gui/src/toolbar/mode.rs", item("modes"))
 
 The bar has Names and Help at its left, and at
@@ -1063,6 +1063,9 @@ and is dragged to set it (@iced-scrub), and its end is a button.
 - *Clear reads beside its name how much memory the runner holds,* in fine print, so the pill
   is one line as the others are.
   #example("gui/bar.rs", "clear_reads_beside_its_name_how_much_memory_the_runner_holds")
+- *A figure on the bar stands on the line of the word it is beside,* though it is smaller: the
+  bytes beside Clear, the reruns beside Live and the time beside Run.
+  #example("gui/bar.rs", "a_figure_on_the_bar_stands_on_the_line_of_the_word_it_is_beside")
 - *While Help is on, what the cursor rests on says what it is for.* The editor holds the one
   `Help` (@iced) and hands it to the bar and to every card: a button of the bar says the
   sentence of its command (@gui-commands), the three controls of a card, its id, its switch

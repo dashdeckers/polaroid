@@ -35,6 +35,10 @@ pub const fn line(size: f32) -> f32 {
     size * LEADING
 }
 
+/// How far a line of text reaches under its baseline, for each point of its size. The faces reach
+/// 0.6924 of the size further over the baseline than under it.
+pub const DESCENT: f32 = (LEADING - 0.6924) / 2.0;
+
 /// The spaces between and around things, from the least to the most.
 pub mod spacing {
     pub const XXS: f32 = 2.0;

@@ -235,6 +235,39 @@ fn clear_reads_beside_its_name_how_much_memory_the_runner_holds() -> Result {
 }
 
 #[test]
+fn a_figure_on_the_bar_stands_on_the_line_of_the_word_it_is_beside() -> Result {
+    let (editor, _) = opened(file())?;
+    let mut simulator = simulator(editor.view());
+    let word = simulator
+        .find("Clear")?
+        .bounds();
+    let figure = simulator
+        .find(bytes(0).as_str())?
+        .bounds();
+    let shot = shot(&mut simulator, &light(), "gui-bar-line")?;
+    // the lowest row of the picture with ink of what is said at `said`, in points
+    let foot = |said: Rectangle| {
+        let (top, tall, wide) = (
+            (2.0 * said.y) as u16,
+            (2.0 * said.height) as u16,
+            (2.0 * said.width) as u16,
+        );
+        let ground = shot.at(said.x - 1.0, said.y);
+        (top..=top + tall)
+            .rev()
+            .map(|row| f32::from(row) / 2.0)
+            .find(|&y| {
+                (0..wide)
+                    .any(|column| !is_alike(shot.at(said.x + f32::from(column) / 2.0, y), ground))
+            })
+            .ok_or("nothing is said there")
+    };
+    // no more than what a renderer rounds
+    assert!((foot(word)? - foot(figure)?).abs() <= 0.5);
+    Ok(())
+}
+
+#[test]
 fn while_help_is_on_what_the_cursor_rests_on_says_what_it_is_for() -> Result {
     let (mut editor, _) = opened(file())?;
     let reset = simulator(editor.view())
