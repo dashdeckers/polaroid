@@ -2,11 +2,14 @@
 
 use polaroid_builtins::{Method, Methods};
 
-/// The methods picked most, which are offered first.
-const FIRST: [&str; 3] = ["pl.col", "pl.lit", "alias"];
+/// What is offered before what, each by how it starts as it is written: `@` is a name of the
+/// file, and what is empty is any method of no namespace. The rest comes after them all.
+const ORDER: [&str; 9] = [
+    "pl.col", "pl.lit", "alias", "@", "", "pl.", "str.", "dt.", "list.",
+];
 
 /// Returns the methods that are called on an expression, or the functions where not
-/// `is_called`: those picked most, then each namespace in turn, its own first.
+/// `is_called`, in their `ORDER` and then by name.
 pub fn fits(
     methods: &Methods,
     is_called: bool,
@@ -22,7 +25,13 @@ pub fn fits(
         .collect();
     fits.sort_by_cached_key(|method| {
         let label = method.to_string();
-        (!FIRST.contains(&label.as_str()), label.contains('.'), label)
+        let rank = ORDER
+            .iter()
+            .position(|first| match first.is_empty() {
+                true => !label.contains('.'),
+                false => label.starts_with(first),
+            });
+        (rank.unwrap_or(ORDER.len()), label)
     });
     fits
 }

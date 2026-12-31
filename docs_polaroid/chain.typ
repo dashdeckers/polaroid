@@ -113,15 +113,14 @@ the result is the core's to say.
 
 == The methods offered at a place
 
-#snip("../polaroid_chain/src/fits.rs", item("fits"))
+#snip("../polaroid_chain/src/fits.rs", item("ORDER"), item("fits"))
 
 A method is offered by what it reads as (@builtins-methods), which is what a person types to
 find it.
 
-- *The methods called on an expression are offered the most picked first, and its own before a
-  namespace's:* `alias`, then those of no namespace by name, then each namespace with its
-  methods by name, from `arr.agg` on.
-  #example("chain/fits.rs", "the_methods_called_on_an_expression_are_offered_the_most_picked_first_and_its_own_before_a_namespaces")
-- *Where nothing stands, the functions are offered under their full names:* `pl.col`, `pl.lit`,
-  then the rest by name.
+- *The methods called on an expression are offered in the order of their groups, and then by name.*
+  Its own come before those of a namespace, and texts, dates and lists before the other namespaces.
+  #example("chain/fits.rs", "the_methods_called_on_an_expression_are_offered_in_the_order_of_their_groups_and_then_by_name")
+- *Where nothing stands, the functions are offered under their full names:* those of Polars before
+  the selectors.
   #example("chain/fits.rs", "where_nothing_stands_the_functions_are_offered_under_their_full_names")

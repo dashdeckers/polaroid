@@ -827,8 +827,9 @@ it in its chain.
 
 A method is picked in one step, by typing: its pick offers every method that is called the
 same way under its full name (@chain), and narrows to those that have each word typed, so
-`len str` leaves `str.len_chars` and little else, the nearest first. Enter and Tab take the
-first, a press any. The pick is the toolkit's, which keeps what is typed in it (@iced).
+`len_chars` leaves `str.len_chars` and `cat.len_chars`, the nearest first and of two alike the one
+offered first. Enter and Tab take the first, a press any. The pick is the toolkit's, which keeps
+what is typed in it (@iced).
 
 - *The pick of a call puts another method in its place, on what it was called on.* It offers
   the methods that are called the same way: on an expression, or the functions.
