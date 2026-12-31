@@ -7,11 +7,10 @@ use std::borrow::Cow;
 
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::text::editor::Binding;
-use iced::advanced::text::{self, Alignment, Input, Renderer as _, input};
+use iced::advanced::text::{Alignment, Input, Renderer as _, input};
 use iced::advanced::widget::operation::Focusable;
 use iced::advanced::widget::{self, Tree, tree};
 use iced::advanced::{Shell, Text, Widget, mouse, overlay, renderer};
-use iced::alignment::Vertical;
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Key};
 use iced::widget::text_input::Status;
@@ -19,10 +18,11 @@ use iced::{Event, Length, Padding, Point, Rectangle, Renderer, Size, Theme, Vect
 
 use self::list::{LINE, LINES, List, tall};
 use crate::field::{ROOM, draw, fit, follow};
+use crate::measure::set;
 use crate::menu::BAR;
 use crate::theme::field::{CODE, PAD, Tone, narrowed, typed};
 use crate::theme::menu::EDGE;
-use crate::theme::{LINE_HEIGHT, Scheme, font, size, spacing};
+use crate::theme::{Scheme, font, size, spacing};
 
 /// The room of the arrow of a pick in a well.
 const ARROW: f32 = size::TEXT;
@@ -443,18 +443,15 @@ where
         };
         draw(&state.input, renderer, style, bounds, viewport);
         if self.well.is_some() {
+            let room = Size::new(ARROW, bounds.height);
             let arrow = Text {
-                content: Renderer::ARROW_DOWN_ICON.to_string(),
-                bounds: Size::new(ARROW, bounds.height),
-                size: ARROW.into(),
-                line_height: LINE_HEIGHT,
-                font: Renderer::ICON_FONT,
                 align_x: Alignment::Right,
-                align_y: Vertical::Center,
-                shaping: text::Shaping::default(),
-                wrapping: text::Wrapping::None,
-                ellipsis: text::Ellipsis::None,
-                hint_factor: None,
+                ..set(
+                    Renderer::ARROW_DOWN_ICON.to_string(),
+                    ARROW,
+                    Renderer::ICON_FONT,
+                    room,
+                )
             };
             let at = Point::new(bounds.x + bounds.width - PAD.right, bounds.center_y());
             renderer.fill_text(arrow, at, Scheme::of(theme).on_surface_variant, *viewport);

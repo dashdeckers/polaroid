@@ -4,13 +4,13 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 
 use iced::advanced::Renderer as _;
 use iced::advanced::renderer::Quad;
-use iced::advanced::text::{Alignment, Ellipsis, Renderer as _, Shaping, Text, Wrapping};
-use iced::alignment::Vertical;
+use iced::advanced::text::{Alignment, Ellipsis, Renderer as _, Text};
 use iced::{Color, Font, Point, Rectangle, Renderer, Size, Theme};
 
 use super::{Table, View};
+use crate::measure::set;
 use crate::theme::table::{COLUMN, HEADER, PAD, ROW, TEXT};
-use crate::theme::{LINE_HEIGHT, Scheme, font, opacity, stroke};
+use crate::theme::{Scheme, font, opacity, stroke};
 use crate::unseen::unseen;
 
 impl Table<'_> {
@@ -157,22 +157,16 @@ fn line(
         true => (cell.x + cell.width - PAD, Alignment::Right),
         false => (cell.x + PAD, Alignment::Left),
     };
+    // a text of several lines on one, as a row is one line high
+    let content = content
+        .lines()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let room = Size::new(cell.width - 2.0 * PAD, cell.height);
     let text = Text {
-        // a text of several lines on one, as a row is one line high
-        content: content
-            .lines()
-            .collect::<Vec<_>>()
-            .join(" "),
-        bounds: Size::new(cell.width - 2.0 * PAD, cell.height),
-        size: TEXT.into(),
-        line_height: LINE_HEIGHT,
-        font,
         align_x,
-        align_y: Vertical::Center,
-        shaping: Shaping::default(),
-        wrapping: Wrapping::None,
         ellipsis: Ellipsis::End,
-        hint_factor: None,
+        ..set(content, TEXT, font, room)
     };
     (text, Point::new(x, cell.center_y()))
 }

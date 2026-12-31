@@ -1,15 +1,15 @@
 //! The list of a pick: a raised sheet of lines under its pick, the marked one lit.
 
-use iced::advanced::text::{self, Alignment, Renderer as _};
+use iced::advanced::text::{Alignment, Renderer as _};
 use iced::advanced::{Overlay, Renderer as _, Shell, Text, mouse, renderer, widget};
-use iced::alignment::Vertical;
 use iced::{Event, Point, Rectangle, Renderer, Size, Theme};
 
 use super::{Narrow, State};
+use crate::measure::set;
 use crate::menu::{bar, turned};
 use crate::theme::field::CODE;
 use crate::theme::menu::{self, EDGE};
-use crate::theme::{LINE_HEIGHT, font, line, size, stroke};
+use crate::theme::{font, line, size, stroke};
 use crate::unseen::unseen;
 
 /// How many lines of a list show at most, and how tall one is: as its pick.
@@ -146,17 +146,8 @@ impl<T: Clone, Message> Overlay<Message, Theme, Renderer> for List<'_, T, Messag
                     renderer.fill_quad(mark, style.lit);
                 }
                 let text = Text {
-                    content: written.clone(),
-                    bounds: line.size(),
-                    size: size::TEXT.into(),
-                    line_height: LINE_HEIGHT,
-                    font: font::MONO,
                     align_x: Alignment::Left,
-                    align_y: Vertical::Center,
-                    shaping: text::Shaping::default(),
-                    wrapping: text::Wrapping::None,
-                    ellipsis: text::Ellipsis::None,
-                    hint_factor: None,
+                    ..set(written.clone(), size::TEXT, font::MONO, line.size())
                 };
                 // what a line reads stands under what its pick reads
                 let at = Point::new(bounds.x + EDGE + CODE.left, line.center_y());

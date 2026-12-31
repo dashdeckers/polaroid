@@ -5,13 +5,13 @@ use std::ops::Range;
 use iced::advanced::graphics::geometry::Renderer as _;
 use iced::advanced::text::{self, Renderer as _};
 use iced::advanced::{Renderer as _, Text, renderer};
-use iced::alignment::Vertical;
 use iced::widget::canvas::{Frame, Path};
 use iced::{Color, Point, Rectangle, Renderer, Size, Theme, Vector, border};
 
 use super::{Menu, State};
+use crate::measure::set;
 use crate::theme::menu::{self, ARROW, EDGE, LINE, MARK, SIDE, Style, TEXT};
-use crate::theme::{LINE_HEIGHT, font, radius, spacing, stroke};
+use crate::theme::{font, radius, spacing, stroke};
 
 /// A line as it is drawn: what it reads, what is said at its end, and whether it is lit and
 /// opens a list.
@@ -107,18 +107,11 @@ fn list<'a>(
             };
             renderer.fill_quad(mark, style.lit);
         }
+        let room = Size::new(line.width - SIDE - spacing::S, LINE);
         let written = |content: &str, align_x| Text {
-            content: content.to_owned(),
-            bounds: Size::new(line.width - SIDE - spacing::S, LINE),
-            size: TEXT.into(),
-            line_height: LINE_HEIGHT,
-            font: font::SANS,
             align_x,
-            align_y: Vertical::Center,
-            shaping: text::Shaping::default(),
-            wrapping: text::Wrapping::None,
             ellipsis: text::Ellipsis::End,
-            hint_factor: None,
+            ..set(content.to_owned(), TEXT, font::SANS, room)
         };
         let (middle, end) = (line.y + LINE / 2.0, line.x + line.width - SIDE);
         let label = written(drawn.label, text::Alignment::Left);
