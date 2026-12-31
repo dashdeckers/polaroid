@@ -7,7 +7,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use glob::Pattern;
+use polaroid_core::read_from;
 
 /// The files a read names, or why they cannot be listed.
 pub(crate) type Stamp = Result<Vec<File>, String>;
@@ -43,9 +43,13 @@ pub(crate) fn stamp(
     glob: bool,
 ) -> Result<Option<Vec<File>>, String> {
     let now = SystemTime::now();
+    let path = read_from(directory, source, glob);
     let mut todo = match glob {
-        true => matched(directory, source)?,
-        false => vec![directory.join(source)],
+        true => glob::glob(&path.to_string_lossy())
+            .map_err(|e| e.to_string())?
+            .map(|path| path.map_err(|e| e.to_string()))
+            .collect::<Result<Vec<_>, _>>()?,
+        false => vec![path],
     };
     let mut found = Vec::new();
     while let Some(path) = todo.pop() {
@@ -91,21 +95,6 @@ fn identity(meta: &Metadata) -> Identity {
 /// Returns nothing: elsewhere the path, the size and the modified time are the whole stamp.
 #[cfg(not(unix))]
 fn identity(_: &Metadata) -> Identity {}
-
-/// Returns the paths the glob `source` matches, joined to `directory` as the core joins it.
-fn matched(
-    directory: &Path,
-    source: &Path,
-) -> Result<Vec<PathBuf>, String> {
-    let pattern = match directory.to_str() {
-        Some(text) => PathBuf::from(Pattern::escape(text)).join(source),
-        None => directory.join(source),
-    };
-    glob::glob(&pattern.to_string_lossy())
-        .map_err(|e| e.to_string())?
-        .map(|path| path.map_err(|e| e.to_string()))
-        .collect()
-}
 
 /// Returns a function that says an error of `path` with the path first.
 fn said(path: &Path) -> impl Fn(io::Error) -> String {

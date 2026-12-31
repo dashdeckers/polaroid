@@ -47,7 +47,7 @@ pub struct Input {
 }
 
 /// Joins `directory` and `source`, the directory's name escaped, if it is text, for a `glob`.
-pub(crate) fn read_from(
+pub fn read_from(
     directory: &Path,
     source: &Path,
     glob: bool,
