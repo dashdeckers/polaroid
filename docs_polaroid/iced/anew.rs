@@ -17,11 +17,9 @@ use polaroid_iced::{Heading, pick, table, typed_pick};
 
 use super::{Result, frame, now, simulator};
 
-/// The window of these tests, and where the cursor is in it: over the pick at its corner, or over
-/// the list under it.
+/// The window of these tests, and where the cursor is in it: over the pick at its corner.
 const WINDOW: Size<u32> = Size::new(400, 200);
 const PICK: Point = Point::new(4.0, 10.0);
-const LIST: Point = Point::new(4.0, 100.0);
 
 /// Returns how many points of the window change from one view to the other, each drawn after its
 /// events, that iced leaves as they were when it draws in software.
@@ -179,20 +177,6 @@ fn a_pick_is_drawn_anew_as_a_whole_when_it_holds_another_thing() -> Result {
 #[test]
 fn a_pick_is_drawn_anew_as_a_whole_when_its_value_stands_otherwise() -> Result {
     let steps = [Tone::Given, Tone::Default].map(|tone| (held_pick("Left", tone), PICK, vec![]));
-    assert_eq!(stale(steps)?, 0);
-    Ok(())
-}
-
-#[test]
-fn the_list_that_iced_opens_is_drawn_anew_as_a_whole_when_it_is_scrolled() -> Result {
-    let scrolled = Event::Mouse(mouse::Event::WheelScrolled {
-        delta: mouse::ScrollDelta::Pixels { x: 0.0, y: -5.0 },
-    });
-    // the line that is held is out of sight, as its bar would have more drawn anew
-    let steps = [
-        (held_pick("other_9", Tone::Given), PICK, click().collect()),
-        (held_pick("other_9", Tone::Given), LIST, vec![scrolled]),
-    ];
     assert_eq!(stale(steps)?, 0);
     Ok(())
 }

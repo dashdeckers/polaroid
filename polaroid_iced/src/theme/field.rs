@@ -1,9 +1,9 @@
-//! The styles of fields: what is typed in, and what opens a list to pick from.
+//! The styles of fields and of picks, which are typed in too.
 
-use iced::widget::{pick_list, text_input};
-use iced::{Border, Color, Padding, Theme, border};
+use iced::widget::text_input;
+use iced::{Color, Padding, Theme, border};
 
-use super::{Scheme, opacity, radius, spacing, stroke};
+use super::{Scheme, radius, spacing, stroke};
 
 /// The room around what a field holds.
 pub const PAD: Padding = Padding {
@@ -36,15 +36,28 @@ pub fn typed(
 ) -> impl Fn(&Theme, text_input::Status) -> text_input::Style {
     move |theme, status| {
         let scheme = Scheme::of(theme);
-        let is_used = matches!(status, text_input::Status::Focused { .. });
-        let is_hovered = status == text_input::Status::Hovered;
-        let (well, border, value) = field(scheme, tone, (is_used, is_hovered, false));
-        let well = [well, Color::TRANSPARENT][usize::from(is_code)];
+        // how a value stands is said before what the field is doing
+        let (line, width) = match (tone, status) {
+            (Tone::Unsaved, _) => (scheme.warning.color, stroke::MEDIUM),
+            (Tone::Refused, _) => (scheme.error.color, stroke::MEDIUM),
+            (_, text_input::Status::Focused { .. }) => (scheme.primary.color, stroke::MEDIUM),
+            (_, text_input::Status::Hovered) => (scheme.outline, stroke::THIN),
+            _ => (scheme.outline_variant, stroke::THIN),
+        };
+        let well = match is_code {
+            true => Color::TRANSPARENT,
+            false => scheme.surface_container_lowest,
+        };
         text_input::Style {
             background: well.into(),
-            border,
+            border: border::rounded(radius::XS)
+                .color(line)
+                .width(width),
             placeholder: scheme.outline,
-            value,
+            value: match tone {
+                Tone::Default => scheme.outline,
+                _ => scheme.on_surface,
+            },
             selection: scheme
                 .primary
                 .container,
@@ -66,49 +79,4 @@ pub fn narrowed(
         _ => style.border,
     };
     text_input::Style { border, ..style }
-}
-
-/// Returns the style of a list to pick from whose pick stands as `tone`, drawn as a field is.
-pub fn picked(tone: Tone) -> impl Fn(&Theme, pick_list::Status) -> pick_list::Style {
-    move |theme, status| {
-        let scheme = Scheme::of(theme);
-        let is_used = matches!(status, pick_list::Status::Opened { .. });
-        let is_hovered = status == pick_list::Status::Hovered;
-        let is_disabled = status == pick_list::Status::Disabled;
-        let (well, border, text_color) = field(scheme, tone, (is_used, is_hovered, is_disabled));
-        pick_list::Style {
-            text_color,
-            placeholder_color: scheme.outline,
-            handle_color: scheme.on_surface_variant,
-            background: well.into(),
-            border,
-        }
-    }
-}
-
-/// Returns the well of a field, its outline and the colour of what is written in it.
-fn field(
-    scheme: &Scheme,
-    tone: Tone,
-    (is_used, is_hovered, is_disabled): (bool, bool, bool),
-) -> (Color, Border, Color) {
-    // how a value stands is said before what the field is doing
-    let (line, width) = match tone {
-        Tone::Unsaved => (scheme.warning.color, stroke::MEDIUM),
-        Tone::Refused => (scheme.error.color, stroke::MEDIUM),
-        _ if is_used => (scheme.primary.color, stroke::MEDIUM),
-        _ if is_hovered => (scheme.outline, stroke::THIN),
-        _ => (scheme.outline_variant, stroke::THIN),
-    };
-    let written = match (is_disabled, tone) {
-        (true, _) => scheme
-            .on_surface
-            .scale_alpha(opacity::DISABLED),
-        (false, Tone::Default) => scheme.outline,
-        (false, _) => scheme.on_surface,
-    };
-    let outline = border::rounded(radius::XS)
-        .color(line)
-        .width(width);
-    (scheme.surface_container_lowest, outline, written)
 }

@@ -393,7 +393,7 @@ fn choose<'a>(
         Message::Edit(put(value))
     };
     match dress {
-        Dress::Well => pick(nothing, held, offered, tone, on_pick).boxed(),
+        Dress::Well => pick(&nothing, held, offered, tone, on_pick).boxed(),
         Dress::Code => typed_pick(&nothing, held.as_ref(), offered, on_pick).boxed(),
     }
 }

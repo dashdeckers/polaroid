@@ -1,5 +1,5 @@
-//! A pick of code that is typed in: as wide as what it shows, and what it offers is narrowed
-//! to what has every word typed, the nearest first, in a list under it.
+//! A pick that is typed in, in a line of code or in a well: as wide as what it shows, and what it
+//! offers is narrowed to what has every word typed, the nearest first, in a list under it.
 
 mod list;
 
@@ -7,26 +7,42 @@ use std::borrow::Cow;
 
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::text::editor::Binding;
-use iced::advanced::text::{Alignment, Input, input};
+use iced::advanced::text::{self, Alignment, Input, Renderer as _, input};
 use iced::advanced::widget::operation::Focusable;
 use iced::advanced::widget::{self, Tree, tree};
-use iced::advanced::{Shell, Widget, mouse, overlay, renderer};
+use iced::advanced::{Shell, Text, Widget, mouse, overlay, renderer};
+use iced::alignment::Vertical;
 use iced::keyboard::key::Named;
 use iced::keyboard::{self, Key};
 use iced::widget::text_input::Status;
-use iced::{Event, Length, Rectangle, Renderer, Size, Theme, Vector};
+use iced::{Event, Length, Padding, Point, Rectangle, Renderer, Size, Theme, Vector};
 
 use self::list::{LINE, LINES, List, tall};
 use crate::field::{ROOM, draw, fit, follow};
 use crate::menu::BAR;
-use crate::theme::field::{CODE, narrowed};
+use crate::theme::field::{CODE, PAD, Tone, narrowed, typed};
 use crate::theme::menu::EDGE;
-use crate::theme::{font, size, spacing};
+use crate::theme::{LINE_HEIGHT, Scheme, font, size, spacing};
 
-/// Returns where the field of a pick that lies at `bounds` on its line is: about it, on the
-/// room of its outline, which is none of the line's.
-fn outlined(bounds: Rectangle) -> Rectangle {
-    bounds.expand([0.0, CODE.left])
+/// The room of the arrow of a pick in a well.
+const ARROW: f32 = size::TEXT;
+
+/// Returns a pick in a well, drawn as a field is whose value stands as `tone`, with an arrow: a
+/// pick of code else, so it is typed in to narrow its list, and that lies whole in the window.
+pub fn pick<'a, T, Message>(
+    placeholder: &str,
+    held: Option<T>,
+    offered: Vec<T>,
+    tone: Tone,
+    on_pick: impl Fn(T) -> Message + 'a,
+) -> Narrow<'a, T, Message>
+where
+    T: ToString + Clone,
+{
+    Narrow {
+        well: Some(tone),
+        ..typed_pick(placeholder, held.as_ref(), offered, on_pick)
+    }
 }
 
 /// Returns a pick of code without an arrow or room at its sides, so that the line it stands on
@@ -49,6 +65,7 @@ where
             .clone()
             .unwrap_or_else(|| placeholder.to_owned()),
         held: held.unwrap_or_default(),
+        well: None,
         offered: offered.into(),
         on_pick: Box::new(on_pick),
         reads: Box::new(|_| None),
@@ -60,12 +77,14 @@ where
 /// written, and what that tells.
 type Reads<'a, Message> = Box<dyn Fn(&str) -> Option<(String, Message)> + 'a>;
 
-/// A pick of code: what it shows and holds, what it offers, and what a pick of it tells.
+/// A pick: what it shows and holds, what it offers, and what a pick of it tells.
 pub struct Narrow<'a, T: Clone, Message> {
     /// What it holds, or its placeholder: what it reads while nothing is typed in it.
     shown: String,
     /// What it holds as it is written, or nothing.
     held: String,
+    /// How its value stands, for one that lies in a well with an arrow; one of code has none.
+    well: Option<Tone>,
     offered: Cow<'a, [T]>,
     on_pick: Box<dyn Fn(T) -> Message + 'a>,
     reads: Reads<'a, Message>,
@@ -128,6 +147,27 @@ pub fn nearest<T: ToString + Clone>(
 }
 
 impl<'a, T: Clone, Message> Narrow<'a, T, Message> {
+    /// Returns the room about what it reads: that of a field, and of the arrow at its right, or
+    /// the little that code has.
+    fn room(&self) -> Padding {
+        match self.well {
+            Some(_) => PAD.right(PAD.right + ARROW),
+            None => CODE,
+        }
+    }
+
+    /// Returns where the field of a pick that lies at `bounds` is: a well is all of it, and the
+    /// outline of one of code lies about it, on room that is none of the line's.
+    fn outlined(
+        &self,
+        bounds: Rectangle,
+    ) -> Rectangle {
+        match self.well {
+            Some(_) => bounds,
+            None => bounds.expand([0.0, CODE.left]),
+        }
+    }
+
     /// Asks `reads` of what is typed whether it is something of its own, as a number is where
     /// names are picked: the pick offers it alone meanwhile, as it will be written, and Enter
     /// tells what it reads as.
@@ -235,7 +275,7 @@ where
             input::Layout {
                 width: Length::Fixed(ROOM),
                 height: Length::Shrink,
-                padding: CODE,
+                padding: self.room(),
                 placeholder: &self.shown,
                 font: Some(font::MONO),
                 size: Some(size::TEXT.into()),
@@ -245,7 +285,11 @@ where
                 is_secure: false,
             },
         );
-        let wide = limits.resolve_width(Length::Fit, width - CODE.x());
+        // the outline of one of code is none of its width
+        let about = self
+            .well
+            .map_or(0.0, |_| self.room().x());
+        let wide = limits.resolve_width(Length::Fit, width - CODE.x() + about);
         tree.size = Size::new(wide, field.height);
     }
 
@@ -277,7 +321,7 @@ where
         let state = tree
             .state
             .downcast_mut::<State<T>>();
-        let bounds = outlined(layout.bounds());
+        let (bounds, room) = (self.outlined(layout.bounds()), self.room());
         let was_focused = state
             .input
             .is_focused();
@@ -355,7 +399,7 @@ where
             &state.input,
             &mut self.status,
             event,
-            (bounds, CODE),
+            (bounds, room),
             cursor,
             shell,
         );
@@ -369,7 +413,7 @@ where
         _viewport: &Rectangle,
         _renderer: &Renderer,
     ) -> mouse::Interaction {
-        match cursor.is_over(outlined(layout.bounds())) {
+        match cursor.is_over(self.outlined(layout.bounds())) {
             true => mouse::Interaction::Text,
             false => mouse::Interaction::None,
         }
@@ -388,17 +432,32 @@ where
         let state = tree
             .state
             .downcast_ref::<State<T>>();
+        let bounds = self.outlined(layout.bounds());
         let status = self
             .status
             .unwrap_or(Status::Active);
-        let style = narrowed(theme, status);
-        draw(
-            &state.input,
-            renderer,
-            style,
-            outlined(layout.bounds()),
-            viewport,
-        );
+        let style = match self.well {
+            Some(tone) => typed(tone, false)(theme, status),
+            None => narrowed(theme, status),
+        };
+        draw(&state.input, renderer, style, bounds, viewport);
+        if self.well.is_some() {
+            let arrow = Text {
+                content: Renderer::ARROW_DOWN_ICON.to_string(),
+                bounds: Size::new(ARROW, bounds.height),
+                size: ARROW.into(),
+                line_height: LINE_HEIGHT,
+                font: Renderer::ICON_FONT,
+                align_x: Alignment::Right,
+                align_y: Vertical::Center,
+                shaping: text::Shaping::default(),
+                wrapping: text::Wrapping::None,
+                ellipsis: text::Ellipsis::None,
+                hint_factor: None,
+            };
+            let at = Point::new(bounds.x + bounds.width - PAD.right, bounds.center_y());
+            renderer.fill_text(arrow, at, Scheme::of(theme).on_surface_variant, *viewport);
+        }
     }
 
     fn overlay<'a>(
@@ -422,7 +481,7 @@ where
         {
             return Vec::new();
         }
-        let pick = outlined(layout.bounds()) + translation;
+        let pick = self.outlined(layout.bounds()) + translation;
         // code is set in a face of one width, so the longest of what is offered is the widest
         let longest = state
             .lines
@@ -445,11 +504,11 @@ where
         state.first = state
             .first
             .clamp(least, state.marked);
-        // it has the room left of its lines that it has over them, so they stand under the pick,
-        // and lies left of there where it would not end in the window
+        // it has the room left of its lines that it has over them, so they stand under what its
+        // pick reads, and lies left of there where it would not end in the window
         let width = EDGE + (longest + BAR).max(pick.width);
         let bounds = Rectangle {
-            x: (pick.x - EDGE)
+            x: (pick.x + self.room().left - CODE.left - EDGE)
                 .min(window.width - width)
                 .max(0.0),
             y: match is_under {

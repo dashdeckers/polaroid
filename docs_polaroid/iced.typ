@@ -497,17 +497,22 @@ width it was dragged to is the widget's own to keep, so the window holds nothing
 
 == Fields
 
-#snip("../polaroid_iced/src/field.rs", item("field"), item("pick"))
-#snip("../polaroid_iced/src/theme/field.rs", item("Tone"), item("field"))
+#snip("../polaroid_iced/src/field.rs", item("field"))
+#snip("../polaroid_iced/src/narrow.rs", item("pick"))
+#snip("../polaroid_iced/src/theme/field.rs", item("Tone"), item("typed"))
 
-A field to type in is the toolkit's own and a list to pick from is iced's, drawn alike: a well with
-an outline. The outline says how the value stands before it says what the field is doing, so a
-value that is refused stays outlined as an error while it is typed in.
+A field to type in and a pick are the toolkit's own, drawn alike: a well with an outline. The
+outline says how the value stands before it says what the field is doing, so a value that is
+refused stays outlined as an error while it is typed in.
 
 - *A field is outlined as its value stands, and a default is written quietly.*
   #example("iced/field.rs", "a_field_is_outlined_as_its_value_stands_and_a_default_is_written_quietly")
 - *A pick shows its placeholder until it holds one of what it offers, and tells a pick.*
   #example("iced/field.rs", "a_pick_shows_its_placeholder_until_it_holds_one_of_what_it_offers_and_tells_a_pick")
+- *A pick opens the list that a pick of code has,* described below: under it where its lines fit, as
+  wide as the longest of them, and whole in the window. It is a pick of code in a well, with an
+  arrow, so it is typed in to narrow what it offers.
+  #example("iced/field.rs", "a_pick_opens_the_list_that_a_pick_of_code_has")
 
 #snip("../polaroid_iced/src/field.rs", item("fit"), item("fitted"), item("word"))
 #snip("../polaroid_iced/src/theme/button.rs", item("word"))
@@ -515,11 +520,10 @@ value that is refused stays outlined as an error while it is typed in.
 A line of code is read as it is written, so a field and a pick that stand on one are as wide
 as what they show and no wider, a field with room for the caret. They have no well, so what
 they lie on shows through them. A field has `CODE` about what it holds, which is little; the
-pick is outlined only while the cursor is on it or it is open. iced's own pick is as wide as the
-longest of what it offers, and has an arrow; the pick of code is the toolkit's own, as wide
-as what it shows and with none. A word of
-code is a button with the room and the outline of such a pick, for what a press turns into
-another: it is in the primary colour, which says that it is pressed and not typed.
+pick is outlined only while the cursor is on it or it is open. A pick in a well is as wide as what
+it shows too, and has an arrow; the pick of code has none. A word of code is a button with the
+room and the outline of such a pick, for what a press turns into another: it is in the primary
+colour, which says that it is pressed and not typed.
 
 - *A field and a pick of code are as wide as what they show.*
   #example("iced/field.rs", "a_field_and_a_pick_of_code_are_as_wide_as_what_they_show")
@@ -810,9 +814,6 @@ that all it covers is drawn anew.
   #example("iced/anew.rs", "a_pick_is_drawn_anew_as_a_whole_when_it_holds_another_thing")
 - *A pick is drawn anew as a whole when its value stands otherwise,* which another ink shows.
   #example("iced/anew.rs", "a_pick_is_drawn_anew_as_a_whole_when_its_value_stands_otherwise")
-- *The list that iced opens is drawn anew as a whole when it is scrolled.* Nothing tells how far it
-  is, so it is drawn anew each time.
-  #example("iced/anew.rs", "the_list_that_iced_opens_is_drawn_anew_as_a_whole_when_it_is_scrolled")
 - *The list of a pick is drawn anew as a whole when a letter is typed.*
   #example("iced/anew.rs", "the_list_of_a_pick_is_drawn_anew_as_a_whole_when_a_letter_is_typed")
 

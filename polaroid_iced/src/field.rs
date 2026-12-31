@@ -1,6 +1,4 @@
-//! Fields: one to type in and one to pick from, drawn alike, each as its value stands.
-
-use std::sync::atomic::{AtomicU32, Ordering};
+//! Fields to type in, each drawn as its value stands.
 
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::shell::Tracking;
@@ -9,27 +7,13 @@ use iced::advanced::text::{Alignment, Fragment, Input, IntoFragment, input};
 use iced::advanced::widget::operation::{self, Focusable, Outcome, TextInput, focusable};
 use iced::advanced::widget::{self, Operation, Tree, tree};
 use iced::advanced::{Renderer as _, Shell, Widget, mouse, renderer};
-use iced::overlay::menu;
 use iced::widget::text::Wrapping;
 use iced::widget::text_input::{self, Status};
-use iced::widget::{Button, button, container, pick_list, text};
-use iced::{
-    Element,
-    Event,
-    Font,
-    Length,
-    Padding,
-    Rectangle,
-    Renderer,
-    Shadow,
-    Size,
-    Theme,
-    window,
-};
+use iced::widget::{Button, button, text};
+use iced::{Element, Event, Font, Length, Padding, Rectangle, Renderer, Size, Theme, window};
 
-use crate::theme::field::{CODE, PAD, Tone, picked, typed};
+use crate::theme::field::{CODE, PAD, Tone, typed};
 use crate::theme::{self, font, size, spacing};
-use crate::unseen::unseen;
 use crate::width_of;
 
 /// The room the line of a field or a pick of code has where its parent gives as much. It is
@@ -412,46 +396,6 @@ impl<Message: Clone> Widget<Message, Theme, Renderer> for Field<'_, Message> {
             .unwrap_or(Status::Active);
         let style = typed(self.tone, self.is_code)(theme, status);
         draw(&state.input, renderer, style, layout.bounds(), viewport);
-    }
-}
-
-/// Returns a list that holds `held` of what is `offered`, or shows `placeholder`, and tells a pick.
-pub fn pick<'a, T, Message>(
-    placeholder: impl Into<String>,
-    held: Option<T>,
-    offered: Vec<T>,
-    tone: Tone,
-    on_pick: impl Fn(T) -> Message + 'a,
-) -> impl iced::Widget<Message> + 'a
-where
-    T: Clone + PartialEq + ToString + 'a,
-    Message: Clone + 'a,
-{
-    let placeholder = placeholder.into();
-    // iced sets the text of a pick in the middle of its height
-    let said = held
-        .as_ref()
-        .map(T::to_string);
-    let over = unseen((said, &placeholder, tone));
-    let pick = pick_list(held, offered, T::to_string)
-        .on_select(on_pick)
-        .placeholder(placeholder)
-        .padding(PAD)
-        .style(picked(tone))
-        .menu_style(list);
-    container(pick).style(move |_| container::background(over))
-}
-
-/// Returns the style of the list that iced opens under a pick, which is drawn anew each time.
-fn list(theme: &Theme) -> menu::Style {
-    // iced sets the texts of the list so too, and nothing tells how far it is scrolled
-    static DRAWN: AtomicU32 = AtomicU32::new(0);
-    menu::Style {
-        shadow: Shadow {
-            color: unseen(DRAWN.fetch_add(1, Ordering::Relaxed)),
-            ..Shadow::default()
-        },
-        ..menu::default(theme)
     }
 }
 

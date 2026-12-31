@@ -1,4 +1,4 @@
-//! The list of a pick of code: a raised sheet of lines under its pick, the marked one lit.
+//! The list of a pick: a raised sheet of lines under its pick, the marked one lit.
 
 use iced::advanced::text::{self, Alignment, Renderer as _};
 use iced::advanced::{Overlay, Renderer as _, Shell, Text, mouse, renderer, widget};

@@ -7,8 +7,8 @@
 //!
 //! iced's commit "Anchor cached text damage to the visible bounds" cures it. On 2026-12-23 it lay
 //! on the branch `vello-cpu-reloaded` and not yet on `master`. Once the pinned revision has it,
-//! this file goes, with all that `field.rs`, `narrow/list.rs` and `table/draw.rs` do for `unseen`:
-//! the tests in `docs_polaroid/iced/anew.rs` tell whether they pass without it.
+//! this file goes, with all that `narrow/list.rs` and `table/draw.rs` do for `unseen`: the tests in
+//! `docs_polaroid/iced/anew.rs` tell whether they pass without it.
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 

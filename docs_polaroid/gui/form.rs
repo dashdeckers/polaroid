@@ -336,7 +336,7 @@ fn a_place_of_several_kinds_has_the_pick_of_its_kind_on_a_card_too() -> Result {
 
 #[test]
 fn a_chain_goes_under_the_pick_of_its_kind_where_its_line_is_too_narrow_for_both() -> Result {
-    let limits = json!([{ "Column": "x" }, 3]);
+    let limits = json!([{ "Column": "moment" }, 3]);
     let given = json!({ "figures": "row", "layers": [], "x_axis": { "limits": limits } });
     let mut editor = open("plot", json!(["rows/frame"]), given)?;
     // the card is taller than what is under it of the window, so its grip is brought into sight

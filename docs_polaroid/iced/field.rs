@@ -217,6 +217,49 @@ fn a_pick_shows_its_placeholder_until_it_holds_one_of_what_it_offers_and_tells_a
 }
 
 #[test]
+fn a_pick_opens_the_list_that_a_pick_of_code_has() -> Result {
+    let names = [
+        "utils.split_1/train",
+        "utils.split_1/test",
+    ];
+    // at the right end of the window, high in it and low
+    for (above, is_under) in [(0.0, true), (570.0, false)] {
+        let pick = pick(
+            "unwired",
+            None,
+            names.to_vec(),
+            Tone::Refused,
+            Message::Picked,
+        );
+        let line = container(pick).align_right(Fill);
+        let mut simulator = simulator(column![space().height(above), line]);
+        let pick = simulator
+            .click("unwired")?
+            .bounds();
+        for name in names {
+            let line = simulator
+                .find(name)?
+                .bounds();
+            assert!(line.width >= width_of(name, size::TEXT, font::MONO));
+            assert!(line.x + line.width <= WINDOW.width);
+            assert_eq!(line.y > pick.y, is_under);
+        }
+        simulator.typewrite("test");
+        assert!(
+            simulator
+                .find(names[0])
+                .is_err()
+        );
+        simulator.tap_key(Named::Enter);
+        let told = simulator
+            .into_messages()
+            .last();
+        assert_eq!(told, Some(Message::Picked(names[1])));
+    }
+    Ok(())
+}
+
+#[test]
 fn a_field_is_outlined_as_its_value_stands_and_a_default_is_written_quietly() -> Result {
     let tones = [
         Tone::Given,
